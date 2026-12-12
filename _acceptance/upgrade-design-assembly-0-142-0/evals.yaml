@@ -1,0 +1,142 @@
+schema_version: 1
+feature_slug: upgrade-design-assembly-0-142-0
+# Ma trận viết trước (dữ liệu ở rang/lib.mjs, mọi phép đo đọc nó).
+#   Nhánh rời main ở f1a80b3e (công cụ 0.140.2). Upgrade 0.140.2 -> 0.142.0 (cac68229): một tệp công cụ (waiting.mjs),
+#   tem, design/release-notes.md; faa13d2f: dòng nhật ký wiki.
+#   Bản đích 0.142.0: cây acc559253bd36d89c8a4ee6e247fa04cdc100b16, 77 tệp; bước cổng không đổi.
+#   Cổng: 28 quyết định giữ bởi 47 phép soát; độ tất định 79/115 (69%); 115 quyết định cùng trạng thái hai bên.
+#   Audit: 70 of 71 (20 held, 35 claimed, 15 recorded) ở f1a80b3e và HEAD; bỏ error-copy -> 69 of 71.
+#   Hàng chờ: 23 câu của design/waiting giữ dấu 0.140.2 cho chúng.
+#   Cặp hai chiều: rang/two-way.mjs. Mỗi ca phá ghim một thông điệp, kê ở `expected` của từng eval.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["tools/**", "design/**", "tests/**", "mk/**", "src/**", "package-lock.json"]
+    expected: "exit 0; đầu ra có dòng 'design-assembly: 28 decisions held by 47 checks, each seen failing on a changed copy'. Chiều đỏ của dòng cổng: E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs gate
+    long_running: 5
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'gate: the gate holds 28 decisions by 47 checks; determinism rate: 79/115 (69%)'. Chiều đỏ: E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only gate
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "design/theme.json", "tools/design-assembly/**"]
+    expected: "exit 0; 'held: gate as it is (green)' và 'held: gate with theme without the release-notes check' với 'gate: the gate said «design-assembly: 28 decisions held by 46 checks, each seen failing on a changed copy»'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs tool
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/tool-stamp.json", "mk/design-assembly.mk", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'tool: tools/design-assembly is the plugin's version 0.142.0, 77 files, tree acc559253bd3; the stamp says the same; mk/design-assembly.mk is the template's; the installed plugin is 0.142.0 and names that tree in its release ledger'. Chiều đỏ: E5"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only tool
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "tools/design-assembly/**", "design/tool-stamp.json", "mk/design-assembly.mk"]
+    expected: "exit 0; 'held: tool as it is (green)' và năm ca đỏ được giữ: tem ghi 0.140.2 -> 'tool: the stamp says version 0.140.2, not 0.142.0'; một tệp công cụ đổi -> 'tool: tools/design-assembly differs from the plugin's version 0.142.0'; tem ghi cây khác -> 'tool: the stamp names tree 0000000000000000000000000000000000000000, not acc559253bd36d89c8a4ee6e247fa04cdc100b16'; bước cổng thêm một dòng -> 'tool: mk/design-assembly.mk is not the plugin's gate step'; không có thư mục plugin -> 'tool: cannot read the installed plugin'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs notes
+    layer: backend-effect
+    paths: ["design/release-notes.md", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'notes: design/release-notes.md opens with «## 2026-12-12: upgraded to design-assembly 0.142.0», which names the step 0.140.2 -> 0.142.0, 1 tool file and the plugin, on top of the notes of f1a80b3e as they were'. Chiều đỏ: E7"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only notes
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "design/release-notes.md"]
+    expected: "exit 0; 'held: notes as it is (green)'; ba ca đỏ được giữ: entry đầu là entry khác -> 'notes: the top entry of design/release-notes.md is «## 2026-12-10: another»'; entry đếm 2 tệp công cụ -> 'notes: the top entry of design/release-notes.md does not say «- tool files: 1»'; sổ mất entry 0.140.2 -> 'notes: design/release-notes.md is not the notes of f1a80b3e with one entry on top'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs states
+    long_running: 5
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'states: each of the 115 decisions has the same state at f1a80b3e (0.140.2) and at HEAD (0.142.0)'. Chiều đỏ: E9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only states
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "design/theme.json", "design/decisions.yaml", "tools/design-assembly/**"]
+    expected: "exit 0; 'held: states as it is (green)' và 'held: states with HEAD loses the checks of raw-table' với 'states: raw-table is held at BASE and claimed at HEAD'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs waiting
+    layer: backend-effect
+    paths: ["tools/design-assembly/**", "design/waiting/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'waiting: each of the 23 questions of design/waiting keeps the mark 0.140.2 gives it and has no problem at HEAD; a question of references that shows pictures is taken and its pictures are in its mark, and the tool refuses one with no picture of the screen as it stands, one that shows the change and says why it does not, and a trial page with no pictures'. Phép đo so đúng từng thông điệp từ chối ('pictures name the pictures of the sources, and of the screen as it stands' · 'a question shows the change, or says why it does not (no_trial); one of the two' · 'a trial page with no pictures'), mỗi câu thử chỉ khác câu được nhận một khoá. Chiều đỏ: E11"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only waiting
+    long_running: 5
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "tools/design-assembly/**", "design/waiting/**"]
+    expected: "exit 0; 'held: waiting as it is (green)' và sáu ca đỏ được giữ: công cụ đánh dấu khoá mới trên mọi câu -> 'waiting: the mark of design/waiting/'; câu có trang thử mà không có ảnh -> 'waiting: design/waiting/zz-probe.json: a trial page with no pictures'; công cụ nhận câu không có ảnh màn hiện tại -> 'waiting: the tool takes a question with no picture of the screen as it stands'; công cụ nhận trang thử không có ảnh -> 'waiting: the tool takes a trial page with no pictures'; công cụ bỏ khoá mới khỏi mọi dấu -> 'waiting: the tool leaves the pictures out of the mark of a question that shows them'; công cụ nhận câu vừa có ảnh đổi vừa có no_trial -> 'waiting: the tool takes a question that shows the change and says why it does not'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs changes
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; dòng bắt đầu 'changes: from where it leaves main the branch changes' và có 'all in the matrix; 1 of them is the tool's, as the notes say, and the gate step is unchanged'. Chiều đỏ: E13"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E13
+    criterion: AC-7
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only changes
+    long_running: 5
+    layer: backend-effect
+    paths: ["**"]
+    expected: "exit 0; 'held: changes as it is (green)'; 'held: changes with main merged into the branch (green: changes: from where it leaves main the branch changes'; và 'held: changes with branch changes a file outside the matrix' với 'changes: the branch changes README.md, outside the matrix'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E14
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs audit
+    long_running: 5
+    layer: backend-effect
+    paths: ["design/**", "tools/design-assembly/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
+    expected: "exit 0; dòng 'audit: the installed plugin's audit says coverage: 70 of 71 core decisions answered (20 held and re-run here, 35 claimed and not re-run, 15 recorded) at f1a80b3e and at HEAD'. Chiều đỏ: E15"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E15
+    criterion: AC-8
+    executor: script
+    cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/two-way.mjs --only audit
+    long_running: 10
+    layer: backend-effect
+    paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "design/decisions.yaml"]
+    expected: "exit 0; 'held: audit as it is (green)' và 'held: audit with the ledger without error-copy' với 'audit: HEAD says coverage: 69 of 71'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
