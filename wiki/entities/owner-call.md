@@ -36,8 +36,11 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 
 - Bảng, luật hàng theo sàn, quyền: `db/migrations/034_cuoc_goi_chu_nha.sql`.
 - Ghi và đọc: `src/modules/listings/owner-calls.ts`; lần lưu: `src/modules/listings/listings-http.ts`.
-- Trạng thái Gọi: `src/modules/listings/ui/record-parts/call-mode.tsx`.
-- Bài thử: `tests/db/ghi-cuoc-goi.db.test.ts`.
+- Trạng thái Gọi: `src/modules/listings/ui/record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`); khuôn:
+  `design/patterns/ho-so-can.md` (mục «Gọi»).
+- Quyết định: [0079](../decisions/0079-ghi-cuoc-goi-bang-rieng.md).
+- Bài thử: `tests/db/ghi-cuoc-goi.db.test.ts`, `tests/ghi-cuoc-goi-man.test.tsx`, `tests/e2e/ghi-cuoc-goi.spec.ts`,
+  `tests/e2e-db/ghi-cuoc-goi.spec.ts`.
 
 ## History
 

@@ -1,3 +1,4 @@
+// decision:record-call-width
 // Row 14a (ghi-cuoc-goi), AC-1 and AC-3, pure rules of the call mode: how wide the record gets, when the four results
 // stand in one row, the five facts at the head and the line of the last call. Run under TZ=America/Los_Angeles too: the
 // day counts follow the Vietnam calendar, never the machine's time zone.

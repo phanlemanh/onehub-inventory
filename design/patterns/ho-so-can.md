@@ -59,6 +59,7 @@ nơi.
 | Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
 | Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
 | Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b     | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»         |
+| Cả thân    | `record-call-mode` — trạng thái Gọi, mở từ «Ghi cuộc gọi» ở đáy khi vùng làm việc từ 800   | 14a     | kết quả, «Tính giá», «Còn thiếu», «Lịch sử», ghi chú     |
 
 Luật của khe:
 
@@ -126,6 +127,25 @@ hồ sơ, không phải một hộp hay một màn khác. «Thêm căn» ở đ�
 
 Khung chỉ nhập bốn khe nháp qua `record-parts/order.ts` (`RECORD_DRAFT_PARTS`, `RECORD_DRAFT_SAVE`), như mọi khe khác;
 trang thử `/proto/ho-so-can` điền phần đứng thay vào cả bốn.
+
+## Gọi
+
+Trạng thái thứ tư của khuôn (hàng 14a `ghi-cuoc-goi`; chủ kho «Chọn A» và «Chọn B» ngày 2026-12-11): người giữ căn ghi
+một cuộc gọi chủ nhà ngay trong hồ sơ, bảng vẫn thấy bên cạnh. Đặc tả: `docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md`.
+
+- Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi;
+  hẹp hơn thì mở ngăn kết quả của hàng 14 như cũ. Ngưỡng theo vùng làm việc, không theo khổ màn.
+- Rộng: nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480; không dưới 320 (`callWidth`, `record-pin.ts`).
+  Rời Gọi thì hồ sơ về độ rộng cũ, nổi hay ghim; cookie ghim không đổi.
+- Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; bốn kết quả H · G · B · K luôn thấy, ngoài tab; hàng tab «Tính
+  giá» · «Còn thiếu» (kèm số) · «Lịch sử»; đáy ô ghi chú, «Thôi» và «Lưu cuộc gọi». Đổi tab không mất chữ đã gõ.
+- Phím: H G B K chọn kết quả khi không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
+  đổi?» khi đã gõ. Vào Gọi thì tiêu điểm ở nhóm kết quả; rời thì tiêu điểm về nút đã mở.
+- Lưu một lần, qua cửa ghi của căn: một dòng cuộc gọi (`OwnerCall`) cùng giao dịch với thay đổi của căn. Lỗi lưu giữ mọi
+  ô và nói lý do trên hai nút; không ghi gì vào trình duyệt.
+
+Tệp: `record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`, `call-mode-copy.ts`), khung
+`listing-record-full.tsx` nhập nó qua `record-parts/order.ts` (`RECORD_CALL_MODE`) như mọi khe.
 
 ## Màn mẫu
 
