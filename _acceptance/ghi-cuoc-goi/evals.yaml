@@ -74,6 +74,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/listing-record*.tsx, src/modules/listings/ui/record-parts/call-*.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-pin.ts]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đăng nhập Đầu chủ trên Postgres của dãy có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
       - "Mở hồ sơ một căn Đang bán mình giữ, bấm «Ghi cuộc gọi» ở đáy; chụp cả màn"
       - "Đo bề rộng ngăn và phần bảng còn thấy; bấm Esc khi chưa nhập gì; rồi nhập ghi chú và bấm «Thôi»"
@@ -119,6 +120,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, ở chế độ mẫu, không có cơ sở dữ liệu và không cần đăng nhập. Server do bộ chạy spec của kho dựng, `DATABASE_URL= npx playwright test -c playwright.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt, không phải 3470"
       - "Mở trạng thái Gọi ở 1440 với cột hai gập (ngăn từ 672), ở 1440 với cột hai mở (ngăn hẹp hơn 672) và ở 1024, sáng và tối; đo độ rộng ngăn hồ sơ mỗi lần; chụp, ghi kèm độ rộng đo được"
       - "Mở lần lượt ba tab Tính giá, Còn thiếu, Lịch sử; chụp mỗi tab"
       - "Ở 1440 mở rồi gập cột hai để ngăn đi qua 672 (trạng thái Gọi giữ độ rộng ngăn theo vùng làm việc, AC-1); chụp trước và sau, ghi kèm độ rộng ngăn đo được"
@@ -147,6 +149,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Dữ liệu mẫu: một căn vào kho 40 ngày trước, đặt giá 23 ngày trước, chưa xác nhận, thiếu nội thất và hiện trạng, có một cuộc gọi «Giữ giá» 3 ngày trước kèm ghi chú"
       - "Mở trạng thái Gọi của căn ấy ở 1440; chụp đầu ngăn"
     expected: "đầu ngăn có tên căn và năm dữ kiện: giá chào kèm điều kiện phí; 40 ngày lên bảng; «đổi giá 23 ngày trước»; «chưa xác nhận»; mức đủ «3/5» kèm tên hai mục còn thiếu; dưới đó dòng «Gọi lần trước · 3 ngày trước · Giữ giá · «<ghi chú>»»"
@@ -209,6 +212,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/history.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đăng nhập Đầu chủ; mở Gọi của một căn mình giữ ở 1440"
       - "Bấm G, trả lời một mục còn thiếu bằng Tab và số, gõ ghi chú «[Tên] hẹn gọi lại tuần sau», bấm «Lưu cuộc gọi»"
       - "Chụp hồ sơ sau khi lưu, mở phần «Lịch sử»"
@@ -264,6 +268,8 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Đăng nhập Đầu chủ"
       - "Mở Gọi ở 1440, chọn Hạ giá và gõ giá, gõ ghi chú"
       - "Tắt mạng của trình duyệt, bấm «Lưu cuộc gọi»; chụp"
       - "Bật mạng, bấm «Lưu cuộc gọi»; chụp"
