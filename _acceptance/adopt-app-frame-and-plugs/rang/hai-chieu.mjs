@@ -62,15 +62,15 @@ function treeCopy() {
   return dir;
 }
 // A later answers file, written with its mark by the tool's own answersMark, that answers `where`. By default it
-// repeats the confirming entry of file 3 (or file 1 for the frame) and changes only what `change` names.
+// repeats the confirming entry of file 4 (or file 2 for the frame) and changes only what `change` names.
 function laterAnswer(dir, where, change = {}) {
-  const source = where.startsWith("waiting:") ? "2026-12-12-1.json" : "2026-12-12-3.json";
+  const source = where.startsWith("waiting:") ? "2026-12-12-2.json" : "2026-12-12-4.json";
   const entry = JSON.parse(readFileSync(path.join(dir, "design/answers", source), "utf8")).entries.find(
     (e) => e.where === where,
   );
   const { by = OWNER, on = "2026-12-12", ...rest } = change;
-  const data = { n: 4, by, on, entries: [{ ...entry, ...rest }] };
-  writeFileSync(path.join(dir, `design/answers/${on}-4.json`), JSON.stringify({ ...data, mark: answersMark(data) }));
+  const data = { n: 5, by, on, entries: [{ ...entry, ...rest }] };
+  writeFileSync(path.join(dir, `design/answers/${on}-5.json`), JSON.stringify({ ...data, mark: answersMark(data) }));
 }
 const file = (name, text) => {
   const full = path.join(scratch, name);
@@ -94,8 +94,8 @@ test("frame: red when the page is gone", () => {
 });
 test("frame: red when the answer was changed by hand", () => {
   const dir = copyRoot();
-  edit(dir, "design/answers/2026-12-12-1.json", (t) => t.replace('"answer": "keep"', '"answer": "refuse"'));
-  red("frame: waiting:pattern-app-frame: 2026-12-12-1.json does not carry its mark", "frame", "--root", dir);
+  edit(dir, "design/answers/2026-12-12-2.json", (t) => t.replace('"answer": "keep"', '"answer": "refuse"'));
+  red("frame: waiting:pattern-app-frame: 2026-12-12-2.json does not carry its mark", "frame", "--root", dir);
 });
 test("frame: red when the question was answered refuse", () => {
   const dir = copyRoot();
@@ -125,7 +125,7 @@ test("plugs: red when a row names another plug", () => {
 });
 test("plugs: red when the confirming answers are gone", () => {
   const dir = copyRoot();
-  unlinkSync(path.join(dir, "design/answers/2026-12-12-3.json"));
+  unlinkSync(path.join(dir, "design/answers/2026-12-12-4.json"));
   red("plugs: decision:plug-content: no answer in design/answers/", "plugs", "--root", dir);
 });
 test("plugs: red when a later marked answer refuses a row", () => {

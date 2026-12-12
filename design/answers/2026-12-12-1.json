@@ -4,11 +4,11 @@
   "on": "2026-12-12",
   "entries": [
     {
-      "where": "waiting:pattern-app-frame",
-      "of": "e6311ca2bafbb351",
+      "where": "structure:OwnerCall/create",
+      "of": "4556cb7636306416",
       "answer": "keep",
-      "said": null
+      "said": "Đồng ý"
     }
   ],
-  "mark": "570a838a7eb0c02e"
+  "mark": "405ad6f857cbbf2b"
 }

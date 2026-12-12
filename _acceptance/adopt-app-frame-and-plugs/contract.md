@@ -84,3 +84,6 @@ Phủ theo từng thứ nhánh đổi và bên đọc của nó; không quét kh
   máy không có bản ấy thì phép đo đỏ có tên, không đoán.
 - Mục «Plugs the owner chose» nói «the gate fails without it» về danh sách của mỗi màn: luật ấy áp khi một màn được dựng
   hay đổi; `make check` ở HEAD xanh nên không màn nào hiện có bị chặn (AC-1).
+- Khi gộp `main` (`b7d1124b`) vào nhánh, `main` đã có `design/answers/2026-12-12-1.json` (câu `structure:OwnerCall/create`).
+  Ba tệp trả lời của nhánh lùi số thành 2, 3, 4, dấu tính lại bằng `answersMark` của tool, lời trả lời giữ nguyên. AC-7
+  đo khoảng cố định `0b1e55f7..11a3716e` nên vẫn đọc tên cũ 1, 2, 3; AC-2 và AC-3 đọc cây hiện tại.

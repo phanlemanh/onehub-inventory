@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row 16 (gui-link) E7: the selection strip of Inventory, in the words of the design doc's state table — «n căn đã chọn»,
 // «k căn không gửi được», «Gửi cho khách (m)» with m the units that can go, «Bỏ chọn». Over 30 sendable units the send
-// button says it is unavailable and the strip says «Một link tối đa 30 căn — bỏ bớt k căn.»; a press then opens nothing.
+// button says it is unavailable and the strip says «Một lần gửi tối đa 30 căn — bỏ bớt k căn.»; a press then opens nothing.
 // No tick, no strip. A break pair: a strip that lets the 31st unit through is named.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,7 @@ function limitProblems(pick: SendPick): string[] {
   });
   if (!(button as HTMLButtonElement).disabled)
     problems.push("the send button does not say it is unavailable");
-  if (!screen.queryByText("Một link tối đa 30 căn — bỏ bớt 1 căn."))
+  if (!screen.queryByText("Một lần gửi tối đa 30 căn — bỏ bớt 1 căn."))
     problems.push("the strip does not say why");
   cleanup();
   return problems;

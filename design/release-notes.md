@@ -21,6 +21,23 @@ What changed in this repository's design system, newest first.
 - screens to bring over: none; from now on a screen built or changed declares whether ux-copy reviewed its words (.claude/rules/design-assembly.md)
 - plugin: design-assembly 0.140.2
 
+## 2026-12-12: rule written: `structure:OwnerCall/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerCall/create` written: surface in-parent, mode edit
+- why: «Đồng ý»
+- screens to bring over: inventory
+
+## 2026-12-12: rule written: `decision:record-call-width`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:record-call-width` written: in the call mode the unit record is as wide as the least of 768, three fifths of the work area and the work area less 480, never under 320; the call mode opens only from a work area of 800
+- why: «Chọn A» (the owner at the scope gate of row 14a ghi-cuoc-goi, 2026-12-11)
+- answered by: Phan Le Manh
+- screens to bring over: inventory
+
 ## 2026-12-11: upgraded to design-assembly 0.140.2
 
 <!-- design-assembly: before-notes 0.1.0 -> 0.112.0 -->

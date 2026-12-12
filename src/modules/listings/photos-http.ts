@@ -18,6 +18,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import type { PhotoStore } from "./photo-store";
 import { PHOTO_LIMITS } from "./photos";
+import { publicPhotos } from "./public-photos";
 import {
   addPhoto,
   listPhotos,
@@ -226,6 +227,15 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
         if (!UUID.test(listingId)) return error("not-found");
         const door = await deps.door(req, "viewListings");
         if (typeof door === "string") return error(door);
+        // Row 16a (_acceptance/chep-cho-khach AC-3, SP-4): photos that go to a customer are chosen here, by the public
+        // photo rule, so the browser never receives a Private photo on this path — whoever asks.
+        if (new URL(req.url).searchParams.get("for") === "share") {
+          const shared = await deps.withCompany(door.pool, door.ctx, async (c) =>
+            (await listingKeeper(c, listingId)) ? publicPhotos(c, listingId) : null,
+          );
+          if (!shared) return error("not-found");
+          return Response.json({ photos: shared.map(({ order, href }) => ({ order, href })) });
+        }
         const internal = await deps.door(req, "viewInternalPhotos");
         const photos = await deps.withCompany(door.pool, door.ctx, async (c) => {
           const listing = await listingKeeper(c, listingId);

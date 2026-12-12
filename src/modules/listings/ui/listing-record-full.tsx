@@ -23,7 +23,9 @@ import { TypedCell } from "@/components/candidate/typed-cell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { EMPTY, formatArea, formatMoney, statusLabel } from "@/lib/format";
+import { label } from "@/modules/company-config";
 import type {
+  Listing,
   ListingFurnished,
   ListingOccupantType,
   ListingStandardStatus,
@@ -50,10 +52,12 @@ import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
   RECORD_BUTTON_SLOTS,
+  RECORD_CALL_MODE,
   RECORD_MORE_IN_VIEW,
   RECORD_PARTS,
   RECORD_QUICK_EDIT,
   RECORD_READY_LABEL,
+  useCallModeOf,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
@@ -77,8 +81,13 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
-  /** The version a save is checked against (row 14, «Ghi cuộc gọi»); internal screens only, never the customer page. */
+  /** The version a save is checked against (row 14, the call button `RecordOwnerCall`); internal screens only, never the customer page. */
   version?: number | undefined;
+  /** Row 14a: what the call mode's head counts from (ISO moments, Vietnam days) and the fee condition it shows. */
+  feeInclusion?: Listing["feeInclusion"] | undefined;
+  originalEntryTimestamp?: string | undefined;
+  priceSetAt?: string | undefined;
+  lastConfirmedAt?: string | undefined;
 }
 
 /** What the record reads of one grid row: the unit from the shared catalog and its listings, newest first. */
@@ -338,6 +347,8 @@ export function ListingRecordFull({
           labels.edit ?? words?.edit ?? "",
         )
       : undefined;
+  // Row 14a: the record of the listing in view in its call mode (the foot's call button `RecordOwnerCall` turns it on).
+  const calling = useCallModeOf(read?.id ?? "");
   const edit = useRecordEdit({
     target: {
       id: read?.id ?? "",
@@ -770,26 +781,51 @@ export function ListingRecordFull({
       data-slot="listing-record"
       data-listing-id={view.id}
       data-listing-in-view={picked.id}
-      data-record-mode={edit.editing ? "edit" : undefined}
+      data-record-mode={calling ? "call" : edit.editing ? "edit" : undefined}
       className="flex flex-col gap-4"
-      onKeyDown={edit.onKeyDown}
+      onKeyDown={calling ? undefined : edit.onKeyDown}
     >
-      {/* The record's one edit button (VP10-4), or the reason it is not there: at the head of the body. */}
-      {edit.head ? (
-        <div data-slot="record-edit-bar" className="flex justify-end">
-          {edit.head}
-        </div>
-      ) : null}
-      {RECORD_PARTS.map((part) =>
-        part.owner === "frame" ? (
-          <Fragment key={part.slot}>{frame[part.slot]}</Fragment>
-        ) : part.slot === "record-photos" ? (
-          <PhotosPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
-        ) : (
-          <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
-        ),
+      {calling ? (
+        <RECORD_CALL_MODE.Component
+          listing={{
+            id: picked.id,
+            version: picked.version ?? 1,
+            listPrice: picked.listPrice,
+            feeInclusion: picked.feeInclusion,
+            originalEntryTimestamp: picked.originalEntryTimestamp,
+            priceSetAt: picked.priceSetAt,
+            lastConfirmedAt: picked.lastConfirmedAt,
+            furnished: picked.furnished,
+            legalStatus: picked.legalStatus,
+            financing: picked.financing,
+            occupantType: picked.occupantType,
+            ...(picked.transaction ? { transaction: picked.transaction } : {}),
+          }}
+          unitName={[data.unit.buildingName, data.unit.unitNumber].filter(Boolean).join(" · ")}
+          w={(code) => slotWords?.[code] || label(code)}
+          many={data.listings.length > 1}
+          readsHistory={keeper !== undefined && slotWords !== undefined}
+        />
+      ) : (
+        <>
+          {/* The record's one edit button (VP10-4), or the reason it is not there: at the head of the body. */}
+          {edit.head ? (
+            <div data-slot="record-edit-bar" className="flex justify-end">
+              {edit.head}
+            </div>
+          ) : null}
+          {RECORD_PARTS.map((part) =>
+            part.owner === "frame" ? (
+              <Fragment key={part.slot}>{frame[part.slot]}</Fragment>
+            ) : part.slot === "record-photos" ? (
+              <PhotosPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
+            ) : (
+              <SlotPart key={part.slot} slot={part.slot} Own={part.Component} props={partProps} />
+            ),
+          )}
+          {edit.foot}
+        </>
       )}
-      {edit.foot}
     </div>
   );
 }

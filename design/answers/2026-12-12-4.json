@@ -1,0 +1,26 @@
+{
+  "n": 4,
+  "by": "Phan Le Manh",
+  "on": "2026-12-12",
+  "entries": [
+    {
+      "where": "decision:plug-foundations",
+      "of": "12477d4f1c7603ca",
+      "answer": "keep",
+      "said": null
+    },
+    {
+      "where": "decision:plug-content",
+      "of": "d5bfe5568a8e1d4f",
+      "answer": "keep",
+      "said": null
+    },
+    {
+      "where": "decision:plug-accessibility-report",
+      "of": "f0562e5ef4ae5dcc",
+      "answer": "keep",
+      "said": null
+    }
+  ],
+  "mark": "bdaeaa2afccb60a3"
+}

@@ -2,12 +2,16 @@
 // listing of the unit that holds {id} — a pending unit: that listing only — newest first, at most HISTORY_LIMIT, and says
 // so when there are more (never cut in silence). Read with viewListings, through the door, under the API role; another
 // company's listing and an unknown id answer the same 404. Each event carries role codes only, never a name or a phone.
+// Row 14a: the same read carries the unit's calls to the owner (owner_calls), newest first under the same limit, each
+// call's note only for whom may see the owner's phone (owner-calls.ts).
 import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import type { ListingEventKind } from "../../generated/ontology";
+
+import { readOwnerCalls, type OwnerCallRead } from "./owner-calls";
 
 /** The most events one read returns. */
 export const HISTORY_LIMIT = 500;
@@ -24,8 +28,13 @@ export interface EventView {
   listingNumber: number;
 }
 
+/** One call to the owner as the record shows it (row 14a). */
+export type CallView = Omit<OwnerCallRead, "listingId"> & { listingNumber: number };
+
 export interface HistoryBody {
   events: EventView[];
+  /** The unit's calls to the owner, newest first, at most HISTORY_LIMIT. */
+  calls: CallView[];
   /** When the history begins (an ISO moment) for a unit with a listing older than it; null when every start is kept. */
   startedOn: string | null;
   /** More events exist than the HISTORY_LIMIT returned. */
@@ -115,10 +124,21 @@ export function createEventsHandlers(deps: EventsDeps): EventsHandlers {
             // The moment, not a day cut in the database's time zone (UTC): the record words it in Vietnam time.
             startedOn = new Date((first.rows[0] as { d: Date | string }).d).toISOString();
           }
+          const calls = (
+            await readOwnerCalls(
+              c,
+              units.map((u) => u.id),
+              HISTORY_LIMIT + 1,
+            )
+          ).map(({ listingId, ...call }): CallView => ({
+            ...call,
+            listingNumber: number.get(listingId)!,
+          }));
           return {
             events: events.slice(0, HISTORY_LIMIT),
+            calls: calls.slice(0, HISTORY_LIMIT),
             startedOn,
-            truncated: events.length > HISTORY_LIMIT,
+            truncated: events.length > HISTORY_LIMIT || calls.length > HISTORY_LIMIT,
           };
         });
         if (!body) return error("not-found");
