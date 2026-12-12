@@ -3,6 +3,9 @@
 // Pinned red messages: «tinh-nguoc-24-o: …», «moi-gioi-0-toi-5: …», «tinh-gia-khong-ghi: …».
 import { describe, expect, it } from "vitest";
 
+import { formatMoneyPrecise } from "@/lib/format";
+import { grossAfter } from "@/modules/listings/ui/record-parts/call-calc";
+
 import {
   DEFAULT_OWN_ITEM,
   defaultFeeSchedule,
@@ -81,5 +84,29 @@ describe("tinh-gia-khong-ghi", () => {
     expect(items.find((i) => i.code === DEFAULT_OWN_ITEM.code)?.rateBasisPoints).toBe(
       DEFAULT_OWN_ITEM.rateBasisPoints,
     );
+  });
+});
+
+// S4 round 1 (AC-4): «Về tay» typed last stands; the asking price follows the condition and the rate.
+describe("grossAfter", () => {
+  const items = defaultFeeSchedule();
+  const net = (inclusion: FeeInclusion, broker = "1") =>
+    ({ inclusion, broker, from: "net", net: "950 triệu" }) as const;
+  it("follows the typed net under each condition and rate", () => {
+    for (const inclusion of INCLUSIONS)
+      expect(grossAfter(net(inclusion), items)).toBe(
+        formatMoneyPrecise(grossForNet(950 * MILLION, inclusion, withBrokerRate(items, 100)!)!),
+      );
+    expect(grossAfter(net("Excluded"), items), "khong-bao-phi-hai-so-bang-nhau").toBe(
+      formatMoneyPrecise(950 * MILLION),
+    );
+    expect(grossAfter(net("Included", "2,5"), items)).toBe(
+      formatMoneyPrecise(grossForNet(950 * MILLION, "Included", withBrokerRate(items, 250)!)!),
+    );
+  });
+  it("leaves the price alone when the price was typed last or nothing reads", () => {
+    expect(grossAfter({ ...net("Included"), from: "gross" }, items)).toBeNull();
+    expect(grossAfter({ ...net("Included"), net: "abc" }, items)).toBeNull();
+    expect(grossAfter(net("Included", "9"), items)).toBeNull();
   });
 });

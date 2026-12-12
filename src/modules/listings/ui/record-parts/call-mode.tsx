@@ -28,7 +28,7 @@ import type { ListingChange, ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
-import { CallCalc, calcStart, useFeeItems, type CalcState } from "./call-calc";
+import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
 import { CALL_COPY as C, type CallFailure } from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
@@ -232,7 +232,13 @@ export function CallMode({
     }
     if (e.altKey && (e.code === "Digit1" || e.code === "Digit2") && calcNow) {
       e.preventDefault();
-      setCalc({ ...calcNow, inclusion: e.code === "Digit1" ? "Included" : "Excluded" });
+      const next: CalcState = {
+        ...calcNow,
+        inclusion: e.code === "Digit1" ? "Included" : "Excluded",
+      };
+      setCalc(next);
+      const again = ready ? grossAfter(next, ready) : null;
+      if (again !== null) change({ price: again });
       return;
     }
     if (e.key === "Escape") {

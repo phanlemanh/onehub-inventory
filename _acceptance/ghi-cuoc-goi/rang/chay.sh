@@ -17,8 +17,10 @@ case "${1:-}" in
   tinh-gia) vt tests/ghi-cuoc-goi-tinh-gia.test.ts ;;
   man) vt tests/ghi-cuoc-goi-man.test.tsx ;;
   db) lane npx vitest run -c vitest.db.config.ts tests/db/ghi-cuoc-goi.db.test.ts --reporter=verbose ;;
-  e2e) npx playwright test tests/e2e/ghi-cuoc-goi.spec.ts --grep-invert axe --reporter=list ;;
-  axe) npx playwright test tests/e2e/ghi-cuoc-goi.spec.ts -g axe --reporter=list ;;
+  # The sample company runs without a database, as the suite's «DATABASE_URL= make e2e» does: with the repository's own
+  # database URL the app asks to sign in and the record never opens (round 1 of S4).
+  e2e) DATABASE_URL= npx playwright test tests/e2e/ghi-cuoc-goi.spec.ts --grep-invert axe --reporter=list ;;
+  axe) DATABASE_URL= npx playwright test tests/e2e/ghi-cuoc-goi.spec.ts -g axe --reporter=list ;;
   e2e-db) lane npx playwright test -c playwright.db.config.ts tests/e2e-db/ghi-cuoc-goi.spec.ts --reporter=list ;;
   ra-ngoai) vt tests/ghi-cuoc-goi-ra-ngoai.test.ts ;;
   mo-hinh) vt tests/ghi-cuoc-goi-mo-hinh.test.ts && make ontology ;;

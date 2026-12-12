@@ -17,6 +17,7 @@ import {
   defaultFeeSchedule,
   grossForNet,
   netToSeller,
+  withBrokerRate,
   type FeeItemValue,
 } from "@/modules/company-config";
 import { ROLES } from "@/modules/identity";
@@ -351,6 +352,32 @@ describe("price calculator (E4b)", () => {
     const lines = document.querySelectorAll("[data-slot=call-fee-lines] li");
     expect(lines.length).toBe(ITEMS.filter((i) => i.included && i.rateBasisPoints > 0).length);
     for (const line of lines) expect(line.textContent).toMatch(/−\S/);
+  });
+
+  // S4 round 1 (AC-4): with «Về tay» typed last, the condition and the rate move «Giá chủ báo», never the typed net.
+  it("ve-tay-giu-khi-doi-dieu-kien", async () => {
+    open();
+    await calcReady();
+    const NET = 950_000_000;
+    type(field("net"), "950 triệu");
+    const typed = field("net")!.value;
+    const gross = () => field("gross")!.value;
+    expect(gross()).toBe(formatMoneyPrecise(grossForNet(NET, "Included", ITEMS)!));
+    fireEvent.keyDown(root(), { key: "2", code: "Digit2", altKey: true });
+    expect(gross(), "ve-tay-giu-khi-doi-dieu-kien: Alt+2 không tính lại giá").toBe(
+      formatMoneyPrecise(NET),
+    );
+    expect(field("net")!.value).toBe(typed);
+    const included = document.querySelector<HTMLElement>('[data-call-inclusion="Included"]')!;
+    fireEvent.click(included);
+    expect(gross(), "ve-tay-giu-khi-doi-dieu-kien: nút bao phí không tính lại giá").toBe(
+      formatMoneyPrecise(grossForNet(NET, "Included", ITEMS)!),
+    );
+    type(field("broker"), "2");
+    expect(gross(), "ve-tay-giu-khi-doi-dieu-kien: % môi giới không tính lại giá").toBe(
+      formatMoneyPrecise(grossForNet(NET, "Included", withBrokerRate(ITEMS, 200)!)!),
+    );
+    expect(field("net")!.value).toBe(typed);
   });
 
   it("tinh-gia-khong-ghi", async () => {

@@ -86,6 +86,20 @@ function brokerOf(text: string, items: readonly FeeItemValue[]): FeeItemValue[] 
   return bp === null ? null : withBrokerRate(items, bp);
 }
 
+/**
+ * «Giá chủ báo» again after the condition or the rate changed while «Về tay» was the side typed last (AC-4): the typed
+ * net stands and the asking price follows it, so under «Không bao phí» the two stay equal. Null when nothing is to
+ * change: the asking price was typed last, the net does not read, or the rate is not one the calculator takes.
+ */
+export function grossAfter(next: CalcState, items: readonly FeeItemValue[]): string | null {
+  if (next.from !== "net") return null;
+  const rated = brokerOf(next.broker, items);
+  const read = readPrice(next.net);
+  if (!rated || !read.ok) return null;
+  const back = grossForNet(read.value, next.inclusion, rated);
+  return back === null ? null : formatMoneyPrecise(back);
+}
+
 export function CallCalc({
   price,
   onPrice,
@@ -128,6 +142,11 @@ export function CallCalc({
   const grossValue = gross.ok ? gross.value : null;
   const net = rated && grossValue !== null ? netToSeller(grossValue, calc.inclusion, rated) : null;
   const typedNet = readPrice(calc.net);
+  const recalc = (next: CalcState) => {
+    onCalc(next);
+    const again = grossAfter(next, items.items);
+    if (again !== null) onPrice(again);
+  };
   const onNet = (text: string) => {
     onCalc({ ...calc, from: "net", net: text });
     const read = readPrice(text);
@@ -159,7 +178,7 @@ export function CallCalc({
             aria-pressed={calc.inclusion === v}
             aria-keyshortcuts={`Alt+${i + 1}`}
             data-call-inclusion={v}
-            onClick={() => onCalc({ ...calc, inclusion: v })}
+            onClick={() => recalc({ ...calc, inclusion: v })}
           >
             <span className="flex w-full items-center justify-between gap-2">
               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
@@ -206,7 +225,7 @@ export function CallCalc({
             inputMode="decimal"
             aria-invalid={rated === null}
             value={calc.broker}
-            onChange={(e) => onCalc({ ...calc, broker: e.target.value })}
+            onChange={(e) => recalc({ ...calc, broker: e.target.value })}
           />
         </span>
       </label>
