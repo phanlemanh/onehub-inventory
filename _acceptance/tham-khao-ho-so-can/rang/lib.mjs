@@ -28,8 +28,6 @@ export const POINTS = [
 export const IDEAS = 2;
 export const QUESTIONS = POINTS.filter((p) => p.question).map((p) => ({ id: p.question, point: p.id }));
 export const SHOTS = { keep: ["keep-360.png", "keep-1440.png"], change: ["change-360.png", "change-1440.png"] };
-export const TRIAL_FILE = "src/app/(app)/proto/[slug]/record-showcase.tsx";
-export const trialPath = (point) => `/proto/${KIND}?thu=${point}`;
 // The pictures kept, each with the item that names it.
 export const PICTURE_ITEMS = ["batdongsan", "nhatot", "reui-schedule-7", "mobbin-twenty", "mobbin-hubspot", "mobbin-pipedrive"];
 // The questions this branch puts on the waiting list, none answered, and the one ledger row it takes away.
@@ -50,13 +48,7 @@ export const BRANCH_MAY_CHANGE = [
   PICTURES,
   ...NEW_QUESTIONS,
   LEDGER,
-  "src/app/(app)/proto/[slug]/page.tsx",
-  TRIAL_FILE,
-  "src/modules/listings/ui/index.tsx",
-  "src/modules/listings/ui/listing-record-full.tsx",
-  "src/modules/listings/ui/record-parts/stand-ins.tsx",
   "wiki/log/2026-12-12-02-gom-tham-kh-o-cho-h-s-c-n-t-b-n-lo-i-ngu.md",
-  "tests/e2e/thu-tham-khao-ho-so-can.spec.ts",
   `_acceptance/${SLUG}/`,
   `docs/superpowers/specs/2026-12-12-${SLUG}-design.md`,
   `docs/superpowers/plans/2026-12-12-${SLUG}.md`,
@@ -64,7 +56,8 @@ export const BRANCH_MAY_CHANGE = [
   "PRODUCT-MAP.md",
   "LO-TRINH.html",
 ];
-export const NEVER = ["tools/", "mk/", "ontology/", "db/"];
+// The product code stays as it was: the trial page left this branch (owner, 12/12: «Tách trang thử ra»).
+export const NEVER = ["src/", "tests/", "tools/", "mk/", "ontology/", "db/"];
 
 // ---- Helpers ----
 export function option(name, fallback = null) {

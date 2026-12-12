@@ -17,17 +17,6 @@ export interface RecordStandIns {
   ready?: (props: RecordPartProps) => RecordAction | null;
   confirm?: (props: RecordPartProps) => RecordAction | null;
   more?: (props: RecordPartProps) => readonly RecordAction[];
-  /**
-   * A change a reference question puts to the owner (design/references/ho-so-can.json), tried on the showcase only:
-   * `keyFacts`, the area and the bedrooms beside the asking price; `foldable`, a section's title folds its section.
-   */
-  trial?: RecordTrial;
-}
-
-/** The changes the showcase can try; none is in the product until the owner keeps it. */
-export interface RecordTrial {
-  keyFacts?: boolean;
-  foldable?: boolean;
 }
 
 const StandInContext = createContext<RecordStandIns>({});

@@ -55,23 +55,21 @@ async function questions() {
   }
   const shots = M.shotsOf(root);
   let pictures = 0;
-  for (const { id, point } of M.QUESTIONS) {
+  for (const { id } of M.QUESTIONS) {
     const row = list.rows.find((r) => r.id === id);
     if (!row) fail(`questions: ${id} is not on the waiting list`);
     const { pictures: p, trial } = row;
     if (JSON.stringify(p?.keep) !== JSON.stringify(M.SHOTS.keep)) fail(`questions: ${id} keeps ${JSON.stringify(p?.keep)}`);
     if (JSON.stringify(p?.change) !== JSON.stringify(M.SHOTS.change)) fail(`questions: ${id} changes ${JSON.stringify(p?.change)}`);
     if (p.recommends !== "change") fail(`questions: ${id} recommends ${p.recommends}`);
-    if (trial?.path !== M.trialPath(point) || trial?.file !== M.TRIAL_FILE) {
-      fail(`questions: ${id} has the trial ${trial?.path} in ${trial?.file}`);
-    }
+    if (trial !== undefined) fail(`questions: ${id} still names the trial page ${trial.path}`);
     for (const file of [...M.SHOTS.keep, ...M.SHOTS.change]) {
       if (!existsSync(path.join(shots, id, file))) fail(`questions: ${file} of ${id} is not in the shared folder ${shots}`);
       pictures += 1;
     }
   }
   console.log(
-    `questions: ${M.QUESTIONS.map((q) => q.id).join(" and ")} are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with the trial /proto/${M.KIND}?thu=<point>; their ${pictures} pictures are in the shared folder ${shots}`,
+    `questions: ${M.QUESTIONS.map((q) => q.id).join(" and ")} are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with no trial page; their ${pictures} pictures are in the shared folder ${shots}`,
   );
 }
 

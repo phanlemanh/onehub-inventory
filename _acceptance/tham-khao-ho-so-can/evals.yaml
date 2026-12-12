@@ -5,10 +5,11 @@ feature_slug: tham-khao-ho-so-can
 #   ấy, hay origin/main khi #303 đã gộp.
 #   Bản ghi tham khảo: product 2 · research 2 · kit 2 · library 3 · users 0, rộng; 3 mẫu chung (khớp dòng 25, trái dòng 38,
 #   trang chưa nói); 2 ý một nguồn; 2 câu chờ.
-#   Hai câu: keep-360/keep-1440/change-360/change-1440, khuyến nghị change, trang thử /proto/ho-so-can?thu=<điểm>.
+#   Hai câu: keep-360/keep-1440/change-360/change-1440, khuyến nghị change, không trang thử (chủ kho tách trang thử ra 12/12).
 #   Ảnh nguồn: 6 tệp dưới design/references/ho-so-can/, mỗi tệp đúng một mục gọi; không mục own-account.
 #   Sổ quyết định: chỉ gỡ hàng plug-reference. Sáu câu mới của hàng chờ, không khoá trả lời.
-#   Cặp hai chiều: rang/two-way.mjs (bản sao tạm, kho không bị ghi); bài thử trình duyệt mang ca phá của chính nó.
+#   Mã sản phẩm: không tệp nào dưới src/ hay tests/ đổi.
+#   Cặp hai chiều: rang/two-way.mjs (bản sao tạm, kho không bị ghi).
 evals:
   - id: E1
     criterion: AC-1
@@ -17,7 +18,7 @@ evals:
     long_running: 30
     layer: backend-effect
     paths: ["src/**", "design/**", "tests/**", "tools/**", "ontology/**", "package-lock.json"]
-    expected: "exit 0; dòng cổng design-assembly in 'held by' và không dòng FAILING. Chiều đỏ của từng phần việc: E3, E5, E7, E9, E13"
+    expected: "exit 0; dòng cổng design-assembly in 'held by' và không dòng FAILING. Chiều đỏ của từng phần việc: E3, E5, E7, E9, E12"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
@@ -44,7 +45,7 @@ evals:
     long_running: 1
     layer: backend-effect
     paths: ["design/waiting/reference-ho-so-can-*.json", "tools/design-assembly/waiting.mjs", "_acceptance/tham-khao-ho-so-can/rang/**"]
-    expected: "exit 0; dòng 'questions: reference-ho-so-can-so-chinh-canh-gia and reference-ho-so-can-phan-gap-duoc are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with the trial /proto/ho-so-can?thu=<point>; their 8 pictures are in the shared folder <đường thư mục>'; thư mục là <git-common-dir>/design-assembly/shots của gốc kho, hay DA_SHOTS khi đặt. Chiều đỏ: E5"
+    expected: "exit 0; dòng 'questions: reference-ho-so-can-so-chinh-canh-gia and reference-ho-so-can-phan-gap-duoc are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with no trial page; their 8 pictures are in the shared folder <đường thư mục>'; thư mục là <git-common-dir>/design-assembly/shots của gốc kho, hay DA_SHOTS khi đặt. Chiều đỏ: E5"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-3
@@ -92,87 +93,31 @@ evals:
     expected: "exit 0, không dòng NOT HELD; 'held: owner as it is (green)'; 'held: owner with an answer written' với thông điệp 'owner: reference-ho-so-can-phan-gap-duoc carries answer'; 'held: owner with a file of answers added' với thông điệp 'owner: design/answers/2026-12-12-1.json is added'; 'held: owner with another ledger row changed' với thông điệp 'owner: the ledger changes more than the row plug-reference'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
-    criterion: AC-6
-    executor: test
-    cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
-    long_running: 15
-    layer: backend-effect
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
-    expected: "exit 0 ở bốn cỡ màn (360, 414, 1024, 1440); các ca 'AC-6 …' xanh: /inventory với bốn vai (ListAgent, BuyerAgent, TeamLead, CompanyAdmin) và hai trang mẫu (/proto/ho-so-can, ?thu=khong-co) — 6 ca mỗi cỡ, 24 ca tất cả; ca phá của AC-7 và AC-8 chạy hàm soát trên trang không có thử và ghim thông điệp 'no key facts under the price' và 'the section titles do not fold'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+    criterion: AC-3
+    executor: ui-check
+    layer: ui-observed
+    paths: ["design/waiting/reference-ho-so-can-*.json", "src/modules/listings/ui/**"]
+    steps:
+      - "Mở tám ảnh của hai câu trong thư mục dùng chung: keep-360, keep-1440, change-360, change-1440 của reference-ho-so-can-so-chinh-canh-gia và của reference-ho-so-can-phan-gap-duoc"
+      - "Mở /proto/ho-so-can ở 360 và 1440, nền sáng, mở cùng một căn, chụp"
+      - "Đặt từng ảnh keep-* cạnh ảnh chụp cùng cỡ; đọc từng ảnh change-* cạnh câu khuyến nghị (recommendation) của câu hỏi"
+    expected: "8 trên 8 ảnh khớp: keep-* là hồ sơ như đang chạy (không dòng số chính dưới giá, tên phần không mũi tên); change-* của so-chinh-canh-gia có dòng «diện tích · loại căn» ngay dưới giá; change-* của phan-gap-duoc có mũi tên trước tên phần và một phần đã gập; bề ngang ảnh đúng cỡ tên tệp nói (360 hay 1440)"
+    evidence_required: [screenshot, observed, verifier, verified_at]
   - id: E11
-    criterion: AC-7
-    executor: test
-    cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
-    long_running: 15
-    layer: backend-effect
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
-    expected: "exit 0 ở bốn cỡ màn; ca 'AC-7 …' xanh: một dòng record-key-facts dạng '<diện tích> m² · <loại căn>' ngay sau dòng trạng thái và giá, khớp số của căn, ẩn khi bấm sửa hồ sơ"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E12
-    criterion: AC-8
-    executor: test
-    cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
-    long_running: 15
-    layer: backend-effect
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
-    expected: "exit 0 ở bốn cỡ màn; ca 'AC-8 …' xanh: mọi phần mở sẵn; bấm tên một phần thì thân ẩn, data-state closed; bấm lại thì thân hiện, data-state open; phần khác không đổi"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E13
-    criterion: AC-9
+    criterion: AC-6
     executor: script
     cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs changes
     long_running: 1
     layer: backend-effect
     paths: ["_acceptance/tham-khao-ho-so-can/rang/**"]
-    expected: "exit 0; dòng 'changes: from where it leaves <base> the branch changes <n> files, all in the matrix; none under tools/, mk/, ontology/, db/'. Chiều đỏ: E14"
+    expected: "exit 0; dòng 'changes: from where it leaves <base> the branch changes <n> files, all in the matrix; none under src/, tests/, tools/, mk/, ontology/, db/'. Chiều đỏ: E12"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E14
-    criterion: AC-9
+  - id: E12
+    criterion: AC-6
     executor: script
     cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only changes
     long_running: 2
     layer: backend-effect
     paths: ["_acceptance/tham-khao-ho-so-can/rang/**"]
-    expected: "exit 0, không dòng NOT HELD; 'held: changes as it is (green)'; 'held: changes with a tool file changed' với thông điệp 'changes: the branch changes tools/design-assembly/waiting.mjs, outside the matrix'; 'held: changes with README.md changed' với thông điệp 'changes: the branch changes README.md, outside the matrix'"
+    expected: "exit 0, không dòng NOT HELD; 'held: changes as it is (green)'; 'held: changes with a tool file changed' với thông điệp 'changes: the branch changes tools/design-assembly/waiting.mjs, outside the matrix'; 'held: changes with README.md changed' với thông điệp 'changes: the branch changes README.md, outside the matrix'; 'held: changes with a product file changed' với thông điệp 'changes: the branch changes src/modules/listings/ui/listing-record-full.tsx, outside the matrix'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E15
-    criterion: AC-7
-    executor: ui-check
-    layer: ui-observed
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**"]
-    steps:
-      - "Mở /proto/ho-so-can?thu=so-chinh-canh-gia ở 360 và 1440, nền sáng, mở một căn"
-      - "Chụp phần đầu hồ sơ: trạng thái, giá và dòng ngay dưới"
-    expected: "Một dòng «diện tích · loại căn» ngay dưới trạng thái và giá, cùng cỡ chữ với chữ thường của hồ sơ, không tràn, không bị cắt ở 360"
-    evidence_required: [screenshot, observed, verifier, verified_at]
-  - id: E16
-    criterion: AC-8
-    executor: ui-check
-    layer: ui-observed
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**"]
-    steps:
-      - "Mở /proto/ho-so-can?thu=phan-gap-duoc ở 360 và 1440, nền sáng, mở một căn"
-      - "Chụp hồ sơ trước khi bấm, rồi bấm tên phần «Căn» và chụp lại"
-    expected: "Trước khi bấm: mọi phần mở, tên mỗi phần có mũi tên xuống, vẫn đọc như tên phần (chữ nhỏ, in hoa, màu chữ phụ). Sau khi bấm: thân phần «Căn» ẩn, mũi tên của nó quay ngang, các phần khác còn nguyên"
-    evidence_required: [screenshot, observed, verifier, verified_at]
-  - id: E17
-    criterion: AC-6
-    executor: script
-    cmd: config:executors.design.khuon
-    long_running: 2
-    layer: backend-effect
-    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
-    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E18
-    criterion: AC-3
-    executor: ui-check
-    layer: ui-observed
-    paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "design/waiting/reference-ho-so-can-*.json"]
-    steps:
-      - "Mở tám ảnh của hai câu trong thư mục dùng chung: keep-360, keep-1440, change-360, change-1440 của reference-ho-so-can-so-chinh-canh-gia và của reference-ho-so-can-phan-gap-duoc"
-      - "Mở /proto/ho-so-can và /proto/ho-so-can?thu=<điểm> ở 360 và 1440, nền sáng, mở cùng một căn, chụp"
-      - "Đặt từng ảnh cạnh ảnh chụp của trang tương ứng"
-    expected: "8 trên 8 ảnh khớp trang của nó: keep-* không có dòng số chính và tên phần không có mũi tên; change-* của so-chinh-canh-gia có dòng «diện tích · loại căn» dưới giá; change-* của phan-gap-duoc có mũi tên trước tên phần; bề ngang ảnh đúng cỡ tên tệp nói (360 hay 1440)"
-    evidence_required: [screenshot, observed, verifier, verified_at]

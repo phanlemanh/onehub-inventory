@@ -13,10 +13,6 @@
     "change": ["change-360.png", "change-1440.png"],
     "recommends": "change"
   },
-  "trial": {
-    "path": "/proto/ho-so-can?thu=so-chinh-canh-gia",
-    "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
-  },
   "asked_on": "2026-12-12",
-  "filed": "d391cfda2fb9186e"
+  "filed": "7fece90ef2ae4c09"
 }

@@ -113,10 +113,6 @@
       "shots": {
         "keep": ["keep-360.png", "keep-1440.png"],
         "change": ["change-360.png", "change-1440.png"]
-      },
-      "trial": {
-        "path": "/proto/ho-so-can?thu=so-chinh-canh-gia",
-        "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
       }
     },
     {
@@ -132,15 +128,11 @@
       "page": "missing",
       "recommend": "Đổi: tên mỗi phần (từ «Căn» trở xuống) thành nút gập, có mũi tên trước tên; mở hồ sơ thì mọi phần mở sẵn, nhiều phần mở cùng lúc, và phần đã gập giữ nguyên khi đi Trước, Sau trong cùng ngăn.",
       "because": "Ba công cụ quản lý khách hàng (Twenty, HubSpot, Pipedrive) cho gập từng phần của tấm hồ sơ; hồ sơ căn trên điện thoại dài hơn ba màn, và đầu chủ làm việc hằng ngày ở phần trên (giá, lần chào), ít khi cần Hình ảnh, Các lần chào, Chủ nhà. Mở sẵn hết thì không giấu gì lúc mở, đúng lời Nielsen Norman Group: tránh bắt bấm mới thấy, cho mở nhiều phần và giữ trạng thái.",
-      "about": "behaviour",
+      "about": "look",
       "recommends": "change",
       "shots": {
         "keep": ["keep-360.png", "keep-1440.png"],
         "change": ["change-360.png", "change-1440.png"]
-      },
-      "trial": {
-        "path": "/proto/ho-so-can?thu=phan-gap-duoc",
-        "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
       }
     },
     {

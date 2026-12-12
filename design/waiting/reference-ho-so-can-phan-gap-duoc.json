@@ -15,10 +15,6 @@
     "change": ["change-360.png", "change-1440.png"],
     "recommends": "change"
   },
-  "trial": {
-    "path": "/proto/ho-so-can?thu=phan-gap-duoc",
-    "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
-  },
   "asked_on": "2026-12-12",
-  "filed": "77c2fafb063423e9"
+  "filed": "37f4b44c9d849575"
 }

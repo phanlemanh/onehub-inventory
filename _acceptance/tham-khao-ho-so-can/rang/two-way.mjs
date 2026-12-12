@@ -111,6 +111,11 @@ const CASES = {
       (dir) => appendFileSync(path.join(dir, "README.md"), "\n"),
       "changes: the branch changes README.md, outside the matrix",
     ],
+    [
+      "with a product file changed",
+      (dir) => appendFileSync(path.join(dir, "src/modules/listings/ui/listing-record-full.tsx"), "\n"),
+      "changes: the branch changes src/modules/listings/ui/listing-record-full.tsx, outside the matrix",
+    ],
   ],
 };
 

@@ -41,9 +41,9 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   if (slug === CONTACTS_SLUG) return <ContactsShowcase searchParams={searchParams} />;
   if (slug === PERMISSIONS_SLUG) return <BangQuyenShowcase searchParams={searchParams} />;
   if (slug === RECORD_SLUG) {
-    const { khe, thu } = (await searchParams) as { khe?: string; thu?: string };
+    const { khe } = (await searchParams) as { khe?: string };
     return (
-      <RecordShowcase khe={khe} thu={thu}>
+      <RecordShowcase khe={khe}>
         <InventoryPage searchParams={searchParams} />
       </RecordShowcase>
     );
