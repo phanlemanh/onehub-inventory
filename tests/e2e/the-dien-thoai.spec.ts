@@ -68,17 +68,20 @@ test.describe("nguong (E2)", () => {
       );
       if (sideways) throw new Error(`page scrolls sideways at ${width}`);
       if (phone) {
-        // The whole card item, not its link: with rows to tick, the card's 64 px tile stands beside the link as the tick
-        // box (row 16, AC-7 lối P2, the owner at its scope gate 08/12), so the item keeps the full width and the link is
-        // what is left of it. The tile keeps the size P2 drew, so the card is never narrowed for the box.
+        // The whole card item, not its link: with rows to tick, the card's tile stands beside the link as the tick box
+        // (row 16, AC-7 lối P2, the owner at its scope gate 08/12), so the item keeps the full width and the link is what
+        // is left of it. A card with a photo keeps the 64 px photo as its tile; a card without one has a 44 × 44 px box
+        // holding the tick alone (row VP10-3, AC-4, Hỏi-1: the grey 64 px square is gone), never below the 44 px floor.
         const item = cards(page).first().locator("xpath=..");
         const first = await item.boundingBox();
         if (Math.round(first!.width) < width - 60)
           throw new Error(`phone list not full width at ${width}`);
-        const tile = await item.locator('[data-slot="phone-card-select"]').boundingBox();
-        if (!tile || Math.round(tile.width) !== 64 || Math.round(tile.height) !== 64)
+        const select = item.locator('[data-slot="phone-card-select"]');
+        const tile = await select.boundingBox();
+        const side = (await select.locator("img").count()) > 0 ? 64 : 44;
+        if (!tile || Math.round(tile.width) !== side || Math.round(tile.height) !== side)
           throw new Error(
-            `tick tile is not the card's 64 px tile at ${width}: ${tile?.width}×${tile?.height}`,
+            `tick tile is not the card's ${side} px tile at ${width}: ${tile?.width}×${tile?.height}`,
           );
         const min = width === 360 ? 6 : 7;
         if (width !== 767 && (await cardsInView(page)) < min)

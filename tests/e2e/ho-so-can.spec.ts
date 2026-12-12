@@ -844,7 +844,8 @@ test.describe("E4 · the record lives in the address", () => {
     await openInventory(page, "?record=khong-co");
     await page.waitForTimeout(300);
     await expect(panel(page)).toHaveCount(0);
-    await expect(page.locator('[data-slot="region-count"]')).toContainText("60");
+    // The row count sits in the grid's footer since row VP10-3 (D1).
+    await expect(page.locator('[data-slot="region-footer-count"]:visible')).toContainText("60");
     expect(errors).toEqual([]);
   });
 
