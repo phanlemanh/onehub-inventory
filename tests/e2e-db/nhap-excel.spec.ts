@@ -33,10 +33,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
 import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
+import { laneVar } from "../support/lane";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
 const COMPANY = "[Sàn thử nạp tệp]";
 const personOf = (role: Role) => ({
@@ -49,7 +51,7 @@ let made: Promise<void> | null = null;
 /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
 function makeWorld(): Promise<void> {
   made ??= (async () => {
-    const db = new pg.Client({ connectionString: OWNER_URL });
+    const db = new pg.Client({ connectionString: ownerUrl() });
     await db.connect();
     try {
       const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
@@ -392,7 +394,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
 
 /** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
 async function listingCount(): Promise<number> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ n: string }>(
@@ -644,7 +646,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
   await apply.click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ email: string }>(
@@ -742,7 +744,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
   await page.getByRole("button", { name: /^Áp/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible();
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const { rows } = await db.query<{ email: string }>(
@@ -833,7 +835,7 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
 
 /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
 async function emptyInventory(): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const company = "(select id from companies where name = $1)";
@@ -939,7 +941,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
  * import templates too, so the same file shape asks its column questions again.
  */
 async function retireLabels(templates = false): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])
@@ -1223,7 +1225,7 @@ test("hinh dang anh: the pictures of the block, the merge offer and the error li
   await page.goto("/nhap-tep");
   await waitReady(page);
   // Two unit codes of the sample catalog, so the preview asks nothing and only the errors stand out.
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   const codes = (
     await db

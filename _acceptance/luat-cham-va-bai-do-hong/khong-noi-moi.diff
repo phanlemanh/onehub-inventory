@@ -1,0 +1,1851 @@
+diff --git a/_acceptance/chuan-hoa-he-design/evals.yaml b/_acceptance/chuan-hoa-he-design/evals.yaml
+index b7a8e55e..dec75947 100644
+--- a/_acceptance/chuan-hoa-he-design/evals.yaml
++++ b/_acceptance/chuan-hoa-he-design/evals.yaml
+@@ -25,7 +25,7 @@ evals:
+     ref: _acceptance/chuan-hoa-he-design/rang/chay.sh
+     cmd: bash _acceptance/chuan-hoa-he-design/rang/chay.sh E3
+     paths: [src/lib/format/index.ts, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/e2e/chuan-hoa-mau.spec.ts]
+-    expected: "exit 0; chuan-hoa-mau.spec.ts «AC-2 · one colour per status everywhere», sáng và tối, ma trận viết sẵn 22 ô mỗi nền = 44 ô: lưới 1440 (6 trạng thái), thẻ điện thoại 360 (6), đầu ngăn chi tiết của một căn mỗi trạng thái (6), lịch sử lần chào (4: Đang giao dịch, Ngừng hẳn, Đã bán của căn 0905; Chưa đủ để rao của căn 1202); mỗi ô so màu chữ với ô lưới cùng trạng thái cùng nền, ΔE2000 ≤ 3; bài in số ô đã đo và đòi đúng 44. Chiều đỏ: ép nhãn trong ngăn sang biến thể khác cho 'status Active differs between grid and record head, light'; thiếu một ô cho tên ô, ví dụ 'no Pending badge in offer history, dark'; số ô khác 44 cho 'measured 43 of 44 cells'."
++    expected: "exit 0; chuan-hoa-mau.spec.ts «AC-2 · one colour per status everywhere», sáng và tối, lưới 1440 (6 trạng thái) là chuẩn, ma trận viết sẵn 16 ô so mỗi nền = 32 lần so: thẻ điện thoại 360 (6), đầu ngăn chi tiết của một căn mỗi trạng thái (6), lịch sử lần chào (4: Đang giao dịch, Ngừng hẳn, Đã bán của căn 0905; Chưa đủ để rao của căn 1202); mỗi ô so màu chữ với ô lưới cùng trạng thái cùng nền, ΔE2000 ≤ 3, không ô nào là lưới so với chính nó (sửa sau ký, luat-cham-va-bai-do-hong: bản ký đếm 44 gồm 12 ô lưới tự so); bài in «AC-2 colour comparisons made: 32 of 32 …» và đòi đúng 32. Chiều đỏ: ép nhãn trong ngăn sang biến thể khác cho 'status Active differs between grid and record head, light'; thiếu một ô cho tên ô, ví dụ 'no Pending badge in offer history, dark'; một ô lưới trong danh sách so cho 'a cell compares the grid with itself: grid Active, light'; số ô khác 32 cho 'measured 30 of 32 cells' (danh sách mất một ô là mất hai lần so, sáng và tối)."
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+   - id: E4
+diff --git a/_acceptance/chuan-hoa-he-design/rang/chay.sh b/_acceptance/chuan-hoa-he-design/rang/chay.sh
+index bedfd50b..3df72430 100755
+--- a/_acceptance/chuan-hoa-he-design/rang/chay.sh
++++ b/_acceptance/chuan-hoa-he-design/rang/chay.sh
+@@ -5,6 +5,13 @@ set -euo pipefail
+ cd "$(dirname "$0")/../../.."
+
+ pw() { npx playwright test "$@" --reporter=list; }
++# The signed-in evals need the caller's own lane: no default, so a run on another lane never reaches lane vp11's
++# Postgres (luat-cham-va-bai-do-hong, class C5). Set DB_LANE and DB_PORT of your lane (make db-up).
++need_lane() {
++  for v in DB_LANE DB_PORT; do
++    [ -n "${!v:-}" ] || { echo "chay.sh: $v is not set — set DB_LANE and DB_PORT of your own lane; there is no default lane" >&2; exit 2; }
++  done
++}
+
+ case "${1:-}" in
+   E1) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-1 · " ;;
+@@ -12,20 +19,22 @@ case "${1:-}" in
+   E4) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-3 · " ;;
+   E19) pw tests/e2e/chuan-hoa-mau.spec.ts -g "AC-11 · " ;;
+   # E5 also measures Tuỳ chỉnh của sàn (no record: Enter moves down), a signed-in screen, on this record's DB lane.
+-  E5) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-4 · " && npx vitest run src/components/candidate/data-region-keys.test.tsx --coverage.enabled=false --reporter=verbose \
+-        && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts -g "AC-4 · " --reporter=list ;;
++  E5) need_lane && pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-4 · " && npx vitest run src/components/candidate/data-region-keys.test.tsx --coverage.enabled=false --reporter=verbose \
++        && npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts -g "AC-4 · " --reporter=list ;;
+   E6) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-5 · " ;;
+   E7) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-6 · " ;;
+   E8) pw tests/e2e/chuan-hoa-sua-o.spec.ts -g "AC-7 · " && npx vitest run src/components/candidate/cell-editor.test.tsx --coverage.enabled=false --reporter=verbose ;;
+   E9) pw tests/e2e/chuan-hoa-tro-giup.spec.ts ;;
+-  E18) DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts --reporter=list ;;
+-  E12) make -s design-role-table && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwright test -c playwright.db.config.ts --reporter=list ;;
++  E18) need_lane && npx playwright test -c playwright.db.config.ts tests/e2e-db/chuan-hoa-ghi-mot-lan.spec.ts --reporter=list ;;
++  E12) need_lane && make -s design-role-table && npx playwright test -c playwright.db.config.ts --reporter=list ;;
+   # The round's own commits only, from the approved record (ae33fce6), first parent, no merges: what other rows bring
+   # in through a merge (row 11 adds reui/stepper.tsx by the CLI) is not this round's, and the measure stays the same
+   # after this branch is merged (kit item 9: merge-base to HEAD means nothing then).
+-  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..HEAD -- src/components/ui src/components/reui | sort -u)"
++  # Head fixed at the PR #136 tip merged into main (f91baac1), not HEAD: on main or another branch HEAD's first parent
++  # is no longer this round's history (luat-cham-va-bai-do-hong, class C1).
++  E13) touched="$(git log --first-parent --no-merges --format= --name-only ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d -- src/components/ui src/components/reui | sort -u)"
+        if [ -n "$touched" ]; then echo "vendor files changed by this round:"; echo "$touched"; exit 1; fi
+-       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..HEAD | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
++       [ "$(git log --first-parent --no-merges --format=%H ae33fce6..f91baac14e477d0b93490347226ac49ecf04ba8d | wc -l)" -gt 0 ] || { echo "no commit of this round found"; exit 1; }
+        echo "vendor folders untouched" ;;
+   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
+ esac
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
+index 70410663..48eaee29 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
++++ b/_acceptance/dat-khoa-cau-hoi-hien/evals.yaml
+@@ -12,9 +12,9 @@ evals:
+     layer: backend-effect
+     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
+     expected: >-
+-      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 5/5 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
++      exit 0; in «ok tty-that — make dat-khoa trên terminal thật: 6/6 câu hỏi còn trên màn, mỗi câu một dòng; khoá nhận
+       đúng, chữ đã dán không hiện (…)», «ok tty-doi-co — terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler:
+-      5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
++      6/6 câu hỏi vẫn còn trên màn, khoá nhận đúng» và dòng cuối «kiem: 5/5 ca đạt (…)». Chiều đỏ: câu hỏi bị xoá hay không
+       đứng nguyên một dòng → «câu hỏi không còn trên màn: <tên>» (bản phá pha-thu-tu-cu, pha-thu-tu-cu-doi-co của E1t);
+       câu hỏi lệch thứ tự → «câu hỏi sai thứ tự: <tên>» (pha-sai-thu-tu); đổi cỡ không làm readline vẽ lại → «đổi cỡ không
+       làm readline vẽ lại dòng nhập — ca không đo gì» (pha-khong-doi-co); byte có chuỗi điều khiển mô hình màn không biết →
+@@ -33,7 +33,7 @@ evals:
+       khi chuỗi pooler được mã hoá. Chiều đỏ: «chữ đã dán hiện ra màn: <tên>» (bản phá pha-hien-chu), «khoá nhận sai:
+       <tên>» (pha-nhan-sai; pha-bo-ma-hoa đỏ «khoá nhận sai: MIGRATE_DATABASE_URL»), «khoá sinh sai: <tên>» (pha-sinh-sai
+       đỏ «khoá sinh sai: AUTH_SECRET»), «lệnh không xong: exit <n>», «lệnh treo: trả
+-      lời <k>/5 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
++      lời <k>/6 câu»; gh trên PATH không phải bản giả → «kiem: không chạy được — gh trên PATH không phải bản giả …» (exit 2,
+       trước khi chạy lệnh nào).
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E3
+@@ -43,7 +43,7 @@ evals:
+     layer: backend-effect
+     paths: ["tools/deploy/dat-khoa.mjs", "mk/deploy.mk", "_acceptance/dat-khoa-cau-hoi-hien/rang/**"]
+     expected: >-
+-      exit 0; in «ok khong-tty — ống dẫn: 5 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
++      exit 0; in «ok khong-tty — ống dẫn: 6 câu hỏi, đọc từng dòng, khoá nhận đúng». Chiều đỏ: «DO khong-tty: ống dẫn
+       không hỏi: <tên>», «câu hỏi ra luồng ra: <tên>» (bản phá pha-hoi-ra-luong-ra), «khoá nhận sai: <tên>» — bản phá pha-thieu-dong của E1t (bỏ dòng đầu, mọi câu trả lời lệch một
+       câu) đỏ «khoá nhận sai: VERCEL_TOKEN».
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs
+index 63f5adfa..e2862934 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/bai-kiem.mjs
+@@ -29,6 +29,19 @@ function copy(name, change) {
+     process.exit(2);
+   }
+   writeFileSync(join(dir, "dat-khoa.mjs"), change ? src.split(NEW_ORDER).join(OLD_ORDER) : src);
++  // Sibling modules the source imports (./x.mjs), followed through their own imports, go into the copy unchanged:
++  // a copy that misses one fails on the import, not on the assertion (cea25104 added ./kiem-nhanh.mjs).
++  const seen = new Set();
++  const follow = (text) => {
++    for (const [, rel] of text.matchAll(/from\s+["']\.\/([^"']+)["']/g)) {
++      if (seen.has(rel) || rel === "dat-khoa.mjs") continue;
++      seen.add(rel);
++      const from = join(dirname(SOURCE), rel);
++      copyFileSync(from, join(dir, rel));
++      follow(readFileSync(from, "utf8"));
++    }
++  };
++  follow(src);
+   copyFileSync(TEST, join(dir, "dat-khoa-ask.test.ts"));
+   writeFileSync(join(dir, "vitest.config.mjs"), "export default { test: { include: ['*.test.ts'] } };\n");
+   const r = spawnSync("npx", ["vitest", "run", "--root", dir, "--config", join(dir, "vitest.config.mjs")], {
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
+new file mode 100644
+index 00000000..669b4e7d
+--- /dev/null
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 81bc090ced2419afe21cc45fe43c98b45bb088e1
++dinh 290aa90877e176295ed9cf92cf6f5f51a692b6c3
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
+index 7dcb46aa..6ae8825e 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs
+@@ -9,7 +9,7 @@
+ // Each case prints `ok <case> — …` or `DO <case>: …`; the last line is `kiem: <n>/<m> ca đạt` (exit 0 only when all
+ // pass). Exit 2 when the measure cannot run here.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { dirname, join, relative, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+@@ -29,6 +29,9 @@ const QUESTIONS = [
+   ["MIGRATE_DATABASE_URL", "staging · MIGRATE_DATABASE_URL (chuỗi Session pooler; để trống thì giữ): "],
+   ["mật khẩu", "staging · mật khẩu vai chủ Supabase: "],
+   ["RESEND_API_KEY", "staging · RESEND_API_KEY (để trống thì giữ): "],
++  // Asked since main cea25104 (2026-12-05, photo store key), after the PR this record measures: the base of the PR
++  // does not ask it, so the control case on the old code leaves it out (QUESTIONS_SINCE below).
++  ["PHOTO_STORE_KEY", "staging · PHOTO_STORE_KEY («Secret key» của kho ảnh Supabase; để trống thì giữ): "],
+   [
+     "VERCEL_AUTOMATION_BYPASS_SECRET",
+     "staging · VERCEL_AUTOMATION_BYPASS_SECRET (tuỳ chọn; để trống thì bỏ qua): ",
+@@ -38,13 +41,26 @@ const QUESTIONS = [
+ // Split so the repo's secret scan (tests/khong-khoa-bi-mat.test.ts) does not read it as a real connection string.
+ const POOLER = "postgresql" + "://postgres.thu0000:[YOUR-PASSWORD]" + "@aws-0-thu.pooler.supabase.com:5432/postgres";
+ const PASSWORD = "mk@thu#0005";
+-const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", "khoa-thu-0006"];
++// Plainly a test value: the prefix the command asks for, then «test_000», too short for the secret scan's pattern.
++const PHOTO_KEY = "sb_secret_test_000";
++const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", PHOTO_KEY, "khoa-thu-0006"];
+ const EXPECTED = {
+   VERCEL_TOKEN: "khoa-thu-0001",
+   MIGRATE_DATABASE_URL: POOLER.replace("[YOUR-PASSWORD]", encodeURIComponent(PASSWORD)),
+   RESEND_API_KEY: "re_khoa-thu-0004",
++  PHOTO_STORE_KEY: PHOTO_KEY,
+   VERCEL_AUTOMATION_BYPASS_SECRET: "khoa-thu-0006",
+ };
++const QUESTIONS_SINCE = ["PHOTO_STORE_KEY"];
++/** The questions, answers and keys of one version of the command: the current one, or the PR's base (`base`). */
++function questionSet(base = false) {
++  const keep = QUESTIONS.map((q, i) => i).filter((i) => !base || !QUESTIONS_SINCE.includes(QUESTIONS[i][0]));
++  return {
++    questions: keep.map((i) => QUESTIONS[i]),
++    answers: keep.map((i) => ANSWERS[i]),
++    expected: Object.fromEntries(Object.entries(EXPECTED).filter(([k]) => !base || !QUESTIONS_SINCE.includes(k))),
++  };
++}
+ const REDRAW = "\x1b[1G\x1b[0J"; // readline's redraw of the input line: cursor to column 1, clear to the end of the screen
+ const GENERATED = { AUTH_SECRET: /^[A-Za-z0-9_-]{64}$/, LOGIN_DB_PASSWORD: /^[A-Za-z0-9]{40}$/ };
+
+@@ -92,7 +108,7 @@ function ghLog(log) {
+ }
+
+ // ---- runs --------------------------------------------------------------------------------------------------------
+-const plainAnswers = () => QUESTIONS.map(([, q], i) => ({ after: q.trimEnd(), send: ANSWERS[i] }));
++const plainAnswers = (set = questionSet()) => set.questions.map(([, q], i) => ({ after: q.trimEnd(), send: set.answers[i] }));
+ // A person on an 80-column terminal pastes half the pooler string, drags the window to 60 columns (the command gets
+ // SIGWINCH and readline redraws the input line), pastes the rest and presses Enter.
+ const resizeAnswers = () => {
+@@ -102,8 +118,9 @@ const resizeAnswers = () => {
+   return a;
+ };
+
+-// Break of the self-test only: puts an environment back into the plan file, as the measure did before round 3. The
+-// environment it writes is a fake one holding only the bait variable — never the grader's real environment.
++// Break of the self-test only: puts the run's environment back into the plan file through the same line the measure
++// used before round 3 (the env handed to pty.py). The break swaps process.env for a fake one first, so what reaches the
++// disk is the fake environment with the bait variable — never the grader's real one (luat-cham-va-bai-do-hong, C4 (v)).
+ let planCarriesEnv = false;
+
+ /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
+@@ -111,19 +128,22 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
+   const log = join(RUN, `${name}.gh.log`);
+   const raw = join(RUN, `${name}.tty`);
+   const plan = join(RUN, `${name}.plan.json`);
++  const env = envFor(log);
+   writeFileSync(
+     plan,
+     JSON.stringify({
+       cmd,
+       cwd: ROOT,
+-      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
++      // The break writes the environment's names with every value masked but the bait's: what it must show is that the
++      // environment reaches the disk, and the grader's PATH, HOME or user name never does (rule L4).
++      ...(planCarriesEnv ? { env: Object.fromEntries(Object.keys(env).map((k) => [k, env[k] === BAIT ? BAIT : "<che>"])) } : {}),
+       timeout: 60,
+       cols,
+       answers,
+     }),
+   );
+   // The environment goes to pty.py in memory, never through the plan file (no secret of the grader on disk).
+-  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env: envFor(log) });
++  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env });
+   if (r.status !== 0) cannot(`pty.py thoát ${r.status}: ${(r.stderr || "").trim().split("\n").pop()}`);
+   const meta = JSON.parse(r.stdout.trim().split("\n").pop());
+   const buf = readFileSync(raw);
+@@ -154,28 +174,28 @@ function onPipe(name, answers, cmd = viaMake) {
+ }
+
+ // ---- checks (each returns the red lines, empty when green) -------------------------------------------------------
+-function secretsWrong(secrets) {
++function secretsWrong(secrets, expected = EXPECTED) {
+   const bad = [];
+-  for (const [k, v] of Object.entries(EXPECTED)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
++  for (const [k, v] of Object.entries(expected)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
+   for (const [k, re] of Object.entries(GENERATED)) if (!re.test(secrets[k] ?? "")) bad.push(`khoá sinh sai: ${k}`);
+   return bad;
+ }
+
+ /** AC-1 + AC-2 on the terminal. */
+-function checkTerminal(run) {
++function checkTerminal(run, set = questionSet()) {
+   const bad = [];
+   let at = -1;
+-  for (const [name, q] of QUESTIONS) {
++  for (const [name, q] of set.questions) {
+     const i = run.screen.findIndex((l, k) => k > at && l === q.trimEnd());
+     if (i >= 0) at = i;
+     else if (run.screen.includes(q.trimEnd())) bad.push(`câu hỏi sai thứ tự: ${name}`);
+     else bad.push(`câu hỏi không còn trên màn: ${name}`);
+   }
+-  ANSWERS.forEach((a, i) => {
+-    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${QUESTIONS[i][0]}`);
++  set.answers.forEach((a, i) => {
++    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${set.questions[i][0]}`);
+   });
+-  bad.push(...secretsWrong(run.secrets));
+-  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${QUESTIONS.length} câu`);
++  bad.push(...secretsWrong(run.secrets, set.expected));
++  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${set.questions.length} câu`);
+   if (run.exit !== 0 || !run.screen.includes("dat-khoa staging: xong")) bad.push(`lệnh không xong: exit ${run.exit}`);
+   return bad;
+ }
+@@ -201,15 +221,21 @@ function checkPipe(run) {
+ }
+
+ // ---- versions of the source under test ---------------------------------------------------------------------------
++/** Base of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+ function baseRef() {
+-  try {
+-    return execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+-  } catch {
+-    return cannot("không tìm được điểm rẽ với origin/main");
+-  }
++  // Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) cannot("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    cannot("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return m[0][2];
+ }
+
+-/** The file at the fork point with main: the order before the PR (question written after readline started). */
++/** The file at the PR's base: the order before the PR (question written after readline started). */
+ function oldSource() {
+   const p = join(RUN, "ban-cu", "dat-khoa.mjs");
+   mkdirSync(dirname(p), { recursive: true });
+@@ -224,6 +250,8 @@ function broken(name, from, to) {
+   const p = join(RUN, name, "dat-khoa.mjs");
+   mkdirSync(dirname(p), { recursive: true });
+   writeFileSync(p, src.split(from).join(to));
++  // The source imports sibling modules (./kiem-nhanh.mjs since main cea25104); the copy needs them beside it.
++  for (const [, f] of src.matchAll(/from "\.\/([^"]+)"/g)) copyFileSync(join(dirname(SOURCE), f), join(dirname(p), f));
+   return p;
+ }
+
+@@ -258,16 +286,17 @@ function main() {
+   report(
+     "tty-doi-co",
+     checkResize(r),
+-    "terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: 5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng",
++    `terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: ${QUESTIONS.length}/${QUESTIONS.length} câu hỏi vẫn còn trên màn, khoá nhận đúng`,
+   );
+   const p = onPipe("khong-tty", ANSWERS);
+   report("khong-tty", checkPipe(p), `ống dẫn: ${QUESTIONS.length} câu hỏi, đọc từng dòng, khoá nhận đúng`);
+-  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()));
+-  const { red: oldRed, lost } = judgeOld(checkTerminal(old));
++  const base = questionSet(true);
++  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()), { answers: plainAnswers(base) });
++  const { red: oldRed, lost } = judgeOld(checkTerminal(old, base), base);
+   report(
+     "ban-cu-mat-cau-hoi",
+     oldRed,
+-    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${QUESTIONS.length} câu hỏi bị xoá khỏi màn`,
++    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${base.questions.length} câu hỏi bị xoá khỏi màn`,
+   );
+   report("gh-gia", [], "gh trên PATH là bản giả của phép đo; không lệnh nào chạm GitHub");
+ }
+@@ -276,12 +305,12 @@ function main() {
+  * Control case (AC-4 b): the old code must lose every question AND have really run to the end (every answer taken,
+  * keys right, exit 0) — a run that broke before asking anything also leaves no question on the screen.
+  */
+-function judgeOld(errs) {
++function judgeOld(errs, set = questionSet(true)) {
+   const lost = errs.filter((l) => l.startsWith("câu hỏi không còn trên màn"));
+   const notRun = errs.filter((l) => !l.startsWith("câu hỏi không còn trên màn") && !l.startsWith("câu hỏi sai thứ tự"));
+   if (notRun.length) return { red: [`bản trước PR không chạy trọn: ${notRun[0]}`], lost };
+-  if (lost.length !== QUESTIONS.length)
+-    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${QUESTIONS.length})`], lost };
++  if (lost.length !== set.questions.length)
++    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${set.questions.length})`], lost };
+   return { red: [], lost };
+ }
+
+@@ -323,12 +352,25 @@ function selfTest() {
+   const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
+   const dropBreakPlan = () => rmSync(breakPlan, { force: true });
+   process.once("exit", dropBreakPlan);
++  const realEnv = process.env;
+   try {
++    // A fake environment: what a run needs to start, plus the bait. The real one is put back in finally.
++    const keep = ["HOME", "TMPDIR", "USER", "LOGNAME", "SHELL"];
++    process.env = { ...Object.fromEntries(keep.filter((k) => realEnv[k]).map((k) => [k, realEnv[k]])), KIEM_MOI_THU: BAIT };
+     planCarriesEnv = true;
+     onTerminal("pha-plan-mang-env", viaMake);
+     planCarriesEnv = false;
+-    expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
++    process.env = realEnv;
++    // One case, two halves: the bait reaches the disk through the real line, and (rule L4) the break's own file holds the
++    // bait and masked values only, never a value of the grader's machine.
++    const written = JSON.parse(readFileSync(breakPlan, "utf8")).env ?? {};
++    const real = Object.keys(written).filter((k) => written[k] !== BAIT && written[k] !== "<che>");
++    if (real.length) {
++      cases.push(false);
++      console.log(`DO pha-plan-mang-env: giá trị thật của máy ra đĩa: ${real.join(", ")}`);
++    } else expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
+   } finally {
++    process.env = realEnv;
+     planCarriesEnv = false;
+     dropBreakPlan();
+   }
+@@ -392,7 +434,7 @@ function selfTest() {
+   writeFileSync(stopped, `process.exit(3);\n${readFileSync(oldSource(), "utf8")}`);
+   expect(
+     "pha-ban-cu-khong-chay",
+-    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped)))).red,
++    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped), { answers: plainAnswers(questionSet(true)) }), questionSet(true))).red,
+     "bản trước PR không chạy trọn",
+   );
+   expect(
+diff --git a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs b/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
+index 33ee6055..a8b8f664 100644
+--- a/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
++++ b/_acceptance/dat-khoa-cau-hoi-hien/rang/pham-vi.mjs
+@@ -1,17 +1,19 @@
+ #!/usr/bin/env node
+-// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), against the fork point of the branch with origin/main:
++// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), over the PR's fixed range in rang/khoang.txt (goc..dinh):
+ //   - besides the record _acceptance/, one wiki/log/ entry and the two machine-drawn pages, the PR touches only tools/deploy/dat-khoa.mjs and its
+ //     new test tools/deploy/dat-khoa-ask.test.ts;
+ //   - inside dat-khoa.mjs every changed line lies in the asking function terminalAsk — the checks, the questions and
+ //     the way values go to `gh secret set` are unchanged.
+ //
+-//   node pham-vi.mjs            measure the current branch
++//   node pham-vi.mjs            measure PR #134's fixed range (red when rang/khoang.txt is missing or malformed)
+ //   node pham-vi.mjs --tu-kiem  healthy input green, four breaks of the real git output red with their pinned message
+-import { execFileSync } from "node:child_process";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+ const SOURCE = "tools/deploy/dat-khoa.mjs";
+ const DESIGN = [SOURCE, "tools/deploy/dat-khoa-ask.test.ts"];
+@@ -59,10 +61,25 @@ export function check(nameStatus, diff, span) {
+   return { errs, n: rows.length };
+ }
+
+-const base = git("merge-base", "origin/main", "HEAD").trim();
+-const realNames = git("diff", "--name-status", "-M", base, "HEAD");
+-const realDiff = git("diff", "-U0", base, "HEAD", "--", SOURCE);
+-const span = askSpan(git("show", `HEAD:${SOURCE}`));
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
++const { base, head } = khoang();
++const realNames = git("diff", "--name-status", "-M", base, head);
++const realDiff = git("diff", "-U0", base, head, "--", SOURCE);
++const span = askSpan(git("show", `${head}:${SOURCE}`));
+
+ if (process.argv.includes("--tu-kiem")) {
+   // Fixtures are the real git output (round trip), each broken in one place.
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml b/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
+index 4b8097f3..80755dc6 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/evals.yaml
+@@ -23,8 +23,8 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "db/scripts/psql.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt 14 tệp» và «ok du-migration — vai chủ không siêu
+-      cấp áp đủ 15 tệp». Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
++      exit 0; in «ok noi-ban-thu — chỉ 001_nen đã áp, chạy lại áp nốt N−1 tệp» và «ok du-migration — vai chủ không siêu
++      cấp áp đủ N tệp», với N là số tệp migration trên cây đang đo (15 lúc ký). Chiều đỏ: «DO noi-ban-thu: vai chủ không nối được từ trạng thái bản thử» hay «DO du-migration:
+       vai chủ không áp đủ migration» kèm ba dòng lỗi cuối của psql; bản phá E1t «pha-thieu-001-vai-khi-da-co-vai» cho
+       thấy thiếu 001 thì 002 dừng.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+@@ -48,7 +48,8 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0; in «ok da-ap-tu-truoc — đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi».
++      exit 0; in «ok da-ap-tu-truoc — đã áp N−2 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi», với N
++      là số tệp migration trên cây đang đo (13 tệp cũ lúc ký).
+       Chiều đỏ: «DO da-ap-tu-truoc: cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: … in «<các dòng>»» khi lệnh
+       in khác đúng ba dòng «đã áp 001_vai_chu_khong_sieu_cap.sql | đã áp 004_thu_quyen_tao_cua_vai_danh_tinh.sql | xong
+       — 2 migration mới», kèm dòng lệch bản siêu vai nếu có.
+@@ -62,7 +63,8 @@ evals:
+     expected: >-
+       exit 0; in «ok cach-ly-dich — cach-ly-dich: <n> ca đạt» với n ≥ 4; hai sàn mẫu ghi bằng vai chủ giả Supabase,
+       vai đăng nhập do vai chủ ấy tạo qua migration 008. Chiều đỏ: «DO cach-ly-dich: cach-ly-dich.sh
+-      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>»; các bản phá của chính cach-ly-dich.sh do hồ sơ
++      đỏ với vai chủ không siêu cấp: exit <m>, «<dòng cuối>» <lỗi>», hay «DO cach-ly-dich: cơ sở chưa nâng cấp đủ: …» khi sổ
++      migration của cơ sở khác danh sách tệp (ca phá pha-cach-ly-dich-nang-cap-do của E1t); các bản phá của chính cach-ly-dich.sh do hồ sơ
+       moi-truong-thu-va-ban-that ghim (executors.test.cach_ly_dich), không đo lại ở đây.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E1t
+@@ -72,10 +74,11 @@ evals:
+     layer: backend-effect
+     paths: ["db/migrations/**", "db/scripts/migrate.sh", "_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs"]
+     expected: >-
+-      exit 0, dòng cuối «tu-kiem: 5/5 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
++      exit 0, dòng cuối «tu-kiem: ≥ 4/6 ca đúng (postgres 17.<n> …)»: «ok vat-lanh — vật lành xanh»; «ok pha-thieu-004 —
+       trạng thái cuối lệch bản siêu vai» (thông điệp có «vai danh tính còn quyền CREATE»); «ok
+       pha-quyen-chi-khi-khong-sieu — trạng thái cuối lệch bản siêu vai»; «ok pha-thieu-001-vai-khi-da-co-vai — vai chủ
+-      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
++      dừng: … permission denied for schema app · lỗi khi áp 002_dang_nhap_ma_email.sql»; «ok pha-cach-ly-dich-nang-cap-do — cơ sở chưa nâng cấp đủ: <k>/N migration đã áp, không chạy cach-ly-dich.sh» (cơ sở dừng
++      sau 008, N là số tệp migration trên cây); «ok pha-them-thanh-vien — vai lệch bản siêu vai (1 dòng)». Một bản phá không đỏ đúng
+       thông điệp → «DO <ca>: …» và exit 1.
+     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+   - id: E6
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
+index 3601d375..672b4d36 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs
+@@ -12,11 +12,15 @@
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs [--cho <phút>]
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs --tu-kiem [--cho <phút>]  # dữ liệu thật xanh, mỗi dòng đỏ một bản phá
+ //   --cho: chờ tối đa bấy nhiêu phút cho lượt trên đầu nhánh xong (lượt chấm bắt đầu ngay sau khi đẩy).
+-import { execFileSync } from "node:child_process";
++// The branch head and the fork point are PR #135's fixed range in rang/khoang.txt («goc», «dinh»), not HEAD and
++// origin/main; a missing or malformed file is red.
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+ // GitHub's API quota is shared by every session of the account: when it is spent, wait for its reset (inside --cho)
+ // rather than crash; past --cho the measure stops with one pinned line.
+@@ -50,9 +54,23 @@ export const parseReuse = (log) => {
+ };
+ const JOBS = ["quick", "check", "e2e", "e2e-db"];
+
+-const head = sh("git", ["rev-parse", "HEAD"]).trim();
+-const base = sh("git", ["merge-base", "origin/main", "HEAD"]).trim();
+-const code = sh("git", ["log", "--format=%H", `${base}..HEAD`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`ci: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1): the PR's head is the commit whose CI is read.
++const { base, head } = khoang();
++const code = sh("git", ["log", "--format=%H", `${base}..${head}`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
+
+ function latestRun(sha, wait) {
+   const deadline = Date.now() + wait * 60_000;
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt
+new file mode 100644
+index 00000000..7f3dee25
+--- /dev/null
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 2df6f1903f4dca319f1163f3966ea556f55aff89
++dinh d0e8629afd039a239bde948ad32b1161f765fd3f
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
+index 324b7540..676906c0 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs
+@@ -44,8 +44,17 @@ const NEW = ["001_vai_chu_khong_sieu_cap.sql", "004_thu_quyen_tao_cua_vai_danh_t
+ const FILES = readdirSync(MIGRATIONS)
+   .filter((f) => /^\d{3}_.*\.sql$/.test(f))
+   .sort();
++// Counts and the break file's number come from the tree, not from the 15 files of PR #135: the tree grows, and a break
++// numbered 015 would now sit between real files (luat-cham-va-bai-do-hong, class C3).
++const PHA = `${String(Math.max(...FILES.map((f) => Number(f.slice(0, 3)))) + 1).padStart(3, "0")}_pha.sql`;
++/** Every file count the cases print, from the tree: `--dem` prints them without starting Postgres. */
++const DEM = { noi: FILES.length - 1, du: FILES.length, cu: FILES.length - NEW.length };
+
+ const args = process.argv.slice(2);
++if (args.includes("--dem")) {
++  console.log(`dem: ${FILES.length} tệp · noi-ban-thu ${DEM.noi} · du-migration ${DEM.du} · da-ap-tu-truoc ${DEM.cu} · ban-pha ${PHA}`);
++  process.exit(0);
++}
+ const pg = args[args.indexOf("--pg") + 1];
+ const tuKiem = args.includes("--tu-kiem");
+ if (!args.includes("--pg") || !["16", "17"].includes(pg)) {
+@@ -233,16 +242,15 @@ function cases() {
+   createDb("chu_noi", OWNER);
+   r = migrate("chu_noi", OWNER, D([], {}, ["001_nen_cong_ty.sql"]));
+   let r2 = migrate("chu_noi", OWNER, D());
+-  const want = FILES.length - 1;
+-  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${want} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
+-    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${want} tệp`);
++  if (r.status === 0 && r2.status === 0 && r2.stdout.includes(`xong — ${DEM.noi} migration mới`) && !/ERROR/.test(r2.stderr) && applied("chu_noi").join() === FILES.join())
++    ok("noi-ban-thu", `chỉ 001_nen đã áp, chạy lại áp nốt ${DEM.noi} tệp`);
+   else bad("noi-ban-thu", `vai chủ không nối được từ trạng thái bản thử: exit ${r.status}/${r2.status}\n  ${(r.stderr + r2.stderr).trim().split("\n").slice(-3).join("\n  ")}`);
+
+   // du-migration
+   createDb("chu_du", OWNER);
+   r = migrate("chu_du", OWNER, D());
+   if (r.status === 0 && !/ERROR/.test(r.stderr) && applied("chu_du").join() === FILES.join())
+-    ok("du-migration", `vai chủ không siêu cấp áp đủ ${FILES.length} tệp`);
++    ok("du-migration", `vai chủ không siêu cấp áp đủ ${DEM.du} tệp`);
+   else bad("du-migration", `vai chủ không áp đủ migration: exit ${r.status}\n  ${r.stderr.trim().split("\n").slice(-3).join("\n  ")}`);
+
+   // giong-sieu-vai
+@@ -264,22 +272,36 @@ function cases() {
+   const lines = r2.stdout.trim().split("\n");
+   const e3 = sameAsSuper("cu", "postgres", ref);
+   const tail = applied("cu");
+-  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — 2 migration mới` && tail.length === FILES.length && !e3.errs.length)
+-    ok("da-ap-tu-truoc", "đã áp 13 tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi");
++  if (r.status === 0 && r2.status === 0 && lines.join("|") === `đã áp ${NEW[0]}|đã áp ${NEW[1]}|xong — ${NEW.length} migration mới` && tail.length === FILES.length && !e3.errs.length)
++    ok("da-ap-tu-truoc", `đã áp ${DEM.cu} tệp cũ: chạy lại chỉ áp 001_vai rồi 004, trạng thái cuối không đổi`);
+   else bad("da-ap-tu-truoc", `cơ sở đã áp từ trước không nhận hai tệp mới đúng cách: exit ${r.status}/${r2.status}, in «${lines.join(" | ")}»${e3.errs.length ? "\n" + e3.errs.join("\n") : ""}`);
+
+   // cach-ly-dich
++  const cl = cachLyDich("chu_du");
++  if (cl.ok) ok("cach-ly-dich", cl.msg);
++  else bad("cach-ly-dich", cl.msg);
++
++  return out;
++}
++
++/**
++ * The isolation suite on `db` as the non-superuser owner. It counts only when every migration of the tree is in the
++ * database's ledger first: «n ca đạt» on a half-upgraded database proves nothing about the tables still to come (VP11
++ * Ngoài-15; luat-cham-va-bai-do-hong, class C4).
++ */
++function cachLyDich(db) {
++  const have = applied(db);
++  if (have.join() !== FILES.join())
++    return { ok: false, msg: `cơ sở chưa nâng cấp đủ: ${have.length}/${FILES.length} migration đã áp, không chạy cach-ly-dich.sh` };
+   // The sample rows go in as the non-superuser owner, as the deploy writes as that owner.
+-  psql(OWNER, "chu_du", readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
+-  const url = (role) => `postgres://${role}@127.0.0.1:5432/chu_du`;
+-  r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
++  psql(OWNER, db, readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8"));
++  const url = (role) => `postgres://${role}@127.0.0.1:5432/${db}`;
++  const r = run("bash", [join(ROOT, "db/scripts/cach-ly-dich.sh")], {
+     env: { ...process.env, PSQL_DICH: `docker exec -i ${C} psql`, MIGRATE_DATABASE_URL: url(OWNER), LOGIN_DATABASE_URL: url("quy_hang_login") },
+   });
+   const last = r.stdout.trim().split("\n").at(-1) ?? "";
+-  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) ok("cach-ly-dich", last);
+-  else bad("cach-ly-dich", `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}`);
+-
+-  return out;
++  if (r.status === 0 && r.stderr === "" && /^cach-ly-dich: \d+ ca đạt$/.test(last)) return { ok: true, msg: last };
++  return { ok: false, msg: `cach-ly-dich.sh đỏ với vai chủ không siêu cấp: exit ${r.status}, «${last}» ${r.stderr.trim()}` };
+ }
+
+ /** Break copies: each must turn red with its pinned message. */
+@@ -308,17 +330,24 @@ function breaks() {
+   tryBreak(
+     "pha-quyen-chi-khi-khong-sieu",
+     "pha_quyen",
+-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
++    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant usage on schema app to public; end if; end $$;" }),
+     "trạng thái cuối lệch bản siêu vai",
+   );
+   // Roles already exist here and the owner already may SET to quy_hang_identity (vat-lanh ran 001): without 001 the
+   // other half — CREATE lent on schema app — is missing, so 002 stops on it. The SET ROLE half is the control case.
+   tryBreak("pha-thieu-001-vai-khi-da-co-vai", "pha_thieu_001", D([NEW[0]]), "permission denied for schema app");
++  // A database stopped half way (migrations up to 008, the login role's file): the isolation case must refuse it,
++  // not print «n ca đạt» on the tables that happen to exist (luat-cham-va-bai-do-hong, class C4).
++  createDb("pha_nang_cap_do", OWNER);
++  const half = FILES.filter((f) => f < "009");
++  const rh = migrate("pha_nang_cap_do", OWNER, D([], {}, half));
++  const ch = rh.status === 0 ? cachLyDich("pha_nang_cap_do") : { ok: true, msg: `không dựng được cơ sở nâng cấp dở: exit ${rh.status}` };
++  out.push({ name: "pha-cach-ly-dich-nang-cap-do", ok: !ch.ok && ch.msg.startsWith("cơ sở chưa nâng cấp đủ"), msg: ch.ok ? "(xanh — ca cách ly nhận cơ sở nâng cấp dở)" : ch.msg });
+   // Last: a membership is cluster-wide, so this break must not run before any other measure.
+   tryBreak(
+     "pha-them-thanh-vien",
+     "pha_thanh_vien",
+-    D([], { "015_pha.sql": "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
++    D([], { [PHA]: "do $$ begin if not (select rolsuper from pg_roles where rolname = current_user) then grant quy_hang_identity to quy_hang_login; end if; end $$;" }),
+     "vai lệch bản siêu vai",
+     true,
+   );
+diff --git a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
+index 0677f9d1..93850002 100644
+--- a/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
++++ b/_acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs
+@@ -1,15 +1,17 @@
+ #!/usr/bin/env node
+-// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). So với điểm rẽ của nhánh với origin/main:
++// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). Trên khoảng cố định của PR, rang/khoang.txt (goc..dinh):
+ //   - mọi tệp dưới db/migrations/ đều là tệp THÊM (A) — không migration đã commit nào bị sửa, đổi tên hay xoá;
+ //   - ngoài hồ sơ _acceptance/ và hai trang máy vẽ (PRODUCT-MAP.md, LO-TRINH.html), chỉ có đúng các tệp của thiết kế.
+ //
+-//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo nhánh hiện tại
++//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo khoảng cố định của PR #135
+ //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs --tu-kiem  # vật lành xanh, ba bản phá đỏ
+-import { execFileSync } from "node:child_process";
++import { execFileSync, spawnSync } from "node:child_process";
++import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
++const HERE = dirname(fileURLToPath(import.meta.url));
++const ROOT = join(HERE, "..", "..", "..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+
+ const DESIGN = [
+@@ -39,8 +41,23 @@ export function check(text) {
+   return { errs, n: rows.length };
+ }
+
+-const base = git("merge-base", "origin/main", "HEAD").trim();
+-const real = git("diff", "--name-status", "-M", base, "HEAD");
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
++  const p = join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { base: m[0][2], head: m[1][2] };
++}
++
++// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1).
++const { base, head } = khoang();
++const real = git("diff", "--name-status", "-M", base, head);
+
+ if (process.argv.includes("--tu-kiem")) {
+   // Fixtures are the real git output (round trip), each broken in one place.
+diff --git a/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs b/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
+index 1aa6aa45..94faf333 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/ci-line.mjs
+@@ -7,7 +7,7 @@ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ import { ciTag } from "./ci-tag.mjs";
+-import { cli, git, mergeBase, repoRoot } from "./kit.mjs";
++import { cli, khoang, show } from "./kit.mjs";
+ import { CI_CHANGED, CI_PATCH, NEW_KIT, OLD_KIT } from "./matrix.mjs";
+
+ const CI = ".github/workflows/ci.yml";
+@@ -52,10 +52,12 @@ export function judge(text, baseText, patchText) {
+   };
+ }
+
+-export async function measure({ root = repoRoot() } = {}) {
+-  const text = readFileSync(join(root, CI), "utf8");
+-  const baseText = `${git(root, "show", `${mergeBase(root)}:${CI}`)}\n`;
+-  const patchText = readFileSync(join(root, CI_PATCH), "utf8");
++export async function measure() {
++  // Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): ci.yml and the kept patch at dinh, against goc.
++  const { goc, dinh } = khoang();
++  const text = show(dinh, CI);
++  const baseText = show(goc, CI);
++  const patchText = show(dinh, CI_PATCH);
+   return judge(text, baseText, patchText);
+ }
+
+diff --git a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
+index d734787b..482aad84 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/gate-branch.mjs
+@@ -3,7 +3,7 @@
+ import { fileURLToPath } from "node:url";
+
+ import { ciKit } from "./ci-tag.mjs";
+-import { cli, coreRoot, fetchKit, repoRoot, runGate, saveRun } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, runGate, saveRun, short } from "./kit.mjs";
+ import { SLUG } from "./matrix.mjs";
+
+ export function judge(out, { signed = false, tag = "?" } = {}) {
+@@ -23,7 +23,7 @@ export function judge(out, { signed = false, tag = "?" } = {}) {
+   };
+ }
+
+-export async function measure({ root = repoRoot(), base = "origin/main", signed = false, save = true } = {}) {
++function run(root, base, signed, save) {
+   const kit = ciKit(root);
+   const core = coreRoot(kit, fetchKit(kit));
+   const { out } = runGate(core, root, ["--base", base]);
+@@ -31,5 +31,17 @@ export async function measure({ root = repoRoot(), base = "origin/main", signed
+   return judge(out, { signed, tag: kit.tag });
+ }
+
++// With no root: the fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1), the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
++// A root (a probe tree of the two-way tests) must come with its own base; there is no default base.
++export async function measure({ root, base, signed = false, save = true } = {}) {
++  if (root === undefined)
++    return atHead((dir, { goc, dinh }) => {
++      const r = run(dir, goc, signed, save);
++      return { ...r, line: [].concat(r.line, `gate-branch: range ${short(goc)}...${short(dinh)} of PR #118 from rang/khoang.txt (HEAD = dinh, base = goc)`) };
++    });
++  if (!base) throw new Error("gate-branch: a root without a base; pass the base of the probe explicitly");
++  return run(root, base, signed, save);
++}
++
+ if (process.argv[1] === fileURLToPath(import.meta.url))
+   await cli(measure, { signed: process.argv.includes("--signed") });
+diff --git a/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs b/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
+index 9132b8ec..89d70be9 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/gate-control.mjs
+@@ -3,7 +3,7 @@
+ // CI gate to v3.1.1 changes no verdict.
+ import { fileURLToPath } from "node:url";
+
+-import { cli, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
++import { atHead, cli, coreRoot, fetchKit, git, khoang, repoRoot, runGate, saveRun, short, worktree } from "./kit.mjs";
+ import { NEW_KIT, OLD_KIT } from "./matrix.mjs";
+
+ export function okRecords(out) {
+@@ -73,11 +73,13 @@ export function compareHead(oldOut, newOut) {
+   return null;
+ }
+
++// The fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the gate in a worktree at the PR head (dinh) with --base the PR base (goc).
+ export function headRun(kit, root = repoRoot()) {
+-  return runGate(coreRoot(kit, fetchKit(kit)), root, ["--base", "origin/main"]).out;
++  return atHead((dir, { goc }) => runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out, root);
+ }
+
+-export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
++// The fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the recheck runs on the PR base (goc), not on today's merge-base with origin/main.
++export async function measure({ sha = khoang(repoRoot()).goc } = {}) {
+   const oldOut = recheck(OLD_KIT, sha);
+   const newOut = recheck(NEW_KIT, sha);
+   saveRun(`gate-control-${short(sha)}-${OLD_KIT.tag}.txt`, oldOut);
+@@ -96,6 +98,7 @@ export async function measure({ sha = mergeBase(repoRoot()) } = {}) {
+     line: [
+       `gate-control: on ${short(sha)} (merge-base) --recheck-all, kit ${OLD_KIT.tag} and ${NEW_KIT.tag} both 0 VIOLATION, ${want} OK each (= records with a contract), same records`,
+       `gate-control: on HEAD against origin/main both kits print the same ${verdictLines(newHead).length} verdict lines`,
++      `gate-control: range ${short(sha)}...${short(khoang(repoRoot()).dinh)} of PR #118 from rang/khoang.txt (HEAD = dinh, base = goc)`,
+     ],
+   };
+ }
+diff --git a/_acceptance/nang-kit-3-1-1/rang/khoang.txt b/_acceptance/nang-kit-3-1-1/rang/khoang.txt
+new file mode 100644
+index 00000000..5d3442e8
+--- /dev/null
++++ b/_acceptance/nang-kit-3-1-1/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc d47869acd2a52c7f97eef0af75d23b66220301dc
++dinh 80fc4e2b13c01493397b07ce3c528211b31fe7c3
+diff --git a/_acceptance/nang-kit-3-1-1/rang/kit.mjs b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
+index 4d34bb28..c81d8767 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/kit.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/kit.mjs
+@@ -1,6 +1,6 @@
+ // Shared helpers: fetch a kit by tag outside the repo, temp worktrees, running the gate.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join, resolve } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -77,8 +77,46 @@ export function runGate(core, cwd, args) {
+   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+ }
+
+-export function mergeBase(root = repoRoot()) {
+-  return git(root, "merge-base", "HEAD", "origin/main");
++// Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): the base and the head of this record's own PR, read
++// from rang/khoang.txt (exactly «goc <40-hex>» then «dinh <40-hex>»). Never origin/main, a merge-base or HEAD: a
++// missing or malformed file, a commit this clone lacks, or a base that is not an ancestor of the head is red.
++export function khoang(root = repoRoot()) {
++  const p = join(dirname(fileURLToPath(import.meta.url)), "khoang.txt");
++  if (!existsSync(p)) throw new Error(`khoang: ${p} is missing; it holds the fixed range of PR #118 («goc <sha>», «dinh <sha>»)`);
++  const rows = readFileSync(p, "utf8").replace(/\n$/, "").split("\n");
++  const goc = rows.length === 2 ? /^goc ([0-9a-f]{40})$/.exec(rows[0])?.[1] : null;
++  const dinh = rows.length === 2 ? /^dinh ([0-9a-f]{40})$/.exec(rows[1])?.[1] : null;
++  if (!goc || !dinh) throw new Error(`khoang: ${p} is malformed; want exactly two lines «goc <40-hex>» and «dinh <40-hex>»`);
++  for (const sha of [goc, dinh])
++    try {
++      git(root, "cat-file", "-e", `${sha}^{commit}`);
++    } catch {
++      throw new Error(`khoang: commit ${sha} of rang/khoang.txt is not in this clone`);
++    }
++  // goc is an ancestor of dinh exactly when no commit of goc is missing from dinh: rev-list dinh..goc is empty.
++  if (git(root, "rev-list", "--count", `${dinh}..${goc}`) !== "0") throw new Error(`khoang: goc ${short(goc)} is not an ancestor of dinh ${short(dinh)}`);
++  return { goc, dinh };
++}
++
++// A file as committed at `rev`, byte for byte (no trim).
++export function show(rev, path, root = repoRoot()) {
++  return execFileSync("git", ["-C", root, "show", `${rev}:${path}`], {
++    encoding: "utf8",
++    stdio: ["ignore", "pipe", "pipe"],
++    maxBuffer: 64 * 1024 * 1024,
++  });
++}
++
++// fn(dir, range) in a detached worktree at the PR head, removed after. The gate there diffs goc...HEAD, which is
++// exactly the PR's own change, whatever main or this branch has become since.
++export function atHead(fn, root = repoRoot()) {
++  const range = khoang(root);
++  const wt = worktree(range.dinh, root);
++  try {
++    return fn(wt.dir, range);
++  } finally {
++    wt.remove();
++  }
+ }
+
+ export function saveRun(name, text, root = repoRoot()) {
+diff --git a/_acceptance/nang-kit-3-1-1/rang/settings.mjs b/_acceptance/nang-kit-3-1-1/rang/settings.mjs
+index a33d7867..71b4fa46 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/settings.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/settings.mjs
+@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
+ import { join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+-import { cli, fetchKit, git, mergeBase, repoRoot } from "./kit.mjs";
++import { cli, fetchKit, khoang, show } from "./kit.mjs";
+ import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, SETTINGS_CHANGED } from "./matrix.mjs";
+
+ export function kitMarketplace(kitDir) {
+@@ -48,9 +48,11 @@ export function judge(text, baseText, market) {
+   };
+ }
+
+-export async function measure({ root = repoRoot() } = {}) {
+-  const text = readFileSync(join(root, ".claude/settings.json"), "utf8");
+-  const baseText = git(repoRoot(), "show", `${mergeBase()}:.claude/settings.json`);
++export async function measure() {
++  // Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): settings.json at dinh, against goc.
++  const { goc, dinh } = khoang();
++  const text = show(dinh, ".claude/settings.json");
++  const baseText = show(goc, ".claude/settings.json");
+   return judge(text, baseText, kitMarketplace(fetchKit(NEW_KIT)));
+ }
+
+diff --git a/_acceptance/nang-kit-3-1-1/rang/two-way.mjs b/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
+index 3d264c0b..81312188 100644
+--- a/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
++++ b/_acceptance/nang-kit-3-1-1/rang/two-way.mjs
+@@ -13,13 +13,14 @@ import * as gateBranch from "./gate-branch.mjs";
+ import * as gateControl from "./gate-control.mjs";
+ import * as kiemBanCai from "./kiem-ban-cai.mjs";
+ import * as kitDiff from "./kit-diff.mjs";
+-import { commitAll, coreRoot, fetchKit, git, mergeBase, repoRoot, runGate, worktree } from "./kit.mjs";
++import { atHead, commitAll, coreRoot, fetchKit, git, khoang, repoRoot, runGate, show, worktree } from "./kit.mjs";
+ import { CI_PATCH, NEW_KIT, OLD_KIT, SLUG } from "./matrix.mjs";
+ import * as settings from "./settings.mjs";
+ import * as tag from "./tag.mjs";
+
+ const ROOT = repoRoot();
+-const BASE = mergeBase(ROOT);
++// Fixed range of PR #118 (luat-cham-va-bai-do-hong, class C1): BASE = goc, TIP = dinh of rang/khoang.txt.
++const { goc: BASE, dinh: TIP } = khoang(ROOT);
+ const CI = ".github/workflows/ci.yml";
+ const lines = (r) => [].concat(r.line);
+
+@@ -79,7 +80,7 @@ test("E1 settings (a): red on the settings of the merge-base", async () => {
+
+ test("E1 settings (b): red when a second line changes", async () => {
+   await greenOnce("settings", () => settings.measure());
+-  const s = JSON.parse(readFileSync(join(ROOT, ".claude/settings.json"), "utf8"));
++  const s = JSON.parse(show(TIP, ".claude/settings.json"));
+   s.enabledPlugins["superpowers@claude-plugins-official"] = false;
+   redWith(settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market()), "settings: differs from origin/main in 2 lines");
+ });
+@@ -99,9 +100,9 @@ test("E2 tag (b): red on the plugin versions of v3.1.0", async () => {
+ });
+
+ // --- E3 ci-line ----------------------------------------------------------------------------------------------------
+-const headCi = () => readFileSync(join(ROOT, CI), "utf8");
+-const baseCi = () => `${git(ROOT, "show", `${BASE}:${CI}`)}\n`;
+-const patchText = () => readFileSync(join(ROOT, CI_PATCH), "utf8");
++const headCi = () => show(TIP, CI);
++const baseCi = () => show(BASE, CI);
++const patchText = () => show(TIP, CI_PATCH);
+
+ test("E3 ci-line (a): red on the ci.yml of the merge-base", async () => {
+   await greenOnce("ci-line", () => ciLine.measure());
+@@ -220,8 +221,10 @@ test("E6 gate-control (c): red when the two kits print different verdict lines o
+ let headGate = null;
+ function headGateOut() {
+   if (headGate === null) {
+-    const kit = ciKit(ROOT);
+-    headGate = runGate(coreRoot(kit, fetchKit(kit)), ROOT, ["--base", "origin/main"]).out;
++    headGate = atHead((dir, { goc }) => {
++      const kit = ciKit(dir);
++      return runGate(coreRoot(kit, fetchKit(kit)), dir, ["--base", goc]).out;
++    });
+   }
+   assert.equal(gateBranch.judge(headGate).ok, true, "fixture: the unsigned gate output is not green without --signed");
+   return headGate;
+@@ -230,7 +233,7 @@ function headGateOut() {
+ test("E7 gate-branch (a): red on the merge-base + the two pins without a record", async () => {
+   await greenOnce("gate-branch", () => gateBranch.measure({ save: false }));
+   await withWorktree(BASE, async (dir) => {
+-    const patch = git(ROOT, "diff", BASE, "HEAD", "--", ".claude/settings.json", CI);
++    const patch = git(ROOT, "diff", BASE, TIP, "--", ".claude/settings.json", CI);
+     execFileSync("git", ["-C", dir, "apply"], { input: `${patch}\n` });
+     commitAll(dir, "chore: probe the pins without a record");
+     redWith(await gateBranch.measure({ root: dir, base: BASE, save: false }), `gate-branch: VIOLATION not naming ${SLUG}`);
+diff --git a/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt b/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt
+new file mode 100644
+index 00000000..14593512
+--- /dev/null
++++ b/_acceptance/sua-ba-luat-lint-giao-dien/rang/khoang.txt
+@@ -0,0 +1,2 @@
++goc 50314af6ba8296faeba590223b4fec66acc5a5f4
++dinh baa68437c7c767bf50e317833ea7b436e34761e3
+diff --git a/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs b/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
+index 79e7897c..690bef52 100644
+--- a/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
++++ b/_acceptance/sua-ba-luat-lint-giao-dien/rang/two-way.mjs
+@@ -1,15 +1,17 @@
+ #!/usr/bin/env node
+ // AC-7: every measure of this record is green on the sound tree and red, with its pinned message, on a broken
+-// copy. The broken copy puts back the lint rules as they were before this change (the merge base with main).
++// copy. The broken copy puts back the lint rules as they were before this change (PR #123's base).
+ //
+ //   node two-way.mjs [--base <ref>]
+ //
++// Without --base, the base is «goc» of rang/khoang.txt («goc <sha>», «dinh <sha>»); a missing or malformed file is red.
++//
+ // Copies the lint configuration and the onehub-ui plugin into a scratch tree under .acceptance-runs/, runs the
+ // probes there (sound: exit 0), then breaks one piece at a time and checks that its case turns red with its
+ // pinned line. Also checks held.mjs against a copy of design/theme.json without the three rows. The scratch
+ // tree is removed afterwards, also when a check fails.
+ import { execFileSync, spawnSync } from "node:child_process";
+-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+
+@@ -18,7 +20,21 @@ const ROOT = path.resolve(HERE, "../../..");
+ const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
+ const args = process.argv.slice(2);
+ const baseAt = args.indexOf("--base");
+-const BASE = (baseAt === -1 ? git("merge-base", "HEAD", "origin/main") : git("rev-parse", args[baseAt + 1])).trim();
++/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
++function khoang() {
++  const red = (why) => (console.log(`two-way: không chạy được — ${why}`), process.exit(1));
++  const p = path.join(HERE, "khoang.txt");
++  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
++  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
++  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
++  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
++    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
++  for (const [, , sha] of m)
++    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
++  return { goc: m[0][2], dinh: m[1][2] };
++}
++// Fixed range of PR #123 (luat-cham-va-bai-do-hong, class C1): --base overrides, else rang/khoang.txt.
++const BASE = (baseAt === -1 ? khoang().goc : git("rev-parse", args[baseAt + 1])).trim();
+ const SCRATCH = path.join(ROOT, ".acceptance-runs/sua-ba-luat-lint-giao-dien", `two-way-${process.pid}`);
+ const COPY = ["eslint.config.js", "package.json", "tsconfig.json", "tools/eslint-ui"];
+
+diff --git a/tests/dang-nhap-giu-loi.test.ts b/tests/dang-nhap-giu-loi.test.ts
+index c9540370..fcd7c0e5 100644
+--- a/tests/dang-nhap-giu-loi.test.ts
++++ b/tests/dang-nhap-giu-loi.test.ts
+@@ -16,13 +16,15 @@ const ROOT = join(__dirname, "..");
+  * sha256 of each sign-in test file at 42a231f, updated by app-shell-khuon-dau-trang (owner, 2026-11-17): the account
+  * menu moved to the foot of the App Shell's rail, so the four files open it through the shared door (on a phone the
+  * sheet first) and find signing in as a menu item. No sentence of the sign-in screen changed (the table below).
++ * Updated again by luat-cham-va-bai-do-hong (class C5, 2026-12-09): dang-nhap-vai.ts no longer falls back to another
++ * lane's database port; it reads this lane's DB_PORT when a test connects. No step or sentence of signing in changed.
+  */
+ const SIGN_IN_TESTS: Record<string, string> = {
+   "tests/e2e-db/login.spec.ts": "a875ed1ef66ece88b9ee230c8928f9065d98faf689bb735a70ddd3d5877c5d7d",
+   "tests/e2e-db/va-dang-nhap.spec.ts":
+     "906240cf41d33759b16237256c6ee498a1dc4d85ae4d15754a9771d0a44427c8",
+   "tests/e2e-db/dang-nhap-vai.ts":
+-    "988a476ec31f8fde5cb928edfcff093ffc1ffdc8dae1e31ff9f308842e142139",
++    "beb8caf335f435f6c6bd2216a6648d3b7e316665b1720a002d2818edab2aa65c",
+   "tests/e2e/account.spec.ts": "1e0eebd64160d2f4b13c51b5054cbcd29fb7e2714095343fe12b3a82ab040782",
+ };
+ const SIGN_IN_TEST_COUNT = 4;
+diff --git a/tests/db-helpers-lane.test.ts b/tests/db-helpers-lane.test.ts
+new file mode 100644
+index 00000000..26a84086
+--- /dev/null
++++ b/tests/db-helpers-lane.test.ts
+@@ -0,0 +1,103 @@
++// tests/db/helpers.ts has no default lane (row luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT
++// stops before it reaches any Postgres, instead of falling to another lane's database.
++import { readdirSync, readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const spawned: string[] = [];
++vi.mock("node:child_process", async (orig) => {
++  const real = await orig<typeof import("node:child_process")>();
++  return {
++    ...real,
++    execFileSync: (cmd: string, args: string[]) => {
++      spawned.push([cmd, ...args].join(" "));
++      return Buffer.from("");
++    },
++  };
++});
++
++const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
++const saved = { lane: process.env["DB_LANE"], port: process.env["DB_PORT"] };
++
++beforeEach(() => {
++  spawned.length = 0;
++  delete process.env["DB_LANE"];
++  delete process.env["DB_PORT"];
++});
++afterEach(() => {
++  if (saved.lane === undefined) delete process.env["DB_LANE"];
++  else process.env["DB_LANE"] = saved.lane;
++  if (saved.port === undefined) delete process.env["DB_PORT"];
++  else process.env["DB_PORT"] = saved.port;
++});
++
++describe("tests/db/helpers.ts lane variables", () => {
++  it("stops before migrate.sh when DB_LANE is missing, naming the variable", async () => {
++    process.env["DB_PORT"] = "5599";
++    const { migrate } = await import("./db/helpers");
++    expect(() => migrate("thu_lane")).toThrow(/DB_LANE is not set/);
++    expect(spawned).toEqual([]);
++  });
++
++  it("calls migrate.sh with the caller's own lane when it is set (positive control)", async () => {
++    process.env["DB_PORT"] = "5599";
++    process.env["DB_LANE"] = "x";
++    const { migrate } = await import("./db/helpers");
++    migrate("thu_lane");
++    expect(spawned).toHaveLength(1);
++    expect(spawned[0]).toContain("db/scripts/migrate.sh thu_lane");
++  });
++
++  it("names DB_PORT when the port is missing", async () => {
++    const { laneVar } = await import("./db/helpers");
++    expect(() => laneVar("DB_PORT")).toThrow(/DB_PORT is not set/);
++  });
++});
++
++describe("the database tests name no default lane", () => {
++  // Two of them came after the class table of 29/11 (cach-ly-hai-luot, migrate-so-thieu) with `?? "c"` and `?? "5581"`,
++  // and handed that lane to migrate.sh and `docker exec onehub-inventory-db-<lane>`: the shape of the incident.
++  it("no file under tests/db or tests/support falls back to a lane or a port", () => {
++    // Every code file at any depth, scripts included: a subfolder or a shell script must not slip past.
++    const walk = (d: string): string[] =>
++      readdirSync(join(ROOT, d), { withFileTypes: true }).flatMap((e) =>
++        e.isDirectory()
++          ? walk(`${d}/${e.name}`)
++          : /\.(ts|tsx|mjs|cjs|js|sh|py)$/.test(e.name)
++            ? [`${d}/${e.name}`]
++            : [],
++      );
++    const files = ["tests/db", "tests/support"].flatMap(walk);
++    expect(files).toContain("tests/db/cach-ly-hai-luot.db.test.ts");
++    expect(files).toContain("tests/db/migrate-so-thieu.db.test.ts");
++    const fallback = /\b(DB_LANE|DB_PORT)\b[^\n]{0,60}?(\?\?|\|\||:-)\s*["'`]?\w/;
++    const found = files.flatMap((f) =>
++      readFileSync(join(ROOT, f), "utf8")
++        .split("\n")
++        .map((l, i) => ({ l, at: `${f}:${i + 1}` }))
++        .filter(({ l }) => !/^\s*(\/\/|\*|#)/.test(l) && fallback.test(l))
++        .map(({ at }) => at),
++    );
++    expect(found).toEqual([]);
++  });
++});
++
++describe("every database command declared in the acceptance config sets its own lane", () => {
++  it("each executor that runs the database suites names DB_LANE and DB_PORT", () => {
++    const config = readFileSync(join(ROOT, "_acceptance/config.yaml"), "utf8");
++    const lines = config
++      .split("\n")
++      .filter(
++        (l) =>
++          /vitest\.db\.config|playwright\.db\.config|tests\/db\/|tests\/e2e-db\//.test(l) &&
++          /^\s+\w[\w-]*:\s*"/.test(l),
++      );
++    expect(lines.length).toBeGreaterThan(0);
++    const missing = lines
++      .filter((l) => !/DB_LANE=/.test(l) || !/DB_PORT=/.test(l))
++      .map((l) => l.trim().split(":")[0]);
++    expect(missing).toEqual([]);
++  });
++});
+diff --git a/tests/db/cach-ly-dich.db.test.ts b/tests/db/cach-ly-dich.db.test.ts
+index 1c7a074e..a1053d2e 100644
+--- a/tests/db/cach-ly-dich.db.test.ts
++++ b/tests/db/cach-ly-dich.db.test.ts
+@@ -26,7 +26,7 @@ import { startOwnCluster, type OwnCluster } from "./rieng-cum";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const SCRIPT = join(ROOT, "db/scripts/cach-ly-dich.sh");
+-const PG = pgClient("k");
++const PG = pgClient();
+ /** The case list written at the top of the script. */
+ const CASES = [
+   "bang-cong-ty-ep-luat-dong",
+diff --git a/tests/db/cach-ly-hai-luot.db.test.ts b/tests/db/cach-ly-hai-luot.db.test.ts
+index 14d9b12a..3621adcf 100644
+--- a/tests/db/cach-ly-hai-luot.db.test.ts
++++ b/tests/db/cach-ly-hai-luot.db.test.ts
+@@ -15,15 +15,17 @@ import { fileURLToPath } from "node:url";
+ import pg from "pg";
+ import { afterAll, describe, expect, it } from "vitest";
+
++import { laneVar } from "../support/lane";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const RUNNER = process.env["CACH_LY_SH"] ?? join(ROOT, "db/scripts/cach-ly.sh");
+ const RED = process.env["HUONG"] === "do";
+-const LANE = process.env["DB_LANE"] ?? "c";
+-const PORT = process.env["DB_PORT"] ?? "5581";
++// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
++const LANE = laneVar("DB_LANE");
+ const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+ /** A whole run takes about a minute alone, two at once on a loaded machine several. */
+ const RUN_DEADLINE = 480_000;
+ const CASE_TIMEOUT = 900_000;
+diff --git a/tests/db/cach-ly.db.test.ts b/tests/db/cach-ly.db.test.ts
+index da4f651b..a8a0853b 100644
+--- a/tests/db/cach-ly.db.test.ts
++++ b/tests/db/cach-ly.db.test.ts
+@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
+ import type pg from "pg";
+ import { afterEach, describe, expect, it } from "vitest";
+
+-import { scratchDb, type ScratchDb } from "./helpers";
++import { laneVar, scratchDb, type ScratchDb } from "./helpers";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+@@ -332,7 +332,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
+       const out = execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
+         env: {
+           ...process.env,
+-          DB_LANE: process.env["DB_LANE"] ?? "c",
++          DB_LANE: laneVar("DB_LANE"),
+           TESTS_DIR: tests,
+           CACH_LY_NHAN: TAG,
+         },
+@@ -369,7 +369,7 @@ describe("isolation runner names every broken break file (E9b)", () => {
+   it("a tag other than lowercase letters and digits is refused before any database is made", () => {
+     try {
+       execFileSync("bash", [join(ROOT, "db/scripts/cach-ly.sh")], {
+-        env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c", CACH_LY_NHAN: "x; drop" },
++        env: { ...process.env, DB_LANE: laneVar("DB_LANE"), CACH_LY_NHAN: "x; drop" },
+         encoding: "utf8",
+         stdio: ["ignore", "pipe", "pipe"],
+       });
+@@ -485,7 +485,7 @@ describe("login-role session file (E2, E3)", () => {
+         db,
+         PHIEN,
+       ],
+-      { env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c" }, encoding: "utf8" },
++      { env: { ...process.env, DB_LANE: laneVar("DB_LANE") }, encoding: "utf8" },
+     );
+     return out
+       .split("\n")
+diff --git a/tests/db/helpers.ts b/tests/db/helpers.ts
+index bd10d297..e8bad1c7 100644
+--- a/tests/db/helpers.ts
++++ b/tests/db/helpers.ts
+@@ -7,15 +7,19 @@ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+
+ import pg from "pg";
++import { laneVar } from "../support/lane";
+ import { tempDir } from "../support/temp-dir";
+
++export { laneVar };
++
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+-const PORT = process.env["DB_PORT"] ?? "5563";
+-const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++
++const adminUrl = (): string =>
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+
+ function urlFor(db: string): string {
+-  const u = new URL(ADMIN_URL);
++  const u = new URL(adminUrl());
+   u.pathname = `/${db}`;
+   return u.toString();
+ }
+@@ -77,7 +81,7 @@ async function ensureLogin(db: string): Promise<void> {
+ }
+
+ async function admin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
+-  const c = new pg.Client({ connectionString: ADMIN_URL });
++  const c = new pg.Client({ connectionString: adminUrl() });
+   await c.connect();
+   try {
+     return await fn(c);
+@@ -108,7 +112,7 @@ export function migrate(name: string, upTo?: number): void {
+     execFileSync("bash", [join(ROOT, "db/scripts/migrate.sh"), name], {
+       env: {
+         ...process.env,
+-        DB_LANE: process.env["DB_LANE"] ?? "n",
++        DB_LANE: laneVar("DB_LANE"),
+         ...(dir ? { MIGRATIONS_DIR: dir } : {}),
+       },
+       stdio: "pipe",
+diff --git a/tests/db/may-khach-pg.ts b/tests/db/may-khach-pg.ts
+index 175c9bb9..fb6fb5ff 100644
+--- a/tests/db/may-khach-pg.ts
++++ b/tests/db/may-khach-pg.ts
+@@ -11,7 +11,7 @@
+ //   - otherwise (a lane): inside the lane's container onehub-inventory-db-$DB_LANE, 127.0.0.1:5432, trust.
+ import { execFileSync } from "node:child_process";
+
+-import { LOGIN_ROLE } from "./helpers";
++import { laneVar, LOGIN_ROLE } from "./helpers";
+
+ const PASSWORD = "local-only";
+
+@@ -42,14 +42,14 @@ function containerPublishing(port: string): string | undefined {
+   }
+ }
+
+-export function pgClient(defaultLane: string): PgClient {
++export function pgClient(): PgClient {
+   const env = process.env;
+   let prefix: string;
+   let hostPort: string;
+   let withPassword: boolean;
+   if (env["PSQL"]) {
+     withPassword = true;
+-    const port = env["DB_PORT"] ?? "5432";
++    const port = laneVar("DB_PORT");
+     const container = env["CI_DB_CONTAINER"] || containerPublishing(port);
+     if (container) {
+       prefix = `docker exec -i -e PGPASSWORD=${PASSWORD} ${container} `;
+@@ -60,7 +60,7 @@ export function pgClient(defaultLane: string): PgClient {
+     }
+   } else {
+     withPassword = false;
+-    prefix = `docker exec -i onehub-inventory-db-${env["DB_LANE"] ?? defaultLane} `;
++    prefix = `docker exec -i onehub-inventory-db-${laneVar("DB_LANE")} `;
+     hostPort = "127.0.0.1:5432";
+   }
+   const url = (role: string, db: string) =>
+diff --git a/tests/db/migrate-so-thieu.db.test.ts b/tests/db/migrate-so-thieu.db.test.ts
+index 69da485d..588f06bb 100644
+--- a/tests/db/migrate-so-thieu.db.test.ts
++++ b/tests/db/migrate-so-thieu.db.test.ts
+@@ -18,16 +18,17 @@ import { fileURLToPath } from "node:url";
+ import pg from "pg";
+ import { describe, expect, it } from "vitest";
+
+-import { scratchDb } from "./helpers";
++import { laneVar, scratchDb } from "./helpers";
+ import { tempDir } from "../support/temp-dir";
+
+ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+ const MIGRATE = process.env["MIGRATE_SH"] ?? join(ROOT, "db/scripts/migrate.sh");
+ const RED = process.env["HUONG"] === "do";
+-const LANE = process.env["DB_LANE"] ?? "c";
+-const PORT = process.env["DB_PORT"] ?? "5581";
++// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
++const LANE = laneVar("DB_LANE");
+ const ADMIN_URL =
+-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
++  process.env["TEST_ADMIN_URL"] ??
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
+ const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan", "so-dai"] as const;
+ /** About 470 KB of extra names: far past a pipe buffer and grep's first read, so the old check fails every time. */
+ const PAD_LINES = 5000;
+diff --git a/tests/db/sao-luu.db.test.ts b/tests/db/sao-luu.db.test.ts
+index e6599f72..ba880f0c 100644
+--- a/tests/db/sao-luu.db.test.ts
++++ b/tests/db/sao-luu.db.test.ts
+@@ -30,7 +30,7 @@ const BACKUP = join(ROOT, "db/scripts/sao-luu.sh");
+ const RESTORE = join(ROOT, "db/scripts/khoi-phuc-thu.sh");
+ const LOG_PAGE = join(ROOT, "docs/van-hanh/nhat-ky-khoi-phuc.md");
+ const RUNBOOK = join(ROOT, "docs/van-hanh/khoi-phuc.md");
+-const PG = pgClient("k");
++const PG = pgClient();
+ const SEED = readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8");
+
+ type Run = { code: number | null; out: string; err: string };
+diff --git a/tests/e2e-db/dang-nhap-vai.ts b/tests/e2e-db/dang-nhap-vai.ts
+index 572f0d23..353fa8eb 100644
+--- a/tests/e2e-db/dang-nhap-vai.ts
++++ b/tests/e2e-db/dang-nhap-vai.ts
+@@ -12,12 +12,14 @@ import pg from "pg";
+
+ import type { Role } from "../../src/generated/ontology";
+ import { openSheet } from "../../tools/e2e_templates/settle";
++import { laneVar } from "../support/lane";
+
+ /** The run id the database config sets once in its main process; workers inherit it. */
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+ /** The owner connection to this run's scratch database (made by tests/e2e-db/setup.ts). */
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const OUTBOX = join(tmpdir(), `onehub-e2e-db-outbox-${RUN}.jsonl`);
+
+ export const ROLES: readonly Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
+@@ -41,7 +43,7 @@ export function roleSession(role: Role): string {
+
+ /** The sample company with one person per role and the witness, written as the database owner. */
+ export async function makeSampleCompany(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const company = (
+diff --git a/tests/e2e-db/lop-rieng.spec.ts b/tests/e2e-db/lop-rieng.spec.ts
+index 477c5d40..d908f8ae 100644
+--- a/tests/e2e-db/lop-rieng.spec.ts
++++ b/tests/e2e-db/lop-rieng.spec.ts
+@@ -36,10 +36,12 @@ import { escapeAndDiscard } from "./bo-thay-doi";
+ import { readHeaders } from "./column-headers";
+ import { ROLES, signInWithCode } from "./dang-nhap-vai";
+ import { chupAnh } from "../e2e/sua-trang";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+
+ /**
+  * Company A of this file, one person per role, and company B with one administrator — this file's own people,
+@@ -54,7 +56,7 @@ const personOf = (role: Role) => ({
+ const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
+
+ async function makeCompanies(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const add = async (
+@@ -93,7 +95,7 @@ async function makeCompanies(): Promise<void> {
+
+ /** One query as the database owner: reads back what the screen wrote, and takes a role away mid-way. */
+ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     return (await db.query(text, values)).rows as T[];
+@@ -191,7 +193,7 @@ test.describe("lop rieng tren bang hang", () => {
+     if (info.project.name !== "1440") return;
+     await makeCompanies();
+     // The shared catalog the pending unit matches against: this run's database starts without one.
+-    const db = new pg.Client({ connectionString: OWNER_URL });
++    const db = new pg.Client({ connectionString: ownerUrl() });
+     await db.connect();
+     try {
+       for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);
+diff --git a/tests/e2e-db/nhap-excel.spec.ts b/tests/e2e-db/nhap-excel.spec.ts
+index 98835606..c3d5f2ee 100644
+--- a/tests/e2e-db/nhap-excel.spec.ts
++++ b/tests/e2e-db/nhap-excel.spec.ts
+@@ -32,10 +32,12 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
+
+ import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
+ import { signInWithCode } from "./dang-nhap-vai";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const FIX = join(process.cwd(), "tests", "fixtures", "nhap-excel");
+ const COMPANY = "[Sàn thử nạp tệp]";
+ const personOf = (role: Role) => ({
+@@ -48,7 +50,7 @@ let made: Promise<void> | null = null;
+ /** The company of this file with one importer and one buyer agent, and the shared catalog; made once per run. */
+ function makeWorld(): Promise<void> {
+   made ??= (async () => {
+-    const db = new pg.Client({ connectionString: OWNER_URL });
++    const db = new pg.Client({ connectionString: ownerUrl() });
+     await db.connect();
+     try {
+       const have = await db.query("select 1 from companies where name = $1", [COMPANY]);
+@@ -391,7 +393,7 @@ test("chan buoc: Quay lại and Tiếp share one row at the right end of the foo
+
+ /** Listings of this file's company, counted in the database (there is no list endpoint under /api/v1). */
+ async function listingCount(): Promise<number> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ n: string }>(
+@@ -643,7 +645,7 @@ test("truong nhom nap ho: Áp waits for the list agent, and the listings are kep
+   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+   await apply.click();
+   await expect(page.locator('[data-state="xong"]')).toBeVisible();
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ email: string }>(
+@@ -741,7 +743,7 @@ test("danh sach dau chu loi: a server error and a dropped connection say so with
+   await page.getByRole("option", { name: personOf("ListAgent").name }).click();
+   await page.getByRole("button", { name: /^Áp/ }).click();
+   await expect(page.locator('[data-state="xong"]')).toBeVisible();
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const { rows } = await db.query<{ email: string }>(
+@@ -832,7 +834,7 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
+
+ /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
+ async function emptyInventory(): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     const company = "(select id from companies where name = $1)";
+@@ -938,7 +940,7 @@ test("bang hang trong: one Nạp tệp link in the empty sentence and an outline
+  * import templates too, so the same file shape asks its column questions again.
+  */
+ async function retireLabels(templates = false): Promise<void> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     for (const t of templates ? ["company_labels", "company_import_templates"] : ["company_labels"])
+diff --git a/tests/e2e-db/thue-phi.spec.ts b/tests/e2e-db/thue-phi.spec.ts
+index 30ed1904..ed381776 100644
+--- a/tests/e2e-db/thue-phi.spec.ts
++++ b/tests/e2e-db/thue-phi.spec.ts
+@@ -29,10 +29,12 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
+ import { regionReady } from "../e2e/phone-list";
+ import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
+ import { ROLES, signInWithCode } from "./dang-nhap-vai";
++import { laneVar } from "../support/lane";
+
+ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+-const DB_PORT = process.env["DB_PORT"] ?? "5563";
+-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
++// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
++const ownerUrl = () =>
++  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+ const COMPANY = { a: "[Sàn A thử thuế phí]", b: "[Sàn B thử thuế phí]" } as const;
+@@ -43,7 +45,7 @@ const personOf = (role: Role, company: "a" | "b" = "a") => ({
+ });
+
+ async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
+-  const db = new pg.Client({ connectionString: OWNER_URL });
++  const db = new pg.Client({ connectionString: ownerUrl() });
+   await db.connect();
+   try {
+     return (await db.query(text, values)).rows as T[];
+diff --git a/tests/e2e/chuan-hoa-mau.spec.ts b/tests/e2e/chuan-hoa-mau.spec.ts
+index 4299137d..c9fdde9c 100644
+--- a/tests/e2e/chuan-hoa-mau.spec.ts
++++ b/tests/e2e/chuan-hoa-mau.spec.ts
+@@ -3,6 +3,9 @@
+ // never read from the declared style. Each check is a function, run on the real page (green) and on the same page broken
+ // on purpose (red, pinned message).
+ import { expect, test, type Page } from "@playwright/test";
++import { LockIcon } from "lucide-react";
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
+
+ import { columnLuminance, luminance } from "./do-diem-anh";
+ import { dungYen } from "./dung-yen";
+@@ -151,14 +154,24 @@ test.describe("AC-1 · six statuses, six colours", () => {
+ // ---- AC-2 · one colour per status everywhere ---------------------------------------------------------------------------
+
+ type Place = "grid" | "card" | "head" | "history";
+-/** Written before the code: 6 grid + 6 card + 6 head + 4 history = 22 cells per theme, 44 in all. */
+ const HISTORY: readonly [string, Status][] = [
+   ["0905", "Pending"],
+   ["0905", "Withdrawn"],
+   ["0905", "Closed"],
+   ["1202", "Incomplete"],
+ ];
+-const PLACES_CELLS = 44;
++/**
++ * Written before the code: every surface's badge against the grid's badge of the same status and theme. The grid is the
++ * reference, never a cell of its own (a grid against itself proves nothing, Ngoài-31 of the signed record): 6 card +
++ * 6 head + 4 history = 16 comparisons per theme. The count the test asks for is written here too, not
++ * worked out from the list: a list that loses a cell must not shrink its own count (luat-cham-va-bai-do-hong, AC-5 (ii)).
++ */
++const COMPARED: readonly [Place, string][] = [
++  ...STATUSES.map((s) => ["card", s] as [Place, string]),
++  ...STATUSES.map((s) => ["head", s] as [Place, string]),
++  ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
++];
++const COMPARED_CELLS = 32;
+
+ async function openRecordOf(page: Page, pick: { status?: Status; unit?: string }): Promise<void> {
+   await page.keyboard.press("Escape");
+@@ -207,43 +220,64 @@ async function placeColours(page: Page, scheme: Scheme): Promise<Map<string, Lab
+   return out;
+ }
+
+-/** AC-2: every place's badge is the grid's colour (ΔE2000 ≤ 3); returns the cells measured. */
+-function checkPlaces(byScheme: Record<Scheme, Map<string, Lab>>): number {
++/**
++ * AC-2: every surface's badge is the grid's colour (ΔE2000 ≤ 3). Returns the comparisons made, counted as they are made;
++ * red when the matrix holds a grid cell (the grid against itself) or when fewer comparisons were made than it lists.
++ */
++function checkPlaces(
++  byScheme: Record<Scheme, Map<string, Lab>>,
++  matrix: readonly [Place, string][] = COMPARED,
++  listed: number = COMPARED_CELLS,
++): number {
+   let cells = 0;
+-  const places: [Place, string][] = [
+-    ...STATUSES.map((s) => ["grid", s] as [Place, string]),
+-    ...STATUSES.map((s) => ["card", s] as [Place, string]),
+-    ...STATUSES.map((s) => ["head", s] as [Place, string]),
+-    ...HISTORY.map(([u, s]) => ["history", `${s} ${u}`] as [Place, string]),
+-  ];
+   for (const scheme of SCHEMES) {
+     const m = byScheme[scheme];
+-    for (const [place, what] of places) {
+-      const got = m.get(`${place} ${what}`);
++    for (const [place, what] of matrix) {
++      if (place === "grid")
++        throw new Error(`a cell compares the grid with itself: grid ${what}, ${scheme}`);
+       const status = what.split(" ")[0] as Status;
++      const grid = m.get(`grid ${status}`);
++      if (!grid) throw new Error(`no ${status} badge in grid, ${scheme}`);
++      const got = m.get(`${place} ${what}`);
+       if (!got)
+         throw new Error(
+           `no ${status} badge in ${place === "history" ? "offer history" : place}, ${scheme}`,
+         );
++      const d = deltaE2000(got, grid);
+       cells += 1;
+-      const d = deltaE2000(got, m.get(`grid ${status}`)!);
+       if (d > 3)
+         throw new Error(
+           `status ${status} differs between grid and ${place === "head" ? "record head" : place}, ${scheme}: ${d.toFixed(1)}`,
+         );
+     }
+   }
+-  if (cells !== PLACES_CELLS) throw new Error(`measured ${cells} of ${PLACES_CELLS} cells`);
++  if (cells !== listed) throw new Error(`measured ${cells} of ${listed} cells`);
+   return cells;
+ }
+
+ test.describe("AC-2 · one colour per status everywhere", () => {
++  // 60 s for the two cases of this group instead of the file's 30 s (12-07). Each opens twenty records, ten in light and
++  // ten in dark, and reads 44 badges from screenshots. On the e2e job they took 15.1 s on main 850d9037 (run
++  // 47617443748) and 17.2–17.4 s on 52dd741a (run 47651928345); on d504e4df and 9539bd77 (runs 47667561614,
++  // 47711206012), after VP11-2 and on a runner 1.3–1.4 times slower on every spec file, both were cut at 30 s and main
++  // was red twice. No wait in them runs out: the trace of a local run has 345 actions, the longest 0.5 s. The cells
++  // measured and the thresholds are not changed, and the cases are not retried. Carried here from #217 (42b5d3b6),
++  // which left this file to row V-2.
++  test.describe.configure({ timeout: 60_000 });
++
+   test("grid, phone card, record head and offer history agree, light and dark", async ({
+     page,
+   }) => {
+     at("1440");
+     const by = { light: await placeColours(page, "light"), dark: await placeColours(page, "dark") };
+-    expect(checkPlaces(by)).toBe(PLACES_CELLS);
++    const made = checkPlaces(by);
++    const listed = COMPARED_CELLS;
++    // Printed for the record: the comparisons this run made, each a surface against the grid.
++    console.log(
++      `AC-2 colour comparisons made: ${made} of ${listed} (${COMPARED.length} surfaces × ${SCHEMES.length} themes, each against the grid)`,
++    );
++    test.info().annotations.push({ type: "comparisons", description: `${made} of ${listed}` });
++    expect(made, "comparisons made").toBe(listed);
+   });
+
+   test("the check fails on a record head of another colour and on a missing cell", async ({
+@@ -261,6 +295,15 @@ test.describe("AC-2 · one colour per status everywhere", () => {
+     expect(() => checkPlaces({ ...by, dark: missing })).toThrow(
+       "no Pending badge in offer history, dark",
+     );
++    // The grid is the reference: no grid badge, nothing to compare with; a grid cell in the matrix is no comparison.
++    const noGrid = new Map(by.light);
++    noGrid.delete("grid Closed");
++    expect(() => checkPlaces({ ...by, light: noGrid })).toThrow("no Closed badge in grid, light");
++    expect(() => checkPlaces(by, [...COMPARED, ["grid", "Active"]])).toThrow(
++      "a cell compares the grid with itself: grid Active, light",
++    );
++    // A list one cell short is measured against the count written above, not against its own length.
++    expect(() => checkPlaces(by, COMPARED.slice(1))).toThrow("measured 30 of 32 cells");
+   });
+ });
+
+@@ -316,6 +359,18 @@ async function lockedCells(page: Page): Promise<Locked[]> {
+   }, LOCKED_COLUMNS);
+ }
+
++/**
++ * The padlock a locked cell drew before this round (src/components/candidate/typed-cell.tsx at ae33fce6): the same icon
++ * with the same props, drawn by React, so the red run of AC-3 plants on the page what the grid would show again.
++ */
++const OLD_PADLOCK = renderToStaticMarkup(
++  createElement(LockIcon, {
++    ...{ "data-slot": "cell-lock" },
++    "aria-hidden": "true",
++    className: "size-3 shrink-0 text-muted-foreground",
++  }),
++);
++
+ function checkLocks(cells: readonly Locked[]): number {
+   if (cells.length === 0) throw new Error("no locked row found");
+   // A sold row's price is always on the grid. The sample grid has no column of the company's own (only the worked-out
+@@ -369,9 +424,35 @@ for (const width of ["1024", "1440"]) {
+     at(width);
+     await open(page, "light");
+     const cells = await lockedCells(page);
+-    expect(() => checkLocks([...cells, { ...cells[0]!, svg: 1 }])).toThrow(
+-      "padlock where the status explains the lock",
++    // A padlock drawn again on a real locked cell — the sold row's price — the way the grid drew it before this round,
++    // then read back from the page by the reader of the green run.
++    const price = cells.find((c) => c.col === "Listing.listPrice");
++    if (!price) throw new Error("no locked row found with a price");
++    const planted = await suaTrang(
++      page,
++      ({ unit, col, svg }) => {
++        const tr = [
++          ...document.querySelectorAll('[data-slot="data-region-body"] tbody tr[data-row-id]'),
++        ].find((row) => row.querySelector("[data-record-open]")?.textContent === unit);
++        const cell = tr?.querySelector(`td[data-col-id="${col}"] [data-slot="typed-cell"]`);
++        if (!cell) return 0;
++        const at = cell.querySelector('[data-slot="cell-lock-reason"]');
++        if (at) at.insertAdjacentHTML("afterend", svg);
++        else cell.insertAdjacentHTML("afterbegin", svg);
++        return cell.querySelectorAll('svg[data-slot="cell-lock"]').length;
++      },
++      { unit: price.unit, col: price.col, svg: OLD_PADLOCK },
++    );
++    expect(planted, "padlock drawn on the page").toBe(1);
++    const padlocked = await lockedCells(page);
++    expect(() => checkLocks(padlocked)).toThrow(
++      `padlock where the status explains the lock: ${price.unit} ${price.col}`,
+     );
++    // The padlock taken off again: the same page reads green, so the red came from the padlock alone.
++    await suaTrang(page, () => {
++      for (const svg of document.querySelectorAll('svg[data-slot="cell-lock"]')) svg.remove();
++    });
++    expect(checkLocks(await lockedCells(page))).toBe(cells.length);
+     // Another status's reason on a sold row's cell.
+     expect(() =>
+       checkLocks(cells.map((c, i) => (i === 0 ? { ...c, status: "Đang bán" } : c))),
+diff --git a/tests/e2e/chuan-hoa-sua-o.spec.ts b/tests/e2e/chuan-hoa-sua-o.spec.ts
+index 4004f083..68bea6a9 100644
+--- a/tests/e2e/chuan-hoa-sua-o.spec.ts
++++ b/tests/e2e/chuan-hoa-sua-o.spec.ts
+@@ -5,6 +5,7 @@
+ import { expect, test, type Page } from "@playwright/test";
+
+ import { regionReady } from "./phone-list";
++import { suaTrang } from "./sua-trang";
+ import { hintOf } from "./support/goi-y-but-chi";
+ import { oCua } from "./support/mo-sua-o";
+
+@@ -303,6 +304,38 @@ async function typeInPrice(page: Page, dong: string, text: string): Promise<void
+   await input.fill(text);
+ }
+
++/** What the page did after a value not understood and a click away. */
++type Unread = { editor: boolean; line: string; saves: unknown[] };
++
++async function unreadOutcome(page: Page): Promise<Unread> {
++  await Promise.race([
++    line(page).filter({ hasText: "Chưa hiểu" }).waitFor({ state: "visible", timeout: 2_000 }),
++    editor(page).waitFor({ state: "hidden", timeout: 2_000 }),
++  ]).catch(() => {});
++  // The away save runs once the press ends, a turn after the grid's own mouse up (cell-editor.tsx): two frames and a
++  // turn later a write it asked for has reached the save door.
++  await page.evaluate(
++    () =>
++      new Promise<void>((done) =>
++        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 100))),
++      ),
++  );
++  return {
++    editor: await editor(page).isVisible(),
++    line: (await line(page).count()) ? ((await line(page).first().textContent()) ?? "") : "",
++    saves: await saves(page),
++  };
++}
++
++/** AC-7: a value not understood, then a click away, keeps the editor open, says so, and writes nothing. */
++function checkUnreadKept(typed: string, got: Unread): void {
++  if (got.saves.length > 0)
++    throw new Error(`an unread value was saved: ${JSON.stringify(got.saves)}`);
++  if (!got.editor) throw new Error("an unread value closed the editor");
++  if (!got.line.includes(`Chưa hiểu «${typed}»`))
++    throw new Error(`the editor did not say «${typed}» was not understood`);
++}
++
+ test.describe("AC-7 · clicking away saves", () => {
+   test("a value read is saved once, with «Hoàn tác», and the clicked cell is selected", async ({
+     page,
+@@ -344,10 +377,53 @@ test.describe("AC-7 · clicking away saves", () => {
+     await expect(editor(page)).toBeVisible();
+     await expect(line(page)).toContainText("Chưa hiểu «abc»");
+     expect(await saves(page), "an unread value was saved").toEqual([]);
++    // Read again once the away save has had its turn: still no write.
++    checkUnreadKept("abc", await unreadOutcome(page));
+     await page.keyboard.press("Escape");
+     await expect(await oCua(page, { dong: "1101", cot: "Giá chào" })).toHaveText("2,71 tỷ");
+   });
+
++  test("the check fails when the editor saves a value it does not understand", async ({ page }) => {
++    wideOnly();
++    await openAt(page, "/inventory");
++    await typeInPrice(page, "1101", "abc");
++    // The break (promised by E8 at the scope gate): on the press away, the price editor's own save takes the typed
++    // words as a number and the editor closes, as an editor that saved what it did not understand would. The write goes
++    // through the grid's save door, where the green run reads it.
++    const planted = await suaTrang(page, () => {
++      const input = document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input');
++      const key = input && Object.keys(input).find((k) => k.startsWith("__reactFiber"));
++      type Fiber = {
++        return: Fiber | null;
++        memoizedProps?: {
++          onSave?: (edit: { field: string; value: number }) => void;
++          session?: { close: () => void };
++        };
++      };
++      let fiber = key ? ((input as unknown as Record<string, Fiber>)[key] ?? null) : null;
++      while (fiber && !(fiber.memoizedProps?.onSave && fiber.memoizedProps.session))
++        fiber = fiber.return;
++      const props = fiber?.memoizedProps;
++      if (!input || !props?.onSave || !props.session) return false;
++      const { onSave, session } = props as Required<NonNullable<Fiber["memoizedProps"]>>;
++      const away = (event: PointerEvent) => {
++        if (input.closest('[data-slot="cell-editor"]')?.contains(event.target as Node)) return;
++        window.removeEventListener("pointerdown", away, true);
++        onSave({ field: "Listing.listPrice", value: Number(input.value) });
++        session.close();
++      };
++      window.addEventListener("pointerdown", away, true);
++      return true;
++    });
++    expect(planted, "the break found the price editor's save").toBe(true);
++    await (
++      await oCua(page, { dong: "1202", cot: "Diện tích" })
++    ).click({ position: { x: 3, y: 3 } });
++    await expect.poll(() => saves(page), { message: "the break wrote nothing" }).toHaveLength(1);
++    const got = await unreadOutcome(page);
++    expect(() => checkUnreadKept("abc", got)).toThrow("an unread value was saved");
++  });
++
+   test("Esc writes nothing, Tab writes and moves on", async ({ page }) => {
+     wideOnly();
+     await openAt(page, "/inventory");
+diff --git a/tests/support/lane.ts b/tests/support/lane.ts
+new file mode 100644
+index 00000000..d06566c2
+--- /dev/null
++++ b/tests/support/lane.ts
+@@ -0,0 +1,13 @@
++// The database lane a test run talks to (row luat-cham-va-bai-do-hong, class C5). There is no default lane: a run that
++// lacks DB_LANE or DB_PORT would otherwise reach the Postgres of another lane (one run of lane R once called migrate.sh
++// on lane N's database). CI sets both in db/scripts/ci-db.sh; a lane sets its own (make db-up).
++
++/** A lane variable the caller must set; stops with the variable's name when it is missing. */
++export function laneVar(name: "DB_LANE" | "DB_PORT"): string {
++  const v = process.env[name];
++  if (!v)
++    throw new Error(
++      `tests: ${name} is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane`,
++    );
++  return v;
++}

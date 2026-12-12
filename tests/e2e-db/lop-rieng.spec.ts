@@ -36,10 +36,12 @@ import { escapeAndDiscard } from "./bo-thay-doi";
 import { readHeaders } from "./column-headers";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { chupAnh } from "../e2e/sua-trang";
+import { laneVar } from "../support/lane";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 
 /**
  * Company A of this file, one person per role, and company B with one administrator — this file's own people,
@@ -54,7 +56,7 @@ const personOf = (role: Role) => ({
 const OTHER = { name: "[Tên] Quản trị sàn B", email: `lop-rieng-b-${RUN}@example.test` };
 
 async function makeCompanies(): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const add = async (
@@ -93,7 +95,7 @@ async function makeCompanies(): Promise<void> {
 
 /** One query as the database owner: reads back what the screen wrote, and takes a role away mid-way. */
 async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     return (await db.query(text, values)).rows as T[];
@@ -191,7 +193,7 @@ test.describe("lop rieng tren bang hang", () => {
     if (info.project.name !== "1440") return;
     await makeCompanies();
     // The shared catalog the pending unit matches against: this run's database starts without one.
-    const db = new pg.Client({ connectionString: OWNER_URL });
+    const db = new pg.Client({ connectionString: ownerUrl() });
     await db.connect();
     try {
       for (const st of catalogLoadStatements(sampleCatalog())) await db.query(st.text, st.values);

@@ -58,6 +58,7 @@ Playwright. This repo replaces onehub-quy-hang for the MVP and takes only select
 
 ## Rules
 
+- Grading rules for every acceptance round (value checks on preview-then-write, data/permission/personal-data findings block the round, a repeated defect shape gets a whole-class sweep, measures never write the machine's real environment to disk): `wiki/decisions/0056-luat-cham-bai-do.md`.
 - Use the names from `ontology/glossary.md`. Do not invent synonyms
   (e.g. `Client` when the glossary says `Customer`).
 - Use the generated domain types; to change them, change `ontology/` and run `make gen`.

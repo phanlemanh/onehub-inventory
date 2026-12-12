@@ -1,0 +1,150 @@
+{
+ "feature_plain": "Lát 2 của hàng Vệ sinh bài đo: đưa các luật chấm của đợt vào kho, và sửa những bài kiểm vẫn báo xanh mà không còn đo đúng sau khi kho đổi.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ viết một trang quyết định ghi ba luật chấm anh đã duyệt trong gói: hàng «xem trước rồi ghi» phải so giá trị từng ô; lỗi mất dữ liệu, sai quyền hay lộ dữ liệu cá nhân thì chặn vòng; một dáng lỗi gặp lần hai thì quét cả lớp. Luật thứ tư thêm hay không theo lời anh."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ thêm đúng một dòng vào hướng dẫn của kho, trỏ tới trang ấy, không đổi dòng nào khác."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ quét cả lớp ba kiểu bài hỏng bằng một bảng viết trước khi sửa, có số tối thiểu và ca cấy sẵn để chắc lệnh quét không sót. Bảng đúng cả lớp như main ngày 29/11; mọi chỗ main thêm sau ngày ấy (34 tệp «rơi sang dãy khác», 212 phép ở 28 hồ sơ) có tên trong một danh sách máy sinh, hàng «Quét lại cả lớp bài đo trên main» nhận. ĐỔI LỜI lần này (người đọc sạch bắt): (1) ba chỗ «rơi sang dãy khác» trong vùng triển khai và dữ liệu mẫu, lát này không sửa, nay ghi thành ngoại lệ có tên, hàng kia nhận; (2) dòng bảng viết sau commit sửa đầu phải nói ra tại chỗ, và máy kiểm điều ấy; (3) ca cấy phủ đủ 12 dáng lệnh quét nhận, trước chỉ 6; (4) «còn xanh trên main» đổi thành «còn xanh trên cây của nhánh», vì phép chạy ở đó; phép trình duyệt và CSDL chỉ liệt kê, làn ghim chạy lại; (5) chỗ mới trong một tệp hay một phép bảng đã có thì máy cũng đỏ, ở cả ba kiểu bài hỏng — trước bị giấu; người đọc sạch lần hai bắt hai chỗ như thế do chính lát viết trong bài của một hồ sơ đã ký, nay viết lại cùng nghĩa."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ sửa bài của hàng chạy migration không cần siêu vai (#135) để số tệp lấy từ kho, không viết cứng 13, 14, 15 trong khi kho đã có 22 tệp."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho năm chỗ «đạt mà không đo» một lượt đỏ thật: ca cách ly của #135 trên CSDL dựng dở; ô so màu của VP11 không còn so với chính nó, và số ô (32) ghi sẵn chứ không tính từ danh sách — bớt một ô thì bài đỏ; ca ổ khoá của VP11 chạy trên dữ liệu dựng tay; lượt đỏ của VP11 mà anh đã duyệt nhưng chưa có; ca phá của #134 ghi thẳng biến mồi."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ để bài kiểm CSDL dừng với câu nói rõ khi thiếu tên dãy, thay vì tự chạy sang CSDL của dãy khác; sửa cả hai bài CSDL mới của main mang đúng dáng sự cố; một bài kiểm bắt mọi bài CSDL có lại tên dãy mặc định. ĐỔI LỜI lần này: lời cũ hứa «mọi lệnh CSDL trong tệp cấu hình nghiệm thu có đủ hai biến», nhưng hai lệnh chạy bộ cách ly không có, và tệp ấy nằm ngoài ranh giới. Lời mới chỉ hứa cho các lệnh chạy bài CSDL, đúng điều bài kiểm đo; hai lệnh kia sang hàng «Quét lại cả lớp bài đo trên main»."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ không nới bài nào: không bỏ phép, không hạ kỳ vọng. Một hội đồng đọc toàn bộ đổi, kèm một bản mồi có cấy sẵn một chỗ nới mà hội đồng phải chỉ ra. Mỗi hồ sơ bị sửa có một dòng sổ nói sửa gì, vì sao."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ kiểm lại ba phép của hồ sơ thiết kế đã sửa ở VP11, xanh trên main, và ghi vào bảng là đã sửa."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ để chính các bài của lát này đo trên một khoảng commit cố định, để chúng không hỏng theo đúng kiểu lát này đi sửa."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm phần ba phép nặng và khai vùng tệp — đó là lát 1, trình cùng lần này."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG quét cả lớp «số viết cứng» và «đạt mà không đo»: không có dấu chữ đủ chắc để máy quét; chỉ sửa sáu chỗ đã gom."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG thu hẹp vùng «cả kho» có sẵn của 45 hồ sơ — đổi nghĩa từng phép, để hàng riêng."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG sửa bộ kit — các ghi chú cho kit đã gửi kho kit."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG neo bài hỏng của 8 hồ sơ còn đỏ trên main (bring-out-claude-design, design-decisions-40-of-40, dua-deploy-yml-len-main, english-query-words, nang-kit-3-1, ba bản nâng design-assembly 0-33, 0-69, 0-76) — hàng mới «Quét lại cả lớp bài đo trên main hiện tại» nhận lại. Hai lỗi thật của main ở english-query-words (#235) và dua-deploy (#204) không thuộc hàng ấy."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG sửa các chỗ main thêm sau 29/11 ngoài hai bài CSDL ở AC-6 — danh sách chuyển giao nguyên cho hàng «Quét lại cả lớp bài đo trên main», kể cả tên dãy mặc định và hai lệnh cách ly thiếu biến trong tệp cấu hình nghiệm thu, cùng ba chỗ vùng triển khai và dữ liệu mẫu (đều ngoài ranh giới của dãy)."
+  }
+ ],
+ "scope_plain": "Ký lại lần nữa vì người đọc ngữ cảnh sạch, trước lượt chấm 4, tìm câu sai trên cây: lần đầu năm câu, lần hai thêm một. Sửa bằng mã: bỏ một tên dãy mặc định chính lát này thêm; so cây với bảng theo từng dòng ở cả ba kiểu bài hỏng thay vì theo cả tệp hay cả phép; viết lại hai chỗ của lát trong bài một hồ sơ đã ký cho lệnh quét khỏi bắt nhầm; thêm ca cấy và bản phá. Phải đổi lời (việc của anh): AC-3 nêu ngoại lệ ba chỗ vùng triển khai, AC-6 chỉ hứa cho lệnh chạy bài CSDL. Không phép đo nào bị nới. Sau cổng: chấm lượt 4 (vượt trần 3, theo lời anh), rồi ghim lại 5 hồ sơ.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Trang luật và dòng hướng dẫn đều có bài đo — AC-1, AC-2."
+  },
+  {
+   "i": 1,
+   "p": "Mọi hồ sơ đã ký bị sửa đều được quét, neo và kiểm không nới; 8 hồ sơ hoãn được kiểm là không bị đổi; phần main thêm sau 29/11 được kiểm là đúng bằng danh sách chuyển — AC-3, AC-4, AC-5, AC-7."
+  },
+  {
+   "i": 2,
+   "p": "Bài kiểm của kho bị sửa (VP11, CSDL, hai bài CSDL mới) đều có lượt đỏ thật — AC-5, AC-6."
+  },
+  {
+   "i": 3,
+   "p": "Mỗi sửa có chiều đỏ, có kiểm không nới, và xanh trên main — AC-3 đến AC-8."
+  },
+  {
+   "i": 4,
+   "p": "Bài của chính lát không hỏng khi kho đi tiếp — AC-9."
+  }
+ ],
+ "decisions_plain": [
+  {
+   "id": "d-20261129T024711Z-1",
+   "p": "Đã đọc ba luật sản phẩm — lát này không chạm luật nào."
+  },
+  {
+   "id": "d-20261129T024711Z-2",
+   "p": "Đã tra sổ bối cảnh và sổ các hồ sơ trước: thấy gốc của luật thứ nhất (hàng Nhập Excel sau sáu vòng) và luật thứ tư (#134)."
+  },
+  {
+   "id": "d-20261129T024711Z-3",
+   "p": "Hàng tách hai lát vì kit không nhận một hợp đồng 18 tiêu chí; hai thẻ trình cùng một lần ngồi."
+  },
+  {
+   "id": "d-20261129T024712Z-4",
+   "p": "Ba luật trong gói vào một trang quyết định và một dòng hướng dẫn — đúng như gói anh đã duyệt."
+  },
+  {
+   "id": "d-20261129T024712Z-5",
+   "p": "Luật thứ tư «bài đo không chép môi trường thật của máy ra đĩa» — điều này NGOÀI gói anh đã duyệt 28/11; máy đề nghị thêm vì cùng loại với ba luật kia và bỏ đi rẻ. Chờ anh."
+  },
+  {
+   "id": "d-20261129T024712Z-6",
+   "p": "Quét cả lớp bằng bảng viết trước cho ba kiểu bài hỏng quét được; hai kiểu còn lại chỉ sửa điểm đã gom."
+  },
+  {
+   "id": "d-20261129T024712Z-7",
+   "p": "KHÔNG chạy bộ kiểm nền trước khi giám sát soi thẻ — máy dành cho hàng lộ trình."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hội đồng chấm «không nới» trước đây không được đọc phần đổi; nay đọc phần đổi thật và một bản mồi có cấy một chỗ nới phải chỉ ra."
+  },
+  {
+   "i": 1,
+   "p": "Bài của chính hàng từng mắc đúng kiểu hỏng nó đi sửa; nay đo trên khoảng commit cố định, có ca thử sau khi kho đi tiếp."
+  },
+  {
+   "i": 2,
+   "p": "Phạm vi của dòng sổ và lần ghim lại đã chốt rõ cho từng lát."
+  },
+  {
+   "i": 3,
+   "p": "Phép quét cả lớp nay có số tối thiểu theo đo của giám sát và ca cấy sẵn; hai kiểu không quét được thì thẻ nói thẳng."
+  },
+  {
+   "i": 4,
+   "p": "Luật thứ tư được tách thành câu hỏi riêng vì không có trong gói; mục «biến dãy mặc định» của gói đã gắn vào một tiêu chí."
+  }
+ ],
+ "decisions": [
+  {
+   "id": "E7j",
+   "q": "Nâng thời gian chờ bài so màu từ 30 lên 60 giây có phải nới không?",
+   "why": "Bài: hai ca so màu trạng thái (AC-2) của tệp kiểm chuan-hoa-mau. Đổi: thời gian chờ tối đa của nhóm ca từ 30 lên 60 giây (commit 5c454774), mang nguyên từ #217 vốn đã nâng cho các lượt đi qua lưới; #217 để tệp này lại cho hàng này. KHÔNG đổi: 32 lần so, ngưỡng ΔE ≤ 3, số đếm phải đúng, không ca nào bị bỏ hay được chạy lại. Hội đồng — đúng nghiệp vụ: chưa chắc, vì không biết thời gian chờ có tính là ngưỡng. Khả thi vận hành: nới (lý do chính là bản mồi, đúng như mong; phụ là thời gian chờ). Khớp đặc tả: không nới. Máy khuyên: tính là KHÔNG nới — thời gian chờ chỉ cho bài đủ giờ chạy trên máy tải nặng, điều bài đo và mức đạt giữ nguyên; nới ngưỡng là đổi mức đạt, ở đây mức đạt không đổi."
+  }
+ ],
+ "analyst_plain": ""
+}
