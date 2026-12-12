@@ -8,6 +8,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { formatMoney } from "../../src/lib/format";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 
 import { dungYen } from "./dung-yen";
@@ -162,5 +163,130 @@ test.describe("So gia tab of the call mode (row 14b)", () => {
     });
     const rules = (await axe(page)).violations.map((v) => v.id);
     expect(rules, "axe-doi-chung: axe không báo chữ mờ").toContain("color-contrast");
+  });
+});
+
+// E9b on the sample company. The sample screen reads no server (readsHistory off), so the one floor it holds is the
+// one typed; each case first sees that floor on the «So giá» tab in the formatMoney form (the positive control of the
+// run), then looks for it, raw and formatted, where it must not be. The floors a server read are
+// tests/e2e-db/can-cu-tra-gia.spec.ts (ghi-roi-doc-lai-gia-day).
+const FLOOR = 2_370_000_000;
+const TYPED = "2,37 tỷ";
+const FORMS = [String(FLOOR), formatMoney(FLOOR), TYPED];
+const MARK = "e9b-doi-chung-4b1d";
+
+/** Everything the page keeps in localStorage, sessionStorage, IndexedDB and Cache Storage, as one text. */
+const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const parts: string[] = [];
+    for (const s of [localStorage, sessionStorage])
+      for (let i = 0; i < s.length; i++) parts.push(`${s.key(i)}=${s.getItem(s.key(i) ?? "")}`);
+    for (const { name } of await indexedDB.databases()) {
+      if (!name) continue;
+      const db = await new Promise<IDBDatabase>((ok, ko) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ko(r.error);
+      });
+      for (const store of [...db.objectStoreNames]) {
+        const all = await new Promise<unknown[]>((ok, ko) => {
+          const r = db.transaction(store).objectStore(store).getAll();
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+        });
+        parts.push(`${name}/${store}=${JSON.stringify(all)}`);
+      }
+      db.close();
+    }
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const req of await cache.keys())
+        parts.push(`${name}:${req.url}=${await (await cache.match(req))!.text()}`);
+    }
+    return parts.join("\n");
+  });
+
+/** The mark put in each of the four stores, so the reading above is shown to see all four; then taken out. */
+async function markStores(page: Page, put: boolean): Promise<void> {
+  await page.evaluate(
+    async ({ mark, put }) => {
+      if (put) {
+        localStorage.setItem(mark, mark);
+        sessionStorage.setItem(mark, mark);
+        await new Promise<void>((ok) => {
+          const r = indexedDB.open(mark);
+          r.onupgradeneeded = () => r.result.createObjectStore("s", { autoIncrement: true });
+          r.onsuccess = () => {
+            const t = r.result.transaction("s", "readwrite");
+            t.objectStore("s").add(mark);
+            t.oncomplete = () => (r.result.close(), ok());
+          };
+        });
+        await (await caches.open(mark)).put(`/${mark}`, new Response(mark));
+        return;
+      }
+      localStorage.removeItem(mark);
+      sessionStorage.removeItem(mark);
+      await new Promise((ok) => (indexedDB.deleteDatabase(mark).onsuccess = ok));
+      await caches.delete(mark);
+    },
+    { mark: MARK, put },
+  );
+}
+
+/** Types the floor on «So giá» and sees it there in the formatMoney form. */
+async function typeFloor(page: Page): Promise<void> {
+  await enterCall(page);
+  await openCompare(page);
+  await page.locator("#call-floor-new").fill(TYPED);
+  await expect(page.locator('[data-slot="call-floor"]')).toContainText(formatMoney(FLOOR));
+}
+
+/** Saves the call as «Giữ giá» with the typed floor; the call mode closes. */
+async function saveCall(page: Page): Promise<void> {
+  await page.locator('[data-call-choice="keep"]').click();
+  await page.locator('[data-slot="call-save"]').click();
+  await expect(mode(page)).toHaveCount(0);
+}
+
+test.describe("the typed floor stays in the call (row 14b, E9b)", () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) !== 1440, "1440");
+
+  test("khong-luu-tren-may", async ({ page }) => {
+    await typeFloor(page);
+    // The reading sees the four stores: a mark put in each is read back four times.
+    await markStores(page, true);
+    expect((await stored(page)).split(MARK).length - 1, "khong-luu-tren-may: đọc thiếu kho").toBe(
+      8,
+    );
+    await markStores(page, false);
+    for (const form of FORMS)
+      expect(
+        await stored(page),
+        "khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt",
+      ).not.toContain(form);
+    await saveCall(page);
+    for (const form of FORMS)
+      expect(
+        await stored(page),
+        "khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt",
+      ).not.toContain(form);
+    // The real door, not a stub: whatever it answers here (no database), it says no-store.
+    const res = await page.request.get(`/api/v1/listings/${KEPT}/floor-prices`);
+    expect(res.headers()["cache-control"], "khong-luu-tren-may: cửa giá đáy cho lưu đệm").toBe(
+      "no-store",
+    );
+  });
+
+  test("khong-o-xem", async ({ page }) => {
+    await typeFloor(page);
+    await page.getByRole("tab", { name: "Lịch sử" }).click();
+    const history = await page.getByRole("tabpanel", { name: "Lịch sử" }).innerText();
+    for (const form of FORMS)
+      expect(history, "khong-o-xem: giá đáy hiện ở Lịch sử hay Xem").not.toContain(form);
+    await saveCall(page);
+    const xem = await page.locator('[data-slot="record-panel"]').innerText();
+    for (const form of FORMS)
+      expect(xem, "khong-o-xem: giá đáy hiện ở Lịch sử hay Xem").not.toContain(form);
   });
 });
