@@ -81,7 +81,7 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
-  /** The version a save is checked against (row 14, «Ghi cuộc gọi»); internal screens only, never the customer page. */
+  /** The version a save is checked against (row 14, the call button `RecordOwnerCall`); internal screens only, never the customer page. */
   version?: number | undefined;
   /** Row 14a: what the call mode's head counts from (ISO moments, Vietnam days) and the fee condition it shows. */
   feeInclusion?: Listing["feeInclusion"] | undefined;
@@ -347,7 +347,7 @@ export function ListingRecordFull({
           labels.edit ?? words?.edit ?? "",
         )
       : undefined;
-  // Row 14a: the record of the listing in view in its call mode (the foot's «Ghi cuộc gọi» turns it on).
+  // Row 14a: the record of the listing in view in its call mode (the foot's call button `RecordOwnerCall` turns it on).
   const calling = useCallModeOf(read?.id ?? "");
   const edit = useRecordEdit({
     target: {

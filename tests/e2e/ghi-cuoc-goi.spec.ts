@@ -219,3 +219,65 @@ test.describe("call mode of the unit record (row 14a)", () => {
     expect(rules, "axe-doi-chung: axe không báo chữ mờ").toContain("color-contrast");
   });
 });
+
+// AC-1, «rời Gọi thì ngăn về đúng độ rộng trước đó»: measured on the page, since the rule that keeps it is the panel's
+// (the call mode holds the column and no resize may write the pinned width meanwhile), not the pure width function.
+test.describe("roi-goi-tra-do-rong", () => {
+  test.skip(
+    ({ viewport }) => (viewport?.width ?? 0) !== 1440,
+    "one width is enough: the rule is not per width",
+  );
+
+  test("leaving the call mode gives the pinned column back its width and keeps the saved pin", async ({
+    page,
+  }) => {
+    await openKept(page, "folded");
+    const panel = page.locator('[data-slot="record-panel"]');
+    await page.locator('[data-slot="record-pin"]').click();
+    await expect(page.locator('[data-slot="record-pin"]')).toHaveAttribute("aria-pressed", "true");
+    // The raw width once the column stands still: two reads 150 ms apart agree. No rounding.
+    const steadyWidth = async (): Promise<number> => {
+      let last = -1;
+      for (let i = 0; i < 40; i += 1) {
+        const now = (await panel.boundingBox())?.width ?? 0;
+        if (now > 0 && now === last) return now;
+        last = now;
+        await page.waitForTimeout(150);
+      }
+      throw new Error("roi-goi-tra-do-rong: ngăn không đứng yên");
+    };
+    const pinOf = async () =>
+      (await page.context().cookies()).find((c) => c.name === "ho_so_ghim")?.value;
+    // The cookie is «<pinned>:<width>»; the width is what the person saved.
+    const savedWidth = (pin: string | undefined) => Number(pin?.split(":")[1]);
+    const before = await steadyWidth();
+    const pinBefore = await pinOf();
+
+    await page.locator('[data-slot="record-call-open"]').click();
+    await expect(mode(page)).toBeVisible();
+    expect(
+      await steadyWidth(),
+      "roi-goi-tra-do-rong: vào Gọi mà ngăn không rộng ra",
+    ).toBeGreaterThan(before);
+
+    await page.locator('[data-slot="call-foot"]').getByRole("button", { name: "Thôi" }).click();
+    await expect(mode(page)).toHaveCount(0);
+    const after = await steadyWidth();
+    // Measured 12/12 at 1440, the same on every run: pinned 511.625 px before the call (library size 37.647 %),
+    // 512 px after it (37.675 %), work area 1360 px throughout, cookie «1:512» throughout. The first guess, a work area
+    // going from 1360 to 1359, was refuted by these numbers. Inferred from the numbers, not confirmed in the code: the pin
+    // step turns 512 px into a share of the whole 1360 px group, 1 px handle included, while resize() after the call
+    // counts on the 1359 px that are shared out. So the column comes back to exactly the saved width, and the state
+    // before the call sits 0.375 px under it, which predates row 14a.
+    expect(after, "roi-goi-tra-do-rong: rời Gọi mà ngăn không về độ rộng ghim đã lưu").toBe(
+      savedWidth(pinBefore),
+    );
+    expect(
+      Math.abs(after - before),
+      "roi-goi-tra-do-rong: rời Gọi mà ngăn không về độ rộng cũ",
+    ).toBeLessThan(1);
+    expect(await pinOf(), "roi-goi-tra-do-rong: chế độ Gọi ghi đè độ rộng ghim đã lưu").toBe(
+      pinBefore,
+    );
+  });
+});

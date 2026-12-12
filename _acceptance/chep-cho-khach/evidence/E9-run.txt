@@ -1,0 +1,30 @@
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://localhost:3558
+[WebServer] - Network:       http://192.168.100.203:3558
+[WebServer] ✓ Ready in 300ms
+[WebServer] ✓ Running next.config.ts took 30ms
+[WebServer]
+[WebServer]   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+[WebServer]   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+[WebServer]
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/68070/next/types/**/*.ts'
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/68070/next/dev/types/**/*.ts'
+[WebServer]   	- exclude was set to ['node_modules']
+[WebServer]
+[WebServer]
+[WebServer] ○ Compiling / ...
+lam-nong: bo qua — 2 luot thu khac dang chay trong thu muc nay (onehub-e2e/59572, onehub-e2e/62034)
+
+Running 8 tests using 4 workers
+
+  ✓  4 [414] › tests/e2e/chep-cho-khach.spec.ts:382:3 › chep-cho-khach · trạng thái › bảy trạng thái của ngăn @cho (16.6s)
+  ✓  3 [360] › tests/e2e/chep-cho-khach.spec.ts:382:3 › chep-cho-khach · trạng thái › bảy trạng thái của ngăn @cho (17.6s)
+  ✓  5 [414] › tests/e2e/chep-cho-khach.spec.ts:407:3 › chep-cho-khach · đo máy › chữ, ô link và cỡ nút ở mỗi trạng thái @cho (22.6s)
+  ✓  6 [360] › tests/e2e/chep-cho-khach.spec.ts:407:3 › chep-cho-khach · đo máy › chữ, ô link và cỡ nút ở mỗi trạng thái @cho (22.0s)
+  ✓  1 [1024] › tests/e2e/chep-cho-khach.spec.ts:382:3 › chep-cho-khach · trạng thái › bảy trạng thái của ngăn @cho (41.0s)
+  ✓  2 [1440] › tests/e2e/chep-cho-khach.spec.ts:382:3 › chep-cho-khach · trạng thái › bảy trạng thái của ngăn @cho (47.3s)
+  ✓  7 [1024] › tests/e2e/chep-cho-khach.spec.ts:407:3 › chep-cho-khach · đo máy › chữ, ô link và cỡ nút ở mỗi trạng thái @cho (34.7s)
+  ✓  8 [1440] › tests/e2e/chep-cho-khach.spec.ts:407:3 › chep-cho-khach · đo máy › chữ, ô link và cỡ nút ở mỗi trạng thái @cho (35.9s)
+
+  8 passed (1.5m)
+__EXIT=0

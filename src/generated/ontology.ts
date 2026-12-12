@@ -721,6 +721,9 @@ export interface CreateListingInput {
 export interface UpdateListingInput {
 }
 
+export interface RecordOwnerCallInput {
+}
+
 export interface ActivateListingInput {
 }
 
@@ -838,6 +841,8 @@ export interface ActionHandlers {
   createListing(input: CreateListingInput, ctx: ActionContext): Promise<void>;
   /** Change a listing's price, fees or details. */
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
+  /** Record a call to the owner of a listing the person keeps. */
+  recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
@@ -1522,7 +1527,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
   {
@@ -1574,6 +1579,30 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)", "table listing_pending_units update (moved_at)", "table listing_events insert"],
+    },
+  },
+  {
+    name: "recordOwnerCall",
+    description: "Record a call to the owner of a listing the person keeps.",
+    entity: "OwnerCall",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listings/[id]"],
+      db: ["table owner_calls insert"],
     },
   },
   {

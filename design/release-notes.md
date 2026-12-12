@@ -2,6 +2,14 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-12: rule written: `structure:OwnerCall/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerCall/create` written: surface in-parent, mode edit
+- why: «Đồng ý»
+- screens to bring over: inventory
+
 ## 2026-12-12: rule written: `decision:record-call-width`
 
 <!-- design-assembly: rule -->

@@ -31,6 +31,9 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 - Cách ly theo sàn; vai ứng dụng chỉ đọc và thêm. Không có khoá chỉ-thêm cứng như sổ việc, để yêu cầu xoá dữ liệu cá
   nhân còn đường làm ở tầng quản trị.
 - Gỡ một lần nhập giữ lại căn đã có cuộc gọi và nêu tên nó; cuộc gọi còn nguyên (Hỏi-8 của hàng 14a).
+- Bảng quyền có thao tác riêng «Ghi cuộc gọi» (`recordOwnerCall`, chỉ Đầu chủ, trên căn mình giữ; migration
+  035). Cuộc gọi vẫn lưu cùng lần lưu của căn; luật hàng của 034 là chốt ghi, ô quyền chỉ cho bảng quyền khớp quyền thật.
+  Đọc cuộc gọi đi theo «Xem căn».
 
 ## Where in the code
 
@@ -45,3 +48,5 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 ## History
 
 - 2026-12-12 — hàng 14a `ghi-cuoc-goi` thêm khái niệm, bảng và trạng thái Gọi của hồ sơ căn.
+- 2026-12-12 — sau Cổng Bằng chứng: thêm thao tác `recordOwnerCall` và ô quyền (migration 035) để bảng quyền khai đúng
+  quyền ghi và đọc bảng `owner_calls` mà 034 cấp; bài kiểm `bang-quyen` đòi điều đó.

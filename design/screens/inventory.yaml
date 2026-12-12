@@ -71,6 +71,15 @@ states:
   - tran-day
   - loi
   - dien-thoai
+  # The «Gửi cho khách» panel after row 16a, copy and share with no link (the state table of
+  # docs/superpowers/specs/2026-12-11-chep-cho-khach-design.md; layout B′).
+  - copy-ready
+  - copy-done
+  - copy-blocked
+  - share-loading
+  - share-no-photo
+  - share-cancelled
+  - excluded
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

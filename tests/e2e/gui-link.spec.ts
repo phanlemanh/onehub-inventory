@@ -2,10 +2,12 @@
 // the design doc's state table (docs/superpowers/specs/2026-12-08-gui-link-design.md §3), each with no serious axe
 // violation in light and in dark. With GUI_LINK_CHUP set, the run also writes one picture per state at 360 and 1440 into
 // that folder (the record's evidence); without it nothing lands in _acceptance/. «trang thai · bang hang» walks the
-// selection states of Inventory and the send panel states the sample company reaches (it writes no link, so «đang tạo
-// link» and «tạo link lỗi» are taken on this lane's Postgres, tests/e2e-db/gui-link.spec.ts, as is «quá 30 căn»: the
-// sample has 16 units that may go). E2 «khong gui ra ngoai»: no request leaves the page's own origin while a link is made
-// and sent. The device's share sheet and clipboard are stand-ins put on the page before it loads.
+// selection states of Inventory and the panel opening on them («quá 30 căn» is taken on this lane's Postgres,
+// tests/e2e-db/gui-link.spec.ts: the sample has 16 units that may go). E2 «khong gui ra ngoai»: no request leaves the
+// page's own origin while units are sent. Row 16a (chep-cho-khach, decision 0078) replaced the link with copying: the
+// link states («đã tạo link», «đã huỷ», «đã chép tin và link», «đã gửi») left the product, and the copy panel's own
+// states are measured in tests/e2e/chep-cho-khach.spec.ts. The device's share sheet and clipboard are stand-ins put on
+// the page before it loads.
 // decision:wcag-aa
 import { join } from "node:path";
 
@@ -17,16 +19,7 @@ import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { label } from "../../src/modules/company-config";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
-import {
-  PICK_PREFIX,
-  answer,
-  panelOf,
-  seen,
-  shownCodes,
-  standInDevice,
-  stripOf,
-  tickOf,
-} from "./gui-link-chon";
+import { PICK_PREFIX, panelOf, shownCodes, standInDevice, stripOf, tickOf } from "./gui-link-chon";
 import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady } from "./sua-trang";
@@ -127,7 +120,6 @@ test.describe("gui-link · states on the sample company", () => {
 
 // ---- Inventory: ticking units and the send panel (Phase B) --------------------------------------------------------
 
-const SENT = label("Sent");
 const SAMPLE = sampleInventoryData().current;
 const codes = (sendable: boolean) =>
   new Set(
@@ -287,50 +279,25 @@ test.describe("gui-link · Inventory on the sample company", () => {
       await expect(strip.getByRole("status")).toContainText(SEND_COPY.stripNotSendable(1, UNIT));
       await at("inventory-not-sendable", colorScheme);
 
-      // ST-send-ready: the panel lists the two units and says why the third does not go.
+      // ST-send-ready: the panel lists the two units and says why the third does not go. Row 16a (chep-cho-khach) made
+      // it the copy panel: no recipient, no link, no «Tạo link»; its own states are measured in tests/e2e/chep-cho-khach.spec.ts.
       await strip.getByRole("button", { name: SEND_COPY.sendToCustomer(2) }).click();
       const panel = panelOf(page);
       await expect(panel).toBeVisible();
-      await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
+      await expect(panel.locator('[data-slot="copy-unit"]')).toHaveCount(2);
       await expect(panel.locator('[data-slot="send-excluded"]')).toHaveText(
-        new RegExp(`^${stay} không gửi được vì `),
+        new RegExp(`^Đã bỏ ${stay} \\(.+\\) — không gửi được\\.$`),
       );
-      await expect(page.getByRole("button", { name: SEND_COPY.create })).toBeVisible();
+      await expect(page.locator('[data-slot="send-link"]')).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Tạo link" })).toHaveCount(0);
       await at("send-ready", colorScheme);
 
-      // ST-send-created: the link of the sample company, «Gửi» the main button.
-      await page.getByLabel(SEND_COPY.recipient).fill("[Tên]");
-      await page.getByRole("button", { name: SEND_COPY.create }).click();
-      const link = panel.locator('[data-slot="send-link"]');
-      await expect(link).toHaveValue(/\/s\/MAU[A-Za-z0-9]{19}$/);
-      await expect(page.getByRole("button", { name: SEND_COPY.send, exact: true })).toBeVisible();
-      await at("send-created", colorScheme);
-
-      // ST-send-cancelled: the share sheet closed; «Gửi lại».
-      await answer(page, "cancel");
-      await page.getByRole("button", { name: SEND_COPY.send, exact: true }).click();
-      await expect(page.getByRole("button", { name: SEND_COPY.resend })).toBeVisible();
-      await at("send-cancelled", colorScheme);
-
-      // ST-send-copied: no share sheet; the message and link are copied, the panel stays and says to paste them.
-      await answer(page, "copy");
-      await page.getByRole("button", { name: SEND_COPY.resend }).click();
-      await expect(panel.locator('[data-slot="send-notice"]')).toHaveText(SEND_COPY.copied);
-      await at("send-copied", colorScheme);
-
-      // ST-inv-sent: sent from the share sheet; the panel closes, no tick is left, the toast leads to Sent.
-      const url = await link.inputValue();
-      await answer(page, "share");
-      // «Gửi» sits in the panel's footer, outside its body.
-      await page.locator('[data-slot="send-share"]').filter({ visible: true }).click();
+      // Closing the panel keeps the ticks (row 16a: nothing is sent from here, so nothing is cleared).
+      await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
-      await expect(page.getByText(SEND_COPY.sent(SENT, 2, UNIT, "[Tên]"))).toBeVisible();
-      await expect(page.getByRole("button", { name: SEND_COPY.viewSent(SENT) })).toBeVisible();
-      await expect(page.locator('[data-slot="send-strip"]')).toHaveCount(0);
-      const shares = (await seen(page)).filter((s) => s.kind === "share");
-      expect(shares.length).toBeGreaterThanOrEqual(2);
-      expect([...new Set(shares.map((s) => s.url))], "one link shared").toEqual([url]);
-      await at("inventory-sent", colorScheme);
+      await expect(page.locator('[data-slot="send-strip"]').filter({ visible: true })).toHaveCount(
+        1,
+      );
 
       // The open record's row (the owner 08/12 15:32 «Làm dấu rõ hơn»): opened from its code, it keeps its number and
       // is drawn apart, its tint and its 4 px edge; no open button stands in the number column.
@@ -391,9 +358,11 @@ test.describe("gui-link · nothing leaves the page", () => {
     await stripOf(page, true)
       .getByRole("button", { name: SEND_COPY.sendToCustomer(1) })
       .click();
-    await page.getByRole("button", { name: SEND_COPY.create }).click();
-    await page.getByRole("button", { name: SEND_COPY.send, exact: true }).click();
-    await expect(page.getByText(SEND_COPY.sent(SENT, 1, UNIT))).toBeVisible();
+    // Row 16a: the panel copies and shares, it makes no link; the press still sends nothing off the page.
+    const panel = panelOf(page);
+    await expect(panel).toBeVisible();
+    await page.locator('[data-slot="copy-all"]').filter({ visible: true }).click();
+    await expect(panel.locator('[data-slot="copy-notice"]')).toBeVisible();
     expect(away).toEqual([]);
   });
 });
