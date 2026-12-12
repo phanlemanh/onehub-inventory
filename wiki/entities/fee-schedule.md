@@ -63,3 +63,8 @@ Thêm ở hàng 19 (thue-phi), 14/11/2026; chủ kho duyệt phạm vi và kế 
 
 Phép kiểm vòng đời (hàng 1t) đọc khoản riêng ở dạng ô «qua lưu cả bảng»: thêm và bỏ khoản riêng đi trong một lần Lưu
 cả bảng bằng `setFeeSchedule` (G N-1511-3, [`ontology/entities/FeeItem.yaml`](../../ontology/entities/FeeItem.yaml)).
+
+Hàng 1x (vong-doi-them-do-he-thong), 12/12/2026: mức thuế phí khai vòng đời bằng ô «thêm do hệ thống trong lần lưu của»
+khoản thuế phí — mỗi lần Lưu thuế phí có đổi thêm một mức; sửa và gỡ không bao giờ, theo chữ ký phạm vi của hàng 19b
+([`ontology/entities/FeeScheduleVersion.yaml`](../../ontology/entities/FeeScheduleVersion.yaml),
+[`tools/coverage_matrix/lifecycle.py`](../../tools/coverage_matrix/lifecycle.py)).
