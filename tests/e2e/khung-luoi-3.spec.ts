@@ -36,7 +36,11 @@ type Width = keyof typeof HEIGHT;
  */
 const MAIN_SCROLL_HEIGHT = { 1024: 435, 1440: 582 } as const;
 const GROWTH_PX = 32;
-const BOTTOM_GAP_PX = 16;
+/**
+ * The grid ends 16 px above the work area's bottom (rule Q2, owner, BH session 2026-11-27), and the work area keeps the
+ * inset's 8 px margin above the screen's bottom: 24 px from the screen's bottom, and the page never scrolls.
+ */
+const BOTTOM_GAP_PX = 24;
 
 // Every test walks its own matrix of widths and themes, so it runs once, in the 1440 project.
 test.beforeEach(({ page }, info) => {
@@ -161,21 +165,36 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
   );
 }
 
-/** Bottom gap and grid height on the inventory screen (AC-1). */
+/** Selects two cells of the unit code column, as a person does: the footer then shows «2 ô đã chọn». */
+async function selectTwoCells(page: Page): Promise<void> {
+  const cell = page
+    .locator('[data-slot="data-region"] tbody tr:visible')
+    .nth(2)
+    .locator("td")
+    .nth(1);
+  await cell.click({ position: { x: 3, y: 3 } });
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(page.locator('[data-slot="region-selection"]')).toContainText("2 ô đã chọn");
+}
+
+/** Bottom gap, page scroll and grid height on the inventory screen (AC-1). */
 async function heightProblems(page: Page, width: 1024 | 1440): Promise<string[]> {
   const got = await page.evaluate(() => {
     const region = document.querySelector('[data-slot="data-region"]')!;
     const area = [...region.querySelectorAll('[data-slot="data-grid-scroll-area"]')].find(
       (e) => e.getBoundingClientRect().height > 0,
     )!;
+    const scroller = document.scrollingElement!;
     return {
       gap: innerHeight - region.getBoundingClientRect().bottom,
       body: area.getBoundingClientRect().height,
+      scroll: scroller.scrollHeight - scroller.clientHeight,
     };
   });
   const out: string[] = [];
   if (Math.abs(got.gap - BOTTOM_GAP_PX) > 1)
     out.push(`bottom gap is ${Math.round(got.gap)} px at ${width}, wanted ${BOTTOM_GAP_PX}`);
+  if (got.scroll > 1) out.push(`page scrolls ${Math.round(got.scroll)} px at ${width}`);
   const least = MAIN_SCROLL_HEIGHT[width] + GROWTH_PX;
   if (got.body < least)
     out.push(`grid body is ${Math.round(got.body)} px, wanted at least ${least} px`);
@@ -195,6 +214,9 @@ test.describe("AC-1 · one frame", () => {
         }
     for (const width of [1024, 1440] as const) {
       await open(page, SCREENS.inventory, width);
+      expect(await heightProblems(page, width)).toEqual([]);
+      // The same with cells selected: the footer's selection hint must not grow the page (B1 of the full e2e run).
+      await selectTwoCells(page);
       expect(await heightProblems(page, width)).toEqual([]);
       measured += 1;
     }
@@ -252,6 +274,14 @@ test.describe("AC-1 · one frame", () => {
     });
     const short = await heightProblems(page, 1440);
     expect(short.some((p) => /^grid body is \d+ px, wanted at least 614 px$/.test(p))).toBe(true);
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      (document.querySelector('[data-slot="data-region"]') as HTMLElement).style.marginBottom =
+        "32px";
+    });
+    expect(await heightProblems(page, 1440)).toContainEqual(
+      expect.stringMatching(/^page scrolls \d+ px at 1440$/),
+    );
     expect(() => assertCount(24, 26)).toThrow("measured 24 of 26 cases");
   });
 });

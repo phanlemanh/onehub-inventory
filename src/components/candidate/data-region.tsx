@@ -234,9 +234,11 @@ const REGION_HEIGHTS = {
   // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
   // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
   // D1 (owner, BH session 2026-11-27, row VP10-3): one frame and no visible title give back the title strip and the
-  // outer frame's padding and border, 55 px: 246 − 55 = 191 px, and 124 − 55 = 69 px (measured at 1440 × 900).
-  "--region-height": "calc(100dvh - 11.9375rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 4.3125rem - var(--strip-height, 0px))",
+  // outer frame's padding and border, 47 px: 246 − 47 = 199 px, and 124 − 47 = 77 px. The grid still ends 16 px above
+  // the work area's bottom, which is the inset's 8 px margin above the screen's, and the page never scrolls (measured at
+  // 1024 × 768 and 1440 × 900).
+  "--region-height": "calc(100dvh - 12.4375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 4.8125rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
