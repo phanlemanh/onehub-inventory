@@ -79,5 +79,6 @@ export async function shownCodes(page: Page): Promise<string[]> {
 /** The strip under the toolbar on a computer, the bar above the bottom bar on a phone. */
 export const stripOf = (page: Page, phone: boolean) =>
   page.locator(`[data-slot="send-strip"][data-place="${phone ? "bar" : "strip"}"]`);
+/** The «Gửi cho khách» panel; row 16a made it the copy panel. */
 export const panelOf = (page: Page) =>
-  page.locator('[data-slot="send-panel"]').filter({ visible: true });
+  page.locator('[data-slot="copy-panel"]').filter({ visible: true });
