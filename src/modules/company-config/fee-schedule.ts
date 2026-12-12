@@ -168,6 +168,44 @@ export function netToSeller(
   return Number((BigInt(listPrice) * BigInt(keep)) / 10_000n);
 }
 
+/** Prices said to an owner are whole millions (row 14a, Hỏi-4). */
+export const PRICE_ROUND = 1_000_000;
+
+/**
+ * The owner's price for a wanted net (row 14a, AC-2, Hỏi-4): the smallest whole million whose NetToSeller is not under
+ * `net`, so the owner never gets less than the sum asked. Fees excluded, that is the net rounded up to a million. Null
+ * when `net` is not a positive whole number, or the price would not be one.
+ */
+export function grossForNet(
+  net: number,
+  inclusion: FeeInclusion,
+  items: readonly Pick<FeeItemValue, "rateBasisPoints" | "included">[],
+): number | null {
+  if (!Number.isSafeInteger(net) || net < 1) return null;
+  const keep = inclusion === "Excluded" ? 10_000 : 10_000 - includedTotal(items);
+  if (keep < 1) return null;
+  // The smallest price whose net, rounded down to the đồng, reaches `net`; then up to the next whole million.
+  const exact = (BigInt(net) * 10_000n + BigInt(keep) - 1n) / BigInt(keep);
+  const round = BigInt(PRICE_ROUND);
+  const price = Number(((exact + round - 1n) / round) * round);
+  return Number.isSafeInteger(price) ? price : null;
+}
+
+/**
+ * A copy of a schedule whose default own item (brokerage) carries `basisPoints` instead, for one sum in the call mode
+ * (row 14a, AC-2); nothing is saved. Null when the rate is outside 0 to 5 % or not on a step of 0,1 %.
+ */
+export function withBrokerRate(
+  items: readonly FeeItemValue[],
+  basisPoints: number,
+): FeeItemValue[] | null {
+  if (!Number.isInteger(basisPoints) || basisPoints < 0 || basisPoints > OWN_RATE_MAX) return null;
+  if (basisPoints % OWN_RATE_STEP !== 0) return null;
+  return items.map((i) =>
+    i.code === DEFAULT_OWN_ITEM.code ? { ...i, rateBasisPoints: basisPoints } : { ...i },
+  );
+}
+
 /**
  * One fee schedule a company has applied (row 19b, FeeScheduleVersion): the whole schedule and when it started. `validFrom`
  * null is the «from before» version; `id` null is the default schedule of a company that has no version.

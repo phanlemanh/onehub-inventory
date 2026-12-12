@@ -17,14 +17,7 @@ export {
   sampleShareLinkId,
   type SampleShareLinks,
 } from "../sample";
-// Sending units to a customer (roadmap row 16, _acceptance/gui-link).
+// Sending units to a customer (roadmap row 16, _acceptance/gui-link; row 16a, _acceptance/chep-cho-khach: copy, no link).
 export { SEND_COPY } from "./send-copy";
-export {
-  useSendPanel,
-  type CreateLinkResult,
-  type SendPanelProps,
-  type SendRefusal,
-  type SendUnit,
-} from "./send-panel";
 export { SendStrip, type SendStripProps } from "./send-strip";
-export { InventorySend, sampleLinkUrl, type InventorySendProps } from "./inventory-send";
+export { InventorySend, type InventorySendProps, type SendUnit } from "./inventory-send";

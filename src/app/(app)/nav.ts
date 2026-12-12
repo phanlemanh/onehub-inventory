@@ -160,15 +160,8 @@ export const NAV: NavItem[] = [
       },
     ],
   },
-  {
-    href: "/sent",
-    title: label("Sent"),
-    icon: icon(SendIcon),
-    // Row 16 (AC-5): shows when the permission table gives the session listShareLinks; the company admin holds none.
-    action: "listShareLinks",
-    sections: [{ items: [{ href: "/sent", title: COPY.allLinks }] }],
-  },
-  // Row 13a (Hỏi-3 lối A, P-3): the company's contacts, after the Sent entry; the second column holds every contact, then one
+  // Row 16a (Hỏi-3): the Sent entry left the menu until row ZL-8 brings sends back; its address still opens, read only.
+  // Row 13a (Hỏi-3 lối A, P-3): the company's contacts; the second column holds every contact, then one
   // entry per contact type. Shows when the permission table gives the session viewContacts.
   {
     href: "/contacts",

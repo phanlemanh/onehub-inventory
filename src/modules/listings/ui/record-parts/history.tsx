@@ -4,11 +4,14 @@
 // The history of the unit (AC-7…AC-9): every event of every listing of the unit, newest first, from
 // GET /api/v1/listings/{id}/events, in the store's HistoryTimeline (ReUI c-timeline-4, scope gate Hỏi-1 look A). Under
 // 768 px three events show with «Xem cả N việc». The part reads again after every save of the record (the edit
-// context's tick). On a sample screen (no keeper: the record reads no server) it renders nothing.
+// context's tick). On a sample screen (no keeper: the record reads no server) it renders nothing. Row 14a: the same read
+// carries the unit's calls to the owner; each is a line «Gọi chủ nhà · <outcome>» among the events by time, above the
+// events of the same save, its note under it when the reader may see it.
 import {
   ArrowRightLeftIcon,
   BadgeCheckIcon,
   PencilLineIcon,
+  PhoneIcon,
   PlusIcon,
   TagIcon,
 } from "lucide-react";
@@ -17,9 +20,14 @@ import { useCallback, useContext, useEffect, useState, type ReactNode } from "re
 import { HistoryTimeline, type HistoryItem } from "@/components/candidate/history-timeline";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
-import type { ListingEventKind, ListingStandardStatus } from "@/generated/ontology";
+import type {
+  ListingEventKind,
+  ListingStandardStatus,
+  OwnerCallOutcome,
+} from "@/generated/ontology";
 import { formatDate, formatDateTime, formatMoney, statusLabel } from "@/lib/format";
 
+import { outcomeLabelCode } from "../../owner-call";
 import { HISTORY_COPY as C, type Word } from "../history-copy";
 import { DetailsEditContext } from "../listing-details-edit";
 
@@ -35,13 +43,24 @@ interface EventView {
   occurredAt: string;
   listingNumber: number;
 }
-interface HistoryBody {
+/** One call to the owner as the same read answers it (row 14a, events-http.ts). */
+export interface CallView {
+  outcome: OwnerCallOutcome;
+  note: string | null;
+  actorRoles: string[];
+  isMe: boolean;
+  calledAt: string;
+  listingNumber: number;
+}
+export interface HistoryBody {
   events: EventView[];
+  /** Absent from an answer of a server older than row 14a. */
+  calls?: CallView[];
   startedOn: string | null;
   truncated: boolean;
 }
 
-type Load =
+export type Load =
   | { state: "loading" }
   | { state: "offline" }
   | { state: "failed" }
@@ -117,7 +136,7 @@ const DETAIL: Record<ListingEventKind, (e: EventView, w: Word) => string | undef
 export const detailOf = (e: EventView, w: Word): string | undefined => DETAIL[e.kind](e, w);
 
 /** Who made it: «Bạn» for the reader, else the first role's name. */
-export function actorOf(e: EventView, w: Word): string {
+export function actorOf(e: Pick<EventView, "isMe" | "actorRoles">, w: Word): string {
   if (e.isMe) return C.me;
   const role = ROLE_ORDER.find((r) => e.actorRoles.includes(r));
   return role ? w(role) : C.none;
@@ -144,8 +163,44 @@ export const wordsOf =
   (code) =>
     words[code] ?? "";
 
+/** One line of the history: an event or a call, with its moment. */
+type Line = Omit<HistoryItem, "hiddenOnPhone">;
+
+/**
+ * Events and calls in one list, newest first; a call stands above the events of the same moment (the same save). The
+ * sort is stable, so events of one moment keep the server's order.
+ */
+export function historyLines(body: HistoryBody, w: Word, many: boolean): Line[] {
+  const at = (iso: string) => Date.parse(iso);
+  const events = body.events.map((e, i) => ({
+    at: at(e.occurredAt),
+    rank: 1,
+    line: {
+      key: `e-${e.occurredAt}-${i}`,
+      icon: ICON[e.kind],
+      title: C.kind[e.kind],
+      ...(many ? { tag: C.listingNumber(e.listingNumber) } : {}),
+      ...(detailOf(e, w) ? { detail: detailOf(e, w)! } : {}),
+      meta: `${actorOf(e, w)} · ${formatDateTime(e.occurredAt)}`,
+    },
+  }));
+  const calls = (body.calls ?? []).map((c, i) => ({
+    at: at(c.calledAt),
+    rank: 0,
+    line: {
+      key: `c-${c.calledAt}-${i}`,
+      icon: <PhoneIcon aria-hidden="true" className="size-3.5" />,
+      title: C.call(w(outcomeLabelCode(c.outcome))),
+      ...(many ? { tag: C.listingNumber(c.listingNumber) } : {}),
+      ...(c.note ? { detail: C.note(c.note) } : {}),
+      meta: `${actorOf(c, w)} · ${formatDateTime(c.calledAt)}`,
+    },
+  }));
+  return [...calls, ...events].sort((a, b) => b.at - a.at || a.rank - b.rank).map((x) => x.line);
+}
+
 /** Reads the unit's history; again when the record saved something. */
-function useHistory(
+export function useHistory(
   listingId: string,
   tick: number | undefined,
   reads: boolean,
@@ -204,49 +259,53 @@ export function RecordHistory({ listing, keeper, data, words }: RecordPartProps)
     edit?.tick,
     keeper !== undefined && words !== undefined,
   );
-  const [all, setAll] = useState(false);
   // A sample screen reads no server: no history part at all (the slot leaves nothing behind).
   // Without the page's words (a sample screen) the part draws nothing (G-3011-27).
   if (keeper === undefined || words === undefined) return null;
   const w = wordsOf(words);
-  if (load.state === "loading")
-    return (
-      <Shell w={w}>
-        <Loading w={w} />
-      </Shell>
-    );
+  return (
+    <Shell w={w}>
+      <HistoryContent load={load} retry={retry} w={w} many={data.listings.length > 1} />
+    </Shell>
+  );
+}
+
+/** What the history region shows in each of its four states; the record's part and the call mode's tab share it. */
+export function HistoryContent({
+  load,
+  retry,
+  w,
+  many,
+}: {
+  load: Load;
+  retry: () => void;
+  w: Word;
+  many: boolean;
+}): ReactNode {
+  const [all, setAll] = useState(false);
+  if (load.state === "loading") return <Loading w={w} />;
   if (load.state === "offline")
     return (
-      <Shell w={w}>
-        <p data-history="offline" className="text-sm text-muted-foreground">
-          {C.offline(w)}
-        </p>
-      </Shell>
+      <p data-history="offline" className="text-sm text-muted-foreground">
+        {C.offline(w)}
+      </p>
     );
   if (load.state === "failed")
     return (
-      <Shell w={w}>
-        <div data-history="failed" className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">{C.failed(w)}</p>
-          <Button variant="outline" size="sm" onClick={retry}>
-            {C.retry}
-          </Button>
-        </div>
-      </Shell>
+      <div data-history="failed" className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">{C.failed(w)}</p>
+        <Button variant="outline" size="sm" onClick={retry}>
+          {C.retry}
+        </Button>
+      </div>
     );
   const { events, startedOn, truncated } = load.body;
-  const many = data.listings.length > 1;
-  const items: HistoryItem[] = events.map((e, i) => ({
-    key: `${e.occurredAt}-${i}`,
-    icon: ICON[e.kind],
-    title: C.kind[e.kind],
-    ...(many ? { tag: C.listingNumber(e.listingNumber) } : {}),
-    ...(detailOf(e, w) ? { detail: detailOf(e, w)! } : {}),
-    meta: `${actorOf(e, w)} · ${formatDateTime(e.occurredAt)}`,
+  const items: HistoryItem[] = historyLines(load.body, w, many).map((line, i) => ({
+    ...line,
     hiddenOnPhone: !all && i >= PHONE_EVENTS,
   }));
   return (
-    <Shell w={w}>
+    <>
       {items.length === 0 ? (
         <p data-history="empty" className="text-sm text-muted-foreground">
           {C.empty}
@@ -277,6 +336,6 @@ export function RecordHistory({ listing, keeper, data, words }: RecordPartProps)
           {C.startedOn(formatDate(startedOn))}
         </p>
       ) : null}
-    </Shell>
+    </>
   );
 }
