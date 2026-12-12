@@ -1189,7 +1189,7 @@ concepts:
   RecordOwnerCall:
     kind: action
     own: true
-    pref: Ghi cuộc gọi chủ nhà
+    pref: Ghi cuộc gọi
     en: Record an owner call
   ActivateListing:
     kind: action

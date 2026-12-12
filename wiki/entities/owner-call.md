@@ -31,7 +31,7 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 - Cách ly theo sàn; vai ứng dụng chỉ đọc và thêm. Không có khoá chỉ-thêm cứng như sổ việc, để yêu cầu xoá dữ liệu cá
   nhân còn đường làm ở tầng quản trị.
 - Gỡ một lần nhập giữ lại căn đã có cuộc gọi và nêu tên nó; cuộc gọi còn nguyên (Hỏi-8 của hàng 14a).
-- Bảng quyền có thao tác riêng «Ghi cuộc gọi chủ nhà» (`recordOwnerCall`, chỉ Đầu chủ, trên căn mình giữ; migration
+- Bảng quyền có thao tác riêng «Ghi cuộc gọi» (`recordOwnerCall`, chỉ Đầu chủ, trên căn mình giữ; migration
   035). Cuộc gọi vẫn lưu cùng lần lưu của căn; luật hàng của 034 là chốt ghi, ô quyền chỉ cho bảng quyền khớp quyền thật.
   Đọc cuộc gọi đi theo «Xem căn».
 

@@ -225,7 +225,7 @@ export const LABELS = {
   SetFeeSchedule: {"pref": "Đặt thuế phí"},
   ViewListings: {"pref": "Xem căn"},
   UpdateListing: {"pref": "Sửa căn"},
-  RecordOwnerCall: {"pref": "Ghi cuộc gọi chủ nhà"},
+  RecordOwnerCall: {"pref": "Ghi cuộc gọi"},
   ActivateListing: {"pref": "Đưa căn lên bán", "lease": "Đưa căn cho thuê"},
   UpdateListingPhoto: {"pref": "Sắp xếp ảnh"},
   ViewInternalPhotos: {"pref": "Xem ảnh nội bộ"},
