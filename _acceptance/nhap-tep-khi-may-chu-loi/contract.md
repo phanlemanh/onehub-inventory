@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: machine-cleared
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-04-nhap-tep-khi-may-chu-loi-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-04
@@ -76,3 +76,15 @@ chỉ nói «dùng trên máy tính» dưới 768 px. Ca «200 thân không ph�
   - Ngoài-5: Hồ sơ nhắc một nhật ký «đỏ trước khi sửa» của ca trình duyệt mà nhật ký ấy không có trong kho.
   - Ngoài-6: Ô chọn Đầu chủ hiện đỏ sau «Thử lại» — đã sửa từ lượt chấm 1 (commit d84d5bed); ảnh bằng chứng thu-lai-xong không còn đỏ.
   - Ngoài-7: Như Ngoài-5: lời trỏ tới nhật ký «đỏ trước khi sửa» của ca trình duyệt không có tệp đi kèm.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-12:
+  - Ngoài-1: Sổ số đo của lượt chấm 6 tính cả việc của các hàng khác đã vào nhánh chính từ 04/12, nên quy mô thay đổi của hàng phình to hàng nghìn lần.
+  - Ngoài-2: Cùng sổ ấy khai hàng trăm nghìn dòng thay đổi và 173 lần sửa bài kiểm cho một lượt chỉ sửa hồ sơ.
+  - Ngoài-3: Sổ ấy cộng giờ máy cả tuần của các hàng việc khác vào hàng 11a, nên chi phí của hàng bị khai cao hơn thực tế.
+  - Ngoài-5: Thẻ nghiệm thu in cả quyết định cũ lẫn quyết định đã thay nó dưới mục «đã duyệt»; quyết định còn hiệu lực vẫn đọc được trong sổ quyết định.
+  - Ngoài-6: Thẻ lượt 6 vừa nói không cần chọn lại các mục ngoài hợp đồng, vừa bảo chọn lại từng mục.
+  - Ngoài-7: Thẻ lượt 6 nói cả «cửa phủ quyết còn mở» lẫn «không mở», và vừa hướng dẫn cách ký vừa nói không có nút ký.
+  - Ngoài-15: Thẻ liệt các dòng sổ đã bị thay là «đã duyệt ở Cổng Phạm vi» và không còn báo chúng đã bị thay.
+  - Ngoài-16: Thẻ lượt 6 vừa nói còn chờ chữ ký vừa nói không có cách ký.
+  - Ngoài-17: Khối «VIỆC CỦA ANH» của thẻ lượt 6 bảo chọn lại bảy mục đã chọn, trái với phần đầu thẻ.
+  - Ngoài-18: Cùng một nhãn Ngoài-n trỏ tới hai mục khác nhau ở các phần khác nhau của thẻ, nên «Treo: phê hết» có thể phê hai lựa chọn trái nhau.
+  - Ngoài-20: Thẻ liệt hai hướng xử lý trái nhau cho cùng Ngoài-3 và Ngoài-4 như đang chờ, và «Treo: phê hết» điền sẵn phê cả hai.
