@@ -65,6 +65,7 @@ import {
 } from "./column-kind";
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { CellEditor } from "./cell-editor";
+import { useScrollEdge } from "./scroll-edge";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
 import { FilterMark, FilterStrip, stripChips, type StripNote } from "./filter-strip";
 import { moneyDealsOf } from "./filter-words";
@@ -208,6 +209,15 @@ const FLOAT_LABEL = "in-data-record-beside:sr-only";
 // Repeated under lg: so it beats the lg: height of the normal page, which would otherwise win from 1024 (AC-11).
 const FULL_SCREEN_HEIGHT_CLASS =
   "group-data-full-screen/region:h-(--region-full-height) lg:group-data-full-screen/region:h-(--region-full-height)";
+/**
+ * D2 (owner, BH session 2026-11-27, row VP10-3): the sideways scrollbar sits in its own 12 px track under the last row
+ * instead of lying on it, the track has a ground of its own, and the right edge fades while columns remain to its right
+ * (the mask `useScrollEdge` puts on the viewport it watches).
+ */
+const GRID_EDGE_CLASS =
+  "data-edge-overflow:[&_[data-slot=scroll-area-viewport]]:pb-3 [&_[data-slot=data-grid-scrollbar][data-orientation=horizontal]]:bg-muted";
+/** The vendor's scrollbar size, 12 px for the track of D2 (both scrollbars, as the prototype approved). */
+const GRID_EDGE_STYLE = { "--data-grid-scrollbar-size": "0.75rem" } as CSSProperties;
 const REGION_HEIGHTS = {
   // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
   // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
@@ -1882,6 +1892,10 @@ export function DataRegion({
   );
   const regionRef = useRef<HTMLElement>(null);
   const titleId = useId();
+  const gridBox = useRef<HTMLDivElement>(null);
+  // Restarts the watch when the grid is drawn anew: a density switch keys the virtual body afresh, and the scroll area
+  // is drawn only once the rows have come.
+  const edge = useScrollEdge(gridBox, `${density}:${status}`);
   // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
   // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
   // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
@@ -2269,19 +2283,28 @@ export function DataRegion({
         </div>
         {/* Row 16: the screen's strip for the ticked rows, across the region under its toolbar. */}
         {rowSelection?.strip}
-        <DataGridContainer>
-          <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
-            {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
+        <div
+          ref={gridBox}
+          data-slot="data-region-grid"
+          data-edge-overflow={edge.overflow || undefined}
+          data-edge-fade={edge.fade || undefined}
+          className={GRID_EDGE_CLASS}
+          style={GRID_EDGE_STYLE}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
+              {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
                 switch from normal to dense rows must start it again or the run's height (and its last rows) go wrong. */}
-            <div
-              data-slot="data-region-scroll-content"
-              onKeyDownCapture={onGridKeyDownCapture}
-              onPasteCapture={cellEdit?.paste ? onPasteCapture : undefined}
-            >
-              <DataGridTableVirtual key={density} estimateSize={ROW_HEIGHT_PX[density]} />
-            </div>
-          </DataGridScrollArea>
-        </DataGridContainer>
+              <div
+                data-slot="data-region-scroll-content"
+                onKeyDownCapture={onGridKeyDownCapture}
+                onPasteCapture={cellEdit?.paste ? onPasteCapture : undefined}
+              >
+                <DataGridTableVirtual key={density} estimateSize={ROW_HEIGHT_PX[density]} />
+              </div>
+            </DataGridScrollArea>
+          </DataGridContainer>
+        </div>
         <div
           data-slot="region-footer"
           className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-3 py-2"
