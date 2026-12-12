@@ -69,7 +69,7 @@ export interface CallModeProps {
   /** A test's door; the grid's write when the record has one, else the listing save door over HTTP. */
   door?: ListingSaveDoor;
   /**
-   * Whether the unit's history is read, by the rule of «Lịch sử» in Xem (record-parts/history.tsx RecordHistory): a
+   * Whether the unit's history is read, by the rule of the reading record's history part (record-parts/history.tsx RecordHistory): a
    * sample screen reads no server, so its tab shows the empty history instead of a failed read (S4 round 1, AC-3).
    */
   readsHistory?: boolean;

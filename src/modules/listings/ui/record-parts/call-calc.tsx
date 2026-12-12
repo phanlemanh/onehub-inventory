@@ -87,8 +87,8 @@ function brokerOf(text: string, items: readonly FeeItemValue[]): FeeItemValue[] 
 }
 
 /**
- * «Giá chủ báo» again after the condition or the rate changed while «Về tay» was the side typed last (AC-4): the typed
- * net stands and the asking price follows it, so under «Không bao phí» the two stay equal. Null when nothing is to
+ * «Giá chủ báo» again after the condition or the rate changed while the net was the side typed last (AC-4): the typed
+ * net stands and the asking price follows it, so with the fee outside the price the two stay equal. Null when nothing is to
  * change: the asking price was typed last, the net does not read, or the rate is not one the calculator takes.
  */
 export function grossAfter(next: CalcState, items: readonly FeeItemValue[]): string | null {
