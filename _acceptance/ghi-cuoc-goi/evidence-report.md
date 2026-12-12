@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 820416bd40a968cdd9e6a7645dada12d3b7510f7
+verified_commit: 5804c1c69c1b2c102d15f6a69e08e704b73df16b
 human_signoff: Phan Le Manh 2026-12-12
 ---
 
@@ -362,3 +362,7 @@ none — every multi-run eval is uniform
 
 Round 1: moi eval chay va xanh (E1, E1K, E2F, E3 den E11 va cac eval con lai); cac eval nay duoc mang sang round 2 vi delta khong cham paths cua chung.
 Round 2: chay lai E1P, E2, E2A, E7b, E1U, E2U, E3U, E7U, E9U cung ba lenh suite; tat ca xanh, verdict PASS.
+
+### Re-pin lần 1 — 2026-12-12, do Đổi sau chữ ký: ô quyền recordOwnerCall (035), nhãn Ghi cuộc gọi, hàng cấu trúc, nhãn đọc từ bảng, phép đo AC-1; gộp main 5b7c0926
+run_id: repin-20261212T113900Z-14013
+sha: 5804c1c69c1b2c102d15f6a69e08e704b73df16b · suites: 3 lệnh exit 0 · evals: 22/22 eval máy đạt kỳ vọng · ngoài làn máy: E1U, E2U, E3U, E7U, E9U · diff chạm vật đo ngoài làn máy: E1U, E7U — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 820416b (paths không giao phần đổi, không chạy lại): E1P←minted-ghi-cuoc-goi-E1P-r2, E4←minted-ghi-cuoc-goi-E4-r1, E4b←minted-ghi-cuoc-goi-E4b-r1, E5←minted-ghi-cuoc-goi-E5-r1, E6←minted-ghi-cuoc-goi-E6-r1, E7←minted-ghi-cuoc-goi-E7-r1, E8←minted-ghi-cuoc-goi-E8-r1, E8b←minted-ghi-cuoc-goi-E8b-r1, E8d←minted-ghi-cuoc-goi-E8d-r1, E9←minted-ghi-cuoc-goi-E9-r1, E10b←minted-ghi-cuoc-goi-E10b-r1 · chạy lại theo phần đổi: E1 (vùng bị chạm: tests/ghi-cuoc-goi-luat.test.ts), E1K (bản ghi eval đổi so pin cũ), E2 (vùng bị chạm: tests/e2e/ghi-cuoc-goi.spec.ts), E2A (vùng bị chạm: tests/e2e/ghi-cuoc-goi.spec.ts), E2F (lệnh mang biến shell — không biết lệnh đọc tệp nào), E3 (vùng bị chạm: tests/ghi-cuoc-goi-luat.test.ts), E7b (vùng bị chạm: src/modules/listings/ui/record-parts/call-footer.tsx), E8c (vùng bị chạm: ontology/entities/OwnerCall.yaml), E10 (vùng bị chạm: src/modules/listings/ui/record-parts/call-footer.tsx), E10c (vùng bị chạm: src/modules/listings/index.ts), E11 (vùng bị chạm: tests/ghi-cuoc-goi-luat.test.ts)
