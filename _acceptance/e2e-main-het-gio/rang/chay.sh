@@ -7,7 +7,14 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 R=_acceptance/e2e-main-het-gio/rang
 OUT=.acceptance-runs/e2e-main-het-gio
 mkdir -p "$OUT"
-BASE="$(git merge-base HEAD origin/main)"
+# The red sides compare with main as it stood before this row's code (a4d0ce1b, the merge-base when the row was cut;
+# main has not touched the two files since). Pinned, not worked out at run time: after the merge the merge-base is
+# HEAD itself, and a red side read from it would be the green file.
+BASE="${E2E_MAIN_BASE:-a4d0ce1bd15257eb349b111680d8e9624c777330}"
+# imports_tuyet_doi <file>: rewrite the copy's relative imports to absolute paths, so it can live under $OUT.
+imports_tuyet_doi() {
+  sed -i '' -e "s#from \"\./#from \"$PWD/tests/e2e/#g" -e "s#from \"\.\./\.\./#from \"$PWD/#g" "$1"
+}
 
 # do_do <label> <pinned text> <command...>: the command must exit 1 and print the pinned text.
 do_do() {
@@ -36,9 +43,10 @@ case "${1:-}" in
     ;;
   E2)
     node "$R/kiem-60.mjs" || exit 1
-    # Red 1: main's spec, beside the real one so its imports resolve, under a name no spec pattern matches.
-    goc=tests/e2e/kiem-60-goc-tam.ts
+    # Red 1: main's spec, as a copy under $OUT with its imports made absolute.
+    goc="$OUT/kiem-60-goc.ts"
     git show "$BASE:tests/e2e/may-giu-nut.spec.ts" >"$goc"
+    imports_tuyet_doi "$goc"
     log="$(node "$R/kiem-60.mjs" --spec "$goc" 2>&1)"
     code=$?
     rm -f "$goc"
@@ -55,8 +63,9 @@ case "${1:-}" in
     do_do "2 (số đo 31 s)" "quá 20 s mà còn 30 s: today|khach|1440" \
       node "$R/kiem-60.mjs" --so-do "$OUT/luot-job-main.31.txt"
     # Red 3: the computer-width set written out by hand, so a new role does not reach it.
-    tay=tests/e2e/kiem-60-tay-tam.ts
+    tay="$OUT/kiem-60-tay.ts"
     node "$R/kiem-60/ke-tay.mjs" tests/e2e/may-giu-nut.spec.ts >"$tay" || { rm -f "$tay"; exit 2; }
+    imports_tuyet_doi "$tay"
     log="$(node "$R/kiem-60.mjs" --spec "$tay" 2>&1)"
     code=$?
     rm -f "$tay"
@@ -69,14 +78,14 @@ case "${1:-}" in
     echo "chay.sh: chiều đỏ 3 (kê tay) đỏ đúng: $ghim"
     ;;
   E3)
-    node "$R/kiem-diff.mjs" || exit 1
+    node "$R/kiem-diff.mjs" --base "$BASE" || exit 1
     sed 's/^const LAN = "khong-phien";$/const LAN = "khong-phien";\ntest.describe.configure({ retries: 1 });/' \
       tests/e2e/may-giu-nut.spec.ts >"$OUT/spec.retries.ts"
     do_do "1 (thêm retries)" "dòng thêm ngoài phép: test.describe.configure({ retries: 1 });" \
-      node "$R/kiem-diff.mjs" --spec "$OUT/spec.retries.ts"
+      node "$R/kiem-diff.mjs" --base "$BASE" --spec "$OUT/spec.retries.ts"
     grep -vF 'expect(ghiProblem(writes)).toBeNull();' tests/e2e/may-giu-nut.spec.ts >"$OUT/spec.bo-expect.ts"
     do_do "2 (bỏ expect)" "dòng bỏ ngoài phép: expect(ghiProblem(writes)).toBeNull();" \
-      node "$R/kiem-diff.mjs" --spec "$OUT/spec.bo-expect.ts"
+      node "$R/kiem-diff.mjs" --base "$BASE" --spec "$OUT/spec.bo-expect.ts"
     ;;
   E4)
     PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e4.json" npx playwright test tests/e2e/may-giu-nut.spec.ts \
