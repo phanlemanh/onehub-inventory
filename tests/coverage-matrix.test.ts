@@ -188,6 +188,7 @@ describe("screens", () => {
         "/inventory",
         "/sent",
         "/proto/[slug]",
+        "/proto/ghi-cuoc-goi",
         "/proto/permitted-actions",
         "/login",
         // Row IA-1: the members and the company layer moved under the settings entry, beside the look of the app.

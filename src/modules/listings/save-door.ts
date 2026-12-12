@@ -9,6 +9,7 @@ import type {
   ListingOccupantType,
   ListingStandardStatus,
   ListingWithdrawnReason,
+  OwnerCallOutcome,
 } from "../../generated/ontology";
 
 import {
@@ -88,7 +89,24 @@ export type ListingChange =
   | UnitAttributesChange
   | UnitMoveChange
   | OwnerConfirmedChange
-  | RecordChange;
+  | RecordChange
+  | CallChange;
+
+/**
+ * One saved call to the owner (row 14a, AC-7): its outcome with what the outcome needs — the new price of «price
+ * lowered», the close price and date of «sold here» — the details the person answered, and a note. One request, one
+ * transaction: the listing's change, its events and the call. «No answer» changes nothing of the listing and carries
+ * nothing but a note. The note is the server's to keep (owner_calls); the listing never holds it.
+ */
+export type CallChange = {
+  field: "call";
+  outcome: OwnerCallOutcome;
+  listPrice?: number;
+  closePrice?: number;
+  closeDate?: string;
+  details?: Omit<DetailsChange, "field">;
+  note?: string | null;
+};
 
 /**
  * «Đã xác nhận với chủ nhà» (row 3c, AC-6): the person confirmed the listing with the owner just now. No value changes:
@@ -138,7 +156,9 @@ export type Invalid =
   /** A record change that names no part. */
   | { rule: "record-empty" }
   /** The record's move-to-Active button (row 15, via "record-ready") on a listing that misses these, in order. */
-  | { rule: "not-ready"; missing: ReadyCondition[] };
+  | { rule: "not-ready"; missing: ReadyCondition[] }
+  /** A call whose outcome does not match what it carries, «no answer» with details or a price (row 14a). */
+  | { rule: "call" };
 
 export type SaveOutcome =
   | { kind: "saved"; listing: Listing }
@@ -201,6 +221,7 @@ export function applyChange(
   custom?: CustomCheck,
 ): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
   if (change.field === "record") return applyRecord(listing, change, at);
+  if (change.field === "call") return applyCall(listing, change, at);
   const confirmed = { ...listing, version: listing.version + 1, lastConfirmedAt: at };
   if (change.field === "details") {
     if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
@@ -319,6 +340,61 @@ function applyRecord(
     next = out.listing;
   }
   if (named === 0) return { ok: false, why: { rule: "record-empty" } };
+  return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
+}
+
+/**
+ * The change an outcome of a call makes to the listing, as an ordinary change kind (the same as row 14's panel writes),
+ * or "bad" when the call carries what its outcome does not take. Null for «no answer»: nothing changes.
+ */
+function callPart(change: CallChange): ListingChange | null | "bad" {
+  const { outcome, listPrice, closePrice, closeDate } = change;
+  const closing = closePrice !== undefined || closeDate !== undefined;
+  if (outcome !== "PriceLowered" && listPrice !== undefined) return "bad";
+  if (outcome !== "SoldHere" && closing) return "bad";
+  switch (outcome) {
+    case "NoAnswer":
+      return change.details === undefined ? null : "bad";
+    case "PriceLowered":
+      return listPrice === undefined ? "bad" : { field: "listPrice", listPrice };
+    case "PriceKept":
+      return { field: "ownerConfirmed" };
+    case "Deposited":
+      return { field: "standardStatus", standardStatus: "Pending" };
+    case "SoldHere":
+      return { field: "standardStatus", standardStatus: "Closed", closePrice, closeDate };
+    case "SoldElsewhere":
+      return {
+        field: "standardStatus",
+        standardStatus: "Withdrawn",
+        withdrawnReason: "sold_elsewhere",
+      };
+  }
+}
+
+/**
+ * A call (row 14a): the details first, while the listing still takes them, then the outcome's change, each by the rules
+ * of its own kind, on one copy; the version rises by one and the call counts as confirmed once. «No answer» leaves the
+ * listing as it is: same version, same confirmation.
+ */
+function applyCall(
+  listing: Listing,
+  change: CallChange,
+  at: string,
+): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
+  const part = callPart(change);
+  if (part === "bad") return { ok: false, why: { rule: "call" } };
+  if (part === null) return { ok: true, listing };
+  let next = listing;
+  for (const one of [
+    change.details === undefined ? undefined : ({ ...change.details, field: "details" } as const),
+    part,
+  ]) {
+    if (one === undefined) continue;
+    const out = applyChange(next, one, at);
+    if (!out.ok) return out;
+    next = out.listing;
+  }
   return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
 }
 
