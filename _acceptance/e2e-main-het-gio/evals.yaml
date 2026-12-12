@@ -47,6 +47,7 @@ evals:
     criterion: AC-6
     executor: judgment
     inputs: [wiki/log/2026-12-07-03-s-a-job-e2e-tr-n-main-d504e4df-9539bd77.md]
+    paths: ["wiki/log/2026-12-07-03-s-a-job-e2e-tr-n-main-d504e4df-9539bd77.md"]
     # Câu hỏi theo khuyến nghị của Hỏi-1 (Liên hệ ở 414 trong #217); câu trả lời khác thì bỏ «và Liên hệ ở 414» trước S3.
     question: "Chỉ đọc dòng nhật ký này. Dòng có nói đủ ba điều không: (1) lượt đi nút thôi chờ hết 3 giây cho mỗi nút mở trong ngăn hồ sơ; (2) nhóm lượt đi nào được hạn 60 giây và vì sao (quá 20 giây trên job e2e của main), gồm Bảng hàng và Liên hệ ở khổ máy tính và Liên hệ ở 414; (3) hai ca AC-2 của chuan-hoa-mau để lại cho hàng V-2? Dòng có nói điều gì sai với ba điều ấy, hay hứa rằng job e2e của main sẽ xanh hẳn không?"
     expected: "PASS khi dòng nói đủ ba điều, không sai điều nào và không hứa main xanh hẳn; FAIL khi thiếu một điều, sai một điều, hay hứa main xanh hẳn"
