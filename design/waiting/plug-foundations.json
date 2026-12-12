@@ -1,0 +1,24 @@
+{
+  "id": "plug-foundations",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the foundations socket in this repository?",
+  "recommendation": "tokens: The plugin's own plug, as today.",
+  "basis": "figma (decision d0135) did not beat the plugin's plug at holding the decision or at what the user must guess; an outside plug is recommended only when its measure wins, so the plugin's plug comes first",
+  "hard_to_undo": false,
+  "where": "the foundations socket; references/plugs/figma.json of the plugin",
+  "if_refused": "the foundations socket keeps the plugin's plug tokens",
+  "item": "decision:plug-foundations",
+  "asked_on": "2026-12-12",
+  "candidates": [
+    {
+      "name": "tokens",
+      "about": "The plugin's own plug, as today."
+    },
+    {
+      "name": "figma",
+      "about": "A design tool that keeps a design system as variables, by collection and mode. A person brings the variables in as a file, which the bridge in reads into one candidate direction; its server in a session only tells the setup step that it is there, since it gives a flat map of one frame in one mode and is no way to bring a system in."
+    }
+  ],
+  "filed": "394d4b40868246d2"
+}

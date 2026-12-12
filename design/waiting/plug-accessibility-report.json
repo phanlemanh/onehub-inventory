@@ -1,0 +1,28 @@
+{
+  "id": "plug-accessibility-report",
+  "kind": "question",
+  "group": "plugs",
+  "question": "Which plug works the accessibility report socket in this repository?",
+  "recommendation": "axe: An accessibility engine that tests a page in a browser.",
+  "basis": "measured in decision d0161, where it beat the plugin's plug at holding the decision or at what the user must guess",
+  "hard_to_undo": false,
+  "where": "the accessibility-report socket; references/plugs/axe.json of the plugin; references/plugs/accessibility-review.json of the plugin",
+  "if_refused": "the accessibility-report socket stays empty",
+  "item": "decision:plug-accessibility-report",
+  "asked_on": "2026-12-12",
+  "candidates": [
+    {
+      "name": "axe",
+      "about": "An accessibility engine that tests a page in a browser."
+    },
+    {
+      "name": "none",
+      "about": "The socket stays empty, as today."
+    },
+    {
+      "name": "accessibility-review",
+      "about": "A skill that reviews an interface against a conformance level."
+    }
+  ],
+  "filed": "5c914c4af2360807"
+}
