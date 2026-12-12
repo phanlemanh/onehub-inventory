@@ -5,7 +5,7 @@ slug: e2e-main-het-gio
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: _acceptance/e2e-main-het-gio/design.md
@@ -107,3 +107,9 @@ có hai lượt job, và không quét hình thái đủ trục (Hỏi-3).
 - Job `e2e` chỉ chạy khi đẩy lên main, nên PR không có số của job ấy. Bằng chứng trên máy là E4, E5 và lượt `make e2e`
   riêng của luật 35 đợt `studio`, chạy trước lượt chấm.
 - E1 đo cấu trúc: nó không đo số giây tiết kiệm được. E4 in số giây từng lượt đi nhưng không lấy làm điều kiện đạt.
+- Ngoài-1 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Lời mô tả của phép kiểm còn nêu mốc so sánh cũ, trong khi phép đo dùng mốc cố định. Kết quả hiện vẫn đúng, chỉ có người đọc hồ sơ dễ hiểu nhầm. — `_acceptance/e2e-main-het-gio/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Nếu mọi lượt đi của lane có phiên đều bị bỏ qua, phép kiểm vẫn báo xanh. Khi đó ta tưởng nút chờ đỏ đã được kiểm với vai thật nhưng thực ra chưa chạy lượt nào. — `_acceptance/e2e-main-het-gio/rang/chay.sh`
+- Ngoài-3 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Khi lệnh so sánh tệp hỏng, phép kiểm có thể bỏ sót một tệp mà vẫn báo xanh. Một thay đổi ngoài phép có thể lọt qua mà không ai thấy. — `_acceptance/e2e-main-het-gio/rang/kiem-diff.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Bảng thời gian từng lượt đi được chép tay, nên một con số chép sai có thể làm phép kiểm báo xanh dù có lượt đi chậm hơn hạn cũ. Bài vẫn có thể đỏ trên máy chủ sau này. — `_acceptance/e2e-main-het-gio/so-do/luot-job-main.txt`
+- Ngoài-5 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Phép kiểm cách đóng lớp chỉ xem chuỗi chữ, nên một sửa sau này đếm lớp sai có thể lọt qua. Khi đó bài đi nút có thể lại chờ nhầm lớp và hết giờ. — `_acceptance/e2e-main-het-gio/rang/kiem-dong-lop.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Phép kiểm chỉ đếm số lượt được thêm 60 giây khi thêm vai, không kiểm đúng lượt nào. Một sửa sai khổ vẫn qua, khiến lượt đi cần thêm giờ vẫn giữ hạn 30 giây và đỏ trên máy chủ. — `_acceptance/e2e-main-het-gio/rang/kiem-60.mjs`
