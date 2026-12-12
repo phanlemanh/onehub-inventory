@@ -107,10 +107,11 @@ describe("gia-day-10-o", () => {
           expect(direct).toBe(3);
           return;
         }
-        expect(read, "gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy").toEqual([]);
+        // The table's row rule first: a broken rule shows here even though the reader has no filter of its own.
         expect(direct, "gia-day-db: câu đọc thẳng bảng trả giá đáy cho người không có quyền").toBe(
           0,
         );
+        expect(read, "gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy").toEqual([]);
       });
 
   it("returns the newest three only", async () => {
@@ -614,10 +615,11 @@ describe("tu-choi-khong-ghi-day", () => {
               : c.query(text, params),
         } as DbClient),
       );
-    expect(
-      (await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }), failing)).status,
-    ).toBe(500);
+    const status = (await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }), failing))
+      .status;
+    // The tables first: a save that swallows the floor's failure commits the call, and that is what this pins.
     expect(await tables(id), message).toEqual(before);
+    expect(status).toBe(500);
   });
 
   it("doi-nguoi-giu-giua-cuoc-goi: the keeper changes mid-call — 403, nothing written, the floors hidden", async () => {
