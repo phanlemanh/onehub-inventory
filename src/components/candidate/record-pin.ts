@@ -84,6 +84,18 @@ export function callWidth(area: number, room: number = area): number {
   );
 }
 
+/**
+ * The data region's width without a pinned column: its own width plus the margin it gives up to the column. Here, not in
+ * the record panel, so a screen's part (the record's footer) reads it without importing the panel itself.
+ */
+export function regionRoom(): number {
+  const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
+  if (!region) return 0;
+  return (
+    region.getBoundingClientRect().width + (parseFloat(getComputedStyle(region).marginRight) || 0)
+  );
+}
+
 /** Whether the call mode is offered: the data region holds a 320 px record beside a 480 px grid. */
 export function callAvailable(room: number): boolean {
   return room >= CALL_MIN_AREA;

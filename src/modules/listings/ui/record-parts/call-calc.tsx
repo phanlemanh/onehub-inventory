@@ -11,6 +11,7 @@ import type { ConceptCode } from "@/generated/labels";
 import { formatMoneyPrecise } from "@/lib/format";
 import {
   DEFAULT_OWN_ITEM,
+  feeItemName,
   formatRatePercent,
   grossForNet,
   netToSeller,
@@ -19,7 +20,6 @@ import {
   type FeeInclusion,
   type FeeItemValue,
 } from "@/modules/company-config";
-import { feeItemName } from "@/modules/company-config/ui";
 
 import { readPrice } from "../../edit-rules";
 

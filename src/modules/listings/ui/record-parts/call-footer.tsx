@@ -8,8 +8,7 @@ import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { callAvailable } from "@/components/candidate/record-pin";
-import { regionRoom } from "@/components/candidate/record-panel";
+import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";

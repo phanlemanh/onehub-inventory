@@ -47,6 +47,7 @@ import {
   useRecordPin,
   callWidth,
   useRecordWidthHold,
+  regionRoom,
   type PinState,
 } from "./record-pin";
 
@@ -881,15 +882,6 @@ const REGION_TOOLS = '[data-slot="region-toolbar"]';
  */
 /** The data region whose width the pinned column takes: the grid must keep 480 px of it (row 3a, D-1411-5). */
 const DATA_REGION = '[data-slot="data-region"]';
-
-/** The data region's width without a pinned column: its own width plus the margin it gives up to the column. */
-export function regionRoom(): number {
-  const region = document.querySelector<HTMLElement>(DATA_REGION);
-  if (!region) return 0;
-  return (
-    region.getBoundingClientRect().width + (parseFloat(getComputedStyle(region).marginRight) || 0)
-  );
-}
 
 function useWorkAreaBounds(open: boolean) {
   const [bounds, setBounds] = useState({

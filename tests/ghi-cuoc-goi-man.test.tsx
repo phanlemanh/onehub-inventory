@@ -38,8 +38,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 // The work area the foot button measures at the press (the grid's region, absent in jsdom).
 let room = 1200;
-vi.mock("@/components/candidate/record-panel", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/candidate/record-panel")>()),
+vi.mock("@/components/candidate/record-pin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/candidate/record-pin")>()),
   regionRoom: () => room,
 }));
 

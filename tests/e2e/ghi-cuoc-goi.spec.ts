@@ -11,7 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 
 import { dungYen } from "./dung-yen";
-import { pageReady } from "./sua-trang";
+import { pageReady, suaTrang } from "./sua-trang";
 
 /**
  * A sample listing on offer with an asking price (3,83 tỷ), kept by the viewer (sample.ts sampleKeeperOf: n % 5 === 1),
@@ -188,7 +188,7 @@ test.describe("call mode of the unit record (row 14a)", () => {
     test.skip(info.project.name !== "1440", "1440");
     await enterCall(page);
     // A faint grey word put into the panel on purpose: axe must report it, or the check above proves nothing.
-    await page.evaluate(() => {
+    await suaTrang(page, () => {
       const faint = document.createElement("p");
       faint.textContent = "Chữ mờ đối chứng";
       faint.style.color = "#d4d4d4";
