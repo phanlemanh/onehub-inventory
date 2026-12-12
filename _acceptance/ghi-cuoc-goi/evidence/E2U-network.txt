@@ -1,23 +1,18 @@
-== app-origin responses/failures ==
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-== console error/warning ==
+API responses/failed:
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+200 http://127.0.0.1:3487/api/v1/company/fee-schedule
+console errors:

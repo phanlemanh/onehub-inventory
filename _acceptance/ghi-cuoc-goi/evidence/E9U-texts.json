@@ -1,0 +1,28 @@
+{
+ "price0": 3830000000,
+ "lower": 3638000000,
+ "histBefore": 0,
+ "offline": {
+  "mode": null,
+  "callModeVisible": 1,
+  "price": "3.638.000.000",
+  "note": "[Tên] hẹn xem nhà chiều thứ bảy",
+  "problem": [],
+  "panelText": "0503 · S1.05\nS1.05 · 0503\nGiá chào\n3,83 tỷ · Bao phí\nLên bảng\n67 ngày\nĐổi giá\nhôm nay\nXác nhận\n34 ngày trước\nMức đủ thông tin\n2/5 · thiếu Nội thất, Tài chính, Hiện trạng\n\nChưa gọi lần nào\n\nKết quả cuộc gọi\nHạ giá\nH\nGiữ giá\nG\nĐã cọc / bán\nB\nKhông nghe máy\nK\nGiá mới\ncùng số với Giá chủ báo\nHiểu là 3,64 tỷ · trước 3,83 tỷ · −5%\nTính giá\nCòn thiếu\n3\nLịch sử\n\nđể nói với chủ · không lưu\n\nBao phí\nAlt 1\nKhông bao phí\nAlt 2\nGiá chủ báo\nVề tay\nPhí môi giới %\nThuế thu nhập cá nhân 2 %\n−72,8 triệu\nLệ phí trước bạ 0,5 %\n−18,2 triệu\nPhí môi giới 1 %\n−36,4 triệu\nGhi chú cuộc gọi\n31/500\n\nChưa lưu — mất kết nối mạng. Lựa chọn vẫn giữ nguyên; có mạng lại thì bấm lưu lại.\n\nThôi\nLưu cuộc gọi",
+  "patchSent": [],
+  "rowsInDb": 0
+ },
+ "online": {
+  "mode": null,
+  "callLines": [
+   "Gọi chủ nhà · Hạ giá / «[Tên] hẹn xem nhà chiều thứ bảy» / Bạn · 13:01 12/12/2026"
+  ],
+  "rows": [
+   {
+    "outcome": "PriceLowered",
+    "note": "[Tên] hẹn xem nhà chiều thứ bảy"
+   }
+  ],
+  "price": "3638000000"
+ }
+}

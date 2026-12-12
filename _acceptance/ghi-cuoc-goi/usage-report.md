@@ -109,3 +109,43 @@ wall: 2370s
 - **claude-sonnet-5-5**: 9 agent · 131 calls · out 94,756 · in 262 · cache_read 14,488,324 · cache_create 807,361
 - **claude-opus-5-5**: 3 agent · 45 calls · out 24,237 · in 94 · cache_read 2,972,924 · cache_create 259,328
 - **claude-haiku-5-5**: 15 agent · 47 calls · out 32,158 · in 94 · cache_read 1,133,608 · cache_create 542,391
+### S4 round 2 (retry) — wf_9d5bc56f-f62 (19 agent, 95,430 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| ui:E2U | claude-sonnet-5-5 | 15 | 12,903 | 30 | 1,686,523 | 251 |
+| ui:E1U | claude-sonnet-5-5 | 14 | 12,170 | 28 | 1,554,307 | 294 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 11,226 | 4 | 56,928 | 67 |
+| ui:E7U | claude-sonnet-5-5 | 18 | 10,448 | 36 | 2,082,791 | 595 |
+| ui:E3U | claude-sonnet-5-5 | 12 | 8,851 | 24 | 1,414,086 | 140 |
+| ui:E9U | claude-sonnet-5-5 | 9 | 7,928 | 18 | 938,029 | 88 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 16 | 7,458 | 32 | 564,265 | 1702 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 4,696 | 6 | 78,767 | 51 |
+| review:bugs | claude-opus-5-5 | 10 | 4,474 | 22 | 514,109 | 61 |
+| review:measurement | claude-opus-5-5 | 5 | 2,611 | 10 | 186,307 | 34 |
+| machine:bash _acceptance/ghi-cuoc-goi/rang/chay. | claude-haiku-5-5 | 2 | 2,454 | 4 | 32,879 | 38 |
+| machine:bash _acceptance/ghi-cuoc-goi/rang/chay. | claude-haiku-5-5 | 2 | 2,242 | 4 | 32,881 | 51 |
+| review:conventions | claude-opus-5-5 | 6 | 2,031 | 12 | 247,018 | 30 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,880 | 4 | 28,161 | 10 |
+| machine:bash _acceptance/ghi-cuoc-goi/rang/chay. | claude-haiku-5-5 | 2 | 1,620 | 4 | 32,878 | 60 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,047 | 4 | 32,830 | 11 |
+| machine:npx vitest run tools/proof_gate --covera | claude-haiku-5-5 | 2 | 550 | 4 | 29,377 | 30 |
+| machine:make check | claude-haiku-5-5 | 2 | 494 | 4 | 32,826 | 256 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 347 | 4 | 29,412 | 5 |
+
+
+wall: 2115s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 4,696 | 78,767 | 51 | 05:38:58 | 05:39:49 |
+| ui | 5 | 52,300 | 7,675,736 | 1369 | 05:38:58 | 06:01:47 |
+| machine | 7 | 15,865 | 757,936 | 2033 | 05:38:58 | 06:12:51 |
+| review | 3 | 9,116 | 947,434 | 62 | 05:38:58 | 05:40:00 |
+| chep-anh | 1 | 1,880 | 28,161 | 10 | 06:12:51 | 06:13:00 |
+| capture | 1 | 347 | 29,412 | 5 | 06:13:00 | 06:13:06 |
+| synthesize | 1 | 11,226 | 56,928 | 67 | 06:13:06 | 06:14:13 |
+
+- **claude-sonnet-5-5**: 8 agent · 75 calls · out 68,569 · in 150 · cache_read 7,840,843 · cache_create 724,133
+- **claude-haiku-5-5**: 8 agent · 30 calls · out 17,745 · in 60 · cache_read 786,097 · cache_create 313,797
+- **claude-opus-5-5**: 3 agent · 21 calls · out 9,116 · in 44 · cache_read 947,434 · cache_create 179,707

@@ -1,6 +1,6 @@
-[MAU] Toà E1 · 1404
+[MAU] Toà C1 · 0904
 Giá chào
-3,83 tỷ · Bao phí
+4,86 tỷ · Không bao phí
 Lên bảng
 40 ngày
 Đổi giá
@@ -11,33 +11,5 @@ Mức đủ thông tin
 3/5 · thiếu Nội thất, Hiện trạng
 
 Gọi lần trước · 3 ngày trước · Giữ giá · «[Tên] hẹn xem nhà chiều thứ bảy»
-
-Kết quả cuộc gọi
-Hạ giá
-H
-Giữ giá
-G
-Đã cọc / bán
-B
-Không nghe máy
-K
-Tính giá
-Còn thiếu
-2
-Lịch sử
-
-để nói với chủ · không lưu
-
-Bao phí
-Alt 1
-Không bao phí
-Alt 2
-Giá chủ báo
-Về tay
-Phí môi giới %
-Thuế thu nhập cá nhân 2 %
-−76,6 triệu
-Lệ phí trước bạ 0,5 %
-−19,2 triệu
-Phí môi giới 1 %
-−38,3 triệu
+---LAST---
+Gọi lần trước · 3 ngày trước · Giữ giá · «[Tên] hẹn xem nhà chiều thứ bảy»
