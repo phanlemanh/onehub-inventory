@@ -291,6 +291,20 @@ describe("call mode results (E5)", () => {
     expect(field("price")!.value).toBe("2,75 tỷ");
   });
 
+  it("ghi-chu-qua-500", () => {
+    const { door, saves } = fakeDoor();
+    open({}, door);
+    fireEvent.keyDown(results(), { key: "g" });
+    type(field("note"), "a".repeat(501));
+    expect(document.querySelector("[data-slot=call-foot]")?.textContent).toContain("501/500");
+    save();
+    expect(screen.getByText(M.problem("note", w, ""))).toBeTruthy();
+    expect(saves).toHaveLength(0);
+    type(field("note"), "a".repeat(500));
+    save();
+    expect(saves).toHaveLength(1);
+  });
+
   it("ctrl-enter-luu", async () => {
     const { door, saves } = fakeDoor();
     open({}, door);
@@ -362,6 +376,28 @@ describe("price calculator (E4b)", () => {
     }
     type(field("broker"), "1,5");
     expect(field("broker")!.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("bang-phi-cho-va-loi", async () => {
+    let answer: (r: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) =>
+        String(input).includes("fee-schedule")
+          ? new Promise<Response>((done) => (answer = done))
+          : Promise.resolve(new Response(JSON.stringify({ events: [], calls: [] }))),
+      ),
+    );
+    open();
+    expect(document.querySelector('[data-call-calc="loading"]')?.textContent).toBe(M.calc.loading);
+    answer(new Response("{}", { status: 500 }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-call-calc="failed"]')?.textContent).toBe(M.calc.failed),
+    );
+    // The rest of the mode still works: a result is chosen and saved without the calculator.
+    expect(field("gross")).toBeNull();
+    fireEvent.keyDown(results(), { key: "g" });
+    expect(pressed(choice("keep"))).toBe(true);
   });
 
   it("cho-thue-khong-tinh-gia", async () => {

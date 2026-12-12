@@ -454,6 +454,37 @@ test.describe("frame", () => {
     },
   );
 
+  // Row 14a (ghi-cuoc-goi): the record's call mode inside the whole frame, light and dark. The check of the call mode on
+  // its own, with its control, is tests/e2e/ghi-cuoc-goi.spec.ts (axe-goi, axe-doi-chung).
+  test("the record's call mode has no serious violations in light and dark", async ({
+    page,
+    context,
+  }, info) => {
+    test.skip(PHONE.has(info.project.name), "the call mode opens from a work area of 800");
+    // The second column folded below 1200, as ghim-ngan.spec.ts does: open at 1024 the work area is under 800.
+    const folded = (page.viewportSize()?.width ?? 1440) < 1200;
+    await context.addCookies([
+      { name: "app_shell_cot2", value: folded ? "0" : "1", url: "http://127.0.0.1" },
+    ]);
+    // The sample company has no fee schedule to read: an empty answer keeps the calculator out of the scan's way.
+    await page.route("**/api/v1/company/fee-schedule", (route) =>
+      route.fulfill({ json: { items: [] } }),
+    );
+    const found: Record<string, string[]> = {};
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      // A sample unit on offer kept by the viewer (sample.ts sampleKeeperOf: n % 5 === 1).
+      await page.goto("/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a");
+      await pageShown(page);
+      await page.locator('[data-slot="record-call-open"]').click();
+      await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
+      await page.mouse.move(0, 0);
+      const ids = await seriousViolations(page);
+      if (ids.length > 0) found[colorScheme] = ids;
+    }
+    expect(found).toEqual({});
+  });
+
   test("accessibility check fails on a retry button with unreadable text", async ({ page }) => {
     await page.goto(`${PROTO}?state=error`);
     const retry = page.getByRole("button", { name: "Thử lại" });
