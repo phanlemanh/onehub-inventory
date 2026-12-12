@@ -81,10 +81,10 @@ export const PAIRS = [
   {
     ten: "pha-thu-mo-gioi-luu",
     tep: CALC,
-    tu: "onChange={(e) => onCalc({ ...calc, broker: e.target.value })}",
+    tu: "onChange={(e) => recalc({ ...calc, broker: e.target.value })}",
     thanh:
       "onChange={(e) => {\n" +
-      "              onCalc({ ...calc, broker: e.target.value });\n" +
+      "              recalc({ ...calc, broker: e.target.value });\n" +
       '              void fetch("/api/v1/fee-schedule", { method: "PUT", body: e.target.value });\n' +
       "            }}",
     nhom: "man",
