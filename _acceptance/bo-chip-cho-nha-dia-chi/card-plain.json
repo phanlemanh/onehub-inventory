@@ -1,0 +1,68 @@
+{
+  "feature_plain": "Trên Bảng hàng, bỏ hai chip Toà và Dự án thì đường dẫn của trang thôi mang toà — tải lại hay gửi link không còn thấy toà quay về.",
+  "will_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ giữ nguyên hai toà trên đường dẫn khi người dùng mở link hai toà rồi chỉ đổi giá hay trạng thái — như hàng trước đã hứa."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ nguyên một chỗ lạ (danh sách Dự án và Toà không có) trên đường dẫn khi người dùng chỉ đổi bộ lọc khác — như hàng trước đã hứa."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG để đường dẫn còn mang toà sau khi người dùng chọn toà ở cột hai rồi bỏ chip Toà và Dự án; tải lại thì lưới đủ mọi căn, cột hai không sáng mục nào."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG giữ chỗ cũ trên đường dẫn một khi người dùng đã đổi bộ lọc toà trong lần xem, kể cả khi đổi rồi quay về đúng như lúc mở — theo Hỏi-1, máy dựng theo lối A."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Ca «đổi rồi chọn lại đúng hai toà» chỉ đo bằng bài kiểm luật, không đo trên trình duyệt: phải gõ lại bộ lọc cột Toà, nặng mà không thêm điều gì mới."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa bài đo gửi link hay chập chờn — một phiên khác đang mang bản sửa ấy."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Lúc mở Bảng hàng: chưa lọc chỗ, một chỗ, nhiều chỗ, hay một chỗ lạ — mỗi kiểu đều có ca trong bài kiểm luật (14 ca)."
+    },
+    {
+      "i": 1,
+      "p": "Trong lần xem: chưa đụng bộ lọc chỗ, đã đổi và đang khác, đã đổi rồi quay về — ba nhánh ứng với AC-1 (bỏ chip), AC-2/AC-3 (giữ khi chưa đụng), AC-4 (quay về)."
+    },
+    {
+      "i": 2,
+      "p": "Chỗ hiện tại: đúng một chỗ thì ghi chỗ ấy, không chỗ nào thì theo luật giữ hay bỏ, chưa biết thì để nguyên."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Ca «đổi bộ lọc toà rồi quay về đúng hai toà lúc mở» đổi một phần lời hàng trước, mà máy đã tự quyết — nay thành Hỏi-1 cho anh, máy khuyên lối A."
+    },
+    {
+      "i": 1,
+      "p": "Phép đo cũ không bắt được lỗi «đổi giá cũng làm mất chỗ» — đã thêm hai ca trên trình duyệt (hai toà; một chỗ lạ), mỗi ca một phép đo riêng, đổi giá rồi kiểm đường dẫn còn giữ chỗ, kèm chiều đỏ."
+    },
+    {
+      "i": 2,
+      "p": "Bảng phủ nói đủ mà thiếu hai kiểu — đã thêm hai ca (14 ca) và một bảng gán mỗi kiểu vào ca đo."
+    },
+    {
+      "i": 3,
+      "p": "Hai lời về chiều đỏ lệch nhau — bài mới chờ trang sống nên luôn đi đúng đường lỗi; bài chập chờn cũ chạy lặp 10 lần, đòi 0 lần đỏ."
+    },
+    {
+      "i": 4,
+      "p": "Không có ảnh màn ở Cổng Bằng chứng — thành Hỏi-2 cho anh, máy khuyên giữ việc bỏ; phép đo màu sắc của kho ghi rõ không phải bằng chứng cho việc bỏ chip."
+    }
+  ],
+  "analyst_plain": "Bài chấm màu giao diện xanh cả trước lẫn sau khi sửa — đó là lưới chung của kho cho mọi việc chạm màn, không phải bằng chứng cho tiêu chí nào. Năm bài còn lại là bài mới của việc này nên máy không chạy chúng trên bản cũ; chiều đỏ trên bản chưa sửa nằm trong nhật ký đã ghi trước đó."
+}

@@ -1,0 +1,6 @@
+Đường nền 12/12/2026 13:23Z–13:55Z trên aa653097 với bản sửa tạm gỡ (use-filter-address.ts và tests/dang-nhap-giu-du-bo-loc.test.ts lấy từ origin/main b7d1124b; tệp tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts tạm cất ra ngoài cây).
+Kết quả: công cụ xanh · build xanh · e2e 2294 passed, 0 failed · lưới xanh (1 vi phạm của chính vòng: thiếu evidence-report) · make check ĐỎ ở 2 bài đơn vị.
+Hai bài đỏ (tests/cong-chay.test.ts, tests/sua-trang.test.ts) đọc mọi tệp git theo dõi; lỗi ENOENT tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts — do chính cách gỡ của đường nền (tệp đã commit mà bị cất), không phải hạ tầng.
+Đối chứng: trả tệp về chỗ, chạy lại hai tệp ấy:
+ Test Files  2 passed (2)
+      Tests  38 passed (38)

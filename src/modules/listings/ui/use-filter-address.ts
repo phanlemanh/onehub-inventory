@@ -15,17 +15,26 @@ import { GEO_PARAM, withoutPlace } from "./geo-tree";
 
 /**
  * The place to write to `place=`, given the filters the grid opened with and the filters now (row
- * dang-nhap-giu-du-bo-loc, AC-2). Never changes its arguments.
+ * dang-nhap-giu-du-bo-loc, AC-2). `placeMoved` says the project and building filters have left the opening ones at some
+ * point of this view (row bo-chip-cho-nha-dia-chi, AC-4). Never changes its arguments.
  */
 export function placeToWrite(
   place: string | null | undefined,
   opening: ColumnFilters,
   now: ColumnFilters,
+  placeMoved = false,
 ): string | null | undefined {
   // Several places together, or one the tree does not hold, are no single place: `placeFor` finds none. While the
-  // project and building filters are still those the page read from the address, the address keeps its `place=`.
-  if (place === null && !filtersDiffer(placeOnly(opening), placeOnly(now))) return undefined;
+  // project and building filters have never left those the page read from the address, the address keeps its `place=`.
+  // Once they have, coming back to the same filters keeps nothing: the `place=` now on the address may be one written
+  // since (a building picked, then its chips removed), not the page's.
+  if (place === null && !placeMoved && !placeDiffers(opening, now)) return undefined;
   return place;
+}
+
+/** True when the project and building filters differ between two sets of filters. */
+export function placeDiffers(a: ColumnFilters, b: ColumnFilters): boolean {
+  return filtersDiffer(placeOnly(a), placeOnly(b));
 }
 
 /** The project and building filters alone: what `place=` stands for. */
@@ -77,6 +86,9 @@ export function useFilterAddress({
   const first = useRef<ColumnFilters | null>(opening ?? null);
   const moved = useRef(false);
   const latest = useRef<ColumnFilters | null>(null);
+  // The project and building filters have left the opening ones once in this view: from then on the opening `place=` is
+  // no longer kept (row bo-chip-cho-nha-dia-chi, AC-1, AC-4).
+  const placeMoved = useRef(false);
   const placeNow = useRef(place);
   useEffect(() => {
     placeNow.current = place;
@@ -89,7 +101,9 @@ export function useFilterAddress({
     const written = moved.current
       ? writeFilterAddress(url.searchParams, filters, columns)
       : url.searchParams;
-    const place = placeToWrite(placeNow.current, first.current ?? {}, filters);
+    const opening = first.current ?? {};
+    if (placeDiffers(opening, filters)) placeMoved.current = true;
+    const place = placeToWrite(placeNow.current, opening, filters, placeMoved.current);
     const next = withPlace(written, place).toString();
     if (next === url.searchParams.toString()) return;
     url.search = next;
