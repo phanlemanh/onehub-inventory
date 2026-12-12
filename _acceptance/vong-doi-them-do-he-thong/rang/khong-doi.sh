@@ -4,11 +4,13 @@
 # tables: screens equal, entities equal except the one added key FeeScheduleVersion, no errors in either; the only file
 # changed under ontology/entities/ since the base is FeeScheduleVersion.yaml. Then breaks a copy of the new tool (it
 # drops Member from its table) and requires the comparison to fail with the pinned line «khoi cu doi: Member».
-# Reads files only; writes into one temporary folder it removes.
+# The base is the first argument, a commit fixed in evals.yaml (main before row 1x's change), so the measure does not move
+# once the branch is merged. Reads files only; writes into one temporary folder it removes.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
-BASE="$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)"
+BASE="${1:?usage: khong-doi.sh <base commit>}"
+git cat-file -e "$BASE^{commit}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 

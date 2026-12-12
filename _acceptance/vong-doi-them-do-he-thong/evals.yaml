@@ -36,7 +36,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: script
-    cmd: bash _acceptance/vong-doi-them-do-he-thong/rang/khong-doi.sh
+    cmd: bash _acceptance/vong-doi-them-do-he-thong/rang/khong-doi.sh 5b7c0926197f523bcd1d079c4cda88bbc787c8b7
     paths: [ontology/**, design/screens/**, tools/coverage_matrix/**, _acceptance/vong-doi-them-do-he-thong/rang/**]
     expected: "exit 0; kịch bản in 'khong-doi: giong (N thuc the cu, them FeeScheduleVersion)' cho lượt thật — bản công cụ ở gốc nhánh và bản mới chạy --json trên cùng cây: screens bằng nhau, entities bằng nhau trừ đúng khoá thêm FeeScheduleVersion, errors cả hai rỗng; tệp đổi dưới ontology/entities/ so với gốc nhánh chỉ là FeeScheduleVersion.yaml; rồi in 'khong-doi: pha do dung cau' — lượt phá trên bản sao công cụ mới bị sửa để bỏ Member khỏi bảng in 'khoi cu doi: Member' và thoát khác 0. Lượt phá không đỏ đúng câu thì kịch bản thoát 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -46,5 +46,6 @@ evals:
     executor: script
     cmd: config:executors.script.check
     paths: ["**"]
+    vung_toan_kho: "make check là bộ kiểm chung của cả kho (lint, typecheck, test, ontology) — cố ý đo mọi tệp"
     expected: "exit 0 — make check xanh; bài vong-doi-thao-tac (kể cả 'bang-da-duyet': 76 ô, 15 dòng cổng) và phép kiểm mô hình nằm trong đó"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
