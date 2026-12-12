@@ -333,9 +333,10 @@ export interface RegionRowActions {
 export const FROZEN_COLUMNS = 2;
 
 /**
- * Hỏi-8 (scope gate of row VP10-3): the first column (Căn) is always pinned, so its header menu offers no pin item and no
- * «Bỏ ghim». The header reads the column through this view, whose `getCanPin()` is false; the table keeps the real column,
- * so the sticky pin stays. One view per column, so the header's memo keeps its identity.
+ * Hỏi-8 (scope gate of row VP10-3): the first column, the unit's code, is always pinned, and nothing offers to unpin it.
+ * The header reads the column through this view, whose `getCanPin()` is false; with nothing else to put in a menu the
+ * supplier's header then draws a plain sort button, no menu (owner 2026-12-12, AC-6). The table keeps the real column, so
+ * the sticky pin stays. One view per column, so the header's memo keeps its identity.
  */
 const pinLockedViews = new WeakMap<object, object>();
 function pinLocked<T extends object>(column: T): T {
@@ -1631,7 +1632,7 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
-  // Hỏi-8: the row numbers and Căn lead the start side whatever the person pinned since, in that order.
+  // Hỏi-8: the row numbers and the first column lead the start side whatever the person pinned since, in that order.
   const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
   const shownPinning: ColumnPinningState = {
     start: pinnedTooWide
