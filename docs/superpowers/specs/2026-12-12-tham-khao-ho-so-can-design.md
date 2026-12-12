@@ -34,23 +34,27 @@ Mọi phép đo chỉ đọc, sống ở `_acceptance/tham-khao-ho-so-can/rang/`
 - `do.mjs refs`: chạy `references.mjs --kind ho-so-can --json` của plugin đã cài trên cây; ghim số nguồn từng loại,
   «wide», ba mẫu chung với chỗ đứng so với trang, hai ý riêng, hai câu đang chờ.
 - `do.mjs questions`: đọc hai câu bằng `tools/design-assembly/waiting.mjs` (công cụ 0.142.0): không lỗi, đủ ảnh bốn tệp,
-  khuyến nghị đổi, không trỏ trang thử; mỗi ảnh có trong thư mục dùng chung.
+  khuyến nghị đổi, không trỏ trang thử, mang lời «giữ» của chủ kho; bốn ảnh màn đổi nằm trong cây ở `design/shots/`.
 - `do.mjs privacy`: ảnh giữ lại chỉ của nguồn công khai, thư viện màn hay khối bộ linh kiện; mục sau đăng nhập không có
   ảnh; bản ghi và trang đọc không có số điện thoại hay địa chỉ thư.
-- `do.mjs owner`: không câu trả lời nào của chủ kho được viết; sổ quyết định chỉ mất hàng `plug-reference`.
+- `do.mjs owner`: đúng ba câu mang lời «giữ» của chủ kho ngày 13/12, giữ trong đúng một tệp `design/answers/`; ba câu plug
+  còn lại không mang lời; sổ quyết định chỉ mất hàng `plug-reference`.
 - `do.mjs changes`: nhánh chỉ đổi tệp của ma trận, không tệp nào dưới `src/`, `tests/`, `tools/`, `mk/`, `ontology/`, `db/`.
 - `two-way.mjs`: mỗi phép đo một ca xanh trên bản sao lành và ca đỏ trên bản sao bị phá, thông điệp ghim.
 - E10 (nhìn bằng mắt): tám ảnh của hai câu — `keep-*` cạnh hồ sơ đang chạy cùng cỡ, `change-*` cạnh câu khuyến nghị.
 
 ## Không làm
 
-- Không trả lời câu nào thay chủ kho; không mang thay đổi nào vào hồ sơ thật.
-- Không đổi trang của loại màn `design/patterns/ho-so-can.md`: việc ấy theo câu trả lời.
+- Không trả lời câu nào thay chủ kho: ba lời ghi ở đây là lời chủ kho gõ ngày 13/12, qua `decide`. Không mang thay đổi nào
+  vào hồ sơ thật.
+- Không đổi trang của loại màn `design/patterns/ho-so-can.md`: chủ kho chọn đổi cả hai điểm, việc ấy đi cùng vòng sửa màn
+  thật.
 - Không sửa plugin design-assembly (bốn chỗ hở đã ghi cho phiên giao việc).
 - Không dựng đặc tả UX hay phiên design-pass: thứ người duyệt nhìn là chính ảnh của hai câu hỏi, và chủ
   kho chọn trên tờ quyết định.
 
 ## Rủi ro
 
-- Ảnh màn nằm ngoài cây git: CI không thấy chúng, nên `do.mjs questions` chỉ chứng chúng ở máy chấm. Khi chủ kho trả lời,
-  `decide` chép ảnh vào `design/shots/<câu>/` trong cây.
+- Khi chủ kho trả lời, `decide` chép ảnh nhóm được chọn vào `design/shots/<câu>/` và xoá mọi ảnh của câu khỏi thư mục dùng
+  chung, kể cả ảnh màn hiện tại; `references.mjs` vẫn đòi ảnh ấy nên từ chối bản ghi (chỗ hở 6 của plugin). `do.mjs refs`
+  nhận đúng lý do ấy và đếm từ bản ghi.

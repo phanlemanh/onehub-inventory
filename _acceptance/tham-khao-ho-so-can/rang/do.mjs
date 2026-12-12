@@ -1,6 +1,6 @@
 // The measures of this record, one per name: refs, questions, privacy, owner, changes. Each prints one line and the
 // HEAD it read, and ends 1 with a named message when the promise does not hold. Read-only.
-//   node do.mjs <measure> [--root DIR] [--base SHA] (DA_SHOTS: the folder of the pictures, DA_PLUGIN: the plugin)
+//   node do.mjs <measure> [--root DIR] [--base SHA] (DA_PLUGIN: the plugin)
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,11 +17,40 @@ function fail(message) {
   process.exit(1);
 }
 
+// What references.mjs says of the record, read from it when the plugin refuses the record only because the answer
+// took away the pictures of the screen as it stands (plugin gap 6: decide deletes every picture of an answered
+// question from the shared folder, and references.mjs still asks for keep-*.png of a point that is a question).
+const GAP_6 = /the picture keep-\d+\.png is not in .*\/shots\/(reference-[\w-]+)\. Nothing was written$/;
+
+function fromRecord() {
+  const record = json(M.RECORD);
+  const page = read(`design/patterns/${M.KIND}.md`).split("\n");
+  const sources = {};
+  for (const item of record.items) sources[item.source] = (sources[item.source] ?? 0) + 1;
+  const kinds = ["product", "research", "kit", "users"];
+  const origins = new Map(record.items.map((i) => [i.id, i.origin]));
+  const points = record.points.map((p) => {
+    const shared = new Set(p.items.map((i) => origins.get(i))).size >= 2;
+    if (p.line && !gather(page[p.line - 1] ?? "").includes(gather(p.quote ?? ""))) fail(`refs: the quote of ${p.id} is no longer at line ${p.line}`);
+    const asks = shared && ["contradicts", "missing"].includes(p.page) ? `reference-${M.KIND}-${p.id}` : null;
+    const row = asks && existsSync(path.join(root, `design/waiting/${asks}.json`)) ? json(`design/waiting/${asks}.json`) : null;
+    const state = row ? (row.answer ? "answered" : "waits") : "new";
+    return { id: p.id, state: shared ? "shared" : "idea", page: p.page, line: p.line ?? null, question: asks ? { id: asks, state } : null };
+  });
+  const missing = kinds.filter((k) => !sources[k]);
+  return { sources, wide: kinds.length - missing.length >= 3, missing_kinds: missing, points };
+}
+const gather = (s) => s.replace(/\s+/g, " ").trim();
+
 function refs() {
   const r = M.run("node", [path.join(M.PLUGIN_DIR(), "scripts/references.mjs"), "--kind", M.KIND, "--target", root, "--json"], root);
-  if (r.status === 2) fail(`refs: references.mjs exits 2: ${r.out.trim().split("\n").pop()}`);
-  if (r.status !== 1) fail(`refs: references.mjs exits ${r.status}, not 1 (two questions wait on the owner)`);
-  const d = JSON.parse(r.stdout);
+  const last = r.out.trim().split("\n").pop();
+  const gap = r.status === 2 ? last.match(GAP_6) : null;
+  if (r.status === 2 && !(gap && M.ANSWERED.includes(gap[1]) && json(`design/waiting/${gap[1]}.json`).answer)) {
+    fail(`refs: references.mjs exits 2: ${last}`);
+  }
+  if (r.status !== 1 && r.status !== 2) fail(`refs: references.mjs exits ${r.status}, not 1 (the answers wait to be carried to the page)`);
+  const d = gap ? fromRecord() : JSON.parse(r.stdout);
   const record = json(M.RECORD);
   if (record.language !== "vi") fail(`refs: the record is written in ${record.language}, not vi`);
   if (d.wide !== true) fail(`refs: the gathering is not wide (missing ${d.missing_kinds.join(", ")})`);
@@ -35,13 +64,14 @@ function refs() {
       fail(`refs: ${want.id} stands ${got.page} at line ${got.line ?? "-"}, not ${want.page} at ${want.line ?? "-"}`);
     }
     if ((got.question?.id ?? null) !== want.question) fail(`refs: ${want.id} asks ${got.question?.id ?? "nothing"}`);
-    if (want.question && got.question.state !== "waits") fail(`refs: ${want.question} is ${got.question.state}`);
+    if (want.question && got.question.state !== "answered") fail(`refs: ${want.question} is ${got.question.state}, not answered`);
   }
   const ideas = d.points.filter((p) => p.state === "idea").length;
   if (ideas !== M.IDEAS) fail(`refs: ${ideas} ideas apart, not ${M.IDEAS}`);
   const counts = Object.entries(M.SOURCES).map(([k, n]) => `${k} ${n}`).join(", ");
-  const where = M.POINTS.map((p) => `${{ matches: "matches", contradicts: "contradicts", missing: "missing" }[p.page]} ${p.id}${p.line ? ` at line ${p.line}` : ""}`).join(", ");
-  console.log(`refs: the record of ${M.KIND} is read in vi: ${counts}, wide; ${where}; ${ideas} ideas apart; ${M.QUESTIONS.length} questions wait`);
+  const where = M.POINTS.map((p) => `${p.page} ${p.id}${p.line ? ` at line ${p.line}` : ""}`).join(", ");
+  const how = gap ? `read from the record, references.mjs refusing it only for the keep pictures the answer took away (plugin gap 6)` : "read by references.mjs";
+  console.log(`refs: the record of ${M.KIND} is ${how}, in vi: ${counts}, wide; ${where}; ${ideas} ideas apart; ${M.QUESTIONS.length} questions answered`);
 }
 
 async function questions() {
@@ -53,7 +83,6 @@ async function questions() {
     const named = M.QUESTIONS.find((q) => String(error.message).includes(q.id));
     fail(`questions: waiting.mjs refuses ${named ? named.id : "the waiting list"}: ${error.message}`);
   }
-  const shots = M.shotsOf(root);
   let pictures = 0;
   for (const { id } of M.QUESTIONS) {
     const row = list.rows.find((r) => r.id === id);
@@ -63,13 +92,14 @@ async function questions() {
     if (JSON.stringify(p?.change) !== JSON.stringify(M.SHOTS.change)) fail(`questions: ${id} changes ${JSON.stringify(p?.change)}`);
     if (p.recommends !== "change") fail(`questions: ${id} recommends ${p.recommends}`);
     if (trial !== undefined) fail(`questions: ${id} still names the trial page ${trial.path}`);
-    for (const file of [...M.SHOTS.keep, ...M.SHOTS.change]) {
-      if (!existsSync(path.join(shots, id, file))) fail(`questions: ${file} of ${id} is not in the shared folder ${shots}`);
+    if (row.answer !== M.ANSWER.answer) fail(`questions: ${id} is answered ${row.answer ?? "not at all"}, not ${M.ANSWER.answer}`);
+    for (const file of M.SHOTS.change) {
+      if (!existsSync(path.join(root, "design/shots", id, file))) fail(`questions: ${file} of ${id} is not in design/shots/${id}/`);
       pictures += 1;
     }
   }
   console.log(
-    `questions: ${M.QUESTIONS.map((q) => q.id).join(" and ")} are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with no trial page; their ${pictures} pictures are in the shared folder ${shots}`,
+    `questions: ${M.QUESTIONS.map((q) => q.id).join(" and ")} are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with no trial page, kept by the owner; their ${pictures} pictures of the change are in design/shots/`,
   );
 }
 
@@ -134,16 +164,27 @@ function rowsOf(text) {
 function owner() {
   const base = baseSha();
   const files = changed(base);
-  const added = files.filter((f) => f.file.startsWith("design/answers/"));
-  if (added.length > 0) fail(`owner: ${added[0].file} is added`);
+  const added = files.filter((f) => f.file.startsWith("design/answers/")).map((f) => f.file);
+  if (JSON.stringify(added) !== JSON.stringify([M.ANSWERS_FILE])) fail(`owner: the branch adds the answers ${added.join(", ") || "none"}`);
+  const held = json(M.ANSWERS_FILE);
+  const where = held.entries.map((e) => e.where).sort();
+  const want = M.ANSWERED.map((id) => `waiting:${id}`).sort();
+  if (JSON.stringify(where) !== JSON.stringify(want)) fail(`owner: ${M.ANSWERS_FILE} holds ${where.join(", ")}`);
+  if (held.by !== M.ANSWER.by || held.on !== M.ANSWER.on || held.entries.some((e) => e.answer !== M.ANSWER.answer)) {
+    fail(`owner: ${M.ANSWERS_FILE} is not «${M.ANSWER.answer}» by ${M.ANSWER.by} on ${M.ANSWER.on}`);
+  }
   const asked = files.filter((f) => f.file.startsWith("design/waiting/")).map((f) => f.file).sort();
   if (JSON.stringify(asked) !== JSON.stringify([...M.NEW_QUESTIONS].sort())) {
     fail(`owner: the branch changes the questions ${asked.join(", ")}`);
   }
   for (const file of asked) {
     const row = json(file);
+    const answered = M.ANSWERED.includes(row.id);
     const key = M.OWNER_KEYS.find((k) => k in row);
-    if (key) fail(`owner: ${row.id} carries ${key}`);
+    if (!answered && key) fail(`owner: ${row.id} carries ${key}`);
+    if (answered && (row.answer !== M.ANSWER.answer || row.by !== M.ANSWER.by || row.on !== M.ANSWER.on)) {
+      fail(`owner: ${row.id} is not «${M.ANSWER.answer}» by ${M.ANSWER.by} on ${M.ANSWER.on}`);
+    }
   }
   const before = rowsOf(M.git(root, "show", `${base}:${M.LEDGER}`));
   const after = rowsOf(read(M.LEDGER));
@@ -152,7 +193,9 @@ function owner() {
   if (JSON.stringify(gone) !== JSON.stringify([M.LEDGER_REMOVED]) || differ.length > 0) {
     fail(`owner: the ledger changes more than the row ${M.LEDGER_REMOVED} (gone: ${gone.join(", ") || "none"}; changed: ${differ.join(", ") || "none"})`);
   }
-  console.log(`owner: the ${asked.length} new questions carry no answer, no file of answers is added, and the ledger only loses the row ${M.LEDGER_REMOVED}`);
+  console.log(
+    `owner: ${M.ANSWERED.length} of the ${asked.length} new questions carry the owner's «${M.ANSWER.answer}» (${M.ANSWER.by}, ${M.ANSWER.on}), held by ${M.ANSWERS_FILE} alone; the other ${asked.length - M.ANSWERED.length} carry no answer, and the ledger only loses the row ${M.LEDGER_REMOVED}`,
+  );
 }
 
 function changes() {

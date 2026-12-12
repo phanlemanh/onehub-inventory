@@ -2,7 +2,7 @@
 // broken one way. Every case works on a temporary clone sharing this repository's objects, at HEAD, and on a copy of
 // the shared folder of pictures; the repository and its pictures are never written.
 //   node two-way.mjs [--only <measure>]
-import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -38,6 +38,15 @@ const CASES = {
         })),
       "refs: references.mjs exits 2",
     ],
+    [
+      "with a question left unanswered",
+      (dir) =>
+        editJson(dir, `design/waiting/${SO}.json`, (q) => {
+          const { answer, by, on, ...rest } = q;
+          return rest;
+        }),
+      "refs: references.mjs exits 2",
+    ],
   ],
   questions: [
     ["as it is", null, null],
@@ -51,9 +60,18 @@ const CASES = {
       `questions: waiting.mjs refuses ${SO}`,
     ],
     [
-      "with a picture missing from the shared folder",
-      (_dir, shots) => rmSync(path.join(shots, GAP, "change-1440.png")),
-      `questions: change-1440.png of ${GAP} is not in the shared folder`,
+      "with a taken picture missing from the tree",
+      (dir) => rmSync(path.join(dir, "design/shots", GAP, "change-1440.png")),
+      `questions: change-1440.png of ${GAP} is not in design/shots/${GAP}/`,
+    ],
+    [
+      "with a question not answered",
+      (dir) =>
+        editJson(dir, `design/waiting/${GAP}.json`, (q) => {
+          const { answer, by, on, ...rest } = q;
+          return rest;
+        }),
+      `questions: ${GAP} is answered not at all, not keep`,
     ],
   ],
   privacy: [
@@ -81,9 +99,9 @@ const CASES = {
   owner: [
     ["as it is", null, null],
     [
-      "with an answer written",
-      (dir) => editJson(dir, `design/waiting/${GAP}.json`, (q) => ({ ...q, answer: "keep" })),
-      `owner: ${GAP} carries answer`,
+      "with an answer written on a question the owner left",
+      (dir) => editJson(dir, "design/waiting/plug-content.json", (q) => ({ ...q, answer: "keep" })),
+      "owner: plug-content carries answer",
     ],
     [
       "with a file of answers added",
@@ -91,7 +109,12 @@ const CASES = {
         mkdirSync(path.join(dir, "design/answers"), { recursive: true });
         writeFileSync(path.join(dir, "design/answers/2026-12-12-1.json"), "{}\n");
       },
-      "owner: design/answers/2026-12-12-1.json is added",
+      "owner: the branch adds the answers",
+    ],
+    [
+      "with the answers under another name",
+      (dir) => editJson(dir, M.ANSWERS_FILE, (a) => ({ ...a, by: "[Tên]" })),
+      `owner: ${M.ANSWERS_FILE} is not «keep» by ${M.ANSWER.by}`,
     ],
     [
       "with another ledger row changed",
@@ -124,9 +147,8 @@ function workCopy(base) {
   const dir = path.join(top, "repo");
   M.git(M.ROOT, "clone", "-q", "--shared", "--no-checkout", M.ROOT, dir);
   M.git(dir, "checkout", "-q", M.git(M.ROOT, "rev-parse", "HEAD").trim());
-  // references.mjs reads the pictures from the target's own shared folder, so the copy goes there.
+  // The answers took the pictures out of the shared folder (decide), so the copy's own shared folder stays empty.
   const shots = path.join(dir, ".git/design-assembly/shots");
-  for (const { id } of M.QUESTIONS) cpSync(path.join(M.shotsOf(M.ROOT), id), path.join(shots, id), { recursive: true });
   return { dir, shots, base, remove: () => rmSync(top, { recursive: true, force: true }) };
 }
 
@@ -143,7 +165,7 @@ for (const name of names) {
     const copy = workCopy(base);
     try {
       if (breakIt) breakIt(copy.dir, copy.shots);
-      const r = M.run("node", [DO, name, "--root", copy.dir, "--base", copy.base], copy.dir, { DA_SHOTS: copy.shots });
+      const r = M.run("node", [DO, name, "--root", copy.dir, "--base", copy.base], copy.dir);
       const held = message === null ? r.status === 0 : r.status === 1 && r.out.includes(message);
       const said = r.out.trim().split("\n")[0];
       if (held) console.log(`held: ${name} ${label}${message === null ? " (green)" : ` — ${name}: the measure said «${said}»`}`);

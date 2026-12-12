@@ -28,9 +28,15 @@ export const POINTS = [
 export const IDEAS = 2;
 export const QUESTIONS = POINTS.filter((p) => p.question).map((p) => ({ id: p.question, point: p.id }));
 export const SHOTS = { keep: ["keep-360.png", "keep-1440.png"], change: ["change-360.png", "change-1440.png"] };
+// The owner's answers, given in the session of this record on 2026-12-13 and written by decide: kept as recommended.
+export const ANSWER = { answer: "keep", by: "Phan Le Manh", on: "2026-12-13" };
+export const ANSWERED = ["plug-reference", ...QUESTIONS.map((q) => q.id)];
+export const ANSWERS_FILE = "design/answers/2026-12-13-1.json";
+// The pictures the answers took into the tree: the change, since both questions recommended it.
+export const TAKEN = QUESTIONS.flatMap((q) => SHOTS.change.map((f) => `design/shots/${q.id}/${f}`));
 // The pictures kept, each with the item that names it.
 export const PICTURE_ITEMS = ["batdongsan", "nhatot", "reui-schedule-7", "mobbin-twenty", "mobbin-hubspot", "mobbin-pipedrive"];
-// The questions this branch puts on the waiting list, none answered, and the one ledger row it takes away.
+// The questions this branch puts on the waiting list, and the one ledger row it takes away.
 export const NEW_QUESTIONS = [
   "design/waiting/plug-accessibility-report.json",
   "design/waiting/plug-content.json",
@@ -48,6 +54,8 @@ export const BRANCH_MAY_CHANGE = [
   PICTURES,
   ...NEW_QUESTIONS,
   LEDGER,
+  ANSWERS_FILE,
+  ...TAKEN,
   "wiki/log/2026-12-12-02-gom-tham-kh-o-cho-h-s-c-n-t-b-n-lo-i-ngu.md",
   `_acceptance/${SLUG}/`,
   `docs/superpowers/specs/2026-12-12-${SLUG}-design.md`,
@@ -84,10 +92,6 @@ export function baseOf(root) {
   }
   throw new Error("no base: neither the branch of PR 303 nor origin/main is here");
 }
-
-// The folder git shares between worktrees, where the pictures of a question wait.
-export const shotsOf = (root) => process.env.DA_SHOTS ??
-  path.join(path.resolve(root, git(root, "rev-parse", "--git-common-dir").trim()), "design-assembly/shots");
 
 export const head = (root) => git(root, "rev-parse", "HEAD").trim().slice(0, 12);
 export const has = (file) => existsSync(file);
