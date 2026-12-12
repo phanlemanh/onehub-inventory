@@ -60,7 +60,7 @@ evals:
     executor: test
     cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
     paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/compare-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
-    expected: "exit 0; ca 'hang-tab-8-o' (8 ô, hằng 8): hàng tab là Tính giá · Còn thiếu · Lịch sử · So giá đúng thứ tự, mở sẵn Tính giá; tab So giá có khối Giá đáy chủ nói trước khối Cùng loại trong toà; ngăn hai cột thì Tính giá có bản gọn (một dòng dải, một dòng giá đáy), một cột thì không; căn cho thuê không có tab So giá; đổi tab giữ giá trị ô Giá đáy mới và các ô của 14a. Chiều đỏ: pha-thu-tab-dau → «hang-tab-8-o: So giá không đứng cuối»"
+    expected: "exit 0; ca 'hang-tab-8-o' (8 ô, hằng 8): hàng tab là Tính giá · Còn thiếu · Lịch sử · So giá đúng thứ tự, mở sẵn Tính giá; tab So giá theo thứ tự dải ba số (Về tay căn này · Giá đáy chủ nói · Mức giữa cùng loại), ô Giá đáy mới, khối Cùng loại trong toà; ngăn hai cột thì Tính giá có bản gọn (hai số Giá đáy chủ nói, Mức giữa cùng loại kèm nhãn lệch, thanh dải), một cột thì không; căn cho thuê không có tab So giá; đổi tab giữ giá trị ô Giá đáy mới và các ô của 14a. Chiều đỏ: pha-thu-tab-dau → «hang-tab-8-o: So giá không đứng cuối»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E1U
@@ -73,7 +73,7 @@ evals:
       - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440)"
       - "Gõ «2,6 tỷ» vào Giá đáy mới ở tab So giá, sang Tính giá rồi về So giá; chụp tab So giá"
       - "Mở một căn cho thuê mình giữ ở trạng thái Gọi; chụp hàng tab"
-    expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có Giá đáy chủ nói trên, Cùng loại trong toà dưới; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; căn cho thuê không có tab So giá; không cuộn ngang, không chữ bị cắt ở cả bốn ảnh sáng và tối"
+    expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có dải ba số trên cùng, rồi ô Giá đáy mới, rồi Cùng loại trong toà; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; căn cho thuê không có tab So giá; không cuộn ngang, không chữ bị cắt ở cả bốn ảnh sáng và tối"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E1A
@@ -125,7 +125,7 @@ evals:
     steps:
       - "Đầu chủ mở trạng thái Gọi của một căn mình giữ chưa có số phòng ngủ ở 1440; sang tab So giá; chụp"
       - "Mở trạng thái Gọi của một căn có số phòng ngủ ở toà có căn cùng loại; sang tab So giá; chụp"
-    expected: "căn chưa có phòng ngủ: câu «Căn này chưa có số phòng ngủ — chưa thành dải», danh sách gồm căn nhiều số phòng ngủ của cùng toà và không thanh dải (theo Hỏi-9); căn có phòng ngủ: chỉ căn cùng số phòng ngủ, trạng thái chỉ Đang bán hay Đang giao dịch"
+    expected: "căn chưa có phòng ngủ: đầu khối «Cả toà · n căn», mức giữa «—» kèm «chưa thành dải», nút ⓘ nói «Căn này chưa có số phòng ngủ nên liệt cả toà», danh sách gồm căn nhiều số phòng ngủ của cùng toà và không thanh dải (theo Hỏi-9); căn có phòng ngủ: chỉ căn cùng số phòng ngủ, trạng thái chỉ Đang bán hay Đang giao dịch"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E3
@@ -145,7 +145,7 @@ evals:
       - "Trên dữ liệu mẫu có toà với 4 căn cùng loại (một căn lệch xa), mở tab So giá của một căn trong toà ở 1440; chụp"
       - "Mở tab So giá của căn ở toà chỉ có 1 căn cùng loại; chụp"
       - "Mở tab So giá của căn ở toà không có căn cùng loại; chụp"
-    expected: "4 căn: dải thấp · giữa · cao bằng số tính tay từ cột Về tay của Bảng hàng, căn này đặt trên dải kèm phần trăm lệch với giữa; 1 căn: một dòng và «Mới có 1 căn so — chưa thành dải», không thanh dải; 0 căn: «Toà chưa có căn cùng loại có giá»"
+    expected: "4 căn: dải thấp · giữa · cao bằng số tính tay từ cột Về tay của Bảng hàng, căn này đặt trên dải, số Mức giữa cùng loại kèm nhãn «căn này cao hơn / thấp hơn x,x %»; 1 căn: một dòng, mức giữa «—» kèm «1 căn — chưa thành dải», không thanh dải; 0 căn: mức giữa «—» kèm «chưa có căn so» và «Toà này chưa có căn cùng loại đang chào giá»"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E4
@@ -185,7 +185,7 @@ evals:
       - "Đầu chủ mở tab So giá ở 1440 của căn có ba giá đáy đã ghi ở ba cuộc gọi; chụp khối Giá đáy chủ nói"
       - "Mở tab So giá của căn chưa có giá đáy; chụp"
       - "Đăng nhập Đầu khách, gọi GET /api/v1/listings/{id}/floor-prices của căn ấy trong trình duyệt; ghi mã trả về và thân"
-    expected: "ba giá đáy: dòng đầu là giá mới nhất kèm ngày nói và «cao hơn / thấp hơn về tay hiện tại x,x %» (số không mang dấu), dưới đó đúng hai lần trước; chưa có: «Chủ chưa nói giá đáy»; Đầu khách: 403, thân không có số giá đáy"
+    expected: "ba giá đáy: số Giá đáy chủ nói là giá mới nhất kèm ngày nói và nhãn «cao hơn / thấp hơn căn này x,x %» (số không mang dấu), cạnh nhãn ô Giá đáy mới là «Trước:» đúng hai lần trước; chưa có: số «—» kèm «chủ chưa nói»; Đầu khách: 403, thân không có số giá đáy"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E6
@@ -202,7 +202,7 @@ evals:
     executor: test
     cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
     paths: [src/modules/listings/ui/record-parts/floor-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
-    expected: "exit 0; ca 'o-gia-day' (gõ «2,6 tỷ», «950 triệu» → dòng «Hiểu là … đ về tay · ngày nói: hôm nay · cao hơn / thấp hơn về tay hiện tại x,x %»; chữ không đọc được → lỗi dưới ô và 0 yêu cầu gửi khi bấm Lưu cuộc gọi; chọn Không nghe máy → ô khoá kèm lý do và yêu cầu không mang giá đáy; lưu đúng một yêu cầu PATCH kiểu call mang giá đáy)"
+    expected: "exit 0; ca 'o-gia-day' (gõ «2,6 tỷ», «950 triệu» → dòng «= <giá đọc được> · nói hôm nay» kèm nhãn «cao hơn / thấp hơn căn này x,x %»; chữ không đọc được → lỗi dưới ô và 0 yêu cầu gửi khi bấm Lưu cuộc gọi; chọn Không nghe máy → ô khoá kèm lý do và yêu cầu không mang giá đáy; lưu đúng một yêu cầu PATCH kiểu call mang giá đáy)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6U
@@ -214,7 +214,7 @@ evals:
       - "Đầu chủ mở trạng thái Gọi ở 1440, chọn «Giữ giá», sang tab So giá, gõ «2,6 tỷ» vào Giá đáy mới; chụp"
       - "Bấm «Lưu cuộc gọi»; mở lại trạng thái Gọi của căn ấy, sang tab So giá; chụp"
       - "Chọn «Không nghe máy»; sang tab So giá; chụp ô Giá đáy mới"
-    expected: "dòng «Hiểu là 2.600.000.000 đ về tay · ngày nói: hôm nay · …»; sau khi lưu, khối Giá đáy chủ nói có 2,6 tỷ là mới nhất kèm ngày hôm nay; Không nghe máy: ô khoá kèm lý do"
+    expected: "dòng «= 2,6 tỷ · nói hôm nay» kèm nhãn lệch; sau khi lưu, số Giá đáy chủ nói là 2,6 tỷ kèm ngày hôm nay; Không nghe máy: ô khoá kèm lý do"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E7

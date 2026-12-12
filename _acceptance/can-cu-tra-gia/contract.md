@@ -18,9 +18,9 @@ design_doc: docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md
 
 Hàng 14b của lộ trình (hạng T3), dựng trên hàng 14a `ghi-cuoc-goi` (trạng thái Gọi của hồ sơ căn, bố cục B, một lần
 «Lưu cuộc gọi», bảng `owner_calls` — chưa gộp vào main lúc viết) và hàng 13 `so-chu-nha` (ô quyền `viewOwnerPhone`, ở
-main). Hàng này thêm tab thứ tư «So giá» vào hàng tab «Tính giá · Còn thiếu · Lịch sử» của 14a, gồm hai khối: **Giá đáy
-chủ nói** (mới nhất kèm ngày, hai lần trước, ô «Giá đáy mới») và **Cùng loại trong toà** (dải thấp · giữa · cao về tay,
-vị trí căn đang gọi, danh sách căn so).
+main). Hàng này thêm tab thứ tư «So giá» vào hàng tab «Tính giá · Còn thiếu · Lịch sử» của 14a, gồm một dải ba số đầu tab (**Về tay
+căn này** · **Giá đáy chủ nói** · **Mức giữa cùng loại**, mỗi số kèm nhãn lệch), ô «Giá đáy mới» kèm hai lần nói trước, và
+**Cùng loại trong toà** (dải thấp · giữa · cao về tay, vị trí căn đang gọi, danh sách căn so) — bố cục gọn chủ kho chọn 12/12.
 
 Hàng này khai một khái niệm mới, **giá đáy chủ nói** (`OwnerFloorPrice`), ở bảng riêng `owner_floor_prices` với luật hàng
 thu hẹp theo ô `viewOwnerPhone`, ghi cùng giao dịch với cuộc gọi của 14a. Giá đáy là lớp «nguồn»: không bao giờ ra khỏi
@@ -38,9 +38,9 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
 ## Criteria
 
 - AC-1: Given Đầu chủ giữ một căn bán «Đang bán» và hồ sơ căn ấy ở trạng thái Gọi ở khổ 1024 hay 1440, Then hàng tab là
-  «Tính giá» · «Còn thiếu» · «Lịch sử» · «So giá» theo đúng thứ tự ấy, mở sẵn tab Tính giá như 14a; tab So giá có hai
-  khối theo thứ tự «Giá đáy chủ nói» rồi «Cùng loại trong toà»; ngăn đủ hai cột (mỗi cột từ 320) thì tab Tính giá có
-  thêm bản gọn bên phải gồm một dòng dải kèm vị trí căn này và một dòng giá đáy mới nhất, ngăn một cột thì không; căn
+  «Tính giá» · «Còn thiếu» · «Lịch sử» · «So giá» theo đúng thứ tự ấy, mở sẵn tab Tính giá như 14a; tab So giá theo thứ tự
+  dải ba số «Về tay căn này» · «Giá đáy chủ nói» · «Mức giữa cùng loại», ô «Giá đáy mới», rồi khối «Cùng loại trong toà»; ngăn đủ hai cột (mỗi cột từ 320) thì tab Tính giá có
+  thêm bản gọn bên phải gồm hai số «Giá đáy chủ nói» và «Mức giữa cùng loại» kèm nhãn lệch, rồi thanh dải, ngăn một cột thì không; căn
   cho thuê không có tab So giá; đổi tab không mất giá trị nào đã nhập ở tab khác, kể cả ô «Giá đáy mới»; ở 1024 và 1440,
   sáng và tối, trang không cuộn ngang, không chữ nào bị cắt, và phép quét axe (WCAG 2.2 AA) không báo lỗi nào trên tab
   So giá.
@@ -49,28 +49,31 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   toà theo danh mục (cùng `buildingKey` của căn danh mục đã gắn), cùng số phòng ngủ (giá trị riêng của sàn trước, không
   có thì của danh mục), «Đang bán» hay «Đang giao dịch», là căn bán có giá chào và điều kiện phí, trừ chính căn đang gọi;
   không căn nào của sàn khác, kể cả khi gọi thẳng cơ sở dữ liệu dưới vai ứng dụng; căn đang gọi chưa có số phòng ngủ thì
-  (theo Hỏi-9) trả mọi căn của toà theo các điều còn lại, màn liệt chúng mà không vẽ dải và nói «Căn này chưa có số
-  phòng ngủ — chưa thành dải»; số phòng ngủ của căn so đọc giá trị riêng của sàn trước, danh mục sau.
+  (theo Hỏi-9) trả mọi căn của toà theo các điều còn lại, màn liệt chúng mà không vẽ dải, đầu khối ghi «Cả toà · n căn», dưới «Mức
+  giữa cùng loại» ghi «chưa thành dải» và nút ⓘ nói «Căn này chưa có số phòng ngủ nên liệt cả toà»; số phòng ngủ của căn so đọc giá trị riêng của sàn trước, danh mục sau.
 - AC-3: Given một tập căn so, When tính dải, Then về tay mỗi căn bằng đúng kết quả của hàm về tay đã có với mức thuế phí
   còn hiệu lực lúc căn ấy đặt giá (cùng số với cột «Về tay» của Bảng hàng); thấp là nhỏ nhất, cao là lớn nhất, giữa là
   trung vị (số căn chẵn: trung bình hai số giữa, làm tròn xuống tới đồng); căn đang gọi đặt trên dải bằng về tay của nó
-  kèm «cao hơn mức giữa x,x %», «thấp hơn mức giữa x,x %» hay «bằng mức giữa» (một chữ số thập phân, dấu phẩy, số không mang dấu); giá chào bao phí
-  và không bao phí không bao giờ đem so thẳng; căn bao phí chưa tính được về tay vẫn trong danh sách với «chưa tính được
-  — thiếu điều kiện phí» ở cột Về tay và không vào dải; từ 2 căn có về tay mới vẽ dải, 1 căn thì «Mới có 1 căn cùng loại — cần từ 2 căn để thành dải», 0 căn thì
-  «Toà này chưa có căn cùng loại đang chào giá».
+  kèm nhãn dưới số «Mức giữa cùng loại»: «căn này cao hơn x,x %», «căn này thấp hơn x,x %» hay «căn này bằng mức giữa», lệch tính
+  trên mức giữa (một chữ số thập phân, dấu phẩy, số không mang dấu); giá chào bao phí
+  và không bao phí không bao giờ đem so thẳng; căn bao phí chưa tính được về tay vẫn trong danh sách với «chưa tính» ở cột Về
+  tay (chạm hay rê chuột hiện «Chưa tính được — thiếu điều kiện phí») và không vào dải; từ 2 căn có về tay mới vẽ dải, 1 căn thì số mức giữa là «—» kèm «1 căn — chưa thành dải», 0 căn thì
+  «—» kèm «chưa có căn so» và khối nói «Toà này chưa có căn cùng loại đang chào giá»; câu phạm vi «Đang bán và Đang giao
+  dịch · chỉ căn của sàn · tính theo về tay» nằm sau nút ⓘ ở đầu khối, cạnh «S1.05 · 2 phòng ngủ · n căn».
 - AC-4: Given tab So giá có căn so, Then mỗi căn một dòng Mã căn · Diện tích · Giá chào kèm điều kiện phí · Về tay ·
   Trạng thái, xếp theo về tay tăng dần, căn chưa tính được về tay cuối; trong cả tab và bản gọn ở tab Tính giá không có
   câu, nút hay số nào gợi ý mức giá nên đưa ra (không «Dải đề xuất», không «Tính với giá giữa», không nút đặt giá từ dải);
   không có dòng giá thị trường hay dữ liệu nào ngoài căn của chính sàn.
 - AC-5 (cross-layer): Given chủ nhà của căn đã có giá đáy ghi ở các cuộc gọi trước, When người được xem số chủ nhà của
   căn (Đầu chủ giữ căn, Trưởng nhóm) đọc giá đáy, Then `GET /api/v1/listings/{id}/floor-prices` trả các giá đáy mới nhất
-  trước và khối «Giá đáy chủ nói» hiện giá đáy mới nhất (về tay) kèm ngày nói và «cao hơn / thấp hơn về tay hiện tại
-  x,x %», dưới đó tối đa hai lần nói trước (giá · ngày); căn chưa có giá đáy thì «Chủ chưa nói giá đáy»; When người
+  trước và số «Giá đáy chủ nói» của dải ba số là giá đáy mới nhất (về tay) kèm ngày nói và nhãn «cao hơn / thấp hơn căn
+  này x,x %» (lệch tính trên về tay căn này), cạnh nhãn ô «Giá đáy mới» là tối đa hai lần nói trước («Trước: 4,25 tỷ (21/11) ·
+  4,3 tỷ (02/11)»); căn chưa có giá đáy thì số là «—» kèm «chủ chưa nói»; When người
   ngoài ô ấy (Đầu khách, Quản trị sàn, Đầu chủ không giữ căn) gọi cùng cửa, Then máy chủ trả 403 không kèm giá trị nào, và
   một câu đọc thẳng bảng dưới vai ứng dụng với người ấy không trả dòng nào.
 - AC-6 (cross-layer): Given Đầu chủ đang ở trạng thái Gọi đã chọn một kết quả khác «Không nghe máy», When gõ «Giá đáy
-  mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then dưới ô hiện «Hiểu là … đ về tay · ngày nói: hôm nay · cao hơn /
-  thấp hơn về tay hiện tại x,x %»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
+  mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then ô có đuôi «về tay» và dưới ô hiện «= <giá đọc được> · nói hôm nay»
+  kèm nhãn «cao hơn / thấp hơn căn này x,x %»; ô trống thì dưới ô là «Lưu cùng cuộc gọi.»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
   `call` gửi đi mang giá đáy, và trong cùng giao dịch với cuộc gọi: `owner_floor_prices` có thêm đúng một dòng mang giá
   ấy, ngày nói là ngày của cuộc gọi theo lịch Việt Nam (UTC+7) (theo Hỏi-8), người ghi và mã cuộc gọi vừa thêm; giá đáy không đổi giá
   trị nào của căn, không tăng phiên bản, không thêm việc nào vào sổ việc; lần mở Gọi sau khối hiện giá ấy là mới nhất.
@@ -135,7 +138,7 @@ Trục và thước CE:
   không đọc được mức thuế phí × mức thuế phí đổi giữa các lần đặt giá × vị trí căn đang gọi dưới · bằng · trên giữa.
   [CE: hàm thuần, so với cột «Về tay» của Bảng hàng trên cùng dữ liệu; ca chẵn lẻ chặn đổi trung vị thành trung bình
   (Quỹ hàng Ngoài-10)] → AC-3, AC-4
-- Giá đáy: chưa có · một · ba lần nói (chỉ hiện mới nhất và hai lần trước) × cao hơn · bằng · thấp hơn về tay hiện tại
+- Giá đáy: chưa có · một · ba lần nói (chỉ hiện mới nhất và hai lần trước) × cao hơn · bằng · thấp hơn căn này
   × người đọc (giữ căn · Trưởng nhóm · Đầu chủ không giữ · Đầu khách · Quản trị sàn). [CE: ma trận 5 vai × có và không
   giá đáy, viết trước] → AC-5
 - Ghi giá đáy: sáu kết quả cuộc gọi × có và không giá đáy × chữ đọc được · không đọc được · dưới 1 triệu · trên 1.000 tỷ
@@ -199,8 +202,8 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
   trước. Lối khác: thêm nút lọc «chỉ giá» vào tab Lịch sử — thêm một tiêu chí và chạm phần lịch sử của hàng 3c.
 - Hỏi-6 · Ngưỡng sống và chết của ô cơ hội còn là đề xuất của máy. Khuyên: sống là đạt trọn câu «bật khi» của hàng 14b
   trước mốc 2026-12-14; chết là chưa đạt câu ấy ở mốc đó. Anh xác nhận hay sửa.
-- Hỏi-7 · Bản gọn của So giá ở tab Tính giá khi ngăn đủ hai cột. Khuyên: giữ như bản xem trước — một dòng dải kèm vị trí
-  căn này, một dòng giá đáy mới nhất. Lối khác: bỏ, tab Tính giá nhẹ hơn nhưng phải đổi tab mới thấy dải.
+- Hỏi-7 · Bản gọn của So giá ở tab Tính giá khi ngăn đủ hai cột. Khuyên: giữ, theo bố cục gọn — hai số Giá đáy chủ nói và
+  Mức giữa cùng loại kèm nhãn lệch, rồi thanh dải. Lối khác: bỏ, tab Tính giá nhẹ hơn nhưng phải đổi tab mới thấy dải.
 - Hỏi-8 · Ngày nói của giá đáy. Khuyên: ngày của cuộc gọi, không ô chọn ngày. Lối khác: ô ngày mặc định hôm nay, không
   sau ngày gọi — đúng hơn khi chủ đã nhắn giá hôm trước, thêm một ô và một trục kiểm.
 - Hỏi-9 · Căn đang gọi chưa có số phòng ngủ. Khuyên: liệt các căn cả toà, không vẽ dải, nói rõ «chưa thành dải». Lối

@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ thêm tab «So giá» đứng cuối hàng tab của «Ghi cuộc gọi» (bố cục B anh đã chọn), giá đáy ở trên, căn cùng loại ở dưới; ngăn đủ rộng thì tab «Tính giá» có thêm một bản gọn ở bên phải."
+      "p": "Sẽ thêm tab «So giá» đứng cuối hàng tab của «Ghi cuộc gọi» (bố cục B anh đã chọn), ba con số đặt cạnh nhau ở đầu tab (về tay căn này, giá đáy chủ nói, mức giữa cùng loại), ô ghi giá đáy mới ở giữa, căn cùng loại ở dưới; ngăn đủ rộng thì tab «Tính giá» có thêm một bản gọn ở bên phải."
     },
     {
       "id": "AC-2",

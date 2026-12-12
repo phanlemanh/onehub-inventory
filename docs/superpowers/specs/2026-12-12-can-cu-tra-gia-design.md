@@ -7,10 +7,12 @@ hàng 13 (`so-chu-nha`, đã ở main).
 
 Đầu chủ đang gọi chủ nhà trong trạng thái Gọi của hồ sơ căn (hàng 14a) cần hai căn cứ để nói chuyện giá: các căn cùng
 loại trong cùng toà mà sàn đang bán đang ở mức nào, và chủ nhà này từng nói giá đáy bao nhiêu. Hàng này thêm tab thứ tư
-«So giá» vào hàng tab của bố cục B mà chủ kho đã chọn cho 14a, gồm hai khối:
+«So giá» vào hàng tab của bố cục B mà chủ kho đã chọn cho 14a, theo bố cục gọn chủ kho chọn 12/12:
 
-1. **Giá đáy chủ nói** — giá đáy mới nhất chủ nhà nói, quy về tay, kèm ngày nói và độ lệch với về tay hiện tại; tối đa
-   hai lần nói trước; một ô «Giá đáy mới» lưu cùng «Lưu cuộc gọi».
+0. **Dải ba số** — «Về tay căn này» · «Giá đáy chủ nói» · «Mức giữa cùng loại», cùng kiểu nhãn trên số dưới như dải
+   «Giá chào · Lên bảng» ở đầu ngăn; độ lệch là một nhãn nhỏ dưới số, không thành câu.
+1. **Giá đáy chủ nói** — số giá đáy mới nhất, quy về tay, kèm ngày nói và nhãn lệch với về tay căn này; hai lần nói trước
+   cạnh nhãn ô; một ô «Giá đáy mới» (`Field` + `InputGroup`, đuôi «về tay») lưu cùng «Lưu cuộc gọi».
 2. **Cùng loại trong toà** — dải thấp · giữa · cao của về tay các căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao
    dịch, chỉ căn của chính sàn; căn đang gọi đặt trên dải kèm phần trăm lệch so với giữa; danh sách căn so bên dưới.
 
@@ -53,8 +55,8 @@ Không gợi ý mức hạ: màn chỉ đặt số cạnh nhau, người nói ch
 Hàng tab của trạng thái Gọi thành «Tính giá · Còn thiếu · Lịch sử · So giá». Tab mới đứng cuối để không đổi phím tắt
 hay thứ tự quen của 14a. Không vẽ lại bố cục: tab dùng nguyên `Tabs` của kho như ba tab kia.
 
-Khi ngăn đủ hai cột (mỗi cột từ 320, như 14a), tab «Tính giá» có thêm bản gọn bên phải: một dòng dải
-«thấp · giữa · cao» kèm vị trí căn này, một dòng giá đáy mới nhất. Đây là chỗ bản xem trước của 14a đã đặt, chủ kho
+Khi ngăn đủ hai cột (mỗi cột từ 320, như 14a), tab «Tính giá» có thêm bản gọn bên phải: hai số
+«Giá đáy chủ nói» và «Mức giữa cùng loại» kèm nhãn lệch, rồi thanh dải «thấp · giữa · cao» kèm vị trí căn này. Đây là chỗ bản xem trước của 14a đã đặt, chủ kho
 thấy khi «Chọn B». Ngăn một cột thì không có bản gọn; muốn xem thì sang tab «So giá».
 
 Căn cho thuê không có tab «So giá», như không có tab «Tính giá»: về tay chỉ có nghĩa với căn bán (`netToSeller` trả rỗng
@@ -70,22 +72,22 @@ Căn so là căn của chính sàn (đọc qua `withCompany`, SP-1) mà:
 - là căn bán, có giá chào và điều kiện phí;
 - không phải chính căn đang gọi.
 
-Căn đang gọi chưa có số phòng ngủ (Hỏi-9, khuyến nghị): liệt mọi căn của toà theo ba điều còn lại, không vẽ dải, và nói
-rõ «Căn này chưa có số phòng ngủ — chưa thành dải». Không lấy căn Đã bán (Hỏi-1) và không lấy dữ liệu thị trường (mục 3.7).
+Căn đang gọi chưa có số phòng ngủ (Hỏi-9, khuyến nghị): liệt mọi căn của toà theo ba điều còn lại, không vẽ dải; đầu khối
+ghi «Cả toà · n căn», mức giữa ghi «chưa thành dải», nút ⓘ nói «Căn này chưa có số phòng ngủ nên liệt cả toà». Không lấy căn Đã bán (Hỏi-1) và không lấy dữ liệu thị trường (mục 3.7).
 
 ### 3.3 Dải: tính thế nào
 
 - Về tay mỗi căn so tính bằng `netToSeller` với mức thuế phí còn hiệu lực lúc căn ấy đặt giá (`feeVersionAt` theo
   `priceSetAt`), đúng như cột «Về tay» của Bảng hàng. Không bao giờ so giá chào bao phí với giá chào không bao phí: mọi
   số trên dải là về tay.
-- Căn bao phí mà sàn không đọc được bảng thuế phí: về tay rỗng, căn hiện trong danh sách với «chưa tính được — thiếu điều kiện phí» và
+- Căn bao phí mà sàn không đọc được bảng thuế phí: về tay rỗng, căn hiện trong danh sách với «chưa tính» (chạm hay rê hiện «Chưa tính được — thiếu điều kiện phí») và
   không vào dải.
 - Thấp = nhỏ nhất, cao = lớn nhất, giữa = trung vị (số căn chẵn: trung bình hai số giữa, làm tròn xuống tới đồng).
-- Vị trí căn đang gọi: về tay của chính nó trên dải, kèm «cao hơn mức giữa x,x %», «thấp hơn mức giữa x,x %» hay «bằng mức giữa» (số không mang dấu, chữ nói chiều);
+- Vị trí căn đang gọi: về tay của chính nó trên dải, kèm nhãn dưới số mức giữa «căn này cao hơn x,x %», «căn này thấp hơn x,x %» hay «căn này bằng mức giữa» (lệch tính trên mức giữa, số không mang dấu, chữ nói chiều);
   phần trăm một chữ số thập phân, dấu phẩy.
 - Tổng về tay, không chia m² (Hỏi-3); cột Diện tích ở mỗi dòng để Đầu chủ tự thấy căn lệch diện tích.
-- Từ 2 căn so mới vẽ dải. 1 căn: chỉ danh sách và câu «Mới có 1 căn cùng loại — cần từ 2 căn để thành dải». 0 căn: «Toà này chưa có căn cùng
-  loại đang chào giá».
+- Từ 2 căn so mới vẽ dải. 1 căn: chỉ danh sách, mức giữa «—» kèm «1 căn — chưa thành dải». 0 căn: mức giữa «—» kèm «chưa có căn so» và
+  khối nói «Toà này chưa có căn cùng loại đang chào giá». Câu phạm vi nằm sau nút ⓘ ở đầu khối.
 
 ### 3.4 Danh sách căn so
 
@@ -115,8 +117,8 @@ dòng từ điển.
 
 ### 3.6 Ghi giá đáy mới
 
-- Ô «Giá đáy mới (về tay)» ở đầu khối Giá đáy, nhận cách nói của nghề («2,6 tỷ», «950 triệu») bằng bộ đọc giá đã có của
-  14a; dưới ô hiện «Hiểu là 2.600.000.000 đ về tay · ngày nói: hôm nay · thấp hơn về tay hiện tại 4,2 %».
+- Ô «Giá đáy mới» (đuôi «về tay») ngay dưới dải ba số, nhận cách nói của nghề («2,6 tỷ», «950 triệu») bằng bộ đọc giá đã có
+  của 14a; dưới ô hiện «= 2,6 tỷ · nói hôm nay» kèm nhãn «thấp hơn căn này 4,2 %»; ô trống thì «Lưu cùng cuộc gọi.».
 - Ghi cùng lúc bấm «Lưu cuộc gọi», trong đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu `call` của 14a và cùng giao dịch:
   thêm một dòng giá đáy gắn với dòng cuộc gọi vừa thêm. Giá đáy không đổi giá trị nào của căn, không tăng phiên bản,
   không thêm việc nào vào sổ việc.
@@ -125,7 +127,7 @@ dòng từ điển.
 - «Không nghe máy»: ô khoá (chủ không nghe máy thì không nói giá); máy chủ nhận giá đáy kèm «Không nghe máy» trả 400 và
   không ghi gì.
 - Chữ không đọc được thành giá: lỗi dưới ô, «Lưu cuộc gọi» không gửi.
-- Không hỏi lại khi giá đáy cao hơn về tay hiện tại: chủ đổi ý là chuyện thường; dòng «Hiểu là» đã nói rõ hướng lệch.
+- Không hỏi lại khi giá đáy cao hơn về tay hiện tại: chủ đổi ý là chuyện thường; nhãn lệch dưới ô đã nói rõ hướng.
 
 ### 3.7 Không dữ liệu thị trường
 
@@ -175,7 +177,7 @@ quyết định riêng sửa 0065, không phải phần của hàng này.
   nói giá đáy mới → gõ vào «Giá đáy mới» → chọn kết quả, «Lưu cuộc gọi» → về Xem; lần gọi sau tab hiện giá đáy ấy kèm
   ngày (điểm ra: hồ sơ căn ấy).
 - Biên: toà chưa có căn so (câu «Toà này chưa có căn cùng loại đang chào giá») · một căn so (không dải) · căn chưa có số phòng ngủ
-  (cả toà, không dải, nói rõ — Hỏi-9) · căn so chưa tính được về tay · chủ chưa nói giá đáy («Chủ chưa nói giá đáy») · «Không nghe máy»
+  (cả toà, không dải, nói rõ — Hỏi-9) · căn so chưa tính được về tay · chủ chưa nói giá đáy (số «—» kèm «chủ chưa nói») · «Không nghe máy»
   (ô khoá) · căn cho thuê (không có tab) · ngăn một cột (không bản gọn ở Tính giá).
 - Lỗi & quay lại: đọc hỏng → khối nói lỗi, «Thử lại»; lưu hỏng → theo 14a, ô giữ nguyên.
 
@@ -189,18 +191,18 @@ quyết định riêng sửa 0065, không phải phần của hàng này.
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                          | Màn       | Hiển thị gì                                                                                                        | Người làm gì tiếp        |
-| ----------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------ |
-| ST-inventory-loading                | inventory | khung bảng đang tải, như hôm nay                                                                                   | chờ                      |
-| ST-inventory-empty                  | inventory | bảng trống, như hôm nay                                                                                            | thêm căn                 |
-| ST-inventory-error                  | inventory | câu báo lỗi của bảng, như hôm nay                                                                                  | thử lại                  |
-| ST-inventory-no-results             | inventory | không căn nào khớp lọc, như hôm nay                                                                                | bỏ lọc                   |
-| ST-inventory-ho-so-goi-so-gia       | inventory | tab So giá: Giá đáy chủ nói (mới nhất, ngày, lệch, hai lần trước, ô Giá đáy mới), dải thấp · giữa · cao, danh sách | đọc, gõ giá đáy mới, lưu |
-| ST-inventory-ho-so-goi-so-gia-tai   | inventory | hai khối đang tải: khung chờ đúng chỗ, ô Giá đáy mới gõ được                                                       | chờ, hay gõ              |
-| ST-inventory-ho-so-goi-so-gia-trong | inventory | «Toà này chưa có căn cùng loại đang chào giá»; «Chủ chưa nói giá đáy»                                              | gõ giá đáy mới           |
-| ST-inventory-ho-so-goi-so-gia-mot   | inventory | một căn so: danh sách một dòng, «Mới có 1 căn cùng loại — cần từ 2 căn để thành dải»                               | đọc                      |
-| ST-inventory-ho-so-goi-so-gia-loi   | inventory | khối đọc hỏng: câu lỗi và «Thử lại»; khối kia và ô Giá đáy mới vẫn dùng được                                       | thử lại                  |
-| ST-inventory-ho-so-goi-so-gia-khoa  | inventory | đã chọn «Không nghe máy»: ô Giá đáy mới khoá kèm lý do                                                             | đổi kết quả, hay lưu     |
+| Trạng thái                          | Màn       | Hiển thị gì                                                                                                                                                     | Người làm gì tiếp        |
+| ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| ST-inventory-loading                | inventory | khung bảng đang tải, như hôm nay                                                                                                                                | chờ                      |
+| ST-inventory-empty                  | inventory | bảng trống, như hôm nay                                                                                                                                         | thêm căn                 |
+| ST-inventory-error                  | inventory | câu báo lỗi của bảng, như hôm nay                                                                                                                               | thử lại                  |
+| ST-inventory-no-results             | inventory | không căn nào khớp lọc, như hôm nay                                                                                                                             | bỏ lọc                   |
+| ST-inventory-ho-so-goi-so-gia       | inventory | tab So giá: dải ba số (về tay căn này, giá đáy mới nhất kèm ngày và lệch, mức giữa kèm lệch), ô Giá đáy mới kèm hai lần trước, dải thấp · giữa · cao, danh sách | đọc, gõ giá đáy mới, lưu |
+| ST-inventory-ho-so-goi-so-gia-tai   | inventory | dải ba số và khối căn so đang tải: khung chờ đúng chỗ, ô Giá đáy mới gõ được                                                                                    | chờ, hay gõ              |
+| ST-inventory-ho-so-goi-so-gia-trong | inventory | «Toà này chưa có căn cùng loại đang chào giá»; giá đáy «—» kèm «chủ chưa nói»                                                                                   | gõ giá đáy mới           |
+| ST-inventory-ho-so-goi-so-gia-mot   | inventory | một căn so: danh sách một dòng, mức giữa «—» kèm «1 căn — chưa thành dải»                                                                                       | đọc                      |
+| ST-inventory-ho-so-goi-so-gia-loi   | inventory | khối đọc hỏng: câu lỗi và «Thử lại»; khối kia và ô Giá đáy mới vẫn dùng được                                                                                    | thử lại                  |
+| ST-inventory-ho-so-goi-so-gia-khoa  | inventory | đã chọn «Không nghe máy»: ô Giá đáy mới khoá kèm lý do                                                                                                          | đổi kết quả, hay lưu     |
 
 <!-- UX-STATE-TABLE>>> -->
 

@@ -292,9 +292,11 @@ function CompareList({ state, currentNet }: Pick<SoGiaProps, "state" | "currentN
               <span role="columnheader" className="w-20 shrink-0 text-right">
                 {label("NetToSeller")}
               </span>
-              <span role="columnheader" className="w-24 shrink-0 text-right">
-                <span className="sr-only">{label("StandardStatus")}</span>
-              </span>
+              <span
+                role="columnheader"
+                aria-label={label("StandardStatus")}
+                className="w-24 shrink-0 text-right"
+              />
             </div>
             {rows.map(({ c, net }) => (
               <div key={c.unit} role="row" className="flex items-center gap-x-2 border-t py-1.5">
