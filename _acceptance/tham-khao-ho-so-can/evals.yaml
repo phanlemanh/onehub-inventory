@@ -1,0 +1,123 @@
+schema_version: 1
+feature_slug: tham-khao-ho-so-can
+# Ma trận viết trước (dữ liệu ở rang/lib.mjs, mọi phép đo đọc nó).
+#   Nhánh xếp chồng lên chore/design-assembly-upgrade-0-142-0 (#303, công cụ 0.142.0); đáy so sánh là chỗ nhánh rời nhánh
+#   ấy, hay origin/main khi #303 đã gộp.
+#   Bản ghi tham khảo: product 2 · research 2 · kit 2 · library 3 · users 0, rộng; 3 mẫu chung (khớp dòng 25, trái dòng 38,
+#   trang chưa nói); 2 ý một nguồn; 2 câu chờ.
+#   Hai câu: keep-360/keep-1440/change-360/change-1440, khuyến nghị change, không trang thử (chủ kho tách trang thử ra 12/12).
+#   Ảnh nguồn: 6 tệp dưới design/references/ho-so-can/, mỗi tệp đúng một mục gọi; không mục own-account.
+#   Sổ quyết định: chỉ gỡ hàng plug-reference. Sáu câu mới của hàng chờ, không khoá trả lời.
+#   Mã sản phẩm: không tệp nào dưới src/ hay tests/ đổi.
+#   Cặp hai chiều: rang/two-way.mjs (bản sao tạm, kho không bị ghi).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.script.check
+    long_running: 30
+    layer: backend-effect
+    paths: ["src/**", "design/**", "tests/**", "tools/**", "ontology/**", "package-lock.json"]
+    expected: "exit 0; dòng cổng design-assembly in 'held by' và không dòng FAILING. Chiều đỏ của từng phần việc: E3, E5, E7, E9, E12"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs refs
+    long_running: 2
+    layer: backend-effect
+    paths: ["design/references/**", "design/patterns/ho-so-can.md", "design/waiting/**", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0; dòng 'refs: the record of ho-so-can is read in vi: product 2, research 2, kit 2, library 3, users 0, wide; matches anh-va-gia-dau-ho-so at line 25, contradicts so-chinh-canh-gia at line 38, missing phan-gap-duoc; 2 ideas apart; 2 questions wait'. Chiều đỏ: E3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only refs
+    long_running: 3
+    layer: backend-effect
+    paths: ["design/references/**", "design/patterns/ho-so-can.md", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0, không dòng NOT HELD; 'held: refs as it is (green)'; 'held: refs with the research items removed' với thông điệp 'refs: the gathering is not wide'; 'held: refs with a quote moved off its line' với thông điệp 'refs: references.mjs exits 2'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs questions
+    long_running: 1
+    layer: backend-effect
+    paths: ["design/waiting/reference-ho-so-can-*.json", "tools/design-assembly/waiting.mjs", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0; dòng 'questions: reference-ho-so-can-so-chinh-canh-gia and reference-ho-so-can-phan-gap-duoc are taken by waiting.mjs, each with keep and change at 360 and 1440, recommending change, with no trial page; their 8 pictures are in the shared folder <đường thư mục>'; thư mục là <git-common-dir>/design-assembly/shots của gốc kho, hay DA_SHOTS khi đặt. Chiều đỏ: E5"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only questions
+    long_running: 1
+    layer: backend-effect
+    paths: ["design/waiting/reference-ho-so-can-*.json", "tools/design-assembly/waiting.mjs", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0, không dòng NOT HELD; 'held: questions as it is (green)'; 'held: questions with the keep pictures removed' với thông điệp 'questions: waiting.mjs refuses reference-ho-so-can-so-chinh-canh-gia'; 'held: questions with a picture missing from the shared folder' với thông điệp 'questions: change-1440.png of reference-ho-so-can-phan-gap-duoc is not in the shared folder'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs privacy
+    long_running: 1
+    layer: backend-effect
+    paths: ["design/references/**", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0; dòng 'privacy: 6 pictures, each named by one public product, library or kit item under design/references/ho-so-can/; no own-account item has a picture; no phone number or e-mail address in the record or its page'. Chiều đỏ: E7"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-4
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only privacy
+    long_running: 1
+    layer: backend-effect
+    paths: ["design/references/**", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0, không dòng NOT HELD; 'held: privacy as it is (green)'; 'held: privacy with a picture on an own-account item' với thông điệp 'privacy: item batdongsan is behind a sign-in and keeps a picture'; 'held: privacy with a phone number on the page' với thông điệp 'privacy: design/references/ho-so-can.md holds a phone number'; 'held: privacy with a picture no item names' với thông điệp 'privacy: design/references/ho-so-can/lac.png is named by no item'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs owner
+    long_running: 1
+    layer: backend-effect
+    paths: ["design/waiting/**", "design/answers/**", "design/decisions.yaml", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0; dòng 'owner: the 6 new questions carry no answer, no file of answers is added, and the ledger only loses the row plug-reference'. Chiều đỏ: E9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-5
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only owner
+    long_running: 2
+    layer: backend-effect
+    paths: ["design/waiting/**", "design/answers/**", "design/decisions.yaml", "_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0, không dòng NOT HELD; 'held: owner as it is (green)'; 'held: owner with an answer written' với thông điệp 'owner: reference-ho-so-can-phan-gap-duoc carries answer'; 'held: owner with a file of answers added' với thông điệp 'owner: design/answers/2026-12-12-1.json is added'; 'held: owner with another ledger row changed' với thông điệp 'owner: the ledger changes more than the row plug-reference'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-3
+    executor: ui-check
+    layer: ui-observed
+    paths: ["design/waiting/reference-ho-so-can-*.json", "src/modules/listings/ui/**"]
+    steps:
+      - "Mở tám ảnh của hai câu trong thư mục dùng chung: keep-360, keep-1440, change-360, change-1440 của reference-ho-so-can-so-chinh-canh-gia và của reference-ho-so-can-phan-gap-duoc"
+      - "Mở /proto/ho-so-can ở 360 và 1440, nền sáng, mở cùng một căn, chụp"
+      - "Đặt từng ảnh keep-* cạnh ảnh chụp cùng cỡ; đọc từng ảnh change-* cạnh câu khuyến nghị (recommendation) của câu hỏi"
+    expected: "8 trên 8 ảnh khớp: keep-* là hồ sơ như đang chạy (không dòng số chính dưới giá, tên phần không mũi tên); change-* của so-chinh-canh-gia có dòng «diện tích · loại căn» ngay dưới giá; change-* của phan-gap-duoc có mũi tên trước tên phần và một phần đã gập; bề ngang ảnh đúng cỡ tên tệp nói (360 hay 1440)"
+    evidence_required: [screenshot, observed, verifier, verified_at]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/do.mjs changes
+    long_running: 1
+    layer: backend-effect
+    paths: ["_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0; dòng 'changes: from where it leaves <base> the branch changes <n> files, all in the matrix; none under src/, tests/, tools/, mk/, ontology/, db/'. Chiều đỏ: E12"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-6
+    executor: script
+    cmd: node _acceptance/tham-khao-ho-so-can/rang/two-way.mjs --only changes
+    long_running: 2
+    layer: backend-effect
+    paths: ["_acceptance/tham-khao-ho-so-can/rang/**"]
+    expected: "exit 0, không dòng NOT HELD; 'held: changes as it is (green)'; 'held: changes with a tool file changed' với thông điệp 'changes: the branch changes tools/design-assembly/waiting.mjs, outside the matrix'; 'held: changes with README.md changed' với thông điệp 'changes: the branch changes README.md, outside the matrix'; 'held: changes with a product file changed' với thông điệp 'changes: the branch changes src/modules/listings/ui/listing-record-full.tsx, outside the matrix'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
