@@ -148,6 +148,15 @@ const tickOpacity = (page: Page, code: string) =>
     .first()
     .evaluate((el) => getComputedStyle(el.closest('[data-slot="row-tick"]')!).opacity);
 
+/** The toast times out by itself after 4 s and is taken out of the page once it has faded; 15 s is many times that. */
+const TOAST_GONE_MS = 15_000;
+
+/** Resolves when no toast is on the screen. */
+async function toastsGone(page: Page): Promise<void> {
+  const toasts = page.locator("[data-sonner-toast]");
+  await expect(toasts, "the toast of the send has gone").toHaveCount(0, { timeout: TOAST_GONE_MS });
+}
+
 async function openInventory(page: Page): Promise<void> {
   await page.goto("/inventory?role=BuyerAgent");
   await pageReady(page);
@@ -181,9 +190,13 @@ test.describe("gui-link · Inventory on the sample company", () => {
     await standInDevice(page);
     const found: Record<string, string[]> = {};
     // Each state is measured at rest: its entrances finished (a toast fades in), the pointer off the button just
-    // pressed (a button drawn where it was shows its hover colour) — except the hover state itself.
+    // pressed (a button drawn where it was shows its hover colour) — except the hover state itself. A toast is on the
+    // screen for 4 s and then fades out in 0.2–0.4 s, which no animation running at this moment announces; a state
+    // that is not the toast's own is measured once the toast has gone (the one «inventory-open» light of 1440, red once
+    // in a 27-minute run on the button of the toast of the send, green three times alone).
     const at = async (id: string, colorScheme: string) => {
       if (id !== "inventory-hover") await page.mouse.move(0, 0);
+      if (id !== "inventory-sent") await toastsGone(page);
       await dungYen(page);
       const ids = await seriousViolations(page);
       if (ids.length > 0) found[`${id} ${colorScheme}`] = ids;
