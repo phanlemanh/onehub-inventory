@@ -11,6 +11,13 @@ mkdir -p "$OUT"
 # main has not touched the two files since). Pinned, not worked out at run time: after the merge the merge-base is
 # HEAD itself, and a red side read from it would be the green file.
 BASE="${E2E_MAIN_BASE:-a4d0ce1bd15257eb349b111680d8e9624c777330}"
+# kiem_moc: the pinned base must be an ancestor of HEAD, or a rebuilt branch would compare with the wrong tree.
+kiem_moc() {
+  git merge-base --is-ancestor "$BASE" HEAD || {
+    echo "chay.sh: mốc so $BASE không phải tổ tiên của HEAD — nhánh đã bị dựng lại, ghim lại mốc" >&2
+    exit 2
+  }
+}
 # imports_tuyet_doi <file>: rewrite the copy's relative imports to absolute paths, so it can live under $OUT.
 imports_tuyet_doi() {
   sed -i '' -e "s#from \"\./#from \"$PWD/tests/e2e/#g" -e "s#from \"\.\./\.\./#from \"$PWD/#g" "$1"
@@ -33,6 +40,7 @@ do_do() {
 
 case "${1:-}" in
   E1)
+    kiem_moc
     node "$R/kiem-dong-lop.mjs" tests/e2e/nut-cho-do.ts || exit 1
     git show "$BASE:tests/e2e/nut-cho-do.ts" >"$OUT/nut-cho-do.goc.ts"
     do_do "1 (gốc nhánh)" "dongLop chờ lớp đầu tiên: $OUT/nut-cho-do.goc.ts:" \
@@ -42,6 +50,7 @@ case "${1:-}" in
       node "$R/kiem-dong-lop.mjs" "$OUT/nut-cho-do.so0.ts"
     ;;
   E2)
+    kiem_moc
     node "$R/kiem-60.mjs" || exit 1
     # Red 1: main's spec, as a copy under $OUT with its imports made absolute.
     goc="$OUT/kiem-60-goc.ts"
@@ -78,6 +87,7 @@ case "${1:-}" in
     echo "chay.sh: chiều đỏ 3 (kê tay) đỏ đúng: $ghim"
     ;;
   E3)
+    kiem_moc
     node "$R/kiem-diff.mjs" --base "$BASE" || exit 1
     sed 's/^const LAN = "khong-phien";$/const LAN = "khong-phien";\ntest.describe.configure({ retries: 1 });/' \
       tests/e2e/may-giu-nut.spec.ts >"$OUT/spec.retries.ts"
