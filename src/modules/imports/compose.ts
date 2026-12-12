@@ -2,7 +2,7 @@
 // column. A joiner is accepted only when exactly one form of the shared catalog reads back the same three parts on every
 // tried row; otherwise nothing is composed and the person picks the unit code column. Pure: the screen, the server's
 // marks and its unit lookup all read the codes through composedRows.
-import { normaliseFloor, readUnitCode } from "@/modules/catalog";
+import { normaliseFloor, readUnitCode, type UnitCodeForm } from "@/modules/catalog";
 
 /** How many rows with values are tried: the design's «mười dòng đầu». Fewer rows: all of them. */
 export const TRIED_ROWS = 10;
@@ -30,6 +30,8 @@ export function codeOf(row: readonly string[], at: ComposeAt, joiner: Joiner): s
 export function composeUnitCode(
   rows: readonly (readonly string[])[],
   at: ComposeAt,
+  /** The catalog's forms; a test passes its own to reach the ties the shared eight never make. */
+  codeForms?: readonly UnitCodeForm[],
 ): { joiner: Joiner; form: string } | null {
   const tried = rows
     .filter((r) => part(r, at.tower) !== "" && part(r, at.floor) !== "" && part(r, at.stack) !== "")
@@ -38,7 +40,7 @@ export function composeUnitCode(
   const fits = JOINERS.flatMap((joiner) => {
     const forms = new Set<string>();
     for (const r of tried) {
-      const read = readUnitCode(codeOf(r, at, joiner));
+      const read = readUnitCode(codeOf(r, at, joiner), codeForms);
       if (!("form" in read)) return [];
       const same =
         read.building === part(r, at.tower).toUpperCase() &&

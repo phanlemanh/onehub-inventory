@@ -790,7 +790,7 @@ export function ApplyBatches(props: {
     created: number;
     learned: LearnedItem[];
   } | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
@@ -840,7 +840,14 @@ export function ApplyBatches(props: {
         );
       if (res.status !== 200 || !res.body) {
         setProgress({ ...at, next: b });
-        setFailed(res.status === 0 ? "offline" : "server");
+        const error = (res.body as { error?: string } | null)?.error;
+        setFailed(
+          res.status === 0
+            ? "offline"
+            : res.status === 409 && error === "table-changed"
+              ? "reopen"
+              : "server",
+        );
         return props.onBusy(false);
       }
       at = {
@@ -856,6 +863,17 @@ export function ApplyBatches(props: {
     props.onBanner(null);
     props.onDone({ id: at.id, created: at.created, learned: at.learned });
   }
+  if (failed === "reopen" && progress)
+    return (
+      <div role="alert" data-state="mo-lai-lan-nap" className="flex items-center gap-3">
+        <p>
+          {C.reopen(
+            Math.min(progress.next * BATCH, props.table.rows.length),
+            props.table.rows.length,
+          )}
+        </p>
+      </div>
+    );
   if (failed && progress)
     return (
       <div role="alert" data-state="ghi-do-dang" className="flex items-center gap-3">

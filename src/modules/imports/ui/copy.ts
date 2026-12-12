@@ -101,6 +101,12 @@ export const IMPORT_COPY = {
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
+  /**
+   * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 035, whose
+   * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
+   */
+  reopen: (written: number, total: number) =>
+    `${label("ImportRun")} này mở trước bản cập nhật cách ghép cột nên không ghi tiếp được. Đã ghi ${written}/${total} dòng và vẫn giữ. Tải lại trang rồi nạp lại tệp để ghi phần còn lại.`,
   phone: "Màn này dùng trên máy tính.",
 };
 
@@ -244,6 +250,12 @@ export const MAPPING_COPY = {
   show: "bấm để xem",
   hide: "bấm để gói lại",
   dropColumn: "Bỏ cột",
+  // Row NT-B, S4-r1 t5: a column no rule could place, and an owner column a remembered template sends into a field.
+  unsure: "Máy chưa biết cột này là gì — giữ làm trường riêng hay bỏ?",
+  retired: "Cột này từng vào một trường riêng nay đã bỏ — giữ làm trường riêng mới hay bỏ?",
+  keepAsCustom: "Giữ làm trường riêng",
+  ownerBlocked:
+    "Cột hồ sơ chủ nhà từng được ghép vào một trường — không nhập được, bỏ cột để đi tiếp",
   kinds: {
     text: "Chữ",
     number: "Số",

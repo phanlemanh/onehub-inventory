@@ -95,6 +95,18 @@ export function ColumnMapping({
   const codeRows = composedRows(columns, rows);
   const cellsOf = (index: number) => codeRows.map((r) => r[index] ?? "");
   const examples = (index: number) => examplesOf(cellsOf(index)).join(" · ") || "—";
+  // In a cell, each example is one unit: a narrow column moves a whole example to the next line instead of breaking
+  // a code at its hyphen (E8 at 1024, S4-r1).
+  const exampleCell = (index: number) => {
+    const list = examplesOf(cellsOf(index));
+    if (!list.length) return "—";
+    return list.flatMap((x, i) => [
+      ...(i > 0 ? [" · "] : []),
+      <span key={i} className="inline-block max-w-full">
+        {x}
+      </span>,
+    ]);
+  };
   const setColumns = (patch: Choices["columns"]) =>
     choose({ ...choices, columns: { ...choices.columns, ...patch } });
   const asCustom = (c: ColumnMatch): Target => ({
@@ -138,8 +150,16 @@ export function ColumnMapping({
     setColumns(patch);
   };
 
+  // Row NT-B, S4-r1 t5: columns no row above takes, which would otherwise wait with no control to answer them.
+  const unsure = columns.filter(
+    (c) => !c.target && c.mark !== "block" && (c.why === "unknown" || c.why === "target-retired"),
+  );
+  const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
+
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
   const asks =
+    unsure.length +
+    ownerBlocked.length +
     ties.length +
     (unitBlocked ? 1 : 0) +
     new Set(columns.filter((c) => c.why === "same-target").map((c) => JSON.stringify(c.target)))
@@ -171,7 +191,9 @@ export function ColumnMapping({
     </Select>
   );
 
-  const grid = "grid grid-cols-5 items-center gap-3";
+  // Six columns, the «Lấy từ cột» picker in two of them: at 1024 a column name like «Tình trạng căn» fits whole in its
+  // picker (E8, S4-r1). The picker never restyles itself (the component owns its look), so the room comes from here.
+  const grid = "grid grid-cols-6 items-center gap-3";
 
   return (
     <div data-slot="ghep-cot-chuan" className="flex flex-col gap-3">
@@ -188,7 +210,11 @@ export function ColumnMapping({
       <div role="table" className="w-0 min-w-full overflow-x-auto rounded-xl border text-sm">
         <div role="row" className={`${grid} border-b px-3 py-2 text-xs text-muted-foreground`}>
           {M.heads.map((h, i) => (
-            <span role="columnheader" key={h} className={i === 3 ? "col-span-2" : undefined}>
+            <span
+              role="columnheader"
+              key={h}
+              className={i === 1 || i === 3 ? "col-span-2" : undefined}
+            >
               {h}
             </span>
           ))}
@@ -235,14 +261,14 @@ export function ColumnMapping({
               <span role="cell" className="font-medium">
                 {label(TARGET_CONCEPT[t])}
               </span>
-              <span role="cell" className="min-w-0 *:max-w-full">
+              <span role="cell" className="col-span-2 min-w-0 *:max-w-full">
                 {columnSelect(t, current ?? tie)}
               </span>
               <span
                 role="cell"
                 className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
               >
-                {at ? examples(at.index) : "—"}
+                {at ? exampleCell(at.index) : "—"}
               </span>
               <span
                 role="cell"
@@ -294,14 +320,14 @@ export function ColumnMapping({
             <span role="cell" className="font-medium">
               {c.header || `Cột ${c.index + 1}`}
             </span>
-            <span role="cell" className="text-muted-foreground">
+            <span role="cell" className="col-span-2 text-muted-foreground">
               {c.header || `Cột ${c.index + 1}`}
             </span>
             <span
               role="cell"
               className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
             >
-              {examples(c.index)}
+              {exampleCell(c.index)}
             </span>
             <span
               role="cell"
@@ -314,6 +340,60 @@ export function ColumnMapping({
             </span>
           </div>
         ))}
+        {[...unsure, ...ownerBlocked].map((c) => {
+          const owner = c.why === "owner-column";
+          return (
+            <div
+              role="row"
+              key={`hoi-${c.index}`}
+              data-state="can-nguoi"
+              data-slot="cot-chua-ro"
+              className={`${grid} border-b bg-warning/10 px-3 py-2 last:border-0`}
+            >
+              <span role="cell" className="font-medium">
+                {c.header || `Cột ${c.index + 1}`}
+              </span>
+              <span role="cell" className="col-span-2 text-muted-foreground">
+                {c.header || `Cột ${c.index + 1}`}
+              </span>
+              <span
+                role="cell"
+                className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
+              >
+                {exampleCell(c.index)}
+              </span>
+              <span
+                role="cell"
+                className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+              >
+                <Badge variant={TAG_VARIANT[owner ? "block" : "ask"]}>
+                  {TAG_WORD[owner ? "block" : "ask"]}
+                </Badge>
+                <span className="text-muted-foreground">
+                  {owner ? M.ownerBlocked : c.why === "target-retired" ? M.retired : M.unsure}
+                </span>
+                <span className="flex basis-full gap-2">
+                  {owner ? null : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setColumns({ [c.index]: { target: asCustom(c) } })}
+                    >
+                      {M.keepAsCustom}
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant={owner ? "outline" : "ghost"}
+                    onClick={() => setColumns({ [c.index]: { target: { skip: true } } })}
+                  >
+                    {M.dropColumn}
+                  </Button>
+                </span>
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       <Folded
@@ -325,7 +405,7 @@ export function ColumnMapping({
         {missing.map((t) => (
           <div key={t} className={`${grid} py-1.5`}>
             <span className="font-medium">{label(TARGET_CONCEPT[t])}</span>
-            <span className="min-w-0 *:max-w-full">{columnSelect(t, undefined)}</span>
+            <span className="col-span-2 min-w-0 *:max-w-full">{columnSelect(t, undefined)}</span>
             <span className="text-muted-foreground">—</span>
             <span className="col-span-2 text-muted-foreground">{M.why.missing}</span>
           </div>
@@ -341,9 +421,9 @@ export function ColumnMapping({
         {custom.map((c) => {
           const kind = c.target && "newField" in c.target ? c.target.newField.kind : null;
           return (
-            <div key={c.index} className={`${grid} py-1.5`}>
+            <div key={c.index} data-slot="truong-rieng" className={`${grid} py-1.5`}>
               <span className="font-medium">{c.header || `Cột ${c.index + 1}`}</span>
-              <span className="text-muted-foreground">
+              <span className="col-span-2 text-muted-foreground">
                 {c.why === "field-overflow"
                   ? M.overflowTag
                   : kind
@@ -351,7 +431,7 @@ export function ColumnMapping({
                     : label("CustomField")}
               </span>
               <span className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word">
-                {examples(c.index)}
+                {exampleCell(c.index)}
               </span>
               <span className="col-span-2 flex flex-wrap items-center gap-2">
                 <Badge variant={TAG_VARIANT.keep}>{TAG_WORD.keep}</Badge>

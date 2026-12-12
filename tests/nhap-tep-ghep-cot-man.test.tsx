@@ -185,6 +185,15 @@ describe("ghep-cot-chuan (E2)", () => {
   it("moving «Giá bán» to another column sends the old column back to the custom fields", async () => {
     const { step } = await openStep("dang-that.xlsx");
     const f = KEY["dang-that.xlsx"]!.folded!;
+    // The custom fields' group, opened: each of its rows starts with the column's name.
+    const customNames = () =>
+      [...step.querySelectorAll('[data-slot="truong-rieng"]')].map(
+        (r) => r.firstElementChild?.textContent ?? "",
+      );
+    fireEvent.click(folded(step)[1]!);
+    await waitFor(() => expect(folded(step)[1]!.getAttribute("aria-expanded")).toBe("true"));
+    expect(customNames(), "price column already a custom field").not.toContain("Giá bán");
+    expect(customNames()).toContain("Giá gốc (HDMB)");
     const trigger = screen.getByRole("combobox", {
       name: `${M.heads[1]}: ${label(TARGET_CONCEPT["Listing.listPrice"])}`,
     });
@@ -196,17 +205,21 @@ describe("ghep-cot-chuan (E2)", () => {
       if (!o) throw new Error("no option «Giá gốc (HDMB)»");
       return o;
     });
+    // A press and release as a mouse makes them: here a bare click on the option picks nothing.
     await act(async () => {
+      fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+      fireEvent.mouseDown(option, { button: 0 });
+      fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+      fireEvent.mouseUp(option, { button: 0 });
       fireEvent.click(option);
     });
-    await waitFor(() => {
-      const now = document.querySelector('[data-slot="ghep-cot-chuan"]') as HTMLElement;
-      // «Giá gốc» leaves the custom fields for the price, and «Giá bán» comes back to them.
-      expect(folded(now)[1]!.textContent).toContain(M.customHead(f.custom));
-      fireEvent.click(folded(now)[1]!);
-      expect(now.textContent).toContain("Giá bán");
-    });
-    void step;
+    // «Giá gốc» leaves the custom fields for the price, and «Giá bán» comes back to them: the count stays.
+    await waitFor(() =>
+      expect(customNames(), "moved column not in custom fields").toContain("Giá bán"),
+    );
+    expect(customNames()).not.toContain("Giá gốc (HDMB)");
+    expect(folded(step)[1]!.textContent).toContain(M.customHead(f.custom));
+    expect(trigger.textContent).toContain("Giá gốc (HDMB)");
   });
 
   it("vuot-tran.xlsx: the custom fields' row says how many columns are past the 20 and kept as written", async () => {

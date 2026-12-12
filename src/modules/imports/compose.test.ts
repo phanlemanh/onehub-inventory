@@ -55,6 +55,46 @@ describe("composeUnitCode (GH5)", () => {
     ).toBeNull();
   });
 
+  it("rows that two forms read back, each a part of the rows, make it a question (S4-r1 t7)", () => {
+    const two = [
+      { id: "mot", re: /^(A\d)-(\d{2})-(\d{2})$/ },
+      { id: "hai", re: /^(B\d)-(\d{2})-(\d{2})$/ },
+    ];
+    const mixed = rows(12, (k) => [k % 2 ? "B1" : "A1", "12", "05"]);
+    expect(composeUnitCode(mixed, AT, two), "two forms composed").toBeNull();
+    // Control: the same forms, rows only the first reads.
+    expect(
+      composeUnitCode(
+        rows(12, () => ["A1", "12", "05"]),
+        AT,
+        two,
+      ),
+    ).toEqual({ joiner: "-", form: "mot" });
+  });
+
+  it("rows that both joiners read back make it a question (S4-r1 t7)", () => {
+    const both = [
+      { id: "gach-x", re: /^([A-Z]\d)-(\d{2})-(\d{2})$/ },
+      { id: "cham-x", re: /^([A-Z]\d)\.(\d{2})\.(\d{2})$/ },
+    ];
+    expect(
+      composeUnitCode(
+        rows(12, () => ["A1", "12", "05"]),
+        AT,
+        both,
+      ),
+      "two joiners composed",
+    ).toBeNull();
+    // Control: only the dash form, the same rows compose with a dash.
+    expect(
+      composeUnitCode(
+        rows(12, () => ["A1", "12", "05"]),
+        AT,
+        both.slice(0, 1),
+      ),
+    ).toEqual({ joiner: "-", form: "gach-x" });
+  });
+
   it("a tower the dot form reads composes with a dot", () => {
     expect(
       composeUnitCode(

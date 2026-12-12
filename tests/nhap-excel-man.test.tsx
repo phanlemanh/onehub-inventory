@@ -158,6 +158,43 @@ describe("man-nap-tep", () => {
     expect([opens, sent]).toEqual([1, ["run-1:0", "run-1:1", "run-1:1"]]);
   });
 
+  it("a batch refused as a changed table (an import opened before migration 035): the screen says to load the file again and offers no Thử lại (NT-B, S4-r1 t1/t3)", async () => {
+    const sent: number[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init?.method || init.method === "GET") return Response.json([]);
+        if (url.endsWith("/preview")) return Response.json(MARKED);
+        if (url === "/api/v1/imports") return Response.json({ id: "run-1" }, { status: 201 });
+        if (url.endsWith("/batches")) {
+          const { batchNo } = JSON.parse(String(init.body)) as { batchNo: number };
+          sent.push(batchNo);
+          if (batchNo === 1) return Response.json({ error: "table-changed" }, { status: 409 });
+          return Response.json({ created: 200, done: false });
+        }
+        return Response.json({}, { status: 404 });
+      }),
+    );
+    mount();
+    await choose(
+      "lon.csv",
+      `Mã căn\n${Array.from({ length: 250 }, (_, i) => `A-${i}`).join("\n")}\n`,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: new RegExp(`^${C.next}`) })).toBeTruthy(),
+    );
+    for (let i = 0; i < 3; i += 1)
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${C.next}`) }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(1, 0) })));
+    await waitFor(() =>
+      expect(screen.getByText(C.reopen(200, 250)), "refused import offers retry").toBeTruthy(),
+    );
+    const alert = document.querySelector('[data-state="mo-lai-lan-nap"]') as HTMLElement;
+    expect(within(alert).queryByRole("button", { name: C.retry })).toBeNull();
+    expect(screen.queryByText(C.batchStopped(200, 250, false))).toBeNull();
+    expect(sent).toEqual([0, 1]);
+  });
+
   it("an answer lost after the server wrote a batch: Thử lại reaches Xong with the right count, and a double press runs one loop (S4-r3 t8, t9)", async () => {
     // The server's side: a batch written once answers its own count again when sent again (store writeBatch).
     const written = new Set<number>();

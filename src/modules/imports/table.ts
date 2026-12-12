@@ -58,6 +58,11 @@ export interface TableContext {
   units: ReadonlyMap<string, UnitFound>;
   /** Units (catalog unit keys or pending unit ids) that already have an open listing in the company. */
   listed: ReadonlySet<string>;
+  /**
+   * Row NT-B (S4-r1 t1/t3): the columns as the whole file was marked when the import opened. A batch of an open import
+   * is a slice of the file, so it reuses them instead of guessing the columns again from its own rows.
+   */
+  columns?: readonly ColumnMatch[];
 }
 
 const unitColumn = (columns: readonly ColumnMatch[]) =>
@@ -66,7 +71,9 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
 
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
 export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
-  const columns = matchColumns(input.headers, ctx.layer, choices, input.rows);
+  const columns = ctx.columns
+    ? ctx.columns.map((c) => ({ ...c }))
+    : matchColumns(input.headers, ctx.layer, choices, input.rows);
   // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
   const table = { headers: input.headers, rows: composedRows(columns, input.rows) };
   const unitAt = unitColumn(columns);

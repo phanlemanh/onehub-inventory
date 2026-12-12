@@ -153,6 +153,57 @@ async function apply(e: Env, who: Person, t: Table, choices: Choices, fileName =
   return { status: res.status, error: null, id, p };
 }
 
+/**
+ * Preview, open and send every 200-row batch in order, exactly as the screen's writer does (import-wizard.tsx): each
+ * batch carries only its own slice of the rows; the last carries every cell of the new-field columns.
+ */
+async function applyInBatches(e: Env, who: Person, t: Table, choices: Choices) {
+  const p = await preview(e, who, t, choices);
+  const body = { headers: t.headers, choices };
+  const open = await e.h.open(
+    req(
+      URL_,
+      "POST",
+      {
+        ...body,
+        rows: t.rows,
+        fileName: "ba-lo.xlsx",
+        sheetName: "Trang tính1",
+        expected: { ...p.m.counts, createCount: p.m.createCount },
+      },
+      await e.cookie(who),
+    ),
+  );
+  expect(open.status).toBe(201);
+  const { id } = (await open.json()) as { id: string };
+  const fresh = p.m.columns.filter((c) => c.target && "newField" in c.target).map((c) => c.index);
+  const statuses: number[] = [];
+  for (let b = 0; b * 200 < t.rows.length; b += 1) {
+    const last = (b + 1) * 200 >= t.rows.length;
+    const allNewFieldCells = last
+      ? Object.fromEntries(t.rows.flatMap((r, i) => fresh.map((j) => [`${i}:${j}`, r[j] ?? ""])))
+      : undefined;
+    const res = await e.h.batch(
+      req(
+        `${URL_}/${id}/batches`,
+        "POST",
+        {
+          ...body,
+          rows: t.rows.slice(b * 200, (b + 1) * 200),
+          batchNo: b,
+          rowOffset: b * 200,
+          last,
+          ...(allNewFieldCells ? { allNewFieldCells } : {}),
+        },
+        await e.cookie(who),
+      ),
+      id,
+    );
+    statuses.push(res.status);
+  }
+  return { id, p, statuses };
+}
+
 const fieldsOf = async (e: Env, company: string) =>
   (
     await e.w.db.owner.query<{ code: string; name: string; kind: string; options: string[] }>(
@@ -206,7 +257,7 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
           [listingIdOf(r.id!, k)],
         )
       ).rows[0]!.custom_fields;
-      expect(custom[fresh[0]!.code]).toBeTruthy();
+      expect(custom[fresh[0]!.code], `row ${k}: the date of another row`).toBe(`2026-11-${10 + k}`);
       expect(custom[fresh[1]!.code]).toBe(String((k % 4) + 1));
     }
     const kept = (
@@ -231,6 +282,101 @@ describe("truong rieng ma ghep mau mot phan chu nha (E4)", () => {
     );
     expect(r.status).toBe(200);
     expect(await fieldsOf(e, e.w.A)).toEqual([]);
+  });
+
+  it("(a2) a file of three batches: the new field is made from the whole file and every row's value lands, not the last batch's", async () => {
+    const e = await importWorld("ba_lo");
+    // 450 rows: «Hạng» is A on rows 0–299 and B or C after, so the last batch alone (rows 400–449) has only B and C.
+    const t: Table = {
+      headers: ["Mã căn", "Giá bán", "Hạng"],
+      rows: Array.from({ length: 450 }, (_, k) => [
+        `TS-${String(k).padStart(3, "0")}`,
+        "4,5 tỷ",
+        k < 300 ? "A" : k % 2 ? "B" : "C",
+      ]),
+    };
+    const units = Object.fromEntries(t.rows.map((r) => [fold(r[0]!), { pending: true } as const]));
+    const r = await applyInBatches(e, "LA", t, { ...NO_CHOICES, units });
+    expect(r.statuses).toEqual([200, 200, 200]);
+    const [field] = await fieldsOf(e, e.w.A);
+    expect(
+      [field!.kind, [...field!.options].sort()],
+      "field made from the last batch only",
+    ).toEqual(["single_select", ["A", "B", "C"]]);
+    const values = (
+      await e.w.db.owner.query<{ id: string; v: string | null }>(
+        "select id::text, custom_fields ->> $2 as v from listings where import_run_id::text = $1",
+        [r.id, field!.code],
+      )
+    ).rows;
+    const byId = new Map(values.map((x) => [x.id, x.v]));
+    expect(
+      t.rows.map((_, k) => byId.get(listingIdOf(r.id, k))),
+      "values of earlier batches dropped",
+    ).toEqual(t.rows.map((row) => row[2]));
+  });
+
+  it("(a3) an import opened before migration 035 has no columns pinned: its batch is refused, nothing written", async () => {
+    const e = await importWorld("chua_ghim");
+    const codes = await catalogCodes(e, 3);
+    const t: Table = { headers: ["Mã căn", "Giá bán"], rows: codes.map((c) => [c, "4,5 tỷ"]) };
+    const p = await preview(e, "LA", t, NO_CHOICES);
+    const body = { headers: t.headers, rows: t.rows, choices: NO_CHOICES };
+    const open = await e.h.open(
+      req(
+        URL_,
+        "POST",
+        {
+          ...body,
+          fileName: "mo-truoc.xlsx",
+          sheetName: "Trang tính1",
+          expected: { ...p.m.counts, createCount: p.m.createCount },
+        },
+        await e.cookie("LA"),
+      ),
+    );
+    expect(open.status).toBe(201);
+    const { id } = (await open.json()) as { id: string };
+    const pinned = (
+      await e.w.db.owner.query<{ columns: unknown[] | null }>(
+        "select columns from import_runs where id = $1",
+        [id],
+      )
+    ).rows[0]!.columns;
+    expect(pinned, "columns not pinned at open").toHaveLength(2);
+    // As an import opened before the column existed: no columns pinned.
+    await e.w.db.owner.query("update import_runs set columns = null where id = $1", [id]);
+    const send = async () => {
+      const res = await e.h.batch(
+        req(
+          `${URL_}/${id}/batches`,
+          "POST",
+          { ...body, batchNo: 0, rowOffset: 0, last: true },
+          await e.cookie("LA"),
+        ),
+        id,
+      );
+      return { status: res.status, ...((await res.json()) as { error?: string }) };
+    };
+    expect(await send(), "unpinned import guessed per batch").toMatchObject({
+      status: 409,
+      error: "table-changed",
+    });
+    const listings = async () =>
+      (
+        await e.w.db.owner.query<{ n: string }>(
+          "select count(*) as n from listings where import_run_id = $1",
+          [id],
+        )
+      ).rows[0]!.n;
+    expect(await listings()).toBe("0");
+    // Control: the same import with its columns pinned again writes its batch.
+    await e.w.db.owner.query("update import_runs set columns = $2::jsonb where id = $1", [
+      id,
+      JSON.stringify(pinned),
+    ]);
+    expect(await send()).toMatchObject({ status: 200 });
+    expect(await listings()).toBe("3");
   });
 
   it("(b) tower, floor and stack columns: each listing is tied to the pending unit of its composed code", async () => {

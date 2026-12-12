@@ -179,7 +179,8 @@ const MATRIX: Case[] = [
     check: () => {
       // The borrowing happens where the book is read (shape.ts): the server gets the borrowed name as the file's own,
       // and the read table says which column took it from which sheet («why other-sheet» of the screen).
-      const named = ["", "Khu", "Mã căn", "Giá bán", "Column1"];
+      // «Column1» is broken too: the other sheet names that place «Ghi chú», so it is borrowed (S4-r1 t8).
+      const named = ["", "Khu", "Mã căn", "Giá bán", "Ghi chú"];
       const broken = ["", "", "Mã căn", "11.5", "Column1"];
       const rowsOf = (n: number) =>
         codes(n).map((code, k) => [
@@ -195,10 +196,12 @@ const MATRIX: Case[] = [
       ];
       const t = readShape(book(named), { sheet: 0, headerRow: 0, merged: [] });
       if (!t.ok) throw new Error(t.problem);
-      expect(t.headers, "broken header kept").toEqual(["", "Khu", "Mã căn", "Giá bán", "Column1"]);
+      expect(t.headers, "broken header kept").toEqual(["", "Khu", "Mã căn", "Giá bán", "Ghi chú"]);
+      // The borrowed list is the screen's «why other-sheet»: which column took its name from which sheet.
       expect(t.borrowed).toEqual([
         { index: 1, sheet: "Trang tính2" },
         { index: 3, sheet: "Trang tính2" },
+        { index: 4, sheet: "Trang tính2" },
       ]);
       const cols = run(t.headers, t.rows);
       expect(standardOf(cols[3]!)).toBe("Listing.listPrice");
