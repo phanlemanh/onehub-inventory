@@ -69,6 +69,8 @@ const PARTS = [
   "_acceptance/gui-link/decisions.jsonl",
   // Row 19a: its scope gate holds the three never-cells of the admin log.
   "_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl",
+  // Row 16a: its scope gate holds the sent link that nothing turns off (Hỏi-2).
+  "_acceptance/chep-cho-khach/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -410,17 +412,25 @@ describe("o-hang-va-khong-co-can-cu", () => {
   cleanedGroup();
   const share = (dir: string, from: string, to: string) =>
     breakFile(dir, ent("ShareLink"), (t) => t.replace(from, to));
+  // Row 16a (chep-cho-khach, G-1112-48): ShareLink's «gỡ» cell no longer points at a row, so the two row cases read the
+  // import template's «thêm» cell, which still does; the rule is the same for every cell.
+  const template = (dir: string, from: string, to: string) =>
+    breakFile(dir, ent("ImportTemplate"), (t) => t.replace(from, to));
 
   it("an unknown row is red", () => {
     const dir = copy();
-    share(dir, 'go: { hang: "18"', 'go: { hang: "99z"');
-    expectRed(dir, "ShareLink.go: hang 99z khong co trong lo trinh");
+    template(dir, 'them: { hang: "11"', 'them: { hang: "99z"');
+    expectRed(dir, "ImportTemplate.them: hang 99z khong co trong lo trinh");
   });
 
   it("a row without a reason is red", () => {
     const dir = copy();
-    share(dir, 'go: { hang: "18", ly_do: "Turning a sent link off." }', 'go: { hang: "18" }');
-    expectRed(dir, "ShareLink.go: hang 18 thieu ly_do");
+    template(
+      dir,
+      'them: { hang: "11", ly_do: "An import template is learned while importing a file." }',
+      'them: { hang: "11" }',
+    );
+    expectRed(dir, "ImportTemplate.them: hang 11 thieu ly_do");
   });
 
   it("khong without a reason is red", () => {
@@ -522,7 +532,8 @@ describe("bang-da-duyet", () => {
     // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
     Unit: { them: "khong", xem: "readCatalog", sua: "khong", go: "khong" },
     // Row 16 (gui-link) built the two cells it was approved for: they now point at live actions.
-    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "hang 18" },
+    // Row 16a (Hỏi-2): a sent link stays as history; nothing turns it off.
+    ShareLink: { them: "createShareLink", xem: "listShareLinks", sua: "khong", go: "khong" },
     // Row 13a built the five cells it was approved for: they now point at live actions.
     Contact: {
       them: "createContact",
@@ -641,7 +652,9 @@ describe("bang-da-duyet", () => {
     // Row 13a closed these two gaps: the cells now point at the live actions.
     expect(life("Contact").xem.co).toBe("viewContacts");
     expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
-    expect(life("ShareLink").go.hang).toBe("18");
+    // Row 16a closed this gap the other way: a sent link stays as history, no row turns it off (Hỏi-2).
+    expect(life("ShareLink").go.hang).toBeUndefined();
+    expect(life("ShareLink").go.khong).toBeTruthy();
     // Row 13 closed this gap: the cell now points at the live action.
     expect(life("ListingOwner").go.co).toBe("removeListingOwner");
   });
@@ -679,7 +692,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "gui-link#d-20261207T214626Z-39")).toHaveLength(1);
     // Row 19a's scope gate of 09/12 (Hỏi-5) holds the three cells of the admin log no one adds, changes or removes.
     expect(refs.filter((r) => r === "bang-quyen-va-nhat-ky#d-20261209T072711Z-35")).toHaveLength(3);
-    expect(refs).toHaveLength(12);
+    // Row 16a's scope gate of 11/12 (Hỏi-2) holds the sent link that nothing turns off.
+    expect(refs.filter((r) => r === "chep-cho-khach#d-20261211T061420Z-43")).toHaveLength(1);
+    expect(refs).toHaveLength(13);
   });
 });
 
@@ -731,7 +746,9 @@ describe("xem-theo-vai", () => {
     expect(r.out).toContain(
       "- go: removeView — Đầu chủ của tôi, Đầu khách của tôi, Trưởng nhóm của tôi, Quản trị sàn chặn",
     );
-    expect(r.out).toContain("- go: hàng 18 — Turning a sent link off.");
+    expect(r.out).toContain(
+      "- go: không — A sent link stays as history; nothing turns it off, since it no longer opens anything (decision 0078). (duyệt chep-cho-khach#d-20261211T061420Z-43)",
+    );
     const dir = copy();
     breakFile(dir, ent("Member"), (t) => t.replace("  sua: { co: changeMemberRoles }\n", ""));
     expect(run(dir, "--report").status).toBe(0);

@@ -1,9 +1,10 @@
 // Row 16 (gui-link) in the browser on this lane's Postgres: Sent reads real share links within the reader's scope.
 // Each test makes its own company from the sample with four «[Tên]» people, one per role, and writes its links through
 // the real write door (POST /api/v1/share-links) under the sender's own session. Evals E4 («da gui theo vai») and E8
-// («da gui doc that»). The inventory steps (Phase B): E1 «tao link» from the ticks to the rows written, E3 «can vua thoi
-// san sang», E5 «bang hang theo vai», and the states of E7 the sample company cannot reach — «quá 30 căn», «đang tạo
-// link», «tạo link lỗi» — under «trang thai · co so du lieu».
+// («da gui doc that»). The inventory steps (Phase B): E1 «tao link», E3 «can vua thoi san sang», E5 «bang hang theo vai»,
+// and «quá 30 căn» under «trang thai · co so du lieu». Row 16a (chep-cho-khach, decision 0078) took the link out of the
+// panel: «tao link» now checks that copying keeps the order ticked and writes no share link, «can vua thoi san sang» that
+// a unit no longer ready is left out on the next load, and «đang tạo link», «tạo link lỗi» left the product.
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -16,6 +17,7 @@ import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { SAMPLE_SENDER_ID } from "../../src/modules/sharing/sample";
+import { copyAllText } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import {
@@ -224,9 +226,8 @@ test.describe("gui-link · Sent on the database", () => {
   });
 });
 
-// ---- Inventory: ticking units, writing the link (Phase B) ---------------------------------------------------------
+// ---- Inventory: ticking units and the panel (Phase B; row 16a: no link) ---------------------------------------
 
-const SENT = label("Sent");
 const CHUP = process.env["GUI_LINK_CHUP"];
 // 1024 too: the number column at the narrowest computer width (the owner looked at it there, 08/12).
 const CHUP_AT = new Set(["360", "1024", "1440"]);
@@ -252,34 +253,6 @@ async function sendableShown(page: Page, n: number): Promise<string[]> {
   const codes = (await shownCodes(page)).filter((c) => SENDABLE_BY_CODE.has(c)).slice(0, n);
   expect(codes, `${n} units that may go are shown`).toHaveLength(n);
   return codes;
-}
-
-/** What is wrong with the rows one send wrote; empty when they are the ticked units, in the order ticked. */
-async function writtenProblems(
-  company: string,
-  sender: string,
-  listingIds: readonly string[],
-): Promise<string[]> {
-  const links = await owner.query<{ id: string; sender_id: string; open_count: number }>(
-    "select id, sender_id, open_count from share_link where company_id = $1",
-    [company],
-  );
-  if (links.rows.length !== 1) return [`${links.rows.length} share links written, not 1`];
-  const link = links.rows[0]!;
-  const problems: string[] = [];
-  if (link.sender_id !== sender) problems.push("sender taken from the request body");
-  if (link.open_count !== 0) problems.push("a new link was already opened");
-  const rows = await owner.query<{ listing_id: string; position: number }>(
-    "select listing_id, position from share_link_listing where share_link_id = $1 and company_id = $2 order by position",
-    [link.id, company],
-  );
-  const stored = rows.rows.map((r) => r.listing_id);
-  if (stored.length !== listingIds.length)
-    problems.push(`${stored.length} listings stored, not ${listingIds.length}`);
-  else if (stored.join() !== listingIds.join())
-    problems.push("listings stored out of picked order");
-  if (rows.rows.some((r, i) => r.position !== i)) problems.push("positions are not 0, 1, 2…");
-  return problems;
 }
 
 async function seriousViolations(page: Page): Promise<string[]> {
@@ -310,42 +283,29 @@ test.describe("gui-link · Inventory on the database", () => {
       .getByRole("button", { name: SEND_COPY.sendToCustomer(3) })
       .click();
     const panel = panelOf(page);
-    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(3);
+    await expect(panel.locator('[data-slot="copy-unit"]')).toHaveCount(3);
     const listed = await panel
-      .locator('[data-slot="send-unit"]')
+      .locator('[data-slot="copy-unit"]')
       .evaluateAll((els) => els.map((e) => e.textContent ?? ""));
     expect(listed.map((t, i) => t.includes(order[i]!))).toEqual([true, true, true]);
 
-    await page.getByLabel(SEND_COPY.recipient).fill("[Tên]");
-    await page.getByRole("button", { name: SEND_COPY.create }).click();
-    const link = panel.locator('[data-slot="send-link"]');
-    await expect(link).toHaveValue(/\/s\/[A-Za-z0-9_-]{22}$/);
-    const url = await link.inputValue();
-    await expect(page.getByRole("button", { name: SEND_COPY.send, exact: true })).toBeVisible();
-
-    await page.getByRole("button", { name: SEND_COPY.send, exact: true }).click();
-    await expect(panel).toHaveCount(0);
-    await expect(page.getByText(SEND_COPY.sent(SENT, 3, UNIT, "[Tên]"))).toBeVisible();
-    await expect(page.getByRole("button", { name: SEND_COPY.viewSent(SENT) })).toBeVisible();
-    await expect(page.locator('[data-slot="send-strip"]')).toHaveCount(0);
-    expect((await seen(page)).filter((x) => x.kind === "share").map((x) => x.url)).toEqual([url]);
-
-    const ids = order.map((c) => companyListingId(w.company, SENDABLE_BY_CODE.get(c)!));
-    expect(await writtenProblems(w.company, w.people.BuyerAgent.id, ids)).toEqual([]);
-    const list = await page.request.get("/api/v1/share-links");
-    expect(list.status()).toBe(200);
-    const body = (await list.json()) as {
-      links: { listingCount: number }[];
-      includes: Record<string, string[]>;
-    };
-    expect(body.links.map((x) => x.listingCount)).toEqual([3]);
-    expect(Object.values(body.includes)).toEqual([ids]);
-
-    await openSent(page);
-    await expect.poll(() => shownLinks(page)).toHaveLength(1);
-    const first = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]').first();
-    await expect(first).toContainText("[Tên]");
-    await expect(first).toContainText("3");
+    // Row 16a (chep-cho-khach, decision 0078): the panel copies, it makes no link. The text a customer gets carries no
+    // unit code (internal), so the order is read from the panel, checked above against the ticks: «Chép tất cả» copies
+    // the message, then each unit's text in that order, and no share link is written on the database.
+    const texts = await panel
+      .locator('[data-slot="copy-unit-text"]')
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText));
+    const greeting = await page.locator("#copy-message").inputValue();
+    await page.locator('[data-slot="copy-all"]').filter({ visible: true }).click();
+    await expect(panel.locator('[data-slot="copy-notice"]')).toBeVisible();
+    const copied = (await seen(page)).filter((x) => x.kind === "copy").map((x) => x.url ?? "");
+    expect(copied, "copied in the order ticked").toEqual([copyAllText(greeting, texts)]);
+    await expect(page.locator('[data-slot="send-link"]')).toHaveCount(0);
+    const { rows } = await owner.query<{ n: string }>(
+      "select count(*)::text as n from share_link where company_id = $1",
+      [w.company],
+    );
+    expect(rows[0]!.n, "share links written").toBe("0");
     await page.context().close();
   });
 
@@ -361,20 +321,24 @@ test.describe("gui-link · Inventory on the database", () => {
     await stripOf(page, false)
       .getByRole("button", { name: SEND_COPY.sendToCustomer(2) })
       .click();
-    const panel = panelOf(page);
-    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
+    await expect(panelOf(page).locator('[data-slot="copy-unit"]')).toHaveCount(2);
 
-    // The unit stops being ready while the panel is open: its price is taken away behind the screen.
+    // The unit stops being ready behind the screen: its price is taken away. Row 16a builds the text to copy from the
+    // units as the page reads them, so on the next load the unit is counted apart and left out of the panel, its code named.
     await owner.query("update listings set list_price = null where id = $1 and company_id = $2", [
       companyListingId(w.company, SENDABLE_BY_CODE.get(drop)!),
       w.company,
     ]);
-    await page.getByRole("button", { name: SEND_COPY.create }).click();
-    await expect(panel.locator('[data-slot="send-refused"]')).toContainText(drop);
-    await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(1);
-    await expect(panel.locator('[data-slot="send-unit"]')).toContainText(keep);
-    await expect(tickOf(page, drop)).toHaveAttribute("aria-checked", "false");
-    await expect(tickOf(page, keep)).toHaveAttribute("aria-checked", "true");
+    await openInventory(page);
+    await tickShown(page, keep);
+    await tickShown(page, drop);
+    const strip = stripOf(page, false);
+    await expect(strip.getByRole("status")).toContainText(SEND_COPY.stripNotSendable(1, UNIT));
+    await strip.getByRole("button", { name: SEND_COPY.sendToCustomer(1) }).click();
+    const panel = panelOf(page);
+    await expect(panel.locator('[data-slot="copy-unit"]')).toHaveCount(1);
+    await expect(panel.locator('[data-slot="copy-unit"]')).toContainText(keep);
+    await expect(panel.locator('[data-slot="send-excluded"]')).toContainText(drop);
     await page.context().close();
   });
 
@@ -459,29 +423,9 @@ test.describe("gui-link · Inventory on the database", () => {
       await stripOf(page, phone)
         .getByRole("button", { name: SEND_COPY.sendToCustomer(2) })
         .click();
-      const panel = panelOf(page);
-      await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
-
-      // ST-send-creating: the server has not answered yet; «Đang tạo link…», the choice locked.
-      let release: () => void = () => {};
-      const held = new Promise<void>((r) => (release = r));
-      await page.route("**/api/v1/share-links", async (route) => {
-        if (route.request().method() !== "POST") return route.continue();
-        await held;
-        await route.fulfill({ status: 500, body: "{}" });
-      });
-      await page.getByRole("button", { name: SEND_COPY.create }).click();
-      // The main button sits in the panel's footer, outside its body.
-      await expect(page.getByRole("button", { name: SEND_COPY.creating })).toBeVisible();
-      await at("send-creating", colorScheme);
-
-      // ST-send-create-error: the server failed; the sentence above the main button, the choice kept.
-      release();
-      await expect(panel.locator('[data-slot="send-notice"]')).toHaveText(SEND_COPY.createError);
-      await expect(panel.locator('[data-slot="send-unit"]')).toHaveCount(2);
-      await expect(page.getByRole("button", { name: SEND_COPY.create })).toBeVisible();
-      await at("send-create-error", colorScheme);
-      await page.unroute("**/api/v1/share-links");
+      // Row 16a: the copy panel, whose own states are measured on the sample company (tests/e2e/chep-cho-khach.spec.ts).
+      await expect(panelOf(page).locator('[data-slot="copy-unit"]')).toHaveCount(2);
+      await page.keyboard.press("Escape");
     }
     expect(found).toEqual({});
     await page.context().close();

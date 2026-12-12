@@ -189,7 +189,8 @@ test.describe("mot-cho-cai-dat", () => {
       // Held by what the rail must and must not hold, not by its length: row 13a adds «Liên hệ» (G-0712-15).
       const rail = await railTitles(page);
       expect(rail.at(-1)).toBe("Cài đặt");
-      // Row 16 d-74/d-75: the company admin holds no listShareLinks, so Đã gửi is not on its rail nor its bottom bar.
+      // Row 16 d-74/d-75: the company admin holds no listShareLinks; since row 16a (Hỏi-3) Đã gửi is on no role's rail
+      // nor bottom bar.
       expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
         "Hôm nay",
         "Bảng hàng",
@@ -209,11 +210,11 @@ test.describe("mot-cho-cai-dat", () => {
     },
   );
 
-  // Row 16 d-76 (G-0812-104): a page with no session holds no listShareLinks, so the frame suite without a database
-  // (tests/e2e/app-shell.spec.ts, frame.spec.ts) no longer reaches Đã gửi; its own frame is read here, for a role that
-  // lists share links: the rail entry, the click that opens it, the one current mark, the tab and its second column.
+  // Row 16 d-76 (G-0812-104) read Đã gửi's frame here, for a role that lists share links. Row 16a (Hỏi-3, decision
+  // 0078): the entry left the menu until row ZL-8 brings sends back, and its address still opens, read only. The same
+  // role is read: no Đã gửi on the rail or the phone's bottom bar, and /sent still answers with its own page.
   test(
-    "Row 16 · Sent in the App Shell for a role that lists share links: entry, click, mark, tab, second column",
+    "Row 16a · Sent left the App Shell for a role that lists share links; its address still opens",
     { tag: "@cho" },
     async ({ page }, info) => {
       const p = await person(info, "ListAgent");
@@ -222,34 +223,21 @@ test.describe("mot-cho-cai-dat", () => {
       expect(rail.filter((t) => ["Hôm nay", "Bảng hàng", "Đã gửi"].includes(t))).toEqual([
         "Hôm nay",
         "Bảng hàng",
-        "Đã gửi",
       ]);
-      // railTitles opened the sheet on a phone: the click is on the entry the person sees.
+      // railTitles opened the sheet on a phone: no entry there points at /sent either.
       const scope = () =>
         phone(page)
           ? page.locator('[data-slot="sidebar"][data-mobile]')
           : page.locator('[data-slot="sidebar"]:not([data-mobile])');
-      await scope().locator('[data-sidebar="menu"] > li a[href="/sent"]').click();
+      await expect(scope().locator('a[href="/sent"]')).toHaveCount(0);
+      if (phone(page)) {
+        const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
+        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng"]);
+      }
+      await page.goto("/sent");
       await expect(page).toHaveURL(/\/sent$/);
       await expect(page.locator("h1")).toHaveText("Đã gửi");
       await expect(page).toHaveTitle("Đã gửi · OneHub");
-      // On a phone the sheet closes after a choice.
-      if (phone(page)) await expect(page.locator(SHEET).first()).toBeHidden();
-      // One current mark on the rail, on Đã gửi (on a phone, inside the sheet).
-      if (phone(page)) await openSheet(page);
-      const marked = scope().locator('[data-sidebar="menu"] > li a[aria-current="page"]');
-      await expect(marked).toHaveCount(1);
-      await expect(marked).toHaveAttribute("href", "/sent");
-      // Its second column holds one place, «Tất cả link» (in the sheet on a phone).
-      if (phone(page)) {
-        await expect(
-          page.locator(SHEET).first().getByRole("link", { name: "Tất cả link", exact: true }),
-        ).toBeVisible();
-      } else {
-        const column = page.locator('[data-slot="app-shell-second-column"]');
-        await expect(column).toBeVisible();
-        await expect(column.locator("a")).toHaveText(["Tất cả link"]);
-      }
     },
   );
 

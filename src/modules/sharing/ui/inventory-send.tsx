@@ -1,10 +1,9 @@
 "use client";
 
-// «Gửi cho khách» on Inventory (roadmap row 16, lối C2): the units ticked on the grid, the selection strip, the phone's
-// bar and the send panel in the record panel's draft slot. The page puts the grid inside this; the grid draws the ticks
+// «Gửi cho khách» on Inventory (roadmap row 16, lối C2; row 16a: copy and share, no link): the units ticked on the grid,
+// the selection strip, the phone's bar and the copy panel in the record panel's draft slot. The page puts the grid inside this; the grid draws the ticks
 // through the shared pick (src/components/candidate/row-pick.tsx), so the listings module never reaches into sharing.
-// A person whose roles may not send a link gets the grid alone: no tick, no strip (the permission table, createShareLink).
-import { useRouter } from "next/navigation";
+// A person whose roles may not send to a customer gets the grid alone: no tick, no strip (the permission table, createShareLink).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -14,8 +13,8 @@ import {
   usePickOpen,
   type RowPick,
 } from "@/components/candidate/row-pick";
-import { notifyResult } from "@/components/templates/notify";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
+import { sharePhotos } from "@/modules/listings/ui";
 
 import {
   dropFromPick,
@@ -24,30 +23,34 @@ import {
   togglePickVisible,
   type NotSendableWhy,
 } from "../pick";
-import { SHARE_CODE_PATTERN } from "../send";
+import { sharePhotoFiles } from "../public-unit";
 
-import { rememberSampleSend } from "./sample-sends";
+import { useCopyPanel } from "./copy-panel";
 import { SEND_COPY } from "./send-copy";
-import { useSendPanel, type CreateLinkResult, type SendRefusal, type SendUnit } from "./send-panel";
 import { SendStrip } from "./send-strip";
 
+/** One unit the grid shows, as the panel lists it: its code and building for the sender, and its public text. */
+export interface SendUnit {
+  id: string;
+  code: string;
+  building: string;
+  /** The public part, built on the server by the redaction rule; absent for a unit that may not go. */
+  copyText?: string;
+}
+
 export interface InventorySendProps {
-  /** Every unit the grid shows, as the panel lists it, by listing id. */
+  /** Every unit the grid shows, by listing id. */
   units: Readonly<Record<string, SendUnit>>;
-  /** The units that may not go in a link: why, and why in the product's words («đang giao dịch»). */
+  /** The units that may not go to a customer: why, and why in the product's words («đang giao dịch»). */
   notSendable: Readonly<Record<string, { why: NotSendableWhy; words: string }>>;
-  /** The label of a unit, lower case; the name of the Sent screen and its address. */
+  /** The label of a unit, lower case. */
   unitWord: string;
-  sentWord: string;
-  sentHref: string;
-  /** Why the server refused a listing, in the product's words. */
-  reasons: Readonly<Record<SendRefusal, string>>;
-  /** The company's real listings: the link is written through /api/v1. Otherwise the sample company: no request. */
+  /** The company's real listings: their photos come through /api/v1. Otherwise the sample company's drawn photos. */
   live: boolean;
   children: ReactNode;
 }
 
-/** The grid with «Gửi cho khách» around it, for a person who may send a link; the grid alone for anyone else. */
+/** The grid with «Gửi cho khách» around it, for a person who may send to a customer; the grid alone for anyone else. */
 export function InventorySend(props: InventorySendProps) {
   const permitted = usePermitted();
   if (!permitted("createShareLink")) return <>{props.children}</>;
@@ -58,28 +61,8 @@ export function InventorySend(props: InventorySendProps) {
   );
 }
 
-const CODE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-
-/** A made-up link of the sample company: the shape of a real one, marked «MAU», never written anywhere. */
-export function sampleLinkUrl(origin: string, random: (n: number) => Uint8Array): string {
-  const tail = [...random(19)].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]).join("");
-  const code = `MAU${tail}`;
-  if (!SHARE_CODE_PATTERN.test(code)) throw new Error("sample link code out of shape");
-  return `${origin}/s/${code}`;
-}
-
-function SendSession({
-  units,
-  notSendable,
-  unitWord: u,
-  sentWord,
-  sentHref,
-  reasons,
-  live,
-  children,
-}: InventorySendProps) {
-  const router = useRouter();
-  // The ticked listing ids, in the order they were ticked: the order of the link.
+function SendSession({ units, notSendable, unitWord: u, live, children }: InventorySendProps) {
+  // The ticked listing ids, in the order they were ticked: the order of the copy.
   const [order, setOrder] = useState<string[]>([]);
   // Each press on «Gửi cho khách» opens the panel afresh (Review Focus 4).
   const [opening, setOpening] = useState(0);
@@ -105,59 +88,33 @@ function SendSession({
     [pick, units, notSendable],
   );
 
-  async function createLink(input: {
-    listingIds: string[];
-    recipientName: string;
-  }): Promise<CreateLinkResult> {
-    // The sample company has no database: a made-up link, and no request (Review Focus 5).
-    if (!live)
-      return {
-        ok: true,
-        url: sampleLinkUrl(window.location.origin, (n) =>
-          crypto.getRandomValues(new Uint8Array(n)),
-        ),
-      };
-    const res = await fetch("/api/v1/share-links", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(input),
-    });
-    if (res.status === 201) return { ok: true, url: ((await res.json()) as { url: string }).url };
-    if (res.status === 422) {
-      const body = (await res.json()) as {
-        refused?: { id: string; why: SendRefusal }[];
-      };
-      if (body.refused && body.refused.length > 0) return { ok: false, refused: body.refused };
-    }
-    return { ok: false, error: true };
+  // The photos that may go with a unit: chosen by the listings module's public photo rule, on the server for a real
+  // company and over the drawn photos for the sample one (AC-3, AC-11); at most ten, named by place.
+  async function loadPhotos(id: string, position: number): Promise<File[]> {
+    const photos = await sharePhotos(id, live);
+    return Promise.all(
+      sharePhotoFiles(photos, position).map(async (f) => {
+        // An error answer (the photo turned Private or was removed, the session ended) is a photo not loaded, never a
+        // file: the panel then says so and the text goes alone.
+        const res = await fetch(f.href);
+        if (!res.ok) throw new Error(`photo ${f.fileName} answered ${res.status}`);
+        const blob = await res.blob();
+        return new File([blob], f.fileName, { type: blob.type || "image/jpeg" });
+      }),
+    );
   }
 
-  const view = useSendPanel({
-    units: sendUnits,
+  const view = useCopyPanel({
+    units: sendUnits.map((x) => ({
+      id: x.id,
+      code: x.code,
+      label: [x.code, x.building].filter(Boolean).join(" · "),
+      copyText: x.copyText ?? "",
+    })),
     excluded,
     unitWord: u,
-    sentWord,
-    reasons,
     onRemove: (id) => setOrder((o) => dropFromPick(o, [id])),
-    createLink,
-    onShared: ({ how, recipientName, count }) => {
-      // Copied with no share sheet: nothing has gone out yet. The panel stays, saying to paste it into the chat app
-      // (ST-send-copied); the ticks stay until the person closes it or sends from the share sheet.
-      if (how === "da-chep") return;
-      if (!live)
-        rememberSampleSend({
-          id: crypto.randomUUID(),
-          recipientName,
-          units: sendUnits.map((x) => `${x.code} · ${x.building}`),
-          sentAt: new Date().toISOString(),
-        });
-      setOrder([]);
-      closePickAddress();
-      notifyResult({
-        message: SEND_COPY.sent(sentWord, count, u, recipientName || undefined),
-        next: { label: SEND_COPY.viewSent(sentWord), onClick: () => router.push(sentHref) },
-      });
-    },
+    loadPhotos,
     opening,
   });
 
@@ -187,8 +144,8 @@ function SendSession({
     labelAll: SEND_COPY.pickAllLabel(u),
     strip: <SendStrip pick={pick} unitWord={u} onSend={startSend} onClear={clear} />,
     // Opened from the strip in this visit, the panel stays while the address holds it, also once its last unit has
-    // left it (taken out, or refused by the server): the line saying why is still read, and «Tạo link» is off with no
-    // unit (AC-3, S4 round 1 finding t4). Opened by the address alone with nothing ticked, the effect above closes it.
+    // left it: the line saying why is still read, and «Chép tất cả» is off with no unit (AC-3). Opened by the address
+    // alone with nothing ticked, the effect above closes it.
     draft: open && (pick.picked > 0 || opening > 0) ? view : null,
   };
   return (
