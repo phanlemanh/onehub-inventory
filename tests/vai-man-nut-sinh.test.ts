@@ -167,6 +167,7 @@ describe("giu-moi-man", () => {
       "not-found",
       "profile",
       "proto",
+      "proto-ghi-cuoc-goi",
       "proto-permitted-actions",
       "roles",
       "sent",
@@ -179,10 +180,10 @@ describe("giu-moi-man", () => {
 describe("bang-du-muc", () => {
   // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
   // Row 19a adds the sections of its two planned screens.
-  it("the generated file: 17 sections, 4 columns, 4 role rows each", () => {
+  it("the generated file: 18 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(17);
+    expect(heads).toHaveLength(18);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
