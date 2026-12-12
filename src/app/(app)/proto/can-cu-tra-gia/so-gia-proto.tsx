@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { label } from "@/modules/company-config";
-import { readPrice } from "@/modules/listings";
+import { bandOf, percentOff, readPrice, type Band } from "@/modules/listings";
 
 import { netOf, type Inclusion } from "../ghi-cuoc-goi/call-proto-data";
 
@@ -125,31 +125,14 @@ export const floorsFor = (state: SoGiaState): readonly FloorSaid[] =>
 export const netOfComp = (c: CompUnit): number | null =>
   c.inclusion === null ? null : netOf(c.price, c.inclusion, BROKERAGE_BP);
 
-export interface Band {
-  low: number;
-  mid: number;
-  high: number;
-  count: number;
-}
+// The band and the percent are the module's rules (row 14b, task 3): one place each.
+export { bandOf, type Band };
 
-/** Low, median, high of the nets; an even count takes the mean of the two middle values, rounded down to the đồng. */
-export function bandOf(nets: readonly number[]): Band | null {
-  if (nets.length < 2) return null;
-  const s = [...nets].sort((a, b) => a - b);
-  const h = Math.floor(s.length / 2);
-  const mid = s.length % 2 ? s[h]! : Math.floor((s[h - 1]! + s[h]!) / 2);
-  return { low: s[0]!, mid, high: s[s.length - 1]!, count: s.length };
-}
-
-/** «7,6 %» and its direction against a base, one decimal, comma; null when equal at one decimal.
- * The words «cao hơn» / «thấp hơn» carry the direction, so the number has no sign (owner, 12/12). */
+/** «7,6 %» and its direction against a base; null when equal at one decimal. */
 export function pct(value: number, base: number): { sign: 1 | -1; text: string } | null {
-  const p = Math.round(((value - base) / base) * 1000) / 10;
-  if (p === 0) return null;
-  return {
-    sign: p > 0 ? 1 : -1,
-    text: `${Math.abs(p).toFixed(1).replace(".", ",")} %`,
-  };
+  const p = percentOff(value, base);
+  if (!p || p.direction === "equal") return null;
+  return { sign: p.direction === "above" ? 1 : -1, text: `${p.percent} %` };
 }
 
 function againstMid(net: number, mid: number): string {

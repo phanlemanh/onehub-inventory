@@ -17,6 +17,27 @@ export function resultColumns(panelWidth: number): 2 | 4 {
   return panelWidth >= RESULT_ROW_MIN ? 4 : 2;
 }
 
+/** The tabs of the call mode, in order. */
+export type CallTab = "price" | "missing" | "history" | "compare";
+
+/**
+ * The tabs of the call mode for a listing (row 14b, AC-1): «So giá» comes last, after the three of row 14a, and only for a
+ * sale — the band is of the net to seller, which a lease has none of.
+ */
+export function callTabs(transaction: "sale" | "lease"): readonly CallTab[] {
+  return transaction === "sale"
+    ? ["price", "missing", "history", "compare"]
+    : ["price", "missing", "history"];
+}
+
+/** From this panel width on, «So giá» sets its two blocks side by side, each at least half of it. */
+export const COMPARE_SIDE_MIN = 640;
+
+/** Whether the two blocks of «So giá» stand side by side in a panel `panelWidth` px wide. */
+export function compareSide(panelWidth: number): boolean {
+  return panelWidth >= COMPARE_SIDE_MIN;
+}
+
 /** What the head of the call mode reads from a listing. */
 export type CallHeadListing = Pick<
   Listing,
