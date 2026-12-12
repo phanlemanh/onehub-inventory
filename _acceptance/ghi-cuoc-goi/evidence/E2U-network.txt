@@ -1,43 +1,23 @@
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/brand/logo-mark.svg
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/brand/logo-mark.svg
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/brand/logo-mark.svg
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
-200 GET http://127.0.0.1:3470/brand/logo-mark.svg
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-CONSOLE-ERROR Failed to load resource: the server responded with a status of 500 (Internal Server Error)
---run b--
+== app-origin responses/failures ==
 200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
 200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
 200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
 200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
 200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
 200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
-500 GET http://127.0.0.1:3470/api/v1/listings/4d415500-0001-4000-8000-00000000001a/events
+200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/inventory?role=ListAgent&record=4d415500-0001-4000-8000-00000000001a
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+== console error/warning ==

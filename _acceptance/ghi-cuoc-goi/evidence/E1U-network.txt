@@ -1,98 +1,112 @@
-1024-light GET 200 http://127.0.0.1:3470/inventory
-1024-light GET 200 http://127.0.0.1:3470/inventory?record=637220d9-e71e-55d4-9d92-36eca205c3f1
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/photos
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/inventory
-1024-dark GET 200 http://127.0.0.1:3470/inventory?record=637220d9-e71e-55d4-9d92-36eca205c3f1
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/photos
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1024-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/inventory
-1440-light GET 200 http://127.0.0.1:3470/inventory?record=637220d9-e71e-55d4-9d92-36eca205c3f1
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/photos
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-light GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/inventory
-1440-dark GET 200 http://127.0.0.1:3470/inventory?record=637220d9-e71e-55d4-9d92-36eca205c3f1
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/photos
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/company/fee-schedule
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-1440-dark GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-414 GET 200 http://127.0.0.1:3470/inventory?record=637220d9-e71e-55d4-9d92-36eca205c3f1
-414 GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-414 GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/photos
-414 GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/owners
-414 GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
-414 GET 200 http://127.0.0.1:3470/api/v1/listings/637220d9-e71e-55d4-9d92-36eca205c3f1/events
+200 GET /login?next=%2F
+200 POST /api/v1/auth/code
+200 POST /api/v1/auth/session
+200 GET /
+200 GET /inventory
+200 GET /inventory?record=67288027-40a7-539e-a152-5986f7a2fe75
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/photos
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /inventory
+200 GET /inventory?record=67288027-40a7-539e-a152-5986f7a2fe75
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/photos
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /inventory
+CONSOLE-ERROR A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` wh
+200 GET /inventory?record=67288027-40a7-539e-a152-5986f7a2fe75
+FAILED POST http://127.0.0.1:3470/__nextjs_original-stack-frames net::ERR_ABORTED
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/photos
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /inventory
+200 GET /inventory?record=67288027-40a7-539e-a152-5986f7a2fe75
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/photos
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/company/fee-schedule
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /inventory?record=67288027-40a7-539e-a152-5986f7a2fe75
+FAILED GET http://127.0.0.1:3470/api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events net::ERR_ABORTED
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/photos
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/owners
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events
+200 GET /api/v1/listings/67288027-40a7-539e-a152-5986f7a2fe75/events

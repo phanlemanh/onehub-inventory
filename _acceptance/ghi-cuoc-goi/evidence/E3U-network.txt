@@ -1,0 +1,11 @@
+200 POST http://127.0.0.1:4668/api/v1/auth/code
+200 POST http://127.0.0.1:4668/api/v1/auth/session
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/owners
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/owners
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/photos
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/events
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/events
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/events
+200 GET http://127.0.0.1:4668/api/v1/listings/1b3f8957-0233-5cce-9f08-cb079581b9bc/events
+200 GET http://127.0.0.1:4668/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4668/api/v1/company/fee-schedule

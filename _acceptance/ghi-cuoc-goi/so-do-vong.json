@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "slug": "ghi-cuoc-goi",
+  "ghi_luc": "2026-12-12T05:23:02Z",
+  "vong_cham": 2,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "BLOCKED",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    }
+  ],
+  "lam_lai": [
+    {
+      "nguon": "r2",
+      "tang": "bai-kiem-ha-tang"
+    }
+  ],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 1,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [
+    "r1"
+  ],
+  "thuoc_vat": {
+    "vat": [
+      337,
+      24
+    ],
+    "thuoc": [
+      12,
+      10
+    ],
+    "nhat": 1
+  },
+  "gio_may": {
+    "gio_may": 11.02,
+    "gio_cho": 5.82,
+    "phan_tram_tuan": 138.51
+  }
+}
