@@ -34,8 +34,9 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   1440 vùng chỉ có một lớp khung (đúng một phần tử của vùng vẽ viền khung), ở 360, 414 không quá một lớp khung (điện
   thoại giữ không khung như ảnh đã duyệt; chủ kho 2026-12-12); Given 1024 hay 1440, Then số dòng («60 dòng», «12 / 60 dòng»)
   hiện đúng một lần, ở chân bảng, không ở thanh công cụ; Given 360 hay 414, Then số dòng hiện ở hàng công cụ điện thoại;
-  Given Bảng hàng ở 1024×768 và 1440×900, Then đáy vùng cách đáy khung nhìn 16 px (±1) và vùng cuộn của lưới cao hơn ít
-  nhất 32 px so với cùng khổ trên `main` `f1a80b3e` (số của `main` ghim trong bài đo).
+  Given Bảng hàng ở 1024×768 và 1440×900, kể cả khi đang chọn ô, Then đáy vùng cách đáy vùng làm việc 16 px (±1), tức
+  cách đáy khung nhìn 24 px, trang không cuộn (luật Q2 của chủ kho, buổi BH 2026-11-27), và vùng cuộn của lưới cao hơn ít
+  nhất 32 px so với cùng khổ trên `main` `f1a80b3e` (số của `main` ghim trong bài đo) (chủ kho 2026-12-13).
 - **AC-2** — (D1 thanh công cụ) Given Bảng hàng ở 1024 hay 1440 với ngăn hồ sơ đóng, nổi và ghim, Then thanh công cụ xếp
   từ trái sang phải: «Nhóm theo Toà», «Cột», rồi khoảng trống, rồi nút góc nhìn («Thêm góc nhìn», chủ kho chọn (a) ở Hỏi-3;
   hay «Lưu thay đổi» và «Lưu thành mới» khi góc nhìn đang mở có thay đổi), rồi «Toàn màn
