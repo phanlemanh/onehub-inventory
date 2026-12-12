@@ -605,3 +605,18 @@ decisions:
     source: "the picture decision sheet of 2026-12-03 (artifact BFYsgz4iWwSoqpdjcCuFem), option B: every dialog, panel and sheet shows a visible close; the phone's navigation sheet gains its ×"
     check: "e2e:tests/e2e/thanh-duoi.spec.ts"
     note: "answered by Manh Phan on 2026-12-03: «theo khuyến nghị»; the phone's navigation sheet gained its × in record ap-quyet-dinh-thiet-ke-0312, held by tests/e2e/thanh-duoi.spec.ts («x tren tam»)"
+  - id: plug-foundations
+    layer: governance
+    kind: judgment
+    source: "plug:tokens"
+    note: "confirmed by Phan Le Manh on 2026-12-12"
+  - id: plug-content
+    layer: governance
+    kind: judgment
+    source: "plug:ux-copy"
+    note: "confirmed by Phan Le Manh on 2026-12-12"
+  - id: plug-accessibility-report
+    layer: governance
+    kind: judgment
+    source: "plug:axe"
+    note: "confirmed by Phan Le Manh on 2026-12-12"

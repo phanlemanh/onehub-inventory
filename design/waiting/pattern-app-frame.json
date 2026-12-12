@@ -1,0 +1,13 @@
+{
+  "id": "pattern-app-frame",
+  "question": "Giữ trang khung app-frame (design/patterns/app-frame.md) làm kiểu màn khung, đọc AppShell đang chạy (src/components/templates/app-shell.tsx) làm nguồn?",
+  "recommendation": "Giữ: trang chỉ ghi lại khung đang chạy làm nguồn, không đổi mã; P3 của bản phát hành cần trang này",
+  "basis": "adopt 0.140.2 viết trang này từ khung đang chạy; audit --parts báo P3 chưa tới vì không trang nào dưới design/patterns nêu app-shell.tsx làm nguồn",
+  "hard_to_undo": true,
+  "item": "pattern:app-frame",
+  "asked_on": "2026-12-12",
+  "filed": "e6311ca2bafbb351",
+  "answer": "keep",
+  "by": "Phan Le Manh",
+  "on": "2026-12-12"
+}

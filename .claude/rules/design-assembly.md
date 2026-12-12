@@ -26,6 +26,11 @@ what another screen does with what this one adds. The sheet names where such cho
 the screen. Ask each as the section «Questions only the owner answers» says, and go on with
 your recommendation.
 
+## Plugs the owner chose
+
+- At the content socket the owner chose ux-copy (`decision:plug-content`): when you write or change the words a person reads, use the skill `design:ux-copy`. After you build or change a screen, review it with the plugin's review command and hand the skill `design:ux-copy` its pictures and pack; then declare what it found, or why it did not look. Each screen's list says you used it, or why not, with one choice whose basis is `decision:plug-content`: the gate fails without it.
+- At the accessibility report socket the owner chose axe (`decision:plug-accessibility-report`): when you report how accessible the product is, use the skill `axe-core`.
+
 ## Type
 
 - Running text is set in the typeface the font loader in src/app/layout.tsx sets as `--font-sans` and headings in `var(--font-sans)`, as `src/app/globals.css` sets them today, adopted as found: the gate holds `--font-heading` to it.

@@ -2,6 +2,25 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-12: answers on the decision sheet
+
+<!-- design-assembly: answers -->
+
+- changed: plug-foundations kept; plug-content kept; plug-accessibility-report kept
+- why: the owner's answers on the decision sheet
+- answered by: Phan Le Manh
+- files: design/decisions.yaml
+- plugin: design-assembly 0.140.2
+
+## 2026-12-12: plugs chosen for three sockets, and the app frame kept
+
+- changed: decision:plug-foundations chooses tokens (the plugin's own plug, as before); decision:plug-content chooses ux-copy; decision:plug-accessibility-report chooses axe
+- changed: design/patterns/app-frame.md reads the running AppShell (src/components/templates/app-shell.tsx) as the frame's source
+- why: the plugs step of adopt 0.140.2 asked the three sockets where a measured outside plug is here; the frame page closes the frame part of P3
+- answered by: Phan Le Manh on 2026-12-12, each as recommended (files of design/answers/ of that day)
+- screens to bring over: none; from now on a screen built or changed declares whether ux-copy reviewed its words (.claude/rules/design-assembly.md)
+- plugin: design-assembly 0.140.2
+
 ## 2026-12-12: rule written: `structure:OwnerCall/create`
 
 <!-- design-assembly: rule -->
