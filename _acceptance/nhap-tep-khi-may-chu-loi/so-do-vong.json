@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nhap-tep-khi-may-chu-loi",
-  "ghi_luc": "2026-12-04T13:26:16Z",
-  "vong_cham": 5,
+  "ghi_luc": "2026-12-12T01:14:45Z",
+  "vong_cham": 7,
   "luot": [
     {
       "vong": 1,
@@ -34,6 +34,18 @@
       "vong": 5,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 6,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 7,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -48,10 +60,14 @@
     {
       "nguon": "r4",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r6",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 2,
+    "bai-kiem-ha-tang": 3,
     "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -66,14 +82,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      20,
-      4
+      106427,
+      4078
     ],
     "thuoc": [
-      10,
-      0
+      17309,
+      12
     ],
-    "nhat": 1
+    "nhat": 173
   },
-  "gio_may": null
+  "gio_may": {
+    "gio_may": 73.65,
+    "gio_cho": 108.75,
+    "phan_tram_tuan": 99.51
+  }
 }
