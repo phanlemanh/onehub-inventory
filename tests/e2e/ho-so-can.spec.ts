@@ -480,7 +480,20 @@ test.describe("E2 · the record floats beside the grid", () => {
       const button = page.locator(`[data-slot="${slot}"]`);
       // Both buttons stand in the toolbar: a missing one fails here rather than being skipped.
       await expect(button).toHaveCount(1);
-      await expect(button).toHaveAttribute("title", /.+/);
+      // The hint is the button's `title`, or the store's Tooltip reading its name (row VP10-3 gives «Toàn màn hình» the
+      // Tooltip, its design.md components table; two hints on one button would stack).
+      if (!(await button.getAttribute("title"))) {
+        const name = (await button.getAttribute("aria-label")) ?? "";
+        expect(name).not.toBe("");
+        await button.hover();
+        await expect(
+          page
+            .locator('[role="tooltip"], [data-slot="tooltip-content"]')
+            .filter({ hasText: name })
+            .first(),
+        ).toBeVisible();
+        await page.mouse.move(0, 0);
+      }
       // Its words are for assistive tech only: the button is no wider than an icon button.
       expect((await button.boundingBox())!.width).toBeLessThanOrEqual(40);
     }
