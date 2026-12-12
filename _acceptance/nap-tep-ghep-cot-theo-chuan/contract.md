@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-11
 design_doc: docs/superpowers/specs/2026-12-11-nap-tep-ghep-cot-theo-chuan-design.md
@@ -75,3 +75,7 @@ Hàng này không đổi vai nào vào màn nào: bước Ghép cột nằm tron
 
 - Không đổi `ontology/` khái niệm: chữ mới là chữ của màn ở `src/modules/imports/ui/copy.ts`; mục ImportTemplate trong wiki ghi thêm khớp một phần.
 - Trùng tệp với việc khác: `ontology/labels.yaml` và `src/generated/labels.ts` (PR #288, #268) — hàng này không định chạm, chạm thì chỉ thêm dòng; `tests/e2e-db/nhap-excel.spec.ts` (PR #263) — thêm ca cuối tệp; `docs/plan/lo-trinh.json` (PR #288) — chỉ chuyển mã HD4.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-13:
+  - Ngoài-1: bấm vào ô «Gọi cột này là … trên bảng» của cột «Giá KBP» hay «Giá BP» thì lần nhập ấy không ghi giá đã gồm hay chưa gồm phí, và màn không báo.
+  - Ngoài-4: tên các kiểu trường riêng được viết ở hai nơi (màn Nạp tệp và màn Cài đặt); đổi chữ ở một nơi thì hai màn gọi khác nhau.
+  - Ngoài-5: cột có tên bắt đầu bằng «Số» như «Số phòng ngủ», «Số tầng» bị hỏi nhầm là Pháp lý; người dùng bấm «Không phải» thì cột thành trường riêng.
