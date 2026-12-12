@@ -56,7 +56,9 @@ type Seen = "company" | "own" | null;
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
-const DB_CELLS = 472; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 14b (migration 036): owner_floor_prices select under viewOwnerPhone and insert under recordOwnerCall, 2 doors × 4
+// roles — 8.
+const DB_CELLS = 480; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -364,6 +366,57 @@ function revealMarks(w: World): Promise<string> {
     marksOf.set(w, p);
   }
   return p;
+}
+
+// Row 14b: on the listing each person of A keeps, one owner call and one floor named in it, loaded once per world by the
+// owner. Read like the owners of the listing (viewOwnerPhone), added like the call (recordOwnerCall).
+interface FloorRows {
+  call: Record<string, string>;
+  floor: Record<string, string>;
+}
+const floorsOf = new WeakMap<World, Promise<FloorRows>>();
+function floorFixture(w: World): Promise<FloorRows> {
+  let p = floorsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const { listing } = await ownerFixture(w);
+      const rows: FloorRows = { call: {}, floor: {} };
+      for (const [who, id] of Object.entries(listing)) {
+        const call = (
+          await w.db.owner.query<{ id: string }>(
+            `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+             values ($1, $2, 'PriceKept', $3, '{ListAgent}') returning id`,
+            [w.A, id, w.id[who as Person]],
+          )
+        ).rows[0]!.id;
+        rows.call[who] = call;
+        rows.floor[who] = (
+          await w.db.owner.query<{ id: string }>(
+            `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+             values ($1, $2, $3, 2600000000, '2026-12-12', $4) returning id`,
+            [w.A, id, call, w.id[who as Person]],
+          )
+        ).rows[0]!.id;
+      }
+      return rows;
+    })();
+    floorsOf.set(w, p);
+  }
+  return p;
+}
+
+/** Reads the floors as `who`: own when only the floor of one's own listing shows, company when everyone's do. */
+async function floorRead(w: World, who: Person): Promise<Seen> {
+  const { floor } = await floorFixture(w);
+  return asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query("select id from owner_floor_prices");
+    const ids = new Set((rows as { id: string }[]).map((r) => r.id));
+    const all = Object.values(floor);
+    if (ids.size === 0) return null;
+    if (all.every((id) => ids.has(id)) && ids.size === all.length) return "company" as Seen;
+    if (ids.size === 1 && ids.has(floor[who]!)) return "own" as Seen;
+    return `?${ids.size}` as Seen;
+  });
 }
 
 /** Reads one owner table as `who`: own when only the rows of one's own listing show, company when everyone's do. */
@@ -1018,6 +1071,31 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         if (ids.length === 1 && ids[0] === w.id[who]) return "own" as Seen;
         return (ids.length > 1 ? "company" : `?${ids.length}`) as Seen;
       });
+    // Row 14b: the owner's floors, read through the owners' cell and added with the call.
+    case "table owner_floor_prices select":
+      return floorRead(w, who);
+    case "table owner_floor_prices insert": {
+      // Own when a floor on the listing one keeps goes through and one on the listing another keeps does not.
+      const { listing } = await ownerFixture(w);
+      const { call } = await floorFixture(w);
+      const tryOne = (target: Person) =>
+        asPerson(w, who, A, async (c) => {
+          try {
+            const r = await c.query(
+              `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+               values ($1, $2, $3, 2500000000, '2026-12-12', $4)`,
+              [A, listing[target], call[target], w.id[who]],
+            );
+            return r.rowCount ?? 0;
+          } catch (err) {
+            if (code(err) === "42501") return 0;
+            throw err;
+          }
+        });
+      const own = await tryOne(who);
+      const other = await tryOne(otherOf(who));
+      return (own === 1 ? (other === 1 ? "company" : "own") : other === 1 ? "?" : null) as Seen;
+    }
     // Row 13: the owners of a listing, their contacts and the reveal marks.
     case "table listing_owners select":
       return ownerRead(w, who, "listing_owners");
