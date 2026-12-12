@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f8a6821240dfbe9ca10635b1517c769311d5dd4d
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-12
 ---
 
 # Evidence Report: nhap-tep-khi-may-chu-loi
