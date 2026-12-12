@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bước Ghép cột hỏi theo thứ sản phẩm cần biết, máy đoán sẵn cột theo cả tên lẫn giá trị, nên tệp thật lần đầu chỉ còn vài câu thay vì mười sáu.",
+  "feature_plain": "Bước Ghép cột hỏi theo thứ sản phẩm cần biết, máy đoán sẵn cột theo cả tên lẫn giá trị, nên tệp thật lần đầu chỉ còn vài câu thay vì mười sáu. Ba việc anh cần biết trước khi ký: (1) hàng này thêm một cột vào cơ sở dữ liệu, để lần nạp nhớ cách ghép cột của cả tệp và mọi gói 200 dòng ghi theo đúng cách ấy; (2) luật «tệp lần hai có hai cột đổi chỗ» của hàng nhập Excel đổi theo lời anh 12/12 «Nhận theo tên cột» — máy nhận mỗi cột theo tên, không hỏi lại; (3) một lần nạp đã mở trước bản cập nhật mà còn ghi dở thì không ghi tiếp được: màn nói đã ghi bao nhiêu dòng, các dòng ấy vẫn giữ, và bảo tải lại trang rồi nạp lại tệp. Hồ sơ hàng nhập Excel đang được ghim lại trên bản này; chưa gộp được tới khi ghim xong.",
   "will_do": [
     {
       "id": "AC-1",
