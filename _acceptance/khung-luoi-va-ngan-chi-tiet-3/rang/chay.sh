@@ -33,9 +33,39 @@ UNIT=tests/khung-luoi-3.test.tsx
 E2E=tests/e2e/khung-luoi-3.spec.ts
 E2EDB=tests/e2e-db/khung-luoi-3.spec.ts
 
+# The count a measuring test asserts: the first `assertCount(measured, N` after its title in its spec file.
+wanted() {
+  awk -v t="$2" 'index($0, t) { on = 1 } on && match($0, /assertCount\(measured, [0-9]+/) {
+    print substr($0, RSTART + 22, RLENGTH - 22); exit }' "$1"
+}
+# Red unless the run's output shows the measuring test passed.
+passed() {
+  printf '%s\n' "$1" | grep -F "$2" | grep -q "✓" || { echo "chay.sh: «$2» did not pass" >&2; return 1; }
+}
+# E2 (owner 2026-12-12 16:27, «Cho sửa thước», question h-20261212T090842Z-78 (a)): AC-2's cases without a database
+# plus AC-2b's two changed-view cases, which need a saved view and so the database. Each test asserts its own count;
+# the total of the two must be 12.
+e2() {
+  local t1="AC-2 · toolbar order on the three grid screens" t2="AC-2b · toolbar order with a changed view: the two saves"
+  local n1 n2 out1 out2
+  n1="$(wanted "$E2E" "$t1")"
+  n2="$(wanted "$E2EDB" "$t2")"
+  out1="$(pw "$E2E" -g "AC-2 · ")" || { printf '%s\n' "$out1"; return 1; }
+  printf '%s\n' "$out1"
+  out2="$(pwdb "$E2EDB" -g "AC-2b · ")" || { printf '%s\n' "$out2"; return 1; }
+  printf '%s\n' "$out2"
+  passed "$out1" "$t1"
+  passed "$out2" "$t2"
+  if [ "$((${n1:-0} + ${n2:-0}))" -ne 12 ]; then
+    echo "chay.sh: E2 counts ${n1:-?} + ${n2:-?} cases, not 12" >&2
+    return 1
+  fi
+  echo "chay.sh: E2 ${n1} + ${n2} = 12 cases"
+}
+
 case "${1:-}" in
   E1) pw "$E2E" -g "AC-1 · " ;;
-  E2) pw "$E2E" -g "AC-2 · " ;;
+  E2) e2 ;;
   E3) pw "$E2E" -g "AC-3 · " ;;
   E4) pw "$E2E" -g "AC-4 · " ;;
   E5) pwdb "$E2EDB" -g "AC-5 · " ;;
