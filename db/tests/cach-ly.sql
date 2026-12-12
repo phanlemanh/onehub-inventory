@@ -245,7 +245,13 @@ insert into luat_thu_hep values
   -- id, by a list agent who keeps the listing.
   ('owner_calls', 'owner_calls_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('owner_calls', 'owner_calls_insert_by_permission',
-   '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
+   '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
+  -- 036_gia_day_chu_noi.sql (hàng 14b): floors are read with viewOwnerPhone as the owners of the listing are; a floor is
+  -- added only under the person's own id, by a list agent who keeps the listing, as a call is.
+  ('owner_floor_prices', 'owner_floor_prices_read_by_permission',
+   '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+  ('owner_floor_prices', 'owner_floor_prices_insert_by_permission',
+   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -2431,5 +2437,122 @@ begin
   select count(*) into n from owner_calls;
   if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 1 - n; end if;
   raise notice 'ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền';
+end $$;
+rollback;
+
+-- 40. The owner's floor prices (row 14b, hồ sơ can-cu-tra-gia, AC-5 and AC-8; migration 036): A's floors show only to
+--     those of A who may see the owner's phone of the listing — its keeper and a team lead — and to nobody of B; another
+--     list agent of A, a buyer agent and the company admin read none; a floor is added only on a listing of the same
+--     company, under the person's own id, by the list agent who keeps it, from 1 million to 1,000 billion đồng; the API
+--     role cannot change or delete a floor; a floor leaves with its listing and with its call. Positive control: A's
+--     keeper adds one floor and reads it back.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a3', 'dau-chu-a2@example.test', '[Tên] 03'),
+  ('00000000-0000-4000-8000-0000000000a4', 'quan-tri-a@example.test', '[Tên] 04'),
+  ('00000000-0000-4000-8000-0000000000a5', 'truong-nhom-a@example.test', '[Tên] 05'),
+  ('00000000-0000-4000-8000-0000000000a6', 'dau-khach-a@example.test', '[Tên] 06'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a3', '[Tên] 03', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] 04', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a5', '[Tên] 05', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên] 06', '{BuyerAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Active',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000b0001', '00000000-0000-4000-8000-00000000000b', 'Active',
+   '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into owner_calls (id, company_id, listing_id, outcome, caller_user_id, caller_roles) values
+  ('00000000-0000-4000-8000-0000000ac001', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000a0001', 'PriceKept', '00000000-0000-4000-8000-0000000000a2', '{ListAgent}'),
+  ('00000000-0000-4000-8000-0000000bc001', '00000000-0000-4000-8000-00000000000b',
+   '00000000-0000-4000-8000-0000000b0001', 'PriceKept', '00000000-0000-4000-8000-0000000000b2', '{ListAgent}');
+insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000b0001',
+   '00000000-0000-4000-8000-0000000bc001', 3900000000, '2026-12-01', '00000000-0000-4000-8000-0000000000b2');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001',
+     '00000000-0000-4000-8000-0000000ac001', 4250000000, '2026-12-12', '00000000-0000-4000-8000-0000000000a2');
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: đối chứng — người giữ căn sàn A thấy % giá đáy', n; end if;
+  -- Under 1 million, another person's id, B's company, B's listing: refused.
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 999999, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'owner_floor_prices_net_amount_check');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a3'')',
+    'owner_floor_prices_insert_by_permission');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000b0001'', '
+    '''00000000-0000-4000-8000-0000000bc001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'for table "owner_floor_prices"');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000b0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'owner_floor_prices_insert_by_permission');
+  -- Never changed, never deleted under the API role.
+  perform pg_temp.phai_loi('gia-day-theo-san', 'update owner_floor_prices set net_amount = 1000000',
+    'permission denied for table owner_floor_prices');
+  perform pg_temp.phai_loi('gia-day-theo-san', 'delete from owner_floor_prices',
+    'permission denied for table owner_floor_prices');
+  -- A team lead of A reads it (company scope of viewOwnerPhone).
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a5', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: trưởng nhóm sàn A thấy % giá đáy', n; end if;
+  -- Another list agent of A, a buyer agent of A, A's company admin: no row, and no floor added.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: đầu chủ không giữ căn thấy % giá đáy', n; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: đầu khách thấy % giá đáy', n; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: quản trị sàn thấy % giá đáy', n; end if;
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a4'')',
+    'owner_floor_prices_insert_by_permission');
+  -- Company B: its own floor only; no company in the session: nothing.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from owner_floor_prices where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: sàn B thấy % giá đáy của A', n; end if;
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: đối chứng — sàn B không thấy giá đáy của chính mình'; end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: phiên chưa chọn sàn thấy % giá đáy', n; end if;
+end $$;
+reset role;
+-- A floor leaves with its listing and with its call, and only those.
+do $$
+declare n int;
+begin
+  delete from owner_calls where id = '00000000-0000-4000-8000-0000000bc001';
+  select count(*) into n from owner_floor_prices where listing_id = '00000000-0000-4000-8000-0000000b0001';
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: còn % giá đáy sau khi cuộc gọi bị gỡ', n; end if;
+  delete from listings where id = '00000000-0000-4000-8000-0000000a0001';
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: còn % giá đáy sau khi lần chào bị gỡ', n; end if;
+  raise notice 'ok gia-day-theo-san — đọc theo ô xem số chủ nhà, chỉ người giữ căn thêm, biên 1 triệu, không sửa không xoá, dây chuyền';
 end $$;
 rollback;

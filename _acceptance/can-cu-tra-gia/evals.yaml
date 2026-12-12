@@ -1,0 +1,288 @@
+schema_version: 1
+feature_slug: can-cu-tra-gia
+
+# Lệnh riêng của hồ sơ: bash _acceptance/can-cu-tra-gia/rang/chay.sh <nhóm> (viết ở S3).
+# Cổng dev và Postgres của phần dựng do giám sát G giao cùng lượt dựng (phiên phạm vi dùng 3489 / 5589, lane b14).
+#
+# Nhóm của chay.sh:
+#   luat      vitest · tests/can-cu-tra-gia-luat.test.ts        (luật thuần: chọn căn so, dải, phần trăm, hàng tab)
+#   man       vitest · tests/can-cu-tra-gia-man.test.tsx        (tab So giá: khối, ô Giá đáy mới, lỗi, không lưu trên máy)
+#   db        vitest -c vitest.db.config.ts · tests/db/can-cu-tra-gia.db.test.ts
+#   e2e       playwright · tests/e2e/can-cu-tra-gia.spec.ts --grep-invert axe   (sàn mẫu, 1024 và 1440)
+#   axe       playwright · tests/e2e/can-cu-tra-gia.spec.ts -g axe
+#   e2e-db    playwright -c playwright.db.config.ts · tests/e2e-db/can-cu-tra-gia.spec.ts
+#   ra-ngoai  vitest · tests/can-cu-tra-gia-ra-ngoai.test.ts     (SP-4, đồ thị nhập)
+#   mo-hinh   vitest · tests/can-cu-tra-gia-mo-hinh.test.ts, rồi make ontology
+#   cach-ly   bash db/scripts/cach-ly.sh trên Postgres của lượt  (bộ cách ly của kho, có ca của owner_floor_prices)
+#   pha-thu   node _acceptance/can-cu-tra-gia/rang/pha-thu.mjs   (mỗi cặp phá thử → thông điệp đỏ đã ghim; eval E11)
+#             Chạy trên worktree tạm ở .acceptance-runs/can-cu-tra-gia/pha-thu-<lượt>/ dựng từ HEAD, không trên cây
+#             đang chấm; cặp của nhóm db dùng một cơ sở dữ liệu riêng, xoá khi xong.
+#
+# Ma trận viết trước (số ô ghim trong tên ca):
+#   AC-1  hang-tab-8-o        ngăn một cột · hai cột × căn bán · cho thuê × trước · sau khi đổi tab (8 ô)
+#   AC-2  chon-can-so-30-o    toà cùng · khác × phòng ngủ bằng · khác · căn gọi chưa có × 6 trạng thái, gộp thành 30 ô
+#                             có kỳ vọng riêng (bán · thuê, có · không giá, giá trị riêng · danh mục), cộng sàn khác (0 căn)
+#   AC-3  dai-12-o            0 · 1 · 2 · 3 · 4 căn × có · không căn lệch xa (trung vị ≠ trung bình) cộng bao phí lẫn
+#                             không bao phí và căn không đọc được mức thuế phí (12 ô); vị trí dưới · bằng · trên giữa
+#   AC-5  gia-day-10-o        5 vai × có · không giá đáy (10 ô)
+#   AC-6  ghi-gia-day-18-o    6 kết quả × có giá đáy hợp lệ · chữ không đọc được · không giá đáy (18 ô); cộng biên
+#                             999.999 · 1.000.000 · 1.000 tỷ · 1.000 tỷ + 1 đồng và ranh giới 17:00 UTC
+#   AC-7  loi-doc-4-o         khối căn so · khối giá đáy × mất mạng · lỗi máy chủ (4 ô)
+#
+# Cặp phá thử (cùng dữ liệu, chiều đỏ ghim thông điệp; chạy ở S3):
+#   pha-thu-tab-dau            → «hang-tab-8-o: So giá không đứng cuối»
+#   pha-thu-so-theo-ten-toa    → «chon-can-so-30-o: so theo tên toà, không theo khoá toà»
+#   pha-thu-lay-da-ban         → «chon-can-so-30-o: có căn Đã bán trong tập so»
+#   pha-thu-bo-khoa-san-so     → «chon-can-so-30-o: thấy căn của sàn khác»
+#   pha-thu-giua-trung-binh    → «dai-12-o: giữa không phải trung vị»
+#   pha-thu-so-thang-gia-chao  → «dai-12-o: dải không tính trên về tay»
+#   pha-thu-goi-y-gia          → «khong-goi-y: có gợi ý mức giá»
+#   pha-thu-gia-day-ca-san     → «gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy»
+#   pha-thu-bo-luat-hang-day   → «gia-day-db: câu đọc thẳng bảng trả giá đáy cho người không có quyền»
+#   pha-thu-day-khong-nghe     → «ghi-gia-day-18-o: ghi giá đáy kèm Không nghe máy»
+#   pha-thu-day-tang-phien-ban → «ghi-gia-day-18-o: giá đáy đổi căn»
+#   pha-thu-day-ngay-theo-may  → «ghi-gia-day-18-o: ngày nói theo múi giờ của máy»
+#   pha-thu-tu-choi-con-day    → «tu-choi-khong-ghi-day: còn dòng giá đáy sau khi bị từ chối»
+#   pha-thu-bo-khoa-san-day    → «gia-day-cach-ly: thấy dòng của sàn khác»
+#   pha-thu-day-luu-tren-may   → «khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt»
+#   pha-thu-sharing-doc-day    → «ra-ngoai: thư mục ra ngoài tới được giá đáy»
+#   pha-thu-loi-chan-ca-goi    → «loi-doc-4-o: một khối lỗi chặn cả trạng thái Gọi»
+#   pha-thu-bo-nhan-gia-day    → «khai-niem-gia-day: thiếu nhãn của khái niệm»
+#   pha-thu-phong-ngu-danh-muc-truoc → «chon-can-so-30-o: dùng số phòng ngủ danh mục khi sàn đã có giá trị riêng»
+#   pha-thu-xoa-can-mat-day-ngam → «xoa-can-co-gia-day: gỡ lần nhập xoá căn đã có giá đáy»
+#   pha-thu-day-trong-lich-su  → «khong-o-xem: giá đáy hiện ở Lịch sử hay Xem»
+# Tổng 21 cặp; pha-thu.mjs ghim hằng 21 và đỏ khi số cặp trong danh sách của nó khác hằng.
+# axe (E1A) không có cặp phá thử: đối chứng của nó chạy trong cùng lượt (một mảnh chữ xám nhạt cố ý, phải bị báo).
+
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/compare-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
+    expected: "exit 0; ca 'hang-tab-8-o' (8 ô, hằng 8): hàng tab là Tính giá · Còn thiếu · Lịch sử · So giá đúng thứ tự, mở sẵn Tính giá; tab So giá theo thứ tự dải ba số (Về tay căn này · Giá đáy chủ nói · Mức giữa cùng loại), ô Giá đáy mới, khối Cùng loại trong toà; ngăn hai cột thì Tính giá có bản gọn (hai số Giá đáy chủ nói, Mức giữa cùng loại kèm nhãn lệch, thanh dải), một cột thì không; căn cho thuê không có tab So giá; đổi tab giữ giá trị ô Giá đáy mới và các ô của 14a. Chiều đỏ: pha-thu-tab-dau → «hang-tab-8-o: So giá không đứng cuối»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1U
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/compare-*.tsx]
+    steps:
+      - "Đăng nhập Đầu chủ trên Postgres của lượt có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
+      - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440)"
+      - "Gõ «2,6 tỷ» vào Giá đáy mới ở tab So giá, sang Tính giá rồi về So giá; chụp tab So giá"
+      - "Mở một căn cho thuê mình giữ ở trạng thái Gọi; chụp hàng tab"
+    expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có dải ba số trên cùng, rồi ô Giá đáy mới, rồi Cùng loại trong toà; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; căn cho thuê không có tab So giá; không cuộn ngang, không chữ bị cắt ở cả bốn ảnh sáng và tối"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E1A
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh axe
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx, tests/e2e/can-cu-tra-gia.spec.ts]
+    expected: "exit 0; phép quét axe (WCAG 2.2 AA) trên tab So giá ở 1024 và 1440, sáng và tối, không báo lỗi nào; đối chứng trong cùng lượt: một mảnh chữ xám nhạt cố ý bị báo"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1K
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can (tab So giá nằm trong trạng thái Gọi của hồ sơ căn, không Sheet, Dialog hay DataGrid trong hồ sơ)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1F
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx, src/modules/listings/ui/record-parts/floor-*.tsx]
+    expected: "exit 0; không mã màu thô trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh luat
+    paths: [src/modules/listings/comparables.ts, tests/can-cu-tra-gia-luat.test.ts]
+    expected: "exit 0; ca 'chon-can-so-30-o' (30 ô, hằng 30) trên hàm chọn thuần: đúng cùng buildingKey, cùng số phòng ngủ (giá trị riêng trước, danh mục sau), Đang bán hay Đang giao dịch, căn bán có giá chào và điều kiện phí, trừ chính căn; căn gọi chưa có phòng ngủ thì cả toà kèm cờ 'ca-toa' và không dải (theo Hỏi-9). Chiều đỏ: pha-thu-so-theo-ten-toa → «chon-can-so-30-o: so theo tên toà, không theo khoá toà»; pha-thu-lay-da-ban → «chon-can-so-30-o: có căn Đã bán trong tập so»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2b
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/comparables-read.ts, src/modules/listings/listings-http.ts, tests/db/can-cu-tra-gia.db.test.ts]
+    expected: "exit 0; ca 'can-so-api' (GET /api/v1/listings/{id}/comparables trên Postgres có hai sàn cùng toà danh mục: trả đúng tập của chính sàn như hàm thuần trên cùng dữ liệu, 0 căn của sàn khác; câu đọc thẳng dưới vai ứng dụng với sàn A không trả căn của sàn B; người không có viewListings → 403). ca 'phong-ngu-rieng-truoc' (căn so có số phòng ngủ ghi qua cửa ghi thật của hàng 3h khác giá trị danh mục; danh sách mã căn kỳ vọng ghim sẵn, không so với hàm thuần). Chiều đỏ: pha-thu-bo-khoa-san-so → «chon-can-so-30-o: thấy căn của sàn khác»; pha-thu-phong-ngu-danh-muc-truoc → «chon-can-so-30-o: dùng số phòng ngủ danh mục khi sàn đã có giá trị riêng»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2U
+    criterion: AC-2
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
+    steps:
+      - "Đầu chủ mở trạng thái Gọi của một căn mình giữ chưa có số phòng ngủ ở 1440; sang tab So giá; chụp"
+      - "Mở trạng thái Gọi của một căn có số phòng ngủ ở toà có căn cùng loại; sang tab So giá; chụp"
+    expected: "căn chưa có phòng ngủ: đầu khối «Cả toà · n căn», mức giữa «—» kèm «chưa thành dải», nút ⓘ nói «Căn này chưa có số phòng ngủ nên liệt cả toà», danh sách gồm căn nhiều số phòng ngủ của cùng toà và không thanh dải (theo Hỏi-9); căn có phòng ngủ: chỉ căn cùng số phòng ngủ, trạng thái chỉ Đang bán hay Đang giao dịch"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh luat
+    paths: [src/modules/listings/comparables.ts, tests/can-cu-tra-gia-luat.test.ts]
+    expected: "exit 0; ca 'dai-12-o' (12 ô, hằng 12): thấp, cao, giữa (trung vị; chẵn: trung bình hai số giữa làm tròn xuống) đúng số viết trước; ô có căn lệch xa cho trung vị khác trung bình; vị trí căn đang gọi «cao hơn giữa +x,x %», «thấp hơn giữa −x,x %», «bằng giữa»; căn không đọc được mức thuế phí không vào dải; 0 · 1 căn ra đúng câu; ca 've-tay-nhu-bang-hang' (về tay mỗi căn so bằng đúng số cột Về tay của Bảng hàng trên cùng dữ liệu, có mức thuế phí đổi giữa hai lần đặt giá). Chiều đỏ: pha-thu-giua-trung-binh → «dai-12-o: giữa không phải trung vị»; pha-thu-so-thang-gia-chao → «dai-12-o: dải không tính trên về tay»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3U
+    criterion: AC-3
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
+    steps:
+      - "Trên dữ liệu mẫu có toà với 4 căn cùng loại (một căn lệch xa), mở tab So giá của một căn trong toà ở 1440; chụp"
+      - "Mở tab So giá của căn ở toà chỉ có 1 căn cùng loại; chụp"
+      - "Mở tab So giá của căn ở toà không có căn cùng loại; chụp"
+    expected: "4 căn: dải thấp · giữa · cao bằng số tính tay từ cột Về tay của Bảng hàng, căn này đặt trên dải, số Mức giữa cùng loại kèm nhãn «căn này cao hơn / thấp hơn x,x %»; 1 căn: một dòng, mức giữa «—» kèm «1 căn — chưa thành dải», không thanh dải; 0 căn: mức giữa «—» kèm «chưa có căn so» và «Toà này chưa có căn cùng loại đang chào giá»"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
+    expected: "exit 0; ca 'dong-can-so' (mỗi dòng Mã căn · Diện tích · Giá chào kèm điều kiện phí · Về tay · Trạng thái, xếp về tay tăng, căn chưa tính được về tay cuối) và 'khong-goi-y' (trên tab So giá và bản gọn ở Tính giá: không nút nào đặt giá từ dải, không chữ «đề xuất», «nên», «Tính với giá giữa», không dòng thị trường; đếm số nút của khối là 1 — «Thử lại» chỉ khi lỗi — và 0 khi không lỗi). Chiều đỏ: pha-thu-goi-y-gia → «khong-goi-y: có gợi ý mức giá»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4U
+    criterion: AC-4
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
+    steps:
+      - "Đầu chủ mở tab So giá ở 1440 trên toà có căn bao phí và căn không bao phí cùng loại; chụp danh sách"
+      - "Sang tab Tính giá ở ngăn hai cột; chụp bản gọn"
+    expected: "danh sách có cột Mã căn, Diện tích, Giá chào kèm điều kiện phí, Về tay, Trạng thái, xếp về tay tăng; không câu hay nút nào gợi ý giá nên đưa; không dòng giá thị trường"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/contacts/floor-prices.ts, db/migrations/*_gia_day_chu_noi.sql, tests/db/can-cu-tra-gia.db.test.ts]
+    expected: "exit 0; ca 'gia-day-10-o' (10 ô, hằng 10): Đầu chủ giữ căn và Trưởng nhóm nhận các giá đáy mới nhất trước; Đầu chủ không giữ căn, Đầu khách, Quản trị sàn nhận 403 và thân trả lời không chứa số nào của giá đáy; ca 'gia-day-db' (câu đọc thẳng bảng dưới vai ứng dụng với người không có quyền trả 0 dòng, nhờ luật hàng thu hẹp). Chiều đỏ: pha-thu-gia-day-ca-san → «gia-day-10-o: người không được xem số chủ nhà đọc được giá đáy»; pha-thu-bo-luat-hang-day → «gia-day-db: câu đọc thẳng bảng trả giá đáy cho người không có quyền»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5U
+    criterion: AC-5
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/floor-*.tsx]
+    steps:
+      - "Đầu chủ mở tab So giá ở 1440 của căn có ba giá đáy đã ghi ở ba cuộc gọi; chụp khối Giá đáy chủ nói"
+      - "Mở tab So giá của căn chưa có giá đáy; chụp"
+      - "Đăng nhập Đầu khách, gọi GET /api/v1/listings/{id}/floor-prices của căn ấy trong trình duyệt; ghi mã trả về và thân"
+    expected: "ba giá đáy: số Giá đáy chủ nói là giá mới nhất kèm ngày nói và nhãn «cao hơn / thấp hơn căn này x,x %» (số không mang dấu), cạnh nhãn ô Giá đáy mới là «Trước:» đúng hai lần trước; chưa có: số «—» kèm «chủ chưa nói»; Đầu khách: 403, thân không có số giá đáy"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/listings-http.ts, src/modules/listings/owner-calls.ts, src/modules/listings/floor-price-write.ts, tests/db/can-cu-tra-gia.db.test.ts]
+    expected: "exit 0; ca 'ghi-gia-day-18-o' (18 ô, hằng 18): mỗi ô có kỳ vọng riêng — kết quả khác Không nghe máy kèm giá đáy hợp lệ: đúng một dòng owner_floor_prices mang giá, stated_on bằng ngày Việt Nam của called_at (theo Hỏi-8), recorded_by và owner_call_id của dòng cuộc gọi vừa thêm, phiên bản căn và sổ việc như khi lưu cuộc gọi không giá đáy; Không nghe máy kèm giá đáy: 400, 0 dòng ở cả bốn bảng; chữ không đọc được hay ngoài 1 triệu – 1.000 tỷ: 400, 0 dòng; ca biên 17:00 UTC; ca 'tu-choi-khong-ghi-day' (409, 403 ở phần căn → 0 dòng giá đáy). Chiều đỏ: pha-thu-day-khong-nghe → «ghi-gia-day-18-o: ghi giá đáy kèm Không nghe máy»; pha-thu-day-tang-phien-ban → «ghi-gia-day-18-o: giá đáy đổi căn»; pha-thu-day-ngay-theo-may → «ghi-gia-day-18-o: ngày nói theo múi giờ của máy»; pha-thu-tu-choi-con-day → «tu-choi-khong-ghi-day: còn dòng giá đáy sau khi bị từ chối»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6b
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/floor-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
+    expected: "exit 0; ca 'o-gia-day' (gõ «2,6 tỷ», «950 triệu» → dòng «= <giá đọc được> · nói hôm nay» kèm nhãn «cao hơn / thấp hơn căn này x,x %»; chữ không đọc được → lỗi dưới ô và 0 yêu cầu gửi khi bấm Lưu cuộc gọi; chọn Không nghe máy → ô khoá kèm lý do và yêu cầu không mang giá đáy; lưu đúng một yêu cầu PATCH kiểu call mang giá đáy)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6U
+    criterion: AC-6
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/floor-*.tsx]
+    steps:
+      - "Đầu chủ mở trạng thái Gọi ở 1440, chọn «Giữ giá», sang tab So giá, gõ «2,6 tỷ» vào Giá đáy mới; chụp"
+      - "Bấm «Lưu cuộc gọi»; mở lại trạng thái Gọi của căn ấy, sang tab So giá; chụp"
+      - "Chọn «Không nghe máy»; sang tab So giá; chụp ô Giá đáy mới"
+    expected: "dòng «= 2,6 tỷ · nói hôm nay» kèm nhãn lệch; sau khi lưu, số Giá đáy chủ nói là 2,6 tỷ kèm ngày hôm nay; Không nghe máy: ô khoá kèm lý do"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx, src/modules/listings/ui/record-parts/floor-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
+    expected: "exit 0; ca 'loi-doc-4-o' (4 ô, hằng 4): khối hỏng nói lỗi bằng chữ kèm «Thử lại»; khối kia hiện đúng dữ liệu; nhóm Kết quả, các tab khác và ô Giá đáy mới dùng được; bấm Thử lại đọc lại đúng khối ấy; ca 'dang-tai' (khung chờ ở đúng chỗ mỗi khối); ca 'luu-hong-giu-o' (lưu cuộc gọi hỏng thì ô Giá đáy mới giữ nguyên giá trị). Chiều đỏ: pha-thu-loi-chan-ca-goi → «loi-doc-4-o: một khối lỗi chặn cả trạng thái Gọi»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7U
+    criterion: AC-7
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/compare-*.tsx, src/modules/listings/ui/record-parts/floor-*.tsx]
+    steps:
+      - "Đầu chủ mở trạng thái Gọi ở 1440; chặn riêng yêu cầu /comparables trong trình duyệt; sang tab So giá; chụp"
+      - "Bỏ chặn, bấm «Thử lại»; chụp"
+    expected: "khối Cùng loại trong toà nói lỗi kèm «Thử lại», khối Giá đáy chủ nói vẫn đúng và ô Giá đáy mới gõ được; sau Thử lại khối hiện dải"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    layer: backend-effect
+    paths: [db/migrations/*_gia_day_chu_noi.sql, tests/db/can-cu-tra-gia.db.test.ts]
+    expected: "exit 0; ca 'gia-day-cach-ly' (sàn A không đọc được dòng của sàn B, không thêm được dòng mang khoá sàn B; luật hàng ép cả chủ bảng); ca 'xoa-can-co-gia-day' (theo Hỏi-10: xoá căn có giá đáy thì giá đáy xoá theo; đối chứng: xoá căn không giá đáy vẫn chạy; gỡ lần nhập không xoá căn đã có cuộc gọi); ca 'vai-doc-bang-day' (vai ứng dụng có select, insert, không update, delete; ngoài vai ứng dụng và chủ bảng không vai nào select được); ca 'chuyen-luoc-do' (lần chuyển áp sạch trên cơ sở dữ liệu trống và trên bản đã có dữ liệu của sàn mẫu). Chiều đỏ: pha-thu-bo-khoa-san-day → «gia-day-cach-ly: thấy dòng của sàn khác»; pha-thu-xoa-can-mat-day-ngam → «xoa-can-co-gia-day: gỡ lần nhập xoá căn đã có giá đáy»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8b
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh cach-ly
+    layer: backend-effect
+    paths: [db/tests/cach-ly.sql, db/scripts/cach-ly.sh, db/migrations/*_gia_day_chu_noi.sql]
+    expected: "exit 0; bộ cách ly của kho chạy xanh và có ca của owner_floor_prices (đọc chéo sàn 0 dòng, thêm chéo sàn bị từ chối)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8c
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh mo-hinh
+    paths: [ontology/entities/OwnerFloorPrice.yaml, ontology/labels.yaml, ontology/relations.yaml, ontology/actions.yaml, src/generated/**, tests/can-cu-tra-gia-mo-hinh.test.ts]
+    expected: "exit 0; ca 'khai-niem-gia-day' (OwnerFloorPrice có trong ontology với nhãn hiện, dòng từ điển, quan hệ tới Listing và OwnerCall; hai cửa đọc mới có trong actions.yaml dưới viewListings và viewOwnerPhone); make ontology xanh. Chiều đỏ: pha-thu-bo-nhan-gia-day → «khai-niem-gia-day: thiếu nhãn của khái niệm»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh ra-ngoai
+    paths: [src/modules/sharing/**, src/modules/listings/**, src/modules/contacts/**, tests/can-cu-tra-gia-ra-ngoai.test.ts]
+    expected: "exit 0; ca 'ra-ngoai' đi theo đồ thị nhập, không quét chuỗi: tập đích = mọi tệp trong src/ có câu SQL nhắc owner_floor_prices hay câu đọc căn so (suy từ mã, tập không rỗng); từ mọi tệp của src/modules/sharing và mọi bộ dựng chữ chép hay tin Zalo, đi theo nhập bắc cầu (cả qua index.ts, server.ts), không tới tập đích; đối chứng dương: từ tệp của tab So giá tới được. Chiều đỏ: pha-thu-sharing-doc-day (tệp giả trong sharing nhập hàm đọc giá đáy) → «ra-ngoai: thư mục ra ngoài tới được giá đáy»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9b
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e
+    layer: backend-effect
+    paths: [src/modules/listings/ui/record-parts/floor-*.tsx, "src/app/api/v1/listings/[id]/floor-prices/route.ts", tests/e2e/can-cu-tra-gia.spec.ts]
+    expected: "exit 0; mỗi ca trước hết khẳng định số giá đáy hiện trên tab So giá đúng dạng của formatMoney (đối chứng dương trong cùng lượt), rồi tìm vắng cả dạng thô lẫn dạng đã định dạng; ca 'khong-luu-tren-may' (sau khi tab So giá đọc giá đáy và sau khi lưu cuộc gọi có giá đáy: localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy; trả lời của cửa floor-prices mang Cache-Control: no-store); ca 'khong-o-xem' (về Xem và tab Lịch sử không có số giá đáy). Chiều đỏ: pha-thu-day-luu-tren-may → «khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt»; pha-thu-day-trong-lich-su → «khong-o-xem: giá đáy hiện ở Lịch sử hay Xem»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu
+    paths: [_acceptance/can-cu-tra-gia/rang/**, tests/can-cu-tra-gia-*, tests/db/can-cu-tra-gia.db.test.ts]
+    expected: "exit 0; 21 cặp phá thử ở đầu tệp này (hằng 21 = số cặp trong danh sách của pha-thu.mjs), mỗi cặp trên worktree tạm dựng từ HEAD: phép đo đỏ (exit khác 0) và in đúng thông điệp đã ghim; cây đang chấm không đổi (git status trước và sau như nhau); worktree tạm và cơ sở dữ liệu riêng bị dọn khi xong. Một cặp xanh, sai thông điệp, hay số cặp khác hằng → exit 1 kèm tên cặp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

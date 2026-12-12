@@ -1,0 +1,150 @@
+// Row 14b (can-cu-tra-gia, _acceptance/can-cu-tra-gia/evals.yaml E6U, E9b and the browser half of E5), signed in, on
+// the lane's Postgres at 1440: the list agent keeping a unit on offer types «2,6 tỷ» in «Giá đáy mới», saves «Giữ giá»
+// — one floor row with the call — and on the next call reads it back in «Giá đáy chủ nói» with its day. Once the number
+// is on the tab (the positive control), the record in Xem and its «Lịch sử» hold it neither raw nor formatted
+// (khong-o-xem). A buyer agent asking the floor door straight gets 403 and no number. Test data only: «[Tên]».
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import pg from "pg";
+
+import { formatDate, formatMoney } from "../../src/lib/format";
+import { vnDay } from "../../src/modules/listings/today-queue";
+import { DB_URL } from "../../playwright.db.config";
+import { seedSampleInventory } from "../db/can-mau";
+import { signInWithCode } from "./dang-nhap-vai";
+
+let owner: pg.Client;
+test.beforeAll(async () => {
+  owner = new pg.Client({ connectionString: DB_URL });
+  await owner.connect();
+});
+test.afterAll(async () => {
+  await owner.end();
+});
+
+const FLOOR = 2_600_000_000;
+
+interface World {
+  agent: string;
+  buyer: string;
+  listing: string;
+}
+
+/** A company with the sample inventory kept by one list agent, and a buyer agent of the same company. */
+async function world(info: TestInfo): Promise<World> {
+  const stamp = `${info.project.name}-${Date.now()}`;
+  const company = (
+    await owner.query<{ id: string }>("insert into companies (name) values ($1) returning id", [
+      `[MAU so giá ${stamp}]`,
+    ])
+  ).rows[0]!.id;
+  const member = async (who: string, role: string) => {
+    // identity.users keeps e-mail addresses in lower case (002_dang_nhap_ma_email.sql).
+    const email = `ccg-${who}-${stamp}@example.test`.toLowerCase();
+    const id = (
+      await owner.query<{ id: string }>(
+        "insert into identity.users (email, name) values ($1, $2) returning id",
+        [email, `[Tên] ${who}`],
+      )
+    ).rows[0]!.id;
+    await owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+      [company, id, `[Tên] ${who}`, `{${role}}`],
+    );
+    return { id, email };
+  };
+  const agent = await member("P", "ListAgent");
+  const buyer = await member("K", "BuyerAgent");
+  await seedSampleInventory(owner, company, { id: agent.id, name: "[Tên] P" });
+  const listing = (
+    await owner.query<{ id: string }>(
+      `select id from listings
+        where company_id = $1 and list_agent_user_id = $2 and standard_status = 'Active' and list_price is not null
+        order by id limit 1`,
+      [company, agent.id],
+    )
+  ).rows[0]!.id;
+  return { agent: agent.email, buyer: buyer.email, listing };
+}
+
+async function enterCall(page: Page, listing: string): Promise<void> {
+  await page.goto(`/inventory?record=${listing}`);
+  await expect(page.locator('[data-slot="record-panel"]')).toHaveAttribute(
+    "data-record-id",
+    listing,
+  );
+  await page.locator('[data-slot="record-call-open"]').click();
+  await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
+}
+
+const FORMS = [String(FLOOR), formatMoney(FLOOR)];
+
+test.describe("the floor saved with the call, signed in (row 14b)", () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) !== 1440, "1440");
+
+  test("ghi-roi-doc-lai-gia-day", async ({ page }, info) => {
+    const w = await world(info);
+    await signInWithCode(page, w.agent);
+
+    await enterCall(page, w.listing);
+    await page.getByRole("tab", { name: "So giá" }).click();
+    await page.locator("#call-floor-new").fill("2,6 tỷ");
+    await page.locator('[data-call-choice="keep"]').click();
+    await page.locator('[data-slot="call-save"]').click();
+    await expect(page.locator('[data-record-mode="call"]')).toHaveCount(0);
+    const rows = (
+      await owner.query<{ net: string; day: string; called: Date }>(
+        `select f.net_amount::text as net, to_char(f.stated_on, 'YYYY-MM-DD') as day, c.called_at as called
+           from owner_floor_prices f join owner_calls c on c.id = f.owner_call_id
+          where f.listing_id = $1`,
+        [w.listing],
+      )
+    ).rows;
+    expect(rows).toEqual([
+      { net: String(FLOOR), day: vnDay(rows[0]!.called), called: rows[0]!.called },
+    ]);
+
+    // Read back on the next call: the number on the tab is the positive control of khong-o-xem.
+    await enterCall(page, w.listing);
+    await page.getByRole("tab", { name: "So giá" }).click();
+    const floorFact = page.locator('[data-slot="summary-floor"]');
+    await expect(floorFact).toContainText(formatMoney(FLOOR));
+    await expect(floorFact).toContainText(formatDate(rows[0]!.day));
+
+    // khong-o-xem: the call's «Lịch sử» tab, then the record in Xem, hold the floor in no form.
+    await page.getByRole("tab", { name: "Lịch sử" }).click();
+    const historyPanel = page.getByRole("tabpanel", { name: "Lịch sử" });
+    for (const form of FORMS)
+      expect(
+        await historyPanel.innerText(),
+        "khong-o-xem: giá đáy hiện ở Lịch sử hay Xem",
+      ).not.toContain(form);
+    await page.locator('[data-slot="call-foot"]').getByRole("button", { name: "Thôi" }).click();
+    await expect(page.locator('[data-record-mode="call"]')).toHaveCount(0);
+    const xem = await page.locator('[data-slot="record-panel"]').innerText();
+    for (const form of FORMS)
+      expect(xem, "khong-o-xem: giá đáy hiện ở Lịch sử hay Xem").not.toContain(form);
+  });
+
+  test("dau-khach-khong-doc-gia-day", async ({ page }, info) => {
+    const w = await world(info);
+    // A floor the keeper recorded: the call, then its floor.
+    const call = (
+      await owner.query<{ id: string; company: string; agent: string }>(
+        `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+         select company_id, id, 'PriceKept', list_agent_user_id, '{ListAgent}' from listings where id = $1
+         returning id, company_id as company, caller_user_id as agent`,
+        [w.listing],
+      )
+    ).rows[0]!;
+    await owner.query(
+      `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+       values ($1, $2, $3, $4, current_date, $5)`,
+      [call.company, w.listing, call.id, FLOOR, call.agent],
+    );
+    await signInWithCode(page, w.buyer);
+    const res = await page.request.get(`/api/v1/listings/${w.listing}/floor-prices`);
+    expect(res.status()).toBe(403);
+    const body = await res.text();
+    for (const form of FORMS) expect(body).not.toContain(form);
+  });
+});

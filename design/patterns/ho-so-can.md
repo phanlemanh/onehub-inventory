@@ -47,19 +47,19 @@ nơi.
 
 ## Khe
 
-| Chỗ        | Khe                                                                                        | Hàng    | Ví dụ                                                    |
-| ---------- | ------------------------------------------------------------------------------------------ | ------- | -------------------------------------------------------- |
-| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng                                             | 3, VP10 | chỉ hình, có tên đọc và chữ gợi ý                        |
-| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi                                                | 12      | «Gắn sang căn khác»                                      |
-| Đầu thân   | `record-edit` — một «Sửa» cho cả hồ sơ                                                     | VP10-4  | «Sửa»; căn khoá thì dòng lý do `record-edit-locked`      |
-| Đầu phần 4 | `record-ready` — nút theo trạng thái                                                       | 15      | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ            |
-| Đầu phần 5 | nút của phần                                                                               | 3e      | «Báo sai thông tin»                                      |
-| Đầu phần 6 | `record-confirm` — nút của phần                                                            | 3c      | «Đã xác nhận với chủ nhà»                                |
-| Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14  | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn          |
-| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d      | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô |
-| Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13      | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)      |
-| Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b     | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»         |
-| Cả thân    | `record-call-mode` — trạng thái Gọi, mở từ «Ghi cuộc gọi» ở đáy khi vùng làm việc từ 800   | 14a     | kết quả, «Tính giá», «Còn thiếu», «Lịch sử», ghi chú     |
+| Chỗ        | Khe                                                                                        | Hàng     | Ví dụ                                                          |
+| ---------- | ------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------- |
+| Đầu hồ sơ  | đi lại: Chép đường dẫn, Ghim, Trước, Sau, Đóng                                             | 3, VP10  | chỉ hình, có tên đọc và chữ gợi ý                              |
+| Đầu hồ sơ  | `record-more` — «…» cho việc của cả bản ghi                                                | 12       | «Gắn sang căn khác»                                            |
+| Đầu thân   | `record-edit` — một «Sửa» cho cả hồ sơ                                                     | VP10-4   | «Sửa»; căn khoá thì dòng lý do `record-edit-locked`            |
+| Đầu phần 4 | `record-ready` — nút theo trạng thái                                                       | 15       | «Sẵn sàng bán» khi Chưa đủ để rao hay Tạm giữ                  |
+| Đầu phần 5 | nút của phần                                                                               | 3e       | «Báo sai thông tin»                                            |
+| Đầu phần 6 | `record-confirm` — nút của phần                                                            | 3c       | «Đã xác nhận với chủ nhà»                                      |
+| Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14   | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn                |
+| Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d       | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô       |
+| Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13       | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)            |
+| Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b      | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»               |
+| Cả thân    | `record-call-mode` — trạng thái Gọi, mở từ «Ghi cuộc gọi» ở đáy khi vùng làm việc từ 800   | 14a, 14b | kết quả, «Tính giá», «Còn thiếu», «Lịch sử», «So giá», ghi chú |
 
 Luật của khe:
 
@@ -138,11 +138,31 @@ một cuộc gọi chủ nhà ngay trong hồ sơ, bảng vẫn thấy bên cạ
 - Rộng: nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480; không dưới 320 (`callWidth`, `record-pin.ts`).
   Rời Gọi thì hồ sơ về độ rộng cũ, nổi hay ghim; cookie ghim không đổi.
 - Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; bốn kết quả H · G · B · K luôn thấy, ngoài tab; hàng tab «Tính
-  giá» · «Còn thiếu» (kèm số) · «Lịch sử»; đáy ô ghi chú, «Thôi» và «Lưu cuộc gọi». Đổi tab không mất chữ đã gõ.
+  giá» · «Còn thiếu» (kèm số) · «Lịch sử» · «So giá» (căn bán, hàng 14b); đáy ô ghi chú, «Thôi» và «Lưu cuộc gọi». Đổi tab
+  không mất chữ đã gõ.
 - Phím: H G B K chọn kết quả khi không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
   đổi?» khi đã gõ. Vào Gọi thì tiêu điểm ở nhóm kết quả; rời thì tiêu điểm về nút đã mở.
 - Lưu một lần, qua cửa ghi của căn: một dòng cuộc gọi (`OwnerCall`) cùng giao dịch với thay đổi của căn. Lỗi lưu giữ mọi
   ô và nói lý do trên hai nút; không ghi gì vào trình duyệt.
+
+### So giá
+
+Tab thứ tư của trạng thái Gọi (hàng 14b `can-cu-tra-gia`; chủ kho chọn bố cục gọn ngày 2026-12-12). Đặc tả:
+`docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md`.
+
+- Thứ tự: dải ba số (về tay căn này · giá đáy chủ nói mới nhất kèm ngày và nhãn lệch · mức giữa cùng loại kèm nhãn lệch);
+  ô «Giá đáy mới» kèm hai lần nói trước; khối «Cùng loại trong toà» với thanh dải thấp · giữa · cao và danh sách căn.
+- Chỉ căn của sàn, cùng khoá toà, cùng số phòng ngủ, Đang bán hay Đang giao dịch, tính theo về tay; căn chưa có số phòng ngủ
+  thì liệt cả toà, không dải. Không nút hay chữ nào gợi ý mức giá.
+- Ngăn hai cột (từ 640, `compareSide`): bản gọn hai số và thanh dải đứng cạnh «Tính giá»; một cột thì không.
+- Hai lần đọc riêng, mỗi lần một lần khi vào Gọi; khối hỏng nói lỗi kèm «Thử lại», khối kia và ô vẫn dùng được. Người không
+  được xem số chủ nhà nhận 403: không số, không ô.
+- Ô «Giá đáy mới» lưu cùng «Lưu cuộc gọi», một yêu cầu; khoá kèm lý do khi chọn «Không nghe máy»; không ghi gì vào trình
+  duyệt.
+- Trạng thái: `ho-so-goi-so-gia`, `-tai`, `-trong`, `-mot`, `-loi`, `-khoa` (bảng trạng thái của đặc tả).
+
+Tệp: `record-parts/compare-tab.tsx`, `compare-compact.tsx`, `compare-band.tsx`, `compare-parts.tsx`, `compare-load.ts`,
+`compare-copy.ts`, `floor-field.tsx`.
 
 Tệp: `record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`, `call-mode-copy.ts`), khung
 `listing-record-full.tsx` nhập nó qua `record-parts/order.ts` (`RECORD_CALL_MODE`) như mọi khe.

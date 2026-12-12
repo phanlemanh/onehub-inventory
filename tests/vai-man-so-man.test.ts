@@ -110,6 +110,7 @@ describe("tap-cap-bang-tich", () => {
     expect(got).toEqual(want);
     expect(outside).toEqual({
       proto: "dev",
+      "proto-can-cu-tra-gia": "dev",
       "proto-ghi-cuoc-goi": "dev",
       "proto-permitted-actions": "dev",
     });

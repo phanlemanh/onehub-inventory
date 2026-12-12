@@ -16,10 +16,12 @@ import { createAdminLogHandlers } from "@/modules/identity/admin-log-http";
 import { createPermissionsHandlers } from "@/modules/identity/permission-page-http";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import { createFloorPricesHandlers } from "@/modules/contacts/floor-prices-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createComparablesHandlers } from "@/modules/listings/comparables-read";
 import { createEventsHandlers } from "@/modules/listings/events-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
@@ -63,7 +65,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
-const API_CELLS = 192;
+// Row 14b: GET /api/v1/listings/[id]/comparables (viewListings) and GET /api/v1/listings/[id]/floor-prices
+// (viewOwnerPhone), 2 doors × 4 roles — 8.
+const API_CELLS = 200;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -145,6 +149,16 @@ async function apiWorld(suffix: string) {
   const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
+  // Row 14b: the comparable units of a listing (viewListings) and the owner's floors (viewOwnerPhone), on a listing
+  // that does not exist. Refused answers 403; allowed answers 404 after the door — nothing is written either way.
+  const comparables = createComparablesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const floors = createFloorPricesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
   // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
   const photos = createPhotoHandlers({
@@ -362,6 +376,16 @@ async function apiWorld(suffix: string) {
         );
       case "GET /api/v1/listings/[id]/owners":
         return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "GET /api/v1/listings/[id]/comparables":
+        return comparables.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/comparables`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/floor-prices":
+        return floors.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/floor-prices`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
       case "POST /api/v1/listings/[id]/owners":
         return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
       case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":

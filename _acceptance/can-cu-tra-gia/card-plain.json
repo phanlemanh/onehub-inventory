@@ -1,0 +1,152 @@
+{
+  "feature_plain": "Đầu chủ đang gọi chủ nhà mở tab «So giá» trong «Ghi cuộc gọi» thì thấy ngay giá đáy chủ từng nói và dải giá về tay của các căn cùng loại trong toà, rồi ghi giá đáy chủ vừa nói cùng lần lưu cuộc gọi.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ thêm tab «So giá» đứng cuối hàng tab của «Ghi cuộc gọi» (bố cục B anh đã chọn), ba con số đặt cạnh nhau ở đầu tab (về tay căn này, giá đáy chủ nói, mức giữa cùng loại), ô ghi giá đáy mới ở giữa, căn cùng loại ở dưới; ngăn đủ rộng thì tab «Tính giá» có thêm một bản gọn ở bên phải."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ so với căn của chính sàn, cùng toà, cùng số phòng ngủ, đang bán hay đang giao dịch; căn chưa có số phòng ngủ thì liệt các căn cả toà nhưng không vẽ dải, và nói rõ vì sao (theo Hỏi-9)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ tính dải thấp – giữa – cao trên tiền về tay của chủ, đúng như cột «Về tay» của Bảng hàng, và đặt căn đang gọi lên dải kèm phần trăm lệch so với mức giữa."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ liệt từng căn so một dòng, xếp từ về tay thấp lên cao, và không có câu hay nút nào gợi ý giá nên đưa."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ hiện giá đáy mới nhất và hai lần trước, kèm ngày chủ nói, chỉ cho người được xem số chủ nhà; người khác không thấy và máy chủ cũng không trả về con số."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ ghi giá đáy chủ vừa nói cùng một lần «Lưu cuộc gọi», ngày nói là ngày gọi (theo Hỏi-8); chọn «Không nghe máy» thì ô giá đáy khoá lại."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ báo lỗi riêng từng khối kèm nút «Thử lại», và phần còn lại của «Ghi cuộc gọi» vẫn dùng được."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ giữ giá đáy của mỗi sàn tách hẳn khỏi sàn khác, chặn ngay ở cơ sở dữ liệu."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-9",
+      "p": "Sẽ KHÔNG lưu giá đáy trên máy người dùng, không để nó tới được đường chia sẻ ra ngoài, và không hiện nó ở màn Xem hay tab Lịch sử."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG lấy căn đã bán vào tập so (Hỏi-1)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG có «dải đề xuất» hay nút «Tính với giá giữa» như bản xem trước của 14a (Hỏi-2)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG dùng dữ liệu thị trường bên ngoài; mở lại phải sửa quyết định 0065 (nhận dữ liệu từ OneHub Invest)."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG làm khối «lịch sử trả giá» riêng; tab «Lịch sử» của 14a đã có các lần đổi giá (Hỏi-5)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG hiện giá đáy ngoài «Ghi cuộc gọi»; màn cho Trưởng nhóm xem giá đáy là việc sau."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG ghi, sửa hay xoá giá đáy ngoài lần lưu cuộc gọi; căn bị xoá thì giá đáy đi theo căn (Hỏi-10), chủ nhà xin xoá thì người quản trị làm (Hỏi-11)."
+    },
+    {
+      "id": "OOS-7",
+      "p": "KHÔNG ghi câu chủ nói kèm giá đáy; câu ấy vào ghi chú cuộc gọi."
+    },
+    {
+      "id": "OOS-8",
+      "p": "KHÔNG so giá cho căn cho thuê."
+    },
+    {
+      "id": "OOS-9",
+      "p": "KHÔNG thêm quyền mới; dùng lại quyền xem Bảng hàng và quyền xem số chủ nhà."
+    },
+    {
+      "id": "OOS-10",
+      "p": "KHÔNG làm trên điện thoại hay màn Hôm nay."
+    }
+  ],
+  "scope_plain": "Những gì để ngoài vòng này, mỗi mục một lý do:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Chọn căn so (AC-2): đủ là bảng 30 ca viết trước gồm toà, số phòng ngủ, sáu trạng thái, bán và cho thuê, có và không giá, sàn mình và sàn khác, mỗi ca ra đúng tập căn."
+    },
+    {
+      "i": 1,
+      "p": "Dải giá (AC-3): đủ là 12 ca từ 0 tới 4 căn, có căn lệch xa, bao phí lẫn không bao phí, và về tay mỗi căn bằng đúng cột «Về tay» của Bảng hàng."
+    },
+    {
+      "i": 2,
+      "p": "Ai thấy giá đáy (AC-5): đủ là 5 vai × có và không giá đáy, người không được phép nhận từ chối và không thấy số."
+    },
+    {
+      "i": 3,
+      "p": "Ghi giá đáy (AC-6, AC-7): đủ là 18 ca gồm sáu kết quả cuộc gọi × giá hợp lệ, chữ không đọc được, không giá, cộng biên tiền và biên ngày."
+    },
+    {
+      "i": 4,
+      "p": "Bố cục (AC-1): đủ là ảnh ở 1024 và 1440, sáng và tối, căn bán và cho thuê, đổi tab vẫn giữ chữ đã gõ."
+    },
+    {
+      "i": 5,
+      "p": "Tải và lỗi (AC-7): đủ là mỗi khối có trạng thái chờ, lỗi, thử lại, và lưu hỏng thì ô giá đáy giữ nguyên."
+    },
+    {
+      "i": 6,
+      "p": "Không lọt ra ngoài (AC-9): đủ là bộ nhớ trình duyệt trống số giá đáy, và đường chia sẻ ra ngoài không với tới được phần đọc giá đáy."
+    },
+    {
+      "i": 7,
+      "p": "Cách ly giữa các sàn (AC-8): đủ là sàn A không đọc hay thêm được dòng của sàn B, kiểm ngay ở cơ sở dữ liệu."
+    },
+    {
+      "i": 8,
+      "p": "Giả định: mọi căn của sàn đã gắn căn danh mục nên luôn biết căn thuộc toà nào; kiểm lại ở bước lập kế hoạch."
+    },
+    {
+      "i": 9,
+      "p": "Giả định: một toà chỉ có vài chục căn cùng loại; danh sách so trả tối đa 200 căn, không chia trang."
+    },
+    {
+      "i": 10,
+      "p": "Giả định: bộ đọc giá «Hiểu là…» của 14a đọc được cả giá đáy; 14a đổi nó trước khi gộp thì đọc lại."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Ngày chủ nói giá đáy: máy đã tự chọn «ngày gọi», nhưng còn cách cho chọn ngày (giá chủ nhắn hôm trước). Đã chuyển thành câu hỏi cho anh (Hỏi-8)."
+    },
+    {
+      "i": 1,
+      "p": "Căn chưa có số phòng ngủ: so cả toà có dải sẽ cho phần trăm lệch sai vì lẫn căn rộng hơn. Đã chuyển thành câu hỏi (Hỏi-9); bản mẫu đã theo khuyến nghị: liệt cả toà, không vẽ dải."
+    },
+    {
+      "i": 2,
+      "p": "Xoá dữ liệu chưa được nói tới: căn bị xoá thì giá đáy ra sao, và chủ nhà xin xoá giá đáy thì làm thế nào. Đã thành hai câu hỏi khó đảo (Hỏi-10, Hỏi-11), kèm ca kiểm có đối chứng."
+    },
+    {
+      "i": 3,
+      "p": "Phép kiểm chọn căn so chưa bắt được lỗi lấy số phòng ngủ danh mục khi sàn đã sửa giá trị riêng. Đã thêm ca kiểm ghi qua đường ghi thật và một cặp phá thử; danh sách đủ 30 ô sẽ viết ở bước lập kế hoạch."
+    },
+    {
+      "i": 4,
+      "p": "Phép kiểm «giá đáy không lọt ra Xem hay Lịch sử» có thể xanh mà không đo gì. Đã sửa: trước hết thấy số trên tab So giá, rồi mới tìm vắng ở chỗ khác, cả dạng số thô lẫn «2,6 tỷ»."
+    }
+  ]
+}

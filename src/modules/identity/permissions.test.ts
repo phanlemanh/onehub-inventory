@@ -182,6 +182,9 @@ const API_DOORS = [
   "POST /api/v1/listings/[id]/owners",
   "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
   "DELETE /api/v1/listings/[id]/owners/[ownerId]",
+  // Row 14b (can-cu-tra-gia): comparable units, a door of viewListings; the owner's floors, a door of viewOwnerPhone.
+  "GET /api/v1/listings/[id]/comparables",
+  "GET /api/v1/listings/[id]/floor-prices",
   // Row 15: the photos of a listing.
   "GET /api/v1/listings/[id]/photos",
   "POST /api/v1/listings/[id]/photos",

@@ -7,3 +7,5 @@ export * from "./owners";
 // Row 13a (`lien-he-tren-luoi`): the company's contacts as the list and the record share them.
 export * from "./contacts";
 export * from "./contact-rows";
+// Row 14b (can-cu-tra-gia): the range of the owner's floor price, shared by the request, the field and the table.
+export * from "./floor-price-rule";
