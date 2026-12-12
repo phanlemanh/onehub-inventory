@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gỡ lần nhập gặp căn đã có cuộc gọi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;1,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --font-sans:    'Geist', system-ui, sans-serif;
+      --font-serif:   'Instrument Serif', 'Lora', serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1100px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sơ đồ nhánh · ghi-cuoc-goi · Hỏi-8</p>
+    <h1>Gỡ lần nhập gặp căn đã có cuộc gọi: ba lối</h1>
+
+    <svg viewBox="0 0 1000 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gỡ lần nhập gặp căn đã có cuộc gọi: ba lối">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <!-- Arrows (drawn before boxes) -->
+      <line x1="500" y1="88" x2="500" y2="120" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="500" y1="176" x2="500" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="644" y1="256" x2="760" y2="256" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="500" y1="304" x2="500" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 416 384 V 400 Q 416 408 408 408 H 188 Q 180 408 180 416 V 440" fill="none" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <path d="M 500 384 V 440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 584 384 V 400 Q 584 408 592 408 H 812 Q 820 408 820 416 V 440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="676" y="232" width="56" height="16" rx="2" fill="#f5f5f5"/>
+      <text x="704" y="244" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">KHÔNG</text>
+      <rect x="508" y="312" width="28" height="16" rx="2" fill="#f5f5f5"/>
+      <text x="522" y="324" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">CÓ</text>
+      <!-- Start -->
+      <rect x="388" y="40" width="224" height="48" rx="24" fill="#f5f5f5"/>
+      <rect x="388" y="40" width="224" height="48" rx="24" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="500" y="62" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">«Gỡ lần nhập»</text>
+      <text x="500" y="78" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">một lần nhập Excel</text>
+      <!-- Select version-1 listings -->
+      <rect x="324" y="120" width="352" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="500" y="144" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Chọn căn của lần nhập còn phiên bản 1</text>
+      <text x="500" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">chưa ai sửa · removeImportListings</text>
+      <!-- Decision: has owner_calls -->
+      <polygon points="500,208 644,256 500,304 356,256" fill="#f5f5f5"/>
+      <polygon points="500,208 644,256 500,304 356,256" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="500" y="252" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Căn ấy đã có dòng</text>
+      <text x="500" y="270" fill="#2d3142" font-size="11" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="500">owner_calls?</text>
+      <!-- Callout -->
+      <text x="328" y="236" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Lora', serif" text-anchor="end" font-style="italic">Cuộc gọi «Không nghe máy»</text>
+      <text x="328" y="256" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Lora', serif" text-anchor="end" font-style="italic">không tăng phiên bản, nên căn</text>
+      <text x="328" y="276" fill="#2d3142" font-size="14" font-family="'Instrument Serif', 'Lora', serif" text-anchor="end" font-style="italic">đã gọi vẫn rơi vào đây</text>
+      <path d="M 332 260 Q 340 256 352 256" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+      <circle cx="356" cy="256" r="2" fill="#2d3142"/>
+      <!-- End: delete as before -->
+      <rect x="760" y="232" width="200" height="48" rx="24" fill="#f5f5f5"/>
+      <rect x="760" y="232" width="200" height="48" rx="24" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="860" y="254" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Xoá căn như cũ</text>
+      <text x="860" y="270" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">giống nhau ở cả ba lối</text>
+      <!-- Choice -->
+      <rect x="332" y="336" width="336" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="500" y="358" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle" font-weight="600">Ba lối · chủ kho chọn một</text>
+      <text x="500" y="374" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Hỏi-8 · chạm xoá dữ liệu</text>
+      <!-- Option A -->
+      <rect x="40" y="440" width="280" height="208" rx="6" fill="#f5f5f5"/>
+      <rect x="40" y="440" width="280" height="208" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.4"/>
+      <rect x="56" y="452" width="24" height="16" rx="2" fill="transparent" stroke="rgba(235,108,54,0.60)" stroke-width="0.8"/>
+      <text x="68" y="464" fill="#ba4513" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="500" letter-spacing="0.08em">A</text>
+      <text x="304" y="464" fill="#ba4513" font-size="9" font-family="'Geist Mono', monospace" text-anchor="end" font-weight="500" letter-spacing="0.12em">HỎI-8 · MÁY KHUYÊN</text>
+      <text x="56" y="492" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Giữ căn lại</text>
+      <line x1="56" y1="504" x2="304" y2="504" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <line x1="56" y1="576" x2="304" y2="576" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="56" y="524" fill="#ba4513" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">LẦN GỠ</text>
+      <text x="56" y="540" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Chạy; giữ căn này và nêu tên,</text>
+      <text x="56" y="556" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">như căn đã sửa</text>
+      <text x="56" y="596" fill="#ba4513" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">CUỘC GỌI CỦA CĂN</text>
+      <text x="56" y="612" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Còn nguyên</text>
+      <!-- Option B -->
+      <rect x="360" y="440" width="280" height="208" rx="6" fill="#f5f5f5"/>
+      <rect x="360" y="440" width="280" height="208" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="376" y="452" width="24" height="16" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="388" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="500" letter-spacing="0.08em">B</text>
+      <text x="376" y="492" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Xoá căn, cuộc gọi đi theo</text>
+      <line x1="376" y1="504" x2="624" y2="504" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <line x1="376" y1="576" x2="624" y2="576" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="376" y="524" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">LẦN GỠ</text>
+      <text x="376" y="540" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Chạy; xoá cả căn này</text>
+      <text x="376" y="596" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">CUỘC GỌI CỦA CĂN</text>
+      <text x="376" y="612" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Đi theo căn, như sổ việc.</text>
+      <text x="376" y="628" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Mất lần gọi hụt, không khôi phục</text>
+      <!-- Option C -->
+      <rect x="680" y="440" width="280" height="208" rx="6" fill="#f5f5f5"/>
+      <rect x="680" y="440" width="280" height="208" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="696" y="452" width="24" height="16" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="708" y="464" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="500" letter-spacing="0.08em">C</text>
+      <text x="696" y="492" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Chặn cả lần gỡ</text>
+      <line x1="696" y1="504" x2="944" y2="504" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <line x1="696" y1="576" x2="944" y2="576" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="696" y="524" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">LẦN GỠ</text>
+      <text x="696" y="540" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Báo lỗi cả lần, không xoá căn nào.</text>
+      <text x="696" y="556" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Một căn đã gọi giữ chân cả lần nhập</text>
+      <text x="696" y="596" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.14em">CUỘC GỌI CỦA CĂN</text>
+      <text x="696" y="612" fill="#2d3142" font-size="11" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Còn nguyên</text>
+      <!-- Note bar -->
+      <rect x="40" y="680" width="920" height="64" rx="6" fill="#ffffff" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+      <text x="60" y="704" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.18em">NHÃN</text>
+      <text x="120" y="704" fill="#2d3142" font-size="12" font-family="'Geist', sans-serif" text-anchor="start" font-weight="600">Căn không có cuộc gọi bị xoá như cũ ở cả ba lối.</text>
+      <text x="120" y="728" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif" text-anchor="start">Xoá ghi chú theo yêu cầu dữ liệu cá nhân làm ở tầng quản trị, không thuộc hàng này.</text>
+      <!-- Legend -->
+      <line x1="40" y1="776" x2="960" y2="776" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="796" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="start" font-weight="500" letter-spacing="0.18em">CHÚ GIẢI</text>
+      <rect x="40" y="808" width="24" height="12" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="72" y="818" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Bắt đầu / kết thúc</text>
+      <rect x="216" y="808" width="24" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="248" y="818" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Bước · lối</text>
+      <polygon points="356,814 368,808 380,814 368,820" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="392" y="818" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Câu hỏi máy kiểm</text>
+      <line x1="536" y1="814" x2="564" y2="814" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="572" y="818" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif" text-anchor="start">Lối A, máy khuyên — Hỏi-8 chờ chủ kho chốt</text>
+    </svg>
+  </div>
+</body>
+</html>

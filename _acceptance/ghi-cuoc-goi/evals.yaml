@@ -1,0 +1,310 @@
+schema_version: 1
+feature_slug: ghi-cuoc-goi
+
+# Lệnh riêng của hồ sơ: bash _acceptance/ghi-cuoc-goi/rang/chay.sh <nhóm>
+# Postgres của dãy L cho việc dev: DB_LANE=l DB_PORT=5585. Lượt nặng của đợt dùng lane riêng ln:5586 (luật 5).
+# Máy chủ dev của dãy: PORT=3485. Cổng 3470 là của chủ kho.
+#
+# Nhóm của chay.sh:
+#   luat      vitest · tests/ghi-cuoc-goi-luat.test.ts          (luật thuần: độ rộng, đầu ngăn, thay đổi kiểu call)
+#   tinh-gia  vitest · tests/ghi-cuoc-goi-tinh-gia.test.ts       (tính ngược, khứ hồi với hàm về tay)
+#   man       vitest · tests/ghi-cuoc-goi-man.test.tsx           (trạng thái Gọi: phím, con trỏ, lỗi, không lưu trên máy)
+#   db        vitest -c vitest.db.config.ts · tests/db/ghi-cuoc-goi.db.test.ts
+#   e2e       playwright · tests/e2e/ghi-cuoc-goi.spec.ts --grep-invert axe   (sàn mẫu, bốn khổ)
+#   axe       playwright · tests/e2e/ghi-cuoc-goi.spec.ts -g axe
+#   e2e-db    playwright -c playwright.db.config.ts · tests/e2e-db/ghi-cuoc-goi.spec.ts
+#   ra-ngoai  vitest · tests/ghi-cuoc-goi-ra-ngoai.test.ts       (SP-4)
+#   mo-hinh   vitest · tests/ghi-cuoc-goi-mo-hinh.test.ts, rồi make ontology
+#   cach-ly   bash db/scripts/cach-ly.sh trên Postgres của dãy   (bộ cách ly của kho, có ca của owner_calls)
+#   pha-thu   node _acceptance/ghi-cuoc-goi/rang/pha-thu.mjs     (mỗi cặp phá thử → thông điệp đỏ đã ghim; eval E11)
+#             Chạy trên một worktree tạm ở .acceptance-runs/ghi-cuoc-goi/pha-thu-<lượt>/ dựng từ HEAD, KHÔNG trên cây
+#             đang chấm: mỗi cặp sửa tệp trong bản sao ấy, chạy đúng lệnh hẹp của phép đo, đòi exit khác 0 và đúng
+#             thông điệp, rồi trả tệp lại. Cặp của nhóm db dùng một cơ sở dữ liệu riêng tạo trong Postgres của dãy và xoá
+#             khi xong. Cây đang chấm không đổi byte nào (sổ d-…-36 thay d-…-19).
+#
+# Ma trận viết trước (số ô ghim trong tên ca):
+#   AC-1  do-rong-15-o      vùng làm việc 800 · 976 · 1184 · 1392 × trước đó nổi · ghim · ghim rộng nhất (12 ô Gọi)
+#                           cộng vùng 688 · 700 · 799 → không mở Gọi, nút mở ngăn kết quả của hàng 14 (3 ô)
+#   AC-3  dau-ngan-10-o     năm dữ kiện × có mốc · không có mốc; cộng ca ranh giới 17:00 UTC
+#   AC-3  goi-lan-truoc-3-o có cuộc gọi trước có ghi chú · có cuộc gọi không ghi chú · chưa gọi lần nào
+#   AC-4  tinh-nguoc-24-o   bao phí · không bao phí × môi giới 0 · mặc định · 5 % × giá 1 triệu · 950 triệu · 2,75 tỷ · 120 tỷ
+#   AC-5  phim-ket-qua-16-o bốn chữ cái × con trỏ ở nhóm kết quả · nhóm còn thiếu · ô chữ · ngoài mọi nhóm
+#   AC-6  con-thieu-16-o    bốn mục × có · thiếu (16 tổ hợp có/thiếu)
+#   AC-7  luu-mot-lan-24-o  sáu kết quả × có · không mục thông tin × có · không ghi chú; mỗi ô có kỳ vọng riêng:
+#                           22 ô ghi đúng một dòng; 2 ô «Không nghe máy» × có mục → 400, 0 dòng ở cả ba bảng
+#   AC-9  loi-luu-6-o       mất mạng · 409 · 403 · phiên hết · 400 · lỗi máy chủ
+#   AC-10 nut-48-o          bốn vai × giữ · không giữ × sáu trạng thái (cùng bảng với hàng 14)
+#
+# Cặp phá thử (cùng dữ liệu, chiều đỏ ghim thông điệp; chạy ở S3):
+#   pha-thu-rong-het-man        → «do-rong-12-o: ngăn rộng quá 768»
+#   pha-thu-bang-duoi-480       → «do-rong-12-o: bảng còn dưới 480»
+#   pha-thu-ngay-theo-may       → «dau-ngan-10-o: ngày đếm theo múi giờ của máy»
+#   pha-thu-tron-xuong          → «tinh-nguoc-24-o: về tay dưới số đã gõ»
+#   pha-thu-mo-gioi-luu         → «tinh-gia-khong-ghi: có yêu cầu ghi»
+#   pha-thu-chu-trong-o-chu     → «phim-ket-qua-16-o: chữ trong ô chữ chọn kết quả»
+#   pha-thu-so-ngoai-nhom       → «con-thieu-16-o: phím số ngoài nhóm chọn câu trả lời»
+#   pha-thu-hai-dong-cuoc-goi   → «luu-mot-lan-24-o: không đúng một dòng cuộc gọi»
+#   pha-thu-khong-nghe-doi-can  → «luu-mot-lan-24-o: không nghe máy đổi căn»
+#   pha-thu-tu-choi-con-ghi     → «tu-choi-khong-ghi: còn dòng sau khi bị từ chối»
+#   pha-thu-bo-khoa-san         → «cuoc-goi-cach-ly: thấy dòng của sàn khác»
+#   pha-thu-ghi-chu-ca-san      → «ghi-chu-theo-quyen: người không được xem số chủ nhà đọc được ghi chú»
+#   pha-thu-luu-tren-may        → «loi-luu-6-o: có ghi vào bộ nhớ của trình duyệt»
+#   pha-thu-bao-da-luu-som      → «loi-luu-6-o: báo đã lưu khi máy chủ chưa trả»
+#   pha-thu-khong-loc-vai       → «nut-48-o: người không giữ thấy nút»
+#   pha-thu-sharing-doc         → «ra-ngoai: thư mục ra ngoài tới được dữ liệu cuộc gọi»
+#   pha-thu-ket-qua-671         → «ket-qua-tu-672: bốn nút một hàng ở ngăn hẹp hơn 672»
+#   pha-thu-bo-nhan-ket-qua     → «khai-niem-cuoc-goi: thiếu nhãn của kết quả»
+#   pha-thu-k-gui-muc           → «k-bo-muc-thong-tin: gửi mục thông tin kèm Không nghe máy»
+#   pha-thu-go-nhap-xoa-goi     → «go-nhap-giu-can-co-cuoc-goi: căn có cuộc gọi bị xoá»
+# Tổng 20 cặp; pha-thu.mjs ghim hằng 20 và đỏ khi số cặp trong danh sách của nó khác hằng.
+# axe (E2A) không có cặp phá thử: đối chứng của nó chạy trong cùng lượt (một mảnh chữ xám nhạt cố ý, phải bị báo).
+
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh luat
+    paths: [src/components/candidate/record-pin.ts, src/modules/listings/ui/record-parts/call-mode-rules.ts, tests/ghi-cuoc-goi-luat.test.ts]
+    expected: "exit 0; ca 'do-rong-15-o' (15 ô, hằng 15): vùng làm việc từ 800 thì độ rộng Gọi = min(768, 3/5 vùng làm việc, vùng làm việc − 480), không dưới 320 (12 ô); vùng 688, 700, 799 thì không mở Gọi mà mở ngăn kết quả của hàng 14 (3 ô); rời Gọi trả đúng độ rộng trước đó; ca 'ket-qua-tu-672' (ngăn 672 bốn nút kết quả một hàng, 671 hai hàng hai nút). Chiều đỏ: pha-thu-rong-het-man → «do-rong-15-o: ngăn rộng quá 768»; pha-thu-bang-duoi-480 → «do-rong-15-o: bảng còn dưới 480»; pha-thu-ket-qua-671 → «ket-qua-tu-672: bốn nút một hàng ở ngăn hẹp hơn 672» (cặp chạy ở E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1U
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/listing-record*.tsx, src/modules/listings/ui/record-parts/call-*.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-pin.ts]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Đăng nhập Đầu chủ trên Postgres của dãy có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
+      - "Mở hồ sơ một căn Đang bán mình giữ, bấm «Ghi cuộc gọi» ở đáy; chụp cả màn"
+      - "Đo bề rộng ngăn và phần bảng còn thấy; bấm Esc khi chưa nhập gì; rồi nhập ghi chú và bấm «Thôi»"
+      - "Ở 414: bấm «Ghi cuộc gọi», chụp"
+    expected: "hồ sơ chuyển sang Gọi tại chỗ, không ngăn trượt, không hộp thoại; ngăn không quá 768 và không quá 3/5 vùng làm việc; bảng còn thấy từ 480; đáy đúng hai nút «Thôi» và «Lưu cuộc gọi»; Esc khi chưa nhập về Xem ngay; «Thôi» khi đã nhập hỏi «Bỏ thay đổi?»; rời Gọi ngăn về độ rộng cũ; ở 414 mở ngăn kết quả của hàng 14"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E1K
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can (trạng thái Gọi nằm trong khuôn hồ sơ căn, không Sheet, Dialog hay DataGrid trong hồ sơ)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1P
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.test.proof_gate
+    paths: [_acceptance/ghi-cuoc-goi/chung-minh-man.md, design/patterns/ho-so-can.md, design/intake/*.yaml]
+    expected: "exit 0; lưới chứng minh màn nhận hồ sơ ghi-cuoc-goi (theo màn mẫu của họ hồ sơ căn: ảnh cạnh màn mẫu ở 360, 414, 1024, 1440; Mặt so; Khối có nấc)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh e2e
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e/ghi-cuoc-goi.spec.ts]
+    expected: "exit 0; ca 'ket-qua-va-tab' (nhóm Kết quả nằm ngoài hàng tab và thấy được khi mở từng tab; hàng tab đúng thứ tự Tính giá, Còn thiếu, Lịch sử, mở sẵn Tính giá; tab Còn thiếu mang số mục còn thiếu, không số khi đủ; ô Ghi chú thấy được ở mọi tab; vào Gọi con trỏ ở nhóm Kết quả), 'doi-tab-giu-gia-tri' (gõ giá chủ báo, trả lời một mục, gõ ghi chú, đi qua ba tab rồi về: ba giá trị còn nguyên), 'tab-lich-su-mau-khong-doc' (công ty mẫu không đọc máy chủ: Xem không có dòng Lịch sử nào, tab Lịch sử cũng không, hiện lịch sử trống chứ không báo lỗi, không có yêu cầu đọc lịch sử nào; phép so cùng nguồn trên lịch sử thật là ca 'tab-lich-su-cung-nguon' của E7b) và 'khong-cuon-ngang' ở 1024 và 1440, sáng và tối. Chiều đỏ của luật bốn nút đo ở E1 (pha-thu-ket-qua-671, chạy ở E11)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2A
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh axe
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e/ghi-cuoc-goi.spec.ts]
+    expected: "exit 0; ca 'axe-goi' sáng và tối ở 1024 và 1440 trên trạng thái Gọi (đang nhập, hỏi lại, lỗi lưu): 0 vi phạm WCAG 2.2 AA; đối chứng trong cùng lượt: một mảnh chữ xám nhạt cố ý gắn tạm vào ngăn → axe báo color-contrast (ca 'axe-doi-chung', đỏ thì cả eval đỏ)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2U
+    criterion: AC-2
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, ở chế độ mẫu, không có cơ sở dữ liệu và không cần đăng nhập. Server do bộ chạy spec của kho dựng, `DATABASE_URL= npx playwright test -c playwright.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt, không phải 3470"
+      - "Mở trạng thái Gọi ở 1440 với cột hai gập (ngăn từ 672), ở 1440 với cột hai mở (ngăn hẹp hơn 672) và ở 1024, sáng và tối; đo độ rộng ngăn hồ sơ mỗi lần; chụp, ghi kèm độ rộng đo được"
+      - "Mở lần lượt ba tab Tính giá, Còn thiếu, Lịch sử; chụp mỗi tab"
+      - "Ở 1440 mở rồi gập cột hai để ngăn đi qua 672 (trạng thái Gọi giữ độ rộng ngăn theo vùng làm việc, AC-1); chụp trước và sau, ghi kèm độ rộng ngăn đo được"
+    expected: "nhóm Kết quả cuộc gọi ngay dưới đầu ngăn ở mọi tab: ngăn rộng từ 672 (1440, cột hai gập) bốn nút một hàng, ngăn hẹp hơn 672 (1440 cột hai mở; 1024) hai hàng hai nút, mỗi ảnh ghi độ rộng ngăn đo được; hàng tab Tính giá, Còn thiếu (kèm số), Lịch sử; ô Ghi chú ở đáy trên hai nút ở mọi tab; không chữ nào bị cắt, không thanh cuộn ngang; tối và sáng đều đọc rõ"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E2F
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, src/modules/listings/ui/record-parts/call-calc*.tsx, src/modules/listings/ui/record-parts/call-missing*.tsx]
+    expected: "exit 0; không mã màu thô trên tệp giao diện vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh luat
+    paths: [src/modules/listings/ui/record-parts/call-mode-rules.ts, src/modules/listings/record.ts, tests/ghi-cuoc-goi-luat.test.ts]
+    expected: "exit 0; ca 'dau-ngan-10-o' (10 ô, hằng 10), 'goi-lan-truoc-3-o' (3 ô, hằng 3: dòng «Gọi lần trước» lấy cuộc gọi mới nhất, có và không ghi chú; căn chưa gọi thì «Chưa gọi lần nào») và 'ranh-gioi-17-gio-utc' (mốc 16:59 và 17:00 UTC cho hai số ngày khác nhau). Chiều đỏ: pha-thu-ngay-theo-may → «dau-ngan-10-o: ngày đếm theo múi giờ của máy»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3U
+    criterion: AC-3
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Dữ liệu mẫu: một căn vào kho 40 ngày trước, đặt giá 23 ngày trước, chưa xác nhận, thiếu nội thất và hiện trạng, có một cuộc gọi «Giữ giá» 3 ngày trước kèm ghi chú"
+      - "Mở trạng thái Gọi của căn ấy ở 1440; chụp đầu ngăn"
+    expected: "đầu ngăn có tên căn và năm dữ kiện: giá chào kèm điều kiện phí; 40 ngày lên bảng; «đổi giá 23 ngày trước»; «chưa xác nhận»; mức đủ «3/5» kèm tên hai mục còn thiếu; dưới đó dòng «Gọi lần trước · 3 ngày trước · Giữ giá · «<ghi chú>»»"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh tinh-gia
+    layer: backend-effect
+    paths: [src/modules/company-config/fee-schedule.ts, tests/ghi-cuoc-goi-tinh-gia.test.ts]
+    expected: "exit 0; ca 'tinh-nguoc-24-o' (24 ô, hằng 24): với mỗi ô, về tay của giá tính ngược không dưới số đã gõ, và giá thấp hơn một triệu thì dưới; giá tính ngược là bội của một triệu; không bao phí thì hai số bằng nhau; ca 'moi-gioi-0-toi-5' (từ chối −0,1 · 5,1 · 0,05). Chiều đỏ: pha-thu-tron-xuong → «tinh-nguoc-24-o: về tay dưới số đã gõ»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4b
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-calc*.tsx, tests/ghi-cuoc-goi-man.test.tsx]
+    expected: "exit 0; ca 'tinh-gia-hai-chieu' (gõ giá chủ báo → về tay bằng kết quả hàm về tay của kho; gõ về tay → giá chủ báo; Alt+1, Alt+2 đổi điều kiện phí; từng khoản có số tiền), 'tinh-gia-khong-ghi' (0 yêu cầu ghi sau mọi thao tác ở khối, bảng thuế phí không đổi) và 'cho-thue-khong-tinh-gia'. Chiều đỏ: pha-thu-mo-gioi-luu → «tinh-gia-khong-ghi: có yêu cầu ghi»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, src/modules/listings/ui/record-parts/call-rules.ts, tests/ghi-cuoc-goi-man.test.tsx]
+    expected: "exit 0; ca 'phim-ket-qua-16-o' (16 ô, hằng 16: chữ cái chỉ chọn khi con trỏ không ở ô chữ), 'bam-lai-bo-chon', 'chuot-nhu-phim', 'hieu-la' (2,7 tỷ và 950 triệu đọc đúng, có giá trước và phần trăm), 'hoi-lai-qua-20' (20 % không hỏi, 20,1 % hỏi), 'gia-khong-doc-duoc' (lỗi dưới ô, 0 yêu cầu), 'ba-loi-1-2-3' (Sàn mình bán thiếu giá chốt thì không gửi), 'mot-so-gia' (mở ô giá mới thì mang sẵn số ở Giá chủ báo; gõ ô giá mới thì Giá chủ báo đổi theo và ngược lại). Chiều đỏ: pha-thu-chu-trong-o-chu → «phim-ket-qua-16-o: chữ trong ô chữ chọn kết quả»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-missing*.tsx, src/modules/listings/record.ts, tests/ghi-cuoc-goi-man.test.tsx]
+    expected: "exit 0; ca 'con-thieu-16-o' (16 ô, hằng 16: tab Còn thiếu hiện đúng các mục còn thiếu của từng tổ hợp, mỗi mục một dòng, và mang đúng số ấy; đủ cả thì một dòng «Đã đủ năm mục»), 'tab-va-so' (Tab, Shift+Tab đi giữa dòng; số chọn câu trả lời của dòng đang có con trỏ; Delete bỏ) và 'chua-luu-khong-gui' (0 yêu cầu ghi trước «Lưu cuộc gọi») và 'k-bo-muc-thong-tin' (trả lời hai mục rồi chọn K: tab Còn thiếu khoá, câu trả lời còn hiện; lưu → đúng một yêu cầu, không mang mục thông tin nào; đổi lại H thì tab mở với câu trả lời cũ). Chiều đỏ: pha-thu-so-ngoai-nhom → «con-thieu-16-o: phím số ngoài nhóm chọn câu trả lời»; pha-thu-k-gui-muc → «k-bo-muc-thong-tin: gửi mục thông tin kèm Không nghe máy»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/save-door.ts, src/modules/listings/listings-http.ts, src/modules/listings/owner-calls*.ts, db/migrations/034_*.sql, tests/db/ghi-cuoc-goi.db.test.ts]
+    expected: "exit 0; ca 'luu-mot-lan-24-o' (24 ô, hằng 24, mỗi ô một kỳ vọng ghi trong bảng ca): 22 ô sau một PATCH có đúng một dòng owner_calls mang kết quả, ghi chú, người gọi, vai; 2 ô «Không nghe máy» kèm mục thông tin → 400 và 0 dòng ở cả ba bảng; phiên bản căn tăng đúng một (không nghe máy: không tăng, căn và lúc xác nhận không đổi, 0 việc mới trong sổ việc); sổ việc có đúng các việc mà cùng thay đổi ấy sinh ra khi sửa thường; ca 'tu-choi-khong-ghi' (409, 403, 400: 0 dòng ở cả ba bảng). Chiều đỏ: pha-thu-hai-dong-cuoc-goi → «luu-mot-lan-24-o: không đúng một dòng cuộc gọi»; pha-thu-khong-nghe-doi-can → «luu-mot-lan-24-o: không nghe máy đổi căn»; pha-thu-tu-choi-con-ghi → «tu-choi-khong-ghi: còn dòng sau khi bị từ chối»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7b
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/listings-http.ts, src/modules/listings/owner-calls*.ts, src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/history.tsx, tests/e2e-db/ghi-cuoc-goi.spec.ts]
+    expected: "exit 0; ca 'luu-cuoc-goi-tron-luong' ở 1024 và 1440: Đầu chủ đăng nhập, mở Gọi, chọn Hạ giá, trả lời hai mục, gõ ghi chú, Ctrl+Enter; mạng thấy đúng một PATCH; cơ sở dữ liệu có một dòng owner_calls và các việc tương ứng; hồ sơ về Xem, «Lịch sử» có dòng «Gọi chủ nhà · Hạ giá»; ca 'thieu-ket-qua' (0 yêu cầu, câu «Chọn kết quả cuộc gọi»); ca 'tab-lich-su-cung-nguon' ở 1440 (sau một lần lưu, tab Lịch sử của trạng thái Gọi có đúng các dòng của «Lịch sử» ở Xem, cùng thứ tự, từ hai dòng trở lên)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7U
+    criterion: AC-7
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/history.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Đăng nhập Đầu chủ; mở Gọi của một căn mình giữ ở 1440"
+      - "Bấm G, trả lời một mục còn thiếu bằng Tab và số, gõ ghi chú «[Tên] hẹn gọi lại tuần sau», bấm «Lưu cuộc gọi»"
+      - "Chụp hồ sơ sau khi lưu, mở phần «Lịch sử»"
+    expected: "hồ sơ về Xem; mức đủ tăng; «Lịch sử» có dòng «Gọi chủ nhà · Giữ giá» kèm ghi chú, vai người gọi và giờ, đứng trên các việc của cùng lần lưu"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh db
+    layer: backend-effect
+    paths: [db/migrations/034_*.sql, src/modules/listings/owner-calls*.ts, src/modules/listings/events-http.ts, tests/db/ghi-cuoc-goi.db.test.ts]
+    expected: "exit 0; ca 'cuoc-goi-cach-ly' (đọc của sàn A trả 0 dòng của sàn B; thêm dòng mang khoá sàn B bị từ chối; chủ bảng cũng bị luật hàng ép), 'quyen-toi-thieu' (vai ứng dụng chỉ có select và insert), 'ghi-chu-500' (501 ký tự bị từ chối ở máy chủ và ở ràng buộc của bảng), 'ghi-chu-theo-quyen' (người giữ căn và Trưởng nhóm nhận ghi chú; Đầu khách, Quản trị sàn, Đầu chủ không giữ căn nhận dòng không có ghi chú), 'chuyen-luoc-do-034' (áp sạch trên cơ sở dữ liệu trống và trên cơ sở dữ liệu có dữ liệu), 'vai-doc-bang' (ngoài vai ứng dụng và chủ bảng không vai nào có select trên owner_calls), 'go-nhap-giu-can-co-cuoc-goi' (theo Hỏi-8: gỡ một lần nhập giữ căn phiên bản 1 đã có cuộc gọi, nêu tên nó, cuộc gọi còn nguyên; đối chứng: căn cùng lần nhập không có cuộc gọi bị xoá như cũ). Chiều đỏ: pha-thu-bo-khoa-san → «cuoc-goi-cach-ly: thấy dòng của sàn khác»; pha-thu-ghi-chu-ca-san → «ghi-chu-theo-quyen: người không được xem số chủ nhà đọc được ghi chú»; pha-thu-go-nhap-xoa-goi → «go-nhap-giu-can-co-cuoc-goi: căn có cuộc gọi bị xoá»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8b
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh cach-ly
+    layer: backend-effect
+    paths: [db/migrations/034_*.sql, db/tests/cach-ly.sql]
+    expected: "exit 0; bộ cách ly của kho có ca của bảng owner_calls và xanh trên Postgres của dãy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8c
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh mo-hinh
+    paths: [ontology/entities/OwnerCall.yaml, ontology/labels.yaml, ontology/glossary.md, src/generated/ontology.ts, tests/ghi-cuoc-goi-mo-hinh.test.ts]
+    expected: "exit 0; ca 'khai-niem-cuoc-goi' (OwnerCall có companyId bắt buộc, sáu kết quả, mỗi giá trị có nhãn, dòng từ điển khớp nhãn) và make ontology xanh (kiểu sinh ra khớp mô hình). Chiều đỏ: pha-thu-bo-nhan-ket-qua (bỏ nhãn của một kết quả) → «khai-niem-cuoc-goi: thiếu nhãn của kết quả»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8d
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.test.mot_cua
+    layer: backend-effect
+    paths: [src/modules/listings/owner-calls*.ts, src/modules/identity/one-door.test.ts]
+    expected: "exit 0; quét một cửa truy vấn không thấy câu đọc hay ghi nào của cuộc gọi đi ngoài withCompany"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, src/modules/listings/ui/http-save-door.ts, tests/ghi-cuoc-goi-man.test.tsx]
+    expected: "exit 0; ca 'loi-luu-6-o' (6 ô, hằng 6): mỗi kết cục hỏng thì hồ sơ ở lại Gọi, mọi ô giữ giá trị, câu báo đúng lý do, không câu «đã lưu»; localStorage, sessionStorage, indexedDB và caches không nhận lệnh ghi nào (bốn cửa được thay bằng bẫy đếm); ca 'luu-lai-mot-lan' (có mạng lại, bấm lần nữa → đúng một yêu cầu thành công). Chiều đỏ: pha-thu-luu-tren-may → «loi-luu-6-o: có ghi vào bộ nhớ của trình duyệt»; pha-thu-bao-da-luu-som → «loi-luu-6-o: báo đã lưu khi máy chủ chưa trả»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9U
+    criterion: AC-9
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Đăng nhập Đầu chủ"
+      - "Mở Gọi ở 1440, chọn Hạ giá và gõ giá, gõ ghi chú"
+      - "Tắt mạng của trình duyệt, bấm «Lưu cuộc gọi»; chụp"
+      - "Bật mạng, bấm «Lưu cuộc gọi»; chụp"
+    expected: "mất mạng: hồ sơ ở lại Gọi, giá và ghi chú còn nguyên, câu báo cần mạng để lưu, không câu «đã lưu»; có mạng: lưu được, về Xem, «Lịch sử» có đúng một dòng cuộc gọi mới"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh man
+    paths: [src/modules/listings/ui/record-parts/call-footer.tsx, tests/ghi-cuoc-goi-man.test.tsx]
+    expected: "exit 0; ca 'nut-48-o' (48 ô, hằng 48): chỉ Đầu chủ giữ căn Đang bán thấy nút «Ghi cuộc gọi»; vùng làm việc từ 800 nút mở trạng thái Gọi, hẹp hơn mở ngăn kết quả của hàng 14. Chiều đỏ: pha-thu-khong-loc-vai → «nut-48-o: người không giữ thấy nút»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10b
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/listings-http.ts, tests/db/ghi-cuoc-goi.db.test.ts]
+    expected: "exit 0; ca 'api-khong-giu-can-403' (Đầu khách, Quản trị sàn, Đầu chủ không giữ căn, và người giữ căn không Đang bán gửi thay đổi kiểu call → 403, 0 dòng ở owner_calls, căn không đổi)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10c
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh ra-ngoai
+    paths: [src/modules/sharing/**, src/modules/listings/**, tests/ghi-cuoc-goi-ra-ngoai.test.ts]
+    expected: "exit 0; ca 'ra-ngoai' đi theo đồ thị nhập, không quét chuỗi: tập đích = mọi tệp trong src/ có câu SQL nhắc owner_calls (suy từ mã, không viết tay, tập không rỗng); từ mọi tệp của src/modules/sharing và mọi bộ dựng chữ chép hay tin Zalo, đi theo các lần nhập bắc cầu (cả nhập qua cửa index.ts, server.ts của module), không tới tệp nào trong tập đích; đối chứng dương: cùng phép đi từ tệp đọc lịch sử của listings tới được tập đích. Chiều đỏ: pha-thu-sharing-doc (tệp giả trong sharing nhập hàm đọc lịch sử) → «ra-ngoai: thư mục ra ngoài tới được dữ liệu cuộc gọi»; ca 'vai-doc-bang' đo ở E8"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh pha-thu
+    paths: [_acceptance/ghi-cuoc-goi/rang/**, tests/ghi-cuoc-goi-*, tests/db/ghi-cuoc-goi.db.test.ts]
+    expected: "exit 0; 20 cặp phá thử ở đầu tệp này (hằng 20 = số cặp trong danh sách của pha-thu.mjs), mỗi cặp chạy trên worktree tạm dựng từ HEAD: phép đo đỏ (exit khác 0) và in đúng thông điệp đã ghim; cây đang chấm không đổi (git status trước và sau như nhau); worktree tạm và cơ sở dữ liệu riêng bị dọn khi xong. Một cặp xanh, sai thông điệp, hay số cặp khác hằng → exit 1 kèm tên cặp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

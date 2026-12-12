@@ -1,0 +1,1 @@
+driver: playwright spec (no network reader); n-a (driver). run.log tail: 1 passed, __EXIT=0. Only WebServer idle-connection close notes at teardown.
