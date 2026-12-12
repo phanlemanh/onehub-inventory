@@ -47,7 +47,7 @@ export const RECORD_COPY = {
   detailsDescription: (parts: readonly string[]) =>
     `Đổi ${parts.map((p) => p.toLocaleLowerCase("vi")).join(", ")}. Xoá chữ trong ô là chưa có. Tính là vừa xác nhận với chủ nhà.`,
   detailsSubmit: "Lưu",
-  detailsBusy: "Đang lưu",
+  detailsBusy: "Đang lưu…",
   detailsNone: "Chưa có",
   detailsTooLong: (limit: number) => `Dài quá ${limit} ký tự.`,
   detailsDone: (what: string) => `Đã đổi thông tin ${what}.`,

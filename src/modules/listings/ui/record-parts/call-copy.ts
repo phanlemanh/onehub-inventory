@@ -55,7 +55,7 @@ export const CALL_COPY = {
   confirmPrice: "Đúng, lưu giá này",
   closePriceNeeded: (w: Word) => `Cần ${w("ClosePrice").toLocaleLowerCase("vi")} để ghi.`,
   save: "Lưu",
-  busy: "Đang lưu",
+  busy: "Đang lưu…",
   cancel: "Thôi",
   /** «No answer»: nothing is written (Hỏi-3). */
   noAnswer: (unit: string) => `Chưa ghi gì — ${unit} vẫn ở danh sách để gọi lại.`,

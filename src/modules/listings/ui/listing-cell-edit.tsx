@@ -4,12 +4,13 @@
 // chose (Hỏi-4): the input sits in the cell, and one line right under the cell reads the price back, says what was
 // not understood, or asks again on a big change. A move to Closed or Withdrawn asks what it needs in a dialog.
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { FormDialog } from "@/components/candidate/form-dialog";
+import type { WriteOutcome } from "@/components/candidate/use-change";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -591,7 +592,8 @@ export function StatusNeedsDialog({
   ask: StatusAsk | null;
   labels: CellEditLabels;
   onClose: () => void;
-  onSave: (row: GridRow, edit: ListingEdit) => void;
+  /** Resolves with the write's outcome; the dialog stays open and busy until then (rule (e), row VP10-3). */
+  onSave: (row: GridRow, edit: ListingEdit) => Promise<WriteOutcome>;
 }) {
   // Keyed, so every ask starts from the prefilled values.
   return ask ? (
@@ -614,7 +616,8 @@ function NeedsDialog({
   ask: StatusAsk;
   labels: CellEditLabels;
   onClose: () => void;
-  onSave: (row: GridRow, edit: ListingEdit) => void;
+  /** Resolves with the write's outcome; the dialog stays open and busy until then (rule (e), row VP10-3). */
+  onSave: (row: GridRow, edit: ListingEdit) => Promise<WriteOutcome>;
 }) {
   const { row, to } = ask;
   const tx = row.transaction;
@@ -634,18 +637,27 @@ function NeedsDialog({
   });
   // What the move asks for comes from the rules: the fields of `statusNeeds` with nothing given yet.
   const asks = new Set(statusNeeds(to, {}));
-  const submit = () => {
+  // Rule (e) (owner, 27/11): the button is off and reads «Đang lưu…» until the write returns; a second press sends
+  // nothing, and the ref holds it before `busy` re-renders. A save that did not go through leaves the dialog open.
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const submit = async () => {
     setTried(true);
-    if (needs.length > 0) return;
-    onSave(row, {
+    if (needs.length > 0 || inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    const outcome = await onSave(row, {
       field: "Listing.standardStatus",
       value: to,
       closePrice: asks.has("closePrice") && closePrice.ok ? closePrice.value : undefined,
       closeDate: asks.has("closeDate") ? closeDate : undefined,
       withdrawnReason: asks.has("withdrawnReason") ? (reason ?? undefined) : undefined,
       undoable: statusUndoable(from, to),
+    }).finally(() => {
+      inFlight.current = false;
+      setBusy(false);
     });
-    onClose();
+    if (outcome === "saved" || outcome === "conflict") onClose();
   };
   return (
     <FormDialog
@@ -655,12 +667,12 @@ function NeedsDialog({
       }
       submitLabel={COPY.changeStatus}
       busyLabel={COPY.busy}
-      busy={false}
+      busy={busy}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      onSubmit={submit}
+      onSubmit={() => void submit()}
       formError={
         tried && needs.length > 0
           ? COPY.missing(needs.map((n) => word(labels, NEED_LABEL[n], tx).toLocaleLowerCase("vi")))

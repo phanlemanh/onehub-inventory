@@ -261,7 +261,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       </Button>
       {problem?.kind === "ask" ? (
         <Button type="button" disabled={busy} onClick={() => void save(true)}>
-          {C.confirmPrice}
+          {busy ? C.busy : C.confirmPrice}
         </Button>
       ) : (
         <Button type="button" disabled={busy || !choice} onClick={() => void save()}>

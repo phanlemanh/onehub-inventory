@@ -78,7 +78,7 @@ export const CELL_EDIT_COPY = {
   cancel: "Thôi",
   changePrice: "Đổi giá",
   changeStatus: "Đổi trạng thái",
-  busy: "Đang đổi",
+  busy: "Đang lưu…",
   moveTitle: (to: ListingStandardStatus, tx?: TransactionKind) => `Đổi sang ${statusLabel(to, tx)}`,
   final: (to: ListingStandardStatus, tx?: TransactionKind) =>
     `${statusLabel(to, tx)} là nấc cuối: không hoàn tác được.`,
