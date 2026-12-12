@@ -1,338 +1,228 @@
 // @vitest-environment jsdom
-// Row 16 (gui-link) E2, E7: the «Gửi cho khách» panel. «Tạo link» writes the send once; «Gửi» opens the share sheet
-// inside the press, before any await, with the message and the link; a closed share sheet leaves «Gửi lại», which
-// shares the same link without a second write; a changed pick needs a new link and the old one is never shared; with
-// no share sheet the message and link are copied, and with neither the link stays on screen to copy by hand.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+// This file was E2 of row 16 (gui-link: sharing a link). Decision 0078 dropped the link, and row 16a rewrote the file
+// to measure the same thing for «chép cho khách»: the phone's share sheet of the send panel. It keeps its old path
+// because row 16's signed record still points here (owner, 2026-12-11T08:12:53Z: «Cho, ghi rõ trên thẻ»).
+// Row 16a (chep-cho-khach) E5: the phone's share sheet, as Inventory wires the «Gửi cho khách» panel
+// (src/modules/sharing/ui/copy-panel.tsx). The share sheet only opens inside the person's press, so «Gửi» must call
+// `navigator.share` in the click itself, with the unit's text and the photos prepared when the panel opened. Five cases
+// with a fake device: files shared; the sheet closed (AbortError); photos that failed to load; no file sharing; neither
+// share nor clipboard. The measure names a share called after an await, and a break case shows it red.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  openShare,
-  type ShareDevice,
-  type ShareMessage,
-  type ShareOutcome,
-} from "../src/lib/share";
-import {
-  SEND_FLOW_START,
-  linkFor,
-  nextStep,
-  pickKey,
-  sendFlow,
-  type SendEvent,
-  type SendFlow,
-} from "../src/modules/sharing/ui/send-flow";
-import {
-  SEND_COPY,
-  useSendPanel,
-  type CreateLinkResult,
-  type SendPanelProps,
-  type SendUnit,
-} from "../src/modules/sharing/ui";
+import { useRowPick } from "../src/components/candidate/row-pick";
+import { SessionRoles } from "../src/modules/identity/ui";
+import { InventorySend, SEND_COPY, type InventorySendProps } from "../src/modules/sharing/ui";
+import { COPY_COPY } from "../src/modules/sharing/ui/copy-text";
 
-beforeAll(() => {
-  window.matchMedia ??= ((query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    onchange: null,
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
-});
-afterEach(cleanup);
+import { pageSend, ruleText, sendListing } from "./support/send-units";
 
 const u = "căn";
-const UNITS: SendUnit[] = [3, 1, 2].map((n) => ({
-  id: `id-${n}`,
-  code: `090${n}`,
-  building: "S1",
-  bedrooms: "2 PN · 70 m²",
-  price: "3,25 tỷ",
-}));
-
-// ── The steps, measured without a screen ──────────────────────────────────────────────────────────────────────────
-
-interface Flow {
-  reduce: (s: SendFlow, e: SendEvent) => SendFlow;
-  linkFor: (s: SendFlow, key: string) => string | null;
-  nextStep: (s: SendFlow, key: string) => "create" | "send" | "resend";
-}
-
-/** What is wrong with a set of steps: a second write on resend, or the old link after the pick changed. */
-function flowProblems(f: Flow): string[] {
-  const problems: string[] = [];
-  const a = pickKey(["id-3", "id-1", "id-2"]);
-  let s = f.reduce(SEND_FLOW_START, { type: "create-start" });
-  s = f.reduce(s, { type: "create-ok", url: "L1", key: a });
-  if (f.nextStep(s, a) !== "send") problems.push("no «Gửi» after the link was made");
-  s = f.reduce(s, { type: "shared", outcome: "huy" });
-  if (f.nextStep(s, a) === "create") problems.push("resend created a second share link");
-  else if (f.nextStep(s, a) !== "resend" || f.linkFor(s, a) !== "L1")
-    problems.push("resend lost the link");
-  const b = pickKey(["id-3", "id-1"]);
-  if (f.nextStep(s, b) !== "create" || f.linkFor(s, b) !== null)
-    problems.push("old link shared after the pick changed");
-  return problems;
-}
-
-const REAL: Flow = { reduce: sendFlow, linkFor, nextStep };
-
-describe("send steps (E2)", () => {
-  it("write once, share, share again, and a new link for a new pick", () => {
-    expect(flowProblems(REAL)).toEqual([]);
-  });
-
-  it("break: steps that forget the link when the share sheet is closed are named", () => {
-    const forgets: Flow = {
-      ...REAL,
-      reduce: (s, e) =>
-        e.type === "shared" && e.outcome === "huy" ? { ...SEND_FLOW_START } : sendFlow(s, e),
-    };
-    expect(flowProblems(forgets)).toContain("resend created a second share link");
-  });
-
-  it("break: steps that keep the link after the pick changed are named", () => {
-    const keeps: Flow = {
-      reduce: sendFlow,
-      linkFor: (s) => s.link?.url ?? null,
-      nextStep: (s) => (s.link ? (s.outcome === "huy" ? "resend" : "send") : "create"),
-    };
-    expect(flowProblems(keeps)).toEqual(["old link shared after the pick changed"]);
-  });
+// Round 3 t9: the text is what the page's door builds for the listing, not a string in the panel's shape.
+const LISTING = sendListing("u1", "0703", "[Tòa A]", {
+  bedroomsTotal: 2,
+  livingArea: 70,
+  floor: "12",
 });
+const UNITS: InventorySendProps["units"] = pageSend([LISTING]).units;
+const TEXT = ruleText(LISTING);
 
-// ── The panel on a screen ──────────────────────────────────────────────────────────────────────────────────────
-
-/** A page around the panel: the units it may remove, and what it heard. */
-function Harness(props: Partial<SendPanelProps> & { start?: SendUnit[] }) {
-  const [units, setUnits] = useState<SendUnit[]>(props.start ?? UNITS);
-  const view = useSendPanel({
-    units,
-    excluded: [],
-    unitWord: u,
-    sentWord: "Đã gửi",
-    reasons: {
-      listing_not_found: "không còn trong bảng",
-      listing_not_active: "không còn chào",
-      listing_not_ready: "chưa đủ thông tin",
-    },
-    onRemove: (id) => setUnits((list) => list.filter((x) => x.id !== id)),
-    createLink: async () => ({ ok: true, url: "https://x.test/s/L1" }),
-    onShared: () => {},
-    ...props,
-  });
+function Grid() {
+  const pick = useRowPick()!;
   return (
-    <div>
-      <h2>{view.title}</h2>
-      {view.body}
-      {view.footer}
-    </div>
+    <>
+      {Object.values(UNITS).map((x) => (
+        <input
+          key={x.id}
+          type="checkbox"
+          aria-label={pick.label(x.code)}
+          checked={pick.ticked(x.id)}
+          onChange={() => pick.toggle(x.id)}
+        />
+      ))}
+      {pick.strip}
+      {pick.draft ? (
+        <section data-slot="panel">
+          {pick.draft.body}
+          {pick.draft.footer}
+        </section>
+      ) : null}
+    </>
   );
 }
 
-function device(share: "ok" | "abort" | "none", clipboard: boolean) {
-  const shared: ShareMessage[] = [];
-  const copied: string[] = [];
-  const d: ShareDevice = {};
-  if (share === "ok")
-    d.share = vi.fn(
-      async (m: { text?: string; url?: string }) => void shared.push({ text: m.text!, url: m.url }),
-    );
-  if (share === "abort")
-    d.share = vi.fn(async () =>
-      Promise.reject(Object.assign(new Error("x"), { name: "AbortError" })),
-    );
-  if (clipboard) d.clipboard = { writeText: vi.fn(async (t: string) => void copied.push(t)) };
-  return { d, shared, copied };
+function Page() {
+  return (
+    <SessionRoles roles={["BuyerAgent"]}>
+      <InventorySend units={UNITS} notSendable={{}} unitWord={u} live>
+        <Grid />
+      </InventorySend>
+    </SessionRoles>
+  );
 }
 
-const button = (name: string) => screen.getByRole("button", { name });
-const flush = () => act(async () => {});
+type ShareCall = { text?: string; files?: File[]; inPress: boolean };
+let calls: ShareCall[];
+let inPress = false;
+let shareResult: () => Promise<void>;
 
-/** What is wrong with «Gửi»: the share sheet must be asked inside the press, before any await. */
-async function shareProblems(
-  share?: (m: ShareMessage, d: ShareDevice) => Promise<ShareOutcome>,
-): Promise<string[]> {
-  const dev = device("ok", true);
-  render(<Harness device={dev.d} {...(share ? { share } : {})} />);
-  fireEvent.click(button(SEND_COPY.create));
-  await flush();
-  fireEvent.click(button(SEND_COPY.send));
-  // Nothing awaited since the press: a share sheet asked later has lost the person's gesture.
-  const problems =
-    (dev.d.share as ReturnType<typeof vi.fn>).mock.calls.length === 1
-      ? []
-      : ["share called after an await"];
-  await flush();
+/** A device: `files` says whether its share sheet takes files; `share` and `clipboard` whether it has them at all. */
+function device({
+  files = true,
+  share = true,
+  clipboard = true,
+}: { files?: boolean; share?: boolean; clipboard?: boolean } = {}) {
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    share: share
+      ? (d: { text?: string; files?: File[] }) => {
+          calls.push({ ...d, inPress });
+          return shareResult();
+        }
+      : undefined,
+    canShare: share ? () => files : undefined,
+    clipboard: clipboard ? { writeText: async () => {} } : undefined,
+  });
+}
+
+/** Photos of 0703: two that load, or a door that fails. */
+function photos(ok: boolean) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path.includes("/photos?for=share"))
+        return ok
+          ? Response.json({
+              photos: [
+                { order: 0, href: "/p/1" },
+                { order: 1, href: "/p/2" },
+              ],
+            })
+          : new Response("{}", { status: 500 });
+      return new Response(new Blob([path], { type: "image/jpeg" }));
+    }),
+  );
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x" }));
+}
+
+beforeEach(() => {
+  calls = [];
+  shareResult = async () => {};
+  photos(true);
+  device();
+});
+afterEach(() => {
   cleanup();
-  return problems;
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+async function openPanel() {
+  render(<Page />);
+  act(() => {
+    fireEvent.click(screen.getByRole("checkbox", { name: SEND_COPY.pickLabel("0703", u) }));
+  });
+  const strip = within(document.querySelector<HTMLElement>('[data-place="strip"]')!);
+  await act(async () => {
+    fireEvent.click(strip.getByRole("button", { name: SEND_COPY.sendToCustomer(1) }));
+  });
+  // The photos load when the panel opens.
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 }
 
-describe("the send panel (E2, E7)", () => {
-  it("«Tạo link» writes once with the picked order and the name; the link shows; «Gửi» shares message and link", async () => {
-    const createLink = vi.fn(async (): Promise<CreateLinkResult> => ({
-      ok: true,
-      url: "https://x.test/s/L1",
-    }));
-    const onShared = vi.fn();
-    const dev = device("ok", true);
-    render(<Harness createLink={createLink} onShared={onShared} device={dev.d} />);
-    expect(screen.getByRole("heading", { name: SEND_COPY.panelTitle(3, u) })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(SEND_COPY.recipient), { target: { value: " [Tên] " } });
-    // A double press on the same button writes one link (Review Focus 2).
-    const create = button(SEND_COPY.create);
-    fireEvent.click(create);
-    fireEvent.click(create);
-    await flush();
-    expect(createLink).toHaveBeenCalledTimes(1);
-    expect(createLink).toHaveBeenCalledWith({
-      listingIds: ["id-3", "id-1", "id-2"],
-      recipientName: "[Tên]",
-    });
-    expect((screen.getByLabelText(SEND_COPY.linkLabel) as HTMLInputElement).value).toBe(
-      "https://x.test/s/L1",
-    );
-    fireEvent.click(button(SEND_COPY.send));
-    await flush();
-    expect(dev.shared).toEqual([
-      {
-        text: `Em gửi [Tên] 3 ${u} đang bán, [Tên] xem ở link dưới ạ.`,
-        url: "https://x.test/s/L1",
-      },
-    ]);
-    expect(onShared).toHaveBeenCalledWith({ how: "chia-se", recipientName: "[Tên]", count: 3 });
+const card = () => document.querySelector<HTMLElement>("[data-slot=copy-unit]")!;
+const sendButton = () => within(card()).queryByRole("button", { name: COPY_COPY.share });
+
+/** Presses «Gửi» the way a finger does: the share call must land inside this press, before any await. */
+async function pressSend() {
+  await act(async () => {
+    inPress = true;
+    fireEvent.click(sendButton()!);
+    inPress = false;
+  });
+}
+
+/** What is wrong with the share calls made so far: each must be made inside the press. */
+const pressProblems = (made: readonly ShareCall[]) =>
+  made.filter((c) => !c.inPress).map(() => "share called after an await");
+
+describe("bảng chia sẻ trên điện thoại (E5)", () => {
+  it("(a) «Gửi» opens the share sheet inside the press with the unit's text and its photos", async () => {
+    await openPanel();
+    await pressSend();
+    expect(calls).toHaveLength(1);
+    expect(pressProblems(calls)).toEqual([]);
+    expect(calls[0]!.text).toBe(TEXT);
+    expect(calls[0]!.files?.map((f) => f.name)).toEqual(["can-1-anh-1.jpg", "can-1-anh-2.jpg"]);
+    expect(within(card()).getByText(COPY_COPY.done)).toBeTruthy();
   });
 
-  it("asks the share sheet inside the press", async () => {
-    expect(await shareProblems()).toEqual([]);
-  });
-
-  it("break: a share asked after an await is named", async () => {
-    const late = async (m: ShareMessage, d: ShareDevice) => {
-      await Promise.resolve();
-      return openShare(m, d);
+  it("(b) the sheet closed without sending leaves the panel as before, and «Gửi» shares again", async () => {
+    shareResult = async () => {
+      throw new DOMException("closed", "AbortError");
     };
-    expect(await shareProblems(late)).toEqual(["share called after an await"]);
+    await openPanel();
+    await pressSend();
+    expect(within(card()).queryByText(COPY_COPY.done)).toBeNull();
+    expect(document.querySelector("[data-slot=copy-notice]")).toBeNull();
+    await pressSend();
+    expect(calls).toHaveLength(2);
+    expect(pressProblems(calls)).toEqual([]);
   });
 
-  it("a closed share sheet leaves «Gửi lại», which shares the same link and writes nothing", async () => {
-    const createLink = vi.fn(async (): Promise<CreateLinkResult> => ({
-      ok: true,
-      url: "https://x.test/s/L1",
-    }));
-    const dev = device("abort", false);
-    render(<Harness createLink={createLink} device={dev.d} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    fireEvent.click(button(SEND_COPY.send));
-    await flush();
-    fireEvent.click(button(SEND_COPY.resend));
-    await flush();
-    expect(dev.d.share).toHaveBeenCalledTimes(2);
-    expect((dev.d.share as ReturnType<typeof vi.fn>).mock.calls[1]![0].url).toBe(
-      "https://x.test/s/L1",
-    );
-    expect(createLink).toHaveBeenCalledTimes(1);
-  });
-
-  it("with no share sheet the message and link are copied, and the panel says so", async () => {
-    const onShared = vi.fn();
-    const dev = device("none", true);
-    render(<Harness onShared={onShared} device={dev.d} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    fireEvent.click(button(SEND_COPY.send));
-    await flush();
-    expect(dev.copied).toEqual([
-      `Em gửi anh/chị 3 ${u} đang bán, anh/chị xem ở link dưới ạ.\nhttps://x.test/s/L1`,
-    ]);
-    expect(screen.getByText(SEND_COPY.copied)).toBeTruthy();
-    expect(onShared).toHaveBeenCalledWith({ how: "da-chep", recipientName: "", count: 3 });
-  });
-
-  it("with neither the link stays on screen to copy by hand", async () => {
-    render(<Harness device={device("none", false).d} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    fireEvent.click(button(SEND_COPY.send));
-    await flush();
-    expect(screen.getByText(SEND_COPY.shareFailed)).toBeTruthy();
-    expect(document.querySelector('[data-slot="send-manual"]')?.textContent).toContain(
-      "https://x.test/s/L1",
+  it("(c) photos that failed to load: the text goes alone, and the panel says so", async () => {
+    photos(false);
+    await openPanel();
+    expect(within(card()).getByText(COPY_COPY.noPhotos)).toBeTruthy();
+    await pressSend();
+    expect(calls).toEqual([{ text: TEXT, inPress: true }]);
+    expect(document.querySelector("[data-slot=copy-notice]")?.textContent).toBe(
+      "Chưa tải được ảnh — gửi chữ trước.",
     );
   });
 
-  it("removing a unit after the link brings «Tạo link» back; the new link is shared, never the old", async () => {
-    let n = 0;
-    const createLink = vi.fn(async (): Promise<CreateLinkResult> => ({
-      ok: true,
-      url: `https://x.test/s/L${++n}`,
-    }));
-    const dev = device("ok", false);
-    render(<Harness createLink={createLink} device={dev.d} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    fireEvent.click(button(SEND_COPY.removeLabel("0902", u)));
-    expect(button(SEND_COPY.create)).toBeTruthy();
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    expect(createLink).toHaveBeenLastCalledWith({
-      listingIds: ["id-3", "id-1"],
-      recipientName: "",
+  it("(c′) photos still loading: «Gửi» waits, saying so", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    await openPanel();
+    const waiting = within(card()).getByRole("button", { name: COPY_COPY.preparingPhotos });
+    expect(waiting).toHaveProperty("disabled", true);
+  });
+
+  it("(d) a share sheet that takes no files: no «Gửi», only «Chép chữ»", async () => {
+    device({ files: false });
+    await openPanel();
+    expect(sendButton()).toBeNull();
+    expect(within(card()).getByRole("button", { name: COPY_COPY.copyText })).toBeTruthy();
+  });
+
+  it("(e) neither share nor clipboard: «Chép chữ» leaves the text selected to copy by hand", async () => {
+    device({ share: false, clipboard: false });
+    await openPanel();
+    expect(sendButton()).toBeNull();
+    await act(async () => {
+      fireEvent.click(within(card()).getByRole("button", { name: COPY_COPY.copyText }));
     });
-    fireEvent.click(button(SEND_COPY.send));
-    await flush();
-    expect(dev.shared.map((m) => m.url)).toEqual(["https://x.test/s/L2"]);
-  });
-
-  it("a listing the server refuses leaves the panel, named with why", async () => {
-    const createLink = async (): Promise<CreateLinkResult> => ({
-      ok: false,
-      refused: [{ id: "id-1", why: "listing_not_ready" }],
-    });
-    render(<Harness createLink={createLink} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    expect(screen.getByText(SEND_COPY.excludedOne("0901", "chưa đủ thông tin"))).toBeTruthy();
-    expect(screen.queryByText(/0901 · S1/)).toBeNull();
-    expect(screen.getByRole("heading", { name: SEND_COPY.panelTitle(2, u) })).toBeTruthy();
-  });
-
-  it("a failed write says so and keeps «Tạo link»", async () => {
-    render(<Harness createLink={async () => ({ ok: false, error: true })} />);
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    expect(screen.getByText(SEND_COPY.createError)).toBeTruthy();
-    expect(button(SEND_COPY.create)).toBeTruthy();
-  });
-
-  it("the network lost while writing says so and keeps «Tạo link» (Mất mạng khi lưu)", async () => {
-    render(
-      <Harness
-        createLink={async () => {
-          throw new TypeError("Failed to fetch");
-        }}
-      />,
+    const manual = document.querySelector("[data-slot=copy-manual]");
+    expect(manual?.textContent).toBe(TEXT);
+    expect(manual?.className).toContain("select-all");
+    expect(document.querySelector("[data-slot=copy-notice]")?.textContent).toBe(
+      COPY_COPY.copyBlocked,
     );
-    fireEvent.click(button(SEND_COPY.create));
-    await flush();
-    expect(screen.getByText(SEND_COPY.createError)).toBeTruthy();
-    expect(button(SEND_COPY.create)).toBeTruthy();
   });
 
-  it("over 30 units names how many to drop and does not write", async () => {
-    const many = Array.from({ length: 32 }, (_, i) => ({
-      ...UNITS[0]!,
-      id: `m-${i}`,
-      code: `M${i}`,
-    }));
-    const createLink = vi.fn();
-    render(<Harness start={many} createLink={createLink} />);
-    expect(screen.getByText(SEND_COPY.limit(30, 2, u))).toBeTruthy();
-    expect((button(SEND_COPY.create) as HTMLButtonElement).disabled).toBe(true);
-    expect(createLink).not.toHaveBeenCalled();
+  it("break: a share made after an await is named", async () => {
+    await openPanel();
+    await act(async () => {
+      inPress = true;
+      const late = Promise.resolve().then(() => navigator.share({ text: TEXT }));
+      inPress = false;
+      await late;
+    });
+    expect(pressProblems(calls)).toEqual(["share called after an await"]);
   });
 });

@@ -19,7 +19,7 @@ rules:
     description: listingCount is the number of listings the link includes (relation ShareLink includes Listing); nobody types it.
     implemented_in: src/modules/sharing/sample.ts
   - id: recipient-is-a-name-only
-    description: The recipient is a display name only; whether it links to a Contact is decided by roadmap row 18 (saving customers).
+    description: The recipient is a display name only; whether it links to a Contact is decided by roadmap row ZL-8 (sends from the Zalo inbox).
   - id: interest-once-per-listing
     description: The customer marks interest at most once per listing of a link, so interestCount never exceeds listingCount.
     implemented_in: src/modules/sharing/sample.ts
@@ -58,4 +58,6 @@ vong_doi:
   sua:
     khong: "A sent link is not edited."
     duyet: "kiem-vong-doi-thao-tac#d-20261115T042837Z-14"
-  go: { hang: "18", ly_do: "Turning a sent link off." }
+  go:
+    khong: "A sent link stays as history; nothing turns it off, since it no longer opens anything (decision 0078)."
+    duyet: "chep-cho-khach#d-20261211T061420Z-43"

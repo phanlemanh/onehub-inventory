@@ -111,4 +111,6 @@ export { InventoryHeadAction } from "./inventory-head-action";
 export { type DraftWords } from "./listing-record-draft";
 export { AddRow, type AddRowProps } from "./add-row";
 export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";
+// The photos that go with a unit sent to a customer (row 16a): one door for the server and the sample company.
+export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";

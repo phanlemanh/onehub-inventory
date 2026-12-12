@@ -1,0 +1,1 @@
+{"feature_plain":"Lượt bấm nút của bộ kiểm trình duyệt thôi chờ phí 3 giây sau mỗi nút mở trong ngăn hồ sơ, và các lượt đi từng quá 20 giây trên máy chạy kiểm của main (Bảng hàng và Liên hệ ở khổ máy tính, Liên hệ ở khổ 414) được hạn 60 giây thay vì 30 giây; điều bộ kiểm khẳng định không đổi và không chạy lại khi đỏ."}

@@ -1,0 +1,126 @@
+schema_version: 1
+feature_slug: chep-cho-khach
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/modules/sharing/**, "src/app/(app)/inventory-send-input.ts", "src/app/(app)/inventory/**", tests/chep-cho-khach-luat-an.test.ts]
+    expected: "exit 0; tests/chep-cho-khach-luat-an.test.ts «luật ẩn» ma trận viết trước: một căn mẫu gán giá trị canh riêng cho MỌI khoá của Listing ngoài danh sách công khai (rút danh sách khoá từ src/generated/ontology.ts lúc chạy, số assert = số khoá ngoài danh sách) cộng ba chuỗi nội bộ trong customFields ([Tên], 0900 000 001, ghi chú) → chữ chép không chứa giá trị canh nào; đối chứng dương cùng căn: chữ chứa đúng chín trường cho phép theo khuôn ghim; inventorySendInput trả cho mỗi căn chuỗi chép bằng đúng chuỗi luật ẩn dựng (quan hệ bằng nhau, không chứa-chuỗi). Chiều đỏ cùng fixture: thêm unitNumber vào danh sách công khai trong bản sao → 'internal field reached the copy: unitNumber'; dựng chữ từ GridRow thay vì luật ẩn → 'copy text not built by the redaction rule'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E2
+    paths: [src/modules/sharing/**, tests/chep-cho-khach-luat-an.test.ts]
+    expected: "exit 0; tests/chep-cho-khach-luat-an.test.ts «nấc tầng» bảng viết trước ô tầng → nấc: '1','7','10','11','15A','20','21','28','45' và trống, 'B2', '0' theo ngưỡng Hỏi-1; với mỗi ô có số, chữ chép không chứa chính số tầng ấy như một từ. Chiều đỏ: in ô tầng nguyên văn → 'exact floor reached the copy: 15A'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E3
+    layer: backend-effect
+    paths: [src/modules/sharing/**, src/modules/listings/photos-http.ts, src/modules/listings/public-photos.ts, "src/app/api/v1/listings/[id]/photos/**", tests/chep-cho-khach-anh.test.ts]
+    expected: "exit 0; tests/chep-cho-khach-anh.test.ts vòng kín viết trước: cửa ảnh thật (createPhotoHandlers) gọi với ?for=share bởi người xem được ảnh nội bộ, bảng ảnh giả có 12 ảnh Gửi được (bìa ở vị trí 5), 3 ảnh Nội bộ (một là bìa) và 1 ảnh đã gỡ → thân trả lời không chứa mã ảnh Nội bộ hay ảnh đã gỡ nào, 12 ảnh, ảnh đầu là bìa; đầu ra ấy qua sharePhotoFiles → 10 tệp, tên can-1-anh-1.jpg … can-1-anh-10.jpg không chứa mã; căn chỉ có ảnh Nội bộ hoặc không ảnh → rỗng. Chiều đỏ: cửa bỏ qua ?for=share (trả danh sách nhìn thấy) → 'private photo reached the share: <id>'; đặt tên tệp theo mã ảnh → 'photo file name carries an id'. Đường «Tải ảnh» và hàng ảnh nhỏ (AC-11) dùng đúng các tệp cửa này trả: ca thêm — tải ảnh của căn có ảnh Nội bộ → không tệp tải nào mang mã hay nội dung ảnh Nội bộ; chiều đỏ: «Tải ảnh» đọc danh sách ảnh nhìn thấy → 'private photo reached the download: <id>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E4
+    paths: [src/modules/sharing/ui/**, src/lib/share/**, "src/app/(app)/inventory/**", tests/chep-cho-khach-ngan.test.tsx, tests/e2e/chep-cho-khach.spec.ts]
+    expected: "exit 0; tests/chep-cho-khach-ngan.test.tsx với bộ nhớ tạm giả: ba căn theo thứ tự tích 3,1,2 → xem trước = lời nhắn + '1. ' chữ căn 3 + '2. ' chữ căn 1 + '3. ' chữ căn 2; «Chép tất cả» → bộ nhớ tạm nhận đúng chuỗi xem trước (bằng nhau); «Chép» của căn 1 → đúng chữ căn 1, chỉ căn 1 mang dấu «Đã chép» (căn 2 chưa); câu «Đã chép — dán vào Zalo để gửi.»; máy không chia sẻ tệp → có câu ảnh gửi kèm trên điện thoại, máy chia sẻ tệp → không có; ngăn không có phần tử data-slot send-link, send-create, nút «Chép link». tests/e2e/chep-cho-khach.spec.ts «chép» ở 1440 trên sàn mẫu: Bảng hàng → tích ba căn → «Gửi cho khách» → «Chép tất cả» → navigator.clipboard.readText bằng chữ xem trước. Chiều đỏ: chép lời nhắn thiếu phần căn → 'clipboard differs from preview'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E5
+    paths: [src/modules/sharing/ui/**, src/lib/share/**, tests/gui-link-chia-se.test.tsx]
+    expected: "exit 0; tests/gui-link-chia-se.test.tsx ma trận 5 ca với thiết bị giả: canShare files → «Gửi» gọi share đồng bộ trong onClick (giả ghi lượt gọi trước microtask đầu) với text của căn và files đúng gói ảnh; AbortError → ngăn như cũ, bấm lại gọi share lần hai; ảnh tải lỗi → share chỉ text, câu «Chưa tải được ảnh — gửi chữ trước.»; không canShare files → không nút «Gửi»; không share không clipboard → khối chữ chọn sẵn. Chiều đỏ: await tải ảnh trước share → 'share called after an await'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E6
+    layer: backend-effect
+    paths: [src/modules/sharing/ui/**, db/migrations/**, tests/chep-cho-khach-ngan.test.tsx, tests/e2e/chep-cho-khach.spec.ts]
+    expected: "exit 0; migration 029 giữ đúng băm ghim lúc mở hàng và là migration duy nhất nhắc bảng lần gửi (mốc cố định, không tính điểm rẽ nhánh); chiều đỏ: sửa 029 → 'migration 029 changed', thêm migration nhắc bảng lần gửi → 'another migration touches the send table'; tests/chep-cho-khach-ngan.test.tsx «không link» với fetch giả: mở ngăn, chép, gửi, bỏ căn, đóng → fetch giả không nhận yêu cầu nào tới /api/v1/share-links; tests/e2e/chep-cho-khach.spec.ts «không link» ở 360: ghi mọi request suốt luồng → không request POST nào. Chiều đỏ: gọi createLink khi mở ngăn → 'panel wrote a share link'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E7
+    paths: [ontology/entities/ShareLink.yaml, docs/plan/lo-trinh.json, tests/vong-doi-thao-tac.test.ts, tools/coverage_matrix/**]
+    expected: "exit 0; tests/vong-doi-thao-tac.test.ts xanh với ô gỡ mới của ShareLink, ca phá trỏ hàng không có vẫn đỏ đúng tên; script đọc docs/plan/lo-trinh.json: không hàng ma '18', không dung_tren chứa '18'; ShareLink.yaml không còn chuỗi 'row 18'. Chiều đỏ: để go trỏ hàng 18 sau khi xoá hàng → bài vòng đời đỏ 'lifecycle cell points at a missing row: 18'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E8
+    paths: [src/modules/sharing/**, src/components/templates/**, src/app/**/nav*.ts, tests/chep-cho-khach-trinh-don.test.ts]
+    expected: "exit 0; tests/chep-cho-khach-trinh-don.test.ts: trình đơn của ba vai theo lời chốt Hỏi-3 (khuyến nghị: không mục Đã gửi); /sent vẫn trả trang. Chiều đỏ: thêm lại mục → 'Sent is in the menu'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: ui-check
+    layer: ui-observed
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E9
+    steps:
+      - "Run bash _acceptance/chep-cho-khach/rang/chay.sh E9 from the repository root; exit 0 and tests/e2e/chep-cho-khach.spec.ts «trạng thái» passes at 360, 414, 1024 and 1440, axe light and dark included."
+      - "Open _acceptance/chep-cho-khach/evidence/e9-<state>-<size>.png for the seven states of the design doc state table at 360 and 1440: each shows the words of its row; no link field and no «Tạo link»; on the phone «Gửi» and «Chép» buttons are at least 44 px high."
+    paths: [src/modules/sharing/ui/**, "src/app/(app)/inventory/**", tests/e2e/chep-cho-khach.spec.ts]
+    expected: "Bảy trạng thái của bảng trạng thái chụp ở 360 và 1440: chữ đúng bảng, không ô link, nút điện thoại ≥ 44 px, axe 0 vi phạm sáng và tối ở bốn khổ. Chiều đỏ: để lại ô link → 'link field still in the panel'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output, screenshot]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E10
+    paths: [src/modules/sharing/**, "src/app/(app)/inventory-send-input.ts", tests/chep-cho-khach-cua-chep.test.ts, tests/chep-cho-khach-ngan.test.tsx]
+    expected: "exit 0; tầng luật: tests/chep-cho-khach-cua-chep.test.ts viết trước, đỏ trước — customerCopies nhận một căn gửi được, một căn chưa đủ để rao, một căn không còn chào, một căn gửi được (căn mẫu) → chỉ hai căn gửi được, đúng thứ tự, chữ bằng đúng chữ luật ẩn dựng; không căn nào gửi được → rỗng; chiều đỏ (cửa thiếu bước lọc, đã chạy) 'unsendable unit reached the copy: <id> (not-ready)'. Tầng màn: tests/chep-cho-khach-ngan.test.tsx «không gửi được» viết trước: hai căn gửi được, một căn đang giao dịch và một căn chưa Sẵn sàng bán tích cùng lúc → câu «… không gửi được …» nêu cả hai căn; xem trước, bộ nhớ tạm giả sau «Chép tất cả» và text của share giả bằng đúng chữ của hai căn còn lại (quan hệ bằng nhau) — đây cũng là phép đo ý trang khách của them-can E1 (căn chưa đủ để rao không tới phần khách đọc). Chiều đỏ: để căn đang giao dịch vào danh sách chép → 'unsendable unit reached the copy: <id>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E11
+    paths: [src/modules/sharing/ui/**, "src/app/(app)/inventory/**", tests/e2e/chep-cho-khach.spec.ts]
+    expected: "exit 0; tests/e2e/chep-cho-khach.spec.ts «đo máy» chạy ở 360, 414, 1024 và 1440 trên sàn mẫu, mỗi trạng thái của bảng trạng thái (sẵn sàng chép, đã chép, chép bị chặn, đang chuẩn bị ảnh, ảnh lỗi, đã huỷ, có căn không gửi được) dựng bằng thiết bị giả: chữ của trạng thái khớp đúng chữ của bảng (lấy từ cùng hằng chữ của ngăn), không ô link, không «Tạo link»; ở 360 và 414 mọi nút «Gửi», «Chép», «Chép tất cả» cao ít nhất 44 px (đo hộp thật); axe 0 vi phạm ở sáng và tối. Đây là chốt máy của AC-9 cho làn ghim lại (E9 là mắt người). Chiều đỏ: hạ nút về cao 32 px ở điện thoại → 'phone button under 44 px: <tên nút> <cao>'; để lại ô link → 'link field still in the panel'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-11
+    executor: test
+    cmd: bash _acceptance/chep-cho-khach/rang/chay.sh E12
+    layer: backend-effect
+    paths: [src/modules/sharing/ui/**, src/modules/listings/photos-http.ts, src/modules/listings/public-photos.ts, tests/chep-cho-khach-ngan.test.tsx]
+    expected: "exit 0; tests/chep-cho-khach-ngan.test.tsx «ảnh gửi kèm» với nguồn ảnh giả trả ba tệp cho căn 1 và lỗi cho căn 2, máy tính không chia sẻ được tệp: thẻ căn 1 hiện đúng ba ảnh theo thứ tự tệp (alt can-1-anh-1.jpg …), thẻ căn 2 nói «Chưa tải được ảnh — gửi chữ trước.»; theo lời chốt Hỏi-5 — có «Tải ảnh» thì bấm nó tạo đúng ba lần tải mang tên can-1-anh-k.jpg, không lần tải nào khác; lối tối thiểu thì không có nút «Tải ảnh». Ngăn không gọi nguồn ảnh nào ngoài hàm nạp ảnh của cửa ?for=share (spy đếm). Chiều đỏ: thẻ căn vẽ ảnh từ danh sách ảnh nhìn thấy → 'photo row not from the share door'; tải mang tên theo mã ảnh → 'download name carries an id'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Added at S3 (d-20261211T071315Z-44): s4-args asks a record touching the grid family to carry the template check of design/patterns.
+  - id: E13
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Proposed after round 3 (G-1112-97), waiting on the owner's word: the repo's whole browser suite, already a suite of
+  # every round, ran past the grader's 30-minute cap in rounds 2 and 3. This cell declares 60 minutes for that command.
+  - id: E14
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**", "tests/e2e-db/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối) xanh. Ô này khai thời lượng tối đa 60 phút cho lệnh đã là bộ test của mọi lượt chấm, theo cùng mẫu với NT-A và NT-F (lượt chấm vòng 2 và 3 của hàng này BLOCKED vì quá 30 phút). Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
