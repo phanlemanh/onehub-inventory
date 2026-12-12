@@ -332,6 +332,26 @@ export interface RegionRowActions {
 /** How many leading data columns stay put while the grid scrolls sideways, after the row numbers. */
 export const FROZEN_COLUMNS = 2;
 
+/**
+ * Hỏi-8 (scope gate of row VP10-3): the first column (Căn) is always pinned, so its header menu offers no pin item and no
+ * «Bỏ ghim». The header reads the column through this view, whose `getCanPin()` is false; the table keeps the real column,
+ * so the sticky pin stays. One view per column, so the header's memo keeps its identity.
+ */
+const pinLockedViews = new WeakMap<object, object>();
+function pinLocked<T extends object>(column: T): T {
+  const known = pinLockedViews.get(column);
+  if (known) return known as T;
+  const view = new Proxy(column, {
+    get(target, key) {
+      if (key === "getCanPin") return () => false;
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  pinLockedViews.set(column, view);
+  return view;
+}
+
 /** The keys the sheet grid moves by: pressed on a row's unit code, they go to the grid (ruling D-1211-19). */
 const GRID_KEYS = new Set([
   "ArrowUp",
@@ -1230,7 +1250,7 @@ export function DataRegion({
   const headers = useMemo(
     () =>
       columns.map(
-        (column) =>
+        (column, index) =>
           helper.accessor((row: TableRow) => row[column.field], {
             id: column.field,
             header: ({ column: tableColumn }) => (
@@ -1244,7 +1264,7 @@ export function DataRegion({
                   )}
                 >
                   <DataGridColumnHeader
-                    column={tableColumn}
+                    column={index === 0 ? pinLocked(tableColumn) : tableColumn}
                     title={column.header}
                     className={column.align === "right" ? "ms-auto" : undefined}
                   />
@@ -1611,10 +1631,12 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
+  // Hỏi-8: the row numbers and Căn lead the start side whatever the person pinned since, in that order.
+  const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
   const shownPinning: ColumnPinningState = {
     start: pinnedTooWide
-      ? (columnPinning.start ?? []).filter((id) => id === ROW_NUMBER_ID || id === firstField)
-      : (columnPinning.start ?? []),
+      ? lockedStart
+      : [...lockedStart, ...(columnPinning.start ?? []).filter((id) => !lockedStart.includes(id))],
     end: rowActions
       ? [...(columnPinning.end ?? []).filter((id) => id !== ROW_ACTIONS_ID), ROW_ACTIONS_ID]
       : (columnPinning.end ?? []),
