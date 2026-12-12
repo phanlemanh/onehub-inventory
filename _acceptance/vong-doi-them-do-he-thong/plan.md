@@ -1,3 +1,9 @@
+---
+slug: vong-doi-them-do-he-thong
+plan_approved_by: Manh Phan
+plan_approved_at: 2026-12-12
+---
+
 # Kế hoạch — vong-doi-them-do-he-thong (hàng 1x)
 
 Hợp đồng: `contract.md` cùng hồ sơ (đã duyệt 12/12). Trước việc 1: lấy nhánh chính mới nhất về nhánh, đo đường nền khi máy trống.
