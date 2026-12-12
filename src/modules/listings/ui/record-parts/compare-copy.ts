@@ -22,6 +22,10 @@ export const COMPARE_COPY = {
     none: "—",
     notSaid: "chủ chưa nói",
   },
+  /** The three ends of the band bar. */
+  band: { low: "Thấp", mid: "Giữa", high: "Cao" },
+  /** A block still loading, named for the screen reader. */
+  loading: (what: string) => `Đang tải ${what}`,
   /** Why there is no middle, under «Mức giữa cùng loại». */
   noBand: {
     failed: "chưa tải được",

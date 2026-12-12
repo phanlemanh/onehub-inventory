@@ -2,6 +2,7 @@
 // the five facts at the head of the panel, and the line of the last call. Every day count is a Vietnam calendar day,
 // with the one function the record already uses (confirmationAge), never the machine's time zone.
 import type { Listing, OwnerCallOutcome } from "../../../../generated/ontology";
+import { floorInRange } from "@/modules/contacts";
 import { priceUnchanged, readPrice } from "../../edit-rules";
 import { OWNER_CALL_NOTE_MAX } from "../../owner-call";
 import { completeness, confirmationAge, type CompletenessPart } from "../../record";
@@ -109,10 +110,34 @@ export interface CallDraft {
   closeDate: string;
   answers: Partial<Record<CallDetail, string>>;
   note: string;
+  /** Row 14b: the floor the owner just named, as typed («4,1 tỷ»); "" when none. */
+  floor: string;
 }
 
 /** Why the draft cannot be sent yet; the screen says it under the right field. */
-export type CallProblem = "no-outcome" | "deal" | "price" | "unchanged" | "close-price" | "note";
+export type CallProblem =
+  | "no-outcome"
+  | "deal"
+  | "price"
+  | "unchanged"
+  | "close-price"
+  | "note"
+  | "floor-unreadable"
+  | "floor-range";
+
+/**
+ * How the floor field reads (row 14b, AC-6): nothing typed, a floor in the table's range, or why not. The same range as
+ * the request and the table (floorInRange).
+ */
+export function readFloor(
+  text: string,
+): null | { ok: true; value: number } | { ok: false; problem: "floor-unreadable" | "floor-range" } {
+  if (text.trim() === "") return null;
+  const read = readPrice(text);
+  if (!read.ok) return { ok: false, problem: "floor-unreadable" };
+  if (!floorInRange(read.value)) return { ok: false, problem: "floor-range" };
+  return { ok: true, value: read.value };
+}
 
 /** The outcome a choice and its deal path write (OwnerCall.outcome). */
 export function outcomeOf(choice: CallChoice, deal: DealPath | null): OwnerCallOutcome | null {
@@ -159,9 +184,13 @@ export function buildCall(
   const note = noteOf(draft.note);
   if (note === "too-long") return { ok: false, problem: "note" };
   const base = { field: "call" as const, outcome, ...(note === null ? {} : { note }) };
+  // «No answer» carries no floor, whatever the field holds (AC-6); the field is locked on screen.
   if (outcome === "NoAnswer") return { ok: true, change: base };
+  const floor = readFloor(draft.floor);
+  if (floor && !floor.ok) return { ok: false, problem: floor.problem };
+  const withFloor = floor ? { ...base, floorPrice: floor.value } : base;
   const details = detailsOf(draft.answers);
-  const withDetails = details ? { ...base, details } : base;
+  const withDetails = details ? { ...withFloor, details } : withFloor;
   if (outcome === "PriceLowered") {
     const read = readPrice(draft.price);
     if (!read.ok) return { ok: false, problem: "price" };

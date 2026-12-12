@@ -10,3 +10,9 @@ export const FLOOR_PRICE_MAX = 1_000_000_000_000;
 /** Whether `value` is a floor the table takes. */
 export const floorInRange = (value: number): boolean =>
   Number.isInteger(value) && value >= FLOOR_PRICE_MIN && value <= FLOOR_PRICE_MAX;
+
+/** One floor as read: the net to the seller in đồng and the day the owner said it (YYYY-MM-DD, Vietnam calendar). */
+export interface FloorPriceView {
+  netAmount: number;
+  statedOn: string;
+}

@@ -82,5 +82,7 @@ export {
   type ComparableCandidate,
   type ComparableScope,
   type ComparableSubject,
+  type ComparablesView,
+  type ComparableView,
   type PercentOff,
 } from "./comparables";

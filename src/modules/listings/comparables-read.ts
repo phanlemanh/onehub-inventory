@@ -16,28 +16,11 @@ import {
   comparableNet,
   pickComparables,
   type ComparableCandidate,
-  type ComparableScope,
+  type ComparablesView,
+  type ComparableView,
 } from "./comparables";
 
-/** One comparable as the tab shows it. */
-export interface ComparableView {
-  listingId: string;
-  unitCode: string;
-  livingArea: number | null;
-  listPrice: number | null;
-  feeInclusion: ListingFeeInclusion | null;
-  net: number | null;
-  status: ListingStandardStatus;
-}
-
-export interface ComparablesView {
-  /** Net to seller of the listing being called; null when it cannot be worked out. */
-  subjectNet: number | null;
-  scope: ComparableScope;
-  buildingName: string | null;
-  bedrooms: number | null;
-  items: ComparableView[];
-}
+export type { ComparablesView, ComparableView };
 
 export interface ComparablesDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;

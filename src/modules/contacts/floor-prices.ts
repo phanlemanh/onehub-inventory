@@ -9,11 +9,9 @@ export interface Queryable {
   query(text: string, params?: unknown[]): Promise<{ rows: unknown[]; rowCount: number | null }>;
 }
 
-/** One floor as read: the net to the seller in đồng and the day the owner said it (YYYY-MM-DD, Vietnam calendar). */
-export interface FloorPriceView {
-  netAmount: number;
-  statedOn: string;
-}
+import type { FloorPriceView } from "./floor-price-rule";
+
+export type { FloorPriceView };
 
 /** The newest floor and the two said before it: what the So giá tab shows. */
 export const FLOOR_READ_LIMIT = 3;
