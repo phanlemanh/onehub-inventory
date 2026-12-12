@@ -377,6 +377,55 @@ describe("chon-can-so-db", () => {
   }, 120_000);
 });
 
+// E2b, case 'phong-ngu-rieng-truoc': the company's own bedroom count is written through row 3h's real write door
+// (PATCH /api/v1/listings/{id}, change `unitAttributes`), never inserted in the reader's shape, and the expected set is
+// named in advance, not worked out by the pure rule. A building of its own, so no other case's listing joins the set.
+describe("phong-ngu-rieng-truoc", () => {
+  const ids: Record<string, string> = {};
+  beforeAll(async () => {
+    const s105 = (await unitsOf(w, "S1.05"))[0]!.building_key;
+    const two = await addUnits(w, s105, 3, { twin: true, bedrooms: 2 });
+    const three = await addUnits(w, two.buildingKey, 1, { bedrooms: 3 });
+    ids.subject = await offer(w, two.upis[0]!, {
+      listPrice: 4_200_000_000,
+      feeInclusion: "Included",
+    });
+    ids.catalogTwo = await offer(w, two.upis[1]!, { listPrice: 4_000_000_000 });
+    ids.writtenTwo = await offer(w, three.upis[0]!, { listPrice: 3_800_000_000 });
+    ids.writtenThree = await offer(w, two.upis[2]!, { listPrice: 3_700_000_000 });
+  }, 60_000);
+
+  it("a typed bedroom count saved through the listing's door decides the set, over the catalog", async () => {
+    const own = async (id: string, bedroomsTotal: number) =>
+      patch("LA", id, { version: 1, change: { field: "unitAttributes", bedroomsTotal } });
+    expect(await own(ids.writtenTwo!, 2)).toEqual({ status: 200, error: null });
+    expect(await own(ids.writtenThree!, 3)).toEqual({ status: 200, error: null });
+    const saved = await w.db.owner.query<{ id: string; n: number; source: string }>(
+      `select id::text, bedrooms_total as n, bedrooms_total_source as source from listings where id = any($1)`,
+      [[ids.writtenTwo, ids.writtenThree]],
+    );
+    expect(Object.fromEntries(saved.rows.map((r) => [r.id, [r.n, r.source]]))).toEqual({
+      [ids.writtenTwo!]: [2, "Typed"],
+      [ids.writtenThree!]: [3, "Typed"],
+    });
+
+    const { status, body } = await comparables("LA", ids.subject!);
+    expect(status).toBe(200);
+    expect(body.scope).toBe("same-bedrooms");
+    expect(body.bedrooms).toBe(2);
+    const got = body.items.map((i) => i.listingId);
+    expect(
+      got,
+      "phong-ngu-rieng-truoc: dùng số phòng ngủ danh mục khi sàn đã có giá trị riêng",
+    ).toContain(ids.writtenTwo);
+    expect(
+      got,
+      "phong-ngu-rieng-truoc: căn sàn ghi 3 phòng ngủ vẫn vào tập 2 phòng ngủ theo danh mục",
+    ).not.toContain(ids.writtenThree);
+    expect([...got].sort()).toEqual([ids.catalogTwo!, ids.writtenTwo!].sort());
+  });
+});
+
 /** GET /api/v1/listings/{id}/floor-prices as `who` of A: status, cache header and the raw body. */
 async function floorDoor(who: Person, id: string) {
   const h = createFloorPricesHandlers({ door: doorOf(w), withCompany });
