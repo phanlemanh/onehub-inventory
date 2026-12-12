@@ -2587,8 +2587,7 @@
       "phu": [
         "HD1",
         "HD2",
-        "HD3",
-        "HD4"
+        "HD3"
       ],
       "vung": [
         "src/modules/imports/**",
@@ -3127,6 +3126,16 @@
         "DS7"
       ],
       "mo_lai_khi": "Có tệp thật không có dòng tiêu đề"
+    },
+    {
+      "ma": "NTH8",
+      "dot": "nap-tep-1",
+      "cau_giao": "Máy gom dòng theo màu tô, chữ gạch ngang, dòng ẩn; hỏi một lần nghĩa của mỗi dấu và nhớ cho lần sau",
+      "ly_do": "Chủ kho bỏ khỏi NT-B tại Cổng Phạm vi 11/12/2026: \"Bỏ màu tô chữ gạch ngang và dòng ẩn\"",
+      "phu": [
+        "HD4"
+      ],
+      "mo_lai_khi": "Chủ kho mở lại"
     }
   ],
   "da_bac": [

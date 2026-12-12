@@ -1,0 +1,91 @@
+
+Running 80 tests using 1 worker
+
+  -   1 [360] › tests/e2e-db/nhap-excel.spec.ts:155:1 › tep khong len may chu: the file is read in the page, only JSON rows reach the server
+  ✓   2 [360] › tests/e2e-db/nhap-excel.spec.ts:211:1 › trang thai: every state of the screen at its widths, light and dark, axe clean (3.9s)
+  -   3 [360] › tests/e2e-db/nhap-excel.spec.ts:346:1 › ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong
+  -   4 [360] › tests/e2e-db/nhap-excel.spec.ts:373:1 › chan buoc: Quay lại and Tiếp share one row at the right end of the footer
+  -   5 [360] › tests/e2e-db/nhap-excel.spec.ts:416:1 › nut tiep khong khoa: Tiếp before a file and Áp before the list agent say what is missing
+  -   6 [360] › tests/e2e-db/nhap-excel.spec.ts:456:1 › nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons
+  -   7 [360] › tests/e2e-db/nhap-excel.spec.ts:504:1 › chu dai: a long value keeps the page in its width and is read in full
+  -   8 [360] › tests/e2e-db/nhap-excel.spec.ts:562:1 › so tren man bang so may chu: the preview and Xong show the server's numbers
+  -   9 [360] › tests/e2e-db/nhap-excel.spec.ts:634:1 › truong nhom nap ho: Áp waits for the list agent, and the listings are kept by the one chosen
+  -  10 [360] › tests/e2e-db/nhap-excel.spec.ts:670:1 › danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen
+  -  11 [360] › tests/e2e-db/nhap-excel.spec.ts:769:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+  -  12 [360] › tests/e2e-db/nhap-excel.spec.ts:908:1 › bang hang trong: one Nạp tệp link in the empty sentence and an outline button, for importers only; the imported listings on the inventory
+  -  13 [360] › tests/e2e-db/nhap-excel.spec.ts:1021:1 › nhan rieng tren bang hang: the header «Block» an import learns is the inventory's tower header
+  -  14 [360] › tests/e2e-db/nhap-excel.spec.ts:1062:1 › chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
+  -  15 [360] › tests/e2e-db/nhap-excel.spec.ts:1093:1 › chup dau chu: a team lead's preview with the list agent picker, closed and open, for the grader
+  -  16 [360] › tests/e2e-db/nhap-excel.spec.ts:1111:1 › chup bang hang: the empty inventory, then the E15 file on it, for the grader
+  -  17 [360] › tests/e2e-db/nhap-excel.spec.ts:1158:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+  -  18 [360] › tests/e2e-db/nhap-excel.spec.ts:1231:1 › hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader
+  -  19 [360] › tests/e2e-db/nhap-excel.spec.ts:1291:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp
+  -  20 [360] › tests/e2e-db/nhap-excel.spec.ts:1360:1 › ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader
+  -  21 [414] › tests/e2e-db/nhap-excel.spec.ts:155:1 › tep khong len may chu: the file is read in the page, only JSON rows reach the server
+  ✓  22 [414] › tests/e2e-db/nhap-excel.spec.ts:211:1 › trang thai: every state of the screen at its widths, light and dark, axe clean (2.0s)
+  -  23 [414] › tests/e2e-db/nhap-excel.spec.ts:346:1 › ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong
+  -  24 [414] › tests/e2e-db/nhap-excel.spec.ts:373:1 › chan buoc: Quay lại and Tiếp share one row at the right end of the footer
+  -  25 [414] › tests/e2e-db/nhap-excel.spec.ts:416:1 › nut tiep khong khoa: Tiếp before a file and Áp before the list agent say what is missing
+  -  26 [414] › tests/e2e-db/nhap-excel.spec.ts:456:1 › nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons
+  -  27 [414] › tests/e2e-db/nhap-excel.spec.ts:504:1 › chu dai: a long value keeps the page in its width and is read in full
+  -  28 [414] › tests/e2e-db/nhap-excel.spec.ts:562:1 › so tren man bang so may chu: the preview and Xong show the server's numbers
+  -  29 [414] › tests/e2e-db/nhap-excel.spec.ts:634:1 › truong nhom nap ho: Áp waits for the list agent, and the listings are kept by the one chosen
+  -  30 [414] › tests/e2e-db/nhap-excel.spec.ts:670:1 › danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen
+  -  31 [414] › tests/e2e-db/nhap-excel.spec.ts:769:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads
+  -  32 [414] › tests/e2e-db/nhap-excel.spec.ts:908:1 › bang hang trong: one Nạp tệp link in the empty sentence and an outline button, for importers only; the imported listings on the inventory
+  -  33 [414] › tests/e2e-db/nhap-excel.spec.ts:1021:1 › nhan rieng tren bang hang: the header «Block» an import learns is the inventory's tower header
+  -  34 [414] › tests/e2e-db/nhap-excel.spec.ts:1062:1 › chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
+  -  35 [414] › tests/e2e-db/nhap-excel.spec.ts:1093:1 › chup dau chu: a team lead's preview with the list agent picker, closed and open, for the grader
+  -  36 [414] › tests/e2e-db/nhap-excel.spec.ts:1111:1 › chup bang hang: the empty inventory, then the E15 file on it, for the grader
+  -  37 [414] › tests/e2e-db/nhap-excel.spec.ts:1158:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge
+  -  38 [414] › tests/e2e-db/nhap-excel.spec.ts:1231:1 › hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader
+  -  39 [414] › tests/e2e-db/nhap-excel.spec.ts:1291:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp
+  -  40 [414] › tests/e2e-db/nhap-excel.spec.ts:1360:1 › ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader
+  -  41 [1024] › tests/e2e-db/nhap-excel.spec.ts:155:1 › tep khong len may chu: the file is read in the page, only JSON rows reach the server
+  ✓  42 [1024] › tests/e2e-db/nhap-excel.spec.ts:211:1 › trang thai: every state of the screen at its widths, light and dark, axe clean (17.9s)
+  -  43 [1024] › tests/e2e-db/nhap-excel.spec.ts:346:1 › ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong
+  ✓  44 [1024] › tests/e2e-db/nhap-excel.spec.ts:373:1 › chan buoc: Quay lại and Tiếp share one row at the right end of the footer (475ms)
+  ✓  45 [1024] › tests/e2e-db/nhap-excel.spec.ts:416:1 › nut tiep khong khoa: Tiếp before a file and Áp before the list agent say what is missing (1.1s)
+  ✓  46 [1024] › tests/e2e-db/nhap-excel.spec.ts:456:1 › nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons (933ms)
+  ✓  47 [1024] › tests/e2e-db/nhap-excel.spec.ts:504:1 › chu dai: a long value keeps the page in its width and is read in full (516ms)
+  -  48 [1024] › tests/e2e-db/nhap-excel.spec.ts:562:1 › so tren man bang so may chu: the preview and Xong show the server's numbers
+  -  49 [1024] › tests/e2e-db/nhap-excel.spec.ts:634:1 › truong nhom nap ho: Áp waits for the list agent, and the listings are kept by the one chosen
+  ✓  50 [1024] › tests/e2e-db/nhap-excel.spec.ts:670:1 › danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen (2.0s)
+  ✓  51 [1024] › tests/e2e-db/nhap-excel.spec.ts:769:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads (6.3s)
+  -  52 [1024] › tests/e2e-db/nhap-excel.spec.ts:908:1 › bang hang trong: one Nạp tệp link in the empty sentence and an outline button, for importers only; the imported listings on the inventory
+  -  53 [1024] › tests/e2e-db/nhap-excel.spec.ts:1021:1 › nhan rieng tren bang hang: the header «Block» an import learns is the inventory's tower header
+  -  54 [1024] › tests/e2e-db/nhap-excel.spec.ts:1062:1 › chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
+  -  55 [1024] › tests/e2e-db/nhap-excel.spec.ts:1093:1 › chup dau chu: a team lead's preview with the list agent picker, closed and open, for the grader
+  -  56 [1024] › tests/e2e-db/nhap-excel.spec.ts:1111:1 › chup bang hang: the empty inventory, then the E15 file on it, for the grader
+  ✓  57 [1024] › tests/e2e-db/nhap-excel.spec.ts:1158:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge (3.5s)
+  -  58 [1024] › tests/e2e-db/nhap-excel.spec.ts:1231:1 › hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader
+  ✓  59 [1024] › tests/e2e-db/nhap-excel.spec.ts:1291:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp (1.8m)
+  -  60 [1024] › tests/e2e-db/nhap-excel.spec.ts:1360:1 › ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader
+  ✓  61 [1440] › tests/e2e-db/nhap-excel.spec.ts:155:1 › tep khong len may chu: the file is read in the page, only JSON rows reach the server (1.9s)
+  ✓  62 [1440] › tests/e2e-db/nhap-excel.spec.ts:211:1 › trang thai: every state of the screen at its widths, light and dark, axe clean (21.5s)
+  ✓  63 [1440] › tests/e2e-db/nhap-excel.spec.ts:346:1 › ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong (828ms)
+  ✓  64 [1440] › tests/e2e-db/nhap-excel.spec.ts:373:1 › chan buoc: Quay lại and Tiếp share one row at the right end of the footer (456ms)
+  ✓  65 [1440] › tests/e2e-db/nhap-excel.spec.ts:416:1 › nut tiep khong khoa: Tiếp before a file and Áp before the list agent say what is missing (1.1s)
+  ✓  66 [1440] › tests/e2e-db/nhap-excel.spec.ts:456:1 › nguoi giu trong than: the list agent picker is in the step body, label above, footer only buttons (933ms)
+  -  67 [1440] › tests/e2e-db/nhap-excel.spec.ts:504:1 › chu dai: a long value keeps the page in its width and is read in full
+  ✓  68 [1440] › tests/e2e-db/nhap-excel.spec.ts:562:1 › so tren man bang so may chu: the preview and Xong show the server's numbers (1.2s)
+  ✓  69 [1440] › tests/e2e-db/nhap-excel.spec.ts:634:1 › truong nhom nap ho: Áp waits for the list agent, and the listings are kept by the one chosen (827ms)
+  ✓  70 [1440] › tests/e2e-db/nhap-excel.spec.ts:670:1 › danh sach dau chu loi: a server error and a dropped connection say so with Thử lại; the retry writes for the agent chosen (2.1s)
+  ✓  71 [1440] › tests/e2e-db/nhap-excel.spec.ts:769:1 › qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say too many rows at once; gon.xlsx then reads (6.5s)
+  ✓  72 [1440] › tests/e2e-db/nhap-excel.spec.ts:908:1 › bang hang trong: one Nạp tệp link in the empty sentence and an outline button, for importers only; the imported listings on the inventory (2.8s)
+  ✓  73 [1440] › tests/e2e-db/nhap-excel.spec.ts:1021:1 › nhan rieng tren bang hang: the header «Block» an import learns is the inventory's tower header (3.5s)
+  -  74 [1440] › tests/e2e-db/nhap-excel.spec.ts:1062:1 › chup nhap-tep: every step of ban.xlsx and gon.xlsx to Xong, for the grader
+  -  75 [1440] › tests/e2e-db/nhap-excel.spec.ts:1093:1 › chup dau chu: a team lead's preview with the list agent picker, closed and open, for the grader
+  -  76 [1440] › tests/e2e-db/nhap-excel.spec.ts:1111:1 › chup bang hang: the empty inventory, then the E15 file on it, for the grader
+  ✓  77 [1440] › tests/e2e-db/nhap-excel.spec.ts:1158:1 › hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge (3.6s)
+  -  78 [1440] › tests/e2e-db/nhap-excel.spec.ts:1231:1 › hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader
+  ✓  79 [1440] › tests/e2e-db/nhap-excel.spec.ts:1291:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp (1.8m)
+  -  80 [1440] › tests/e2e-db/nhap-excel.spec.ts:1360:1 › ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+  55 skipped
+  25 passed (5.1m)
+gac-hydration: 0 canh bao

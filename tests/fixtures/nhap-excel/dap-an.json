@@ -43,8 +43,8 @@
             "block:same-target",
             "block:same-target",
             "ask:unknown-value",
-            "ask:unknown",
-            "block:owner-column"
+            "keep:custom",
+            "keep:column-skipped"
           ],
           [
             "fixed:reader",
@@ -54,8 +54,8 @@
             "block:same-target",
             "block:same-target",
             "ask:unknown-value",
-            "ask:unknown",
-            "block:owner-column"
+            "keep:custom",
+            "keep:column-skipped"
           ],
           [
             "ask:not-in-catalog",
@@ -66,7 +66,7 @@
             "block:same-target",
             "ask:unknown-value",
             "keep:empty",
-            "block:owner-column"
+            "keep:column-skipped"
           ],
           [
             "block:duplicate-unit",
@@ -76,8 +76,8 @@
             "block:same-target",
             "block:same-target",
             "ask:unknown-value",
-            "ask:unknown",
-            "block:owner-column"
+            "keep:custom",
+            "keep:column-skipped"
           ]
         ]
       },

@@ -1,0 +1,154 @@
+# Đo đỏ-trước NT-B — mã trước khi sửa = 1c411a0d (bản chép ngoài kho: git archive 1c411a0d, node_modules nối từ worktree, tệp bài và tệp mẫu mới chép vào), 2026-12-11T14:18:04Z
+
+## E1 — tests/nhap-tep-ghep-cot.test.ts (việc 2: ca 1, 2, 14, 15 đỏ với thông điệp ghim)
+ ✓ tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > holds exactly the 20 cases written before the code 1ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (1) an unnamed column whose values start the unit code is a part of the code, read from the values 3ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (2) a column named «11.5» with values 7–30 is the asking price, read from the values 1ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (3) «Phí CN» whose cells the shared value dictionary reads (N, BP) is the fee field, no question 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (4) a column of dates is a new custom field of kind date 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (5) a column of có, không, k is a new custom field of kind yes/no 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (6) a column of 1–4 repeated is a single-choice field with four options 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (7) a column of 31 distinct words is a text field, not a choice 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (8) a column of scattered numbers is a number field 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (9) two standard fields level on the values are one question with the machine's pick first 0ms
+ ✓ tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (10) a column guessed by values never takes a field a header already holds 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (11) a broken header takes the name at its place on a same-shape sheet; another shape does not 1ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (12) 18 fields in use and 4 unknown columns: two new fields, two columns keep their text 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (13) tower, floor and stack in three columns compose a code exactly one catalog form reads back 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (14) a template sharing most headers answers those columns; renamed ones go through the rules; under half, none 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (15) owner columns are dropped without a question; sending one into a field is blocked; «Ngân hàng» is a field 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (16) an unnamed column 1, 2, 3… is a row number and dropped; whole numbers out of order are not 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (18) an empty column is dropped as empty 0ms
+ ✓ tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (19) two columns on the asking price block each other; neither writes over the other 0ms
+ × tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (22) 20 fields in use and 2 unknown columns: both keep their text 0ms
+ ✓ tests/nhap-tep-ghep-cot.test.ts > nap-tep-ghep-cot-theo-chuan (E1) > (23) the company's own label wins as company-label; the preferred label is standard-label 0ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: header-only match: expected 'unknown' to be 'code-part' // Object.is equality
+AssertionError: broken header kept: expected null to be 'Listing.listPrice' // Object.is equality
+AssertionError: header-only match: expected null to be 'Listing.feeInclusion' // Object.is equality
+AssertionError: expected null to be 'date' // Object.is equality
+AssertionError: expected null to be 'boolean' // Object.is equality
+AssertionError: expected null to be 'single_select' // Object.is equality
+AssertionError: expected null to be 'text' // Object.is equality
+AssertionError: expected null to be 'number' // Object.is equality
+AssertionError: expected 'unknown' to be 'value-tie' // Object.is equality
+AssertionError: broken header kept: expected [ '', '', 'Mã căn', '11.5', 'Column1' ] to deeply equal [ Array(5) ]
+AssertionError: expected [ 'unknown', 'unknown', …(2) ] to deeply equal [ 'new-field', 'new-field', …(2) ]
+AssertionError: expected 'standard-label' to be 'composed' // Object.is equality
+AssertionError: template not partial: expected [ 'header-dictionary', …(3) ] to deeply equal [ 'template', 'template', …(2) ]
+AssertionError: owner column asked: expected 'block' to be 'keep' // Object.is equality
+AssertionError: expected 'unknown' to be 'sequence' // Object.is equality
+AssertionError: expected 'unknown' to be 'empty-column' // Object.is equality
+AssertionError: expected [ [ 'ask', 'unknown' ], …(1) ] to deeply equal [ [ 'keep', 'field-overflow' ], …(1) ]
+      Tests  17 failed | 4 passed (21)
+
+## E2 — tests/nhap-tep-ghep-cot-man.test.tsx (việc 6: đỏ ở 'no standard-first mapping')
+ × tests/nhap-tep-ghep-cot-man.test.tsx > ghep-cot-chuan (E2) > dang-that.xlsx: four heads, the always rows, examples in file order, marks with their source 1212ms
+ × tests/nhap-tep-ghep-cot-man.test.tsx > ghep-cot-chuan (E2) > a yellow row answered with «Đúng» becomes the person's, and the count of questions drops by one 1123ms
+ × tests/nhap-tep-ghep-cot-man.test.tsx > ghep-cot-chuan (E2) > the three folded rows say the right numbers and open with Enter 1120ms
+ × tests/nhap-tep-ghep-cot-man.test.tsx > ghep-cot-chuan (E2) > moving «Giá bán» to another column sends the old column back to the custom fields 1116ms
+ × tests/nhap-tep-ghep-cot-man.test.tsx > ghep-cot-chuan (E2) > vuot-tran.xlsx: the custom fields' row says how many columns are past the 20 and kept as written 1056ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+Error: no standard-first mapping
+Error: no standard-first mapping
+      Tests  5 failed (5)
+
+## E3 — tests/nhap-tep-ghep-cot-dap-an.test.ts (việc 7: bảng số trên mã cũ; bản ghi ghép cột ở ghep-truoc-khi-sua.json)
+── dang-that.xlsx: 7/19 cột đúng · 0 cột máy quyết sai · 13 câu
+   cột 0 «»: đáp án sequence, máy none (đã hỏi)
+   cột 1 «»: đáp án new:single_select, máy none (đã hỏi)
+   cột 2 «mã dãy»: đáp án new:single_select, máy none (đã hỏi)
+   cột 6 «Giá gốc (HDMB)»: đáp án new:number, máy none (đã hỏi)
+   cột 7 «11.5»: đáp án Listing.listPrice, máy none (đã hỏi)
+   cột 8 «Phí CN»: đáp án Listing.feeInclusion, máy none (đã hỏi)
+   cột 10 «LÀM SỔ CHƯA»: đáp án Listing.legalStatus, máy none (đã hỏi)
+   cột 11 «Có ảnh chưa»: đáp án new:boolean, máy none (đã hỏi)
+   cột 12 «Ngày nhập»: đáp án new:date, máy none (đã hỏi)
+   cột 13 «Loại»: đáp án new:single_select, máy none (đã hỏi)
+   cột 16 «TÊN»: đáp án owner, máy none (đã hỏi)
+   cột 17 «Ngân hàng»: đáp án new:text, máy none (đã hỏi)
+── toa-tang-can.xlsx: 3/6 cột đúng · 3 cột máy quyết sai · 0 câu
+   cột 0 «Toà»: đáp án compose:tower, máy Unit.buildingName (máy quyết)
+   cột 1 «Tầng»: đáp án compose:floor, máy Unit.floor (máy quyết)
+   cột 2 «Căn»: đáp án compose:stack, máy unitCode (máy quyết)
+── vuot-tran.xlsx: 2/26 cột đúng · 0 cột máy quyết sai · 24 câu
+   cột 2 «Thông tin riêng 1»: đáp án new:text, máy none (đã hỏi)
+   cột 3 «Thông tin riêng 2»: đáp án new:text, máy none (đã hỏi)
+   cột 4 «Thông tin riêng 3»: đáp án new:text, máy none (đã hỏi)
+   cột 5 «Thông tin riêng 4»: đáp án new:text, máy none (đã hỏi)
+   cột 6 «Thông tin riêng 5»: đáp án new:text, máy none (đã hỏi)
+   cột 7 «Thông tin riêng 6»: đáp án new:text, máy none (đã hỏi)
+   cột 8 «Thông tin riêng 7»: đáp án new:text, máy none (đã hỏi)
+   cột 9 «Thông tin riêng 8»: đáp án new:text, máy none (đã hỏi)
+   cột 10 «Thông tin riêng 9»: đáp án new:text, máy none (đã hỏi)
+   cột 11 «Thông tin riêng 10»: đáp án new:text, máy none (đã hỏi)
+   cột 12 «Thông tin riêng 11»: đáp án new:text, máy none (đã hỏi)
+   cột 13 «Thông tin riêng 12»: đáp án new:text, máy none (đã hỏi)
+   cột 14 «Thông tin riêng 13»: đáp án new:text, máy none (đã hỏi)
+   cột 15 «Thông tin riêng 14»: đáp án new:text, máy none (đã hỏi)
+   cột 16 «Thông tin riêng 15»: đáp án new:text, máy none (đã hỏi)
+   cột 17 «Thông tin riêng 16»: đáp án new:text, máy none (đã hỏi)
+   cột 18 «Thông tin riêng 17»: đáp án new:text, máy none (đã hỏi)
+   cột 19 «Thông tin riêng 18»: đáp án new:text, máy none (đã hỏi)
+   cột 20 «Thông tin riêng 19»: đáp án new:text, máy none (đã hỏi)
+   cột 21 «Thông tin riêng 20»: đáp án new:text, máy none (đã hỏi)
+   cột 22 «Thông tin riêng 21»: đáp án overflow, máy none (đã hỏi)
+   cột 23 «Thông tin riêng 22»: đáp án overflow, máy none (đã hỏi)
+   cột 24 «Thông tin riêng 23»: đáp án overflow, máy none (đã hỏi)
+   cột 25 «Thông tin riêng 24»: đáp án overflow, máy none (đã hỏi)
+── ten-chuan-sach.xlsx: 6/6 cột đúng · 0 cột máy quyết sai · 0 câu
+── dang-that-lan-hai.xlsx: 5/19 cột đúng · 14 cột máy quyết sai · 0 câu
+   cột 1 «»: đáp án new:single_select, máy skip (máy quyết)
+   cột 2 «mã dãy»: đáp án new:single_select, máy skip (máy quyết)
+   cột 6 «Giá gốc (HDMB)»: đáp án new:number, máy skip (máy quyết)
+   cột 7 «11.5»: đáp án Listing.listPrice, máy skip (máy quyết)
+   cột 8 «Phí CN»: đáp án Listing.feeInclusion, máy skip (máy quyết)
+   cột 10 «LÀM SỔ CHƯA»: đáp án Listing.legalStatus, máy skip (máy quyết)
+   cột 11 «Có ảnh chưa»: đáp án new:boolean, máy skip (máy quyết)
+   cột 12 «Ngày nhập»: đáp án new:date, máy skip (máy quyết)
+   cột 13 «Loại»: đáp án new:single_select, máy skip (máy quyết)
+   cột 14 «SĐT 2»: đáp án owner, máy skip (máy quyết)
+   cột 15 «SĐT»: đáp án owner, máy skip (máy quyết)
+   cột 16 «TÊN»: đáp án owner, máy skip (máy quyết)
+   cột 17 «Ngân hàng»: đáp án new:text, máy skip (máy quyết)
+   cột 18 «Xác nhận chủ nhà»: đáp án owner, máy skip (máy quyết)
+── doi-ten-hai-cot.xlsx: 9/20 cột đúng · 0 cột máy quyết sai · 12 câu
+   cột 0 «»: đáp án sequence, máy none (đã hỏi)
+   cột 1 «»: đáp án new:single_select, máy none (đã hỏi)
+   cột 2 «mã dãy»: đáp án new:single_select, máy none (đã hỏi)
+   cột 6 «Giá gốc (HDMB)»: đáp án new:number, máy none (đã hỏi)
+   cột 7 «11.5»: đáp án Listing.listPrice, máy none (đã hỏi)
+   cột 8 «Phí CN»: đáp án Listing.feeInclusion, máy none (đã hỏi)
+   cột 10 «LÀM SỔ CHƯA»: đáp án Listing.legalStatus, máy none (đã hỏi)
+   cột 11 «Có ảnh chưa»: đáp án new:boolean, máy none (đã hỏi)
+   cột 13 «Loại»: đáp án new:single_select, máy none (đã hỏi)
+   cột 16 «TÊN»: đáp án owner, máy none (đã hỏi)
+   cột 17 «Ngân hàng»: đáp án new:text, máy none (đã hỏi)
+== tổng: 32/96 cột đúng (33.3%)
+ × tests/nhap-tep-ghep-cot-dap-an.test.ts > ghep-cot dap-an (E3) > every file against the answer key: ≥ 95% right, 0 decided wrong, questions within each file's ceiling 188ms
+ ✓ tests/nhap-tep-ghep-cot-dap-an.test.ts > ghep-cot dap-an (E3) > the measure can go red: one wrong answer-key column is reported as a mismatch 143ms
+ ↓ tests/nhap-tep-ghep-cot-dap-an.test.ts > ghep-cot dap-an (E3) > ten-chuan-sach.xlsx maps exactly as before the fix
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: dang-that.xlsx: questions: expected 13 to be less than or equal to 4
+      Tests  1 failed | 1 passed | 1 skipped (3)
+
+## E4, E6 và ca cách ly sàn — tests/db/nhap-tep-ghep-cot.db.test.ts trên Postgres dãy p (việc 8), 2026-12-11T15:19:31Z
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a) 18 fields and 4 unknown columns: 2 new fields of their kinds, the 2 past the cap kept as written on every row 2608ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > control: a file with no unknown column creates no field 2465ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (b) tower, floor and stack columns: each listing is tied to the pending unit of its composed code 2539ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (c) the same file again with two columns renamed and one added: 0 questions on the shared names, a new template kept 2571ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (d) an Apply that sends the phone column into a field is 422 owner-column, standard or custom; nothing written 2428ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (e) a header «11.5» borrows «Giá bán» from the other sheet of the same shape; a sheet of another shape lends nothing 2575ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > san khac khong thay (SP-1) > company A's new field and template are not seen by company B, whose own import makes its own field 2504ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > bo tep thu qua cua: every cell with text of every file is a value or kept, through the preview door 7600ms
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > break: the cells past the 20 custom fields taken out of the kept set are named as lost 2670ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ { code: 'co_san_0', …(3) }, …(17) ] to have a length of 20 but got 18
+AssertionError: expected 'standard-label' to be 'composed' // Object.is equality
+AssertionError: expected [ 'company-label', …(2) ] to deeply equal [ 'template', 'template', 'template' ]
+AssertionError: owner column reached the import: expected [ 400, 'blocked-cells' ] to deeply equal [ 422, 'owner-column' ]
+AssertionError: expected [ 'Mã căn', 'Diện tích', '11.5' ] to deeply equal [ 'Mã căn', 'Diện tích', 'Giá bán' ]
+AssertionError: expected [] to deeply equal [ 'Lời nhắn' ]
+AssertionError: cells neither a value nor kept on the server: dang-that.xlsx: expected [ '1:Mã căn=AD2-01', …(3029) ] to deeply equal []
+AssertionError: cells neither a value nor kept on the server: expected 0 to be greater than 0
+      Tests  8 failed | 1 passed (9)

@@ -3,6 +3,7 @@
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { fold } from "@/modules/company-config";
 
+import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
   isFormulaError,
@@ -57,6 +58,11 @@ export interface TableContext {
   units: ReadonlyMap<string, UnitFound>;
   /** Units (catalog unit keys or pending unit ids) that already have an open listing in the company. */
   listed: ReadonlySet<string>;
+  /**
+   * Row NT-B (S4-r1 t1/t3): the columns as the whole file was marked when the import opened. A batch of an open import
+   * is a slice of the file, so it reuses them instead of guessing the columns again from its own rows.
+   */
+  columns?: readonly ColumnMatch[];
 }
 
 const unitColumn = (columns: readonly ColumnMatch[]) =>
@@ -64,8 +70,12 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
     ?.index ?? -1;
 
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
-export function markTable(table: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
-  const columns = matchColumns(table.headers, ctx.layer, choices);
+export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
+  const columns = ctx.columns
+    ? ctx.columns.map((c) => ({ ...c }))
+    : matchColumns(input.headers, ctx.layer, choices, input.rows);
+  // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
+  const table = { headers: input.headers, rows: composedRows(columns, input.rows) };
   const unitAt = unitColumn(columns);
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
@@ -83,7 +93,9 @@ export function markTable(table: TableInput, ctx: TableContext, choices: Choices
       if (!c.target)
         return text.trim() === ""
           ? { mark: "keep", value: null, why: "empty" }
-          : { mark: "ask", value: null, why: c.why };
+          : c.why === "field-overflow"
+            ? { mark: "keep", value: null, why: "field-overflow" }
+            : { mark: "ask", value: null, why: c.why };
       if (c.index === unitAt)
         return markUnit(text, ctx.units.get(fold(text)), choices.units[fold(text)]);
       return markValue(c.target as Target, text, {
@@ -215,6 +227,8 @@ export function keptCellsOf(
       const why = (w: string) => out.push({ row: r, col: j, why: w });
       // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
       if (cell.why === "formula-error") return why("formula-error");
+      // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
+      if (cell.why === "field-overflow") return why("field-overflow");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");
       if (j === unitAt) return;
       const t = col.target;

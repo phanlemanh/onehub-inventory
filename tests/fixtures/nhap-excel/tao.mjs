@@ -213,4 +213,149 @@ writeFileSync(
     { name: "Quỹ hàng", rows: [...HINH_DANG_TOP, ...quyHang], merges: HINH_DANG_MERGES },
   ]),
 );
-console.log("wrote 8 files");
+
+// Row NT-B: a file of the real file's shape (19 columns, a side sheet with broken headers), fake data only.
+const GHEP_HEADERS = [
+  "",
+  "Khu",
+  "mã dãy",
+  "Mã căn",
+  "Loại căn",
+  "diện tích",
+  "Giá gốc (HDMB)",
+  "Giá bán",
+  "Phí CN",
+  "Tình trạng căn",
+  "LÀM SỔ CHƯA",
+  "Có ảnh chưa",
+  "Ngày nhập",
+  "Loại",
+  "SĐT 2",
+  "SĐT",
+  "TÊN",
+  "Ngân hàng",
+  "Xác nhận chủ nhà",
+];
+const KHU = ["VT", "AD", "TĐ", "PB"];
+const LOAI_CAN = ["LK", "LK", "LK", "SH", "LK-XK", "LK GÓC", "SL", "TL"];
+const PHI = ["N", "N", "N", "N", "BP", "N", "bp"];
+const HOAN_THIEN = ["T", "T", "T", "HT5T", "HT2T", "ht5t", "HT3T", "T", "Đã bán"];
+const SO = ["chưa sổ", "ĐLS", "có sổ", "ĐLS T12/24", "CHƯA SỔ", "đls"];
+const ANH = ["chưa có ảnh", "có ảnh", "chưa có ảnh", "k có ảnh", "có video"];
+const ghepRow = (k) => {
+  const khu = KHU[k % 4];
+  // 28 rows of townhouses (4 subdivisions × 7): a single-choice field within the 30-option cap (Hỏi-2 of NT-B).
+  const day = `${khu}${(k % 7) + 1}`;
+  const can = `${day}-${String((Math.floor(k / 28) % 80) + 1).padStart(2, "0")}`;
+  return [
+    k,
+    khu,
+    day,
+    can,
+    LOAI_CAN[k % LOAI_CAN.length],
+    [60, 75, 54, 90, 120][k % 5],
+    [9, 11, 8, 10.5, 14][k % 5],
+    [13, 12.5, 15, 17, 22][k % 5],
+    PHI[k % PHI.length],
+    HOAN_THIEN[k % HOAN_THIEN.length],
+    SO[k % SO.length],
+    ANH[k % ANH.length],
+    { date: `2026-0${(k % 9) + 1}-${String((k % 27) + 1).padStart(2, "0")}` },
+    (k % 4) + 1,
+    k % 6 === 0 ? `0900 000 0${String((k + 50) % 100).padStart(2, "0")}` : "",
+    `0900 000 0${String(k % 100).padStart(2, "0")}`,
+    "[Tên]",
+    k % 3 === 0 ? "Ngân hàng A" : "",
+    k % 5 === 0 ? "đã xác nhận" : "",
+  ];
+};
+// The sheet with the units (the one the machine opens) has two broken headers; the small sheet beside it has the same
+// shape with every name (AC-3: «tên lấy từ trang Trang tính2»).
+const ghepMain = Array.from({ length: 1515 }, (_, k) => ghepRow(k + 1));
+const ghepSide = Array.from({ length: 120 }, (_, k) => ghepRow(k + 1));
+const GHEP_BROKEN_HEADERS = GHEP_HEADERS.map((h, i) => (i === 1 ? "" : i === 7 ? "11.5" : h));
+const ghepBook = (headers, rows) =>
+  xlsx([
+    { name: "Trang tính1", rows: [headers, ...rows] },
+    { name: "Trang tính2", rows: [GHEP_HEADERS, ...ghepSide] },
+    { name: "Trang tính3", rows: [] },
+  ]);
+writeFileSync(join(HERE, "ghep-cot", "dang-that.xlsx"), ghepBook(GHEP_BROKEN_HEADERS, ghepMain));
+// The same file brought in a second time.
+writeFileSync(
+  join(HERE, "ghep-cot", "dang-that-lan-hai.xlsx"),
+  ghepBook(GHEP_BROKEN_HEADERS, ghepMain),
+);
+// The same file with two headers renamed and a direction column added at the end (AC-6).
+const HUONG_GHEP = ["Đông Nam", "Tây Bắc", "Đông", "Nam", "Tây", "Bắc"];
+const renamed = GHEP_BROKEN_HEADERS.map((h) =>
+  h === "diện tích" ? "DT (m2)" : h === "Ngày nhập" ? "Ngày vào bảng" : h,
+);
+writeFileSync(
+  join(HERE, "ghep-cot", "doi-ten-hai-cot.xlsx"),
+  xlsx([
+    {
+      name: "Trang tính1",
+      rows: [[...renamed, "Hướng"], ...ghepMain.map((r, k) => [...r, HUONG_GHEP[k % 6]])],
+    },
+  ]),
+);
+// No unit code column: tower, floor and stack in three columns, read back by the catalog form «gach» (AC-5).
+writeFileSync(
+  join(HERE, "ghep-cot", "toa-tang-can.xlsx"),
+  xlsx([
+    {
+      name: "Sheet1",
+      rows: [
+        ["Toà", "Tầng", "Căn", "Diện tích", "Giá bán", "Hướng"],
+        ...Array.from({ length: 60 }, (_, k) => [
+          `A0${(k % 3) + 1}`,
+          String((k % 25) + 2).padStart(2, "0"),
+          String((k % 12) + 1).padStart(2, "0"),
+          [55, 68, 74, 81][k % 4],
+          [3.2, 4.1, 5.6, 6.8][k % 4],
+          HUONG_GHEP[k % 6],
+        ]),
+      ],
+    },
+  ]),
+);
+// 24 columns no standard field answers: past the 20 custom fields of ADR-0018 the last four keep their text (AC-4).
+const LA = Array.from({ length: 24 }, (_, i) => `Thông tin riêng ${i + 1}`);
+writeFileSync(
+  join(HERE, "ghep-cot", "vuot-tran.xlsx"),
+  xlsx([
+    {
+      name: "Sheet1",
+      rows: [
+        ["Mã căn", "Giá bán", ...LA],
+        ...Array.from({ length: 40 }, (_, k) => [
+          `B${String((k % 9) + 1).padStart(2, "0")}-${String((k % 20) + 3).padStart(2, "0")}-0${(k % 8) + 1}`,
+          [3.5, 4.2, 5][k % 3],
+          ...LA.map((_, i) => `ghi chú ${i + 1}.${k + 1}`),
+        ]),
+      ],
+    },
+  ]),
+);
+// Control: clean standard headers, mapped by name exactly as before this row.
+writeFileSync(
+  join(HERE, "ghep-cot", "ten-chuan-sach.xlsx"),
+  xlsx([
+    {
+      name: "Sheet1",
+      rows: [
+        ["Mã căn", "Diện tích", "Phòng ngủ", "Hướng", "Tầng", "Giá bán"],
+        ...Array.from({ length: 30 }, (_, k) => [
+          `C${String((k % 5) + 1).padStart(2, "0")}-${String((k % 20) + 2).padStart(2, "0")}-0${(k % 6) + 1}`,
+          [62, 70, 85][k % 3],
+          (k % 3) + 1,
+          HUONG_GHEP[k % 6],
+          (k % 20) + 2,
+          [3.4, 4.6, 5.1][k % 3],
+        ]),
+      ],
+    },
+  ]),
+);
+console.log("wrote 14 files");

@@ -29,7 +29,9 @@ const target = (c: ColumnMatch) =>
       ? c.target.standard
       : "custom" in c.target
         ? `custom:${c.target.custom}`
-        : "?";
+        : "skip" in c.target
+          ? "skip"
+          : "?";
 
 // [header, target, mark, why] — written before the code.
 const TABLE: [string, string | null, string, string][] = [
@@ -53,10 +55,10 @@ const TABLE: [string, string | null, string, string][] = [
   ["Giá BP", "Listing.listPrice", "fixed", "header-dictionary"],
   ["View", null, "ask", "unknown"],
   ["Tầng cao thấp", null, "ask", "unknown"],
-  ["Chủ nhà", null, "block", "owner-column"],
-  ["SĐT", null, "block", "owner-column"],
-  ["Điện thoại", null, "block", "owner-column"],
-  ["SĐT chủ", null, "block", "owner-column"],
+  ["Chủ nhà", "skip", "keep", "owner-column"],
+  ["SĐT", "skip", "keep", "owner-column"],
+  ["Điện thoại", "skip", "keep", "owner-column"],
+  ["SĐT chủ", "skip", "keep", "owner-column"],
 ];
 
 // S4-r2 t3: owner headers as sheets write them, matched by their words — and headers that must stay open.
@@ -93,9 +95,14 @@ describe("ghep-cot", () => {
     }
   });
 
-  it("owner and phone headers as sheets write them are blocked by their words; area, notes and others stay open (S4-r2 t3)", () => {
+  // Row NT-B (AC-7): an owner column no longer asks; it is dropped by itself and bundled apart on the screen.
+  it("owner and phone headers as sheets write them are dropped by their words; area, notes and others stay open (S4-r2 t3, NT-B AC-7)", () => {
     for (const h of OWNER_WRITTEN)
-      expect([one(h).mark, one(h).why], h).toEqual(["block", "owner-column"]);
+      expect([one(h).mark, one(h).why, target(one(h))], h).toEqual([
+        "keep",
+        "owner-column",
+        "skip",
+      ]);
     for (const h of NOT_OWNER) expect(one(h).why, h).not.toBe("owner-column");
   });
 

@@ -39,6 +39,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
 - Mỗi gói phải là đúng phần bảng đã mở: lúc mở máy ghi dấu vân tay của tên cột, lựa chọn và từng gói 200 dòng; gói lệch
   dấu, sai chỗ hay vượt số dòng thì 409 và không ghi gì. Dòng người đã bỏ tính theo vị trí trong cả tệp.
+- Nghĩa từng cột máy quyết trên cả tệp được ghim vào lần nhập lúc mở; mọi gói ghi theo đúng bản ấy, không đoán lại trên
+  200 dòng của mình, nên trường riêng tạo sau gói cuối có đủ lựa chọn và giá trị của cả tệp (migration 036). Lần nhập
+  mở trước migration ấy không có bản ghim: gói của nó bị trả 409 như bảng đã đổi; màn nói đã ghi bao nhiêu dòng, không mời «Thử lại», bảo tải lại trang rồi nạp lại tệp.
 - Cột số hay tên chủ nhà chỉ có một lối là bỏ cột, kể cả khi mẫu nhập cũ trỏ nó đi đâu (Hỏi-12).
 - Trưởng nhóm chọn Đầu chủ trên màn trước khi áp; danh sách chỉ có mã và tên (`GET /api/v1/imports/list-agents`,
   hàm `app.import_list_agents()` của migration 016). Từ migration 019, vai «của mình» gọi hàm thì chỉ thấy chính mình, và
@@ -55,14 +58,24 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp), `why` (lý do giữ) và, khi màn xem trước
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
+- Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ gom về trường riêng.
+  Máy tự quyết khi tên cột gợi ý và giá trị ô cùng chỉ một trường; chỉ hỏi người khi hai nguồn lệch.
+- Mẫu nhập khớp một phần: tệp có ít nhất một nửa tên cột trùng mẫu cũ thì các cột trùng lấy theo mẫu, cột đổi tên đi
+  qua luật thường; lần áp sau ghi mẫu mới cho dòng tiêu đề mới.
+- Tên cột hỏng (trống hay là một con số, như «11.5») mượn tên cùng vị trí của trang khác cùng dạng trong tệp; màn ghi
+  «tên lấy từ trang …». Trang khác số cột thì không mượn.
+- Mã căn ghép từ ba cột Toà · Tầng · Căn khi tệp không có cột mã căn: chỉ nhận khi đúng một dạng mã của danh mục chung
+  đọc lại được cả ba phần trên mười dòng đầu; không thì hỏi người chọn cột mã căn.
+- Quá 20 trường riêng (ADR-0018): cột vượt trần giữ chữ gốc ở mọi dòng (`kept`, lý do `field-overflow`).
+- Cửa nhập từ chối (422 `owner-column`) mọi lời gửi đưa cột chủ nhà vào bất kỳ trường nào, chuẩn hay riêng.
 - Không AI.
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
-  của nó ở NT-D (migration 034), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
+  của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
 
 ## Where in the code
 
-`src/modules/imports/` (luật dấu, lưu lần nhập, cửa `/api/v1/imports`), bảng `import_runs` ở migration 015, dấu vân
+`src/modules/imports/` (luật dấu, lưu lần nhập, cửa `/api/v1/imports`; ghép mã căn ở `compose.ts`, mượn tên cột ở `shape.ts`), bảng `import_runs` ở migration 015, dấu vân
 tay của bảng đã mở ở migration 017. Lần chào tạo
 qua cửa server của `src/modules/listings/`; phần học qua `src/modules/company-config/` và `src/modules/catalog/`.
 
@@ -78,3 +91,8 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-10 — Hàng NT-A «Nạp tệp đọc đúng hình dạng» (`_acceptance/nap-tep-doc-dung-hinh-dang/`): chọn sẵn trang nhiều
   căn nhất, tìm dòng tiêu đề trong mười dòng có chữ đầu, ô lỗi công thức thành ô trống có dấu; thanh bước không còn
   kéo dài bước cuối.
+- 2026-12-11 — Hàng NT-B «Nạp tệp ghép cột theo chuẩn» (`_acceptance/nap-tep-ghep-cot-theo-chuan/`): bước Ghép cột theo
+  trường chuẩn, mẫu nhập khớp một phần, mượn tên cột hỏng, mã căn ghép từ toà · tầng · căn, cột vượt trần giữ chữ gốc,
+  cửa nhập chặn cột chủ nhà.
+- 2026-12-12 — Sau lượt chấm 1 của NT-B: nghĩa cột ghim lúc mở cho mọi gói (migration 036); cột máy chưa biết và cột
+  chủ nhà bị mẫu cũ đưa vào trường có dòng vàng để trả lời.

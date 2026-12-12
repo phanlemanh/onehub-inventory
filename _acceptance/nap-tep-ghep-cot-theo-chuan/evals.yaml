@@ -1,0 +1,129 @@
+schema_version: 1
+feature_slug: nap-tep-ghep-cot-theo-chuan
+evals:
+  - id: E1
+    criterion: AC-2
+    covers: [AC-2, AC-3, AC-4, AC-5, AC-6, AC-7]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E1
+    paths: [src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/targets.ts, src/modules/imports/table.ts, src/modules/imports/shape.ts, src/modules/imports/read-file.ts, src/modules/company-config/rules.ts, src/modules/catalog/unit-code.ts, tests/nhap-tep-ghep-cot.test.ts, tests/fixtures/nhap-excel/**]
+    expected: "exit 0; tests/nhap-tep-ghep-cot.test.ts gọi matchColumns (và hàm đoán theo giá trị) thật trên bảng dựng trong bài, ma trận viết trước, mỗi ca một kết cục ghim: (1) cột không tên giá trị «VT4», «PB2» là phần đầu của mã căn cùng dòng → phần của mã căn, nguồn đọc giá trị; (2) cột tên «11.5» giá trị 7–30 → Giá bán, đọc giá trị; (3) cột «Phí CN» giá trị N/BP mà từ điển giá trị chung nhận phần lớn ô → trường phí; (4) cột ngày → trường riêng kiểu ngày; (5) cột có/không/k → kiểu có/không; (6) cột 1–4 lặp → chọn một với bốn lựa chọn; (7) cột 31 giá trị khác nhau → kiểu chữ; (8) cột số rời → kiểu số; (9) hai trường chuẩn ngang điểm → mark ask với lựa chọn khuyên; (10) cột theo tên đã ra Giá bán và một cột số khác → cột số không giành Giá bán; (11) trang cùng dạng → cột tên rỗng, «11.5», «Column1» lấy tên cùng vị trí, why other-sheet; trang khác số cột → không lấy; (12) 18 trường riêng sẵn + 4 cột lạ → hai trường mới, hai cột giữ chữ gốc why field-overflow; (13) ba cột Toà, Tầng, Căn giá trị A12, 05, 03 → mã ghép đúng một khuôn của danh mục, đọc lại ra ba phần; hai khuôn cùng nhận hay không khuôn nào → ask; (14) mẫu nhập chung 17/19 tên → 17 cột keep why template, cột đổi tên đi luật đoán; mẫu chung dưới nửa → không dùng; (15) cột SĐT, Tên chủ, Xác nhận chủ nhà → skip không hỏi, nhóm chủ nhà (kết cục của «Xác nhận chủ nhà» theo Hỏi-4); lời gọi hay mẫu nhập đưa cột ấy vào trường → block owner-column; cột «Ngân hàng» → trường riêng (đối chứng: không bị gói); (16) cột không tên 1, 2, 3… → số thứ tự, skip; cột không tên giá trị không tăng đều → không phải số thứ tự; (18) cột rỗng → skip empty-column; (19) hai cột cùng ra Giá bán → cả hai block same-target, không cột nào đè cột kia; (22) 20 trường riêng sẵn + 2 cột lạ → cả hai keep why field-overflow; (23) nhãn của sàn trùng tên cột → nguồn từ điển với why company-label, nhãn chuẩn → standard-label. Ma trận viết trước có đúng 20 ca (bốn ca dấu dòng (17), (20), (21), (24) bỏ theo lời chủ kho ở Cổng Phạm vi 11/12), số assert bằng số ca. Bài cũ tests/nhap-tep-hinh-dang.test.ts vẫn xanh. Chiều đỏ trên cùng ma trận: mark.ts trước khi sửa — ca (1), (2), (11), (13), (15) đỏ với thông điệp ghim ('header-only match', 'broken header kept', 'owner column asked'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-7]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E2
+    paths: [src/modules/imports/ui/**, src/modules/imports/mark.ts, src/modules/imports/guess.ts, tests/nhap-tep-ghep-cot-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-hinh-dang-man.test.tsx]
+    expected: "exit 0; tests/nhap-tep-ghep-cot-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả trả bảng xem trước do chính matchColumns tính, vai ListAgent) với tệp dạng thật của bộ tệp thử: bước Ghép cột có [data-slot=ghep-cot-chuan] với bốn đầu cột đúng chữ; dòng «Mã căn» và «Giá bán» có mặt; mỗi dòng có ba ví dụ khác nhau đúng thứ tự trong tệp; dòng đoán theo giá trị mang dấu «Máy sửa» và chữ nguồn «đọc giá trị»; dòng tên lấy từ trang khác mang «tên lấy từ trang Trang tính2»; dòng vàng [data-state=can-nguoi] có nút «Đúng» và nút thứ hai, bấm «Đúng» → dòng thành người chốt, đếm «Còn N câu» giảm một; đổi ô «Lấy từ cột» của dòng Giá bán sang cột khác → cột cũ xuất hiện trong dòng gập trường riêng; ba dòng gập có chữ đúng số («4 cột hồ sơ chủ nhà · 1 cột số thứ tự»), Enter trên nút mở dòng gập; không có chữ «Tên cột lạ» nào trên bước. Bài cũ tests/nhap-excel-man.test.tsx, tests/nhap-tep-hinh-dang-man.test.tsx vẫn xanh. Chiều đỏ: import-wizard.tsx trước khi sửa — không có [data-slot=ghep-cot-chuan] (thông điệp ghim 'no standard-first mapping'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-8
+    covers: [AC-8, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E3
+    paths: [src/modules/imports/**, tests/nhap-tep-ghep-cot-dap-an.test.ts, tests/fixtures/nhap-excel/ghep-cot/**]
+    expected: "exit 0; tests/nhap-tep-ghep-cot-dap-an.test.ts đọc mọi tệp của tests/fixtures/nhap-excel/ghep-cot/ bằng readTable thật, dựng mẫu nhập như máy học sau lần đầu, rồi so từng cột với dap-an.json và in một bảng số mỗi tệp (cột đúng / tổng, cột máy quyết sai, số câu bước Ghép cột); đạt đúng ngưỡng đã ký ở Cổng Phạm vi (khuyến nghị: tổng cột đúng ≥ 95%, 0 cột máy quyết sai không qua câu hỏi, tệp dạng thật lần đầu ≤ 4 câu, lần nạp lại đúng tệp 0 câu, tệp đổi hai tên một cột mới ≤ 3 câu); tệp tên cột chuẩn sạch ghép giống hệt matchColumns trước khi sửa (đối chiếu bản ghi evidence/ghep-truoc-khi-sua.json). Phép đo phải đỏ được: đáp án sửa sai một cột → bài báo cột sai với thông điệp ghim 'answer key mismatch'. Chiều đỏ: mã trước khi sửa (bản chép 1c411a0d) trên tệp dạng thật → 7/19 cột đúng, 13 câu; cả bộ 32/96 cột (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    covers: [AC-3, AC-4, AC-5, AC-6, AC-7]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; ca «truong rieng ma ghep mau mot phan chu nha» của tests/db/nhap-tep-ghep-cot.db.test.ts trên Postgres của dãy (DB_LANE p) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng: (a) sàn có 18 trường riêng, tệp có 4 cột lạ (một cột ngày, một cột 1–4, hai cột chữ) → Áp xong đọc bằng SQL: đúng 2 trường mới, kiểu ngày và chọn một với 4 lựa chọn, giá trị từng dòng nằm trong trường; kept của lần nhập có mọi ô có chữ của 2 cột vượt trần với why field-overflow; (b) tệp toà, tầng, căn ba cột → tin gắn căn của mã ghép (căn chờ khớp mang đúng mã ghép); (c) nạp lại tệp đổi tên hai cột, thêm một cột → xem trước trả 0 câu cho các cột trùng tên (why template), mẫu mới ghi cho dòng tiêu đề mới; (d) lời Áp gửi cột SĐT vào một trường riêng → 422 owner-column, không tin nào mang chữ của cột ấy; (e) tệp hai trang cùng dạng mà trang chọn có cột tên «11.5» → Áp xong đọc bằng SQL thấy giá chào của tin lấy từ cột ấy (tên mượn «Giá bán» của trang kia) và không trường riêng nào tên «11.5»; đối chứng: trang khác số cột → giữ tên «11.5», cột thành trường riêng tên «11.5». Đối chứng dương: tệp không cột lạ → không tạo trường nào. Chiều đỏ: chính ca ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+
+  - id: E11
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (e) tệp hai trang cùng dạng mà trang chọn có cột tên «11.5» → Áp xong đọc bằng SQL thấy giá chào của tin lấy từ cột ấy (tên mượn «Giá bán» của trang kia, why header-dictionary) và không trường riêng nào tên «11.5»; đối chứng: trang khác số cột → giữ tên «11.5», cột đoán theo giá trị (why value-guess) của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (b) tệp toà, tầng, căn ba cột không có cột mã căn → Áp xong tin gắn căn của mã ghép (căn chờ khớp mang đúng mã ghép) của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-6
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (c) nạp lại tệp đổi tên hai cột, thêm một cột → xem trước trả 0 câu cho các cột trùng tên (why template), mẫu mới ghi cho dòng tiêu đề mới của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/imports/imports-http.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/company-config/**, tests/db/nhap-tep-ghep-cot.db.test.ts]
+    expected: "exit 0; phần (d) lời Áp gửi cột SĐT vào một trường riêng → 422 owner-column, không tin nào mang chữ của cột ấy của ca «truong rieng ma ghep mau mot phan chu nha» (cùng lệnh với E4, chạy một lần) trên Postgres của dãy qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Chiều đỏ: chính phần ấy trên mã trước khi sửa (nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-9
+    covers: [AC-9, AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E6
+    paths: [src/modules/imports/**, tests/db/nhap-tep-ghep-cot.db.test.ts, tests/fixtures/nhap-excel/ghep-cot/**]
+    expected: "exit 0; ca «bo tep thu qua cua»: mỗi tệp của bộ tệp thử đọc bằng readTable thật, gửi qua cửa xem trước /api/v1/imports/preview dưới vai không sở hữu bảng với lựa chọn máy đề xuất và câu trả lời theo dap-an.json; trên bảng máy chủ trả, đếm độc lập mọi ô có chữ của vùng dữ liệu: mỗi ô hoặc thành giá trị của tin (trường chuẩn, trường riêng, mã ghép) hoặc nằm trong tập giữ chữ gốc với một lý do, trừ đúng các ô của cột chủ nhà và cột số thứ tự (thông điệp ghim 'cells neither a value nor kept on the server'). Đối chứng đỏ: bỏ các ô vượt trần khỏi tập giữ → phép đo liệt ô mất."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    cmd: bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh E7
+    paths: [src/modules/imports/**, "src/app/(app)/nhap-tep/**", tests/e2e-db/nhap-excel.spec.ts, tests/fixtures/nhap-excel/ghep-cot/**]
+    expected: "exit 0; ca «ghep cot theo chuan» của tests/e2e-db/nhap-excel.spec.ts trên Postgres của dãy, ở 1024 và 1440 (360, 414 bỏ có lý do: màn dùng trên máy tính): Đầu chủ thật đăng nhập, nạp tệp dạng thật → bước Ghép cột hiện bảng bốn cột trong 10 giây, số dòng vàng không quá ngưỡng, Tab tới nút «Đúng» của dòng vàng đầu và Enter → đếm câu giảm; mở dòng gập chủ nhà bằng bàn phím; Tiếp, Xem trước, Áp → Bảng hàng có tin của tệp; sáng và tối, axe không lỗi nặng; không chữ tràn khỏi ô của bảng bốn cột (scrollWidth ≤ clientWidth mọi ô). Chiều đỏ: chính ca ấy trên mã trước khi sửa đỏ ở bảng bốn cột (nhật ký evidence/e2e-do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-1
+    covers: [AC-1, AC-4, AC-7]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/**]
+    steps:
+      - "Open _acceptance/nap-tep-ghep-cot-theo-chuan/evidence/ghep-cot-1440-sang.png and ghep-cot-1024-toi.png: the column step of the import screen with the real-shaped test file. The images come from one run of `bash _acceptance/nap-tep-ghep-cot-theo-chuan/rang/chay.sh anh` at the graded commit; E7 takes no pictures."
+      - "Open evidence/ghep-cot-mo-goi-1440-sang.png: the same step with the custom-field and owner rows open."
+      - "In each image read the four column heads, every row's need, column, examples and mark, the yellow rows and their buttons, and the three folded rows."
+      - "Open tests/fixtures/nhap-excel/ghep-cot/dap-an.json: for dang-that.xlsx it lists the yellow rows and the count of each folded row. Compare the images with it."
+    expected: "Bảng bốn cột đọc được: mỗi dòng một thứ sản phẩm cần biết, cột, ba ví dụ, dấu Máy sửa kèm nguồn hay dòng vàng Cần người với hai nút; đếm «Còn N câu» khớp số dòng vàng; số dòng vàng, số ở ba dòng gập khớp dap-an.json; chữ đọc rõ trên nền sáng và tối, không chữ đè nhau, không ô cắt chữ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E9
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-8
+    covers: [AC-8]
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 60
+    paths: ["src/**", "tests/e2e/**", "tests/e2e-db/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho (`DATABASE_URL= make e2e`: bốn khổ, sáng và tối) xanh. Ô này khai thời lượng tối đa 60 phút cho lệnh đã là bộ test của mọi lượt chấm, theo cùng mẫu với NT-A (lượt chấm từng BLOCKED vì quá 30 phút). Chiều đỏ: một ca e2e bất kỳ đỏ, hoặc lệnh không xong trong 60 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

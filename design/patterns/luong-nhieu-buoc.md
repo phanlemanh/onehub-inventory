@@ -18,6 +18,8 @@ ngoai_le:
     ly_do: "Lớp context bọc quanh lưới Bảng hàng để dòng trống mở hộp dán (hàng 12b) — không vẽ màn nào, chỉ giữ khối dán đang xem."
   - tep: src/modules/imports/ui/read-from-file.tsx
     ly_do: "Khối «Đọc từ tệp» (hàng NT-A) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: nút trang, nút gộp, bản xem nhanh mười dòng; chỉ có một tiêu đề vùng nhỏ cho trình đọc màn, không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai ngoại lệ này ở lượt chấm 1; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/column-mapping.tsx
+    ly_do: "Bảng ghép cột theo trường chuẩn (hàng NT-B) — một vùng trong thân bước «Ghép cột» do ImportWizard vẽ: bảng bốn cột, dòng vàng và ba dòng gập; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai ngoại lệ này trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 

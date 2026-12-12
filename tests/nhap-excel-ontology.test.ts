@@ -73,7 +73,8 @@ describe("nhap-excel-ontology (E11)", () => {
   it("ImportRun's properties and the columns of import_runs are the same set", () => {
     const columns = columnsOf("import_runs", MIGRATIONS);
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
-    expect(columns.size).toBe(19);
+    // Row NT-B added columns: the whole file's column marks every batch writes by (S4-r1 t1/t3).
+    expect(columns.size).toBe(20);
     expect(modelFaults(PROPERTIES, columns)).toEqual([]);
   });
 

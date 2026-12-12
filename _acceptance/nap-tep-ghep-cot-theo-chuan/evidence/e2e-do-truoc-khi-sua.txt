@@ -1,0 +1,13 @@
+# Đo đỏ-trước E7 — ca «ghep cot theo chuan» trên mã trước khi sửa (bản chép 1c411a0d, gói phụ thuộc nhân bản, Postgres dãy p), 2026-12-11T15:36:53Z
+
+  ✘  1 [1024] › tests/e2e-db/nhap-excel.spec.ts:1257:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp (15.0s)
+  ✘  2 [1440] › tests/e2e-db/nhap-excel.spec.ts:1257:1 › ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp (13.2s)
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-slot="ghep-cot-chuan"]')
+    Error: element(s) not found
+    > 1278 |   await expect(step).toBeVisible({ timeout: 10_000 });
+    Error: expect(locator).toBeVisible() failed
+    Locator: locator('[data-slot="ghep-cot-chuan"]')
+    Error: element(s) not found
+    > 1278 |   await expect(step).toBeVisible({ timeout: 10_000 });
+  2 failed

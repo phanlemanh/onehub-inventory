@@ -42,6 +42,14 @@ properties:
       When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an
       import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again
       skips it (migration 021).
+  columns:
+    type: json
+    display: none
+    description: >-
+      The columns as the whole file was marked when the import was opened: every batch writes by them instead of
+      guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of
+      the whole file (row NT-B, S4-r1 t1/t3, migration 036). Empty on an import opened before: its batches are
+      refused as a changed table and the person opens the file again.
 
 rules:
   - id: no-cell-lost
@@ -59,7 +67,7 @@ rules:
     implemented_in: src/modules/imports/store.ts
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
-# its column of import_runs in row NT-D (migration 034): the model says only what the table holds (row 11, E11).
+# its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).
 
 code:
   model: src/modules/imports/
