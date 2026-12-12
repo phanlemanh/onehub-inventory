@@ -1,0 +1,153 @@
+{
+  "log": [
+    "seeded kept Active listing 637220d9-e71e-55d4-9d92-36eca205c3f1",
+    "signed in as ListAgent via real code flow: ok",
+    "1024-light: mode=call visible; layer(sliding)=1 dialogs=1; panel view=409 call=399; region(table) call=513; work~1279; footButtons=[\"Thôi\",\"Lưu cuộc gọi\"]",
+    "1024-light: raw view={\"mainW\":944,\"mainL\":72,\"panelLeft\":607,\"panel\":409,\"region\":880,\"regionVisible\":503,\"layer\":1,\"dialogs\":1} call={\"mainW\":944,\"mainL\":72,\"panelLeft\":617,\"panel\":399,\"region\":880,\"regionVisible\":513,\"layer\":1,\"dialogs\":1}",
+    "1024-light: Esc untyped -> mode gone, no dialog, record still open; panel width after=409 (before call=409)",
+    "1024-light: Thôi after typing -> dialog text: Bỏ thay đổi? Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. Bỏ thay đổi Ở lại",
+    "1024-light: after discard panel width=409 (before=409)",
+    "1024-dark: mode=call visible; layer(sliding)=1 dialogs=1; panel view=409 call=399; region(table) call=513; work~1279; footButtons=[\"Thôi\",\"Lưu cuộc gọi\"]",
+    "1024-dark: raw view={\"mainW\":944,\"mainL\":72,\"panelLeft\":607,\"panel\":409,\"region\":880,\"regionVisible\":503,\"layer\":1,\"dialogs\":1} call={\"mainW\":944,\"mainL\":72,\"panelLeft\":617,\"panel\":399,\"region\":880,\"regionVisible\":513,\"layer\":1,\"dialogs\":1}",
+    "1024-dark: Esc untyped -> mode gone, no dialog, record still open; panel width after=409 (before call=409)",
+    "1024-dark: Thôi after typing -> dialog text: Bỏ thay đổi? Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. Bỏ thay đổi Ở lại",
+    "1024-dark: after discard panel width=409 (before=409)",
+    "1440-light: mode=call visible; layer(sliding)=1 dialogs=1; panel view=511 call=590; region(table) call=513; work~1661; footButtons=[\"Thôi\",\"Lưu cuộc gọi\"]",
+    "1440-light: raw view={\"mainW\":1360,\"mainL\":72,\"panelLeft\":921,\"panel\":511,\"region\":1071,\"regionVisible\":592,\"layer\":1,\"dialogs\":1} call={\"mainW\":1360,\"mainL\":72,\"panelLeft\":842,\"panel\":590,\"region\":1071,\"regionVisible\":513,\"layer\":1,\"dialogs\":1}",
+    "1440-light: Esc untyped -> mode gone, no dialog, record still open; panel width after=511 (before call=511)",
+    "1440-light: Thôi after typing -> dialog text: Bỏ thay đổi? Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. Bỏ thay đổi Ở lại",
+    "1440-light: after discard panel width=511 (before=511)",
+    "1440-dark: mode=call visible; layer(sliding)=1 dialogs=1; panel view=511 call=590; region(table) call=513; work~1661; footButtons=[\"Thôi\",\"Lưu cuộc gọi\"]",
+    "1440-dark: raw view={\"mainW\":1360,\"mainL\":72,\"panelLeft\":921,\"panel\":511,\"region\":1071,\"regionVisible\":592,\"layer\":1,\"dialogs\":1} call={\"mainW\":1360,\"mainL\":72,\"panelLeft\":842,\"panel\":590,\"region\":1071,\"regionVisible\":513,\"layer\":1,\"dialogs\":1}",
+    "1440-dark: Esc untyped -> mode gone, no dialog, record still open; panel width after=511 (before call=511)",
+    "1440-dark: Thôi after typing -> dialog text: Bỏ thay đổi? Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. Bỏ thay đổi Ở lại",
+    "1440-dark: after discard panel width=511 (before=511)",
+    "414: call mode count=0; dialog visible, text: Kết quả cuộc gọi · [MAU] Toà E1 · 1404 Hạ giá H Giữ giá G Đã cọc / bán B Không nghe máy K Thôi Lưu"
+  ],
+  "results": {
+    "1024-light": {
+      "view": {
+        "mainW": 944,
+        "mainL": 72,
+        "panelLeft": 607,
+        "panel": 409,
+        "region": 880,
+        "regionVisible": 503,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "call": {
+        "mainW": 944,
+        "mainL": 72,
+        "panelLeft": 617,
+        "panel": 399,
+        "region": 880,
+        "regionVisible": 513,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "foot": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "footButtons": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "work": 1289
+    },
+    "1024-dark": {
+      "view": {
+        "mainW": 944,
+        "mainL": 72,
+        "panelLeft": 607,
+        "panel": 409,
+        "region": 880,
+        "regionVisible": 503,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "call": {
+        "mainW": 944,
+        "mainL": 72,
+        "panelLeft": 617,
+        "panel": 399,
+        "region": 880,
+        "regionVisible": 513,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "foot": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "footButtons": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "work": 1289
+    },
+    "1440-light": {
+      "view": {
+        "mainW": 1360,
+        "mainL": 72,
+        "panelLeft": 921,
+        "panel": 511,
+        "region": 1071,
+        "regionVisible": 592,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "call": {
+        "mainW": 1360,
+        "mainL": 72,
+        "panelLeft": 842,
+        "panel": 590,
+        "region": 1071,
+        "regionVisible": 513,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "foot": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "footButtons": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "work": 1582
+    },
+    "1440-dark": {
+      "view": {
+        "mainW": 1360,
+        "mainL": 72,
+        "panelLeft": 921,
+        "panel": 511,
+        "region": 1071,
+        "regionVisible": 592,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "call": {
+        "mainW": 1360,
+        "mainL": 72,
+        "panelLeft": 842,
+        "panel": 590,
+        "region": 1071,
+        "regionVisible": 513,
+        "layer": 1,
+        "dialogs": 1
+      },
+      "foot": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "footButtons": [
+        "Thôi",
+        "Lưu cuộc gọi"
+      ],
+      "work": 1582
+    }
+  }
+}

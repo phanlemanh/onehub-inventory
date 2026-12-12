@@ -1,0 +1,26 @@
+200 GET http://127.0.0.1:3470/login?next=%2F
+200 GET http://127.0.0.1:3470/brand/logo-mark.svg
+200 POST http://127.0.0.1:3470/api/v1/auth/code
+200 POST http://127.0.0.1:3470/api/v1/auth/session
+200 GET http://127.0.0.1:3470/
+304 GET http://127.0.0.1:3470/brand/logo-mark.svg
+200 GET http://127.0.0.1:3470/inventory?record=1da542bb-7b6c-5b93-adac-b3dd833498bb
+304 GET http://127.0.0.1:3470/brand/logo-mark.svg
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/owners
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/owners
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/photos
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events
+FAILED GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events net::ERR_INTERNET_DISCONNECTED
+CONSOLE error Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+FAILED GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events net::ERR_INTERNET_DISCONNECTED
+CONSOLE error Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events
+200 PATCH http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/owners
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/owners
+200 GET http://127.0.0.1:3470/api/v1/listings/1da542bb-7b6c-5b93-adac-b3dd833498bb/events
+200 GET http://127.0.0.1:3470/inventory?record=1da542bb-7b6c-5b93-adac-b3dd833498bb&_rsc=ntoPyqJ4uaSvBsB_

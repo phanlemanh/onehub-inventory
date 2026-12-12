@@ -1,0 +1,24 @@
+step1 1440 light {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":858,"y":285,"w":558,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":590,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+step2 tab1 {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":858,"y":285,"w":558,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":590,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+step2 tab2 {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":858,"y":285,"w":558,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":590,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Còn thiếu1"}
+step2 tab3 {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":858,"y":285,"w":558,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":590,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Lịch sử"}
+step3 before pinned {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+sep {"x":840.4375,"y":56,"width":1,"height":836}
+panel width before 591
+drag target 760 got 591
+step3 after target 760 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 700 got 591
+step3 after target 700 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 680 got 591
+step3 after target 680 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 672 got 591
+step3 after target 672 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 660 got 591
+step3 after target 660 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 600 got 591
+step3 after target 600 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+drag target 500 got 591
+step3 after target 500 (panel 591) {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":857,"y":285,"w":559,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":591,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+step1 1440 dark {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":858,"y":285,"w":558,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":590,"noteY":772,"noteBottom":836,"btnTop":285,"clipped":[],"sel":"Tính giá"}
+step1 1024 light {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":633,"y":305,"w":367,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":399,"noteY":772,"noteBottom":836,"btnTop":305,"clipped":[],"sel":"Tính giá"}
+step1 1024 dark {"scrollX":0,"panelX":0,"nResults":1,"rows":1,"rb":[{"t":"Kết quả cuộc gọiHạ g","x":633,"y":305,"w":367,"h":100}],"tabs":["Tính giá","Còn thiếu1","Lịch sử"],"panelW":399,"noteY":772,"noteBottom":836,"btnTop":305,"clipped":[],"sel":"Tính giá"}
