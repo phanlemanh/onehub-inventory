@@ -27,9 +27,17 @@ màn chép từ hồ sơ `chuan-hoa-he-design-3` (gốc ở `sua-tren-o`).
 | màn | data-grid-editing-6 | evidence/reui/data-grid-editing-6.png | x |
 | màn | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
+| SaveViewButtons | c-button-group-39 | evidence/reui/c-button-group-39.png | |
+| SaveViewButtons | c-button-group-18 | evidence/reui/c-button-group-18.png | |
+| SaveViewButtons | navbar-7 | evidence/reui/navbar-7.png | |
 
 Khối của màn không đổi: data-grid-editing-6 đã chọn ở hồ sơ `sua-tren-o`; hàng này bỏ một lớp khung và đổi chỗ nút trong
 khối ấy.
+
+Nhóm `SaveViewButtons`: hai nút lưu góc nhìn làm tay từ 2026-11-13 (459cca22), chưa từng có dòng nhập kho; hàng này nhập
+nó dưới hồ sơ của mình vì Cổng Phạm vi của hàng đã duyệt Hỏi-9 trên chính hai nút ấy (giám sát phán 12/12). Ba ứng viên
+chụp ngày 2026-12-12 từ trang xem trước công khai của ReUI (cả trang, khổ 1280 × 900), tìm bằng
+`node tools/reui_catalog/tra.mjs split button` và `… save view` trên danh mục ghim ngày 2026-11-11. Không chọn ứng viên nào.
 
 ### Ma trận trạng thái
 
@@ -55,7 +63,7 @@ khối ấy.
 | DataGrid | trong-kho | | | | |
 | PhoneList | trong-kho | | | | |
 | ListingCard | trong-kho | | | | |
-| SaveViewButtons | trong-kho | | | | |
+| SaveViewButtons | ve-tay | `tra.mjs split button`, `save view`, `saved view`, `save button`, `button group` | c-button-group-39 | Nút tách gộp «Lưu» và «Lưu thành mới» vào một nút có trình đơn mũi tên (c-button-group-39, navbar-7) hay một dải nút kiểu git (c-button-group-18); góc nhìn đã đổi cần HAI nút cùng hiện chữ — ghi đè và lưu thành mới — trên hàng riêng ở điện thoại, mỗi nút 44 px, mỗi nút đứng sau dòng bảng quyền của nó và đổi chữ khi đang ghi (Hỏi-9, luật (e)); giấu một lựa chọn sau trình đơn là đúng chỗ Hỏi-9 sửa | |
 | Button | trong-kho | | | | |
 | Tooltip | trong-kho | | | | |
 | Checkbox | trong-kho | | | | |
