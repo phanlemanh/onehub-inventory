@@ -67,3 +67,5 @@ export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
 // Today (row 14): the one rule of the «Gọi chỉnh giá» list and the two counts of the fresh-stock line.
 export * from "./today-queue";
 export type { TodayData } from "./today-data";
+// A call to the owner (row 14a): the six outcomes, the note limit and an outcome's label.
+export { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES, outcomeLabelCode } from "./owner-call";

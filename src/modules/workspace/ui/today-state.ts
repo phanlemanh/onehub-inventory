@@ -6,7 +6,7 @@ import { todayQueue, type TodayQueue } from "@/modules/listings";
 /**
  * The queue once `saved` replaced its listing. M is counted again by the rule. N is a sum over listings and the page holds
  * only the due ones, so the rule itself says what the saved listing adds to N before and after the save: the three
- * «Đã cọc / bán» ways leave «Active» and drop out of N, with no second definition here. Phone reveal marks stay.
+ * deposit-or-sold ways leave «Active» and drop out of N, with no second definition here. Phone reveal marks stay.
  */
 export function afterSave(queue: TodayQueue, saved: Listing, today: string): TodayQueue {
   const before = queue.items.find((i) => i.listing.id === saved.id);

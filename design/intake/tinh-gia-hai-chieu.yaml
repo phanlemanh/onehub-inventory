@@ -1,0 +1,9 @@
+ten: CallCalc
+tep: src/modules/listings/ui/record-parts/call-calc.tsx
+nguon: tao-tay
+nhu_cau: tinh-gia-hai-chieu
+mo_ta: Tính giá hai chiều lúc gọi chủ nhà — gõ giá chủ báo ra số về tay, gõ về tay ra giá chủ báo làm tròn lên một triệu, từng khoản thuế phí bên dưới, đổi điều kiện phí và tỉ lệ môi giới cho lần tính này; không ghi gì
+ho_so: ghi-cuoc-goi
+duyet: 2026-12-12
+searched: price calculator; calculator fee; order summary
+nearest: wizard-4
