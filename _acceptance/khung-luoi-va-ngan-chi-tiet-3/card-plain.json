@@ -1,0 +1,37 @@
+{
+  "feature_plain": "Bảng hàng ra đúng như anh đã duyệt ngày 27/11: một lớp khung gọn và cao hơn, thanh công cụ xếp lại, thanh cuộn ngang không đè dòng, thẻ điện thoại bỏ ô xám; cột Căn luôn ghim; mọi nút lưu báo «Đang lưu…»; và «Các lần chào» trong hồ sơ căn đều dòng ở mọi khổ.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ bỏ tiêu đề khung nhìn thấy và lớp khung thứ hai trên Bảng hàng, Đã gửi, Liên hệ; máy tính chỉ ghi số dòng ở chân bảng, điện thoại giữ ở hàng công cụ; lưới cao thêm ít nhất 32 px."},
+    {"id": "AC-2", "p": "Sẽ xếp thanh công cụ: trái «Nhóm theo Toà», «Cột»; phải nút góc nhìn rồi nút toàn màn hình chỉ có hình, rê chuột hiện chữ gợi ý."},
+    {"id": "AC-3", "p": "Sẽ cho thanh cuộn ngang một rãnh riêng 12 px dưới dòng cuối và làm mờ mép phải khi còn cột bị khuất, trên cả ba màn lưới."},
+    {"id": "AC-5", "p": "Sẽ cho mọi nút lưu (14 nút, kể cả Thành viên, Cấu hình công ty và «Lưu cuộc gọi») tắt và đọc «Đang lưu…» trong lúc lưu, bấm lại không lưu hai lần."},
+    {"id": "AC-7", "p": "Sẽ đưa hai nút «Lưu thay đổi», «Lưu thành mới» trên điện thoại xuống một hàng riêng dưới hàng công cụ, mỗi nút 44 px."},
+    {"id": "AC-8", "p": "Sẽ giữ mỗi lần chào trên một dòng từ khổ 360 trở lên, và hai dòng đều nhau dưới 360, cả sáng lẫn tối."},
+    {"id": "AC-9", "p": "Sẽ ghi các luật này vào sổ thiết kế bằng lời anh nguyên văn, và máy giữ nút vẫn xanh mà không thêm ngoại lệ nào."}
+  ],
+  "wont_do": [
+    {"id": "AC-4", "p": "Sẽ KHÔNG còn ô xám lặp mã toà trên thẻ điện thoại khi căn chưa có ảnh; trạng thái lên dòng 1 cạnh mã căn, dòng 2 «toà · dự án», vừa khổ 320."},
+    {"id": "AC-6", "p": "Chặn bỏ ghim cột Căn: trình đơn của cột ấy không còn mục ghim; cột Toà vẫn ghim, bỏ ghim như cũ."},
+    {"id": "OOS-1", "p": "KHÔNG làm nút thêm ở đầu màn điện thoại — anh đã chuyển sang VP10-4 ngày 04/12."},
+    {"id": "OOS-2", "p": "KHÔNG làm cột Dự án ẩn và giá hai số lẻ — thuộc hàng «Bảng hàng đủ cột như Quỹ hàng»."},
+    {"id": "OOS-3", "p": "KHÔNG đổi chữ nút góc nhìn thành «Lưu góc nhìn» — chỉ khi anh chọn (a) ở Hỏi-3."},
+    {"id": "OOS-4", "p": "KHÔNG cho kéo đổi thứ tự cột hay ghim cột trên điện thoại."},
+    {"id": "OOS-5", "p": "KHÔNG làm ảnh thật cho thẻ điện thoại — thẻ chỉ bỏ ô xám khi chưa có ảnh."}
+  ],
+  "scope_plain": "Những phần dưới đây cố ý để ngoài vòng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mỗi điều anh đã duyệt có một tiêu chí riêng: khung, thanh công cụ, cuộn ngang, thẻ điện thoại, nút đang lưu, cột Căn, hai nút lưu, «Các lần chào», ghi sổ (AC-1 tới AC-9)."},
+    {"i": 1, "p": "Đo ở mọi khổ anh đã duyệt (360, 414, 1024, 1440), thêm 320 cho thẻ điện thoại và «Các lần chào» dưới 360."},
+    {"i": 2, "p": "Khung, cuộn ngang, thẻ và «Các lần chào» đo cả giao diện sáng và tối."},
+    {"i": 3, "p": "Đo trong mọi trạng thái hay gặp: ngăn hồ sơ đóng, nổi, ghim; góc nhìn có đổi hay chưa; đang lưu và lưu lỗi; căn có ảnh hay chưa; cột tràn khung hay vừa."},
+    {"i": 4, "p": "Khung và cuộn ngang là của khuôn lưới dùng chung nên đo trên cả Bảng hàng, Đã gửi và Liên hệ (AC-1, AC-2, AC-3)."},
+    {"i": 5, "p": "Đối chiếu với sản phẩm cùng loại: Airtable giữ cột chính luôn ghim; Google Sheets và Airtable để thanh cuộn ngang ngoài vùng dòng."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự quyết giữ chữ «Thêm góc nhìn» dù lời anh ghi «Lưu góc nhìn», trong khi lối kia vẫn làm được. Đã chuyển thành câu hỏi cho anh (Hỏi-3)."},
+    {"i": 1, "p": "Lời D4 không nói giá đi đâu khi trạng thái lên dòng 1, và không bài nào đo giá trên thẻ. Đã thành Hỏi-4, và bài đo thẻ nay đếm giá trên mọi thẻ."},
+    {"i": 2, "p": "Bài đo nút lưu chỉ đếm 8 nút tự liệt kê, sót nút đã đúng và nút «Lưu cuộc gọi». Đã mở thành 14 nút; vùng của hai nút ngoài màn đã được giám sát nới."},
+    {"i": 3, "p": "Khung và cuộn ngang đổi trên ba màn mà bài đo chỉ đo Bảng hàng. Đã mở bài đo ra cả Đã gửi và Liên hệ, kèm ảnh."},
+    {"i": 4, "p": "Hai bài «một dòng» và «một lớp khung» có thể xanh ngay cả khi lỗi còn. Đã đo bằng dòng chữ thật, đếm cả viền, bóng và nền, và chạy thử trên bản cũ để chứng tỏ chúng đỏ."}
+  ]
+}

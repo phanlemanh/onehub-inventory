@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -39,6 +40,22 @@ export function useInPhoneToolbar(): boolean {
   return useContext(PhoneToolbarContext);
 }
 
+/**
+ * The row under the phone toolbar (Hỏi-9 of row VP10-3, owner 2026-11-27): a toolbar action that needs words rather
+ * than an icon — the two save buttons of a changed view — is drawn there, through a portal, and the row takes no room
+ * while it is empty. Null outside the phone toolbar and until the row is on the page.
+ */
+const PhoneToolbarRowContext = createContext<HTMLElement | null>(null);
+
+export function usePhoneToolbarRow(): HTMLElement | null {
+  return useContext(PhoneToolbarRowContext);
+}
+
+/** Draws its children as outside the phone toolbar: buttons with their words, at their own size. */
+export function OutsidePhoneToolbar({ children }: { children: ReactNode }) {
+  return <PhoneToolbarContext.Provider value={false}>{children}</PhoneToolbarContext.Provider>;
+}
+
 /** What the screen gives the region for its phone list. */
 export interface RegionPhoneList<Row> {
   /** One row's card; the region wraps it in the link that opens the record, named by the card's own text (WCAG 2.5.3). */
@@ -59,14 +76,15 @@ export interface RegionPhoneSelect<Row> {
   toggle: (row: Row) => void;
   /** The tick box's name, «Chọn căn <mã>». */
   label: (row: Row) => string;
-  /** What the box shows: the card's tile (the unit's photo or its building). */
-  tile: (row: Row) => ReactNode;
+  /** The card's photo, which then is the box's ground; none: a 44 px box with the tick alone (Hỏi-1 (a)). */
+  tile?: (row: Row) => ReactNode;
 }
 
 /**
- * The tick box of a phone card (row 16, lối P2): the store's Checkbox at the top left of the card's 64 px tile, beside
- * the card's link, never inside it. A tap anywhere on the tile is handed to the box, as TouchTarget hands its edge on,
- * so the whole tile is the target (64 × 64 px) and the rest of the card still opens the record.
+ * The tick box of a phone card (row 16, lối P2): the store's Checkbox beside the card's link, never inside it. A card
+ * with a photo keeps the box at the photo's top left and the whole 64 px photo is the target; a card without one has a
+ * 44 px box holding the tick alone at its top left (Hỏi-1 (a), owner 2026-11-27). A tap anywhere in the box is handed
+ * to the tick, as TouchTarget hands its edge on, and the rest of the card still opens the record.
  */
 function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Row> }) {
   const forward = (event: MouseEvent<HTMLSpanElement>) => {
@@ -77,11 +95,14 @@ function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Ro
     // The wrapper is not a control of its own: the box inside keeps the focus, the name and the keys.
     <span
       data-slot="phone-card-select"
-      className="relative ml-4 size-16 shrink-0"
+      className={cn(
+        "relative ml-4 shrink-0",
+        select.tile ? "size-16" : "mt-1 flex size-11 items-center justify-center self-start",
+      )}
       onClick={forward}
     >
-      {select.tile(row)}
-      <span className="absolute top-1 left-1 flex rounded-sm bg-background">
+      {select.tile?.(row)}
+      <span className={cn("flex rounded-sm bg-background", select.tile && "absolute top-1 left-1")}>
         <Checkbox
           checked={select.ticked(row)}
           onCheckedChange={() => select.toggle(row)}
@@ -236,6 +257,7 @@ export function PhoneList<Row extends PhoneRow>({
   noMatch: ReactNode;
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
+  const [toolbarRow, setToolbarRow] = useState<HTMLDivElement | null>(null);
   // The card carries the same address as the grid's unit code (VP11-2, AC-2): the page with the record open.
   const recordHref = useRecordHref();
   const filterName =
@@ -300,11 +322,16 @@ export function PhoneList<Row extends PhoneRow>({
           {more ? (
             // The region's actions straight in the toolbar, 44 px high like its other buttons (L1, L5).
             <div data-slot="phone-actions" className="flex items-center gap-1 [&_button]:h-11">
-              <PhoneToolbarContext.Provider value={true}>{more}</PhoneToolbarContext.Provider>
+              <PhoneToolbarContext.Provider value={true}>
+                <PhoneToolbarRowContext.Provider value={toolbarRow}>
+                  {more}
+                </PhoneToolbarRowContext.Provider>
+              </PhoneToolbarContext.Provider>
             </div>
           ) : null}
         </div>
       </div>
+      <div ref={setToolbarRow} data-slot="phone-toolbar-row" className="empty:hidden" />
       {strip ? (
         <div data-slot="phone-filter-chips" className="border-b px-4 py-2">
           {strip}

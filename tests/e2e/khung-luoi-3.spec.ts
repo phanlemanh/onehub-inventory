@@ -1,0 +1,1030 @@
+// decision:record-panel
+// Row VP10-3 (record _acceptance/khung-luoi-va-ngan-chi-tiet-3), the browser lane without a database: the grid's one
+// frame and its heights (AC-1), the toolbar's order (AC-2), the sideways track and the right-edge fade (AC-3), the phone
+// card (AC-4), Căn always pinned (AC-6) and «Các lần chào» one line from 360 (AC-8). Every measure is a function that
+// returns what is wrong; each one has a red case on the real page with the message pinned, and every test counts its
+// cases against the matrix written here.
+import { expect, test, type Page } from "@playwright/test";
+
+import { regionReady } from "./phone-list";
+import { pageReady, suaTrang } from "./sua-trang";
+
+import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
+import { listingsOfUnit } from "../../src/modules/listings/record";
+import {
+  SAMPLE_COMPANY,
+  buildSampleListings,
+  sampleEarlierListings,
+} from "../../src/modules/listings/sample";
+
+// A press that finds nothing fails in 30 s, not when the test's own budget runs out (the first browser run of 2026-12-12
+// waited 600 s on a pin button that was never drawn).
+test.use({ actionTimeout: 30_000 });
+
+const SCHEMES = ["light", "dark"] as const;
+type Scheme = (typeof SCHEMES)[number];
+const SCREENS = { inventory: "/inventory", sent: "/sent", contacts: "/contacts" } as const;
+type Screen = keyof typeof SCREENS;
+const HEIGHT = { 320: 760, 360: 780, 414: 860, 1024: 768, 1440: 900 } as const;
+type Width = keyof typeof HEIGHT;
+
+/**
+ * Height of the grid's scroll area on main f1a80b3e, the same page and size (AC-1): 900 − 246 − 72 = 582 at 1440 × 900,
+ * measured on the scope gate's clickable build drawing main's code (ban=truoc, 2026-12-12); at 1024 × 768 the same 246
+ * px of chrome and the strip measured there give 435. The first S3 run on a worktree at main writes the measure into
+ * evidence/truoc/do-tren-main.txt.
+ */
+const MAIN_SCROLL_HEIGHT = { 1024: 435, 1440: 582 } as const;
+const GROWTH_PX = 32;
+/**
+ * The grid ends 16 px above the work area's bottom (rule Q2, owner, BH session 2026-11-27), and the work area keeps the
+ * inset's 8 px margin above the screen's bottom: 24 px from the screen's bottom, and the page never scrolls.
+ */
+const BOTTOM_GAP_PX = 24;
+
+// Every test walks its own matrix of widths and themes, so it runs once, in the 1440 project.
+test.beforeEach(({ page }, info) => {
+  void page;
+  test.skip(info.project.name !== "1440", "the matrix sets its own widths");
+});
+
+function assertCount(measured: number, wanted: number): void {
+  if (measured !== wanted) throw new Error(`measured ${measured} of ${wanted} cases`);
+}
+
+/**
+ * The App Shell's second column: below 1200 px a case that pins the record folds it first, as ghim-ngan.spec.ts does —
+ * open at 1024 it leaves the region under 800 px and the record cannot pin (row 3a, D-1411-5). Every other case opens
+ * the page as a person finds it.
+ */
+const SECOND_COLUMN_COOKIE = "app_shell_cot2";
+const PIN_FOLDS_BELOW = 1200;
+
+/**
+ * The region has drawn its first row: a card where the phone list is drawn, a table row anywhere else. The shared
+ * rowsShown waits for cards at every phone width, but «Đã gửi» and «Liên hệ» draw a table there (first browser run of
+ * 2026-12-12: the wait never ended on /sent at 360).
+ */
+async function rowsDrawn(page: Page): Promise<void> {
+  await regionReady(page);
+  await page
+    .locator('[data-slot="phone-card"]:visible, [data-slot="data-region"] tbody tr:visible')
+    .first()
+    .waitFor();
+}
+
+async function open(
+  page: Page,
+  path: string,
+  width: Width,
+  scheme: Scheme = "light",
+  height: number = HEIGHT[width],
+  forPin = false,
+): Promise<void> {
+  await page.context().clearCookies({ name: SECOND_COLUMN_COOKIE });
+  if (forPin && width < PIN_FOLDS_BELOW)
+    await page
+      .context()
+      .addCookies([{ name: SECOND_COLUMN_COOKIE, value: "0", url: "http://127.0.0.1" }]);
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.setViewportSize({ width, height });
+  await page.goto(path);
+  await rowsDrawn(page);
+  await pageReady(page);
+}
+
+// ─── AC-1 · one frame ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** What is wrong with the region's frame on the page as drawn: titles, frame layers, name, row count. */
+async function frameProblems(page: Page, screen: Screen, width: number): Promise<string[]> {
+  return page.evaluate(
+    ({ screen, width }) => {
+      const out: string[] = [];
+      const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
+      if (!region) return [`no region on ${screen} ${width}`];
+      const isShownBox = (e: Element) => {
+        const b = e.getBoundingClientRect();
+        return b.width > 0 && b.height > 0;
+      };
+      const srOnly = (e: Element) => {
+        const b = e.getBoundingClientRect();
+        const c = getComputedStyle(e);
+        return (b.width <= 1 && b.height <= 1) || c.clipPath === "inset(50%)";
+      };
+      const headings = [...region.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=heading]")];
+      for (const h of headings.filter((h) => isShownBox(h) && !srOnly(h)))
+        out.push(`region on ${screen} ${width} shows a visible title «${h.textContent?.trim()}»`);
+      const forReaders = headings.filter((h) => isShownBox(h) && srOnly(h));
+      if (forReaders.length !== 1)
+        out.push(`region on ${screen} ${width} has ${forReaders.length} titles for screen readers`);
+      const named = document.getElementById(region.getAttribute("aria-labelledby") ?? "");
+      if (!named || named.textContent?.trim() === "")
+        out.push(`region on ${screen} ${width} has no name`);
+      const visible = (sel: string) =>
+        [...region.querySelectorAll(sel)].find((e) => isShownBox(e)) as HTMLElement | undefined;
+      const bar = visible('[data-slot="phone-toolbar"]') ?? visible('[data-slot="region-toolbar"]');
+      const body =
+        visible('[data-slot="phone-list"]') ?? visible('[data-slot="data-grid-scroll-area"]');
+      if (!bar || !body) return [...out, `region on ${screen} ${width} has no toolbar or body`];
+      const t = bar.getBoundingClientRect();
+      const g = body.getBoundingClientRect();
+      const layered = (e: Element) => {
+        const c = getComputedStyle(e);
+        const border = (["Top", "Right", "Bottom", "Left"] as const).some(
+          (s) =>
+            parseFloat(c.getPropertyValue(`border-${s.toLowerCase()}-width`)) > 0 &&
+            c.getPropertyValue(`border-${s.toLowerCase()}-style`) !== "none",
+        );
+        const ground =
+          c.backgroundColor !== "rgba(0, 0, 0, 0)" && c.backgroundColor !== "transparent";
+        return border || c.boxShadow !== "none" || ground;
+      };
+      const wraps = (e: Element) => {
+        const b = e.getBoundingClientRect();
+        return (
+          b.left <= Math.min(t.left, g.left) + 0.5 &&
+          b.top <= t.top + 0.5 &&
+          b.right >= Math.max(t.right, g.right) - 0.5 &&
+          b.bottom >= g.bottom - 0.5
+        );
+      };
+      const layers = [...region.querySelectorAll("*")].filter((e) => wraps(e) && layered(e)).length;
+      // One layer on a desktop; a phone keeps its list without a frame (owner 2026-12-12, AC-1), so at most one.
+      const phone = width < 768;
+      if (phone ? layers > 1 : layers !== 1)
+        out.push(`region on ${screen} ${width} has ${layers} frame layers`);
+      const counts = [
+        ...region.querySelectorAll('[data-slot="region-count"], [data-slot="region-footer-count"]'),
+      ].filter(isShownBox);
+      if (counts.length !== 1) out.push(`row count shown ${counts.length} times at ${width}`);
+      else if (!/^\d+( \/ \d+)? dòng$/.test(counts[0]!.textContent?.trim() ?? ""))
+        out.push(`row count reads «${counts[0]!.textContent?.trim()}» at ${width}`);
+      return out;
+    },
+    { screen, width },
+  );
+}
+
+/** Selects two cells of the unit code column, as a person does: the footer then shows «2 ô đã chọn». */
+async function selectTwoCells(page: Page): Promise<void> {
+  const cell = page
+    .locator('[data-slot="data-region"] tbody tr:visible')
+    .nth(2)
+    .locator("td")
+    .nth(1);
+  await cell.click({ position: { x: 3, y: 3 } });
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(page.locator('[data-slot="region-selection"]')).toContainText("2 ô đã chọn");
+}
+
+/** Bottom gap, page scroll and grid height on the inventory screen (AC-1). */
+async function heightProblems(page: Page, width: 1024 | 1440): Promise<string[]> {
+  const got = await page.evaluate(() => {
+    const region = document.querySelector('[data-slot="data-region"]')!;
+    const area = [...region.querySelectorAll('[data-slot="data-grid-scroll-area"]')].find(
+      (e) => e.getBoundingClientRect().height > 0,
+    )!;
+    const scroller = document.scrollingElement!;
+    return {
+      gap: innerHeight - region.getBoundingClientRect().bottom,
+      body: area.getBoundingClientRect().height,
+      scroll: scroller.scrollHeight - scroller.clientHeight,
+    };
+  });
+  const out: string[] = [];
+  if (Math.abs(got.gap - BOTTOM_GAP_PX) > 1)
+    out.push(`bottom gap is ${Math.round(got.gap)} px at ${width}, wanted ${BOTTOM_GAP_PX}`);
+  if (got.scroll > 1) out.push(`page scrolls ${Math.round(got.scroll)} px at ${width}`);
+  const least = MAIN_SCROLL_HEIGHT[width] + GROWTH_PX;
+  if (got.body < least)
+    out.push(`grid body is ${Math.round(got.body)} px, wanted at least ${least} px`);
+  return out;
+}
+
+test.describe("AC-1 · one frame", () => {
+  test("AC-1 · one frame, no title, one row count and the grid's height", async ({ page }) => {
+    test.setTimeout(600_000);
+    let measured = 0;
+    for (const screen of Object.keys(SCREENS) as Screen[])
+      for (const width of [360, 414, 1024, 1440] as const)
+        for (const scheme of SCHEMES) {
+          await open(page, SCREENS[screen], width, scheme);
+          expect(await frameProblems(page, screen, width)).toEqual([]);
+          measured += 1;
+        }
+    for (const width of [1024, 1440] as const) {
+      await open(page, SCREENS.inventory, width);
+      expect(await heightProblems(page, width)).toEqual([]);
+      // The same with cells selected: the footer's selection hint must not grow the page (B1 of the full e2e run).
+      await selectTwoCells(page);
+      expect(await heightProblems(page, width)).toEqual([]);
+      measured += 1;
+    }
+    assertCount(measured, 26);
+  });
+
+  test("AC-1 · red: the same measures fail on a broken page", async ({ page }) => {
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      const title = document.querySelector('[data-slot="data-region"] h2.sr-only')!;
+      title.classList.remove("sr-only");
+    });
+    expect(await frameProblems(page, "inventory", 1440)).toContain(
+      "region on inventory 1440 shows a visible title «Hàng»",
+    );
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      (document.querySelector('[data-slot="frame"]') as HTMLElement).style.border = "1px solid";
+    });
+    expect(await frameProblems(page, "inventory", 1440)).toContain(
+      "region on inventory 1440 has 2 frame layers",
+    );
+    // A phone may draw no frame, never two: the phone body (which runs to the screen's edges) and a box inside it, both
+    // bordered, fail the same measure at 360.
+    await open(page, SCREENS.inventory, 360);
+    await suaTrang(page, () => {
+      const body = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="data-region-body"]'),
+      ].find((e) => e.getBoundingClientRect().height > 0)!;
+      const inner = document.createElement("div");
+      body.style.border = "1px solid";
+      inner.style.border = "1px solid";
+      while (body.firstChild) inner.append(body.firstChild);
+      body.append(inner);
+    });
+    expect(await frameProblems(page, "inventory", 360)).toContain(
+      "region on inventory 360 has 2 frame layers",
+    );
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      const count = document.createElement("span");
+      count.dataset.slot = "region-count";
+      count.textContent = "60 dòng";
+      document.querySelector('[data-slot="region-toolbar"]')!.append(count);
+    });
+    expect(await frameProblems(page, "inventory", 1440)).toContain(
+      "row count shown 2 times at 1440",
+    );
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      const area = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="data-grid-scroll-area"]'),
+      ].find((e) => e.getBoundingClientRect().height > 0)!;
+      area.style.height = `${area.getBoundingClientRect().height - 32}px`;
+    });
+    const short = await heightProblems(page, 1440);
+    expect(short.some((p) => /^grid body is \d+ px, wanted at least 614 px$/.test(p))).toBe(true);
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      (document.querySelector('[data-slot="data-region"]') as HTMLElement).style.marginBottom =
+        "32px";
+    });
+    expect(await heightProblems(page, 1440)).toContainEqual(
+      expect.stringMatching(/^page scrolls \d+ px at 1440$/),
+    );
+    expect(() => assertCount(24, 26)).toThrow("measured 24 of 26 cases");
+  });
+});
+
+// ─── AC-2 · toolbar order ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The order AC-2 sets, left to right; «Góc nhìn» is the views button of row IA-3 beside the save button. */
+const TOOLBAR_ORDER = [
+  "Nhóm theo Toà",
+  "Cột",
+  "Góc nhìn",
+  "Thêm góc nhìn",
+  "Lưu thay đổi",
+  "Lưu thành mới",
+  "Toàn màn hình",
+] as const;
+
+interface ToolbarRead {
+  names: string[];
+  shownWords: string[];
+  gapColumnsToViews: number | null;
+}
+
+async function readToolbar(page: Page): Promise<ToolbarRead> {
+  return page.evaluate(() => {
+    const bar = [...document.querySelectorAll('[data-slot="region-toolbar"]')].find(
+      (e) => e.getBoundingClientRect().height > 0,
+    )!;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>("button")]
+      .filter((b) => b.getBoundingClientRect().width > 0)
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    const name = (b: HTMLElement) =>
+      (b.getAttribute("aria-label") ?? b.textContent ?? "").trim().replace(/\s+/g, " ");
+    // Words a person sees: the button's text without the parts kept for screen readers. Read from the computed style, as
+    // frameProblems does: a label hidden by a variant (`in-data-record-beside:sr-only`) never carries the class `sr-only`.
+    const forReaders = (e: Element) => {
+      const c = getComputedStyle(e);
+      const box = e.getBoundingClientRect();
+      return (
+        c.display === "none" ||
+        c.visibility === "hidden" ||
+        c.clipPath === "inset(50%)" ||
+        (c.position === "absolute" && box.width <= 1 && box.height <= 1)
+      );
+    };
+    const seen = (b: HTMLElement) => {
+      const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      let words = "";
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        let hidden = false;
+        for (let e = n.parentElement; e && e !== b.parentElement; e = e.parentElement)
+          if (forReaders(e)) {
+            hidden = true;
+            break;
+          }
+        if (!hidden) words += n.textContent ?? "";
+      }
+      return words.trim();
+    };
+    const columns = buttons.find((b) => name(b) === "Cột");
+    const views = buttons.find((b) => /góc nhìn/i.test(name(b)));
+    return {
+      names: buttons.map(name),
+      shownWords: buttons.map(seen),
+      gapColumnsToViews:
+        columns && views
+          ? views.getBoundingClientRect().left - columns.getBoundingClientRect().right
+          : null,
+    };
+  });
+}
+
+/** What is wrong with the toolbar as read: order, full screen last and icon only, words while the record is beside. */
+function toolbarProblems(
+  read: ToolbarRead,
+  opts: { iconsOnly: boolean; fullScreen?: boolean },
+): string[] {
+  const out: string[] = [];
+  // Pressed, the full screen button reads «Thoát toàn màn hình» (AC-2) and keeps its place: measured as the same button.
+  const pressed = opts.fullScreen ? "Thoát toàn màn hình" : null;
+  const names = read.names.map((n) => (n === pressed ? "Toàn màn hình" : n));
+  const known = names.filter((n) => (TOOLBAR_ORDER as readonly string[]).includes(n));
+  const wanted = TOOLBAR_ORDER.filter((n) => known.includes(n));
+  if (known.join("|") !== wanted.join("|"))
+    out.push(
+      `toolbar order is ${known.map((n) => `«${n}»`).join(", ")} wanted ${wanted.map((n) => `«${n}»`).join(", ")}`,
+    );
+  const unknown = names.filter((n) => !(TOOLBAR_ORDER as readonly string[]).includes(n));
+  if (unknown.length > 0) out.push(`toolbar has buttons out of the order: ${unknown.join(", ")}`);
+  const full = names.indexOf("Toàn màn hình");
+  if (full !== names.length - 1) out.push("«Toàn màn hình» is not the rightmost button");
+  if (full >= 0 && read.shownWords[full] !== "")
+    out.push(`full screen shows the words «${read.shownWords[full]}»`);
+  if (opts.iconsOnly)
+    read.shownWords.forEach((w, i) => {
+      if (w !== "") out.push(`«${read.names[i]}» shows words while the record is beside the grid`);
+    });
+  if (read.gapColumnsToViews !== null && read.gapColumnsToViews <= 24)
+    out.push(
+      `gap from «Cột» to the views is ${Math.round(read.gapColumnsToViews)} px, wanted more than 24`,
+    );
+  return out;
+}
+
+const RECORD_ID = "4d415500-0001-4000-8000-000000000001";
+
+test.describe("AC-2 · toolbar order", () => {
+  test("AC-2 · toolbar order on the three grid screens, record closed, floating and pinned", async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    let measured = 0;
+    for (const width of [1024, 1440] as const) {
+      // A role that may save views, so «Thêm góc nhìn» is on the toolbar (as in cot-thu-hai-chi-noi-chon.spec.ts).
+      for (const panel of ["closed", "floating", "pinned"] as const) {
+        const record = panel === "closed" ? "" : `&record=${RECORD_ID}`;
+        await open(
+          page,
+          `/inventory?role=BuyerAgent${record}`,
+          width,
+          "light",
+          HEIGHT[width],
+          panel === "pinned",
+        );
+        if (panel === "pinned") await page.locator('[data-slot="record-pin"]').first().click();
+        // The record marks the page once it stands beside the grid; the toolbar then drops its words. Wait for that mark,
+        // then read until the toolbar settles: a single read right after opening raced the panel (full run, 12/12).
+        if (panel !== "closed") await expect(page.locator("[data-record-beside]")).toHaveCount(1);
+        await expect(async () =>
+          expect(
+            toolbarProblems(await readToolbar(page), { iconsOnly: panel !== "closed" }),
+          ).toEqual([]),
+        ).toPass({ timeout: 5000 });
+        measured += 1;
+      }
+      for (const screen of ["sent", "contacts"] as const) {
+        await open(page, SCREENS[screen], width);
+        expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toEqual([]);
+        measured += 1;
+      }
+    }
+    // Full screen: icon only, its hint on hover, and its name changes once pressed.
+    await open(page, "/inventory", 1440);
+    const toggle = page.locator('[data-slot="full-screen-toggle"]:visible');
+    await toggle.hover();
+    // The shadcn tooltip's popup carries no role of its own: read it as tests/e2e/nut-cho-do.ts does.
+    await expect(
+      page
+        .locator('[role="tooltip"], [data-slot="tooltip-content"]')
+        .filter({ visible: true })
+        .last(),
+    ).toContainText("Toàn màn hình");
+    await toggle.click();
+    await expect(toggle).toHaveAccessibleName("Thoát toàn màn hình");
+    expect(
+      toolbarProblems(await readToolbar(page), { iconsOnly: false, fullScreen: true }),
+    ).toEqual([]);
+    assertCount(measured, 10);
+  });
+
+  test("AC-2 · red: the same measure fails on a broken toolbar", async ({ page }) => {
+    await open(page, "/inventory?role=BuyerAgent", 1440);
+    await suaTrang(page, () => {
+      const full = document.querySelector('[data-slot="full-screen-toggle"]')!;
+      const bar = full.closest('[data-slot="region-toolbar"]')!;
+      bar.prepend(full);
+    });
+    expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toContain(
+      "toolbar order is «Toàn màn hình», «Nhóm theo Toà», «Cột», «Góc nhìn», «Thêm góc nhìn» wanted «Nhóm theo Toà», «Cột», «Góc nhìn», «Thêm góc nhìn», «Toàn màn hình»",
+    );
+    await open(page, "/inventory", 1440);
+    await suaTrang(page, () => {
+      const words = document.createElement("span");
+      words.textContent = "Toàn màn hình";
+      document.querySelector('[data-slot="full-screen-toggle"]')!.append(words);
+    });
+    expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toContain(
+      "full screen shows the words «Toàn màn hình»",
+    );
+    // With the record closed «Cột» does show its words: the reading that wants icons only must see them.
+    await open(page, "/inventory", 1440);
+    expect(toolbarProblems(await readToolbar(page), { iconsOnly: true })).toContain(
+      "«Cột» shows words while the record is beside the grid",
+    );
+    expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
+  });
+});
+
+// ─── AC-3 · scroll track ─────────────────────────────────────────────────────────────────────────────────────────────
+
+interface TrackRead {
+  overflow: number;
+  track: number;
+  trackTop: number;
+  lastRowBottom: number;
+  fade: { opacity: number; pointer: string; rightGap: number } | null;
+}
+
+async function readTrack(page: Page): Promise<TrackRead> {
+  return page.evaluate(() => {
+    const grid = [...document.querySelectorAll('[data-slot="data-region-grid"]')].find(
+      (e) => e.getBoundingClientRect().height > 0,
+    )!;
+    const viewport = grid.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+    const v = viewport.getBoundingClientRect();
+    const bar = grid.querySelector(
+      '[data-slot="data-grid-scrollbar"][data-orientation="horizontal"]',
+    );
+    const b = bar?.getBoundingClientRect();
+    const rows = [...viewport.querySelectorAll("tbody tr")]
+      .map((r) => r.getBoundingClientRect())
+      .filter((r) => r.top < v.bottom && r.bottom > v.top);
+    const fade = grid.querySelector('[data-slot="scroll-fade-end"]');
+    const f = fade?.getBoundingClientRect();
+    return {
+      overflow: viewport.scrollWidth - viewport.clientWidth,
+      track: b && b.height > 0 ? b.height : 0,
+      trackTop: b?.top ?? 0,
+      lastRowBottom: Math.min(rows.at(-1)?.bottom ?? 0, v.bottom),
+      fade:
+        fade && f
+          ? {
+              opacity: Number(getComputedStyle(fade).opacity),
+              pointer: getComputedStyle(fade).pointerEvents,
+              rightGap: grid.getBoundingClientRect().right - f.right,
+            }
+          : null,
+    };
+  });
+}
+
+type TrackStep = "start" | "end" | "fits";
+
+function trackProblems(read: TrackRead, step: TrackStep): string[] {
+  const out: string[] = [];
+  if (step === "fits") {
+    if (read.track > 0) out.push(`a track of ${Math.round(read.track)} px while every column fits`);
+    if (read.fade && read.fade.opacity > 0) out.push("a fade while every column fits");
+    return out;
+  }
+  if (Math.abs(read.track - 12) > 1)
+    out.push(`scroll track is ${Math.round(read.track)} px, wanted 12`);
+  // The track's top px is its own transparent border: rows stop at or above its thumb.
+  if (read.lastRowBottom > read.trackTop + 1)
+    out.push(
+      `scroll bar covers the last row by ${Math.round(read.lastRowBottom - read.trackTop)} px`,
+    );
+  if (step === "start") {
+    if (!read.fade || read.fade.opacity === 0)
+      out.push(`no fade at the end while ${Math.round(read.overflow)} px of columns are hidden`);
+    else if (read.fade.pointer !== "none") out.push("the fade takes the pointer");
+  } else if (read.fade && read.fade.opacity > 0) out.push("a fade at the end of the scroll");
+  return out;
+}
+
+async function scrollGrid(page: Page, to: "end" | "start"): Promise<void> {
+  await page.evaluate((to) => {
+    const viewport = [...document.querySelectorAll<HTMLElement>('[data-slot="data-region-grid"]')]
+      .find((e) => e.getBoundingClientRect().height > 0)!
+      .querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+    viewport.scrollLeft = to === "end" ? viewport.scrollWidth : 0;
+  }, to);
+  await page.waitForTimeout(150);
+}
+
+/** Hides columns from the «Cột» menu, last first, until every column left fits. */
+async function hideUntilFits(page: Page): Promise<void> {
+  for (let i = 0; i < 40 && (await readTrack(page)).overflow > 1; i++) {
+    await page.locator('[data-slot="columns-toggle"]:visible').click();
+    const shown = page.getByRole("menuitemcheckbox", { checked: true });
+    await shown.last().click();
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(100);
+  }
+}
+
+test.describe("AC-3 · scroll track", () => {
+  test("AC-3 · scroll track and right-edge fade, start, end and all columns shown", async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    let measured = 0;
+    for (const screen of Object.keys(SCREENS) as Screen[])
+      for (const width of [1024, 1440] as const)
+        for (const scheme of SCHEMES) {
+          await open(page, SCREENS[screen], width, scheme);
+          // A screen whose columns all fit at this width is narrowed until they do not (written down in AC-3).
+          for (let w: number = width; (await readTrack(page)).overflow <= 1 && w > 768;) {
+            w -= 96;
+            await page.setViewportSize({ width: w, height: HEIGHT[width] });
+            await page.waitForTimeout(150);
+          }
+          expect(trackProblems(await readTrack(page), "start")).toEqual([]);
+          measured += 1;
+          await scrollGrid(page, "end");
+          expect(trackProblems(await readTrack(page), "end")).toEqual([]);
+          measured += 1;
+          await scrollGrid(page, "start");
+          await hideUntilFits(page);
+          expect(trackProblems(await readTrack(page), "fits")).toEqual([]);
+          measured += 1;
+        }
+    assertCount(measured, 36);
+  });
+
+  test("AC-3 · red: the same measure fails with the bar on the rows and no fade", async ({
+    page,
+  }) => {
+    await open(page, "/inventory", 1024);
+    await suaTrang(page, () => {
+      document
+        .querySelectorAll<HTMLElement>(
+          '[data-slot="data-region-grid"] [data-slot="scroll-fade-end"]',
+        )
+        .forEach((e) => e.remove());
+      document
+        .querySelectorAll<HTMLElement>(
+          '[data-slot="data-region-grid"] [data-slot="data-grid-scroll-area"]',
+        )
+        .forEach((e) => (e.style.paddingBottom = "0px"));
+    });
+    const broken = trackProblems(await readTrack(page), "start");
+    expect(broken.some((p) => /^scroll bar covers the last row by \d+ px$/.test(p))).toBe(true);
+    expect(
+      broken.some((p) => /^no fade at the end while \d+ px of columns are hidden$/.test(p)),
+    ).toBe(true);
+    expect(() => assertCount(35, 36)).toThrow("measured 35 of 36 cases");
+  });
+});
+
+// ─── AC-4 · phone card ───────────────────────────────────────────────────────────────────────────────────────────────
+
+async function cardProblems(page: Page): Promise<{ cards: number; problems: string[] }> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const cards = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="listing-card"][data-layout="row"]'),
+    ].filter((c) => c.getBoundingClientRect().height > 0);
+    const list = document.querySelector('[data-slot="phone-list"]');
+    if (list && list.scrollWidth > innerWidth)
+      out.push(`card list overflows ${innerWidth} by ${list.scrollWidth - innerWidth} px`);
+    for (const card of cards) {
+      const part = (slot: string) => card.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+      const code = part("listing-card-unit")?.textContent?.trim() ?? "?";
+      if (
+        card.parentElement?.querySelector(
+          '[data-slot="building-tile"], .bg-muted[aria-hidden="true"]',
+        )
+      )
+        out.push(`card «${code}» still shows the building tile`);
+      const unit = part("listing-card-unit")!.getBoundingClientRect();
+      const status = part("listing-card-status")?.getBoundingClientRect();
+      if (!status || Math.abs(status.top - unit.top) > 4 || status.left < unit.right)
+        out.push(`status of «${code}» is not on line 1`);
+      const price = part("listing-card-price");
+      if (price) {
+        const p = price.getBoundingClientRect();
+        const lineOne = [...(price.parentElement?.children ?? [])].map(
+          (e) => e.getBoundingClientRect().right,
+        );
+        if (Math.abs(p.top - unit.top) > 4 || p.right < Math.max(...lineOne) - 0.5)
+          out.push(`price of «${code}» is not at the end of line 1`);
+      } else out.push(`card «${code}» shows no price`);
+      const place = part("listing-card-place");
+      if (place) {
+        const lineHeight = parseFloat(getComputedStyle(place).lineHeight);
+        if (place.getBoundingClientRect().height > lineHeight + 1)
+          out.push(`line 2 of «${code}» takes more than one line`);
+      }
+    }
+    return { cards: cards.length, problems: out };
+  });
+}
+
+test.describe("AC-4 · phone card", () => {
+  test("AC-4 · phone card without the grey tile, status on line 1, price at its end, fits 320", async ({
+    page,
+  }) => {
+    test.setTimeout(300_000);
+    let measured = 0;
+    for (const width of [320, 360, 414] as const)
+      for (const scheme of SCHEMES) {
+        await open(page, "/inventory", width, scheme);
+        const read = await cardProblems(page);
+        expect(read.cards).toBeGreaterThanOrEqual(5);
+        expect(read.problems).toEqual([]);
+        measured += 1;
+      }
+    // Hỏi-1 (a): with a role that may send, a card without a photo has a 44 px tick box at its top left; a tap on it
+    // ticks the unit and opens no record.
+    await open(page, "/inventory?role=BuyerAgent", 360);
+    const box = page.locator('[data-slot="phone-card-select"]').first();
+    const size = await box.boundingBox();
+    expect(size && size.width >= 44 && size.height >= 44).toBe(true);
+    const tick = box.getByRole("checkbox");
+    await box.click({ position: { x: 4, y: 4 } });
+    await expect(tick).toBeChecked();
+    await expect(page).not.toHaveURL(/record=/);
+    assertCount(measured, 6);
+  });
+
+  test("AC-4 · red: the same measure fails on a broken card", async ({ page }) => {
+    await open(page, "/inventory", 360);
+    await suaTrang(page, () => {
+      const card = document.querySelector('[data-slot="listing-card"][data-layout="row"]')!;
+      const tile = document.createElement("span");
+      tile.dataset.slot = "building-tile";
+      card.prepend(tile);
+      const status = card.querySelector('[data-slot="listing-card-status"]')!;
+      card.querySelector('[data-slot="listing-card-place"]')!.after(status);
+    });
+    const { problems } = await cardProblems(page);
+    expect(problems.some((p) => /^card «.+» still shows the building tile$/.test(p))).toBe(true);
+    expect(problems.some((p) => /^status of «.+» is not on line 1$/.test(p))).toBe(true);
+    await open(page, "/inventory", 320);
+    await suaTrang(page, () => {
+      (document.querySelector('[data-slot="phone-list"]') as HTMLElement).style.width = "330px";
+    });
+    expect((await cardProblems(page)).problems).toContain("card list overflows 320 by 10 px");
+    expect(() => assertCount(5, 6)).toThrow("measured 5 of 6 cases");
+  });
+});
+
+// ─── AC-6 · Căn stays pinned ─────────────────────────────────────────────────────────────────────────────────────────
+
+async function pinProblems(page: Page, width: number): Promise<string[]> {
+  return page.evaluate((width) => {
+    const region = document.querySelector('[data-slot="data-region"]')!;
+    const cards = [...region.querySelectorAll('[data-slot="phone-card"]')].filter(
+      (c) => c.getBoundingClientRect().height > 0,
+    );
+    if (cards.length > 0) {
+      // A phone draws cards, not the table: the unit code is the card's first words.
+      const first = cards[0]!.querySelector('[data-slot="listing-card-unit"]');
+      return first && cards[0]!.textContent?.trim().startsWith(first.textContent?.trim() ?? "?")
+        ? []
+        : [`card does not open with the unit code at ${width}`];
+    }
+    const heads = [...region.querySelectorAll("thead tr:first-child th")].filter(
+      (h) => h.getBoundingClientRect().width > 0,
+    );
+    const can = heads[1];
+    if (!can || !can.textContent?.includes("Căn"))
+      return [`column «Căn» is not second at ${width}`];
+    return can.getAttribute("data-pinned") === "start" &&
+      heads[0]?.getAttribute("data-pinned") === "start"
+      ? []
+      : [`column «Căn» is not pinned at ${width}`];
+  }, width);
+}
+
+/** A visible header cell of the grid, by its column's words. */
+function headerCell(page: Page, column: string) {
+  return page
+    .locator('[data-slot="data-region"] thead tr:first-child th:visible')
+    .filter({ hasText: column })
+    .first();
+}
+
+/**
+ * The items of a column's header menu, each with whether it is ticked; null when the header has no menu at all. Read
+ * from the structure, not from a wait for something that may not come: a header with a menu has a trigger that says so
+ * (`aria-haspopup="menu"`, set by Base UI's menu trigger). ReUI draws a sortable column that may not be pinned as a
+ * plain sort button, which is what Hỏi-8 makes of «Căn» (first browser run of 2026-12-12).
+ */
+async function menuOf(
+  page: Page,
+  column: string,
+): Promise<{ name: string; ticked: boolean }[] | null> {
+  const trigger = headerCell(page, column).locator(
+    '[data-slot="sheet-header"] button[aria-haspopup="menu"]',
+  );
+  if ((await trigger.count()) === 0) return null;
+  await trigger.first().click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem").first()).toBeVisible();
+  const items = await menu.getByRole("menuitem").evaluateAll((els) =>
+    els.map((e) => ({
+      name: (e.textContent ?? "").trim(),
+      ticked: e.querySelector("svg.lucide-check") !== null,
+    })),
+  );
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  return items;
+}
+
+/** The pin items a column's header menu offers (none when it has no menu). */
+function pinItems(menu: { name: string }[] | null): string[] {
+  return (menu ?? []).map((i) => i.name).filter((n) => /^Ghim bên (trái|phải)$/.test(n));
+}
+
+/** The order a header cell's sort walks through as its button is pressed three times. */
+const SORT_WALK = ["ascending", "descending", "none"] as const;
+
+/**
+ * What is wrong with the «Căn» header (owner 2026-12-12, AC-6): it has no menu, so nothing offers to unpin it, and a
+ * press on it sorts by Căn — up, down, then not sorted — read from the header cell's aria-sort. Both said positively:
+ * the first run's check passed on an empty reading.
+ */
+async function canHeaderProblems(page: Page): Promise<string[]> {
+  const out: string[] = [];
+  const cell = headerCell(page, "Căn");
+  if ((await cell.locator('button[aria-haspopup="menu"]').count()) > 0)
+    out.push("column «Căn» has a header menu");
+  const walk: string[] = [];
+  for (let press = 0; press < SORT_WALK.length; press += 1) {
+    await cell.locator('[data-slot="sheet-header"] button').first().click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    walk.push((await cell.getAttribute("aria-sort")) ?? "");
+  }
+  if (walk.join(",") !== SORT_WALK.join(","))
+    out.push(`column «Căn» sorts ${walk.join(" → ")}, wanted ${SORT_WALK.join(" → ")}`);
+  return out;
+}
+
+/**
+ * What is wrong with the first data column of a grid other than the inventory (AC-6 names Căn on the inventory alone;
+ * design.md, Hỏi-8: «cột khác giữ ghim/bỏ ghim»): its header keeps the menu, the menu's «Ghim bên trái» is ticked, and
+ * pressing it unpins the column. Read after the run of 2026-12-12 found the lock on every grid's first column.
+ */
+async function otherFirstColumnProblems(
+  page: Page,
+  screen: string,
+  width: number,
+): Promise<string[]> {
+  const first = page.locator('[data-slot="data-region"] thead tr:first-child th:visible').nth(1);
+  const name = ((await first.textContent()) ?? "").trim();
+  const trigger = first.locator('[data-slot="sheet-header"] button[aria-haspopup="menu"]');
+  if ((await trigger.count()) === 0)
+    return [`first column «${name}» on ${screen} ${width} has no header menu`];
+  await trigger.first().click();
+  const pin = page.getByRole("menuitem", { name: "Ghim bên trái" });
+  await expect(pin).toBeVisible();
+  if ((await pin.locator("svg.lucide-check").count()) === 0) {
+    await page.keyboard.press("Escape");
+    return [`first column «${name}» on ${screen} ${width} is not pinned`];
+  }
+  // Read the header by its name: once unpinned it leaves the frozen columns, so its place in the row changes.
+  const id = await first.getAttribute("data-col-id");
+  await pin.click();
+  await expect(
+    page.locator(`[data-slot="data-region"] thead tr:first-child th[data-col-id="${id}"]:visible`),
+  ).not.toHaveAttribute("data-pinned", /.+/);
+  return [];
+}
+
+test.describe("AC-6 · Căn stays pinned", () => {
+  test("AC-6 · Căn stays pinned, record closed and pinned", async ({ page }) => {
+    test.setTimeout(300_000);
+    let measured = 0;
+    for (const width of [360, 414, 1024, 1440] as const)
+      for (const panel of ["closed", "pinned"] as const) {
+        await open(
+          page,
+          panel === "closed" ? "/inventory" : `/inventory?record=${RECORD_ID}`,
+          width,
+          "light",
+          HEIGHT[width],
+          panel === "pinned" && width >= 1024,
+        );
+        if (panel === "pinned" && width >= 1024)
+          await page.locator('[data-slot="record-pin"]').first().click();
+        expect(await pinProblems(page, width)).toEqual([]);
+        if (width >= 1024 && panel === "closed") {
+          expect(await canHeaderProblems(page)).toEqual([]);
+          const toa = await menuOf(page, "Toà");
+          expect(toa?.find((i) => i.name === "Ghim bên trái")?.ticked).toBe(true);
+        }
+        measured += 1;
+      }
+    // Unpinning Toà with its ticked «Ghim bên trái» (L4: no header carries a «Bỏ ghim» button) leaves Căn pinned.
+    await open(page, "/inventory", 1440);
+    await headerCell(page, "Toà")
+      .locator('[data-slot="sheet-header"] button[aria-haspopup="menu"]')
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: "Ghim bên trái" }).click();
+    await expect(headerCell(page, "Toà")).not.toHaveAttribute("data-pinned", /.+/);
+    expect(await pinProblems(page, 1440)).toEqual([]);
+    assertCount(measured, 8);
+  });
+
+  test("AC-6 · red: an unpinned Căn fails the same measure", async ({ page }) => {
+    await open(page, "/inventory", 1440);
+    await suaTrang(page, () => {
+      document
+        .querySelector('[data-slot="data-region"] thead tr:first-child th:nth-child(2)')!
+        .removeAttribute("data-pinned");
+    });
+    expect(await pinProblems(page, 1440)).toContain("column «Căn» is not pinned at 1440");
+    // A menu trigger on the «Căn» header fails the same measure.
+    await open(page, "/inventory", 1440);
+    await suaTrang(page, () => {
+      const header = [
+        ...document.querySelectorAll('[data-slot="data-region"] thead tr:first-child th'),
+      ].find((h) => h.textContent?.includes("Căn"))!;
+      header.querySelector("button")!.setAttribute("aria-haspopup", "menu");
+    });
+    expect(await canHeaderProblems(page)).toContain("column «Căn» has a header menu");
+    // The pin-item reading sees pin items where a menu has them (Toà).
+    await open(page, "/inventory", 1440);
+    expect(pinItems(await menuOf(page, "Toà"))).toEqual(["Ghim bên trái", "Ghim bên phải"]);
+    expect(() => assertCount(7, 8)).toThrow("measured 7 of 8 cases");
+  });
+
+  test("AC-6 · the other grids keep the menu that unpins their first column", async ({ page }) => {
+    test.setTimeout(300_000);
+    for (const screen of ["/contacts", "/sent"] as const)
+      for (const width of [1024, 1440] as const) {
+        await open(page, screen, width);
+        expect(await otherFirstColumnProblems(page, screen, width)).toEqual([]);
+      }
+    // Red: a first column drawn as the inventory's (no menu) fails the same measure.
+    await open(page, "/contacts", 1440);
+    await suaTrang(page, () => {
+      const header = document.querySelectorAll(
+        '[data-slot="data-region"] thead tr:first-child th',
+      )[1]!;
+      header.querySelectorAll("[aria-haspopup]").forEach((b) => b.removeAttribute("aria-haspopup"));
+    });
+    expect((await otherFirstColumnProblems(page, "/contacts", 1440))[0]).toMatch(
+      /^first column «.+» on \/contacts 1440 has no header menu$/,
+    );
+  });
+});
+
+// ─── AC-8 · listings one line ────────────────────────────────────────────────────────────────────────────────────────
+
+const units = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
+const current = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units });
+const earlier = sampleEarlierListings(current);
+const all = [...current.listings, ...earlier.listings];
+const links = [...current.listingUnits, ...earlier.listingUnits];
+/** A unit with three listings, read from the sample data, never typed by hand. */
+const THREE = current.listings.find(
+  (l) =>
+    listingsOfUnit(current.listingUnits.find((x) => x.listingId === l.id)!.upi, all, links)
+      .length === 3,
+)!.id;
+
+interface ListingLine {
+  label: string;
+  tops: number[];
+  height: number;
+  current: boolean;
+  link: boolean;
+}
+
+async function readListings(page: Page): Promise<ListingLine[]> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="listings-of-unit"] li[data-listing-id]',
+      ),
+    ].map((li) => {
+      // Every text box of the item, so a line broken inside one span still counts as two.
+      const tops = new Set<number>();
+      const walk = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent?.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const r of range.getClientRects())
+          if (r.width > 0) tops.add(Math.round(r.top / 3) * 3);
+      }
+      const label = li.querySelector('[data-slot="listing-in-view"], [data-slot="listing-other"]');
+      return {
+        label: label?.textContent?.trim() ?? "",
+        tops: [...tops].sort((a, b) => a - b),
+        height: li.getBoundingClientRect().height,
+        current: label?.getAttribute("aria-current") === "true",
+        link:
+          label?.getAttribute("data-slot") === "listing-other" &&
+          label.querySelector("svg") !== null,
+      };
+    }),
+  );
+}
+
+function listingProblems(lines: ListingLine[], width: number): string[] {
+  const out: string[] = [];
+  if (lines.length !== 3) return [`${lines.length} listings isShownBox, wanted 3`];
+  const lineCount = (l: ListingLine) =>
+    l.tops.filter((t, i) => i === 0 || t - l.tops[i - 1]! > 3).length;
+  for (const l of lines) {
+    const n = lineCount(l);
+    if (width >= 360 && n > 1) out.push(`listing «${l.label}» wraps to ${n} lines at ${width}`);
+    if (width < 360 && n !== 2)
+      out.push(`listing «${l.label}» is ${n === 1 ? "one line" : `${n} lines`} at ${width}`);
+  }
+  if (width < 360) {
+    const heights = lines.map((l) => Math.round(l.height));
+    if (Math.max(...heights) - Math.min(...heights) > 1)
+      out.push(`listing heights differ at ${width}: ${heights.join(", ")}`);
+  }
+  const shown = lines.filter((l) => l.current);
+  if (shown.length !== 1 || !/^Lần \d+ · đang xem$/.test(shown[0]!.label))
+    out.push("the listing in view does not read «Lần <n> · đang xem»");
+  if (lines.filter((l) => !l.current).some((l) => !l.link))
+    out.push("an earlier listing is not a link with an arrow");
+  return out;
+}
+
+test.describe("AC-8 · listings one line", () => {
+  test("AC-8 · listings one line from 360, two even lines at 320", async ({ page }) => {
+    test.setTimeout(300_000);
+    let measured = 0;
+    for (const width of [320, 360, 414, 1024, 1440] as const)
+      for (const scheme of SCHEMES) {
+        await open(page, `/inventory?record=${THREE}`, width, scheme);
+        await page.locator('[data-slot="listings-of-unit"] li').nth(2).waitFor();
+        expect(listingProblems(await readListings(page), width)).toEqual([]);
+        measured += 1;
+      }
+    assertCount(measured, 10);
+  });
+
+  test("AC-8 · red: a wider price block wraps at 414, one-line items at 320", async ({ page }) => {
+    await open(page, `/inventory?record=${THREE}`, 414);
+    await page.locator('[data-slot="listings-of-unit"] li').nth(2).waitFor();
+    await suaTrang(page, () => {
+      document.querySelectorAll<HTMLElement>('[data-slot="listings-of-unit"] li').forEach((li) => {
+        li.style.flexWrap = "wrap";
+        (li.lastElementChild as HTMLElement).style.minWidth = "100%";
+      });
+    });
+    const wrapped = listingProblems(await readListings(page), 414);
+    expect(
+      wrapped.some((p) => /^listing «Lần \d+ · đang xem» wraps to 2 lines at 414$/.test(p)),
+    ).toBe(true);
+    await open(page, `/inventory?record=${THREE}`, 320);
+    await page.locator('[data-slot="listings-of-unit"] li').nth(2).waitFor();
+    await suaTrang(page, () => {
+      document.querySelectorAll<HTMLElement>('[data-slot="listings-of-unit"] li').forEach((li) => {
+        li.style.flexWrap = "nowrap";
+        (li.firstElementChild as HTMLElement).style.width = "auto";
+      });
+    });
+    const oneLine = listingProblems(await readListings(page), 320);
+    expect(oneLine.some((p) => /^listing «Lần \d+ · đang xem» is one line at 320$/.test(p))).toBe(
+      true,
+    );
+    expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
+  });
+});

@@ -1,0 +1,122 @@
+schema_version: 1
+feature_slug: khung-luoi-va-ngan-chi-tiet-3
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E1
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/region-header.tsx, src/components/candidate/framed-list.tsx, src/components/candidate/phone-list.tsx, tests/e2e/khung-luoi-3.spec.ts]
+    expected: "exit 0; tests/e2e/khung-luoi-3.spec.ts «AC-1 · one frame»: ma trận viết sẵn 3 màn (inventory, sent, contacts) × 4 khổ (360, 414, 1024, 1440) × 2 giao diện = 24 ca, bài đếm đúng 24: trong [data-slot=data-region] không phần tử tiêu đề nào (h1–h6, [role=heading]) có hộp khác 0 mà không sr-only, có đúng một tiêu đề cho trình đọc và vùng có tên đọc bằng chữ của nó; đếm phần tử trong vùng có viền khác 0, box-shadow khác none hay nền không trong suốt mà hộp bao trùm cả thanh công cụ lẫn lưới = đúng 1 ở 1024, 1440 và ≤ 1 ở 360, 414 (điện thoại giữ không khung, chủ kho 2026-12-12). Ở 1024, 1440: [data-slot=region-count] trong thanh công cụ = 0 phần tử, [data-slot=region-footer-count] = 1 và đọc «<n> dòng»; ở 360, 414: số dòng ở hàng công cụ điện thoại = 1. Thêm 2 ca chiều cao (inventory 1024×768, 1440×900): khung nhìn cao trừ đáy vùng = 16 ± 1 px, và cao của vùng cuộn lưới ≥ hằng của main f1a80b3e cùng khổ + 32 (hai hằng ghim trong bài, kèm dòng chú thích nói đo ở commit ấy). Chiều đỏ trên cùng hàm đo (suaTrang): hiện lại tiêu đề cho 'region on <screen> <w> shows a visible title «<text>»'; thêm lớp khung thứ hai cho 'region on <screen> <w> has 2 frame layers', ở 1440 và ở 360; hiện số ở thanh công cụ máy tính cho 'row count shown 2 times at <w>'; giảm 32 px cho 'grid body is <h> px, wanted at least <main+32> px'; bài đếm khác 26 cho 'measured <n> of 26 cases'. Chiều đỏ trên mốc: lượt S3 đầu chạy chính bài này trên một worktree tạm ở main f1a80b3e và ghi đầu ra vào evidence/truoc/do-tren-main.txt — phải đỏ với 'region on inventory 1440 shows a visible title «Bảng hàng»' và 'has 2 frame layers'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E2
+    paths: [src/components/candidate/data-region.tsx, src/components/candidate/region-header.tsx, src/modules/listings/ui/inventory-grid.tsx, src/modules/listings/ui/save-view-buttons.tsx, src/modules/sharing/ui/sent-grid.tsx, src/modules/contacts/ui/contacts-grid.tsx, ontology/labels.yaml, tests/e2e/khung-luoi-3.spec.ts, tests/e2e-db/khung-luoi-3.spec.ts]
+    expected: "exit 0; «AC-2 · toolbar order»: ma trận viết sẵn — inventory 2 khổ (1024, 1440) × 3 trạng thái ngăn (đóng, nổi, ghim) = 6, sent và contacts × 2 khổ = 4, inventory góc nhìn đang mở có thay đổi × 2 khổ = 2 — tổng 12 ca, bài đếm đúng 12: đọc các nút của [data-slot=region-toolbar] theo hoành độ trái; inventory: thứ tự tên đọc là «Nhóm theo Toà», «Cột», <chữ nút góc nhìn theo Hỏi-3 đã chốt (a): «Thêm góc nhìn»>, «Toàn màn hình»; góc nhìn có thay đổi: «Lưu thay đổi», «Lưu thành mới» đứng sau «Cột» và trước «Toàn màn hình»; sent, contacts: thứ tự các nút có mặt là con của cùng danh sách ấy và «Toàn màn hình» phải nhất; ngăn nổi hay ghim: innerText (bỏ chữ sr-only) của mọi nút thanh công cụ rỗng; khoảng giữa «Cột» và «Thêm góc nhìn» lớn hơn 24 px và «Toàn màn hình» là nút phải nhất; nút «Toàn màn hình» không có chữ nhìn thấy (innerText rỗng sau khi bỏ chữ sr-only), rê chuột hiện chữ gợi ý có chữ «Toàn màn hình»; bấm → nút đọc «Thoát toàn màn hình», vẫn không chữ nhìn thấy. Chiều đỏ: để «Toàn màn hình» bên trái cho 'toolbar order is «Toàn màn hình», «Nhóm theo Toà», … wanted «Nhóm theo Toà», «Cột», «Thêm góc nhìn», «Toàn màn hình»'; hiện lại chữ của nút cho 'full screen shows the words «Toàn màn hình»'; bài đếm khác 12 cho 'measured <n> of 12 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E3
+    paths: [src/components/candidate/data-region.tsx, src/app/globals.css, src/modules/sharing/ui/sent-grid.tsx, src/modules/contacts/ui/contacts-grid.tsx, tests/e2e/khung-luoi-3.spec.ts]
+    expected: "exit 0; «AC-3 · scroll track»: ma trận viết sẵn 3 màn (inventory, sent, contacts) × 2 khổ (1024, 1440) × 2 giao diện × 3 bước (đầu, cuộn tới cuối, ẩn cột cho vừa) = 36 ca, bài đếm đúng 36; màn nào ở khổ ấy mọi cột đã vừa khung thì bước «đầu» thay bằng thu hẹp khung nhìn tới khi tràn (ghi trong bài): đầu: rãnh cuộn ngang của vùng có cao 12 ± 1 px, đỉnh rãnh ≥ đáy dòng cuối đang hiện, lớp [data-slot=scroll-fade-end] hiện (opacity > 0, pointer-events none) ở mép phải; cuộn tới cuối: lớp mờ opacity 0 hay không có; ẩn cột cho mọi cột vừa khung: không rãnh (cao 0 hay không có) và không lớp mờ. Chiều đỏ: để thanh của bộ kit đè dòng cuối cho 'scroll bar covers the last row by <n> px'; bỏ lớp mờ cho 'no fade at the end while <n> px of columns are hidden'; bài đếm khác 36 cho 'measured <n> of 36 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E4
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/inventory-grid.tsx, src/components/candidate/phone-list.tsx, tests/e2e/khung-luoi-3.spec.ts]
+    expected: "exit 0; «AC-4 · phone card»: ma trận viết sẵn 3 khổ (320, 360, 414) × 2 giao diện = 6 ca, bài đếm đúng 6, trên mọi thẻ đang hiện của bảng mẫu (ít nhất 5): thẻ căn chưa có ảnh không có phần tử [data-slot=building-tile] nào; mã căn và chip trạng thái cùng một dòng (đỉnh lệch ≤ 4 px) và chip nằm bên phải mã; dòng 2 đọc «<toà> · <dự án>» đúng với dữ liệu của dòng, cao bằng một dòng chữ, mép phải cách mép phải nội dung thẻ ≤ 1 px khi bị cắt; scrollWidth của danh sách ≤ bề rộng khung nhìn; số thẻ có [data-slot=listing-card-price] bằng số dòng có giá của bảng mẫu đang hiện, chữ giá bằng chữ của ô giá trên lưới cùng dòng, ở chỗ theo Hỏi-4 đã chốt (cùng đỉnh với mã căn ±4 px và là phần tử phải nhất của dòng 1). Ca có ảnh (?sample=edge có một căn có ảnh): thẻ ấy có ảnh. Phần ô chọn đo theo câu Hỏi-1 đã chốt (với vai được tạo lần gửi, thẻ chưa có ảnh có ô chọn hộp ≥ 44 × 44 px ở góc trái trên, bấm đổi dấu chọn, không mở hồ sơ). Chiều đỏ: trả lại ô xám cho 'card «<mã>» still shows the building tile'; đưa trạng thái về dòng 2 cho 'status of «<mã>» is not on line 1'; ép thẻ rộng 330 px cho 'card list overflows 320 by <n> px'; bỏ giá khỏi thẻ cho 'card «<mã>» shows no price, wanted «<giá>»'; bài đếm khác 6 cho 'measured <n> of 6 cases'. Chiều đỏ trên mốc: lượt S3 đầu chạy bài trên main f1a80b3e (như E1) — phải đỏ với 'still shows the building tile'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E5
+    paths: [src/modules/listings/ui/**, "src/app/(app)/settings/members/**", src/modules/company-config/ui/**, tests/e2e-db/khung-luoi-3.spec.ts]
+    expected: "exit 0; tests/e2e-db/khung-luoi-3.spec.ts «AC-5 · busy save» trên Postgres của dãy, 1440 và 360: danh sách viết sẵn mười bốn nút — tám nút của bảng «Nút lưu theo luật (e)» ở design.md, năm nút đã đúng (lưu góc nhìn, khe hồ sơ, liên hệ, chủ nhà, thuế phí) và «Lưu cuộc gọi» của 14a — bài đếm đúng 14 ca (×2 khổ = 28); nếu giám sát không nới vùng, danh sách mang hai nút Thành viên và Cấu hình công ty trong mảng LOAI_CO_TEN kèm mã hàng sau, bài đếm đúng 12 và in tên hai nút bị loại; mỗi ca giữ lần ghi bằng page.route trả chậm tới khi bài thả: trong lúc chờ nút có thuộc tính disabled và tên đọc đúng «Đang lưu…»; bấm lại lần nữa thì số yêu cầu ghi vẫn là 1; thả → nút về chữ cũ và bật lại; thêm một ca lỗi (route trả 500) trên lưu chi tiết hồ sơ: nút về chữ cũ và bật lại. Chiều đỏ: tắt nút mà không đổi chữ cho '«<nút>» is disabled but reads «<chữ>», wanted «Đang lưu…»'; để nút bật cho '«<nút>» stays enabled while saving'; bài đếm khác 14 (hay 12 với LOAI_CO_TEN) cho 'measured <n> of <14> save buttons'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E6
+    paths: [src/**/*.ts, src/**/*.tsx, tests/khung-luoi-3.test.tsx]
+    expected: "exit 0; tests/khung-luoi-3.test.tsx «busy words»: quét mọi tệp .ts, .tsx dưới src/ (trừ src/components/ui và src/components/reui), số tệp quét > 100, trừ đúng các tệp của LOAI_CO_TEN nếu E5 dùng nhánh ấy (bài in tên tệp bị trừ): không chuỗi nào là đúng «Đang lưu» (không dấu …), «Đang lưu...» (ba dấu chấm) hay «Đang đổi» làm chữ nút; kèm kiểm ngược: một tệp mẫu trong bài chứa «Đang lưu» thì hàm quét trả về đúng tệp ấy. Chiều đỏ: đặt lại busy: \"Đang lưu\" ở call-copy.ts cho 'src/modules/listings/ui/record-parts/call-copy.ts:<dòng> busy words «Đang lưu», wanted «Đang lưu…»'; quét 0 tệp cho 'scanned 0 files'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E7
+    paths: [src/components/candidate/data-region.tsx, tests/e2e/khung-luoi-3.spec.ts]
+    expected: "exit 0; «AC-6 · Căn stays pinned»: ma trận viết sẵn 4 khổ (360, 414, 1024, 1440) × 2 (ngăn đóng, ngăn ghim) = 8 ca, bài đếm đúng 8: tiêu đề cột Căn (th[data-col-id] của trường đầu) có data-pinned=start và là cột ghim đầu sau số dòng (360, 414: lưới hẹp trên trang bảng mẫu mở ở khổ ấy, đo trên bảng của lối lưới nếu có, nếu không thì trên thẻ: mã căn là chữ đầu của thẻ); ở 1024, 1440 tiêu đề cột Căn không có nút mang aria-haspopup=menu, và bấm nút tiêu đề Căn đổi aria-sort của ô tiêu đề lần lượt ascending → descending → không sắp (chủ kho 2026-12-12); mở trình đơn cột Toà: «Ghim bên trái» có dấu tích, bấm → Toà hết data-pinned, Căn vẫn data-pinned=start. Chiều đỏ: gắn một nút mở trình đơn vào tiêu đề Căn cho 'column «Căn» has a header menu'; bỏ ghim Căn lúc mở trang cho 'column «Căn» is not pinned at <w>'; bài đếm khác 8 cho 'measured <n> of 8 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E8
+    paths: [src/components/candidate/phone-list.tsx, src/modules/listings/ui/save-view-buttons.tsx, src/modules/listings/ui/inventory-grid.tsx, tests/e2e-db/khung-luoi-3.spec.ts]
+    expected: "exit 0; tests/e2e-db/khung-luoi-3.spec.ts «AC-7 · two save buttons row» trên Postgres của dãy: ma trận viết sẵn 2 khổ (360, 414) × 3 cách đổi (lọc, sắp xếp, ẩn cột) = 6 ca, bài đếm đúng 6: mở một góc nhìn đã lưu, chưa đổi → không có [data-slot=save-view-row]; đổi → có đúng một hàng ấy, đỉnh của nó ≥ đáy hàng công cụ điện thoại, trong nó đúng hai nút theo thứ tự «Lưu thay đổi», «Lưu thành mới», cùng một đỉnh (lệch ≤ 1 px), mỗi nút hộp ≥ 44 × 44 px, không nút thứ ba; hàng công cụ không còn hai nút ấy và không có nút «…» chứa chúng. Chiều đỏ: để hai nút ở hàng công cụ cho '«Lưu thay đổi» is in the tool row, wanted its own row'; ép nút cao 36 px cho '«Lưu thành mới» is 36 px high, wanted 44'; bài đếm khác 6 cho 'measured <n> of 6 cases'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E9
+    paths: [src/modules/listings/ui/listing-record-full.tsx, src/modules/listings/ui/record-copy.ts, tests/e2e/khung-luoi-3.spec.ts]
+    expected: "exit 0; «AC-8 · listings one line»: ma trận viết sẵn 5 khổ (320, 360, 414, 1024, 1440) × 2 giao diện = 10 ca, bài đếm đúng 10, trên hồ sơ của căn có ba lần chào của bảng mẫu (?sample=edge): đọc mọi li[data-listing-id] của «Các lần chào» (đúng 3); từ 360: mọi hộp chữ của li (Range.getClientRects trên các nút chữ) có cùng một đỉnh, lệch ≤ 2 px (một dòng thật, kể cả khi chữ gãy trong một span), lần đang xem đọc «Lần <n> · đang xem» và có aria-current, hai lần kia là nút đường dẫn có hình mũi tên; ở 320: hộp chữ của mỗi li có đúng hai đỉnh khác nhau (mã lần và trạng thái ở đỉnh trên, giá · ngày ở đỉnh dưới) và ba li cao bằng nhau (lệch ≤ 1 px); dưới ngưỡng 360 KHÔNG li nào nằm trên một dòng (ca 320 có một đỉnh là đỏ: 'listing «Lần 1 · đang xem» is one line at 320'). Chiều đỏ: ép bề ngang khối giá thêm 80 px ở 414 cho 'listing «Lần 1 · đang xem» wraps to 2 lines at 414'; bỏ luật 2 dòng ở 320 cho 'listing heights differ at 320: 28, 52, 52'; bài đếm khác 10 cho 'measured <n> of 10 cases'. Chiều đỏ trên mốc: lượt S3 đầu chạy bài trên main f1a80b3e (như E1) — phải đỏ với 'listing «Lần 1 · đang xem» wraps to 2 lines at 414'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+    cmd: bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E10
+    paths: [design/behaviors.md, design/screens/inventory.yaml, tests/khung-luoi-3.test.tsx, tests/e2e/may-giu-nut.spec.ts, tests/e2e/nut-cho-ban-do.ts, src/components/candidate/**, src/modules/listings/ui/**]
+    expected: "exit 0; hai phần. (1) tests/khung-luoi-3.test.tsx «behaviors rows»: design/behaviors.md có mục «Mười luật nút» mà câu 5, 8, 9 chứa «đã dựng ở lát 3» và không còn «dựng ở lát 3» trơn; có một dòng chứa «D1», «D2», «D4», «2026-11-27» và cụm nguyên văn «một lớp khung thay vì hai», «rãnh riêng 12px», «vừa 320»; nut_ngoai_le của design/screens/inventory.yaml có đúng 3 dòng như ở main f1a80b3e (không thêm). Chiều đỏ: xoá cụm «rãnh riêng 12px» khỏi bản sao sổ cho 'behaviors.md lacks the owner words «rãnh riêng 12px»'. (2) bài máy giữ nút của VP12 ở làn không cơ sở dữ liệu (tests/e2e/may-giu-nut.spec.ts, như E3 của hồ sơ may-giu-nut) xanh."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: [src/components/candidate/**, src/modules/listings/ui/**]
+    steps:
+      - "Open _acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/sau/ : bang-hang-1440-sang.png, bang-hang-1440-toi.png, bang-hang-1024-sang.png (bảng mẫu, ngăn đóng, cuộn ngang ở giữa), bang-hang-1440-ngan-ghim.png, the-dien-thoai-320-sang.png, the-dien-thoai-360-sang.png, the-dien-thoai-414-toi.png, goc-nhin-doi-360-sang.png (góc nhìn đang mở có thay đổi), cac-lan-chao-414-sang.png, cac-lan-chao-320-sang.png, cac-lan-chao-1440-toi.png, da-gui-1440-sang.png, lien-he-1440-toi.png (khuôn Lưới ở hai màn còn lại)."
+      - "Open the matching frames in evidence/truoc/ (same screens and same data on main f1a80b3e)."
+      - "Open the clickable build the owner approved at the scope gate (cong-pham-vi/) for the same frames."
+    expected: "Sau: Bảng hàng một lớp khung, không tiêu đề khung, số dòng ở chân bảng; thanh công cụ trái «Nhóm theo Toà», «Cột», phải nút góc nhìn rồi nút hình toàn màn hình; rãnh cuộn ngang riêng dưới dòng cuối, mép phải mờ; thẻ điện thoại không ô xám, trạng thái cạnh mã căn, dòng 2 «toà · dự án» một dòng, vừa 320; góc nhìn đổi: hai nút lưu trên hàng riêng; «Các lần chào» một dòng mỗi lần từ 360, hai dòng đều ở 320; sáng và tối đều đọc được và khớp bản bấm chủ kho đã duyệt. Trước: hai lớp khung, có tiêu đề, số hai lần, toàn màn hình có chữ bên trái, thanh cuộn đè dòng, ô xám trên thẻ, lần đang xem xuống hai dòng ở 414."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/components/candidate/**, src/modules/listings/ui/**, src/app/globals.css]
+    expected: "exit 0; sàn thiết kế không in dòng hex thô nào trên tệp giao diện mà vòng chạm (rãnh, mép mờ, ô chọn dùng màu của bộ màu, không màu viết tay)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -44,13 +44,7 @@ const row = (over: Partial<GridRow> = {}): GridRow => ({
 
 const card = (r: GridRow, net?: ReturnType<typeof cardNetOf>) =>
   render(
-    <ListingCard
-      layout="row"
-      view={listingView(r, HEADERS)}
-      priceLabel="Giá chào"
-      building="[MAU] A"
-      net={net}
-    />,
+    <ListingCard layout="row" view={listingView(r, HEADERS)} priceLabel="Giá chào" net={net} />,
   ).container;
 
 describe("ve-tay-tren-the (row 19 × 2b)", () => {

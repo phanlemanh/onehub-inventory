@@ -3,9 +3,14 @@
 import { BookmarkIcon, CopyPlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
-import { useInPhoneToolbar } from "@/components/candidate/phone-list";
+import {
+  OutsidePhoneToolbar,
+  useInPhoneToolbar,
+  usePhoneToolbarRow,
+} from "@/components/candidate/phone-list";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -165,7 +170,9 @@ function SaveChangesButton({
 /**
  * The region's save button (row 2c, S1 chosen at the scope gate): «save view» names the grid's arrangement; while an
  * open view has unsaved changes it becomes «save changes» (overwrites that view) and «save as new» (a second one).
- * Nothing saves by itself (Hỏi-5). Each button stands behind its row of the permission table.
+ * Nothing saves by itself (Hỏi-5). Each button stands behind its row of the permission table. On a phone the two
+ * buttons of a changed view leave the toolbar for the row under it, with their words and 44 px each (Hỏi-9 of row
+ * VP10-3): two icons side by side could not tell «overwrite» from «save as new».
  */
 export function SaveViewButtons({
   current,
@@ -183,8 +190,10 @@ export function SaveViewButtons({
   taken: readonly string[];
   copy: SavedViewCopy;
 }) {
+  const inToolbar = useInPhoneToolbar();
+  const phoneRow = usePhoneToolbarRow();
   if (open && changed) {
-    return (
+    const buttons = (
       <div data-slot="save-view-buttons" className="flex flex-wrap items-center gap-2">
         <PermittedAction action="editView">
           <SaveChangesButton open={open} view={current} copy={copy} />
@@ -194,6 +203,21 @@ export function SaveViewButtons({
         </PermittedAction>
       </div>
     );
+    if (!inToolbar) return buttons;
+    // The row is on the page from the list's first draw; until then the buttons wait rather than squeeze the toolbar.
+    return phoneRow
+      ? createPortal(
+          <OutsidePhoneToolbar>
+            <div
+              data-slot="save-view-row"
+              className="border-b px-4 py-2 [&_button]:min-h-11 [&_button]:min-w-11"
+            >
+              {buttons}
+            </div>
+          </OutsidePhoneToolbar>,
+          phoneRow,
+        )
+      : null;
   }
   return (
     <PermittedAction action="saveView">

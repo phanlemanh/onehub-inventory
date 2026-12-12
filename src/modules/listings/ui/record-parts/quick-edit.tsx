@@ -286,8 +286,10 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
           ask={ask}
           labels={labels}
           onClose={() => setAsk(null)}
-          onSave={(_row, edit) => {
-            if (edit.field === "Listing.standardStatus") void moveTo(edit.value, edit);
+          onSave={async (_row, edit) => {
+            if (edit.field !== "Listing.standardStatus") return "refused";
+            // The sheet already said why a move did not go through; the dialog only needs to know it stays open.
+            return (await moveTo(edit.value, edit)) === null ? "saved" : "fault";
           }}
         />
       </>
@@ -456,7 +458,7 @@ function PriceSheet({
             aria-busy={busy || undefined}
             onClick={submit}
           >
-            {RECORD_COPY.detailsSubmit}
+            {busy ? RECORD_COPY.saving : RECORD_COPY.detailsSubmit}
           </Button>
         </BottomSheetFoot>
       )}

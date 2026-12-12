@@ -76,14 +76,8 @@ const columns = INVENTORY_FIELDS.map((field) => typedColumn({ field, header: HEA
 const code = (row: GridRow) => String(row["Listing.unitNumber"] ?? "");
 const tickName = (row: GridRow) => `Chọn căn ${code(row)}`;
 
-const card = (row: GridRow, tile: boolean) => (
-  <ListingCard
-    layout="row"
-    view={listingView(row, HEADERS)}
-    priceLabel="Giá"
-    building={String(row["Listing.buildingName"] ?? "")}
-    noPhoto={tile ? "tile" : "none"}
-  />
+const card = (row: GridRow) => (
+  <ListingCard layout="row" view={listingView(row, HEADERS)} priceLabel="Giá" />
 );
 
 /** The phone list as Inventory gives it, with ticking on; `inside` draws the box inside the card instead (the break). */
@@ -95,10 +89,10 @@ function Harness({ select = true, inside = false }: { select?: boolean; inside?:
       inside ? (
         <span>
           <Checkbox aria-label={tickName(row)} />
-          {card(row, false)}
+          {card(row)}
         </span>
       ) : (
-        card(row, !select)
+        card(row)
       ),
     ...(select && !inside
       ? {

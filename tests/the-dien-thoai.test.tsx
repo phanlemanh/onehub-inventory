@@ -88,12 +88,7 @@ const columns = INVENTORY_FIELDS.map((field) => typedColumn({ field, header: HEA
 const phoneList: RegionPhoneList<GridRow> = {
   label: (row) => `Căn ${String(row["Listing.unitNumber"])}`,
   card: (row) => (
-    <ListingCard
-      layout="row"
-      view={listingView(row, HEADERS)}
-      priceLabel="Giá chào"
-      building={String(row["Listing.buildingName"] ?? "")}
-    />
+    <ListingCard layout="row" view={listingView(row, HEADERS)} priceLabel="Giá chào" />
   ),
 };
 

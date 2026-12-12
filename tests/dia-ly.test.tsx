@@ -349,7 +349,12 @@ describe("E1 / E13 — the second column", () => {
 
 const box = (header: string) =>
   document.querySelector<HTMLInputElement>(`input[aria-label*="${header}"]`)!;
-const footer = () => /(\d+) \/ 60 dòng/.exec(document.body.textContent ?? "")?.[1];
+// The shown count of the footer («12 / 60 dòng»), read from the footer's own slot: read from the whole page it ran into the
+// digits of the last cell before it once the count moved to the footer (row VP10-3, D1).
+const footer = () =>
+  /(\d+) \/ 60 dòng/.exec(
+    document.querySelector('[data-slot="region-footer-count"]')?.textContent ?? "",
+  )?.[1];
 
 /** The box holds the whole name and reads it whole on hover (AC-3, revised after the scope gate); throws otherwise. */
 function checkReadsWhole(input: HTMLInputElement, whole: string): void {

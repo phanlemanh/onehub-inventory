@@ -1,0 +1,1 @@
+khung-luoi-va-ngan-chi-tiet-3 (hàng VP10-3): khuôn Lưới một lớp khung, số dòng ở chân bảng, thanh công cụ xếp lại, rãnh cuộn ngang riêng và mép phải mờ, thẻ điện thoại không ô xám, nút lưu khi đang ghi «Đang lưu…», cột Căn luôn ghim, hàng hai nút lưu góc nhìn trên điện thoại, «Các lần chào» một dòng từ 360 — _acceptance/khung-luoi-va-ngan-chi-tiet-3/

@@ -112,21 +112,6 @@ export function listingView(
 }
 
 /**
- * The building's name in the square where a photo would be (row 2b). On a phone grid whose units can be ticked it is
- * the tick box's ground (row 16, lối P2), so it is drawn by itself too.
- */
-export function BuildingTile({ name }: { name: ReactNode }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
-    >
-      {name}
-    </span>
-  );
-}
-
-/**
  * The listing card, arranged after product-grid-4's tile: unit number and price on one line, where it is and its
  * status under them, then three facts side by side. It carries no frame of its own; the caller places it (the head of
  * the record here, the card list on the phone in row 2b).
@@ -136,8 +121,6 @@ export function ListingCard({
   priceLabel,
   layout = "stacked",
   photo,
-  noPhoto = "tile",
-  building,
   net,
   factMark,
 }: {
@@ -148,11 +131,11 @@ export function ListingCard({
    * a square image on the left, unit code and price on one line, place and status under them, area and bedrooms last.
    */
   layout?: "stacked" | "row";
-  /** The unit's photo (row 15); a unit without one shows its building on a muted tile, or no tile («none»). */
+  /**
+   * The unit's photo (row 15). A unit without one has no tile (D4, owner 2026-11-27: the muted tile with the building's
+   * name only repeated line 2).
+   */
   photo?: string;
-  noPhoto?: "tile" | "none";
-  /** The building code the muted tile shows. */
-  building?: string;
   /**
    * Row layout only, off when absent (row 19): the amount the seller nets, at the right end of the facts line under the
    * price and status. A row without one keeps the card exactly as it is.
@@ -189,8 +172,6 @@ export function ListingCard({
         unoptimized
         className="size-16 shrink-0 rounded-md object-cover"
       />
-    ) : noPhoto === "tile" ? (
-      <BuildingTile name={building} />
     ) : null;
     return (
       <div
@@ -201,23 +182,26 @@ export function ListingCard({
       >
         {tile}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-baseline justify-between gap-2">
+          {/* D4 and Hỏi-4 (a), owner 2026-11-27: the code and its status chip open line 1 and the price ends it, so a
+              glance down the list reads code, state, price; «building · project» is line 2 alone. */}
+          <div className="flex items-center gap-2">
             <span data-slot="listing-card-unit" className="font-semibold break-all">
               {view.unitNumber}
-            </span>
-            {/* No label over the value: inside the phone list's link it would replace the price in the card's name. */}
-            <span data-slot="listing-card-price" className="shrink-0 font-semibold tabular-nums">
-              <TypedCell kind="money" value={view.price} transaction={view.transaction} />
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span data-slot="listing-card-place" className="truncate text-sm text-muted-foreground">
-              {view.place}
             </span>
             <span data-slot="listing-card-status" className="shrink-0">
               <TypedCell kind="status" value={view.status} transaction={view.transaction} />
             </span>
+            {/* No label over the value: inside the phone list's link it would replace the price in the card's name. */}
+            <span
+              data-slot="listing-card-price"
+              className="ml-auto shrink-0 text-right font-semibold tabular-nums"
+            >
+              <TypedCell kind="money" value={view.price} transaction={view.transaction} />
+            </span>
           </div>
+          <span data-slot="listing-card-place" className="truncate text-sm text-muted-foreground">
+            {view.place}
+          </span>
           {net ? (
             // The facts give way to the amount: they cut with an ellipsis, the amount stays whole.
             <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground tabular-nums">
