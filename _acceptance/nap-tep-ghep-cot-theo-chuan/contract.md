@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-11
 design_doc: docs/superpowers/specs/2026-12-11-nap-tep-ghep-cot-theo-chuan-design.md

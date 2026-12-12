@@ -1,46 +1,49 @@
+# Review findings: nap-tep-ghep-cot-theo-chuan (round 2)
+
 ## Trong hợp đồng
 
-- **Server đoán lại nghĩa cột trên từng lô 200 dòng, nên cột ghép lúc ghi khác cột ghép lúc xem trước và giá trị trường riêng bị bỏ mà không báo** — `src/modules/imports/store.ts:357` · high · AC: AC-4
-  Từ thay đổi này, matchColumns (mark.ts:476, `if (rows) guessUnknown(out, rows, layer, drafts)`) đọc giá trị trong cột để quyết định cột ấy là trường chuẩn nào, hay trường riêng kiểu gì với những lựa chọn nào (guess.ts:210, `options = distinctOf(all)`). Nó cũng dùng giá trị để ghép mã căn (composeCode). Màn hình và lúc mở lần nạp (openImport) đoán trên cả tệp. Còn writeBatch (store.ts:357) gọi `previewImport(c, input, …)` với `input.rows` chỉ là một lô tối đa BATCH_ROWS = 200 dòng. Vậy mỗi lô tự đoán lại trên phần dữ liệu của nó. Dấu tableHash chỉ khoá tiêu đề và lựa chọn của người dùng, không khoá kết quả máy đoán, nên không bắt được chỗ lệch này. Điều này phá luật 'Same input, same output, on the screen and on the server' mà table.ts tự ghi. Hậu quả cụ thể: learnAtEnd tạo trường riêng theo `marked.columns` của LÔ CUỐI. Với cột 'Chọn một', danh sách lựa chọn chỉ còn các giá trị có trong lô cuối; lô cuối ngắn còn có thể bị đoán sang kiểu khác vì điều kiện `all.length >= options.length * 2`. Sau đó allNewFieldCells của cả tệp được chấm theo đích của lô cuối. Giá trị nào không có trong danh sách lựa chọn thì markValue trả ask với value null, và vòng ở store.ts:595 `if (m.value === null) continue;` bỏ qua ô ấy, trái với lời hứa 'never drops the column's values in silence' ở ngay dòng chú thích trên. Nếu lô cuối đoán cột không phải trường mới thì `if (!t || !("newField" in t)) continue;` bỏ cả cột. Các lô giữa cũng có thể đoán khác về trường chuẩn, chỗ hoà điểm, cột số thứ tự hay mã căn ghép, dẫn tới keptCellsOf, số đếm và lỗi blocked-cells khác với bản xem trước. Tệp mẫu thật dang-that.xlsx có khoảng 1.500 dòng, tức khoảng 8 lô. Nhưng bài kiểm tra ở tests/db/nhap-tep-ghep-cot.db.test.ts chỉ đi qua bước xem trước (sent và preview) hoặc gửi đúng một lô (apply với batchNo 0, last true), nên không bài nào chạm tới đường nhiều lô. Hướng sửa: ghim kết quả đoán cột của cả tệp vào lựa chọn (hoặc lưu theo lần nạp) khi mở, để mỗi lô dùng lại đúng nghĩa cột ấy thay vì đoán lại trên lát dữ liệu của mình.
-- **Server re-guesses columns per 200-row batch; new fields are created from the last batch only and earlier values are silently dropped** — `src/modules/imports/store.ts:357` · high · AC: AC-4
-  The preview and openImport mark the whole file, but writeBatch calls previewImport(c, input, ...) with input.rows = only the batch slice (BATCH_ROWS = 200). markTable now passes those rows to matchColumns, so guessUnknown and composeCode run again on that one batch. The wizard sends NO_CHOICES for columns the machine guessed, so nothing pins the guess. learnAtEnd then builds every new custom field from the last batch's `marked.columns` (lines 518-520), using that batch's kind and options (distinctOf(all) over the last batch only). It writes allNewFieldCells for the whole file against that field: `if (!t || !("newField" in t)) continue;` (line 584) and `if (m.value === null) continue;` skip without any error. Example: a column whose values are A in rows 1-300 and B/C in rows 301-450 is previewed as a single_select [A,B,C]. It is created as [B,C] (or as text when the last batch has fewer than two distinct values, or as skip when that column is empty there), and every A value is lost with no error. Composition (TRIED_ROWS from the batch) and value-guessed standard targets can also differ between batches. Then a batch gets other targets than the preview showed, or fails with blocked-cells after earlier batches are already written. Tests cover this path only with a single batch (tests/db/nhap-tep-ghep-cot.db.test.ts:148, batchNo 0, last: true).
-- **New column step cannot resolve some columns the old picker could: target-retired / leftover unknown columns get no control, and a blocked owner column has no drop action** — `src/modules/imports/ui/column-mapping.tsx:113` · medium · AC: AC-7
-  The per-column Select that was removed from import-wizard.tsx let a person re-target any column. ColumnMapping only shows standard rows, ties/hints, code-parts, custom fields (newField/custom/field-overflow) and the owner/sequence bundle. Step 3 filters out column questions (import-wizard.tsx:439). (1) A column marked why "target-retired" (a template's custom field that was retired, mark.ts:396) or one left "unknown" by guessUnknown has target null and appears in none of these sections. One way to stay unknown: neither the header nor «header (tệp)» passes checkFieldDraft, for example a header over 40 characters, since `base` is not sliced (mark.ts:255 `if (!name) continue`). The person cannot map it, and its cells are only kept as written. (2) An owner column blocked by a template that remembered a non-skip target (mark.ts:384) makes every cell of that column block, so canApply is false. Its row in the owner bundle (line 380) has no drop button, and `pickable` leaves it out, so nothing on the screen can unblock the import. This is reachable now that OWNER_WHOLE treats «Tên»/«Họ tên» as owner headers: a template learned earlier that mapped such a column to a field blocks that file shape for good (the learnLabel checkbox that allowed `pinned` is also gone).
-- **Shape 3 (presence instead of relation): the test of moving «Giá bán» to another column does not show where the old column ended up** — `tests/nhap-tep-ghep-cot-man.test.tsx:205` · medium · AC: AC-1
-  The promise in E2 is a relation: after «Lấy từ cột» of the Giá chào row changes to «Giá gốc (HDMB)», the old column «Giá bán» moves into the folded custom-field row. The test checks two things, and neither proves that. (1) Line 205 expects `folded(now)[1]` to contain `M.customHead(f.custom)`. f.custom is the custom-field count from dap-an.json for the first open (5). The move takes one column out and puts one column in, so the count stays the same. The assertion therefore passes whether or not the move happened. (2) Line 207 checks `now.textContent` of the whole step for the string "Giá bán". It does not check inside the custom-field fold (folded(now)[1] and the content it opens). So it only shows the string appears somewhere on the step, not that the «Giá bán» column belongs to the custom-field group. In addition, the `fireEvent.click(folded(now)[1])` call sits inside the waitFor callback, so every retry toggles the fold open and closed again.
-- **Shape 5 (class claimed, point cases only): composing a unit code is said to accept only when exactly one form reads it back, but the two-forms and two-joiners cases are missing** — `src/modules/imports/compose.test.ts:1` · medium · AC: AC-5
-  The header comment of compose.test.ts, compose.ts, and E1 case (13) in evals.yaml all claim the full class: "exactly one form ... reads back" and "hai khuôn cùng nhận hay không khuôn nào → ask" (two forms both read it, or no form does). The tests cover only 1 form (gach, cham) and 0 forms ("Ngoài dạng", "Block k", and "Toà lớn" in matrix case 13 of tests/nhap-tep-ghep-cot.test.ts). No case has two catalog forms both reading the tried rows back (the `forms.size === 1` branch at compose.ts:50), and no case has both joiners '-' and '.' fitting (the `fits.length === 1` branch at compose.ts:52). These two branches are exactly what turns the result into a question instead of a composed code. They are not in the matrix, and changing either condition to `>= 1` would still pass every test.
-- **Shape 5 (class claimed, point cases only): borrowing a name for a broken header is claimed for three kinds of broken header, but the program-given name kind («Column1») is never actually borrowed** — `tests/nhap-tep-ghep-cot.test.ts:182` · medium · AC: AC-3
-  isBrokenHeader (guess.ts:24-27) defines three kinds of broken header: empty, a bare number, and a program-given name (column|col|cot|field + number). E1 case (11) in evals.yaml says "cột tên rỗng, «11.5», «Column1» lấy tên cùng vị trí" (the empty column, «11.5» and «Column1» take the name at the same place). In matrix case 11, `named` and `broken` both have "Column1" at index 4 (lines 182-183). The other sheet is broken at that place too, so nothing can be borrowed there, and the expected result keeps "Column1" (line 198). shape.test.ts covers only "" and "11.5". The third kind is never borrowed by any test. Removing the regex `/^(column|col|cot|field)\s*\d+$/` would still pass everything. There is also a smaller mismatch: the eval says why is `other-sheet`, but the test pins `header-dictionary`.
-- **Shape 3 (presence instead of relation): E4(a) checks only that the date field is non-empty, not that each row's date went into that row's listing** — `tests/db/nhap-tep-ghep-cot.db.test.ts:209` · low · AC: AC-4
-  E4 promises "giá trị từng dòng nằm trong trường" (each row's value lands in the field). For the single-choice field, line 210 pins the relation to the row (`toBe(String((k % 4) + 1))`). For the date field, line 209 only checks `expect(custom[fresh[0]!.code]).toBeTruthy()`. Any non-empty value passes: a date from another row, a raw string that was never parsed, or the same value on every row. The relation between row k's `${10 + k}/11/2026` and the date stored in listing k is not measured.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Chữ hiển thị cho kiểu trường riêng bị chép thêm một bản trong imports, trùng với company-config**
+- **New column-step text hard-codes concept labels in lowercase («trường riêng», «chủ nhà»), so the label check never sees them**
+  Người dùng thấy gì: Vài câu ở bước Ghép cột viết tay các từ «trường riêng» và «chủ nhà». Nếu sau này chủ kho đổi tên hai khái niệm này, những câu đó vẫn hiện từ cũ trong khi phần còn lại của màn đã đổi.
+  Căn cứ: Hiện chữ vẫn đúng và không ai mất dữ liệu; chỉ lệch khi đổi tên khái niệm, và sửa lúc đó rẻ, tải lại là thấy.
+  file: `src/modules/imports/ui/copy.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **'Giữ làm trường riêng' on an unplaceable column reuses the raw header name, so repeated headers move the question to another column and then block the import without a visible reason**
+  Người dùng thấy gì: Khi tệp có nhiều cột trùng tên, bấm «Giữ làm trường riêng» có thể chuyển câu hỏi sang cột khác, rồi sau khi bấm tiếp thì không cho Áp mà màn không nói rõ lý do, chỉ hiện số ô bị chặn.
+  Căn cứ: Chỉ xảy ra với tệp có từ ba cột trở lên cùng tên; không mất dữ liệu, người dùng đổi tên cột trong tệp hoặc đổi cột ở bảng rồi thử lại được, nhưng sẽ bối rối.
+  file: `src/modules/imports/ui/column-mapping.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Chữ hiển thị cho kiểu trường riêng bị chép thêm một bản trong imports, trùng với company-config (r1 · tệp đã đổi)**
   Người dùng thấy gì: Tên các kiểu trường riêng có thể hiện khác nhau giữa màn Nạp tệp và màn Cài đặt nếu sau này ai đó đổi chữ ở một nơi.
   Căn cứ: Hiện hai nơi đang giống hệt nhau nên người dùng chưa thấy gì, chỉ lệch khi đổi chữ sau này và sửa lại rẻ.
   file: `src/modules/imports/ui/copy.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Header hint "so" matches every "Số …" header (number), so "Số phòng ngủ" or "Số tầng" is asked as Legal status**
+- **Header hint "so" matches every "Số …" header (number), so "Số phòng ngủ" or "Số tầng" is asked as Legal status (r1)**
   Người dùng thấy gì: Cột có tên bắt đầu bằng «Số» như «Số phòng ngủ» hay «Số tầng» bị máy hỏi nhầm là Pháp lý, người dùng phải bấm «Không phải» và cột thành trường riêng thay vì trường đúng.
   Căn cứ: Máy chỉ hỏi chứ không tự quyết sai, không mất dữ liệu, người dùng trả lời một chạm là xong.
   file: `src/modules/imports/guess.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 4 (negative assertion alone): the e2e no-overflow check has no proof that any cells were checked**
+- **Shape 4 (negative assertion alone): the e2e no-overflow check has no proof that any cells were checked (r1)**
   Người dùng thấy gì: Bài kiểm chữ tràn ô có thể báo xanh dù không soi ô nào, nên lỗi chữ tràn khỏi ô có thể lọt mà không ai biết.
   Căn cứ: Chỉ là lỗi hiển thị nhẹ, người dùng thấy ngay và vẫn dùng được, sửa bài kiểm không đáng công.
   file: `tests/e2e-db/nhap-excel.spec.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Shape 4 (negative assertion alone): the screen test bans the old string with a hand-typed literal instead of the copy constant**
+- **Shape 4 (negative assertion alone): the screen test bans the old string with a hand-typed literal instead of the copy constant (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu ai đó đổi chữ của câu hỏi cũ «Tên cột lạ», bài kiểm có thể không còn bắt được việc câu ấy hiện lại trên màn.
   Căn cứ: Rủi ro chỉ xảy ra khi đổi chữ sau này, hậu quả là một dòng chữ cũ hiện lại, người dùng không mất gì.
   file: `tests/nhap-tep-ghep-cot-man.test.tsx`
