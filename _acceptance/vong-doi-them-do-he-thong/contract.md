@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-12
 design_doc: _acceptance/vong-doi-them-do-he-thong/design.md
@@ -97,3 +97,8 @@ nghiệp vụ.
   đầu tệp công cụ; ai quyết: G (vùng tệp của đợt).
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-13:
+  - Ngoài-1: khối vòng đời khai trống hoặc thụt sai, ở một thực thể không màn nào hiện, thì bài kiểm không báo.
+  - Ngoài-2: thẻ Cổng Phạm vi nói không đụng trang tài liệu thuế phí, nhưng hàng đã thêm một đoạn lịch sử vào trang ấy.
+  - Ngoài-4: khoá khai thừa `duyet` chưa có ca kiểm riêng; khoá mới thêm sau này cũng không tự có ca.

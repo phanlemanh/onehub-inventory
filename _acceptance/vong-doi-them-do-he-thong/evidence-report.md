@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: e4f49a5c783adea58807ed5e3f5c3a8ef47be76a
-human_signoff:
+human_signoff: Manh Phan 2026-12-13
 ---
 
 # Evidence Report: vong-doi-them-do-he-thong
