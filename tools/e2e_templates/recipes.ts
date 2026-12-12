@@ -307,11 +307,12 @@ async function phoneFilterValue(page: Page): Promise<string> {
   return value;
 }
 
-/** The region's row count: in its head on the table, in the sticky toolbar on the phone list. */
-const countOf = (page: Page, phone: boolean) =>
-  region(page)
-    .locator(phone ? '[data-slot="region-footer-count"]' : '[data-slot="region-count"]')
-    .first();
+/**
+ * The region's row count: in the table's footer, and in the sticky toolbar of the phone list (row VP10-3, D1: it left the
+ * table's toolbar). Both carry the same slot; while the width is unknown both may be mounted, so only the shown one counts.
+ */
+const countOf = (page: Page, _phone: boolean) =>
+  region(page).locator('[data-slot="region-footer-count"]:visible').first();
 
 /**
  * Every shown card's texts, first the unit code (what the first filter box reads), then the card's whole text; and how
@@ -536,11 +537,15 @@ async function firstFilterCheck({ page }: Ctx): Promise<void> {
   else await firstFilter(page).fill(needle);
   await page
     .waitForFunction(
-      ([n, slot]) =>
-        document
-          .querySelector(`[data-slot="data-region"] [data-slot="${slot}"]`)
+      (n) =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-slot="data-region"] [data-slot="region-footer-count"]',
+          ),
+        ]
+          .find((e) => e.checkVisibility())
           ?.textContent?.startsWith(`${n} /`) ?? false,
-      [expected.length, phone ? "region-footer-count" : "region-count"] as const,
+      expected.length,
       { timeout: SHORT },
     )
     .catch(() => undefined);
@@ -1003,7 +1008,9 @@ export const REGION: Recipe[] = [
     async check({ page }) {
       if ((await stateOf(page, "forbidden").count()) !== 1) fail("khong-du-quyen: khong bao");
       if ((await bodyRows(page).count()) !== 0) fail("khong-du-quyen: lo dong");
-      if ((await region(page).locator('[data-slot="region-count"]').count()) !== 0) {
+      // The count stood in the table's toolbar until row VP10-3 (D1) moved it to the footer: both are read.
+      const counts = '[data-slot="region-count"], [data-slot="region-footer-count"]';
+      if ((await region(page).locator(counts).count()) !== 0) {
         fail("khong-du-quyen: lo so dong");
       }
       if ((await searchBoxes(page).count()) !== 0) fail("khong-du-quyen: con o tim");
@@ -1015,7 +1022,7 @@ export const REGION: Recipe[] = [
         apply: async ({ page }) => {
           await suaTrang(region(page), (el) => {
             const count = document.createElement("span");
-            count.dataset["slot"] = "region-count";
+            count.dataset["slot"] = "region-footer-count";
             count.textContent = "120 dòng";
             el.prepend(count);
           });
@@ -1065,7 +1072,7 @@ export const REGION: Recipe[] = [
              }
              const box = ${FIRST_FILTER_JS};
              if (!box || !box.value) return;
-             const left = Number((document.querySelector('[data-slot="region-count"]')?.textContent ?? '').split(' /')[0]);
+             const left = Number(([...document.querySelectorAll('[data-slot="region-footer-count"]')].find((e) => e.checkVisibility())?.textContent ?? '').split(' /')[0]);
              const cut = left > 1 && left <= ${window} ? Math.floor(left / 2) : ${window};
              document.querySelectorAll('[data-slot="data-region-body"] tbody tr').forEach((tr) => {
                const n = Number(tr.querySelector('[data-slot="row-number"]')?.textContent ?? '0');
