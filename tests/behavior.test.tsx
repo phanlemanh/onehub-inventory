@@ -171,8 +171,11 @@ function assertNoProgressBefore10s(step: (ms: number) => string): void {
   }
 }
 
+/** The region's row count, at the head of the region or, from row VP10-3 (D1), in the grid's footer. */
+const ROW_COUNT = '[data-slot="region-count"], [data-slot="region-footer-count"]';
+
 function assertHeader(container: HTMLElement, status: RegionStatus): void {
-  const count = container.querySelector('[data-slot="region-count"]') !== null;
+  const count = container.querySelector(ROW_COUNT) !== null;
   const search = container.querySelector('input[type="search"], [role="searchbox"]') !== null;
   const rows = headerShowsRows(status);
   // Row 2e: the region never has a search box, with or without rows; the count follows the rows.
@@ -524,7 +527,7 @@ describe("action follows permission", () => {
       if (!shown) expect(() => assertActionHidden(container), label).not.toThrow();
       if (status === "forbidden") {
         expect(container.querySelectorAll("tbody tr"), label).toHaveLength(0);
-        expect(container.querySelector('[data-slot="region-count"]'), label).toBeNull();
+        expect(container.querySelector(ROW_COUNT), label).toBeNull();
       }
       cleanup();
     }

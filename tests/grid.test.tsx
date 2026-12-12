@@ -534,7 +534,9 @@ describe("region states inside the grid", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(codeFilter().value).toBe("");
     expect(container.querySelectorAll("tbody tr").length).toBe(2);
-    expect(container.querySelector('[data-slot="region-count"]')?.textContent).toBe("2 dòng");
+    expect(container.querySelector('[data-slot="region-footer-count"]')?.textContent).toBe(
+      "2 dòng",
+    );
   });
 });
 
