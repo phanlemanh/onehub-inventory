@@ -1,51 +1,35 @@
-# Review findings: vong-doi-them-do-he-thong (round 1)
+# Review findings: vong-doi-them-do-he-thong
 
 ## Trong hợp đồng
-
-(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **E3 expects a red line for a Listing.sua_ngoai_gia case that no test runs**
-  Người dùng thấy gì: Phần mô tả bằng chứng nói một ca cụ thể (ô riêng của tin rao) mà bài chạy thật lại thử ca khác (ô riêng của bản phí). Người dùng không bị ảnh hưởng, chỉ là bằng chứng ghi không khớp với thứ đã chạy.
-  Căn cứ: Hậu quả nhẹ: chỉ lệch chữ giữa mô tả và bài thử, không mất dữ liệu, quy tắc vẫn được kiểm trên một ô riêng khác, sửa lại câu chữ rất rẻ.
-  file: `_acceptance/vong-doi-them-do-he-thong/evals.yaml`
-  severity: medium
+- **A malformed or empty vong_doi block on an entity no screen lists is skipped without any error**
+  Người dùng thấy gì: Nếu sau này có người khai khối vòng đời bị trống hoặc thụt sai cho một thực thể không màn nào hiển thị, bài kiểm vẫn xanh và không báo gì. Lỗi khai báo đó sẽ nằm im cho đến khi có người tình cờ phát hiện.
+  Căn cứ: Chỉ xảy ra khi có người khai sai trong tương lai, không ảnh hưởng người dùng cuối hay dữ liệu; hiện chưa có thực thể nào như vậy và thực thể duy nhất đang khai đã được bài khác ghim lại.
+  file: `tools/coverage_matrix/lifecycle.py`
+  severity: low
   Đề xuất: known-limits
 
-- **E1 names a red case (missing FeeScheduleVersion block drops the --json entry) that no test runs**
-  Người dùng thấy gì: Bằng chứng hứa một ca phá (bỏ cả khối vòng đời thì mục biến mất) mà không bài nào chạy ca ấy. Hệ quả là bằng chứng nói nhiều hơn những gì đã đo.
-  Căn cứ: Hậu quả nhẹ: không ảnh hưởng người dùng cuối, chiều xanh vẫn được đo; chỉ thiếu một ca phá phụ, bỏ câu hứa hoặc thêm ca sau đều rẻ.
-  file: `_acceptance/vong-doi-them-do-he-thong/evals.yaml`
-  severity: medium
+- **Contract and owner card say the fee-schedule wiki page is out of scope, but this change edits it**
+  Người dùng thấy gì: Thẻ chủ kho đã ký nói sẽ không đụng trang tài liệu về thuế phí, nhưng thay đổi lại có thêm một đoạn vào trang đó. Người đọc thẻ sẽ hiểu sai phạm vi thực tế đã giao.
+  Căn cứ: Chỉ là một đoạn tài liệu nhỏ, không đổi hành vi sản phẩm và không mất dữ liệu; sai lệch nằm ở hồ sơ ghi phạm vi, sửa lại chỉ cần chỉnh một dòng chữ.
+  file: `_acceptance/vong-doi-them-do-he-thong/contract.md`
+  severity: low
   Đề xuất: known-limits
 
-- **E3 expects the line 'Listing.sua_ngoai_gia: luu_cua chi dung o them', but no test produces it**
-  Người dùng thấy gì: Dòng báo lỗi mà bằng chứng nêu tên không xuất hiện trong kết quả chạy, vì bài thử dùng ô khác. Người dùng không thấy gì khác đi.
-  Căn cứ: Hậu quả nhẹ: chỉ là lệch giữa lời mô tả và bài thử, quy tắc thực tế vẫn được kiểm, sửa chữ rất rẻ.
-  file: `_acceptance/vong-doi-them-do-he-thong/evals.yaml`
-  severity: medium
-  Đề xuất: known-limits
-
-- **E1 claims a failing-direction case ('ca ghim mục vắng') that does not exist in the tests**
-  Người dùng thấy gì: Bằng chứng hứa một phép đo chiều đỏ mà thực tế không có bài nào làm. Người dùng không bị ảnh hưởng, chỉ là độ tin cậy ghi trong hồ sơ cao hơn thực tế một chút.
-  Căn cứ: Hậu quả nhẹ: không mất dữ liệu, chiều xanh chính vẫn được đo, thiếu chỉ là một ca phá phụ và thêm sau không đắt.
-  file: `_acceptance/vong-doi-them-do-he-thong/evals.yaml`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 3: chỉ kiểm dòng báo cáo «có mặt» trong khi lời hứa là quan hệ vị trí (dòng phải nằm ngay dưới tiêu đề nhóm)**
-  Người dùng thấy gì: Bài thử chỉ kiểm dòng có trong báo cáo, không kiểm nó nằm ngay dưới tiêu đề. Hiện báo cáo vẫn đúng nên người dùng không thấy khác biệt.
-  Căn cứ: Hậu quả rất nhẹ: hiện đang đúng và chỉ sai nếu sau này ai đó thêm nhóm mới vào báo cáo, khi đó dễ nhận ra; sửa không đáng công.
+- **Shape 3: the test checks that the report line is present, but the eval promises where it sits (directly under the group heading)**
+  Người dùng thấy gì: Bài kiểm chỉ xác nhận dòng báo cáo có xuất hiện, không xác nhận nó nằm ngay dưới tiêu đề nhóm. Nếu thứ tự báo cáo đổi, dòng có thể lạc sang nhóm khác mà bài vẫn xanh.
+  Căn cứ: Hiện báo cáo vẫn in đúng chỗ và người dùng không bị ảnh hưởng; nếu lệch thì chỉ khiến báo cáo khó đọc hơn, không mất dữ liệu, và vòng rà trước đã chấp nhận.
   file: `tests/vong-doi-thao-tac.test.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Hình dạng 5: tuyên «một ca mỗi khoá» nhưng ma trận viết tay thiếu khoá duyet và không suy từ KEYS**
-  Người dùng thấy gì: Bài thử chưa có ca riêng cho một trong các khoá lạ, nên nếu sau này có người bỏ sót khoá ấy thì bài vẫn xanh. Hiện người dùng không gặp vấn đề gì.
-  Căn cứ: Hậu quả nhẹ và chỉ xảy ra khi sửa công cụ sau này; lỗi chỉ lộ ra ở khâu kiểm nội bộ, không tới người dùng, thêm một ca là rẻ.
+- **Shape 5: per-key cases are a hand-written list and do not cover every key outside {luu_cua, ly_do}**
+  Người dùng thấy gì: Bài kiểm không có ca riêng cho một khoá phụ nằm ngoài danh sách đã hứa, nên nếu công cụ bỏ qua khoá đó thì bài vẫn xanh. Khoá mới thêm sau này cũng không tự có ca kiểm.
+  Căn cứ: Khe hở nhỏ, chỉ ở phần công cụ kiểm nội bộ, không chạm người dùng hay dữ liệu; các khoá đã hứa trong hợp đồng đều có ca kiểm, và ca khoá kèm duyet vẫn đỏ qua khoá khác.
   file: `tests/vong-doi-thao-tac.test.ts`
   severity: low
   Đề xuất: known-limits
