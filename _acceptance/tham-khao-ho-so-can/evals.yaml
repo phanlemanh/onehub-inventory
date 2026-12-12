@@ -96,7 +96,7 @@ evals:
     executor: test
     cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
     long_running: 15
-    layer: ui-observed
+    layer: backend-effect
     paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
     expected: "exit 0 ở bốn cỡ màn (360, 414, 1024, 1440); các ca 'AC-6 …' xanh: /inventory với bốn vai (ListAgent, BuyerAgent, TeamLead, CompanyAdmin) và hai trang mẫu (/proto/ho-so-can, ?thu=khong-co) — 6 ca mỗi cỡ, 24 ca tất cả; ca phá của AC-7 và AC-8 chạy hàm soát trên trang không có thử và ghim thông điệp 'no key facts under the price' và 'the section titles do not fold'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -105,7 +105,7 @@ evals:
     executor: test
     cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
     long_running: 15
-    layer: ui-observed
+    layer: backend-effect
     paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
     expected: "exit 0 ở bốn cỡ màn; ca 'AC-7 …' xanh: một dòng record-key-facts dạng '<diện tích> m² · <loại căn>' ngay sau dòng trạng thái và giá, khớp số của căn, ẩn khi bấm sửa hồ sơ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -114,7 +114,7 @@ evals:
     executor: test
     cmd: npx playwright test tests/e2e/thu-tham-khao-ho-so-can.spec.ts
     long_running: 15
-    layer: ui-observed
+    layer: backend-effect
     paths: ["src/modules/listings/ui/**", "src/app/(app)/proto/**", "tests/e2e/thu-tham-khao-ho-so-can.spec.ts"]
     expected: "exit 0 ở bốn cỡ màn; ca 'AC-8 …' xanh: mọi phần mở sẵn; bấm tên một phần thì thân ẩn, data-state closed; bấm lại thì thân hiện, data-state open; phần khác không đổi"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
