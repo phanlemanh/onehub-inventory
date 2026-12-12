@@ -1,9 +1,0 @@
-# E3 trên bản chưa sửa (use-filter-address.ts = origin/main b7d1124b), cây aa653097, 2026-12-12T14:03:11Z
-
-Running 3 tests using 1 worker
-
-  ✓  1 [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values (4.2s)
-  ✓  2 [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values (2.4s)
-  ✓  3 [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:217:3 › AC-2 · two buildings: another filter changed, the address keeps its place= values (2.5s)
-
-  3 passed (17.0s)
