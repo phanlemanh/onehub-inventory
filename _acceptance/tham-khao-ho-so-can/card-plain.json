@@ -1,39 +1,33 @@
 {
-  "feature_plain": "Anh chọn bằng mắt hai thay đổi cho hồ sơ căn (số chính cạnh giá, phần gập được) từ tham khảo của chín nguồn, trên ảnh và trang bấm thử; hồ sơ thật giữ nguyên tới khi anh trả lời.",
+  "feature_plain": "Anh chọn bằng mắt hai thay đổi cho hồ sơ căn (số chính cạnh giá, phần gập được) từ tham khảo của chín nguồn, trên ảnh màn hiện tại và màn đổi; hồ sơ thật không đổi, trang bấm thử đi cùng việc sửa thật sau này.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh với tham khảo, câu hỏi và trang thử mới."},
+    {"id": "AC-1", "p": "Sẽ giữ toàn bộ bộ kiểm của kho xanh với tham khảo và câu hỏi mới."},
     {"id": "AC-2", "p": "Sẽ cho công cụ tham khảo đọc được bản gom: chín nguồn từ bốn loại, rộng, ba mẫu chung đặt cạnh trang của loại màn, hai câu đang chờ anh."},
-    {"id": "AC-3", "p": "Sẽ cho mỗi câu hỏi mang ảnh màn hiện tại và màn đổi ở điện thoại và máy tính, kèm trang bấm thử; mỗi ảnh khớp đúng trang của nó."},
+    {"id": "AC-3", "p": "Sẽ cho mỗi câu hỏi mang ảnh màn hiện tại và màn đổi ở điện thoại và máy tính, không trỏ trang thử; mỗi ảnh khớp đúng điều nó nói."},
     {"id": "AC-4", "p": "Sẽ chỉ giữ ảnh của trang công khai, thư viện màn và khối bộ linh kiện; không ảnh nào của phần sau đăng nhập, không số điện thoại hay địa chỉ thư."},
-    {"id": "AC-6", "p": "Sẽ giữ hồ sơ căn trên Bảng hàng y như trước với cả bốn vai, ở bốn cỡ màn."},
-    {"id": "AC-7", "p": "Sẽ cho trang thử số chính hiện «diện tích · loại căn» ngay dưới giá, ẩn khi sửa hồ sơ."},
-    {"id": "AC-8", "p": "Sẽ cho trang thử phần gập: bấm tên một phần thì phần ấy gập hay mở, mọi phần mở sẵn."},
-    {"id": "AC-9", "p": "Sẽ chỉ đổi đúng các tệp đã kê; không đụng công cụ, cấu hình kiểm, mô hình nghiệp vụ hay cơ sở dữ liệu."}
+    {"id": "AC-6", "p": "Sẽ chỉ đổi đúng các tệp đã kê; không đụng mã sản phẩm, bài thử, công cụ, mô hình nghiệp vụ hay cơ sở dữ liệu — mọi vai thấy hồ sơ căn y như trước."}
   ],
   "wont_do": [
     {"id": "AC-5", "p": "Sẽ KHÔNG trả lời câu nào thay anh: sáu câu mới để trống ô trả lời, sổ quyết định chỉ mất hàng plug tham khảo (theo Hỏi-1)."},
     {"id": "OOS-1", "p": "Trả lời hai câu tham khảo và bốn câu chọn plug: việc của anh trên tờ quyết định."},
-    {"id": "OOS-2", "p": "Đưa số chính hay phần gập vào hồ sơ thật và sửa trang của loại màn: chỉ sau câu trả lời của anh."},
+    {"id": "OOS-2", "p": "Trang bấm thử và việc đưa số chính hay phần gập vào hồ sơ thật: một vòng riêng, khi anh chọn đổi."},
     {"id": "OOS-3", "p": "Nâng công cụ tham khảo lên bản mới: ở PR #303."},
-    {"id": "OOS-4", "p": "Sửa bộ công cụ thiết kế: bốn chỗ hở đã ghi cho phiên giao việc."}
+    {"id": "OOS-4", "p": "Sửa bộ công cụ thiết kế: năm chỗ hở đã ghi cho phiên giao việc."}
   ],
   "coverage_plain": [
     {"i": 0, "p": "Phủ theo hai trục: phần việc đã làm và người hay máy đọc nó; không quét hình thái (có dòng sổ nói lý do)."},
     {"i": 2, "p": "Bản gom tham khảo: công cụ đọc được nó (AC-2 đọc bản gom) và nó không lộ dữ liệu cá nhân (AC-4 soát riêng tư)."},
     {"i": 3, "p": "Ảnh nguồn: chỉ ảnh công khai, mỗi ảnh có đúng một nguồn gọi tên (AC-4 soát riêng tư)."},
     {"i": 4, "p": "Hai câu có ảnh: công cụ hàng chờ nhận cả hai (AC-1 bộ kiểm, AC-3 ảnh câu hỏi)."},
-    {"i": 5, "p": "Ảnh màn hiện tại và màn đổi: đủ tám ảnh, mỗi ảnh khớp trang của nó (AC-3 ảnh câu hỏi)."},
+    {"i": 5, "p": "Ảnh màn hiện tại và màn đổi: đủ tám ảnh, mỗi ảnh khớp điều nó nói (AC-3 ảnh câu hỏi)."},
     {"i": 6, "p": "Bốn câu chọn plug và hàng plug tham khảo gỡ: bộ kiểm nhận, không ô trả lời nào bị viết (AC-1, AC-5 không trả lời thay)."},
-    {"i": 7, "p": "Trang thử số chính: hiện đúng dòng, hồ sơ thật không đổi (AC-6 sản phẩm như cũ, AC-7 số chính)."},
-    {"i": 8, "p": "Trang thử phần gập: gập mở đúng, hồ sơ thật không đổi (AC-6 sản phẩm như cũ, AC-8 phần gập)."},
-    {"i": 9, "p": "Mã thử trong hồ sơ căn: hồ sơ thật của bốn vai y như trước (AC-1, AC-6 sản phẩm như cũ)."},
-    {"i": 10, "p": "Phạm vi tệp: nhánh chỉ đổi tệp đã kê (AC-9 phạm vi tệp)."}
+    {"i": 7, "p": "Phạm vi tệp: nhánh chỉ đổi tệp đã kê, mã sản phẩm y như trước cho mọi vai (AC-6 phạm vi tệp)."}
   ],
   "gap_probe_plain": [
     {"i": 0, "p": "Việc gỡ hàng plug tham khảo rút lại một câu anh đã trả lời ngày 02/12 mà không hỏi anh — nay thành Hỏi-1, máy khuyên giữ hỏi lại."},
-    {"i": 1, "p": "Bảng vai nói cả bốn vai thấy hồ sơ như trước mà bài thử chỉ đo một vai — nay bài thử chạy bốn vai ở bốn cỡ màn."},
-    {"i": 2, "p": "Cổng này sẽ duyệt trang thử chỉ bằng chữ — nay tám ảnh và hai đường trang thử đi kèm lời mời cổng."},
-    {"i": 3, "p": "Phép đo ảnh chỉ đếm tệp, không xem ảnh có đúng trang không — nay có thêm một lượt nhìn đặt tám ảnh cạnh trang của nó."},
+    {"i": 1, "p": "Bảng vai nói cả bốn vai thấy hồ sơ như trước mà không phép đo nào chứng — nay nhánh không đổi mã sản phẩm nào, và phép đo phạm vi tệp chứng điều đó."},
+    {"i": 2, "p": "Cổng này sẽ duyệt chỉ bằng chữ — nay tám ảnh đi kèm lời mời cổng."},
+    {"i": 3, "p": "Phép đo ảnh chỉ đếm tệp, không xem ảnh có đúng không — nay có thêm một lượt nhìn: ảnh hiện tại cạnh hồ sơ đang chạy, ảnh đổi cạnh câu khuyến nghị."},
     {"i": 4, "p": "Ảnh nằm ngoài kho nên chấm ở máy khác dễ đỏ oan — nay ghim máy chấm, thêm biến chỉ thư mục ảnh, và nói rõ máy khác đỏ có tên."}
   ]
 }
