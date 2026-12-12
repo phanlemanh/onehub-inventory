@@ -1,0 +1,39 @@
+{
+  "id": "chosen-inventory-1",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "other",
+      "what": "Chân ngăn «Gửi cho khách» có đường kẻ trên, tách nút và lời nhắn khỏi phần danh sách cuộn",
+      "where": "src/modules/sharing/ui/copy-panel.tsx:246",
+      "basis": "Lối B′ đặt nút ở chân ngăn; đường kẻ cho thấy phần cuộn kết thúc ở đâu (sổ hàng 16a d-20261211T053932Z-41)"
+    },
+    {
+      "kind": "widths-and-checks",
+      "what": "Trên máy chia sẻ được tệp (điện thoại), ô lời nhắn gập thành một dòng «Thêm lời nhắn» tới khi bấm; trên máy tính ô luôn mở",
+      "where": "src/modules/sharing/ui/copy-panel.tsx:244",
+      "basis": "Màn điện thoại thấp, nút Gửi phải thấy ngay mà không cuộn; trên máy tính lời nhắn đi cùng chữ chép (sổ hàng 16a d-20261211T053932Z-41)"
+    },
+    {
+      "kind": "rules",
+      "what": "Tệp ảnh gửi qua bảng chia sẻ đặt tên theo vị trí hiện tại của căn trong danh sách đã chọn và thứ tự ảnh",
+      "where": "src/modules/sharing/ui/copy-panel.tsx:156",
+      "basis": "Khách nhận chữ đánh số theo thứ tự căn; tên ảnh theo cùng số để khớp căn (sổ hàng 16a d-20261211T140040Z-48)"
+    },
+    {
+      "kind": "states",
+      "what": "Mỗi lần mở lại ngăn, máy xét lại ảnh nào được gửi; ảnh lần trước không tải được thì tải lại",
+      "where": "src/modules/sharing/ui/copy-panel.tsx:99",
+      "basis": "Ảnh vừa đổi sang Nội bộ không được còn trong ngăn; lỗi mạng một lần không giữ mãi (sổ hàng 16a d-20261211T101300Z-47)"
+    },
+    {
+      "kind": "states",
+      "what": "Ảnh mà máy chủ trả lỗi tính là chưa tải được ảnh, không thành tệp gửi cho khách",
+      "where": "src/modules/listings/ui/photos/share-photos.ts:24",
+      "basis": "Trang lỗi của máy chủ không phải ảnh; gửi nó đi là gửi rác cho khách (sổ hàng 16a d-20261211T081706Z-45)"
+    }
+  ],
+  "chosen_on": "2026-12-12",
+  "filed": "befe847533d486a0"
+}
