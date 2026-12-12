@@ -1,0 +1,26 @@
+{
+  "feature_plain": "Bộ công cụ thiết kế của kho lên bản 0.142.0, để câu hỏi tham khảo gửi chủ kho được kèm ảnh màn hiện tại, ảnh màn đổi và trang bấm thử; mọi câu hỏi và quyết định cũ giữ nguyên.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ giữ bộ kiểm toàn kho xanh, cổng thiết kế vẫn giữ 28 quyết định bằng 47 phép soát (AC-1, bộ kiểm toàn kho)."},
+    {"id": "AC-2", "p": "Sẽ giữ đúng số của bản trước: 28 quyết định, 47 phép soát, độ tất định 79/115; bớt một phép soát thì phép đo đỏ (AC-2, cổng không lùi)."},
+    {"id": "AC-3", "p": "Sẽ dùng đúng bản công cụ 0.142.0 của plugin đã cài, tem ghi đúng bản ấy, bước cổng không đổi (AC-3, đúng bản công cụ)."},
+    {"id": "AC-4", "p": "Sẽ thêm một dòng nhật ký phát hành cho lần nâng này ở đầu sổ, các dòng cũ còn nguyên (AC-4, sổ phát hành)."},
+    {"id": "AC-5", "p": "Sẽ để cả 115 quyết định thiết kế giữ nguyên trạng thái trước và sau khi nâng (AC-5, không quyết định nào đổi)."},
+    {"id": "AC-6", "p": "Sẽ đọc 23 câu đang chờ chủ kho y như trước, và nhận câu tham khảo có ảnh viết đúng, từ chối câu thiếu ảnh màn hiện tại hay viết lẫn (AC-6, hàng câu hỏi chờ)."},
+    {"id": "AC-7", "p": "Sẽ chỉ đổi đúng các tệp của lần nâng và hồ sơ này; đổi tệp nào khác thì phép đo gọi tên tệp ấy (AC-7, phạm vi tệp)."},
+    {"id": "AC-8", "p": "Sẽ để lệnh kiểm tra của plugin chấm kho y hệt trước khi nâng: 70 trên 71 quyết định lõi (AC-8, kiểm tra của plugin)."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Bản ghi tham khảo «Hồ sơ căn» (ảnh, trang bấm thử, hai câu hỏi) đi PR riêng, xếp chồng lên PR này."},
+    {"id": "OOS-2", "p": "Không trả lời thay chủ kho bất kỳ câu nào đang chờ trên tờ quyết định."},
+    {"id": "OOS-3", "p": "Không bổ sung hai chữ còn thiếu của sổ từ ngữ thiết kế (việc sổ phát hành ghi «còn phải làm»)."},
+    {"id": "OOS-4", "p": "Không sửa plugin thiết kế; bốn chỗ hở của nó đã ghi cho phiên giao việc."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phép đo câu hỏi có ảnh chưa thử đủ ba luật từ chối — đã thêm ca đỏ cho từng luật và ghim đúng lời từ chối."},
+    {"i": 1, "p": "Sổ phát hành chỉ được soi dòng đầu, có thể mất dòng cũ mà không ai thấy — nay đo cả sổ cũ còn nguyên, có ca đỏ khi mất một dòng."},
+    {"i": 2, "p": "Bảng phủ chưa kê những phần khác của công cụ gọi tệp vừa đổi — nay kê đủ mười phần, mỗi phần trỏ tiêu chí đo nó."},
+    {"i": 3, "p": "Chưa đo việc ảnh của câu hỏi nằm trong dấu của câu — nay đổi một ảnh thì dấu đổi, có ca đỏ khi công cụ bỏ ảnh khỏi dấu."},
+    {"i": 4, "p": "Dòng «CI chạy» trong bảng phủ không có tiêu chí — đã chuyển xuống ghi chú."}
+  ]
+}
