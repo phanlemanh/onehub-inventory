@@ -20,7 +20,11 @@ action carries `hang`), `{hang: <row>, ly_do: <reason>}` (a row of docs/plan/lo-
 _acceptance/<record>/decisions.jsonl). An add or remove cell may also read `{co: <action>, qua_luu: true, ly_do: <reason>}`
 (row 19, G N-1511-3): the thing is added or removed inside one save of the whole table, so the action is the `update`
 of the same entity's `sua` cell, it still needs a button the button table knows, and the report lists these cells in a
-group of their own. Every role that opens a screen showing X holds the action of X's `xem` cell, or
+group of their own. An add cell may instead read `{luu_cua: <Entity>, ly_do: <reason>}` (row 1x): the system adds the
+thing inside a save of another entity, so it has no add button of its own. The other entity needs a save door: the
+action of its add or edit cell, live (no `hang`) and a button on a screen that shows it; the report lists these cells in
+a group of their own. Every entity that declares a `vong_doi` block is checked, also one no screen lists in `hien`
+(its cells then have no button to point at). Every role that opens a screen showing X holds the action of X's `xem` cell, or
 the cell lists the role under `chan` with a `hang` or `khong` cell; `chan` anywhere else fails, as it would have no
 effect. The tool reads files only: no git, no other process.
 """
@@ -47,9 +51,14 @@ ROADMAP_FILE = "docs/plan/lo-trinh.json"
 LEDGER = "_acceptance/{slug}/decisions.jsonl"
 CELLS = ("them", "xem", "sua", "go")
 KIND = {"them": "create", "xem": "query", "sua": "update", "go": "delete"}
-KEYS = {"co", "hang", "ly_do", "khong", "duyet", "chan", "qua_luu"}
+KEYS = {"co", "hang", "ly_do", "khong", "duyet", "chan", "qua_luu", "luu_cua"}
 # Cells that may be done inside one save of the whole table (`qua_luu`), and the edit cell whose action they reuse.
 WHOLE_SAVE_CELLS = ("them", "go")
+# The only cell that may be added by the system inside a save of another entity (`luu_cua`), and the cells of that other
+# entity whose action is its save door.
+BY_SAVE_CELL = "them"
+SAVE_DOOR_CELLS = ("them", "sua")
+BY_SAVE_FORM = {"luu_cua", "ly_do"}
 FRAME = buttons.FRAME_ID
 
 
@@ -105,6 +114,9 @@ class Check:
             if isinstance(s, dict) and s.get("audience") in ("staff", "public"):
                 self.decl[str(s.get("id"))] = s
         self.rows_9b = {s["id"]: s for s in self.table["screens"]}
+        self.shows: dict[str, list[str]] = {}
+        # The save door each `luu_cua` add cell goes through, by the entity that declares the cell.
+        self.doors: dict[str, str] = {}
 
     # What each screen shows, read from the code and from the button table.
     def seen(self, sid: str) -> dict[str, str]:
@@ -145,6 +157,41 @@ class Check:
             out |= set((self.rows_9b.get(sid) or {}).get("actions") or [])
         return out
 
+    def save_door(self, entity: str) -> str:
+        """The action through which a save of `entity` happens on some screen, or empty when it has none."""
+        life = self.entities.get(entity, {}).get("vong_doi")
+        if not isinstance(life, dict):
+            return ""
+        here = self.buttons_for(entity, self.shows)
+        for c in SAVE_DOOR_CELLS:
+            value = life.get(c)
+            if not isinstance(value, dict) or "co" not in value or "hang" in value:
+                continue
+            name = text(value.get("co"))
+            if (self.actions.get(name) or {}).get("status") == "live" and name in here:
+                return name
+        return ""
+
+    def by_save(self, where: str, owner: str, value: dict[str, Any]) -> None:
+        """An add cell the system fills inside a save of another entity: `{luu_cua: <Entity>, ly_do}`."""
+        err = self.errors.append
+        if set(value) - BY_SAVE_FORM:
+            err(f"{where}: luu_cua can dang {{luu_cua, ly_do}}")
+            return
+        if not text(value.get("ly_do")):
+            err(f"{where}: luu_cua thieu ly_do")
+        target = text(value.get("luu_cua"))
+        if target == owner:
+            err(f"{where}: luu_cua khong tro chinh no")
+        elif target not in self.entities:
+            err(f"{where}: luu_cua {target} khong phai thuc the")
+        else:
+            door = self.save_door(target)
+            if door:
+                self.doors[owner] = door
+            else:
+                err(f"{where}: luu_cua {target} khong co cua luu tren man nao")
+
     def cell(
         self,
         where: str,
@@ -153,8 +200,15 @@ class Check:
         buttons_here: set[str] | None,
         chan_ok: bool = False,
         edit_action: str | None = None,
+        by_save_ok: bool = False,
     ) -> None:
         err = self.errors.append
+        if isinstance(value, dict) and "luu_cua" in value:
+            if by_save_ok:
+                self.by_save(where, where.split(".")[0], value)
+            else:
+                err(f"{where}: luu_cua chi dung o them")
+            return
         if not isinstance(value, dict) or not (set(value) <= KEYS):
             err(f"{where}: o phai la co, hang hoac khong")
             return
@@ -234,8 +288,11 @@ class Check:
                 if name not in listed:
                     err(f"{sid}: hien {name} ma chua khai ({source})")
             screens[sid] = {"hien": listed, "suy": seen, "mo": self.openers(sid)}
+        self.shows = shows
         entities: dict[str, Any] = {}
-        for name in sorted(shows):
+        # Every shown entity, and every entity that declares a block though no screen lists it (row 1x, Hỏi-2).
+        declared = {n for n, doc in self.entities.items() if isinstance(doc.get("vong_doi"), dict)}
+        for name in sorted(set(shows) | declared):
             life = self.entities[name].get("vong_doi")
             if not isinstance(life, dict):
                 err(f"{name}: thieu vong_doi")
@@ -252,6 +309,7 @@ class Check:
                         None if c == "xem" else here,
                         chan_ok=c == "xem",
                         edit_action=edit_of(life) if c in WHOLE_SAVE_CELLS else None,
+                        by_save_ok=c == BY_SAVE_CELL,
                     )
             extra = life.get("rieng") or {}
             if not isinstance(extra, dict):
@@ -259,8 +317,8 @@ class Check:
                 extra = {}
             for r, value in extra.items():
                 self.cell(f"{name}.{r}", value, None, here)
-            self.view_by_role(name, life.get("xem"), shows[name])
-            entities[name] = {"man": shows[name], "vong_doi": life}
+            self.view_by_role(name, life.get("xem"), shows.get(name, []))
+            entities[name] = {"man": shows.get(name, []), "vong_doi": life}
         return {"screens": screens, "entities": entities, "errors": self.errors}
 
     def view_by_role(self, name: str, view: Any, where: list[str]) -> None:
@@ -292,6 +350,10 @@ def whole_save(value: Any) -> bool:
     return isinstance(value, dict) and value.get("qua_luu") is True
 
 
+def by_save(value: Any) -> bool:
+    return isinstance(value, dict) and "luu_cua" in value
+
+
 def roles_of(check: Check, action: str) -> list[str]:
     scope = (check.actions.get(action) or {}).get("scope") or {}
     labels = check.reg.role_labels
@@ -304,6 +366,8 @@ def roles_of(check: Check, action: str) -> list[str]:
 def describe(check: Check, value: Any) -> str:
     if not isinstance(value, dict):
         return "?"
+    if by_save(value):
+        return f"do hệ thống thêm trong lần lưu {text(value['luu_cua'])} — {text(value.get('ly_do'))}"
     if "co" in value:
         name = text(value["co"])
         tail = f" · hàng {text(value['hang'])}" if "hang" in value else ""
@@ -317,7 +381,7 @@ def describe(check: Check, value: Any) -> str:
 def report(check: Check, table: dict[str, Any]) -> str:
     lines = ["# Vòng đời thao tác — thực thể × ô × vai", ""]
     for name, item in table["entities"].items():
-        lines.append(f"## {name} — màn: {', '.join(item['man'])}")
+        lines.append(f"## {name} — màn: {', '.join(item['man']) or '(không màn nào kê)'}")
         life = item["vong_doi"]
         for c in CELLS:
             lines.append(f"- {c}: {describe(check, life.get(c))}")
@@ -335,6 +399,14 @@ def report(check: Check, table: dict[str, Any]) -> str:
     ]
     if grouped:
         lines += ["## Qua lưu cả bảng", *grouped, ""]
+    saved = [
+        f"- {name}.{BY_SAVE_CELL}: lưu {text(item['vong_doi'][BY_SAVE_CELL].get('luu_cua'))} qua "
+        f"{check.doors.get(name, '?')} — {text(item['vong_doi'][BY_SAVE_CELL].get('ly_do'))}"
+        for name, item in table["entities"].items()
+        if by_save(item["vong_doi"].get(BY_SAVE_CELL))
+    ]
+    if saved:
+        lines += ["## Thêm trong lần lưu của thực thể khác", *saved, ""]
     if table["errors"]:
         lines.append(f"Còn {len(table['errors'])} lỗi — chạy --check để xem.")
     return "\n".join(lines)

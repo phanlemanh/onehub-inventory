@@ -71,6 +71,8 @@ const PARTS = [
   "_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl",
   // Row 16a: its scope gate holds the sent link that nothing turns off (Hỏi-2).
   "_acceptance/chep-cho-khach/decisions.jsonl",
+  // Row 1x: row 19b's scope gate holds the fee version that is never edited nor removed.
+  "_acceptance/lich-su-muc-thue-phi/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -408,6 +410,206 @@ describe("qua-luu-ca-bang", () => {
   });
 });
 
+// Row 1x (vong-doi-them-do-he-thong): an add cell the system fills inside a save of another entity,
+// `{luu_cua: <Entity>, ly_do}`. The other entity needs a save door: the action of its add or edit cell, live and a button
+// on a screen that shows it (Hỏi-1). Every declared block is checked, also one no screen lists (Hỏi-2).
+const FSV = ent("FeeScheduleVersion");
+const FSV_REASON =
+  "A save of the fee schedule that changes it adds one version; no one adds a version by hand.";
+const FSV_SUA =
+  '  sua:\n    khong: "A version applied is never edited; the next save adds a new one."\n' +
+  '    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"\n';
+const FSV_GO =
+  '  go:\n    khong: "A version applied is never removed; it ends when the next one starts."\n' +
+  '    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"\n';
+const pointAt = (dir: string, target: string) =>
+  breakFile(dir, FSV, (t) => t.replace("    luu_cua: FeeItem\n", `    luu_cua: ${target}\n`));
+
+describe("luu-cua-thuc-the-khac", () => {
+  it("a fee version is added inside the save of the fee schedule, checked though no screen lists it", () => {
+    const r = run(ROOT, "--check");
+    expect(r.out).toContain("vong-doi: du o");
+    expect(r.status).toBe(0);
+    const item = table(ROOT).entities.FeeScheduleVersion;
+    expect(item?.man).toEqual([]);
+    expect(item?.vong_doi).toEqual({
+      them: { luu_cua: "FeeItem", ly_do: FSV_REASON },
+      xem: { co: "readFeeSchedule" },
+      sua: {
+        khong: "A version applied is never edited; the next save adds a new one.",
+        duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48",
+      },
+      go: {
+        khong: "A version applied is never removed; it ends when the next one starts.",
+        duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48",
+      },
+    });
+  });
+
+  it("the report lists the cell in a group of its own and says no screen lists the entity", () => {
+    const out = run(ROOT, "--report").out;
+    expect(out).toContain("## FeeScheduleVersion — màn: (không màn nào kê)");
+    const group = out.split("## Thêm trong lần lưu của thực thể khác\n")[1] ?? "";
+    expect(group).toContain(
+      `- FeeScheduleVersion.them: lưu FeeItem qua setFeeSchedule — ${FSV_REASON}`,
+    );
+  });
+
+  it("the model file no longer says the entity carries no block", () => {
+    expect(readFileSync(join(ROOT, FSV), "utf8")).not.toContain("carries no vong_doi block");
+  });
+});
+
+describe("luu-cua-tro-cua-luu", () => {
+  cleanedGroup();
+  const NO_DOOR = (target: string) =>
+    `FeeScheduleVersion.them: luu_cua ${target} khong co cua luu tren man nao`;
+
+  it("control: pointing at Member, whose edit is a live button on the Thành viên screen, is green", () => {
+    const dir = copy();
+    expect(run(dir, "--check").status).toBe(0);
+    pointAt(dir, "Member");
+    const r = run(dir, "--check");
+    expect(r.out).toContain("vong-doi: du o");
+    expect(r.status).toBe(0);
+  });
+
+  it("break (a): the pointed entity's add and edit cells wait on a row", () => {
+    const dir = copy();
+    pointAt(dir, "ListingOwner");
+    expect(run(dir, "--check").status).toBe(0);
+    breakFile(dir, ent("ListingOwner"), (t) =>
+      t.replace("  them:\n    co: addListingOwner\n", '  them: { hang: "18b", ly_do: "x" }\n'),
+    );
+    expectRed(dir, NO_DOOR("ListingOwner"));
+  });
+
+  it("break (b1): the pointed entity has a model file but no lifecycle block", () => {
+    const dir = copy();
+    pointAt(dir, "ListingEvent");
+    expectRed(dir, NO_DOOR("ListingEvent"));
+  });
+
+  it("break (b2): the button stays but no screen lists the pointed entity", () => {
+    const dir = copy();
+    breakFile(dir, "design/screens.yaml", (t) => t.replace("      - FeeItem\n", ""));
+    expectRed(dir, NO_DOOR("FeeItem"));
+  });
+
+  it("break (c): the save action is no button on the screen that shows the pointed entity", () => {
+    const dir = copy();
+    // The button table also reads buttons from the code, so the part's two buttons go too (as qua-luu-ca-bang does).
+    breakFile(dir, "design/screens.yaml", (t) =>
+      t.replace(", matchPendingUnits, setFeeSchedule]", ", matchPendingUnits]"),
+    );
+    breakFile(dir, "src/modules/company-config/ui/fee-part.tsx", (t) =>
+      t.replaceAll(
+        '<PermittedAction action="setFeeSchedule">',
+        '<PermittedAction action="readFeeSchedule">',
+      ),
+    );
+    expectRed(dir, NO_DOOR("FeeItem"));
+  });
+
+  it("break (e): the pointed entity is never added nor edited", () => {
+    const dir = copy();
+    pointAt(dir, "Member");
+    breakFile(dir, ent("Member"), (t) =>
+      t
+        .replace("  them: { co: inviteMember }\n", `  them: { khong: "x", duyet: "${GATE}" }\n`)
+        .replace("  sua: { co: changeMemberRoles }\n", `  sua: { khong: "x", duyet: "${GATE}" }\n`),
+    );
+    expectRed(dir, NO_DOOR("Member"));
+  });
+
+  it("break (d): the pointed name is no entity", () => {
+    const dir = copy();
+    pointAt(dir, "Khach");
+    expectRed(dir, "FeeScheduleVersion.them: luu_cua Khach khong phai thuc the");
+  });
+});
+
+describe("luu-cua-sai-dang", () => {
+  cleanedGroup();
+  it.each([
+    ["xem", "  xem: { co: readFeeSchedule }\n"],
+    ["sua", FSV_SUA],
+    ["go", FSV_GO],
+  ])("break: luu_cua on the %s cell is red", (cell, from) => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => t.replace(from, `  ${cell}: { luu_cua: FeeItem, ly_do: "x" }\n`));
+    expectRed(dir, `FeeScheduleVersion.${cell}: luu_cua chi dung o them`);
+  });
+
+  it("break: luu_cua on a cell of its own is red", () => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => `${t}  rieng:\n    them_tay: { luu_cua: FeeItem, ly_do: "x" }\n`);
+    expectRed(dir, "FeeScheduleVersion.them_tay: luu_cua chi dung o them");
+  });
+
+  it.each([
+    ["co", "    co: setFeeSchedule\n"],
+    ["hang", '    hang: "18b"\n'],
+    ["khong", `    khong: "x"\n    duyet: "${GATE}"\n`],
+    ["qua_luu", "    qua_luu: true\n"],
+    ["chan", "    chan: {}\n"],
+  ])("break: luu_cua with %s is red", (_key, extra) => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) =>
+      t.replace("    luu_cua: FeeItem\n", `    luu_cua: FeeItem\n${extra}`),
+    );
+    expectRed(dir, "FeeScheduleVersion.them: luu_cua can dang {luu_cua, ly_do}");
+  });
+
+  it.each([
+    ["missing", ""],
+    ["empty", '    ly_do: ""\n'],
+  ])("break: a %s reason is red", (_how, line) => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => t.replace(`    ly_do: "${FSV_REASON}"\n`, line));
+    expectRed(dir, "FeeScheduleVersion.them: luu_cua thieu ly_do");
+  });
+
+  it("break: pointing at itself is red", () => {
+    const dir = copy();
+    pointAt(dir, "FeeScheduleVersion");
+    expectRed(dir, "FeeScheduleVersion.them: luu_cua khong tro chinh no");
+  });
+});
+
+describe("khoi-khong-man-van-kiem", () => {
+  cleanedGroup();
+  it("control: the copy before any break is green", () => {
+    expect(run(copy(), "--check").status).toBe(0);
+  });
+
+  it("break: a block no screen lists still needs its view cell", () => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => t.replace("  xem: { co: readFeeSchedule }\n", ""));
+    expectRed(dir, "FeeScheduleVersion: thieu o xem");
+  });
+
+  it("break: a never cell of such a block still needs a gate line that exists", () => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) =>
+      t.replace(FSV_SUA, FSV_SUA.replace("d-20261129T121623Z-48", "d-khong-co")),
+    );
+    expectRed(
+      dir,
+      "FeeScheduleVersion.sua: duyet lich-su-muc-thue-phi#d-khong-co khong co trong so",
+    );
+  });
+
+  it("break: an action cell of such a block has no button to point at", () => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => t.replace(FSV_GO, "  go: { co: setFeeSchedule }\n"));
+    expectRed(
+      dir,
+      "FeeScheduleVersion.go: setFeeSchedule khong la nut o man nao hien FeeScheduleVersion",
+    );
+  });
+});
+
 describe("o-hang-va-khong-co-can-cu", () => {
   cleanedGroup();
   const share = (dir: string, from: string, to: string) =>
@@ -602,6 +804,14 @@ describe("bang-da-duyet", () => {
       sua: "setFeeSchedule",
       go: "setFeeSchedule·qua_luu",
     },
+    // Row 1x (Hỏi-1, Hỏi-2 at its scope gate of 12/12): a fee version is added inside the save of the fee schedule and,
+    // as row 19b's scope gate signed, never edited nor removed. No screen lists it; its block is checked all the same.
+    FeeScheduleVersion: {
+      them: "luu_cua FeeItem",
+      xem: "readFeeSchedule",
+      sua: "khong",
+      go: "khong",
+    },
   };
   type Cell = {
     co?: string;
@@ -610,17 +820,20 @@ describe("bang-da-duyet", () => {
     duyet?: string;
     chan?: Record<string, Cell>;
     qua_luu?: boolean;
+    luu_cua?: string;
   };
   const short = (c: Cell) =>
-    c.khong
-      ? "khong"
-      : c.co
-        ? c.hang
-          ? `${c.co}·${c.hang}`
-          : c.qua_luu
-            ? `${c.co}·qua_luu`
-            : c.co
-        : `hang ${c.hang}`;
+    c.luu_cua
+      ? `luu_cua ${c.luu_cua}`
+      : c.khong
+        ? "khong"
+        : c.co
+          ? c.hang
+            ? `${c.co}·${c.hang}`
+            : c.qua_luu
+              ? `${c.co}·qua_luu`
+              : c.co
+          : `hang ${c.hang}`;
 
   it("every cell in the repository is the cell approved at the scope gate", () => {
     const entities = table(ROOT).entities;
@@ -636,7 +849,8 @@ describe("bang-da-duyet", () => {
       expect(have, name).toEqual(want);
       cells += Object.keys(want).length;
     }
-    expect(cells).toBe(72); // row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent
+    // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
+    expect(cells).toBe(76);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -694,7 +908,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "bang-quyen-va-nhat-ky#d-20261209T072711Z-35")).toHaveLength(3);
     // Row 16a's scope gate of 11/12 (Hỏi-2) holds the sent link that nothing turns off.
     expect(refs.filter((r) => r === "chep-cho-khach#d-20261211T061420Z-43")).toHaveLength(1);
-    expect(refs).toHaveLength(13);
+    // Row 19b's scope gate of 29/11 holds the fee version no one edits or removes (declared by row 1x).
+    expect(refs.filter((r) => r === "lich-su-muc-thue-phi#d-20261129T121623Z-48")).toHaveLength(2);
+    expect(refs).toHaveLength(15);
   });
 });
 

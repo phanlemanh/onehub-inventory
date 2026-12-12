@@ -34,8 +34,18 @@ code:
   tests: src/modules/company-config/fee-schedule.test.ts
 wiki: wiki/entities/fee-schedule.md
 
-# Lifecycle (row 19b, _acceptance/lich-su-muc-thue-phi): a version is added by the system inside the one save of the whole
-# schedule (setFeeSchedule, an action of FeeItem) and read with readFeeSchedule; it is never edited or removed — the owner
-# signed «Never: sửa hay xoá một mức đã áp» at the scope gate (decisions.jsonl d-20261129T121623Z-48). No screen shows it
-# apart from FeeItem's Thuế phí part, so it carries no vong_doi block of its own: the lifecycle check's «qua_luu» cell
-# needs an edit action, and a version has none.
+# Lifecycle (row 19b, _acceptance/lich-su-muc-thue-phi; declared by row 1x, _acceptance/vong-doi-them-do-he-thong): a
+# version is added by the system inside the one save of the whole schedule (setFeeSchedule, the edit action of FeeItem)
+# and read with readFeeSchedule; it is never edited or removed — the owner signed «Never: sửa hay xoá một mức đã áp» at
+# the scope gate of row 19b. No screen lists it in `hien`: the Thuế phí part shows it through FeeItem.
+vong_doi:
+  them:
+    luu_cua: FeeItem
+    ly_do: "A save of the fee schedule that changes it adds one version; no one adds a version by hand."
+  xem: { co: readFeeSchedule }
+  sua:
+    khong: "A version applied is never edited; the next save adds a new one."
+    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"
+  go:
+    khong: "A version applied is never removed; it ends when the next one starts."
+    duyet: "lich-su-muc-thue-phi#d-20261129T121623Z-48"
