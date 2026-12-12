@@ -1,3 +1,4 @@
+// decision:record-call-width
 // Row 14a (ghi-cuoc-goi), AC-1 and AC-3, pure rules of the call mode: how wide the record gets, when the four results
 // stand in one row, the five facts at the head and the line of the last call. Run under TZ=America/Los_Angeles too: the
 // day counts follow the Vietnam calendar, never the machine's time zone.
@@ -9,7 +10,11 @@ import {
   CALL_MAX_WIDTH,
   callAvailable,
   callWidth,
+  PIN_MAX_SHARE,
   PIN_MIN_WIDTH,
+  clampPinWidth,
+  recordWidth,
+  widestPin,
 } from "@/components/candidate/record-pin";
 import {
   callHead,
@@ -33,19 +38,42 @@ describe("do-rong-15-o", () => {
 
   it("has 15 cells", () => expect(cells).toHaveLength(15));
 
-  it.each(cells)("area $area, from $from", ({ area, open }) => {
+  // The column before the call, as the record panel builds it: the float's width (400 here), pinned at that width, or
+  // pinned at its widest.
+  const FLOAT = 400;
+  const beforeOf = (from: (typeof before)[number], area: number) => ({
+    held: false,
+    pinned: from !== "floating",
+    pinnedWidth: from === "pinned-widest" ? widestPin(area) : clampPinWidth(FLOAT, area),
+    floatingWidth: FLOAT,
+    area,
+    room: area,
+  });
+
+  it.each(cells)("area $area, from $from", ({ area, from, open }) => {
     expect(callAvailable(area), `do-rong-15-o: Gọi ${open ? "không " : ""}mở ở vùng ${area}`).toBe(
       open,
     );
     if (!open) return;
-    const w = callWidth(area);
+    const state = beforeOf(from, area);
+    const w = recordWidth({ ...state, held: true });
+    expect(w, `do-rong-15-o: độ rộng Gọi phụ thuộc trạng thái trước (${from})`).toBe(
+      callWidth(area),
+    );
     expect(w, "do-rong-15-o: ngăn rộng quá 768").toBeLessThanOrEqual(CALL_MAX_WIDTH);
+    expect(w, "do-rong-15-o: ngăn rộng quá 3/5 vùng làm việc").toBeLessThanOrEqual(
+      Math.round(area * PIN_MAX_SHARE),
+    );
     expect(w, "do-rong-15-o: ngăn hẹp hơn 320").toBeGreaterThanOrEqual(PIN_MIN_WIDTH);
     expect(area - w, "do-rong-15-o: bảng còn dưới 480").toBeGreaterThanOrEqual(CALL_GRID_FLOOR);
+    // «Rời Gọi trả độ rộng cũ» is the panel's rule, not this pure function's: tests/e2e/ghi-cuoc-goi.spec.ts measures it
+    // on the page (roi-goi-tra-do-rong). Compared here it would be a value against itself.
   });
 
   it("gives the widths of the approved design", () => {
     expect([800, 976, 1184, 1392].map((a) => callWidth(a))).toEqual([320, 496, 704, 768]);
+    // Between 1200 and 1280 the three fifths are the smallest bound: 1240 → 744, not 760 (−480) nor 768.
+    expect(callWidth(1240), "do-rong-15-o: vế 3/5 vùng làm việc không giữ").toBe(744);
   });
 });
 

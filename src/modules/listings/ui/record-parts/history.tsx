@@ -60,7 +60,7 @@ export interface HistoryBody {
   truncated: boolean;
 }
 
-type Load =
+export type Load =
   | { state: "loading" }
   | { state: "offline" }
   | { state: "failed" }
@@ -259,42 +259,53 @@ export function RecordHistory({ listing, keeper, data, words }: RecordPartProps)
     edit?.tick,
     keeper !== undefined && words !== undefined,
   );
-  const [all, setAll] = useState(false);
   // A sample screen reads no server: no history part at all (the slot leaves nothing behind).
   // Without the page's words (a sample screen) the part draws nothing (G-3011-27).
   if (keeper === undefined || words === undefined) return null;
   const w = wordsOf(words);
-  if (load.state === "loading")
-    return (
-      <Shell w={w}>
-        <Loading w={w} />
-      </Shell>
-    );
+  return (
+    <Shell w={w}>
+      <HistoryContent load={load} retry={retry} w={w} many={data.listings.length > 1} />
+    </Shell>
+  );
+}
+
+/** What the history region shows in each of its four states; the record's part and the call mode's tab share it. */
+export function HistoryContent({
+  load,
+  retry,
+  w,
+  many,
+}: {
+  load: Load;
+  retry: () => void;
+  w: Word;
+  many: boolean;
+}): ReactNode {
+  const [all, setAll] = useState(false);
+  if (load.state === "loading") return <Loading w={w} />;
   if (load.state === "offline")
     return (
-      <Shell w={w}>
-        <p data-history="offline" className="text-sm text-muted-foreground">
-          {C.offline(w)}
-        </p>
-      </Shell>
+      <p data-history="offline" className="text-sm text-muted-foreground">
+        {C.offline(w)}
+      </p>
     );
   if (load.state === "failed")
     return (
-      <Shell w={w}>
-        <div data-history="failed" className="flex flex-col items-start gap-2">
-          <p className="text-sm text-muted-foreground">{C.failed(w)}</p>
-          <Button variant="outline" size="sm" onClick={retry}>
-            {C.retry}
-          </Button>
-        </div>
-      </Shell>
+      <div data-history="failed" className="flex flex-col items-start gap-2">
+        <p className="text-sm text-muted-foreground">{C.failed(w)}</p>
+        <Button variant="outline" size="sm" onClick={retry}>
+          {C.retry}
+        </Button>
+      </div>
     );
   const { events, startedOn, truncated } = load.body;
-  const items: HistoryItem[] = historyLines(load.body, w, data.listings.length > 1).map(
-    (line, i) => ({ ...line, hiddenOnPhone: !all && i >= PHONE_EVENTS }),
-  );
+  const items: HistoryItem[] = historyLines(load.body, w, many).map((line, i) => ({
+    ...line,
+    hiddenOnPhone: !all && i >= PHONE_EVENTS,
+  }));
   return (
-    <Shell w={w}>
+    <>
       {items.length === 0 ? (
         <p data-history="empty" className="text-sm text-muted-foreground">
           {C.empty}
@@ -325,6 +336,6 @@ export function RecordHistory({ listing, keeper, data, words }: RecordPartProps)
           {C.startedOn(formatDate(startedOn))}
         </p>
       ) : null}
-    </Shell>
+    </>
   );
 }

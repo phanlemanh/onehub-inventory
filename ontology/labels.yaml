@@ -1186,6 +1186,11 @@ concepts:
     own: true
     pref: Sửa căn
     en: Change a unit
+  RecordOwnerCall:
+    kind: action
+    own: true
+    pref: Ghi cuộc gọi
+    en: Record an owner call
   ActivateListing:
     kind: action
     own: true
@@ -1282,6 +1287,22 @@ concepts:
     own: true
     pref: Của tôi
     en: Own
+  # Row 16a (Hỏi-1, three bands): the floor band a customer reads instead of the floor number.
+  FloorBandLow:
+    kind: value
+    own: true
+    pref: Tầng thấp
+    en: Low floor
+  FloorBandMiddle:
+    kind: value
+    own: true
+    pref: Tầng trung
+    en: Middle floor
+  FloorBandHigh:
+    kind: value
+    own: true
+    pref: Tầng cao
+    en: High floor
   # Row NT-F (nap-tep-khai-niem-moi): low-rise concepts against RESO. FinishLevel, LotPosition and LowRiseType are our
   # own (RESO Furnished, PropertyCondition, Duplex and Quadruplex mean something else); PurchaseContractPrice is not
   # OriginalListPrice.

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory]
-status: approved
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md
@@ -219,3 +219,13 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
   axe có đối chứng trong cùng lượt thay cặp phá thử.
 - Số chuyển lược đồ `034` là số kế trên `origin/main` lúc viết; lúc tạo tệp lấy lại số kế (luật 3 của đợt).
 - Dữ liệu mẫu trong bài kiểm dùng `[Tên]` và `0900 000 0xx`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-12:
+  - Ngoài-1: Một dòng mô tả luật trong tài liệu mô hình nói cơ sở dữ liệu cũng kiểm trạng thái «Đang bán», nhưng thực tế chỉ phần mềm kiểm. Người dùng không thấy gì khác, chỉ người đọc tài liệu có thể hiểu nhầm.
+  - Ngoài-2: Lời chú giải của cờ báo «lịch sử bị cắt bớt» chưa nhắc tới cuộc gọi. Người dùng vẫn thấy lịch sử đúng, chỉ lập trình viên về sau dễ hiểu nhầm.
+  - Ngoài-3: Khối tính giá lấy bảng thuế phí bằng một đường dẫn chép lại và tin dữ liệu trả về mà không kiểm. Hôm nay vẫn chạy đúng; nếu sau này phía bảng phí đổi dạng dữ liệu, khối tính giá có thể hỏng muộn và khó hiểu.
+  - Ngoài-5: Ở sàn đã xoá khoản môi giới khỏi bảng thuế phí, ô «Môi giới %» vẫn nhập được nhưng không làm số tiền về tay thay đổi. Người dùng có thể tưởng số đã tính theo tỉ lệ họ gõ.
+  - Ngoài-6: Nếu đầu chủ xoá trống ngày chốt rồi lưu lối «Sàn mình bán», hệ thống từ chối nhưng báo một câu không liên quan tới ngày. Người dùng không biết cần điền lại ngày.
+  - Ngoài-7: Chưa có phép thử nào kiểm các phím H, G, B, K khi con trỏ đang ở mục Còn thiếu. Nếu phím hành xử sai ở đó, lỗi sẽ chỉ lộ khi người dùng gặp.
+  - Ngoài-8: Phép thử chỉ kiểm từ điển có nhắc tên khái niệm cuộc gọi, không kiểm tên hiển thị khớp nhãn. Nếu sau này hai bên lệch nhau, phép thử vẫn xanh.
+  - Ngoài-9: Phép thử so các việc ghi vào sổ với một bảng gõ tay thay vì so với lần sửa thường. Nếu sau này đường sửa thường đổi, hai đường có thể lệch mà không ai báo.
+  - Ngoài-10: Phép thử «không cuộn ngang» có thể báo xanh dù không tìm thấy vùng cần đo. Nếu sau này có lỗi cuộn ngang, phép thử có thể không bắt được.

@@ -18,6 +18,7 @@ import { createEventsHandlers } from "@/modules/listings/events-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { migrate } from "./helpers";
 
 // The handlers import server doors; outside Next.js their "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -378,4 +379,138 @@ describe("ghi-chu-theo-quyen", () => {
         ).toEqual([null, null]);
     },
   );
+});
+
+/** One listing of B, kept by nobody, with one call written as the owner: a row the people of A must never reach. */
+async function callOfB(): Promise<string> {
+  const id = crypto.randomUUID();
+  await w.db.owner.query(
+    `insert into listings (id, company_id, standard_status, list_price, fee_inclusion)
+     values ($1, $2, 'Active', 3000000000, 'Excluded')`,
+    [id, w.B],
+  );
+  await w.db.owner.query(
+    `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles)
+     values ($1, $2, 'PriceKept', '[Tên] của sàn B', $3, '{CompanyAdmin}')`,
+    [w.B, id, w.id.Y],
+  );
+  return id;
+}
+
+describe("cuoc-goi-cach-ly", () => {
+  it("A reads none of B's calls, cannot add one under B's key, and the table owner is held too", async () => {
+    const own = await listing();
+    expect(
+      await patch("LA", own, { version: 1, change: { field: "call", outcome: "NoAnswer" } }),
+    ).toBe(200);
+    const theirs = await callOfB();
+    const seen = await asPerson(w, "LA", w.A, async (c) =>
+      (
+        (await c.query("select company_id::text as company from owner_calls")).rows as {
+          company: string;
+        }[]
+      ).map((r) => r.company),
+    );
+    // Control: A's own call is there, so an empty read is not what passes.
+    expect(seen, "cuoc-goi-cach-ly: đối chứng — sàn A không thấy cuộc gọi của mình").toContain(w.A);
+    expect(
+      seen.filter((c) => c !== w.A),
+      "cuoc-goi-cach-ly: thấy dòng của sàn khác",
+    ).toEqual([]);
+    await expect(
+      asPerson(w, "LA", w.A, (c) =>
+        c.query(
+          `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+           values ($1, $2, 'NoAnswer', $3, '{ListAgent}')`,
+          [w.B, theirs, w.id.LA],
+        ),
+      ),
+      "cuoc-goi-cach-ly: thêm được dòng mang khoá sàn khác",
+    ).rejects.toThrow(/row-level security/);
+    const rls = (
+      await w.db.owner.query(
+        "select relrowsecurity as on, relforcerowsecurity as forced from pg_class where oid = 'owner_calls'::regclass",
+      )
+    ).rows[0] as { on: boolean; forced: boolean };
+    expect(rls, "cuoc-goi-cach-ly: chủ bảng không bị luật hàng ép").toEqual({
+      on: true,
+      forced: true,
+    });
+  });
+});
+
+/** The privileges on owner_calls, by role, as information_schema lists them. */
+async function grants(): Promise<Record<string, string[]>> {
+  const rows = (
+    await w.db.owner.query(
+      `select grantee, privilege_type from information_schema.role_table_grants
+        where table_schema = 'public' and table_name = 'owner_calls'
+        order by grantee, privilege_type`,
+    )
+  ).rows as { grantee: string; privilege_type: string }[];
+  const out: Record<string, string[]> = {};
+  for (const r of rows) out[r.grantee] = [...(out[r.grantee] ?? []), r.privilege_type];
+  return out;
+}
+
+const tableOwner = async (): Promise<string> =>
+  (
+    (
+      await w.db.owner.query(
+        "select tableowner from pg_tables where schemaname = 'public' and tablename = 'owner_calls'",
+      )
+    ).rows[0] as { tableowner: string }
+  ).tableowner;
+
+describe("quyen-toi-thieu", () => {
+  it("gives the API role select and insert on owner_calls, nothing more", async () => {
+    expect((await grants())["quy_hang_app"], "quyen-toi-thieu: vai ứng dụng có quyền khác").toEqual(
+      ["INSERT", "SELECT"],
+    );
+  });
+});
+
+describe("vai-doc-bang", () => {
+  it("lets no role but the API role and the table owner select from owner_calls", async () => {
+    const owner = await tableOwner();
+    const readers = Object.entries(await grants())
+      .filter(
+        ([role, privs]) => privs.includes("SELECT") && role !== "quy_hang_app" && role !== owner,
+      )
+      .map(([role]) => role);
+    expect(readers, "vai-doc-bang: vai khác đọc được owner_calls").toEqual([]);
+  });
+});
+
+describe("chuyen-luoc-do-034", () => {
+  it("applies on an empty database", async () => {
+    // The suite's own world was built from nothing up to the last migration.
+    const t = (await w.db.owner.query("select to_regclass('owner_calls')::text as t")).rows[0] as {
+      t: string | null;
+    };
+    expect(t.t, "chuyen-luoc-do-034: không có bảng trên cơ sở trống").toBe("owner_calls");
+  });
+
+  it("applies on a database that holds data at 033, keeps it, and a second run applies nothing", async () => {
+    const old = await world(`goi_cu_${process.pid}`, undefined, 33);
+    try {
+      await old.db.owner.query(
+        `insert into listings (id, company_id, standard_status, list_price, fee_inclusion)
+         values ($1, $2, 'Active', 3000000000, 'Excluded')`,
+        [crypto.randomUUID(), old.A],
+      );
+      const before = (await old.db.owner.query("select count(*)::int as n from listings"))
+        .rows[0] as { n: number };
+      migrate(old.db.name);
+      const after = (await old.db.owner.query("select count(*)::int as n from listings"))
+        .rows[0] as { n: number };
+      expect(after.n, "chuyen-luoc-do-034: mất dữ liệu khi áp").toBe(before.n);
+      const t = (await old.db.owner.query("select to_regclass('owner_calls')::text as t"))
+        .rows[0] as { t: string | null };
+      expect(t.t, "chuyen-luoc-do-034: không có bảng trên cơ sở có dữ liệu").toBe("owner_calls");
+      expect(() => migrate(old.db.name), "chuyen-luoc-do-034: chạy lần hai lỗi").not.toThrow();
+    } finally {
+      await dropWorld(old);
+    }
+  }, 180_000);
 });

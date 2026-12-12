@@ -1,0 +1,10 @@
+--- /Users/manhphan/dev/delivery-loop/plugins/feature-loop/workflows/acceptance-verify.js	2026-12-07 14:09:51
++++ /private/tmp/claude-501/s/601095754504/scratchpad/s4r1/acceptance-verify-chep-cho-khach-r1.js	2026-12-11 14:40:00
+@@ -70,6 +70,1201 @@
+ // }
+
+ // args co the den dang JSON string tuy harness (xac nhan bang dry-run e2e 2026-06-11) — parse truoc khi validate
++args = <nội dung = s4-args.json, sha256 344513e22633bbb472391b5116e7b5a92d70f7cda57857d9cbccf63137390f18>;
+ if (typeof args === 'string') {
+   try { args = JSON.parse(args) } catch (e) { args = null }
+ }

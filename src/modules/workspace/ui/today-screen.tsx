@@ -270,7 +270,7 @@ export function TodayScreen({
     <Button
       variant="outline"
       size="sm"
-      aria-label={`${C.record} · ${name}`}
+      aria-label={`${C.record(w)} · ${name}`}
       ref={(el) => {
         if (el) buttons.current.set(l.id, el);
         else buttons.current.delete(l.id);
@@ -280,7 +280,7 @@ export function TodayScreen({
         setActive(l);
       }}
     >
-      {C.record}
+      {C.record(w)}
     </Button>
   );
 

@@ -333,3 +333,24 @@ Ngoài vùng của hàng, cần giám sát nới:
 
 Một câu đọc, không thêm màn: số dòng `owner_calls` mỗi tuần theo kết quả và theo sàn; tỉ lệ cuộc gọi có ghi chú; tỉ lệ
 «Không nghe máy». Câu đọc ghi vào phụ lục ở S3.
+
+### Phụ lục — câu đọc (S3)
+
+Chạy chỉ đọc, bằng vai chủ bảng hay một vai đọc ngoài luật hàng theo sàn (vai ứng dụng chỉ thấy sàn của mình). Không
+trả chữ ghi chú, chỉ đếm.
+
+```sql
+select company_id,
+       date_trunc('week', called_at at time zone 'Asia/Ho_Chi_Minh') as tuan,
+       outcome,
+       count(*) as so_cuoc_goi,
+       round(avg((note is not null and btrim(note) <> '')::int) * 100, 1) as ty_le_co_ghi_chu,
+       round(sum(count(*)) filter (where outcome = 'NoAnswer')
+               over (partition by company_id, date_trunc('week', called_at at time zone 'Asia/Ho_Chi_Minh'))
+             * 100.0
+             / sum(count(*)) over (partition by company_id, date_trunc('week', called_at at time zone 'Asia/Ho_Chi_Minh')),
+             1) as ty_le_khong_nghe_may
+  from owner_calls
+ group by company_id, tuan, outcome
+ order by company_id, tuan desc, outcome;
+```

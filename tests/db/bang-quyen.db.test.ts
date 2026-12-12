@@ -55,7 +55,8 @@ type Seen = "company" | "own" | null;
 // plus row 3c's +12, then row 16's +16.
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
-const DB_CELLS = 464; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
+const DB_CELLS = 472; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -188,6 +189,27 @@ function eventFixture(w: World): Promise<string> {
       return idOfA;
     })();
     eventsOf.set(w, p);
+  }
+  return p;
+}
+
+// Row 14a: one owner call on the listing of A and one on a listing of B, loaded once per world by the owner.
+const callsOf = new WeakMap<World, Promise<string>>();
+function callFixture(w: World): Promise<string> {
+  let p = callsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const idOfA = await listingFixture(w);
+      await w.db.owner.query(
+        `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+         select company_id, id, 'NoAnswer', $1::uuid, '{ListAgent}'::text[] from listings where id = $2
+         union all
+         (select company_id, id, 'NoAnswer', $1::uuid, '{ListAgent}'::text[] from listings where company_id = $3 limit 1)`,
+        [w.id.LA, idOfA, w.B],
+      );
+      return idOfA;
+    })();
+    callsOf.set(w, p);
   }
   return p;
 }
@@ -802,6 +824,36 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         if (r.some((x) => x.company_id !== A)) return "?" as Seen;
         return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
       });
+    }
+    // Row 14a: an owner call is read like the listing's history and saved by the listing's save door.
+    case "table owner_calls select":
+      await callFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select company_id from owner_calls");
+        const r = rows as { company_id: string }[];
+        if (r.some((x) => x.company_id !== A)) return "?" as Seen;
+        return (r.length === 1 ? "company" : r.length === 0 ? null : `?${r.length}`) as Seen;
+      });
+    case "table owner_calls insert": {
+      // Own when a call on the listing one keeps goes through and one on the listing another keeps does not.
+      const kept = (await ownerFixture(w)).listing;
+      const tryOne = (target: Person) =>
+        asPerson(w, who, A, async (c) => {
+          try {
+            const r = await c.query(
+              `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+               values ($1, $2, 'NoAnswer', $3, '{ListAgent}')`,
+              [A, kept[target], w.id[who]],
+            );
+            return r.rowCount ?? 0;
+          } catch (err) {
+            if (code(err) === "42501") return 0;
+            throw err;
+          }
+        });
+      const own = await tryOne(who);
+      const other = await tryOne(otherOf(who));
+      return (own === 1 ? (other === 1 ? "company" : "own") : other === 1 ? "?" : null) as Seen;
     }
     // Row 3c: the history of a listing is read like the listing and written by whoever may change one.
     case "table listing_events select":

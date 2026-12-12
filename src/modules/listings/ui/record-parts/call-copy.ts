@@ -21,7 +21,7 @@ const percent = (previous: number, next: number) => {
 
 export const CALL_COPY = {
   /** The button that opens the panel, on Today and at the foot of the record. */
-  open: "Ghi cuộc gọi",
+  open: label("RecordOwnerCall"),
   title: (unit: string) => `Kết quả cuộc gọi · ${unit}`,
   choice: {
     lower: label("OwnerCallPriceLowered"),

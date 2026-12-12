@@ -77,3 +77,6 @@ export {
   type FeeScheduleVersion,
   type LawFeeCode,
 } from "./fee-schedule";
+// The name of a fee item as a person reads it: pure, so the record's call mode takes it through this door and not the
+// module's ui barrel, which reaches the server's store by its types (tests/dia-ly.test.tsx).
+export { feeItemName } from "./ui/fee-copy";

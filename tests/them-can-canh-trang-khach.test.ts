@@ -35,6 +35,19 @@ const PINNED: readonly string[] = [
   "readPick",
   "togglePick",
   "togglePickVisible",
+  // Row 16a (chep-cho-khach). Four names build no unit data of their own, pinned: the floor band of a floor, the
+  // list of public fields, and the cap and file names of photos the server already let out.
+  "floorBand",
+  "PUBLIC_UNIT_FIELDS",
+  "SHARE_PHOTOS_MAX",
+  "sharePhotoFiles",
+  // Three names build what a customer reads. customerCopies is the one door screens call: it drops every unit that may
+  // not go, «Chưa đủ để rao» included, before publicUnit and publicUnitText run. E1's customer-page point is measured
+  // there: tests/chep-cho-khach-cua-chep.test.ts, «keeps only the units that may go, in the order given, each with the
+  // rule's own text» and «gives nothing when no ticked unit may go».
+  "customerCopies",
+  "publicUnit",
+  "publicUnitText",
 ];
 
 const WATCH_MESSAGE =

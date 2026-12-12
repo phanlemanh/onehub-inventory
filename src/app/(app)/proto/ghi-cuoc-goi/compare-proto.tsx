@@ -7,7 +7,7 @@ import { useState, type CSSProperties } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
-import { formatMoney, formatMoneyPrecise } from "@/lib/format";
+import { formatMoney, formatMoneyPrecise, statusTone } from "@/lib/format";
 import { label } from "@/modules/company-config";
 
 import { COMPARABLES, MARKET_SAMPLE, type Comparable } from "./call-proto-data";
@@ -16,13 +16,11 @@ const MILLION = 1_000_000;
 /** Round a price per m² times an area to the nearest ten million, as a band is read aloud. */
 const TEN_MILLION = 10_000_000;
 
-const STATUS: Record<
-  Comparable["status"],
-  { code: ConceptCode; tone: "success-light" | "info-light" | "primary-light" }
-> = {
-  Closed: { code: "StatusClosed", tone: "success-light" },
-  Pending: { code: "StatusPending", tone: "info-light" },
-  Active: { code: "StatusActive", tone: "primary-light" },
+/** The status words; the colours are the product's one status table (statusTone), never a second one here. */
+const STATUS: Record<Comparable["status"], ConceptCode> = {
+  Closed: "StatusClosed",
+  Pending: "StatusPending",
+  Active: "StatusActive",
 };
 
 const perM2Text = (v: number) =>
@@ -180,8 +178,8 @@ export function CompareBlock({
                   {c.livingArea} m²
                 </span>
                 <span role="cell" className="min-w-0 flex-1">
-                  <Badge variant={STATUS[c.status].tone} size="sm">
-                    {label(STATUS[c.status].code)}
+                  <Badge variant={statusTone(c.status)} size="sm">
+                    {label(STATUS[c.status])}
                   </Badge>
                 </span>
                 <span role="cell" className="w-16 shrink-0 text-right">

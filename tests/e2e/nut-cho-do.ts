@@ -263,14 +263,21 @@ async function moiNutMo(
     .map((d) => ({ k: d.k, ten: d.ten, popup: d.popup!, cho: d.cho }));
 }
 
-/** Close whatever layer is open: Esc, then «Đóng» if a layer is still there. */
-async function dongLop(page: Page): Promise<void> {
+/**
+ * Close the layer an opener opened: Esc, then Esc again if it is still there, and wait for it to go. `before` is the
+ * number of layers that stood before the opener was pressed: they are not this opener's to close. The record panel is
+ * itself a `role="dialog"` that stays open through the walk of its own openers, so waiting for the first layer to hide
+ * waited out the whole 3 s for each opener inside a record (12-07: one such wait on main 52dd741a, two on 9539bd77,
+ * where the owner part of so-chu-nha gives the record a second opener; read from the traces of «inventory × ListAgent»
+ * at 1440).
+ */
+async function dongLop(page: Page, before: number): Promise<void> {
   await page.keyboard.press("Escape");
   const layer = page.locator(LAYER).filter({ visible: true });
-  if ((await layer.count()) > 0) {
+  if ((await layer.count()) > before) {
     await page.keyboard.press("Escape");
     await layer
-      .first()
+      .nth(before)
       .waitFor({ state: "hidden", timeout: 3_000 })
       .catch(() => undefined);
   }
@@ -315,7 +322,7 @@ async function moVaDo(
         if (record && gui) record.mo_hop = { gui: gui.chu || gui.ten };
       }
     }
-    await dongLop(page);
+    await dongLop(page, before);
   }
   return out;
 }

@@ -1,0 +1,54 @@
+schema_version: 1
+feature_slug: e2e-main-het-gio
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1–E3 là phép đo mới, mỗi
+# phép có chiều xanh trên tệp thật và chiều đỏ trên bản ở gốc nhánh (git merge-base HEAD origin/main) hay một bản sao bị
+# phá đúng một kiểu, với thông điệp ghim. E2 nạp chính tệp spec với một bản @playwright/test giả, nên tập 60 giây được
+# đọc từ mã chứ không từ chữ. E4, E5 chạy ca có sẵn, không thử lại. E5 chạy trên Postgres dùng-một-lần do người gọi đặt
+# (E5_DB_LANE, E5_DB_PORT; không có mặc định) và thoát 2 khi cơ sở ấy còn cơ sở cach_ly_% sót.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/e2e-main-het-gio/rang/chay.sh E1
+    paths: ["tests/e2e/nut-cho-do.ts", "_acceptance/e2e-main-het-gio/rang/**"]
+    expected: "exit 0; kiem-dong-lop.mjs in 'kiem-dong-lop: tests/e2e/nut-cho-do.ts: dongLop chờ lớp thứ before, N lời gọi đều truyền before' với N ≥ 1. Thoả mọi điều sau. (a) dongLop nhận tham số before. (b) điều kiện bấm Esc lần hai so số lớp đang hiện với before. (c) lời chờ ẩn nhắm .nth(before), không .first(). (d) mỗi lời gọi dongLop(page, X) nằm trong một thân vòng lặp có 'const X = await page.locator(LAYER)…count()' đứng trước lần bấm của vòng ấy. Chiều đỏ 1: bản nut-cho-do.ts ở gốc nhánh thoát 1 với 'dongLop chờ lớp đầu tiên: <bản>:<dòng>'. Chiều đỏ 2: bản sao gọi dongLop(page, 0) thoát 1 với 'dongLop nhận số lớp không đếm trước lần bấm: <bản sao>:<dòng>'. Tệp không có dongLop thoát 2 'không thấy dongLop'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/e2e-main-het-gio/rang/chay.sh E2
+    paths: ["tests/e2e/may-giu-nut.spec.ts", "design/screens/**", "tools/e2e_templates/register.ts", "_acceptance/e2e-main-het-gio/rang/**", "_acceptance/e2e-main-het-gio/so-do/**"]
+    expected: "exit 0; kiem-60.mjs nạp tests/e2e/may-giu-nut.spec.ts qua tsx với @playwright/test giả. Với mỗi khổ 360, 414, 1024, 1440 và mỗi lượt đi 'màn × vai' khai trong describe «may giu nut: lan khong phien», nó chạy thân lượt đi với info.project.name = khổ, rồi ghi lượt nào gọi test.setTimeout(60000) trước lỗi đầu tiên của trang giả. Tập ghi được phải bằng ĐÚNG 27 lượt: 8 lượt NUT_BI_CHE của main; inventory và contacts × mỗi vai của sổ × 1024, 1440 (16); contacts × ListAgent, BuyerAgent, TeamLead × 414 (3). Không lượt nào gọi setTimeout với giá trị khác. In 'kiem-60: 27 lượt 60 s, <M> lượt 30 s, khớp' và một dòng mỗi lượt 60 s. Lệch thì thoát 1 với 'thiếu 60 s: <màn|vai|khổ>' hay 'thừa 60 s: <màn|vai|khổ>' cho từng lượt. Không nạp được hay 0 lượt đi thì thoát 2. Số 27 theo khuyến nghị của Hỏi-1 và Hỏi-2 (bảng AC-2: 27/24/21/18, chiều đỏ 19/16/13/10); câu trả lời khác thì sửa số ở đây trước S3. Quan hệ với số đo: đọc _acceptance/e2e-main-het-gio/so-do/luot-job-main.txt, đòi đủ 160 số đo của 80 lượt đi, in 'kiem-60: 80 lượt, 160 số đo, <k> lượt quá 20 s, đều 60 s', và mọi lượt có số đo lớn nhất quá 20 s phải nằm trong tập 60 s đọc từ mã; lượt nào không thì thoát 1 với 'quá 20 s mà còn 30 s: <màn|vai|khổ>'. Quan hệ với sổ: chạy lần hai với register giả (loadRegister trả thêm một vai 'VaiThu'), tập phải tăng đúng 4 lượt (inventory, contacts × VaiThu × 1024, 1440); không thì thoát 1 với 'tập 60 s không đi theo sổ: thêm 1 vai, tăng <n> lượt'. Chiều đỏ 1: bản spec ở mốc a4d0ce1b (gốc nhánh khi cắt hàng, ghim cứng; chay.sh dừng mã 2 nếu mốc không phải tổ tiên của HEAD), chép ra .acceptance-runs/ với đường nhập viết thành đường tuyệt đối rồi xoá, thoát 1 và in đúng 19 dòng 'thiếu 60 s:' (16 lượt khổ máy tính và 3 lượt 414). Chiều đỏ 2: bản sao của số đo sửa today|khach|1440 thành 31.0s thoát 1 với 'quá 20 s mà còn 30 s: today|khach|1440'. Chiều đỏ 3: bản sao spec kê tay 16 chuỗi khổ máy tính thay cho phép dựng từ sổ thoát 1 với 'tập 60 s không đi theo sổ: thêm 1 vai, tăng 0 lượt'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/e2e-main-het-gio/rang/chay.sh E3
+    paths: ["tests/e2e/may-giu-nut.spec.ts", "tests/e2e/nut-cho-do.ts", "_acceptance/e2e-main-het-gio/rang/**"]
+    expected: "exit 0; git diff -U0 <merge-base với origin/main> của hai tệp. Dòng bị bỏ chỉ là: hai dòng đọc NUT_BI_CHE (setTimeout và bộ lọc tự kiểm), các dòng thân và chú thích cũ của dongLop, và lời gọi 'await dongLop(page);'. Không dòng bỏ nào chứa expect(. Dòng thêm không chứa retries, test.slow, describe.configure, hay setTimeout với giá trị khác 60_000. In 'kiem-diff: <a> dòng thêm, <b> dòng bỏ, đều trong phép'. Diff rỗng thoát 2 'không có thay đổi nào để soi'. Chiều đỏ 1: bản sao thêm 'test.describe.configure({ retries: 1 });' thoát 1 với 'dòng thêm ngoài phép: test.describe.configure({ retries: 1 });'. Chiều đỏ 2: bản sao bỏ một dòng expect( của thân lượt đi thoát 1 với 'dòng bỏ ngoài phép: <dòng>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/e2e-main-het-gio/rang/chay.sh E4
+    long_running: 20
+    paths: ["tests/e2e/may-giu-nut.spec.ts", "tests/e2e/nut-cho-*.ts", "tests/e2e/sua-trang.ts", "src/**", "design/screens/**", "_acceptance/e2e-main-het-gio/rang/**"]
+    expected: "exit 0; npx playwright test tests/e2e/may-giu-nut.spec.ts --project=360 --project=414 --project=1024 --project=1440 --retries=0: 0 failed. Với từng khổ in 'chay.sh: N lượt đi xanh ở <khổ>' với N bằng số lượt màn × vai của sổ (đếm như E2). In bảng 'màn|vai|khổ  <giây>  / <hạn>' cho mọi lượt đi; số giây không là điều kiện đạt. 0 ca chạy thì thoát 1 'chay.sh: 0 ca chay'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: E5_DB_LANE=cn E5_DB_PORT=5582 bash _acceptance/e2e-main-het-gio/rang/chay.sh E5
+    long_running: 20
+    paths: ["tests/e2e-db/may-giu-nut.spec.ts", "tests/e2e/nut-cho-*.ts", "tests/e2e/sua-trang.ts", "src/**", "db/**", "_acceptance/e2e-main-het-gio/rang/**"]
+    expected: "exit 0; DB_LANE=$E5_DB_LANE DB_PORT=$E5_DB_PORT npx playwright test -c playwright.db.config.ts tests/e2e-db/may-giu-nut.spec.ts --project='vai-*' --retries=0 trên Postgres dùng-một-lần: 0 failed, in 'chay.sh: E5 chạy trên dãy <dãy> (cổng <cổng>), N ca xanh, 0 cơ sở cach_ly_% sót' với N ≥ 1. Thiếu E5_DB_LANE hay E5_DB_PORT thì thoát 2. Còn cơ sở cach_ly_% sót trước hay sau lượt chạy thì thoát 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: judgment
+    inputs: [wiki/log/2026-12-07-03-s-a-job-e2e-tr-n-main-d504e4df-9539bd77.md]
+    paths: ["wiki/log/2026-12-07-03-s-a-job-e2e-tr-n-main-d504e4df-9539bd77.md"]
+    # Câu hỏi theo khuyến nghị của Hỏi-1 (Liên hệ ở 414 trong #217); câu trả lời khác thì bỏ «và Liên hệ ở 414» trước S3.
+    question: "Chỉ đọc dòng nhật ký này. Dòng có nói đủ ba điều không: (1) lượt đi nút thôi chờ hết 3 giây cho mỗi nút mở trong ngăn hồ sơ; (2) nhóm lượt đi nào được hạn 60 giây và vì sao (quá 20 giây trên job e2e của main), gồm Bảng hàng và Liên hệ ở khổ máy tính và Liên hệ ở 414; (3) hai ca AC-2 của chuan-hoa-mau để lại cho hàng V-2? Dòng có nói điều gì sai với ba điều ấy, hay hứa rằng job e2e của main sẽ xanh hẳn không?"
+    expected: "PASS khi dòng nói đủ ba điều, không sai điều nào và không hứa main xanh hẳn; FAIL khi thiếu một điều, sai một điều, hay hứa main xanh hẳn"
+    evidence_required: [verdict, rationale, judges]

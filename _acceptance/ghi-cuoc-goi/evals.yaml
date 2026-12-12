@@ -74,6 +74,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/listing-record*.tsx, src/modules/listings/ui/record-parts/call-*.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/record-pin.ts]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đăng nhập Đầu chủ trên Postgres của dãy có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
       - "Mở hồ sơ một căn Đang bán mình giữ, bấm «Ghi cuộc gọi» ở đáy; chụp cả màn"
       - "Đo bề rộng ngăn và phần bảng còn thấy; bấm Esc khi chưa nhập gì; rồi nhập ghi chú và bấm «Thôi»"
@@ -85,7 +86,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can (trạng thái Gọi nằm trong khuôn hồ sơ căn, không Sheet, Dialog hay DataGrid trong hồ sơ)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -93,7 +94,7 @@ evals:
     criterion: AC-1
     executor: script
     cmd: config:executors.test.proof_gate
-    paths: [_acceptance/ghi-cuoc-goi/chung-minh-man.md, design/patterns/ho-so-can.md, design/intake.yaml]
+    paths: [_acceptance/ghi-cuoc-goi/chung-minh-man.md, design/patterns/ho-so-can.md, design/intake/*.yaml]
     expected: "exit 0; lưới chứng minh màn nhận hồ sơ ghi-cuoc-goi (theo màn mẫu của họ hồ sơ căn: ảnh cạnh màn mẫu ở 360, 414, 1024, 1440; Mặt so; Khối có nấc)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -102,7 +103,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh e2e
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e/ghi-cuoc-goi.spec.ts]
-    expected: "exit 0; ca 'ket-qua-va-tab' (nhóm Kết quả nằm ngoài hàng tab và thấy được khi mở từng tab; hàng tab đúng thứ tự Tính giá, Còn thiếu, Lịch sử, mở sẵn Tính giá; tab Còn thiếu mang số mục còn thiếu, không số khi đủ; ô Ghi chú thấy được ở mọi tab; vào Gọi con trỏ ở nhóm Kết quả), 'doi-tab-giu-gia-tri' (gõ giá chủ báo, trả lời một mục, gõ ghi chú, đi qua ba tab rồi về: ba giá trị còn nguyên), 'tab-lich-su-cung-nguon' (tab Lịch sử có đúng các dòng của «Lịch sử» ở Xem, cùng thứ tự) và 'khong-cuon-ngang' ở 1024 và 1440, sáng và tối. Chiều đỏ của luật bốn nút đo ở E1 (pha-thu-ket-qua-671, chạy ở E11)"
+    expected: "exit 0; ca 'ket-qua-va-tab' (nhóm Kết quả nằm ngoài hàng tab và thấy được khi mở từng tab; hàng tab đúng thứ tự Tính giá, Còn thiếu, Lịch sử, mở sẵn Tính giá; tab Còn thiếu mang số mục còn thiếu, không số khi đủ; ô Ghi chú thấy được ở mọi tab; vào Gọi con trỏ ở nhóm Kết quả), 'doi-tab-giu-gia-tri' (gõ giá chủ báo, trả lời một mục, gõ ghi chú, đi qua ba tab rồi về: ba giá trị còn nguyên), 'tab-lich-su-mau-khong-doc' (công ty mẫu không đọc máy chủ: Xem không có dòng Lịch sử nào, tab Lịch sử cũng không, hiện lịch sử trống chứ không báo lỗi, không có yêu cầu đọc lịch sử nào; phép so cùng nguồn trên lịch sử thật là ca 'tab-lich-su-cung-nguon' của E7b) và 'khong-cuon-ngang' ở 1024 và 1440, sáng và tối. Chiều đỏ của luật bốn nút đo ở E1 (pha-thu-ket-qua-671, chạy ở E11)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2A
@@ -119,10 +120,11 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
-      - "Mở trạng thái Gọi ở 1440 và 1024, sáng và tối; chụp"
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, ở chế độ mẫu, không có cơ sở dữ liệu và không cần đăng nhập. Server do bộ chạy spec của kho dựng, `DATABASE_URL= npx playwright test -c playwright.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt, không phải 3470"
+      - "Mở trạng thái Gọi ở 1440 với cột hai gập (ngăn từ 672), ở 1440 với cột hai mở (ngăn hẹp hơn 672) và ở 1024, sáng và tối; đo độ rộng ngăn hồ sơ mỗi lần; chụp, ghi kèm độ rộng đo được"
       - "Mở lần lượt ba tab Tính giá, Còn thiếu, Lịch sử; chụp mỗi tab"
-      - "Ở 1440 ghim ngăn rồi kéo vạch chia cho ngăn hẹp dần qua 672; chụp trước và sau"
-    expected: "nhóm Kết quả cuộc gọi ngay dưới đầu ngăn ở mọi tab: 1440 bốn nút một hàng, 1024 hai hàng hai nút; hàng tab Tính giá, Còn thiếu (kèm số), Lịch sử; ô Ghi chú ở đáy trên hai nút ở mọi tab; không chữ nào bị cắt, không thanh cuộn ngang; tối và sáng đều đọc rõ"
+      - "Ở 1440 mở rồi gập cột hai để ngăn đi qua 672 (trạng thái Gọi giữ độ rộng ngăn theo vùng làm việc, AC-1); chụp trước và sau, ghi kèm độ rộng ngăn đo được"
+    expected: "nhóm Kết quả cuộc gọi ngay dưới đầu ngăn ở mọi tab: ngăn rộng từ 672 (1440, cột hai gập) bốn nút một hàng, ngăn hẹp hơn 672 (1440 cột hai mở; 1024) hai hàng hai nút, mỗi ảnh ghi độ rộng ngăn đo được; hàng tab Tính giá, Còn thiếu (kèm số), Lịch sử; ô Ghi chú ở đáy trên hai nút ở mọi tab; không chữ nào bị cắt, không thanh cuộn ngang; tối và sáng đều đọc rõ"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E2F
@@ -147,6 +149,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Dữ liệu mẫu: một căn vào kho 40 ngày trước, đặt giá 23 ngày trước, chưa xác nhận, thiếu nội thất và hiện trạng, có một cuộc gọi «Giữ giá» 3 ngày trước kèm ghi chú"
       - "Mở trạng thái Gọi của căn ấy ở 1440; chụp đầu ngăn"
     expected: "đầu ngăn có tên căn và năm dữ kiện: giá chào kèm điều kiện phí; 40 ngày lên bảng; «đổi giá 23 ngày trước»; «chưa xác nhận»; mức đủ «3/5» kèm tên hai mục còn thiếu; dưới đó dòng «Gọi lần trước · 3 ngày trước · Giữ giá · «<ghi chú>»»"
@@ -200,7 +203,7 @@ evals:
     cmd: bash _acceptance/ghi-cuoc-goi/rang/chay.sh e2e-db
     layer: backend-effect
     paths: [src/modules/listings/listings-http.ts, src/modules/listings/owner-calls*.ts, src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/history.tsx, tests/e2e-db/ghi-cuoc-goi.spec.ts]
-    expected: "exit 0; ca 'luu-cuoc-goi-tron-luong' ở 1024 và 1440: Đầu chủ đăng nhập, mở Gọi, chọn Hạ giá, trả lời hai mục, gõ ghi chú, Ctrl+Enter; mạng thấy đúng một PATCH; cơ sở dữ liệu có một dòng owner_calls và các việc tương ứng; hồ sơ về Xem, «Lịch sử» có dòng «Gọi chủ nhà · Hạ giá»; ca 'thieu-ket-qua' (0 yêu cầu, câu «Chọn kết quả cuộc gọi»)"
+    expected: "exit 0; ca 'luu-cuoc-goi-tron-luong' ở 1024 và 1440: Đầu chủ đăng nhập, mở Gọi, chọn Hạ giá, trả lời hai mục, gõ ghi chú, Ctrl+Enter; mạng thấy đúng một PATCH; cơ sở dữ liệu có một dòng owner_calls và các việc tương ứng; hồ sơ về Xem, «Lịch sử» có dòng «Gọi chủ nhà · Hạ giá»; ca 'thieu-ket-qua' (0 yêu cầu, câu «Chọn kết quả cuộc gọi»); ca 'tab-lich-su-cung-nguon' ở 1440 (sau một lần lưu, tab Lịch sử của trạng thái Gọi có đúng các dòng của «Lịch sử» ở Xem, cùng thứ tự, từ hai dòng trở lên)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7U
@@ -209,6 +212,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/history.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đăng nhập Đầu chủ; mở Gọi của một căn mình giữ ở 1440"
       - "Bấm G, trả lời một mục còn thiếu bằng Tab và số, gõ ghi chú «[Tên] hẹn gọi lại tuần sau», bấm «Lưu cuộc gọi»"
       - "Chụp hồ sơ sau khi lưu, mở phần «Lịch sử»"
@@ -264,6 +268,8 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-mode*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=l DB_PORT=5585 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1:5585, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Đăng nhập Đầu chủ"
       - "Mở Gọi ở 1440, chọn Hạ giá và gõ giá, gõ ghi chú"
       - "Tắt mạng của trình duyệt, bấm «Lưu cuộc gọi»; chụp"
       - "Bật mạng, bấm «Lưu cuộc gọi»; chụp"
