@@ -7,8 +7,8 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0a18f25d77ea717745553ef957cbc2afa772cc64
-human_signoff:
+verified_commit: c286fc7547fa9a92c410e5d5e058948fdf9a5d4c
+human_signoff: Manh Phan 2026-12-12
 ---
 
 # Evidence Report: chep-cho-khach
@@ -221,3 +221,7 @@ none — every multi-run eval is uniform
 
 Round 2 and Round 3: BLOCKED — the full browser suite ran past the 30-minute tool limit; no code fault was named.
 Round 4: all 14 evals and both suite commands pass; E14 now declares a 60-minute cap for the browser suite, and E13 stays a regression guard.
+
+### Re-pin lần 1 — 2026-12-12, do lấy main 0b1e55f7 trước khi gộp, sau khai danh sách tự chọn màn inventory; cùng là làn trước chữ ký
+run_id: repin-20261212T061258Z-23182
+sha: c286fc7547fa9a92c410e5d5e058948fdf9a5d4c · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · ngoài làn máy: E9 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 0a18f25 (paths không giao phần đổi, không chạy lại): E1←minted-chep-cho-khach-E1-r4, E2←minted-chep-cho-khach-E2-r4, E3←minted-chep-cho-khach-E3-r4, E4←minted-chep-cho-khach-E4-r4, E5←minted-chep-cho-khach-E5-r4, E6←minted-chep-cho-khach-E6-r4, E7←minted-chep-cho-khach-E7-r4, E8←minted-chep-cho-khach-E8-r4, E10←minted-chep-cho-khach-E10-r4, E11←minted-chep-cho-khach-E11-r4, E12←minted-chep-cho-khach-E12-r4 · chạy lại theo phần đổi: E13 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E14 (lệnh trùng một suite chung — suite luôn chạy)

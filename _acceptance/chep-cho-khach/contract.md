@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-11
 design_doc: docs/superpowers/specs/2026-12-11-chep-cho-khach-design.md
@@ -90,3 +90,10 @@ của bảng quyền, chỉ đổi việc ngăn làm.
 - Migration mới; đóng cửa ghi Lần gửi.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-12:
+  - Ngoài-1: quy tắc che dữ liệu nội bộ và khái niệm tầng đã có trong mã, nhưng chưa ghi vào từ điển nghiệp vụ.
+  - Ngoài-2: quyền chép và gửi cho khách dùng chung tên của quyền tạo link cũ, nên tên ấy nay mang thêm một nghĩa.
+  - Ngoài-4: ảnh căn tải ngay khi tick chọn căn rồi tải lại khi mở ngăn gửi; tốn mạng, người dùng không thấy sai.
+  - Ngoài-5: ảnh xem trước không được giải phóng khỏi bộ nhớ trình duyệt; chỉ đáng kể khi gửi rất nhiều căn liền nhau.
+  - Ngoài-6: phép đo cỡ nút trên điện thoại so tổng số nút với số thẻ căn, chưa so từng thẻ.
