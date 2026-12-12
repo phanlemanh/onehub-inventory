@@ -1,0 +1,5 @@
+FAILED GET http://127.0.0.1:4217/api/v1/listings/3040be96-9968-5af7-8416-b900ea9be1b0/comparables net::ERR_FAILED
+FAILED GET http://127.0.0.1:4217/api/v1/listings/3040be96-9968-5af7-8416-b900ea9be1b0/comparables net::ERR_FAILED
+200 GET http://127.0.0.1:4217/api/v1/listings/3040be96-9968-5af7-8416-b900ea9be1b0/floor-prices
+200 GET http://127.0.0.1:4217/api/v1/listings/3040be96-9968-5af7-8416-b900ea9be1b0/floor-prices
+200 GET http://127.0.0.1:4217/api/v1/listings/3040be96-9968-5af7-8416-b900ea9be1b0/comparables

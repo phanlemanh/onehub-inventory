@@ -1,0 +1,11 @@
+waiting placeholders: 0
+summary-floor html: <dt class="text-xs text-muted-foreground">Giá đáy chủ nói</dt><dd class="text-base font-semibold tabular-nums">—</dd><dd class="flex flex-wrap items-center gap-1 text-xs"><span class="text-muted-foreground">chủ chưa nói</span></dd>
+compare-failed text: Chưa tải được các căn cùng loại. Thử lại sau ít giây.
+Thử lại
+compare retry visible: true
+floor-failed count: 0
+floor field value: 2,6 tỷ enabled=true
+floor summary: Giá đáy chủ nói | — | chủ chưa nói
+call-floor block: Giá đáy mới | về tay |  | = 2,6 tỷ · nói hôm nay
+after retry: failed=0 band count=1 rows=4
+compare section: Cùng loại trong toà | S1.05 · 2 phòng ngủ · 4 căn | Thấp | 3,7 tỷ | Giữa | 4,42 tỷ | Cao | 5,8 tỷ | Căn | m² | Giá chào | Về tay | 1304 | 82.3 | 3,7 tỷ không bao phí | 3,7 tỷ | Đang bán | 0603 | 75 | 4,13 tỷ không bao phí | 4,13 tỷ | Đang bán | 0903 | 75 | 4,88 tỷ bao phí | 4,71 tỷ | Đang giao dịch | 1104 | 82.3 | 6,01 tỷ bao phí | 5,8 tỷ | Đang giao dịch
