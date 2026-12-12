@@ -116,7 +116,7 @@ dòng từ điển.
 ### 3.6 Ghi giá đáy mới
 
 - Ô «Giá đáy mới (về tay)» ở đầu khối Giá đáy, nhận cách nói của nghề («2,6 tỷ», «950 triệu») bằng bộ đọc giá đã có của
-  14a; dưới ô hiện «Hiểu là 2.600.000.000 đ về tay · nói hôm nay · thấp hơn về tay hiện tại 4,2 %».
+  14a; dưới ô hiện «Hiểu là 2.600.000.000 đ về tay · ngày nói: hôm nay · thấp hơn về tay hiện tại 4,2 %».
 - Ghi cùng lúc bấm «Lưu cuộc gọi», trong đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu `call` của 14a và cùng giao dịch:
   thêm một dòng giá đáy gắn với dòng cuộc gọi vừa thêm. Giá đáy không đổi giá trị nào của căn, không tăng phiên bản,
   không thêm việc nào vào sổ việc.

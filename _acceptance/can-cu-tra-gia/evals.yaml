@@ -214,7 +214,7 @@ evals:
       - "Đầu chủ mở trạng thái Gọi ở 1440, chọn «Giữ giá», sang tab So giá, gõ «2,6 tỷ» vào Giá đáy mới; chụp"
       - "Bấm «Lưu cuộc gọi»; mở lại trạng thái Gọi của căn ấy, sang tab So giá; chụp"
       - "Chọn «Không nghe máy»; sang tab So giá; chụp ô Giá đáy mới"
-    expected: "dòng «Hiểu là 2.600.000.000 đ về tay · nói hôm nay · …»; sau khi lưu, khối Giá đáy chủ nói có 2,6 tỷ là mới nhất kèm ngày hôm nay; Không nghe máy: ô khoá kèm lý do"
+    expected: "dòng «Hiểu là 2.600.000.000 đ về tay · ngày nói: hôm nay · …»; sau khi lưu, khối Giá đáy chủ nói có 2,6 tỷ là mới nhất kèm ngày hôm nay; Không nghe máy: ô khoá kèm lý do"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E7

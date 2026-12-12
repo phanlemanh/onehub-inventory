@@ -69,7 +69,7 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   ngoài ô ấy (Đầu khách, Quản trị sàn, Đầu chủ không giữ căn) gọi cùng cửa, Then máy chủ trả 403 không kèm giá trị nào, và
   một câu đọc thẳng bảng dưới vai ứng dụng với người ấy không trả dòng nào.
 - AC-6 (cross-layer): Given Đầu chủ đang ở trạng thái Gọi đã chọn một kết quả khác «Không nghe máy», When gõ «Giá đáy
-  mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then dưới ô hiện «Hiểu là … đ về tay · nói hôm nay · cao hơn /
+  mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then dưới ô hiện «Hiểu là … đ về tay · ngày nói: hôm nay · cao hơn /
   thấp hơn về tay hiện tại x,x %»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
   `call` gửi đi mang giá đáy, và trong cùng giao dịch với cuộc gọi: `owner_floor_prices` có thêm đúng một dòng mang giá
   ấy, ngày nói là ngày của cuộc gọi theo lịch Việt Nam (UTC+7) (theo Hỏi-8), người ghi và mã cuộc gọi vừa thêm; giá đáy không đổi giá

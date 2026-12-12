@@ -2,7 +2,8 @@
 // Development-only blocks of the «So giá» tab (row 14b, can-cu-tra-gia, S1-D): the owner's floor price and the units of
 // the same kind in the building, on the company's own board only, in net to seller. Mock data, no write. Nothing here
 // suggests a price: the tab only puts numbers side by side.
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -166,15 +167,81 @@ function againstNow(net: number, now: number | null): string {
     : ` · thấp hơn về tay hiện tại ${p.text}`;
 }
 
+/** Inset, in rem, that keeps the middle label inside the bar at either end. */
+const MID_INSET_REM = 2.5;
+/** Space, in px, the middle label keeps from the low and high labels before it takes a row of its own. */
+const MID_GAP_PX = 8;
+
+function BandLabel({ name, value }: { name: string; value: number }) {
+  return (
+    <>
+      <span className="block text-muted-foreground">{name}</span>
+      {formatMoney(value)}
+    </>
+  );
+}
+
+/** Whether the middle label, under its own tick, would touch the low or high label. */
+function useMidNeedsOwnRow(
+  rowRef: RefObject<HTMLDivElement | null>,
+  lowRef: RefObject<HTMLSpanElement | null>,
+  highRef: RefObject<HTMLSpanElement | null>,
+  midRef: RefObject<HTMLSpanElement | null>,
+  midAt: number,
+): boolean {
+  const [ownRow, setOwnRow] = useState(false);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const check = () => {
+      const [low, high, mid] = [lowRef.current, highRef.current, midRef.current];
+      if (!low || !high || !mid) return;
+      const width = row.clientWidth;
+      const inset = MID_INSET_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const centre = Math.min(width - inset, Math.max(inset, (width * midAt) / 100));
+      const half = mid.offsetWidth / 2;
+      setOwnRow(
+        centre - half < low.offsetWidth + MID_GAP_PX ||
+          centre + half > width - high.offsetWidth - MID_GAP_PX,
+      );
+    };
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [rowRef, lowRef, highRef, midRef, midAt]);
+  return ownRow;
+}
+
 function BandBar({ band, here }: { band: Band; here: number | null }) {
   const span = band.high - band.low || 1;
   const at = (v: number) => Math.min(100, Math.max(0, ((v - band.low) / span) * 100));
+  const midAt = at(band.mid);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const lowRef = useRef<HTMLSpanElement>(null);
+  const highRef = useRef<HTMLSpanElement>(null);
+  const midRef = useRef<HTMLSpanElement>(null);
+  const ownRow = useMidNeedsOwnRow(rowRef, lowRef, highRef, midRef, midAt);
+  // The middle label sits under its own tick, kept inside the bar at either end.
+  const mid = (
+    <span
+      ref={midRef}
+      className="absolute top-0 left-(--x) -translate-x-1/2 text-center whitespace-nowrap"
+      style={
+        {
+          "--x": `clamp(${MID_INSET_REM}rem, ${midAt}%, calc(100% - ${MID_INSET_REM}rem))`,
+        } as CSSProperties
+      }
+    >
+      <BandLabel name="Giữa" value={band.mid} />
+    </span>
+  );
   return (
     <div className="flex flex-col gap-1.5">
       <div className="relative h-2 rounded-full bg-muted" aria-hidden="true">
         <span
           className="absolute inset-y-0 left-(--x) w-px bg-muted-foreground/60"
-          style={{ "--x": `${at(band.mid)}%` } as CSSProperties}
+          style={{ "--x": `${midAt}%` } as CSSProperties}
         />
         {here !== null ? (
           <span
@@ -183,20 +250,16 @@ function BandBar({ band, here }: { band: Band; here: number | null }) {
           />
         ) : null}
       </div>
-      <div className="grid grid-cols-3 text-xs tabular-nums">
-        <span>
-          <span className="block text-muted-foreground">Thấp</span>
-          {formatMoney(band.low)}
+      <div ref={rowRef} className="relative flex justify-between text-xs tabular-nums">
+        <span ref={lowRef}>
+          <BandLabel name="Thấp" value={band.low} />
         </span>
-        <span className="text-center">
-          <span className="block text-muted-foreground">Giữa</span>
-          {formatMoney(band.mid)}
-        </span>
-        <span className="text-right">
-          <span className="block text-muted-foreground">Cao</span>
-          {formatMoney(band.high)}
+        {ownRow ? null : mid}
+        <span ref={highRef} className="text-right">
+          <BandLabel name="Cao" value={band.high} />
         </span>
       </div>
+      {ownRow ? <div className="relative h-8 text-xs tabular-nums">{mid}</div> : null}
     </div>
   );
 }
@@ -260,11 +323,15 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
               {againstNow(floors[0]!.net, currentNet)}
             </span>
           </p>
-          {floors.slice(1, 3).map((f) => (
-            <p key={f.on} className="text-xs text-muted-foreground tabular-nums">
-              Lần trước: {formatMoney(f.net)} · {f.on}
+          {floors.length > 1 ? (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Lần trước:{" "}
+              {floors
+                .slice(1, 3)
+                .map((f) => `${formatMoney(f.net)} · ${f.on}`)
+                .join("; ")}
             </p>
-          ))}
+          ) : null}
         </div>
       )}
       <div className="flex flex-col gap-1.5">
@@ -294,8 +361,8 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
             </span>
           ) : read.ok ? (
             <span className="tabular-nums">
-              Hiểu là {formatMoneyPrecise(read.value)} {label("NetToSeller").toLowerCase()} · nói
-              hôm nay
+              Hiểu là {formatMoneyPrecise(read.value)} {label("NetToSeller").toLowerCase()} · ngày
+              nói: hôm nay
               {againstNow(read.value, currentNet)}
             </span>
           ) : (
