@@ -335,10 +335,11 @@ export interface RegionRowActions {
 export const FROZEN_COLUMNS = 2;
 
 /**
- * Hỏi-8 (scope gate of row VP10-3): the first column, the unit's code, is always pinned, and nothing offers to unpin it.
- * The header reads the column through this view, whose `getCanPin()` is false; with nothing else to put in a menu the
- * supplier's header then draws a plain sort button, no menu (owner 2026-12-12, AC-6). The table keeps the real column, so
- * the sticky pin stays. One view per column, so the header's memo keeps its identity.
+ * Hỏi-8 (scope gate of row VP10-3): on the screen that asks for it (`lockFirstColumn`, the inventory), the first column,
+ * the unit's code, is always pinned, and nothing offers to unpin it. The header reads the column through this view,
+ * whose `getCanPin()` is false; with nothing else to put in a menu the supplier's header then draws a plain sort button,
+ * no menu (owner 2026-12-12, AC-6). The table keeps the real column, so the sticky pin stays. One view per column, so
+ * the header's memo keeps its identity.
  */
 const pinLockedViews = new WeakMap<object, object>();
 function pinLocked<T extends object>(column: T): T {
@@ -898,6 +899,7 @@ export function DataRegion({
   unappliedFromAddress,
   rowSelection,
   addRow,
+  lockFirstColumn = false,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -970,6 +972,11 @@ export function DataRegion({
    * under the empty region's words; never while loading, after an error, or in the phone list.
    */
   addRow?: (ctx: AddRowContext) => ReactNode;
+  /**
+   * Hỏi-8 of row VP10-3: the first column stays pinned and nothing offers to unpin it; its header is a plain sort button.
+   * Only the inventory's unit code (AC-6); every other grid keeps the menu that pins and unpins its first column.
+   */
+  lockFirstColumn?: boolean;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -1267,7 +1274,7 @@ export function DataRegion({
                   )}
                 >
                   <DataGridColumnHeader
-                    column={index === 0 ? pinLocked(tableColumn) : tableColumn}
+                    column={index === 0 && lockFirstColumn ? pinLocked(tableColumn) : tableColumn}
                     title={column.header}
                     className={column.align === "right" ? "ms-auto" : undefined}
                   />
@@ -1282,7 +1289,7 @@ export function DataRegion({
             ),
           }).header,
       ),
-    [columns, options],
+    [columns, options, lockFirstColumn],
   );
 
   const recordAddress = record?.address;
@@ -1634,12 +1641,18 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
-  // Hỏi-8: the row numbers and the first column lead the start side whatever the person pinned since, in that order.
+  // Hỏi-8 (`lockFirstColumn`, the inventory): the row numbers and the first column lead the start side whatever the
+  // person pinned since, in that order. Every other grid keeps the person's pinning as before.
   const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
+  const personStart = columnPinning.start ?? [];
+  const lockedPinning = pinnedTooWide
+    ? lockedStart
+    : [...lockedStart, ...personStart.filter((id) => !lockedStart.includes(id))];
+  const freePinning = pinnedTooWide
+    ? personStart.filter((id) => id === ROW_NUMBER_ID || id === firstField)
+    : personStart;
   const shownPinning: ColumnPinningState = {
-    start: pinnedTooWide
-      ? lockedStart
-      : [...lockedStart, ...(columnPinning.start ?? []).filter((id) => !lockedStart.includes(id))],
+    start: lockFirstColumn ? lockedPinning : freePinning,
     end: rowActions
       ? [...(columnPinning.end ?? []).filter((id) => id !== ROW_ACTIONS_ID), ROW_ACTIONS_ID]
       : (columnPinning.end ?? []),

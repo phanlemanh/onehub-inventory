@@ -510,6 +510,8 @@ export function InventoryGrid({
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
             key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
             title={title}
+            // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
+            lockFirstColumn
             columns={columns}
             rows={shown}
             status={status}

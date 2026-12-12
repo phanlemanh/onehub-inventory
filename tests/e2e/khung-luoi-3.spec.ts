@@ -793,6 +793,37 @@ async function canHeaderProblems(page: Page): Promise<string[]> {
   return out;
 }
 
+/**
+ * What is wrong with the first data column of a grid other than the inventory (AC-6 names Căn on the inventory alone;
+ * design.md, Hỏi-8: «cột khác giữ ghim/bỏ ghim»): its header keeps the menu, the menu's «Ghim bên trái» is ticked, and
+ * pressing it unpins the column. Read after the run of 2026-12-12 found the lock on every grid's first column.
+ */
+async function otherFirstColumnProblems(
+  page: Page,
+  screen: string,
+  width: number,
+): Promise<string[]> {
+  const first = page.locator('[data-slot="data-region"] thead tr:first-child th:visible').nth(1);
+  const name = ((await first.textContent()) ?? "").trim();
+  const trigger = first.locator('[data-slot="sheet-header"] button[aria-haspopup="menu"]');
+  if ((await trigger.count()) === 0)
+    return [`first column «${name}» on ${screen} ${width} has no header menu`];
+  await trigger.first().click();
+  const pin = page.getByRole("menuitem", { name: "Ghim bên trái" });
+  await expect(pin).toBeVisible();
+  if ((await pin.locator("svg.lucide-check").count()) === 0) {
+    await page.keyboard.press("Escape");
+    return [`first column «${name}» on ${screen} ${width} is not pinned`];
+  }
+  // Read the header by its name: once unpinned it leaves the frozen columns, so its place in the row changes.
+  const id = await first.getAttribute("data-col-id");
+  await pin.click();
+  await expect(
+    page.locator(`[data-slot="data-region"] thead tr:first-child th[data-col-id="${id}"]:visible`),
+  ).not.toHaveAttribute("data-pinned", /.+/);
+  return [];
+}
+
 test.describe("AC-6 · Căn stays pinned", () => {
   test("AC-6 · Căn stays pinned, record closed and pinned", async ({ page }) => {
     test.setTimeout(300_000);
@@ -850,6 +881,26 @@ test.describe("AC-6 · Căn stays pinned", () => {
     await open(page, "/inventory", 1440);
     expect(pinItems(await menuOf(page, "Toà"))).toEqual(["Ghim bên trái", "Ghim bên phải"]);
     expect(() => assertCount(7, 8)).toThrow("measured 7 of 8 cases");
+  });
+
+  test("AC-6 · the other grids keep the menu that unpins their first column", async ({ page }) => {
+    test.setTimeout(300_000);
+    for (const screen of ["/contacts", "/sent"] as const)
+      for (const width of [1024, 1440] as const) {
+        await open(page, screen, width);
+        expect(await otherFirstColumnProblems(page, screen, width)).toEqual([]);
+      }
+    // Red: a first column drawn as the inventory's (no menu) fails the same measure.
+    await open(page, "/contacts", 1440);
+    await suaTrang(page, () => {
+      const header = document.querySelectorAll(
+        '[data-slot="data-region"] thead tr:first-child th',
+      )[1]!;
+      header.querySelectorAll("[aria-haspopup]").forEach((b) => b.removeAttribute("aria-haspopup"));
+    });
+    expect((await otherFirstColumnProblems(page, "/contacts", 1440))[0]).toMatch(
+      /^first column «.+» on \/contacts 1440 has no header menu$/,
+    );
   });
 });
 
