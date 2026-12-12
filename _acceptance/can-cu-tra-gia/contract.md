@@ -222,3 +222,9 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
 - Bản bấm được `/proto/can-cu-tra-gia` đứng trên mã chưa gộp của 14a: nhánh của hồ sơ này đã gộp ref cục bộ
   `claude/ghi-cuoc-goi-l14a` chỉ để dựng mẫu, không đẩy. Phần dựng bắt đầu trên nhánh cắt mới sau khi 14a gộp.
 - Đường nền của vòng chưa chạy: phiên chưa thuộc dãy nào (luật 40 của đợt), việc nặng chờ giám sát G cho lượt.
+- Giới hạn đã biết (chủ kho chọn sau lượt chấm 1, 13/12: «Đồng ý theo khuyến nghị» cho «14b: chọn A, ghi bước 5 của E1U
+  vào Giới hạn đã biết, chốt bằng E1 lớp màn.»): căn cho thuê không có trên bản chạy có cơ sở dữ liệu, vì bảng căn chưa
+  có loại giao dịch, nên bước «căn cho thuê không có tab So giá» của E1U không chụp được trên bản chạy và đã bỏ khỏi
+  E1U. Luật ấy chốt bằng E1 ở lớp màn (`tests/can-cu-tra-gia-man.test.tsx`, «hang-tab-8-o (E1)», căn thuê ở 464 và 768
+  px) và ở lớp luật (`tests/can-cu-tra-gia-luat.test.ts:291`, `callTabs("lease")`). Thêm lại bước khi cơ sở dữ liệu có
+  căn cho thuê.
