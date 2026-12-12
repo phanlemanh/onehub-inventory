@@ -1,0 +1,18 @@
+Bộ bài trọn trước lượt chấm — hàng NT-G (G-1012-69, G-1012-72, luật 35)
+Đỉnh: 59381991340eecb64476faa9f93653a2ccceddac · Máy: Mac Studio (ngoại lệ luật 34 do G cho riêng lượt này) · khoá s4 của dãy U
+
+1) TZ=UTC CI=true DATABASE_URL= make ci-db DB_PORT=5587 CI_DB_CONTAINER=onehub-inventory-db-u
+   2026-12-10T17:21:48Z → 18:38:47Z (77 phút) · dòng cuối: «ci-db: 5/6 bước đạt — HỎNG: co-phien»
+   chuan-bi đạt · cach-ly đạt (103 s) · bai-db đạt, 36 tệp, 454/454 (1120 s) · khong-phien đạt, 540 qua (284 s) · dem đạt
+   co-phien HỎNG: 1486 qua, 1 đỏ, gac-hydration 0 cảnh báo
+     đỏ: tests/e2e-db/loc-loi-thuong.spec.ts:355 «AC-10 · a status entry changes only its column» [1440], cả lần thử lại
+     (expect.poll: địa chỉ vẫn giữ «place» sau 20 s khi đã bỏ lọc Toà và Dự án)
+   Chẩn đoán ca đỏ:
+     a) chạy riêng tệp ấy ở 1440, DB sạch, không dữ liệu thấp tầng, máy rảnh → vẫn đỏ (không do tải, không do dữ liệu NT-G)
+     b) đưa ba tệp mã cũ nhánh sửa (src/modules/catalog/index.ts, load-sql.ts, server.ts) về đáy nhánh d0d53c61,
+        chạy lại → vẫn đỏ; trả ba tệp về đúng bản nhánh sau đó
+     → đỏ sẵn trên đáy nhánh, ngoài vùng NT-G; tệp không bị sửa.
+
+2) TZ=UTC DATABASE_URL= make e2e
+   2026-12-10T18:43:25Z → 19:10:13Z (27 phút) · exit 0
+   2217 qua, 0 đỏ, 2315 bỏ qua · gac-hydration 0 cảnh báo · gac-bien-dich 0 dòng biên dịch, 0 dòng tải lại

@@ -141,4 +141,9 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   // Row 19a: E10U's pictures open the phone sheet to show the settings column at 360.
   "tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts": ["ảnh cạnh màn mẫu"],
+  // Row NT-G: the low-rise tree is picked in the phone sheet at 360 and 414.
+  "tests/e2e-db/thap-tang-danh-muc-bang-hang.spec.ts": [
+    "loc: phan-khu-day — project, two complexes, their rows; picking a complex and a row",
+    "loc: anh — P1 picked, the column open, one picture per width",
+  ],
 };
