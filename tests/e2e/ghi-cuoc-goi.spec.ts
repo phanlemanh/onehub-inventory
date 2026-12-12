@@ -127,7 +127,7 @@ test.describe("call mode of the unit record (row 14a)", () => {
   // S4 round 1 (AC-3, E2U): the sample company reads no server, so «Lịch sử» in Xem has no lines; the tab has none
   // either, and says so instead of a failed read. The same-source check with real lines is tests/e2e-db.
   test("tab-lich-su-mau-khong-doc", async ({ page }, info) => {
-    test.skip(info.project.name !== "1440", "1440");
+    test.skip(!WIDE.has(info.project.name), "1024 và 1440");
     const reads: string[] = [];
     page.on("request", (r) => {
       if (r.url().includes("/events")) reads.push(r.url());
