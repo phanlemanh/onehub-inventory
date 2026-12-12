@@ -426,6 +426,7 @@ const pointAt = (dir: string, target: string) =>
   breakFile(dir, FSV, (t) => t.replace("    luu_cua: FeeItem\n", `    luu_cua: ${target}\n`));
 
 describe("luu-cua-thuc-the-khac", () => {
+  cleanedGroup();
   it("a fee version is added inside the save of the fee schedule, checked though no screen lists it", () => {
     const r = run(ROOT, "--check");
     expect(r.out).toContain("vong-doi: du o");
@@ -453,6 +454,13 @@ describe("luu-cua-thuc-the-khac", () => {
     expect(group).toContain(
       `- FeeScheduleVersion.them: lưu FeeItem qua setFeeSchedule — ${FSV_REASON}`,
     );
+  });
+
+  it("break: without its block the fee version leaves the table", () => {
+    const dir = copy();
+    breakFile(dir, FSV, (t) => t.replace(/^vong_doi:\n(?:[ ]+.*\n)*/m, ""));
+    expect(readFileSync(join(dir, FSV), "utf8")).not.toContain("vong_doi:");
+    expect(table(dir).entities.FeeScheduleVersion).toBeUndefined();
   });
 
   it("the model file no longer says the entity carries no block", () => {
@@ -539,6 +547,14 @@ describe("luu-cua-sai-dang", () => {
     const dir = copy();
     breakFile(dir, FSV, (t) => t.replace(from, `  ${cell}: { luu_cua: FeeItem, ly_do: "x" }\n`));
     expectRed(dir, `FeeScheduleVersion.${cell}: luu_cua chi dung o them`);
+  });
+
+  it("break: luu_cua on Listing's own cell sua_ngoai_gia is red", () => {
+    const dir = copy();
+    breakFile(dir, ent("Listing"), (t) =>
+      t.replace('      hang: "3g"\n', "      luu_cua: FeeItem\n"),
+    );
+    expectRed(dir, "Listing.sua_ngoai_gia: luu_cua chi dung o them");
   });
 
   it("break: luu_cua on a cell of its own is red", () => {
