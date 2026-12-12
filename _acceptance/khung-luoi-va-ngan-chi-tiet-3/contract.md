@@ -123,6 +123,14 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - **OOS-4** — Kéo đổi thứ tự cột, ghim từ điện thoại: lưới không cho kéo cột; điện thoại không có trình đơn tiêu đề.
 - **OOS-5** — Ảnh thật cho thẻ điện thoại và thư viện ảnh: thẻ chỉ bỏ ô xám khi chưa có ảnh.
 
+## Known limits
+
+- Lưới mở ở khổ điện thoại rồi kéo rộng tại chỗ sang khổ máy tính (xoay máy tính bảng, kéo cửa sổ) không đo lại bề
+  ngang khung cuộn: `src/components/candidate/data-region.tsx` đo trong một `useEffect` chạy một lần lúc mở trang, nên
+  vùng không gắn `data-hydrated` và mật độ cột tính theo hộp ngoài. Lỗi có trên `main` từ `cf141556` (28/11), ngoài vùng
+  hàng; giám sát 12/12 giữ ngoài hàng này và đưa vào danh sách sau mốc trình chủ kho. Bài AC-7 tránh nó bằng cách nạp lại
+  trang ở 1440 trước khi ẩn cột (dòng sổ d-20261212T112848Z-36).
+
 ## Notes
 
 - Lối đi của máy ở bước thiết kế, mỗi lối một dòng sổ có căn cứ: `decisions.jsonl`.
