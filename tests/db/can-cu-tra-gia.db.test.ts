@@ -334,7 +334,7 @@ describe("chon-can-so-db", () => {
       "chon-can-so-30-o: dùng số phòng ngủ danh mục khi sàn đã có giá trị riêng",
     ).toContain(ids.ownTwo);
     expect(got).toEqual(
-      [ids.ownTwo, ids.pending, ids.active].sort((a, b) => {
+      [ids.ownTwo!, ids.pending!, ids.active!].sort((a, b) => {
         const net = (id: string) => body.items.find((i) => i.listingId === id)!.net!;
         return net(a) - net(b);
       }),
