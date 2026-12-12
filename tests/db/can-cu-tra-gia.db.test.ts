@@ -8,9 +8,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { readFloorPrices } from "@/modules/contacts/floor-prices";
+import { feeVersionAt, netToSeller } from "@/modules/company-config";
 import { removeImportListings } from "@/modules/listings/create";
+import {
+  createComparablesHandlers,
+  type ComparablesView,
+} from "@/modules/listings/comparables-read";
+import { withCompany } from "@/modules/identity/with-company";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { addUnits, cookie, doorOf, offer, ORIGIN, send, unitsOf } from "./can-cu-tra-gia-world";
 import { migrate } from "./helpers";
 
 // The handlers import server doors; outside Next.js their "server-only" guard has nothing to guard.
@@ -239,4 +246,110 @@ describe("chuyen-luoc-do-036", () => {
       await dropWorld(old);
     }
   }, 180_000);
+});
+
+/** GET /api/v1/listings/{id}/comparables as `who` of `company`: its status and body. */
+async function comparables(who: Person, id: string, company: string = w.A) {
+  const h = createComparablesHandlers({ door: doorOf(w), withCompany });
+  const res = await h.read(
+    send(
+      `${ORIGIN}/api/v1/listings/${id}/comparables`,
+      "GET",
+      undefined,
+      await cookie(w, who, company),
+    ),
+    id,
+  );
+  return {
+    status: res.status,
+    cache: res.headers.get("cache-control"),
+    body: (await res.json()) as ComparablesView,
+  };
+}
+
+describe("chon-can-so-db", () => {
+  // Building S1.05: the subject (2 bedrooms in the catalog) and every kind of neighbour; S1.01 another building; a twin
+  // building named S1.05 under another key; company B's listing on a unit of S1.05.
+  const ids: Record<string, string> = {};
+  beforeAll(async () => {
+    const units = await unitsOf(w, "S1.05");
+    const two = units.filter((u) => u.bedrooms === 2);
+    const three = units.filter((u) => u.bedrooms === 3);
+    const at = (list: typeof units) => list.shift()!.upi;
+    ids.subject = await offer(w, at(two), { listPrice: 4_200_000_000, feeInclusion: "Included" });
+    ids.active = await offer(w, at(two), { listPrice: 4_100_000_000 });
+    ids.pending = await offer(w, at(two), {
+      status: "Pending",
+      listPrice: 4_300_000_000,
+      feeInclusion: "Included",
+    });
+    for (const status of ["Closed", "Hold", "Withdrawn", "Incomplete"] as const)
+      ids[status] = await offer(w, at(two), { status, keeper: status === "Closed" ? null : "LA" });
+    ids.three = await offer(w, at(three));
+    ids.ownTwo = await offer(w, at(three), { ownBedrooms: 2, listPrice: 3_900_000_000 });
+    ids.ownThree = await offer(w, at(two), { ownBedrooms: 3 });
+    ids.noPrice = await offer(w, at(two), { listPrice: null });
+    ids.otherBuilding = await offer(
+      w,
+      (await unitsOf(w, "S1.01")).find((u) => u.bedrooms === 2)!.upi,
+    );
+    const twin = await addUnits(w, units[0]!.building_key, 1, { twin: true, bedrooms: 2 });
+    ids.twin = await offer(w, twin.upis[0]!);
+    ids.companyB = await offer(w, at(two), { company: w.B, keeper: null });
+  }, 60_000);
+
+  it("answers the company's on-offer units of the same building key and bedrooms, lowest net first", async () => {
+    const { status, cache, body } = await comparables("LA", ids.subject!);
+    expect(status).toBe(200);
+    expect(cache).toBe("no-store");
+    const got = body.items.map((i) => i.listingId);
+    expect(got, "chon-can-so-30-o: có căn Đã bán trong tập so").not.toContain(ids.Closed);
+    expect(got, "chon-can-so-30-o: thấy căn của sàn khác").not.toContain(ids.companyB);
+    expect(got, "chon-can-so-30-o: so theo tên toà, không theo khoá toà").not.toContain(ids.twin);
+    expect(
+      got,
+      "chon-can-so-30-o: dùng số phòng ngủ danh mục khi sàn đã có giá trị riêng",
+    ).toContain(ids.ownTwo);
+    expect(got).toEqual(
+      [ids.ownTwo, ids.pending, ids.active].sort((a, b) => {
+        const net = (id: string) => body.items.find((i) => i.listingId === id)!.net!;
+        return net(a) - net(b);
+      }),
+    );
+    expect(body.scope).toBe("same-bedrooms");
+    expect(body.bedrooms).toBe(2);
+    expect(body.buildingName).toBe("S1.05");
+  });
+
+  it("works out every net as the inventory's «Về tay» column does", async () => {
+    const { body } = await comparables("LA", ids.subject!);
+    const items = feeVersionAt([], null).items;
+    expect(body.subjectNet).toBe(netToSeller(4_200_000_000, "Included", items));
+    const pending = body.items.find((i) => i.listingId === ids.pending)!;
+    expect(pending.net, "dai-12-o: dải không tính trên về tay").toBe(
+      netToSeller(4_300_000_000, "Included", items),
+    );
+    expect(pending.net).not.toBe(pending.listPrice);
+  });
+
+  it("a buyer agent and a team lead read it too (viewListings)", async () => {
+    expect((await comparables("BA", ids.subject!)).status).toBe(200);
+    expect((await comparables("TL", ids.subject!)).status).toBe(200);
+  });
+
+  it("another company's listing answers 404, as an unknown id", async () => {
+    expect((await comparables("Y", ids.subject!, w.B)).status).toBe(404);
+    expect((await comparables("LA", crypto.randomUUID())).status).toBe(404);
+  });
+
+  it(`a building with more than 200 on offer: 200 come back`, async () => {
+    const c1 = await unitsOf(w, "[MAU] Toà C1");
+    const extra = await addUnits(w, c1[0]!.building_key, 140);
+    const upis = [...c1.map((u) => u.upi), ...extra.upis];
+    const subject = await offer(w, extra.upis[0]!);
+    for (const upi of upis.slice(1, 206)) if (upi !== extra.upis[0]) await offer(w, upi);
+    const { body } = await comparables("LA", subject);
+    expect(body.scope).toBe("whole-building");
+    expect(body.items).toHaveLength(200);
+  }, 120_000);
 });
