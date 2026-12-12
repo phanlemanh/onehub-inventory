@@ -205,3 +205,16 @@ rows:
     screen: admin-log
     pattern: trang-cai-dat
     decided: "«duyệt — /acceptance-gate:approve bang-quyen-va-nhat-ky duyệt, Cổng Phạm vi hàng 19a, nhận lời khuyên Hỏi-7: trang riêng của Cài đặt, chỉ đọc, khuôn trang cài đặt», 2026-12-09"
+  - entity: OwnerCall
+    task: create
+    actions:
+      - recordOwnerCall
+    surface: in-parent
+    mode: edit
+    screen: inventory
+    pattern: ho-so-can
+    then: same-surface-read
+    save: with-parent
+    entry:
+      - parent
+    decided: "«Đồng ý», 2026-12-12"

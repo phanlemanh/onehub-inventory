@@ -106,6 +106,11 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         legalStatus: x.legalStatus,
         financing: x.financing,
         version: x.version,
+        // Row 14a: the raw values the call mode's head counts from and shows (Vietnam days are counted there).
+        feeInclusion: x.feeInclusion,
+        originalEntryTimestamp: x.originalEntryTimestamp,
+        priceSetAt: x.priceSetAt,
+        lastConfirmedAt: x.lastConfirmedAt,
         ...ownOf(x),
       })),
     };

@@ -1,8 +1,10 @@
 // Words of the call result panel (row 14, hom-nay, AC-3 – AC-6, AC-9), as the contract fixed them. Concept words come
-// from the label table through `w` (a status, the close price and date, the company, the sold-elsewhere reason); the
-// words here are the panel's own sentences and the four choices, which are not concepts of the model.
+// from the label table through `w` (a status, the close price and date, the company, the sold-elsewhere reason) and,
+// since row 14a made the call outcomes concepts (OwnerCall), the four choices too; the words here are the panel's own
+// sentences.
 import type { ConceptCode } from "../../../../generated/labels";
 import { formatMoney } from "../../../../lib/format";
+import { label } from "@/modules/company-config";
 
 import type { CallChoice, DealPath } from "./call-rules";
 
@@ -19,19 +21,19 @@ const percent = (previous: number, next: number) => {
 
 export const CALL_COPY = {
   /** The button that opens the panel, on Today and at the foot of the record. */
-  open: "Ghi cuộc gọi",
+  open: label("RecordOwnerCall"),
   title: (unit: string) => `Kết quả cuộc gọi · ${unit}`,
   choice: {
-    lower: "Hạ giá",
-    keep: "Giữ giá",
-    deal: "Đã cọc / bán",
-    "no-answer": "Không nghe máy",
+    lower: label("OwnerCallPriceLowered"),
+    keep: label("OwnerCallPriceKept"),
+    deal: `${label("OwnerCallDeposited")} / bán`,
+    "no-answer": label("OwnerCallNoAnswer"),
   } satisfies Record<CallChoice, string>,
   /** The key shown beside each choice (AC-3). */
   key: { lower: "H", keep: "G", deal: "B", "no-answer": "K" } satisfies Record<CallChoice, string>,
   deal: (path: DealPath, w: Word): string =>
     path === "deposit"
-      ? "Đã cọc"
+      ? w("OwnerCallDeposited")
       : path === "sold-here"
         ? `${w("Company")} mình bán`
         : w("WithdrawnSoldElsewhere"),
@@ -55,7 +57,7 @@ export const CALL_COPY = {
   save: "Lưu",
   busy: "Đang lưu",
   cancel: "Thôi",
-  /** «Không nghe máy»: nothing is written (Hỏi-3). */
+  /** «No answer»: nothing is written (Hỏi-3). */
   noAnswer: (unit: string) => `Chưa ghi gì — ${unit} vẫn ở danh sách để gọi lại.`,
   saved: (choice: CallChoice, unit: string) =>
     choice === "lower"
