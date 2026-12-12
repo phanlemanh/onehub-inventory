@@ -407,9 +407,14 @@ test.describe("AC-2 · toolbar order", () => {
           panel === "pinned",
         );
         if (panel === "pinned") await page.locator('[data-slot="record-pin"]').first().click();
-        expect(toolbarProblems(await readToolbar(page), { iconsOnly: panel !== "closed" })).toEqual(
-          [],
-        );
+        // The record marks the page once it stands beside the grid; the toolbar then drops its words. Wait for that mark,
+        // then read until the toolbar settles: a single read right after opening raced the panel (full run, 12/12).
+        if (panel !== "closed") await expect(page.locator("[data-record-beside]")).toHaveCount(1);
+        await expect(async () =>
+          expect(
+            toolbarProblems(await readToolbar(page), { iconsOnly: panel !== "closed" }),
+          ).toEqual([]),
+        ).toPass({ timeout: 5000 });
         measured += 1;
       }
       for (const screen of ["sent", "contacts"] as const) {
