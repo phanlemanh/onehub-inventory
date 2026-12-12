@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 75fcc5a09cc6a2d514c661a45a42f338516a83f0
+verified_commit: b7d1124b7ff5e2af1de2cacbfbc50cf62027dcf0
 human_signoff: Phan Le Manh 2026-12-12
 ---
 
@@ -122,3 +122,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval và lệnh suite đều đạt; không eval nào thất bại.
+
+### Re-pin lần 1 — 2026-12-12, do hoá cũ sau gộp: #301 chạm rang/bao-e4.mjs trong khi #288 đã đổi src/** và design/screens/inventory.yaml (CI main 5b7c0926, run 48957445974)
+run_id: repin-20261212T131953Z-87103
+sha: b7d1124b7ff5e2af1de2cacbfbc50cf62027dcf0 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E6 · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-main-het-gio/rang/bao-e4.mjs), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-main-het-gio/rang/bao-e4.mjs), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-main-het-gio/rang/bao-e4.mjs), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-main-het-gio/rang/bao-e4.mjs), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-main-het-gio/rang/bao-e4.mjs)
