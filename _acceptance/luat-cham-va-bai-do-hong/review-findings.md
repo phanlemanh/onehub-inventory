@@ -1,88 +1,67 @@
-# Review findings: luat-cham-va-bai-do-hong (round 5)
+# Review findings: luat-cham-va-bai-do-hong (round 6)
 
 ## Trong hợp đồng
 
-(không có)
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Admin log API hides server errors: the catch returns 500 and logs nothing**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Khi nút «Xem thêm» của nhật ký quản trị bị lỗi trên máy chủ, người dùng chỉ thấy báo lỗi chung và đội vận hành không có dấu vết để tìm nguyên nhân.
-  Căn cứ: Người dùng không mất dữ liệu và có thể tải lại, nhưng lỗi thật ở môi trường chạy sẽ khó dò; sửa rẻ nên đáng làm trong một việc riêng. Nơi nhận: hàng quét lại (sửa cả khuôn nuốt lỗi 500 của kho) (giám sát G-0912-78).
-  file: `src/modules/identity/admin-log-http.ts`
+- **Trang luật chấm nói đổi luật là mức high, chủ kho gộp, nhưng thẻ tự quyết xếp trang này mức low, tự gộp**
+  Người dùng thấy gì: Một người sửa hay bỏ một luật chấm trên trang này có thể được gộp tự động khi kiểm tra xanh, dù trang tự nói là chủ kho phải gộp. Luật chấm có thể đổi mà chủ kho không hay biết.
+  Căn cứ: Không mất dữ liệu và chưa ai gặp, nhưng lời hứa trên trang sai với thực tế; sửa phải đi qua một PR riêng của chủ kho nên không nằm trong lát này.
+  file: `wiki/decisions/0056-luat-cham-bai-do.md`
   severity: medium
   Đề xuất: new-contract
 
-- **Permission table API hides the error too, including a missing label that actionTitle throws on**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Nếu bảng quyền gặp lỗi, ví dụ thiếu tên hiển thị cho một thao tác, người dùng chỉ thấy lỗi chung và nguyên nhân bị mất.
-  Căn cứ: Không làm mất dữ liệu và người dùng thử lại được, nhưng lỗi cố tình báo ra lại bị nuốt; sửa rẻ nên gộp chung việc ghi lỗi riêng. Nơi nhận: hàng quét lại (sửa cả khuôn nuốt lỗi 500 của kho) (giám sát G-0912-78).
-  file: `src/modules/identity/permission-page-http.ts`
+- **The lane test passes acceptance commands that still fall back to another lane's database**
+  Người dùng thấy gì: Nhiều lệnh chạy bài cơ sở dữ liệu của bộ nghiệm thu vẫn tự rơi sang cơ sở dữ liệu của làn khác nếu người chạy quên đặt làn. Bài kiểm báo xanh dù vậy.
+  Căn cứ: Chỉ ảnh hưởng người vận hành chạy nhầm làn chứ không chạm dữ liệu người dùng, hợp đồng đã giao phần này cho một hàng sau, và chạy lại là gỡ được.
+  file: `tests/db-helpers-lane.test.ts`
   severity: medium
-  Đề xuất: new-contract
+  Đề xuất: known-limits
 
-- **The admin log page swallows a read error with no log**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Khi trang nhật ký quản trị không đọc được, người dùng thấy trạng thái lỗi nhưng đội vận hành không biết vì sao.
-  Căn cứ: Người dùng thấy lỗi rõ và tải lại được, không lộ hay mất dữ liệu; chỉ làm khó chẩn đoán nên gộp vào việc ghi lỗi chung. Nơi nhận: hàng quét lại (sửa cả khuôn nuốt lỗi 500 của kho) (giám sát G-0912-78).
-  file: `src/app/(app)/settings/admin-log/page.tsx`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Copied old reveal lines record the person's CURRENT roles under 'roles at the time', and an empty set for anyone who has left**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Các dòng cũ về việc xem số điện thoại có thể hiện vai trò hiện tại của người xem thay vì vai trò lúc họ xem, và người đã nghỉ thì không hiện vai trò.
-  Căn cứ: Chỉ sai phần vai trò ghi chú trên dòng cũ, không mất hay lộ dữ liệu; migration đã chạy nên sửa đắt, ghi thành hạn chế đã biết là hợp lý. Nơi nhận: hàng sửa-sau-gộp của 19a (dãy I) (giám sát G-0912-78).
-  file: `db/migrations/032_nhat_ky_quan_tri.sql`
-  severity: low
-  Đề xuất: new-contract
-
-- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ điểm-case): «bốn khổ» đếm theo danh sách tự liệt kê, không theo bảng trạng thái, nên thiếu ST-admin-log-no-results và trạng thái tải lần đầu**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Hai trạng thái của trang nhật ký (không có kết quả và đang tải lần đầu) chưa được kiểm ở mọi cỡ màn hình, nên lỗi tràn ngang ở đó có thể lọt qua.
-  Căn cứ: Chỉ là chỗ hở của phép kiểm, không ảnh hưởng dữ liệu; nếu lỗi bố cục xảy ra người dùng vẫn dùng được, nên ghi lại thay vì mở việc. Nơi nhận: hàng sửa-sau-gộp của 19a (dãy I) (giám sát G-0912-78).
-  file: `tests/e2e/bang-quyen-va-nhat-ky.spec.ts`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): lời hứa «hai dòng cùng lúc ở mép trang không lặp không mất» chỉ được đo trên CSDL giả tự cài lại phép so con trỏ**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Nếu hai dòng nhật ký cùng thời điểm rơi đúng mép trang, có thể bị lặp hoặc mất khi bấm «Xem thêm» mà bài kiểm vẫn xanh.
-  Căn cứ: Hiếm gặp nhưng nếu xảy ra người xem nhật ký có thể bỏ sót một dòng; sửa cần dựng ca thật trên CSDL nên ghi hạn chế trước. Nơi nhận: hàng sửa-sau-gộp của 19a (dãy I) (giám sát G-0912-78).
-  file: `tests/admin-log.test.ts`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Hình dạng 4 (âm-tính một mình): phép kiểm «trang quyền không có nút» không có ca phá đối chứng dương, trái với lời đầu tệp**
-  Người dùng thấy gì: Mã của hàng 19a (bảng quyền và nhật ký quản trị) đã gộp tối nay, không phải của hàng này. Bài kiểm xác nhận trang quyền không có nút bấm chưa được chứng minh là bắt được một nút thật, nên có thể bỏ lọt trong trường hợp lạ.
-  Căn cứ: Ảnh hưởng nhỏ, chỉ là độ tin cậy của bài kiểm, không tác động người dùng; chi phí thêm ca phá vượt lợi ích nên chấp nhận. Nơi nhận: hàng sửa-sau-gộp của 19a (dãy I) (giám sát G-0912-78).
-  file: `tests/bang-quyen-va-nhat-ky.test.tsx`
-  severity: low
-  Đề xuất: new-contract
-
-- **Break case reports the wrong reason when the half-upgraded database cannot be built (r4)**
-  Người dùng thấy gì: Khi chính bước dựng cơ sở thử hỏng, dòng báo đổ lỗi nhầm chỗ, người đọc có thể tìm sai chỗ trước. Bài vẫn đỏ, nên không có gì lọt qua.
-  Căn cứ: Hại nhẹ: kết quả vẫn là đỏ rõ ràng, chỉ lời giải thích sai; chạy lại hoặc xem mã thoát là thấy nguyên nhân thật.
+- **When the half-upgraded database cannot be built, the real error is replaced by a misleading message**
+  Người dùng thấy gì: Khi bộ kiểm không dựng được cơ sở dữ liệu thử, nó in ra dòng báo là đã qua thay vì nói lỗi thật. Người chấm khó biết vì sao phép đo đỏ.
+  Căn cứ: Kết quả cuối vẫn đỏ nên không cho qua nhầm, chỉ làm chẩn đoán chậm hơn; người dùng không bị ảnh hưởng.
   file: `_acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 3: chỉ kiểm chuỗi 'DB_LANE=' có mặt, trong khi bài hứa mỗi lệnh dùng dãy của chính nó (r4)**
-  Người dùng thấy gì: Một lệnh chạy bài CSDL khai trong cấu hình nghiệm thu vẫn có thể lặng lẽ rơi về dãy của người khác khi thiếu tên dãy, nên lượt chạy của người này có thể chạm cơ sở thử của người kia. Chỉ ảnh hưởng lượt chạy thử, không chạm dữ liệu công ty.
-  Căn cứ: Chỉ trong môi trường thử, không mất gì, nhưng dáng sự cố cũ có thể quay lại mà không ai thấy; hợp đồng đã giao chỗ này cho hàng quét lại.
+- **Hình dạng 4 (assertion âm-tính-một-mình): chỗ (v) của c4 kiểm «môi trường thật không ra đĩa» nhưng phép kiểm không thể đỏ**
+  Người dùng thấy gì: Một phép đo hứa bảo đảm giá trị môi trường thật của máy không bị ghi ra đĩa, nhưng nó không bao giờ đỏ được. Nếu mã ghi nhầm thì phép đo vẫn báo an toàn.
+  Căn cứ: Nếu rò thật thì có thể lộ thông tin máy, nhưng phép đo này chỉ là lớp bảo đảm thêm và các lớp che giá trị vẫn đang chạy; nên ghi rõ giới hạn và xếp việc đo thật cho hàng sau.
+  file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
+  severity: high
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): nửa L4 của ca pha-plan-mang-env là phép lặp lại chính bên ghi**
+  Người dùng thấy gì: Một nửa phép kiểm về việc giá trị thật của máy không ra đĩa chỉ đọc lại những gì chính bên ghi đã che, nên nó không đo được gì thêm.
+  Căn cứ: Không có dữ liệu nào bị lộ trong thực tế hiện tại, và bên ghi đã che giá trị; thiếu là độ tin cậy của phép đo chứ không phải lỗi người dùng thấy.
+  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/kiem.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): tu-kiem của ci.mjs không đi qua headRule/stateFor, tức đường mã đo thật dùng**
+  Người dùng thấy gì: Chỗ vừa nới (bỏ so đầu nhánh khi PR đã gộp) chưa có ca thử nào giữ. Nếu sau này nó hỏng thì việc kiểm có thể không đỏ.
+  Căn cứ: Chỉ là khoảng trống của bộ tự kiểm, không ảnh hưởng người dùng và dễ bổ sung sau khi cần.
+  file: `_acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): hai bản phá lane-mac-dinh-n và lane-bai-db-mac-dinh chỉ ghim «exit 1», không có đối chứng chưa phá**
+  Người dùng thấy gì: Hai ca thử cố ý làm hỏng chỉ cho biết bài kiểm đỏ, không cho biết đỏ đúng vì chỗ cấy lỗi. Nên có thể đỏ vì lý do khác mà vẫn được tính là đạt.
+  Căn cứ: Làm giảm độ tin cậy của phép đo nhưng không gây mất dữ liệu hay lỗi cho người dùng, và thêm đối chứng sau là việc rẻ.
+  file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là quan hệ): bài kiểm config.yaml nhận cả lệnh có lane mặc định**
+  Người dùng thấy gì: Bài kiểm chỉ xem có chữ khai làn hay không, nên lệnh khai làn mặc định sang làn khác vẫn qua. Người chạy từ phiên chưa đặt làn có thể chạm nhầm cơ sở dữ liệu của làn khác.
+  Căn cứ: Chỉ ảnh hưởng người vận hành, không đụng dữ liệu người dùng, và hợp đồng đã giao phần này cho hàng quét lại sau.
   file: `tests/db-helpers-lane.test.ts`
   severity: medium
-  Đề xuất: new-contract
-
-- **Hình dạng 4: kiểm âm một mình, không có đối chứng dương, ở chỗ (v) của E5: biến canh của môi trường thật 'không ra đĩa' (r4)**
-  Người dùng thấy gì: Một phép an toàn — biến môi trường thật của máy không bị ghi ra đĩa khi tự kiểm — có thể vẫn xanh dù lời bảo đảm ấy gãy, nên một lần lộ biến thật vào tệp có thể không ai thấy.
-  Căn cứ: Ca phá chính vẫn đi đúng đường thật, vế này chỉ là lưới thứ hai; rủi ro là bỏ sót một lần lộ trong công cụ kiểm, sửa sau tốn ít.
-  file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
-  severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 3/1: coi 'có tệp khoang.txt' là 'phép đã neo', thay vì đo mã của phép thôi đọc tham chiếu sống (r4)**
-  Người dùng thấy gì: Một phép có thể được tính là đã neo vào khoảng commit cố định chỉ vì hồ sơ có tệp khoảng, dù phép vẫn đọc nhánh chính đang chạy. Các chỗ hôm nay vô hại, nhưng một chỗ đọc sống thêm sau sẽ lọt.
-  Căn cứ: Hôm nay không có gì sai và không chạm dữ liệu người dùng; chỗ yếu chỉ có hại khi về sau ai thêm một chỗ đọc sống, và lệnh quét vẫn liệt nó ra.
-  file: `_acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs`
-  severity: medium
-  Đề xuất: known-limits
-
-⚠ Cụm ngoài vùng phủ: 3/7 lỗi rơi vào file không bộ đo nào phủ (src/modules/identity/admin-log-http.ts, src/modules/identity/permission-page-http.ts, src/app/(app)/settings/admin-log/page.tsx) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

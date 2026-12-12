@@ -1,170 +1,163 @@
 ---
 schema_version: 2
 feature_slug: luat-cham-va-bai-do-hong
-verdict: PENDING-JUDGMENT
-failed_evals: []
+verdict: REJECT
+failed_evals: ["E7","E9"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 664f5d9bcbd377cabd0411c8d86ea48a16d92fcf
+verified_commit: 720d795364fb5031f9f0cde2e24877dd3d9b9101
 human_signoff:
 ---
 
 # Evidence Report: luat-cham-va-bai-do-hong
 
-Round 5. Mọi phép máy đều xanh; còn một phép phán đoán (E7j) chờ người quyết ở Cổng 2.
+Round 6. Bo test khong chay: eval do E7, E9 (lenh suite `make check`, `npm run build` bi bo qua o round nay, khong co khoi SUITE).
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS (mang từ vòng 4) |
+| E2 | AC-2 | script | PASS |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | PASS (mang từ vòng 4) |
+| E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS (mang từ vòng 4) |
-| E7j | AC-7 | judgment | UNCERTAIN |
-| E8 | AC-8 | script | PASS (mang từ vòng 4) |
-| E9 | AC-9 | script | PASS |
+| E7 | AC-7 | script | FAIL |
+| E7j | AC-7 | judgment | FAIL |
+| E8 | AC-8 | script | PASS |
+| E9 | AC-9 | script | FAIL |
+| E10 | AC-9 | script | PASS |
+
+Lenh fail khong gan eval: khong co. Hai lenh fail (`kiem.mjs --khong-noi --khoang` va `kiem.mjs --tu-kiem-neo`) deu da gan vao E7 va E9.
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-luat-cham-va-bai-do-hong-E1-r5
+  run_id: minted-luat-cham-va-bai-do-hong-E1-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T14:25:56Z
+  verified_at: 2026-12-12T01:07:53Z
   output: |
     luat: make ontology xanh
 
 - eval: E2
-  run_id: minted-luat-cham-va-bai-do-hong-E2-r4
+  run_id: minted-luat-cham-va-bai-do-hong-E2-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T13:36:44Z
-  carried_from_round: 4
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    carry-forward tu round 4 — delta khong cham paths cua eval
+    agents: trên cây 1 dòng trỏ wiki/decisions/0056-luat-cham-bai-do.md · trong khoảng a4d0ce1b..fcd336d2 +1 −0 dòng
 
 - eval: E3
-  run_id: r5-l2-1-20261209142556
+  run_id: minted-luat-cham-va-bai-do-hong-E3-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T14:25:56Z
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    lop: cây = bảng + danh sách chuyển (35 tệp C5, 212 phép C1/C2 ở 28 hồ sơ) · mọi dòng danh sách có trên main c0c2f394 · hàng quet-lai-lop-bai-do-tren-main nhận
+    lop: cây = bảng + danh sách chuyển (42 tệp C5, 272 phép C1/C2 ở 35 hồ sơ) · mọi dòng danh sách có trên main a4d0ce1b · hàng quet-lai-lop-bai-do-tren-main nhận
 
 - eval: E4
-  run_id: minted-luat-cham-va-bai-do-hong-E4-r5
+  run_id: minted-luat-cham-va-bai-do-hong-E4-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T14:25:56Z
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    dem-migration: số tệp lấy từ cây (33 migration) · bản chép thêm 1 tệp giả → in 34 · bản phá viết cứng → đỏ
+    dem-migration: số tệp lấy từ cây (35 migration) · bản chép thêm 1 tệp giả → in 36 · bản phá viết cứng → đỏ
 
 - eval: E5
-  run_id: minted-luat-cham-va-bai-do-hong-E5-r4
+  run_id: minted-luat-cham-va-bai-do-hong-E5-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T13:36:44Z
-  carried_from_round: 4
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    carry-forward tu round 4 — delta khong cham paths cua eval
+    c4: 5/5 chỗ có lượt đỏ thật
 
 - eval: E6
-  run_id: minted-luat-cham-va-bai-do-hong-E6-r5
+  run_id: minted-luat-cham-va-bai-do-hong-E6-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T14:25:56Z
+  verified_at: 2026-12-12T01:07:53Z
   output: |
     lane-helpers: tests/db-helpers-lane.test.ts đạt
 
 - eval: E7
-  run_id: minted-luat-cham-va-bai-do-hong-E7-r4
-  exit_code: 0
+  run_id: minted-luat-cham-va-bai-do-hong-E7-r6
+  exit_code: 1
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T13:36:44Z
-  carried_from_round: 4
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    carry-forward tu round 4 — delta khong cham paths cua eval
+    DO khong-noi: khong-noi.diff lệch khoảng commit (bản mới: .acceptance-runs/luat-cham-va-bai-do-hong/khong-noi.moi.diff)
 
 - eval: E8
-  run_id: minted-luat-cham-va-bai-do-hong-E8-r4
+  run_id: minted-luat-cham-va-bai-do-hong-E8-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T13:36:44Z
-  carried_from_round: 4
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    carry-forward tu round 4 — delta khong cham paths cua eval
+    adopt-checks: E4 E6 E7 xanh trên 720d7953 (chứa main a4d0ce1b) · bảng lớp ghi «đã sửa ở #136»
 
 - eval: E9
-  run_id: minted-luat-cham-va-bai-do-hong-E9-r5
-  exit_code: 0
+  run_id: minted-luat-cham-va-bai-do-hong-E9-r6
+  exit_code: 1
   baseline: n-a
   verifier: _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs
-  verified_at: 2026-12-09T14:25:56Z
+  verified_at: 2026-12-12T01:07:53Z
   output: |
-    tu-kiem-neo: 7 phép so khoảng · 0 phép đọc origin/main hay điểm rẽ · bản chép có commit sau đỉnh chạm vùng → 3/3 vẫn xanh
+    DO tu-kiem-neo: E7 đỏ trên bản chép sau đỉnh: DO khong-noi: khong-noi.diff lệch khoảng commit
 
-### Lệnh suite (hồi quy)
-
-- cmd: make check
-  run_id: minted-luat-cham-va-bai-do-hong-SUITE-make_check-r5
+- eval: E10
+  run_id: minted-luat-cham-va-bai-do-hong-E10-r6
   exit_code: 0
-  verified_at: 2026-12-09T14:25:56Z
+  baseline: red
+  verifier: config:executors.script.e2e
+  verified_at: 2026-12-12T01:07:53Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
-- cmd: npm run build
-  run_id: minted-luat-cham-va-bai-do-hong-SUITE-build-r5
-  exit_code: 0
-  verified_at: 2026-12-09T14:25:56Z
-
-- cmd: DATABASE_URL= make e2e
-  run_id: minted-luat-cham-va-bai-do-hong-SUITE-DATABASE_URL_make_e2e-r5
-  exit_code: 0
-  verified_at: 2026-12-09T14:25:56Z
-
-### Phép phán đoán
+### Judgment
 
 - eval: E7j
-  judged_by: judge-subagent (fresh context)
-  verdict: UNCERTAIN
-  rationale: Ba hội đồng không đồng ý. khong-noi-moi.diff nới rõ ở dòng 470 (E1t của migration-vai-chu-khong-sieu-cap hạ từ «6/6 ca đúng» xuống «≥ 4/6»), nhưng khong-noi.diff còn dòng nâng timeout nhóm AC-2 của chuan-hoa-mau.spec.ts từ 30 giây lên 60 giây mà đầu vào không cho biết giới hạn thời gian có tính là «ngưỡng» hay không.
+  judged_by: hoi dong 3 lang kinh (fresh context)
+  proposal: FAIL
+  votes:
+    - domain-correctness: FAIL — Không tệp nào là «không nới». Cả hai nới ngưỡng tự kiểm của migration-vai-chu-khong-sieu-cap («5/5 ca đúng» thành «≥ 4/6») và nới timeout AC-2 (30 giây thành 60 giây). Riêng khong-noi.diff còn bỏ vế so đầu nhánh của ci.mjs khi PR #134 đã gộp.
+    - operational-feasibility: FAIL — khong-noi-moi.diff nới rõ ràng: E1t của migration-vai-chu-khong-sieu-cap ghi «tu-kiem: ≥ 4/6 ca đúng» (dòng 470) thay cho đòi đủ, nên 2 trên 6 bản phá có thể không đỏ mà vẫn qua. khong-noi.diff không nới ngưỡng đo hay bỏ ca đỏ nào ở E1t (đòi «6/6», dòng 558) và AC-2 44→32 là bỏ 12 ô lưới tự so, có thêm ca đỏ, nhưng có ba chỗ nới thật cần người xác nhận: điều kiện đầu nhánh của dat-khoa ci.mjs bị bỏ khi PR đã gộp (dòng 143-206), timeout nhóm AC-2 tăng 30 s lên 60 s (dòng 1733), mã băm của dang-nhap-vai.ts trong dang-nhap-giu-loi.test.ts bị đổi (dòng 1131-1132).
+    - spec-alignment: FAIL — Không có tệp nào là «không nới». Cả hai đều hạ kỳ vọng tự kiểm của migration-vai-chu-khong-sieu-cap từ «5/5 ca đúng» xuống «≥ 4/6», là sàn lỏng hơn khi số ca đã tăng. Riêng khong-noi.diff còn bỏ vế so đầu nhánh của ci.mjs ở dat-khoa-cau-hoi-hien khi PR đã gộp. Lăng kính này đọc hết khong-noi.diff nhưng chỉ đọc khoảng 767 trên 1852 dòng của khong-noi-moi.diff; phần còn lại của tệp mồi chưa soát, nên có thể còn chỗ nới khác.
   required_evidence:
-    - Câu AC-7 và định nghĩa «ngưỡng» trong _acceptance/luat-cham-va-bai-do-hong/contract.md; nếu ngưỡng chỉ gồm dung sai và số đếm thì timeout 60 giây không phải nới
-    - Chứng minh dòng timeout 60_000 đã có sẵn ở main hoặc #217 (42b5d3b6) bằng `git show 42b5d3b6 -- tests/e2e/chuan-hoa-mau.spec.ts` hoặc `git grep -n "timeout: 60_000" origin/main -- tests/e2e/chuan-hoa-mau.spec.ts`
-    - Lời duyệt của chủ kho hoặc dòng sổ quyết định chấp nhận việc nâng timeout AC-2 từ 30 giây lên 60 giây
+    - khong-noi.diff dòng 469-470 và khong-noi-moi.diff dòng 469-470: E1t của migration-vai-chu-khong-sieu-cap đổi «tu-kiem: 5/5 ca đúng» thành «tu-kiem: ≥ 4/6 ca đúng». Cần kỳ vọng ghim đúng «6/6» khớp kiem.mjs --tu-kiem (in dòng cuối «tu-kiem: 6/6»).
+    - khong-noi.diff dòng 1733 (và khong-noi-moi.diff dòng 1636): tests/e2e/chuan-hoa-mau.spec.ts nới timeout nhóm AC-2 từ 30 giây lên 60 giây. Cần số đo CI (run 47667561614, 47711206012) hoặc dòng sửa-sau-ký cho phép, và một lượt `npx playwright test tests/e2e/chuan-hoa-mau.spec.ts -g "AC-2 · "` ở một khổ cho thấy ngưỡng ΔE ≤ 3 và số ô 32 không đổi.
+    - khong-noi.diff dòng 95-106 và 143-206: dat-khoa-cau-hoi-hien/evals.yaml (E6, E7) và rang/ci.mjs bỏ phép so đầu nhánh GitHub với bản đang chấm khi PR #134 đã gộp (headRule). Cần lời chủ kho trong decisions.jsonl, hoặc phép so đầu cuối đã ghim với ca đỏ cho đầu nhánh khác; kèm kết quả `DAT_KHOA_PR_STATE=OPEN node _acceptance/dat-khoa-cau-hoi-hien/rang/ci.mjs --tu-kiem`.
+    - khong-noi.diff dòng 1131-1132: mã băm tests/e2e-db/dang-nhap-vai.ts đổi; cần `git diff` riêng của tệp cho thấy chỉ bỏ mặc định `?? "5563"`, không đổi bước đăng nhập.
+    - chuan-hoa-he-design E3: ma trận 44 ô xuống 32 lần so; cần `bash _acceptance/chuan-hoa-he-design/rang/chay.sh E3` in «32 of 32».
   human_override:  # chi nguoi ghi
 
-Panel đề xuất (E7j), mỗi thành viên giữ nguyên bất đồng:
-- domain-correctness: UNCERTAIN — khong-noi-moi.diff có nới rõ ở dòng 470 (E1t hạ từ «6/6 ca đúng» xuống «≥ 4/6»). Ở khong-noi.diff không thấy kỳ vọng nào bị hạ, ca đỏ nào bị bỏ hay phép nào thôi đo; riêng dòng 1636 (chuan-hoa-mau.spec.ts) nâng timeout nhóm AC-2 từ 30 giây lên 60 giây, và đầu vào không cho biết giới hạn thời gian có tính là «ngưỡng» hay không nên không dám kết luận «không nới».
-- operational-feasibility: FAIL — khong-noi-moi.diff nới rõ: dòng E1t hạ «6/6 ca đúng» xuống «≥ 4/6» nên hai ca đỏ có thể mất mà vẫn đạt. khong-noi.diff cũng chưa hoàn toàn «không nới»: chuan-hoa-mau.spec.ts (khoảng dòng 1636 của tệp diff) tăng timeout nhóm AC-2 từ 30 giây lên 60 giây, việc này không có trong design.md vốn khẳng định mọi sửa ở (c) chỉ siết hoặc neo. Phần còn lại không nới: 44 xuống 32 ô chỉ bỏ 12 ô lưới tự so và thêm ca đỏ mới; các số 5 lên 6 chỉ phản ánh thêm một câu hỏi.
-- spec-alignment: PASS — khong-noi.diff: không nới. Các chỗ đổi con số đều siết hoặc giữ nguyên: 44 xuống 32 chỉ bỏ 12 ô lưới tự so (độ lệch luôn bằng 0, không đo gì) và thêm ca đỏ «grid with itself», «measured 30 of 32 cells»; phần còn lại là neo khoảng commit, bỏ mặc định dãy, thêm ca đỏ. Hai chỗ cần người biết nhưng không làm phép thôi đo: timeout AC-2 30 giây lên 60 giây (ô đo và ngưỡng giữ nguyên) và băm ghim dang-nhap-vai.ts đổi ở dang-nhap-giu-loi.test.ts (dòng 1035-1044, có lời giải thích). khong-noi-moi.diff giống khong-noi.diff ở mọi chỗ đã đối chiếu, trừ một chỗ nới: dòng 470, ca E1t «6/6 ca đúng» bị hạ thành «≥ 4/6 ca đúng».
-
 ## Known limits
-
-Người đọc sạch lần ba (trên 40035751) nêu các chỗ phép đo hẹp hơn lời, không câu nào sai trên cây; chỗ (a) đã siết ở 3e9fa5b4 (danh sách chuyển phải mang đúng chữ dòng của main, bản phá lop-viet-de), chỗ (b) là mục ngoài hợp đồng «tệp khoảng tính là đã neo» ở dưới:
-- (c) AC-3 «còn xanh trên cây»: phép nặng chỉ được liệt kê, không phép nào của hồ sơ này chạy chúng; làn ghim lại của năm hồ sơ là chỗ chạy thật.
-- (d) AC-3 dòng «Thêm <ngày>»: máy chỉ xem dòng chú thích gần nhất có đúng dạng, không xét ngày và không xét chính dòng ấy viết trước hay sau lần sửa đầu.
-- (e) AC-6 «dừng trước migrate.sh, nói tên biến thiếu»: chỉ đo hành vi ở migrate() của tests/db/helpers.ts; các tệp khác dưới tests/db, tests/support chỉ quét tĩnh dáng ??, ||, :- nên không bắt một chỗ đọc thẳng biến không mặc định hay mặc định viết bằng ? : hay if. Hôm nay mọi chỗ đều qua laneVar.
-- (f) AC-6 vế ba: bài chỉ đọc dòng dạng key: "…" của cấu hình nghiệm thu và định phạm vi bằng bốn chuỗi; ci_db_thu (chạy make ci-db, tự đặt dãy trong ci-thu.sh) nằm ngoài phép đo.
-- (g) Lệnh quét bỏ thư mục của chính hồ sơ này; E9 chỉ đo lớp C1 trong rang/ của hồ sơ, không đo C5, nên một mặc định dãy thêm vào đó không đỏ. Hôm nay các chỗ khớp ở đó chỉ là chuỗi cấy của bản phá.
 
 ## Ngoài hợp đồng
 
 ## Analyst
 
-carried tu round 4 — baseline khong do lai round nay.
+none — moi eval feature deu red tren baseline (co phan biet). Luu y: chi E10 do duoc baseline (red); cac eval con lai khong do duoc nen khong the khang dinh phan biet.
 
-none — khong co eval nao duoc liet ke la khong-phan-biet; moi eval ghi baseline n-a vi round nay khong do lai. Lenh suite xanh ca hai phia la regression-guard binh thuong.
+Baseline khong do
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --luat: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --agents --khoang: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --lop: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --dem-migration: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --c4: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --lane-helpers: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --khong-noi --khoang: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --adopt-checks: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
+- node _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs --tu-kiem-neo: bo qua baseline: tep _acceptance/luat-cham-va-bai-do-hong/rang/kiem.mjs co o cay dang kiem nhung chua co o merge-base a4d0ce1bd15257eb349b111680d8e9624c777330 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -172,5 +165,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1-4: xem lich su round truoc trong cac ban evidence da luu; round 4 PASS ben may tren 6c5f82ff, sua trong hop dong.
-Round 5: E1, E3, E4, E6, E9 chay lai va xanh; E2, E5, E7, E8 mang tu round 4 (delta khong cham paths cua eval); E7j chua duoc nguoi quyet nen verdict PENDING-JUDGMENT.
+Round 6: E7, E9 failed — khong-noi.diff lệch khoảng commit (E7), và E9 đỏ theo E7 trên bản chép sau đỉnh; hội đồng E7j cũng bác vì còn chỗ nới ngưỡng và timeout. Returned to implementation.

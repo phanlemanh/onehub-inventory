@@ -1927,6 +1927,19 @@ index 4004f083..68bea6a9 100644
    test("Esc writes nothing, Tab writes and moves on", async ({ page }) => {
      wideOnly();
      await openAt(page, "/inventory");
+diff --git a/tests/e2e/gui-link.spec.ts b/tests/e2e/gui-link.spec.ts
+index eca732eb..0461d17b 100644
+--- a/tests/e2e/gui-link.spec.ts
++++ b/tests/e2e/gui-link.spec.ts
+@@ -331,6 +331,8 @@ test.describe("gui-link · Inventory on the sample company", () => {
+       expect(shares.length).toBeGreaterThanOrEqual(2);
+       expect([...new Set(shares.map((s) => s.url))], "one link shared").toEqual([url]);
+       await at("inventory-sent", colorScheme);
++      // The «Đã gửi» toast fades out on its own; measured mid-fade it fails contrast under load (2/24 red, 12/12).
++      await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
+
+       // The open record's row (the owner 08/12 15:32 «Làm dấu rõ hơn»): opened from its code, it keeps its number and
+       // is drawn apart, its tint and its 4 px edge; no open button stands in the number column.
 diff --git a/tests/support/lane.ts b/tests/support/lane.ts
 new file mode 100644
 index 00000000..d06566c2
