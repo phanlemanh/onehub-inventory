@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/bo-chip-cho-nha-dia-chi/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-12
@@ -64,3 +64,5 @@ một lớp và mỗi lớp các hàng của ma trận E1 (14 hàng, 14 phép so
   trình duyệt nào.
 - Hướng sửa đề xuất lúc mở hàng («chỉ giữ khi lúc mở CÓ chỗ») làm đỏ ca đã ký của hàng cũ (AC-3 ở đây): địa chỉ mang
   một `place=` cây không có, lúc mở lưới không lọc chỗ. Vòng sửa theo lịch sử thay vì theo lúc mở — sổ ghi vì sao.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-13:
+  - Ngoài-1: Nhật ký chứng minh bài kiểm đỏ khi chưa sửa được ghi trên bản bài kiểm cũ hơn bản đã chấm. Người dùng không bị ảnh hưởng.
