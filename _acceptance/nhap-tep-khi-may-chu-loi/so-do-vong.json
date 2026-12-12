@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nhap-tep-khi-may-chu-loi",
-  "ghi_luc": "2026-12-12T00:31:47Z",
-  "vong_cham": 6,
+  "ghi_luc": "2026-12-12T01:14:45Z",
+  "vong_cham": 7,
   "luot": [
     {
       "vong": 1,
@@ -41,6 +41,11 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 7,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -87,8 +92,8 @@
     "nhat": 173
   },
   "gio_may": {
-    "gio_may": 72.93,
+    "gio_may": 73.65,
     "gio_cho": 108.75,
-    "phan_tram_tuan": 98.79
+    "phan_tram_tuan": 99.51
   }
 }
