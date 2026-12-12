@@ -737,14 +737,15 @@ export function ListingRecordFull({
     >
       <ul className="flex flex-col gap-1">
         {data.listings.map((l) => (
-          // (D) The listing in view says so, with no ground; the others read as links. Under 360 px each listing takes
-          // two even lines: its number and status, then its price and day.
+          // (D) The listing in view says so, with no ground; the others read as links. From 360 px each listing is one
+          // line (row VP10-3), the price and day cut short before the line breaks; under 360 px it takes two even
+          // lines: its number and status, then its price and day.
           <li
             key={l.id}
             data-listing-id={l.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+            className="flex items-center gap-x-3 gap-y-0.5 max-[360px]:flex-wrap"
           >
-            <span className="flex items-center gap-3 max-[360px]:w-full max-[360px]:justify-between">
+            <span className="flex shrink-0 items-center gap-3 max-[360px]:w-full max-[360px]:justify-between">
               {l.id === picked.id ? (
                 <span
                   aria-current="true"
@@ -766,7 +767,11 @@ export function ListingRecordFull({
               )}
               <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
             </span>
-            <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5">
+            {/* Cut short on a narrow line, the whole price and day stay in its hint; a screen reader reads them all. */}
+            <span
+              title={`${formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · ${l.createdOn}`}
+              className="ml-auto min-w-0 truncate text-sm text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5"
+            >
               {formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · {l.createdOn}
             </span>
           </li>
