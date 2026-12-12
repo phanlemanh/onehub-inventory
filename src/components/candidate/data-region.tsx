@@ -15,6 +15,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -45,9 +46,10 @@ import { DataGridColumnVisibility } from "@/components/reui/data-grid/data-grid-
 import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTableRowExpand } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-table-virtual";
-import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
+import { Frame, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
@@ -95,7 +97,7 @@ import {
   type RecordGuard,
   type RecordView,
 } from "./record-panel";
-import { RegionTitle, RegionToolbar } from "./region-header";
+import { RegionToolbar } from "./region-header";
 import { RowPickProvider, useRowPick, type RowPick } from "./row-pick";
 import { RowActions, type RecordAction } from "./row-actions";
 import {
@@ -221,8 +223,10 @@ const REGION_HEIGHTS = {
   // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
   // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
   // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
-  "--region-height": "calc(100dvh - 15.375rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 7.75rem - var(--strip-height, 0px))",
+  // D1 (owner, BH session 2026-11-27, row VP10-3): one frame and no visible title give back the title strip and the
+  // outer frame's padding and border, 55 px: 246 − 55 = 191 px, and 124 − 55 = 69 px (measured at 1440 × 900).
+  "--region-height": "calc(100dvh - 11.9375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 4.3125rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -1877,6 +1881,7 @@ export function DataRegion({
     (c) => !filterIsEmpty(filters[c.field]) && filterIsEmpty(cleared[c.field]),
   );
   const regionRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
   // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
   // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
@@ -1994,12 +1999,15 @@ export function DataRegion({
       </>
     );
   // The toolbar sits inside the grid when the grid shows, so its sheet tools reach the grid's table.
-  const toolbar = (tools: ReactNode) => (
+  // D1 (owner, BH session 2026-11-27): the count shows once, in the footer; full screen is the toolbar's last button.
+  const toolbar = (tools: ReactNode, trailing?: ReactNode) => (
     <RegionToolbar
       total={showsRows ? rows.length : undefined}
       shown={showsRows && narrowed ? shown.length : undefined}
       tools={tools}
       action={toolbarAction}
+      trailing={trailing}
+      showCount={false}
     />
   );
   const sheetTools =
@@ -2035,30 +2043,37 @@ export function DataRegion({
             </Button>
           }
         />
-        {/* From 768px only: on a phone the toolbar wraps and the phone has no full screen of its own (row 2b). */}
-        {canFullScreen ? (
-          <span className="hidden md:contents">
-            <Button
-              variant={fullScreen ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={fullScreen}
-              ref={fullScreenButtonRef}
-              data-slot="full-screen-toggle"
-              title={fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen}
-              onClick={toggleFullScreen}
-            >
-              {fullScreen ? (
-                <Minimize2Icon aria-hidden="true" />
-              ) : (
-                <Maximize2Icon aria-hidden="true" />
-              )}
-              <span className={FLOAT_LABEL}>
-                {fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen}
-              </span>
-            </Button>
-          </span>
-        ) : null}
       </div>
+    ) : null;
+  // From 768px only: on a phone the toolbar wraps and the phone has no full screen of its own (row 2b). D1: an icon with
+  // its name for assistive tech and a hint on hover or focus (rule of row VP12, AC-6), last in the toolbar.
+  const fullScreenWords = fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen;
+  const fullScreenTool =
+    sheetTools && canFullScreen ? (
+      <span className="hidden md:contents">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant={fullScreen ? "secondary" : "outline"}
+                size="icon-sm"
+                aria-label={fullScreenWords}
+                aria-pressed={fullScreen}
+                ref={fullScreenButtonRef}
+                data-slot="full-screen-toggle"
+                onClick={toggleFullScreen}
+              />
+            }
+          >
+            {fullScreen ? (
+              <Minimize2Icon aria-hidden="true" />
+            ) : (
+              <Maximize2Icon aria-hidden="true" />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{fullScreenWords}</TooltipContent>
+        </Tooltip>
+      </span>
     ) : null;
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
@@ -2246,7 +2261,7 @@ export function DataRegion({
             data-slot="toolbar-box"
             className="@container/toolbar empty:hidden"
           >
-            {toolbar(sheetTools)}
+            {toolbar(sheetTools, fullScreenTool)}
           </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
@@ -2327,6 +2342,7 @@ export function DataRegion({
             : ""
         }
         data-full-screen={fullScreen || undefined}
+        aria-labelledby={titleId}
         style={REGION_HEIGHTS}
         className={`group/region mr-(--record-pinned,0px) flex min-w-0 flex-col bg-background ${PINNED_EDGE_CLASS}`}
       >
@@ -2347,7 +2363,10 @@ export function DataRegion({
             data-layout={twoLayouts ? "phone" : undefined}
             className={cn("-mx-4 min-w-0", twoLayouts && "md:hidden")}
           >
-            <h2 className="sr-only">{title}</h2>
+            {/* One id per page: the table's heading names the region whenever the table is drawn too. */}
+            <h2 id={isPhone ? titleId : undefined} className="sr-only">
+              {title}
+            </h2>
             {status === "partial" ? (
               <div className="px-4 pb-2">
                 <RegionPartial onRetry={onRetry} />
@@ -2357,14 +2376,20 @@ export function DataRegion({
           </div>
         ) : null}
         {phoneList && isPhone && gridShown ? null : (
+          // D1 (owner, BH session 2026-11-27): one frame, the panel's own border, and no visible title; the region keeps
+          // its heading for screen readers and is named by it.
           <Frame
-            className={cn("min-w-0", twoLayouts && gridShown && "max-md:hidden")}
+            variant="ghost"
+            className={cn(
+              "min-w-0 gap-0 bg-transparent p-0",
+              twoLayouts && gridShown && "max-md:hidden",
+            )}
             data-layout={twoLayouts && gridShown ? "table" : undefined}
           >
-            <FrameHeader>
-              <RegionTitle title={title} />
-            </FrameHeader>
             <FramePanel className="flex min-w-0 flex-col gap-3 p-0">
+              <h2 id={titleId} className="sr-only">
+                {title}
+              </h2>
               {gridShown ? null : <div className="px-3 pt-3 empty:hidden">{toolbar(null)}</div>}
               {status === "partial" && rows.length > 0 ? (
                 <div className="px-3">
