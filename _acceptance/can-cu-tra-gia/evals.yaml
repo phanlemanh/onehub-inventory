@@ -69,6 +69,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/compare-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đăng nhập Đầu chủ trên Postgres của lượt có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
       - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440)"
       - "Gõ «2,6 tỷ» vào Giá đáy mới ở tab So giá, sang Tính giá rồi về So giá; chụp tab So giá"
@@ -123,6 +124,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đầu chủ mở trạng thái Gọi của một căn mình giữ chưa có số phòng ngủ ở 1440; sang tab So giá; chụp"
       - "Mở trạng thái Gọi của một căn có số phòng ngủ ở toà có căn cùng loại; sang tab So giá; chụp"
     expected: "căn chưa có phòng ngủ: đầu khối «Cả toà · n căn», mức giữa «—» kèm «chưa thành dải», nút ⓘ nói «Căn này chưa có số phòng ngủ nên liệt cả toà», danh sách gồm căn nhiều số phòng ngủ của cùng toà và không thanh dải (theo Hỏi-9); căn có phòng ngủ: chỉ căn cùng số phòng ngủ, trạng thái chỉ Đang bán hay Đang giao dịch"
@@ -142,6 +144,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Trên dữ liệu mẫu có toà với 4 căn cùng loại (một căn lệch xa), mở tab So giá của một căn trong toà ở 1440; chụp"
       - "Mở tab So giá của căn ở toà chỉ có 1 căn cùng loại; chụp"
       - "Mở tab So giá của căn ở toà không có căn cùng loại; chụp"
@@ -162,6 +165,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/compare-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đầu chủ mở tab So giá ở 1440 trên toà có căn bao phí và căn không bao phí cùng loại; chụp danh sách"
       - "Sang tab Tính giá ở ngăn hai cột; chụp bản gọn"
     expected: "danh sách có cột Mã căn, Diện tích, Giá chào kèm điều kiện phí, Về tay, Trạng thái, xếp về tay tăng; không câu hay nút nào gợi ý giá nên đưa; không dòng giá thị trường"
@@ -182,6 +186,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/floor-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đầu chủ mở tab So giá ở 1440 của căn có ba giá đáy đã ghi ở ba cuộc gọi; chụp khối Giá đáy chủ nói"
       - "Mở tab So giá của căn chưa có giá đáy; chụp"
       - "Đăng nhập Đầu khách, gọi GET /api/v1/listings/{id}/floor-prices của căn ấy trong trình duyệt; ghi mã trả về và thân"
@@ -211,6 +216,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/floor-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đầu chủ mở trạng thái Gọi ở 1440, chọn «Giữ giá», sang tab So giá, gõ «2,6 tỷ» vào Giá đáy mới; chụp"
       - "Bấm «Lưu cuộc gọi»; mở lại trạng thái Gọi của căn ấy, sang tab So giá; chụp"
       - "Chọn «Không nghe máy»; sang tab So giá; chụp ô Giá đáy mới"
@@ -231,6 +237,7 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/compare-*.tsx, src/modules/listings/ui/record-parts/floor-*.tsx]
     steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
       - "Đầu chủ mở trạng thái Gọi ở 1440; chặn riêng yêu cầu /comparables trong trình duyệt; sang tab So giá; chụp"
       - "Bỏ chặn, bấm «Thử lại»; chụp"
     expected: "khối Cùng loại trong toà nói lỗi kèm «Thử lại», khối Giá đáy chủ nói vẫn đúng và ô Giá đáy mới gõ được; sau Thử lại khối hiện dải"
