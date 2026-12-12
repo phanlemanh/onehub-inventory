@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
 screens: []
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: docs/superpowers/specs/2026-12-12-upgrade-design-assembly-0-142-0-design.md
