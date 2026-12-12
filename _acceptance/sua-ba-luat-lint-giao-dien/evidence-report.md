@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: baa68437c7c767bf50e317833ea7b436e34761e3
+verified_commit: 5921e20b0972c82595ede583c9ccd2c87fb46e7f
 human_signoff: Manh Phan 2026-11-26
 ---
 
@@ -153,3 +153,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval đạt, không eval nào hỏng. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-12, do luat-cham-va-bai-do-hong took main a4d0ce1b; lane V database, CI kit root
+run_id: repin-20261211T225325Z-63000
+sha: 5921e20b0972c82595ede583c9ccd2c87fb46e7f · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ), E10 (khoá làn đổi môi trường chạy eval so pin cũ)
