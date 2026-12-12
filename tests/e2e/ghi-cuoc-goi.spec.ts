@@ -219,3 +219,42 @@ test.describe("call mode of the unit record (row 14a)", () => {
     expect(rules, "axe-doi-chung: axe không báo chữ mờ").toContain("color-contrast");
   });
 });
+
+// AC-1, «rời Gọi thì ngăn về đúng độ rộng trước đó»: measured on the page, since the rule that keeps it is the panel's
+// (the call mode holds the column and no resize may write the pinned width meanwhile), not the pure width function.
+test.describe("roi-goi-tra-do-rong", () => {
+  test.skip(
+    ({ viewport }) => (viewport?.width ?? 0) !== 1440,
+    "one width is enough: the rule is not per width",
+  );
+
+  test("leaving the call mode gives the pinned column back its width and keeps the saved pin", async ({
+    page,
+  }) => {
+    await openKept(page, "folded");
+    const panel = page.locator('[data-slot="record-panel"]');
+    await page.locator('[data-slot="record-pin"]').click();
+    await expect(page.locator('[data-slot="record-pin"]')).toHaveAttribute("aria-pressed", "true");
+    const widthOf = async () => Math.round((await panel.boundingBox())?.width ?? 0);
+    const pinOf = async () =>
+      (await page.context().cookies()).find((c) => c.name === "ho_so_ghim")?.value;
+    await expect.poll(widthOf).toBeGreaterThan(0);
+    const before = await widthOf();
+    const pinBefore = await pinOf();
+
+    await page.locator('[data-slot="record-call-open"]').click();
+    await expect(mode(page)).toBeVisible();
+    await expect
+      .poll(widthOf, { message: "roi-goi-tra-do-rong: vào Gọi mà ngăn không rộng ra" })
+      .toBeGreaterThan(before);
+
+    await page.locator('[data-slot="call-foot"]').getByRole("button", { name: "Thôi" }).click();
+    await expect(mode(page)).toHaveCount(0);
+    await expect
+      .poll(widthOf, { message: "roi-goi-tra-do-rong: rời Gọi mà ngăn không về độ rộng cũ" })
+      .toBe(before);
+    expect(await pinOf(), "roi-goi-tra-do-rong: chế độ Gọi ghi đè độ rộng ghim đã lưu").toBe(
+      pinBefore,
+    );
+  });
+});

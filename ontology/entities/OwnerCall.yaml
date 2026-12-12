@@ -56,7 +56,19 @@ rules:
       stay.
     implemented_in: src/modules/listings/create.ts
 
-lifecycle: { via: Listing }
+lifecycle:
+  create: { action: recordOwnerCall }
+  query: { via: Listing }
+  update:
+    {
+      never: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034).",
+      decided_by: "Phan Le Manh, 2026-12-12",
+    }
+  delete:
+    {
+      never: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034).",
+      decided_by: "Phan Le Manh, 2026-12-12",
+    }
 
 code:
   model: src/modules/listings/

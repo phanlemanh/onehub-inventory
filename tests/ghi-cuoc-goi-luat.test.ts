@@ -56,7 +56,6 @@ describe("do-rong-15-o", () => {
     );
     if (!open) return;
     const state = beforeOf(from, area);
-    const was = recordWidth(state);
     const w = recordWidth({ ...state, held: true });
     expect(w, `do-rong-15-o: độ rộng Gọi phụ thuộc trạng thái trước (${from})`).toBe(
       callWidth(area),
@@ -67,7 +66,8 @@ describe("do-rong-15-o", () => {
     );
     expect(w, "do-rong-15-o: ngăn hẹp hơn 320").toBeGreaterThanOrEqual(PIN_MIN_WIDTH);
     expect(area - w, "do-rong-15-o: bảng còn dưới 480").toBeGreaterThanOrEqual(CALL_GRID_FLOOR);
-    expect(recordWidth(state), `do-rong-15-o: rời Gọi không trả độ rộng cũ (${from})`).toBe(was);
+    // «Rời Gọi trả độ rộng cũ» is the panel's rule, not this pure function's: tests/e2e/ghi-cuoc-goi.spec.ts measures it
+    // on the page (roi-goi-tra-do-rong). Compared here it would be a value against itself.
   });
 
   it("gives the widths of the approved design", () => {

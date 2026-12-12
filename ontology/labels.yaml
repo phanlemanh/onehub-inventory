@@ -1186,6 +1186,11 @@ concepts:
     own: true
     pref: Sửa căn
     en: Change a unit
+  RecordOwnerCall:
+    kind: action
+    own: true
+    pref: Ghi cuộc gọi chủ nhà
+    en: Record an owner call
   ActivateListing:
     kind: action
     own: true
