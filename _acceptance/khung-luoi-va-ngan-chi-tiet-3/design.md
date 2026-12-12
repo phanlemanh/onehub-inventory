@@ -45,7 +45,7 @@ bước S1-D thay ảnh để chủ kho đối chiếu.
 | D2 cuộn ngang | thanh 10 px của bộ kit nằm đè dòng cuối; không mờ mép | rãnh riêng 12 px dưới dòng cuối; mép phải mờ dần khi còn cột bên phải | quanh `DataGridScrollArea` trong `data-region.tsx` (không sửa `reui/`) |
 | D4 thẻ điện thoại | ô xám 64 px lặp mã toà; dòng 1 mã căn + giá; dòng 2 nơi + trạng thái | không ô xám khi chưa có ảnh; dòng 1 mã căn + trạng thái; dòng 2 «toà · dự án» hết bề ngang; vừa 320 | `listing-record.tsx`, `phone-list.tsx`, `inventory-grid.tsx` |
 | (e) nút lưu | sáu nút lưu chữ không đổi hay thiếu «…» (bảng dưới) | mọi nút lưu: tắt và đọc «Đang lưu…» tới khi lưu xong | các tệp ở bảng dưới |
-| Hỏi-8 | trình đơn cột Căn có «Ghim bên trái» và bỏ ghim được | trình đơn cột Căn không có mục ghim; Căn luôn ghim; cột khác giữ ghim/bỏ ghim | `data-region.tsx` |
+| Hỏi-8 | trình đơn cột Căn có «Ghim bên trái» và bỏ ghim được | tiêu đề cột Căn không có trình đơn, bấm thì sắp xếp (tăng → giảm → bỏ), không nơi nào cho bỏ ghim Căn (chủ kho 2026-12-12); Căn luôn ghim; cột khác giữ ghim/bỏ ghim | `data-region.tsx` |
 | Hỏi-9 | «Lưu thay đổi», «Lưu thành mới» chen trong hàng công cụ điện thoại | hai nút xuống một hàng riêng ngay dưới hàng công cụ, mỗi nút 44 px | `phone-list.tsx`, `save-view-buttons.tsx` |
 | «Các lần chào» | ở 414 lần đang xem xuống hai dòng | từ 360: mỗi lần một dòng; dưới 360: mỗi lần hai dòng đều nhau | `listing-record-full.tsx` |
 

@@ -30,8 +30,9 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
 ## Criteria
 
 - **AC-1** — (D1 khung) Given một màn Lưới (Bảng hàng, Đã gửi, Liên hệ) ở 360, 414, 1024, 1440, sáng và tối, Then trong
-  vùng dữ liệu không có tiêu đề nhìn thấy (vùng vẫn có một tiêu đề cho trình đọc màn hình và mang tên ấy), và vùng chỉ có
-  một lớp khung (đúng một phần tử của vùng vẽ viền khung); Given 1024 hay 1440, Then số dòng («60 dòng», «12 / 60 dòng»)
+  vùng dữ liệu không có tiêu đề nhìn thấy (vùng vẫn có một tiêu đề cho trình đọc màn hình và mang tên ấy), và ở 1024,
+  1440 vùng chỉ có một lớp khung (đúng một phần tử của vùng vẽ viền khung), ở 360, 414 không quá một lớp khung (điện
+  thoại giữ không khung như ảnh đã duyệt; chủ kho 2026-12-12); Given 1024 hay 1440, Then số dòng («60 dòng», «12 / 60 dòng»)
   hiện đúng một lần, ở chân bảng, không ở thanh công cụ; Given 360 hay 414, Then số dòng hiện ở hàng công cụ điện thoại;
   Given Bảng hàng ở 1024×768 và 1440×900, Then đáy vùng cách đáy khung nhìn 16 px (±1) và vùng cuộn của lưới cao hơn ít
   nhất 32 px so với cùng khổ trên `main` `f1a80b3e` (số của `main` ghim trong bài đo).
@@ -56,8 +57,8 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   Cấu hình công ty), năm nút đã đúng (góc nhìn, khe hồ sơ, liên hệ, chủ nhà, thuế phí) và «Lưu cuộc gọi» của 14a, When bấm và lần ghi chưa trả về, Then nút có `disabled` và chữ đúng «Đang lưu…»; bấm lại không gửi
   lần ghi thứ hai; When lần ghi trả về (được hay lỗi), Then nút về chữ cũ và bật lại. Mọi chữ «Đang lưu» không có «…» và
   «Đang đổi» trên nút lưu không còn trong `src/`.
-- **AC-6** — (Hỏi-8) Given Bảng hàng ở 1024 hay 1440, When mở trình đơn tiêu đề của cột Căn, Then không có «Ghim bên trái»
-  hay «Ghim bên phải»; cột Căn ghim ở đầu (sau số dòng) ở 360, 414, 1024, 1440, cả khi ngăn hồ sơ ghim và khi lưới hẹp có
+- **AC-6** — (Hỏi-8) Given Bảng hàng ở 1024 hay 1440, Then tiêu đề cột Căn không có trình đơn và không nơi nào cho bỏ
+  ghim Căn; When bấm tiêu đề Căn, Then lưới sắp xếp theo Căn (tăng → giảm → bỏ) (chủ kho 2026-12-12); cột Căn ghim ở đầu (sau số dòng) ở 360, 414, 1024, 1440, cả khi ngăn hồ sơ ghim và khi lưới hẹp có
   cột hành động; Given cột Toà, Then trình đơn của nó vẫn có «Ghim bên trái» có dấu tích và bỏ ghim được như hôm nay.
 - **AC-7** — (Hỏi-9) Given Bảng hàng ở 360 và 414 đang mở một góc nhìn đã lưu, When đổi lọc, sắp xếp hay cột, Then «Lưu
   thay đổi» và «Lưu thành mới» nằm trên một hàng riêng ngay dưới hàng công cụ (đỉnh hai nút dưới đáy hàng công cụ, hai nút

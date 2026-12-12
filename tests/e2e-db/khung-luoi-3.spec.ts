@@ -32,6 +32,9 @@ import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
+// A press that finds nothing fails in 30 s, not when the test's own budget runs out.
+test.use({ actionTimeout: 30_000 });
+
 /** Rule (e): the one busy wording, with the one-character ellipsis. */
 const BUSY = "Đang lưu…";
 const HEIGHT = { 360: 800, 414: 896, 1024: 768, 1440: 900 } as const;

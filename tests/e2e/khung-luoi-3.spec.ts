@@ -6,7 +6,7 @@
 // cases against the matrix written here.
 import { expect, test, type Page } from "@playwright/test";
 
-import { rowsShown } from "./phone-list";
+import { regionReady } from "./phone-list";
 import { pageReady, suaTrang } from "./sua-trang";
 
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
@@ -16,6 +16,10 @@ import {
   buildSampleListings,
   sampleEarlierListings,
 } from "../../src/modules/listings/sample";
+
+// A press that finds nothing fails in 30 s, not when the test's own budget runs out (the first browser run of 2026-12-12
+// waited 600 s on a pin button that was never drawn).
+test.use({ actionTimeout: 30_000 });
 
 const SCHEMES = ["light", "dark"] as const;
 type Scheme = (typeof SCHEMES)[number];
@@ -44,17 +48,44 @@ function assertCount(measured: number, wanted: number): void {
   if (measured !== wanted) throw new Error(`measured ${measured} of ${wanted} cases`);
 }
 
+/**
+ * The App Shell's second column: below 1200 px a case that pins the record folds it first, as ghim-ngan.spec.ts does —
+ * open at 1024 it leaves the region under 800 px and the record cannot pin (row 3a, D-1411-5). Every other case opens
+ * the page as a person finds it.
+ */
+const SECOND_COLUMN_COOKIE = "app_shell_cot2";
+const PIN_FOLDS_BELOW = 1200;
+
+/**
+ * The region has drawn its first row: a card where the phone list is drawn, a table row anywhere else. The shared
+ * rowsShown waits for cards at every phone width, but «Đã gửi» and «Liên hệ» draw a table there (first browser run of
+ * 2026-12-12: the wait never ended on /sent at 360).
+ */
+async function rowsDrawn(page: Page): Promise<void> {
+  await regionReady(page);
+  await page
+    .locator('[data-slot="phone-card"]:visible, [data-slot="data-region"] tbody tr:visible')
+    .first()
+    .waitFor();
+}
+
 async function open(
   page: Page,
   path: string,
   width: Width,
   scheme: Scheme = "light",
   height: number = HEIGHT[width],
+  forPin = false,
 ): Promise<void> {
+  await page.context().clearCookies({ name: SECOND_COLUMN_COOKIE });
+  if (forPin && width < PIN_FOLDS_BELOW)
+    await page
+      .context()
+      .addCookies([{ name: SECOND_COLUMN_COOKIE, value: "0", url: "http://127.0.0.1" }]);
   await page.emulateMedia({ colorScheme: scheme });
   await page.setViewportSize({ width, height });
   await page.goto(path);
-  await rowsShown(page);
+  await rowsDrawn(page);
   await pageReady(page);
 }
 
@@ -114,7 +145,10 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
         );
       };
       const layers = [...region.querySelectorAll("*")].filter((e) => wraps(e) && layered(e)).length;
-      if (layers !== 1) out.push(`region on ${screen} ${width} has ${layers} frame layers`);
+      // One layer on a desktop; a phone keeps its list without a frame (owner 2026-12-12, AC-1), so at most one.
+      const phone = width < 768;
+      if (phone ? layers > 1 : layers !== 1)
+        out.push(`region on ${screen} ${width} has ${layers} frame layers`);
       const counts = [
         ...region.querySelectorAll('[data-slot="region-count"], [data-slot="region-footer-count"]'),
       ].filter(shown);
@@ -183,6 +217,22 @@ test.describe("AC-1 · one frame", () => {
     expect(await frameProblems(page, "inventory", 1440)).toContain(
       "region on inventory 1440 has 2 frame layers",
     );
+    // A phone may draw no frame, never two: the phone body (which runs to the screen's edges) and a box inside it, both
+    // bordered, fail the same measure at 360.
+    await open(page, SCREENS.inventory, 360);
+    await suaTrang(page, () => {
+      const body = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="data-region-body"]'),
+      ].find((e) => e.getBoundingClientRect().height > 0)!;
+      const inner = document.createElement("div");
+      body.style.border = "1px solid";
+      inner.style.border = "1px solid";
+      while (body.firstChild) inner.append(body.firstChild);
+      body.append(inner);
+    });
+    expect(await frameProblems(page, "inventory", 360)).toContain(
+      "region on inventory 360 has 2 frame layers",
+    );
     await open(page, SCREENS.inventory, 1440);
     await suaTrang(page, () => {
       const count = document.createElement("span");
@@ -235,11 +285,31 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
       .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     const name = (b: HTMLElement) =>
       (b.getAttribute("aria-label") ?? b.textContent ?? "").trim().replace(/\s+/g, " ");
-    // Words a person sees: the button's text without the parts kept for screen readers.
+    // Words a person sees: the button's text without the parts kept for screen readers. Read from the computed style, as
+    // frameProblems does: a label hidden by a variant (`in-data-record-beside:sr-only`) never carries the class `sr-only`.
+    const forReaders = (e: Element) => {
+      const c = getComputedStyle(e);
+      const box = e.getBoundingClientRect();
+      return (
+        c.display === "none" ||
+        c.visibility === "hidden" ||
+        c.clipPath === "inset(50%)" ||
+        (c.position === "absolute" && box.width <= 1 && box.height <= 1)
+      );
+    };
     const seen = (b: HTMLElement) => {
-      const copy = b.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll(".sr-only").forEach((e) => e.remove());
-      return (copy.textContent ?? "").trim();
+      const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      let words = "";
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        let hidden = false;
+        for (let e = n.parentElement; e && e !== b.parentElement; e = e.parentElement)
+          if (forReaders(e)) {
+            hidden = true;
+            break;
+          }
+        if (!hidden) words += n.textContent ?? "";
+      }
+      return words.trim();
     };
     const columns = buttons.find((b) => name(b) === "Cột");
     const views = buttons.find((b) => /góc nhìn/i.test(name(b)));
@@ -255,18 +325,24 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
 }
 
 /** What is wrong with the toolbar as read: order, full screen last and icon only, words while the record is beside. */
-function toolbarProblems(read: ToolbarRead, opts: { iconsOnly: boolean }): string[] {
+function toolbarProblems(
+  read: ToolbarRead,
+  opts: { iconsOnly: boolean; fullScreen?: boolean },
+): string[] {
   const out: string[] = [];
-  const known = read.names.filter((n) => (TOOLBAR_ORDER as readonly string[]).includes(n));
+  // Pressed, the full screen button reads «Thoát toàn màn hình» (AC-2) and keeps its place: measured as the same button.
+  const pressed = opts.fullScreen ? "Thoát toàn màn hình" : null;
+  const names = read.names.map((n) => (n === pressed ? "Toàn màn hình" : n));
+  const known = names.filter((n) => (TOOLBAR_ORDER as readonly string[]).includes(n));
   const wanted = TOOLBAR_ORDER.filter((n) => known.includes(n));
   if (known.join("|") !== wanted.join("|"))
     out.push(
       `toolbar order is ${known.map((n) => `«${n}»`).join(", ")} wanted ${wanted.map((n) => `«${n}»`).join(", ")}`,
     );
-  const unknown = read.names.filter((n) => !(TOOLBAR_ORDER as readonly string[]).includes(n));
+  const unknown = names.filter((n) => !(TOOLBAR_ORDER as readonly string[]).includes(n));
   if (unknown.length > 0) out.push(`toolbar has buttons out of the order: ${unknown.join(", ")}`);
-  const full = read.names.indexOf("Toàn màn hình");
-  if (full !== read.names.length - 1) out.push("«Toàn màn hình» is not the rightmost button");
+  const full = names.indexOf("Toàn màn hình");
+  if (full !== names.length - 1) out.push("«Toàn màn hình» is not the rightmost button");
   if (full >= 0 && read.shownWords[full] !== "")
     out.push(`full screen shows the words «${read.shownWords[full]}»`);
   if (opts.iconsOnly)
@@ -292,7 +368,14 @@ test.describe("AC-2 · toolbar order", () => {
       // A role that may save views, so «Thêm góc nhìn» is on the toolbar (as in cot-thu-hai-chi-noi-chon.spec.ts).
       for (const panel of ["closed", "floating", "pinned"] as const) {
         const record = panel === "closed" ? "" : `&record=${RECORD_ID}`;
-        await open(page, `/inventory?role=BuyerAgent${record}`, width);
+        await open(
+          page,
+          `/inventory?role=BuyerAgent${record}`,
+          width,
+          "light",
+          HEIGHT[width],
+          panel === "pinned",
+        );
         if (panel === "pinned") await page.locator('[data-slot="record-pin"]').first().click();
         expect(toolbarProblems(await readToolbar(page), { iconsOnly: panel !== "closed" })).toEqual(
           [],
@@ -309,10 +392,18 @@ test.describe("AC-2 · toolbar order", () => {
     await open(page, "/inventory", 1440);
     const toggle = page.locator('[data-slot="full-screen-toggle"]:visible');
     await toggle.hover();
-    await expect(page.getByRole("tooltip")).toContainText("Toàn màn hình");
+    // The shadcn tooltip's popup carries no role of its own: read it as tests/e2e/nut-cho-do.ts does.
+    await expect(
+      page
+        .locator('[role="tooltip"], [data-slot="tooltip-content"]')
+        .filter({ visible: true })
+        .last(),
+    ).toContainText("Toàn màn hình");
     await toggle.click();
     await expect(toggle).toHaveAccessibleName("Thoát toàn màn hình");
-    expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toEqual([]);
+    expect(
+      toolbarProblems(await readToolbar(page), { iconsOnly: false, fullScreen: true }),
+    ).toEqual([]);
     assertCount(measured, 10);
   });
 
@@ -334,6 +425,11 @@ test.describe("AC-2 · toolbar order", () => {
     });
     expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toContain(
       "full screen shows the words «Toàn màn hình»",
+    );
+    // With the record closed «Cột» does show its words: the reading that wants icons only must see them.
+    await open(page, "/inventory", 1440);
+    expect(toolbarProblems(await readToolbar(page), { iconsOnly: true })).toContain(
+      "«Cột» shows words while the record is beside the grid",
     );
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
@@ -602,15 +698,69 @@ async function pinProblems(page: Page, width: number): Promise<string[]> {
   }, width);
 }
 
-async function menuItems(page: Page, column: string): Promise<string[]> {
-  const header = page
+/** A visible header cell of the grid, by its column's words. */
+function headerCell(page: Page, column: string) {
+  return page
     .locator('[data-slot="data-region"] thead tr:first-child th:visible')
     .filter({ hasText: column })
     .first();
-  await header.locator('[data-slot="sheet-header"] button').first().click();
-  const items = await page.getByRole("menu").getByRole("menuitem").allInnerTexts();
+}
+
+/**
+ * The items of a column's header menu, each with whether it is ticked; null when the header has no menu at all. Read
+ * from the structure, not from a wait for something that may not come: a header with a menu has a trigger that says so
+ * (`aria-haspopup="menu"`, set by Base UI's menu trigger). ReUI draws a sortable column that may not be pinned as a
+ * plain sort button, which is what Hỏi-8 makes of «Căn» (first browser run of 2026-12-12).
+ */
+async function menuOf(
+  page: Page,
+  column: string,
+): Promise<{ name: string; ticked: boolean }[] | null> {
+  const trigger = headerCell(page, column).locator(
+    '[data-slot="sheet-header"] button[aria-haspopup="menu"]',
+  );
+  if ((await trigger.count()) === 0) return null;
+  await trigger.first().click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem").first()).toBeVisible();
+  const items = await menu.getByRole("menuitem").evaluateAll((els) =>
+    els.map((e) => ({
+      name: (e.textContent ?? "").trim(),
+      ticked: e.querySelector("svg.lucide-check") !== null,
+    })),
+  );
   await page.keyboard.press("Escape");
-  return items.map((t) => t.trim());
+  await expect(menu).toBeHidden();
+  return items;
+}
+
+/** The pin items a column's header menu offers (none when it has no menu). */
+function pinItems(menu: { name: string }[] | null): string[] {
+  return (menu ?? []).map((i) => i.name).filter((n) => /^Ghim bên (trái|phải)$/.test(n));
+}
+
+/** The order a header cell's sort walks through as its button is pressed three times. */
+const SORT_WALK = ["ascending", "descending", "none"] as const;
+
+/**
+ * What is wrong with the «Căn» header (owner 2026-12-12, AC-6): it has no menu, so nothing offers to unpin it, and a
+ * press on it sorts by Căn — up, down, then not sorted — read from the header cell's aria-sort. Both said positively:
+ * the first run's check passed on an empty reading.
+ */
+async function canHeaderProblems(page: Page): Promise<string[]> {
+  const out: string[] = [];
+  const cell = headerCell(page, "Căn");
+  if ((await cell.locator('button[aria-haspopup="menu"]').count()) > 0)
+    out.push("column «Căn» has a header menu");
+  const walk: string[] = [];
+  for (let press = 0; press < SORT_WALK.length; press += 1) {
+    await cell.locator('[data-slot="sheet-header"] button').first().click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    walk.push((await cell.getAttribute("aria-sort")) ?? "");
+  }
+  if (walk.join(",") !== SORT_WALK.join(","))
+    out.push(`column «Căn» sorts ${walk.join(" → ")}, wanted ${SORT_WALK.join(" → ")}`);
+  return out;
 }
 
 test.describe("AC-6 · Căn stays pinned", () => {
@@ -623,26 +773,28 @@ test.describe("AC-6 · Căn stays pinned", () => {
           page,
           panel === "closed" ? "/inventory" : `/inventory?record=${RECORD_ID}`,
           width,
+          "light",
+          HEIGHT[width],
+          panel === "pinned" && width >= 1024,
         );
         if (panel === "pinned" && width >= 1024)
           await page.locator('[data-slot="record-pin"]').first().click();
         expect(await pinProblems(page, width)).toEqual([]);
         if (width >= 1024 && panel === "closed") {
-          const can = await menuItems(page, "Căn");
-          expect(can.filter((t) => /^Ghim bên (trái|phải)$/.test(t))).toEqual([]);
-          const toa = await menuItems(page, "Toà");
-          expect(toa).toContain("Ghim bên trái");
+          expect(await canHeaderProblems(page)).toEqual([]);
+          const toa = await menuOf(page, "Toà");
+          expect(toa?.find((i) => i.name === "Ghim bên trái")?.ticked).toBe(true);
         }
         measured += 1;
       }
-    // Unpinning Toà leaves Căn pinned.
+    // Unpinning Toà with its ticked «Ghim bên trái» (L4: no header carries a «Bỏ ghim» button) leaves Căn pinned.
     await open(page, "/inventory", 1440);
-    await page
-      .locator('[data-slot="data-region"] thead tr:first-child th:visible')
-      .filter({ hasText: "Toà" })
+    await headerCell(page, "Toà")
+      .locator('[data-slot="sheet-header"] button[aria-haspopup="menu"]')
       .first()
-      .getByRole("button", { name: /Bỏ ghim/ })
       .click();
+    await page.getByRole("menuitem", { name: "Ghim bên trái" }).click();
+    await expect(headerCell(page, "Toà")).not.toHaveAttribute("data-pinned", /.+/);
     expect(await pinProblems(page, 1440)).toEqual([]);
     assertCount(measured, 8);
   });
@@ -655,6 +807,18 @@ test.describe("AC-6 · Căn stays pinned", () => {
         .removeAttribute("data-pinned");
     });
     expect(await pinProblems(page, 1440)).toContain("column «Căn» is not pinned at 1440");
+    // A menu trigger on the «Căn» header fails the same measure.
+    await open(page, "/inventory", 1440);
+    await suaTrang(page, () => {
+      const header = [
+        ...document.querySelectorAll('[data-slot="data-region"] thead tr:first-child th'),
+      ].find((h) => h.textContent?.includes("Căn"))!;
+      header.querySelector("button")!.setAttribute("aria-haspopup", "menu");
+    });
+    expect(await canHeaderProblems(page)).toContain("column «Căn» has a header menu");
+    // The pin-item reading sees pin items where a menu has them (Toà).
+    await open(page, "/inventory", 1440);
+    expect(pinItems(await menuOf(page, "Toà"))).toEqual(["Ghim bên trái", "Ghim bên phải"]);
     expect(() => assertCount(7, 8)).toThrow("measured 7 of 8 cases");
   });
 });
