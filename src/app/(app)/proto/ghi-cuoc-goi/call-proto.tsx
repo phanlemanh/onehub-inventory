@@ -182,13 +182,13 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
         ? "Chưa lưu — mất kết nối mạng. Mọi thứ đã nhập vẫn giữ trên màn; có mạng lại thì bấm «Lưu cuộc gọi»."
         : null,
   );
-  // «Bỏ thay đổi?» goes through the shared door: discarding is not reversible, so it is confirmed first.
+  // The discard question goes through the shared door: discarding is not reversible, so it is confirmed first.
   const { run, dialog } = useChange();
   const askDiscard = () =>
     void run({
       verb: w("DiscardChanges"),
       what: "Kết quả, các mục đã chọn và ghi chú của cuộc gọi này chưa lưu.",
-      done: "Đã bỏ thay đổi.",
+      done: `Đã ${w("DiscardChanges").toLowerCase()}.`,
       reversible: false,
       apply: async () => {},
     });
