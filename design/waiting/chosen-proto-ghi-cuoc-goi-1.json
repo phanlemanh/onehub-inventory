@@ -1,0 +1,21 @@
+{
+  "id": "chosen-proto-ghi-cuoc-goi-1",
+  "kind": "chosen",
+  "item": "chosen:proto-ghi-cuoc-goi",
+  "choices": [
+    {
+      "kind": "other",
+      "what": "The prototype of the call mode is a dev row of the ledger of screens: audience dev, status built, no title and no family, shaped as proto-permitted-actions",
+      "where": "design/screens/proto-ghi-cuoc-goi.yaml:1",
+      "basis": "design/screens/proto-permitted-actions.yaml, the other dev prototype; the supervisor widened the row for this file on 2026-12-12"
+    },
+    {
+      "kind": "actions",
+      "what": "The prototype's discard question goes through useChange, as an irreversible change confirmed first, not a dialog of its own",
+      "where": "src/app/(app)/proto/ghi-cuoc-goi/call-proto.tsx:186",
+      "basis": "tests/behavior-guard.test.ts (use useChange for confirmation) and the save rule of design/behaviors.md"
+    }
+  ],
+  "chosen_on": "2026-12-12",
+  "filed": "dec018b8a3085d6b"
+}
