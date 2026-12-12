@@ -1,0 +1,157 @@
+{
+  "kind": "ho-so-can",
+  "question": "Đầu chủ mở một căn cạnh Bảng hàng thì phải thấy gì trước, và đọc hết hồ sơ một căn dài ra sao?",
+  "language": "vi",
+  "asked": {
+    "product": "Các sàn mà đầu chủ Việt Nam đăng và đọc tin bày trang một căn ra sao: giá, diện tích, số phòng đứng ở đâu?",
+    "research": "Nghiên cứu khả dụng nói gì về phần tóm tắt các thông số chính ở đầu trang, và về phần gập được trong một trang dài?",
+    "kit": "Khối nào của ReUI bày một bản ghi trong tấm bên cạnh, và nó đặt gì ở đầu tấm?",
+    "library": "Các công cụ quản lý khách hàng thật bày hồ sơ một bản ghi cạnh danh sách ra sao: các phần có gập được không?"
+  },
+  "items": [
+    {
+      "id": "batdongsan",
+      "source": "product",
+      "origin": "Batdongsan.com.vn",
+      "where": "https://batdongsan.com.vn/ban-can-ho-chung-cu-duong-dien-bien-phu-vinhomes-central-park/sieu-hot-ban-3pn-3-116m2-gia-11-7-ty-btp-pr46613373",
+      "on": "2026-12-12",
+      "access": "public",
+      "shows": "Trang một căn: ảnh đầu trang, rồi tên tin và địa chỉ, rồi ngay dưới là một hàng ba số chính «Khoảng giá · Diện tích · Phòng ngủ» (giá kèm giá mỗi m²). Bảng «Đặc điểm bất động sản» phía dưới nhắc lại cả ba.",
+      "picture": "design/references/ho-so-can/batdongsan.png"
+    },
+    {
+      "id": "nhatot",
+      "source": "product",
+      "origin": "Nhà Tốt (Chợ Tốt)",
+      "where": "https://www.nhatot.com/mua-ban-can-ho-chung-cu-quan-10-tp-ho-chi-minh/135601627.htm",
+      "on": "2026-12-12",
+      "access": "public",
+      "shows": "Trang một căn: ảnh đầu trang, tên tin, dòng «3 PN · Chung cư», rồi một hàng «giá · giá mỗi m² · diện tích». Khi cuộn, đầu trang dính lại với tên, giá và số phòng, kèm một dải ngăn Tổng quan, Đặc điểm, Mô tả, Bản đồ.",
+      "picture": "design/references/ho-so-can/nhatot.png"
+    },
+    {
+      "id": "baymard",
+      "source": "research",
+      "origin": "Baymard Institute",
+      "where": "https://baymard.com/blog/spec-sheet-scannability",
+      "on": "2026-12-12",
+      "shows": "Bài nghiên cứu về bảng thông số: bảng dài hơn hai màn thì nên có thêm phần tóm tắt các thông số chính ở đầu, và mọi thông số trong phần tóm tắt vẫn có mặt trong bảng đầy đủ; chỉ 3% trang bán hàng làm điều này. Bảng thông số đặt nhãn bên trái, giá trị bên phải."
+    },
+    {
+      "id": "nngroup",
+      "source": "research",
+      "origin": "Nielsen Norman Group",
+      "where": "https://www.nngroup.com/articles/accordions-on-desktop/",
+      "on": "2026-12-12",
+      "shows": "Bài «Accordions on Desktop»: phần gập hợp với trang nhiều nội dung khi người đọc chỉ cần vài phần; tránh dùng khi họ cần gần hết nội dung, vì phải bấm mới thấy. Nếu dùng thì cho mở nhiều phần cùng lúc và giữ nguyên trạng thái mở hay gập tới khi người dùng đổi."
+    },
+    {
+      "id": "reui-crm-4",
+      "source": "kit",
+      "origin": "@reui",
+      "where": "@reui/solution-crm-4",
+      "on": "2026-12-12",
+      "shows": "Khối mẫu của bộ linh kiện (giao dịch bán phần mềm, không phải căn): tấm bên phải mở từ danh sách, đầu tấm là giai đoạn và giá trị giao dịch, rồi nhóm người, dòng thời gian và việc. Ruột hồ sơ căn đã theo khối này."
+    },
+    {
+      "id": "reui-schedule-7",
+      "source": "kit",
+      "origin": "@reui",
+      "where": "@reui/schedule-7 (https://reui.io/blocks/application/schedule)",
+      "on": "2026-12-12",
+      "shows": "Khối mẫu của bộ linh kiện (ảnh nền tối, như trang khối của ReUI bày): thẻ sự kiện có ba phần, mỗi phần có mũi tên gập ở bên phải tên phần, dựng trên Collapsible của shadcn.",
+      "picture": "design/references/ho-so-can/reui-schedule-7.png"
+    },
+    {
+      "id": "mobbin-twenty",
+      "source": "library",
+      "origin": "Twenty",
+      "where": "https://mobbin.com/screens/02d0d302-bdc3-4b3c-bdda-7675ba46819e",
+      "on": "2026-12-12",
+      "shows": "Tấm hồ sơ một công ty cạnh danh sách: các nhóm trường (General, Business, Contact, System) mỗi nhóm có mũi tên gập ở bên phải tên nhóm; nhãn bên trái, giá trị bên phải.",
+      "picture": "design/references/ho-so-can/mobbin-twenty.png"
+    },
+    {
+      "id": "mobbin-hubspot",
+      "source": "library",
+      "origin": "HubSpot",
+      "where": "https://mobbin.com/screens/d5ecef27-352b-42dc-b629-d961d3cf7a70",
+      "on": "2026-12-12",
+      "shows": "Tấm xem nhanh một liên hệ cạnh danh sách: mỗi phần (tóm tắt bản ghi, «About this contact») có mũi tên gập trước tên phần; việc của phần ở bên phải tên phần.",
+      "picture": "design/references/ho-so-can/mobbin-hubspot.png"
+    },
+    {
+      "id": "mobbin-pipedrive",
+      "source": "library",
+      "origin": "Pipedrive",
+      "where": "https://mobbin.com/screens/6907b97b-8e65-4ed8-bb86-a775fdcdc2b9",
+      "on": "2026-12-12",
+      "shows": "Cột trái của trang một tổ chức: các phần Summary, Details, Deals mỗi phần có mũi tên gập trước tên; nút của phần (sửa, thêm) ở bên phải tên phần.",
+      "picture": "design/references/ho-so-can/mobbin-pipedrive.png"
+    }
+  ],
+  "points": [
+    {
+      "id": "anh-va-gia-dau-ho-so",
+      "says": "Mở một căn thì thấy ảnh trước, rồi ngay sau là giá",
+      "items": ["batdongsan", "nhatot", "reui-crm-4"],
+      "page": "matches",
+      "line": 25,
+      "quote": "Một căn một hồ sơ, đọc từ trên xuống: thấy căn (ảnh), biết giá và tình trạng"
+    },
+    {
+      "id": "so-chinh-canh-gia",
+      "says": "Ngay cạnh giá là các số chính của căn: diện tích và số phòng ngủ, trên cùng một hàng; bảng đầy đủ bên dưới vẫn nhắc lại",
+      "items": ["batdongsan", "nhatot", "baymard"],
+      "page": "contradicts",
+      "line": 38,
+      "quote": "Tóm tắt: trạng thái, giá chào, nơi",
+      "recommend": "Đổi: thêm vào phần 2 một dòng «diện tích · loại căn» (ví dụ «68,5 m² · 2PN») ngay dưới trạng thái và giá; phần 5 «Căn» giữ nguyên cả hai dòng ấy.",
+      "because": "Hai sàn mà đầu chủ Việt Nam dùng hằng ngày đều đặt diện tích và số phòng cạnh giá, nên đó là ba số người mua hỏi cùng lúc; Baymard khuyên có phần tóm tắt ở đầu khi bảng dài hơn hai màn, mà hồ sơ căn trên điện thoại dài hơn ba màn. Không thêm nhãn mới: dòng dùng chữ đã có (m², «2PN»).",
+      "about": "look",
+      "recommends": "change",
+      "shots": {
+        "keep": ["keep-360.png", "keep-1440.png"],
+        "change": ["change-360.png", "change-1440.png"]
+      },
+      "trial": {
+        "path": "/proto/ho-so-can?thu=so-chinh-canh-gia",
+        "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
+      }
+    },
+    {
+      "id": "phan-gap-duoc",
+      "says": "Mỗi phần của hồ sơ gập được bằng cách bấm tên phần; mở hết khi mới mở hồ sơ",
+      "items": [
+        "mobbin-twenty",
+        "mobbin-hubspot",
+        "mobbin-pipedrive",
+        "nngroup",
+        "reui-schedule-7"
+      ],
+      "page": "missing",
+      "recommend": "Đổi: tên mỗi phần (từ «Căn» trở xuống) thành nút gập, có mũi tên trước tên; mở hồ sơ thì mọi phần mở sẵn, nhiều phần mở cùng lúc, và phần đã gập giữ nguyên khi đi Trước, Sau trong cùng ngăn.",
+      "because": "Ba công cụ quản lý khách hàng (Twenty, HubSpot, Pipedrive) cho gập từng phần của tấm hồ sơ; hồ sơ căn trên điện thoại dài hơn ba màn, và đầu chủ làm việc hằng ngày ở phần trên (giá, lần chào), ít khi cần Hình ảnh, Các lần chào, Chủ nhà. Mở sẵn hết thì không giấu gì lúc mở, đúng lời Nielsen Norman Group: tránh bắt bấm mới thấy, cho mở nhiều phần và giữ trạng thái.",
+      "about": "behaviour",
+      "recommends": "change",
+      "shots": {
+        "keep": ["keep-360.png", "keep-1440.png"],
+        "change": ["change-360.png", "change-1440.png"]
+      },
+      "trial": {
+        "path": "/proto/ho-so-can?thu=phan-gap-duoc",
+        "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
+      }
+    },
+    {
+      "id": "dau-dinh-khi-cuon",
+      "says": "Khi cuộn, đầu trang dính lại với tên, giá và một dải ngăn tới từng phần",
+      "items": ["nhatot"]
+    },
+    {
+      "id": "tien-ich-quanh-can",
+      "says": "Trang một căn có tiện ích quanh căn (trường học gần đó) và điểm khu vực",
+      "items": ["nhatot"]
+    }
+  ]
+}

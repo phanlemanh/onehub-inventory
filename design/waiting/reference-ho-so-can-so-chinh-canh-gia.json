@@ -1,0 +1,22 @@
+{
+  "id": "reference-ho-so-can-so-chinh-canh-gia",
+  "question": "Tham khảo cho các màn ho-so-can cho thấy: Ngay cạnh giá là các số chính của căn: diện tích và số phòng ngủ, trên cùng một hàng; bảng đầy đủ bên dưới vẫn nhắc lại. design/patterns/ho-so-can.md dòng 38 nói khác: «Tóm tắt: trạng thái, giá chào, nơi». Có đổi trang không?",
+  "recommendation": "Đổi: thêm vào phần 2 một dòng «diện tích · loại căn» (ví dụ «68,5 m² · 2PN») ngay dưới trạng thái và giá; phần 5 «Căn» giữ nguyên cả hai dòng ấy.",
+  "basis": "Hai sàn mà đầu chủ Việt Nam dùng hằng ngày đều đặt diện tích và số phòng cạnh giá, nên đó là ba số người mua hỏi cùng lúc; Baymard khuyên có phần tóm tắt ở đầu khi bảng dài hơn hai màn, mà hồ sơ căn trên điện thoại dài hơn ba màn. Không thêm nhãn mới: dòng dùng chữ đã có (m², «2PN»). 3 nguồn độc lập cho thấy: Batdongsan.com.vn (sản phẩm, https://batdongsan.com.vn/ban-can-ho-chung-cu-duong-dien-bien-phu-vinhomes-central-park/sieu-hot-ban-3pn-3-116m2-gia-11-7-ty-btp-pr46613373); Nhà Tốt (Chợ Tốt) (sản phẩm, https://www.nhatot.com/mua-ban-can-ho-chung-cu-quan-10-tp-ho-chi-minh/135601627.htm); Baymard Institute (nghiên cứu, https://baymard.com/blog/spec-sheet-scannability). Trang, dòng 38: «Tóm tắt: trạng thái, giá chào, nơi». Mọi tham khảo nằm ở design/references/ho-so-can.md.",
+  "hard_to_undo": false,
+  "pictures": {
+    "sources": [
+      "design/references/ho-so-can/batdongsan.png",
+      "design/references/ho-so-can/nhatot.png"
+    ],
+    "keep": ["keep-360.png", "keep-1440.png"],
+    "change": ["change-360.png", "change-1440.png"],
+    "recommends": "change"
+  },
+  "trial": {
+    "path": "/proto/ho-so-can?thu=so-chinh-canh-gia",
+    "file": "src/app/(app)/proto/[slug]/record-showcase.tsx"
+  },
+  "asked_on": "2026-12-12",
+  "filed": "d391cfda2fb9186e"
+}
