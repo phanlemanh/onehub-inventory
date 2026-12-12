@@ -1,0 +1,9 @@
+ten: BandBar
+tep: src/modules/listings/ui/record-parts/compare-band.tsx
+nguon: tao-tay
+nhu_cau: dai-thap-giua-cao
+mo_ta: Thanh dải thấp · giữa · cao của các căn cùng loại, tính theo về tay, kèm chấm «căn này»; nhãn giữa xuống dòng riêng khi chạm hai nhãn đầu mút; không vẽ khi dưới hai căn
+ho_so: can-cu-tra-gia
+duyet: 2026-12-12
+searched: range bar; progress meter stat; diverging bar
+nearest: stats-4

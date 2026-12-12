@@ -42,7 +42,9 @@ việc. Là lớp «nguồn»: không ra khỏi sàn, không lưu trên máy.
 - Đọc và thêm: `src/modules/contacts/floor-prices.ts`; cửa đọc `GET /api/v1/listings/{id}/floor-prices`.
 - Lần lưu cùng cuộc gọi: `src/modules/listings/floor-price-write.ts`, `src/modules/listings/listings-http.ts`.
 - Tab «So giá»: `src/modules/listings/ui/record-parts/compare-tab.tsx`, `floor-field.tsx`.
-- Bài thử: `tests/db/can-cu-tra-gia.db.test.ts`, `tests/can-cu-tra-gia-man.test.tsx`.
+- Bài thử: `tests/db/can-cu-tra-gia.db.test.ts`, `tests/can-cu-tra-gia-man.test.tsx`,
+  `tests/can-cu-tra-gia-ra-ngoai.test.ts`, `tests/e2e/can-cu-tra-gia.spec.ts`, `tests/e2e-db/can-cu-tra-gia.spec.ts`.
+- Quyết định: [0080](../decisions/0080-gia-day-bang-rieng-thuoc-contacts.md).
 
 ## History
 

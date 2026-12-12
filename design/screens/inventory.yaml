@@ -56,6 +56,13 @@ states:
   - ho-so-dang-sua
   - ho-so-sua-loi
   - ho-so-bo-thay-doi
+  # The «So giá» tab of the call mode (row 14b, the state table of docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md).
+  - ho-so-goi-so-gia
+  - ho-so-goi-so-gia-tai
+  - ho-so-goi-so-gia-trong
+  - ho-so-goi-so-gia-mot
+  - ho-so-goi-so-gia-loi
+  - ho-so-goi-so-gia-khoa
   - dang-loc
   - loc-khong-ap-duoc
   # The add row at the bottom of the grid and the paste-to-add preview (row 12b, the state table of

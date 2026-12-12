@@ -272,6 +272,13 @@ Ngoài vùng của hàng, giám sát đã nhận cho giai đoạn dựng (12/12)
 Một câu đọc, không thêm màn: số dòng `owner_floor_prices` mỗi tuần theo sàn; tỉ lệ cuộc gọi có giá đáy trên số cuộc gọi
 không phải «Không nghe máy»; tỉ lệ lần mở Gọi mà toà có từ 2 căn so. Câu đọc ghi vào phụ lục ở S3.
 
+Câu đọc «số giá đáy ghi mỗi tuần» (chạy bằng vai chỉ đọc, theo múi giờ Việt Nam):
+
+```sql
+select company_id, date_trunc('week', stated_on) as tuan, count(*) as so_gia_day
+  from owner_floor_prices group by 1, 2 order by 2 desc, 1;
+```
+
 ## Phụ lục — bản bấm được
 
 Bản bấm được ở `/proto/can-cu-tra-gia` (chỉ chạy khi phát triển) đứng trên mã chưa gộp của 14a: nhánh này đã gộp ref cục
