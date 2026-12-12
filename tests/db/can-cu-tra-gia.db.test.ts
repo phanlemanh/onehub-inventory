@@ -15,7 +15,14 @@ import {
   createComparablesHandlers,
   type ComparablesView,
 } from "@/modules/listings/comparables-read";
+import { writeFloorPrice } from "@/modules/listings/floor-price-write";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { OWNER_CALL_OUTCOMES } from "@/modules/listings/owner-call";
+import { recordOwnerCall } from "@/modules/listings/owner-calls";
+import { vnDay } from "@/modules/listings/today-queue";
+import type { DbClient } from "@/modules/identity/server";
 import { withCompany } from "@/modules/identity/with-company";
+import type { OwnerCallOutcome } from "@/generated/ontology";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { addUnits, cookie, doorOf, offer, ORIGIN, send, unitsOf } from "./can-cu-tra-gia-world";
@@ -409,5 +416,235 @@ describe("gia-day-cua-doc-10-o", () => {
   it("an unknown listing answers 404, still no-store", async () => {
     const got = await floorDoor("LA", crypto.randomUUID());
     expect([got.status, got.cache]).toEqual([404, "no-store"]);
+  });
+});
+
+// ---- Task 6: the floor saved with the owner call (AC-6) ----------------------------------------------------------
+
+const NOW = new Date("2026-12-12T03:00:00.000Z");
+const FLOOR = 4_100_000_000;
+/** What each outcome carries besides itself (as row 14a's tests). */
+const PART: Record<OwnerCallOutcome, Record<string, unknown>> = {
+  PriceLowered: { listPrice: 3_900_000_000 },
+  PriceKept: {},
+  Deposited: {},
+  SoldHere: { closePrice: 3_850_000_000, closeDate: "2026-12-10" },
+  SoldElsewhere: {},
+  NoAnswer: {},
+};
+
+let freeUnits: string[] = [];
+/** A fresh Active listing of A kept by LA on a free catalog unit; version 1. */
+async function callable(): Promise<string> {
+  if (freeUnits.length === 0)
+    freeUnits = [...(await unitsOf(w, "S1.02")), ...(await unitsOf(w, "S1.03"))].map((u) => u.upi);
+  return offer(w, freeUnits.shift()!, { listPrice: 4_500_000_000 });
+}
+
+type WithCompany = Parameters<typeof createListingsHandlers>[0]["withCompany"];
+
+/** PATCH /api/v1/listings/{id} as `who`: status and error code. */
+async function patch(who: Person, id: string, body: unknown, wc: WithCompany = withCompany) {
+  const h = createListingsHandlers({ door: doorOf(w), withCompany: wc, now: () => NOW });
+  const res = await h.change(
+    send(`${ORIGIN}/api/v1/listings/${id}`, "PATCH", body, await cookie(w, who)),
+    id,
+  );
+  const json = (await res.json()) as { error?: string };
+  return { status: res.status, error: json.error ?? null };
+}
+
+const callBody = (outcome: OwnerCallOutcome, extra: Record<string, unknown> = {}, version = 1) => ({
+  version,
+  change: { field: "call", outcome, ...PART[outcome], ...extra },
+});
+
+/** The four tables for one listing: its row (without the clock columns), its events, its calls, its floors. */
+async function tables(id: string) {
+  const o = w.db.owner;
+  const row = (
+    (await o.query("select row_to_json(l) as r from listings l where id = $1", [id])).rows[0] as {
+      r: Record<string, unknown>;
+    }
+  ).r;
+  const { updated_at: _u, ...rest } = row;
+  const events = (
+    await o.query("select kind from listing_events where listing_id = $1 order by seq", [id])
+  ).rows.map((r) => (r as { kind: string }).kind);
+  const calls = (
+    await o.query("select id::text, called_at from owner_calls where listing_id = $1", [id])
+  ).rows as { id: string; called_at: Date }[];
+  const floors = (
+    await o.query(
+      `select net_amount::text as net, to_char(stated_on, 'YYYY-MM-DD') as day, owner_call_id::text as call
+         from owner_floor_prices where listing_id = $1`,
+      [id],
+    )
+  ).rows as { net: string; day: string; call: string }[];
+  return { row: rest, events, calls, floors };
+}
+
+/** The columns a save changed on a listing. */
+const changed = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  Object.keys(b)
+    .filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+    .sort();
+
+describe("ghi-gia-day-18-o", () => {
+  for (const outcome of OWNER_CALL_OUTCOMES)
+    for (const floor of ["hợp lệ", "chữ không đọc được", "không có"] as const)
+      it(`${outcome} · giá đáy ${floor}`, async () => {
+        const id = await callable();
+        const before = await tables(id);
+        const extra =
+          floor === "hợp lệ"
+            ? { floorPrice: FLOOR }
+            : floor === "không có"
+              ? {}
+              : { floorPrice: "4,1 tỷ" };
+        const got = await patch("LA", id, callBody(outcome, extra));
+        const after = await tables(id);
+
+        if (floor === "chữ không đọc được") {
+          expect([got.status, got.error]).toEqual([400, "bad-request"]);
+          expect(after, "tu-choi-khong-ghi-day: còn dòng giá đáy sau khi bị từ chối").toEqual(
+            before,
+          );
+          return;
+        }
+        if (floor === "hợp lệ" && outcome === "NoAnswer") {
+          expect(
+            [got.status, got.error],
+            "ghi-gia-day-18-o: ghi giá đáy kèm Không nghe máy",
+          ).toEqual([400, "floor-with-no-answer"]);
+          expect(after, "ghi-gia-day-18-o: ghi giá đáy kèm Không nghe máy").toEqual(before);
+          return;
+        }
+        expect(got.status).toBe(200);
+        expect(after.calls).toHaveLength(1);
+        if (floor === "không có") {
+          expect(after.floors).toEqual([]);
+          return;
+        }
+        expect(after.floors, "ghi-gia-day-18-o: ngày nói theo múi giờ của máy").toEqual([
+          { net: String(FLOOR), day: vnDay(after.calls[0]!.called_at), call: after.calls[0]!.id },
+        ]);
+        // The same save without a floor changes the very same columns, events and version.
+        const twin = await callable();
+        const twinBefore = await tables(twin);
+        expect((await patch("LA", twin, callBody(outcome))).status).toBe(200);
+        const twinAfter = await tables(twin);
+        expect(changed(before.row, after.row), "ghi-gia-day-18-o: giá đáy đổi căn").toEqual(
+          changed(twinBefore.row, twinAfter.row),
+        );
+        expect(after.events, "ghi-gia-day-18-o: giá đáy đổi căn").toEqual(twinAfter.events);
+        expect(after.row["version"], "ghi-gia-day-18-o: giá đáy đổi căn").toBe(
+          twinAfter.row["version"],
+        );
+      });
+
+  for (const [net, ok] of [
+    [999_999, false],
+    [1_000_000, true],
+    [1_000_000_000_000, true],
+    [1_000_000_000_001, false],
+  ] as const)
+    it(`biên ${net} ${ok ? "qua" : "bị từ chối"}`, async () => {
+      const id = await callable();
+      const got = await patch("LA", id, callBody("PriceKept", { floorPrice: net }));
+      expect(got.status).toBe(ok ? 200 : 400);
+      expect((await tables(id)).floors).toHaveLength(ok ? 1 : 0);
+    });
+
+  it("ngay-noi-17h-utc: a call at 16:59:59Z and one at 17:00:00Z give two different stated days", async () => {
+    const id = await callable();
+    const days = await asPerson(w, "LA", w.A, async (c) => {
+      const out: string[] = [];
+      for (const at of ["2026-12-11T16:59:59.000Z", "2026-12-11T17:00:00.000Z"]) {
+        const call = await recordOwnerCall(c, id, { outcome: "PriceKept", note: null });
+        await writeFloorPrice(c, {
+          listingId: id,
+          call: { id: call.id, calledAt: at },
+          netAmount: FLOOR,
+        });
+        const r = await c.query(
+          "select to_char(stated_on, 'YYYY-MM-DD') as d from owner_floor_prices where owner_call_id = $1",
+          [call.id],
+        );
+        out.push((r.rows[0] as { d: string }).d);
+      }
+      return out;
+    });
+    expect(days, "ghi-gia-day-18-o: ngày nói theo múi giờ của máy").toEqual([
+      "2026-12-11",
+      "2026-12-12",
+    ]);
+  });
+});
+
+describe("tu-choi-khong-ghi-day", () => {
+  const message = "tu-choi-khong-ghi-day: còn dòng giá đáy sau khi bị từ chối";
+
+  it("409, a version that moved on: no call, no floor", async () => {
+    const id = await callable();
+    const before = await tables(id);
+    expect((await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }, 7))).status).toBe(
+      409,
+    );
+    expect(await tables(id), message).toEqual(before);
+  });
+
+  it("403, a list agent who does not keep it: no call, no floor", async () => {
+    const id = await callable();
+    const before = await tables(id);
+    expect((await patch("X", id, callBody("PriceKept", { floorPrice: FLOOR }))).status).toBe(403);
+    expect(await tables(id), message).toEqual(before);
+  });
+
+  it("the floor's insert fails: the whole save rolls back", async () => {
+    const id = await callable();
+    const before = await tables(id);
+    const failing: WithCompany = (pool, ctx, fn) =>
+      withCompany(pool, ctx, (c: DbClient) =>
+        fn({
+          ...c,
+          query: (text: string, params?: unknown[]) =>
+            /owner_floor_prices/.test(text)
+              ? Promise.reject(new Error("lỗi giả"))
+              : c.query(text, params),
+        } as DbClient),
+      );
+    expect(
+      (await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }), failing)).status,
+    ).toBe(500);
+    expect(await tables(id), message).toEqual(before);
+  });
+
+  it("doi-nguoi-giu-giua-cuoc-goi: the keeper changes mid-call — 403, nothing written, the floors hidden", async () => {
+    const id = await callable();
+    await patch("LA", id, callBody("PriceKept", { floorPrice: 4_200_000_000 }));
+    const mid = await tables(id);
+    await w.db.owner.query("update listings set list_agent_user_id = $2 where id = $1", [
+      id,
+      w.id.X,
+    ]);
+    const got = await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }, 2));
+    expect(got.status).toBe(403);
+    const after = await tables(id);
+    expect([after.calls.length, after.floors.length], message).toEqual([
+      mid.calls.length,
+      mid.floors.length,
+    ]);
+    expect((await floorDoor("LA", id)).status).toBe(403);
+  });
+});
+
+describe("lan-goi-sau-thay-moi-nhat", () => {
+  it("after a save with a floor, the floor door gives it first", async () => {
+    const id = await callable();
+    await patch("LA", id, callBody("PriceKept", { floorPrice: 4_200_000_000 }));
+    await patch("LA", id, callBody("PriceKept", { floorPrice: FLOOR }, 2));
+    const got = JSON.parse((await floorDoor("LA", id)).text) as { items: { netAmount: number }[] };
+    expect(got.items.map((i) => i.netAmount)).toEqual([FLOOR, 4_200_000_000]);
   });
 });
