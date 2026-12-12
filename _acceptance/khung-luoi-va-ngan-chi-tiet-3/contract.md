@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-12
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-3/design.md
 ---
 
@@ -19,7 +21,8 @@ hai lát trước chưa dựng: D1, D2, D4 («Duyệt cả bốn nhóm», phiên
 VP10 lát 1, 2026-11-27): (e) nút khi đang lưu, Hỏi-8 chặn bỏ ghim cột Căn, Hỏi-9 hai nút lưu xuống hàng riêng trên điện
 thoại; và điểm 2 của audit sổ thiết kế 2026-12-04 («Các lần chào»). Không điều nào bị hỏi lại hay đổi nghĩa; lời nguyên
 văn và bảng «hôm nay / sau vòng» ở `design.md`. (c) đã sang VP10-4. Người dùng: Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị
-sàn trên Bảng hàng, máy tính và điện thoại. Mọi tệp trong `src/` chờ 14a (PR #292) gộp.
+sàn trên Bảng hàng, máy tính và điện thoại. Lượt dựng đứng trên `main` `f1a80b3e` gộp nhánh 14a `806086a1`
+(giám sát 12/12); PR mở khi 14a vào `main`.
 
 Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung-luoi-va-ngan-chi-tiet/design.md` dòng 39–49 ·
 `design/behaviors.md` mục «Mười luật nút» và dòng 13 · `opportunity.md` · `design.md` của hồ sơ này.
@@ -33,8 +36,8 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   Given Bảng hàng ở 1024×768 và 1440×900, Then đáy vùng cách đáy khung nhìn 16 px (±1) và vùng cuộn của lưới cao hơn ít
   nhất 32 px so với cùng khổ trên `main` `f1a80b3e` (số của `main` ghim trong bài đo).
 - **AC-2** — (D1 thanh công cụ) Given Bảng hàng ở 1024 hay 1440 với ngăn hồ sơ đóng, nổi và ghim, Then thanh công cụ xếp
-  từ trái sang phải: «Nhóm theo Toà», «Cột», rồi khoảng trống, rồi nút góc nhìn (chữ theo câu Hỏi-3 ở Cổng Phạm vi —
-  khuyến nghị «Thêm góc nhìn»; hay «Lưu thay đổi» và «Lưu thành mới» khi góc nhìn đang mở có thay đổi), rồi «Toàn màn
+  từ trái sang phải: «Nhóm theo Toà», «Cột», rồi khoảng trống, rồi nút góc nhìn («Thêm góc nhìn», chủ kho chọn (a) ở Hỏi-3;
+  hay «Lưu thay đổi» và «Lưu thành mới» khi góc nhìn đang mở có thay đổi), rồi «Toàn màn
   hình» ở cuối; Given Đã gửi và Liên hệ ở 1024 hay 1440, Then các nút của chúng giữ thứ tự ấy (màn không có nút nào thì chỉ
   thiếu nút ấy) và «Toàn màn hình» là nút phải nhất; «Toàn màn hình» không có chữ nhìn thấy,
   tên đọc «Toàn màn hình», rê chuột hiện chữ gợi ý «Toàn màn hình»; When bấm, Then lưới vào toàn màn hình và nút đọc
@@ -44,10 +47,10 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   chuột; When cuộn tới cột cuối, Then lớp mờ mất; Given mọi cột vừa khung (ẩn bớt cột), Then không có rãnh và không lớp mờ.
 - **AC-4** — (D4) Given Bảng hàng ở 320, 360 và 414, sáng và tối, căn chưa có ảnh, Then thẻ không có ô xám lặp mã toà;
   dòng 1 có mã căn và chip trạng thái cạnh nhau; dòng 2 đọc «<toà> · <dự án>», một dòng, chạy hết bề ngang còn lại của thẻ,
-  cắt «…» khi dài; mọi thẻ căn có giá hiện đúng giá của dòng, ở chỗ theo câu Hỏi-4 (khuyến nghị: cuối dòng 1, căn phải);
+  cắt «…» khi dài; mọi thẻ căn có giá hiện đúng giá của dòng, ở cuối dòng 1, căn phải (Hỏi-4, chủ kho nhận khuyến nghị);
   ở 320 thẻ không tràn ngang (bề rộng cuộn của danh sách bằng bề rộng khung nhìn) và không chữ nào bị cắt
-  giữa từ; Given căn có ảnh, Then thẻ giữ ảnh như hôm nay. Ô chọn của thẻ khi màn có chọn dòng theo câu Hỏi-1 ở Cổng Phạm vi
-  (khuyến nghị: thẻ chưa có ảnh có ô chọn 44 × 44 px ở góc trái trên, chỉ ô tích; thẻ có ảnh giữ ảnh làm ô chọn).
+  giữa từ; Given căn có ảnh, Then thẻ giữ ảnh như hôm nay. Ô chọn của thẻ khi màn có chọn dòng (Hỏi-1, chủ kho nhận
+  khuyến nghị): thẻ chưa có ảnh có ô chọn 44 × 44 px ở góc trái trên, chỉ ô tích; thẻ có ảnh giữ ảnh làm ô chọn.
 - **AC-5** — ((e) nút khi đang lưu) Given mỗi nút lưu trong bảng «Nút lưu theo luật (e)» ở `design.md` (lưu chi tiết hồ
   sơ căn, lưu kết quả cuộc gọi, xác nhận giá, «Lưu» của sửa nhanh, lưu ô sửa tại chỗ, gửi báo sai, lưu ở Thành viên và ở
   Cấu hình công ty), năm nút đã đúng (góc nhìn, khe hồ sơ, liên hệ, chủ nhà, thuế phí) và «Lưu cuộc gọi» của 14a, When bấm và lần ghi chưa trả về, Then nút có `disabled` và chữ đúng «Đang lưu…»; bấm lại không gửi
@@ -114,14 +117,17 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 
 - **OOS-1** — (c) nút thêm ở đầu màn trên điện thoại: chủ kho 2026-12-04 chuyển sang VP10-4.
 - **OOS-2** — Nhóm 3 của trang 27/11 (cột Dự án ẩn, giá hai số lẻ): hàng «Bảng hàng đủ cột như Quỹ hàng».
-- **OOS-3** — (chỉ khi Hỏi-3 chọn (a)) Đổi chữ nút góc nhìn thành «Lưu góc nhìn»: luật VP12 AC-7 (đã ký) chặn nút mở trùng
-  chữ đầu nút gửi; D1 được đọc là chỗ của nút (mục «Chữ nút góc nhìn» ở `design.md`). Hỏi-3 chọn (b) thì mục này bỏ.
+- **OOS-3** — Đổi chữ nút góc nhìn thành «Lưu góc nhìn»: luật VP12 AC-7 (đã ký) chặn nút mở trùng
+  chữ đầu nút gửi; D1 được đọc là chỗ của nút (mục «Chữ nút góc nhìn» ở `design.md`). Chủ kho chọn (a) ở Hỏi-3.
 - **OOS-4** — Kéo đổi thứ tự cột, ghim từ điện thoại: lưới không cho kéo cột; điện thoại không có trình đơn tiêu đề.
 - **OOS-5** — Ảnh thật cho thẻ điện thoại và thư viện ảnh: thẻ chỉ bỏ ô xám khi chưa có ảnh.
 
 ## Notes
 
 - Lối đi của máy ở bước thiết kế, mỗi lối một dòng sổ có căn cứ: `decisions.jsonl`.
+- Cổng Phạm vi 2026-12-12: chủ kho gõ «/acceptance-gate:approve khung-luoi-va-ngan-chi-tiet-3 duyệt», tức nhận
+  khuyến nghị của cả bốn câu dưới: Hỏi-1 ô tích 44 px, Hỏi-2 ngưỡng theo mốc 14/12, Hỏi-3 (a) «Thêm góc nhìn», Hỏi-4 giá
+  cuối dòng 1. Bốn mục dưới giữ nguyên để đọc lại vì sao đã hỏi.
 - Hỏi-1 (chỉ chủ kho quyết, dễ đảo): D4 bỏ ô xám (27/11) gặp luật chọn dòng của hàng 16 (08/12: «Dưới 768 px ô ảnh ở góc
   trái trên của thẻ là ô chọn»). Khuyến nghị: thẻ chưa có ảnh không có ô xám; khi màn có chọn dòng (vai được tạo lần gửi)
   thẻ ấy có ô chọn 44 × 44 px ở góc trái trên, chỉ ô tích; thẻ có ảnh giữ ảnh làm ô chọn. Phép đo của AC-4 đổi theo câu
@@ -134,8 +140,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   cạnh diện tích và phòng ngủ. Gap-probe F2.
 - Trang ảnh `bang-hang-diem-con-lai-2026-11-27.html` không còn trên máy; vòng dựa vào bản chữ cùng ngày và trình bản bấm
   được ở Cổng Phạm vi để chủ kho đối chiếu.
-- 14a (PR #292) đổi 17 tệp trong vùng; hợp đồng không dựa vào thứ 14a đổi (mục «Va chạm với 14a» ở `design.md`). Bước S1-D
-  và mọi tệp `src/` chờ 14a gộp.
+- 14a (PR #292) đổi 17 tệp trong vùng; hợp đồng không dựa vào thứ 14a đổi (mục «Va chạm với 14a» ở `design.md`). Giám sát 12/12 đổi lệnh:
+  bản bấm S1-D dựng trên nhánh gộp 14a, PR mở khi 14a vào `main`.
 - Vùng của hàng (giám sát 12/12, «đã đổi»): nới cho `src/app/(app)/settings/members/copy.ts`,
   `src/modules/company-config/ui/copy.ts`, `src/app/globals.css` (chỉ thêm, không đổi giá trị token có sẵn; chạm thì ghi một
   dòng sổ) và ba tệp kiểm mới. AC-5 đo đủ 14 nút; nhánh LOAI_CO_TEN của E5, E6 không dùng. Bài kiểm cũ đổi kỳ vọng: S3 chốt
