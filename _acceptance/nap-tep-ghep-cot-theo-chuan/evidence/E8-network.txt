@@ -1,1 +1,1 @@
-n-a (driver): static image review, no browser
+no browser network (static images)
