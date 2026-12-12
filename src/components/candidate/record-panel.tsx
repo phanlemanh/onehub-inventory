@@ -45,7 +45,7 @@ import {
   pinAvailable,
   widestPin,
   useRecordPin,
-  callWidth,
+  recordWidth,
   useRecordWidthHold,
   regionRoom,
   type PinState,
@@ -1030,11 +1030,14 @@ function RecordColumn({
   const pinnedWidth = clampPinWidth(pin.width ?? floatWidth(bounds.window), area, bounds.room);
   // Row 14a: the call mode holds the column at its own width; letting go gives back the width it had.
   const held = useRecordWidthHold().held && shown;
-  const width = held
-    ? callWidth(area, bounds.room)
-    : pinned
-      ? pinnedWidth
-      : floatWidth(bounds.window);
+  const width = recordWidth({
+    held,
+    pinned,
+    pinnedWidth,
+    floatingWidth: floatWidth(bounds.window),
+    area,
+    room: bounds.room,
+  });
   // The column follows the state: pinned width from the cookie, the float's own width otherwise.
   useEffect(() => {
     if (!shown || area === 0) return;

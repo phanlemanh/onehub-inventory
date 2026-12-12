@@ -124,6 +124,26 @@ test.describe("call mode of the unit record (row 14a)", () => {
     }
   });
 
+  // S4 round 1 (AC-3, E2U): the sample company reads no server, so «Lịch sử» in Xem has no lines; the tab has none
+  // either, and says so instead of a failed read. The same-source check with real lines is tests/e2e-db.
+  test("tab-lich-su-mau-khong-doc", async ({ page }, info) => {
+    test.skip(info.project.name !== "1440", "1440");
+    const reads: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/events")) reads.push(r.url());
+    });
+    await openKept(page);
+    const lines = page.locator('[data-slot="record-panel"] [data-history-item]');
+    await expect(lines).toHaveCount(0);
+    await page.locator('[data-slot="record-call-open"]').click();
+    await expect(mode(page)).toBeVisible();
+    await page.getByRole("tab", { name: "Lịch sử" }).click();
+    await expect(page.locator('[data-history="empty"]')).toBeVisible();
+    await expect(page.locator('[data-history="failed"]')).toHaveCount(0);
+    await expect(lines).toHaveCount(0);
+    expect(reads, "tab-lich-su-mau-khong-doc: màn mẫu đọc lịch sử").toEqual([]);
+  });
+
   test("doi-tab-giu-gia-tri", async ({ page }, info) => {
     test.skip(info.project.name !== "1440", "1440");
     await enterCall(page);

@@ -45,7 +45,13 @@ import {
 } from "./call-mode-rules";
 import { leaveCallMode } from "./call-mode-store";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS, type CallChoice } from "./call-rules";
-import { HistoryContent, useHistory } from "./history";
+import { HistoryContent, useHistory, type Load } from "./history";
+
+/** The tab's history where nothing is read: the same lines as Xem, none. */
+const NO_HISTORY: Load = {
+  state: "ready",
+  body: { events: [], calls: [], startedOn: null, truncated: false },
+};
 
 type Word = (code: ConceptCode) => string;
 
@@ -62,6 +68,11 @@ export interface CallModeProps {
   many: boolean;
   /** A test's door; the grid's write when the record has one, else the listing save door over HTTP. */
   door?: ListingSaveDoor;
+  /**
+   * Whether the unit's history is read, by the rule of «Lịch sử» in Xem (record-parts/history.tsx RecordHistory): a
+   * sample screen reads no server, so its tab shows the empty history instead of a failed read (S4 round 1, AC-3).
+   */
+  readsHistory?: boolean;
   /** Today, for the sold-here date and the day counts; a test fixes it. */
   now?: () => Date;
 }
@@ -103,6 +114,7 @@ export function CallMode({
   w,
   many,
   door,
+  readsHistory = true,
   now = () => new Date(),
 }: CallModeProps) {
   const router = useRouter();
@@ -113,7 +125,8 @@ export function CallMode({
   const width = useWidth(root);
   const lease = listing.transaction === "lease";
   const fees = useFeeItems(!lease);
-  const [load, retry] = useHistory(listing.id, api?.tick, true);
+  const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
+  const load: Load = readsHistory ? read : NO_HISTORY;
   const [draft, setDraft] = useState<CallDraft>(() => ({
     outcome: null,
     deal: null,

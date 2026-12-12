@@ -84,6 +84,27 @@ export function callWidth(area: number, room: number = area): number {
   );
 }
 
+/** What the record column is before its width is chosen (row 14a, AC-1). */
+export interface RecordWidthInput {
+  /** The call mode holds the column. */
+  held: boolean;
+  pinned: boolean;
+  /** The pinned width, from the cookie or the float's width, already clamped. */
+  pinnedWidth: number;
+  floatingWidth: number;
+  area: number;
+  room: number;
+}
+
+/**
+ * The record column's width: the call width while the call mode holds it, whatever it was before; otherwise the pinned
+ * or the floating width, so letting go gives back exactly the width it had.
+ */
+export function recordWidth(x: RecordWidthInput): number {
+  if (x.held) return callWidth(x.area, x.room);
+  return x.pinned ? x.pinnedWidth : x.floatingWidth;
+}
+
 /**
  * The data region's width without a pinned column: its own width plus the margin it gives up to the column. Here, not in
  * the record panel, so a screen's part (the record's footer) reads it without importing the panel itself.

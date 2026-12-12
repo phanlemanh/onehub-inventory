@@ -804,6 +804,7 @@ export function ListingRecordFull({
           unitName={[data.unit.buildingName, data.unit.unitNumber].filter(Boolean).join(" · ")}
           w={(code) => slotWords?.[code] || label(code)}
           many={data.listings.length > 1}
+          readsHistory={keeper !== undefined && slotWords !== undefined}
         />
       ) : (
         <>
