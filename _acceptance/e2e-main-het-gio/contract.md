@@ -5,7 +5,7 @@ slug: e2e-main-het-gio
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: machine-cleared
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: _acceptance/e2e-main-het-gio/design.md
@@ -113,3 +113,11 @@ có hai lượt job, và không quét hình thái đủ trục (Hỏi-3).
 - Ngoài-4 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Bảng thời gian từng lượt đi được chép tay, nên một con số chép sai có thể làm phép kiểm báo xanh dù có lượt đi chậm hơn hạn cũ. Bài vẫn có thể đỏ trên máy chủ sau này. — `_acceptance/e2e-main-het-gio/so-do/luot-job-main.txt`
 - Ngoài-5 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Phép kiểm cách đóng lớp chỉ xem chuỗi chữ, nên một sửa sau này đếm lớp sai có thể lọt qua. Khi đó bài đi nút có thể lại chờ nhầm lớp và hết giờ. — `_acceptance/e2e-main-het-gio/rang/kiem-dong-lop.mjs`
 - Ngoài-6 (máy định tuyến 2026-12-12, đề xuất S4 known-limits): Phép kiểm chỉ đếm số lượt được thêm 60 giây khi thêm vai, không kiểm đúng lượt nào. Một sửa sai khổ vẫn qua, khiến lượt đi cần thêm giờ vẫn giữ hạn 30 giây và đỏ trên máy chủ. — `_acceptance/e2e-main-het-gio/rang/kiem-60.mjs`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-12:
+  - Ngoài-1: Lời mô tả của E3 và hợp đồng còn nêu mốc so sánh cũ (điểm rẽ nhánh), trong khi phép đo dùng mốc cố định a4d0ce1b.
+  - Ngoài-2: Nếu mọi lượt đi của lane có phiên đều bị bỏ qua, E5 vẫn báo xanh vì đếm cả bước đăng nhập.
+  - Ngoài-3: Khi lệnh so sánh tệp hỏng, E3 có thể bỏ sót một tệp mà vẫn báo xanh.
+  - Ngoài-4: Bảng thời gian từng lượt đi của job main được chép tay, nên một con số chép sai có thể lọt qua E2.
+  - Ngoài-5: E1 chỉ xem chuỗi chữ của phép đếm lớp, nên một sửa đếm lớp sai sau này có thể lọt qua.
+  - Ngoài-6: Phép kiểm «tập 60 giây đi theo sổ» chỉ so số lượt tăng, không so đúng lượt nào.
+  - AC-4 (mục trong hợp đồng, chủ kho chấp nhận có tên: «AC-4: ký»): E4 không đối số lượt đi của từng khổ với sổ màn × vai, nên thiếu một khổ hay vài lượt đi vẫn xanh. Lượt chấm 1 chạy đủ 20/20 lượt ở cả bốn khổ; làm chặt phép kiểm thành một hàng việc sau.

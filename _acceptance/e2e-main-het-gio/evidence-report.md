@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 75fcc5a09cc6a2d514c661a45a42f338516a83f0
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-12
 ---
 
 # Evidence Report: e2e-main-het-gio
