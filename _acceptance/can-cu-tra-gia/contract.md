@@ -54,10 +54,10 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
 - AC-3: Given một tập căn so, When tính dải, Then về tay mỗi căn bằng đúng kết quả của hàm về tay đã có với mức thuế phí
   còn hiệu lực lúc căn ấy đặt giá (cùng số với cột «Về tay» của Bảng hàng); thấp là nhỏ nhất, cao là lớn nhất, giữa là
   trung vị (số căn chẵn: trung bình hai số giữa, làm tròn xuống tới đồng); căn đang gọi đặt trên dải bằng về tay của nó
-  kèm «cao hơn giữa +x,x %», «thấp hơn giữa −x,x %» hay «bằng giữa» (một chữ số thập phân, dấu phẩy); giá chào bao phí
+  kèm «cao hơn mức giữa x,x %», «thấp hơn mức giữa x,x %» hay «bằng mức giữa» (một chữ số thập phân, dấu phẩy, số không mang dấu); giá chào bao phí
   và không bao phí không bao giờ đem so thẳng; căn bao phí chưa tính được về tay vẫn trong danh sách với «chưa tính được
-  về tay» và không vào dải; từ 2 căn có về tay mới vẽ dải, 1 căn thì «Mới có 1 căn so — chưa thành dải», 0 căn thì
-  «Toà chưa có căn cùng loại có giá».
+  — thiếu điều kiện phí» ở cột Về tay và không vào dải; từ 2 căn có về tay mới vẽ dải, 1 căn thì «Mới có 1 căn cùng loại — cần từ 2 căn để thành dải», 0 căn thì
+  «Toà này chưa có căn cùng loại đang chào giá».
 - AC-4: Given tab So giá có căn so, Then mỗi căn một dòng Mã căn · Diện tích · Giá chào kèm điều kiện phí · Về tay ·
   Trạng thái, xếp theo về tay tăng dần, căn chưa tính được về tay cuối; trong cả tab và bản gọn ở tab Tính giá không có
   câu, nút hay số nào gợi ý mức giá nên đưa ra (không «Dải đề xuất», không «Tính với giá giữa», không nút đặt giá từ dải);
@@ -65,12 +65,12 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
 - AC-5 (cross-layer): Given chủ nhà của căn đã có giá đáy ghi ở các cuộc gọi trước, When người được xem số chủ nhà của
   căn (Đầu chủ giữ căn, Trưởng nhóm) đọc giá đáy, Then `GET /api/v1/listings/{id}/floor-prices` trả các giá đáy mới nhất
   trước và khối «Giá đáy chủ nói» hiện giá đáy mới nhất (về tay) kèm ngày nói và «cao hơn / thấp hơn về tay hiện tại
-  ±x,x %», dưới đó tối đa hai lần nói trước (giá · ngày); căn chưa có giá đáy thì «Chủ chưa nói giá đáy»; When người
+  x,x %», dưới đó tối đa hai lần nói trước (giá · ngày); căn chưa có giá đáy thì «Chủ chưa nói giá đáy»; When người
   ngoài ô ấy (Đầu khách, Quản trị sàn, Đầu chủ không giữ căn) gọi cùng cửa, Then máy chủ trả 403 không kèm giá trị nào, và
   một câu đọc thẳng bảng dưới vai ứng dụng với người ấy không trả dòng nào.
 - AC-6 (cross-layer): Given Đầu chủ đang ở trạng thái Gọi đã chọn một kết quả khác «Không nghe máy», When gõ «Giá đáy
   mới» theo cách nói của nghề («2,6 tỷ», «950 triệu»), Then dưới ô hiện «Hiểu là … đ về tay · nói hôm nay · cao hơn /
-  thấp hơn về tay hiện tại ±x,x %»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
+  thấp hơn về tay hiện tại x,x %»; When bấm «Lưu cuộc gọi», Then đúng một yêu cầu `PATCH /api/v1/listings/{id}` kiểu
   `call` gửi đi mang giá đáy, và trong cùng giao dịch với cuộc gọi: `owner_floor_prices` có thêm đúng một dòng mang giá
   ấy, ngày nói là ngày của cuộc gọi theo lịch Việt Nam (UTC+7) (theo Hỏi-8), người ghi và mã cuộc gọi vừa thêm; giá đáy không đổi giá
   trị nào của căn, không tăng phiên bản, không thêm việc nào vào sổ việc; lần mở Gọi sau khối hiện giá ấy là mới nhất.
@@ -78,7 +78,7 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   nghe máy» thì ô khoá kèm lý do; máy chủ nhận giá đáy kèm «Không nghe máy» thì trả 400 và không ghi gì ở cả bốn bảng
   (căn, sổ việc, cuộc gọi, giá đáy). Máy chủ từ chối bất kỳ phần nào của lần lưu thì không dòng giá đáy nào được ghi.
 - AC-7: Given đọc căn so hay đọc giá đáy hỏng (mất mạng, lỗi máy chủ), When tab So giá mở, Then khối hỏng nói lỗi bằng
-  chữ kèm «Thử lại», khối kia và phần còn lại của trạng thái Gọi vẫn dùng được, ô «Giá đáy mới» vẫn gõ được và vẫn lưu
+  chữ («Chưa tải được các căn cùng loại. Thử lại sau ít giây.» với khối căn so) kèm «Thử lại», khối kia và phần còn lại của trạng thái Gọi vẫn dùng được, ô «Giá đáy mới» vẫn gõ được và vẫn lưu
   cùng cuộc gọi; lúc đang tải mỗi khối có khung chờ ở đúng chỗ của nó; lưu cuộc gọi hỏng thì ô «Giá đáy mới» giữ nguyên
   giá trị như mọi ô khác của 14a.
 - AC-8 (cross-layer): Given sàn A và sàn B đều có giá đáy đã ghi, When người của sàn A đọc giá đáy hay gọi thẳng cơ sở

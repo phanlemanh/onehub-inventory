@@ -185,7 +185,7 @@ evals:
       - "Đầu chủ mở tab So giá ở 1440 của căn có ba giá đáy đã ghi ở ba cuộc gọi; chụp khối Giá đáy chủ nói"
       - "Mở tab So giá của căn chưa có giá đáy; chụp"
       - "Đăng nhập Đầu khách, gọi GET /api/v1/listings/{id}/floor-prices của căn ấy trong trình duyệt; ghi mã trả về và thân"
-    expected: "ba giá đáy: dòng đầu là giá mới nhất kèm ngày nói và «cao hơn / thấp hơn về tay hiện tại ±x,x %», dưới đó đúng hai lần trước; chưa có: «Chủ chưa nói giá đáy»; Đầu khách: 403, thân không có số giá đáy"
+    expected: "ba giá đáy: dòng đầu là giá mới nhất kèm ngày nói và «cao hơn / thấp hơn về tay hiện tại x,x %» (số không mang dấu), dưới đó đúng hai lần trước; chưa có: «Chủ chưa nói giá đáy»; Đầu khách: 403, thân không có số giá đáy"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E6
@@ -202,7 +202,7 @@ evals:
     executor: test
     cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh man
     paths: [src/modules/listings/ui/record-parts/floor-*.tsx, tests/can-cu-tra-gia-man.test.tsx]
-    expected: "exit 0; ca 'o-gia-day' (gõ «2,6 tỷ», «950 triệu» → dòng «Hiểu là … đ về tay · nói hôm nay · ±x,x %»; chữ không đọc được → lỗi dưới ô và 0 yêu cầu gửi khi bấm Lưu cuộc gọi; chọn Không nghe máy → ô khoá kèm lý do và yêu cầu không mang giá đáy; lưu đúng một yêu cầu PATCH kiểu call mang giá đáy)"
+    expected: "exit 0; ca 'o-gia-day' (gõ «2,6 tỷ», «950 triệu» → dòng «Hiểu là … đ về tay · ngày nói: hôm nay · cao hơn / thấp hơn về tay hiện tại x,x %»; chữ không đọc được → lỗi dưới ô và 0 yêu cầu gửi khi bấm Lưu cuộc gọi; chọn Không nghe máy → ô khoá kèm lý do và yêu cầu không mang giá đáy; lưu đúng một yêu cầu PATCH kiểu call mang giá đáy)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6U

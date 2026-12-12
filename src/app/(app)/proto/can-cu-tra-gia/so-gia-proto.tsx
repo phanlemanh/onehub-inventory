@@ -140,20 +140,21 @@ export function bandOf(nets: readonly number[]): Band | null {
   return { low: s[0]!, mid, high: s[s.length - 1]!, count: s.length };
 }
 
-/** «+7,6 %» / «−4,2 %» against a base, one decimal, comma; null when equal at one decimal. */
+/** «7,6 %» and its direction against a base, one decimal, comma; null when equal at one decimal.
+ * The words «cao hơn» / «thấp hơn» carry the direction, so the number has no sign (owner, 12/12). */
 function pct(value: number, base: number): { sign: 1 | -1; text: string } | null {
   const p = Math.round(((value - base) / base) * 1000) / 10;
   if (p === 0) return null;
   return {
     sign: p > 0 ? 1 : -1,
-    text: `${p > 0 ? "+" : "−"}${Math.abs(p).toFixed(1).replace(".", ",")} %`,
+    text: `${Math.abs(p).toFixed(1).replace(".", ",")} %`,
   };
 }
 
 function againstMid(net: number, mid: number): string {
   const p = pct(net, mid);
-  if (!p) return "bằng giữa";
-  return p.sign > 0 ? `cao hơn giữa ${p.text}` : `thấp hơn giữa ${p.text}`;
+  if (!p) return "bằng mức giữa";
+  return p.sign > 0 ? `cao hơn mức giữa ${p.text}` : `thấp hơn mức giữa ${p.text}`;
 }
 
 function againstNow(net: number, now: number | null): string {
@@ -200,9 +201,9 @@ function BandBar({ band, here }: { band: Band; here: number | null }) {
   );
 }
 
-function Skeleton({ rows }: { rows: number }) {
+function Skeleton({ rows, name }: { rows: number; name: string }) {
   return (
-    <div className="flex flex-col gap-2" aria-busy="true" aria-label="Đang tải">
+    <div className="flex flex-col gap-2" aria-busy="true" aria-label={`Đang tải ${name}`}>
       {Array.from({ length: rows }, (_, i) => (
         <span key={i} className="h-4 animate-pulse rounded bg-muted" />
       ))}
@@ -235,7 +236,7 @@ export function readFloor(
   const r = readPrice(text);
   if (!r.ok) return { ok: false, why: "Chưa đọc được giá — gõ như «2,6 tỷ» hay «950 triệu»." };
   if (r.value < FLOOR_MIN || r.value > FLOOR_MAX)
-    return { ok: false, why: "Giá đáy từ 1 triệu tới 1.000 tỷ." };
+    return { ok: false, why: "Giá đáy phải từ 1 triệu tới 1.000 tỷ." };
   return { ok: true, value: r.value };
 }
 
@@ -245,7 +246,7 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
   return (
     <Section slot="call-floor" title="Giá đáy chủ nói">
       {state === "tai" ? (
-        <Skeleton rows={2} />
+        <Skeleton rows={2} name="giá đáy" />
       ) : floors.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chủ chưa nói giá đáy.</p>
       ) : (
@@ -289,7 +290,7 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
             </span>
           ) : read === null ? (
             <span className="text-muted-foreground">
-              Lưu cùng «Lưu cuộc gọi», ngày nói là hôm nay.
+              Ghi cùng lúc bấm «Lưu cuộc gọi» · ngày nói: hôm nay
             </span>
           ) : read.ok ? (
             <span className="tabular-nums">
@@ -320,17 +321,19 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
   return (
     <Section slot="call-compare" title="Cùng loại trong toà">
       {state === "tai" ? (
-        <Skeleton rows={4} />
+        <Skeleton rows={4} name="căn cùng loại" />
       ) : state === "loi" ? (
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-destructive">Chưa đọc được căn cùng loại — lỗi kết nối.</span>
+          <span className="text-destructive">
+            Chưa tải được các căn cùng loại. Thử lại sau ít giây.
+          </span>
           <Button type="button" size="sm" variant="outline">
             Thử lại
           </Button>
         </div>
       ) : comps.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {label("Building")} chưa có {label("Unit").toLowerCase()} cùng loại có giá.
+          {label("Building")} này chưa có {label("Unit").toLowerCase()} cùng loại đang chào giá.
         </p>
       ) : (
         <>
@@ -351,7 +354,9 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
               ) : null}
             </>
           ) : state === "phong-ngu" ? null : (
-            <p className="text-sm text-muted-foreground">Mới có 1 căn so — chưa thành dải.</p>
+            <p className="text-sm text-muted-foreground">
+              Mới có 1 căn cùng loại — cần từ 2 căn để thành dải.
+            </p>
           )}
           <div
             role="table"
@@ -368,10 +373,10 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
               <span role="columnheader" className="min-w-0 flex-1">
                 {label("ListPrice")}
               </span>
-              <span role="columnheader" className="w-24 shrink-0 text-right">
+              <span role="columnheader" className="w-28 shrink-0 text-right">
                 {label("NetToSeller")}
               </span>
-              <span role="columnheader" className="w-28 shrink-0 text-right">
+              <span role="columnheader" className="w-24 shrink-0 text-right">
                 {label("StandardStatus")}
               </span>
             </div>
@@ -387,14 +392,17 @@ function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "current
                   {formatMoney(c.price)}{" "}
                   <span className="text-muted-foreground">{feeWord(c.inclusion)}</span>
                 </span>
-                <span role="cell" className="w-24 shrink-0 text-right">
+                <span role="cell" className="w-28 shrink-0 text-right">
                   {net === null ? (
-                    <span className="text-muted-foreground">chưa tính được</span>
+                    <span className="flex flex-col text-muted-foreground">
+                      <span>chưa tính được</span>
+                      <span>thiếu điều kiện phí</span>
+                    </span>
                   ) : (
                     formatMoney(net)
                   )}
                 </span>
-                <span role="cell" className="w-28 shrink-0 text-right">
+                <span role="cell" className="w-24 shrink-0 text-right">
                   <Badge
                     variant={c.status === "Active" ? "primary-light" : "warning-light"}
                     size="sm"
