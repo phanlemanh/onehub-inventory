@@ -17,17 +17,18 @@ const pick = <T extends string>(v: unknown, all: readonly T[], fallback: T): T =
 /**
  * Development-only clickable prototype of row 14b (can-cu-tra-gia) for its scope gate, standing on the unmerged code of
  * row 14a: the call mode in layout B with the «So giá» tab. `?so-gia=` fixes the tab's state for screenshots
- * (du, tai, trong, mot, loi, phong-ngu); `?state=` the 14a call state (dang-goi by default).
+ * (du, tai, trong, mot, loi, phong-ngu); `?bo-cuc=gon` the denser layout proposed on 12/12; `?state=` the 14a call state (dang-goi by default).
  */
 export default async function CanCuTraGiaProtoPage({ searchParams }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const q = await searchParams;
   const state: CallState = pick(q["state"], CALL_STATES, "dang-goi");
   const soGia: SoGiaState = pick(q["so-gia"], SO_GIA_STATES, "du");
+  const soGiaLayout = pick(q["bo-cuc"], ["cu", "gon"] as const, "cu");
   return (
     <>
       <InventoryPage searchParams={searchParams} />
-      <CallModeProto14b state={state} layout="b" soGia={soGia} />
+      <CallModeProto14b state={state} layout="b" soGia={soGia} soGiaLayout={soGiaLayout} />
     </>
   );
 }

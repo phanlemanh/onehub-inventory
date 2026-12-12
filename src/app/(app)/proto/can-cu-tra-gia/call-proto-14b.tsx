@@ -52,6 +52,7 @@ import {
 } from "../ghi-cuoc-goi/call-proto-data";
 import { CallBody, LAYOUT_NAMES } from "../ghi-cuoc-goi/layouts-proto";
 
+import { SoGiaCompactGon, SoGiaTabGon } from "./so-gia-gon";
 import { SoGiaCompact, SoGiaTab, readFloor, type SoGiaState } from "./so-gia-proto";
 
 const w = (code: ConceptCode) => label(code);
@@ -157,10 +158,13 @@ export function CallModeProto14b({
   state,
   layout,
   soGia,
+  soGiaLayout = "cu",
 }: {
   state: CallState;
   layout: CallLayout;
   soGia: SoGiaState;
+  /** «cu»: the first layout of the tab; «gon»: the denser one proposed on 12/12. */
+  soGiaLayout?: "cu" | "gon";
 }) {
   const unit = state === "du" ? SAMPLE_CALL_COMPLETE : SAMPLE_CALL;
   const area = useWorkArea();
@@ -561,8 +565,14 @@ export function CallModeProto14b({
     onFloorText: setFloorText,
     locked: choice === "no-answer",
   };
-  const compareBlock = <SoGiaTab {...soGiaProps} />;
-  const compareCompact = <SoGiaCompact state={soGia} currentNet={currentNet} />;
+  const compareBlock =
+    soGiaLayout === "gon" ? <SoGiaTabGon {...soGiaProps} /> : <SoGiaTab {...soGiaProps} />;
+  const compareCompact =
+    soGiaLayout === "gon" ? (
+      <SoGiaCompactGon state={soGia} currentNet={currentNet} />
+    ) : (
+      <SoGiaCompact state={soGia} currentNet={currentNet} />
+    );
 
   // The missing parts as one row each, label beside its choices (layouts A, B and C: shorter than the stacked groups).
   const missingRows = (

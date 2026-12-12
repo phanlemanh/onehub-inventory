@@ -122,7 +122,7 @@ export function compsFor(state: SoGiaState): readonly CompUnit[] {
 export const floorsFor = (state: SoGiaState): readonly FloorSaid[] =>
   state === "trong" ? [] : FLOORS;
 
-const netOfComp = (c: CompUnit) =>
+export const netOfComp = (c: CompUnit): number | null =>
   c.inclusion === null ? null : netOf(c.price, c.inclusion, BROKERAGE_BP);
 
 export interface Band {
@@ -143,7 +143,7 @@ export function bandOf(nets: readonly number[]): Band | null {
 
 /** «7,6 %» and its direction against a base, one decimal, comma; null when equal at one decimal.
  * The words «cao hơn» / «thấp hơn» carry the direction, so the number has no sign (owner, 12/12). */
-function pct(value: number, base: number): { sign: 1 | -1; text: string } | null {
+export function pct(value: number, base: number): { sign: 1 | -1; text: string } | null {
   const p = Math.round(((value - base) / base) * 1000) / 10;
   if (p === 0) return null;
   return {
@@ -213,7 +213,7 @@ function useMidNeedsOwnRow(
   return ownRow;
 }
 
-function BandBar({ band, here }: { band: Band; here: number | null }) {
+export function BandBar({ band, here }: { band: Band; here: number | null }) {
   const span = band.high - band.low || 1;
   const at = (v: number) => Math.min(100, Math.max(0, ((v - band.low) / span) * 100));
   const midAt = at(band.mid);
@@ -264,7 +264,7 @@ function BandBar({ band, here }: { band: Band; here: number | null }) {
   );
 }
 
-function Skeleton({ rows, name }: { rows: number; name: string }) {
+export function Skeleton({ rows, name }: { rows: number; name: string }) {
   return (
     <div className="flex flex-col gap-2" aria-busy="true" aria-label={`Đang tải ${name}`}>
       {Array.from({ length: rows }, (_, i) => (
@@ -374,8 +374,11 @@ function FloorBlock({ state, currentNet, floorText, onFloorText, locked }: SoGia
   );
 }
 
-const STATUS_WORD = { Active: () => label("StatusActive"), Pending: () => label("StatusPending") };
-const feeWord = (i: Inclusion | null) => (i === "Excluded" ? "không bao phí" : "bao phí");
+export const STATUS_WORD = {
+  Active: () => label("StatusActive"),
+  Pending: () => label("StatusPending"),
+};
+export const feeWord = (i: Inclusion | null) => (i === "Excluded" ? "không bao phí" : "bao phí");
 
 function CompareBlock({ state, currentNet }: Pick<SoGiaProps, "state" | "currentNet">) {
   const comps = compsFor(state);
