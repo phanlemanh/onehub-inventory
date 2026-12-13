@@ -281,7 +281,7 @@ evals:
     executor: test
     cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e && bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e-db
     layer: backend-effect
-    paths: [src/modules/listings/ui/record-parts/floor-*.tsx, "src/app/api/v1/listings/[id]/floor-prices/route.ts", tests/e2e/can-cu-tra-gia.spec.ts]
+    paths: [src/modules/listings/ui/record-parts/floor-*.tsx, "src/app/api/v1/listings/[id]/floor-prices/route.ts", tests/e2e/can-cu-tra-gia.spec.ts, tests/e2e-db/can-cu-tra-gia.spec.ts, tests/can-cu-tra-gia-kho.ts]
     expected: "exit 0; mỗi ca trước hết khẳng định số giá đáy hiện trên tab So giá đúng dạng của formatMoney (đối chứng dương trong cùng lượt), rồi tìm vắng cả dạng thô lẫn dạng đã định dạng; ca 'khong-luu-tren-may' (sau khi tab So giá đọc giá đáy và sau khi lưu cuộc gọi có giá đáy: localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy; trả lời của cửa floor-prices mang Cache-Control: no-store); ca 'khong-o-xem' (về Xem và tab Lịch sử không có số giá đáy); ở nhóm e2e-db: sau khi tab So giá đọc lại giá đáy từ server, localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy. Chiều đỏ: pha-thu-day-luu-tren-may → «khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt»; pha-thu-day-trong-lich-su → «khong-o-xem: giá đáy hiện ở Lịch sử hay Xem»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
