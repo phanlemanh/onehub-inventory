@@ -5,7 +5,7 @@ slug: goi-y-nep-cho-trang-gan
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-13
 design_doc: _acceptance/goi-y-nep-cho-trang-gan/design.md
@@ -88,3 +88,5 @@ theo cùng cách, nhưng vẫn được chờ, vì lời chờ nằm ở `before
   vi. Mỗi lần lấy main về thì chạy lại lưới. Nếu lưới báo hồ sơ ấy hoá cũ, ghi một dòng sổ: ghim lại trong hàng này,
   hay để cho một đợt ghim lại riêng.
 - Mốc so `d74769a0` ghim cứng. `chay.sh` thoát 2 «mốc cũ, cần ghim lại» khi main đã đổi tệp spec sau mốc.
+- Ngoài-1 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Dòng nhật ký chưa chỉ tới yêu cầu gộp nào, nên người đọc lại sau này phải tự tìm thay đổi này nằm ở đâu. Người dùng sản phẩm không thấy gì. — `wiki/log/2026-12-13-01-b-i-e2e-g-i-n-t-g-p-c-t-th-hai-ia-3-ac-6.md`
+- Ngoài-2 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Sau khi bản sửa được gộp, việc chạy lại bộ kiểm của hồ sơ này sẽ dừng với báo lỗi «mốc cũ» dù không có thay đổi nào sau đó. Người dùng sản phẩm không bị ảnh hưởng, chỉ người chạy lại hồ sơ bị vướng. — `_acceptance/goi-y-nep-cho-trang-gan/rang/chay.sh`
