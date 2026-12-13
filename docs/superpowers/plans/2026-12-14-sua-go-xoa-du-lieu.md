@@ -134,9 +134,32 @@ Dùng `/ontology-add` cho mọi thay đổi ở `ontology/`, rồi `make gen`.
 **Interfaces — Produces:**
 
 - `app.erase_contact(p_id uuid, p_version int, p_requested_on date) returns table(code text, version int)` — `code` là
-  `'ok' | 'not-found' | 'conflict' | 'erased' | 'forbidden' | 'invalid'`; `security definer`, `set search_path = pg_catalog,
-public`, cấp `execute` cho vai API.
+  `'ok' | 'not-found' | 'conflict' | 'erased' | 'forbidden' | 'invalid'`; hàm đặc quyền theo năm điều dưới.
 - Cột `contacts.erased_at timestamptz`, `erased_by uuid`, `erase_requested_on date`.
+
+**Năm điều của hai hàm đặc quyền** (`app.erase_contact` ở task này, `app.remove_listing` ở task 3). Hàm đặc quyền đi
+vòng qua forced RLS nên chạm thẳng SP-1; lời G 14/12, mỗi điều có bài đỏ trước ở bước 1, điều nào không làm được thì ghi
+vào Known limits:
+
+- **Khuôn có sẵn, không tự chế:** theo đúng khuôn `app.contact_phones` (`db/migrations/028_lien_he_tren_luoi.sql:55-134`)
+  và quyết định 0052 — `language plpgsql volatile security definer`, chủ hàm là vai danh tính `quy_hang_identity` (đổi chủ
+  bằng cặp `grant create on schema app` / `revoke create` như 028), vai ấy chỉ được cấp đúng các cột hàm đọc và ghi
+  (`grant select (…)`, `grant update (…)` theo cột), không cấp cả bảng.
+- **(1) Sàn lấy từ phiên:** `v_company := app.current_company_id()`, người từ `identity.session_user_id()`; `null` thì trả
+  `forbidden`. Không tham số nào mang sàn; mọi câu `select`, `update`, `with recursive` trong hàm có `company_id =
+v_company`.
+- **(2) `set search_path = pg_catalog, pg_temp`** như khuôn 028, và mọi bảng gọi đủ schema (`public.contacts`,
+  `public.listings`, `public.listing_units`, `public.listing_pending_units`, `public.share_link_listing`).
+- **(3) `revoke all on function … from public`**, rồi chỉ `grant execute … to quy_hang_app`; không cấp cho vai nào khác.
+- **(4) Gọi chéo sàn:** người sàn A gọi với mã của sàn B → `not-found`, không dòng nào của sàn B đổi (so băm dòng trước,
+  sau). Một ca trong `db/tests/cach-ly.sql` cho mỗi hàm, và hai ca trong `tests/db/bang-quyen.db.test.ts` (một ca mỗi cửa
+  db mới, gồm ca chéo sàn).
+- **(5) Một việc hẹp:** tham số chỉ là mã (`uuid`), `version` (`int`), ngày (`date`); không `execute`, không `format()`,
+  không chuỗi nào thành SQL động. Hàm chỉ ghi dấu xoá và làm rỗng các trường cá nhân (hay đóng chỗ của căn), không đọc hay
+  trả lại dữ liệu cá nhân.
+- **Trigger không tin cờ phiên:** nhánh cho phép đặt `erased_at` (hay `removed_at` của `listings`) xét `current_user =
+'quy_hang_identity'` (người gọi là hàm), không xét một cờ `set_config` — vai API tự đặt được cờ phiên, nên cờ là đường
+  vòng. Ca đỏ: vai API `select set_config('app.erasing','on',true)` rồi sửa thẳng → vẫn 42501.
 
 Nội dung lần chuyển, phần liên hệ:
 
@@ -144,8 +167,8 @@ Nội dung lần chuyển, phần liên hệ:
    Constraints) và `contacts_erased_with_whom` (`(erased_at is null) = (erased_by is null)` và cùng với
    `erase_requested_on`).
 2. `app.contact_change_guard`: nhánh đầu — dòng cũ có `erased_at` thì mọi cập nhật bị từ chối (42501, thông điệp
-   `contact erased`); `erased_at` đổi mà người gọi là vai API thì từ chối (42501). Nhánh xoá chỉ chạy khi cờ giao dịch
-   `app.erasing` do hàm đặt.
+   `contact erased`); `erased_at` đổi mà `current_user` không phải chủ hàm thì từ chối (42501). Khoá dòng đã gỡ
+   (`028:179`) chừa đúng nhánh xoá ấy, để chuỗi gộp làm rỗng được.
 3. `app.erase_contact`: kiểm `app.allowed('eraseContactPersonalData') = 'company'` (không thì `forbidden`); dòng thuộc sàn
    hiện tại (không thì `not-found`); `erased_at` có thì `erased`; `version` lệch thì `conflict`; ngày sau hôm nay giờ Việt
    Nam thì `invalid`; rồi trong một câu `with recursive` làm rỗng dòng ấy và mọi dòng gộp về nó, đặt `erased_*`,
@@ -161,7 +184,12 @@ Nội dung lần chuyển, phần liên hệ:
     `update contacts set erased_at = now()` trên một liên hệ khác → 42501.
   - «hỏng giữa chừng không đổi dòng nào» — gây lỗi ở dòng M (ràng buộc giả trong giao dịch thử) → L còn nguyên.
   - «ai xoá được tên và số (lớp db)» — LA, BA, CA gọi hàm → `forbidden`, không dòng nào đổi; TL → `ok`.
-  - «sàn khác» — người sàn B gọi với mã L → `not-found`.
+  - «sàn khác» — người sàn B gọi với mã L → `not-found`, dòng L và M không đổi (so băm trước, sau).
+  - «hàm đặc quyền đúng khuôn» — đọc `pg_proc`: `prosecdef`, `proconfig` có `search_path=pg_catalog, pg_temp`, chủ là
+    `quy_hang_identity`; `has_function_privilege` của `public` và của mọi vai trừ `quy_hang_app` là false; mã nguồn hàm
+    (`prosrc`) không chứa `execute` hay `format(`.
+  - «cờ phiên không mở khoá» — vai API đặt `set_config('app.erasing','on',true)` rồi `update contacts set erased_at =
+now()` → 42501.
   - «số được trả lại» — sau xoá, `insert` liên hệ mới với `0900 000 011` qua được chỉ mục số duy nhất.
 - [ ] **Step 2:** `make db-up DB_LANE=xb DB_PORT=5599` rồi `npx vitest run -c vitest.db.config.ts
 tests/db/sua-go-xoa-du-lieu.db.test.ts -t "chuỗi gộp|khoá sau khi xoá|sàn khác"` — đỏ (hàm chưa có).
@@ -185,19 +213,25 @@ tests/db/sua-go-xoa-du-lieu.db.test.ts -t "chuỗi gộp|khoá sau khi xoá|sàn
 'conflict' | 'forbidden' | 'blocked'`, `reason` là `'closed' | 'shared' | null`; `security definer`.
 - Cột `listings.removed_at timestamptz`, `removed_by uuid`.
 
-Nội dung, phần căn: 5. Hai cột, ràng buộc `listings_removed_with_whom`; trigger chặn vai API đặt `removed_at` (42501), trừ khi cờ giao dịch
-`app.removing` do hàm đặt. 6. Luật đọc: luật restrictive mới `listings_read_not_removed ... for select using (removed_at is null)` (giữ nguyên
-`listings_read_by_permission`); `app.contact_phones` thêm `l.removed_at is null` khi đọc căn. 7. `app.remove_listing`: `allowed('removeListing')` là `company`, hoặc `own` và `list_agent_user_id` là người gọi (không thì
-`forbidden`); căn của sàn và chưa xoá (không thì `not-found`); `version` lệch thì `conflict`; `Closed` thì `blocked/closed`;
-có `share_link_listing` thì `blocked/shared`; rồi đặt `removed_at`, `removed_by`, `version + 1`, `open = false` ở
-`listing_units` và `listing_pending_units` của căn. 8. `insert into app.permissions` các ô của hai thao tác theo `ontology/actions.yaml` (chép đúng ô; kiểm `ban-chep-khop-bang`).
+Hàm `app.remove_listing` theo đúng năm điều ở đầu task 2. Nội dung, phần căn:
+
+5. Hai cột, ràng buộc `listings_removed_with_whom`; trigger chặn đặt `removed_at` (42501) khi `current_user` không phải chủ
+   hàm.
+6. Luật đọc: luật restrictive mới `listings_read_not_removed ... for select using (removed_at is null)` (giữ nguyên
+   `listings_read_by_permission`); `app.contact_phones` thêm `l.removed_at is null` khi đọc căn.
+7. `app.remove_listing`: `allowed('removeListing')` là `company`, hoặc `own` và `list_agent_user_id` là người gọi (không thì
+   `forbidden`); căn của sàn và chưa xoá (không thì `not-found`); `version` lệch thì `conflict`; `Closed` thì `blocked/closed`;
+   có `share_link_listing` thì `blocked/shared`; rồi đặt `removed_at`, `removed_by`, `version + 1`, `open = false` ở
+   `listing_units` và `listing_pending_units` của căn.
+8. `insert into app.permissions` các ô của hai thao tác theo `ontology/actions.yaml` (chép đúng ô; kiểm `ban-chep-khop-bang`).
 
 - [ ] **Step 1: Test db đỏ:** `describe("căn đã xoá")` — «vai API đọc listings không thấy X2» (0 dòng), «ảnh, lịch sử, chủ
       nhà của X2 còn trong bảng» (đọc bằng vai chủ bảng), «R hết là chủ nhà căn đang dùng»; `describe("ai xoá được căn")` — ma
       trận LA (căn mình, căn người khác), BA, CA, TL viết trước thành bảng `[người, căn, code]`; `describe("căn nào xoá được")`
       — mỗi trạng thái trong `Incomplete, Active, Pending, Hold, Withdrawn` → `ok`, `Closed` → `blocked/closed`, căn đã gửi bằng
       lệnh gửi link thật của `src/modules/sharing` → `blocked/shared` (đối chứng dương: cùng căn trước khi gửi → `ok`);
-      «đặt removed_at dưới vai API bị từ chối» → 42501; «sàn khác» → `not-found`.
+      «đặt removed_at dưới vai API bị từ chối» → 42501, kể cả sau `set_config('app.removing','on',true)`; «sàn khác» →
+      `not-found`, căn sàn B không đổi; «hàm đặc quyền đúng khuôn» cho `app.remove_listing` như ca cùng tên ở task 2.
 - [ ] **Step 2:** Chạy `-t "căn đã xoá|ai xoá được căn|căn nào xoá được"` — đỏ.
 - [ ] **Step 3:** Viết mục 5–8; nâng `DB_CELLS` đúng bằng số ô mới đếm từ bảng (hai cửa db × bốn vai), chú thích một dòng
       «18b: …»; sửa chuỗi luật mong đợi ở `cach-ly.sql`.
