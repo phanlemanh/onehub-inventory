@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khung-luoi-va-ngan-chi-tiet-3",
-  "ghi_luc": "2026-12-13T15:55:20Z",
-  "vong_cham": 6,
+  "ghi_luc": "2026-12-13T16:39:21Z",
+  "vong_cham": 7,
   "luot": [
     {
       "vong": 1,
@@ -43,6 +43,11 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 7,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -97,8 +102,8 @@
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 105.58,
-    "gio_cho": 62.29,
+    "gio_may": 107,
+    "gio_cho": 62.46,
     "phan_tram_tuan": null
   }
 }
