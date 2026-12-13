@@ -2502,6 +2502,7 @@ export {
   RecordFoot,
   DRAFT_SEED_PARAM,
   draftHref,
+  closeRecordAddress,
   openDraftAddress,
   openRecordAddress,
   openSeededDraftAddress,

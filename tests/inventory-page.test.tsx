@@ -36,6 +36,8 @@ vi.mock("../src/app/(app)/inventory-source", async () => {
 });
 // The role stand-in of row 4 asks for the session only when ?role= is given; there is none here.
 vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+// Row 18b: the page joins the sharing module's sent read to the unit record; none on the sample company.
+vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 afterEach(() => {
   vi.unstubAllEnvs();

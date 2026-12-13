@@ -10,8 +10,7 @@
 // (record-more-menu.tsx) places that dialog once, next to the menu.
 import { useRouter } from "next/navigation";
 
-import { openDraftAddress } from "@/components/candidate/data-region";
-import { closeRecordAddress } from "@/components/candidate/record-panel";
+import { closeRecordAddress, openDraftAddress } from "@/components/candidate/data-region";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
