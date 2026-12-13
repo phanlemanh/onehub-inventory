@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-3/design.md
@@ -183,3 +183,13 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   - Ngoài-24: Cùng điều với Ngoài-12, ghi ở lượt chấm khác.
   - Ngoài-25: Cùng điều với Ngoài-13, ghi ở lượt chấm khác.
   - Ngoài-27: Cùng điều với Ngoài-15, ghi ở lượt chấm khác.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-1: Thẻ cổng ký lần trước trỏ tới ảnh E11 theo đường dẫn, mà vòng 6 đã ghi ảnh mới đè lên; thẻ ký lần này dựng lại trên bộ ảnh mới, ảnh cũ chỉ còn trong lịch sử git.
+  - Ngoài-2: Bản số đo vòng phải ghi lại mỗi khi có thêm một vòng chấm, nếu không bộ kiểm chung báo đỏ; lần này đã ghi lại cùng commit hồ sơ vòng 7.
+  - Ngoài-3: Khi xoay máy tính bảng hoặc kéo rộng cửa sổ từ khổ điện thoại sang khổ rộng, bảng có thể thiếu dải cuộn ngang và vệt mờ cạnh phải.
+  - Ngoài-4: Nếu kiểu viết ngày của ứng dụng đổi sau này, mục «Các lần chào» trên màn hẹp có thể hiện lại ngày dài và xuống dòng.
+  - Ngoài-6: Khi hai người cùng đổi trạng thái một căn và bị xung đột, hộp thoại ở hồ sơ căn vẫn mở còn ở bảng thì đóng, hai nơi cư xử khác nhau.
+  - Ngoài-8: Cùng điều với Ngoài-3, thêm tình huống thêm căn đầu tiên vào sàn trống.
+  - Ngoài-9: Nếu người dùng đóng hộp thoại trạng thái khi đang lưu rồi mở ngay hộp thoại khác, lần lưu cũ xong có thể đóng nhầm hộp mới và mất giá hoặc lý do đã gõ.
+  - Ngoài-10: Số chuẩn dùng để so trang hồ sơ căn từng được sửa tay, nên bài kiểm có thể không bắt được thay đổi ở phần «Các lần chào».
+  - Ngoài-11: Mức tăng chiều cao của bảng so với bản cũ dựa vào số ước lượng chứ chưa đo trực tiếp trên bản cũ, nên có thể lệch chút ít.
