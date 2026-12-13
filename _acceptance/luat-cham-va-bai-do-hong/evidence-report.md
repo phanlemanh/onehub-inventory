@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: luat-cham-va-bai-do-hong
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 20d5f459509adec597e6fc6efa36fb7e32d5e130
-human_signoff:
+human_signoff: Manh Phan 2026-12-13
 ---
 
 # Evidence Report: luat-cham-va-bai-do-hong
@@ -160,7 +160,7 @@ Round 8. Các phép chạy lại ở round này: E1, E3, E4, E6, E9, E10 cùng h
     - (spec-alignment) Một dòng sửa-sau-ký trong design.md ghi chỗ bỏ phép so đầu nhánh là ngoại lệ có chủ ý của luật «chỉ siết hoặc neo», cùng lời chủ kho lấy từ decisions.jsonl mà chính ci.mjs dẫn.
     - (spec-alignment) Với khong-noi-moi.diff: sửa E1t về «6/6 ca đúng», chạy `node _acceptance/migration-vai-chu-khong-sieu-cap/rang/kiem.mjs --pg 17 --tu-kiem` và đính kèm dòng cuối `tu-kiem: 6/6 ca đúng`.
     - (spec-alignment) Một dòng quyết định hay chữ ký chủ kho nói nâng timeout 30 s lên 60 s không phải là nới ngưỡng, cùng số đo CI (các run 47617443748, 47651928345, 47667561614, 47711206012 mà comment dẫn).
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-13 — Đạt
 
 ## Known limits
 

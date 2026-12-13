@@ -5,7 +5,7 @@ slug: luat-cham-va-bai-do-hong
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-09
 design_doc: _acceptance/luat-cham-va-bai-do-hong/design.md
@@ -141,11 +141,11 @@ bài kiểm của kho) × chiều (xanh trên main · đỏ trên bản phá · 
 - Người đọc sạch lần hai (302f1f95) tìm một câu sai: C1, C2 còn trừ theo hồ sơ và phép, nên hai chỗ chính lát viết trong
   `nang-kit-3-1-1` (một chú thích nêu tên tệp làm lệnh quét lan sang tệp ấy, một kiểm tổ tiên viết bằng `merge-base`) không
   đỏ. Nay cả ba lớp so theo tệp và chữ của dòng; hai chỗ ấy viết lại cùng nghĩa, không nới.
-- Known limits — chọn ở Cổng Bằng chứng 2026-12-12:
-  - Ngoài-2: Nhiều lệnh chạy bài cơ sở dữ liệu của bộ nghiệm thu vẫn rơi sang cơ sở dữ liệu của làn khác nếu người chạy quên đặt làn, và bài kiểm vẫn xanh.
-  - Ngoài-3: Khi bộ kiểm không dựng được cơ sở dữ liệu thử, nó in dòng báo đã qua thay vì nói lỗi thật; kết quả cuối vẫn đỏ.
-  - Ngoài-4: Phép đo «giá trị môi trường thật của máy không ra đĩa» ở chỗ (v) không thể đỏ; nó chỉ là lớp bảo đảm thêm.
-  - Ngoài-5: Một nửa phép kiểm môi trường thật không ra đĩa của hàng đặt khoá chỉ đọc lại những gì bên ghi đã che.
-  - Ngoài-6: Chỗ thôi so đầu nhánh khi PR đã gộp của hàng đặt khoá chưa có ca thử nào giữ.
-  - Ngoài-7: Hai ca cố ý làm hỏng chỉ ghim «bài đỏ», không có đối chứng nên chưa chứng đỏ đúng vì chỗ cấy.
-  - Ngoài-8: Bài kiểm khai làn chỉ xem có chữ khai làn, nên lệnh khai làn mặc định sang làn khác vẫn qua.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-12, chọn lại 2026-12-13 ở lượt 8 (số mục lùi một):
+  - Ngoài-3: Nhiều lệnh chạy bài cơ sở dữ liệu của bộ nghiệm thu vẫn rơi sang cơ sở dữ liệu của làn khác nếu người chạy quên đặt làn, và bài kiểm vẫn xanh.
+  - Ngoài-4: Khi bộ kiểm không dựng được cơ sở dữ liệu thử, nó in dòng báo đã qua thay vì nói lỗi thật; kết quả cuối vẫn đỏ.
+  - Ngoài-5: Phép đo «giá trị môi trường thật của máy không ra đĩa» ở chỗ (v) không thể đỏ; nó chỉ là lớp bảo đảm thêm.
+  - Ngoài-6: Một nửa phép kiểm môi trường thật không ra đĩa của hàng đặt khoá chỉ đọc lại những gì bên ghi đã che.
+  - Ngoài-7: Chỗ thôi so đầu nhánh khi PR đã gộp của hàng đặt khoá chưa có ca thử nào giữ.
+  - Ngoài-8: Hai ca cố ý làm hỏng chỉ ghim «bài đỏ», không có đối chứng nên chưa chứng đỏ đúng vì chỗ cấy.
+  - Ngoài-9: Bài kiểm khai làn chỉ xem có chữ khai làn, nên lệnh khai làn mặc định sang làn khác vẫn qua.
