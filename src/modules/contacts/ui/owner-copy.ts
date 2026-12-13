@@ -18,6 +18,8 @@ export interface OwnerWords {
   landlord: string;
   /** Unit: «căn» in the sentences. */
   unit: string;
+  /** ErasedOnRequest: stands in for the name of an owner whose name and number were erased (row 18b). */
+  erased: string;
 }
 
 export const OWNER_COPY = {

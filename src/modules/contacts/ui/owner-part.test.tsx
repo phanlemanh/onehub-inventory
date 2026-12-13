@@ -32,6 +32,7 @@ const WORDS: OwnerWords = {
   phone: label("OwnerPhone"),
   seller: label("Seller"),
   landlord: label("Landlord"),
+  erased: label("ErasedOnRequest"),
   unit: label("Unit"),
 };
 const OWNER: OwnerRow = {
@@ -138,6 +139,7 @@ describe("owner part (row 13)", () => {
     await screen.findByText(OWNER.fullName);
     const lines = screen.getAllByRole("listitem");
     const line = lines.find((l) => l.getAttribute("data-owner") === "owner-1")!;
+    expect(line.textContent).toContain(label("ErasedOnRequest"));
     expect(line.textContent).not.toContain("•");
     expect(line.querySelector("[data-slot=owner-phone]")).toBeNull();
     expect(line.querySelector("button")).toBeNull();

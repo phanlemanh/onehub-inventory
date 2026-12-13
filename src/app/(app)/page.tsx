@@ -21,6 +21,7 @@ const OWNER_WORDS: OwnerWords = {
   phone: label("OwnerPhone"),
   seller: label("Seller"),
   landlord: label("Landlord"),
+  erased: label("ErasedOnRequest"),
   unit: label("Unit"),
 };
 

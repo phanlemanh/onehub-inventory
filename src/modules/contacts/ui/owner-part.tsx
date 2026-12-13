@@ -81,7 +81,7 @@ function OwnerLine({
       className="flex min-h-11 items-center gap-2 md:min-h-9"
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="truncate font-medium">{owner.fullName}</span>
+        <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
         <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
         {owner.phoneTail === null ? null : shown ? (
           <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">

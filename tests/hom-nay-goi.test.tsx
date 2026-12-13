@@ -57,6 +57,7 @@ const WORDS: OwnerWords = {
   seller: "Bên bán",
   landlord: "Bên cho thuê",
   unit: "Căn",
+  erased: "Đã xoá theo yêu cầu",
 };
 
 /** A door where l-001 and l-003 have one owner with DIGITS, and l-002 none; it counts what it was asked. */
