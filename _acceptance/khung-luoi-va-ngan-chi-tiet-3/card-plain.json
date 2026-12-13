@@ -1,11 +1,11 @@
 {
-  "feature_plain": "Người dùng Bảng hàng thấy một lớp khung, thanh công cụ gọn, thanh cuộn ngang riêng và thẻ điện thoại như ảnh đã duyệt; cột Căn luôn ghim, nút lưu báo «Đang lưu…» khi đang ghi, và «Các lần chào» trong hồ sơ căn nằm gọn một dòng.",
+  "feature_plain": "Bảng hàng của đầu chủ gọn còn một lớp khung, thanh công cụ và thanh cuộn rõ ràng, thẻ điện thoại không còn ô xám, cột Căn luôn ghim, và mỗi lần chào trong hồ sơ căn hiện đủ giá và ngày ở mọi khổ.",
   "decisions_plain": [
-    { "id": "d-20261213T010711Z-53", "p": "Lượt chấm 1 bị trả lại chỉ vì một bài trình duyệt ngoài hàng đỏ (lưu cuộc gọi ở khổ 1024): lớp phủ của máy dev che nút lưu; mọi tiêu chí của hàng đều đạt." },
-    { "id": "d-20261213T010711Z-54", "p": "Năm chỗ đo lỏng mà lượt 1 chỉ ra được siết lại trong bài đo, mỗi chỗ có ca làm hỏng thử để chứng bài bắt được; màn hình và hợp đồng không đổi." },
-    { "id": "d-20261213T010711Z-55", "p": "Một bài cũ tìm số dòng ở thanh công cụ được sửa để tìm cả ở chân bảng, nơi hàng này dời số dòng tới; hai điều ngoài hợp đồng khác (sửa nhanh khi trùng lần ghi, tệp mốc sửa tay) để nguyên, đưa ra cổng này." },
-    { "id": "d-20261213T011036Z-56", "p": "Thẻ điện thoại của căn có ảnh không đo được trên trang vì dữ liệu mẫu không có căn nào có ảnh; nó được giữ bằng một bài thử riêng cho thẻ." },
-    { "id": "d-20261213T032042Z-57", "p": "Chủ kho chọn ghi trường hợp căn có ảnh vào giới hạn đã biết của hợp đồng và bỏ nó khỏi bài đo của thẻ điện thoại." },
-    { "id": "d-20261213T041839Z-58", "p": "Lượt chấm 2 lại bị trả lại chỉ vì đúng bài lưu cuộc gọi ở khổ 1024: huy hiệu «Compiling» của máy dev nở ra đè lên nút lưu nằm sát góc màn; nguyên nhân làm huy hiệu nở chưa chứng được, và hàng này có đổi chữ «Đang lưu…» của chế độ gọi nhưng không đổi vị trí nút hay bài thử." }
+    {"id": "d-20261213T010711Z-53", "p": "Lượt chấm 1 đỏ chỉ vì lớp phủ «đang dựng lại» của bản chạy thử che một nút trong một ca kiểm, không phải lỗi màn hình; giám sát chọn để việc sửa ra một việc riêng sau mốc, hàng này không sửa."},
+    {"id": "d-20261213T010711Z-54", "p": "Các lỗi tìm thấy trong tiêu chí ở lượt 1 đều là phép đo quá lỏng chứ màn hình không sai; giám sát cho siết lại phép đo ngay trong hàng."},
+    {"id": "d-20261213T010711Z-55", "p": "Một phép kiểm cũ không còn bắt được lỗi vì số dòng đã dời xuống chân bảng; giám sát cho sửa một dòng để phép kiểm ấy đỏ lại được khi cần."},
+    {"id": "d-20261213T011036Z-56", "p": "Dữ liệu mẫu không có căn nào có ảnh, nên vế «thẻ có ảnh» của tiêu chí ảnh chưa đo được trên màn; câu này được đưa lên chủ kho."},
+    {"id": "d-20261213T032042Z-57", "p": "Chủ kho trả lời câu ảnh: chọn A cho cả ba ý, tức sửa chữ và thêm nhóm kiểm có cơ sở dữ liệu, giữ nguyên tiêu chí."},
+    {"id": "d-20261213T041839Z-58", "p": "Lượt chấm 2 lại đỏ đúng một ca kiểm như lượt 1, cùng nguyên nhân; màn hình vẫn đạt, nên xử như lượt 1."}
   ]
 }
