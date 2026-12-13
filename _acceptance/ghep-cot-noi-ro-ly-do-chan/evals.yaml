@@ -1,0 +1,132 @@
+schema_version: 1
+feature_slug: ghep-cot-noi-ro-ly-do-chan
+evals:
+  - id: E1
+    criterion: AC-2
+    covers: [AC-2, AC-3, AC-4, AC-8]
+    executor: test
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E1
+    paths: ["src/modules/imports/mark.ts", "src/modules/imports/guess.ts", "src/modules/imports/targets.ts", "src/modules/company-config/rules.ts", "tests/ghep-cot-noi-ro-ly-do-chan.test.ts"]
+    expected: "exit 0; tests/ghep-cot-noi-ro-ly-do-chan.test.ts gọi matchColumns thật trên một ma trận viết trước, mỗi hàng một ca, số ca = số hàng (17): (1) cột «Giá chào» rời dòng giá → tên trống kế tiếp là «Giá chào (tệp)»; (2) tên trùng nhãn riêng của sàn; (3) trùng trường đang dùng; (4) trùng cột khác của tệp — ba ca này cột mang tên kế tiếp còn trống; (5) «Giá chào (tệp)» cũng đã bị dùng → «Giá chào (tệp 2)»; (6) hai tên dài trùng 40 ký tự đầu → hai tên khác nhau, mỗi tên không quá 40; (7) tên trống → «Cột N»; (8) lời gọi gửi tên trùng → cột bị chặn, kèm lý do name-taken và một tên còn trống; (9) sàn đủ 20 → lý do field-limit; (10) vừa trùng vừa đủ 20 → cả hai lý do; (11) cột bị từ chối không kéo cột đang giữ tên ấy thành «hai cột một chỗ»; (12) hai cột trùng một trường đang dùng → cả hai bị chặn, mỗi cột có tên còn trống khác nhau; (13) sàn 19 trường, tệp gửi hai trường mới → cột đầu được, cột sau bị chặn với field-limit; (14) hai cột một trường đang dùng mà sàn đủ 20 → cả hai mang field-limit; (15) sàn đủ 20, «Giữ làm trường riêng» một cột chưa rõ → field-limit; (16) lời gọi gửi tên trống → bị chặn, đúng mã lý do của checkFieldDraft; (17) lời gọi gửi tên 41 ký tự → cũng vậy. Mỗi ca ghim cột nào bị chặn, danh sách lý do và tên thay. Quan hệ chung trên 3, 4, 5 cột «Lưu ý»: trả lời từng câu bằng đúng tên máy đưa, sau mỗi lần bấm số câu giảm đúng một, tên các cột đôi một khác nhau, và checkFieldDraft của company-config nhận từng tên. Đối chứng dương: cột tên còn trống không mang tên thay. Chiều đỏ trên cùng tệp: mark.ts của main c035631c → ca (1), (8), (11) và quan hệ ba cột đỏ với thông điệp ghim 'no free name for a taken header', 'refusal without its reason', 'a refused column blocked the column that holds the name', 'keeping one column moved the question to another'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E2
+    paths: ["src/modules/imports/ui/**", "src/modules/imports/mark.ts", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx"]
+    expected: "exit 0; tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx dựng ImportWizard thật (jsdom, máy chủ giả trả bảng do chính markTable tính), mười ca: (1) đổi cột của dòng Giá chào → cột cũ trong nhóm giữ, có «lưu tên «Giá chào (tệp)»», số câu không tăng; (2) ba cột «Lưu ý»: một lần bấm «Giữ làm trường riêng» → «Không còn câu nào»; (3) «Không phải» ở dòng gợi ý có tên đã bị dùng → cột giữ được; (4) sàn đủ 20 → dòng [data-slot=cot-chua-ro] của đúng cột, dấu «Chặn», câu đủ 20, đúng một nút «Bỏ cột», cột không có trong [data-slot=truong-rieng], số câu tăng một; bấm «Bỏ cột» → dòng mất, số câu giảm một; (5) máy chủ giả thêm một trường cùng tên giữa hai lần xem trước → dòng «Chặn» nói tên đã có chỗ khác dùng, bấm «Giữ với tên …» → hết chặn; (6) hai cột trùng một trường đang dùng → hai dòng nói cùng vào một trường, giữ một cột với tên khác → cả hai hết chặn; (7) tới Xem trước còn cột chặn, bấm Áp → không lời gọi mở lần nhập nào, câu báo có tên cột; đối chứng: chỉ có mã quá dài bị chặn → câu cũ theo số chỗ chặn; (8) sàn đủ 20, bấm «Không phải» ở dòng gợi ý → dòng «Chặn» với câu đủ 20 và đúng một nút; (9) sàn đủ 20, hai cột một trường đang dùng → hai dòng nói bỏ một cột, không nút «Giữ với tên …», bấm «Bỏ cột» một dòng → cả hai hết chặn; (10) ca ba cột «Lưu ý»: thân lời Áp do màn gửi mang đúng cặp cột–tên mà máy chủ giả đã đưa, so từng cột. Ở mọi dòng «Chặn» của mười ca, bấm từng nút có trên dòng: không nút nào dẫn tới một dấu «Chặn» mới. Chiều đỏ: column-mapping.tsx và import-wizard.tsx của main c035631c → ca (4), (5), (7) đỏ với thông điệp ghim 'a refused column is shown as kept' và 'Áp is blocked without naming the column'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
+    paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
+    expected: "exit 0; tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts trên Postgres của dãy qua cửa /api/v1/imports thật, vai không sở hữu bảng, bốn ca: (a) giá lấy từ «Giá gốc», cột «Giá chào» giữ với tên máy đưa → Áp xong đọc bằng SQL: giá chào của từng tin bằng cột «Giá gốc», trường riêng «Giá chào (tệp)» của từng tin bằng đúng chữ cột «Giá chào» cùng dòng; (b) ba cột «Lưu ý» → đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường (so mọi dòng × ba cột, không chỉ đếm); (c) sàn có 20 trường: lời Áp vẫn gửi trường thứ 21 → 422 kèm đúng cột và lý do field-refused, không tin nào, không trường nào được ghi; (d) lời Áp gửi tên trùng trường chuẩn → cũng 422 với đúng cột và lý do ấy; đối chứng của (c), (d): cùng thân lời gọi, chỉ đổi tên hay số trường của sàn → 200, nên 422 không đến từ thân sai khuôn. Đối chứng dương: cùng tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: mark.ts của main → ca (a) và (b) dừng ở 422 với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E4
+    paths: ["src/modules/imports/**", "src/app/(app)/nhap-tep/**", "tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts"]
+    expected: "exit 0; tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts trên Postgres của dãy ở 1024 và 1440 (360 và 414 bỏ có lý do: dưới 768 màn chỉ nói dùng trên máy tính), ba ca «ghep cot noi ro» bằng bàn phím: (1) tệp có «Giá chào», «Giá gốc» và ba cột «Lưu ý»: đổi cột giá, giữ cột còn hỏi một lần → «Không còn câu nào» → Áp → Bảng hàng có tin của tệp, rồi đọc bằng SQL: mọi dòng × bốn cột giữ lại (Giá chào, ba cột Lưu ý) bằng đúng chữ trong tệp, đúng trường; (2) sàn đủ 20 trường riêng: đổi cột giá → dòng «Chặn» nói đủ 20 → đi tới Xem trước, bấm Áp → câu báo có «Giá chào», số tin và số trường trong cơ sở dữ liệu bằng trước khi bấm → nút «Còn N chỗ chặn» về bước 2 → «Bỏ cột» → Áp xong; (3) sàn thêm một trường «Giá chào (tệp)» qua cửa Cài đặt sau khi màn đã giữ cột → lần xem trước kế tiếp hiện dòng «Chặn» với «Giữ với tên «Giá chào (tệp 2)»» → bấm → hết chặn, Áp xong, trường mang tên ấy. Ở bước 2 của cả ba ca: mọi ô scrollWidth ≤ clientWidth + 1, trang scrollWidth ≤ bề rộng cửa sổ, axe không lỗi nặng ở sáng và tối. Chiều đỏ: mã của main → ca (2) đỏ ở dòng «Chặn» với thông điệp ghim 'no blocked row for the refused column'; nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-7
+    covers: [AC-7]
+    executor: test
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E5
+    paths: ["src/modules/imports/**", "ontology/labels.yaml", "tests/ghep-cot-nhan-tu-bang.test.ts"]
+    expected: "exit 0; tests/ghep-cot-nhan-tu-bang.test.ts: (1) quét mọi chuỗi chữ và chữ JSX (đọc bằng bộ phân tích TypeScript, bỏ chú thích) của mọi tệp trong src/modules/imports/ui và src/app/(app)/nhap-tep: không chuỗi nào chứa «trường riêng» hay «chủ nhà» ở bất kỳ kiểu hoa thường nào, số tệp quét lớn hơn 0 và có copy.ts; (2) thay nhãn của CustomField và OwnersOfListing bằng hai chữ lạ rồi nạp lại copy.ts: mọi câu của MAPPING_COPY và IMPORT_COPY từng mang hai chữ ấy nay mang chữ lạ, không câu nào còn chữ cũ. Chiều đỏ: chính phép quét trên copy.ts của main c035631c báo đủ các dòng viết tay với thông điệp ghim 'hand-written concept word'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-8
+    covers: [AC-8]
+    executor: test
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E6
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nhap-tep*", "tests/nhap-excel*", "tests/them-can-tren-luoi.test.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0; mọi bài đơn vị cũ của màn Nạp tệp và của module imports xanh, gồm đáp án từng cột của bộ tệp thử (tests/nhap-tep-ghep-cot-dap-an.test.ts) và bài ghim luật từ chối trường mới (tests/nhap-excel-ghep-cot.test.ts). Chỉ một dòng ghim của bài cũ đổi: câu đếm cột chủ nhà ở tests/nhap-tep-ghep-cot-man.test.tsx, vì nhãn đổi theo AC-7; không bài nào bị bỏ hay bớt phép so. Chiều đỏ: cặp phá 8 của E13."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-3
+    covers: [AC-1, AC-3, AC-5, AC-6]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.design.ui_check
+    steps:
+      - "The images come from one run of `bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh anh` at the graded commit, on the real app; E4 takes no pictures."
+      - "Open evidence/doi-cot-1440-sang.png and evidence/doi-cot-1024-toi.png: the price moved to another column, three columns of one name kept, the kept group open."
+      - "Open evidence/du-20-1440-sang.png and evidence/du-20-1024-toi.png: the company has 20 custom fields, so the column that left the price is refused."
+      - "Open evidence/giu-ten-khac-1440-sang.png: a field of the same name was added while the file was open, so the row offers «Giữ với tên …»."
+      - "Open evidence/ap-bi-chan-1440-sang.png: Áp pressed at the preview step while that column is still refused."
+    cmd: config:executors.design.ui_check
+    paths: ["src/modules/imports/ui/**"]
+    expected: "Mỗi dòng «Chặn» đọc được trọn: tên cột, ví dụ, dấu «Chặn», câu lý do, nút; câu lý do khớp ca của ảnh; «Còn N câu» khớp số dòng vàng trong ảnh; nhóm giữ ghi «lưu tên «…»» đúng ở cột có tên khác; câu báo ở bước Xem trước có tên cột; chữ đọc rõ trên nền sáng và tối, không chữ đè nhau, không ô cắt chữ, không thanh cuộn ngang của trang."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E8
+    criterion: AC-3
+    covers: [AC-3]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-3
+    covers: [AC-3]
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/imports/ui/**"]
+    expected: "exit 0; sàn thiết kế ở S4 không in mã màu thô nào trên tệp giao diện vòng chạm. Đây là lưới bắt buộc của kho cho mọi vòng chạm giao diện, không phải bằng chứng riêng cho AC-3."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
+    paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
+    expected: "exit 0; phần (b) của E3 (cùng lệnh, chạy một lần): ba cột «Lưu ý» giữ bằng tên máy đưa → Áp xong đọc bằng SQL: đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường của cột ấy. Chiều đỏ: mark.ts của main → dừng ở 422 với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    covers: [AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
+    paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
+    expected: "exit 0; phần (c), (d) và đối chứng của E3 (cùng lệnh, chạy một lần): lời Áp gửi trường thứ 21 hay tên trùng trường chuẩn → 422 và không gì được ghi; tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: cặp phá 7 của E13, thông điệp ghim 'the server let a refused field in'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E4
+    paths: ["src/modules/imports/**", "src/app/(app)/nhap-tep/**", "tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts"]
+    expected: "exit 0; ca (2) của E4 (cùng lệnh, chạy một lần): còn cột bị chặn mà bấm Áp → số tin và số trường riêng trong cơ sở dữ liệu bằng trước khi bấm, câu báo có «Giá chào». Chiều đỏ: cặp phá 6 của E13, thông điệp ghim 'Áp is blocked without naming the column'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-8
+    covers: [AC-2, AC-3, AC-5, AC-7, AC-8]
+    executor: script
+    cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh pha-thu
+    paths: ["src/modules/imports/**", "tests/ghep-cot-noi-ro-ly-do-chan.test.ts", "tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx", "tests/ghep-cot-nhan-tu-bang.test.ts", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
+    expected: "exit 0; rang/pha-thu.mjs dựng một cây tạm từ HEAD, phá lần lượt chín cặp viết trước (hằng PAIR_COUNT = 9), mỗi cặp chạy đúng bài đo nó và phải đỏ với thông điệp ghim, rồi trả tệp về; cây đang chấm không đổi byte nào (git status trước và sau bằng nhau). Cặp: 1 bỏ bước đặt tên trống → E1 'no free name for a taken header' · 2 bỏ danh sách lý do → E1 'refusal without its reason' · 3 cột bị từ chối kéo cột khác → E1 'a refused column blocked the column that holds the name' · 4 hai cột nhận một tên → E1 'two columns got one name' · 5 cột bị chặn ở lại nhóm giữ → E2 'a refused column is shown as kept' · 6 Áp không gọi tên cột → E2 'Áp is blocked without naming the column' · 7 máy chủ nhận trường bị từ chối → E3 'the server let a refused field in' · 8 đặt tên thay cho cột tên còn trống → E1 'a free header got another name' · 9 viết tay «trường riêng» → E5 'hand-written concept word'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
