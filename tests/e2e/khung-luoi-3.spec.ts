@@ -97,12 +97,12 @@ async function open(
 // ─── AC-1 · one frame ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The words each screen's region is named by: the title its page gives the region, from the label table (finding t8 of
- * S4 round 1: the measure only asked for a name that is not empty).
+ * The words each screen's region is named by: the title its page gives the region (not the page head's), from the
+ * label table, «Hàng» on the inventory (finding t8 of S4 round 1: the measure only asked for a name that is not empty).
  */
 const REGION_NAME: Record<Screen, string> = {
-  inventory: label("Inventory"),
-  sent: label("Sent"),
+  inventory: label("Listing"),
+  sent: label("ShareLink"),
   contacts: label("Contact"),
 };
 
@@ -324,7 +324,7 @@ test.describe("AC-1 · one frame", () => {
       document.querySelector('[data-slot="data-region"] h2.sr-only')!.textContent = "Vùng";
     });
     expect(await frameProblems(page, "inventory", 1440)).toContain(
-      `region on inventory 1440 is named «Vùng», wanted «${label("Inventory")}»`,
+      `region on inventory 1440 is named «Vùng», wanted «${label("Listing")}»`,
     );
     await open(page, SCREENS.inventory, 1440);
     await suaTrang(page, () => {
@@ -600,7 +600,15 @@ async function readTrack(page: Page): Promise<TrackRead> {
           ? {
               opacity: Number(getComputedStyle(fade).opacity),
               pointer: getComputedStyle(fade).pointerEvents,
-              rightGap: grid.getBoundingClientRect().right - f.right,
+              // The right edge of the columns that scroll: the viewport's, less the columns pinned at its end.
+              rightGap:
+                v.right -
+                [
+                  ...(viewport
+                    .querySelector("thead tr")
+                    ?.querySelectorAll<HTMLElement>('[data-pinned="end"]') ?? []),
+                ].reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0) -
+                f.right,
             }
           : null,
     };
@@ -746,10 +754,27 @@ async function gridTruth(page: Page): Promise<Record<string, RowTruth>> {
     if (!viewport) return { rows: {}, missing: ["the grid at 1440"] };
     const rows: Record<string, { price: string; place: string }> = {};
     const missing = new Set<string>();
+    // Words a person sees: a locked cell also carries words for screen readers («Ô đang khoá: …»), never shown.
+    const seen = (root: HTMLElement | null) => {
+      if (!root) return "";
+      const hidden = (e: Element) => {
+        const c = getComputedStyle(e);
+        return c.display === "none" || c.visibility === "hidden" || c.clipPath === "inset(50%)";
+      };
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let out = "";
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        let shown = true;
+        for (let e = n.parentElement; e && e !== root.parentElement; e = e.parentElement)
+          if (hidden(e)) shown = false;
+        if (shown) out += ` ${n.textContent ?? ""}`;
+      }
+      return out.replace(/\s+/g, " ").trim();
+    };
     const words = (tr: Element, column: string) => {
       const td = tr.querySelector<HTMLElement>(`td[data-col-id="${column}"]`);
       if (!td) missing.add(column);
-      return (td?.innerText ?? "").replace(/\s+/g, " ").trim();
+      return seen(td);
     };
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     viewport.scrollTop = 0;
