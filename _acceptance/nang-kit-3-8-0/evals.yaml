@@ -1,8 +1,8 @@
 schema_version: 1
 feature_slug: nang-kit-3-8-0
 # Ma trận viết trước: _acceptance/nang-kit-3-8-0/rang/matrix.mjs.
-#   Kit mới: phanlemanh/delivery-loop thẻ v3.8.0 — ghim bóc tới 5c653064c0b02051ab89f3ba820b9fbab4951f77 (đỉnh nhánh chính
-#   của kit lúc soạn, gộp PR #137, mang mục 3.8.0 của CHANGELOG; thẻ chưa có lúc soạn 13/12 — E2 đòi thẻ bóc tới đúng commit này).
+#   Kit mới: phanlemanh/delivery-loop thẻ v3.8.0 (có chú thích 60ff3d64, gắn 13/12 06:49Z) — bóc tới
+#   5c653064c0b02051ab89f3ba820b9fbab4951f77 (gộp PR #137), đúng commit ma trận ghim từ trước khi có thẻ.
 #   Kit cũ: thẻ v3.7.0 — bóc tới b80a7fe3caf7e447ed41e1fcf7c95d8a27031899.
 #   Gốc lõi: <kit>/plugins/acceptance-gate. Chợ: delivery-loop, sáu plugin; năm ở 3.8.0, diagram-design ở 3.0.0.
 #   Tệp đổi dưới plugins/ giữa v3.7.0 và v3.8.0: 24 (danh sách trong matrix.mjs).

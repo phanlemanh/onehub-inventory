@@ -13,7 +13,8 @@ khi một commit trên nhánh chính kéo kit ở thẻ `v3.8.0`.
 Ghi chú dặn **nâng kit TRƯỚC, bật khoá SAU**: dispatch 3.7.0 từ chối `gop_tha_o_do_san` và `luoi_gop_nhanh` là «khoá lạ»,
 nên một gói đợt khai chúng trước khi máy cài 3.8.0 thì bộ phát lịch không khởi động. Vòng này chỉ nâng.
 
-Thẻ `v3.8.0` chưa có khi vòng mở (13/12, 06:07 UTC — `git ls-remote --tags`). Ghi chú phát hành nói thẻ gắn vào commit
+Thẻ `v3.8.0` chưa có khi vòng mở (13/12, 06:07 UTC — `git ls-remote --tags`); thẻ có lúc 06:49 UTC (có chú thích
+`60ff3d64`, bóc tới `5c653064`), đúng commit ma trận đã ghim. Ghi chú phát hành nói thẻ gắn vào commit
 gộp của PR mốc; đỉnh nhánh chính của kit lúc soạn là `5c653064` (gộp PR #137) và mang mục 3.8.0 của `CHANGELOG.md`. Ma
 trận ghim `5c653064`; vòng KHÔNG ghim sha hay nhánh thay cho thẻ — hai dòng ghim chỉ đổi khi thẻ có, và phép đo E2 đòi thẻ
 bóc tới đúng commit của ma trận. Thẻ Cổng Phạm vi chỉ trình sau khi thẻ có và E2 xanh, nên mọi con số chủ kho duyệt (24

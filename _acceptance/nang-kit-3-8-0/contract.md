@@ -31,8 +31,7 @@ của `CHANGELOG.md` của kit, phần «Kho tiêu thụ làm gì khi nhận»; 
   `"ref": "v3.8.0"` của chợ `delivery-loop` (`github:phanlemanh/delivery-loop`) — và các khoá `…@delivery-loop` đang bật
   đúng bằng tập sáu plugin của chợ ở thẻ ấy.
 - AC-2: Given kho `phanlemanh/delivery-loop` trên GitHub, When hỏi thẻ `v3.8.0` (bóc tới commit) và đọc `plugin.json` của
-  sáu plugin ở commit ấy, Then thẻ trỏ đúng commit ghim trong ma trận (`5c653064c0b02051ab89f3ba820b9fbab4951f77` lúc soạn —
-  thẻ chưa có; lệch thì sửa ma trận trước khi chấm), năm plugin (`acceptance-gate`, `feature-loop`, `dispatch`, `roadmap`,
+  sáu plugin ở commit ấy, Then thẻ trỏ `5c653064c0b02051ab89f3ba820b9fbab4951f77` (thẻ có chú thích `60ff3d64`), năm plugin (`acceptance-gate`, `feature-loop`, `dispatch`, `roadmap`,
   `knowledge`) mang bản `3.8.0` và `diagram-design` giữ `3.0.0`.
 - AC-3: Given `.github/workflows/ci.yml` ở HEAD và ở merge-base, và `_acceptance/nang-kit-3-8-0/ci-kit-tag.patch`, When so
   hai bản, Then chúng khác nhau đúng một dòng — `KIT_TAG: v3.7.0` thành `KIT_TAG: v3.8.0` trong việc `gate` — và áp bản vá
