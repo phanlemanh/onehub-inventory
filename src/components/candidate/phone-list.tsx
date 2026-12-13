@@ -51,7 +51,7 @@ export function usePhoneToolbarRow(): HTMLElement | null {
   return useContext(PhoneToolbarRowContext);
 }
 
-/** Draws its children as outside the phone toolbar: buttons with their words, at their own size. */
+/** Draws its children as outside the phone toolbar: buttons with their words; the row still gives them the toolbar's height. */
 export function OutsidePhoneToolbar({ children }: { children: ReactNode }) {
   return <PhoneToolbarContext.Provider value={false}>{children}</PhoneToolbarContext.Provider>;
 }

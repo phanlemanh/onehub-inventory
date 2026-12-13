@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: signed-off
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-3/design.md
@@ -63,7 +63,8 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   cột hành động; Given cột Toà, Then trình đơn của nó vẫn có «Ghim bên trái» có dấu tích và bỏ ghim được như hôm nay.
 - **AC-7** — (Hỏi-9) Given Bảng hàng ở 360 và 414 đang mở một góc nhìn đã lưu, When đổi lọc, sắp xếp hay cột, Then «Lưu
   thay đổi» và «Lưu thành mới» nằm trên một hàng riêng ngay dưới hàng công cụ (đỉnh hai nút dưới đáy hàng công cụ, hai nút
-  cùng một hàng), không nút nào khác chung hàng, mỗi nút cao và rộng ít nhất 44 px, chữ hiện thẳng (không vào «…»); Given
+  cùng một hàng), không nút nào khác chung hàng, mỗi nút hiện cao 36 px và
+  có vùng bấm ít nhất 44 × 44 px (chủ kho 13/12 «Lối 1 gọn, nút 36»), chữ hiện thẳng (không vào «…»); Given
   góc nhìn chưa đổi hay không mở góc nhìn nào, Then không có hàng ấy và hàng công cụ giữ «Thêm góc nhìn» như hôm nay.
 - **AC-8** — («Các lần chào») Given hồ sơ một căn có ba lần chào (một đang xem, hai lần khác) ở 414, 1024, 1440, sáng
   và tối, Then mỗi lần trong «Các lần chào» là một dòng (cao của mục không quá cao của phần tử cao nhất trong nó cộng 1 px),

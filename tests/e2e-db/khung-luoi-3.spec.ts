@@ -29,7 +29,7 @@ import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy"
 import { HISTORY_COPY } from "../../src/modules/listings/ui/history-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
-import { pageReady, suaTrang } from "../e2e/sua-trang";
+import { pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 // A press that finds nothing fails in 30 s, not when the test's own budget runs out.
@@ -811,13 +811,25 @@ const SAVE_SLOTS: Readonly<Record<string, string>> = {
   "save-view-changes": CHANGES_WORDS,
   "save-view-as-new": AS_NEW_WORDS,
 };
+/** A finger's area, and the height a save shows (owner 2026-12-13, «Lối 1 gọn, nút 36»): 36 to the eye, 44 to touch. */
 const TARGET_PX = 44;
+const SHOWN_PX = 36;
 
 interface SaveRowRead {
   width: number;
   barBottom: number | null;
   barButtons: { name: string; slot: string }[];
-  rows: { top: number; buttons: { name: string; top: number; height: number; width: number }[] }[];
+  rows: {
+    top: number;
+    buttons: {
+      name: string;
+      top: number;
+      height: number;
+      width: number;
+      tapHeight: number;
+      tapWidth: number;
+    }[];
+  }[];
 }
 
 async function readSaveRow(page: Page): Promise<SaveRowRead> {
@@ -842,7 +854,18 @@ async function readSaveRow(page: Page): Promise<SaveRowRead> {
         top: r.getBoundingClientRect().top,
         buttons: [...r.querySelectorAll("button")].filter(isShownBox).map((b) => {
           const box = b.getBoundingClientRect();
-          return { name: name(b), top: box.top, height: box.height, width: box.width };
+          // The finger area: the button's own box, or the 44 px area its touch target spills around it.
+          const target = b.closest('[data-slot="touch-target"]');
+          const spill = target ? getComputedStyle(target, "::before") : null;
+          const spilled = spill && spill.display !== "none" ? parseFloat(spill.height) || 0 : 0;
+          return {
+            name: name(b),
+            top: box.top,
+            height: box.height,
+            width: box.width,
+            tapHeight: Math.max(box.height, spilled),
+            tapWidth: Math.max(box.width, target ? target.getBoundingClientRect().width : 0),
+          };
         }),
       })),
     };
@@ -882,10 +905,12 @@ function saveRowProblems(read: SaveRowRead, changed: boolean): string[] {
       `«${second.name}» sits ${Math.round(Math.abs(first.top - second.top))} px off «${first.name}»'s top at ${w}`,
     );
   for (const b of row.buttons) {
-    if (b.height < TARGET_PX - 0.5)
-      out.push(`«${b.name}» is ${Math.round(b.height)} px high, wanted ${TARGET_PX}`);
-    if (b.width < TARGET_PX - 0.5)
-      out.push(`«${b.name}» is ${Math.round(b.width)} px wide, wanted ${TARGET_PX}`);
+    if (Math.abs(b.height - SHOWN_PX) > 0.5)
+      out.push(`«${b.name}» shows ${Math.round(b.height)} px high, wanted ${SHOWN_PX}`);
+    if (b.tapHeight < TARGET_PX - 0.5)
+      out.push(`«${b.name}» takes a finger on ${Math.round(b.tapHeight)} px, wanted ${TARGET_PX}`);
+    if (b.tapWidth < TARGET_PX - 0.5)
+      out.push(`«${b.name}» is ${Math.round(b.tapWidth)} px wide to a finger, wanted ${TARGET_PX}`);
   }
   return out;
 }
@@ -998,17 +1023,13 @@ test.describe("AC-7 · two save buttons row", () => {
     await openPhoneView(page, href, 360);
     await changeView(page, "filter", 360);
     await changedRowShown(page);
-    await suaTrang(
-      page.locator('[data-slot="save-view-row"] [data-slot="save-view-as-new"]'),
-      (el) => {
-        // The button eases its size (transition-all): without this the measure reads it mid-way, still 44 px.
-        el.style.setProperty("transition", "none", "important");
-        el.style.setProperty("min-height", "0", "important");
-        el.style.setProperty("height", "36px", "important");
-      },
-    );
+    // The save keeps its 36 px but loses the finger area spilled around it.
+    await themKieu(page, {
+      content:
+        '[data-slot="save-view-row"] [data-slot="touch-target"]::before { display: none !important; }',
+    });
     expect(saveRowProblems(await readSaveRow(page), true)).toContain(
-      `«${AS_NEW_WORDS}» is 36 px high, wanted 44`,
+      `«${AS_NEW_WORDS}» takes a finger on 36 px, wanted 44`,
     );
     expect(() => assertCount(5, 6, "cases")).toThrow("measured 5 of 6 cases");
   });

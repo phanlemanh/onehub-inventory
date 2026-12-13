@@ -82,6 +82,8 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   7. «chỉ hình cả khi ngăn ghim, dựng ở lát 1» — nút của thanh công cụ khi ngăn ghim (đã dựng ở lát 1).
   8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
   9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
+     Hai nút ở hàng ấy cùng họ với hàng công cụ: chữ cùng cỡ, có biểu tượng, nút phụ không khung không nền, nút chính màu
+     chính; hiện cao 36 px, vùng bấm 44 px tràn quanh nút (chủ kho 2026-12-13, «Lối 1 gọn, nút 36»).
   10. «nhận nút đóng ở góc vào kho, làm tay» — nút đóng ở góc của hộp thoại và ngăn đáy, đọc «Đóng» (đã dựng ở lát 1).
 - **Khung Lưới và thẻ điện thoại** D1, D2, D4 (chủ kho 2026-11-27, phiên BH, «Duyệt cả bốn nhóm»; dựng ở hàng VP10-3, áp
   cho mọi màn Lưới): D1 «một lớp khung thay vì hai», không tiêu đề khung nhìn thấy (trình đọc màn hình vẫn có), «60 dòng»
