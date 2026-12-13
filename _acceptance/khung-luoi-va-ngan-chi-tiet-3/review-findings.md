@@ -2,37 +2,14 @@
 
 ## Trong hợp đồng
 
-Không có.
-
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **E8 paths miss touch-target.tsx, which now supplies the 44 px finger area that AC-7 measures**
-  Người dùng thấy gì: Nếu sau này ai đó chỉ sửa phần vùng bấm của hai nút lưu trên điện thoại, bài kiểm có thể không được chạy lại và lỗi vùng bấm nhỏ đi sẽ lọt qua.
-  Căn cứ: Nhẹ với người dùng hôm nay vì nút đang đúng; chỉ có rủi ro ở lần sửa sau và dễ bổ sung khi chạm tới.
-  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **OutsidePhoneToolbar doc comment says the opposite of what the same commit does**
-  Người dùng thấy gì: Người dùng không thấy gì khác; chỉ người sửa mã sau này có thể hiểu nhầm chiều cao hai nút lưu trên điện thoại.
-  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; sửa một dòng chú thích khi tiện tay là đủ, không đáng mở việc riêng.
-  file: `src/components/candidate/phone-list.tsx`
-  severity: low
-  Đề xuất: wont-fix
-
-- **Shape 2 (hand-written fixture, no writer-to-reader round trip): the red test of the saves row's 'takes a finger' check in ap-0312 feeds tap: 36 directly, and the browser reader cannot produce that value**
-  Người dùng thấy gì: Nếu vùng bấm của nút lưu trên điện thoại bị mất, một bài kiểm của hồ sơ khác có thể vẫn báo đạt, nên lỗi có thể không bị bắt ở đó.
-  Căn cứ: Nút hiện đúng nên người dùng chưa gặp gì; chỉ là lưới an toàn yếu hơn, sửa bài kiểm sau không đắt và không mất dữ liệu.
-  file: `tests/e2e-db/ap-0312.spec.ts`
-  severity: high
-  Đề xuất: known-limits
-
-- **Shape 1 (measures the instruction, not the output): the 44 px finger area is read from the declared CSS height of ::before, not from the area that actually takes a tap**
-  Người dùng thấy gì: Nếu hàng nút lưu trên điện thoại bị cắt mất phần vùng bấm, bài kiểm vẫn có thể báo đạt và người dùng sẽ khó bấm trúng nút.
-  Căn cứ: Hiện nút đang đúng nên chưa ai gặp; hậu quả chỉ xảy ra nếu có sửa sai sau này, không mất dữ liệu và người dùng bấm lại được.
-  file: `tests/e2e-db/khung-luoi-3.spec.ts`
+- **Round-5 E11 'after' frames are byte copies of frames captured before the save-row fix, so E11 PASS rests on UI that is no longer at HEAD**
+  Người dùng thấy gì: Ảnh minh chứng hàng nút lưu góc nhìn trên điện thoại cỡ 360 được chụp trước khi hàng nút này được sửa, nên người duyệt xem ảnh sẽ thấy giao diện cũ. Bản thân màn hình thật không bị lỗi vì điều này.
+  Căn cứ: Chỉ làm lệch ảnh minh chứng cho người duyệt, người dùng thật không gặp gì và không mất dữ liệu; chụp lại ảnh là việc rẻ và có thể làm sau, giống các ảnh bước cũ đã được ghi nhận.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/E11-step8-sau-goc-nhin-doi-360-sang.png`
   severity: medium
   Đề xuất: known-limits
 
@@ -78,7 +55,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-- **Dev indicator is turned off only for the plain e2e suite. The DB browser suite still has the badge over the same call-save button at 1024 (r3)**
+- **Dev indicator is turned off only for the plain e2e suite. The DB browser suite still has the badge over the same call-save button at 1024 (r3 · tệp đã đổi)**
   Người dùng thấy gì: Chỉ ảnh hưởng người chạy bài kiểm tự động có cơ sở dữ liệu: nhãn báo của môi trường dev có thể che nút Lưu cuộc gọi và làm bài kiểm đỏ giả. Người dùng thật không thấy gì.
   Căn cứ: Không chạm người dùng thật và không mất dữ liệu; chỉ làm bài kiểm nội bộ đỏ giả, chạy lại hoặc sửa sau đều rẻ.
   file: `playwright.db.config.ts`
@@ -106,7 +83,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: new-contract
 
-- **AC-2b's list of required buttons leaves out the views button, though its comment says every button must be there (r2 · tệp đã đổi)**
+- **AC-2b's list of required buttons leaves out the views button, though its comment says every button must be there (r2)**
   Người dùng thấy gì: If the «Góc nhìn» button vanished from a changed view's toolbar, this one check would not notice. Users see nothing wrong today; the same button is already checked on the other toolbar test.
   Căn cứ: Nothing is broken for users now and another check already covers this button, so the cost of fixing outweighs the small chance of a missed regression.
   file: `tests/e2e-db/khung-luoi-3.spec.ts`
@@ -148,7 +125,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: high
   Đề xuất: known-limits
 
-- **Bước 3 của E11 đổi sang evidence/design-pass/, nhưng bộ ảnh này không có «cùng các khung» cho hơn nửa số 13 khung (r3 · tệp đã đổi)**
+- **Bước 3 của E11 đổi sang evidence/design-pass/, nhưng bộ ảnh này không có «cùng các khung» cho hơn nửa số 13 khung (r3)**
   Người dùng thấy gì: Với nhiều khung, người chấm không có bản bấm chủ kho đã duyệt để so, nên phần «khớp bản đã duyệt» chỉ so được trước và sau. Người dùng sản phẩm không thấy ảnh hưởng.
   Căn cứ: Chỉ làm yếu một bước kiểm của người chấm, không làm mất hay lộ dữ liệu của ai, và ghi rõ khung nào không có bản đối chiếu là đủ.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
@@ -169,7 +146,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: high
   Đề xuất: known-limits
 
-- **E11 step 3 now points to evidence/design-pass/ 'for the same frames', but most of the 13 frames have no counterpart there (r3 · tệp đã đổi)**
+- **E11 step 3 now points to evidence/design-pass/ 'for the same frames', but most of the 13 frames have no counterpart there (r3)**
   Người dùng thấy gì: Nhiều khung không có bản chủ kho đã duyệt để so, nên người chấm có thể bị chặn hoặc phán đoán trên khung không ghép được. Sản phẩm người dùng không đổi.
   Căn cứ: Chỉ ảnh hưởng độ rõ của quy trình chấm, không gây mất dữ liệu hay lỗi cho người dùng, ghi chú là đủ.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
@@ -183,14 +160,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): bước «khớp bản bấm đã duyệt» trỏ tới evidence/design-pass/ «for the same frames», nhưng bộ đó thiếu phần lớn trong 13 khung (r3 · tệp đã đổi)**
+- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): bước «khớp bản bấm đã duyệt» trỏ tới evidence/design-pass/ «for the same frames», nhưng bộ đó thiếu phần lớn trong 13 khung (r3)**
   Người dùng thấy gì: Với nhiều khung, vế «khớp bản đã duyệt» không có gì để đối chiếu nhưng vẫn được coi là đã kiểm. Người dùng sản phẩm không thấy khác biệt.
   Căn cứ: Chỉ làm bằng chứng duyệt nói hơi quá so với thực tế, không gây hại cho người dùng, và ghi rõ khung nào chỉ so trước/sau là đủ.
   file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **AC-2b's list of required buttons leaves out the views button, though its comment says every button must be there (r2 · tệp đã đổi)**
+- **AC-2b's list of required buttons leaves out the views button, though its comment says every button must be there (r2)**
   Người dùng thấy gì: If the «Góc nhìn» button vanished from a changed view's toolbar, this one check would not notice. Users see nothing wrong today; the same button is already checked on the other toolbar test.
   Căn cứ: Nothing is broken for users now and another check already covers this button, so the cost of fixing outweighs the small chance of a missed regression.
   file: `tests/e2e-db/khung-luoi-3.spec.ts`
@@ -225,4 +202,6 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/4 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml, tests/e2e-db/ap-0312.spec.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+## Chưa adversarial-verify (refuter chết)
+
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

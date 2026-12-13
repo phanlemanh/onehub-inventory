@@ -152,3 +152,32 @@ wall: 2564s
 - **claude-sonnet-5-5**: 5 agent · 20 calls · out 26,673 · in 40 · cache_read 1,195,613 · cache_create 331,191
 - **claude-opus-5-5**: 3 agent · 32 calls · out 22,095 · in 66 · cache_read 1,771,364 · cache_create 221,792
 - **claude-haiku-5-5**: 12 agent · 36 calls · out 24,738 · in 72 · cache_read 796,371 · cache_create 468,153
+### S4 round 5 retry — wf_88426279-ac6 (10 agent, 34,333 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 18 | 9,290 | 38 | 1,428,076 | 120 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 16 | 7,125 | 32 | 565,263 | 1702 |
+| review:measurement | claude-opus-5-5 | 9 | 5,077 | 20 | 435,860 | 65 |
+| synthesize:report | claude-sonnet-5-5 | 3 | 4,639 | 6 | 118,265 | 29 |
+| machine:npm run build | claude-haiku-5-5 | 3 | 2,390 | 6 | 69,202 | 18 |
+| review:conventions | claude-opus-5-5 | 5 | 2,056 | 10 | 192,375 | 27 |
+| machine:bash _acceptance/khung-luoi-va-ngan-chi- | claude-haiku-5-5 | 2 | 2,011 | 4 | 29,639 | 40 |
+| triage | claude-sonnet-5-5 | 2 | 928 | 4 | 30,915 | 10 |
+| machine:make check | claude-haiku-5-5 | 2 | 468 | 4 | 33,106 | 261 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 349 | 4 | 28,369 | 6 |
+
+
+wall: 2067s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 16,423 | 2,056,311 | 121 | 14:28:58 | 14:30:59 |
+| machine | 4 | 11,994 | 697,210 | 2021 | 14:28:58 | 15:02:39 |
+| triage | 1 | 928 | 30,915 | 10 | 15:02:39 | 15:02:49 |
+| capture | 1 | 349 | 28,369 | 6 | 15:02:49 | 15:02:54 |
+| synthesize | 1 | 4,639 | 118,265 | 29 | 15:02:55 | 15:03:24 |
+
+- **claude-opus-5-5**: 3 agent · 32 calls · out 16,423 · in 68 · cache_read 2,056,311 · cache_create 230,475
+- **claude-haiku-5-5**: 4 agent · 23 calls · out 11,994 · in 46 · cache_read 697,210 · cache_create 176,890
+- **claude-sonnet-5-5**: 3 agent · 7 calls · out 5,916 · in 14 · cache_read 177,549 · cache_create 147,408
