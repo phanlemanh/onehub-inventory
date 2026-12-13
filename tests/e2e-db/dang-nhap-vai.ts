@@ -12,12 +12,14 @@ import pg from "pg";
 
 import type { Role } from "../../src/generated/ontology";
 import { openSheet } from "../../tools/e2e_templates/settle";
+import { laneVar } from "../support/lane";
 
 /** The run id the database config sets once in its main process; workers inherit it. */
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
 /** The owner connection to this run's scratch database (made by tests/e2e-db/setup.ts). */
-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 const OUTBOX = join(tmpdir(), `onehub-e2e-db-outbox-${RUN}.jsonl`);
 
 export const ROLES: readonly Role[] = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
@@ -41,7 +43,7 @@ export function roleSession(role: Role): string {
 
 /** The sample company with one person per role and the witness, written as the database owner. */
 export async function makeSampleCompany(): Promise<void> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     const company = (

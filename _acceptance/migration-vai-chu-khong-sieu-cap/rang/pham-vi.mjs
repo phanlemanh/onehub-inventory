@@ -1,15 +1,17 @@
 #!/usr/bin/env node
-// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). So với điểm rẽ của nhánh với origin/main:
+// Phạm vi PR #135 (hồ sơ migration-vai-chu-khong-sieu-cap, AC-6). Trên khoảng cố định của PR, rang/khoang.txt (goc..dinh):
 //   - mọi tệp dưới db/migrations/ đều là tệp THÊM (A) — không migration đã commit nào bị sửa, đổi tên hay xoá;
 //   - ngoài hồ sơ _acceptance/ và hai trang máy vẽ (PRODUCT-MAP.md, LO-TRINH.html), chỉ có đúng các tệp của thiết kế.
 //
-//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo nhánh hiện tại
+//   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs            # đo khoảng cố định của PR #135
 //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/pham-vi.mjs --tu-kiem  # vật lành xanh, ba bản phá đỏ
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..", "..", "..");
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
 
 const DESIGN = [
@@ -39,8 +41,23 @@ export function check(text) {
   return { errs, n: rows.length };
 }
 
-const base = git("merge-base", "origin/main", "HEAD").trim();
-const real = git("diff", "--name-status", "-M", base, "HEAD");
+/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+function khoang() {
+  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
+  const p = join(HERE, "khoang.txt");
+  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
+  return { base: m[0][2], head: m[1][2] };
+}
+
+// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1).
+const { base, head } = khoang();
+const real = git("diff", "--name-status", "-M", base, head);
 
 if (process.argv.includes("--tu-kiem")) {
   // Fixtures are the real git output (round trip), each broken in one place.
