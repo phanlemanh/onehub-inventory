@@ -10,9 +10,13 @@ export interface OwnerRow {
   /** The owner link's id (ListingOwner), the one a reveal and a removal name. */
   id: string;
   contactId: string;
+  /** Empty for an erased owner: the page shows the ErasedOnRequest label in its place. */
   fullName: string;
   contactType: ListingOwnerContactType;
-  phoneTail: string;
+  /** Null for an erased owner: no number is left, not even its last three digits. */
+  phoneTail: string | null;
+  /** Row 18b: the person's name and number were erased at their request; the link and the history stay. */
+  erased?: true;
 }
 
 /** The owners of one listing, and whether the person reading keeps it (own scope of the three owner actions). */

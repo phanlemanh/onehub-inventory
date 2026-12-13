@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { sampleCatalog } from "@/modules/catalog";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany } from "@/modules/identity/with-company";
@@ -629,20 +630,21 @@ describe("căn nào xoá được", () => {
 // ---- Task 4: the erase command over HTTP, on the real database ----
 
 /** The stand-in door: the scope is the widest cell of the person's roles in `company`, as app.allowed reads it. */
+function doorAs(who: Person, company: string) {
+  return async (_req: Request, action: ActionName) => {
+    const r = await w.db.owner.query<{ scope: string | null }>(
+      `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
+        where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
+      [company, w.id[who], action],
+    );
+    const scope = r.rows[0]?.scope ?? null;
+    if (!scope) return "forbidden" as const;
+    return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
+  };
+}
+
 function contactsAs(who: Person, company: string) {
-  return createContactsHandlers({
-    door: async (_req: Request, action: ActionName) => {
-      const r = await w.db.owner.query<{ scope: string | null }>(
-        `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
-          where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
-        [company, w.id[who], action],
-      );
-      const scope = r.rows[0]?.scope ?? null;
-      if (!scope) return "forbidden" as const;
-      return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
-    },
-    withCompany,
-  });
+  return createContactsHandlers({ door: doorAs(who, company), withCompany });
 }
 
 const eraseReq = (id: string, body: unknown) =>
@@ -713,19 +715,7 @@ describe("xoá tên và số", () => {
 // ---- Task 6: the remove command over HTTP, on the real database ----
 
 function removerAs(who: Person, company: string) {
-  return createRemoveListingHandler({
-    door: async (_req: Request, action: ActionName) => {
-      const r = await w.db.owner.query<{ scope: string | null }>(
-        `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
-          where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
-        [company, w.id[who], action],
-      );
-      const scope = r.rows[0]?.scope ?? null;
-      if (!scope) return "forbidden" as const;
-      return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
-    },
-    withCompany,
-  });
+  return createRemoveListingHandler({ door: doorAs(who, company), withCompany });
 }
 
 const deleteReq = (id: string, version: number) =>
@@ -782,5 +772,123 @@ describe("xoá căn", () => {
     const conflict = await removerAs("TL", C)(deleteReq(stale, 9), stale);
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toEqual({ error: "conflict", latest: { version: 1 } });
+  });
+});
+
+// ---- Task 5: the history stays right after an erase (AC-2) ----
+
+describe("lịch sử vẫn đúng", () => {
+  const HISTORY = [
+    "listing_owners",
+    "listing_events",
+    "owner_calls",
+    "owner_phone_reveals",
+    "contact_phone_reveals",
+  ] as const;
+
+  /** Every history row of listing X and contact L, whole, as the owner reads it: who, when, what. */
+  async function history(X: string, L: string): Promise<Record<string, unknown[]>> {
+    const by: Record<(typeof HISTORY)[number], [string, string[]]> = {
+      listing_owners: ["listing_id = $1 or contact_id = $2", [X, L]],
+      listing_events: ["listing_id = $1", [X]],
+      owner_calls: ["listing_id = $1", [X]],
+      owner_phone_reveals: ["listing_id = $1 or contact_id = $2", [X, L]],
+      contact_phone_reveals: ["contact_id = $1", [L]],
+    };
+    const out: Record<string, unknown[]> = {};
+    for (const t of HISTORY) {
+      const [where, params] = by[t];
+      out[t] = (
+        await w.db.owner.query(
+          `select to_jsonb(x) as r from ${t} x where ${where} order by id`,
+          params,
+        )
+      ).rows.map((r: { r: unknown }) => r.r);
+    }
+    return out;
+  }
+
+  it("xoá L: mọi dòng lịch sử của X và L giữ người và lúc; hồ sơ căn còn một dòng chủ nhà rỗng; số ấy ghi lại được", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    const L = await contact(C, "[Tên] Chủ 11", ["0900000011"]);
+    const o = w.db.owner;
+    await o.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       values ($1, $2, $3, 'Seller', $4)`,
+      [C, L, X, w.id.LA],
+    );
+    for (const kind of ["Created", "PriceChanged", "StatusChanged"])
+      await o.query(
+        `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+         values ($1, $2, $3, $4, '{ListAgent}')`,
+        [C, X, kind, w.id.LA],
+      );
+    for (const note of ["Chủ hẹn gọi lại", "Chủ giữ giá"])
+      await o.query(
+        `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles)
+         values ($1, $2, 'PriceKept', $3, $4, '{ListAgent}')`,
+        [C, X, note, w.id.LA],
+      );
+    await o.query(
+      "insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values ($1, $2, $3, $4)",
+      [C, X, L, w.id.LA],
+    );
+    await o.query(
+      "insert into contact_phone_reveals (company_id, contact_id, user_id) values ($1, $2, $3)",
+      [C, L, w.id.TL],
+    );
+    const before = await history(X, L);
+    expect(Object.values(before).map((rows) => rows.length)).toEqual([1, 3, 2, 1, 1]);
+
+    const res = await contactsAs("TL", C).erase(
+      eraseReq(L, { version: await version(L), requestedOn: vnDay(0) }),
+      L,
+    );
+    expect(res.status).toBe(200);
+    expect(await history(X, L)).toEqual(before);
+
+    // The listing record: one owner line, erased, no name, no digits; no number to reveal.
+    const owners = createOwnersHandlers({ door: doorAs("TL", C), withCompany });
+    const list = await owners.list(new Request(`http://x/api/v1/listings/${X}/owners`), X);
+    const read = (await list.json()) as { owners: Record<string, unknown>[] };
+    expect(read.owners).toHaveLength(1);
+    expect(read.owners[0]).toMatchObject({
+      contactId: L,
+      fullName: "",
+      phoneTail: null,
+      erased: true,
+    });
+    const ownerId = read.owners[0]!.id as string;
+    const reveal = await owners.reveal(
+      new Request(`http://x/api/v1/listings/${X}/owners/${ownerId}/reveal`, { method: "POST" }),
+      X,
+      ownerId,
+    );
+    expect(reveal.status).not.toBe(200);
+    expect(await reveal.text()).not.toContain("0900000011");
+
+    // The number is free: lookup finds no one, and an owner with that number is recorded anew on X.
+    const look = await contactsAs("TL", C).lookup(
+      new Request("http://x/api/v1/contacts/lookup", {
+        method: "POST",
+        body: JSON.stringify({ phone: "0900 000 011" }),
+      }),
+    );
+    expect(await look.json()).toEqual({ id: null });
+    const added = await createOwnersHandlers({ door: doorAs("LA", C), withCompany }).add(
+      new Request(`http://x/api/v1/listings/${X}/owners`, {
+        method: "POST",
+        body: JSON.stringify({
+          fullName: "[Tên] Chủ 12",
+          phone: "0900 000 011",
+          contactType: "Seller",
+        }),
+      }),
+      X,
+    );
+    expect(added.status).toBe(201);
+    const fresh = ((await added.json()) as { owner: { contactId: string } }).owner.contactId;
+    expect(fresh).not.toBe(L);
   });
 });

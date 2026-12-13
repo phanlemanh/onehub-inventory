@@ -19,7 +19,13 @@ const DIGITS = "0900000012";
 
 type Scope = "own" | "company";
 interface World {
-  contacts: { id: string; full_name: string; phones: string; phone_key: string }[];
+  // Row 18b: an erased contact keeps its row with the name and number emptied (null).
+  contacts: {
+    id: string;
+    full_name: string | null;
+    phones: string | null;
+    phone_key: string | null;
+  }[];
   owners: {
     id: string;
     contact_id: string;
@@ -54,7 +60,7 @@ function client(user: string): DbClient {
             contact_id: c.id,
             full_name: c.full_name,
             contact_type: o.contact_type,
-            phone_tail: c.phone_key.slice(-3),
+            phone_tail: c.phone_key === null ? null : c.phone_key.slice(-3),
           };
         });
       return { rows, rowCount: rows.length };
@@ -109,7 +115,7 @@ function client(user: string): DbClient {
     if (t.startsWith("select full_name, phone_tail from contacts")) {
       const c = world.contacts.find((x) => x.id === p[0]);
       return {
-        rows: c ? [{ full_name: c.full_name, phone_tail: c.phone_key.slice(-3) }] : [],
+        rows: c ? [{ full_name: c.full_name, phone_tail: c.phone_key?.slice(-3) ?? null }] : [],
         rowCount: c ? 1 : 0,
       };
     }
@@ -119,7 +125,8 @@ function client(user: string): DbClient {
     }
     if (t.startsWith("select app.contact_phones")) {
       const c = world.contacts.find((x) => x.id === p[0]);
-      return { rows: [{ phones: c ? c.phones.split(", ") : [] }], rowCount: 1 };
+      // app.contact_phones gives nothing for an erased contact (migration 039).
+      return { rows: [{ phones: c?.phones ? c.phones.split(", ") : [] }], rowCount: 1 };
     }
     if (t.startsWith("insert into owner_phone_reveals")) {
       if (world.failMark) throw Object.assign(new Error("mark refused"), { code: "XX000" });
@@ -297,6 +304,28 @@ describe("mở số", () => {
     expect(world.reveals).toEqual([
       { listing_id: X, contact_id: world.contacts[0]!.id, user_id: P },
     ]);
+  });
+
+  it("chủ nhà đã xoá đọc nhãn, không số: erased, no name, no last digits", async () => {
+    const id = await recorded();
+    const c = world.contacts[0]!;
+    world.contacts[0] = { ...c, full_name: null, phones: null, phone_key: null };
+    const list = await handlers().list(req(), X);
+    expect(list.status).toBe(200);
+    const text = await list.text();
+    expect(text).not.toContain(NAME);
+    expect(text).not.toContain("012");
+    expect(JSON.parse(text)).toEqual({
+      mine: true,
+      owners: [
+        { id, contactId: c.id, fullName: "", contactType: "Seller", phoneTail: null, erased: true },
+      ],
+    });
+    // No number is left to show, and no reveal mark is written.
+    const shown = await handlers().reveal(req("POST"), X, id);
+    expect(shown.status).not.toBe(200);
+    expect(await shown.text()).not.toContain(DIGITS);
+    expect(world.reveals).toEqual([]);
   });
 
   it("mở số: when the mark cannot be written, no number is given", async () => {

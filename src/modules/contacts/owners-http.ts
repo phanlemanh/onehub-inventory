@@ -154,9 +154,9 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           const r = await rowsOf<{
             id: string;
             contact_id: string;
-            full_name: string;
+            full_name: string | null;
             contact_type: OwnerRow["contactType"];
-            phone_tail: string;
+            phone_tail: string | null;
           }>(
             client,
             `select lo.id, lo.contact_id, c.full_name, lo.contact_type, c.phone_tail
@@ -167,12 +167,14 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           );
           return {
             mine,
+            // Row 18b: an erased contact has no name (contacts_erased_empty, migration 039); its line stays, empty.
             owners: r.map((o) => ({
               id: o.id,
               contactId: o.contact_id,
-              fullName: o.full_name,
+              fullName: o.full_name ?? "",
               contactType: o.contact_type,
-              phoneTail: o.phone_tail,
+              phoneTail: o.full_name === null ? null : o.phone_tail,
+              ...(o.full_name === null ? { erased: true as const } : {}),
             })),
           };
         });

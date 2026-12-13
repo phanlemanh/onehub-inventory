@@ -132,6 +132,21 @@ describe("owner part (row 13)", () => {
     expect(screen.getByTestId("part").textContent).not.toContain("0900");
   });
 
+  it("chủ nhà đã xoá: no number, not even masked, and no «…»", async () => {
+    const erased: OwnerRow = { ...OWNER, fullName: "", phoneTail: null, erased: true };
+    show(["TeamLead"], fakeDoor({ owners: [{ ...OWNER, id: "owner-2" }, erased], mine: true }));
+    await screen.findByText(OWNER.fullName);
+    const lines = screen.getAllByRole("listitem");
+    const line = lines.find((l) => l.getAttribute("data-owner") === "owner-1")!;
+    expect(line.textContent).not.toContain("•");
+    expect(line.querySelector("[data-slot=owner-phone]")).toBeNull();
+    expect(line.querySelector("button")).toBeNull();
+    // Đối chứng: the owner beside it keeps its masked number and its «…».
+    const kept = lines.find((l) => l.getAttribute("data-owner") === "owner-2")!;
+    expect(kept.textContent).toContain("012");
+    expect(kept.querySelector("button")).not.toBeNull();
+  });
+
   it("số sai: «Lưu» keeps the typed words, shows the error under the number and sends nothing", async () => {
     const door = fakeDoor({ owners: [], mine: true });
     show(["ListAgent"], door);

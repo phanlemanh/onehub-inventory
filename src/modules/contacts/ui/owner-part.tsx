@@ -83,7 +83,7 @@ function OwnerLine({
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
         <span className="truncate font-medium">{owner.fullName}</span>
         <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
-        {shown ? (
+        {owner.phoneTail === null ? null : shown ? (
           <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">
             {shown.map((digits) => (
               <a
@@ -102,12 +102,15 @@ function OwnerLine({
           </span>
         )}
       </div>
-      <RowActions
-        actions={actions}
-        mine={mine}
-        title={owner.fullName}
-        name={C.moreOn(owner.fullName)}
-      />
+      {/* Row 18b: an erased owner keeps its line and its history; nothing is left to show or do on it here. */}
+      {owner.erased ? null : (
+        <RowActions
+          actions={actions}
+          mine={mine}
+          title={owner.fullName}
+          name={C.moreOn(owner.fullName)}
+        />
+      )}
     </li>
   );
 }
