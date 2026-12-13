@@ -12,7 +12,8 @@
 //
 // Without --phut (E7): `1Z-7 ok: <n> bài, 0 thiếu, 0 thừa, <k> lệch đã chạy riêng`, or `1Z-7 HONG: …` lines.
 // With --phut (E8): the minutes of each run and step, the level of each split run, then `1Z-8 ok: …` or `1Z-8 HONG: …`.
-// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban (E7); mac-dinh, khong-ha, cham (E8).
+// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban (E7); mac-dinh, khong-ha, cham,
+// bo-dong-so (E8: the ledger as read loses the lines that lower the default).
 // Exit 0 · 1 on HONG · 2 when the folder cannot be read. Plain Node; the report reader is tools/rerun_red's.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -220,6 +221,27 @@ function e7() {
   if (problems.length === 0) console.log(`1Z-7 ok: ${n} bài, 0 thiếu, 0 thừa, ${lech} lệch đã chạy riêng`);
 }
 
+// The ledger, one decision per line; a line that is not JSON is not a decision.
+function ledger() {
+  if (!existsSync(SO)) return [];
+  return readFileSync(SO, "utf8")
+    .split("\n")
+    .flatMap((l) => {
+      try {
+        return [JSON.parse(l)];
+      } catch {
+        return [];
+      }
+    });
+}
+// A line that lowers the default from 3 to 2: a fix or a revisit (a change after the design step) whose decision names
+// CHIA_PHAN_CUNG_LUC and the move from 3 to 2, and says why.
+const lowers = (d) =>
+  (d.type === "fix" || d.type === "revisit") &&
+  /CHIA_PHAN_CUNG_LUC/.test(d.decision ?? "") &&
+  /từ 3 xuống 2|3 → 2|3 -> 2/.test(d.decision ?? "") &&
+  String(d.why ?? "").trim() !== "";
+
 function e8() {
   const minutes = (run) => (Number(run.dau.ket_thuc) - Number(run.dau.bat_dau)) / 60;
   const steps = (run, re) => [...run.man.matchAll(re)].map((m) => `${m[1]} ${(Number(m[2]) / 60).toFixed(1)}`);
@@ -240,8 +262,8 @@ function e8() {
   const made = three ? madeRed(three) : [];
   if (made.length && level === 3) list("1Z-8 HONG: not lowered:", made);
   if (made.length && level === 2) {
-    const so = existsSync(SO) ? readFileSync(SO, "utf8") : "";
-    if (!/CHIA_PHAN_CUNG_LUC/.test(so)) problems.push("1Z-8 HONG: default lowered to 2 without a line in decisions.jsonl");
+    const so = ledger().filter((d) => !(PHA === "bo-dong-so" && lowers(d)));
+    if (!so.some(lowers)) problems.push("1Z-8 HONG: default lowered to 2 without a line in decisions.jsonl");
   }
   if (problems.length === 0)
     console.log(

@@ -347,10 +347,19 @@ describe("toi da ba phan mot luc (1Z-2)", () => {
     expect(mostAtOnce(cs)).toBe(2);
   });
 
-  it("runs under the machine's /bin/bash (3.2 on macOS, as over ssh)", () => {
+  it("runs under the machine's /bin/bash (3.2 on macOS, as over ssh): default two at once at some moment, never three", () => {
     const d = world();
-    const r = run(d, { SLEEP: "0.2" }, [], "/bin/bash");
-    expect(checkPool(calls(r.calls), 3)).toBeNull();
+    const cs = calls(run(d, { SLEEP: "0.6" }, [], "/bin/bash").calls);
+    expect(checkPool(cs, 2)).toBeNull();
+    expect(mostAtOnce(cs)).toBe(2);
+  });
+
+  it("break under /bin/bash: a copy whose default is 3 is caught", () => {
+    const broken = source().replace(/CHIA_PHAN_CUNG_LUC:-2/, "CHIA_PHAN_CUNG_LUC:-3");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const cs = calls(run(d, { SLEEP: "0.6" }, [], "/bin/bash").calls);
+    expect(checkPool(cs, 2)).toMatch(/^1Z-2 HONG: more than 2/);
   });
 
   it.each(["0", "4", "x", ""])("CHIA_PHAN_CUNG_LUC=%j: exit 2 before any part runs", (v) => {

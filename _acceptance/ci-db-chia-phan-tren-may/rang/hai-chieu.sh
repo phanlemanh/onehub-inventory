@@ -50,6 +50,7 @@ case "${1:-}" in
     pha "1Z-8 HONG: default" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha mac-dinh
     pha "1Z-8 HONG: not lowered" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha khong-ha
     pha "1Z-8 HONG: slower" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha cham
+    pha "1Z-8 HONG: default lowered to 2 without a line" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha bo-dong-so
     ;;
   E9)
     lanh "1Z-9 ok:" node "$R/khong-noi.mjs"
