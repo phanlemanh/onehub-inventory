@@ -1,5 +1,5 @@
 /**
- * A day written dd/mm/yyyy, shortened to dd/mm/yy for the one line of «Các lần chào» (row VP10-3, h-103): the whole
+ * A day written dd/mm/yyyy, shortened to dd/mm/yy for the one line of each listing of a unit (row VP10-3, h-103): the whole
  * line fits from 414 px with the year kept. Anything not in that shape is returned as it came.
  */
 export function shortDay(day: string): string {
