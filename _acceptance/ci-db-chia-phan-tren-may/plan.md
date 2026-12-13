@@ -59,16 +59,16 @@ thế giới giả như `tests/ci-db.test.ts`; bốn lệnh của hồ sơ ở `
 - `rang/vitest.sh 1Z-<n>`: chép khuôn `_acceptance/bo-thu-dang-nhap-duoi-tran/rang/vitest.sh`, tệp duy nhất
   `tests/ci-db-chia-phan.test.ts`, mẫu `\(1Z-<n>\)`.
 
-- [ ] Viết khối `describe("… (1Z-1)")`: đọc các dòng `- { phan: …, buoc: "…", kho: "…", nua: "…" }` của
+- [x] Viết khối `describe("… (1Z-1)")`: đọc các dòng `- { phan: …, buoc: "…", kho: "…", nua: "…" }` của
   `.github/workflows/ci.yml` bằng biểu thức chính quy; áp luật quy đổi (bỏ `chuan-bi` khỏi `buoc` của chín phần trình
   duyệt, giữ nguyên `cach-ly-bai-db`); `expect(--in).toEqual(ma trận đã quy đổi)`; mười phần đúng tên; tệp lệnh không chứa
   tên tệp bài (`.spec.ts`, `.test.ts`). Hai lượt phá trên bản sao `ci.yml`: bỏ `co-phien-1024-2` → hàm so trả
   `1Z-1 HONG: parts differ from ci.yml`; đổi `buoc` của `khong-phien` → `1Z-1 HONG: steps differ`.
-- [ ] Chạy `bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-1` → đỏ (tệp lệnh chưa có).
-- [ ] Viết phần đầu `ci-db-chia-phan.sh`: `set -uo pipefail`, `cd` về gốc theo `${BASH_SOURCE[0]}`, `ke_hoach`, nhánh
+- [x] Chạy `bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-1` → đỏ (tệp lệnh chưa có).
+- [x] Viết phần đầu `ci-db-chia-phan.sh`: `set -uo pipefail`, `cd` về gốc theo `${BASH_SOURCE[0]}`, `ke_hoach`, nhánh
   `--in`, đối số lạ thoát 2.
-- [ ] Chạy lại → xanh; chạy `bash -n` bằng `/bin/bash` (3.2) → không lỗi cú pháp.
-- [ ] Commit `feat(ci-db): plan of the ten CI parts for a split local run`.
+- [x] Chạy lại → xanh; chạy `bash -n` bằng `/bin/bash` (3.2) → không lỗi cú pháp.
+- [x] Commit `feat(ci-db): plan of the ten CI parts for a split local run`.
 
 Phục vụ E1 · independent: false
 
@@ -86,15 +86,15 @@ Phục vụ E1 · independent: false
   `$OUT/nhat-ky/dau.txt` bốn dòng `commit <sha>`, `cay sach|ban`, `cung_luc <n>`, `bat_dau <epoch>` (`ket_thuc <epoch>`
   thêm ở dòng kết, việc 4) — `rang/so-tung-bai.mjs` đọc tệp này.
 
-- [ ] Viết khối `(1Z-2)`: từ `calls.log`, tính số phần trình duyệt chồng nhau lớn nhất; mặc định = 3 và đạt 3; `=2` → ≤ 2;
+- [x] Viết khối `(1Z-2)`: từ `calls.log`, tính số phần trình duyệt chồng nhau lớn nhất; mặc định = 3 và đạt 3; `=2` → ≤ 2;
   chín phần trình duyệt mỗi phần đúng một lần; `0`, `4`, `x` → mã 2, dòng `ci-db-chia-phan: CHIA_PHAN_CUNG_LUC`, `calls.log`
   rỗng. Chạy lệnh bằng `/bin/bash`. Lượt phá: bản sao đặt giới hạn bể 99 → `1Z-2 HONG: more than 3`.
-- [ ] Viết khối `(1Z-4)`: môi trường có bốn biến kia → không lần gọi nào mang chúng; `chuan-bi` đúng một lần, trước mọi phần,
+- [x] Viết khối `(1Z-4)`: môi trường có bốn biến kia → không lần gọi nào mang chúng; `chuan-bi` đúng một lần, trước mọi phần,
   không phần nào của bể có `chuan-bi` trong `BUOC`; cùng `CI_DB_OUT`; `nhat-ky/<phần>.log` có đủ; `dau.txt` đúng bốn khoá ở
   kho sạch và `cay ban` ở kho có một tệp sửa. Hai lượt phá: bản sao bỏ `-u E2E_DB_RUN` → `1Z-4 HONG: inherited`; bản sao bỏ
   dòng `cay` → `1Z-4 HONG: header`.
-- [ ] Chạy hai khối → đỏ; viết `chay_phan`, `be`, dòng đầu; chạy lại → xanh.
-- [ ] Commit `feat(ci-db): run the browser parts at most three at once, each with its own run`.
+- [x] Chạy hai khối → đỏ; viết `chay_phan`, `be`, dòng đầu; chạy lại → xanh.
+- [x] Commit `feat(ci-db): run the browser parts at most three at once, each with its own run`.
 
 Phục vụ E2, E4 · independent: false
 
@@ -110,14 +110,14 @@ Phục vụ E2, E4 · independent: false
   … EXIT`. Phần `cach-ly-bai-db` chạy nền ngay sau `chuan-bi` của Postgres 1 với `DB_PORT=<cổng PG2>`,
   `CI_DB_CONTAINER=$PG2` khi người gọi có đặt `CI_DB_CONTAINER`, `BUOC="chuan-bi cach-ly bai-db"`.
 
-- [ ] Viết khối `(1Z-3)`: ca xanh, ca có phần đỏ, ca còn container sót → `docker.log` có đúng một `run` tên `PG2`, một `rm -f`
+- [x] Viết khối `(1Z-3)`: ca xanh, ca có phần đỏ, ca còn container sót → `docker.log` có đúng một `run` tên `PG2`, một `rm -f`
   trước `run` khi sót, một `rm -f` cuối ở cả ba ca, không dòng nào nêu tên khác; `cach-ly-bai-db` bắt đầu trước khi phần
   trình duyệt cuối xong; `DB_PORT` của nó là cổng `docker port` giả trả. Ca `CI_DB_CONTAINER=pg1` → chuỗi PG2 nhận
   `CI_DB_CONTAINER=$PG2` (điểm soi 2). Ca `docker run` thoát 1, và ca `pg_isready` mãi đỏ với `CHIA_PHAN_PG2_CHO=2` →
   `ci-db-chia-phan: cach-ly-bai-db HỎNG` kèm lý do, chín phần và `dem` vẫn chạy, mã 1, dưới 30 giây. Lượt phá: bản sao bỏ
   `pg2_go` → `1Z-3 HONG: container left`.
-- [ ] Chạy → đỏ; viết `pg2_dung`, `pg2_go`, trap; chạy lại → xanh.
-- [ ] Commit `feat(ci-db): isolation and database tests on a second Postgres the command owns`.
+- [x] Chạy → đỏ; viết `pg2_dung`, `pg2_go`, trap; chạy lại → xanh.
+- [x] Commit `feat(ci-db): isolation and database tests on a second Postgres the command owns`.
 
 Phục vụ E3 · independent: false
 
@@ -131,13 +131,13 @@ Phục vụ E3 · independent: false
   `bash db/scripts/ci-db-chia-phan.sh`, thêm vào `.PHONY`. `CI_DB_OUT` đã có `*.json` → mã 2 trước khi chạy (điểm soi 3).
   Phần đỏ in `tail -n 40` nhật ký của nó. `dem` chạy một lần sau cùng: `BUOC=dem bash db/scripts/ci-db.sh`.
 
-- [ ] Viết khối `(1Z-5)` — ma trận viết trước mã, mười bốn ca: mọi bước xanh (`12/12 bước đạt`, mã 0); mỗi phần trong
+- [x] Viết khối `(1Z-5)` — ma trận viết trước mã, mười bốn ca: mọi bước xanh (`12/12 bước đạt`, mã 0); mỗi phần trong
   mười phần đỏ một ca (`11/12 … — HỎNG: <phần>`, 40 dòng cuối của nhật ký nó, `dem` vẫn chạy đúng một lần); `dem` đỏ;
   `chuan-bi` đỏ (`0/12`, mã 1, `calls.log` chỉ có `chuan-bi`). Thêm: `make -n ci-db-chia-phan` gọi đúng tệp; `CI_DB_OUT`
   có báo cáo cũ → mã 2; gọi lệnh từ thư mục khác gốc → vẫn chạy (điểm soi 5). Lượt phá: bản sao bỏ `dem` khỏi nhánh có
   phần đỏ → ca tương ứng đỏ có tên ca.
-- [ ] Chạy → đỏ; viết; chạy lại → xanh.
-- [ ] Commit `feat(ci-db): make ci-db-chia-phan with per-step lines and the ci-db count`.
+- [x] Chạy → đỏ; viết; chạy lại → xanh.
+- [x] Commit `feat(ci-db): make ci-db-chia-phan with per-step lines and the ci-db count`.
 
 Phục vụ E5 · independent: false
 
@@ -149,11 +149,11 @@ Phục vụ E5 · independent: false
 - Sinh ra: `trap dung TERM INT`; `dung` thu cây tiến trình của mọi pid phần (`ps -A -o pid=,ppid=`, đi xuống theo ppid),
   gửi TERM, sau 10 giây KILL phần còn sống, gọi `pg2_go`, thoát 128 + số tín hiệu. Chỉ chạm pid do lệnh sinh (luật 6).
 
-- [ ] Viết khối `(1Z-6)`: phần giả ngủ 300 giây và sinh một tiến trình con ghi pid ra tệp; gửi TERM lúc ba phần chạy → trong
+- [x] Viết khối `(1Z-6)`: phần giả ngủ 300 giây và sinh một tiến trình con ghi pid ra tệp; gửi TERM lúc ba phần chạy → trong
   20 giây không pid nào trong tệp còn sống, `docker.log` có `rm -f $PG2`, mã 143; INT → 130. Lượt phá: bản sao chỉ
   `kill` pid cha → `1Z-6 HONG: left running`.
-- [ ] Chạy → đỏ; viết `dung`; chạy lại → xanh; chạy cả tệp bài thử ba lần liền → xanh cả ba (không chập chờn).
-- [ ] Commit `feat(ci-db): stop every part and the second Postgres on TERM or INT`.
+- [x] Chạy → đỏ; viết `dung`; chạy lại → xanh; chạy cả tệp bài thử ba lần liền → xanh cả ba (không chập chờn).
+- [x] Commit `feat(ci-db): stop every part and the second Postgres on TERM or INT`.
 
 Phục vụ E6 · independent: false
 
@@ -175,10 +175,10 @@ hai lượt, mỗi lượt phá chỉ đổi đúng một bài) — không viế
   `_acceptance/bo-thu-dang-nhap-duoi-tran/rang/hai-chieu.sh`).
 - `khong-noi.mjs`: so `git merge-base HEAD origin/main` với HEAD trên danh sách tệp của AC-9; quét tệp lệnh mới tìm chữ cấm.
 
-- [ ] Viết `so-tung-bai.mjs` trước trên `rang/mau/` (lành → `1Z-7 ok`, `1Z-8 ok`); thêm từng lượt phá của E7, E8 và kiểm câu
+- [x] Viết `so-tung-bai.mjs` trước trên `rang/mau/` (lành → `1Z-7 ok`, `1Z-8 ok`); thêm từng lượt phá của E7, E8 và kiểm câu
   ghim; `khong-noi.mjs` lành trên nhánh này và phá bằng dòng `--grep-invert` trong bản sao.
-- [ ] `bash rang/hai-chieu.sh E9` → thoát 0 trên Studio (chỉ đọc git, nhẹ).
-- [ ] Commit `test(ci-db-chia-phan-tren-may): measure scripts for the two-way run and the no-loosening check`.
+- [x] `bash rang/hai-chieu.sh E9` → thoát 0 trên Studio (chỉ đọc git, nhẹ).
+- [x] Commit `test(ci-db-chia-phan-tren-may): measure scripts for the two-way run and the no-loosening check`.
 
 Phục vụ E7, E8, E9 · independent: true (chỉ đọc báo cáo và git, không dùng tệp của việc 1–5)
 
