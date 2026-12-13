@@ -12,6 +12,10 @@
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
 #
+# Every step prints one line `ci-db-chia-phan: <step> đạt|HỎNG (mã <n>, <s> giây)`, a red one its log's last 40 lines.
+# Twelve steps as `make ci-db` counts them: chuan-bi, the ten parts, dem. The last line is
+# `ci-db-chia-phan: <k>/12 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
+#
 # The first line, also in <CI_DB_OUT>/nhat-ky/dau.txt, names the commit, whether the tree has changes, the parts at
 # once and the report folder: a run on a changed tree does not stand for that commit.
 #
@@ -63,7 +67,13 @@ case "$PG2_CHO" in
 esac
 NHIP="${CHIA_PHAN_NHIP:-1}"
 OUT="${CI_DB_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/ci-db-chia-phan.XXXXXX")}"
+# dem counts every report in the folder: an earlier run's reports would be counted with this one's.
+if [ -f "$OUT/nhat-ky/dau.txt" ] || ls "$OUT"/*.json >/dev/null 2>&1; then
+  echo "ci-db-chia-phan: CI_DB_OUT $OUT đã có báo cáo của một lượt — chọn thư mục trống" >&2
+  exit 2
+fi
 mkdir -p "$OUT/nhat-ky" || exit 2
+T0=$(date +%s)
 
 sha="$(git rev-parse HEAD 2>/dev/null || echo khong-ro)"
 if trang="$(git status --porcelain 2>/dev/null)" && [ -z "$trang" ]; then
@@ -98,8 +108,20 @@ ghi() { # <step> <exit code> <seconds> [why]
     dat=$((dat + 1))
   else
     echo "ci-db-chia-phan: $1 HỎNG (mã $2, $3 giây)${4:+ — $4}"
+    tail -n 40 "$OUT/nhat-ky/$1.log" 2>/dev/null | sed 's/^/    /'
     hong="${hong:+$hong }$1"
   fi
+}
+
+ket() {
+  local s=$(($(date +%s) - T0))
+  printf 'ket_thuc %s\n' "$(date +%s)" >>"$OUT/nhat-ky/dau.txt"
+  if [ -z "$hong" ]; then
+    echo "ci-db-chia-phan: $dat/$TONG bước đạt ($s giây)"
+    exit 0
+  fi
+  echo "ci-db-chia-phan: $dat/$TONG bước đạt ($s giây) — HỎNG: $hong"
+  exit 1
 }
 
 # The second Postgres: cach-ly-bai-db runs there, beside the pool, with a chuan-bi of its own. The command starts the
@@ -149,6 +171,7 @@ while IFS=$'\t' read -r ten b kho nua; do
   B_TEN+=("$ten") B_BUOC+=("$b") B_KHO+=("$kho") B_NUA+=("$nua")
 done < <(ke_hoach)
 P_PID=() P_BAT=() P_XONG=()
+TONG=$((${#B_TEN[@]} + 3)) # chuan-bi, the browser parts, cach-ly-bai-db, dem
 
 bat_phan() { # <index>
   P_BAT[$1]=$(date +%s)
@@ -192,11 +215,17 @@ t=$(date +%s)
 chay chuan-bi "" "" >"$OUT/nhat-ky/chuan-bi.log" 2>&1
 ma=$?
 ghi chuan-bi "$ma" "$(($(date +%s) - t))"
-[ "$ma" -eq 0 ] || exit 1
+[ "$ma" -eq 0 ] || ket
 
 trap pg2_go EXIT
 PG2_BAT=$(date +%s)
 chuoi_pg2 >"$OUT/nhat-ky/cach-ly-bai-db.log" 2>&1 &
 PG2_PID=$!
 chay_be
-[ -z "$hong" ]
+
+# dem reads every report in the folder, a red part's too: CI's total job counts whatever the parts left.
+t=$(date +%s)
+chay dem "" "" >"$OUT/nhat-ky/dem.log" 2>&1
+ma=$?
+ghi dem "$ma" "$(($(date +%s) - t))"
+ket

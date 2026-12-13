@@ -545,3 +545,108 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     expect(checkContainer(d, r.docker)).toMatch(/^1Z-3 HONG: container left/);
   });
 });
+
+const STEPS = ["chuan-bi", "cach-ly-bai-db", ...BROWSER, "dem"];
+const envName = (step: string) => step.toUpperCase().replaceAll("-", "_");
+const stepLines = (text: string) =>
+  text.split("\n").filter((l) => /^ci-db-chia-phan: \S+ (đạt|HỎNG) \(mã/.test(l));
+
+/** AC-5's check of one case of the red matrix: null, or the pinned message naming the case. */
+export function checkCase(r: Run, red: string | null): string | null {
+  const label = red ? `${red} red` : "all green";
+  const bad = (what: string) => `1Z-5 HONG: ${label}: ${what}`;
+  const lines = stepLines(r.text);
+  const ran = calls(r.calls).map((c) => c.ten);
+  if (red === "chuan-bi") {
+    if (
+      lines.length !== 1 ||
+      !/^ci-db-chia-phan: chuan-bi HỎNG \(mã [1-9]\d*, \d+ giây\)$/.test(lines[0] ?? "")
+    )
+      return bad(`step lines ${JSON.stringify(lines)}`);
+    if (ran.join() !== "chuan-bi") return bad(`ran ${ran.join(",")}`);
+    if (!/^ci-db-chia-phan: 0\/12 bước đạt \(\d+ giây\) — HỎNG: chuan-bi$/.test(r.last))
+      return bad(`last line ${r.last}`);
+    return r.code === 1 ? null : bad(`exit ${r.code}`);
+  }
+  for (const s of STEPS) {
+    const mine = lines.filter((l) => l.startsWith(`ci-db-chia-phan: ${s} `));
+    const want = s === red ? /HỎNG \(mã [1-9]\d*, \d+ giây\)$/ : /đạt \(mã 0, \d+ giây\)$/;
+    if (mine.length !== 1 || !want.test(mine[0] ?? "")) return bad(`${s}: ${JSON.stringify(mine)}`);
+  }
+  if (lines.length !== 12) return bad(`${lines.length} step lines`);
+  if (!lines.at(-1)?.startsWith("ci-db-chia-phan: dem ")) return bad("dem is not the last step");
+  const dems = ran.filter((t) => t === "dem").length;
+  if (dems !== 1) return bad(`dem ran ${dems} times`);
+  const last = red
+    ? new RegExp(`^ci-db-chia-phan: 11/12 bước đạt \\(\\d+ giây\\) — HỎNG: ${red}$`)
+    : /^ci-db-chia-phan: 12\/12 bước đạt \(\d+ giây\)$/;
+  if (!last.test(r.last)) return bad(`last line ${r.last}`);
+  const tail = r.text.split("\n").filter((l) => l.startsWith("    phan "));
+  const wantTail = red
+    ? Array.from({ length: 40 }, (_, i) => `    phan ${red}: dong ${i + 11}`)
+    : [];
+  if (tail.join("\n") !== wantTail.join("\n"))
+    return bad(`log tail ${tail.length} lines, ${tail[0] ?? "none"}`);
+  if (r.code !== (red ? 1 : 0)) return bad(`exit ${r.code}`);
+  return null;
+}
+
+describe("dong tung buoc, dem, dong ket (1Z-5)", () => {
+  it.each([null, ...STEPS])("red matrix, written before the code: %s", (red) => {
+    const d = world();
+    const r = run(d, red ? { SLEEP: "0.1", [`FAIL_${envName(red)}`]: "1" } : { SLEEP: "0.1" });
+    expect(checkCase(r, red)).toBeNull();
+  });
+
+  it("make ci-db-chia-phan runs the command with the lane's name", () => {
+    const r = spawnSync("make", ["-n", "ci-db-chia-phan", "DB_LANE=un"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(r.stdout).toMatch(/^DB_LANE=un bash db\/scripts\/ci-db-chia-phan\.sh$/m);
+  });
+
+  it.each([
+    ["a report", "co-phien-360-1.json"],
+    ["a first line", "nhat-ky/dau.txt"],
+  ])("CI_DB_OUT already holding %s of a run: exit 2 before anything runs", (_, file) => {
+    const d = world();
+    mkdirSync(join(d, "out/nhat-ky"), { recursive: true });
+    writeFileSync(join(d, "out", file), "{}\n");
+    const r = run(d);
+    expect(r.code).toBe(2);
+    expect(r.text).toMatch(/^ci-db-chia-phan: CI_DB_OUT .+ đã có/m);
+    expect(r.calls).toEqual([]);
+    expect(r.docker).toEqual([]);
+  });
+
+  it("called from another folder: runs from the repository root", () => {
+    const d = world();
+    const r = spawnSync("bash", [join(d, SCRIPT)], {
+      cwd: join(d, "log"),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${join(d, "bin")}:${process.env["PATH"]}`,
+        CALLS: join(d, "log/calls.log"),
+        DOCKER_LOG: join(d, "log/docker.log"),
+        CI_DB_OUT: join(d, "out"),
+        CHIA_PHAN_NHIP: "0.1",
+        CI_DB_CONTAINER: "",
+        DB_LANE: "t",
+        SLEEP: "0.1",
+      },
+    });
+    expect(`${r.stdout}${r.stderr}`.trim().split("\n").pop()).toMatch(
+      /^ci-db-chia-phan: 12\/12 bước đạt/,
+    );
+  });
+
+  it("break: a copy that skips dem after a red part is caught, naming the case", () => {
+    const broken = source().replace(/^chay dem "" ""/m, '[ -z "$hong" ] && chay dem "" ""');
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const r = run(d, { SLEEP: "0.1", FAIL_KHONG_PHIEN: "1" });
+    expect(checkCase(r, "khong-phien")).toMatch(/^1Z-5 HONG: khong-phien red: /);
+  });
+});
