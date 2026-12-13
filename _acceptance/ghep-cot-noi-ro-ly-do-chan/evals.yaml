@@ -26,7 +26,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
     paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
-    expected: "exit 0; tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts trên Postgres của dãy qua cửa /api/v1/imports thật, vai không sở hữu bảng, bốn ca: (a) giá lấy từ «Giá gốc», cột «Giá chào» giữ với tên máy đưa → Áp xong đọc bằng SQL: giá chào của từng tin bằng cột «Giá gốc», trường riêng «Giá chào (tệp)» của từng tin bằng đúng chữ cột «Giá chào» cùng dòng; (b) ba cột «Lưu ý» → đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường (so mọi dòng × ba cột, không chỉ đếm); (c) sàn có 20 trường: lời Áp vẫn gửi trường thứ 21 → 422 kèm đúng cột và lý do field-refused, không tin nào, không trường nào được ghi; (d) lời Áp gửi tên trùng trường chuẩn → cũng 422 với đúng cột và lý do ấy; đối chứng của (c), (d): cùng thân lời gọi, chỉ đổi tên hay số trường của sàn → 200, nên 422 không đến từ thân sai khuôn. Đối chứng dương: cùng tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: mark.ts của main → ca (a) và (b) dừng ở 422 với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
+    expected: "exit 0; tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts trên Postgres của dãy qua cửa /api/v1/imports thật, vai không sở hữu bảng, bốn ca: (a) giá lấy từ «Giá gốc», cột «Giá chào» giữ với tên máy đưa → Áp xong đọc bằng SQL: giá chào của từng tin bằng cột «Giá gốc», trường riêng «Giá chào (tệp)» của từng tin bằng đúng chữ cột «Giá chào» cùng dòng; (b) ba cột «Lưu ý» → đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường (so mọi dòng × ba cột, không chỉ đếm); (c) sàn có 20 trường: lời Áp vẫn gửi trường thứ 21 → lần mở bị từ chối 400 blocked-cells (lời từ chối sẵn có của cửa nhập), bảng xem trước của chính lời ấy đánh cột field-refused với lý do field-limit, không tin nào, không trường nào được ghi; (d) lời Áp gửi tên trùng trường chuẩn → cũng 400 blocked-cells, cột field-refused với lý do name-taken; đối chứng của (c), (d): cùng thân lời gọi, chỉ đổi tên hay số trường của sàn → 200, nên lời từ chối không đến từ thân sai khuôn. Đối chứng dương: cùng tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: mark.ts của main → ca (a) và (b) dừng ở 400 blocked-cells với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -99,7 +99,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
     paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
-    expected: "exit 0; phần (b) của E3 (cùng lệnh, chạy một lần): ba cột «Lưu ý» giữ bằng tên máy đưa → Áp xong đọc bằng SQL: đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường của cột ấy. Chiều đỏ: mark.ts của main → dừng ở 422 với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
+    expected: "exit 0; phần (b) của E3 (cùng lệnh, chạy một lần): ba cột «Lưu ý» giữ bằng tên máy đưa → Áp xong đọc bằng SQL: đúng ba trường mới tên khác nhau, từng ô của từng dòng nằm đúng trường của cột ấy. Chiều đỏ: mark.ts của main → dừng ở 400 blocked-cells với thông điệp ghim 'the kept column was refused at apply'; nhật ký evidence/db-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
@@ -109,7 +109,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh E3
     paths: ["src/modules/imports/store.ts", "src/modules/imports/imports-http.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/**", "tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts"]
-    expected: "exit 0; phần (c), (d) và đối chứng của E3 (cùng lệnh, chạy một lần): lời Áp gửi trường thứ 21 hay tên trùng trường chuẩn → 422 và không gì được ghi; tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: cặp phá 7 của E13, thông điệp ghim 'the server let a refused field in'."
+    expected: "exit 0; phần (c), (d) và đối chứng của E3 (cùng lệnh, chạy một lần): lời Áp gửi trường thứ 21 hay tên trùng trường chuẩn → 400 blocked-cells và không gì được ghi; tệp không đổi cột → Áp được, không trường nào có «(tệp)». Chiều đỏ: cặp phá 7 của E13, thông điệp ghim 'the server let a refused field in'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E12
