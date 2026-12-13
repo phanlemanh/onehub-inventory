@@ -217,6 +217,21 @@ async function pressByKeyboard(page: Page, button: ReturnType<Page["locator"]>) 
 }
 
 /** No text runs out of a cell, the page never scrolls sideways, axe finds nothing serious, light and dark. */
+// The page follows the device scheme through a class on <html> that next-themes sets after the media change: wait
+// for that class, then for running transitions, before reading colours, or a «dark» reading measures the light page.
+async function toScheme(page: Page, scheme: "light" | "dark") {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.waitForFunction(
+    (dark) => document.documentElement.classList.contains("dark") === dark,
+    scheme === "dark",
+  );
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
+}
+
 async function fitsAndReads(page: Page, what: string) {
   const over = await step(page)
     .locator('[role="cell"]')
@@ -229,12 +244,7 @@ async function fitsAndReads(page: Page, what: string) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide, `${what}: the page scrolls sideways`).toBeLessThanOrEqual(0);
   for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.waitForFunction(() =>
-      document
-        .getAnimations()
-        .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
-    );
+    await toScheme(page, scheme);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .exclude("nextjs-portal")
@@ -246,6 +256,28 @@ async function fitsAndReads(page: Page, what: string) {
           `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} «${n.failureSummary ?? ""}»`).join(", ")}`,
       );
     expect(serious, `${what}: axe ${scheme}`).toEqual([]);
+    // «Còn N câu» counts the rows that wait on a person; the eye finds them by their tint. Read the count off the
+    // badge and the tint off the rendered rows, so a row that counts but is drawn like a settled one goes red.
+    const left = (await step(page).locator('[data-slot="con-cau"]').textContent()) ?? "";
+    const n = Number(/\d+/.exec(left)?.[0] ?? 0);
+    const tinted = await step(page)
+      .locator('[role="row"]')
+      .evaluateAll((rows) =>
+        rows
+          .filter(
+            (r) =>
+              !["rgba(0, 0, 0, 0)", "transparent"].includes(getComputedStyle(r).backgroundColor),
+          )
+          .map((r) => `${r.getAttribute("data-state")} «${r.textContent?.slice(0, 30)}»`),
+      );
+    expect(
+      tinted.length,
+      `${what} ${scheme}: «${left}» but the tinted rows are ${tinted.join(", ")}`,
+    ).toBe(n);
+    expect(
+      tinted.every((t) => t.startsWith("can-nguoi")),
+      `${what} ${scheme}: a tinted row that is not a question: ${tinted.join(", ")}`,
+    ).toBe(true);
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
@@ -358,6 +390,23 @@ test("ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column
   await expect(row).toContainText(M.refused.full);
   await expect(row.getByRole("button")).toHaveText([M.dropColumn]);
   await fitsAndReads(page, "du-20");
+  // The red «Chặn» on the tinted row, measured on the rendered page in both schemes (axe reads the applied styles).
+  for (const scheme of ["light", "dark"] as const) {
+    await toScheme(page, scheme);
+    const { passes, violations } = await new AxeBuilder({ page })
+      .include('[data-slot="cot-chua-ro"]')
+      .withRules(["color-contrast"])
+      .analyze();
+    const ratios = [...passes, ...violations].flatMap((r) =>
+      r.nodes.map((n) => {
+        const d = n.any[0]?.data as { contrastRatio?: number } | undefined;
+        return `${n.target.join(" ")} ${d?.contrastRatio ?? "?"}`;
+      }),
+    );
+    console.log(`du-20 ${scheme} contrast: ${ratios.join(" · ")}`);
+    expect(violations, `du-20 ${scheme}: low contrast on the blocked row`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
   const before = await counts();
   await toPreviewAndApply(page);
   // Next.js keeps an empty route announcer with the same role: the screen's own alert is the one with words.
@@ -454,7 +503,7 @@ test("ghep cot noi ro (3b): a 40-character name taken while the file is open —
   if (LOI) return pictureRow(page, row, "ten40");
   const dir = join(process.cwd(), ".acceptance-runs/ghep-cot-noi-ro-ly-do-chan");
   mkdirSync(dir, { recursive: true });
-  await page.emulateMedia({ colorScheme: "dark" });
+  await toScheme(page, "dark");
   await chupAnh(row, { path: join(dir, "ten-40-1024-toi.png") });
   await fitsAndReads(page, "ten-40");
 });
@@ -471,7 +520,7 @@ test("anh ghep cot ro ly do: the pictures of the column step, for the grader", a
   const scheme = width === "1440" ? "light" : "dark";
   const tail = width === "1440" ? "1440-sang" : "1024-toi";
   const snap = async (name: string) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await toScheme(page, scheme);
     await page.setViewportSize({ width: Number(width), height: 2200 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForFunction(() =>

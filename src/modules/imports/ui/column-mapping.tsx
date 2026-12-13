@@ -381,7 +381,9 @@ export function ColumnMapping({
               key={`hoi-${c.index}`}
               data-state="can-nguoi"
               data-slot="cot-chua-ro"
-              className={`${grid} border-b px-3 py-2 last:border-0 ${blocked ? "" : "bg-warning/10"}`}
+              // Every row that waits on a person is tinted, so «Còn N câu» matches the tinted rows. In dark mode a
+              // blocked row's tint is halved: the red «Chặn» badge reads 4.3:1 on the full tint, 4.7:1 on half.
+              className={`${grid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
             >
               <span role="cell" className="font-medium">
                 {c.header || `Cột ${c.index + 1}`}
