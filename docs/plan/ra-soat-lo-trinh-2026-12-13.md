@@ -20,6 +20,8 @@ Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát k
 
 **Hỏi-1. Nếu 14b chưa được ký Cổng Bằng chứng trong ngày 14/12, có dời 14b sang mốc Ra mắt 21/12 không?**
 
+- Chủ kho trả lời 14/12: «dời». 14b chuyển sang mốc Ra mắt 21/12.
+
 - Khuyên: dời. Mốc 14/12 vẫn đóng với 83/84 hàng. 14b chấm tiếp ngay sau khi gộp #307 (VP10-3), không phải chờ thêm.
 - Căn cứ:
   - 14b đứng sau cả chuỗi của VP10-3: chấm lại S4, chủ kho ký lại, ghim lại hai hồ sơ trên mini, gộp #307. Chỉ sau đó dãy
@@ -31,6 +33,8 @@ Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát k
     Bảng hàng.
 
 **Hỏi-2. Có đưa NT-G (nhà thấp tầng trong danh mục, PR #281) vào mốc Ra mắt 21/12 không?**
+
+- Chủ kho trả lời 14/12: «có». NT-G vào mốc Ra mắt 21/12, vẫn với điều kiện tệp danh mục thật tới trước 17/12.
 
 - Khuyên: có, với điều kiện chủ kho đưa tệp danh mục thật trước ngày 17/12. Nếu tệp không tới kịp, NT-G ở ngoài mốc và
   sàn đầu tiên ra mắt với các căn chờ khớp.
@@ -45,6 +49,8 @@ Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát k
 
 **Hỏi-3. NT-C, NT-D và NT-J có vào mốc Ra mắt 21/12 không?** Ba hàng do PR #311 cắt lại, hiện chưa có mốc. NT-E (lát AI
 đầu, nghĩa cột) đã gắn mốc 18/12.
+
+- Chủ kho trả lời 14/12: «NT-C vào». NT-C vào mốc Ra mắt 21/12; NT-D và NT-J chưa có mốc.
 
 Bốn hàng NT-E, NT-C, NT-D, NT-J đều là T3 và cùng vùng `src/modules/imports/**` và `src/app/(app)/nhap-tep/**`. Vì vậy cả
 bốn phải đi lần lượt trên một dãy, sau #310. NT-J đứng sau cả NT-C lẫn NT-D. Thứ tự sớm nhất là: #310 → NT-E (gộp sớm nhất
