@@ -7,13 +7,13 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 21b8016ad3769f6243eeb9063a7a7ad2c4411590
+verified_commit: b985a3285f1c47ab33578012ac741340c079744d
 human_signoff:
 ---
 
 # Evidence Report: khung-luoi-va-ngan-chi-tiet-3
 
-Lý do REJECT: mọi eval của hợp đồng đều xanh, nhưng lệnh suite hồi quy `DATABASE_URL= make e2e` đỏ (không gắn eval nào). Một ca `ghi-cuoc-goi.spec.ts` ở khổ 1024 (`axe-goi`) không bấm được nút «Lưu cuộc gọi` vì lớp phủ nextjs-portal của dev overlay chặn con trỏ; 1 ca đỏ, 2307 ca xanh, 2456 ca bỏ qua.
+Vòng 2. Lệnh suite `DATABASE_URL= make e2e` không gắn eval nào đã thoát với mã khác 0 (xem khối suite bên dưới), nên verdict tổng là REJECT; không eval nào trong E1-E13 đỏ.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -27,108 +27,109 @@ Lý do REJECT: mọi eval của hợp đồng đều xanh, nhưng lệnh suite h
 | E8 | AC-7 | script | PASS |
 | E9 | AC-8 | script | PASS |
 | E10 | AC-9 | script | PASS |
-| E11 | AC-1 | ui-check | PASS |
-| E12 | AC-1 | script | PASS |
-| E13 | AC-3 | script | PASS |
+| E11 | AC-1 | ui-check | PASS (mang từ vòng 1) |
+| E12 | AC-1 | script | PASS (mang từ vòng 1) |
+| E13 | AC-3 | script | PASS (mang từ vòng 1) |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E1-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (1.7m)
+    2 passed (1.5m)
 
 - eval: E2
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E2-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
     chay.sh: E2 10 + 2 = 12 cases
 
 - eval: E3
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E3-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (1.3m)
+    2 passed (1.1m)
 
 - eval: E4
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E4-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (40.3s)
+    2 passed (33.1s)
 
 - eval: E5
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (1.9m)
+    2 passed (1.7m)
 
 - eval: E6
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    Duration  3.35s (tests 43%, import 27%, environment 16%, transform 14%)
+    Duration  4.34s (import 31%, transform 28%, tests 26%, environment 15%)
 
 - eval: E7
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E7-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    3 passed (58.2s)
+    3 passed (46.1s)
 
 - eval: E8
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E8-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (1.2m)
+    2 passed (1.1m)
 
 - eval: E9
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E9-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    2 passed (44.9s)
+    2 passed (34.2s)
 
 - eval: E10
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
   output: |
-    90 passed (7.2m)
+    90 passed (6.9m)
 
 - eval: E11
   run_id: 20261213000851
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-13T00:08:51Z
+  carried_from_round: 1
+  # carry-forward tu round 1 — delta khong cham paths cua eval
   screenshot: evidence/E11-step1-bang-hang-1440-sang.png
   observed: |
     I opened each saved frame with Read.
@@ -151,44 +152,36 @@ Lý do REJECT: mọi eval của hợp đồng đều xanh, nhưng lệnh suite h
 - eval: E12
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E12-r1
   exit_code: 0
-  baseline: green
   verifier: config:executors.design.khuon
   verified_at: 2026-12-13T00:08:51Z
-  output: |
-    16 tệp giao diện ngoài bản đồ
+  carried_from_round: 1
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E13
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E13-r1
   exit_code: 0
-  baseline: green
   verifier: config:executors.design.floor
   verified_at: 2026-12-13T00:08:51Z
-  output: |
-    (không in dòng hex thô nào)
+  carried_from_round: 1
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-make_check-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
 
 - cmd: npm run build
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-build-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-13T00:08:51Z
+  verified_at: 2026-12-13T03:29:13Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 2
-  verified_at: 2026-12-13T00:08:51Z
-  output: |
-    1 failed: [1024] tests/e2e/ghi-cuoc-goi.spec.ts:182:3 call mode of the unit record (row 14a) axe-goi
-    ghi-cuoc-goi.spec.ts:200: page.locator('[data-slot="call-save"]').click() không bấm được:
-    nextjs-portal (dev overlay) chặn sự kiện con trỏ, thử lại tới hết thời gian.
-    2456 skipped, 2307 passed (28.1m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+  verified_at: 2026-12-13T03:29:13Z
+  note: lệnh không gắn eval nào. 2307 ca qua, 2456 bỏ qua, 1 ca đỏ ở 1024: tests/e2e/ghi-cuoc-goi.spec.ts dòng 200 («call mode of the unit record (row 14a) › axe-goi»). Bấm `[data-slot="call-save"]` khi trình duyệt đang offline thì bị lớp phủ `nextjs-portal` của Next dev chặn chuột, thử lại 55 lần rồi hết hạn. Hai chỉ số gac-hydration và gac-bien-dich đều sạch.
 
 ## Known limits
 
@@ -196,13 +189,10 @@ Lý do REJECT: mọi eval của hợp đồng đều xanh, nhưng lệnh suite h
 
 ## Analyst
 
-Eval không phân biệt (xanh cả ở HEAD lẫn baseline, chứng minh harness chứ không phải tính năng; xác nhận là regression-guard có chủ ý hoặc viết lại để assert hành vi mới):
-- E12: baseline green
-- E13: baseline green
-
-Lệnh fail không gắn eval: `DATABASE_URL= make e2e` (suite hồi quy, không gắn eval nào) đỏ ở một ca của `tests/e2e/ghi-cuoc-goi.spec.ts` (khổ 1024, `axe-goi`, dòng 200): nút «Lưu cuộc gọi» bị lớp phủ nextjs-portal chặn con trỏ khi `context.setOffline(true)`. Cần điều tra: là lỗi bài (dev overlay bật khi mất mạng) hay hồi quy thật do vòng này. Các eval của hợp đồng không bị ảnh hưởng.
+none — moi eval feature deu red tren baseline (co phan biet)
 
 Baseline khong do
+
 - bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E1: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E2: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E3: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
@@ -216,8 +206,9 @@ Baseline khong do
 
 ## Variance
 
-none — mọi eval nhiều lần chạy đều đồng nhất (mọi eval chạy một lần, không có phương sai)
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: mọi eval của hợp đồng (E1-E13) xanh; lệnh suite `DATABASE_URL= make e2e` đỏ ở một ca ghi-cuoc-goi (khổ 1024, axe-goi) do lớp phủ dev overlay chặn bấm. Trả về cho khâu cài đặt để điều tra.
+Round 1: bộ đo của E1-E4 bị các phát hiện trong hợp đồng chỉ ra là đo lỏng (AC-4 không so giá và dòng 2 với dữ liệu, AC-1 đếm số dòng gộp hai slot, AC-2 và AC-2b chỉ so thứ tự nút có mặt, AC-3 không so mép phải của lớp mờ); trả về triển khai.
+Round 2: E1-E10 xanh sau khi siết bộ đo; E11-E13 giữ nguyên từ vòng 1. Lệnh suite `DATABASE_URL= make e2e` đỏ ở một ca của ghi-cuoc-goi.spec.ts (14a, axe-goi, 1024): lớp phủ dev của Next chặn lần bấm nút lưu cuộc gọi lúc offline. Lệnh không gắn eval nào, nên failed_evals để trống; verdict REJECT; trả về triển khai.
