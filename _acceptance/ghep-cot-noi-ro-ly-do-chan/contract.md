@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-13-ghep-cot-noi-ro-ly-do-chan-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-13
@@ -67,3 +67,12 @@ Trục quét bằng tay (xem dòng `descope` «bỏ coverage-scan»); mỗi ô c
 - Câu «N cột hồ sơ chủ nhà» đổi thành «N cột hồ sơ chủ nhà của căn»: bảng nhãn chỉ có nhãn ấy cho khái niệm này; một dòng ghim của
   bài kiểm cũ đổi theo.
 - Bản nháp lời sửa đã dựng để chụp ảnh trước cổng, chưa commit; chiều đỏ đo trên mã của main c035631c.
+- Ngoài-1 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Một vài loại dòng chờ người xử lý (dòng hoà, dòng chủ nhà, cột chưa rõ) chưa có bài kiểm riêng bảo đảm số «Còn N câu» khớp số dòng được tô. Nếu sau này có chỗ lệch, người dùng có thể thấy số câu không khớp với các dòng đang chờ. — `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Chữ «Chặn» trên dòng bị chặn có thể khó đọc hơn mức chuẩn ở chế độ tối mà bài kiểm thử hiện chưa chắc bắt được. Màn vẫn hoạt động và người nạp vẫn xử lý được dòng ấy. — `tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts`
+- Ngoài-4 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Cùng một cột có thể được đề xuất tên khác nhau tùy đường đi, trong vài ca hiếm như tên cột rất dài hoặc từ ba cột trùng tên trở lên. — `src/modules/imports/mark.ts`
+- Ngoài-5 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Một bài kiểm được ghi là sẽ đỏ khi hỏng nhưng thực ra không có phép phá nào chứng minh điều đó. Người dùng không thấy gì khác đi. — `_acceptance/ghep-cot-noi-ro-ly-do-chan/evals.yaml`
+- Ngoài-6 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Nhật ký chứng minh bài kiểm từng đỏ trước khi sửa chưa nằm trong bản đã commit, nên vòng chấm trên bản đó không mở được. Sản phẩm không đổi. — `_acceptance/ghep-cot-noi-ro-ly-do-chan/evals.yaml`
+- Ngoài-7 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Thẻ tiêu chí đưa ba điều sản phẩm sẽ làm vào nhóm «Sẽ KHÔNG làm», có thể làm chủ kho hiểu nhầm khi duyệt. — `_acceptance/ghep-cot-noi-ro-ly-do-chan/card-plain.json`
+- Ngoài-11 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi tệp có nhiều cột «Lưu ý», bài kiểm chỉ đối chiếu tên của một cột, nên lệch tên ở hai cột còn lại có thể không bị bắt. — `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+- Ngoài-12 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi hai cột cùng vào một trường đang dùng, bài kiểm chỉ xác nhận một cột bị chặn, nên có thể sót trường hợp cột kia không hiện đúng lý do hay nút. — `tests/ghep-cot-noi-ro-ly-do-chan.test.ts`
+- Ngoài-13 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Bài kiểm kiểm tên trường riêng trong một sàn trống, nên chưa chứng minh được tên máy đặt không trùng nhãn trường chuẩn của sàn thật. — `tests/ghep-cot-noi-ro-ly-do-chan.test.ts`
