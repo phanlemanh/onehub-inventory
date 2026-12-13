@@ -1,0 +1,11 @@
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -332,7 +332,7 @@
+   gate:
+     runs-on: ubuntu-24.04
+     env:
+-      KIT_TAG: v3.7.0
++      KIT_TAG: v3.8.0
+     steps:
+       - uses: actions/checkout@v7
+         with:
