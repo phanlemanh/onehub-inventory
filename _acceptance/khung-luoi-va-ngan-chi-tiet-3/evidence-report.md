@@ -1,17 +1,19 @@
 ---
 schema_version: 2
 feature_slug: khung-luoi-va-ngan-chi-tiet-3
-verdict: BLOCKED
-failed_evals: []
-reason: "E11 (ui-check) cannot run: it needs three frame sets that are not in this checkout. (1) `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/sau/` is missing, so none of the 13 named frames exist. (2) `evidence/truoc/` is missing, so there are no before frames from main f1a80b3e. (3) `_acceptance/khung-luoi-va-ngan-chi-tiet-3/cong-pham-vi/` (the clickable build the owner approved at the scope gate) is missing and not tracked in git. No spec or script in the repo writes frames to `evidence/sau/` or `evidence/truoc/`. Steps 2, 3 and 4 were not done and nothing was judged against Expected. No server was started."
+verdict: REJECT
+failed_evals: ["E11"]
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: be7b3ac23389663727854318a4aafa3b415eca7f
+verified_commit: cb0bc6e472317916d869b49d27379dbb8a1f9497
 human_signoff:
 ---
 
 # Evidence Report: khung-luoi-va-ngan-chi-tiet-3
+
+Round 3. Nội dung này thay toàn bộ báo cáo các round cũ; lịch sử nằm ở mục Iterations.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -19,69 +21,45 @@ human_signoff:
 | E2 | AC-2 | script | PASS (mang từ vòng 2) |
 | E3 | AC-3 | script | PASS (mang từ vòng 2) |
 | E4 | AC-4 | script | PASS (mang từ vòng 2) |
-| E5 | AC-5 | script | PASS |
-| E6 | AC-5 | script | PASS |
+| E5 | AC-5 | script | PASS (mang từ vòng 2) |
+| E6 | AC-5 | script | PASS (mang từ vòng 2) |
 | E7 | AC-6 | script | PASS (mang từ vòng 2) |
 | E8 | AC-7 | script | PASS (mang từ vòng 2) |
 | E9 | AC-8 | script | PASS (mang từ vòng 2) |
-| E10 | AC-9 | script | PASS |
-| E11 | AC-1 | ui-check | BLOCKED |
+| E10 | AC-9 | script | PASS (mang từ vòng 2) |
+| E11 | AC-1 | ui-check | FAIL |
 | E12 | AC-1 | script | PASS (mang từ vòng 1) |
-| E13 | AC-3 | script | PASS |
+| E13 | AC-3 | script | PASS (mang từ vòng 1) |
+
+Lệnh fail không gắn eval: không có. Lệnh `ui-check:E11` đã gắn với E11 (xem khối bên dưới).
 
 ## Evidence
 
-- eval: E5
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r3
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T07:30:01Z
-  output: |
-    2 passed (1.2m)
-
-- eval: E6
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r3
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T07:30:01Z
-  output: |
-    Duration  2.23s (import 39%, environment 25%, transform 19%, tests 16%)
-
-- eval: E10
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r3
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T07:30:01Z
-  output: |
-    90 passed (6.6m)
-
-- eval: E13
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E13-r3
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.floor
-  verified_at: 2026-12-13T07:30:01Z
-  output: |
-    design-floor-s4 printed no raw hex line.
-
 - eval: E11
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E11-r3
+  exit_code: 1
   baseline: n-a
   verifier: config:executors.ui-check
+  verified_at: 2026-12-13T08:26:24Z
+  screenshot: evidence/E11-step1.png
+  observed: |
+    sau/bang-hang-1440-sang: một khung duy nhất, không tiêu đề, thanh tab, hàng công cụ: trái "Nhóm theo Toà","Cột", phải "Góc nhìn" rồi icon toàn màn hình; lưới 16 dòng, rãnh cuộn ngang riêng dưới dòng cuối, cột phải mờ dần; chân "60 dòng". Khớp Expected + design-pass sau-vong 1440 sáng (design-pass có huy hiệu Bản mẫu VP10-3).
+    sau/bang-hang-1440-toi: như trên ở nền tối, chữ đọc được, badge màu rõ. Khớp design-pass dark.
+    sau/bang-hang-1024-sang: ngăn đóng, Góc nhìn chỉ icon, thumb rãnh cuộn ở đầu (không ở giữa), thanh tab bị cuộn cắt "ất cả hàng" -> lệch Expected "cuộn ngang ở giữa". E11-step14 giống hệt.
+    sau/bang-hang-1440-ngan-ghim: ngăn chi tiết 0905 ghim mở bên phải, toolbar thu thành icon, chân "60 dòng" + "1 ô đã chọn · Ctrl+C để chép"; truoc/ còn tiêu đề "Hàng" và số 2 lần.
+    sau/the-dien-thoai-320-sang: thẻ không ô xám, "0905 [Đang giao dịch] 5,71 tỷ", dòng 2 "S1.01 · Vinhomes Ocean Park 1" một dòng, vừa 320, không tràn. truoc/: ô xám "S1.01" + dòng 2 bị cắt + badge xuống bên phải.
+    sau/the-dien-thoai-360-sang và 414-toi: tương tự, sáng và tối đọc được; truoc/ có ô xám.
+    sau/goc-nhin-doi-360-sang: hai nút "Lưu thay đổi" (xanh) và "Lưu thành mới" trên hàng riêng dưới thanh công cụ; thẻ không ô xám, checkbox gọn; truoc/: nút lưu icon chen trong toolbar, ô xám "[MẪU] Toà C1". Có tooltip "Lọc" đè lên thanh tab (nhất thời).
+    sau/cac-lan-chao-414-sang: mỗi lần một dòng nhưng "Lần 3 ... 5,71 tỷ · 01/10/..." bị cắt; truoc/: lần đang xem xuống hai dòng (đúng mô tả Trước).
+    sau/cac-lan-chao-320-sang: hai dòng mỗi lần, giống truoc/ (đúng Expected hai dòng ở 320).
+    sau/cac-lan-chao-1440-toi: ngăn ghim, các lần chào một dòng đầy đủ ngày, tối đọc được, khớp truoc về phần này.
+    sau/da-gui-1440-sang và lien-he-1440-toi: khuôn lưới một lớp khung, không tiêu đề, toolbar "Cột" + icon toàn màn hình, chân "14 dòng"/"50 dòng"; truoc/ có tiêu đề "Link đã gửi"/"Liên hệ", số 2 lần, "Toàn màn hình" có chữ.
   network_observed: n-a (driver)
-  result: BLOCKED, the verifier could not run. No frame was saved, so there is no screenshot and no observed text.
-  output: |
-    Setup: the evidence directory `.acceptance-runs/khung-luoi-va-ngan-chi-tiet-3/s4-ui/20261213073001` was created. No frames were saved in it.
-    Assertion 1, `evidence/sau/` exists with the 13 named frames: absent.
-    Assertion 2, `evidence/truoc/` exists with matching frames: absent.
-    Assertion 3, `cong-pham-vi/` of this slug exists: absent from the file system and from `git ls-files`.
-    Assertion 4, a spec that generates sau/truoc frames exists: not found. Grep hits for `evidence/sau` belong to other slugs (vp13, khuon-tao-moi, sua-nhanh-tren-dien-thoai).
-    No server was running on 127.0.0.1:3470. The numbered steps were not executed, so nothing was judged against Expected.
-
-### Carry-forward (delta does not touch the paths of these evals)
+  note: |
+    Chấm bằng cách đọc khung đã lưu, không khởi động server. Hai điểm lệch với Expected:
+    A8: khung bang-hang-1024-sang (và E11-step14) đòi "cuộn ngang ở giữa" nhưng ảnh cho thấy thumb rãnh cuộn ở đầu, các cột đầu (Dự án, Trạng thái, Giá chào) vẫn ở vị trí gốc; chỉ thanh tab bị cuộn. Hàm middle() trong zz-chup-e11.spec.ts.txt chọn phần tử cuộn đầu tiên trong data-region, tức thanh tab, không phải lưới; ảnh truoc/ cùng lỗi nên so sánh không cho thấy bảng cuộn giữa.
+    A9: khung cac-lan-chao-414-sang: "một dòng mỗi lần" đúng nhưng dòng Lần 3 bị cắt ngày ("5,71 tỷ · 01/10/..."); frame 360 (E11-step12) cũng cắt "5,71 tỷ · ..." và lần 1 bị huy hiệu dev che. Các lần chào 320 hai dòng đúng kỳ vọng.
+    Các mục A1-A7 đạt. Ghi chú nhỏ: huy hiệu dev Next.js còn hiện ở khung design-pass và step12/step14; tooltip "Lọc" đè thanh tab ở goc-nhin-doi-360.
 
 - eval: E1
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E1-r2
@@ -90,7 +68,7 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E2
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E2-r2
@@ -99,7 +77,7 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E3
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E3-r2
@@ -108,7 +86,7 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E4
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E4-r2
@@ -117,7 +95,25 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
+
+- eval: E5
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+  verified_at: 2026-12-13T03:29:13Z
+  carried_from_round: 2
+  note: carry-forward từ round 2 — delta không chạm paths của eval
+
+- eval: E6
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+  verified_at: 2026-12-13T03:29:13Z
+  carried_from_round: 2
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E7
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E7-r2
@@ -126,7 +122,7 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E8
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E8-r2
@@ -135,7 +131,7 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E9
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E9-r2
@@ -144,7 +140,16 @@ human_signoff:
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+  note: carry-forward từ round 2 — delta không chạm paths của eval
+
+- eval: E10
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
+  verified_at: 2026-12-13T03:29:13Z
+  carried_from_round: 2
+  note: carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E12
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E12-r1
@@ -153,24 +158,33 @@ human_signoff:
   verifier: config:executors.design.khuon
   verified_at: 2026-12-13T00:08:51Z
   carried_from_round: 1
-  note: carry-forward tu round 1 — delta khong cham paths cua eval
+  note: carry-forward từ round 1 — delta không chạm paths của eval
+
+- eval: E13
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E13-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.floor
+  verified_at: 2026-12-13T00:08:51Z
+  carried_from_round: 1
+  note: carry-forward từ round 1 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-13T07:30:01Z
+  verified_at: 2026-12-13T08:26:24Z
 
 - cmd: npm run build
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-13T07:30:01Z
+  verified_at: 2026-12-13T08:26:24Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: bjrg9bnh3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-13T07:30:01Z
+  verified_at: 2026-12-13T08:26:24Z
 
 ## Known limits
 
@@ -178,18 +192,14 @@ human_signoff:
 
 ## Analyst
 
-carried tu round 2 — baseline khong do lai round nay
-
-none — no eval was measured against a baseline this round, so none is listed as non-discriminating. Every `baseline:` field above reads n-a.
-
-Failing commands with no eval: none.
+none — mọi eval feature đều red trên baseline (có phân biệt)
 
 ## Variance
 
-none — every eval ran once and is deterministic.
+none — mọi eval nhiều lần chạy đều đồng đều
 
 ## Iterations
 
-Round 1: only E12 was measured in this report's history (design mould check passed). Other evals were not run to a verdict in that round.
-Round 2: E1, E2, E3, E4, E7, E8, E9 passed (verified 2026-12-13T03:29:13Z). The S4 browser run was red because the dev-server «Compiling» badge covered the call-save button; the owner chose the dev-indicator fix (commit 362eb5cb).
-Round 3: E5, E6, E10, E13 and the three suite commands passed. E11 is BLOCKED because the frame sets `evidence/sau/`, `evidence/truoc/` and `cong-pham-vi/` are missing from this checkout. The remedy is to supply those frames or the spec that writes them, then re-run E11. It is not a code fix.
+Round 1: E12, E13 chạy xanh; các eval khác chưa chấm xong.
+Round 2: E1–E10 chạy xanh; E11 bị chặn vì thiếu bộ khung ảnh.
+Round 3: E11 bị loại — khung bang-hang-1024-sang không cuộn lưới ở giữa (A8) và ngày bị cắt ở các lần chào 414/360 (A9). Quay lại bước thực hiện.

@@ -2,37 +2,60 @@
 
 ## Trong hợp đồng
 
+(không có)
+
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Dev indicator is turned off only for the plain e2e suite. The DB browser suite still has the badge over the same call-save button at 1024**
-  Người dùng thấy gì: Chỉ ảnh hưởng người chạy bài kiểm tự động có cơ sở dữ liệu: nhãn báo của môi trường dev có thể che nút Lưu cuộc gọi và làm bài kiểm đỏ giả. Người dùng thật không thấy gì.
-  Căn cứ: Không chạm người dùng thật và không mất dữ liệu; chỉ làm bài kiểm nội bộ đỏ giả, chạy lại hoặc sửa sau đều rẻ.
-  file: `playwright.db.config.ts`
-  severity: medium
-  Đề xuất: wont-fix
+- **Khung bang-hang-1024-sang cuộn dải thẻ trạng thái, không cuộn lưới: sai bước 2 của E11 ở cả sau/ và truoc/**
+  Người dùng thấy gì: Một ảnh minh hoạ Bảng hàng ở khổ 1024 cho thấy dải thẻ trạng thái bị cuộn, còn bảng vẫn ở mép trái. Người duyệt xem ảnh này sẽ không thấy đúng cảnh bảng cuộn ngang ở giữa, nhưng sản phẩm chạy cho người dùng không bị ảnh hưởng.
+  Căn cứ: Chỉ làm ảnh duyệt chưa đúng cảnh định chụp, người dùng cuối không gặp gì; chụp lại rẻ nhưng không đổi hành vi sản phẩm.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt`
+  severity: high
+  Đề xuất: known-limits
 
-- **New env var E2E_DEV_INDICATOR is read in next.config.ts but not documented in .env.example**
-  Người dùng thấy gì: Người đọc cấu hình sẽ không biết có một công tắc chỉ dùng cho bài kiểm tự động. Người dùng sản phẩm không bị ảnh hưởng.
-  Căn cứ: Chỉ là thiếu ghi chú cho người làm, không có hậu quả với người dùng, thêm lúc nào cũng được.
-  file: `next.config.ts`
-  severity: low
-  Đề xuất: wont-fix
-
-- **useScrollEdge không chạy lại khi lưới được gắn mới mà density và status không đổi, nên dải 12 px và vệt mờ D2 bị mất**
-  Người dùng thấy gì: Trong hai tình huống hiếm (sàn đang trống vừa thêm căn đầu tiên, hoặc xoay máy tính bảng qua khổ rộng), bảng có thể thiếu dải cuộn ngang và vệt mờ cạnh phải, thanh cuộn đè lên dòng cuối. Dữ liệu vẫn đủ và dùng được.
-  Căn cứ: Chỉ lỗi hiển thị nhẹ, không mất dữ liệu, tải lại trang là hết, và chỉ gặp ở tình huống hiếm.
-  file: `src/components/candidate/data-region.tsx`
+- **Bước 3 của E11 đổi sang evidence/design-pass/, nhưng bộ ảnh này không có «cùng các khung» cho hơn nửa số 13 khung**
+  Người dùng thấy gì: Với nhiều khung, người chấm không có bản bấm chủ kho đã duyệt để so, nên phần «khớp bản đã duyệt» chỉ so được trước và sau. Người dùng sản phẩm không thấy ảnh hưởng.
+  Căn cứ: Chỉ làm yếu một bước kiểm của người chấm, không làm mất hay lộ dữ liệu của ai, và ghi rõ khung nào không có bản đối chiếu là đủ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **Hộp thoại chuyển trạng thái mở từ hồ sơ (quick-edit) gộp 'conflict' thành 'fault', nên vẫn mở sau xung đột, trái với lưới**
-  Người dùng thấy gì: Khi đổi trạng thái căn từ hồ sơ mà người khác vừa đổi trước, hộp thoại vẫn mở và mời gửi lại dựa trên trạng thái cũ, trong khi ở bảng thì hộp thoại đóng và hiện bản mới nhất.
-  Căn cứ: Không mất dữ liệu vì máy chủ đã từ chối lần ghi xung đột, người dùng đóng hộp thoại và tải lại là xong; chỉ gây bối rối nhẹ ở tình huống hai người sửa cùng lúc.
-  file: `src/modules/listings/ui/record-parts/quick-edit.tsx`
+- **Bộ chạy chay.sh.txt chép spec DB từ scratchpad của phiên, tệp này không được commit**
+  Người dùng thấy gì: Người khác khó chạy lại đúng cách đã chụp ảnh bằng chứng, vì một tệp trung gian không có trong kho. Người dùng sản phẩm không bị ảnh hưởng.
+  Căn cứ: Hậu quả rất nhẹ, chỉ ảnh hưởng việc tái hiện ảnh minh hoạ; ảnh đã có sẵn nên không đáng mở việc riêng.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/chay.sh.txt`
   severity: low
-  Đề xuất: new-contract
+  Đề xuất: wont-fix
+
+- **bang-hang-1024-sang.png is not scrolled to the middle: middle() scrolled the tab strip and the grid stayed at scrollLeft 0**
+  Người dùng thấy gì: Ảnh Bảng hàng ở khổ 1024 không thể hiện bảng đang cuộn ngang ở giữa như bước duyệt yêu cầu. Người dùng thật vẫn cuộn bảng bình thường.
+  Căn cứ: Lỗi chỉ nằm ở ảnh minh hoạ cho người duyệt, không ảnh hưởng người dùng, và chụp lại là xong.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt`
+  severity: high
+  Đề xuất: known-limits
+
+- **E11 step 3 now points to evidence/design-pass/ 'for the same frames', but most of the 13 frames have no counterpart there**
+  Người dùng thấy gì: Nhiều khung không có bản chủ kho đã duyệt để so, nên người chấm có thể bị chặn hoặc phán đoán trên khung không ghép được. Sản phẩm người dùng không đổi.
+  Căn cứ: Chỉ ảnh hưởng độ rõ của quy trình chấm, không gây mất dữ liệu hay lỗi cho người dùng, ghi chú là đủ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 6 (đường dẫn hardcode ROOT): khung E11 chụp từ checkout cứng của tác giả, «trước» ghim ở main f1a80b3e cũ chứ không ở base d74769a0 của cây đang chấm**
+  Người dùng thấy gì: Ảnh «trước» lấy từ một bản cũ của kho, nên khác biệt trước/sau lẫn cả thay đổi không thuộc lượt làm này. Người duyệt có thể đọc nhầm nguồn gốc thay đổi, người dùng sản phẩm không bị ảnh hưởng.
+  Căn cứ: Chỉ làm ảnh so sánh kém chính xác cho người duyệt, không đụng tới dữ liệu hay trải nghiệm người dùng, và có thể ghi rõ giới hạn.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/chay.sh.txt`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): bước «khớp bản bấm đã duyệt» trỏ tới evidence/design-pass/ «for the same frames», nhưng bộ đó thiếu phần lớn trong 13 khung**
+  Người dùng thấy gì: Với nhiều khung, vế «khớp bản đã duyệt» không có gì để đối chiếu nhưng vẫn được coi là đã kiểm. Người dùng sản phẩm không thấy khác biệt.
+  Căn cứ: Chỉ làm bằng chứng duyệt nói hơi quá so với thực tế, không gây hại cho người dùng, và ghi rõ khung nào chỉ so trước/sau là đủ.
+  file: `_acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml`
+  severity: medium
+  Đề xuất: known-limits
 
 - **AC-2b's list of required buttons leaves out the views button, though its comment says every button must be there (r2)**
   Người dùng thấy gì: If the «Góc nhìn» button vanished from a changed view's toolbar, this one check would not notice. Users see nothing wrong today; the same button is already checked on the other toolbar test.
@@ -69,4 +92,8 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/4 lỗi rơi vào file không bộ đo nào phủ (playwright.db.config.ts, next.config.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+## Chưa adversarial-verify (refuter chết)
+
+(không có)
+
+⚠ Cụm ngoài vùng phủ: 7/7 lỗi rơi vào file không bộ đo nào phủ (_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt, _acceptance/khung-luoi-va-ngan-chi-tiet-3/evals.yaml, _acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/chay.sh.txt) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
