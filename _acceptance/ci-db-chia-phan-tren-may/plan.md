@@ -186,22 +186,22 @@ Phục vụ E7, E8, E9 · independent: true (chỉ đọc báo cáo và git, kh�
 
 **Tệp:** `_acceptance/ci-db-chia-phan-tren-may/do/**`, `do/chay-rieng.txt`, `decisions.jsonl`.
 
-- [ ] Sau 14/12 và khi máy chấm phụ rảnh: xin lượt máy của đợt; đẩy nhánh, máy chấm phụ lấy về commit C (cây sạch).
-- [ ] Chạy `bash _acceptance/ci-db-chia-phan-tren-may/rang/do-hai-cach.sh` ở nền, bọc giữ nhịp (luật đợt); chép `do/` về
+- [x] Sau 14/12 và khi máy chấm phụ rảnh: xin lượt máy của đợt; đẩy nhánh, máy chấm phụ lấy về commit C (cây sạch).
+- [x] Chạy `bash _acceptance/ci-db-chia-phan-tren-may/rang/do-hai-cach.sh` ở nền, bọc giữ nhịp (luật đợt); chép `do/` về
   Studio.
-- [ ] Bài đỏ chỉ ở một lượt: `make bai-do RUN=do/<lượt>` trên máy chấm phụ, ghi `do/chay-rieng.txt`.
-- [ ] `node rang/so-tung-bai.mjs --do …/do` và `--phut`. Có bài chỉ đỏ ở lượt chia phần mà chạy riêng xanh → hạ mặc định
+- [x] Bài đỏ chỉ ở một lượt: `make bai-do RUN=do/<lượt>` trên máy chấm phụ, ghi `do/chay-rieng.txt`.
+- [x] `node rang/so-tung-bai.mjs --do …/do` và `--phut`. Có bài chỉ đỏ ở lượt chia phần mà chạy riêng xanh → hạ mặc định
   xuống 2 (sửa `ci-db-chia-phan.sh`, chạy lại `rang/vitest.sh 1Z-2`), ghi dòng sổ lý do, chạy lại riêng lượt chia phần ở
   mức 2 trên cùng C. Mức 2 vẫn còn → dừng, báo giám sát: quyết ở Cổng Bằng chứng.
-- [ ] Commit `docs(ci-db-chia-phan-tren-may): two-way measurement on one commit`.
+- [x] Commit `docs(ci-db-chia-phan-tren-may): two-way measurement on one commit`.
 
 Phục vụ E7, E8 · independent: false (cần việc 1–6)
 
 ### Việc 8: Ghi lại và kiểm trước lượt chấm
 
-- [ ] `make log m="…"` một dòng nhật ký wiki — tệp mới ở `wiki/log/` nằm ngoài vùng của hàng: hỏi giám sát trước (luật 31).
+- [x] `make log m="…"` một dòng nhật ký wiki — tệp mới ở `wiki/log/` nằm ngoài vùng của hàng: hỏi giám sát trước (luật 31).
   Không cần trang `docs/`: lệnh cho người làm kho, mô tả ở `make help`.
-- [ ] `make check` trọn — xin lượt máy nếu dãy khác giữ; xanh rồi mới xin lượt `s4`.
+- [x] `make check` trọn — xin lượt máy nếu dãy khác giữ; xanh rồi mới xin lượt `s4`.
 
 Phục vụ cả hồ sơ · independent: false
 
