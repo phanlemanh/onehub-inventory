@@ -113,6 +113,7 @@
         "18b",
         "19a",
         "20",
+        "1z",
         "22",
         "22a",
         "22b",
@@ -1243,7 +1244,6 @@
         "4",
         "5",
         "3e",
-        "12",
         "11"
       ],
       "slug": "tin-rao-giu-gia-tri-rieng",
@@ -1900,8 +1900,7 @@
       "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
       "hang": "T3",
       "dung_tren": [
-        "14a",
-        "13"
+        "14a"
       ],
       "slug": "can-cu-tra-gia",
       "bat_khi": "Trong «Ghi cuộc gọi»: dải thấp – giữa – cao của căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, chỉ căn của chính sàn, quy về tay, kèm vị trí căn đang gọi; toà chưa có căn so được thì nói rõ; không gợi ý mức hạ; giá đáy chủ từng nói và ngày nói chỉ hiện cho vai thấy thông tin chủ nhà, vai khác không thấy khối và máy chủ không trả giá trị; ghi giá đáy mới kèm ngày; giá đáy không lưu trên máy, không ra trang khách (SP-4) và có khoá sàn (SP-1); khái niệm giá đáy được khai trong mô hình nghiệp vụ",
@@ -1996,11 +1995,7 @@
       "tieu_chi": 9,
       "vi_sao": "Quyết định 0016: chủ sàn cần dữ liệu ở lại khi nhân viên rời đi. Cổng Phạm vi của hàng 10 ngày 2026-11-15 (Hỏi-4): chủ kho chọn để việc Đầu chủ nhận một căn chưa ai giữ về hàng này và mở rộng hàng thành «giao và bàn giao căn». Cổng Phạm vi của hàng 1t cùng ngày, bảng vòng đời đã duyệt: nhận căn, đổi người giữ căn, khoá và gỡ thành viên đều trỏ về hàng này",
       "dung_tren": [
-        "9a",
-        "13",
-        "13a",
-        "9e",
-        "10"
+        "13a"
       ],
       "slug": "khoa-nguoi-ban-giao",
       "bat_khi": "Giao và bàn giao căn: Đầu chủ nhận được một căn chưa ai giữ («nhận căn») và thành người giữ căn ấy; Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày, không chỉ khi có người nghỉ; khoá thành viên và gỡ thành viên khỏi sàn mỗi việc có dòng quyền trong bảng quyền (hôm nay chưa có); nhận căn và đổi người giữ căn cũng là thao tác có tên trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e; sau khi khoá hay gỡ một người và bàn giao xong, không căn hay khách nào còn đứng tên người ấy",
@@ -2024,9 +2019,6 @@
       "tieu_chi": 10,
       "vi_sao": "Quyết định 0016 và Nghị định 356 Điều 5: sửa và xoá theo yêu cầu có thời hạn; đứng sau hàng 13a để phủ cả chủ nhà lẫn khách",
       "dung_tren": [
-        "9a",
-        "13",
-        "9e",
         "13a"
       ],
       "slug": "sua-go-xoa-du-lieu",
@@ -2297,7 +2289,7 @@
       "vai": "nen",
       "tieu_chi": 5,
       "vi_sao": "Số đo 11/12 trên máy chấm phụ (12 nhân): `make ci-db` trọn mất 71 phút ở hai lượt (`31215652`, `8bbd6511`), trong đó bước co-phien 2879 và 2961 giây, bước bai-db 1020 và 991 giây. Bước co-phien chạy 2042 bài bằng một thợ (`playwright.db.config.ts`), bước bai-db chạy từng tệp một (`vitest.db.config.ts`, `fileParallelism: false`), nên tải máy quanh 3 trên 12 nhân. CI đã chia bước co-phien thành tám phần từ hàng 1w (`.github/workflows/ci.yml`, ma trận `e2e-db-phan`), mỗi phần có cổng, cơ sở dữ liệu, thư mục build và hộp thư riêng; trên máy của kho chưa có lệnh nào chạy theo cách ấy. Trong 24 giờ tới trưa 11/12 một dãy chạy hai lượt `ci-db` trọn và hai lượt co-phien, tức 236 phút máy. Một bài chỉ đỏ trong lượt nối đuôi 48 phút và xanh 3/3 khi chạy riêng (tin A-1112-6 của sổ đợt studio). Chủ kho duyệt phương án này ngày 2026-12-11 («Duyệt B, C và D», theo tin của giám sát đợt studio)",
-      "hang": "T2",
+      "hang": "T3",
       "dung_tren": [
         "1s",
         "1w"
@@ -2311,7 +2303,7 @@
         "db/scripts/ci-db-chia-phan.sh"
       ],
       "bat_khi": "Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ",
-      "ghi_chu": "Tách từ phương án D của bản phân tích máy chấm phụ ngày 2026-12-11 (sổ đợt studio). Không có màn. Mã 1z là mã kế của họ hàng nền về bộ kiểm (1s … 1x); mã 1y đã thuộc hàng khác. Chưa gắn mốc nào. Ước, chưa đo: 40–45 phút mỗi lượt trọn thay cho 71 phút. Vùng tệp cố ý hẹp: chưa khai tệp nào dưới `tests/`, bài thử của lệnh mới nằm ở tệp nào do Cổng Phạm vi chốt. Lệnh mới chỉ vào lượt chấm và làn ghim lại khi lệnh trong `_acceptance/config.yaml` hay trong hồ sơ trỏ tới nó; việc ấy ngoài hàng này. Tiêu chí là số máy ước"
+      "ghi_chu": "Tách từ phương án D của bản phân tích máy chấm phụ ngày 2026-12-11 (sổ đợt studio). Không có màn. Mã 1z là mã kế của họ hàng nền về bộ kiểm (1s … 1x); mã 1y đã thuộc hàng khác. Mốc Ra mắt 21/12: chủ kho chọn lối A của câu h-100 ngày 2026-12-13 («Mở hàng cho mốc Ra mắt 21/12», sổ đợt studio), lối ấy mở 1z cho dãy U. Ước, chưa đo: 40–45 phút mỗi lượt trọn thay cho 71 phút. Vùng tệp cố ý hẹp: chưa khai tệp nào dưới `tests/`, bài thử của lệnh mới nằm ở tệp nào do Cổng Phạm vi chốt. Lệnh mới chỉ vào lượt chấm và làn ghim lại khi lệnh trong `_acceptance/config.yaml` hay trong hồ sơ trỏ tới nó; việc ấy ngoài hàng này. Tiêu chí là số máy ước"
     },
     {
       "ma": "V-1",
@@ -2372,7 +2364,6 @@
       "vi_sao": "Chủ kho 2026-12-08: «Số Zalo của sàn», và «Dựng chạy thử nghiệm với môi trường hiện nay, khi đi vào quy mô trên nhiều sàn thì hạ tầng máy chủ hoàn toàn ở Việt Nam.» Mọi hàng sau của đợt đứng trên kết nối này, và rủi ro kỹ thuật của lối nối không chính thức nằm cả ở đây nên làm trước",
       "hang": "T3",
       "dung_tren": [
-        "9",
         "22"
       ],
       "slug": "noi-zalo-cua-san",
@@ -2432,7 +2423,6 @@
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
-        "9e",
         "18a"
       ],
       "slug": "hop-thu-giao-va-quyen",
@@ -2550,9 +2540,7 @@
       "vi_sao": "Ý của chủ kho 2026-12-08: «nếu tích hợp zalo thì bảng hàng có thể copy mang luôn cả thông tin và hình ảnh để gửi cho người dùng», rồi «Dựng thử cho tôi cùng ngăn» và «Mở sẵn như vậy». Đối chiếu với hàng 16 ở docs/zalo-inbox/co-hoi.md mục 6: không lệch quyết định nào, dùng lại ngăn, chữ và quyền của hàng 16. Chủ kho 2026-12-11 tại phiên giám sát: «Mở phiên độc lập thảo luận về hướng 17 Trang Khách tôi muốn đổi hoàn toàn hướng chia sẻ link cho đầu khách hoặc nội bộ. Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.»; cùng ngày tại phiên thảo luận, sau bản phân tích (bỏ hàng 17, bỏ lượt mở và tắt link của hàng 18, hàng 16 thành «Chép cho khách», trong sàn dùng chính Bảng hàng): «Phân tích 2 lựa chọn giữ link nội bộ với bỏ như hướng trên.» rồi «Chốt, nội bộ để chờ»: tin không còn mang link, và hàng này nhận việc lưu khách và màn Đã gửi đọc dữ liệu thật từ hàng 18 đã rời lộ trình (quyết định 0078)",
       "hang": "T3",
       "dung_tren": [
-        "ZL-1",
         "ZL-4",
-        "16",
         "16a",
         "13a"
       ],
@@ -2752,7 +2740,6 @@
       "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0076",
       "hang": "T3",
       "dung_tren": [
-        "7d",
         "NT-F"
       ],
       "slug": "thap-tang-danh-muc-bang-hang",
