@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "aa59d358b4db604835b24835133cc699516a094e",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "0c4b231c536d7b0eba099e3af8c05b89edc3a092",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "19bc6b20dc2c7fa37ca7f7bac9a1cb5974a8bb66"
+  },
+  "tep": {
+    "dang-nhap": "design/patterns/dang-nhap.md",
+    "danh-sach-khung": "design/patterns/danh-sach-khung.md",
+    "ho-so-can": "design/patterns/ho-so-can.md",
+    "luoi": "design/patterns/luoi.md",
+    "luong-nhieu-buoc": "design/patterns/luong-nhieu-buoc.md",
+    "trang-cai-dat": "design/patterns/trang-cai-dat.md",
+    "trang-chu": "design/patterns/trang-chu.md"
+  },
+  "chon": {
+    "nhom": "luong-nhieu-buoc",
+    "tep": "design/patterns/luong-nhieu-buoc.md",
+    "mau": {
+      "tep": "src/app/(app)/nhap-tep/page.tsx",
+      "bam": "8bd74ffab96a42709b2b0911273457881d0182ea"
+    }
+  }
+}

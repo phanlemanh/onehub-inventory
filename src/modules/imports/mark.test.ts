@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { label, templateSignature } from "@/modules/company-config";
 
 import { matchColumns, NO_CHOICES, type Choices, type ColumnMatch, type LayerView } from "./mark";
+import { guessColumn } from "./guess";
+import { markTable } from "./table";
 import { TARGET_CONCEPT } from "./targets";
 import { pasteTable, skippedColumns, type PasteColumn } from "./ui/paste-add-plan";
 
@@ -102,5 +104,69 @@ describe("a request that pins every column, against a template of the same heade
     // Break case: a server that answered from the template drops nothing, and the sentence says so instead of repeating
     // what the browser planned.
     expect(skippedColumns(plan, matchColumns(HEADERS, LEARNED, NO_CHOICES))).toEqual([]);
+  });
+});
+
+// Review Focus 5 of row NT-B's plan (AC-6): a column the template knows keeps the template's field even when its values
+// now read as another kind; no question, and a value the field cannot take is kept as written with a reason.
+describe("a template wins over the values (NT-B)", () => {
+  const headers = ["Mã căn", "Phí"];
+  const layer: LayerView = {
+    labels: [],
+    fields: [],
+    aliases: [],
+    templates: [
+      {
+        id: "t-fee",
+        signature: templateSignature(headers),
+        columns: [{ standard: "Unit.unitNumber" }, { standard: "Listing.feeInclusion" }],
+      },
+    ],
+  };
+  const rows = Array.from({ length: 12 }, (_, k) => [
+    `A01-1${k % 9}-0${(k % 8) + 1}`,
+    `2026-01-0${(k % 9) + 1}`,
+  ]);
+
+  it("the fee column stays the fee field, from the template, without a question", () => {
+    const c = matchColumns(headers, layer, NO_CHOICES, rows)[1]!;
+    expect(c.why).toBe("template");
+    expect(c.target).toEqual({ standard: "Listing.feeInclusion" });
+    expect(c.mark).not.toBe("ask");
+  });
+
+  it("a date in the fee column is kept as written with a reason, not dropped", () => {
+    const t = markTable(
+      { headers, rows },
+      { layer, today: "2026-12-11", units: new Map(), listed: new Set() },
+      NO_CHOICES,
+    );
+    const cell = t.cells[0]![1]!;
+    expect(cell.value).toBeNull();
+    expect(cell.why).toBeTruthy();
+    expect(t.rows[0]!.fate).not.toBe("skipped");
+  });
+});
+
+describe("legal status read from its short words (NT-B, design §2)", () => {
+  const g = (cells: string[]) => guessColumn(cells, { taken: new Set() });
+  it("ĐLS, có sổ, chưa sổ, a month after ĐLS: the legal status field", () => {
+    expect(g(["chưa sổ", "ĐLS", "có sổ", "ĐLS T12/24", "CHƯA SỔ", "đls"])).toEqual({
+      kind: "standard",
+      target: "Listing.legalStatus",
+    });
+    expect(g(["Sổ đỏ", "Sổ hồng", "HĐMB", "sổ hồng"])).toEqual({
+      kind: "standard",
+      target: "Listing.legalStatus",
+    });
+  });
+  it("«số 5» is a number, not a legal status; a taken legal status is not guessed twice", () => {
+    expect(g(["số 5", "số 6", "số 7", "số 8"])).not.toEqual({
+      kind: "standard",
+      target: "Listing.legalStatus",
+    });
+    expect(
+      guessColumn(["ĐLS", "có sổ", "chưa sổ"], { taken: new Set(["Listing.legalStatus"]) }),
+    ).not.toEqual({ kind: "standard", target: "Listing.legalStatus" });
   });
 });

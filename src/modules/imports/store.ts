@@ -28,8 +28,16 @@ import {
 } from "@/modules/listings/server";
 
 import { markCatalogDiffers } from "./catalog-differs";
+import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
-import { markValue, valueKey, type CellMark, type Choices, type UnitFound } from "./mark";
+import {
+  markValue,
+  valueKey,
+  type CellMark,
+  type Choices,
+  type ColumnMatch,
+  type UnitFound,
+} from "./mark";
 import { keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -108,18 +116,24 @@ const unitAt = (t: MarkedTable) =>
     ?.index ?? -1;
 
 /** What the server knows for the marks: the layer, every unit code looked up, the units already listed. */
-async function context(c: Queryable, table: ImportTable, choices: Choices) {
+async function context(
+  c: Queryable,
+  table: ImportTable,
+  choices: Choices,
+  columns?: readonly ColumnMatch[],
+) {
   const run: RunAs = (fn) => fn(c as never);
   const layer = await readLayer(run);
   const probe = markTable(
     table,
-    { layer, today: today(), units: new Map(), listed: new Set() },
+    { layer, today: today(), units: new Map(), listed: new Set(), columns },
     choices,
   );
   const at = unitAt(probe);
   const units = new Map<string, UnitFound>();
+  const codeRows = composedRows(probe.columns, table.rows);
   if (at >= 0)
-    for (const raw of new Set(table.rows.map((r) => (r[at] ?? "").trim()).filter(Boolean))) {
+    for (const raw of new Set(codeRows.map((r) => (r[at] ?? "").trim()).filter(Boolean))) {
       const f = fold(raw);
       if (units.has(f)) continue;
       const found = await lookupInCompany(run, raw);
@@ -147,7 +161,7 @@ async function context(c: Queryable, table: ImportTable, choices: Choices) {
       where p.open and cpu.unit_key is not null`,
   );
   for (const r of rows as { id: string }[]) listed.add(r.id);
-  return { layer, units, listed };
+  return { layer, units, listed, columns };
 }
 
 /**
@@ -178,8 +192,9 @@ export async function previewImport(
   c: Queryable,
   table: ImportTable,
   choices: Choices,
+  columns?: readonly ColumnMatch[],
 ): Promise<MarkedTable> {
-  const ctx = await context(c, table, choices);
+  const ctx = await context(c, table, choices, columns);
   const marked = markTable(table, { ...ctx, today: today() }, choices);
   return withCatalogDiffers(c, marked);
 }
@@ -233,8 +248,8 @@ export async function openImport(
   const runId = `${id.slice(0, 8)}-${id.slice(8, 12)}-4${id.slice(13, 16)}-8${id.slice(17, 20)}-${id.slice(20, 32)}`;
   await c.query(
     `insert into import_runs (id, company_id, imported_by, list_agent_user_id, file_name, sheet_name, signature,
-       row_count, learned, table_hash, batch_hashes)
-     values ($1, app.current_company_id(), $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)`,
+       row_count, learned, table_hash, batch_hashes, columns)
+     values ($1, app.current_company_id(), $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11::jsonb)`,
     [
       runId,
       people.importedBy,
@@ -253,6 +268,8 @@ export async function openImport(
       }),
       tableHash(input.headers, input.choices),
       slices(input.rows).map(batchHash),
+      // The columns as the whole file was marked: every batch writes by them (row NT-B, S4-r1 t1/t3).
+      JSON.stringify(marked.columns),
     ],
   );
   return { ok: true, id: runId };
@@ -262,6 +279,8 @@ interface RunRow {
   id: string;
   table_hash: string | null;
   batch_hashes: string[] | null;
+  /** Null on an import opened before migration 036: its batches are refused (table-changed). */
+  columns: ColumnMatch[] | null;
   status: string;
   list_agent_user_id: string;
   file_name: string;
@@ -274,7 +293,7 @@ interface RunRow {
 async function lockRun(c: Queryable, id: string): Promise<RunRow | null> {
   const { rows } = await c.query(
     `select id, status, list_agent_user_id, file_name, batches_done, learned, kept, created_count, table_hash,
-            batch_hashes
+            batch_hashes, columns
        from import_runs where id::text = $1 for update`,
     [id],
   );
@@ -316,6 +335,10 @@ export async function writeBatch(
   // The batch is the slice of the table the person opened, at its own place, with the same headers and choices.
   const hashes = run.batch_hashes ?? [];
   if (
+    // An import opened before migration 036 has no columns pinned: its batches would mark their own rows, so a custom
+    // field made at the end would hold only the last batch's options. It is refused like a changed table, and the
+    // person opens the file again (row NT-B, S4-r1 t1/t3).
+    !run.columns ||
     run.table_hash !== tableHash(input.headers, input.choices) ||
     input.batchNo >= hashes.length ||
     input.rowOffset !== input.batchNo * BATCH_ROWS ||
@@ -352,7 +375,7 @@ export async function writeBatch(
   const skipRows = (input.choices.skipRows ?? [])
     .filter((r) => r >= input.rowOffset && r < input.rowOffset + input.rows.length)
     .map((r) => r - input.rowOffset);
-  const marked = await previewImport(c, input, { ...input.choices, skipRows });
+  const marked = await previewImport(c, input, { ...input.choices, skipRows }, run.columns);
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
@@ -572,7 +595,10 @@ async function learnAtEnd(
     learned.aliasIds.push(...more.aliasIds);
     if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
   }
-  // Values of the custom fields created here, written onto this import's listings without a new version.
+  // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
+  // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes
+  // (row NT-B, E7 on the real-shaped file).
+  const cellLayer = await readLayer(run);
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
     const [row, col] = cellKey.split(":").map(Number);
     const t = marked.columns[col!]?.target;
@@ -583,7 +609,7 @@ async function learnAtEnd(
     if (!code) throw new Error("import: custom field refused");
     // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1).
     const m: CellMark = markValue(t as Target, raw, {
-      layer: await readLayer(run),
+      layer: cellLayer,
       today: today(),
       choice: input.choices.values[valueKey(col!, raw)],
     });
@@ -597,7 +623,9 @@ async function learnAtEnd(
   for (const [code, choice] of Object.entries(input.choices.units))
     if ("unitKey" in choice && choice.remember) {
       const raw =
-        input.rows.map((r) => r[unitAt(marked)] ?? "").find((x) => fold(x) === code) ?? code;
+        composedRows(marked.columns, input.rows)
+          .map((r) => r[unitAt(marked)] ?? "")
+          .find((x) => fold(x) === code) ?? code;
       const id = await addCompanyUnitCode(c, raw, choice.unitKey);
       if (id) {
         learned.unitCodeIds.push(id);
