@@ -234,3 +234,192 @@ describe("ke hoach muoi phan khop ci.yml (1Z-1)", () => {
     expect(r.calls).toEqual([]);
   });
 });
+
+const BROWSER = [
+  "khong-phien",
+  ...["360", "414", "1024", "1440"].flatMap((k) => [`co-phien-${k}-1`, `co-phien-${k}-2`]),
+];
+
+type Call = { ten: string; start: number; end: number; env: Record<string, string> };
+
+/** The calls the fake ci-db.sh logged, one per part run: name, start and end in milliseconds, what it was given. */
+function calls(lines: string[]): Call[] {
+  const ends = new Map<string, number>();
+  for (const l of lines) {
+    const m = /^(\S+) end (\d+)$/.exec(l);
+    if (m) ends.set(m[1] ?? "", Number(m[2]));
+  }
+  return lines.flatMap((l) => {
+    const m = /^(\S+) start (\d+) (.*)$/.exec(l);
+    if (!m) return [];
+    const env = Object.fromEntries(
+      (m[3] ?? "")
+        .split(" ")
+        .map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]),
+    );
+    return [{ ten: m[1] ?? "", start: Number(m[2]), end: ends.get(m[1] ?? "") ?? Infinity, env }];
+  });
+}
+
+/** The most browser parts running at one moment. */
+function mostAtOnce(cs: Call[]): number {
+  const ev = cs
+    .filter((c) => BROWSER.includes(c.ten))
+    .flatMap((c) => [
+      { t: c.start, d: 1 },
+      { t: c.end, d: -1 },
+    ])
+    .sort((a, b) => a.t - b.t || a.d - b.d);
+  let now = 0;
+  let most = 0;
+  for (const e of ev) {
+    now += e.d;
+    most = Math.max(most, now);
+  }
+  return most;
+}
+
+/** AC-2's check: at most n browser parts at once, each of the nine exactly once. */
+export function checkPool(cs: Call[], n: number): string | null {
+  const most = mostAtOnce(cs);
+  if (most > n) return `1Z-2 HONG: more than ${n} parts at once (${most})`;
+  const runs = cs
+    .filter((c) => BROWSER.includes(c.ten))
+    .map((c) => c.ten)
+    .sort();
+  if (runs.join() !== [...BROWSER].sort().join()) return `1Z-2 HONG: parts ran ${runs.join(",")}`;
+  return null;
+}
+
+/** AC-4's check on the environment each part saw. */
+export function checkEnv(cs: Call[], out: string): string | null {
+  for (const c of cs) {
+    for (const k of ["RUN", "RPORT", "PORT", "PWJ"])
+      if (c.env[k] !== "unset") return `1Z-4 HONG: inherited ${k} in ${c.ten}`;
+    if (c.env["OUT"] !== out) return `1Z-4 HONG: ${c.ten} writes to ${c.env["OUT"]}`;
+  }
+  return null;
+}
+
+/** AC-4's check on the first line's file. */
+export function checkHeader(dau: string): string | null {
+  const keys = dau
+    .trim()
+    .split("\n")
+    .map((l) => l.split(" ")[0]);
+  for (const k of ["commit", "cay", "cung_luc", "out", "bat_dau"])
+    if (!keys.includes(k)) return `1Z-4 HONG: header lacks ${k}`;
+  return null;
+}
+
+const source = () => readFileSync(join(ROOT, SCRIPT), "utf8");
+
+describe("toi da ba phan mot luc (1Z-2)", () => {
+  it("default: three browser parts at once at some moment, never four, each part once", () => {
+    const d = world();
+    const r = run(d, { SLEEP: "0.6" });
+    const cs = calls(r.calls);
+    expect(checkPool(cs, 3)).toBeNull();
+    expect(mostAtOnce(cs)).toBe(3);
+  });
+
+  it("CHIA_PHAN_CUNG_LUC=2: never more than two", () => {
+    const d = world();
+    const cs = calls(run(d, { SLEEP: "0.4", CHIA_PHAN_CUNG_LUC: "2" }).calls);
+    expect(checkPool(cs, 2)).toBeNull();
+    expect(mostAtOnce(cs)).toBe(2);
+  });
+
+  it("runs under the machine's /bin/bash (3.2 on macOS, as over ssh)", () => {
+    const d = world();
+    const r = run(d, { SLEEP: "0.2" }, [], "/bin/bash");
+    expect(checkPool(calls(r.calls), 3)).toBeNull();
+  });
+
+  it.each(["0", "4", "x", ""])("CHIA_PHAN_CUNG_LUC=%j: exit 2 before any part runs", (v) => {
+    const d = world();
+    const r = run(d, { CHIA_PHAN_CUNG_LUC: v === "" ? " " : v });
+    expect(r.code).toBe(2);
+    expect(r.text).toMatch(/^ci-db-chia-phan: CHIA_PHAN_CUNG_LUC/m);
+    expect(r.calls).toEqual([]);
+  });
+
+  it("break: a copy with an unbounded pool is caught", () => {
+    const broken = source().replace(/-lt "\$cung_luc" \]/, "-lt 99 ]");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const cs = calls(run(d, { SLEEP: "0.6" }).calls);
+    expect(checkPool(cs, 3)).toMatch(/^1Z-2 HONG: more than 3/);
+  });
+});
+
+describe("moi phan mot bo rieng, dong dau (1Z-4)", () => {
+  const inherited = {
+    E2E_DB_RUN: "77",
+    E2E_DB_PORT: "4777",
+    E2E_PORT: "3777",
+    PLAYWRIGHT_JSON_OUTPUT_NAME: "/tmp/x.json",
+  };
+
+  it("no part sees the four run variables; every part writes to one folder; chuan-bi once, first", () => {
+    const d = world();
+    const r = run(d, inherited);
+    const cs = calls(r.calls);
+    expect(checkEnv(cs, join(d, "out"))).toBeNull();
+    expect(cs.filter((c) => c.ten === "chuan-bi")).toHaveLength(1);
+    expect(cs[0]?.ten).toBe("chuan-bi");
+    const firstPart = Math.min(...cs.filter((c) => BROWSER.includes(c.ten)).map((c) => c.start));
+    expect(cs[0]?.end).toBeLessThanOrEqual(firstPart);
+    for (const c of cs.filter((x) => BROWSER.includes(x.ten)))
+      expect(c.env["BUOC"]).not.toMatch(/chuan-bi/);
+    for (const p of BROWSER)
+      expect(readFileSync(join(d, "out/nhat-ky", `${p}.log`), "utf8")).toMatch(
+        `phan ${p}: dong nhat ky`,
+      );
+  });
+
+  it("the part runs ci-db.sh with its size and half", () => {
+    const d = world();
+    const c = calls(run(d).calls).find((x) => x.ten === "co-phien-1024-2");
+    expect(c?.env).toMatchObject({ BUOC: "co-phien", KHO: "1024", NUA: "2/2" });
+    expect(source()).toMatch(/bash db\/scripts\/ci-db\.sh/);
+  });
+
+  it("first line: commit, clean tree, parts at once, report folder — on screen and in nhat-ky/dau.txt", () => {
+    const d = world();
+    const r = run(d);
+    const sha = spawnSync("git", ["rev-parse", "HEAD"], { cwd: d, encoding: "utf8" }).stdout.trim();
+    expect(r.text.split("\n")[0]).toBe(
+      `ci-db-chia-phan: commit ${sha} · cây sạch · cùng lúc 3 · báo cáo ở ${join(d, "out")}`,
+    );
+    const dau = readFileSync(join(d, "out/nhat-ky/dau.txt"), "utf8");
+    expect(checkHeader(dau)).toBeNull();
+    expect(dau).toMatch(`commit ${sha}\ncay sach\ncung_luc 3\nout ${join(d, "out")}\nbat_dau `);
+  });
+
+  it("a tree with a changed file is told as dirty", () => {
+    const d = world({ dirty: true });
+    const r = run(d, { CHIA_PHAN_CUNG_LUC: "2" });
+    expect(r.text.split("\n")[0]).toMatch(/· cây bẩn · cùng lúc 2 ·/);
+    expect(readFileSync(join(d, "out/nhat-ky/dau.txt"), "utf8")).toMatch(/^cay ban$/m);
+  });
+
+  it("break: a copy that lets E2E_DB_RUN through is caught", () => {
+    const broken = source().replace("-u E2E_DB_RUN ", "");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    expect(checkEnv(calls(run(d, inherited).calls), join(d, "out"))).toMatch(
+      /^1Z-4 HONG: inherited RUN/,
+    );
+  });
+
+  it("break: a copy whose first line drops the tree flag is caught", () => {
+    const broken = source().replace(/^\s*printf 'cay %s\\n'.*$/m, "");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    run(d);
+    expect(checkHeader(readFileSync(join(d, "out/nhat-ky/dau.txt"), "utf8"))).toMatch(
+      /^1Z-4 HONG: header lacks cay/,
+    );
+  });
+});
