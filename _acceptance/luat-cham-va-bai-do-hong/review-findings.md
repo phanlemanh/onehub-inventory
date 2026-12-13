@@ -1,10 +1,17 @@
-# Review findings — luat-cham-va-bai-do-hong (round 7)
+# Review findings: luat-cham-va-bai-do-hong (round 8)
 
 ## Trong hợp đồng
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **Gate card still says the gui-link fix lives in this row and that #295 is unmerged, which the merged HEAD no longer supports**
+  Người dùng thấy gì: Thẻ trình chủ kho còn nói bản sửa bài gửi link nằm trong hàng này và PR #295 chưa gộp, trong khi thực tế bản sửa đã không còn trong thay đổi và #295 đã gộp. Nếu ký ngay trên thẻ cũ, chữ ký sẽ nói về một bản sửa không còn tồn tại.
+  Căn cứ: Lỗi nằm ở tờ giấy trình chứ không ở sản phẩm, không mất hay lộ dữ liệu của ai, và vì vòng 8 đã mở lại nên thẻ sẽ được vẽ lại từ bản mới trước khi ký, nên không cần mở thêm việc riêng.
+  file: `_acceptance/luat-cham-va-bai-do-hong/card.html`
+  severity: low
+  Đề xuất: wont-fix
 
 - **Trang luật chấm nói đổi luật là mức high, chủ kho gộp, nhưng thẻ tự quyết xếp trang này mức low, tự gộp (r6)**
   Người dùng thấy gì: Một người sửa hay bỏ một luật chấm trên trang này có thể được gộp tự động khi kiểm tra xanh, dù trang tự nói là chủ kho phải gộp. Luật chấm có thể đổi mà chủ kho không hay biết.
@@ -61,7 +68,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/db-helpers-lane.test.ts`
   severity: medium
   Đề xuất: known-limits
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
