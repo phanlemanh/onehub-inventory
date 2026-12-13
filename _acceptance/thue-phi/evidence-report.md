@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e5a91a1a49de3599465addb30b313a18af8b5e01
+verified_commit: 27c21ed2fe5be3bd0d29c8b43c7439a94addf38c
 human_signoff: Manh Phan 2026-11-16
 ---
 
@@ -366,3 +366,7 @@ sha: 3b8b346e2ebaf51d32089d067cbe8cc8496030de · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 5 — 2026-12-13, do hoá cũ do sửa sau ký của VP10-3 (PR #307)
 run_id: repin-20261213T133248Z-48743
 sha: e5a91a1a49de3599465addb30b313a18af8b5e01 · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E3-ui, E4-ui, E6-ui, E8-wiki (E8-wiki không khai paths), E9-ui, E10-ui · diff chạm vật đo ngoài làn máy: E2-ui, E3-ui, E4-ui, E6-ui, E9-ui, E10-ui — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E3-unit (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E4-unit (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E6-e2e (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E7-db (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E6-khuon (khoá làn đổi môi trường chạy eval so pin cũ), E6-floor (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ), E9-khuon (khoá làn đổi môi trường chạy eval so pin cũ), E10 (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 6 — 2026-12-13, do hoá cũ khi gộp main (PR #263) vào nhánh VP10-3 (PR #307)
+run_id: repin-20261213T144414Z-80920
+sha: 27c21ed2fe5be3bd0d29c8b43c7439a94addf38c · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E2-ui, E3-ui, E4-ui, E6-ui, E8-wiki (E8-wiki không khai paths), E9-ui, E10-ui · diff chạm vật đo ngoài làn máy: E2-ui — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e5a91a1 (paths không giao phần đổi, không chạy lại): E1←repin-20261213T133248Z-48743, E2←repin-20261213T133248Z-48743, E3-unit←repin-20261213T133248Z-48743, E4-unit←repin-20261213T133248Z-48743, E5←repin-20261213T133248Z-48743, E6←repin-20261213T133248Z-48743, E9←repin-20261213T133248Z-48743 · chạy lại theo phần đổi: E3 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E4 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E6-e2e (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7-db (lệnh mang biến shell — không biết lệnh đọc tệp nào), E8 (lệnh trùng một suite chung — suite luôn chạy), E6-khuon (lệnh mang biến shell — không biết lệnh đọc tệp nào), E6-floor (lệnh mang biến shell — không biết lệnh đọc tệp nào), E9-khuon (lệnh mang biến shell — không biết lệnh đọc tệp nào), E10 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
