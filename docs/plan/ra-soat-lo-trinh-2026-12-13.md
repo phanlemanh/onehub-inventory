@@ -16,7 +16,7 @@ soát không thêm trường `trang_thai`: kit coi lời khai «đang làm» mà
 
 ## Câu hỏi cho chủ kho
 
-Bốn câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát không tự sửa, chỉ hỏi.
+Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát không tự sửa, chỉ hỏi.
 
 **Hỏi-1. Nếu 14b chưa được ký Cổng Bằng chứng trong ngày 14/12, có dời 14b sang mốc Ra mắt 21/12 không?**
 
@@ -43,20 +43,7 @@ Bốn câu dưới đây làm đổi phạm vi của một mốc. Bản rà soá
   - Vùng `src/modules/listings/**` của NT-G trùng vùng của 18a và 18b. Vào mốc này thì ba hàng phải chạy lần lượt (xem
     mục «Vùng tệp trùng nhau»).
 
-**Hỏi-3. Có cho tách 18a thành hai hàng, và cho phần «giao căn thường ngày» dời sau 21/12 nếu trễ không?**
-
-- Khuyên: tách ngay ở Cổng Phạm vi của 18a.
-  - 18a giữ khoá người nghỉ, bàn giao và gỡ thành viên khỏi sàn: đường người rời sàn của quyết định 0016.
-  - Hàng mới 18c nhận phần Đầu chủ nhận căn chưa ai giữ và Trưởng nhóm đổi người giữ căn thường ngày.
-  - Cả hai hàng nằm trong mốc 21/12. Khi trễ, chỉ 18c được dời.
-- Căn cứ:
-  - 18a là T3, chín tiêu chí, chạm bảng quyền: lớp khó đảo nhất của hàng (mục `ghi_chu`).
-  - Câu giao của 18a gộp hai việc khác nhau: lối thoát khi người nghỉ, và việc giao căn hằng ngày. Hai việc này do Cổng
-    Phạm vi của hàng 10 và hàng 1t (15/11) dồn về đây.
-  - Các hàng T3 gần đây đều tốn ba vòng chấm trở lên: 11a bảy lượt, VP10-3 bốn vòng, 14b ba lượt mà chưa xong.
-  - 18b đứng sau 18a vì vùng tệp trùng nhau. Tách 18a ra thì 18b vào được sớm hơn.
-
-**Hỏi-4. NT-C, NT-D và NT-J có vào mốc Ra mắt 21/12 không?** Ba hàng do PR #311 cắt lại, hiện chưa có mốc. NT-E (lát AI
+**Hỏi-3. NT-C, NT-D và NT-J có vào mốc Ra mắt 21/12 không?** Ba hàng do PR #311 cắt lại, hiện chưa có mốc. NT-E (lát AI
 đầu, nghĩa cột) đã gắn mốc 18/12.
 
 Bốn hàng NT-E, NT-C, NT-D, NT-J đều là T3 và cùng vùng `src/modules/imports/**` và `src/app/(app)/nhap-tep/**`. Vì vậy cả
@@ -91,9 +78,8 @@ vùng nạp tệp, và khoá s4 duy nhất.
     giành lượt với hai hàng quản trị không dời được.
 - **NT-J — khuyên: không vào mốc 21/12.** NT-J đứng trên cả NT-C lẫn NT-D, nên chỉ bắt đầu được sau NT-D.
 
-Đã áp mà không hỏi lại, nêu ra để G kiểm: thêm 1z vào mốc 21/12. Chủ kho đã chọn lối A của câu h-100 ngày 13/12 («Mở hàng
-cho mốc Ra mắt 21/12»), lối ấy mở 1z cho dãy U, và tin giao việc của G cũng ghi 1z thuộc mốc 21/12. Nếu G thấy chủ kho
-không có ý đó, chỉ cần bỏ dòng `"1z"` trong mốc 21/12.
+1z vào mốc 21/12 không còn là câu hỏi: chủ kho chọn lối A của câu h-100 lúc 07:26Z ngày 13/12 («Mở hàng cho mốc Ra
+mắt 21/12»), lối ấy mở 1z cho mốc này. G đã kiểm câu trả lời trong sổ.
 
 ## Bảng tổng
 
@@ -208,7 +194,15 @@ ký, và vòng 4 phải đạt (Hỏi-1).
 
 **Đề xuất cắt lại:**
 
-- **Tách 18a** thành 18a (đường người rời sàn) và 18c (giao căn thường ngày): Hỏi-3.
+- **Tách 18a ở Cổng Phạm vi của 18a.** Đây là việc cắt mã của máy, theo lời chủ kho «cắt mã là ở chỗ máy», nên đề xuất
+  ngay ở cổng ấy, không hỏi trước.
+  - 18a giữ khoá người nghỉ, bàn giao và gỡ thành viên khỏi sàn: đường người rời sàn của quyết định 0016.
+  - Hàng mới 18c nhận phần Đầu chủ nhận căn chưa ai giữ và Trưởng nhóm đổi người giữ căn thường ngày.
+  - Cả hai hàng nằm trong mốc 21/12. Nếu sau này cần dời 18c ra khỏi mốc, việc dời ấy đổi phạm vi mốc nên phải hỏi chủ kho
+    lúc đó.
+  - Căn cứ: 18a là T3, chín tiêu chí, chạm bảng quyền, lớp khó đảo nhất của hàng (mục `ghi_chu`). Câu giao gộp hai việc
+    khác nhau, do Cổng Phạm vi của hàng 10 và hàng 1t (15/11) dồn về: lối thoát khi người nghỉ, và việc giao căn hằng ngày.
+    Các hàng T3 gần đây đều tốn ba vòng chấm trở lên: 11a bảy lượt, VP10-3 bốn vòng, 14b ba lượt mà chưa xong.
 - **Cho 18a và 18b chạy song song.** Ở Cổng Phạm vi, thu hẹp vùng của hai hàng về các tệp thật sự chạm. 18a: bảng quyền,
   `src/modules/identity/**`, phần đổi người giữ căn trong `listings`. 18b: phần sửa và xoá trong `src/modules/contacts/**`,
   phần gỡ căn trong `listings`. Hai tệp chung, `ontology/actions.yaml` và `tests/db/bang-quyen.db.test.ts`, gộp theo thứ
@@ -220,7 +214,7 @@ ký, và vòng 4 phải đạt (Hỏi-1).
 ## Hàng chưa hẹn mốc
 
 - **NT-G** (#281): Hỏi-2.
-- **NT-C, NT-D, NT-J:** Hỏi-4.
+- **NT-C, NT-D, NT-J:** Hỏi-3.
 - **NT-H và NT-I:** hai hàng T2 nhỏ (bốn và năm tiêu chí). Cả hai cùng tách từ bằng chứng của NT-A và cùng vùng
   `src/modules/imports/**`. Đề xuất gộp thành một vòng. Vì trùng vùng, vòng này dù sao cũng phải chạy trên dãy nạp tệp sau
   NT-E; xếp nó sau NT-C nếu NT-C vào mốc 21/12.
@@ -286,7 +280,7 @@ Chia dãy đề xuất từ 14/12, sau khi gộp xong #307 và 14b:
 | A   | VP10-3 → 18a, rồi 18c nếu chủ kho cho tách                                                                           | Studio   | mini          |
 | C   | 14b → 18b (song song với 18a khi vùng đã thu hẹp)                                                                    | Studio   | mini          |
 | U   | 1z → 20; NT-G khi có tệp danh mục thật (Hỏi-2)                                                                       | Studio   | mini          |
-| L   | NT-E (mốc 18/12) → NT-C nếu chủ kho nhận Hỏi-4 → NT-H gộp với NT-I; sau đóng đợt: nâng kit 3.8.0, #298 → #303 → #304 | Studio   | mini          |
+| L   | NT-E (mốc 18/12) → NT-C nếu chủ kho nhận Hỏi-3 → NT-H gộp với NT-I; sau đóng đợt: nâng kit 3.8.0, #298 → #303 → #304 | Studio   | mini          |
 
 Hàng 20 chuyển từ dãy C sang dãy U, vì dãy C đã nhận 18b và 1z là hàng nhỏ, xong sớm.
 
