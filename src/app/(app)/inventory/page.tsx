@@ -95,6 +95,7 @@ const OWNER_WORDS: OwnerWords = {
   seller: label("Seller"),
   landlord: label("Landlord"),
   erased: label("ErasedOnRequest"),
+  edit: label("Edit"),
   unit: label("Unit"),
 };
 

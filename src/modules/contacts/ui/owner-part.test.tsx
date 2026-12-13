@@ -3,6 +3,9 @@
 // who draws nothing and asks nothing, the read error and its retry, what «Lưu» sends or refuses to send, and that
 // «Hoàn tác» removes the owner just recorded. The same part on the sample page is tests/e2e/so-chu-nha.spec.ts, on a real
 // database tests/e2e-db/so-chu-nha.spec.ts.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -347,5 +350,15 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     show(["TeamLead"], fakeDoor({ owners: [OWNER], mine: true }), without);
     await screen.findByText(OWNER.fullName);
     expect(await openMore(OWNER.fullName)).toEqual([WORDS.reveal, WORDS.remove]);
+  });
+
+  it("both pages that lend the owner part lend it the edit word, so the Edit item is drawn there", () => {
+    const root = join(__dirname, "..", "..", "..", "..");
+    for (const page of ["src/app/(app)/page.tsx", "src/app/(app)/inventory/page.tsx"]) {
+      const text = readFileSync(join(root, page), "utf8");
+      const words = /const OWNER_WORDS: OwnerWords = \{[\s\S]*?\n\};/.exec(text)?.[0] ?? "";
+      expect(words, page).not.toBe("");
+      expect(words, page).toContain('edit: label("Edit")');
+    }
   });
 });
