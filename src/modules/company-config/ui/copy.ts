@@ -113,7 +113,7 @@ export const LAYER_COPY = {
   waiting: "Chờ khớp",
   matchedState: "Đã khớp",
   save: "Lưu",
-  saving: "Đang lưu",
+  saving: "Đang lưu…",
   labelWhy: (inventory: string) =>
     `Chữ này thay tên chuẩn trên ${inventory} của sàn. Trang gửi khách vẫn dùng tên chuẩn.`,
   fieldWhy: (inventory: string) =>

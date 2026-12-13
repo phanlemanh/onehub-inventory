@@ -1,0 +1,11 @@
+{
+  "feature_plain": "Bảng hàng của đầu chủ gọn còn một lớp khung, thanh công cụ và thanh cuộn rõ ràng, thẻ điện thoại không còn ô xám, cột Căn luôn ghim, và mỗi lần chào trong hồ sơ căn hiện đủ giá và ngày ở mọi khổ.",
+  "decisions_plain": [
+    {"id": "d-20261213T010711Z-53", "p": "Lượt chấm 1 đỏ chỉ vì lớp phủ «đang dựng lại» của bản chạy thử che một nút trong một ca kiểm, không phải lỗi màn hình; giám sát chọn để việc sửa ra một việc riêng sau mốc, hàng này không sửa."},
+    {"id": "d-20261213T010711Z-54", "p": "Các lỗi tìm thấy trong tiêu chí ở lượt 1 đều là phép đo quá lỏng chứ màn hình không sai; giám sát cho siết lại phép đo ngay trong hàng."},
+    {"id": "d-20261213T010711Z-55", "p": "Một phép kiểm cũ không còn bắt được lỗi vì số dòng đã dời xuống chân bảng; giám sát cho sửa một dòng để phép kiểm ấy đỏ lại được khi cần."},
+    {"id": "d-20261213T011036Z-56", "p": "Dữ liệu mẫu không có căn nào có ảnh, nên vế «thẻ có ảnh» của tiêu chí ảnh chưa đo được trên màn; câu này được đưa lên chủ kho."},
+    {"id": "d-20261213T032042Z-57", "p": "Chủ kho trả lời câu ảnh: chọn A cho cả ba ý, tức sửa chữ và thêm nhóm kiểm có cơ sở dữ liệu, giữ nguyên tiêu chí."},
+    {"id": "d-20261213T041839Z-58", "p": "Lượt chấm 2 lại đỏ đúng một ca kiểm như lượt 1, cùng nguyên nhân; màn hình vẫn đạt, nên xử như lượt 1."}
+  ]
+}

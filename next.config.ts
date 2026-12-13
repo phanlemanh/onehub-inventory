@@ -19,7 +19,9 @@ export const LAYER_PART_ADDRESSES = [
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The account menu sits at the foot of the App Shell's rail, bottom left: the dev-only indicator goes the other side.
-  devIndicators: { position: "bottom-right" },
+  // The browser tests turn it off (playwright.config.ts): at 1024 its «Compiling» badge grew over the call mode's save
+  // button and took the click (ghi-cuoc-goi.spec.ts:182). With it off Next.js still shows compile and runtime errors.
+  devIndicators: process.env["E2E_DEV_INDICATOR"] === "off" ? false : { position: "bottom-right" },
   // The settings entry's root opens the first place of the person's group, before any page streams: Profile since row
   // IA-2 (owner, 2026-12-08, Hỏi-1 lối A), Appearance before it (row IA-1).
   async redirects() {
