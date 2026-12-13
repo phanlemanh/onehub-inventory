@@ -131,6 +131,11 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   vùng không gắn `data-hydrated` và mật độ cột tính theo hộp ngoài. Lỗi có trên `main` từ `cf141556` (28/11), ngoài vùng
   hàng; giám sát 12/12 giữ ngoài hàng này và đưa vào danh sách sau mốc trình chủ kho. Bài AC-7 tránh nó bằng cách nạp lại
   trang ở 1440 trước khi ẩn cột (dòng sổ d-20261212T112848Z-36).
+- Vế «căn có ảnh» của AC-4 (thẻ giữ ảnh như hôm nay) không đo được trên trang: bảng mẫu `?sample=edge` không có căn nào
+  có ảnh, và `src/modules/listings/ui/inventory-grid.tsx` không truyền ảnh vào thẻ điện thoại — trên `main` cũng vậy. Vế
+  ấy chỉ giữ bằng bài thành phần «phone card with a photo» trong `tests/khung-luoi-3.test.tsx` (thẻ dạng dòng có ảnh hiện
+  đúng một ảnh của căn, không ô toà, có ca phá thử); E4 không đo nó. Chủ kho chọn ghi vào đây ngày 13/12 (dòng sổ
+  d-20261213T032042Z-57).
 
 ## Notes
 
