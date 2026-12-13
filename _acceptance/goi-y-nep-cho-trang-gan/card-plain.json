@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bài kiểm tự động của gợi ý trên nút gập cột thứ hai thôi đỏ ngẫu nhiên trên máy chạy kiểm chung: bài chờ trang sẵn sàng rồi mới rê chuột. Người dùng không thấy gì khác. Bản sửa một dòng đã có và đã chứng minh ở lượt máy 13/12 (bản cũ đỏ 8/8, bản sửa xanh 8/8 ở cả hai mức máy chậm); cổng này duyệt tiêu chí chấm và phạm vi. Chưa đẩy lên GitHub.",
+  "feature_plain": "Bài kiểm tự động của gợi ý trên nút gập cột thứ hai thôi đỏ ngẫu nhiên: bài chờ trang sẵn sàng rồi mới rê chuột. Người dùng không thấy gì khác; ở máy chậm 4 và 6 lần, bản cũ đỏ 8/8, bản sửa xanh 8/8.",
   "will_do": [
     {
       "id": "AC-1",
