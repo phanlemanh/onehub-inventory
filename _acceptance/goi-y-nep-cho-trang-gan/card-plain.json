@@ -1,0 +1,67 @@
+{
+  "feature_plain": "Bài kiểm tự động của gợi ý trên nút gập cột thứ hai thôi đỏ ngẫu nhiên: bài chờ trang sẵn sàng rồi mới rê chuột. Người dùng không thấy gì khác; ở máy chậm 4 và 6 lần, bản cũ đỏ 8/8, bản sửa xanh 8/8.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chờ trang sẵn sàng trước mọi bài của nhóm cột thứ hai trên máy tính, bằng đúng lời chờ các bài khác đã dùng."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ cho thấy lỗi tái hiện được trên bản cũ khi máy chạy chậm 4 và 6 lần, và bản sửa xanh trọn 8/8 ở cả hai mức."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ cả nhóm cột thứ hai trên máy tính xanh, không bài nào đỏ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ ghi một dòng nhật ký nói vì sao bài đỏ, sửa ở đâu, và điều người dùng gặp còn để chủ kho quyết."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG nới gì: không thêm thời gian chờ, không chạy lại khi đỏ, không bỏ điều bài kiểm khẳng định."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa màn: rê chuột vào nút quá sớm (trước khi trang sẵn sàng) thì người dùng không thấy gợi ý cho tới khi rê lại — khoảng 0,3–0,6 giây trên máy dev, ước 1–3,5 giây trên máy chậm. Chủ kho quyết ở Hỏi-1."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đụng hai bài màu trạng thái đang đỏ trên máy kiểm chung: chúng thuộc hàng V-2."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Chưa trả lời vì sao máy kiểm chung chạy chậm gấp đôi máy dev."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không rà các bài kiểm khác có thể rê chuột quá sớm theo cùng cách."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không quét nhiều chiều vì chỉ có một bài và một chỗ chờ; AC-1 và AC-2 (chỗ chờ đúng, không nới) giữ cấu trúc, AC-3 (tái hiện rồi hết lỗi) đo đúng lỗi đã gặp, AC-4 (cả nhóm xanh) cho thấy các bài cùng nhóm không hỏng."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Phép tái hiện lỗi chỉ đếm số lần đỏ, chưa bắt đỏ phải đúng vì gợi ý không hiện — đã sửa: mỗi lần đỏ lạ làm phép đo đỏ; lượt máy 13/12 có 8 đỏ, cả 8 đúng là gợi ý không hiện."
+    },
+    {
+      "i": 1,
+      "p": "Phép soi «không nới gì» chưa thử trường hợp giấu một lệnh nới sau dấu chú thích — đã sửa: thêm phép thử ấy, nó đỏ đúng."
+    },
+    {
+      "i": 2,
+      "p": "Bản gốc để so được ghim cứng, có thể lỗi thời nếu bản chính đổi bài này — đã sửa: phép đo dừng và báo «cần ghim lại» khi điều ấy xảy ra."
+    },
+    {
+      "i": 3,
+      "p": "Lời nói hồ sơ cũ của cột thứ hai không bị coi là cũ chưa có căn cứ — đã sửa: ghi hai lượt kiểm trước khi gộp ngày 13/12 đều xanh, và chạy lại mỗi khi lấy bản chính về."
+    }
+  ]
+}
