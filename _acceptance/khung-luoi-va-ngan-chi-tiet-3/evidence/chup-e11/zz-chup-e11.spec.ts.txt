@@ -44,15 +44,18 @@ async function pin(page: Page): Promise<void> {
 
 async function middle(page: Page): Promise<void> {
   const moved = await page.evaluate(() => {
-    const region = document.querySelector('[data-slot="data-region"]');
-    const el = [...(region?.querySelectorAll("*") ?? [])].find(
-      (e) => e.scrollWidth > e.clientWidth + 20 && /auto|scroll/.test(getComputedStyle(e).overflowX),
-    );
-    if (!el) return false;
+    // The grid's own scroller: the nearest ancestor of the table that scrolls sideways (not the status tab strip).
+    const table = document.querySelector('[data-slot="data-region"] table');
+    let el = table?.parentElement ?? null;
+    while (el && !(el.scrollWidth > el.clientWidth + 20 && /auto|scroll/.test(getComputedStyle(el).overflowX)))
+      el = el.parentElement;
+    if (!el) return null;
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-    return true;
+    return { left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, holdsTable: el.contains(table) };
   });
-  expect(moved, "the grid scrolls sideways at 1024").toBe(true);
+  expect(moved, "the grid's scroller holds the table and sits in the middle").not.toBeNull();
+  expect(moved!.holdsTable).toBe(true);
+  expect(moved!.left).toBeGreaterThan(moved!.max * 0.4);
   await page.waitForTimeout(600);
 }
 
@@ -100,7 +103,8 @@ test("chup e11 mau", async ({ page }, info) => {
   test.setTimeout(600_000);
   expect(OUT, "E11_OUT is set").not.toBe("");
   mkdirSync(OUT, { recursive: true });
-  for (const f of FRAMES) {
+  const only = (process.env["E11_ONLY"] ?? "").split(",").filter(Boolean);
+  for (const f of FRAMES.filter((x) => only.length === 0 || only.includes(x.name))) {
     await page.emulateMedia({ colorScheme: f.scheme });
     await page.setViewportSize({ width: f.width, height: HEIGHT[f.width]! });
     await page.goto(f.path);
