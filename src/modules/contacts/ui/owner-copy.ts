@@ -20,6 +20,8 @@ export interface OwnerWords {
   unit: string;
   /** ErasedOnRequest: stands in for the name of an owner whose name and number were erased (row 18b). */
   erased: string;
+  /** Edit: the Edit item of an owner's «…» (row 18b, AC-6). A page that lends none draws no the Edit item. */
+  edit?: string;
 }
 
 export const OWNER_COPY = {
@@ -47,6 +49,8 @@ export const OWNER_COPY = {
   removeWhat: (name: string, unit: string) =>
     `${unit} này thôi ghi ${name} là chủ nhà; liên hệ của người này vẫn còn.`,
   removed: (name: string) => `Đã gỡ ${name}.`,
+  /** Row 18b: an edited number that another contact of the company already keeps. */
+  numberTaken: "Số này đã có trong một liên hệ khác của sàn.",
   /** The reason a save, a reveal or a removal was not done, in one line. */
   refused: (why: OwnerRefusal, unit: string): string =>
     ({

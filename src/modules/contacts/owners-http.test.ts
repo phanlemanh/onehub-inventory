@@ -25,6 +25,9 @@ interface World {
     full_name: string | null;
     phones: string | null;
     phone_key: string | null;
+    /** Row 18b: what an edit of the owner reads; absent on contacts the cases push by hand (version 1, nobody). */
+    version?: number;
+    owner_member?: string;
   }[];
   owners: {
     id: string;
@@ -61,6 +64,8 @@ function client(user: string): DbClient {
             full_name: c.full_name,
             contact_type: o.contact_type,
             phone_tail: c.phone_key === null ? null : c.phone_key.slice(-3),
+            version: c.version ?? 1,
+            owner_member: c.owner_member ?? "",
           };
         });
       return { rows, rowCount: rows.length };
@@ -95,7 +100,14 @@ function client(user: string): DbClient {
           code: "23505",
           constraint: "contacts_one_number_one_contact",
         });
-      world.contacts.push({ id: p[0]!, full_name: p[2]!, phones: p[4]!, phone_key: p[4]! });
+      world.contacts.push({
+        id: p[0]!,
+        full_name: p[2]!,
+        phones: p[4]!,
+        phone_key: p[4]!,
+        version: 1,
+        owner_member: p[5]!,
+      });
       return { rows: [], rowCount: 1 };
     }
     if (t.startsWith("insert into listing_owners")) {
@@ -303,6 +315,19 @@ describe("mở số", () => {
     expect(await shown.json()).toEqual({ phones: [DIGITS] });
     expect(world.reveals).toEqual([
       { listing_id: X, contact_id: world.contacts[0]!.id, user_id: P },
+    ]);
+  });
+
+  it("sửa chủ nhà: the list gives each owner's contact version, and whether the reader is in charge of it", async () => {
+    const id = await recorded();
+    const first = await (await handlers().list(req(), X)).json();
+    expect(first.owners).toEqual([
+      expect.objectContaining({ id, contactVersion: 1, inCharge: true }),
+    ]);
+    world.contacts[0] = { ...world.contacts[0]!, version: 4, owner_member: "someone-else" };
+    const later = await (await handlers().list(req(), X)).json();
+    expect(later.owners).toEqual([
+      expect.objectContaining({ id, contactVersion: 4, inCharge: false }),
     ]);
   });
 
