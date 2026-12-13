@@ -5,7 +5,8 @@
 // machine runs 3.8.0 would not open, and the dispatcher of either kit reads the same package.
 // (b) The whole-repo paths rule: scripts/vung-phu-kho.cjs of v3.8.0 --root . --base <merge-base> exits 0 on HEAD, over
 // every record with an evals.yaml in the tree (this record included while it is not yet committed), and the rule is on
-// in this repo (risk_tiers.stale_scope: paths), so the check is not empty.
+// in this repo (risk_tiers.stale_scope: paths or feature_loop.repin_scope: diff; this repo sets both), so the check is
+// not empty.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -92,7 +93,7 @@ export function judge({ dots, scope, ruleOn: on, base = "?", want }) {
       if (!d[side].ok) return { ok: false, line: `dot-and-scope: ${d.file} fails the config check of dispatch ${tag}: ${d[side].err}` };
   const decl = dots.find((d) => d.declared.length);
   if (decl) return { ok: false, line: `dot-and-scope: ${decl.file} declares ${decl.declared.join(", ")}` };
-  if (!on) return { ok: false, line: "dot-and-scope: the vung-phu-kho rule is off for _acceptance/config.yaml (risk_tiers.stale_scope is not paths)" };
+  if (!on) return { ok: false, line: "dot-and-scope: the vung-phu-kho rule is off for _acceptance/config.yaml (neither risk_tiers.stale_scope: paths nor feature_loop.repin_scope: diff)" };
   const m = scope.out.match(SUMMARY);
   const summary = m?.[0] ?? "no summary line";
   if (scope.status !== 0) {

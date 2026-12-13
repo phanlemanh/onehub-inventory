@@ -767,9 +767,13 @@ test("E14 dot-and-scope (c): red when a new eval has paths [\"**\"] without vung
 test("E14 dot-and-scope (d): red when the config does not turn the whole-repo rule on", async () => {
   await greenOnce("dot-and-scope", () => dotAndScope.measure());
   const input = await dotScopeInput();
-  const off = configText().replace(/^( {2}stale_scope:) paths/m, "$1 off");
-  assert.notEqual(off, configText(), "fixture: stale_scope line not found");
+  // The rule bites on either key (batLuat of vung-phu-kho.cjs), and this repo sets both: turn both off.
+  const staleOff = configText().replace(/^( {2}stale_scope:) paths/m, "$1 off");
+  assert.notEqual(staleOff, configText(), "fixture: stale_scope line not found");
+  const off = staleOff.replace(/^( {2}repin_scope:) diff/m, "$1 off");
+  assert.notEqual(off, staleOff, "fixture: repin_scope line not found");
   const core = coreRoot(NEW_KIT, fetchKit(NEW_KIT));
+  assert.equal(dotAndScope.ruleOn(core, staleOff), true, "fixture: repin_scope: diff alone does not keep the rule on");
   redWith(dotAndScope.judge({ ...input, ruleOn: dotAndScope.ruleOn(core, off) }), "dot-and-scope: the vung-phu-kho rule is off");
 });
 
