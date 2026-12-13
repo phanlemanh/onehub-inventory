@@ -1,33 +1,26 @@
-# Review findings: can-cu-tra-gia (round 2)
+# Review findings: can-cu-tra-gia (round 3)
 
 ## Trong hợp đồng
-
-- **khong-luu-tren-may never checks browser storage after a floor is read from the server, which E9b promises** — `tests/e2e/can-cu-tra-gia.spec.ts:254` · medium · AC: AC-9
-  E9b's expected text (evals.yaml, E9b) says the khong-luu-tren-may case checks localStorage, sessionStorage, IndexedDB and Cache Storage 'sau khi tab So giá đọc giá đáy và sau khi lưu cuộc gọi'. The new case runs on the sample company. The spec's own comment says that company reads no server (readsHistory off), so the only floor in the browser is the one the test typed into #call-floor-new. The path where the tab reads a floor through GET /api/v1/listings/{id}/floor-prices (compare-load.ts) and renders it never runs while the storage reading is taken. The comment hands that path to tests/e2e-db/can-cu-tra-gia.spec.ts (ghi-roi-doc-lai-gia-day), but that test only checks khong-o-xem (Lịch sử and Xem). It never calls a storage reading. So a regression that saved a server-read floor in localStorage or IndexedDB would pass both specs. The Cache-Control check here also hits the door with no session and no database, so it only sees the error branch's no-store. The 200 branch is covered by the DB test (floorDoor, line ~528), so that part is fine. To match the eval, run the same `stored()` reading after the read-back step in the e2e-db test.
-- **Shape 4 (negative assertion alone): the e2e case khong-o-xem searches a Lịch sử panel that has no data on the sample company** — `tests/e2e/can-cu-tra-gia.spec.ts:286` · medium · AC: AC-9
-  Lines 286-293 run `expect(history, ...).not.toContain(form)` on the «Lịch sử» tabpanel, and after saveCall run `expect(xem, ...).not.toContain(form)` on `[data-slot="record-panel"]`. The spec's own comment says the sample screen has readsHistory off. In that case call-mode.tsx:142 sets `load = NO_HISTORY`, and NO_HISTORY (call-mode.tsx:57-60) is `{ events: [], calls: [] }`. So the history panel renders empty whatever happens to the floor. The panel is also read before saveCall, when nothing has been saved, so a leak through saved history cannot appear there. The only positive control is the number seen on the «So giá» tab in typeFloor, which is a different surface. Nothing checks that the Lịch sử panel or Xem shows anything about this call, for example the «Giữ giá» outcome just saved. The panels never had a source that could hold the floor, so the absence check passes by construction. The pinned message names the case, but no break pair can turn this e2e red: pha-thu-day-trong-lich-su belongs to the ra-ngoai group (a static import test). The case that measures this is the one in tests/e2e-db/can-cu-tra-gia.spec.ts, where the floor is read back first.
-- **Shape 2 (hand-written fixture in the reader's shape): can-so-api compares the door with the pure rule on made-up candidates, not on the same data** — `tests/db/can-cu-tra-gia.db.test.ts:466` · medium · AC: AC-2
-  E2b promises «trả đúng tập của chính sàn như hàm thuần trên cùng dữ liệu». At lines 453-468 the test builds the ComparableCandidate[] for pickComparables by hand: `feeInclusion: "Excluded"` for every row, though the subject was offered with `feeInclusion: "Included"`; `ownBedrooms: null, catalogBedrooms: 2` typed in; `net: null`, `unitCode: ""`; and B's two listings left out by hand. None of these rows comes from what the server read from Postgres, so the reader's mapping (bedrooms own/catalog, status, transaction, fee, company scope) is never checked against the pure rule. `expect([...got].sort()).toEqual([...pure].sort())` only restates «a1 and a2, not the subject», which the next line already pins as a literal set. The claim «same as the pure rule on the same data» is not measured: it would need the candidates the comparables reader itself hands in (a round trip), including B's rows of the same building.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **can-so-api's 403 check uses a stubbed door, not a real person without viewListings**
+- **can-so-api's 403 check uses a stubbed door, not a real person without viewListings (r2 · tệp đã đổi)**
   Người dùng thấy gì: The refusal for a person without permission to view listings was only measured with a stand-in, not with a real member. In practice every role already holds that permission, so no real person can be turned away today.
   Căn cứ: Low consequence: no user can reach the refused state today, nothing is lost or exposed, and the note is cheap to record.
   file: `tests/db/can-cu-tra-gia.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **can-so-api: the 403 case for 'a person without viewListings' uses a stub door that refuses every action, so it cannot catch a handler that asks the wrong action**
+- **can-so-api: the 403 case for 'a person without viewListings' uses a stub door that refuses every action, so it cannot catch a handler that asks the wrong action (r2 · tệp đã đổi)**
   Người dùng thấy gì: If the same-building comparison list asked for the wrong permission, the existing check would not notice. Today every role holds the permission, so users would see no difference.
   Căn cứ: Users would see no effect now because every role has the permission; the gap only matters if roles change later, and it can be closed cheaply then.
   file: `tests/db/can-cu-tra-gia.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 2 (hand-written input in the reader's shape): the 403 of can-so-api comes from a stubbed door, not a person without viewListings**
+- **Shape 2 (hand-written input in the reader's shape): the 403 of can-so-api comes from a stubbed door, not a person without viewListings (r2 · tệp đã đổi)**
   Người dùng thấy gì: The refusal was shown with a stand-in rather than a real member without permission. No real member can lack that permission today, so users are not affected.
   Căn cứ: No user can hit this today, nothing leaks, and recording it as a known limit costs nothing.
   file: `tests/db/can-cu-tra-gia.db.test.ts`

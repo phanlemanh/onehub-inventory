@@ -2,18 +2,18 @@
 schema_version: 2
 feature_slug: can-cu-tra-gia
 verdict: REJECT
-failed_evals: ["E11","E1U"]
+failed_evals: ["E1U"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 981fa31185ed479c0525c125178022c3ef99e48e
+verified_commit: 44043836f1932e6d3451313b2846aab2e160ceba
 human_signoff:
 ---
 
 # Evidence Report: can-cu-tra-gia
 
-Round 2. Nội dung thay toàn bộ round cũ; lịch sử round nằm ở mục Iterations. Bộ test không chạy: eval đỏ E11.
+Round 3. Nội dung thay toàn bộ báo cáo round cũ; lịch sử round nằm ở mục Iterations.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -22,7 +22,6 @@ Round 2. Nội dung thay toàn bộ round cũ; lịch sử round nằm ở mục
 | E1A | AC-1 | test | PASS |
 | E1K | AC-1 | script | PASS |
 | E1F | AC-1 | script | PASS |
-| E11 | AC-1 | script | FAIL |
 | E2 | AC-2 | test | PASS (mang từ vòng 1) |
 | E2b | AC-2 | test | PASS |
 | E2U | AC-2 | ui-check | PASS (mang từ vòng 1) |
@@ -42,129 +41,136 @@ Round 2. Nội dung thay toàn bộ round cũ; lịch sử round nằm ở mục
 | E8c | AC-8 | test | PASS (mang từ vòng 1) |
 | E9 | AC-9 | test | PASS (mang từ vòng 1) |
 | E9b | AC-9 | test | PASS |
-
-Lệnh fail đã gắn eval: `bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu` (E11) và `ui-check:E1U` (E1U). Không có lệnh fail nào không gắn eval.
-
-Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e2e).
+| E11 | AC-1 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-can-cu-tra-gia-E1-r2
+  run_id: minted-can-cu-tra-gia-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    chay.sh man — 1 lượt, 1 đạt, không phương sai.
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh man
+    runs: 1, passes: 1
+
+- eval: E1U
+  run_id: 20261213041204
+  exit_code: 1
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-13T04:12:04Z
+  screenshot: evidence/E1U-step2-board-1440-light.png
+  observed: |
+    Đã mở và đọc: board-1440-dark, board-1024-light, step3-tinh-gia 1440-open-light/dark, 1440-folded-light/dark, 1024-folded-light/dark; step4-so-gia 1440-open-light/dark, 1440-folded-light/dark, 1024-folded-light/dark; step3-dialog-1024-open-light. Các ảnh còn lại (board 1024-dark, board 1440-light, dialog 1024-dark) đã chụp và đo qua JSON nhưng chưa mở xem.
+    - Board 1440 tối: Bảng hàng đầy đủ, cột hai (cây toà) mở bên trái, 60 dòng, tab trạng thái, nút Thêm căn; không cuộn ngang trang. Board 1024 sáng: cột hai mở, lưới cuộn ngang trong chính lưới (thiết kế), không cuộn ngang trang.
+    - Tính giá 1440 cột hai GẤP (panel ~767px), sáng và tối: hàng tab bốn mục, Tính giá đang chọn; bên trái Bao phí/Không bao phí, Giá chủ báo 4,86 tỷ, Về tay, Phí môi giới %; BÊN PHẢI có bản gọn: Giá đáy chủ nói "—/chủ chưa nói", Mức giữa cùng loại 4,46 tỷ + nhãn "căn này cao hơn 9,1 %", thanh dải Thấp 3,37 tỷ / Giữa 4,46 tỷ / Cao 5,03 tỷ. Không chữ bị cắt, không cuộn ngang. Đạt.
+    - Tính giá 1440 cột hai MỞ (panel ~590px): một cột, không bản gọn; hàng tab bốn mục. Chữ tiêu đề đủ.
+    - So giá 1440 (gấp và mở), sáng và tối: hàng tab, So giá cuối và đang chọn; trên cùng dải ba số (Về tay căn này 4,86 tỷ · Giá đáy chủ nói — · Mức giữa cùng loại 4,46 tỷ + nhãn); dưới là ô Giá đáy mới chứa "2,6 tỷ" kèm "về tay", dòng "= 2,6 tỷ · nói hôm nay" và nhãn "thấp hơn căn này 46,5 %"; dưới nữa "Cùng loại trong toà" với thanh Thấp/Giữa/Cao (bảng căn cuộn trong vùng, mép dưới bị chân Ghi chú che là cuộn nội bộ). Đạt thứ tự và giá trị giữ sau đổi tab.
+    - 1024 cột hai gấp, sáng và tối (step3 và step4): panel ~399px, một cột, hàng tab bốn mục, không bản gọn; So giá: dải ba số, ô Giá đáy mới "2,6 tỷ", đúng thứ tự. Nhưng tiêu đề đầu hồ sơ bị cắt dấu ba chấm "1404 · [MAU] Toà..." / "0904 · [MAU] Toà..." trong cả bốn ảnh 1024 (đối chiếu Expected "không chữ bị cắt": MÂU THUẪN). Nút "Lưu cuộc gọi" bị huy hiệu "N" của Next đè (dev-only, không tính).
+    - 1024 cột hai mở: "Ghi cuộc gọi" mở hộp thoại cũ, chỉ 4 nút kết quả (Hạ giá, Giữ giá, Đã cọc / bán, Không nghe máy) + Thôi + Lưu, không hàng tab, nền mờ; không cuộn ngang.
+    Kết luận: mọi mục của Expected đạt trừ "không chữ bị cắt" ở 1024 (tiêu đề đầu hồ sơ cắt bằng dấu ba chấm) nên eval không đạt.
+  network_observed: clean
+  output: |
+    Driver: Playwright qua kịch bản ngoài kho, config kho playwright.db.config.ts, server tự dựng ở 127.0.0.1:4017, người dùng thử ListAgent, đăng nhập bằng signInWithCode.
+    A1 PASS hàng tab bốn mục, So giá cuối, ở 1440 mở/gấp và 1024 gấp, sáng và tối.
+    A2 PASS bản gọn ở 1440 gấp cột 2; một cột không bản gọn ở 1440 mở và 1024 gấp.
+    A3 PASS thứ tự dải ba số, Giá đáy mới, Cùng loại trong toà.
+    A4 PASS ô Giá đáy mới giữ "2,6 tỷ" sau đổi tab ở cả 6 tổ hợp.
+    A5 PASS không cuộn ngang trang.
+    A6 FAIL không chữ bị cắt: ở 1024 (cột gấp, sáng và tối) tiêu đề đầu hồ sơ bị cắt bằng dấu ba chấm "1404 · [MAU] Toà..." / "0904 · [MAU] Toà..." (H2 scrollWidth 173-179 lớn hơn clientWidth 171). Dòng bên dưới lặp đủ tên nên không mất thông tin, nhưng Expected nói rõ không chữ bị cắt.
+    Mạng: 1198 phản hồi app-origin, không có lỗi 4xx/5xx; 4 request bị huỷ giữa chừng do page.goto của kịch bản, mỗi cái đều có bản thành công cùng URL. Console error và pageerror: 0.
+    Frame lưu ở .acceptance-runs/can-cu-tra-gia/s4-ui/20261213041204/ (E1U-step2-board, step3-tinh-gia, step3-dialog, step4-so-gia), kèm E1U-log-*.json và E1U-network.txt.
 
 - eval: E1A
-  run_id: minted-can-cu-tra-gia-E1A-r2
+  run_id: minted-can-cu-tra-gia-E1A-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    3 passed (46.3s)
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh axe
+    3 passed (50.3s)
 
 - eval: E1K
-  run_id: minted-can-cu-tra-gia-E1K-r2
+  run_id: minted-can-cu-tra-gia-E1K-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
+    design-floor-khuon --kiem
     17 tệp giao diện ngoài bản đồ
 
 - eval: E1F
-  run_id: minted-can-cu-tra-gia-E1F-r2
+  run_id: minted-can-cu-tra-gia-E1F-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    không mã màu thô trên tệp giao diện vòng chạm
+    design-floor-s4 --root .
+    không có mã màu thô trên tệp giao diện vòng chạm
 
 - eval: E2b
-  run_id: minted-can-cu-tra-gia-E2b-r2
+  run_id: minted-can-cu-tra-gia-E2b-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    chay.sh db — lệnh chung với E5, E6, E8; 1 lượt, 1 đạt.
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    runs: 1, passes: 1
 
 - eval: E5
-  run_id: minted-can-cu-tra-gia-E5-r2
+  run_id: minted-can-cu-tra-gia-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    chay.sh db — lệnh chung với E2b, E6, E8; 1 lượt, 1 đạt.
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    runs: 1, passes: 1
 
 - eval: E6
-  run_id: minted-can-cu-tra-gia-E6-r2
+  run_id: minted-can-cu-tra-gia-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    chay.sh db — lệnh chung với E2b, E5, E8; 1 lượt, 1 đạt.
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    runs: 1, passes: 1
 
 - eval: E8
-  run_id: minted-can-cu-tra-gia-E8-r2
+  run_id: minted-can-cu-tra-gia-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    chay.sh db — lệnh chung với E2b, E5, E6; 1 lượt, 1 đạt.
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
+    runs: 1, passes: 1
 
 - eval: E9b
-  run_id: minted-can-cu-tra-gia-E9b-r2
+  run_id: minted-can-cu-tra-gia-E9b-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    7 passed (21.8s)
+    chay.sh e2e rồi chay.sh e2e-db
+    2 passed (23.3s)
 
 - eval: E11
-  run_id: minted-can-cu-tra-gia-E11-r2
-  exit_code: 1
+  run_id: minted-can-cu-tra-gia-E11-r3
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T00:53:30Z
+  verified_at: 2026-12-13T04:12:04Z
   output: |
-    21 dòng "đỏ đúng pha-thu-..." (tab-dau, so-theo-ten-toa, lay-da-ban, bo-khoa-san-so, giua-trung-binh, so-thang-gia-chao, goi-y-gia, gia-day-ca-san, bo-luat-hang-day, day-khong-nghe, day-tang-phien-ban, day-ngay-theo-may, tu-choi-con-day, bo-khoa-san-day, day-luu-tren-may, sharing-doc-day, loi-chan-ca-goi, bo-nhan-gia-day, phong-ngu-danh-muc-truoc, xoa-can-mat-day-ngam, day-trong-lich-su)
-    DO cây đang chấm đổi sau khi chạy (git status khác lúc đầu)
     pha-thu: 21/21
-    Cả 21 cặp phá thử đỏ đúng thông điệp; eval đỏ vì cây đang chấm đổi sau khi chạy (bộ yêu cầu git status trước và sau như nhau).
-
-- eval: E1U
-  run_id: 20261213005330
-  exit_code: 1
-  baseline: n-a
-  verifier: config:executors.ui
-  verified_at: 2026-12-13T00:53:30Z
-  screenshot: evidence/E1U-step2-1440-light.png
-  observed: |
-    Đã mở và đọc: E1U-step2-1440-light, E1U-step3-1440-light, E1U-step2-1440-dark, E1U-step3-1440-dark, E1U-step2-1024-dark, E1U-step1-1024-light. Các ảnh còn lại (step1 1440 sáng/tối, step1 1024 tối, step2 1024 sáng) đã chụp và đo qua JSON nhưng chưa mở xem.
-    - step2-1440-sáng và tối: Panel gọi bên phải rộng ~598 px. Có đầu hồ sơ, 4 nút kết quả, hàng tab "Tính giá | Còn thiếu 1 | Lịch sử | So giá". Tính giá một cột (Bao phí/Không bao phí, Giá chủ báo, Về tay, Phí môi giới %, dòng thuế phí, Ghi chú cuộc gọi). KHÔNG có bản gọn So giá bên phải; ngược Expected. Dòng "Phí môi giới 1 %" bị cắt nửa ở mép vùng cuộn. Nút "Lưu cuộc gọi" bị huy hiệu "N" đè một phần. Không cuộn ngang. Tối đọc rõ.
-    - step3-1440-sáng và tối: tab So giá đang chọn, cuối hàng tab. Trên cùng dải ba số (Về tay căn này / Giá đáy chủ nói — / Mức giữa cùng loại); dưới là ô "Giá đáy mới" chứa "2,6 tỷ" kèm "về tay", dòng "= 2,6 tỷ · nói hôm nay" và nhãn chênh; dưới nữa "Cùng loại trong toà" với thanh Thấp/Giữa/Cao. Đúng thứ tự và giá trị còn lại sau khi đổi tab. Không cuộn ngang, không chữ bị cắt. Sáng và tối đều đạt.
-    - step2-1024-tối: bảng mờ phía sau, hộp thoại bên phải "Kết quả cuộc gọi · [MAU] Toà C1 · 0904" chỉ có 4 nút kết quả, Thôi và Lưu. Không có hàng tab, không bản gọn. Không cuộn ngang.
-    - step1-1024-sáng: Bảng hàng 1024 hiển thị đầy đủ, không cuộn ngang trang (cuộn ngang nằm trong lưới, thiết kế).
-  network_observed: n-a (driver)
-  output: |
-    Dự án 1024 và 1440, sáng và tối; 4 lượt pass, hydration 0 cảnh báo.
-    Đạt: hàng tab 4 mục [Tính giá, Còn thiếu, Lịch sử, So giá]; tab So giá đúng thứ tự dải ba số, ô Giá đáy mới, Cùng loại trong toà; ô Giá đáy mới giữ "2,6 tỷ" sau đổi tab; không cuộn ngang ở 1440 và 1024.
-    Hỏng: ở 1440 tab Tính giá không có bản gọn bên phải (compact_count=0). Panel gọi ~598 px, dưới COMPARE_SIDE_MIN=640 (call-mode-rules.ts) nên Tính giá một cột; Expected nói ngăn hai cột ở 1440.
-    1024: chế độ gọi không được mời, nút "Ghi cuộc gọi" mở hộp thoại cũ chỉ có 4 nút kết quả, không hàng tab, không bản gọn; bước 3 và 4 (tab Tính giá và So giá) không làm được ở 1024.
-    Ghi chú, không tính lỗi: nút "Lưu cuộc gọi" bị huy hiệu dev "N" của Next đè một phần; khối phí cuộn nội bộ bị cắt dòng "Phí môi giới 1 %" ở mép dưới.
-    Ảnh lưu trong .acceptance-runs/can-cu-tra-gia/s4-ui/20261213005330/ (E1U-step1, step2, step3, log JSON).
-
-### Eval mang sang (carry-forward)
 
 - eval: E2
   run_id: minted-can-cu-tra-gia-E2-r1
@@ -178,7 +184,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E2U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E2U-step2.png
@@ -202,7 +208,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E3U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E3U-step2.png
@@ -226,7 +232,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E4U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E4U-step2.png
@@ -240,7 +246,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E5U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E5U-step1.png
@@ -264,7 +270,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E6U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E6U-step2.png
@@ -288,7 +294,7 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
 - eval: E7U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E7U-step2.png
@@ -326,32 +332,56 @@ Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e
   output: |
     carry-forward tu round 1 — delta khong cham paths cua eval
 
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-can-cu-tra-gia-SUITE-make_check-r3
+  exit_code: 0
+  verified_at: 2026-12-13T04:12:04Z
+
+- cmd: npm run build
+  run_id: minted-can-cu-tra-gia-SUITE-build-r3
+  exit_code: 0
+  verified_at: 2026-12-13T04:12:04Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-can-cu-tra-gia-SUITE-DATABASE_URL_make_e2e-r3
+  exit_code: 2
+  verified_at: 2026-12-13T04:12:04Z
+  output: |
+    1 test không đạt: [1024] tests/e2e/ghi-cuoc-goi.spec.ts:184 (call mode of the unit record, row 14a, axe-goi)
+    Bấm [data-slot="call-save"] bị lớp nextjs-portal của overlay dev chặn con trỏ, thử lại 64 lần.
+    2303 passed (27.5m), 2432 skipped
+    gac-hydration: 0 canh bao
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+
 ## Known limits
 
 ## Ngoài hợp đồng
 
 ## Analyst
 
-Eval không-phân-biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline):
+- E1K: xanh trên cả hai phía, chỉ là regression-guard hoặc chưa assert hành vi mới của tab So giá.
+- E1F: xanh trên cả hai phía, chỉ là regression-guard hoặc chưa assert hành vi mới của tab So giá.
 
-- E1K (config:executors.design.khuon): xanh cả hai phía.
-- E1F (config:executors.design.floor): xanh cả hai phía.
+Lệnh fail không gắn eval:
+- DATABASE_URL= make e2e: 1 test hỏng ở ghi-cuoc-goi.spec.ts (axe-goi, khổ 1024); nút Lưu cuộc gọi bị overlay dev của Next chặn bấm. Lệnh này không gắn eval nào nên không vào failed_evals, cần người xem xét.
+- ui-check:E1U: gắn với E1U, đã liệt kê trong failed_evals.
 
-Baseline khong do:
-
+Baseline khong do
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh man: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh axe: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh db: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e && bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e-db: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-
-Judgment: không có judgment item và không có panel nào trong round này.
 
 ## Variance
 
-none — every multi-run eval is uniform (mọi eval round này chạy 1 lượt, không phương sai).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E2, E2U, E3, E3U, E4, E4U, E5U, E6b, E6U, E7, E7U, E8b, E8c, E9 đạt và được mang sang round 2; các eval còn lại của round 1 được chạy lại ở round 2. Returned to implementation.
-Round 2: E1U và E11 failed — E1U: ở 1440 tab Tính giá không có bản gọn bên phải vì panel gọi ~598 px dưới COMPARE_SIDE_MIN=640, và ở 1024 hộp thoại cũ không có hàng tab; E11: 21/21 cặp phá thử đỏ đúng nhưng cây đang chấm đổi sau khi chạy (git status khác lúc đầu). Returned to implementation.
+Round 1: các eval E2, E2U, E3, E3U, E4, E4U, E5U, E6b, E6U, E7, E7U, E8b, E8c, E9 chạy và đạt; kết quả được mang sang round 3 vì delta không chạm paths của chúng.
+Round 2: không có dữ liệu trong payload round 3; xem run-log.jsonl và các commit sửa E1U, E9b sau S4 round 2.
+Round 3: E1U không đạt, tiêu đề đầu hồ sơ bị cắt bằng dấu ba chấm ở 1024 (cột gấp, sáng và tối) trái với Expected "không chữ bị cắt". Lệnh suite DATABASE_URL= make e2e cũng có 1 test hỏng (axe-goi, 1024). Trả lại cho bước implementation.
