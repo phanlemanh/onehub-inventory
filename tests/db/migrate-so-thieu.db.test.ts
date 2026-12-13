@@ -18,16 +18,17 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
 
-import { scratchDb } from "./helpers";
+import { laneVar, scratchDb } from "./helpers";
 import { tempDir } from "../support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const MIGRATE = process.env["MIGRATE_SH"] ?? join(ROOT, "db/scripts/migrate.sh");
 const RED = process.env["HUONG"] === "do";
-const LANE = process.env["DB_LANE"] ?? "c";
-const PORT = process.env["DB_PORT"] ?? "5581";
+// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
+const LANE = laneVar("DB_LANE");
 const ADMIN_URL =
-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
+  process.env["TEST_ADMIN_URL"] ??
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
 const KINDS = ["nguyen-ven", "rong", "ba-dong-dau", "rong-mot-lan", "so-dai"] as const;
 /** About 470 KB of extra names: far past a pipe buffer and grep's first read, so the old check fails every time. */
 const PAD_LINES = 5000;
