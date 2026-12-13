@@ -24,7 +24,7 @@ import { RecordPhotos } from "./photos";
 import { RecordQuickEdit, useQuickEdit, type QuickEdit } from "./quick-edit";
 import { RecordReadyLabel, useReadyAction } from "./ready";
 import { RecordReuse } from "./reuse";
-import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
+import type { DraftPartProps, RecordAction, RecordMenuItem, RecordPartProps } from "./types";
 
 /** A part the frame draws itself (the summary, the unit, the listings): rows add to it only through a button slot. */
 export interface FramePart {
@@ -79,7 +79,7 @@ export const RECORD_READY_LABEL: {
 export const RECORD_MORE: {
   slot: string;
   row: string;
-  use: (props: RecordPartProps) => readonly RecordAction[];
+  use: (props: RecordPartProps) => readonly RecordMenuItem[];
 } = { slot: "record-more", row: "12", use: useMoreActions };
 
 /** Inside the summary, around the price and the status (row 3d: change them in place on a phone). */

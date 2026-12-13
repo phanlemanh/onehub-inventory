@@ -324,6 +324,8 @@ export interface FullRecordInput {
   words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
+  /** Row 18b: the listings the viewer can see were sent in a link (the sharing module's answer, joined by the page). */
+  sent?: readonly string[];
   /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
   draft?: DraftWords;
 }
@@ -429,6 +431,7 @@ export function listingRecord(
                     data.listings[0] !== undefined &&
                     OPEN_STATUSES.includes(data.listings[0].standardStatus),
                   ...(keeper !== undefined ? { keeper } : {}),
+                  ...(full.sent ? { sent: full.sent } : {}),
                 }}
               />
               <CopyLink id={view.id} />

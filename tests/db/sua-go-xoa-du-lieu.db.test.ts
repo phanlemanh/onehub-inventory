@@ -15,6 +15,7 @@ import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany } from "@/modules/identity/with-company";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
+import { readSentListingIds } from "@/modules/sharing/sent-listings";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -890,5 +891,57 @@ describe("lịch sử vẫn đúng", () => {
     expect(added.status).toBe(201);
     const fresh = ((await added.json()) as { owner: { contactId: string } }).owner.contactId;
     expect(fresh).not.toBe(L);
+  });
+});
+
+// ---- Task 8: which listings were sent, for hiding «Xoá căn» (AC-7, Hỏi-5) ----
+
+describe("căn đã gửi", () => {
+  /** One link of `company` sent by `sender`, carrying `listingIds`, written as the send command writes it. */
+  async function sendLink(company: string, sender: Person, listingIds: string[]): Promise<void> {
+    const link = (
+      await w.db.owner.query<{ id: string }>(
+        `insert into share_link (company_id, sender_id, recipient_name, code)
+         values ($1, $2, '[Tên] Khách', $3) returning id`,
+        [company, w.id[sender], `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`],
+      )
+    ).rows[0]!.id;
+    for (const [position, id] of listingIds.entries())
+      await w.db.owner.query(
+        "insert into share_link_listing (share_link_id, listing_id, company_id, position) values ($1, $2, $3, $4)",
+        [link, id, company, position],
+      );
+  }
+
+  const sentAs = (who: Person, company: string, ids: string[]) =>
+    withCompany(w.pool, { userId: w.id[who], companyId: company }, (c) =>
+      readSentListingIds(c, ids),
+    );
+
+  it("đã gửi và chưa gửi; sàn khác không bao giờ trả căn nào", async () => {
+    const C = await freshCompany();
+    const D = await freshCompany();
+    const sent = await listing(C);
+    const kept = await listing(C);
+    const other = await listing(D);
+    await sendLink(C, "LA", [sent]);
+    await sendLink(D, "LA", [other]);
+    expect(await sentAs("TL", C, [sent, kept])).toEqual([sent]);
+    expect(await sentAs("TL", C, [kept])).toEqual([]);
+    // Cross-company: D's sent listing asked from C, and C's asked from D, are never answered.
+    expect(await sentAs("TL", C, [other])).toEqual([]);
+    expect(await sentAs("TL", D, [sent, kept])).toEqual([]);
+    expect(await sentAs("TL", D, [other])).toEqual([other]);
+  });
+
+  it("giới hạn đã khai: Đầu chủ chỉ thấy link mình gửi; máy chủ vẫn chặn căn người khác gửi", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    await sendLink(C, "BA", [X]);
+    expect(await sentAs("LA", C, [X])).toEqual([]);
+    expect(await sentAs("TL", C, [X])).toEqual([X]);
+    const res = await removerAs("LA", C)(deleteReq(X, 1), X);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "blocked", reason: "shared" });
   });
 });

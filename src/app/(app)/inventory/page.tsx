@@ -12,6 +12,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
+import { sentListingIds } from "@/modules/sharing/server";
 import { InventorySend } from "@/modules/sharing/ui";
 
 import { feeHeaders, withFees } from "../inventory-fees";
@@ -347,6 +348,8 @@ export default async function Page({ searchParams }: Props) {
           // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
           ...(data ? { words: recordWords(overrides) } : {}),
           keepers: data?.keepers,
+          // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings.
+          ...(data ? { sent: await sentListingIds(listings.map((l) => l.id)) } : {}),
           draft: DRAFT_WORDS,
         }}
       />
