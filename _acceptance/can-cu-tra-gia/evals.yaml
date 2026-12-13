@@ -69,9 +69,9 @@ evals:
     layer: ui-observed
     paths: [src/modules/listings/ui/record-parts/call-*.tsx, src/modules/listings/ui/record-parts/compare-*.tsx]
     steps:
-      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy"
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=<làn> DB_PORT=<cổng> npx playwright test -c playwright.db.config.ts <spec>`, với làn và cổng của lượt: mặc định `b14` và 5589, lượt chấm nặng `b14n` và 5590. Server nghe trên 127.0.0.1 ở cổng riêng của lượt (4000–4899), không phải 3470. Bộ chạy tự đặt DATABASE_URL tới cơ sở dữ liệu thử `dang_nhap_e2e_<lượt>` trên Postgres dùng-một-lần của làn ở 127.0.0.1, cổng của làn, nên `.env.local` không được dùng. Người đăng nhập là người dùng thử do kho gieo (tests/e2e-db/setup.ts, email @example.test). Mã đăng nhập lấy bằng hàm thử `signInWithCode` (tests/e2e-db/dang-nhap-vai.ts) từ hộp thư thử của lượt, một tệp trong thư mục tạm mà server thử ghi (LOGIN_CODE_OUTBOX). Không có tài khoản thật, không mã nào gửi ra ngoài máy; không ghi tệp nào vào cây kho; cần script thì ghi ngoài kho"
       - "Đăng nhập Đầu chủ trên Postgres của lượt có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
-      - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440)"
+      - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440; gấp cột thứ hai để ngăn đủ hai cột)"
       - "Gõ «2,6 tỷ» vào Giá đáy mới ở tab So giá, sang Tính giá rồi về So giá; chụp tab So giá"
     expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có dải ba số trên cùng, rồi ô Giá đáy mới, rồi Cùng loại trong toà; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; không cuộn ngang, không chữ bị cắt ở cả bốn ảnh sáng và tối"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
@@ -279,10 +279,10 @@ evals:
   - id: E9b
     criterion: AC-9
     executor: test
-    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e
+    cmd: bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e && bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e-db
     layer: backend-effect
     paths: [src/modules/listings/ui/record-parts/floor-*.tsx, "src/app/api/v1/listings/[id]/floor-prices/route.ts", tests/e2e/can-cu-tra-gia.spec.ts]
-    expected: "exit 0; mỗi ca trước hết khẳng định số giá đáy hiện trên tab So giá đúng dạng của formatMoney (đối chứng dương trong cùng lượt), rồi tìm vắng cả dạng thô lẫn dạng đã định dạng; ca 'khong-luu-tren-may' (sau khi tab So giá đọc giá đáy và sau khi lưu cuộc gọi có giá đáy: localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy; trả lời của cửa floor-prices mang Cache-Control: no-store); ca 'khong-o-xem' (về Xem và tab Lịch sử không có số giá đáy). Chiều đỏ: pha-thu-day-luu-tren-may → «khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt»; pha-thu-day-trong-lich-su → «khong-o-xem: giá đáy hiện ở Lịch sử hay Xem»"
+    expected: "exit 0; mỗi ca trước hết khẳng định số giá đáy hiện trên tab So giá đúng dạng của formatMoney (đối chứng dương trong cùng lượt), rồi tìm vắng cả dạng thô lẫn dạng đã định dạng; ca 'khong-luu-tren-may' (sau khi tab So giá đọc giá đáy và sau khi lưu cuộc gọi có giá đáy: localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy; trả lời của cửa floor-prices mang Cache-Control: no-store); ca 'khong-o-xem' (về Xem và tab Lịch sử không có số giá đáy); ở nhóm e2e-db: sau khi tab So giá đọc lại giá đáy từ server, localStorage, sessionStorage, IndexedDB và Cache Storage không chứa số giá đáy. Chiều đỏ: pha-thu-day-luu-tren-may → «khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt»; pha-thu-day-trong-lich-su → «khong-o-xem: giá đáy hiện ở Lịch sử hay Xem»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
