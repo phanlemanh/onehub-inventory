@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khung-luoi-va-ngan-chi-tiet-3",
-  "ghi_luc": "2026-12-13T11:37:53Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-12-13T15:55:20Z",
+  "vong_cham": 6,
   "luot": [
     {
       "vong": 1,
@@ -31,6 +31,18 @@
       "vong": 4,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 5,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 6,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -53,10 +65,14 @@
     {
       "nguon": "r3",
       "tang": "hop-dong-yeu-cau"
+    },
+    {
+      "nguon": "r6",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 3,
+    "bai-kiem-ha-tang": 4,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -71,18 +87,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      466,
-      50
+      636,
+      93
     ],
     "thuoc": [
-      6,
-      5
+      7,
+      6
     ],
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 101.73,
-    "gio_cho": 61.39,
+    "gio_may": 105.58,
+    "gio_cho": 62.29,
     "phan_tram_tuan": null
   }
 }

@@ -1,1 +1,1 @@
-n-a (driver): frames read from committed evidence files; no browser network read
+n-a (driver): frames doc tu evidence co san, khong chay server/network
