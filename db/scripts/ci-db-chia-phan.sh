@@ -8,6 +8,7 @@
 #                                               this command starts and removes, then dem over every report
 #   bash db/scripts/ci-db-chia-phan.sh --in     print the ten parts, one per line: part, steps, size, half (tabs)
 #   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 3)
+#   CHIA_PHAN_PG2_CHO    seconds to wait for the second Postgres to accept connections (default 60)
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
 #
@@ -53,6 +54,13 @@ case "$cung_luc" in
     exit 2
     ;;
 esac
+PG2_CHO="${CHIA_PHAN_PG2_CHO:-60}"
+case "$PG2_CHO" in
+  "" | *[!0-9]* | 0*)
+    echo "ci-db-chia-phan: CHIA_PHAN_PG2_CHO là số giây, từ 1 (đang là «$PG2_CHO»)" >&2
+    exit 2
+    ;;
+esac
 NHIP="${CHIA_PHAN_NHIP:-1}"
 OUT="${CI_DB_OUT:-$(mktemp -d "${TMPDIR:-/tmp}/ci-db-chia-phan.XXXXXX")}"
 mkdir -p "$OUT/nhat-ky" || exit 2
@@ -72,25 +80,65 @@ echo "ci-db-chia-phan: commit $sha · $cay_chu · cùng lúc $cung_luc · báo c
   printf 'bat_dau %s\n' "$(date +%s)"
 } >"$OUT/nhat-ky/dau.txt"
 
-# One call of ci-db.sh, its output in <log>. Each part gets an environment of its own: the run variables a caller's shell
+# One call of ci-db.sh; the caller sends its output to the part's log. Each part gets an environment of its own: the run variables a caller's shell
 # may carry (another e2e run's number, its ports, a JSON report path) would put two parts on one server or one report.
-chay() { # <log> <steps> <size> <half> [NAME=value…]
-  local log="$1" b="$2" kho="$3" nua="$4"
-  shift 4
+chay() { # <steps> <size> <half> [NAME=value…]
+  local b="$1" kho="$2" nua="$3"
+  shift 3
   env -u E2E_DB_RUN -u E2E_DB_PORT -u E2E_PORT -u PLAYWRIGHT_JSON_OUTPUT_NAME \
     BUOC="$b" CO_PHIEN_KHO="$kho" CO_PHIEN_NUA="$nua" CI_DB_OUT="$OUT" "$@" \
-    bash db/scripts/ci-db.sh >"$log" 2>&1
+    bash db/scripts/ci-db.sh
 }
 
 dat=0
 hong=""
-ghi() { # <step> <exit code> <seconds>
+ghi() { # <step> <exit code> <seconds> [why]
   if [ "$2" -eq 0 ]; then
     echo "ci-db-chia-phan: $1 đạt (mã 0, $3 giây)"
     dat=$((dat + 1))
   else
-    echo "ci-db-chia-phan: $1 HỎNG (mã $2, $3 giây)"
+    echo "ci-db-chia-phan: $1 HỎNG (mã $2, $3 giây)${4:+ — $4}"
     hong="${hong:+$hong }$1"
+  fi
+}
+
+# The second Postgres: cach-ly-bai-db runs there, beside the pool, with a chuan-bi of its own. The command starts the
+# container and removes it on every exit; one of the same name left by an earlier run is removed first.
+PG2="onehub-inventory-db-${DB_LANE:-local}-bai"
+PG2_PID="" PG2_BAT=0
+PG2_LY_DO="$OUT/nhat-ky/cach-ly-bai-db.ly-do"
+pg2_go() { docker rm -f "$PG2" >/dev/null 2>&1; }
+
+chuoi_pg2() {
+  local loi cong i=0
+  rm -f "$PG2_LY_DO"
+  docker rm -f "$PG2" >/dev/null 2>&1
+  if ! loi="$(docker run -d --name "$PG2" -e POSTGRES_PASSWORD=local-only -p 127.0.0.1::5432 postgres:16 2>&1)"; then
+    echo "Postgres 2 không dựng được: $(printf '%s\n' "$loi" | tail -n 1)" | tee "$PG2_LY_DO"
+    return 3
+  fi
+  cong="$(docker port "$PG2" 5432 2>/dev/null | head -n 1)"
+  cong="${cong##*:}"
+  case "$cong" in "" | *[!0-9]*)
+    # Without its port the chain would fall back to 5432 and run on Postgres 1.
+    echo "Postgres 2 không có cổng (docker port: «$cong»)" | tee "$PG2_LY_DO"
+    return 3
+    ;;
+  esac
+  # Over TCP inside the container: the image's first-start server listens on the socket only, then restarts.
+  until docker exec "$PG2" pg_isready -h 127.0.0.1 -U postgres -q >/dev/null 2>&1; do
+    i=$((i + 1))
+    if [ "$i" -ge "$PG2_CHO" ]; then
+      echo "Postgres 2 không sẵn sàng sau $PG2_CHO giây" | tee "$PG2_LY_DO"
+      return 3
+    fi
+    sleep 1
+  done
+  # A caller without psql names Postgres 1's container; the chain then runs psql in the second one's.
+  if [ -n "${CI_DB_CONTAINER:-}" ]; then
+    chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong" CI_DB_CONTAINER="$PG2"
+  else
+    chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong"
   fi
 }
 
@@ -104,7 +152,7 @@ P_PID=() P_BAT=() P_XONG=()
 
 bat_phan() { # <index>
   P_BAT[$1]=$(date +%s)
-  chay "$OUT/nhat-ky/${B_TEN[$1]}.log" "${B_BUOC[$1]}" "${B_KHO[$1]}" "${B_NUA[$1]}" &
+  chay "${B_BUOC[$1]}" "${B_KHO[$1]}" "${B_NUA[$1]}" >"$OUT/nhat-ky/${B_TEN[$1]}.log" 2>&1 &
   P_PID[$1]=$!
 }
 
@@ -112,7 +160,7 @@ bat_phan() { # <index>
 # Bash 3.2 has no `wait -n`: a part is finished when `kill -0` no longer finds it, and `wait <pid>` gives its code.
 chay_be() {
   local n=${#B_TEN[@]} ke=0 song=0 i ma
-  while [ "$ke" -lt "$n" ] || [ "$song" -gt 0 ]; do
+  while [ "$ke" -lt "$n" ] || [ "$song" -gt 0 ] || [ -n "$PG2_PID" ]; do
     while [ "$song" -lt "$cung_luc" ] && [ "$ke" -lt "$n" ]; do
       bat_phan "$ke"
       ke=$((ke + 1))
@@ -130,13 +178,25 @@ chay_be() {
       fi
       i=$((i + 1))
     done
+    if [ -n "$PG2_PID" ] && ! kill -0 "$PG2_PID" 2>/dev/null; then
+      wait "$PG2_PID"
+      ma=$?
+      PG2_PID=""
+      ghi cach-ly-bai-db "$ma" "$(($(date +%s) - PG2_BAT))" "$(cat "$PG2_LY_DO" 2>/dev/null)"
+    fi
   done
 }
 
 # chuan-bi once on Postgres 1, before any part: two parts recreating the login role at once would break each other.
 t=$(date +%s)
-chay "$OUT/nhat-ky/chuan-bi.log" chuan-bi "" ""
+chay chuan-bi "" "" >"$OUT/nhat-ky/chuan-bi.log" 2>&1
 ma=$?
 ghi chuan-bi "$ma" "$(($(date +%s) - t))"
 [ "$ma" -eq 0 ] || exit 1
+
+trap pg2_go EXIT
+PG2_BAT=$(date +%s)
+chuoi_pg2 >"$OUT/nhat-ky/cach-ly-bai-db.log" 2>&1 &
+PG2_PID=$!
 chay_be
+[ -z "$hong" ]

@@ -3,7 +3,14 @@
 // docker and the parts are fakes that log what they were given and fail on demand. Blocks are named «(1Z-<n>)» after
 // the criteria; _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh runs one block at a time.
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -108,7 +115,7 @@ case "$1" in
     [ -n "\${FAIL_DOCKER_RUN:-}" ] && { echo "docker: port is already allocated" >&2; exit 125; }
     [ -f "$st" ] && { echo "docker: Conflict. The container name is already in use" >&2; exit 125; }
     : > "$st"; echo 0123456789ab; exit 0 ;;
-  port) echo "127.0.0.1:55432"; exit 0 ;;
+  port) [ -n "\${NO_PORT:-}" ] && exit 0; echo "127.0.0.1:55432"; exit 0 ;;
   exec) [ -n "\${PG_NOT_READY:-}" ] && exit 2; exit 0 ;;
 esac
 exit 0
@@ -254,7 +261,7 @@ function calls(lines: string[]): Call[] {
     if (!m) return [];
     const env = Object.fromEntries(
       (m[3] ?? "")
-        .split(" ")
+        .split(/ (?=[A-Z_]+=)/)
         .map((kv) => [kv.slice(0, kv.indexOf("=")), kv.slice(kv.indexOf("=") + 1)]),
     );
     return [{ ten: m[1] ?? "", start: Number(m[2]), end: ends.get(m[1] ?? "") ?? Infinity, env }];
@@ -421,5 +428,120 @@ describe("moi phan mot bo rieng, dong dau (1Z-4)", () => {
     expect(checkHeader(readFileSync(join(d, "out/nhat-ky/dau.txt"), "utf8"))).toMatch(
       /^1Z-4 HONG: header lacks cay/,
     );
+  });
+});
+
+const PG2 = "onehub-inventory-db-t-bai";
+
+/** AC-3's check: the command leaves no container behind and its last docker call removes the second Postgres. */
+export function checkContainer(d: string, docker: string[]): string | null {
+  if (existsSync(join(d, "log/container")) || docker.at(-1) !== `rm -f ${PG2}`)
+    return `1Z-3 HONG: container left (last docker call: ${docker.at(-1) ?? "none"})`;
+  return null;
+}
+
+describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
+  const lifecycle = [
+    `rm -f ${PG2}`,
+    `run -d --name ${PG2} -e POSTGRES_PASSWORD=local-only -p 127.0.0.1::5432 postgres:16`,
+    `port ${PG2} 5432`,
+    `exec ${PG2} pg_isready -h 127.0.0.1 -U postgres -q`,
+    `rm -f ${PG2}`,
+  ];
+
+  it("green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db on its port while the pool runs, removed", () => {
+    const d = world();
+    const r = run(d, { DB_PORT: "5999" });
+    expect(r.code).toBe(0);
+    expect(r.docker).toEqual(lifecycle);
+    expect(checkContainer(d, r.docker)).toBeNull();
+    const cs = calls(r.calls);
+    const chain = cs.find((c) => c.ten === "cach-ly-bai-db");
+    expect(chain?.env).toMatchObject({
+      BUOC: "chuan-bi cach-ly bai-db",
+      DB_PORT: "55432",
+      KHO: "",
+      NUA: "",
+    });
+    const lastEnd = Math.max(...cs.filter((c) => BROWSER.includes(c.ten)).map((c) => c.end));
+    expect(chain?.start).toBeLessThan(lastEnd);
+    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db"))
+      expect(c.env["DB_PORT"]).toBe("5999");
+    expect(r.text).toMatch(/^ci-db-chia-phan: cach-ly-bai-db đạt \(mã 0, \d+ giây\)$/m);
+  });
+
+  it("a red part: the container is still removed", () => {
+    const d = world();
+    const r = run(d, { FAIL_KHONG_PHIEN: "1" });
+    expect(r.code).toBe(1);
+    expect(r.docker).toEqual(lifecycle);
+    expect(checkContainer(d, r.docker)).toBeNull();
+  });
+
+  it("a container of the same name left over: removed before the new one starts", () => {
+    const d = world({ leftover: true });
+    const r = run(d);
+    expect(r.code).toBe(0);
+    expect(r.docker).toEqual(lifecycle);
+    expect(checkContainer(d, r.docker)).toBeNull();
+  });
+
+  it("psql in a container (CI_DB_CONTAINER): the chain uses the second Postgres's own container", () => {
+    const d = world();
+    const cs = calls(run(d, { CI_DB_CONTAINER: "pg1" }).calls);
+    expect(cs.find((c) => c.ten === "cach-ly-bai-db")?.env["CONT"]).toBe(PG2);
+    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db")) expect(c.env["CONT"]).toBe("pg1");
+  });
+
+  it.each([
+    [
+      "docker run fails (port taken)",
+      { FAIL_DOCKER_RUN: "1" },
+      "Postgres 2 không dựng được: docker: port is already allocated",
+    ],
+    [
+      "never ready",
+      { PG_NOT_READY: "1", CHIA_PHAN_PG2_CHO: "2" },
+      "Postgres 2 không sẵn sàng sau 2 giây",
+    ],
+    [
+      "no host port (the chain would land on Postgres 1)",
+      { NO_PORT: "1" },
+      "Postgres 2 không có cổng \\(docker port: «»\\)",
+    ],
+  ])(
+    "%s: cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+    (_, env, why) => {
+      const d = world();
+      const t = Date.now();
+      const r = run(d, env);
+      expect(Date.now() - t).toBeLessThan(30_000);
+      expect(r.code).toBe(1);
+      expect(r.text).toContain(`ci-db-chia-phan: cach-ly-bai-db HỎNG`);
+      expect(r.text).toMatch(
+        new RegExp(`^ci-db-chia-phan: cach-ly-bai-db HỎNG \\(mã \\d+, \\d+ giây\\) — ${why}$`, "m"),
+      );
+      const cs = calls(r.calls);
+      expect(cs.map((c) => c.ten)).not.toContain("cach-ly-bai-db");
+      expect(checkPool(cs, 3)).toBeNull();
+      expect(checkContainer(d, r.docker)).toBeNull();
+    },
+  );
+
+  it("CHIA_PHAN_PG2_CHO not a whole number of seconds: exit 2 before anything runs", () => {
+    const d = world();
+    const r = run(d, { CHIA_PHAN_PG2_CHO: "0" });
+    expect(r.code).toBe(2);
+    expect(r.text).toMatch(/^ci-db-chia-phan: CHIA_PHAN_PG2_CHO/m);
+    expect(r.calls).toEqual([]);
+    expect(r.docker).toEqual([]);
+  });
+
+  it("break: a copy that does not remove the container on exit is caught", () => {
+    const broken = source().replace(/^trap pg2_go EXIT$/m, "");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const r = run(d);
+    expect(checkContainer(d, r.docker)).toMatch(/^1Z-3 HONG: container left/);
   });
 });
