@@ -5,7 +5,7 @@ slug: ci-db-chia-phan-tren-may
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: verified
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-13
 design_doc: _acceptance/ci-db-chia-phan-tren-may/design.md
@@ -116,3 +116,8 @@ giữ điều kiện để tách ấy còn đúng (không biến kế thừa), A
 - Lượt đo của AC-7, AC-8 chạy một lần ở S3, trên máy chấm phụ theo luật 34 của đợt (khoảng 71 + 40–45 phút máy); lượt chấm
   S4 đọc kết quả đã lưu, không chạy lại hai lượt — viết theo khuyến nghị của Hỏi-1; chủ kho chọn để lượt chấm tự chạy lượt
   chia phần thì E7, E8 đổi theo trước khi viết mã.
+- Giới hạn đã biết (13/12, giám sát quyết U-1312-22): lượt đo lại sau khi gộp nhánh chính (`do/noi-duoi`, `do/chia-phan`
+  ở mức 2) chạy trên Mac Studio, không phải máy chấm phụ — lưới trước khi đẩy chặn mọi lệnh đẩy, kể cả sang máy chấm phụ,
+  khi bằng chứng vòng 1 đã cũ so với nhánh chính, và giám sát không cho đi đường lưới không thấy. Lượt mức 3
+  (`do/chia-phan-3`) là lượt đo ở 340dc53b đã dẫn tới hạ mặc định, giữ làm căn cứ của AC-8; lượt cũ ở mức 2 và lượt nối
+  đuôi cũ cất ở `do/luot-340dc53b/`.
