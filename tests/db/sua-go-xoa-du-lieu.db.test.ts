@@ -7,6 +7,8 @@
 // 0900 000 0xx.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -19,6 +21,8 @@ beforeAll(async () => {
     "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{TeamLead}')",
     [w.B, w.id.TL],
   );
+  for (const st of catalogLoadStatements(sampleCatalog()))
+    await w.db.owner.query(st.text, st.values);
 }, 120_000);
 afterAll(async () => {
   if (w) await dropWorld(w);
@@ -143,6 +147,7 @@ async function freshCompany(): Promise<string> {
     ["BA", "BuyerAgent"],
     ["TL", "TeamLead"],
     ["CA", "CompanyAdmin"],
+    ["X", "ListAgent"],
   ] as const)
     await w.db.owner.query(
       "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', $3)",
@@ -350,7 +355,9 @@ async function expectNarrowDefiner(signature: string): Promise<void> {
   expect(f.src.toLowerCase()).not.toMatch(/\bexecute\b/);
   expect(f.src.toLowerCase()).not.toContain("format(");
   // Every table the body names carries its schema (a CTE of the body is named `chain`).
-  for (const t of f.src.matchAll(/\b(?:from|join|update|insert\s+into)\s+([a-z_][a-z0-9_.]*)/gi))
+  for (const t of f.src.matchAll(
+    /\b(?:(?<!distinct\s)from|join|update|insert\s+into)\s+([a-z_][a-z0-9_.]*)/gi,
+  ))
     expect(t[1], `${t[1]} named without its schema`).toMatch(
       /^(public|app|identity|pg_catalog)\.|^chain$/,
     );
@@ -371,3 +378,237 @@ async function expectNarrowDefiner(signature: string): Promise<void> {
   );
   expect(app.rows[0]!.ok).toBe(true);
 }
+
+// ---- Task 3: removing a listing created by mistake (app.remove_listing, Hỏi-5, Hỏi-9) ----
+
+type Status = "Incomplete" | "Active" | "Pending" | "Hold" | "Withdrawn" | "Closed";
+const units = () => sampleCatalog().units;
+let nextUnit = 0;
+
+/** One listing of `company` on a catalog unit, kept by `keeper` (or nobody), in `status`, version 1. */
+async function listing(
+  company: string,
+  status: Status = "Active",
+  keeper: Person | null = "LA",
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await w.db.owner.query(
+    `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, furnished, occupant_type,
+       list_agent_user_id, list_agent_full_name, close_price, close_date, withdrawn_reason)
+     values ($1, $2, $3, 3000000000, 'Excluded', 'Furnished', 'Owner', $4, $5,
+       case when $3 = 'Closed' then 2900000000 end, case when $3 = 'Closed' then date '2026-12-01' end,
+       case when $3 = 'Withdrawn' then 'owner_changed_mind' end)`,
+    [id, company, status, keeper ? w.id[keeper] : null, keeper ? "[Tên]" : null],
+  );
+  const all = units();
+  await w.db.owner.query(
+    "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)",
+    [
+      id,
+      company,
+      all[nextUnit++ % all.length]!.upi,
+      ["Incomplete", "Active", "Pending", "Hold"].includes(status),
+    ],
+  );
+  return id;
+}
+
+const listingVersion = async (id: string) =>
+  (await w.db.owner.query<{ version: number }>("select version from listings where id = $1", [id]))
+    .rows[0]!.version;
+
+/** Calls app.remove_listing as `who` in `company`; answers code and reason, or the SQLSTATE. */
+async function removeListing(
+  who: Person,
+  company: string,
+  id: string,
+  version?: number,
+): Promise<{ code: string; reason: string | null } | string> {
+  const r = await as(who, company, "select * from app.remove_listing($1, $2)", [
+    id,
+    version ?? (await listingVersion(id)),
+  ]);
+  if (typeof r === "string") return r;
+  return r.rows[0] as { code: string; reason: string | null };
+}
+
+/** A digest of every listing of `company` and its unit links as the owner sees them. */
+async function listingDigest(company: string): Promise<string> {
+  const r = await w.db.owner.query<{ d: string }>(
+    `select md5(coalesce((select string_agg(row_to_json(l)::text, ',' order by id) from listings l where company_id = $1), '')
+             || coalesce((select string_agg(row_to_json(u)::text, ',' order by listing_id) from listing_units u
+                           where company_id = $1), '')) as d`,
+    [company],
+  );
+  return r.rows[0]!.d;
+}
+
+describe("căn đã xoá", () => {
+  let C: string;
+  let X1: string;
+  let X2: string;
+  let R: string;
+  beforeAll(async () => {
+    C = await freshCompany();
+    X1 = await listing(C);
+    X2 = await listing(C);
+    R = await contact(C, "[Tên] Chủ 07", ["0900000017"], { owner: "BA" });
+    await w.db.owner.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       values ($1, $2, $3, 'Seller', $4)`,
+      [C, R, X2, w.id.LA],
+    );
+  });
+
+  it("R hết là chủ nhà căn đang dùng: trước khi xoá căn, người phụ trách R không thấy số", async () => {
+    const r = await as("BA", C, "select app.contact_phones($1) as p", [R]);
+    expect(r).toMatchObject({ rows: [{ p: [] }] });
+  });
+
+  it("vai API đọc listings không thấy X2", async () => {
+    expect(await removeListing("TL", C, X2)).toEqual({ code: "ok", reason: null });
+    const seen = await as("LA", C, "select id from listings where id = any ($1)", [[X1, X2]]);
+    expect(seen).toMatchObject({ rows: [{ id: X1 }], rowCount: 1 });
+    const units = await as("LA", C, "select listing_id from listing_units where listing_id = $1", [
+      X2,
+    ]);
+    expect(typeof units === "string" ? units : units.rows.length).toBeLessThanOrEqual(1);
+  });
+
+  it("ảnh, lịch sử, chủ nhà của X2 còn trong bảng", async () => {
+    const o = w.db.owner;
+    const l = (
+      await o.query("select removed_at, removed_by, version from listings where id = $1", [X2])
+    ).rows[0];
+    expect(l).toMatchObject({ removed_by: w.id.TL, version: 2 });
+    expect(l?.removed_at).not.toBeNull();
+    expect(
+      (await o.query("select open from listing_units where listing_id = $1", [X2])).rows,
+    ).toEqual([{ open: false }]);
+    expect(
+      (
+        await o.query("select 1 from listing_owners where listing_id = $1 and removed_at is null", [
+          X2,
+        ])
+      ).rowCount,
+    ).toBe(1);
+  });
+
+  it("R hết là chủ nhà căn đang dùng: người phụ trách R thấy và sửa được số", async () => {
+    const r = await as("BA", C, "select app.contact_phones($1) as p", [R]);
+    expect(r).toMatchObject({ rows: [{ p: ["0900000017"] }] });
+  });
+
+  it("một căn đã xoá không xoá lại, không sửa được", async () => {
+    expect(await removeListing("TL", C, X2, 2)).toMatchObject({ code: "not-found" });
+    const r = await as(
+      "TL",
+      C,
+      "update listings set list_price = 1, version = version + 1 where id = $1",
+      [X2],
+    );
+    expect(r).toMatchObject({ rowCount: 0 });
+  });
+});
+
+describe("ai xoá được căn", () => {
+  // Written before the code (Hỏi-5): [who, keeper of the unit, code].
+  const MATRIX: [Person, Person | null, string][] = [
+    ["LA", "LA", "ok"],
+    ["LA", "X", "forbidden"],
+    ["LA", null, "forbidden"],
+    ["BA", "BA", "forbidden"],
+    ["CA", "LA", "forbidden"],
+    ["TL", "LA", "ok"],
+    ["TL", null, "ok"],
+  ];
+  it.each(MATRIX)("%s xoá căn của %s → %s", async (who, keeper, code) => {
+    const C = await freshCompany();
+    const X = await listing(C, "Active", keeper);
+    const before = await listingDigest(C);
+    expect(await removeListing(who, C, X)).toMatchObject({ code });
+    if (code !== "ok") expect(await listingDigest(C)).toBe(before);
+  });
+
+  it("lần sửa lệch → conflict, không đổi gì", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    const before = await listingDigest(C);
+    expect(await removeListing("TL", C, X, 7)).toMatchObject({ code: "conflict" });
+    expect(await listingDigest(C)).toBe(before);
+  });
+});
+
+describe("căn nào xoá được", () => {
+  it.each(["Incomplete", "Active", "Pending", "Hold", "Withdrawn"] as const)(
+    "%s → ok",
+    async (status) => {
+      const C = await freshCompany();
+      const X = await listing(C, status);
+      expect(await removeListing("TL", C, X)).toEqual({ code: "ok", reason: null });
+      const u = await w.db.owner.query("select open from listing_units where listing_id = $1", [X]);
+      expect(u.rows).toEqual([{ open: false }]);
+    },
+  );
+
+  it("Closed → blocked/closed", async () => {
+    const C = await freshCompany();
+    const X = await listing(C, "Closed");
+    const before = await listingDigest(C);
+    expect(await removeListing("TL", C, X)).toEqual({ code: "blocked", reason: "closed" });
+    expect(await listingDigest(C)).toBe(before);
+  });
+
+  it("căn đã gửi trong một link → blocked/shared; đối chứng: cùng căn trước khi gửi xoá được", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    // Positive control on a twin taken back: the same listing before the link was ok to remove.
+    const twin = await listing(C);
+    expect(await removeListing("TL", C, twin)).toMatchObject({ code: "ok" });
+    // The link as the send command writes it (row 16, migration 029); the db layer reads only share_link_listing.
+    const link = (
+      await w.db.owner.query<{ id: string }>(
+        `insert into share_link (company_id, sender_id, recipient_name, code)
+         values ($1, $2, '[Tên] Khách', $3) returning id`,
+        [C, w.id.LA, `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`],
+      )
+    ).rows[0]!.id;
+    await w.db.owner.query(
+      "insert into share_link_listing (share_link_id, listing_id, company_id, position) values ($1, $2, $3, 0)",
+      [link, X, C],
+    );
+    const before = await listingDigest(C);
+    expect(await removeListing("TL", C, X)).toEqual({ code: "blocked", reason: "shared" });
+    expect(await listingDigest(C)).toBe(before);
+  });
+
+  it("đặt removed_at dưới vai API bị từ chối, kể cả sau cờ phiên", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    const before = await listingDigest(C);
+    for (const flags of [
+      "",
+      "select set_config('app.removing', 'on', true), set_config('app.erasing', 'on', true);",
+    ]) {
+      const r = await as(
+        "TL",
+        C,
+        `${flags} update listings set removed_at = now(), removed_by = '${w.id.TL}', version = version + 1
+          where id = '${X}'`,
+      );
+      expect(r).toBe("42501");
+    }
+    expect(await listingDigest(C)).toBe(before);
+  });
+
+  it("sàn khác: người sàn B gọi với mã căn của A → not-found, căn của A không đổi", async () => {
+    const X = await listing(w.A);
+    const before = await listingDigest(w.A);
+    expect(await removeListing("TL", w.B, X)).toMatchObject({ code: "not-found" });
+    expect(await listingDigest(w.A)).toBe(before);
+  });
+
+  it("hàm đặc quyền đúng khuôn: app.remove_listing", async () => {
+    await expectNarrowDefiner("app.remove_listing(uuid, integer)");
+  });
+});

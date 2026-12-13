@@ -7,6 +7,9 @@
 -- Hàm đặc quyền app.erase_contact theo năm điều của giám sát (G 14/12): sàn lấy từ phiên, search_path cố định và tên bảng
 -- đủ schema, chỉ vai API gọi được, gọi chéo sàn không đổi gì, một việc hẹp không SQL động. Trigger chỉ cho đặt dấu xoá khi
 -- người chạy câu lệnh là chủ hàm, không tin cờ phiên.
+-- Phần căn: xoá một căn tạo nhầm giữ dòng, đặt removed_at, removed_by; luật đọc của căn giấu nó khỏi mọi màn, ảnh, lịch
+-- sử, chủ nhà ở lại trong bảng (Hỏi-9). Căn đã bán hay đã cho thuê, và căn đã gửi cho khách trong một link, không xoá
+-- được (Hỏi-5). Hàm đặc quyền app.remove_listing theo cùng năm điều.
 
 -- 1. Dấu xoá. «Rỗng» là null: dòng đã xoá thì năm cột cá nhân null, dòng chưa xoá thì tên và số không null như trước.
 alter table contacts
@@ -25,7 +28,27 @@ alter table contacts
            or (erased_at is not null and full_name is null and phones is null and phone_key is null
                and email is null and notes is null));
 
--- 2. Luật sửa của 028 (mục 6), thêm hai nhánh ở đầu: liên hệ đã xoá không đổi nữa; dấu xoá chỉ do app.erase_contact đặt
+-- 2. Dấu xoá của căn. Chỉ app.remove_listing đặt nó (người chạy câu lệnh là chủ hàm); căn đã xoá không đổi nữa.
+alter table listings
+  add column removed_at timestamptz,
+  add column removed_by uuid,
+  add constraint listings_removed_with_whom check ((removed_at is null) = (removed_by is null));
+create function app.listing_remove_guard() returns trigger language plpgsql as $f$
+begin
+  if old.removed_at is not null then
+    raise exception 'listings: listing removed, it does not change' using errcode = '42501';
+  end if;
+  if (new.removed_at, new.removed_by) is distinct from (old.removed_at, old.removed_by)
+     and current_user <> 'quy_hang_identity' then
+    raise exception 'listings: only app.remove_listing removes a listing' using errcode = '42501';
+  end if;
+  return new;
+end $f$;
+revoke all on function app.listing_remove_guard() from public;
+create trigger listing_remove_guard before update on listings
+  for each row execute function app.listing_remove_guard();
+
+-- 3. Luật sửa của 028 (mục 6), thêm hai nhánh ở đầu: liên hệ đã xoá không đổi nữa; dấu xoá chỉ do app.erase_contact đặt
 --    (người chạy câu lệnh là chủ hàm). Nhánh xoá đi trước khoá dòng đã gỡ, để chuỗi gộp làm rỗng được. Phần còn lại giữ
 --    nguyên của 028.
 create or replace function app.contact_change_guard() returns trigger language plpgsql as $f$
@@ -87,7 +110,7 @@ begin
   return new;
 end $f$;
 
--- 3. Hàm đặc quyền thứ 15: xoá tên và số của một liên hệ ở sàn của phiên, cùng mọi liên hệ đã gộp về nó (mọi tầng).
+-- 4. Hàm đặc quyền thứ 15: xoá tên và số của một liên hệ ở sàn của phiên, cùng mọi liên hệ đã gộp về nó (mọi tầng).
 --    Trả một mã: ok (kèm lần sửa mới) · forbidden · not-found (không có ở sàn của phiên, kể cả mã của sàn khác) · erased
 --    · conflict (lần sửa lệch) · invalid (ngày nhận yêu cầu trống hay sau hôm nay giờ Việt Nam). Không đọc, không trả dữ
 --    liệu cá nhân. Đặt removed_at, removed_by khi còn trống để luật sẵn có tự áp: rời lưới, không tra ra theo số, chỉ mục
@@ -156,7 +179,78 @@ revoke create on schema app from quy_hang_identity;
 revoke all on function app.erase_contact(uuid, integer, date) from public;
 grant execute on function app.erase_contact(uuid, integer, date) to quy_hang_app;
 
--- 4. Hai hàm đọc số của 022 và 028 bỏ qua liên hệ đã xoá (số đã null; điều kiện viết ra cho rõ). Thân giữ nguyên của 028.
+-- 5. Hàm đặc quyền thứ 16: xoá một căn tạo nhầm ở sàn của phiên. Trả một mã: ok · forbidden (removeListing không cho:
+--    «của tôi» là căn mình giữ) · not-found (không có ở sàn của phiên, hay đã xoá) · conflict (lần sửa lệch) · blocked kèm
+--    lý do closed (Đã bán, Đã cho thuê) hay shared (đã gửi cho khách trong một link). Đóng chỗ của căn ở hai bảng liên
+--    kết căn, để căn ấy chào lại được.
+create function app.remove_listing(p_id uuid, p_version integer)
+  returns table (code text, reason text)
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+#variable_conflict use_column
+declare
+  v_company uuid := app.current_company_id();
+  v_user    uuid := identity.session_user_id();
+  v_scope   text := app.allowed('removeListing');
+  v_version integer;
+  v_status  text;
+  v_keeper  uuid;
+begin
+  if v_company is null or v_user is null or v_scope is null then
+    return query select 'forbidden'::text, null::text;
+    return;
+  end if;
+  select l.version, l.standard_status, l.list_agent_user_id into v_version, v_status, v_keeper
+    from public.listings l
+   where l.id = p_id and l.company_id = v_company and l.removed_at is null
+     for update;
+  if not found then
+    return query select 'not-found'::text, null::text;
+    return;
+  end if;
+  if not (v_scope = 'company' or (v_scope = 'own' and v_keeper is not distinct from v_user)) then
+    return query select 'forbidden'::text, null::text;
+    return;
+  end if;
+  if v_version <> p_version then
+    return query select 'conflict'::text, null::text;
+    return;
+  end if;
+  if v_status = 'Closed' then
+    return query select 'blocked'::text, 'closed'::text;
+    return;
+  end if;
+  if exists (select from public.share_link_listing s where s.listing_id = p_id and s.company_id = v_company) then
+    return query select 'blocked'::text, 'shared'::text;
+    return;
+  end if;
+  update public.listings l
+     set removed_at = now(), removed_by = v_user, version = l.version + 1, updated_at = now()
+   where l.id = p_id and l.company_id = v_company;
+  update public.listing_units u set open = false where u.listing_id = p_id and u.company_id = v_company and u.open;
+  update public.listing_pending_units u set open = false
+   where u.listing_id = p_id and u.company_id = v_company and u.open;
+  return query select 'ok'::text, null::text;
+end $$;
+grant select (id, company_id, version, standard_status, list_agent_user_id, removed_at) on listings to quy_hang_identity;
+grant update (removed_at, removed_by, version, updated_at) on listings to quy_hang_identity;
+grant select (listing_id, company_id, open) on listing_units, listing_pending_units to quy_hang_identity;
+grant update (open) on listing_units, listing_pending_units to quy_hang_identity;
+grant select (listing_id, company_id) on share_link_listing to quy_hang_identity;
+grant create on schema app to quy_hang_identity;
+alter function app.remove_listing(uuid, integer) owner to quy_hang_identity;
+revoke create on schema app from quy_hang_identity;
+revoke all on function app.remove_listing(uuid, integer) from public;
+grant execute on function app.remove_listing(uuid, integer) to quy_hang_app;
+
+-- 6. Luật đọc: căn đã xoá rời mọi lối đọc của vai API (Hỏi-9). Luật thu hẹp đứng cạnh hai luật sẵn có, không thay chúng.
+create policy listings_read_not_removed on listings as restrictive for select
+  using (removed_at is null);
+
+-- 7. Hai hàm đọc số của 022 và 028 bỏ qua liên hệ đã xoá (số đã null; điều kiện viết ra cho rõ); app.contact_phones
+--    cũng không tính căn đã xoá (một liên hệ chỉ là chủ nhà căn đã xoá thì không còn là chủ nhà căn đang dùng). Phần
+--    còn lại giữ nguyên của 028.
 create or replace function app.contact_phones(contact uuid) returns text[]
   language plpgsql stable security definer
   set search_path = pg_catalog, pg_temp
@@ -181,7 +275,7 @@ begin
        select from public.listing_owners o
          join public.listings l on l.id = o.listing_id and l.company_id = o.company_id
         where o.contact_id = contact and o.company_id = v_company and o.removed_at is null
-          and (v_view = 'company' or l.list_agent_user_id = v_user)) then
+          and l.removed_at is null and (v_view = 'company' or l.list_agent_user_id = v_user)) then
     return string_to_array(c.phones, ', ');
   end if;
   if v_update = 'company' then
@@ -189,7 +283,9 @@ begin
   end if;
   if v_update = 'own' and c.owner_member = v_user
      and not exists (select from public.listing_owners o
-                      where o.contact_id = contact and o.company_id = v_company and o.removed_at is null) then
+                       join public.listings l on l.id = o.listing_id and l.company_id = o.company_id
+                      where o.contact_id = contact and o.company_id = v_company and o.removed_at is null
+                        and l.removed_at is null) then
     return string_to_array(c.phones, ', ');
   end if;
   return '{}';
@@ -224,18 +320,23 @@ begin
   return v_id;
 end $$;
 
--- Vai API đọc ba cột dấu xoá (màn hiện «Đã xoá theo yêu cầu»); ghi chúng thì trigger ở mục 2 từ chối.
-grant select (erased_at, erased_by, erase_requested_on) on contacts to quy_hang_app;
+-- 8. Vai API không đọc ba cột dấu xoá: tên trống là dấu đã xoá (ràng buộc contacts_erased_empty), nên màn hiện «Đã xoá
+--    theo yêu cầu» không cần cửa cột mới. Ghi các cột ấy thì trigger ở mục 2 và 3 từ chối. Ba vai của Supabase không gọi
+--    được hai hàm mới.
 do $$
 declare r text;
 begin
   foreach r in array array['anon', 'authenticated', 'service_role'] loop
     if exists (select from pg_roles where rolname = r) then
       execute format('revoke all on function app.erase_contact(uuid, integer, date) from %I', r);
+      execute format('revoke all on function app.remove_listing(uuid, integer) from %I', r);
+      execute format('revoke all on function app.listing_remove_guard() from %I', r);
     end if;
   end loop;
 end $$;
 
--- 5. Bảng quyền (hàng 9a): ô của eraseContactPersonalData, chép từ ontology/actions.yaml (Hỏi-6 của hàng 9e).
+-- 9. Bảng quyền (hàng 9a): ô của hai thao tác, chép từ ontology/actions.yaml (Hỏi-6 của hàng 9e).
 insert into app.permissions (action, role, scope) values
+  ('removeListing', 'ListAgent', 'own'),
+  ('removeListing', 'TeamLead', 'company'),
   ('eraseContactPersonalData', 'TeamLead', 'company');
