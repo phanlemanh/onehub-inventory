@@ -12,6 +12,8 @@ import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany } from "@/modules/identity/with-company";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { createRemoveListingHandler } from "@/modules/listings/remove";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -75,7 +77,6 @@ async function erase(
   return r.rows[0] as { code: string; version: number | null };
 }
 
-let n = 0;
 /** One contact of `company` written as the owner, with its id. */
 async function contact(
   company: string,
@@ -89,7 +90,6 @@ async function contact(
     removed?: boolean;
   } = {},
 ): Promise<string> {
-  n += 1;
   const by = w.id[extra.owner ?? "LA"];
   const merged = extra.mergedInto ?? null;
   return (
@@ -707,5 +707,80 @@ describe("xoá tên và số", () => {
     expect(row?.erased_at).not.toBeNull();
     const after = await textOf(C);
     for (const s of OLD) expect(after, s).not.toContain(s);
+  });
+});
+
+// ---- Task 6: the remove command over HTTP, on the real database ----
+
+function removerAs(who: Person, company: string) {
+  return createRemoveListingHandler({
+    door: async (_req: Request, action: ActionName) => {
+      const r = await w.db.owner.query<{ scope: string | null }>(
+        `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
+          where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
+        [company, w.id[who], action],
+      );
+      const scope = r.rows[0]?.scope ?? null;
+      if (!scope) return "forbidden" as const;
+      return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
+    },
+    withCompany,
+  });
+}
+
+const deleteReq = (id: string, version: number) =>
+  new Request(`http://x/api/v1/listings/${id}`, {
+    method: "DELETE",
+    body: JSON.stringify({ version }),
+  });
+
+describe("xoá căn", () => {
+  it("qua lệnh thật: 204, dòng ở lại, chỗ của căn đóng, căn ấy chào lại được; Bảng hàng không còn căn", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    const upi = (
+      await w.db.owner.query<{ upi: string }>(
+        "select upi from listing_units where listing_id = $1",
+        [X],
+      )
+    ).rows[0]!.upi;
+    const res = await removerAs("LA", C)(deleteReq(X, 1), X);
+    expect(res.status).toBe(204);
+    expect(
+      (await w.db.owner.query("select removed_by from listings where id = $1", [X])).rows,
+    ).toEqual([{ removed_by: w.id.LA }]);
+    // The unit is free: a new listing takes the open place of the same unit.
+    const again = crypto.randomUUID();
+    await w.db.owner.query(
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+       values ($1, $2, 'Active', 3000000000, $3, '[Tên]')`,
+      [again, C, w.id.LA],
+    );
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [again, C, upi],
+    );
+    const read = await withCompany(w.pool, { userId: w.id.TL, companyId: C }, (c) =>
+      readInventory(c, w.id.TL),
+    );
+    const ids = JSON.stringify(read);
+    expect(ids).toContain(again);
+    expect(ids).not.toContain(X);
+    // A second remove, or a remove of someone who had the record open: not found.
+    expect((await removerAs("TL", C)(deleteReq(X, 2), X)).status).toBe(404);
+  });
+
+  it("đã bán → 409 blocked closed; không phải căn mình giữ → 403", async () => {
+    const C = await freshCompany();
+    const sold = await listing(C, "Closed");
+    const res = await removerAs("TL", C)(deleteReq(sold, 1), sold);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "blocked", reason: "closed" });
+    const other = await listing(C, "Active", "X");
+    expect((await removerAs("LA", C)(deleteReq(other, 1), other)).status).toBe(403);
+    const stale = await listing(C);
+    const conflict = await removerAs("TL", C)(deleteReq(stale, 9), stale);
+    expect(conflict.status).toBe(409);
+    expect(await conflict.json()).toEqual({ error: "conflict", latest: { version: 1 } });
   });
 });

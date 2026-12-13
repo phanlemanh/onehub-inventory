@@ -18,6 +18,7 @@ import { noReveals, readToday, type RevealsReader, type TodayData } from "./toda
 import { readInventory } from "./inventory-read";
 import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
+import { createRemoveListingHandler } from "./remove";
 import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
 import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
@@ -132,6 +133,14 @@ export function unitSearchHandlers(): UnitSearchHandlers {
 export function listingsHandlers(): ListingsHandlers {
   listingHandlers ??= createListingsHandlers({ door: actionDoor, withCompany });
   return listingHandlers;
+}
+
+let removeHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
+
+/** Row 18b: DELETE /api/v1/listings/[id], removing a listing created by mistake (app.remove_listing). */
+export function removeListingHandler(): (req: Request, id: string) => Promise<Response> {
+  removeHandler ??= createRemoveListingHandler({ door: actionDoor, withCompany });
+  return removeHandler;
 }
 
 let historyHandlers: EventsHandlers | undefined;
