@@ -23,6 +23,7 @@ import {
   type ContactType,
   type LeadSource,
 } from "./contacts";
+import { EraseBody, eraseContact, vnToday } from "./erase";
 import { createLookupLimit } from "./lookup-limit";
 import type { OwnersDeps } from "./owners-http";
 import { readPhone } from "./phone";
@@ -45,6 +46,7 @@ export type ContactsErrorCode =
   | "number-taken"
   | "conflict"
   | "still-owner"
+  | "erased"
   | "rate-limited";
 
 const STATUS: Record<ContactsErrorCode, number> = {
@@ -56,6 +58,8 @@ const STATUS: Record<ContactsErrorCode, number> = {
   "number-taken": 409,
   conflict: 409,
   "still-owner": 409,
+  // Row 18b: the contact's name and number were erased at that person's request; nothing more is done on it.
+  erased: 409,
   "rate-limited": 429,
   "server-error": 500,
 };
@@ -99,6 +103,8 @@ export interface ContactsHandlers {
   reveal(req: Request, id: string): Promise<Response>;
   remove(req: Request, id: string): Promise<Response>;
   merge(req: Request, id: string): Promise<Response>;
+  /** Row 18b: erase the contact's name and number at that person's request (POST /api/v1/contacts/[id]/erase). */
+  erase(req: Request, id: string): Promise<Response>;
 }
 
 /** One usage line: who did what on which contact, and how it ended. Never a name, never a number. */
@@ -227,6 +233,19 @@ export async function contactListOf(client: DbClient, me: string): Promise<Conta
 /** One active contact as the viewer reads it, or none. */
 async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
   return (await rowsOf<Row>(client, `${ROW_SQL} and c.id = $1`, [id]))[0];
+}
+
+/**
+ * Why a contact is not among the active ones: erased (an empty name is the mark, held by contacts_erased_empty in
+ * migration 039) answers 409 erased before any other check; anything else, gone or of another company, is not found.
+ */
+async function absent(client: DbClient, ids: readonly string[]): Promise<never> {
+  const erased = await rowsOf<{ id: string }>(
+    client,
+    "select id from contacts where id = any ($1::uuid[]) and full_name is null",
+    [ids],
+  );
+  throw new Refused(erased.length > 0 ? "erased" : "not-found");
 }
 
 async function itemById(client: DbClient, door: OpenedDoor, id: string): Promise<ContactListItem> {
@@ -380,7 +399,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         if (input.ownerMember !== undefined && door.scope !== "company") return error("forbidden");
         const item = await run(async (client) => {
           const current = await oneRow(client, id);
-          if (!current) throw new Refused("not-found");
+          if (!current) return absent(client, [id]);
           if (door.scope !== "company" && current.owner_member !== door.ctx.userId)
             throw new Refused("forbidden");
           const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
@@ -438,7 +457,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
       guarded(req, "updateContact", id, async (door, run) => {
         const phones = await run(async (client) => {
           const current = await oneRow(client, id);
-          if (!current) throw new Refused("not-found");
+          if (!current) return absent(client, [id]);
           const numbers =
             (
               await rowsOf<{ phones: string[] | null }>(
@@ -462,7 +481,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
       guarded(req, "removeContact", id, async (door, run) => {
         await run(async (client) => {
           const current = await oneRow(client, id);
-          if (!current) throw new Refused("not-found");
+          if (!current) return absent(client, [id]);
           const mine = current.owner_member === door.ctx.userId;
           if (door.scope !== "company" && !mine) throw new Refused("forbidden");
           // Hỏi-4 lối C: a contact that is still the owner of a listing is not removed. The links the viewer cannot
@@ -492,7 +511,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
             "select id from contacts where id = any ($1::uuid[]) and removed_at is null order by id for update",
             [[id, input.from]],
           );
-          if (locked.length < 2) throw new Refused("not-found");
+          if (locked.length < 2) return absent(client, [id, input.from]);
           const keep = await oneRow(client, id);
           const gone = await oneRow(client, input.from);
           if (!keep || !gone) throw new Refused("not-found");
@@ -568,6 +587,20 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           return itemById(client, door, id);
         });
         return Response.json(item);
+      }),
+
+    // Row 18b (Hỏi-1, Hỏi-8): one call to app.erase_contact, which checks the cell, the company, the version and the
+    // day again and empties the contact with its merge chain in one transaction. A day after today in Vietnam is
+    // refused here, before the database.
+    erase: (req, id) =>
+      guarded(req, "eraseContactPersonalData", id, async (_door, run) => {
+        const input = await body(req, EraseBody);
+        if (!input) return error("bad-request");
+        if (input.requestedOn > vnToday(new Date((deps.now ?? Date.now)())))
+          return error("invalid");
+        const result = await run((client) => eraseContact(client, { id, ...input }));
+        if (!result.ok) return error(result.code);
+        return Response.json({ version: result.version });
       }),
   };
 }

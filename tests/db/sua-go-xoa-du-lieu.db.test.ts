@@ -5,13 +5,18 @@
 // search_path, execute for the API role only, nothing across companies, one narrow job. Everything the product does runs
 // through the door, withCompany, under the API role; fixtures are written as the owner. Sample data only: [Tên],
 // 0900 000 0xx.
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sampleCatalog } from "@/modules/catalog";
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+
+// The handlers import server doors; outside Next.js their "server-only" guard has nothing to guard.
+vi.mock("server-only", () => ({}));
 
 let w: World;
 beforeAll(async () => {
@@ -76,7 +81,13 @@ async function contact(
   company: string,
   name: string,
   phones: string[],
-  extra: { mergedInto?: string; email?: string; notes?: string; owner?: Person } = {},
+  extra: {
+    mergedInto?: string;
+    email?: string;
+    notes?: string;
+    owner?: Person;
+    removed?: boolean;
+  } = {},
 ): Promise<string> {
   n += 1;
   const by = w.id[extra.owner ?? "LA"];
@@ -86,7 +97,8 @@ async function contact(
       `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, email, notes,
          lead_source, merged_into, removed_at, removed_by)
        values ($1, $2, '{Seller}', $3, $4, $5, $6, $7, 'Referral', $8,
-         case when $8::uuid is null then null else now() end, case when $8::uuid is null then null else $5::uuid end)
+         case when $8::uuid is null and not $9 then null else now() end,
+         case when $8::uuid is null and not $9 then null else $5::uuid end)
        returning id`,
       [
         company,
@@ -97,6 +109,7 @@ async function contact(
         extra.email ?? null,
         extra.notes ?? null,
         merged,
+        extra.removed ?? false,
       ],
     )
   ).rows[0]!.id;
@@ -610,5 +623,89 @@ describe("căn nào xoá được", () => {
 
   it("hàm đặc quyền đúng khuôn: app.remove_listing", async () => {
     await expectNarrowDefiner("app.remove_listing(uuid, integer)");
+  });
+});
+
+// ---- Task 4: the erase command over HTTP, on the real database ----
+
+/** The stand-in door: the scope is the widest cell of the person's roles in `company`, as app.allowed reads it. */
+function contactsAs(who: Person, company: string) {
+  return createContactsHandlers({
+    door: async (_req: Request, action: ActionName) => {
+      const r = await w.db.owner.query<{ scope: string | null }>(
+        `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
+          where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
+        [company, w.id[who], action],
+      );
+      const scope = r.rows[0]?.scope ?? null;
+      if (!scope) return "forbidden" as const;
+      return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
+    },
+    withCompany,
+  });
+}
+
+const eraseReq = (id: string, body: unknown) =>
+  new Request(`http://x/api/v1/contacts/${id}/erase`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+
+describe("xoá tên và số", () => {
+  it("qua lệnh thật: 200, dòng ở lại rỗng; liên hệ đã gỡ từ trước cũng xoá được; lần hai 409 erased", async () => {
+    const C = await freshCompany();
+    const L = await contact(C, "[Tên] Chủ 01", ["0900000011"], { notes: "[Tên] Chủ 01" });
+    const L2 = await contact(C, "[Tên] Chủ 02", ["0900000012"], { removed: true });
+    const h = contactsAs("TL", C);
+    for (const id of [L, L2]) {
+      const res = await h.erase(
+        eraseReq(id, { version: await version(id), requestedOn: vnDay(-1) }),
+        id,
+      );
+      expect(res.status, id).toBe(200);
+    }
+    const again = await h.erase(
+      eraseReq(L, { version: await version(L), requestedOn: vnDay(-1) }),
+      L,
+    );
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual({ error: "erased" });
+    // A PATCH of someone who had the dialog open answers erased too.
+    const patch = await h.update(
+      new Request(`http://x/api/v1/contacts/${L}`, {
+        method: "PATCH",
+        body: JSON.stringify({ version: 1, notes: "x" }),
+      }),
+      L,
+    );
+    expect(patch.status).toBe(409);
+    const la = await contactsAs("LA", C).erase(
+      eraseReq(L2, { version: 1, requestedOn: vnDay(-1) }),
+      L2,
+    );
+    expect(la.status).toBe(403);
+  });
+
+  it("dấu vết: đủ ai, lúc nào, ngày nhận; không cột nào mang chữ cũ", async () => {
+    const C = await freshCompany();
+    const L = await contact(C, "[Tên] Chủ 01", ["0900000011", "0900000012"], {
+      email: "chu01@example.test",
+    });
+    await contact(C, "[Tên] Chủ 02", ["0900000013"], { mergedInto: L });
+    const res = await contactsAs("TL", C).erase(
+      eraseReq(L, { version: await version(L), requestedOn: vnDay(-2) }),
+      L,
+    );
+    expect(res.status).toBe(200);
+    const row = (
+      await w.db.owner.query(
+        "select erased_by, erased_at, erase_requested_on::text as on from contacts where id = $1",
+        [L],
+      )
+    ).rows[0];
+    expect(row).toMatchObject({ erased_by: w.id.TL, on: vnDay(-2) });
+    expect(row?.erased_at).not.toBeNull();
+    const after = await textOf(C);
+    for (const s of OLD) expect(after, s).not.toContain(s);
   });
 });
