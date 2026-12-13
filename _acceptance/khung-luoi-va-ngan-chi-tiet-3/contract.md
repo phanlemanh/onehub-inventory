@@ -65,10 +65,11 @@ Source input: hàng VP10-3 của `docs/plan/lo-trinh.json` · `_acceptance/khung
   thay đổi» và «Lưu thành mới» nằm trên một hàng riêng ngay dưới hàng công cụ (đỉnh hai nút dưới đáy hàng công cụ, hai nút
   cùng một hàng), không nút nào khác chung hàng, mỗi nút cao và rộng ít nhất 44 px, chữ hiện thẳng (không vào «…»); Given
   góc nhìn chưa đổi hay không mở góc nhìn nào, Then không có hàng ấy và hàng công cụ giữ «Thêm góc nhìn» như hôm nay.
-- **AC-8** — («Các lần chào») Given hồ sơ một căn có ba lần chào (một đang xem, hai lần khác) ở 360, 414, 1024, 1440, sáng
+- **AC-8** — («Các lần chào») Given hồ sơ một căn có ba lần chào (một đang xem, hai lần khác) ở 414, 1024, 1440, sáng
   và tối, Then mỗi lần trong «Các lần chào» là một dòng (cao của mục không quá cao của phần tử cao nhất trong nó cộng 1 px),
-  lần đang xem đọc «Lần <n> · đang xem», lần khác là đường dẫn có mũi tên; Given 320, Then mỗi lần đúng hai dòng (mã lần và
-  trạng thái trên, giá · ngày dưới) và ba mục cao bằng nhau (lệch ≤ 1 px).
+  lần đang xem đọc «Lần <n> · đang xem», lần khác là đường dẫn có mũi tên; Given 320 hay 360, Then mỗi lần đúng hai dòng
+  (mã lần và trạng thái trên, giá · ngày dưới) và ba mục cao bằng nhau (lệch ≤ 1 px); ở mọi khổ giá · ngày hiện đủ, không
+  cắt (ngày viết dd/mm/yy) (chủ kho h-103: ở 360 ba phần cần 374 px, chỉ có 328).
 - **AC-9** — (sổ và máy giữ nút) Given `design/behaviors.md`, Then mục «Mười luật nút» ghi (e), Hỏi-8, Hỏi-9 là «đã dựng ở
   lát 3» và có một dòng luật cho D1, D2, D4 với ngày 2026-11-27 và lời nguyên văn; Given bài máy giữ nút của VP12 ở làn
   không cơ sở dữ liệu, Then vẫn xanh với các nút mới (nút «Toàn màn hình» chỉ hình, hàng riêng hai nút lưu) và không thêm
@@ -80,7 +81,7 @@ Quét không gian (Zwicky, khuôn test-matrix) trên bốn trục; Core là các
 
 - Điều đã duyệt: D1 khung (AC-1) · D1 thanh công cụ (AC-2) · D2 (AC-3) · D4 (AC-4) · (e) (AC-5) · Hỏi-8 (AC-6) · Hỏi-9
   (AC-7) · «Các lần chào» (AC-8) · ghi sổ, máy giữ nút (AC-9).
-- Khổ: 320 (AC-4, AC-8 — dưới 360) · 360, 414 (AC-1, AC-4, AC-6, AC-7, AC-8) · 1024, 1440 (AC-1, AC-2, AC-3, AC-6, AC-8)
+- Khổ: 320 (AC-4, AC-8 — dưới 414) · 360, 414 (AC-1, AC-4, AC-6, AC-7, AC-8) · 1024, 1440 (AC-1, AC-2, AC-3, AC-6, AC-8)
   [thước: các khổ chủ kho đã duyệt trong `bat_khi` của hàng; D4 «vừa 320»].
 - Giao diện: sáng, tối (AC-1, AC-3, AC-4, AC-8).
 - Trạng thái màn: ngăn đóng, nổi, ghim (AC-2, AC-6) · góc nhìn mở có đổi, không đổi (AC-2, AC-7) · đang lưu, lưu lỗi
@@ -100,7 +101,7 @@ Ngưỡng sống của `opportunity.md` (= `bat_khi` của hàng) nối sang ti�
 - (e) nút khi đang lưu — số từ E5, E6 · AC-5 bảo đảm
 - Hỏi-8 cột Căn luôn ghim — số từ E7 · AC-6 bảo đảm
 - Hỏi-9 hai nút lưu hàng riêng — số từ E8 · AC-7 bảo đảm
-- «Các lần chào» một dòng từ 360, hai dòng đều dưới 360, sáng và tối — số từ E9 · AC-8 bảo đảm
+- «Các lần chào» một dòng từ 414, hai dòng đều dưới 414, giá · ngày không cắt, sáng và tối — số từ E9 · AC-8 bảo đảm
 - Không điều nào bị hỏi lại hay đổi nghĩa — số từ E10 · AC-9 bảo đảm
 - (c) không làm ở hàng này — bỏ có tên (OOS-1)
 

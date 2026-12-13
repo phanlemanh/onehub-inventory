@@ -47,7 +47,7 @@ bước S1-D thay ảnh để chủ kho đối chiếu.
 | (e) nút lưu | sáu nút lưu chữ không đổi hay thiếu «…» (bảng dưới) | mọi nút lưu: tắt và đọc «Đang lưu…» tới khi lưu xong | các tệp ở bảng dưới |
 | Hỏi-8 | trình đơn cột Căn có «Ghim bên trái» và bỏ ghim được | tiêu đề cột Căn không có trình đơn, bấm thì sắp xếp (tăng → giảm → bỏ), không nơi nào cho bỏ ghim Căn (chủ kho 2026-12-12); Căn luôn ghim; cột khác giữ ghim/bỏ ghim | `data-region.tsx` |
 | Hỏi-9 | «Lưu thay đổi», «Lưu thành mới» chen trong hàng công cụ điện thoại | hai nút xuống một hàng riêng ngay dưới hàng công cụ, mỗi nút 44 px | `phone-list.tsx`, `save-view-buttons.tsx` |
-| «Các lần chào» | ở 414 lần đang xem xuống hai dòng | từ 360: mỗi lần một dòng; dưới 360: mỗi lần hai dòng đều nhau | `listing-record-full.tsx` |
+| «Các lần chào» | ở 414 lần đang xem xuống hai dòng | từ 414: mỗi lần một dòng, giá · ngày đủ (ngày dd/mm/yy); dưới 414: mỗi lần hai dòng đều nhau (chủ kho h-103, đổi từ 360) | `listing-record-full.tsx` |
 
 ### Nút lưu theo luật (e)
 
@@ -139,7 +139,7 @@ tích và phòng ngủ.
 | ST-inventory-dien-thoai | inventory | thẻ không ô xám khi chưa có ảnh; dòng 1 mã căn + trạng thái; dòng 2 «toà · dự án» hết bề ngang; vừa 320; góc nhìn đang mở có thay đổi: hàng riêng hai nút lưu 44 px | bấm thẻ, lưu góc nhìn |
 | ST-inventory-ho-so-dang-tai | inventory | như hôm nay | — |
 | ST-inventory-ho-so-khe-rong | inventory | như hôm nay | — |
-| ST-inventory-ho-so-khe-da-dien | inventory | «Các lần chào»: từ 360 mỗi lần một dòng; dưới 360 mỗi lần hai dòng đều nhau | mở lần khác |
+| ST-inventory-ho-so-khe-da-dien | inventory | «Các lần chào»: từ 414 mỗi lần một dòng; dưới 414 mỗi lần hai dòng đều nhau | mở lần khác |
 | ST-inventory-ho-so-loi | inventory | như hôm nay | — |
 | ST-inventory-ho-so-khong-quyen | inventory | như hôm nay | — |
 | ST-inventory-ho-so-khoa | inventory | như hôm nay | — |
