@@ -115,7 +115,7 @@ evals:
     cmd: config:executors.script.nhap_excel_db
     layer: backend-effect
     paths: [src/modules/imports/**, src/modules/company-config/**, "src/app/api/v1/imports/**", tests/db/nhap-excel.db.test.ts, tests/fixtures/nhap-excel/**]
-    expected: "exit 0; khối 'lan hai': sau lần nhập thứ nhất của ban.xlsx, preview ban-2.xlsx (cùng tên cột, cùng thứ tự, dòng khác, thêm một chữ trạng thái mới 'giữ chỗ') → in 'cau hoi lai <k>' và đòi k = 0 cho mọi câu đã trả lời (cột, nhãn, cách viết, mã căn), đúng 1 câu mới cho 'giữ chỗ'; ngừng trường riêng 'View' rồi preview → đúng 1 câu hỏi lại ở cột View; tệp đổi chỗ hai cột → câu về đích cột hỏi lại, câu cách viết và mã căn vẫn 0; sàn B preview cùng tệp → không câu nào được trả lời sẵn (tập câu của B bằng tập câu của A lần đầu); ca phá: tìm mẫu theo tập tên cột không theo thứ tự → khẳng định 'template matched reordered headers'"
+    expected: "exit 0; khối 'lan hai': sau lần nhập thứ nhất của ban.xlsx, preview ban-2.xlsx (cùng tên cột, cùng thứ tự, dòng khác, thêm một chữ trạng thái mới 'giữ chỗ') → in 'cau hoi lai <k>' và đòi k = 0 cho mọi câu đã trả lời (cột, nhãn, cách viết, mã căn), đúng 1 câu mới cho 'giữ chỗ'; ngừng trường riêng 'View' rồi preview → đúng 1 câu hỏi lại ở cột View; tệp đổi chỗ hai cột → mỗi cột nhận đúng đích theo tên cột như ban-2.xlsx, không câu nào hỏi lại (lời chủ kho 12/12 «Nhận theo tên cột», d-20261212T110905Z-127); sàn B preview cùng tệp → không câu nào được trả lời sẵn (tập câu của B bằng tập câu của A lần đầu); ca phá: áp mẫu theo vị trí lên tệp đổi chỗ → cột đổi chỗ nhận nghĩa của cột kia"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14

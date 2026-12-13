@@ -3,6 +3,8 @@
 // server call the same functions, so the numbers on the screen are the numbers the server writes. Unit codes are looked
 // up on the server (lookupInCompany) and passed in as `units`.
 import { isFloor } from "@/modules/catalog";
+
+import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { attributeFits, canMove, readPrice } from "@/modules/listings";
 import {
   PENDING_CODE_LIMIT,
@@ -15,6 +17,8 @@ import {
   type FieldKind,
 } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
+
+import { guessColumn, hintOf, readYesNo } from "./guess";
 
 import {
   FILE_VALUE_OF,
@@ -55,7 +59,17 @@ export type ColumnWhy =
   | "owner-column"
   | "target-retired"
   | "field-refused"
-  | "chosen";
+  | "chosen"
+  // Row NT-B: what the values of a column said when its header said nothing (guess.ts).
+  | "value-guess"
+  | "value-tie"
+  | "header-hint"
+  | "code-part"
+  | "new-field"
+  | "sequence"
+  | "empty-column"
+  | "field-overflow"
+  | "composed";
 
 export interface ColumnMatch {
   index: number;
@@ -66,6 +80,10 @@ export interface ColumnMatch {
   /** The header becomes the company's label of a labelable concept on success: null when nothing to ask. */
   learnLabel: boolean | null;
   implies?: { feeInclusion: "Excluded" | "Included" };
+  /** Row NT-B: the standard fields a tie of the value guess leaves for a person, the first one advised. */
+  candidates?: StandardTarget[];
+  /** Row NT-B, GH5: on the stack column, the columns and joiner its unit code is composed from (compose.ts). */
+  composed?: ComposeAt & { joiner: Joiner };
 }
 
 export interface ColumnChoice {
@@ -152,6 +170,151 @@ function fromTemplate(
   return standard ? { standard } : null;
 }
 
+/**
+ * The company's template for a header row (row NT-B, GH6): the one sharing the most folded headers with the file, if it
+ * shares at least half of them. `at[i]` is the template's column for the file's column i, or -1 for a new column. A
+ * header that two columns of the file share is matched for the first one only.
+ */
+export function templateFor(
+  signature: readonly string[],
+  templates: LayerView["templates"],
+): { template: LayerView["templates"][number]; at: number[] } | undefined {
+  let best: { template: LayerView["templates"][number]; at: number[]; hits: number } | undefined;
+  for (const t of templates) {
+    const used = new Set<number>();
+    const at = signature.map((s) => {
+      if (s === "") return -1;
+      const i = t.signature.findIndex((x, k) => x === s && !used.has(k));
+      if (i >= 0) used.add(i);
+      return i;
+    });
+    const hits = at.filter((i) => i >= 0).length;
+    if (hits * 2 >= signature.length && hits > 0 && (!best || hits > best.hits))
+      best = { template: t, at, hits };
+  }
+  return best && { template: best.template, at: best.at };
+}
+
+/**
+ * Row NT-B, GH2 and GH4: every column no header layer answered is read by its values (guess.ts). A standard field the
+ * values name is taken unless a column already holds it; a tie is one question; anything else becomes a new custom field
+ * of the kind the values say, within the company layer's limits — past the 20th field the column is kept as written.
+ */
+function guessUnknown(
+  out: ColumnMatch[],
+  rows: readonly (readonly string[])[],
+  layer: LayerView,
+  drafts: { code: string; name: string }[],
+): void {
+  const taken = new Set<StandardTarget>();
+  for (const c of out) if (c.target && "standard" in c.target) taken.add(c.target.standard);
+  const unitAt = out.find(
+    (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+  );
+  const unitCodes = unitAt ? rows.map((r) => r[unitAt.index] ?? "") : undefined;
+  for (const c of out) {
+    if (c.why !== "unknown") continue;
+    const cells = rows.map((r) => r[c.index] ?? "");
+    const hint = hintOf(c.header, cells, taken);
+    const g = guessColumn(cells, { taken, ...(unitCodes ? { unitCodes } : {}) });
+    // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
+    if (hint && !(g.kind === "standard" && g.target === hint)) {
+      // A hint is one question: the person says yes or keeps the column as a custom field.
+      taken.add(hint);
+      Object.assign(c, { mark: "ask", why: "header-hint", candidates: [hint] });
+      continue;
+    }
+    if (g.kind === "empty" || g.kind === "sequence") {
+      Object.assign(c, {
+        target: { skip: true },
+        mark: "keep",
+        why: g.kind === "empty" ? "empty-column" : "sequence",
+      });
+      continue;
+    }
+    if (g.kind === "standard") {
+      taken.add(g.target);
+      Object.assign(c, { target: { standard: g.target }, mark: "fixed", why: "value-guess" });
+      continue;
+    }
+    if (g.kind === "tie") {
+      Object.assign(c, { mark: "ask", why: "value-tie", candidates: g.targets });
+      continue;
+    }
+    const kind: FieldKind =
+      g.kind === "code-part" ? (g.options.length ? "single_select" : "text") : g.fieldKind;
+    const base = c.header.trim() || `Cột ${c.index + 1}`;
+    const ctx = {
+      liveFields: [...layer.fields, ...drafts],
+      labels: layer.labels.map((l) => l.label),
+      standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
+    };
+    const name = [base, `${base} (tệp)`].find((n) =>
+      checkFieldDraft({ name: n, kind, options: g.options }, ctx).every((p) => p === "field-limit"),
+    );
+    if (!name) continue;
+    if (checkFieldDraft({ name, kind, options: g.options }, ctx).includes("field-limit")) {
+      Object.assign(c, { mark: "keep", why: "field-overflow" });
+      continue;
+    }
+    drafts.push({ code: `new:${c.index}`, name });
+    Object.assign(c, {
+      target: { newField: { name, kind, options: g.options } },
+      mark: "fixed",
+      why: g.kind === "code-part" ? "code-part" : "new-field",
+    });
+  }
+}
+
+/**
+ * Row NT-B, GH5 (AC-5): a tower column, a floor column and a stack column (one whose header folds to «can», whose cells are stacks, not
+ * codes) compose the unit code when exactly one catalog form reads every tried row back. Otherwise the stack column is a
+ * custom field and the file has no unit code column: the «Mã căn» row asks the person.
+ */
+function composeCode(out: ColumnMatch[], rows: readonly (readonly string[])[]): void {
+  const of = (t: StandardTarget) =>
+    out.find((c) => c.target && "standard" in c.target && c.target.standard === t);
+  const tower = of("Unit.buildingName");
+  const floor = of("Unit.floor");
+  const unit = of("unitCode");
+  if (!tower || !floor || unit?.why === "chosen") return;
+  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
+  const stack =
+    unit && stackLike(cellsOf(unit))
+      ? unit
+      : unit
+        ? undefined
+        : out.find((c) => STACK_HEADERS.has(fold(c.header)) && c.why !== "owner-column");
+  if (!stack) return;
+  const at = { tower: tower.index, floor: floor.index, stack: stack.index };
+  const found = composeUnitCode(rows, at);
+  if (found) {
+    Object.assign(stack, {
+      target: { standard: "unitCode" },
+      mark: "fixed",
+      why: "composed",
+      learnLabel: null,
+      composed: { ...at, joiner: found.joiner },
+    });
+    return;
+  }
+  Object.assign(stack, {
+    target: {
+      newField: {
+        name: stack.header.trim() || `Cột ${stack.index + 1}`,
+        kind: "text",
+        options: [],
+      },
+    },
+    mark: "fixed",
+    why: "new-field",
+    learnLabel: null,
+  });
+}
+
+/** Headers of a stack column when no unit code column is found by name. */
+const STACK_HEADERS = new Set(["can", "so can", "truc", "truc can"]);
+
 /** The label a header would need to be read as a standard target: the company's own one, else the preferred one. */
 function labelFor(target: StandardTarget, layer: LayerView): string {
   const concept = TARGET_CONCEPT[target];
@@ -172,17 +335,17 @@ export function matchColumns(
   headers: readonly string[],
   layer: LayerView,
   choices: Choices,
+  rows?: readonly (readonly string[])[],
 ): ColumnMatch[] {
   const signature = templateSignature([...headers]);
   const pinned =
     headers.length > 0 && headers.every((_, index) => choices.columns[index]?.learnLabel === false);
-  const template = pinned
-    ? undefined
-    : layer.templates.find(
-        (t) =>
-          t.signature.length === signature.length &&
-          t.signature.every((s, i) => s === signature[i]),
-      );
+  const found = pinned ? undefined : templateFor(signature, layer.templates);
+  const template = found?.template;
+  const templateColumn = (index: number) => {
+    const at = found?.at[index] ?? -1;
+    return at >= 0 ? template!.columns[at] : undefined;
+  };
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
     const f = fold(header);
@@ -206,13 +369,23 @@ export function matchColumns(
           why: "chosen",
           learnLabel: null,
         };
-      const kept = template ? fromTemplate(template.columns[index]!, layer) : null;
-      if (kept && "skip" in kept)
-        return { index, header, target: kept, mark: "keep", why: "template", learnLabel: null };
+      // Row NT-B: no question — the column is dropped by itself and bundled on the screen; any other target the request
+      // or a template names for it is still blocked here.
+      const remembered = templateColumn(index);
+      if (!chosen && (!remembered || "skip" in remembered))
+        return {
+          index,
+          header,
+          target: { skip: true },
+          mark: "keep",
+          why: "owner-column",
+          learnLabel: null,
+        };
       return { index, header, target: null, mark: "block", why: "owner-column", learnLabel: null };
     }
-    if (template) {
-      const t = fromTemplate(template.columns[index]!, layer);
+    const fromT = templateColumn(index);
+    if (fromT) {
+      const t = fromTemplate(fromT, layer);
       if (t) return { index, header, target: t, mark: "keep", why: "template", learnLabel: null };
       if (!chosen)
         return {
@@ -300,6 +473,8 @@ export function matchColumns(
     }
     return { index, header, target: null, mark: "ask", why: "unknown", learnLabel: null };
   });
+  if (rows) guessUnknown(out, rows, layer, drafts);
+  if (rows) composeCode(out, rows);
   // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by).
   for (const a of out)
     if (
@@ -466,12 +641,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   if (field.kind === "number") value = readNumber(raw);
   else if (field.kind === "date") value = readDate(raw);
   else if (field.kind === "boolean") {
-    const f = fold(raw);
-    value = ["co", "x", "yes", "true", "1"].includes(f)
-      ? true
-      : ["khong", "no", "false", "0"].includes(f)
-        ? false
-        : null;
+    value = readYesNo(raw);
   } else if (field.kind === "single_select") {
     const words: Record<string, string> = {};
     for (const o of field.options) words[o] = o;
