@@ -17,11 +17,15 @@ BASE="${GOI_Y_BASE:-d74769a0b292d26ff510b73f6862980fd7222487}"
   echo "chay.sh: mốc so $BASE không phải tổ tiên của HEAD — ghim lại mốc" >&2
   exit 2
 }
-# The base must still be main's copy of the spec: a later change to it on main makes the diff of E2 and the base copy
-# of E3 wrong.
+# The base must still be the spec this row changed: a later change to it makes the diff of E2 and the base copy of E3
+# wrong. Two ways it comes: main changed the spec in a commit this tree does not have yet, or this tree holds a change
+# to the spec besides the row's own one commit (main merged in, or a later change after the row reached main). Only
+# commits main has and HEAD lacks count in the first: once the row is merged, main's own copy of the row is not a
+# change after the base.
 MAIN="$(git rev-parse --verify -q origin/main || git rev-parse main)"
-if [ -n "$(git log --format=%h "$BASE..$MAIN" -- "$SPEC")" ]; then
-  echo "chay.sh: mốc cũ, cần ghim lại: main đã đổi $SPEC sau $BASE" >&2
+if [ -n "$(git log --format=%h "HEAD..$MAIN" -- "$SPEC")" ] ||
+  [ "$(git log --no-merges --format=%h "$BASE..HEAD" -- "$SPEC" | grep -c .)" -gt 1 ]; then
+  echo "chay.sh: mốc cũ, cần ghim lại: $SPEC đã đổi sau $BASE ngoài commit của hàng này" >&2
   exit 2
 fi
 
