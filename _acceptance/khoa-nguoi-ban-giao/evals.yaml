@@ -1,0 +1,217 @@
+schema_version: 1
+feature_slug: khoa-nguoi-ban-giao
+# Mọi lệnh của hồ sơ chạy qua bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh <E>, từ gốc kho, trên Postgres của dãy
+# (DB_LANE/DB_PORT do đợt cấp lúc S3). Lệnh đỏ khi lọc không ra ca nào.
+#
+# Bài kiểm cơ sở dữ liệu tests/db/khoa-ban-giao.db.test.ts — viết trước, mỗi ca một `it` mang đúng tên dưới đây:
+#   khoa-ghi-dong · khoa-day-khoi-phien · nguoi-khoa-bi-chan-moi-cua · bien-khoa · mo-khoa-vao-lai · ban-giao-tron ·
+#   nguoi-nhan-hop-le · danh-sach-chon-bo-nguoi-khoa · hoan-tac-chi-dong-chua-doi · nhat-ky-bon-dong ·
+#   cach-ly-ban-giao
+# Ma trận viết trước của ca 'nguoi-khoa-bi-chan-moi-cua': mọi thao tác SỐNG của ACTIONS (src/generated/ontology) mà vai
+# của người bị khoá có ô, gọi app.allowed(<thao tác>) dưới vai API với phiên ở A: trước khoá true, sau khoá false, sau
+# mở khoá true. Số assert = 3 × số thao tác ấy, đếm từ ACTIONS lúc chạy và in ra; ca đỏ khi số thao tác là 0.
+# Chiều cửa thật của cùng ca: với mỗi thao tác ấy gọi đúng cửa của nó (hàm hẹp hay câu select/insert/update) dưới vai API,
+# phiên ở A, chụp số dòng của bảng đích trước và sau; cộng select thẳng trên listings, contacts, company_members. Sau khoá:
+# lỗi hay 0 dòng, số dòng không đổi; trước khoá và sau mở khoá: thành công. Danh sách cửa viết trước trong tệp bài kiểm,
+# một dòng mỗi thao tác, số assert in ra bằng số dòng của danh sách × 3.
+# Fixture rút từ bên ghi thật: người, căn và khách tạo qua app.member_invite, cửa thêm căn và cửa thêm liên hệ, không
+# insert tay vào bảng.
+# Ca phá thử (cùng tệp, mỗi bản phá một cơ sở nháp riêng; ca tương ứng phải đỏ với thông điệp ghim):
+#   pha-thu-allowed-bo-khoa (app.allowed bỏ điều kiện locked_at)
+#     → «nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn được <thao tác>»
+#   pha-thu-luat-doc-bo-khoa (một luật đọc của listings chỉ xét company_id của phiên, bỏ điều kiện người còn làm)
+#     → «nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn đọc được listings»
+#   pha-thu-phien-bo-khoa (session_read bỏ điều kiện locked_at)
+#     → «khoa-day-khoi-phien: phiên vẫn ở sàn đã khoá»
+#   pha-thu-quan-tri-cuoi (member_lock bỏ kiểm Quản trị sàn cuối cùng đang làm)
+#     → «bien-khoa: sàn không còn Quản trị sàn đang làm»
+#   pha-thu-ban-giao-thieu-khach (member_hand_over chỉ chuyển căn)
+#     → «ban-giao-tron: còn 4 khách đứng tên người đã khoá»
+#   pha-thu-hoan-tac-de-dong-da-doi (undo trả mọi dòng, kể cả dòng đã đổi)
+#     → «hoan-tac-chi-dong-chua-doi: hoàn tác ghi đè dòng đã đổi sau bàn giao»
+#   pha-thu-ban-giao-moi-san (member_hand_over không lọc theo sàn của phiên)
+#     → «cach-ly-ban-giao: bàn giao được người của sàn khác»
+# Bài trình duyệt có cơ sở dữ liệu tests/e2e-db/khoa-ban-giao.spec.ts, bốn khổ 360 · 414 · 1024 · 1440:
+#   khoa-tren-man-thanh-vien · nut-theo-vai · loi-khoa-tren-hop · mo-khoa-tren-man · ban-giao-tren-man ·
+#   o-chon-bo-nguoi-khoa · hoan-tac-tren-man · axe-sang-toi
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/modules/identity/**, src/app/api/v1/members/**, db/migrations/037_*.sql, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'khoa-ghi-dong': Quản trị sàn A gọi POST /api/v1/members/<id>/lock cho Đầu chủ [Tên] → 200; dòng company_members (A, [Tên]) có locked_at trong một phút, locked_by = id quản trị, roles và full_name không đổi; GET /api/v1/members trả dòng ấy với locked: true. Đối chứng dương: trước lời gọi, dòng có locked_at null. Chiều đỏ: lời gọi trả 200 mà locked_at vẫn null thì ca in 'khoa-ghi-dong: khoá không ghi vào dòng thành viên'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E2
+    paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'khoa-tren-man-thanh-vien' ở bốn khổ: Quản trị sàn đăng nhập, mở /settings/members, bấm «Khoá» trên dòng [Tên], hộp xác nhận nêu ba ý (ra khỏi sàn ngay, không đăng nhập được, Trưởng nhóm bàn giao) và không chứa chữ số căn hay khách; xác nhận → dòng có nhãn «Đã khoá», nút «Mở khoá», tải lại trang vẫn vậy. Chiều đỏ: nhãn không hiện sau tải lại thì ca in 'khoa-tren-man-thanh-vien: dòng không mang nhãn Đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E3
+    layer: backend-effect
+    paths: [src/modules/identity/**, db/migrations/037_*.sql, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'khoa-day-khoi-phien': [Tên] thuộc A và B, phiên đặt ở A; sau khi khoá ở A, app.session_read trả company_id null và company_count 1; app.session_companies chỉ còn B; app.session_set_company(A) bị từ chối; xin mã và đổi mã đăng nhập thì chỉ chọn được B; dưới phiên B app.member_roles() trả đúng vai cũ. Người chỉ thuộc A bị khoá thì login_verify_code trả no-company. Đối chứng: trước khoá session_read trả A. Chiều đỏ (bản phá pha-thu-phien-bo-khoa): 'khoa-day-khoi-phien: phiên vẫn ở sàn đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E4
+    layer: backend-effect
+    paths: [db/migrations/**, src/modules/identity/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'nguoi-khoa-bi-chan-moi-cua' theo ma trận viết trước, hai chiều: (1) với mỗi thao tác sống mà vai của [Tên] có ô, app.allowed dưới vai API, phiên ở A: true trước khoá, false sau khoá, true sau mở khoá; (2) với cùng các thao tác, gọi đúng cửa thật dưới vai API, phiên ở A, cộng select thẳng trên listings, contacts, company_members: sau khoá lỗi hay 0 dòng và số dòng bảng đích không đổi, trước khoá và sau mở khoá thành công; số assert in ra bằng 3 × số dòng mỗi danh sách và lớn hơn 0. Chiều đỏ thứ hai (pha-thu-luat-doc-bo-khoa): 'nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn đọc được listings'. Thêm: GET /api/v1/listings và POST thêm liên hệ bằng phiên của [Tên] sau khoá trả không đủ quyền và không dòng nào đổi. Chiều đỏ (pha-thu-allowed-bo-khoa): 'nguoi-khoa-bi-chan-moi-cua: người bị khoá vẫn được <thao tác>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E5
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, src/app/api/v1/members/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'bien-khoa': tự khoá → lỗi 'self'; khoá Quản trị sàn cuối cùng đang làm → lỗi 'last-admin'; khoá một Quản trị sàn khi còn một người đang làm khác → ok; sau đó bỏ vai Quản trị sàn của người đang làm cuối cùng → lỗi 'last-admin'; khoá người chỉ ở B dưới phiên A → 'not-member', dòng ở B không đổi; Đầu chủ, Đầu khách, Trưởng nhóm gọi lock/unlock → forbidden. Mỗi ca từ chối kiểm không dòng nào đổi. Chiều đỏ (pha-thu-quan-tri-cuoi): 'bien-khoa: sàn không còn Quản trị sàn đang làm'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E6
+    paths: ["src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'loi-khoa-tren-hop': Quản trị sàn bấm «Khoá» trên dòng của chính mình rồi xác nhận → hộp hiện đúng câu «không khoá được chính mình» lấy từ bảng nhãn sinh ra, không chuỗi 'self' hay 'last-admin' nào hiện trên màn; chiều đỏ 'loi-khoa-tren-hop: hộp hiện mã lỗi thô'. Ca 'nut-theo-vai': Đầu chủ, Đầu khách và Trưởng nhóm (không kiêm Quản trị sàn) không thấy nút «Khoá», «Mở khoá»; Đầu chủ, Đầu khách và Quản trị sàn (không kiêm Trưởng nhóm) mở /settings/handover thấy «Không đủ quyền», thanh bên không có mục Bàn giao. Chiều đỏ: một vai thấy nút thì ca in 'nut-theo-vai: <vai> thấy <nút>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E7
+    layer: backend-effect
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, src/app/api/v1/members/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'mo-khoa-vao-lai': sau khoá và bàn giao, Quản trị sàn mở khoá → locked_at null; [Tên] xin mã và đổi mã vào được A với đúng vai cũ; 3 căn và 4 khách đã bàn giao vẫn ở người nhận. Chiều đỏ: mở khoá mà đổi mã vẫn không ra A thì ca in 'mo-khoa-vao-lai: người được mở khoá không vào lại sàn'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7b
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E7b
+    paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, src/app/api/v1/members/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'mo-khoa-tren-man' ở bốn khổ: Quản trị sàn bấm «Mở khoá» trên dòng [Tên] đã khoá → dòng mất nhãn «Đã khoá», nút thành «Khoá»; rồi [Tên] đăng nhập (mã rút từ bộ gửi giữ thư) và vào được A. Chiều đỏ: bấm Mở khoá mà đăng nhập không vào A thì ca in 'mo-khoa-tren-man: người được mở khoá không vào lại sàn'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E8
+    layer: backend-effect
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, src/app/api/v1/handovers/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'ban-giao-tron': [Tên] có 3 căn (tạo qua cửa thêm căn) và 4 khách (cửa thêm liên hệ), bị khoá; Trưởng nhóm gọi GET /api/v1/handovers → dòng [Tên] với listings 3, contacts 4; POST bàn giao (căn → Đầu chủ [Tên A], khách → [Tên B]) → 200 với moved {listings: 3, contacts: 4}; sau đó đếm listings có list_agent_user_id = [Tên] là 0 và list_agent_full_name của 3 căn là tên trong sàn của [Tên A], contacts có owner_member = [Tên] là 0; member_handover_items có đúng 7 dòng. Đối chứng: cùng lời gọi khi bộ ghi ném lỗi giữa chừng thì không dòng nào đổi (một giao dịch). Chiều đỏ (pha-thu-ban-giao-thieu-khach): 'ban-giao-tron: còn 4 khách đứng tên người đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E9
+    paths: ["src/app/(app)/settings/handover/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'ban-giao-tren-man' ở bốn khổ: Trưởng nhóm mở /settings/handover, thấy dòng [Tên] «3 căn · 4 khách»; «Bàn giao» mở hộp, nút xác nhận tắt tới khi chọn đủ hai người; dòng xem trước đúng «Sẽ chuyển 3 căn cho [Tên A] và 4 khách cho [Tên B]»; xác nhận → dòng thành «Đã bàn giao cho [Tên A]» kèm «Hoàn tác»; Esc đóng hộp và tiêu điểm về nút đã mở. Chiều đỏ: dòng xem trước sai số thì ca in 'ban-giao-tren-man: xem trước lệch số sẽ chuyển'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E10
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'nguoi-nhan-hop-le': bàn giao cho người đã khoá → 'recipient-locked'; người nhận căn không có vai Đầu chủ → 'recipient-not-list-agent'; người nhận ở sàn B → 'not-member'; người cũ chưa bị khoá → 'not-locked'; mỗi ca không dòng nào đổi. Ca 'danh-sach-chon-bo-nguoi-khoa': sau khi khoá [Tên], các hàm liệt kê người chọn được — người nhận căn và nhận khách của hộp Bàn giao, danh sách Đầu chủ của nạp tệp (migration 019) và app.contact_members() — không còn [Tên]; đối chứng: trước khoá cả bốn có [Tên]. Chiều đỏ: còn [Tên] ở một danh sách thì ca in 'danh-sach-chon-bo-nguoi-khoa: <danh sách> còn người đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10b
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E10b
+    paths: ["src/app/(app)/settings/handover/**", src/modules/identity/ui/**, src/app/api/v1/handovers/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'o-chon-bo-nguoi-khoa': Trưởng nhóm mở hộp Bàn giao, đọc mọi lựa chọn của hai ô: ô người nhận căn đúng bằng tập Đầu chủ đang làm của A, ô người nhận khách đúng bằng tập thành viên đang làm của A, không ô nào có người đã khoá; đối chứng dương: trước khi khoá [Tên D], [Tên D] có trong cả hai ô. Chiều đỏ: còn người đã khoá trong ô thì ca in 'o-chon-bo-nguoi-khoa: ô <tên ô> còn người đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E11
+    layer: backend-effect
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, src/app/api/v1/handovers/**, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'hoan-tac-chi-dong-chua-doi': sau bàn giao của E8, [Tên A] chuyển 1 căn cho [Tên C]; POST hoàn tác → 200 với restored {listings: 2, contacts: 4}, kept 1; 2 căn và 4 khách về [Tên] (người giữ và tên người giữ), căn của [Tên C] giữ nguyên; gọi hoàn tác lần hai → restored 0, kept 0, không dòng nào đổi. Chiều đỏ (pha-thu-hoan-tac-de-dong-da-doi): 'hoan-tac-chi-dong-chua-doi: hoàn tác ghi đè dòng đã đổi sau bàn giao'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E12
+    paths: ["src/app/(app)/settings/handover/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'hoan-tac-tren-man': sau một căn đã đổi người giữ, Trưởng nhóm bấm «Hoàn tác» → màn báo «1 mục đã đổi sau bàn giao, giữ nguyên», dòng [Tên] trở lại «2 căn · 4 khách» với nút «Bàn giao». Chiều đỏ: không có lời báo thì ca in 'hoan-tac-tren-man: thiếu lời báo mục đã đổi'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E13
+    layer: backend-effect
+    paths: [db/migrations/037_*.sql, src/modules/identity/**, ontology/labels.yaml, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; ca 'nhat-ky-bon-dong': sau khoá, bàn giao, hoàn tác, mở khoá, admin_events của A có đúng bốn dòng mới, kind lần lượt member-locked, handover, handover-undone, member-unlocked, mỗi dòng actor đúng người làm và subject_user = [Tên]; dòng handover mang người nhận căn, người nhận khách, 3 và 4; chữ của bốn kind có trong bảng nhãn sinh ra; vai API update và delete trên admin_events bị từ chối. Chiều đỏ: thiếu một dòng thì ca in 'nhat-ky-bon-dong: thiếu <kind>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E14
+    paths: [ontology/actions.yaml, db/migrations/037_*.sql, src/generated/**, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; bài kiểm bảng quyền (tests/db/bang-quyen.db.test.ts và bang-quyen-api.db.test.ts) xanh với bốn dòng mới lockMember, unlockMember (CompanyAdmin company), handOverMember, undoHandover (TeamLead company), mỗi ô đo ở API và cơ sở dữ liệu; app.permissions khớp bảng sinh từng dòng. Ca 'cach-ly-ban-giao': Trưởng nhóm B gọi GET /api/v1/handovers không thấy người của A, bàn giao và hoàn tác người của A → not-member, không dòng nào của A đổi. Chiều đỏ (pha-thu-ban-giao-moi-san): 'cach-ly-ban-giao: bàn giao được người của sàn khác'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-6
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/settings/members/**", "src/app/(app)/settings/handover/**", src/modules/identity/ui/**]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng chạy trên máy chấm với Postgres của dãy, đăng nhập bằng người mẫu của bài e2e-db; ảnh do ca 'axe-sang-toi' của tests/e2e-db/khoa-ban-giao.spec.ts chụp vào _acceptance/khoa-nguoi-ban-giao/evidence/."
+      - "Open _acceptance/khoa-nguoi-ban-giao/evidence/: thanh-vien-khoa-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá và hộp Khoá), ban-giao-{360,414,1024,1440}-{sang,toi}.png (danh sách, hộp Bàn giao với xem trước, dòng Đã bàn giao), ban-giao-rong-1440-sang.png, ban-giao-khong-du-quyen-360-sang.png."
+      - "Open design/patterns/danh-sach-khung.md (mục Khe và Mặt so) và ảnh màn Thành viên hôm nay ở 1440 để so."
+    expected: "Hai màn cùng khuôn Danh sách khung với màn Thành viên: một khung có tên và số đếm, mỗi người một dòng, việc ở cuối dòng; nhãn «Đã khoá» cùng kiểu nhãn vai; hộp Bàn giao có hai ô chọn, dòng xem trước và nút «Bàn giao»; ở 360 phần chính lên dòng riêng, không tràn ngang; sáng và tối đều đọc được; trạng thái rỗng và Không đủ quyền dùng khuôn của kho."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E16
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E16
+    paths: ["src/app/(app)/settings/handover/**", "src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
+    expected: "exit 0; ca 'axe-sang-toi': axe không vi phạm nào ở mọi trạng thái của bảng trạng thái (members: dòng Đã khoá, hộp Khoá; handover: rỗng, có dòng, hộp Bàn giao, đã bàn giao, Không đủ quyền), sáng và tối, và ca chụp đủ các ảnh E15 đòi. Chiều đỏ: thiếu một ảnh thì ca in 'axe-sang-toi: thiếu ảnh <tên>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/danh-sach-khung.md", "src/modules/identity/ui/members-list.tsx", src/modules/identity/ui/**]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm danh-sach-khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/(app)/settings/handover/**", "src/app/(app)/settings/members/**", src/modules/identity/ui/**]
+    expected: "exit 0; sàn thiết kế không in dòng hex thô nào trên tệp giao diện mà vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E19
+    paths: [docs/plan/lo-trinh.json, ontology/entities/Listing.yaml, ontology/entities/Member.yaml]
+    expected: "exit 0; khi chủ kho duyệt Hỏi-1: docs/plan/lo-trinh.json có hàng 18c cùng mốc 2026-12-21 mang ba việc thêm; Listing.vong_doi.rieng.nhan và Listing.vong_doi.rieng.doi_nguoi_giu trỏ hang 18c; Member.vong_doi.go tách thành phần khoá trỏ co: lockMember và phần gỡ trỏ hang 18c; công cụ vòng đời của kho (tools/coverage_matrix/lifecycle.py) xanh. Chiều đỏ: còn ô vòng đời trỏ 18a cho việc vòng này không làm thì lệnh in 'E19: ô <ô> còn trỏ 18a'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
