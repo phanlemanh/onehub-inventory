@@ -22,6 +22,9 @@ properties:
   withdrawnReason:
     { type: enum, values: [sold_elsewhere, owner_changed_mind, unreachable], display: select }
   lastConfirmedAt: { type: datetime, display: datetime }
+  # Row 18b (sua-go-xoa-du-lieu, Hỏi-9): removing a listing created by mistake keeps the row and who removed it, when.
+  removedAt: { type: datetime, display: none }
+  removedBy: { type: uuid, display: none }
   originalEntryTimestamp: { type: datetime, display: datetime, reso: OriginalEntryTimestamp }
   furnished:
     { type: enum, values: [Furnished, Partially, Unfurnished], display: select, reso: Furnished }
@@ -133,7 +136,7 @@ vong_doi:
   them: { co: createListing }
   xem: { co: viewListings }
   sua: { co: updateListing }
-  go: { co: removeListing, hang: "18b" }
+  go: { co: removeListing }
   rieng:
     sua_ngoai_gia:
       hang: "3g"

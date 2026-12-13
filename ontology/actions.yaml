@@ -551,8 +551,13 @@ actions:
     description: Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps).
     entity: Listing
     kind: delete
-    status: planned
+    status: live
     scope: { ListAgent: own, TeamLead: company }
+    # Row 18b (sua-go-xoa-du-lieu, Hỏi-5, Hỏi-9): the row stays with removed_at and removed_by; the read rule of
+    # listings hides it. Sold or leased units and units in a sent link are refused. One privileged function writes it.
+    doors:
+      api: ["DELETE /api/v1/listings/[id]"]
+      db: ["function app.remove_listing(uuid, integer)"]
 
   - name: viewContacts
     description: See the contacts of the company.
@@ -639,8 +644,13 @@ actions:
     description: Erase a contact's name and phone number at that person's request; the rest of the history is kept.
     entity: Contact
     kind: command
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    # Row 18b (sua-go-xoa-du-lieu, Hỏi-1, Hỏi-8): empties the personal fields in place, with the merge chain, through one
+    # privileged function; the row and every row pointing at it stay.
+    doors:
+      api: ["POST /api/v1/contacts/[id]/erase"]
+      db: ["function app.erase_contact(uuid, integer, date)"]
 
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies) and functions that read the session context.

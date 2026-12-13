@@ -66,8 +66,17 @@ describe("so-man-du-cua-vao", () => {
     expect(buttonTable(missing).errors).toContain("members: thieu khoa vao");
     const unknown = registerCopy(inScreen("members", "vao", "khongCo"));
     expect(buttonTable(unknown).errors).toContain("members: vao khongCo khong co trong bang quyen");
-    // createListing went live with row 11 (nhap-excel); removeListing is still planned (row 18b).
+    // createListing went live with row 11 (nhap-excel); row 18b turned the last planned actions live, so the copy turns
+    // removeListing back to planned before gating a built screen on it.
     const planned = registerCopy(inScreen("today", "vao", "removeListing"));
+    const actionsFile = join(planned, "ontology/actions.yaml");
+    const actionsBefore = readFileSync(actionsFile, "utf8");
+    const actionsAfter = actionsBefore.replace(
+      /( {2}- name: removeListing\n(?: {4}.*\n)*?) {4}status: live\n/,
+      "$1    status: planned\n",
+    );
+    expect(actionsAfter, "bản phá không đổi được bảng quyền").not.toBe(actionsBefore);
+    writeFileSync(actionsFile, actionsAfter);
     expect(buttonTable(planned).errors).toContain(
       "today: man built tro thao tac planned removeListing",
     );

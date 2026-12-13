@@ -186,6 +186,11 @@ export interface Contact {
   removedBy?: string;
   /** id of Contact */
   mergedInto?: string;
+  /** ISO datetime */
+  erasedAt?: string;
+  erasedBy?: string;
+  /** The day the company received the person's request; ISO date */
+  eraseRequestedOn?: string;
 }
 
 /** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
@@ -354,6 +359,9 @@ export interface Listing {
   withdrawnReason?: ListingWithdrawnReason;
   /** ISO datetime */
   lastConfirmedAt?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
   /** ISO datetime */
   originalEntryTimestamp?: string;
   furnished?: ListingFurnished;
@@ -1977,11 +1985,11 @@ export const ACTIONS: readonly ActionSpec[] = [
       ListAgent: "own",
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["DELETE /api/v1/listings/[id]"],
+      db: ["function app.remove_listing(uuid, integer)"],
     },
   },
   {
@@ -2129,11 +2137,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/contacts/[id]/erase"],
+      db: ["function app.erase_contact(uuid, integer, date)"],
     },
   },
 ];

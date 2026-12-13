@@ -87,6 +87,22 @@ function copy(): string {
   return dir;
 }
 
+/**
+ * Row 18b turned the last planned actions live, so the cases about a planned cell build one in the copy: removeListing
+ * back to planned without doors, and the Listing remove cell waiting on its row as it did before row 18b.
+ */
+function plannedRemoveListing(dir: string) {
+  breakFile(dir, "ontology/actions.yaml", (t) =>
+    t.replace(
+      /( {2}- name: removeListing\n(?: {4}.*\n)*?) {4}status: live\n((?: {4}.*\n)*?) {4}doors:\n(?: {6}.*\n)+/,
+      "$1    status: planned\n$2",
+    ),
+  );
+  breakFile(dir, ent("Listing"), (t) =>
+    t.replace("go: { co: removeListing }", 'go: { co: removeListing, hang: "18b" }'),
+  );
+}
+
 /** Applies one edit to a file of the copy; the edit must change the file. */
 function breakFile(dir: string, file: string, edit: (text: string) => string) {
   const path = join(dir, file);
@@ -266,10 +282,9 @@ describe("du-bon-o", () => {
   });
 
   it("a planned action with its row is green (control)", () => {
-    expect(readFileSync(join(ROOT, ent("Listing")), "utf8")).toContain(
-      'go: { co: removeListing, hang: "18b" }',
-    );
-    expect(table(ROOT).errors).toEqual([]);
+    const dir = copy();
+    plannedRemoveListing(dir);
+    expect(table(dir).errors).toEqual([]);
   });
 });
 
@@ -302,6 +317,7 @@ describe("o-co-tro-nut-that", () => {
 
   it("a planned action without its row is red", () => {
     const dir = copy();
+    plannedRemoveListing(dir);
     breakFile(dir, ent("Listing"), (t) =>
       t.replace('go: { co: removeListing, hang: "18b" }', "go: { co: removeListing }"),
     );
@@ -486,8 +502,11 @@ describe("luu-cua-tro-cua-luu", () => {
     const dir = copy();
     pointAt(dir, "ListingOwner");
     expect(run(dir, "--check").status).toBe(0);
+    // Row 18b turned the edit cell live (updateContact); the break puts both cells back on a row.
     breakFile(dir, ent("ListingOwner"), (t) =>
-      t.replace("  them:\n    co: addListingOwner\n", '  them: { hang: "18b", ly_do: "x" }\n'),
+      t
+        .replace("  them:\n    co: addListingOwner\n", '  them: { hang: "18b", ly_do: "x" }\n')
+        .replace("  sua: { co: updateContact }", '  sua: { hang: "18b", ly_do: "x" }'),
     );
     expectRed(dir, NO_DOOR("ListingOwner"));
   });
@@ -732,7 +751,8 @@ describe("bang-da-duyet", () => {
       them: "createListing",
       xem: "viewListings",
       sua: "updateListing",
-      go: "removeListing·18b",
+      // Row 18b built the remove cell: it now points at a live action.
+      go: "removeListing",
       sua_ngoai_gia: "hang 3g",
       dua_len_ban: "activateListing",
       nhan: "hang 18a",
@@ -744,7 +764,8 @@ describe("bang-da-duyet", () => {
     ListingOwner: {
       them: "addListingOwner",
       xem: "viewOwnerPhone",
-      sua: "hang 18b",
+      // Row 18b (Hỏi-6): the owner is edited through the contact, right from the listing record.
+      sua: "updateContact",
       go: "removeListingOwner",
     },
     // Row 12 scope gate (them-can#d-20261129T141448Z-51, Hỏi-2): the catalog is never added to; pending units are.
@@ -759,7 +780,8 @@ describe("bang-da-duyet", () => {
       sua: "updateContact",
       go: "removeContact",
       gop: "mergeContacts",
-      xoa_du_lieu_ca_nhan: "eraseContactPersonalData·18b",
+      // Row 18b built the erase cell: it now points at a live action.
+      xoa_du_lieu_ca_nhan: "eraseContactPersonalData",
     },
     CompanyLabel: {
       them: "addCompanyLayer",

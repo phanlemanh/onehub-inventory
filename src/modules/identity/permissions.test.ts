@@ -128,6 +128,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   // Row 16 (gui-link), Hỏi-1 at the scope gate of 08/12: each sender keeps to their own links; the team lead reads all.
   createShareLink: { BuyerAgent: "own", ListAgent: "own", TeamLead: "own" },
   listShareLinks: { BuyerAgent: "own", ListAgent: "own", TeamLead: "company" },
+  // Row 18b (sua-go-xoa-du-lieu, owner's scope approval 2026-12-14): the last two of row 9e's draft rows go live,
+  // cells unchanged.
+  removeListing: { ListAgent: "own", TeamLead: "company" },
+  eraseContactPersonalData: { TeamLead: "company" },
 };
 // Row 9e (bo-nut-theo-quyen): the seven draft rows the owner chose at the scope gate, written before the table.
 const DRAFT_CELLS_9E: Record<string, Partial<Record<Role, Scope>>> = {
@@ -195,6 +199,9 @@ const API_DOORS = [
   "DELETE /api/v1/contacts/[id]",
   "POST /api/v1/contacts/[id]/reveal",
   "POST /api/v1/contacts/[id]/merge",
+  // Row 18b: erasing a person's name and number, and removing a listing created by mistake.
+  "POST /api/v1/contacts/[id]/erase",
+  "DELETE /api/v1/listings/[id]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -245,11 +252,12 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 46 × 15 = 690 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1)", () => {
+  it("every live action × every set of roles gets the widest scope: 48 × 15 = 720 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18b: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15.
-    expect(r.count).toBe(690);
+    // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData, 690 → 720 = 48 × 15.
+    expect(r.count).toBe(720);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {
@@ -261,13 +269,15 @@ describe("cong-quyen-15-to-hop", () => {
 
 describe("dong-nhap-9e", () => {
   it("the seven draft rows of row 9e keep the hand-written cells; planned ones have no doors", () => {
-    // Row 13a took five of them live with their doors and the same cells; two stay planned.
+    // Row 13a took five of them live with their doors and the same cells; row 18b took the last two.
     const live13a = [
       "viewContacts",
       "createContact",
       "updateContact",
       "removeContact",
       "mergeContacts",
+      "removeListing",
+      "eraseContactPersonalData",
     ];
     for (const [name, cells] of Object.entries(DRAFT_CELLS_9E)) {
       const spec = ACTIONS.find((a) => a.name === name);

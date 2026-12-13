@@ -115,8 +115,9 @@ describe("bang-sinh-du-dong", () => {
   it("the generated table carries every row and field of ontology/actions.yaml", () => {
     expect(compareTable(yaml.actions, ACTIONS)).toEqual([]);
     // Row 14a (ghi-cuoc-goi, option A of 12/12): recordOwnerCall goes live, 45 → 46.
-    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(46); // row 19a turns viewPermissionTable and viewAdminLog live; row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows, row 13 viewOwnerPhone and the two owner rows, row 15 addListingPhoto, updateListingPhoto, removeListingPhoto and viewInternalPhotos, row 13a five contact rows, row 16 createShareLink and listShareLinks
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2); // row 19a adds viewPermissionTable and viewAdminLog as drafts and turns them live in its S3; row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live; row 15 adds its three photo actions and viewInternalPhotos and turns them live (migration 026); row 13a turns five contact rows live
+    // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData go live, 46 → 48.
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(48); // row 19a turns viewPermissionTable and viewAdminLog live; row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows, row 13 viewOwnerPhone and the two owner rows, row 15 addListingPhoto, updateListingPhoto, removeListingPhoto and viewInternalPhotos, row 13a five contact rows, row 16 createShareLink and listShareLinks
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(0); // row 18b turns removeListing and eraseContactPersonalData live; row 19a adds viewPermissionTable and viewAdminLog as drafts and turns them live in its S3; row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live; row 15 adds its three photo actions and viewInternalPhotos and turns them live (migration 026); row 13a turns five contact rows live
     expect(PERMISSION_EXEMPT.map((e) => [e.door, e.reason, [...e.reads]])).toEqual(
       yaml.exempt.map((e) => [String(e["door"]), String(e["reason"]), list(e["reads"])]),
     );
@@ -166,10 +167,11 @@ describe("kiem-khuon-bang", () => {
     ],
     [
       "dòng nháp có cửa",
+      // Row 18b turned the last planned rows live: the break turns removeListing back to planned, doors kept.
       (t) =>
         t.replace(
-          "  - name: removeListing\n",
-          '  - name: removeListing\n    doors:\n      api: ["POST /api/v1/listings"]\n',
+          /( {2}- name: removeListing\n(?: {4}.*\n)*?) {4}status: live\n/,
+          "$1    status: planned\n",
         ),
       "planned action removeListing has a door",
     ],
@@ -246,8 +248,8 @@ function checkListingColumnDoors(table: readonly ActionSpec[]): string[] {
 describe("cua-cot-sua-tin", () => {
   it("updateListing carries the three column doors of the unit links, with its cells unchanged", () => {
     expect(checkListingColumnDoors(ACTIONS)).toEqual([]);
-    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(46); // row 19a: its two rows live; row 14a: recordOwnerCall, 45 → 46
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2);
+    expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(48); // row 19a: its two rows live; row 14a: recordOwnerCall, 45 → 46; row 18b: removeListing and eraseContactPersonalData, 46 → 48
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(0); // row 18b turned the last two drafts live
   });
 
   it("break pha-thu-bo-cua-upi: a table without the upi door names it", () => {
