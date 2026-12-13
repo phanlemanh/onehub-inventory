@@ -105,12 +105,14 @@ chia_phan() { # <run name>
   echo "do-hai-cach: $1 xong, mã $ma"
 }
 
-# The reports, the screen and the first line; each part's own log stays in --ra.
+# The reports, the screen and the first line; each part's own log stays in --ra. Reports and logs are gzipped
+# (rang/so-tung-bai.mjs reads <name>.gz): the repository refuses files over 500 KB.
 chep() { # <run name>
   local f
   (cd "$ra/$1" && find . -name '*.json' -o -name man-hinh.log -o -path ./nhat-ky/dau.txt -o -path ./nhat-ky/cach-ly-bai-db.log) |
     while IFS= read -r f; do
       mkdir -p "$H/do/$1/$(dirname "$f")" && cp "$ra/$1/$f" "$H/do/$1/$f"
+      case "$f" in ./nhat-ky/dau.txt) ;; *) gzip -9n "$H/do/$1/$f" ;; esac
     done
 }
 

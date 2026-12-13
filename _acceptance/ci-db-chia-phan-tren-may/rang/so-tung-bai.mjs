@@ -4,6 +4,7 @@
 //   do/noi-duoi/        `make ci-db`: its JSON reports, man-hinh.log (its screen), nhat-ky/dau.txt (first line)
 //   do/chia-phan*/      `make ci-db-chia-phan`: its reports, man-hinh.log, nhat-ky/ (dau.txt, one log per step)
 //   do/chay-rieng.txt   tests red in one run only, run again alone: <test>\t<dat|do>\t<command>
+// A report or a log may be kept gzipped (<name>.gz, `gzip -9n`): the repository refuses files over 500 KB.
 // A test is (report, file, project, title path); a test that several parts run (the sign-in set-up) counts once, red
 // when one part has it red. The isolation suite has no JSON report: its step line in the logs stands for it.
 //
@@ -17,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 import { kindOf } from "../../../tools/rerun_red/red_list.mjs";
 
@@ -54,7 +56,7 @@ function jsonFiles(dir) {
     .flatMap((name) => {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) return name === "nhat-ky" ? [] : jsonFiles(p);
-      return name.endsWith(".json") ? [p] : [];
+      return name.endsWith(".json") || name.endsWith(".json.gz") ? [p] : [];
     });
 }
 
@@ -68,11 +70,12 @@ function testsOf(dir, logs) {
   for (const file of jsonFiles(dir)) {
     let json;
     try {
-      json = JSON.parse(readFileSync(file, "utf8"));
+      const raw = readFileSync(file);
+      json = JSON.parse((file.endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf8"));
     } catch {
       continue;
     }
-    const family = basename(file, ".json").replace(/^(co-phien).*$/, "$1");
+    const family = basename(file).replace(/\.json(\.gz)?$/, "").replace(/^(co-phien).*$/, "$1");
     const kind = kindOf(json);
     if (kind === "playwright") {
       const walk = (suite, titles, top) => {
@@ -111,7 +114,8 @@ function readRun(dir) {
       .split("\n")
       .map((l) => [l.slice(0, l.indexOf(" ")), l.slice(l.indexOf(" ") + 1)]),
   );
-  const read = (p) => (existsSync(p) ? readFileSync(p, "utf8") : "");
+  const read = (p) =>
+    existsSync(p) ? readFileSync(p, "utf8") : existsSync(`${p}.gz`) ? gunzipSync(readFileSync(`${p}.gz`)).toString("utf8") : "";
   const man = read(join(dir, "man-hinh.log"));
   const logs = man + read(join(dir, "nhat-ky", "cach-ly-bai-db.log"));
   return { name: basename(dir), dau, man, tests: testsOf(dir, logs) };
@@ -161,7 +165,8 @@ const list = (label, keys) => {
 function sameButDefault(commit, file) {
   const show = (rev) =>
     execFileSync("git", ["show", `${rev}:${file}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
-      .replace(/CHIA_PHAN_CUNG_LUC:-\d/g, "CHIA_PHAN_CUNG_LUC:-N");
+      .replace(/CHIA_PHAN_CUNG_LUC:-\d/g, "CHIA_PHAN_CUNG_LUC:-N")
+      .replace(/(CHIA_PHAN_CUNG_LUC [^\n]*\(default )\d\)/g, "$1N)");
   try {
     return show(commit) === show("HEAD");
   } catch {
