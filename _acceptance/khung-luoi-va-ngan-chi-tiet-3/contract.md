@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: _acceptance/khung-luoi-va-ngan-chi-tiet-3/design.md
@@ -166,3 +166,19 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   giữ. Nếu AC-4 buộc kỳ vọng ở tệp ấy đổi, việc đổi chờ giám sát báo hai PR đã vào `main`; tiêu chí không hạ vì lý do này.
 - Các hồ sơ đã ký có bài đổi kỳ vọng vì số dòng rời thanh công cụ máy tính, tiêu đề khung ẩn, ô xám bỏ, cột Căn hết bỏ
   ghim: danh sách đúng ở kế hoạch thi công; mỗi hồ sơ một dòng «sửa sau ký» và ghim lại trước khi gộp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-13:
+  - Ngoài-1: Ngày rút gọn của «Các lần chào» dựa vào kiểu viết ngày hiện tại; nếu kiểu viết ngày của ứng dụng đổi, màn hẹp có thể hiện lại ngày dài.
+  - Ngoài-4: Bốn ảnh bước cũ trong gói bằng chứng là ảnh «sau» của vòng 3, người duyệt cần xem bộ `evidence/sau/` mới.
+  - Ngoài-9: Ở hai tình huống hiếm (thêm căn đầu tiên vào sàn trống, xoay máy tính bảng sang khổ rộng), bảng có thể thiếu dải cuộn ngang và vệt mờ cạnh phải.
+  - Ngoài-12: Bài kiểm «thẻ có ảnh không còn ô xám toà» bảo vệ yếu, ô xám quay lại có thể không bị bắt.
+  - Ngoài-13: Một bài kiểm cũ không còn bắt được trường hợp số dòng hiện lại trên thanh công cụ.
+  - Ngoài-15: Số chuẩn khuôn trang hồ sơ căn từng được sửa tay; vòng 4 đã ghi lại phần «Các lần chào» bằng phép đo thật.
+  - Ngoài-16: Ảnh Bảng hàng 1024 ở vòng 3 không cuộn giữa lưới; vòng 4 đã chụp lại đúng.
+  - Ngoài-17: Bộ ảnh của bản bấm đã duyệt không có khung tương ứng cho hơn nửa số 13 khung, nên phần «khớp bản đã duyệt» chỉ so được ở các khung có.
+  - Ngoài-19: Cùng điều với Ngoài-16, ghi ở lượt chấm khác.
+  - Ngoài-20: Cùng điều với Ngoài-17, ghi ở lượt chấm khác.
+  - Ngoài-21: Ảnh «trước» lấy từ main f1a80b3e chứ không từ gốc d74769a0 của nhánh, nên khác biệt trước/sau có lẫn thay đổi khác của main.
+  - Ngoài-22: Cùng điều với Ngoài-17: vế «khớp bản đã duyệt» không có gì đối chiếu ở các khung thiếu.
+  - Ngoài-24: Cùng điều với Ngoài-12, ghi ở lượt chấm khác.
+  - Ngoài-25: Cùng điều với Ngoài-13, ghi ở lượt chấm khác.
+  - Ngoài-27: Cùng điều với Ngoài-15, ghi ở lượt chấm khác.

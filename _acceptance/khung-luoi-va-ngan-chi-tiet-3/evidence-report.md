@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 06602bf255696f4266058c5b753820a041ecde12
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-13
 ---
 
 # Evidence Report: khung-luoi-va-ngan-chi-tiet-3
