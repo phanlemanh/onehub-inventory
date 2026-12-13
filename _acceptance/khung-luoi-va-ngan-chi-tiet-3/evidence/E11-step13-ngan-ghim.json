@@ -1,0 +1,22 @@
+{
+ "btns": [
+  {
+   "n": "Nhóm theo Toà",
+   "txt": "Nhóm theo Toà"
+  },
+  {
+   "n": "Cột",
+   "txt": "Cột"
+  },
+  {
+   "n": "Góc nhìn",
+   "txt": "Góc nhìn"
+  },
+  {
+   "n": "Toàn màn hình",
+   "txt": ""
+  }
+ ],
+ "foot": "60 dòng",
+ "regionCount": 0
+}

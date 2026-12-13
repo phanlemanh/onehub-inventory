@@ -1,0 +1,115 @@
+// Temporary capture for eval E11 of _acceptance/khung-luoi-va-ngan-chi-tiet-3 (not committed): the twelve sample-mode
+// frames, same screens, same data, same sizes on both commits. Output folder: E11_OUT.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+const OUT = process.env["E11_OUT"] ?? "";
+const ID = "4d415500-0001-4000-8000-000000000001";
+const HEIGHT: Record<number, number> = { 320: 760, 360: 780, 414: 860, 1024: 768, 1440: 900 };
+// The Next.js dev badge is not part of the screen: hidden the same way on both commits.
+const NO_BADGE = "nextjs-portal{display:none!important}";
+
+type Frame = {
+  name: string;
+  path: string;
+  width: number;
+  scheme: "light" | "dark";
+  then?: (page: Page) => Promise<void>;
+};
+
+async function ready(page: Page): Promise<void> {
+  await page.locator("html[data-hydrated]").waitFor({ timeout: 60_000 });
+  await page.locator('[data-slot="data-region"]').first().waitFor({ timeout: 60_000 });
+  await page
+    .locator('[data-slot="phone-card"]:visible, [data-slot="data-region"] tbody tr:visible')
+    .first()
+    .waitFor({ timeout: 60_000 });
+  await page.addStyleTag({ content: NO_BADGE });
+  await page.waitForTimeout(1500);
+}
+
+async function listings(page: Page): Promise<void> {
+  const list = page.locator('[data-slot="listings-of-unit"]:visible').first();
+  await list.locator("li").nth(2).waitFor({ timeout: 60_000 });
+  await list.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+}
+
+async function pin(page: Page): Promise<void> {
+  await page.locator('[data-slot="record-pin"]:visible').first().click();
+  await page.waitForTimeout(1500);
+}
+
+async function middle(page: Page): Promise<void> {
+  const moved = await page.evaluate(() => {
+    // The grid's own scroller: the nearest ancestor of the table that scrolls sideways (not the status tab strip).
+    const table = document.querySelector('[data-slot="data-region"] table');
+    let el = table?.parentElement ?? null;
+    while (el && !(el.scrollWidth > el.clientWidth + 20 && /auto|scroll/.test(getComputedStyle(el).overflowX)))
+      el = el.parentElement;
+    if (!el) return null;
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    return { left: el.scrollLeft, max: el.scrollWidth - el.clientWidth, holdsTable: el.contains(table) };
+  });
+  expect(moved, "the grid's scroller holds the table and sits in the middle").not.toBeNull();
+  expect(moved!.holdsTable).toBe(true);
+  expect(moved!.left).toBeGreaterThan(moved!.max * 0.4);
+  await page.waitForTimeout(600);
+}
+
+const FRAMES: Frame[] = [
+  { name: "bang-hang-1440-sang", path: "/inventory", width: 1440, scheme: "light" },
+  { name: "bang-hang-1440-toi", path: "/inventory", width: 1440, scheme: "dark" },
+  { name: "bang-hang-1024-sang", path: "/inventory", width: 1024, scheme: "light", then: middle },
+  {
+    name: "bang-hang-1440-ngan-ghim",
+    path: `/inventory?record=${ID}`,
+    width: 1440,
+    scheme: "light",
+    then: pin,
+  },
+  { name: "the-dien-thoai-320-sang", path: "/inventory", width: 320, scheme: "light" },
+  { name: "the-dien-thoai-360-sang", path: "/inventory", width: 360, scheme: "light" },
+  { name: "the-dien-thoai-414-toi", path: "/inventory", width: 414, scheme: "dark" },
+  {
+    name: "cac-lan-chao-414-sang",
+    path: `/inventory?record=${ID}`,
+    width: 414,
+    scheme: "light",
+    then: listings,
+  },
+  {
+    name: "cac-lan-chao-320-sang",
+    path: `/inventory?record=${ID}`,
+    width: 320,
+    scheme: "light",
+    then: listings,
+  },
+  {
+    name: "cac-lan-chao-1440-toi",
+    path: `/inventory?record=${ID}`,
+    width: 1440,
+    scheme: "dark",
+    then: listings,
+  },
+  { name: "da-gui-1440-sang", path: "/sent", width: 1440, scheme: "light" },
+  { name: "lien-he-1440-toi", path: "/contacts", width: 1440, scheme: "dark" },
+];
+
+test("chup e11 mau", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "one run is enough");
+  test.setTimeout(600_000);
+  expect(OUT, "E11_OUT is set").not.toBe("");
+  mkdirSync(OUT, { recursive: true });
+  const only = (process.env["E11_ONLY"] ?? "").split(",").filter(Boolean);
+  for (const f of FRAMES.filter((x) => only.length === 0 || only.includes(x.name))) {
+    await page.emulateMedia({ colorScheme: f.scheme });
+    await page.setViewportSize({ width: f.width, height: HEIGHT[f.width]! });
+    await page.goto(f.path);
+    await ready(page);
+    if (f.then) await f.then(page);
+    await page.screenshot({ path: join(OUT, `${f.name}.png`) });
+  }
+});
