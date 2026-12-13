@@ -11,10 +11,14 @@ import { cleanup, render } from "@testing-library/react";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { GridRow } from "@/components/candidate/data-region";
 import { PhoneList } from "@/components/candidate/phone-list";
+import { sampleUnits, subdivisionNameOf } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
+import { SAMPLE_COMPANY, buildSampleListings } from "@/modules/listings";
 import type { SavedView } from "@/modules/listings/saved-view";
+import { ListingCard, inventoryRows, listingView } from "@/modules/listings/ui";
 import { SaveViewButtons } from "@/modules/listings/ui/save-view-buttons";
 import { savedViewCopy } from "@/modules/listings/ui/saved-view-copy";
 
@@ -240,5 +244,66 @@ describe("save view row", () => {
     expect(document.querySelector('[data-slot="save-view-row"]')).toBeNull();
     const toolbar = document.querySelector('[data-slot="phone-toolbar"]')!;
     expect(toolbar.querySelector('[data-slot="save-view"]')).not.toBeNull();
+  });
+});
+
+/**
+ * AC-4, the case «căn có ảnh» (supervisor's way (a), 2026-12-13): no unit of the inventory page carries a photo, so the
+ * browser measure of E4 cannot reach this branch. It is held here on the card itself: a row card given a photo shows it
+ * as its image, and never the muted building tile D4 took away.
+ */
+function photoCardProblems(card: Element | null, photo: string): string[] {
+  if (!card) return ["no row card"];
+  const out: string[] = [];
+  const images = [...card.querySelectorAll("img")];
+  if (images.length !== 1) out.push(`card with a photo shows ${images.length} images, wanted 1`);
+  else if (!images[0]!.getAttribute("src")?.includes(photo))
+    out.push(`card image is «${images[0]!.getAttribute("src")}», wanted the unit's photo`);
+  if (card.querySelector('[data-slot="building-tile"]'))
+    out.push("card still shows the building tile");
+  return out;
+}
+
+describe("phone card with a photo", () => {
+  afterEach(cleanup);
+  const units = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
+  const sample = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units });
+  const row = (
+    inventoryRows({
+      listings: sample.listings,
+      listingUnits: sample.listingUnits,
+      units,
+    }) as GridRow[]
+  )[0]!;
+  const HEADERS = {
+    "Listing.unitNumber": "Mã",
+    "Listing.buildingName": "Toà",
+    "Listing.subdivisionName": "Dự án",
+    "Listing.standardStatus": "Trạng thái",
+    "Listing.listPrice": "Giá",
+    "Unit.livingArea": "Diện tích",
+    "Unit.bedroomsTotal": "Phòng ngủ",
+    "Listing.lastConfirmedAt": "Xác nhận",
+  } as const;
+  const PHOTO = "/mau/can-co-anh.jpg";
+  const card = (photo?: string) =>
+    render(
+      <ListingCard layout="row" view={listingView(row, HEADERS)} priceLabel="Giá" photo={photo} />,
+    ).container.querySelector('[data-slot="listing-card"][data-layout="row"]');
+
+  it("a unit with a photo keeps it as the card's image, with no building tile", () => {
+    expect(photoCardProblems(card(PHOTO), PHOTO)).toEqual([]);
+  });
+
+  it("turns red on a card that drops the photo or brings the tile back (same measure)", () => {
+    expect(photoCardProblems(card(), PHOTO)).toContain(
+      "card with a photo shows 0 images, wanted 1",
+    );
+    cleanup();
+    const withTile = card(PHOTO)!;
+    const tile = document.createElement("span");
+    tile.dataset.slot = "building-tile";
+    withTile.prepend(tile);
+    expect(photoCardProblems(withTile, PHOTO)).toContain("card still shows the building tile");
   });
 });
