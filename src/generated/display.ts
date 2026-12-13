@@ -79,6 +79,8 @@ export const FIELD_DISPLAY = {
   "ListingPhoto.permission": "select",
   "ListingPhoto.preferredPhotoYN": "boolean",
   "Member.name": "person",
+  "MemberHandover.at": "datetime",
+  "MemberHandover.undoneAt": "datetime",
   "OwnerCall.calledAt": "datetime",
   "OwnerCall.note": "text",
   "OwnerCall.outcome": "status",

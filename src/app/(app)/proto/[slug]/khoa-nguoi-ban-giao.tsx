@@ -27,22 +27,21 @@ const BA = label("BuyerAgent");
 
 const COPY = {
   screen: label("Settings"),
-  title: "Bàn giao",
+  title: label("HandOverMember"),
   count: (n: number) => (n ? `${n} người đã khoá còn giữ căn hay khách` : "Không ai đang chờ"),
   waiting: (listings: number, contacts: number) =>
     [listings ? `${listings} căn` : "", contacts ? `${contacts} khách` : ""]
       .filter(Boolean)
       .join(" · "),
   done: (to: string, at: string) => `Đã bàn giao cho ${to} · ${at}`,
-  locked: "Đã khoá",
-  handOver: "Bàn giao",
-  undo: "Hoàn tác",
+  locked: label("MemberLocked"),
+  handOver: label("HandOverMember"),
+  undo: label("UndoHandover"),
   dialogDescription: (name: string) =>
     `${name} đã bị khoá. Chọn người đang làm sẽ giữ căn và khách của họ. Làm sai thì hoàn tác được.`,
-  // The real screen takes its own labels in S3 (plan task 1); the prototype borrows the word to show the same text.
-  listingsTo: `${label("RecipientName")} căn`,
+  listingsTo: label("ListingsReceiver"),
   listingsToHint: `Chỉ ${LA} đang làm.`,
-  contactsTo: `${label("RecipientName")} khách`,
+  contactsTo: label("ContactsReceiver"),
   pick: "Chọn người",
   missingListings: "Chọn người nhận căn.",
   missingContacts: "Chọn người nhận khách.",
@@ -193,7 +192,7 @@ const MEMBERS: readonly { id: string; name: string; roles: string; row: Row | nu
   { id: "y", name: "[Tên Y]", roles: BA, row: START[1] ?? null },
 ];
 
-/** Direction B: the members list itself carries «Bàn giao» on a locked person's row; no screen of its own. */
+/** Direction B: the members list itself carries the handover dialog on a locked person's row; no screen of its own. */
 function MembersDirection({ people, filled }: { people: readonly Person[]; filled: boolean }) {
   return (
     <>
@@ -270,7 +269,7 @@ function PersonSelect({
   );
 }
 
-/** «Bàn giao»: one recipient for the units (a working list agent), one for the contacts, a preview line, one press. */
+/** The handover dialog: one recipient for the units (a working list agent), one for the contacts, a preview line, one press. */
 function HandoverDialog({
   row,
   people,

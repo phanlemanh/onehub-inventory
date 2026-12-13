@@ -751,6 +751,46 @@ concepts:
     own: true
     pref: Đổi vai
     en: Change roles
+  LockMember:
+    kind: action
+    own: true
+    pref: Khoá
+    en: Lock
+  UnlockMember:
+    kind: action
+    own: true
+    pref: Mở khoá
+    en: Unlock
+  MemberLocked:
+    kind: status
+    own: true
+    pref: Đã khoá
+    en: Locked
+  HandOverMember:
+    kind: action
+    own: true
+    pref: Bàn giao
+    en: Hand over
+  UndoHandover:
+    kind: action
+    own: true
+    pref: Hoàn tác bàn giao
+    en: Undo handover
+  MemberHandover:
+    kind: entity
+    own: true
+    pref: Lần bàn giao
+    en: Handover
+  ListingsReceiver:
+    kind: field
+    own: true
+    pref: Người nhận căn
+    en: Listings go to
+  ContactsReceiver:
+    kind: field
+    own: true
+    pref: Người nhận khách
+    en: Contacts go to
   Action:
     kind: entity
     own: true

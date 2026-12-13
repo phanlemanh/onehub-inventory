@@ -61,6 +61,37 @@ actions:
       api: ["PUT /api/v1/members/[id]/roles"]
       db: ["function app.member_set_roles(uuid, text[])"]
 
+  # Row 18a (khoa-nguoi-ban-giao): the cells are the owner's word at the scope gate (2026-12-14, Hỏi-1 to Hỏi-4). A
+  # locked person keeps their row and its history but no door of the company opens for them; a team lead hands their
+  # whole listings and contacts to people still working, once each, and can undo it. Doors: migration 038.
+  - name: lockMember
+    description: Lock a person of the company who left; their row and history stay, no door of the company opens for them.
+    entity: Member
+    kind: update
+    status: planned
+    scope: { CompanyAdmin: company }
+
+  - name: unlockMember
+    description: Unlock a locked person of the company; they work again with the roles they had.
+    entity: Member
+    kind: update
+    status: planned
+    scope: { CompanyAdmin: company }
+
+  - name: handOverMember
+    description: Hand every listing and every contact a locked person still holds to people still working, in one go.
+    entity: MemberHandover
+    kind: create
+    status: planned
+    scope: { TeamLead: company }
+
+  - name: undoHandover
+    description: Undo a handover; only the rows the receiver has not changed since go back.
+    entity: MemberHandover
+    kind: update
+    status: planned
+    scope: { TeamLead: company }
+
   - name: viewPermissionTable
     description: See which role may do which action, and at which scope, read from this permission table itself.
     entity: Member

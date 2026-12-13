@@ -488,6 +488,25 @@ export interface Member {
   invitedBy?: string;
   /** ISO datetime */
   invitedAt?: string;
+  /** ISO datetime */
+  lockedAt?: string;
+  lockedBy?: string;
+}
+
+/** One handover in a company: a team lead hands every listing and every contact a locked person still holds to people still working, the listings to one list agent and the contacts to one member, in one transaction. It can be undone; undoing gives back only the rows the receivers have not changed since (row 18a). Our own. */
+export interface MemberHandover {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  fromUser: string;
+  listingsTo?: string;
+  contactsTo?: string;
+  by: string;
+  /** ISO datetime */
+  at: string;
+  undoneBy?: string;
+  /** ISO datetime */
+  undoneAt?: string;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
@@ -660,6 +679,18 @@ export interface InviteMemberInput {
 export interface ChangeMemberRolesInput {
 }
 
+export interface LockMemberInput {
+}
+
+export interface UnlockMemberInput {
+}
+
+export interface HandOverMemberInput {
+}
+
+export interface UndoHandoverInput {
+}
+
 export interface ViewPermissionTableInput {
 }
 
@@ -801,6 +832,14 @@ export interface ActionHandlers {
   inviteMember(input: InviteMemberInput, ctx: ActionContext): Promise<void>;
   /** Change the roles of a person of the company. */
   changeMemberRoles(input: ChangeMemberRolesInput, ctx: ActionContext): Promise<void>;
+  /** Lock a person of the company who left; their row and history stay, no door of the company opens for them. */
+  lockMember(input: LockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Unlock a locked person of the company; they work again with the roles they had. */
+  unlockMember(input: UnlockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Hand every listing and every contact a locked person still holds to people still working, in one go. */
+  handOverMember(input: HandOverMemberInput, ctx: ActionContext): Promise<void>;
+  /** Undo a handover; only the rows the receiver has not changed since go back. */
+  undoHandover(input: UndoHandoverInput, ctx: ActionContext): Promise<void>;
   /** See which role may do which action, and at which scope, read from this permission table itself. */
   viewPermissionTable(input: ViewPermissionTableInput, ctx: ActionContext): Promise<void>;
   /** Read the company's admin log — invites, role changes, configuration changes and phone reveals. */
@@ -1038,6 +1077,102 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PUT /api/v1/members/[id]/roles"],
       db: ["function app.member_set_roles(uuid, text[])"],
+    },
+  },
+  {
+    name: "lockMember",
+    description: "Lock a person of the company who left; their row and history stay, no door of the company opens for them.",
+    entity: "Member",
+    kind: "update",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "planned",
+    states: [],
+    doors: {
+      api: [],
+      db: [],
+    },
+  },
+  {
+    name: "unlockMember",
+    description: "Unlock a locked person of the company; they work again with the roles they had.",
+    entity: "Member",
+    kind: "update",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "planned",
+    states: [],
+    doors: {
+      api: [],
+      db: [],
+    },
+  },
+  {
+    name: "handOverMember",
+    description: "Hand every listing and every contact a locked person still holds to people still working, in one go.",
+    entity: "MemberHandover",
+    kind: "create",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "planned",
+    states: [],
+    doors: {
+      api: [],
+      db: [],
+    },
+  },
+  {
+    name: "undoHandover",
+    description: "Undo a handover; only the rows the receiver has not changed since go back.",
+    entity: "MemberHandover",
+    kind: "update",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "planned",
+    states: [],
+    doors: {
+      api: [],
+      db: [],
     },
   },
   {

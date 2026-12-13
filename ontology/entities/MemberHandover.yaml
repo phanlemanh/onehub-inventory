@@ -1,0 +1,36 @@
+name: MemberHandover
+description: >-
+  One handover in a company: a team lead hands every listing and every contact a locked person still holds to people
+  still working, the listings to one list agent and the contacts to one member, in one transaction. It can be undone;
+  undoing gives back only the rows the receivers have not changed since (row 18a). Our own.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true }
+  fromUser: { type: uuid, required: true, display: none }
+  listingsTo: { type: uuid, required: false, display: none }
+  contactsTo: { type: uuid, required: false, display: none }
+  by: { type: uuid, required: true, display: none }
+  at: { type: datetime, required: true, display: datetime }
+  undoneBy: { type: uuid, required: false, display: none }
+  undoneAt: { type: datetime, required: false, display: datetime }
+
+rules:
+  - id: from-a-locked-person
+    description: Only a person locked in the company is handed over, and only to people of the same company still working.
+    implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
+  - id: listings-to-a-list-agent
+    description: The listings go to one working list agent; the contacts go to one working member.
+    implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
+  - id: undo-keeps-later-changes
+    description: Undo gives back only the rows whose keeper is still the receiver; the others stay and are counted.
+    implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
+
+not_set:
+  system: [id, companyId, fromUser, listingsTo, contactsTo, by, at, undoneBy, undoneAt]
+
+code:
+  model: src/modules/identity/
+  tests: tests/db/
+wiki: wiki/entities/member-handover.md

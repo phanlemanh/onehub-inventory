@@ -116,7 +116,7 @@ describe("bang-sinh-du-dong", () => {
     expect(compareTable(yaml.actions, ACTIONS)).toEqual([]);
     // Row 14a (ghi-cuoc-goi, option A of 12/12): recordOwnerCall goes live, 45 → 46.
     expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(46); // row 19a turns viewPermissionTable and viewAdminLog live; row 2c adds four saved-view rows, row 7e five company-layer rows, row 19 two fee rows, row 10 three listing rows, row 11 createListing and four import rows, row 13 viewOwnerPhone and the two owner rows, row 15 addListingPhoto, updateListingPhoto, removeListingPhoto and viewInternalPhotos, row 13a five contact rows, row 16 createShareLink and listShareLinks
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2); // row 19a adds viewPermissionTable and viewAdminLog as drafts and turns them live in its S3; row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live; row 15 adds its three photo actions and viewInternalPhotos and turns them live (migration 026); row 13a turns five contact rows live
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(6); // row 18a adds lockMember, unlockMember, handOverMember and undoHandover as drafts and turns them live in its S3; row 19a adds viewPermissionTable and viewAdminLog as drafts and turns them live in its S3; row 10 turns viewListings, updateListing and activateListing live; row 11 turns createListing live; row 13 turns viewOwnerPhone live; row 15 adds its three photo actions and viewInternalPhotos and turns them live (migration 026); row 13a turns five contact rows live
     expect(PERMISSION_EXEMPT.map((e) => [e.door, e.reason, [...e.reads]])).toEqual(
       yaml.exempt.map((e) => [String(e["door"]), String(e["reason"]), list(e["reads"])]),
     );
@@ -247,7 +247,7 @@ describe("cua-cot-sua-tin", () => {
   it("updateListing carries the three column doors of the unit links, with its cells unchanged", () => {
     expect(checkListingColumnDoors(ACTIONS)).toEqual([]);
     expect(ACTIONS.filter((a) => a.status === "live")).toHaveLength(46); // row 19a: its two rows live; row 14a: recordOwnerCall, 45 → 46
-    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(2);
+    expect(ACTIONS.filter((a) => a.status === "planned")).toHaveLength(6); // row 18a: four draft rows
   });
 
   it("break pha-thu-bo-cua-upi: a table without the upi door names it", () => {

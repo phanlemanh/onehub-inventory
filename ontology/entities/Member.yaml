@@ -9,6 +9,8 @@ properties:
   roles: { type: string, required: true }
   invitedBy: { type: uuid }
   invitedAt: { type: datetime }
+  lockedAt: { type: datetime }
+  lockedBy: { type: uuid }
 
 rules:
   - id: roles-from-register
@@ -20,6 +22,9 @@ rules:
   - id: one-admin-left
     description: A company always keeps at least one CompanyAdmin.
     implemented_in: db/migrations/003_moi_nguoi_gan_vai.sql
+  - id: locked-opens-no-door
+    description: A locked person keeps their row and history, but no door of that company opens for them; other companies are untouched.
+    implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
   - id: name-per-company
     description: Each company keeps its own name for the person; another company never sees it.
     implemented_in: db/migrations/003_moi_nguoi_gan_vai.sql
@@ -37,5 +42,16 @@ vong_doi:
   xem: { co: listMembers }
   sua: { co: changeMemberRoles }
   go:
-    hang: "18a"
-    ly_do: "Locking a person who left and removing a person from the company; no draft permission yet."
+    hang: "18c"
+    ly_do: "Removing a person from the company; row 18a locks instead (the owner's word at 18a's scope gate, Hỏi-1)."
+  rieng:
+    khoa:
+      {
+        hang: "18a",
+        ly_do: "Locking a person who left; the button on the members screen lands with this row.",
+      }
+    mo_khoa:
+      {
+        hang: "18a",
+        ly_do: "Unlocking a locked person; the button on the members screen lands with this row.",
+      }
