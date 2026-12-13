@@ -10,6 +10,7 @@ import { regionReady } from "./phone-list";
 import { pageReady, suaTrang } from "./sua-trang";
 
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
+import { label } from "../../src/modules/company-config";
 import { listingsOfUnit } from "../../src/modules/listings/record";
 import {
   SAMPLE_COMPANY,
@@ -95,10 +96,20 @@ async function open(
 
 // ─── AC-1 · one frame ────────────────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * The words each screen's region is named by: the title its page gives the region, from the label table (finding t8 of
+ * S4 round 1: the measure only asked for a name that is not empty).
+ */
+const REGION_NAME: Record<Screen, string> = {
+  inventory: label("Inventory"),
+  sent: label("Sent"),
+  contacts: label("Contact"),
+};
+
 /** What is wrong with the region's frame on the page as drawn: titles, frame layers, name, row count. */
 async function frameProblems(page: Page, screen: Screen, width: number): Promise<string[]> {
   return page.evaluate(
-    ({ screen, width }) => {
+    ({ screen, width, name }) => {
       const out: string[] = [];
       const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
       if (!region) return [`no region on ${screen} ${width}`];
@@ -118,8 +129,10 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
       if (forReaders.length !== 1)
         out.push(`region on ${screen} ${width} has ${forReaders.length} titles for screen readers`);
       const named = document.getElementById(region.getAttribute("aria-labelledby") ?? "");
-      if (!named || named.textContent?.trim() === "")
-        out.push(`region on ${screen} ${width} has no name`);
+      const nameWords = named?.textContent?.trim() ?? "";
+      if (nameWords === "") out.push(`region on ${screen} ${width} has no name`);
+      else if (nameWords !== name)
+        out.push(`region on ${screen} ${width} is named «${nameWords}», wanted «${name}»`);
       const visible = (sel: string) =>
         [...region.querySelectorAll(sel)].find((e) => isShownBox(e)) as HTMLElement | undefined;
       const bar = visible('[data-slot="phone-toolbar"]') ?? visible('[data-slot="region-toolbar"]');
@@ -153,15 +166,31 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
       const phone = width < 768;
       if (phone ? layers > 1 : layers !== 1)
         out.push(`region on ${screen} ${width} has ${layers} frame layers`);
-      const counts = [
-        ...region.querySelectorAll('[data-slot="region-count"], [data-slot="region-footer-count"]'),
-      ].filter(isShownBox);
+      const shown = (sel: string, root: Element = region) =>
+        [...root.querySelectorAll(sel)].filter(isShownBox);
+      const COUNT = '[data-slot="region-count"], [data-slot="region-footer-count"]';
+      const counts = shown(COUNT);
       if (counts.length !== 1) out.push(`row count shown ${counts.length} times at ${width}`);
       else if (!/^\d+( \/ \d+)? dòng$/.test(counts[0]!.textContent?.trim() ?? ""))
         out.push(`row count reads «${counts[0]!.textContent?.trim()}» at ${width}`);
+      // Where the count is, not only how many (finding t4 of S4 round 1): a phone list keeps it in its own toolbar row;
+      // a table, on a desktop and on «Đã gửi» and «Liên hệ» at a phone width, keeps none in its toolbar and one under
+      // the grid.
+      const phoneBar = visible('[data-slot="phone-toolbar"]');
+      if (phoneBar) {
+        if (shown(COUNT, phoneBar).length !== 1)
+          out.push(`row count is not in the phone toolbar at ${width}`);
+      } else {
+        if (shown('[data-slot="region-count"]').length > 0)
+          out.push(`row count is in the toolbar at ${width}`);
+        const under = shown('[data-slot="region-footer-count"]').filter(
+          (c) => !c.closest('[data-slot="region-toolbar"]'),
+        );
+        if (under.length !== 1) out.push(`row count is not under the grid at ${width}`);
+      }
       return out;
     },
-    { screen, width },
+    { screen, width, name: REGION_NAME[screen] },
   );
 }
 
@@ -265,6 +294,38 @@ test.describe("AC-1 · one frame", () => {
     expect(await frameProblems(page, "inventory", 1440)).toContain(
       "row count shown 2 times at 1440",
     );
+    // Finding t4: one count in the wrong place fails too — moved up into the toolbar on a desktop, out of the phone
+    // toolbar on a phone.
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      const footer = [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="region-footer-count"]'),
+      ].find((e) => e.getBoundingClientRect().height > 0)!;
+      footer.dataset.slot = "region-count";
+      document.querySelector('[data-slot="region-toolbar"]')!.append(footer);
+    });
+    const moved = await frameProblems(page, "inventory", 1440);
+    expect(moved).not.toContain("row count shown 2 times at 1440");
+    expect(moved).toContain("row count is in the toolbar at 1440");
+    expect(moved).toContain("row count is not under the grid at 1440");
+    await open(page, SCREENS.inventory, 360);
+    await suaTrang(page, () => {
+      const bar = [...document.querySelectorAll<HTMLElement>('[data-slot="phone-toolbar"]')].find(
+        (e) => e.getBoundingClientRect().height > 0,
+      )!;
+      bar.after(bar.querySelector('[data-slot="region-footer-count"]')!);
+    });
+    expect(await frameProblems(page, "inventory", 360)).toContain(
+      "row count is not in the phone toolbar at 360",
+    );
+    // Finding t8: the region is named by its screen's words, not by any words.
+    await open(page, SCREENS.inventory, 1440);
+    await suaTrang(page, () => {
+      document.querySelector('[data-slot="data-region"] h2.sr-only')!.textContent = "Vùng";
+    });
+    expect(await frameProblems(page, "inventory", 1440)).toContain(
+      `region on inventory 1440 is named «Vùng», wanted «${label("Inventory")}»`,
+    );
     await open(page, SCREENS.inventory, 1440);
     await suaTrang(page, () => {
       const area = [
@@ -355,14 +416,30 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
 }
 
 /** What is wrong with the toolbar as read: order, full screen last and icon only, words while the record is beside. */
+/**
+ * The whole toolbar of «Bảng hàng» for a role that may save views, left to right (AC-2, E2): every one must be there.
+ * «Đã gửi» and «Liên hệ» keep a part of TOOLBAR_ORDER, so only their order is read.
+ */
+const INVENTORY_TOOLBAR = [
+  "Nhóm theo Toà",
+  "Cột",
+  "Góc nhìn",
+  "Thêm góc nhìn",
+  "Toàn màn hình",
+] as const;
+
 function toolbarProblems(
   read: ToolbarRead,
-  opts: { iconsOnly: boolean; fullScreen?: boolean },
+  opts: { iconsOnly: boolean; fullScreen?: boolean; whole?: readonly string[] },
 ): string[] {
   const out: string[] = [];
   // Pressed, the full screen button reads «Thoát toàn màn hình» (AC-2) and keeps its place: measured as the same button.
   const pressed = opts.fullScreen ? "Thoát toàn màn hình" : null;
   const names = read.names.map((n) => (n === pressed ? "Toàn màn hình" : n));
+  // Finding t5 of S4 round 1: a button that is gone left the order of the others intact and passed. Where the toolbar is
+  // known whole, each of its buttons is asked for, and the gap after «Cột» is never skipped for want of a button.
+  for (const want of opts.whole ?? [])
+    if (!names.includes(want)) out.push(`toolbar is missing «${want}»`);
   const known = names.filter((n) => (TOOLBAR_ORDER as readonly string[]).includes(n));
   const wanted = TOOLBAR_ORDER.filter((n) => known.includes(n));
   if (known.join("|") !== wanted.join("|"))
@@ -379,7 +456,9 @@ function toolbarProblems(
     read.shownWords.forEach((w, i) => {
       if (w !== "") out.push(`«${read.names[i]}» shows words while the record is beside the grid`);
     });
-  if (read.gapColumnsToViews !== null && read.gapColumnsToViews <= 24)
+  if (read.gapColumnsToViews === null) {
+    if (opts.whole?.includes("Cột")) out.push("no gap from «Cột» to the views to measure");
+  } else if (read.gapColumnsToViews <= 24)
     out.push(
       `gap from «Cột» to the views is ${Math.round(read.gapColumnsToViews)} px, wanted more than 24`,
     );
@@ -412,7 +491,10 @@ test.describe("AC-2 · toolbar order", () => {
         if (panel !== "closed") await expect(page.locator("[data-record-beside]")).toHaveCount(1);
         await expect(async () =>
           expect(
-            toolbarProblems(await readToolbar(page), { iconsOnly: panel !== "closed" }),
+            toolbarProblems(await readToolbar(page), {
+              iconsOnly: panel !== "closed",
+              whole: INVENTORY_TOOLBAR,
+            }),
           ).toEqual([]),
         ).toPass({ timeout: 5000 });
         measured += 1;
@@ -466,6 +548,18 @@ test.describe("AC-2 · toolbar order", () => {
     expect(toolbarProblems(await readToolbar(page), { iconsOnly: true })).toContain(
       "«Cột» shows words while the record is beside the grid",
     );
+    // Finding t5: «Cột» gone, the buttons left still in order — the whole toolbar is asked for, so it fails.
+    await open(page, "/inventory?role=BuyerAgent", 1440);
+    await suaTrang(page, () => {
+      document.querySelector('[data-slot="region-toolbar"] [data-slot="columns-toggle"]')!.remove();
+    });
+    const gone = toolbarProblems(await readToolbar(page), {
+      iconsOnly: false,
+      whole: INVENTORY_TOOLBAR,
+    });
+    expect(gone.some((p) => p.startsWith("toolbar order is"))).toBe(false);
+    expect(gone).toContain("toolbar is missing «Cột»");
+    expect(gone).toContain("no gap from «Cột» to the views to measure");
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
 });
@@ -532,7 +626,12 @@ function trackProblems(read: TrackRead, step: TrackStep): string[] {
   if (step === "start") {
     if (!read.fade || read.fade.opacity === 0)
       out.push(`no fade at the end while ${Math.round(read.overflow)} px of columns are hidden`);
-    else if (read.fade.pointer !== "none") out.push("the fade takes the pointer");
+    else {
+      if (read.fade.pointer !== "none") out.push("the fade takes the pointer");
+      // «At the right edge» (finding t6 of S4 round 1: rightGap was read and never compared).
+      if (Math.abs(read.fade.rightGap) > 1)
+        out.push(`the fade is ${Math.round(read.fade.rightGap)} px off the right edge`);
+    }
   } else if (read.fade && read.fade.opacity > 0) out.push("a fade at the end of the scroll");
   return out;
 }
@@ -608,14 +707,85 @@ test.describe("AC-3 · scroll track", () => {
     expect(
       broken.some((p) => /^no fade at the end while \d+ px of columns are hidden$/.test(p)),
     ).toBe(true);
+    // Finding t6: a fade that is there but stands away from the right edge fails.
+    await open(page, "/inventory", 1024);
+    await suaTrang(page, () => {
+      document
+        .querySelectorAll<HTMLElement>(
+          '[data-slot="data-region-grid"] [data-slot="scroll-fade-end"]',
+        )
+        .forEach((e) => (e.style.translate = "-40px 0"));
+    });
+    expect(trackProblems(await readTrack(page), "start")).toContain(
+      "the fade is 40 px off the right edge",
+    );
     expect(() => assertCount(35, 36)).toThrow("measured 35 of 36 cases");
   });
 });
 
 // ─── AC-4 · phone card ───────────────────────────────────────────────────────────────────────────────────────────────
 
-async function cardProblems(page: Page): Promise<{ cards: number; problems: string[] }> {
-  return page.evaluate(() => {
+/** What the grid shows for one row: the card on a phone says the same (AC-4). */
+interface RowTruth {
+  price: string;
+  place: string;
+}
+
+/**
+ * The grid at 1440 read row by row, scrolling its virtual body to the end: the price cell's words and «<toà> · <dự án>»
+ * from the building and project cells, by row id. The card measure compares against this, never against words typed
+ * in the test (S4 round 1, finding t3: the card was only checked for having a price and a line 2).
+ */
+async function gridTruth(page: Page): Promise<Record<string, RowTruth>> {
+  await open(page, "/inventory", 1440);
+  const read = await page.evaluate(async () => {
+    const grid = [...document.querySelectorAll<HTMLElement>('[data-slot="data-region-grid"]')].find(
+      (e) => e.getBoundingClientRect().height > 0,
+    );
+    const viewport = grid?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (!viewport) return { rows: {}, missing: ["the grid at 1440"] };
+    const rows: Record<string, { price: string; place: string }> = {};
+    const missing = new Set<string>();
+    const words = (tr: Element, column: string) => {
+      const td = tr.querySelector<HTMLElement>(`td[data-col-id="${column}"]`);
+      if (!td) missing.add(column);
+      return (td?.innerText ?? "").replace(/\s+/g, " ").trim();
+    };
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    viewport.scrollTop = 0;
+    await frame();
+    for (let step = 0; step < 400; step++) {
+      for (const tr of viewport.querySelectorAll("tbody tr[data-row-id]")) {
+        const id = tr.getAttribute("data-row-id")!;
+        if (rows[id] || !tr.querySelector('td[data-col-id="Listing.unitNumber"]')) continue;
+        rows[id] = {
+          price: words(tr, "Listing.listPrice"),
+          place: [words(tr, "Listing.buildingName"), words(tr, "Listing.subdivisionName")]
+            .filter((part) => part !== "")
+            .join(" · "),
+        };
+      }
+      if (viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1) break;
+      viewport.scrollTop += Math.max(1, Math.floor(viewport.clientHeight * 0.7));
+      await frame();
+    }
+    return { rows, missing: [...missing] };
+  });
+  if (read.missing.length > 0)
+    throw new Error(`the grid at 1440 shows no column ${read.missing.join(", ")}`);
+  return read.rows;
+}
+
+/**
+ * Every card shown against its grid row: the building tile gone, the status on line 1, the price's words equal to the
+ * grid's price cell at the end of line 1 (a row has a price when its cell is neither empty nor the empty-value dash),
+ * line 2 reading «<toà> · <dự án>» of the row on one line and running to the card's edge when cut.
+ */
+async function cardProblems(
+  page: Page,
+  truth: Record<string, RowTruth>,
+): Promise<{ cards: number; problems: string[] }> {
+  return page.evaluate((truth) => {
     const out: string[] = [];
     const cards = [
       ...document.querySelectorAll<HTMLElement>('[data-slot="listing-card"][data-layout="row"]'),
@@ -623,9 +793,15 @@ async function cardProblems(page: Page): Promise<{ cards: number; problems: stri
     const list = document.querySelector('[data-slot="phone-list"]');
     if (list && list.scrollWidth > innerWidth)
       out.push(`card list overflows ${innerWidth} by ${list.scrollWidth - innerWidth} px`);
+    const priced = (words: string | undefined) =>
+      words !== undefined && words !== "" && words !== "—";
+    let cardsWithPrice = 0;
+    let rowsWithPrice = 0;
     for (const card of cards) {
       const part = (slot: string) => card.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
       const code = part("listing-card-unit")?.textContent?.trim() ?? "?";
+      const row = truth[card.dataset.listingId ?? ""];
+      if (!row) out.push(`card «${code}» has no row in the grid`);
       if (
         card.parentElement?.querySelector(
           '[data-slot="building-tile"], .bg-muted[aria-hidden="true"]',
@@ -637,23 +813,44 @@ async function cardProblems(page: Page): Promise<{ cards: number; problems: stri
       if (!status || Math.abs(status.top - unit.top) > 4 || status.left < unit.right)
         out.push(`status of «${code}» is not on line 1`);
       const price = part("listing-card-price");
-      if (price) {
+      const priceWords = (price?.innerText ?? "").replace(/\s+/g, " ").trim();
+      if (priced(priceWords)) cardsWithPrice += 1;
+      if (priced(row?.price)) rowsWithPrice += 1;
+      if (row && priced(row.price) && !priced(priceWords))
+        out.push(`card «${code}» shows no price, wanted «${row.price}»`);
+      else if (row && priceWords !== row.price)
+        out.push(`price of «${code}» reads «${priceWords}», wanted «${row.price}»`);
+      if (price && priced(priceWords)) {
         const p = price.getBoundingClientRect();
         const lineOne = [...(price.parentElement?.children ?? [])].map(
           (e) => e.getBoundingClientRect().right,
         );
         if (Math.abs(p.top - unit.top) > 4 || p.right < Math.max(...lineOne) - 0.5)
           out.push(`price of «${code}» is not at the end of line 1`);
-      } else out.push(`card «${code}» shows no price`);
+      }
       const place = part("listing-card-place");
-      if (place) {
-        const lineHeight = parseFloat(getComputedStyle(place).lineHeight);
-        if (place.getBoundingClientRect().height > lineHeight + 1)
-          out.push(`line 2 of «${code}» takes more than one line`);
+      if (!place) {
+        out.push(`card «${code}» has no line 2`);
+        continue;
+      }
+      const placeWords = (place.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (row && placeWords !== row.place)
+        out.push(`line 2 of «${code}» reads «${placeWords}», wanted «${row.place}»`);
+      const lineHeight = parseFloat(getComputedStyle(place).lineHeight);
+      if (place.getBoundingClientRect().height > lineHeight + 1)
+        out.push(`line 2 of «${code}» takes more than one line`);
+      // Cut with an ellipsis: line 2 runs to the right edge of the card's words, not short of it.
+      if (place.scrollWidth > place.clientWidth + 1) {
+        const short =
+          place.parentElement!.getBoundingClientRect().right - place.getBoundingClientRect().right;
+        if (short > 1)
+          out.push(`line 2 of «${code}» is cut ${Math.round(short)} px short of the card's edge`);
       }
     }
+    if (cardsWithPrice !== rowsWithPrice)
+      out.push(`${cardsWithPrice} cards show a price, ${rowsWithPrice} of their rows have one`);
     return { cards: cards.length, problems: out };
-  });
+  }, truth);
 }
 
 test.describe("AC-4 · phone card", () => {
@@ -661,11 +858,12 @@ test.describe("AC-4 · phone card", () => {
     page,
   }) => {
     test.setTimeout(300_000);
+    const truth = await gridTruth(page);
     let measured = 0;
     for (const width of [320, 360, 414] as const)
       for (const scheme of SCHEMES) {
         await open(page, "/inventory", width, scheme);
-        const read = await cardProblems(page);
+        const read = await cardProblems(page, truth);
         expect(read.cards).toBeGreaterThanOrEqual(5);
         expect(read.problems).toEqual([]);
         measured += 1;
@@ -684,6 +882,7 @@ test.describe("AC-4 · phone card", () => {
   });
 
   test("AC-4 · red: the same measure fails on a broken card", async ({ page }) => {
+    const truth = await gridTruth(page);
     await open(page, "/inventory", 360);
     await suaTrang(page, () => {
       const card = document.querySelector('[data-slot="listing-card"][data-layout="row"]')!;
@@ -693,14 +892,57 @@ test.describe("AC-4 · phone card", () => {
       const status = card.querySelector('[data-slot="listing-card-status"]')!;
       card.querySelector('[data-slot="listing-card-place"]')!.after(status);
     });
-    const { problems } = await cardProblems(page);
+    const { problems } = await cardProblems(page, truth);
     expect(problems.some((p) => /^card «.+» still shows the building tile$/.test(p))).toBe(true);
     expect(problems.some((p) => /^status of «.+» is not on line 1$/.test(p))).toBe(true);
+    // Finding t3: the price and line 2 are compared with the grid's row, one break on each of five priced cards.
+    await open(page, "/inventory", 360);
+    const broken = await suaTrang(
+      page,
+      (priced: string[]) => {
+        const cards = [
+          ...document.querySelectorAll<HTMLElement>(
+            '[data-slot="listing-card"][data-layout="row"]',
+          ),
+        ].filter((c) => priced.includes(c.dataset.listingId ?? ""));
+        const code = (c: HTMLElement) =>
+          c.querySelector('[data-slot="listing-card-unit"]')!.textContent!.trim();
+        const part = (c: HTMLElement, slot: string) =>
+          c.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!;
+        part(cards[0]!, "listing-card-price").remove();
+        part(cards[1]!, "listing-card-price").textContent = "1 đồng";
+        part(cards[2]!, "listing-card-place").textContent = "Toà khác · Dự án khác";
+        part(cards[3]!, "listing-card-place").remove();
+        part(cards[4]!, "listing-card-place").style.width = "40%";
+        return cards.slice(0, 5).map(code);
+      },
+      Object.keys(truth).filter((id) => truth[id]!.price !== "" && truth[id]!.price !== "—"),
+    );
+    const breaks = (await cardProblems(page, truth)).problems;
+    const [noPrice, wrongPrice, wrongPlace, noPlace, cut] = broken;
+    expect(breaks.some((p) => p.startsWith(`card «${noPrice}» shows no price, wanted «`))).toBe(
+      true,
+    );
+    expect(
+      breaks.some((p) => p.startsWith(`price of «${wrongPrice}» reads «1 đồng», wanted «`)),
+    ).toBe(true);
+    expect(
+      breaks.some((p) => p.startsWith(`line 2 of «${wrongPlace}» reads «Toà khác · Dự án khác»`)),
+    ).toBe(true);
+    expect(breaks).toContain(`card «${noPlace}» has no line 2`);
+    expect(breaks.some((p) => new RegExp(`^line 2 of «${cut}» is cut \\d+ px short`).test(p))).toBe(
+      true,
+    );
+    expect(breaks.some((p) => /^\d+ cards show a price, \d+ of their rows have one$/.test(p))).toBe(
+      true,
+    );
     await open(page, "/inventory", 320);
     await suaTrang(page, () => {
       (document.querySelector('[data-slot="phone-list"]') as HTMLElement).style.width = "330px";
     });
-    expect((await cardProblems(page)).problems).toContain("card list overflows 320 by 10 px");
+    expect((await cardProblems(page, truth)).problems).toContain(
+      "card list overflows 320 by 10 px",
+    );
     expect(() => assertCount(5, 6)).toThrow("measured 5 of 6 cases");
   });
 });

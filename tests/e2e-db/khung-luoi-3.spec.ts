@@ -1070,7 +1070,11 @@ function changedToolbarProblems(read: ToolbarRead, width: number): string[] {
     out.push(
       `toolbar order is ${known.map((k) => `«${nameOf(k)}»`).join(", ")} wanted ${wanted.map((k) => `«${nameOf(k)}»`).join(", ")}`,
     );
+  // Every button of the changed view's toolbar must be there, «Cột» and the grouping toggle too (finding t5 of S4 round 1:
+  // without them the saves «after «Cột»» was compared with nothing and passed).
   for (const [key, words] of [
+    ["group-toggle", "Nhóm theo Toà"],
+    ["Cột", "Cột"],
     ["save-view-changes", CHANGES_WORDS],
     ["save-view-as-new", AS_NEW_WORDS],
     ["full-screen-toggle", "Toàn màn hình"],
@@ -1131,6 +1135,16 @@ test.describe("AC-2b · toolbar order with a changed view", () => {
     });
     expect(changedToolbarProblems(await readToolbar(page), 1440)).toContain(
       "«Toàn màn hình» is not the rightmost button at 1440",
+    );
+    // Finding t5: a missing «Cột» fails, though the buttons left still stand in order.
+    await suaTrang(page, () => {
+      const columns = [...document.querySelectorAll('[data-slot="columns-toggle"]')].find(
+        (e) => e.getBoundingClientRect().width > 0,
+      )!;
+      columns.remove();
+    });
+    expect(changedToolbarProblems(await readToolbar(page), 1440)).toContain(
+      "toolbar has no «Cột» at 1440",
     );
     expect(() => assertCount(1, 2, "cases")).toThrow("measured 1 of 2 cases");
   });
