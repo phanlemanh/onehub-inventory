@@ -42,7 +42,7 @@ Source input: ô cơ hội `_acceptance/can-cu-tra-gia/opportunity.md` (build, M
   dải ba số «Về tay căn này» · «Giá đáy chủ nói» · «Mức giữa cùng loại», ô «Giá đáy mới», rồi khối «Cùng loại trong toà»; ngăn đủ hai cột (mỗi cột từ 320) thì tab Tính giá có
   thêm bản gọn bên phải gồm hai số «Giá đáy chủ nói» và «Mức giữa cùng loại» kèm nhãn lệch, rồi thanh dải, ngăn một cột thì không; căn
   cho thuê không có tab So giá; đổi tab không mất giá trị nào đã nhập ở tab khác, kể cả ô «Giá đáy mới»; ở 1024 và 1440,
-  sáng và tối, trang không cuộn ngang, không chữ nào bị cắt, và phép quét axe (WCAG 2.2 AA) không báo lỗi nào trên tab
+  sáng và tối, trang không cuộn ngang, không chữ nào bị cắt trong ngăn gọi, và phép quét axe (WCAG 2.2 AA) không báo lỗi nào trên tab
   So giá.
 - AC-2 (cross-layer): Given sàn có căn ở nhiều toà, nhiều số phòng ngủ và sáu trạng thái, và sàn khác có căn cùng toà,
   When mở tab So giá của một căn, Then `GET /api/v1/listings/{id}/comparables` trả đúng các căn của chính sàn mà cùng
@@ -228,3 +228,6 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
   E1U. Luật ấy chốt bằng E1 ở lớp màn (`tests/can-cu-tra-gia-man.test.tsx`, «hang-tab-8-o (E1)», căn thuê ở 464 và 768
   px) và ở lớp luật (`tests/can-cu-tra-gia-luat.test.ts:291`, `callTabs("lease")`). Thêm lại bước khi cơ sở dữ liệu có
   căn cho thuê.
+- Vế «không chữ nào bị cắt» của AC-1 thu về «trong ngăn gọi» (chủ kho chọn sau lượt chấm 3, 13/12: «14b: chọn A.» cho
+  E1U, rồi «h-98: A» cho AC-1): đầu hồ sơ một dòng cắt «…» khi tên dài là thiết kế đã chốt (`design/behaviors.md:55–57`),
+  không tính là chữ bị cắt. E1U đổi cùng lời ở commit 63689804.
