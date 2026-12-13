@@ -122,8 +122,8 @@ Ngưỡng của ô cơ hội do máy đề xuất, chờ chủ kho ở Cổng Đ
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| contacts | không «Xoá tên và số» (AC-4) | không «Xoá tên và số» (AC-4) | «Xoá tên và số» mọi liên hệ (AC-1–AC-5) | chặn — «Không đủ quyền» (không đổi) |
-| inventory | «Xoá căn» căn mình giữ (AC-7, AC-9); «Sửa» chủ nhà theo Hỏi-6 (AC-6) | không «Xoá căn» (AC-9) | «Xoá căn» mọi căn được phép xoá; «Sửa» chủ nhà (AC-6, AC-9) | không có hồ sơ căn (không đổi) |
+| contacts | chặn — không «Xoá tên và số» (AC-4) | chặn — không «Xoá tên và số» (AC-4) | được — «Xoá tên và số» mọi liên hệ (AC-1–AC-5) | chặn — «Không đủ quyền» (không đổi) |
+| inventory | được — «Xoá căn» căn mình giữ (AC-7, AC-9); «Sửa» chủ nhà theo Hỏi-6 (AC-6) | chặn — không «Xoá căn» (AC-9) | được — «Xoá căn» mọi căn được phép xoá; «Sửa» chủ nhà (AC-6, AC-9) | chặn — không có hồ sơ căn (không đổi) |
 
 ## Out of scope
 
