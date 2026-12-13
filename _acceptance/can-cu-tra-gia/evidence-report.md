@@ -2,16 +2,18 @@
 schema_version: 2
 feature_slug: can-cu-tra-gia
 verdict: REJECT
-failed_evals: ["E1U"]
+failed_evals: ["E11","E1U"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 75e40c257e4c03be72498e73f03e418e1e04fb6f
+verified_commit: 981fa31185ed479c0525c125178022c3ef99e48e
 human_signoff:
 ---
 
 # Evidence Report: can-cu-tra-gia
+
+Round 2. Nội dung thay toàn bộ round cũ; lịch sử round nằm ở mục Iterations. Bộ test không chạy: eval đỏ E11.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -20,120 +22,165 @@ human_signoff:
 | E1A | AC-1 | test | PASS |
 | E1K | AC-1 | script | PASS |
 | E1F | AC-1 | script | PASS |
-| E11 | AC-1 | script | PASS |
-| E2 | AC-2 | test | PASS |
+| E11 | AC-1 | script | FAIL |
+| E2 | AC-2 | test | PASS (mang từ vòng 1) |
 | E2b | AC-2 | test | PASS |
-| E2U | AC-2 | ui-check | PASS |
-| E3 | AC-3 | test | PASS |
-| E3U | AC-3 | ui-check | PASS |
-| E4 | AC-4 | test | PASS |
-| E4U | AC-4 | ui-check | PASS |
+| E2U | AC-2 | ui-check | PASS (mang từ vòng 1) |
+| E3 | AC-3 | test | PASS (mang từ vòng 1) |
+| E3U | AC-3 | ui-check | PASS (mang từ vòng 1) |
+| E4 | AC-4 | test | PASS (mang từ vòng 1) |
+| E4U | AC-4 | ui-check | PASS (mang từ vòng 1) |
 | E5 | AC-5 | test | PASS |
-| E5U | AC-5 | ui-check | PASS |
+| E5U | AC-5 | ui-check | PASS (mang từ vòng 1) |
 | E6 | AC-6 | test | PASS |
-| E6b | AC-6 | test | PASS |
-| E6U | AC-6 | ui-check | PASS |
-| E7 | AC-7 | test | PASS |
-| E7U | AC-7 | ui-check | PASS |
+| E6b | AC-6 | test | PASS (mang từ vòng 1) |
+| E6U | AC-6 | ui-check | PASS (mang từ vòng 1) |
+| E7 | AC-7 | test | PASS (mang từ vòng 1) |
+| E7U | AC-7 | ui-check | PASS (mang từ vòng 1) |
 | E8 | AC-8 | test | PASS |
-| E8b | AC-8 | script | PASS |
-| E8c | AC-8 | test | PASS |
-| E9 | AC-9 | test | PASS |
+| E8b | AC-8 | script | PASS (mang từ vòng 1) |
+| E8c | AC-8 | test | PASS (mang từ vòng 1) |
+| E9 | AC-9 | test | PASS (mang từ vòng 1) |
 | E9b | AC-9 | test | PASS |
 
-Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi state) could not be reproduced on any running environment, so the claim "a rental unit has no So gia tab" has no frame and was not checked on a running app. Two suite commands also failed and are not tied to any eval: `make check` and `DATABASE_URL= make e2e`. Both failures come from leftover temporary spec files of the E1U run (`tests/e2e-db/zz-tmp-e1u.spec.ts`, `tests/e2e/zz-tmp-e1u-lease.spec.ts`), not from feature code. The build command passed.
+Lệnh fail đã gắn eval: `bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu` (E11) và `ui-check:E1U` (E1U). Không có lệnh fail nào không gắn eval.
+
+Bo test khong chay: eval do E11 (make check, npm run build, DATABASE_URL= make e2e).
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-can-cu-tra-gia-E1-r1
+  run_id: minted-can-cu-tra-gia-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
+  verified_at: 2026-12-13T00:53:30Z
   output: |
-    chay.sh man (group covering E1, E4, E6b, E7) finished clean.
-
-- eval: E1U
-  run_id: 20261212225541
-  exit_code: 1
-  baseline: n-a
-  verifier: config:executors.ui-check
-  verified_at: 2026-12-12T22:55:41Z
-  screenshot: evidence/E1U-step3-tinh-gia-1440-2col-light.png
-  observed: |
-    I opened 4 frames with Read.
-    1) E1U-step3-tinh-gia-1440-2col-light.png: the call panel is open on the right with the tab row Tính giá (selected), Còn thiếu (badge 1), Lịch sử, So giá. Tính giá is in two columns: the form (Giá chủ báo 5,1 tỷ, Về tay 4,922 tỷ, Phí môi giới) on the left, and a compact box on the right with "Giá đáy chủ nói —" and "Mức giữa cùng loại 4,69 tỷ", a Thấp/Giữa/Cao bar and the tag "căn này cao hơn 4,9 %". This matches expected. No sideways scroll, and no cut text that I could see.
-    2) E1U-step4-so-gia-1440-2col-dark.png: the So giá tab is selected. From the top: a strip of three numbers (Về tay căn này 4,92 tỷ, Giá đáy chủ nói —, Mức giữa cùng loại 4,69 tỷ), then the Giá đáy mới field holding "2,6 tỷ · về tay" with the line "= 2,6 tỷ · nói hôm nay, thấp hơn căn này 47,2 %", then the Cùng loại trong toà section with the bar and a table header. The field still holds 2,6 tỷ after the tab switch. This matches expected, and the dark theme is legible.
-    3) E1U-step4-so-gia-1024-light.png: one-column panel, tab row of four with So giá last and selected. The three-number strip comes first, then Giá đáy mới "2,6 tỷ", then Cùng loại trong toà. No compact view. No horizontal scroll and no cut text. This matches expected.
-    4) E1U-step3-tinh-gia-1024-dark.png: Tính giá is in one column with no compact view, which matches "at 1024 if one column, no compact". The text is legible in dark. In this frame the fee lines under Phí môi giới are covered by the sticky note area, which is the panel's normal scrolling, not a cut word.
-    No frame exists for the rental unit (step 5): that unit cannot be reached in any running environment, so the expected line "căn cho thuê không có tab So giá" has no frame and could not be checked.
-  network_observed: clean
-  output: |
-    PASS (sale unit, 1024 and 1440, light and dark, 1440 with second column folded and open): 4 tabs in order Tính giá, Còn thiếu, Lịch sử, So giá; compact view present only at 1440 with the column folded; So giá children are summary, floor, compare; #call-floor-new keeps "2,6 tỷ" after switching tabs; no sideways scroll and no truncated text. 18 frames saved.
-    FAIL, step 5 (rental unit in Goi state): not reproducible. On the Postgres lane the seed has 90 listings and no lease row in the grid; the only lease row is the sample bien-3 which exists only in no-DB ?sample=edge mode and has no keeper. The no-DB server hung and timed out after 2.5 minutes. The claim "căn cho thuê không có tab So giá" was not checked on a running app.
-    Network: every app request returned success; the only failures were aborted fetches caused by the driver's own navigation. No console error.
+    chay.sh man — 1 lượt, 1 đạt, không phương sai.
 
 - eval: E1A
-  run_id: minted-can-cu-tra-gia-E1A-r1
+  run_id: minted-can-cu-tra-gia-E1A-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
+  verified_at: 2026-12-13T00:53:30Z
   output: |
-    3 passed (24.4s)
+    3 passed (46.3s)
 
 - eval: E1K
-  run_id: minted-can-cu-tra-gia-E1K-r1
+  run_id: minted-can-cu-tra-gia-E1K-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-12T22:55:41Z
+  verified_at: 2026-12-13T00:53:30Z
   output: |
     17 tệp giao diện ngoài bản đồ
 
 - eval: E1F
-  run_id: minted-can-cu-tra-gia-E1F-r1
+  run_id: minted-can-cu-tra-gia-E1F-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-12T22:55:41Z
+  verified_at: 2026-12-13T00:53:30Z
   output: |
-    design-floor-s4 finished clean.
+    không mã màu thô trên tệp giao diện vòng chạm
 
-- eval: E11
-  run_id: minted-can-cu-tra-gia-E11-r1
+- eval: E2b
+  run_id: minted-can-cu-tra-gia-E2b-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
+  verified_at: 2026-12-13T00:53:30Z
   output: |
+    chay.sh db — lệnh chung với E5, E6, E8; 1 lượt, 1 đạt.
+
+- eval: E5
+  run_id: minted-can-cu-tra-gia-E5-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T00:53:30Z
+  output: |
+    chay.sh db — lệnh chung với E2b, E6, E8; 1 lượt, 1 đạt.
+
+- eval: E6
+  run_id: minted-can-cu-tra-gia-E6-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T00:53:30Z
+  output: |
+    chay.sh db — lệnh chung với E2b, E5, E8; 1 lượt, 1 đạt.
+
+- eval: E8
+  run_id: minted-can-cu-tra-gia-E8-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T00:53:30Z
+  output: |
+    chay.sh db — lệnh chung với E2b, E5, E6; 1 lượt, 1 đạt.
+
+- eval: E9b
+  run_id: minted-can-cu-tra-gia-E9b-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T00:53:30Z
+  output: |
+    7 passed (21.8s)
+
+- eval: E11
+  run_id: minted-can-cu-tra-gia-E11-r2
+  exit_code: 1
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T00:53:30Z
+  output: |
+    21 dòng "đỏ đúng pha-thu-..." (tab-dau, so-theo-ten-toa, lay-da-ban, bo-khoa-san-so, giua-trung-binh, so-thang-gia-chao, goi-y-gia, gia-day-ca-san, bo-luat-hang-day, day-khong-nghe, day-tang-phien-ban, day-ngay-theo-may, tu-choi-con-day, bo-khoa-san-day, day-luu-tren-may, sharing-doc-day, loi-chan-ca-goi, bo-nhan-gia-day, phong-ngu-danh-muc-truoc, xoa-can-mat-day-ngam, day-trong-lich-su)
+    DO cây đang chấm đổi sau khi chạy (git status khác lúc đầu)
     pha-thu: 21/21
+    Cả 21 cặp phá thử đỏ đúng thông điệp; eval đỏ vì cây đang chấm đổi sau khi chạy (bộ yêu cầu git status trước và sau như nhau).
+
+- eval: E1U
+  run_id: 20261213005330
+  exit_code: 1
+  baseline: n-a
+  verifier: config:executors.ui
+  verified_at: 2026-12-13T00:53:30Z
+  screenshot: evidence/E1U-step2-1440-light.png
+  observed: |
+    Đã mở và đọc: E1U-step2-1440-light, E1U-step3-1440-light, E1U-step2-1440-dark, E1U-step3-1440-dark, E1U-step2-1024-dark, E1U-step1-1024-light. Các ảnh còn lại (step1 1440 sáng/tối, step1 1024 tối, step2 1024 sáng) đã chụp và đo qua JSON nhưng chưa mở xem.
+    - step2-1440-sáng và tối: Panel gọi bên phải rộng ~598 px. Có đầu hồ sơ, 4 nút kết quả, hàng tab "Tính giá | Còn thiếu 1 | Lịch sử | So giá". Tính giá một cột (Bao phí/Không bao phí, Giá chủ báo, Về tay, Phí môi giới %, dòng thuế phí, Ghi chú cuộc gọi). KHÔNG có bản gọn So giá bên phải; ngược Expected. Dòng "Phí môi giới 1 %" bị cắt nửa ở mép vùng cuộn. Nút "Lưu cuộc gọi" bị huy hiệu "N" đè một phần. Không cuộn ngang. Tối đọc rõ.
+    - step3-1440-sáng và tối: tab So giá đang chọn, cuối hàng tab. Trên cùng dải ba số (Về tay căn này / Giá đáy chủ nói — / Mức giữa cùng loại); dưới là ô "Giá đáy mới" chứa "2,6 tỷ" kèm "về tay", dòng "= 2,6 tỷ · nói hôm nay" và nhãn chênh; dưới nữa "Cùng loại trong toà" với thanh Thấp/Giữa/Cao. Đúng thứ tự và giá trị còn lại sau khi đổi tab. Không cuộn ngang, không chữ bị cắt. Sáng và tối đều đạt.
+    - step2-1024-tối: bảng mờ phía sau, hộp thoại bên phải "Kết quả cuộc gọi · [MAU] Toà C1 · 0904" chỉ có 4 nút kết quả, Thôi và Lưu. Không có hàng tab, không bản gọn. Không cuộn ngang.
+    - step1-1024-sáng: Bảng hàng 1024 hiển thị đầy đủ, không cuộn ngang trang (cuộn ngang nằm trong lưới, thiết kế).
+  network_observed: n-a (driver)
+  output: |
+    Dự án 1024 và 1440, sáng và tối; 4 lượt pass, hydration 0 cảnh báo.
+    Đạt: hàng tab 4 mục [Tính giá, Còn thiếu, Lịch sử, So giá]; tab So giá đúng thứ tự dải ba số, ô Giá đáy mới, Cùng loại trong toà; ô Giá đáy mới giữ "2,6 tỷ" sau đổi tab; không cuộn ngang ở 1440 và 1024.
+    Hỏng: ở 1440 tab Tính giá không có bản gọn bên phải (compact_count=0). Panel gọi ~598 px, dưới COMPARE_SIDE_MIN=640 (call-mode-rules.ts) nên Tính giá một cột; Expected nói ngăn hai cột ở 1440.
+    1024: chế độ gọi không được mời, nút "Ghi cuộc gọi" mở hộp thoại cũ chỉ có 4 nút kết quả, không hàng tab, không bản gọn; bước 3 và 4 (tab Tính giá và So giá) không làm được ở 1024.
+    Ghi chú, không tính lỗi: nút "Lưu cuộc gọi" bị huy hiệu dev "N" của Next đè một phần; khối phí cuộn nội bộ bị cắt dòng "Phí môi giới 1 %" ở mép dưới.
+    Ảnh lưu trong .acceptance-runs/can-cu-tra-gia/s4-ui/20261213005330/ (E1U-step1, step2, step3, log JSON).
+
+### Eval mang sang (carry-forward)
 
 - eval: E2
   run_id: minted-can-cu-tra-gia-E2-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh luat (group covering E2, E3) finished clean.
-
-- eval: E2b
-  run_id: minted-can-cu-tra-gia-E2b-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
-  output: |
-    chay.sh db (group covering E2b, E5, E6, E8) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E2U-step2.png
   observed: |
     E2U-step2.png (1440 px, call panel of unit 0503 · S1.05, «So giá» tab, unit has no bedroom count): the top strip shows «Về tay căn này 3,7 tỷ»; «Mức giữa cùng loại» reads «—» with «chưa thành dải»; the list header reads «Cả toà · 5 căn» with an ⓘ button; no band bar is drawn. The list rows (1304, 0603, 0903, 1005, 1104) were read from the saved section text; 1005 is 3-bedroom and the rest 2-bedroom, so bedroom counts are mixed; statuses are only «Đang bán» and «Đang giao dịch». The ⓘ tooltip says «Căn này chưa có số phòng ngủ nên liệt cả toà».
@@ -141,23 +188,23 @@ Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi sta
     Setup changed in the disposable test database only: cleared the catalog bedroom count of 0503 and set the fee-inclusion field of 1005 to Included.
   network_observed: clean
   output: |
-    I opened the PNGs for step 2 and step 3 and the text files for both steps. I did not open the two ⓘ PNGs; the tooltip wording comes from the two E2U-step info text files.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-can-cu-tra-gia-E3-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh luat (group covering E2, E3) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E3U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E3U-step2.png
   observed: |
     E3U-step2.png (4 units, 1440 wide, tab So giá, [MAU] Toà bốn): the summary shows «Về tay căn này 4,5 tỷ», «Giá đáy chủ nói —», and «Mức giữa cùng loại 4,2 tỷ» with the chip «căn này cao hơn 7,1 %». The block «Cùng loại trong toà · [MAU] Toà bốn · 2 phòng ngủ · 4 căn» has the band bar Thấp 4 tỷ, Giữa 4,2 tỷ, Cao 6 tỷ with a dot for this unit above the middle. The table lists E3, E4, E5, E6 with Về tay 4, 4,1, 4,3 and 6 tỷ. Matches Expected.
@@ -165,46 +212,37 @@ Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi sta
     E3U-step4.png (0 units): «Mức giữa cùng loại —» with «chưa có căn so» and the text «Toà này chưa có căn cùng loại đang chào giá.», no table and no band. Matches Expected.
   network_observed: clean
   output: |
-    Network: every completed app request returned success; the only failures were aborted comparables and floor-prices fetches caused by the driver's own page navigation, each with a successful sibling. No console errors. Frames E3U-step2, E3U-step3, E3U-step4 saved.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E4
   run_id: minted-can-cu-tra-gia-E4-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh man (group covering E1, E4, E6b, E7) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E4U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E4U-step2.png
   observed: |
     E4U-step2.png (1440, So giá list scrolled to «Cùng loại trong toà»): title «S1.05 · 2 phòng ngủ · 8 căn», band Thấp 3,7 tỷ / Giữa 4,12 tỷ / Cao 5,8 tỷ. Columns Căn, m², Giá chào, Về tay; the last column is a status badge (Đang bán / Đang giao dịch) with no header text. 8 rows with Về tay ascending, including both fee-included and fee-excluded listings. No sentence or button suggests a price; no market price line.
     E4U-step3.png (tab Tính giá, two-column panel): form on the left, compact box on the right with «Giá đáy chủ nói — chủ chưa nói» and «Mức giữa cùng loại 4,12 tỷ» with the band. No input, button or price suggestion. Matches Expected, with a small deviation: the status column has no header text and two headers are shortened.
   network_observed: n-a (driver)
   output: |
-    Text files E4U-so-gia, E4U-gon and E4U-cmp saved. Network not read (Playwright driver).
-
-- eval: E5
-  run_id: minted-can-cu-tra-gia-E5-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
-  output: |
-    chay.sh db (group covering E2b, E5, E6, E8) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E5U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E5U-step1.png
   observed: |
     E5U-step1.png (unit with three floor prices, 1440, tab So giá): the block «Giá đáy chủ nói» shows 2,6 tỷ, date 07/12/2026, label «thấp hơn căn này 46,5 %»; the «Giá đáy mới» field has the right-side line «Trước: 2,5 tỷ (02/12) · 2,4 tỷ (27/11)».
@@ -212,33 +250,23 @@ Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi sta
     E5U-step3.txt: the Đầu khách (BuyerAgent) browser call to the floor-prices door was refused with a forbidden body and no price number. Matches Expected.
   network_observed: n-a (driver)
   output: |
-    PASS step3: unit without floor shows «—» with «chủ chưa nói».
-    PASS step4: Đầu khách call to floor-prices was refused, body {"error":"forbidden"}, no floor number.
-
-- eval: E6
-  run_id: minted-can-cu-tra-gia-E6-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
-  output: |
-    chay.sh db (group covering E2b, E5, E6, E8) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E6b
   run_id: minted-can-cu-tra-gia-E6b-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh man (group covering E1, E4, E6b, E7) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E6U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E6U-step2.png
   observed: |
     E6U-step2.png (1440, record 1404, Gọi panel): «Giữ giá» highlighted, So giá tab open. «Giá đáy mới» holds "2,6 tỷ" with suffix "về tay"; below it "= 2,6 tỷ · nói hôm nay" with the badge "thấp hơn căn này 47,2 %". Summary: Về tay căn này 4,92 tỷ, Giá đáy chủ nói "—", Mức giữa 4,69 tỷ. Matches Expected.
@@ -246,95 +274,57 @@ Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi sta
     E6U-step4.png («Không nghe máy», tab So giá): the Giá đáy mới label and field are greyed, empty and disabled, with the line "Không nghe máy — không ghi giá đáy.". Matches Expected.
   network_observed: n-a (driver)
   output: |
-    PASS step 3: floor shows 2,6 tỷ with today's date, new field empty again.
-    PASS step 4: #call-floor-new is disabled with its reason shown. No separate network dump (driver cannot read network).
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
   run_id: minted-can-cu-tra-gia-E7-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh man (group covering E1, E4, E6b, E7) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7U
   run_id: 20261212225541
   exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
+  verifier: config:executors.ui
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   screenshot: evidence/E7U-step2.png
   observed: |
     E7U-step2.png (1440, Goi panel, tab "So gia" selected, after the comparables read was blocked on purpose): the three-column summary shows "Ve tay can nay: chua tinh", "Gia day chu noi: — / chu chua noi" (no error), "Muc giua cung loai: — / chua tai duoc". The "Gia day moi" input is focused and not locked. At the bottom of "Cung loai trong toa" there is a red line "Chua tai duoc cac can cung loai. Thu lai sau it giay." with a "Thu lai" button. Matches Expected.
     E7U-step3.png (after "Thu lai"): summary shows "Ve tay can nay 3,7 ty" and "Muc giua cung loai 4,42 ty / can nay thap hon 16,4 %"; the block has no error and shows the band Thap 3,7 / Giua 4,42 / Cao 5,8 ty. Matches Expected.
   network_observed: clean
   output: |
-    After unroute and the retry button: the failure line is gone, the band shows with 4 rows. The comparables request failed only where the driver blocked it on purpose; no other failure; zero hydration warnings.
-
-- eval: E8
-  run_id: minted-can-cu-tra-gia-E8-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
-  output: |
-    chay.sh db (group covering E2b, E5, E6, E8) finished clean.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E8b
   run_id: minted-can-cu-tra-gia-E8b-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    cach-ly: 59 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E8c
   run_id: minted-can-cu-tra-gia-E8c-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    src/generated/ontology.ts is up to date (33 entities)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E9
   run_id: minted-can-cu-tra-gia-E9-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
   output: |
-    chay.sh ra-ngoai finished clean.
-
-- eval: E9b
-  run_id: minted-can-cu-tra-gia-E9b-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-12T22:55:41Z
-  output: |
-    5 passed (22.2s)
-
-### Lệnh suite (hồi quy)
-
-- cmd: make check
-  run_id: minted-can-cu-tra-gia-SUITE-make_check-r1
-  exit_code: 2
-  verified_at: 2026-12-12T22:55:41Z
-  note: failed at the lint step, not tied to any eval. The only lint hits are in the leftover temporary spec tests/e2e-db/zz-tmp-e1u.spec.ts (two unused-variable warnings and a Prettier style warning). The file comes from the E1U ui-check run and is not part of the feature.
-
-- cmd: npm run build
-  run_id: minted-can-cu-tra-gia-SUITE-build-r1
-  exit_code: 0
-  verified_at: 2026-12-12T22:55:41Z
-
-- cmd: DATABASE_URL= make e2e
-  run_id: minted-can-cu-tra-gia-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 2
-  verified_at: 2026-12-12T22:55:41Z
-  note: failed, not tied to any eval. 2302 tests passed and 2428 were skipped; the only 2 failures (at widths 1024 and 1440) are both the leftover probe tests/e2e/zz-tmp-e1u-lease.spec.ts, which could not be loaded (module not found). The gac-hydration and gac-bien-dich guards read 0 warnings.
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ## Known limits
 
@@ -342,25 +332,26 @@ Summary: 24 of 25 evals passed. E1U failed: step 5 (a rental unit in the Goi sta
 
 ## Analyst
 
-Non-discriminating evals (green on both the branch and the baseline, so they prove the harness more than the feature; confirm each is an intended regression guard or rewrite it to assert the new behaviour):
-- E1K (design-floor-khuon check)
-- E1F (design-floor-s4 check)
+Eval không-phân-biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
+
+- E1K (config:executors.design.khuon): xanh cả hai phía.
+- E1F (config:executors.design.floor): xanh cả hai phía.
 
 Baseline khong do:
+
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh man: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh axe: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh luat: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh db: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh mo-hinh: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh ra-ngoai: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh e2e: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e2f0e3d4915922c2434ef8bcc18d4aedba868ea4 — eval moi, chay tren code cu khong phan biet gi
 
+Judgment: không có judgment item và không có panel nào trong round này.
+
 ## Variance
 
-none — every multi-run eval is uniform
+none — every multi-run eval is uniform (mọi eval round này chạy 1 lượt, không phương sai).
 
 ## Iterations
 
-Round 1: E1U failed — step 5 (rental unit in Goi state, no So gia tab) not reproducible on any running environment, so no frame exists; two suite commands (make check, DATABASE_URL= make e2e) also failed from leftover temporary E1U spec files. Returned to implementation.
+Round 1: E2, E2U, E3, E3U, E4, E4U, E5U, E6b, E6U, E7, E7U, E8b, E8c, E9 đạt và được mang sang round 2; các eval còn lại của round 1 được chạy lại ở round 2. Returned to implementation.
+Round 2: E1U và E11 failed — E1U: ở 1440 tab Tính giá không có bản gọn bên phải vì panel gọi ~598 px dưới COMPARE_SIDE_MIN=640, và ở 1024 hộp thoại cũ không có hàng tab; E11: 21/21 cặp phá thử đỏ đúng nhưng cây đang chấm đổi sau khi chạy (git status khác lúc đầu). Returned to implementation.
