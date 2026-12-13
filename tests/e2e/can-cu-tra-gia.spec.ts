@@ -206,23 +206,26 @@ const stored = (page: Page) =>
     return parts.join("\n");
   });
 
-/** The mark put in each of the four stores, so the reading above is shown to see all four; then taken out. */
+/** The four stores, each given its own value of the mark, so the reading above is shown to see each one. */
+const STORES = ["ls", "ss", "idb", "cache"] as const;
+
+/** Puts the mark in each of the four stores (its value tagged by the store), or takes it out. */
 async function markStores(page: Page, put: boolean): Promise<void> {
   await page.evaluate(
     async ({ mark, put }) => {
       if (put) {
-        localStorage.setItem(mark, mark);
-        sessionStorage.setItem(mark, mark);
+        localStorage.setItem(mark, `${mark}-ls`);
+        sessionStorage.setItem(mark, `${mark}-ss`);
         await new Promise<void>((ok) => {
           const r = indexedDB.open(mark);
           r.onupgradeneeded = () => r.result.createObjectStore("s", { autoIncrement: true });
           r.onsuccess = () => {
             const t = r.result.transaction("s", "readwrite");
-            t.objectStore("s").add(mark);
+            t.objectStore("s").add(`${mark}-idb`);
             t.oncomplete = () => (r.result.close(), ok());
           };
         });
-        await (await caches.open(mark)).put(`/${mark}`, new Response(mark));
+        await (await caches.open(mark)).put(`/${mark}`, new Response(`${mark}-cache`));
         return;
       }
       localStorage.removeItem(mark);
@@ -254,11 +257,11 @@ test.describe("the typed floor stays in the call (row 14b, E9b)", () => {
 
   test("khong-luu-tren-may", async ({ page }) => {
     await typeFloor(page);
-    // The reading sees the four stores: a mark put in each is read back four times.
+    // The reading sees the four stores: the value put in each is read back, store by store.
     await markStores(page, true);
-    expect((await stored(page)).split(MARK).length - 1, "khong-luu-tren-may: đọc thiếu kho").toBe(
-      8,
-    );
+    const marked = await stored(page);
+    for (const store of STORES)
+      expect(marked, `khong-luu-tren-may: đọc thiếu kho ${store}`).toContain(`${MARK}-${store}`);
     await markStores(page, false);
     for (const form of FORMS)
       expect(
