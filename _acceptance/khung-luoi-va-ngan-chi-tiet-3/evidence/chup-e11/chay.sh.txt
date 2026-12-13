@@ -1,0 +1,21 @@
+#!/bin/bash
+# Captures the E11 frames: «sau» on this branch's worktree (be7b3ac2), «truoc» on main f1a80b3e, one after the other.
+set -u
+D=/private/tmp/claude-501/s/908228073533/scratchpad/chup-e11
+SAU=/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/funny-lumiere-474c91
+TRUOC=/Users/manh-macmini/dev/worktrees.noindex/chup-truoc-e11
+EV=$SAU/_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence
+rc=0
+for pair in "sau:$SAU" "truoc:$TRUOC"; do
+  tag=${pair%%:*}; wt=${pair#*:}; out=$EV/$tag
+  mkdir -p "$out"
+  cp $D/zz-chup-e11.spec.ts "$wt/tests/e2e/zz-chup-e11.spec.ts"
+  cp $D/zz-chup-e11-db.spec.ts "$wt/tests/e2e-db/zz-chup-e11-db.spec.ts"
+  echo "== $tag $(git -C "$wt" rev-parse --short HEAD) load $(sysctl -n vm.loadavg) $(date -u +%T)"
+  (cd "$wt" && env DATABASE_URL= E11_OUT="$out" npx playwright test -c playwright.config.ts tests/e2e/zz-chup-e11.spec.ts --project 1440 --workers=1 --reporter=list) || rc=1
+  (cd "$wt" && env DB_LANE=a DB_PORT=5597 E11_OUT="$out" npx playwright test -c playwright.db.config.ts tests/e2e-db/zz-chup-e11-db.spec.ts -g "chup e11" --project 360 --workers=1 --reporter=list) || rc=1
+  rm -f "$wt/tests/e2e/zz-chup-e11.spec.ts" "$wt/tests/e2e-db/zz-chup-e11-db.spec.ts"
+  ls "$out"
+done
+echo "== done rc=$rc $(date -u +%T)"
+exit $rc

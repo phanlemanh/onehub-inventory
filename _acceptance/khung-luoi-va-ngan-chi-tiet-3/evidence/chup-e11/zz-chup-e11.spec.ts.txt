@@ -1,0 +1,111 @@
+// Temporary capture for eval E11 of _acceptance/khung-luoi-va-ngan-chi-tiet-3 (not committed): the twelve sample-mode
+// frames, same screens, same data, same sizes on both commits. Output folder: E11_OUT.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+const OUT = process.env["E11_OUT"] ?? "";
+const ID = "4d415500-0001-4000-8000-000000000001";
+const HEIGHT: Record<number, number> = { 320: 760, 360: 780, 414: 860, 1024: 768, 1440: 900 };
+// The Next.js dev badge is not part of the screen: hidden the same way on both commits.
+const NO_BADGE = "nextjs-portal{display:none!important}";
+
+type Frame = {
+  name: string;
+  path: string;
+  width: number;
+  scheme: "light" | "dark";
+  then?: (page: Page) => Promise<void>;
+};
+
+async function ready(page: Page): Promise<void> {
+  await page.locator("html[data-hydrated]").waitFor({ timeout: 60_000 });
+  await page.locator('[data-slot="data-region"]').first().waitFor({ timeout: 60_000 });
+  await page
+    .locator('[data-slot="phone-card"]:visible, [data-slot="data-region"] tbody tr:visible')
+    .first()
+    .waitFor({ timeout: 60_000 });
+  await page.addStyleTag({ content: NO_BADGE });
+  await page.waitForTimeout(1500);
+}
+
+async function listings(page: Page): Promise<void> {
+  const list = page.locator('[data-slot="listings-of-unit"]:visible').first();
+  await list.locator("li").nth(2).waitFor({ timeout: 60_000 });
+  await list.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(800);
+}
+
+async function pin(page: Page): Promise<void> {
+  await page.locator('[data-slot="record-pin"]:visible').first().click();
+  await page.waitForTimeout(1500);
+}
+
+async function middle(page: Page): Promise<void> {
+  const moved = await page.evaluate(() => {
+    const region = document.querySelector('[data-slot="data-region"]');
+    const el = [...(region?.querySelectorAll("*") ?? [])].find(
+      (e) => e.scrollWidth > e.clientWidth + 20 && /auto|scroll/.test(getComputedStyle(e).overflowX),
+    );
+    if (!el) return false;
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    return true;
+  });
+  expect(moved, "the grid scrolls sideways at 1024").toBe(true);
+  await page.waitForTimeout(600);
+}
+
+const FRAMES: Frame[] = [
+  { name: "bang-hang-1440-sang", path: "/inventory", width: 1440, scheme: "light" },
+  { name: "bang-hang-1440-toi", path: "/inventory", width: 1440, scheme: "dark" },
+  { name: "bang-hang-1024-sang", path: "/inventory", width: 1024, scheme: "light", then: middle },
+  {
+    name: "bang-hang-1440-ngan-ghim",
+    path: `/inventory?record=${ID}`,
+    width: 1440,
+    scheme: "light",
+    then: pin,
+  },
+  { name: "the-dien-thoai-320-sang", path: "/inventory", width: 320, scheme: "light" },
+  { name: "the-dien-thoai-360-sang", path: "/inventory", width: 360, scheme: "light" },
+  { name: "the-dien-thoai-414-toi", path: "/inventory", width: 414, scheme: "dark" },
+  {
+    name: "cac-lan-chao-414-sang",
+    path: `/inventory?record=${ID}`,
+    width: 414,
+    scheme: "light",
+    then: listings,
+  },
+  {
+    name: "cac-lan-chao-320-sang",
+    path: `/inventory?record=${ID}`,
+    width: 320,
+    scheme: "light",
+    then: listings,
+  },
+  {
+    name: "cac-lan-chao-1440-toi",
+    path: `/inventory?record=${ID}`,
+    width: 1440,
+    scheme: "dark",
+    then: listings,
+  },
+  { name: "da-gui-1440-sang", path: "/sent", width: 1440, scheme: "light" },
+  { name: "lien-he-1440-toi", path: "/contacts", width: 1440, scheme: "dark" },
+];
+
+test("chup e11 mau", async ({ page }, info) => {
+  test.skip(info.project.name !== "1440", "one run is enough");
+  test.setTimeout(600_000);
+  expect(OUT, "E11_OUT is set").not.toBe("");
+  mkdirSync(OUT, { recursive: true });
+  for (const f of FRAMES) {
+    await page.emulateMedia({ colorScheme: f.scheme });
+    await page.setViewportSize({ width: f.width, height: HEIGHT[f.width]! });
+    await page.goto(f.path);
+    await ready(page);
+    if (f.then) await f.then(page);
+    await page.screenshot({ path: join(OUT, `${f.name}.png`) });
+  }
+});
