@@ -21,6 +21,8 @@ export interface Member {
   roles: Role[];
   invitedByName: string | null;
   invitedAt: string | null;
+  /** Row 18a: locked in this company — the row keeps its place and says so. */
+  locked: boolean;
 }
 
 export interface MembersLabels {
@@ -36,6 +38,17 @@ export interface MembersLabels {
   changeRoles: string;
   companyAdmin: string;
   roles: Record<Role, string>;
+  /** Row 18a: the words of locking a member; a screen given none marks and offers no lock. */
+  lock?: LockLabels;
+}
+
+/** Row 18a: the concept names the lock dialog and the locked tag use, from label() in the page. */
+export interface LockLabels {
+  lock: string;
+  unlock: string;
+  locked: string;
+  teamLead: string;
+  handOver: string;
 }
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
@@ -126,6 +139,7 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
           `${COPY.columns.invited}: ${COPY.invitedBy(m.invitedByName, formatDate(m.invitedAt))}`
         }
         roleLabels={labels.roles}
+        lockedLabel={labels.lock?.locked}
         action={changeRoles}
       />
     </div>

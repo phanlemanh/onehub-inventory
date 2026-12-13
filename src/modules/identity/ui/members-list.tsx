@@ -7,12 +7,13 @@ import { Badge } from "@/components/reui/badge";
 
 import type { Role } from "../../../generated/ontology";
 
-/** What one row shows: who, their email, their roles. */
+/** What one row shows: who, their email, their roles, and whether they are locked (row 18a). */
 export interface ListedMember {
   userId: string;
   name: string;
   email: string;
   roles: readonly Role[];
+  locked?: boolean;
 }
 
 /**
@@ -25,6 +26,7 @@ export function MembersList<M extends ListedMember>({
   count,
   invited,
   roleLabels,
+  lockedLabel,
   action,
 }: {
   members: readonly M[];
@@ -34,6 +36,8 @@ export function MembersList<M extends ListedMember>({
   /** The inviter column's text for one person, e.g. «Người mời: [Tên] · 10/11/2026». */
   invited: (m: M) => string;
   roleLabels: Readonly<Record<Role, string>>;
+  /** Row 18a: the tag of a locked member, first among the row's tags; without it nothing marks a lock. */
+  lockedLabel?: string;
   /** The row's action, at the end of the row. */
   action: (m: M) => ReactNode;
 }) {
@@ -44,14 +48,23 @@ export function MembersList<M extends ListedMember>({
       count={count}
       rows={members.map((m) => ({
         id: m.userId,
-        data: { "data-member": m.email },
+        data: { "data-member": m.email, ...(m.locked ? { "data-locked": "" } : {}) },
         main: <ListFace name={m.name} sub={m.email} />,
         secondary: invited(m),
-        tags: m.roles.map((r) => (
-          <Badge key={r} variant="outline">
-            {roleLabels[r]}
-          </Badge>
-        )),
+        tags: [
+          ...(m.locked && lockedLabel
+            ? [
+                <Badge key="locked" variant="outline" data-slot="member-locked">
+                  {lockedLabel}
+                </Badge>,
+              ]
+            : []),
+          ...m.roles.map((r) => (
+            <Badge key={r} variant="outline">
+              {roleLabels[r]}
+            </Badge>
+          )),
+        ],
         control: action(m),
       }))}
     />

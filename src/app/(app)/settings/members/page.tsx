@@ -30,6 +30,13 @@ export default async function Page() {
         sendInvite: label("SendInvite"),
         changeRoles: label("ChangeRoles"),
         companyAdmin: admin,
+        lock: {
+          lock: label("LockMember"),
+          unlock: label("UnlockMember"),
+          locked: label("MemberLocked"),
+          teamLead: label("TeamLead"),
+          handOver: label("HandOverMember"),
+        },
         roles: Object.fromEntries(ROLES.map((r) => [r, label(r)])) as Record<
           (typeof ROLES)[number],
           string
