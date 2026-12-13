@@ -1,10 +1,38 @@
-# Review findings: can-cu-tra-gia (round 3)
+# Review findings: can-cu-tra-gia (round 4)
 
 ## Trong hợp đồng
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **Shape 5 (claims a class sweep but has only point cases): hang-tab-8-o in the rule test names 8 cells but only 2 are actually measured**
+  Người dùng thấy gì: Bộ kiểm thử khai tám ô nhưng chỉ đo thật hai kiểu căn, nên con số tám làm bằng chứng trông đầy hơn thực tế. Người dùng không gặp lỗi nào; hàng tab vẫn đúng và đã được đo ở lớp màn.
+  Căn cứ: Hành vi trên màn vẫn đúng và được một bài kiểm thử khác đo thật, nên nhẹ với người dùng; sửa chỉ làm đẹp con số đếm nên không đáng mở việc.
+  file: `tests/can-cu-tra-gia-luat.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Shape 5 (missing pre-written full matrix): chon-can-so-30-o has no building axis and pins no constant 30; dai-12-o and the db cases with 10 and 18 cells pin no constant either**
+  Người dùng thấy gì: Bộ kiểm thử không đếm đủ số ô đã hứa và thiếu trục cùng toà ở lớp luật, nên nếu ai đó lỡ bỏ bớt một ca thì không có gì báo đỏ. Người dùng hiện vẫn thấy đúng các căn cùng toà và cùng số phòng ngủ.
+  Căn cứ: Hiện chưa có sai lệch nào nhìn thấy được với người dùng, chỉ là lưới an toàn về sau lỏng hơn dự định; có thể ghi lại và vá khi chạm vào phần này.
+  file: `tests/can-cu-tra-gia-luat.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 1 (measures the source text instead of the output) plus Shape 4 (on-screen negative with no positive control): the break pair pha-thu-goi-y-gia only adds an unrendered export, and the screen check khong-goi-y is never shown to go red**
+  Người dùng thấy gì: Nếu sau này có người thêm một nút gợi ý mức giá với chữ khác thường, bộ kiểm thử hiện tại có thể không bắt được. Hôm nay màn không có gợi ý nào nên người dùng chưa gặp vấn đề.
+  Căn cứ: Không có hậu quả ngay với người dùng, rủi ro chỉ xuất hiện khi mã đổi về sau và người xem lại vẫn có thể thấy; ghi lại là đủ.
+  file: `_acceptance/can-cu-tra-gia/rang/pha-thu.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 1 (measures imports instead of output): the red direction of khong-o-xem is satisfied by a direct-import name filter, not by the Lịch sử/Xem screens**
+  Người dùng thấy gì: Một lần sửa sau này có thể làm giá đáy lộ ra ở tab Lịch sử hay trạng thái Xem qua đường khác mà phép kiểm tra nhập tệp không thấy. Hôm nay giá đáy không hiện ở hai chỗ đó.
+  Căn cứ: Giá đáy là thông tin nhạy cảm nên hậu quả có thể nặng nếu lộ, nhưng hiện chưa lộ và còn phép thử trên màn; ghi lại làm giới hạn đã biết là hợp lý.
+  file: `tests/can-cu-tra-gia-ra-ngoai.test.ts`
+  severity: medium
+  Đề xuất: known-limits
 
 - **can-so-api's 403 check uses a stubbed door, not a real person without viewListings (r2 · tệp đã đổi)**
   Người dùng thấy gì: The refusal for a person without permission to view listings was only measured with a stand-in, not with a real member. In practice every role already holds that permission, so no real person can be turned away today.
