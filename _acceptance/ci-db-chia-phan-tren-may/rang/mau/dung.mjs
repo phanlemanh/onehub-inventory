@@ -102,7 +102,9 @@ for (const kho of ["360", "414", "1024", "1440"])
   }
 write("chia-phan/khong-phien.json", JSON.stringify(khongPhien));
 write("chia-phan/bai-db.json", JSON.stringify(baiDb));
-write("chia-phan/nhat-ky/dau.txt", dau(3, 42));
+// The sample's split run is at the command's default level, as the real record's last split run must be.
+const level = /CHIA_PHAN_CUNG_LUC:-(\d)/.exec(readFileSync(join(ROOT, "db/scripts/ci-db-chia-phan.sh"), "utf8"))[1];
+write("chia-phan/nhat-ky/dau.txt", dau(level, 42));
 write("chia-phan/nhat-ky/cach-ly-bai-db.log", "ci-db: chuan-bi đạt (mã 0, 9 giây)\nci-db: cach-ly đạt (mã 0, 97 giây)\n");
 write(
   "chia-phan/man-hinh.log",

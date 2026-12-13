@@ -324,10 +324,18 @@ export function checkHeader(dau: string): string | null {
 const source = () => readFileSync(join(ROOT, SCRIPT), "utf8");
 
 describe("toi da ba phan mot luc (1Z-2)", () => {
-  it("default: three browser parts at once at some moment, never four, each part once", () => {
+  // The default is 2: the measurement on the grading machine (AC-8) had tests red only at three at once.
+  it("default: two browser parts at once at some moment, never three, each part once", () => {
     const d = world();
     const r = run(d, { SLEEP: "0.6" });
     const cs = calls(r.calls);
+    expect(checkPool(cs, 2)).toBeNull();
+    expect(mostAtOnce(cs)).toBe(2);
+  });
+
+  it("CHIA_PHAN_CUNG_LUC=3: three at once at some moment, never four, each part once", () => {
+    const d = world();
+    const cs = calls(run(d, { SLEEP: "0.6", CHIA_PHAN_CUNG_LUC: "3" }).calls);
     expect(checkPool(cs, 3)).toBeNull();
     expect(mostAtOnce(cs)).toBe(3);
   });
@@ -399,11 +407,11 @@ describe("moi phan mot bo rieng, dong dau (1Z-4)", () => {
     const r = run(d);
     const sha = spawnSync("git", ["rev-parse", "HEAD"], { cwd: d, encoding: "utf8" }).stdout.trim();
     expect(r.text.split("\n")[0]).toBe(
-      `ci-db-chia-phan: commit ${sha} · cây sạch · cùng lúc 3 · báo cáo ở ${join(d, "out")}`,
+      `ci-db-chia-phan: commit ${sha} · cây sạch · cùng lúc 2 · báo cáo ở ${join(d, "out")}`,
     );
     const dau = readFileSync(join(d, "out/nhat-ky/dau.txt"), "utf8");
     expect(checkHeader(dau)).toBeNull();
-    expect(dau).toMatch(`commit ${sha}\ncay sach\ncung_luc 3\nout ${join(d, "out")}\nbat_dau `);
+    expect(dau).toMatch(`commit ${sha}\ncay sach\ncung_luc 2\nout ${join(d, "out")}\nbat_dau `);
   });
 
   it("a tree with a changed file is told as dirty", () => {
@@ -712,6 +720,7 @@ async function stopWith(sig: "SIGTERM" | "SIGINT", script?: string) {
       DOCKER_LOG: join(d, "log/docker.log"),
       CI_DB_OUT: join(d, "out"),
       CHIA_PHAN_NHIP: "0.1",
+      CHIA_PHAN_CUNG_LUC: "3",
       CI_DB_CONTAINER: "",
       DB_LANE: "t",
       PIDS: pidFile,

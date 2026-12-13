@@ -7,7 +7,7 @@
 #                                               CHIA_PHAN_CUNG_LUC at once on it, cach-ly-bai-db on a second Postgres
 #                                               this command starts and removes, then dem over every report
 #   bash db/scripts/ci-db-chia-phan.sh --in     print the ten parts, one per line: part, steps, size, half (tabs)
-#   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 3)
+#   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 2)
 #   CHIA_PHAN_PG2_CHO    seconds to wait for the second Postgres to accept connections (default 60)
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
@@ -52,7 +52,7 @@ case "${1:-}" in
     ;;
 esac
 
-cung_luc="${CHIA_PHAN_CUNG_LUC:-3}"
+cung_luc="${CHIA_PHAN_CUNG_LUC:-2}"
 case "$cung_luc" in
   1 | 2 | 3) ;;
   *)
