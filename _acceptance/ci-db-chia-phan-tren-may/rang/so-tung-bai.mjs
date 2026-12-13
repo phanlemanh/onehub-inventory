@@ -157,6 +157,18 @@ const list = (label, keys) => {
   if (keys.length > 20) problems.push(`${label} … và ${keys.length - 20} bài nữa`);
 };
 
+/** The file at the commit and at HEAD differ in the default level only. */
+function sameButDefault(commit, file) {
+  const show = (rev) =>
+    execFileSync("git", ["show", `${rev}:${file}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+      .replace(/CHIA_PHAN_CUNG_LUC:-\d/g, "CHIA_PHAN_CUNG_LUC:-N");
+  try {
+    return show(commit) === show("HEAD");
+  } catch {
+    return false;
+  }
+}
+
 function e7() {
   const split = atLevel(level);
   if (!split) return problems.push(`1Z-7 HONG: no split run at the command's default level ${level}`);
@@ -172,8 +184,13 @@ function e7() {
         cwd: ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
-      }).trim();
-      if (differ) problems.push(`1Z-7 HONG: commit ${tail.dau.commit} differs from HEAD on: ${differ.split("\n").join(", ")}`);
+      })
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        // Lowering the default after the run at level 2 (AC-8) changes only the default: 1Z-8 checks the level.
+        .filter((f) => f !== "db/scripts/ci-db-chia-phan.sh" || !sameButDefault(tail.dau.commit, f));
+      if (differ.length) problems.push(`1Z-7 HONG: commit ${tail.dau.commit} differs from HEAD on: ${differ.join(", ")}`);
     } catch {
       problems.push(`1Z-7 HONG: commit ${tail.dau.commit} is not in this repository`);
     }

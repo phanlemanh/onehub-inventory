@@ -22,7 +22,8 @@ LANE="${DB_LANE:-un}"
 PORT="${DB_PORT:-5588}"
 CONTAINER="onehub-inventory-db-$LANE"
 muc="" in=""
-ra="${TMPDIR:-/tmp}/ci-db-chia-phan-do"
+ra="${TMPDIR:-/tmp}"
+ra="${ra%/}/ci-db-chia-phan-do"
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --muc)
