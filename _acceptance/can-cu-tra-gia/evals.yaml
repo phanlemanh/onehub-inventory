@@ -73,7 +73,7 @@ evals:
       - "Đăng nhập Đầu chủ trên Postgres của lượt có dữ liệu mẫu; mở Bảng hàng ở 1024 và 1440, sáng và tối"
       - "Mở hồ sơ một căn bán Đang bán mình giữ, bấm «Ghi cuộc gọi»; chụp tab Tính giá (ngăn hai cột ở 1440; gấp cột thứ hai (ở cả hai khổ) để ngăn đủ hai cột)"
       - "Gõ «2,6 tỷ» vào Giá đáy mới ở tab So giá, sang Tính giá rồi về So giá; chụp tab So giá"
-    expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có dải ba số trên cùng, rồi ô Giá đáy mới, rồi Cùng loại trong toà; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; không cuộn ngang, không chữ bị cắt ở cả bốn ảnh sáng và tối"
+    expected: "hàng tab bốn mục, So giá cuối; ở 1440 Tính giá có bản gọn bên phải, ở 1024 nếu ngăn một cột thì không; tab So giá có dải ba số trên cùng, rồi ô Giá đáy mới, rồi Cùng loại trong toà; ô Giá đáy mới còn «2,6 tỷ» sau khi đổi tab; không cuộn ngang, không chữ bị cắt trong ngăn gọi ở cả bốn ảnh sáng và tối (đầu hồ sơ một dòng cắt «…» khi tên dài là thiết kế đã chốt, design/behaviors.md:55–57, không tính là chữ bị cắt)"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 
   - id: E1A
