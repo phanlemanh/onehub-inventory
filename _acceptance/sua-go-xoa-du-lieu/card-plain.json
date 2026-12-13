@@ -1,0 +1,43 @@
+{
+  "feature_plain": "Trưởng nhóm xử lý xong một yêu cầu xoá dữ liệu cá nhân ngay trong sản phẩm mà lịch sử các căn vẫn đúng; Đầu chủ tự xoá căn mình tạo nhầm và sửa tên, số chủ nhà ngay trong hồ sơ căn.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho Trưởng nhóm bấm «Xoá tên và số» trên một liên hệ, ghi ngày nhận yêu cầu, rồi tên, số, email, ghi chú của người ấy biến mất mà dòng liên hệ vẫn ở lại."},
+    {"id": "AC-2", "p": "Sẽ giữ nguyên lịch sử căn, cuộc gọi, lần hiện số; phần Chủ nhà của căn đọc «Đã xoá theo yêu cầu», và số cũ đăng ký lại được cho người khác."},
+    {"id": "AC-3", "p": "Sẽ xoá luôn tên và số ở các liên hệ đã gộp vào người ấy, và khoá liên hệ đã xoá: không sửa, không hiện số, không gộp được nữa."},
+    {"id": "AC-4", "p": "Sẽ chỉ cho Trưởng nhóm xoá tên và số; người khác không thấy nút và bị từ chối ở cả lệnh lẫn cơ sở dữ liệu; sàn khác không thấy gì."},
+    {"id": "AC-6", "p": "Sẽ cho sửa tên, số chủ nhà ngay từ hồ sơ căn, đi qua đúng lệnh sửa liên hệ đã có, báo rõ khi người khác vừa sửa trước."},
+    {"id": "AC-7", "p": "Sẽ cho Đầu chủ bấm «Xoá căn» ở «…» đầu hồ sơ căn mình giữ; căn rời Bảng hàng, sàn vẫn ghi ai xoá và lúc nào, chỗ của căn được trả để rao lại."},
+    {"id": "AC-9", "p": "Sẽ chỉ cho người giữ căn và Trưởng nhóm xoá căn, và chặn căn đã bán, đã cho thuê hoặc đã gửi cho khách (theo Hỏi-5)."},
+    {"id": "AC-10", "p": "Sẽ hiện đúng chữ ở năm trạng thái mới trên bốn khổ màn, sáng và tối, hộp xoá mặc định đứng ở nút «Thôi»."}
+  ],
+  "wont_do": [
+    {"id": "AC-5", "p": "Sẽ KHÔNG để tên, số cũ lọt vào câu trả lời, nhật ký máy chủ hay nhật ký quản trị; chỉ ghi ai xoá, lúc nào, ngày nhận yêu cầu."},
+    {"id": "AC-8", "p": "Sẽ KHÔNG để căn đã xoá hiện ở bất cứ đâu: Bảng hàng, Hôm nay, tìm căn, chọn căn gửi khách, hồ sơ, ảnh, lịch sử."},
+    {"id": "OOS-1", "p": "Chưa có nút lấy lại căn hay liên hệ xoá nhầm (Hỏi-7)."},
+    {"id": "OOS-2", "p": "Chưa có sổ theo dõi yêu cầu xoá, chưa nhắc hạn hay đếm ngày (Hỏi-3)."},
+    {"id": "OOS-3", "p": "Không tự quét chữ tự do ở nơi khác như ghi chú cuộc gọi; hộp xoá chỉ nhắc người xoá tự kiểm (Hỏi-2)."},
+    {"id": "OOS-4", "p": "Không xoá nhiều người trong một lần."},
+    {"id": "OOS-5", "p": "Chưa xuất dữ liệu cho chính người yêu cầu, chưa chặn nhập lại số đã xoá (Hỏi-11)."},
+    {"id": "OOS-6", "p": "Màn Nhật ký quản trị chưa hiện các lần xoá, vì màn ấy thuộc hàng khác (Hỏi-3)."},
+    {"id": "OOS-7", "p": "Khoá người, bàn giao, nhận căn, đổi người giữ căn là việc của hàng 18a."}
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài hàng này; mục nào có «Hỏi-n» là chủ kho chọn ở câu hỏi ấy.",
+  "coverage_plain": [
+    {"i": 0, "p": "Đủ bốn việc của hàng — xoá dữ liệu cá nhân, xoá căn, sửa chủ nhà từ hồ sơ căn — đối chiếu với mọi ô trong mô hình còn trỏ hàng 18b (AC-1 đến AC-9)."},
+    {"i": 1, "p": "Mọi chỗ giữ tên, số của một người — dòng liên hệ, dòng đã gộp, dòng trỏ tới liên hệ — đều có tiêu chí; chữ tự do nơi khác là Hỏi-2."},
+    {"i": 2, "p": "Lịch sử sau khi xoá được đếm đủ năm loại dòng: chủ nhà, việc của căn, cuộc gọi, lần hiện số, số được trả lại (AC-2)."},
+    {"i": 3, "p": "Quyền được thử đủ năm người × ba việc × ba lớp, cộng người sàn khác (AC-4, AC-6, AC-9)."},
+    {"i": 4, "p": "Mọi trạng thái của căn đều có kết quả viết trước khi bấm xoá (AC-7, AC-9 theo Hỏi-5)."},
+    {"i": 5, "p": "Căn đã xoá được thử vắng ở cả 12 chỗ đọc căn (AC-8)."},
+    {"i": 6, "p": "Lưu từ bản cũ, mất mạng, hỏng giữa chừng đều có ca (AC-3, AC-6, AC-10)."},
+    {"i": 7, "p": "Năm trạng thái mới được chụp ở bốn khổ, sáng và tối (AC-10)."},
+    {"i": 8, "p": "Giả định chưa kiểm: mốc 10 ngày (sửa) và 20 ngày (xoá) của Nghị định 356 chưa đối chiếu văn bản gốc; hàng này không đếm hạn (Hỏi-3)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Liên hệ đã bị gỡ khỏi lưới vẫn còn tên và số, mà không có lối nào để xoá — đẩy lên chủ kho thành Hỏi-10, hợp đồng và bài đo thêm ca liên hệ đã gỡ."},
+    {"i": 1, "p": "Máy đã tự bỏ «chặn nhập lại số đã xoá» và «xuất dữ liệu cho người yêu cầu» trong khi đó là nghĩa của việc xoá — đẩy lên chủ kho thành Hỏi-11."},
+    {"i": 2, "p": "Câu nhắc kiểm ghi chú cuộc gọi trong hộp xoá (lối khuyên của Hỏi-2) chưa được đo — đã thêm vào tiêu chí, bảng trạng thái và bài đo."},
+    {"i": 3, "p": "Phép tìm tên, số còn sót có thể xanh giả vì không chuẩn hoá số và không thấy nhật ký máy chủ thật — đã chuẩn hoá, thêm đối chứng dương và bắt nhật ký máy chủ."},
+    {"i": 4, "p": "Việc chặn xoá căn đã gửi khách chỉ đo bằng dữ liệu dựng tay — đã thêm ca dựng căn đã gửi bằng lệnh gửi link thật rồi xoá thật."}
+  ]
+}
