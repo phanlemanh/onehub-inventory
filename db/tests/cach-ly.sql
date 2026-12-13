@@ -246,7 +246,7 @@ insert into luat_thu_hep values
   ('owner_calls', 'owner_calls_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('owner_calls', 'owner_calls_insert_by_permission',
    '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
-  -- 036_gia_day_chu_noi.sql (hàng 14b): floors are read with viewOwnerPhone as the owners of the listing are; a floor is
+  -- 037_gia_day_chu_noi.sql (hàng 14b): floors are read with viewOwnerPhone as the owners of the listing are; a floor is
   -- added only under the person's own id, by a list agent who keeps the listing, as a call is.
   ('owner_floor_prices', 'owner_floor_prices_read_by_permission',
    '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
@@ -2440,7 +2440,7 @@ begin
 end $$;
 rollback;
 
--- 40. The owner's floor prices (row 14b, hồ sơ can-cu-tra-gia, AC-5 and AC-8; migration 036): A's floors show only to
+-- 40. The owner's floor prices (row 14b, hồ sơ can-cu-tra-gia, AC-5 and AC-8; migration 037): A's floors show only to
 --     those of A who may see the owner's phone of the listing — its keeper and a team lead — and to nobody of B; another
 --     list agent of A, a buyer agent and the company admin read none; a floor is added only on a listing of the same
 --     company, under the person's own id, by the list agent who keeps it, from 1 million to 1,000 billion đồng; the API

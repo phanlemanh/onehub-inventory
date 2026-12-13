@@ -6,7 +6,7 @@ links:
     wiki/entities/owner-floor-price.md,
     wiki/decisions/0079-ghi-cuoc-goi-bang-rieng.md,
     ontology/entities/OwnerFloorPrice.yaml,
-    db/migrations/036_gia_day_chu_noi.sql,
+    db/migrations/037_gia_day_chu_noi.sql,
   ]
 sources:
   [

@@ -33,7 +33,7 @@ const HTTP = "src/modules/listings/listings-http.ts";
 const WRITE = "src/modules/listings/floor-price-write.ts";
 const CREATE = "src/modules/listings/create.ts";
 const FLOOR_DOOR = "src/modules/contacts/floor-prices-http.ts";
-const TABLE = "db/migrations/036_gia_day_chu_noi.sql";
+const TABLE = "db/migrations/037_gia_day_chu_noi.sql";
 const SHARE = "src/lib/share/index.ts";
 const LABELS = "src/generated/labels.ts";
 

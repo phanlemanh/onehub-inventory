@@ -38,7 +38,7 @@ việc. Là lớp «nguồn»: không ra khỏi sàn, không lưu trên máy.
 
 ## Where in the code
 
-- Bảng, luật hàng theo sàn và theo ô xem số chủ nhà: `db/migrations/036_gia_day_chu_noi.sql`.
+- Bảng, luật hàng theo sàn và theo ô xem số chủ nhà: `db/migrations/037_gia_day_chu_noi.sql`.
 - Đọc và thêm: `src/modules/contacts/floor-prices.ts`; cửa đọc `GET /api/v1/listings/{id}/floor-prices`.
 - Lần lưu cùng cuộc gọi: `src/modules/listings/floor-price-write.ts`, `src/modules/listings/listings-http.ts`.
 - Tab «So giá»: `src/modules/listings/ui/record-parts/compare-tab.tsx`, `floor-field.tsx`.

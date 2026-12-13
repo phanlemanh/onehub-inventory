@@ -1,4 +1,4 @@
-// Row 14b (can-cu-tra-gia) in the database: the table `owner_floor_prices` (migration 036), the two read doors
+// Row 14b (can-cu-tra-gia) in the database: the table `owner_floor_prices` (migration 037), the two read doors
 // (comparables, floor prices) and the floor saved with an owner call (PATCH /api/v1/listings/{id}, kind `call`). Through
 // the identity module's door, withCompany, under the API role, on this lane's Postgres. Company A holds LA (ListAgent),
 // BA (BuyerAgent), TL (TeamLead), CA (CompanyAdmin) and X (a second ListAgent); B holds X and Y as CompanyAdmin. Case
@@ -241,9 +241,9 @@ describe("xoa-can-co-gia-day (Hỏi-10)", () => {
   });
 });
 
-describe("chuyen-luoc-do-036", () => {
-  it("applies on a database that holds calls at 035, keeps them, and a second run applies nothing", async () => {
-    const old = await world(`gia_day_cu_${process.pid}`, undefined, 35);
+describe("chuyen-luoc-do-037", () => {
+  it("applies on a database that holds calls at 036, keeps them, and a second run applies nothing", async () => {
+    const old = await world(`gia_day_cu_${process.pid}`, undefined, 36);
     try {
       const listing = crypto.randomUUID();
       await old.db.owner.query(
@@ -259,13 +259,13 @@ describe("chuyen-luoc-do-036", () => {
       migrate(old.db.name);
       const calls = (await old.db.owner.query("select count(*)::int as n from owner_calls"))
         .rows[0] as { n: number };
-      expect(calls.n, "chuyen-luoc-do-036: mất dữ liệu khi áp").toBe(1);
+      expect(calls.n, "chuyen-luoc-do-037: mất dữ liệu khi áp").toBe(1);
       const t = (await old.db.owner.query("select to_regclass('owner_floor_prices')::text as t"))
         .rows[0] as { t: string | null };
-      expect(t.t, "chuyen-luoc-do-036: không có bảng trên cơ sở có dữ liệu").toBe(
+      expect(t.t, "chuyen-luoc-do-037: không có bảng trên cơ sở có dữ liệu").toBe(
         "owner_floor_prices",
       );
-      expect(() => migrate(old.db.name), "chuyen-luoc-do-036: chạy lần hai lỗi").not.toThrow();
+      expect(() => migrate(old.db.name), "chuyen-luoc-do-037: chạy lần hai lỗi").not.toThrow();
     } finally {
       await dropWorld(old);
     }

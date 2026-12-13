@@ -1,4 +1,4 @@
--- 036_gia_day_chu_noi.sql · Giá đáy chủ nói (hàng 14b, hồ sơ can-cu-tra-gia; khái niệm OwnerFloorPrice): bảng
+-- 037_gia_day_chu_noi.sql · Giá đáy chủ nói (hàng 14b, hồ sơ can-cu-tra-gia; khái niệm OwnerFloorPrice): bảng
 -- `owner_floor_prices`, mỗi dòng là một lần chủ nhà nói giá thấp nhất mình chịu bán căn, quy về tay, kèm ngày nói (lịch
 -- Việt Nam), người ghi và cuộc gọi đã ghi nó. Chỉ thêm cùng lần lưu cuộc gọi của 14a, trong cùng giao dịch
 -- (src/modules/listings/floor-price-write.ts). Bảng riêng, không phải cột của owner_calls: owner_calls cho cả sàn đọc

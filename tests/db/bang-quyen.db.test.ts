@@ -56,7 +56,7 @@ type Seen = "company" | "own" | null;
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
-// Row 14b (migration 036): owner_floor_prices select under viewOwnerPhone and insert under recordOwnerCall, 2 doors × 4
+// Row 14b (migration 037): owner_floor_prices select under viewOwnerPhone and insert under recordOwnerCall, 2 doors × 4
 // roles — 8.
 const DB_CELLS = 480; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
