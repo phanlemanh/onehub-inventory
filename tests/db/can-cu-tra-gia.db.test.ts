@@ -434,41 +434,71 @@ describe("can-so-api", () => {
   const ids: Record<string, string> = {};
   beforeAll(async () => {
     const s105 = (await unitsOf(w, "S1.05"))[0]!.building_key;
-    const { buildingKey, upis } = await addUnits(w, s105, 5, { twin: true, bedrooms: 2 });
+    const { buildingKey, upis } = await addUnits(w, s105, 7, { twin: true, bedrooms: 2 });
+    const three = (await addUnits(w, buildingKey, 1, { bedrooms: 3 })).upis[0]!;
     ids.building = buildingKey;
     ids.subject = await offer(w, upis[0]!, { listPrice: 4_200_000_000, feeInclusion: "Included" });
     ids.a1 = await offer(w, upis[1]!, { listPrice: 4_000_000_000 });
-    ids.a2 = await offer(w, upis[2]!, { listPrice: 3_900_000_000 });
-    ids.b1 = await offer(w, upis[3]!, { company: w.B, keeper: null, listPrice: 3_000_000_000 });
-    ids.b2 = await offer(w, upis[4]!, { company: w.B, keeper: null, listPrice: 3_100_000_000 });
+    ids.a2 = await offer(w, upis[2]!, { listPrice: 3_900_000_000, feeInclusion: "Included" });
+    ids.sold = await offer(w, upis[3]!, { status: "Closed", listPrice: 3_800_000_000 });
+    ids.ownThree = await offer(w, upis[4]!, { listPrice: 3_700_000_000, ownBedrooms: 3 });
+    ids.ownTwo = await offer(w, three, { listPrice: 3_600_000_000, ownBedrooms: 2 });
+    ids.b1 = await offer(w, upis[5]!, { company: w.B, keeper: null, listPrice: 3_000_000_000 });
+    ids.b2 = await offer(w, upis[6]!, { company: w.B, keeper: null, listPrice: 3_100_000_000 });
   }, 60_000);
 
-  it("answers the company's own set, as the pure rule does on the company's own listings, and none of B's", async () => {
+  /** Company A's listings of the building, as the tables hold them, mapped by this test, not by the reader. */
+  async function storedOfA(): Promise<ComparableCandidate[]> {
+    const r = await w.db.owner.query(
+      `select l.id::text as id, l.list_price::text as price, l.fee_inclusion as fee, l.standard_status as status,
+              l.bedrooms_total as own, cu.bedrooms_total as cat
+         from listings l join listing_units lu on lu.listing_id = l.id join catalog_units cu on cu.upi = lu.upi
+        where cu.building_key = $1 and l.company_id = $2`,
+      [ids.building, w.A],
+    );
+    type Stored = {
+      id: string;
+      price: string | null;
+      fee: ComparableCandidate["feeInclusion"];
+      status: ComparableCandidate["status"];
+      own: number | null;
+      cat: number | null;
+    };
+    return (r.rows as Stored[]).map((row) => ({
+      listingId: row.id,
+      unitCode: "",
+      livingArea: null,
+      listPrice: row.price === null ? null : Number(row.price),
+      feeInclusion: row.fee,
+      // The database holds no lease kind yet: every stored listing is a sale.
+      transaction: "sale",
+      status: row.status,
+      ownBedrooms: row.own,
+      catalogBedrooms: row.cat,
+      net: null,
+    }));
+  }
+
+  it("answers the company's own set, as the pure rule does on the rows Postgres holds, and none of B's", async () => {
     const { status, body } = await comparables("LA", ids.subject!);
     expect(status).toBe(200);
     const got = body.items.map((i) => i.listingId);
     for (const b of [ids.b1, ids.b2])
       expect(got, "can-so-api: thấy căn của sàn khác").not.toContain(b);
 
-    // The pure rule on the same building's listings of company A, as they were offered above.
-    const own = (listingId: string, listPrice: number): ComparableCandidate => ({
-      listingId,
-      unitCode: "",
-      livingArea: null,
-      listPrice,
-      feeInclusion: "Excluded",
-      transaction: "sale",
-      status: "Active",
-      ownBedrooms: null,
-      catalogBedrooms: 2,
-      net: null,
-    });
-    const pure = pickComparables(
-      { listingId: ids.subject!, ownBedrooms: null, catalogBedrooms: 2 },
-      [own(ids.subject!, 4_200_000_000), own(ids.a1!, 4_000_000_000), own(ids.a2!, 3_900_000_000)],
-    ).items.map((c) => c.listingId);
-    expect([...got].sort()).toEqual([...pure].sort());
-    expect([...got].sort()).toEqual([ids.a1!, ids.a2!].sort());
+    const stored = await storedOfA();
+    expect(stored.map((c) => c.listingId).sort()).toEqual(
+      [ids.subject, ids.a1, ids.a2, ids.sold, ids.ownThree, ids.ownTwo].map(String).sort(),
+    );
+    const self = stored.find((c) => c.listingId === ids.subject)!;
+    const pure = pickComparables(self, stored).items.map((c) => c.listingId);
+    expect([...got].sort(), "can-so-api: cửa trả khác hàm thuần trên cùng dữ liệu").toEqual(
+      [...pure].sort(),
+    );
+    // Pinned, so a rule that changed on both sides still shows: sold left out, own bedrooms before the catalog's.
+    expect([...got].sort(), "can-so-api: cửa trả khác hàm thuần trên cùng dữ liệu").toEqual(
+      [ids.a1!, ids.a2!, ids.ownTwo!].sort(),
+    );
   });
 
   it("a read straight from the tables under the API role, as company A, sees none of B's listings", async () => {
@@ -482,17 +512,33 @@ describe("can-so-api", () => {
     });
     expect(seen, "can-so-api: câu đọc thẳng thấy căn của sàn khác").not.toContain(ids.b1);
     expect(seen, "can-so-api: câu đọc thẳng thấy căn của sàn khác").not.toContain(ids.b2);
-    expect([...seen].sort()).toEqual([ids.subject!, ids.a1!, ids.a2!].sort());
+    expect([...seen].sort()).toEqual(
+      [ids.subject, ids.a1, ids.a2, ids.sold, ids.ownThree, ids.ownTwo].map(String).sort(),
+    );
   });
 
   // Every role of the repository holds viewListings (ontology/actions.yaml, scope of all four), so no member of A is
-  // refused: the refusal is measured on the door's own answer, the one a person without the cell would get.
+  // refused by the real door. The door here is the real one for every action but viewListings, and it records what the
+  // handler asks: asking any other action opens it for a signed-in member and the read is not refused.
   it("a person without viewListings is refused with 403 and no unit", async () => {
-    const h = createComparablesHandlers({ door: async () => "forbidden", withCompany });
+    const asked: string[] = [];
+    const h = createComparablesHandlers({
+      door: async (req, action) => {
+        asked.push(action);
+        return action === "viewListings" ? "forbidden" : doorOf(w)(req, action);
+      },
+      withCompany,
+    });
     const res = await h.read(
-      send(`${ORIGIN}/api/v1/listings/${ids.subject}/comparables`, "GET"),
+      send(
+        `${ORIGIN}/api/v1/listings/${ids.subject}/comparables`,
+        "GET",
+        undefined,
+        await cookie(w, "LA"),
+      ),
       ids.subject!,
     );
+    expect(asked, "can-so-api: cửa căn so hỏi sai quyền").toEqual(["viewListings"]);
     expect(res.status).toBe(403);
     expect(await res.text()).not.toContain(ids.a1!);
   });
