@@ -7,7 +7,7 @@ blocked: []
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1eef1dbf228781c75915799fc215dc04bbc0d31d
+verified_commit: e006128381db7e5501da300461e09c2d5c1df61a
 human_signoff: Manh Phan 2026-11-29
 ---
 
@@ -286,3 +286,7 @@ sha: 81c41dfe511627912a85fafee10339de57650008 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-05, do V-1 (#139): merge of main bd722168; paths declared in this PR; two heavy evals read CI
 run_id: repin-20261205T033855Z-58212
 sha: 1eef1dbf228781c75915799fc215dc04bbc0d31d · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E15, E16 · diff chạm vật đo ngoài làn máy: E15, E16 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-10 · chập chờn (đỏ lần đầu, đạt khi chạy lại): bang-hang-dung-tay-nhu-sheet E1 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-13, do luat-cham-va-bai-do-hong took main d74769a0; lane V database, CI kit root
+run_id: repin-20261213T052146Z-23794
+sha: e006128381db7e5501da300461e09c2d5c1df61a · suites: 3 lệnh exit 0 · evals: 17/17 eval máy đạt kỳ vọng · ngoài làn máy: E15, E16 · diff chạm vật đo ngoài làn máy: E15, E16 — chưa chứng lại, đi vòng S4 delta · AC không có chốt máy: AC-10 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E18 (khoá làn đổi môi trường chạy eval so pin cũ), E19 (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ), E10 (khoá làn đổi môi trường chạy eval so pin cũ), E11 (khoá làn đổi môi trường chạy eval so pin cũ), E12 (khoá làn đổi môi trường chạy eval so pin cũ), E13 (khoá làn đổi môi trường chạy eval so pin cũ), E14 (khoá làn đổi môi trường chạy eval so pin cũ), E17 (khoá làn đổi môi trường chạy eval so pin cũ)

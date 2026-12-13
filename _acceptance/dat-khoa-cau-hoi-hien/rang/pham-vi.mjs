@@ -1,17 +1,19 @@
 #!/usr/bin/env node
-// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), against the fork point of the branch with origin/main:
+// Scope of PR #134 (record dat-khoa-cau-hoi-hien, AC-5), over the PR's fixed range in rang/khoang.txt (goc..dinh):
 //   - besides the record _acceptance/, one wiki/log/ entry and the two machine-drawn pages, the PR touches only tools/deploy/dat-khoa.mjs and its
 //     new test tools/deploy/dat-khoa-ask.test.ts;
 //   - inside dat-khoa.mjs every changed line lies in the asking function terminalAsk — the checks, the questions and
 //     the way values go to `gh secret set` are unchanged.
 //
-//   node pham-vi.mjs            measure the current branch
+//   node pham-vi.mjs            measure PR #134's fixed range (red when rang/khoang.txt is missing or malformed)
 //   node pham-vi.mjs --tu-kiem  healthy input green, four breaks of the real git output red with their pinned message
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..", "..", "..");
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8" });
 const SOURCE = "tools/deploy/dat-khoa.mjs";
 const DESIGN = [SOURCE, "tools/deploy/dat-khoa-ask.test.ts"];
@@ -59,10 +61,25 @@ export function check(nameStatus, diff, span) {
   return { errs, n: rows.length };
 }
 
-const base = git("merge-base", "origin/main", "HEAD").trim();
-const realNames = git("diff", "--name-status", "-M", base, "HEAD");
-const realDiff = git("diff", "-U0", base, "HEAD", "--", SOURCE);
-const span = askSpan(git("show", `HEAD:${SOURCE}`));
+/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+function khoang() {
+  const red = (why) => (console.log(`pham-vi: không chạy được — ${why}`), process.exit(1));
+  const p = join(HERE, "khoang.txt");
+  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
+  return { base: m[0][2], head: m[1][2] };
+}
+
+// Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
+const { base, head } = khoang();
+const realNames = git("diff", "--name-status", "-M", base, head);
+const realDiff = git("diff", "-U0", base, head, "--", SOURCE);
+const span = askSpan(git("show", `${head}:${SOURCE}`));
 
 if (process.argv.includes("--tu-kiem")) {
   // Fixtures are the real git output (round trip), each broken in one place.

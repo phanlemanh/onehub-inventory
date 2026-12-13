@@ -9,7 +9,7 @@
 // Each case prints `ok <case> — …` or `DO <case>: …`; the last line is `kiem: <n>/<m> ca đạt` (exit 0 only when all
 // pass). Exit 2 when the measure cannot run here.
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,6 +29,9 @@ const QUESTIONS = [
   ["MIGRATE_DATABASE_URL", "staging · MIGRATE_DATABASE_URL (chuỗi Session pooler; để trống thì giữ): "],
   ["mật khẩu", "staging · mật khẩu vai chủ Supabase: "],
   ["RESEND_API_KEY", "staging · RESEND_API_KEY (để trống thì giữ): "],
+  // Asked since main cea25104 (2026-12-05, photo store key), after the PR this record measures: the base of the PR
+  // does not ask it, so the control case on the old code leaves it out (QUESTIONS_SINCE below).
+  ["PHOTO_STORE_KEY", "staging · PHOTO_STORE_KEY («Secret key» của kho ảnh Supabase; để trống thì giữ): "],
   [
     "VERCEL_AUTOMATION_BYPASS_SECRET",
     "staging · VERCEL_AUTOMATION_BYPASS_SECRET (tuỳ chọn; để trống thì bỏ qua): ",
@@ -38,13 +41,26 @@ const QUESTIONS = [
 // Split so the repo's secret scan (tests/khong-khoa-bi-mat.test.ts) does not read it as a real connection string.
 const POOLER = "postgresql" + "://postgres.thu0000:[YOUR-PASSWORD]" + "@aws-0-thu.pooler.supabase.com:5432/postgres";
 const PASSWORD = "mk@thu#0005";
-const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", "khoa-thu-0006"];
+// Plainly a test value: the prefix the command asks for, then «test_000», too short for the secret scan's pattern.
+const PHOTO_KEY = "sb_secret_test_000";
+const ANSWERS = ["khoa-thu-0001", POOLER, PASSWORD, "re_khoa-thu-0004", PHOTO_KEY, "khoa-thu-0006"];
 const EXPECTED = {
   VERCEL_TOKEN: "khoa-thu-0001",
   MIGRATE_DATABASE_URL: POOLER.replace("[YOUR-PASSWORD]", encodeURIComponent(PASSWORD)),
   RESEND_API_KEY: "re_khoa-thu-0004",
+  PHOTO_STORE_KEY: PHOTO_KEY,
   VERCEL_AUTOMATION_BYPASS_SECRET: "khoa-thu-0006",
 };
+const QUESTIONS_SINCE = ["PHOTO_STORE_KEY"];
+/** The questions, answers and keys of one version of the command: the current one, or the PR's base (`base`). */
+function questionSet(base = false) {
+  const keep = QUESTIONS.map((q, i) => i).filter((i) => !base || !QUESTIONS_SINCE.includes(QUESTIONS[i][0]));
+  return {
+    questions: keep.map((i) => QUESTIONS[i]),
+    answers: keep.map((i) => ANSWERS[i]),
+    expected: Object.fromEntries(Object.entries(EXPECTED).filter(([k]) => !base || !QUESTIONS_SINCE.includes(k))),
+  };
+}
 const REDRAW = "\x1b[1G\x1b[0J"; // readline's redraw of the input line: cursor to column 1, clear to the end of the screen
 const GENERATED = { AUTH_SECRET: /^[A-Za-z0-9_-]{64}$/, LOGIN_DB_PASSWORD: /^[A-Za-z0-9]{40}$/ };
 
@@ -92,7 +108,7 @@ function ghLog(log) {
 }
 
 // ---- runs --------------------------------------------------------------------------------------------------------
-const plainAnswers = () => QUESTIONS.map(([, q], i) => ({ after: q.trimEnd(), send: ANSWERS[i] }));
+const plainAnswers = (set = questionSet()) => set.questions.map(([, q], i) => ({ after: q.trimEnd(), send: set.answers[i] }));
 // A person on an 80-column terminal pastes half the pooler string, drags the window to 60 columns (the command gets
 // SIGWINCH and readline redraws the input line), pastes the rest and presses Enter.
 const resizeAnswers = () => {
@@ -102,8 +118,9 @@ const resizeAnswers = () => {
   return a;
 };
 
-// Break of the self-test only: puts an environment back into the plan file, as the measure did before round 3. The
-// environment it writes is a fake one holding only the bait variable — never the grader's real environment.
+// Break of the self-test only: puts the run's environment back into the plan file through the same line the measure
+// used before round 3 (the env handed to pty.py). The break swaps process.env for a fake one first, so what reaches the
+// disk is the fake environment with the bait variable — never the grader's real one (luat-cham-va-bai-do-hong, C4 (v)).
 let planCarriesEnv = false;
 
 /** Runs a command on a real pseudo-terminal, answering each question; returns what the terminal showed. */
@@ -111,19 +128,22 @@ function onTerminal(name, cmd, { cols = 200, answers = plainAnswers() } = {}) {
   const log = join(RUN, `${name}.gh.log`);
   const raw = join(RUN, `${name}.tty`);
   const plan = join(RUN, `${name}.plan.json`);
+  const env = envFor(log);
   writeFileSync(
     plan,
     JSON.stringify({
       cmd,
       cwd: ROOT,
-      ...(planCarriesEnv ? { env: { KIEM_MOI_THU: BAIT } } : {}),
+      // The break writes the environment's names with every value masked but the bait's: what it must show is that the
+      // environment reaches the disk, and the grader's PATH, HOME or user name never does (rule L4).
+      ...(planCarriesEnv ? { env: Object.fromEntries(Object.keys(env).map((k) => [k, env[k] === BAIT ? BAIT : "<che>"])) } : {}),
       timeout: 60,
       cols,
       answers,
     }),
   );
   // The environment goes to pty.py in memory, never through the plan file (no secret of the grader on disk).
-  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env: envFor(log) });
+  const r = spawnSync("python3", ["-I", join(HERE, "pty.py"), plan, raw], { encoding: "utf8", env });
   if (r.status !== 0) cannot(`pty.py thoát ${r.status}: ${(r.stderr || "").trim().split("\n").pop()}`);
   const meta = JSON.parse(r.stdout.trim().split("\n").pop());
   const buf = readFileSync(raw);
@@ -154,28 +174,28 @@ function onPipe(name, answers, cmd = viaMake) {
 }
 
 // ---- checks (each returns the red lines, empty when green) -------------------------------------------------------
-function secretsWrong(secrets) {
+function secretsWrong(secrets, expected = EXPECTED) {
   const bad = [];
-  for (const [k, v] of Object.entries(EXPECTED)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
+  for (const [k, v] of Object.entries(expected)) if (secrets[k] !== v) bad.push(`khoá nhận sai: ${k}`);
   for (const [k, re] of Object.entries(GENERATED)) if (!re.test(secrets[k] ?? "")) bad.push(`khoá sinh sai: ${k}`);
   return bad;
 }
 
 /** AC-1 + AC-2 on the terminal. */
-function checkTerminal(run) {
+function checkTerminal(run, set = questionSet()) {
   const bad = [];
   let at = -1;
-  for (const [name, q] of QUESTIONS) {
+  for (const [name, q] of set.questions) {
     const i = run.screen.findIndex((l, k) => k > at && l === q.trimEnd());
     if (i >= 0) at = i;
     else if (run.screen.includes(q.trimEnd())) bad.push(`câu hỏi sai thứ tự: ${name}`);
     else bad.push(`câu hỏi không còn trên màn: ${name}`);
   }
-  ANSWERS.forEach((a, i) => {
-    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${QUESTIONS[i][0]}`);
+  set.answers.forEach((a, i) => {
+    if (run.raw.includes(a)) bad.push(`chữ đã dán hiện ra màn: ${set.questions[i][0]}`);
   });
-  bad.push(...secretsWrong(run.secrets));
-  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${QUESTIONS.length} câu`);
+  bad.push(...secretsWrong(run.secrets, set.expected));
+  if (run.timeout) bad.push(`lệnh treo: trả lời ${run.answered}/${set.questions.length} câu`);
   if (run.exit !== 0 || !run.screen.includes("dat-khoa staging: xong")) bad.push(`lệnh không xong: exit ${run.exit}`);
   return bad;
 }
@@ -201,15 +221,21 @@ function checkPipe(run) {
 }
 
 // ---- versions of the source under test ---------------------------------------------------------------------------
+/** Base of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
 function baseRef() {
-  try {
-    return execFileSync("git", ["merge-base", "origin/main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
-  } catch {
-    return cannot("không tìm được điểm rẽ với origin/main");
-  }
+  // Fixed range of PR #134 (luat-cham-va-bai-do-hong, class C1).
+  const p = join(HERE, "khoang.txt");
+  if (!existsSync(p)) cannot("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    cannot("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) cannot(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
+  return m[0][2];
 }
 
-/** The file at the fork point with main: the order before the PR (question written after readline started). */
+/** The file at the PR's base: the order before the PR (question written after readline started). */
 function oldSource() {
   const p = join(RUN, "ban-cu", "dat-khoa.mjs");
   mkdirSync(dirname(p), { recursive: true });
@@ -224,6 +250,8 @@ function broken(name, from, to) {
   const p = join(RUN, name, "dat-khoa.mjs");
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, src.split(from).join(to));
+  // The source imports sibling modules (./kiem-nhanh.mjs since main cea25104); the copy needs them beside it.
+  for (const [, f] of src.matchAll(/from "\.\/([^"]+)"/g)) copyFileSync(join(dirname(SOURCE), f), join(dirname(p), f));
   return p;
 }
 
@@ -258,16 +286,17 @@ function main() {
   report(
     "tty-doi-co",
     checkResize(r),
-    "terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: 5/5 câu hỏi vẫn còn trên màn, khoá nhận đúng",
+    `terminal 80 cột, đổi cỡ xuống 60 cột giữa lúc dán chuỗi pooler: ${QUESTIONS.length}/${QUESTIONS.length} câu hỏi vẫn còn trên màn, khoá nhận đúng`,
   );
   const p = onPipe("khong-tty", ANSWERS);
   report("khong-tty", checkPipe(p), `ống dẫn: ${QUESTIONS.length} câu hỏi, đọc từng dòng, khoá nhận đúng`);
-  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()));
-  const { red: oldRed, lost } = judgeOld(checkTerminal(old));
+  const base = questionSet(true);
+  const old = onTerminal("ban-cu-mat-cau-hoi", viaNode(oldSource()), { answers: plainAnswers(base) });
+  const { red: oldRed, lost } = judgeOld(checkTerminal(old, base), base);
   report(
     "ban-cu-mat-cau-hoi",
     oldRed,
-    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${QUESTIONS.length} câu hỏi bị xoá khỏi màn`,
+    `bản trước PR (${baseRef().slice(0, 8)}) trên cùng terminal: ${lost.length}/${base.questions.length} câu hỏi bị xoá khỏi màn`,
   );
   report("gh-gia", [], "gh trên PATH là bản giả của phép đo; không lệnh nào chạm GitHub");
 }
@@ -276,12 +305,12 @@ function main() {
  * Control case (AC-4 b): the old code must lose every question AND have really run to the end (every answer taken,
  * keys right, exit 0) — a run that broke before asking anything also leaves no question on the screen.
  */
-function judgeOld(errs) {
+function judgeOld(errs, set = questionSet(true)) {
   const lost = errs.filter((l) => l.startsWith("câu hỏi không còn trên màn"));
   const notRun = errs.filter((l) => !l.startsWith("câu hỏi không còn trên màn") && !l.startsWith("câu hỏi sai thứ tự"));
   if (notRun.length) return { red: [`bản trước PR không chạy trọn: ${notRun[0]}`], lost };
-  if (lost.length !== QUESTIONS.length)
-    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${QUESTIONS.length})`], lost };
+  if (lost.length !== set.questions.length)
+    return { red: [`bản trước PR không mất câu hỏi như lúc hỏng (mất ${lost.length}/${set.questions.length})`], lost };
   return { red: [], lost };
 }
 
@@ -323,12 +352,25 @@ function selfTest() {
   const breakPlan = join(RUN, "pha-plan-mang-env.plan.json");
   const dropBreakPlan = () => rmSync(breakPlan, { force: true });
   process.once("exit", dropBreakPlan);
+  const realEnv = process.env;
   try {
+    // A fake environment: what a run needs to start, plus the bait. The real one is put back in finally.
+    const keep = ["HOME", "TMPDIR", "USER", "LOGNAME", "SHELL"];
+    process.env = { ...Object.fromEntries(keep.filter((k) => realEnv[k]).map((k) => [k, realEnv[k]])), KIEM_MOI_THU: BAIT };
     planCarriesEnv = true;
     onTerminal("pha-plan-mang-env", viaMake);
     planCarriesEnv = false;
-    expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
+    process.env = realEnv;
+    // One case, two halves: the bait reaches the disk through the real line, and (rule L4) the break's own file holds the
+    // bait and masked values only, never a value of the grader's machine.
+    const written = JSON.parse(readFileSync(breakPlan, "utf8")).env ?? {};
+    const real = Object.keys(written).filter((k) => written[k] !== BAIT && written[k] !== "<che>");
+    if (real.length) {
+      cases.push(false);
+      console.log(`DO pha-plan-mang-env: giá trị thật của máy ra đĩa: ${real.join(", ")}`);
+    } else expect("pha-plan-mang-env", filesHolding(RUN, BAIT).map(baitLine), "biến mồi ra đĩa: pha-plan-mang-env.plan.json");
   } finally {
+    process.env = realEnv;
     planCarriesEnv = false;
     dropBreakPlan();
   }
@@ -392,7 +434,7 @@ function selfTest() {
   writeFileSync(stopped, `process.exit(3);\n${readFileSync(oldSource(), "utf8")}`);
   expect(
     "pha-ban-cu-khong-chay",
-    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped)))).red,
+    judgeOld(checkTerminal(onTerminal("pha-ban-cu-khong-chay", viaNode(stopped), { answers: plainAnswers(questionSet(true)) }), questionSet(true))).red,
     "bản trước PR không chạy trọn",
   );
   expect(
