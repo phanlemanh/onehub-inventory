@@ -1,54 +1,29 @@
-# Review findings: can-cu-tra-gia (round 4)
-
 ## Trong hợp đồng
+
+- **At 1024 the So giá summary badge spills past the grey band, and E1U was marked PASS anyway** — `src/modules/listings/ui/record-parts/compare-tab.tsx:91` · medium · AC: AC-1
+  Summary lays out three Fact cells with `grid grid-cols-3` (compare-tab.tsx:46). Fact (compare-parts.tsx:63) is `min-w-0`, but the DiffBadge inside it uses the ReUI Badge, which is `shrink-0 whitespace-nowrap` (src/components/reui/badge.tsx:9). A badge like «căn này thấp hơn 16,4 %» cannot wrap or shrink, so in the 367px panel at 1024 it overflows its column and the grey band. Evidence from this round confirms it: E1U-asserts-1024.txt has, for SO-GIA 1024-light-gap and 1024-dark-gap, a non-empty overflow list (`overflow DD:căn này thấp hơn 16,4 %`, then summary-middle, call-so-gia-summary, call-so-gia, tabs-content, call-tabs and call-mode), and E1U-so-gia-1024-light-gap.png shows the pill reaching about x=1010, past the band's right edge (about 1000). The floor cell uses the same DiffBadge (compare-tab.tsx:80) with a longer text («thấp hơn căn này …%»), so once an owner floor exists it should overflow at least as much; no 1024 frame with a saved floor was captured. E1U expects no sideways scroll and no cut text in the call panel. evidence-report.md line 69 records this overflow only as an observation and still gives E1U PASS, so the layout defect passes acceptance silently. Fix: let the badge wrap or shrink in the summary (for example `whitespace-normal`/`shrink` on the summary DiffBadge, or move the sub line under the strip at narrow widths). Then re-capture E1U at 1024 with a saved floor.
+- **Shape 3 (presence check where the promise is a relation): E1U is graded PASS on 'no scrollbar visible / text whole' while its own width probe fails at 1024** — `_acceptance/can-cu-tra-gia/evidence/E1U-asserts-1024.txt:5` · high · AC: AC-1
+  evals.yaml:76 promises «không cuộn ngang» in the call panel in all four light and dark frames. That is a relation between widths: content width must be no more than the panel width. The round-4 probe measures exactly that relation, and at 1024 it fails in both themes. In E1U-asserts-1024.txt, lines 5 (SO-GIA 1024-light-gap) and 10 (SO-GIA 1024-dark-gap) both record a non-empty "hs" list with 7 entries: "overflow call-mode", "overflow call-tabs", "overflow tabs-content", "overflow call-so-gia", "overflow call-so-gia-summary", "overflow summary-middle" and "overflow DD:căn này thấp hơn 16,4 %". So the overflow reaches the call-mode container itself, not just the pill. At 1440, every "hs" is []. The screenshot E1U-so-gia-1024-light-gap.png shows the pill «căn này thấp hơn 16,4 %» past the right edge of the grey three-number band. Even so, evidence-report.md (E1U, observed) concludes "no horizontal scroll ... all measurable points hold" and E1U is PASS (run-log round 4 bang-dieu-kien, E1U dat). The verdict swaps the measured relation for visual presence checks (no scrollbar drawn, pill text whole) and moves the failing measurement into a note ("flagged as an observation"). Nothing in the evidence reads "hs" as a pass/fail condition, so the eval's real measurement of «không cuộn ngang» is red while the eval is reported green.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Shape 5 (claims a class sweep but has only point cases): hang-tab-8-o in the rule test names 8 cells but only 2 are actually measured**
-  Người dùng thấy gì: Bộ kiểm thử khai tám ô nhưng chỉ đo thật hai kiểu căn, nên con số tám làm bằng chứng trông đầy hơn thực tế. Người dùng không gặp lỗi nào; hàng tab vẫn đúng và đã được đo ở lớp màn.
-  Căn cứ: Hành vi trên màn vẫn đúng và được một bài kiểm thử khác đo thật, nên nhẹ với người dùng; sửa chỉ làm đẹp con số đếm nên không đáng mở việc.
-  file: `tests/can-cu-tra-gia-luat.test.ts`
-  severity: low
-  Đề xuất: wont-fix
-
-- **Shape 5 (missing pre-written full matrix): chon-can-so-30-o has no building axis and pins no constant 30; dai-12-o and the db cases with 10 and 18 cells pin no constant either**
-  Người dùng thấy gì: Bộ kiểm thử không đếm đủ số ô đã hứa và thiếu trục cùng toà ở lớp luật, nên nếu ai đó lỡ bỏ bớt một ca thì không có gì báo đỏ. Người dùng hiện vẫn thấy đúng các căn cùng toà và cùng số phòng ngủ.
-  Căn cứ: Hiện chưa có sai lệch nào nhìn thấy được với người dùng, chỉ là lưới an toàn về sau lỏng hơn dự định; có thể ghi lại và vá khi chạm vào phần này.
-  file: `tests/can-cu-tra-gia-luat.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 1 (measures the source text instead of the output) plus Shape 4 (on-screen negative with no positive control): the break pair pha-thu-goi-y-gia only adds an unrendered export, and the screen check khong-goi-y is never shown to go red**
-  Người dùng thấy gì: Nếu sau này có người thêm một nút gợi ý mức giá với chữ khác thường, bộ kiểm thử hiện tại có thể không bắt được. Hôm nay màn không có gợi ý nào nên người dùng chưa gặp vấn đề.
-  Căn cứ: Không có hậu quả ngay với người dùng, rủi ro chỉ xuất hiện khi mã đổi về sau và người xem lại vẫn có thể thấy; ghi lại là đủ.
-  file: `_acceptance/can-cu-tra-gia/rang/pha-thu.mjs`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Shape 1 (measures imports instead of output): the red direction of khong-o-xem is satisfied by a direct-import name filter, not by the Lịch sử/Xem screens**
-  Người dùng thấy gì: Một lần sửa sau này có thể làm giá đáy lộ ra ở tab Lịch sử hay trạng thái Xem qua đường khác mà phép kiểm tra nhập tệp không thấy. Hôm nay giá đáy không hiện ở hai chỗ đó.
-  Căn cứ: Giá đáy là thông tin nhạy cảm nên hậu quả có thể nặng nếu lộ, nhưng hiện chưa lộ và còn phép thử trên màn; ghi lại làm giới hạn đã biết là hợp lý.
-  file: `tests/can-cu-tra-gia-ra-ngoai.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **can-so-api's 403 check uses a stubbed door, not a real person without viewListings (r2 · tệp đã đổi)**
+- **can-so-api's 403 check uses a stubbed door, not a real person without viewListings (r2)**
   Người dùng thấy gì: The refusal for a person without permission to view listings was only measured with a stand-in, not with a real member. In practice every role already holds that permission, so no real person can be turned away today.
   Căn cứ: Low consequence: no user can reach the refused state today, nothing is lost or exposed, and the note is cheap to record.
   file: `tests/db/can-cu-tra-gia.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **can-so-api: the 403 case for 'a person without viewListings' uses a stub door that refuses every action, so it cannot catch a handler that asks the wrong action (r2 · tệp đã đổi)**
+- **can-so-api: the 403 case for 'a person without viewListings' uses a stub door that refuses every action, so it cannot catch a handler that asks the wrong action (r2)**
   Người dùng thấy gì: If the same-building comparison list asked for the wrong permission, the existing check would not notice. Today every role holds the permission, so users would see no difference.
   Căn cứ: Users would see no effect now because every role has the permission; the gap only matters if roles change later, and it can be closed cheaply then.
   file: `tests/db/can-cu-tra-gia.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 2 (hand-written input in the reader's shape): the 403 of can-so-api comes from a stubbed door, not a person without viewListings (r2 · tệp đã đổi)**
+- **Shape 2 (hand-written input in the reader's shape): the 403 of can-so-api comes from a stubbed door, not a person without viewListings (r2)**
   Người dùng thấy gì: The refusal was shown with a stand-in rather than a real member without permission. No real member can lack that permission today, so users are not affected.
   Căn cứ: No user can hit this today, nothing leaks, and recording it as a known limit costs nothing.
   file: `tests/db/can-cu-tra-gia.db.test.ts`
@@ -104,7 +79,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 1 + shape 5: E9b 'khong-o-xem' / 'khong-luu-tren-may' — the e2e group E9b runs has neither case, the red direction only measures an import line, and only 2 of 4 storage kinds are checked (r1 · tệp đã đổi)**
+- **Shape 1 + shape 5: E9b 'khong-o-xem' / 'khong-luu-tren-may' — the e2e group E9b runs has neither case, the red direction only measures an import line, and only 2 of 4 storage kinds are checked (r1)**
   Người dùng thấy gì: Chưa có phép thử tự động nào chắc chắn rằng giá đáy không rơi vào bộ nhớ IndexedDB hay bộ nhớ đệm của trình duyệt, hay không hiện ở màn Xem.
   Căn cứ: Hiện chưa thấy chỗ nào ghi như vậy, nhưng nếu về sau có thì giá đáy của chủ nhà nằm lại trên máy mà không ai hay, và bổ sung phép thử không đụng người dùng.
   file: `_acceptance/can-cu-tra-gia/evals.yaml`

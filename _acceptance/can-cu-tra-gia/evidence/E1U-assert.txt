@@ -1,0 +1,28 @@
+1024 light tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1024 light columns=null compactCount=0
+1024 light TinhGia sideways={"page":0,"panel":0} cut=[]
+1024 light noLoadingText=true
+1024 light floorValueAfterTabSwitch=2,6 tỷ
+1024 light blocks=["call-so-gia-summary","call-floor","call-compare"]
+1024 light SoGia sideways={"page":0,"panel":0} cut=[]
+1024 dark tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1024 dark columns=null compactCount=0
+1024 dark TinhGia sideways={"page":0,"panel":0} cut=[]
+1024 dark noLoadingText=true
+1024 dark floorValueAfterTabSwitch=2,6 tỷ
+1024 dark blocks=["call-so-gia-summary","call-floor","call-compare"]
+1024 dark SoGia sideways={"page":0,"panel":0} cut=[]
+1440 light tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1440 light columns=null compactCount=1
+1440 light TinhGia sideways={"page":0,"panel":0} cut=[]
+1440 light noLoadingText=true
+1440 light floorValueAfterTabSwitch=2,6 tỷ
+1440 light blocks=["call-so-gia-summary","call-floor","call-compare"]
+1440 light SoGia sideways={"page":0,"panel":0} cut=[]
+1440 dark tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1440 dark columns=null compactCount=1
+1440 dark TinhGia sideways={"page":0,"panel":0} cut=[]
+1440 dark noLoadingText=true
+1440 dark floorValueAfterTabSwitch=2,6 tỷ
+1440 dark blocks=["call-so-gia-summary","call-floor","call-compare"]
+1440 dark SoGia sideways={"page":0,"panel":0} cut=[]

@@ -1,20 +1,17 @@
 ---
 schema_version: 2
 feature_slug: can-cu-tra-gia
-verdict: BLOCKED
+verdict: REJECT
 failed_evals: []
-reason: |
-  DATABASE_URL= make e2e: lenh chay qua 30 phut (khoang 30:28 tinh tu luc khoi dong) chua tra __EXIT, vuot tran long_running mac dinh 30 phut. Toi dung tien trinh make e2e (PID 78765, do chinh toi khoi dong) bang SIGTERM, nen ma thoat 143 cua wrapper la cua viec toi dung, KHONG phai ket qua that cua lenh. Tep dau ra cho thay Playwright da chay xong truoc khi dung: 2298 passed (30.4m), 4 failed (tai [1440] tools/e2e_templates/suite.ts: cham vung hieu-chuan, gom pha vung cho-tai, bo do tre dong ho vung, mo lai cung trang khong do lai ham cpu, ngoai khuon bang khong qua vung dung chung thi do; loi ERR_CONNECTION_REFUSED tai 127.0.0.1:3566), 18 did not run, 2476 skipped; gac-hydration: 0 canh bao; gac-bien-dich: 0 dong; dong cuoi cua make: "make: *** [e2e] Error 1". Ket qua cua make la that bai (Error 1, 4 failed), nhung ma thoat 143 cua wrapper la tu toi giet. Khong co run_id cua tool. Cach xu ly: chay lai voi tran thoi gian dai hon, roi doc 4 ca do o 1440.
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e7af13f3217b40de381c050380a2ef6d26de0329
+verified_commit: d7a2c48eddeb7c173ab88e4fd031ba9e7dfd0257
 human_signoff:
 ---
 
 # Evidence Report: can-cu-tra-gia
-
-Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 phut (xem `reason`). Moi eval cua feature deu xanh; chua co ket luan cho suite e2e.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -23,102 +20,124 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 | E1A | AC-1 | test | PASS |
 | E1K | AC-1 | script | PASS |
 | E1F | AC-1 | script | PASS |
+| E11 | AC-1 | script | PASS |
 | E2 | AC-2 | test | PASS (mang từ vòng 1) |
-| E2b | AC-2 | test | PASS |
+| E2b | AC-2 | test | PASS (mang từ vòng 3) |
 | E2U | AC-2 | ui-check | PASS (mang từ vòng 1) |
 | E3 | AC-3 | test | PASS (mang từ vòng 1) |
 | E3U | AC-3 | ui-check | PASS (mang từ vòng 1) |
 | E4 | AC-4 | test | PASS (mang từ vòng 1) |
 | E4U | AC-4 | ui-check | PASS (mang từ vòng 1) |
-| E5 | AC-5 | test | PASS |
+| E5 | AC-5 | test | PASS (mang từ vòng 3) |
 | E5U | AC-5 | ui-check | PASS (mang từ vòng 1) |
-| E6 | AC-6 | test | PASS |
+| E6 | AC-6 | test | PASS (mang từ vòng 3) |
 | E6b | AC-6 | test | PASS (mang từ vòng 1) |
 | E6U | AC-6 | ui-check | PASS (mang từ vòng 1) |
 | E7 | AC-7 | test | PASS (mang từ vòng 1) |
 | E7U | AC-7 | ui-check | PASS (mang từ vòng 1) |
-| E8 | AC-8 | test | PASS |
-| E8b | AC-8 | script | PASS |
-| E8c | AC-8 | test | PASS |
-| E9 | AC-9 | test | PASS |
+| E8 | AC-8 | test | PASS (mang từ vòng 3) |
+| E8b | AC-8 | script | PASS (mang từ vòng 1) |
+| E8c | AC-8 | test | PASS (mang từ vòng 1) |
+| E9 | AC-9 | test | PASS (mang từ vòng 1) |
 | E9b | AC-9 | test | PASS (mang từ vòng 3) |
-| E11 | AC-1 | script | PASS |
+
+Ghi chú verdict: các lệnh máy của round 4 đều xanh; verdict tổng REJECT đã được tính sẵn từ vòng rà soát (xem review-findings.md, mục «Trong hợp đồng», hai muc AC-1 ở khổ 1024). Không eval nào ghi vào failed_evals.
 
 ## Evidence
+
+### Round 4 (chạy lại)
 
 - eval: E1
   run_id: minted-can-cu-tra-gia-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
   output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh man
-    __EXIT=0
+    bash _acceptance/can-cu-tra-gia/rang/chay.sh man hoàn tất, không in dòng tóm tắt riêng.
 
 - eval: E1U
-  run_id: 20261213204320
+  run_id: 20261213213617
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui-check
-  verified_at: 2026-12-13T20:43:20Z
-  screenshot: evidence/E1U-bang-hang-1024-light.png
+  verifier: ui-check
+  verified_at: 2026-12-13T21:36:17Z
+  screenshot: evidence/E1U-step3-1440-light.png
   observed: |
-    Opened and read: 1440 light second column folded Tính giá: four tabs (Tính giá active, Còn thiếu 2, Lịch sử, So giá last); form on the left (Bao phí/Không bao phí, Giá chủ báo, Về tay, Phí môi giới %), compact copy card on the right (Giá đáy chủ nói —, Mức giữa cùng loại 4,46 tỷ, dot scale Thấp 3,37 / Giữa 4,46 / Cao 5,03 tỷ); no horizontal scrollbar, no cut text; header «0904 · [MAU] Toà C1» one line. 1440 light folded So giá: strip of three numbers (Về tay căn này 4,86 tỷ, Giá đáy chủ nói —, Mức giữa cùng loại 4,46 tỷ + pill), then «Giá đáy mới» with "2,6 tỷ" still in it after the tab round trip and «= 2,6 tỷ · nói hôm nay · thấp hơn căn này 46,5 %», then «Cùng loại trong toà» scale; nothing cut. 1440 dark folded So giá and Tính giá: same structure, readable contrast, no overflow. 1440 dark So giá with second column open (panel narrower, 558px): same order, floor value kept, no compact copy in Tính giá (light default frame shows single-column Tính giá). 1024 light and dark folded Tính giá: single-column panel (367px) with the four tabs, no compact copy, no sideways scroll. 1024 light and dark folded So giá: strip of three numbers, Giá đáy mới holding "2,6 tỷ" with suffix «về tay», panel scrolls vertically so Cùng loại is below the fold; the pill «căn này thấp hơn 16,4 %» pokes slightly past the right edge of the grey band but its text is whole; no horizontal scroll. 1024 second-column-open frames show only the 'Kết quả cuộc gọi' sheet without tabs (context for why folding is needed). Dark frames at both widths read correctly. The only truncation seen is the one-line record header, which the design allows. Compared to Expected: all measurable points hold; the pill overflow at 1024 is flagged as an observation.
+    Đã mở bằng Read: step3-1440-light, step3-1440-dark, step4-1440-light, step4-1440-dark, step3-1024-light, step4-1024-light, step4-1024-dark (bản chạy cuối), step2-1024-dark. Các frame còn lại (step2 ba khổ-chế độ khác, step3-1024-dark, step4-1024 các bản, step4-1440 các bản chạy đầu) chưa mở trong lần chạy cuối, được phủ bởi assertion DOM giống nhau.
+    - step3-1440-light/dark: hồ sơ căn 1404 ở chế độ Ghi cuộc gọi, hàng tab 4 mục Tính giá · Còn thiếu (1) · Lịch sử · So giá, So giá cuối. Tính giá hai cột: bên trái Bao phí/Không bao phí, Giá chủ báo 5,1 tỷ, Về tay 4,922 tỷ, Phí môi giới %, dòng thuế phí; bên phải khối bản gọn «Giá đáy chủ nói —, chủ chưa nói» và «Mức giữa cùng loại 4,69 tỷ», thanh Thấp 3,91 tỷ / Giữa 4,69 tỷ / Cao 5,4 tỷ. Không cuộn ngang, không chữ cắt trong ngăn. Tên đầu hồ sơ «1404 · [MAU] Toà E1» vừa một dòng.
+    - step4-1440-light/dark: tab So giá được chọn; trên cùng dải ba số (Về tay căn này 4,92 tỷ, Giá đáy chủ nói —, Mức giữa cùng loại 4,69 tỷ kèm nhãn), rồi ô Giá đáy mới còn «2,6 tỷ» với dòng «= 2,6 tỷ · nói hôm nay thấp hơn căn này 47,2 %», rồi Cùng loại trong toà (thanh Thấp/Giữa/Cao và bảng căn). Giá trị còn sau khi đổi tab. Chữ đủ, không cắt, sáng và tối đều đọc được.
+    - step3-1024-light: ngăn một cột (Bao phí, Giá chủ báo 3,83 tỷ…), không có bản gọn bên phải, không cuộn ngang; đã hết trạng thái tải. Đầu hồ sơ «0503 · S1.05».
+    - step4-1024-light/dark: một cột; dải ba số trên cùng (Về tay căn này, Giá đáy chủ nói —, Mức giữa cùng loại kèm nhãn), rồi Giá đáy mới «2,6 tỷ»; phần Cùng loại nằm dưới, cuộn trong ngăn. Ở bản tối đầu hồ sơ «0904 · [MAU] Toà…» cắt «…» là thiết kế đã chốt, không tính. Không cuộn ngang.
+    - step2-1024-dark: Bảng hàng tải đủ 60 dòng, cột và bộ lọc hiển thị bình thường.
+    Khớp Expected: hàng tab bốn mục So giá cuối; 1440 bản gọn bên phải, 1024 không; So giá ba số, rồi Giá đáy mới, rồi Cùng loại; «2,6 tỷ» còn lại sau đổi tab; không cuộn ngang, không chữ cắt ở bốn tổ hợp sáng/tối × 1024/1440.
   network_observed: clean
-  note: Khung luu o evidence/E1U-*.png (bang-hang, khong-co-man-goi, tinh-gia, so-gia, moi bo theo do rong va giao dien sang/toi), cung E1U-asserts-1024.txt, E1U-asserts-1440.txt va E1U-network.txt. Quan sat can chuyen cho chu: o 1024 khi So giá gap lai, nhan «căn này thấp hơn 16,4 %» nho ra phai khoang 5-10px khoi dai xam ba so (chu day du, khong co thanh cuon); huy hieu "N" cua Next.js dev de len nut Lưu cuộc gọi (cong cu dev, khong phai app).
+  note: |
+    Network (E1U-network.txt): các yêu cầu tới origin ứng dụng đều được trả lời; một số yêu cầu bị huỷ khi trang chuyển hướng hoặc đóng (comparables và floor-prices, mỗi khổ), cùng URL đó có lần trả lời thành công mỗi khổ; không lỗi phía máy chủ hay khách, không timeout, không lỗi console. Ghi chú để người đọc cân nhắc.
+    Frame đã lưu (thư mục .acceptance-runs/can-cu-tra-gia/s4-ui/20261213213617/): E1U-step2-{1024,1440}-{light,dark}.png (4, Bảng hàng); E1U-step3-{1024,1440}-{light,dark}.png (4, Tính giá); E1U-step4-{1024,1440}-{light,dark}.png (4, So giá); kèm E1U-assert.txt và E1U-network.txt.
+    Chưa chép sang _acceptance/ theo quy tắc (máy của kho tự chép).
 
 - eval: E1A
   run_id: minted-can-cu-tra-gia-E1A-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
   output: |
-    3 passed (1.4m)
-    __EXIT=0
+    3 passed (45.6s)
 
 - eval: E1K
   run_id: minted-can-cu-tra-gia-E1K-r4
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
   output: |
     17 tệp giao diện ngoài bản đồ
-    __EXIT=0
 
 - eval: E1F
   run_id: minted-can-cu-tra-gia-E1F-r4
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
   output: |
-    __EXIT=0
+    Không in dòng tóm tắt; không mã màu thô trên tệp giao diện vòng chạm.
+
+- eval: E11
+  run_id: minted-can-cu-tra-gia-E11-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T21:36:17Z
+  output: |
+    pha-thu: 21/21
+
+### Carry-forward (không chạy lại round này)
 
 - eval: E2
   run_id: minted-can-cu-tra-gia-E2-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2b
-  run_id: minted-can-cu-tra-gia-E2b-r4
+  run_id: minted-can-cu-tra-gia-E2b-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
-    __EXIT=0
+  verified_at: 2026-12-13T04:12:04Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E2U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E2U-step2.png
@@ -132,6 +151,7 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E3
   run_id: minted-can-cu-tra-gia-E3-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
@@ -140,7 +160,8 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E3U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E3U-step2.png
@@ -154,6 +175,7 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E4
   run_id: minted-can-cu-tra-gia-E4-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
@@ -162,7 +184,8 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E4U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E4U-step2.png
@@ -173,19 +196,19 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
   note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E5
-  run_id: minted-can-cu-tra-gia-E5-r4
+  run_id: minted-can-cu-tra-gia-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
-    __EXIT=0
+  verified_at: 2026-12-13T04:12:04Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E5U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E5U-step1.png
@@ -197,18 +220,18 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
   note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E6
-  run_id: minted-can-cu-tra-gia-E6-r4
+  run_id: minted-can-cu-tra-gia-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
-    __EXIT=0
+  verified_at: 2026-12-13T04:12:04Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E6b
   run_id: minted-can-cu-tra-gia-E6b-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
@@ -217,7 +240,8 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E6U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E6U-step2.png
@@ -231,6 +255,7 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E7
   run_id: minted-can-cu-tra-gia-E7-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
@@ -239,7 +264,8 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 - eval: E7U
   run_id: 20261212225541
   exit_code: 0
-  verifier: config:executors.ui-check
+  baseline: n-a
+  verifier: ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   screenshot: evidence/E7U-step2.png
@@ -250,88 +276,66 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
   note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E8
-  run_id: minted-can-cu-tra-gia-E8-r4
+  run_id: minted-can-cu-tra-gia-E8-r3
   exit_code: 0
   baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh db
-    __EXIT=0
-
-- eval: E8b
-  run_id: minted-can-cu-tra-gia-E8b-r4
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    cach-ly: 59 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
-    __EXIT=0
-
-- eval: E8c
-  run_id: minted-can-cu-tra-gia-E8c-r4
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    src/generated/ontology.ts is up to date (33 entities)
-    __EXIT=0
-
-- eval: E9
-  run_id: minted-can-cu-tra-gia-E9-r4
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    bash _acceptance/can-cu-tra-gia/rang/chay.sh ra-ngoai
-    __EXIT=0
-
-- eval: E9b
-  run_id: minted-can-cu-tra-gia-E9b-r3
-  exit_code: 0
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
   verified_at: 2026-12-13T04:12:04Z
   carried_from_round: 3
   note: carry-forward tu round 3 — delta khong cham paths cua eval
 
-- eval: E11
-  run_id: minted-can-cu-tra-gia-E11-r4
+- eval: E8b
+  run_id: minted-can-cu-tra-gia-E8b-r1
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
-  verified_at: 2026-12-13T20:43:20Z
-  output: |
-    pha-thu: 21/21
-    __EXIT=0
+  verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
+  note: carry-forward tu round 1 — delta khong cham paths cua eval
+
+- eval: E8c
+  run_id: minted-can-cu-tra-gia-E8c-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
+  note: carry-forward tu round 1 — delta khong cham paths cua eval
+
+- eval: E9
+  run_id: minted-can-cu-tra-gia-E9-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-12T22:55:41Z
+  carried_from_round: 1
+  note: carry-forward tu round 1 — delta khong cham paths cua eval
+
+- eval: E9b
+  run_id: minted-can-cu-tra-gia-E9b-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/can-cu-tra-gia/rang/chay.sh
+  verified_at: 2026-12-13T04:12:04Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
   run_id: minted-can-cu-tra-gia-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
 
 - cmd: npm run build
   run_id: minted-can-cu-tra-gia-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-13T20:43:20Z
+  verified_at: 2026-12-13T21:36:17Z
 
 - cmd: DATABASE_URL= make e2e
   run_id: minted-can-cu-tra-gia-SUITE-DATABASE_URL_make_e2e-r4
-  exit_code: 1
-  verified_at: 2026-12-13T20:43:20Z
-  status: BLOCKED — bi dung o moc 30 phut, ma 143 cua wrapper la tu viec dung (xem reason ngoai frontmatter)
-  output: |
-    4 failed (tat ca o [1440] tools/e2e_templates/suite.ts: pha vung cho-tai x2, mo lai cung trang khong do lai ham cpu, ngoai khuon bang khong qua vung dung chung thi do; loi ERR_CONNECTION_REFUSED tai 127.0.0.1:3566)
-    2476 skipped
-    18 did not run
-    2298 passed (30.4m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
-    make: *** [e2e] Error 1
+  exit_code: 0
+  verified_at: 2026-12-13T21:36:17Z
 
 ## Known limits
 
@@ -339,25 +343,20 @@ Round 4. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 p
 
 ## Analyst
 
-Eval khong phan biet (xanh tren ca HEAD lan baseline):
-- E1K: xanh tren baseline, chay tren cay HEAD cung xanh; day la bo chan khuon, can xac nhan co chu y la regression-guard hay viet lai de khẳng định hanh vi moi.
-- E1F: xanh tren baseline, cung xanh tren HEAD; tuong tu, bo chan mau tho, can xac nhan la regression-guard co chu y.
+carried tu round 4 — baseline khong do lai round nay
 
-Baseline khong do:
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh man: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh axe: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh db: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh mo-hinh: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh ra-ngoai: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-cu-tra-gia/rang/chay.sh pha-thu: bo qua baseline: tep _acceptance/can-cu-tra-gia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base fdd486610a86a4e65ed316f5232e373a83f59c19 — eval moi, chay tren code cu khong phan biet gi
+Baseline khong do: moi eval ghi baseline n-a (round nay khong do lai; evals.yaml khong doi tu lan baseline cuoi).
+
+Eval khong-phan-biet (xanh tren ca HEAD lan baseline — chung minh harness chu khong phai feature; viet lai de assert hanh vi moi hoac xac nhan la regression-guard co chu y):
+- E1K (lenh design-floor-khuon.mjs --kiem)
+- E1F (lenh design-floor-s4.mjs)
 
 ## Variance
 
-none — moi eval deu chay mot lan, khong co eval ngau nhien.
+none — khong eval nao chay nhieu lan (moi eval deterministic, runs 1).
 
 ## Iterations
 
-Round 1: E2, E2U, E3, E3U, E4, E4U, E5U, E6b, E6U, E7, E7U xanh; ket qua duoc mang sang cac round sau.
-Round 3: E9b xanh; ket qua duoc mang sang round 4.
-Round 4: moi eval cua feature xanh (E2, E3, E4, E5U, E6b, E6U, E7, E7U, E9b mang sang). Lenh suite `DATABASE_URL= make e2e` bi dung o moc 30 phut khi Playwright da bao 4 ca hong o [1440]; verdict BLOCKED, can chay lai voi tran thoi gian dai hon.
+Round 1: E2, E2U, E3, E3U, E4, E4U, E5U, E6b, E6U, E7, E7U, E8b, E8c, E9 chay va xanh; cac eval nay duoc carry-forward.
+Round 3: E2b, E5, E6, E8, E9b chay va xanh; cac eval nay duoc carry-forward.
+Round 4: E1, E1U, E1A, E1K, E1F, E11 va ba lenh suite chay lai, xanh; verdict tong REJECT tinh san tu vong ra soat (hai muc trong hop dong AC-1: tran huy hieu tom tat o 1024 va phep do rong bi bo qua trong E1U, xem review-findings.md). failed_evals de trong.
