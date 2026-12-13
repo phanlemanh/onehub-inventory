@@ -1,7 +1,7 @@
 ---
 slug: ci-db-chia-phan-tren-may
-plan_approved_by:
-plan_approved_at:
+plan_approved_by: Phan Le Manh
+plan_approved_at: 2026-12-13
 ---
 
 # Kế hoạch — ci-db-chia-phan-tren-may (hàng 1z)
