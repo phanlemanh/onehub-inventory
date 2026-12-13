@@ -1,0 +1,15 @@
+{
+ "heads": [
+  {
+   "t": "Hàng",
+   "vis": false
+  }
+ ],
+ "btns": null,
+ "regionCount": 0,
+ "footer": "60 dòng",
+ "cards": 60,
+ "scrollW": 320,
+ "clientW": 320,
+ "tracks": 0
+}

@@ -29,10 +29,12 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
+import { laneVar } from "../support/lane";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
-const DB_PORT = process.env["DB_PORT"] ?? "5563";
-const OWNER_URL = `postgres://postgres:local-only@127.0.0.1:${DB_PORT}/dang_nhap_e2e_${RUN}`;
+// Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const COMPANY = { a: "[Sàn A thử thuế phí]", b: "[Sàn B thử thuế phí]" } as const;
@@ -43,7 +45,7 @@ const personOf = (role: Role, company: "a" | "b" = "a") => ({
 });
 
 async function owner<T>(text: string, values: unknown[] = []): Promise<T[]> {
-  const db = new pg.Client({ connectionString: OWNER_URL });
+  const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
   try {
     return (await db.query(text, values)).rows as T[];
@@ -208,7 +210,6 @@ interface Card {
   net: string | null;
   h: number;
   priceRight: number;
-  statusRight: number;
   netRight: number | null;
   factsRight: number;
   netLeft: number | null;
@@ -232,7 +233,6 @@ const readCards = (page: Page) =>
         net: net?.innerText ?? null,
         h: card.getBoundingClientRect().height,
         priceRight: at("listing-card-price")!.right,
-        statusRight: at("listing-card-status")!.right,
         netRight: n?.right ?? null,
         netLeft: n?.left ?? null,
         factsRight: facts.getBoundingClientRect().right,
@@ -258,8 +258,10 @@ function checkCards(cards: readonly Card[], width: number): void {
   for (const c of withNet) {
     if (!c.net!.startsWith(`${label("NetToSeller")} `))
       problems.push(`amount without its label: ${c.code} «${c.net}»`);
-    if (Math.abs(c.netRight! - c.priceRight) > 1 || Math.abs(c.netRight! - c.statusRight) > 1)
-      problems.push(`amount off the right edge of price and status: ${c.code}`);
+    // Since row VP10-3 (Hỏi-4 (a), owner 2026-11-27) the status chip opens line 1 beside the code; the price still ends
+    // it, so the amount keeps the price's right edge.
+    if (Math.abs(c.netRight! - c.priceRight) > 1)
+      problems.push(`amount off the right edge of the price: ${c.code}`);
     if (c.netCut) problems.push(`amount cut: ${c.code} «${c.net}»`);
     if (c.netLeft! < c.factsRight - 0.5) problems.push(`amount over the facts: ${c.code}`);
     if (Math.abs(c.netTop! - c.factsTop) > 2)
@@ -590,6 +592,13 @@ test.describe("thue phi", () => {
     });
     const tall = await readCards(own);
     expect(() => checkCards(tall, 360)).toThrow(/differ in height|not on the facts line/);
+    // An amount that leaves the price's right edge (Hỏi-4 (a) of row VP10-3 keeps that edge, not the status chip's).
+    const inset = await openCards(browser, info);
+    await themKieu(inset, {
+      content: '[data-slot="listing-card-net"] { margin-right: 24px; }',
+    });
+    const off = await readCards(inset);
+    expect(() => checkCards(off, 360)).toThrow(/off the right edge of the price/);
   });
 
   // Owner photos: the three kinds of card in one frame (with Về tay, fees not included, no price), light and dark.

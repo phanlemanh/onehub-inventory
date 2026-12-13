@@ -394,6 +394,7 @@ export function useListingCellEdit({
       if (outcome === "saved" && edit.field === FEE) onServerWork?.();
       // A conflict already shows the listing as the server keeps it.
       if (outcome !== "saved" && outcome !== "conflict") patch(row.id, before);
+      return outcome;
     },
     [headers, labels, listings, patch, write, onServerWork],
   );
@@ -712,12 +713,7 @@ export function useListingCellEdit({
 
   const dialogs = labels ? (
     <>
-      <StatusNeedsDialog
-        labels={labels}
-        ask={ask}
-        onClose={() => setAsk(null)}
-        onSave={(row, edit) => void save(row, edit)}
-      />
+      <StatusNeedsDialog labels={labels} ask={ask} onClose={() => setAsk(null)} onSave={save} />
       <PastePreview
         key={plan?.key ?? 0}
         open={plan !== null}

@@ -189,7 +189,9 @@ test.describe("behavior", () => {
       region(page).locator('[data-slot="region-state"][data-kind="error"]'),
     ).toBeVisible();
     await assertNoDeadRetry(page);
-    await expect(region(page).locator('[data-slot="region-count"]')).toHaveCount(0);
+    await expect(
+      region(page).locator('[data-slot="region-count"], [data-slot="region-footer-count"]'),
+    ).toHaveCount(0);
     await expect(page.getByRole("searchbox")).toHaveCount(0);
   });
 

@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 80fc4e2b13c01493397b07ce3c528211b31fe7c3
+verified_commit: e006128381db7e5501da300461e09c2d5c1df61a
 human_signoff: Phan Le Manh 2026-11-24
 ---
 
@@ -152,3 +152,11 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1-E9 và hai lệnh suite đều xanh; không có eval thất bại. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-12, do luat-cham-va-bai-do-hong took main a4d0ce1b; lane V database, CI kit root
+run_id: repin-20261211T225325Z-63000
+sha: 5921e20b0972c82595ede583c9ccd2c87fb46e7f · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 2 — 2026-12-13, do luat-cham-va-bai-do-hong took main d74769a0; lane V database, CI kit root
+run_id: repin-20261213T052146Z-23794
+sha: e006128381db7e5501da300461e09c2d5c1df61a · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5921e20 (paths không giao phần đổi, không chạy lại): E1←repin-20261211T225325Z-63000, E2←repin-20261211T225325Z-63000, E3←repin-20261211T225325Z-63000, E4←repin-20261211T225325Z-63000, E5←repin-20261211T225325Z-63000 · chạy lại theo phần đổi: E6 (vùng bị chạm: _acceptance/bo-chip-cho-nha-dia-chi/card-plain.json), E7 (vùng bị chạm: _acceptance/bo-chip-cho-nha-dia-chi/card-plain.json), E8 (lệnh trùng một suite chung — suite luôn chạy), E9 (vùng bị chạm: _acceptance/bo-chip-cho-nha-dia-chi/card-plain.json)

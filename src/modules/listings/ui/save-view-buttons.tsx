@@ -2,10 +2,16 @@
 
 import { BookmarkIcon, CopyPlusIcon, SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
-import { useInPhoneToolbar } from "@/components/candidate/phone-list";
+import { TouchTarget } from "@/components/candidate/touch-target";
+import {
+  OutsidePhoneToolbar,
+  useInPhoneToolbar,
+  usePhoneToolbarRow,
+} from "@/components/candidate/phone-list";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -19,14 +25,16 @@ import { TOOLBAR_LABEL } from "./views-button";
 
 /**
  * In the phone toolbar a view button shows its icon alone on the toolbar's 44 px square, sized by this wrapper as the
- * toolbar's own icon buttons are (row IA-3, G-0812-28); elsewhere the button stands as it is.
+ * toolbar's own icon buttons are (row IA-3, G-0812-28). In the row under it (Hỏi-9 of row VP10-3) a save stands 36 px
+ * high and a 44 px finger area spills around it (owner 2026-12-13, «Lối 1 gọn, nút 36»). Elsewhere the button stands
+ * as it is.
  */
-export function PhoneSquare({ children }: { children: ReactNode }) {
-  return useInPhoneToolbar() ? (
-    <span className="flex [&>button]:size-11">{children}</span>
-  ) : (
-    <>{children}</>
-  );
+export function PhoneSquare({ children }: { children: ReactElement }) {
+  const inToolbar = useInPhoneToolbar();
+  const inRow = usePhoneToolbarRow() !== null && !inToolbar;
+  if (inToolbar) return <span className="flex [&>button]:size-11">{children}</span>;
+  if (inRow) return <TouchTarget spill>{children}</TouchTarget>;
+  return children;
 }
 
 /** Names the grid's arrangement and saves it as a new view, then opens it (behind saveView). */
@@ -46,6 +54,9 @@ function SaveViewDialog({
   // In the phone toolbar the opener is one of the toolbar's own buttons (ghost, its size), like «Lọc» (AC-11); there it
   // shows its icon alone, named by its label, so the cards' toolbar fits 360 (row IA-3, supervisor G-0812-28).
   const inToolbar = useInPhoneToolbar();
+  // In the row under the phone toolbar (Hỏi-9) the button keeps its words and is one family with «Lọc»: ghost, its
+  // type, its icon beside the words.
+  const inRow = usePhoneToolbarRow() !== null && !inToolbar;
   const words = asNew ? copy.labels.saveAsNew : copy.labels.add;
   return (
     <PhoneSquare>
@@ -56,8 +67,8 @@ function SaveViewDialog({
         trigger={{
           render: (
             <Button
-              variant={inToolbar ? "ghost" : "outline"}
-              size={inToolbar ? "icon-lg" : "sm"}
+              variant={inToolbar || inRow ? "ghost" : "outline"}
+              size={inToolbar ? "icon-lg" : inRow ? "lg" : "sm"}
               data-slot={asNew ? "save-view-as-new" : "save-view"}
               aria-label={inToolbar ? words : undefined}
               title={asNew && !inToolbar ? undefined : words}
@@ -70,7 +81,14 @@ function SaveViewDialog({
               <BookmarkIcon aria-hidden="true" />
             )
           ) : asNew ? (
-            copy.labels.saveAsNew
+            inRow ? (
+              <>
+                <CopyPlusIcon aria-hidden="true" />
+                {copy.labels.saveAsNew}
+              </>
+            ) : (
+              copy.labels.saveAsNew
+            )
           ) : (
             <>
               <BookmarkIcon aria-hidden="true" />
@@ -121,12 +139,14 @@ function SaveChangesButton({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const inToolbar = useInPhoneToolbar();
+  // In the row under the phone toolbar (Hỏi-9): the primary button with its words, in the type of the toolbar's buttons.
+  const inRow = usePhoneToolbarRow() !== null && !inToolbar;
   const words = busy ? copy.busy : problem ? FRAME_COPY.retry : copy.labels.saveChanges;
   return (
     <>
       <PhoneSquare>
         <Button
-          size={inToolbar ? "icon-lg" : "sm"}
+          size={inToolbar ? "icon-lg" : inRow ? "lg" : "sm"}
           data-slot="save-view-changes"
           // On a phone the icon alone, still the primary button, named by its words (G-0812-28).
           aria-label={inToolbar ? words : undefined}
@@ -150,7 +170,16 @@ function SaveChangesButton({
             } else setProblem(outcome.error === "refused" ? FRAME_COPY.refusedAction : copy.failed);
           }}
         >
-          {inToolbar ? <SaveIcon aria-hidden="true" /> : words}
+          {inToolbar ? (
+            <SaveIcon aria-hidden="true" />
+          ) : inRow ? (
+            <>
+              <SaveIcon aria-hidden="true" />
+              {words}
+            </>
+          ) : (
+            words
+          )}
         </Button>
       </PhoneSquare>
       {problem ? (
@@ -165,7 +194,9 @@ function SaveChangesButton({
 /**
  * The region's save button (row 2c, S1 chosen at the scope gate): «save view» names the grid's arrangement; while an
  * open view has unsaved changes it becomes «save changes» (overwrites that view) and «save as new» (a second one).
- * Nothing saves by itself (Hỏi-5). Each button stands behind its row of the permission table.
+ * Nothing saves by itself (Hỏi-5). Each button stands behind its row of the permission table. On a phone the two
+ * buttons of a changed view leave the toolbar for the row under it, with their words and 44 px each (Hỏi-9 of row
+ * VP10-3): two icons side by side could not tell «overwrite» from «save as new».
  */
 export function SaveViewButtons({
   current,
@@ -183,8 +214,10 @@ export function SaveViewButtons({
   taken: readonly string[];
   copy: SavedViewCopy;
 }) {
+  const inToolbar = useInPhoneToolbar();
+  const phoneRow = usePhoneToolbarRow();
   if (open && changed) {
-    return (
+    const buttons = (
       <div data-slot="save-view-buttons" className="flex flex-wrap items-center gap-2">
         <PermittedAction action="editView">
           <SaveChangesButton open={open} view={current} copy={copy} />
@@ -194,6 +227,18 @@ export function SaveViewButtons({
         </PermittedAction>
       </div>
     );
+    if (!inToolbar) return buttons;
+    // The row is on the page from the list's first draw; until then the buttons wait rather than squeeze the toolbar.
+    return phoneRow
+      ? createPortal(
+          <OutsidePhoneToolbar>
+            <div data-slot="save-view-row" className="border-b px-4 py-2">
+              {buttons}
+            </div>
+          </OutsidePhoneToolbar>,
+          phoneRow,
+        )
+      : null;
   }
   return (
     <PermittedAction action="saveView">

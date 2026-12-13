@@ -13,7 +13,7 @@ import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { isPhone, phoneCards, regionHydrated, rowsShown } from "./phone-list";
-import { suaTrang, themKieu } from "./sua-trang";
+import { pageReady, suaTrang, themKieu } from "./sua-trang";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -183,6 +183,9 @@ test.describe("IA-3 on a computer", () => {
     await page.context().clearCookies();
     await page.goto("/inventory");
     await expect(page.locator(COLUMN)).toHaveAttribute("data-state", "open");
+    // The open state is in the server's HTML: a pointer that arrives before React has hydrated meets no handler, and
+    // the hint it should open never comes.
+    await pageReady(page);
   });
 
   test("AC-8 · a press on the lit edge away from the fold folds the column (L1)", async ({

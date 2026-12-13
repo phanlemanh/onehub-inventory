@@ -1,0 +1,157 @@
+# Bảng lớp viết trước khi sửa (luat-cham-va-bai-do-hong, AC-3; luật L3 của wiki/decisions/0056-luat-cham-bai-do.md).
+# Sinh từ rang/quet.mjs trên d14549be, phán từng dòng bằng tay. «hỏng» = kết quả đổi khi nhánh đã gộp, nhánh chính đi tiếp,
+# hay thiếu biến môi trường; «ổn» = không đổi. Mỗi «hỏng» được neo khoảng commit cố định hay điều kiện bất biến ở commit sau.
+lop	ho_so	phep	cho	phan	can_cu
+C1	bring-out-claude-design	E10	lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E11	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E12	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E13	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E2	lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E3	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E4	lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E5	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E6	lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E7	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E8	lib.mjs:50,lib.mjs:51	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	bring-out-claude-design	E9	change-list.mjs:12,change-list.mjs:13,change-list.mjs:43,lib.mjs:50,lib.mjs:51,two-way.mjs:135	hỏng	change-list.mjs lấy điểm rẽ với origin/main; đã gộp thì in «nothing to compare» và xanh không đo; trên nhánh mới chưa gộp thì so cả tệp của PR khác
+C1	chuan-hoa-he-design	E1	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E12	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E13	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E18	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E19	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E3	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E4	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E5	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E6	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E7	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E8	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	chuan-hoa-he-design	E9	chay.sh:26,chay.sh:28	hỏng	chay.sh so ae33fce6..HEAD: cận trên là HEAD đang chạy, sau gộp khoảng ấy gồm commit của hàng khác
+C1	dat-khoa-cau-hoi-hien	E1	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E1t	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E2	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E3	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E4	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E4b	kiem.mjs:206,kiem.mjs:208	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E5	pham-vi.mjs:62	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	dat-khoa-cau-hoi-hien	E5t	pham-vi.mjs:62	hỏng	kiem.mjs và pham-vi.mjs lấy điểm rẽ với origin/main: sau gộp hay trên nhánh khác thì đo một khoảng khác
+C1	design-decisions-40-of-40	E10	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E11	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E12	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E13	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E14	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E15	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E16	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E17	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E2	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E3	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E4	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E5	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E6	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E7	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E8	do.mjs:59	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	design-decisions-40-of-40	E9	do.mjs:59,hai-chieu.mjs:19	hỏng	do.mjs và hai-chieu.mjs mặc định lấy điểm rẽ với origin/main
+C1	dua-deploy-yml-len-main	E1	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	dua-deploy-yml-len-main	E2	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	dua-deploy-yml-len-main	E3	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	dua-deploy-yml-len-main	E4	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	dua-deploy-yml-len-main	E5	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	dua-deploy-yml-len-main	E7	kiem.py:258	hỏng	kiem.py so với origin/main đang chạy
+C1	english-query-words	E1	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E1-pha	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E15	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E2	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E3	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E4	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	english-query-words	E7	query-words.mjs:169,query-words.mjs:171	hỏng	query-words.mjs lấy điểm rẽ với origin/main (hay main)
+C1	migration-vai-chu-khong-sieu-cap	E6	pham-vi.mjs:42	hỏng	pham-vi.mjs và ci.mjs lấy điểm rẽ với origin/main (đã nêu ở thẻ VP11, nhóm B4)
+C1	migration-vai-chu-khong-sieu-cap	E6t	pham-vi.mjs:42	hỏng	pham-vi.mjs và ci.mjs lấy điểm rẽ với origin/main (đã nêu ở thẻ VP11, nhóm B4)
+C1	migration-vai-chu-khong-sieu-cap	E7	ci.mjs:54,ci.mjs:55,ci.mjs:79	hỏng	pham-vi.mjs và ci.mjs lấy điểm rẽ với origin/main (đã nêu ở thẻ VP11, nhóm B4)
+C1	migration-vai-chu-khong-sieu-cap	E7t	ci.mjs:54,ci.mjs:55,ci.mjs:79	hỏng	pham-vi.mjs và ci.mjs lấy điểm rẽ với origin/main (đã nêu ở thẻ VP11, nhóm B4)
+C1	nang-kit-3-1	E1	kit.mjs:81,settings.mjs:34,settings.mjs:48	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E10	kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E2	kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E3	kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E4	kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E5	kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E6	gate-control.mjs:77,gate-control.mjs:97,gate-control.mjs:98,kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E7	gate-branch.mjs:19,gate-branch.mjs:23,kit.mjs:81	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1	E9	gate-branch.mjs:19,gate-branch.mjs:23,gate-control.mjs:77,gate-control.mjs:97,gate-control.mjs:98,kit.mjs:81,settings.mj	hỏng	settings.mjs so với origin/main; gate-control và gate-branch chạy cổng --base origin/main; kit.mjs lấy điểm rẽ
+C1	nang-kit-3-1-1	E1	kit.mjs:81,settings.mjs:33,settings.mjs:47	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E2	kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E3	ci-line.mjs:45,ci-line.mjs:51,kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E4	kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E5	kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E6	gate-control.mjs:77,gate-control.mjs:97,gate-control.mjs:98,kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E7	gate-branch.mjs:22,gate-branch.mjs:26,kit.mjs:81	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	nang-kit-3-1-1	E9	ci-line.mjs:45,ci-line.mjs:51,gate-branch.mjs:22,gate-branch.mjs:26,gate-control.mjs:77,gate-control.mjs:97,gate-control	hỏng	như nang-kit-3-1, thêm ci-line.mjs so ci.yml với origin/main
+C1	sua-ba-luat-lint-giao-dien	E8	two-way.mjs:21	hỏng	two-way.mjs mặc định lấy điểm rẽ với origin/main
+C1	upgrade-design-assembly-0-33-0	E10	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E11	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-way.mjs:95,two-way.mjs	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E2	lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E3	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-way.mjs:95,two-way.mjs	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E4	lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E5	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-way.mjs:95,two-way.mjs	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E6	lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E7	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-way.mjs:95,two-way.mjs	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E8	lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-33-0	E9	lib.mjs:165,lib.mjs:176	hỏng	change-list.mjs lấy điểm rẽ; đã gộp thì chỉ so commit nâng cấp; trên nhánh mới thì so cả tệp của PR khác («sẽ đỏ nếu ai ghim lại»)
+C1	upgrade-design-assembly-0-69-0	E10	change-list.mjs:67,change-list.mjs:83,lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E11	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E12	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E13	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E14	choose-first.mjs:48,lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E15	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E2	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E3	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E4	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E5	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E6	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E7	change-list.mjs:67,change-list.mjs:83,choose-first.mjs:48,lib.mjs:165,lib.mjs:176,two-way.mjs:167,two-way.mjs:168,two-wa	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E8	choose-first.mjs:48,lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-69-0	E9	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E10	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E11	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E12	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E13	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E14	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E15	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E2	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E3	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E4	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E5	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E6	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E7	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E8	lib.mjs:165,lib.mjs:176	hỏng	như upgrade-design-assembly-0-33-0
+C1	upgrade-design-assembly-0-76-0	E9	change-list.mjs:65,change-list.mjs:81,lib.mjs:165,lib.mjs:176,two-way.mjs:195,two-way.mjs:196,two-way.mjs:249,two-way.mj	hỏng	như upgrade-design-assembly-0-33-0
+C2	nang-kit-3-1	E3	tro-ly.mjs:12	ổn	(phán lại 29/11 khi sửa) tro-ly.mjs so hai số của CÙNG cây: số trợ lý đếm = số thư mục hồ sơ có contract.md; kỳ vọng ghi <n>, không ghim số, nên kho thêm hồ sơ thì hai vế cùng đổi và phép vẫn đo đúng điều nó hứa — không phải bài đọc kho so với số cứng
+C2	nang-kit-3-1	E9	tro-ly.mjs:12	ổn	(phán lại 29/11 khi sửa) tro-ly.mjs so hai số của CÙNG cây: số trợ lý đếm = số thư mục hồ sơ có contract.md; kỳ vọng ghi <n>, không ghim số, nên kho thêm hồ sơ thì hai vế cùng đổi và phép vẫn đo đúng điều nó hứa — không phải bài đọc kho so với số cứng
+C2	doi-chieu-G	-	-	-	G đo ≥ 4 hồ sơ «bài dựa git ls-files» (LUAT 28/11) bằng grep cả cây; lệnh quét chỉ tính mã của tệp rang/ mà phép máy của hồ sơ ĐÃ KÝ gọi, bỏ chú thích: các chỗ còn lại nằm trong chữ của evals.yaml, chú thích, hay tệp không phép nào gọi
+C5	chuan-hoa-he-design	-	_acceptance/chuan-hoa-he-design/rang/chay.sh:16	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: && DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwrigh
+C5	chuan-hoa-he-design	-	_acceptance/chuan-hoa-he-design/rang/chay.sh:21	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: E18) DB_LANE="${DB_LANE:-vp11}" DB_PORT="${DB_PORT:-5568}" npx playwri
+C5	chuan-hoa-he-design	-	_acceptance/chuan-hoa-he-design/rang/chay.sh:22	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: E12) make -s design-role-table && DB_LANE="${DB_LANE:-vp11}" DB_PORT="
+C5	khung-luoi-va-ngan-chi-tiet	-	_acceptance/khung-luoi-va-ngan-chi-tiet/rang/chay.sh:24	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: E15) make -s design-role-table && DB_LANE="${DB_LANE:-h}" DB_PORT="${D
+C5	-	-	db/scripts/ci-db.sh:49	ổn	mặc định riêng của việc e2e-db trên CI (cổng 5432, dãy ci), tài liệu ở đầu tệp
+C5	-	-	db/scripts/ci-db.sh:65	ổn	mặc định riêng của việc e2e-db trên CI (cổng 5432, dãy ci), tài liệu ở đầu tệp
+C5	-	-	db/scripts/nap-mau-dev.ts:20	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const port = process.env["DB_PORT"] ?? "5560";
+C5	-	-	tests/db/cach-ly.db.test.ts:335	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: DB_LANE: process.env["DB_LANE"] ?? "c",
+C5	-	-	tests/db/cach-ly.db.test.ts:372	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c", CACH_LY
+C5	-	-	tests/db/cach-ly.db.test.ts:488	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: { env: { ...process.env, DB_LANE: process.env["DB_LANE"] ?? "c" }, enc
+C5	-	-	tests/db/helpers.ts:13	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const PORT = process.env["DB_PORT"] ?? "5563";
+C5	-	-	tests/db/helpers.ts:111	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: DB_LANE: process.env["DB_LANE"] ?? "n",
+C5	-	-	tests/db/may-khach-pg.ts:52	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const port = env["DB_PORT"] ?? "5432";
+C5	-	-	tests/db/may-khach-pg.ts:63	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: prefix = `docker exec -i onehub-inventory-db-${env["DB_LANE"] ?? defau
+C5	-	-	tests/e2e-db/dang-nhap-vai.ts:18	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563";
+C5	-	-	tests/e2e-db/lop-rieng.spec.ts:40	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563";
+C5	-	-	tests/e2e-db/nhap-excel.spec.ts:32	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563";
+C5	-	-	tests/e2e-db/thue-phi.spec.ts:33	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563";
+C5	-	-	tools/deploy/thu-ban-dung.sh:26	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: LANE="${DB_LANE:-k}"
+C5	-	-	tools/deploy/thu-ban-dung.sh:27	hỏng	thiếu biến thì lấy cổng hay dãy cố định của một dãy khác: DB_PORT="${DB_PORT:-5564}"
+C5	-	-	tools/deploy/thu-ban-dung.sh:150	ổn	chỉ chuyển biến đã có, không đặt mặc định
+# Thêm 29/11, sau commit sửa đầu: lệnh quét bản đầu chỉ xét tests/, tools/, db/scripts/, rang/ nên sót tệp cấu hình gốc và tệp make; nay xét thêm *.config.* ở gốc, Makefile và mk/*.mk.
+C5	-	-	playwright.db.config.ts:31	hỏng	thiếu biến thì lấy cổng cố định của một dãy khác: const DB_PORT = process.env["DB_PORT"] ?? "5563"; (thấy ở bản quét mở rộng, trên d14549be)
+C5	-	-	mk/db.mk:2	ổn	mặc định của make db-up cho dãy main của bản chép chính, khai ở đầu tệp; không trỏ dãy của hàng khác
+C5	-	-	mk/db.mk:3	ổn	cổng 5560 của chính dãy main ở dòng trên
+# AC-8: ba phép của design-assembly-adopt-checks mà gói 28/11 nêu là hỏng; đo lại trên cây của lát (chứa main d14549be).
+AC8	design-assembly-adopt-checks	E4	rang/chay.sh two-way	đã sửa ở #136	xanh trên 2301ff66: 17 bài đạt, 0 hỏng
+AC8	design-assembly-adopt-checks	E6	rang/chay.sh shape	đã sửa ở #136	xanh trên 2301ff66: shape: 8 rows gained a check, 2 rows added, no other row changed; files changed: 5
+AC8	design-assembly-adopt-checks	E7	rang/chay.sh rules	đã sửa ở #136	xanh trên 2301ff66: không dòng nào nói undefined (dòng sai cũ đã được #136 sửa ở .claude/rules/design-assembly.md)

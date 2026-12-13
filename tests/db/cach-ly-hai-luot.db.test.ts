@@ -15,15 +15,17 @@ import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { laneVar } from "../support/lane";
 import { tempDir } from "../support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const RUNNER = process.env["CACH_LY_SH"] ?? join(ROOT, "db/scripts/cach-ly.sh");
 const RED = process.env["HUONG"] === "do";
-const LANE = process.env["DB_LANE"] ?? "c";
-const PORT = process.env["DB_PORT"] ?? "5581";
+// No default lane (luat-cham-va-bai-do-hong, class C5): a run without DB_LANE or DB_PORT stops here, not on another lane.
+const LANE = laneVar("DB_LANE");
 const ADMIN_URL =
-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
+  process.env["TEST_ADMIN_URL"] ??
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
 /** A whole run takes about a minute alone, two at once on a loaded machine several. */
 const RUN_DEADLINE = 480_000;
 const CASE_TIMEOUT = 900_000;

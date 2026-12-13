@@ -11,6 +11,11 @@ const PHONE = new Set(["360", "414"]);
 const TOTAL = 120;
 
 const region = (page: Page) => page.locator('[data-slot="data-region"]');
+/**
+ * The region's row count: in the footer of the table and in the phone list's toolbar (row VP10-3, D1: it left the table's
+ * toolbar). The phone list and the table can both be mounted while the width is unknown, so only the shown one counts.
+ */
+const rowCount = (page: Page) => region(page).locator('[data-slot="region-footer-count"]:visible');
 const bodyRows = (page: Page) => page.locator('[data-slot="data-region-body"] tbody tr');
 
 async function openGrid(page: Page, query = ""): Promise<void> {
@@ -93,9 +98,9 @@ test.describe("grid", () => {
 
   test("the first column's filter filters rows and the count follows", async ({ page }) => {
     await openGrid(page);
-    await expect(region(page).locator('[data-slot="region-count"]')).toHaveText(`${TOTAL} dòng`);
+    await expect(rowCount(page)).toHaveText(`${TOTAL} dòng`);
     await codeFilter(page).fill("S1.01");
-    const count = region(page).locator('[data-slot="region-count"]');
+    const count = rowCount(page);
     await expect(count).toHaveText(new RegExp(`^\\d+ / ${TOTAL} dòng$`));
     const shown = Number((await count.textContent())?.split(" ")[0]);
     expect(shown).toBeGreaterThan(0);
@@ -114,7 +119,7 @@ test.describe("grid", () => {
     await expect(page.getByText("Không có dòng nào khớp")).toBeVisible();
     await assertNoMatchExit(page);
     await page.getByRole("button", { name: "Xoá lọc" }).click();
-    await expect(region(page).locator('[data-slot="region-count"]')).toHaveText(`${TOTAL} dòng`);
+    await expect(rowCount(page)).toHaveText(`${TOTAL} dòng`);
     await expect(codeFilter(page)).toHaveValue("");
     // Row 2: every row is back in the one run (no pages): the footer counts them all, the last is numbered TOTAL.
     await expect(region(page).locator('[data-slot="region-footer-count"]')).toHaveText(
@@ -200,7 +205,7 @@ test.describe("grid", () => {
     await openGrid(page, "?state=partial");
     await assertState(page, "partial");
     await expect(bodyRows(page).first()).toBeVisible();
-    await expect(region(page).locator('[data-slot="region-count"]')).toHaveText("40 dòng");
+    await expect(rowCount(page)).toHaveText("40 dòng");
     await expect(
       region(page).getByRole("status").getByRole("button", { name: "Thử lại" }),
     ).toBeVisible();
@@ -210,7 +215,7 @@ test.describe("grid", () => {
     await openGrid(page, "?state=forbidden");
     await assertState(page, "forbidden");
     await expect(bodyRows(page)).toHaveCount(0);
-    await expect(region(page).locator('[data-slot="region-count"]')).toHaveCount(0);
+    await expect(rowCount(page)).toHaveCount(0);
     await expect(page.getByRole("searchbox")).toHaveCount(0);
   });
 

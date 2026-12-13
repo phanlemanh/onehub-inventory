@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d0e8629afd039a239bde948ad32b1161f765fd3f
+verified_commit: e006128381db7e5501da300461e09c2d5c1df61a
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -187,3 +187,11 @@ none — every multi-run eval is uniform
 Round 1: E1–E5, E1t, E8, E8b chạy và đạt; các eval này được giữ nguyên ở round 3 vì delta không chạm paths của chúng.
 Round 2: không có dữ liệu trong payload round này.
 Round 3: E6, E6t, E7, E7t, E8c, E8d, E8e chạy lại trên d0e8629a và đạt; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-12, do luat-cham-va-bai-do-hong took main a4d0ce1b; lane V database, CI kit root
+run_id: repin-20261211T225325Z-63000
+sha: 5921e20b0972c82595ede583c9ccd2c87fb46e7f · suites: 3 lệnh exit 0 · evals: 15/15 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E1t (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E6t (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E7t (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E8b (khoá làn đổi môi trường chạy eval so pin cũ), E8c (khoá làn đổi môi trường chạy eval so pin cũ), E8d (khoá làn đổi môi trường chạy eval so pin cũ), E8e (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 2 — 2026-12-13, do luat-cham-va-bai-do-hong took main d74769a0; lane V database, CI kit root
+run_id: repin-20261213T052146Z-23794
+sha: e006128381db7e5501da300461e09c2d5c1df61a · suites: 3 lệnh exit 0 · evals: 15/15 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5921e20 (paths không giao phần đổi, không chạy lại): E7←repin-20261211T225325Z-63000, E7t←repin-20261211T225325Z-63000 · chạy lại theo phần đổi: E1 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E2 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E3 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E4 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E5 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E1t (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E6 (không khai paths), E6t (không khai paths), E8 (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E8b (vùng bị chạm: db/migrations/034_cuoc_goi_chu_nha.sql), E8c (lệnh trùng một suite chung — suite luôn chạy), E8d (lệnh trùng một suite chung — suite luôn chạy), E8e (lệnh trùng một suite chung — suite luôn chạy)
