@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-13-ghep-cot-noi-ro-ly-do-chan-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-13
@@ -78,3 +78,18 @@ Trục quét bằng tay (xem dòng `descope` «bỏ coverage-scan»); mỗi ô c
 - Ngoài-13 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Bài kiểm kiểm tên trường riêng trong một sàn trống, nên chưa chứng minh được tên máy đặt không trùng nhãn trường chuẩn của sàn thật. — `tests/ghep-cot-noi-ro-ly-do-chan.test.ts`
 - Ngoài-1 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi tệp không có cột mã căn mà lại có một cột máy chưa hiểu, màn báo «Còn 1 câu». Người nạp trả lời xong thì hiện thêm một câu hỏi mới nên số câu tăng lên. — `src/modules/imports/ui/column-mapping.tsx`
 - Ngoài-2 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Một bài kiểm về cột hòa giữa hai cách hiểu tự dựng dữ liệu theo khuôn không giống dữ liệu máy thật tạo ra. Nếu màn lỗi ở đúng ca này, bài kiểm có thể không bắt được. — `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-1: Khi tệp không có cột mã căn mà lại có một cột máy chưa hiểu, màn báo «Còn 1 câu». Người nạp trả lời xong thì hiện thêm một câu hỏi mới nên số câu tăng lên.
+  - Ngoài-2: Một bài kiểm về cột hòa giữa hai cách hiểu tự dựng dữ liệu theo khuôn không giống dữ liệu máy thật tạo ra. Nếu màn lỗi ở đúng ca này, bài kiểm có thể không bắt được.
+  - Ngoài-3: Một vài loại dòng chờ người xử lý (dòng hoà, dòng chủ nhà, cột chưa rõ) chưa có bài kiểm riêng bảo đảm số «Còn N câu» khớp số dòng được tô. Nếu sau này có chỗ lệch, người dùng có thể thấy số câu không khớp với các dòng đang chờ.
+  - Ngoài-5: Chữ «Chặn» trên dòng bị chặn có thể khó đọc hơn mức chuẩn ở chế độ tối mà bài kiểm thử hiện chưa chắc bắt được. Màn vẫn hoạt động và người nạp vẫn xử lý được dòng ấy.
+  - Ngoài-6: Cùng một cột có thể được đề xuất tên khác nhau tùy đường đi, trong vài ca hiếm như tên cột rất dài hoặc từ ba cột trùng tên trở lên.
+  - Ngoài-7: Một bài kiểm được ghi là sẽ đỏ khi hỏng nhưng thực ra không có phép phá nào chứng minh điều đó. Người dùng không thấy gì khác đi.
+  - Ngoài-8: Nhật ký chứng minh bài kiểm từng đỏ trước khi sửa chưa nằm trong bản đã commit, nên vòng chấm trên bản đó không mở được. Sản phẩm không đổi.
+  - Ngoài-9: Thẻ tiêu chí đưa ba điều sản phẩm sẽ làm vào nhóm «Sẽ KHÔNG làm», có thể làm chủ kho hiểu nhầm khi duyệt.
+  - Ngoài-10: Một bài kiểm cho cột có tiêu đề trống không thật sự kiểm tên «Cột N», nên nếu tên này đổi đi thì bài vẫn xanh.
+  - Ngoài-11: Bài kiểm nói đã bấm mọi nút trên dòng bị chặn nhưng thực ra chỉ mô phỏng, nên một nút gửi sai tên vẫn có thể lọt mà bài kiểm không đỏ.
+  - Ngoài-12: Bài kiểm ca bấm «Không phải» dùng tên dựng sẵn thay vì tên máy tự đặt, nên chưa chứng minh được cột thật sự được giữ đúng tên.
+  - Ngoài-13: Khi tệp có nhiều cột «Lưu ý», bài kiểm chỉ đối chiếu tên của một cột, nên lệch tên ở hai cột còn lại có thể không bị bắt.
+  - Ngoài-14: Khi hai cột cùng vào một trường đang dùng, bài kiểm chỉ xác nhận một cột bị chặn, nên có thể sót trường hợp cột kia không hiện đúng lý do hay nút.
+  - Ngoài-15: Bài kiểm kiểm tên trường riêng trong một sàn trống, nên chưa chứng minh được tên máy đặt không trùng nhãn trường chuẩn của sàn thật.
