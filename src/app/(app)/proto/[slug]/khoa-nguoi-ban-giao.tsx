@@ -12,6 +12,7 @@ import { Badge } from "@/components/reui/badge";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
+import { label } from "@/modules/company-config";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -21,8 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const LA = label("ListAgent");
+const BA = label("BuyerAgent");
+
 const COPY = {
-  screen: "Cài đặt",
+  screen: label("Settings"),
   title: "Bàn giao",
   count: (n: number) => (n ? `${n} người đã khoá còn giữ căn hay khách` : "Không ai đang chờ"),
   waiting: (listings: number, contacts: number) =>
@@ -35,13 +39,14 @@ const COPY = {
   undo: "Hoàn tác",
   dialogDescription: (name: string) =>
     `${name} đã bị khoá. Chọn người đang làm sẽ giữ căn và khách của họ. Làm sai thì hoàn tác được.`,
-  listingsTo: "Người nhận căn",
-  listingsToHint: "Chỉ Đầu chủ đang làm.",
-  contactsTo: "Người nhận khách",
+  // The real screen takes its own labels in S3 (plan task 1); the prototype borrows the word to show the same text.
+  listingsTo: `${label("RecipientName")} căn`,
+  listingsToHint: `Chỉ ${LA} đang làm.`,
+  contactsTo: `${label("RecipientName")} khách`,
   pick: "Chọn người",
   missingListings: "Chọn người nhận căn.",
   missingContacts: "Chọn người nhận khách.",
-  noListAgent: "Sàn chưa có Đầu chủ nào đang làm. Mời hoặc mở khoá một Đầu chủ trước.",
+  noListAgent: `${label("Company")} chưa có ${LA} nào đang làm. Mời hoặc mở khoá một ${LA} trước.`,
   preview: (listings: number, a: string, contacts: number, b: string) =>
     [listings ? `${listings} căn cho ${a}` : "", contacts ? `${contacts} khách cho ${b}` : ""]
       .filter(Boolean)
@@ -52,7 +57,7 @@ const COPY = {
   emptyTitle: "Không ai đang chờ bàn giao",
   emptyWhy: "Người bị khoá mà còn giữ căn hay khách sẽ hiện ở đây.",
   kept: (n: number) => `${n} mục đã đổi sau bàn giao, giữ nguyên`,
-  states: "Trạng thái",
+  states: "Prototype states",
 } as const;
 
 type Person = { id: string; name: string; listAgent: boolean };
@@ -109,7 +114,7 @@ export function HandoverProto() {
     setNote(row.done && row.done.kept > 0 ? COPY.kept(row.done.kept) : null);
   }
 
-  // ?view=members draws direction B of the proof's «Hướng»: no screen of its own, the dialog opens from the members list.
+  // ?view=members draws direction B of the screen proof: no screen of its own, the dialog opens from the members list.
   if (query.get("view") === "members") return <MembersDirection people={people} filled={filled} />;
 
   const shown = state === "empty" ? [] : rows;
@@ -182,20 +187,20 @@ export function HandoverProto() {
 }
 
 const MEMBERS: readonly { id: string; name: string; roles: string; row: Row | null }[] = [
-  { id: "a", name: "[Tên A]", roles: "Đầu chủ", row: null },
-  { id: "b", name: "[Tên B]", roles: "Đầu khách", row: null },
-  { id: "x", name: "[Tên X]", roles: "Đầu chủ · Đầu khách", row: START[0] ?? null },
-  { id: "y", name: "[Tên Y]", roles: "Đầu khách", row: START[1] ?? null },
+  { id: "a", name: "[Tên A]", roles: LA, row: null },
+  { id: "b", name: "[Tên B]", roles: BA, row: null },
+  { id: "x", name: "[Tên X]", roles: `${LA} · ${BA}`, row: START[0] ?? null },
+  { id: "y", name: "[Tên Y]", roles: BA, row: START[1] ?? null },
 ];
 
 /** Direction B: the members list itself carries «Bàn giao» on a locked person's row; no screen of its own. */
 function MembersDirection({ people, filled }: { people: readonly Person[]; filled: boolean }) {
   return (
     <>
-      <PageHeader title={`${COPY.screen} › Thành viên`} />
+      <PageHeader title={`${COPY.screen} › ${label("Member")}`} />
       <FramedList
         slot="members-direction"
-        title="Thành viên"
+        title={label("Member")}
         count={`${MEMBERS.length} người`}
         empty={{ title: COPY.emptyTitle, why: COPY.emptyWhy }}
         rows={MEMBERS.map((m) => ({

@@ -115,11 +115,10 @@ Quét bằng `morphological-scan` (preset entity-feature). Chân sản phẩm: `
 
 ## Vai × Màn
 
-| Vai | members | handover |
-|---|---|---|
-| Quản trị sàn | Khoá, Mở khoá, Đổi vai, Mời | Không đủ quyền (trừ khi kiêm Trưởng nhóm) |
-| Trưởng nhóm | Không đủ quyền (trừ khi kiêm Quản trị sàn) | Bàn giao, Hoàn tác |
-| Đầu chủ, Đầu khách | Không đủ quyền | Không đủ quyền |
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+|---|---|---|---|---|
+| members | chặn — Không đủ quyền | chặn — Không đủ quyền | chặn — Không đủ quyền (trừ khi kiêm Quản trị sàn) | được — Khoá, Mở khoá, Đổi vai, Mời |
+| handover | chặn — Không đủ quyền | chặn — Không đủ quyền | được — Bàn giao, Hoàn tác | chặn — Không đủ quyền (trừ khi kiêm Trưởng nhóm) |
 
 ## Đường đo
 
