@@ -16,8 +16,10 @@ export default {
   globalSetup: [
     join(ROOT, "tests", "e2e-db", "don-dung-tam.ts"),
     join(ROOT, "tests", "e2e", "thu-muc-ket-qua.ts"),
-    join(ROOT, "tests", "e2e", "lam-nong.ts"),
+    join(HERE, "lam-nong-goc.ts"),
   ],
+  // Results under the repository root, never under _acceptance/: Playwright reads a relative outputDir from this folder.
+  outputDir: join(ROOT, String(base.outputDir)),
   reporter: "list",
   webServer: { ...server, cwd: ROOT },
 };
