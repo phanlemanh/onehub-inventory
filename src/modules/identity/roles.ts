@@ -25,5 +25,8 @@ export function canonicalRoles(roles: readonly Role[]): Role[] {
 
 /** Where every members write goes. */
 export const MEMBERS_BASE_PATH = "/api/v1/members";
+
+/** Where every handover write goes (row 18a). */
+export const HANDOVERS_BASE_PATH = "/api/v1/handovers";
 /** The longest name a company may give a member (migration 003). */
 export const MEMBER_NAME_MAX = 120;

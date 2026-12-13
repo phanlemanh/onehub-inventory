@@ -7,7 +7,14 @@ import type { Role } from "../../generated/ontology";
 
 import { tokenFrom } from "./http";
 import { readSession, sessionContext } from "./login";
-import { inviteMember, listMembers, setMemberRoles, type MembersDeps } from "./members";
+import {
+  inviteMember,
+  listMembers,
+  lockMember,
+  setMemberRoles,
+  unlockMember,
+  type MembersDeps,
+} from "./members";
 import type { ActionName } from "./permissions";
 import { requireAction } from "./require-action";
 import { MEMBER_NAME_MAX, ROLES } from "./roles";
@@ -18,6 +25,9 @@ export type MembersErrorCode =
   | "not-member"
   | "already-member"
   | "last-admin"
+  | "self"
+  | "already-locked"
+  | "not-locked"
   | "bad-request"
   | "server-error";
 
@@ -27,6 +37,9 @@ const STATUS: Record<MembersErrorCode, number> = {
   "not-member": 404,
   "already-member": 409,
   "last-admin": 409,
+  self: 409,
+  "already-locked": 409,
+  "not-locked": 409,
   "bad-request": 400,
   "server-error": 500,
 };
@@ -59,6 +72,9 @@ export interface MembersHandlers {
   list(req: Request): Promise<Response>;
   invite(req: Request): Promise<Response>;
   setRoles(req: Request, userId: string): Promise<Response>;
+  /** Row 18a: lock and unlock one member of the session's company — company admins only. */
+  lock(req: Request, userId: string): Promise<Response>;
+  unlock(req: Request, userId: string): Promise<Response>;
 }
 
 /** `getDeps` is resolved per request: null means members are not configured here (no database on a dev machine). */
@@ -107,6 +123,22 @@ export function createMembersHandlers(getDeps: () => MembersDeps | null): Member
         const input = await body(req, RolesBody);
         if (!input) return error("bad-request");
         const status = await setMemberRoles(deps, ctx, userId, input.roles as Role[]);
+        if (status !== "ok") return error(status);
+        return Response.json({ ok: true });
+      }),
+
+    lock: (req, userId) =>
+      guarded(req, "lockMember", async (deps, ctx) => {
+        if (!z.uuid().safeParse(userId).success) return error("not-member");
+        const status = await lockMember(deps, ctx, userId);
+        if (status !== "ok") return error(status);
+        return Response.json({ ok: true });
+      }),
+
+    unlock: (req, userId) =>
+      guarded(req, "unlockMember", async (deps, ctx) => {
+        if (!z.uuid().safeParse(userId).success) return error("not-member");
+        const status = await unlockMember(deps, ctx, userId);
         if (status !== "ok") return error(status);
         return Response.json({ ok: true });
       }),

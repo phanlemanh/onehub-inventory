@@ -7,6 +7,7 @@ import { createAuthHandlers } from "@/modules/identity/http";
 import { captureInviteSender } from "@/modules/identity/invite-mail";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { MembersDeps } from "@/modules/identity/members";
+import { createHandoverHandlers } from "@/modules/identity/handover-http";
 import { createMembersHandlers } from "@/modules/identity/members-http";
 import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
@@ -63,7 +64,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
-const API_CELLS = 192;
+// Row 18a: lock and unlock (lockMember, unlockMember), the handovers' list and create (handOverMember) and its undo
+// (undoHandover), 5 doors × 4 roles — 20.
+const API_CELLS = 212;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -91,6 +94,9 @@ async function apiWorld(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const members = createMembersHandlers(() => deps);
+  // Row 18a: lock, unlock and the handovers, on a person and a handover that do not exist. Refused answers 403;
+  // allowed answers 404 after the door, and nothing is written either way.
+  const handovers = createHandoverHandlers(() => deps);
   // Row 7e: the company layer through the same door.
   const layer = createCompanyLayerHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -117,6 +123,7 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
+  const NO_ONE = "00000000-0000-4000-8000-0000000018fe";
   // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
   const history = createEventsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -223,6 +230,32 @@ async function apiWorld(suffix: string) {
         return members.setRoles(
           req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles: ["ListAgent"] }, cookie),
           w.id.LA,
+        );
+      case "POST /api/v1/members/[id]/lock":
+        return members.lock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/lock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "POST /api/v1/members/[id]/unlock":
+        return members.unlock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/unlock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "GET /api/v1/handovers":
+        return handovers.list(req(`${ORIGIN}/api/v1/handovers`, "GET", undefined, cookie));
+      case "POST /api/v1/handovers":
+        return handovers.create(
+          req(
+            `${ORIGIN}/api/v1/handovers`,
+            "POST",
+            { from: NO_ONE, listingsTo: w.id.LA, contactsTo: w.id.LA },
+            cookie,
+          ),
+        );
+      case "POST /api/v1/handovers/[id]/undo":
+        return handovers.undo(
+          req(`${ORIGIN}/api/v1/handovers/${NO_ONE}/undo`, "POST", {}, cookie),
+          NO_ONE,
         );
       case "GET /api/v1/saved-views":
         return views.list(

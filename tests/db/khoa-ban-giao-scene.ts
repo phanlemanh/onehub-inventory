@@ -3,6 +3,13 @@
 // migration 038 called through the door, and the door list of every live action the list agent has a cell for.
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { createHandoverHandlers } from "@/modules/identity/handover-http";
+import { createAuthHandlers } from "@/modules/identity/http";
+import { captureInviteSender } from "@/modules/identity/invite-mail";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { MembersDeps } from "@/modules/identity/members";
+import { createMembersHandlers } from "@/modules/identity/members-http";
+import { captureSender } from "@/modules/identity/sender";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
 
 import { asPerson, dropWorld, liveRows, world, type Person, type World } from "./bang-quyen-world";
@@ -469,3 +476,53 @@ export const sessionOf = async (w: World, token: string) =>
       [token],
     )
   ).rows[0]!;
+
+const ORIGIN = "http://127.0.0.1:3486";
+
+/** A request as the browser sends it: JSON body, the session cookie when given. */
+export function apiReq(path: string, method: string, body?: unknown, cookie?: string): Request {
+  return new Request(`${ORIGIN}${path}`, {
+    method,
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+/**
+ * The real handlers of /api/v1/members and /api/v1/handovers on this world, and a sign-in through /api/v1/auth that
+ * returns the session cookie of a person in a company.
+ */
+export function api(w: World) {
+  const code = captureSender();
+  const deps: LoginDeps & MembersDeps = {
+    pool: w.pool,
+    secret: "test-secret-khoa-ban-giao",
+    sender: code.sender,
+    invite: captureInviteSender().sender,
+  };
+  const auth = createAuthHandlers(() => deps);
+  const signInAs = async (who: Person, company: string): Promise<string> => {
+    const email = w.email[who];
+    await auth.requestCode(apiReq("/api/v1/auth/code", "POST", { email }));
+    const otp = [...code.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(apiReq("/api/v1/auth/session", "POST", { email, code: otp }));
+    if (!res.ok) throw new Error(`đăng nhập ${who} trả ${res.status}`);
+    const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const json = (await res.json()) as { company: { id: string } | null };
+    if (json.company?.id !== company) {
+      const chosen = await auth.chooseCompany(
+        apiReq("/api/v1/auth/session/company", "PUT", { companyId: company }, cookie),
+      );
+      if (!chosen.ok) throw new Error(`chọn sàn của ${who} trả ${chosen.status}`);
+    }
+    return cookie;
+  };
+  return {
+    signInAs,
+    members: createMembersHandlers(() => deps),
+    handovers: createHandoverHandlers(() => deps),
+  };
+}

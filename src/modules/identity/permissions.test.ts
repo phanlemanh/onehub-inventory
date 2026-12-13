@@ -151,6 +151,12 @@ const API_DOORS = [
   "GET /api/v1/admin-log",
   "POST /api/v1/members",
   "PUT /api/v1/members/[id]/roles",
+  // Row 18a (khoa-nguoi-ban-giao): lock and unlock a member, the handovers and their undo.
+  "POST /api/v1/members/[id]/lock",
+  "POST /api/v1/members/[id]/unlock",
+  "GET /api/v1/handovers",
+  "POST /api/v1/handovers",
+  "POST /api/v1/handovers/[id]/undo",
   // Row 2c (K-19): saved views.
   "GET /api/v1/saved-views",
   "POST /api/v1/saved-views",

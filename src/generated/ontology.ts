@@ -1104,7 +1104,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/members/[id]/lock"],
       db: ["function app.member_lock(uuid)"],
     },
   },
@@ -1128,7 +1128,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/members/[id]/unlock"],
       db: ["function app.member_unlock(uuid)"],
     },
   },
@@ -1152,7 +1152,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/handovers", "POST /api/v1/handovers"],
       db: ["function app.handover_list()", "function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"],
     },
   },
@@ -1176,7 +1176,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/handovers/[id]/undo"],
       db: ["function app.member_hand_over_undo(uuid)"],
     },
   },

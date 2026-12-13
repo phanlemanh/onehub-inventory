@@ -71,6 +71,7 @@ actions:
     status: live
     scope: { CompanyAdmin: company }
     doors:
+      api: ["POST /api/v1/members/[id]/lock"]
       db: ["function app.member_lock(uuid)"]
 
   - name: unlockMember
@@ -80,6 +81,7 @@ actions:
     status: live
     scope: { CompanyAdmin: company }
     doors:
+      api: ["POST /api/v1/members/[id]/unlock"]
       db: ["function app.member_unlock(uuid)"]
 
   - name: handOverMember
@@ -89,6 +91,7 @@ actions:
     status: live
     scope: { TeamLead: company }
     doors:
+      api: ["GET /api/v1/handovers", "POST /api/v1/handovers"]
       db:
         [
           "function app.handover_list()",
@@ -103,6 +106,7 @@ actions:
     status: live
     scope: { TeamLead: company }
     doors:
+      api: ["POST /api/v1/handovers/[id]/undo"]
       db: ["function app.member_hand_over_undo(uuid)"]
 
   - name: viewPermissionTable

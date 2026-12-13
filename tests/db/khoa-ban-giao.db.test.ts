@@ -12,6 +12,8 @@ import { type DbClient } from "@/modules/identity/with-company";
 import { asPerson, liveRows, world } from "./bang-quyen-world";
 import {
   DOORS,
+  api,
+  apiReq,
   TABLES,
   as,
   doorsOfLA,
@@ -52,17 +54,23 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
         .then((r) => r.rows[0]!);
     const before = await row();
     expect(before.locked_at, "đối chứng: dòng chưa khoá").toBeNull();
-    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const { signInAs, members } = api(w);
+    const cookie = await signInAs("CA", w.A);
+    const res = await members.lock(
+      apiReq(`/api/v1/members/${w.id.LA}/lock`, "POST", {}, cookie),
+      w.id.LA,
+    );
+    expect(res.status).toBe(200);
     const after = await row();
     expect(after.locked_at, "khoa-ghi-dong: khoá không ghi vào dòng thành viên").not.toBeNull();
     expect(Date.now() - after.locked_at!.getTime()).toBeLessThan(60_000);
     expect(after.locked_by).toBe(w.id.CA);
     expect([after.roles, after.name]).toEqual([before.roles, before.name]);
-    const list = await as(w, "CA", w.A, "select user_id, locked_at from app.member_list()");
-    const mine = (list.rows as { user_id: string; locked_at: Date | null }[]).find(
-      (m) => m.user_id === w.id.LA,
-    );
-    expect(mine?.locked_at).not.toBeNull();
+    const listed = await members.list(apiReq("/api/v1/members", "GET", undefined, cookie));
+    const all = ((await listed.json()) as { members: { userId: string; locked: boolean }[] })
+      .members;
+    expect(all.find((m) => m.userId === w.id.LA)?.locked).toBe(true);
+    expect(all.find((m) => m.userId === w.id.CA)?.locked, "đối chứng: người chưa khoá").toBe(false);
   });
 
   it("khoa-day-khoi-phien", async () => {
