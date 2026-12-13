@@ -101,7 +101,8 @@
       "hang": [
         "6",
         "16",
-        "16a"
+        "16a",
+        "NT-E"
       ]
     },
     {
@@ -2614,6 +2615,34 @@
       "ghi_chu": "Mẫu bấm được của lối C nằm ở Artifact riêng của chủ kho; Cổng Phạm vi trình ảnh trên màn thật"
     },
     {
+      "ma": "NT-E",
+      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy cột mà mẫu nhập, từ điển và đọc giá trị không ra đã có đề xuất nghĩa của AI — trường chuẩn, hay trường riêng kèm kiểu — mang dấu «máy đoán» và một câu lý do, rồi bấm xác nhận; AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả đã xác nhận ghi vào mẫu nhập; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt bản giải pháp với năm điều kiện của AI: «Chốt như mẫu»; về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — màn không thêm bước xin đồng ý; che dữ liệu người và bộ kiểm rò rỉ vẫn giữ, máy tự làm. Chủ kho 13/12, sau khi gọi import là nút thắt cổ chai: «ý định của tôi là đưa AI vào để hiểu đúng ngữ nghĩa chuẩn hóa và hỗ trợ ngừoi dùng lúc import. Còn cắt mã là ở chỗ máy.», rồi «Chốt mốc 18/12, mở lát AI ngay hôm nay». Lượt cắt lại 13/12 tách AI làm hai hàng: hàng này là lát đầu và chỉ đứng trên NT-B đã gộp (#291), vì bước ghép cột đã có đủ ba tầng đoán trước AI (mẫu nhập, nhãn và từ điển tên cột, đoán theo giá trị) nên AI vào được chỗ cột còn hỏi mà không chờ NT-C, NT-D; nghĩa giá trị và bối cảnh tệp sang NT-J",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-B"
+      ],
+      "slug": "nap-tep-ai-de-xuat",
+      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ nhận cột mà ba tầng để lại câu hỏi (tên lạ, hoà giữa hai trường, cột sắp thành trường riêng) và chỉ khi mẫu nhập không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, dáng lời gọi để NT-J thêm nhóm giá trị và bối cảnh vào chính lời gọi ấy; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng, trường riêng AI đề xuất vẫn trong rào ADR-0018; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết các bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; bài kiểm cấm imports gọi src/ai, AC-7 của nhap-excel và trang quyết định 0055 đổi theo quyết định G-0912-37 thành: imports gọi AI qua đúng một cửa; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi cột còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "AI2",
+        "AI3"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/app/api/v1/imports/**",
+        "src/ai/**",
+        "evals/**",
+        "tests/db/nhap-excel.db.test.ts"
+      ],
+      "ghi_chu": "Lát AI đầu tiên của lượt cắt lại 13/12, gắn mốc 18/12 theo lời chủ kho. S1 (hợp đồng, Cổng Đáng, Cổng Phạm vi) mở ngay vì chủ yếu đọc và viết; S3 cắt từ main sau khi PR #310 (sửa bước ghép cột của NT-B, cùng column-mapping.tsx, import-wizard.tsx, mark.ts) gộp. Câu để Cổng Phạm vi: ngưỡng tỉ lệ cột đúng và số câu hỏi cột còn lại; «hỗ trợ người dùng lúc import» ở lát này là câu lý do cạnh mỗi đề xuất, hay thêm gì nữa; cột hoà giữa hai trường thì đề xuất của AI thay hay đứng cạnh lời khuyên của tầng đọc giá trị. Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che)"
+    },
+    {
       "ma": "NT-C",
       "cau_giao": "Đầu chủ trả lời mỗi nhóm giá trị một lần cho cả cột — biến thể viết đã gộp, ô nhiều nghĩa đã tách, ngày và số kiểu Việt đã đọc đúng — và ghi vào từ điển của sàn",
       "vai": "Đầu chủ",
@@ -2641,7 +2670,8 @@
         "src/modules/imports/**",
         "src/app/(app)/nhap-tep/**",
         "src/modules/company-config/**"
-      ]
+      ],
+      "ghi_chu": "Lượt cắt lại 13/12: hàng này không dùng AI; NT-J đứng trên nó để AI là tầng thứ tư sau từ điển. Không đứng trên NT-E, nhưng cùng vùng nạp tệp (mark.ts, import-wizard.tsx) nên lịch xếp nó sau NT-E"
     },
     {
       "ma": "NT-D",
@@ -2675,35 +2705,35 @@
         "src/modules/listings/**",
         "db/migrations/**"
       ],
-      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này"
+      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này. Lượt cắt lại 13/12: bối cảnh đã chốt của hàng này đi vào lời gọi AI ở NT-J, không ở NT-E"
     },
     {
-      "ma": "NT-E",
-      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy chỗ ba tầng đoán không ra đã có đề xuất của AI mang dấu «máy đoán» kèm lý do — AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả ghi vào mẫu nhập; AI chỉ đề xuất, người bấm xác nhận; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
+      "ma": "NT-J",
+      "cau_giao": "Đầu chủ thấy nhóm giá trị mà từ điển của sàn chưa biết — chữ viết tắt, cách viết lạ, ô nhiều nghĩa — đã có đề xuất của AI mang dấu «máy đoán» và lý do, đi trong cùng một lần gọi mỗi tệp với nghĩa cột và kèm bối cảnh tệp đã chốt; người xác nhận một lần cho cả nhóm và câu trả lời vào từ điển của sàn",
       "vai": "Đầu chủ",
-      "tieu_chi": 10,
-      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt cả bản giải pháp với năm điều kiện của AI: «Chốt như mẫu». Về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025 trước khi bật AI, chủ kho quyết: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — hàng này không chờ bước đối chiếu và màn không thêm bước xin đồng ý; che dữ liệu người trước khi gửi và bộ kiểm rò rỉ vẫn giữ, máy tự làm, người dùng không thấy",
+      "tieu_chi": 8,
+      "vi_sao": "Phần giá trị của AI1 và vế «kèm bối cảnh đã chốt của NT-D» của NT-E, tách ra ở lượt cắt lại 13/12 theo ý định chủ kho «đưa AI vào để hiểu đúng ngữ nghĩa chuẩn hóa». Đứng trên NT-C vì AI là tầng thứ tư sau từ điển: gộp biến thể, hỏi một lần mỗi nhóm và ghi vào từ điển của sàn là của NT-C, AI chỉ đề xuất cho nhóm NT-C còn để lại câu hỏi, và câu trả lời đã xác nhận đi qua đúng đường ghi từ điển ấy. Đứng trên NT-D vì bối cảnh gửi kèm phải là bối cảnh người đã chốt. Đứng trên NT-E vì dùng lại lời gọi, phép che và bộ kiểm rò rỉ của nó",
       "hang": "T3",
       "dung_tren": [
-        "NT-B",
+        "NT-E",
         "NT-C",
         "NT-D"
       ],
-      "slug": "nap-tep-ai-de-xuat",
-      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ chạy khi mẫu nhập, từ điển và đọc giá trị không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, kèm bối cảnh đã chốt của NT-D; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết năm bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "slug": "nap-tep-ai-gia-tri",
+      "bat_khi": "AI chỉ nhận nhóm giá trị mà từ điển và đọc giá trị của NT-C còn để lại câu hỏi; nhóm ấy đi trong chính lời gọi của NT-E, mỗi tệp vẫn một lần gọi, kèm bối cảnh đã chốt của NT-D (dự án, phân khu, loại hàng, đơn vị giá); đề xuất nghĩa nhóm, nghĩa chữ viết tắt và cách tách ô nhiều nghĩa mang dấu «máy đoán» và lý do, không có đường áp thẳng; câu trả lời đã xác nhận ghi vào từ điển của sàn qua đường của NT-C, lần nhập sau cùng dạng không gọi; bộ kiểm rò rỉ của NT-E phủ cả ví dụ giá trị; AI lỗi hay từ chối thì bước giá trị chạy bằng các tầng kia; make eval thêm tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại, ngưỡng trình ở Cổng Phạm vi",
       "nhom": "dua-hang",
       "dot": "nap-tep-1",
       "phu": [
-        "AI1",
-        "AI2",
-        "AI3"
+        "AI1"
       ],
       "vung": [
         "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/app/api/v1/imports/**",
         "src/ai/**",
         "evals/**"
       ],
-      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che). Ngưỡng tỉ lệ cột đúng và số câu hỏi còn lại chốt ở Cổng Phạm vi"
+      "ghi_chu": "Tám tiêu chí, dưới mục tiêu: không gộp ngược vào NT-E được vì hàng này đứng trên NT-C và NT-D, mà NT-E thì không chờ hai hàng ấy. Câu để Cổng Phạm vi: ngưỡng tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại. Chưa gắn mốc nào"
     },
     {
       "ma": "NT-F",
