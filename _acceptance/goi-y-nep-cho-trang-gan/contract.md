@@ -5,7 +5,7 @@ slug: goi-y-nep-cho-trang-gan
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-13
 design_doc: _acceptance/goi-y-nep-cho-trang-gan/design.md
