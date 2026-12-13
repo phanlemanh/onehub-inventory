@@ -101,6 +101,12 @@ export const IMPORT_COPY = {
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
+  /**
+   * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 036, whose
+   * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
+   */
+  reopen: (written: number, total: number) =>
+    `${label("ImportRun")} này mở trước bản cập nhật cách ghép cột nên không ghi tiếp được. Đã ghi ${written}/${total} dòng và vẫn giữ. Tải lại trang rồi nạp lại tệp để ghi phần còn lại.`,
   phone: "Màn này dùng trên máy tính.",
 };
 
@@ -189,4 +195,72 @@ export const WHY_WORDS: Record<string, string> = {
   "code-too-long": "Mã dài quá 80 ký tự — sửa trong tệp rồi nạp lại",
   "target-retired": `${label("CustomField")} đã ngừng — chọn lại`,
   chosen: "Người chọn",
+};
+
+/** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
+export const MAPPING_COPY = {
+  title: "Sản phẩm cần biết gì, lấy từ cột nào",
+  intro: "Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột còn lại tự giữ làm trường riêng ở dưới.",
+  heads: ["Sản phẩm cần biết", "Lấy từ cột", "Ví dụ trong tệp", "Máy đoán thế nào"] as const,
+  noColumn: "Tệp không có",
+  open: (n: number) => (n === 0 ? "Không còn câu nào" : `Còn ${n} câu`),
+  fixedTag: "Máy sửa",
+  askTag: "Cần người",
+  keepTag: "Giữ nguyên",
+  blockTag: "Chặn",
+  source: {
+    template: "nguồn: mẫu nhập",
+    dictionary: "nguồn: từ điển",
+    values: "nguồn: đọc giá trị",
+    chosen: "nguồn: người chốt",
+    composed: "nguồn: ghép",
+  },
+  composed: (tower: string, floor: string, stack: string) =>
+    `ghép từ ${tower} · ${floor} · ${stack}`,
+  borrowed: (sheet: string) => `tên lấy từ trang ${sheet}`,
+  why: {
+    "value-guess": "Giá trị trong cột khớp trường này",
+    "code-part": "Giá trị là phần đầu của mã căn — tạm ở trường riêng",
+    template: "Cột này đã ghép lần trước",
+    dictionary: "Tên cột khớp",
+    chosen: "Người chọn",
+    "no-unit-column": "Tệp chưa có cột mã căn — chọn cột",
+    "same-target": "Hai cột cùng đi vào chỗ này — chọn một",
+    "value-tie": (a: string, b: string) => `Giá trị hợp cả ${a} và ${b} — cột này là ${a}?`,
+    missing: "Tệp không có cột này",
+    "header-hint": (a: string) => `Tên cột gần với ${a} — cột này là ${a}?`,
+  },
+  yes: "Đúng",
+  otherIs: (name: string) => `Là ${name}`,
+  notThis: "Không phải",
+  othersHead: (n: number) => `${n} thông tin khác tệp không có`,
+  othersHint: "chọn cột nếu tệp có",
+  customHead: (n: number) => `${n} cột giữ làm trường riêng của sàn`,
+  customHint: "tên lấy theo cột, kiểu máy đoán",
+  overflow: (n: number) => `${n} cột vượt trần 20 trường riêng — giữ chữ gốc`,
+  overflowTag: "Vượt trần — giữ chữ gốc",
+  ownerHead: (owner: number, seq: number) =>
+    [owner > 0 ? `${owner} cột hồ sơ chủ nhà` : "", seq > 0 ? `${seq} cột số thứ tự` : ""]
+      .filter(Boolean)
+      .join(" · "),
+  ownerHint: "không nhập ở bước này",
+  ownerLine: "Không nhập, không rời máy. Vào hồ sơ chủ nhà khi có bước nhập liên hệ.",
+  seqLine: "Số thứ tự của dòng — bỏ.",
+  emptyLine: "Cột trống — bỏ.",
+  show: "bấm để xem",
+  hide: "bấm để gói lại",
+  dropColumn: "Bỏ cột",
+  // Row NT-B, S4-r1 t5: a column no rule could place, and an owner column a remembered template sends into a field.
+  unsure: "Máy chưa biết cột này là gì — giữ làm trường riêng hay bỏ?",
+  retired: "Cột này từng vào một trường riêng nay đã bỏ — giữ làm trường riêng mới hay bỏ?",
+  keepAsCustom: "Giữ làm trường riêng",
+  ownerBlocked:
+    "Cột hồ sơ chủ nhà từng được ghép vào một trường — không nhập được, bỏ cột để đi tiếp",
+  kinds: {
+    text: "Chữ",
+    number: "Số",
+    date: "Ngày",
+    single_select: "Chọn một",
+    boolean: "Có/không",
+  },
 };

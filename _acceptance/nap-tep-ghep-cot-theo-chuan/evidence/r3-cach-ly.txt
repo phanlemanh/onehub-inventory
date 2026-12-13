@@ -1,0 +1,21 @@
+rao, không gộp, chốt Hỏi-2, số gỡ ghi lại được
+  [pha-thu lich-su-cap-update] ok muc-thue-phi — đọc, thêm, không sửa, không xoá, sàn khác, lúc đặt giá
+  [pha-thu lich-su-cap-update] HỎNG lich-su-theo-san: câu chạy được — update listing_events set kind = 'Created'
+  [pha-thu lich-su-cap-update] ok gui-link-cach-ly — sàn B không đọc ghi link của A, đầu khách chỉ thấy link mình, quản trị sàn không gửi không xem
+  [pha-thu lich-su-cap-update] ok dau-mo-so-hom-nay — chỉ dấu hôm nay của chính người của phiên, ở sàn của phiên
+  [pha-thu lich-su-cap-update] ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền
+  [pha-thu lich-su-cap-update] HỎNG lich-su-theo-san: in ok 0 lần, cần đúng 1
+ok pha-thu-lich-su-chi-them
+ok vai-dang-nhap-khong-ve-chu
+phiên đăng nhập: quy_hang_login
+ok dang-nhap-khong-ve-vai-chu
+ok dang-nhap-qua-cua-doc-duoc — 1 thoả thuận của sàn A
+  [pha-thu cap-vai-chu] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login về được vai chủ postgres
+  [pha-thu cap-vai-danh-tinh] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login vượt được luật theo dòng qua quy_hang_identity
+  [pha-thu cap-ke-thua] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login kế thừa quyền của quy_hang_app
+  [pha-thu so-huu-bang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login sở hữu public.agreements
+  [pha-thu vuot-luat] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login vượt được luật theo dòng
+  [pha-thu quyen-thang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login có quyền thẳng trên public.agreements SELECT
+  [pha-thu quyen-ham-thang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login chạy được hàm public.ham_chu_mau mà quy_hang_app không chạy được
+ok pha-thu-vai-dang-nhap
+cach-ly: 58 ca đạt, vai quy_hang_app, nối bằng quy_hang_login

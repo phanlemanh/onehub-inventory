@@ -1,0 +1,232 @@
+// Guessing what a column means from its values (row NT-B, GH2 of docs/plan/pham-vi-nap-tep-1.md): pure and safe in the
+// browser, run only for a column whose header no earlier layer answered. No AI. The rules are written in one place and in
+// one order, so the screen and the server read the same column the same way.
+import { fold, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
+import { label } from "@/modules/company-config";
+
+import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
+
+/** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
+export const GUESS_SAMPLE = 200;
+/** Share of the read cells a rule needs to name the column. */
+const MOST = 0.8;
+
+export type Guess =
+  | { kind: "empty" }
+  | { kind: "sequence" }
+  /** The cells are the start of the row's unit code (a subdivision or a row of townhouses). */
+  | { kind: "code-part"; options: string[] }
+  | { kind: "standard"; target: StandardTarget }
+  | { kind: "tie"; targets: StandardTarget[] }
+  | { kind: "field"; fieldKind: FieldKind; options: string[] };
+
+/** A header a person did not write: empty, a bare number («11.5»), or a name a program gave («Column1», «Cột 3»). */
+export function isBrokenHeader(header: string): boolean {
+  const f = fold(header);
+  return f === "" || /^[\d.,\s%-]+$/.test(f) || /^(column|col|cot|field)\s*\d+$/.test(f);
+}
+
+const NUMBER = /^-?\d+([.,]\d+)?$/;
+const numberOf = (raw: string): number | null => {
+  const t = fold(raw).replace(/\s*(m2|m²|ty|tr|trieu)$/u, "");
+  return NUMBER.test(t) ? Number(t.replace(",", ".")) : null;
+};
+const DATE_LIKE = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})$/;
+
+const YES = new Set(["co", "c", "x", "yes", "y", "roi", "da", "true", "1"]);
+const NO = new Set(["khong", "k", "ko", "chua", "no", "n", "false", "0"]);
+
+/**
+ * A yes or no as sheets write it, read by its first word: «có ảnh», «có video» → true; «chưa có ảnh», «k có ảnh» →
+ * false. Null when the first word is neither. The import's boolean custom fields read cells with this same rule.
+ */
+export function readYesNo(raw: string): boolean | null {
+  const first = fold(raw).split(/[\s,.;:/-]+/)[0] ?? "";
+  if (YES.has(first)) return true;
+  if (NO.has(first)) return false;
+  return null;
+}
+
+/** The words a closed standard value is written with: its label, and the short spellings of the dictionary. */
+function wordsOf(target: StandardTarget): Set<string> {
+  const out = new Set<string>();
+  for (const c of Object.values(VALUE_CONCEPTS[target] ?? {})) out.add(fold(label(c)));
+  for (const k of Object.keys(VALUE_DICTIONARY[target] ?? {})) out.add(k);
+  return out;
+}
+
+const CLOSED_TARGETS = STANDARD_TARGETS.filter(
+  (t) => VALUE_CONCEPTS[t] !== undefined || VALUE_DICTIONARY[t] !== undefined,
+);
+
+const share = (cells: readonly string[], test: (c: string) => boolean) =>
+  cells.length === 0 ? 0 : cells.filter(test).length / cells.length;
+
+/** Distinct values in first-seen order, the first spelling of each folded value kept. */
+function distinctOf(cells: readonly string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const c of cells) if (!seen.has(fold(c))) seen.set(fold(c), c.trim());
+  return [...seen.values()];
+}
+
+/**
+ * Words inside a header that point at a standard field without naming it («Phí CN», «Làm sổ chưa»): a hint only, so
+ * the column becomes one question, never a silent choice. A closed field is hinted only when some values spell it.
+ */
+export const HEADER_HINTS: readonly { words: string; target: StandardTarget }[] = [
+  { words: "phi", target: "Listing.feeInclusion" },
+  { words: "so", target: "Listing.legalStatus" },
+  { words: "phap ly", target: "Listing.legalStatus" },
+  { words: "gia", target: "Listing.listPrice" },
+  { words: "dien tich", target: "Unit.livingArea" },
+  { words: "huong", target: "Unit.directionFaces" },
+  { words: "tang", target: "Unit.floor" },
+  { words: "phong ngu", target: "Unit.bedroomsTotal" },
+  { words: "tinh trang", target: "Listing.standardStatus" },
+  { words: "noi that", target: "Listing.furnished" },
+];
+
+/** The standard field a header hints at, if any value agrees where the field is a closed set (see HEADER_HINTS). */
+export function hintOf(
+  header: string,
+  cells: readonly string[],
+  taken: ReadonlySet<StandardTarget>,
+): StandardTarget | null {
+  const padded = ` ${fold(header)
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+  for (const h of HEADER_HINTS) {
+    if (taken.has(h.target) || !padded.includes(` ${h.words} `)) continue;
+    if (!CLOSED_TARGETS.includes(h.target)) return h.target;
+    const words = wordsOf(h.target);
+    if (cells.some((c) => words.has(fold(c)))) return h.target;
+  }
+  return null;
+}
+
+export interface GuessContext {
+  /** The unit code of each row, aligned with the column's cells (empty when the row has none). */
+  unitCodes?: readonly string[];
+  /** Standard targets another column already holds by its header: a guess never takes them. */
+  taken: ReadonlySet<StandardTarget>;
+}
+
+/**
+ * What the column's values say it is, by rules in this order: empty · a running number · the start of the unit code ·
+ * a closed standard field most cells spell · price or living area · a date · yes or no · a single choice of at most 30
+ * values that repeat · a number · text. Two standard fields that read equally well are a tie, for a person to settle.
+ */
+export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess {
+  const rows: { text: string; code: string }[] = [];
+  cells.forEach((text, i) => {
+    if (text.trim() !== "" && rows.length < GUESS_SAMPLE)
+      rows.push({ text: text.trim(), code: ctx.unitCodes?.[i]?.trim() ?? "" });
+  });
+  const sample = rows.map((r) => r.text);
+  if (sample.length === 0) return { kind: "empty" };
+  // Options are every distinct value of the whole column, not of the sample: a value past the sample must still fit.
+  const all = cells.filter((c) => c.trim() !== "");
+
+  const numbers = sample.map(numberOf);
+  if (
+    sample.length >= 3 &&
+    numbers.every((n) => n !== null && Number.isInteger(n)) &&
+    numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9
+  )
+    return { kind: "sequence" };
+
+  const withCode = rows.filter((r) => r.code !== "");
+  if (
+    withCode.length > 0 &&
+    share(
+      withCode.map((r) => `${r.text}\u0000${r.code}`),
+      (pair) => {
+        const [t, c] = pair.split("\u0000") as [string, string];
+        const ft = fold(t).replace(/\s+/g, "");
+        const fc = fold(c).replace(/\s+/g, "");
+        return ft.length > 0 && ft.length < fc.length && fc.startsWith(ft);
+      },
+    ) >= MOST
+  ) {
+    // More than 30 parts (rows of townhouses) is still a part of the code: kept as text, not as a choice.
+    const options = distinctOf(all);
+    return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
+  }
+
+  const scored = CLOSED_TARGETS.filter((t) => !ctx.taken.has(t))
+    .map((t) => {
+      const words = wordsOf(t);
+      return { t, s: share(sample, (c) => words.has(fold(c))) };
+    })
+    .filter((x) => x.s >= 0.5)
+    .sort((a, b) => b.s - a.s);
+  if (scored.length > 0) {
+    const best = scored.filter((x) => x.s === scored[0]!.s).map((x) => x.t);
+    return best.length === 1
+      ? { kind: "standard", target: best[0]! }
+      : { kind: "tie", targets: best };
+  }
+
+  // Row NT-B (design §2): legal status is free text, but sheets write it in a few short words — «ĐLS», «có sổ»,
+  // «chưa sổ», «HĐMB». Most cells in those words name the field; the cells themselves are kept as written.
+  if (
+    !ctx.taken.has("Listing.legalStatus") &&
+    share(sample, (c) => LEGAL_WORDS.test(fold(c))) >= MOST
+  )
+    return { kind: "standard", target: "Listing.legalStatus" };
+
+  const numeric = numbers.filter((n): n is number => n !== null);
+  if (numeric.length / sample.length >= MOST) {
+    const sorted = [...numeric].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)]!;
+    // A handful of small whole numbers is a code (1–4 of a type), not a price or an area.
+    const fewWhole = numeric.every(Number.isInteger) && new Set(numeric).size <= 10;
+    const priceLike = !fewWhole && ((median >= 0.5 && median <= 60) || median >= 1e8);
+    const areaLike = !fewWhole && median >= 20 && median <= 500;
+    const candidates: StandardTarget[] = [];
+    if (priceLike && !ctx.taken.has("Listing.listPrice")) candidates.push("Listing.listPrice");
+    if (areaLike && !ctx.taken.has("Unit.livingArea")) candidates.push("Unit.livingArea");
+    if (candidates.length === 1) return { kind: "standard", target: candidates[0]! };
+    if (candidates.length > 1) return { kind: "tie", targets: candidates };
+  }
+
+  if (share(sample, (c) => DATE_LIKE.test(c)) >= MOST)
+    return { kind: "field", fieldKind: "date", options: [] };
+
+  const yesNo = sample.map(readYesNo);
+  if (
+    yesNo.filter((v) => v !== null).length / sample.length >= MOST &&
+    distinctOf(sample).length > 1
+  )
+    return { kind: "field", fieldKind: "boolean", options: [] };
+
+  // Measures (a price, an area) are numbers even when they repeat; only a few whole numbers read as a choice.
+  if (
+    numeric.length / sample.length >= MOST &&
+    (!numeric.every(Number.isInteger) || new Set(numeric).size > 10)
+  )
+    return { kind: "field", fieldKind: "number", options: [] };
+
+  const options = distinctOf(all);
+  if (options.length >= 2 && options.length <= OPTION_LIMIT && all.length >= options.length * 2) {
+    const asNumbers = options.map(numberOf);
+    if (asNumbers.every((n) => n !== null)) options.sort((a, b) => numberOf(a)! - numberOf(b)!);
+    return { kind: "field", fieldKind: "single_select", options };
+  }
+
+  if (numeric.length / sample.length >= MOST)
+    return { kind: "field", fieldKind: "number", options: [] };
+  return { kind: "field", fieldKind: "text", options: [] };
+}
+
+/**
+ * A legal status as sheets abbreviate it, folded: «đã làm sổ» (ĐLS, with an optional month like «T12/24» after it), «có/chưa/đang làm
+ * sổ», «sổ đỏ», «sổ hồng», a sale contract (HĐMB). A bare «số 5» is not one: «sổ» must stand alone or with its kind.
+ */
+const LEGAL_WORDS =
+  /^((dls|(da )?lam so)( t?\d{1,2}[/.-]\d{2,4})?|hdmb|(co |chua |da |dang lam |cho )?so( do| hong| rieng)?|chua lam so)$/;
+
+/** Three distinct values of a column in the order the file has them: the examples the column step shows. */
+export function examplesOf(cells: readonly string[], count = 3): string[] {
+  return distinctOf(cells.filter((c) => c.trim() !== "")).slice(0, count);
+}

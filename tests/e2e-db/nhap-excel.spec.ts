@@ -1,5 +1,6 @@
 // The Nạp tệp screen in the browser (row 11, nhap-excel) on this lane's Postgres:
 //   hinh dang             — NT-A E5: a workbook of three sheets, its header under a title row, the step bar's last step.
+//   ghep cot theo chuan   — NT-B E7: the column step by standard field on a real-shaped file, by keyboard, to Áp.
 //   DB_LANE=d DB_PORT=5571 npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap-excel.spec.ts
 // People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts); this file never signs in by itself.
 //   tep khong len may chu — E2: the file is read in the page; only JSON {headers, rows} reaches /api/v1/imports/preview.
@@ -12,7 +13,7 @@
 //   nguoi giu trong than  — ap-0312 E7: the team lead's list agent picker is in the step body, label above.
 //   chan buoc             — decision:commit-place-by-container: on a wide screen the step buttons sit in one row at the
 //                           right end of the footer, never stacked in its middle.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -22,9 +23,9 @@ import pg from "pg";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import type { Role } from "../../src/generated/ontology";
 import { sampleCatalog } from "../../src/modules/catalog";
-import type { LearnedItem } from "../../src/modules/imports";
+import { TARGET_CONCEPT, type LearnedItem } from "../../src/modules/imports";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
-import { IMPORT_COPY as C, PROBLEM_WORDS, STEP_WORDS } from "../../src/modules/imports/ui/copy";
+import * as copy from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 
 import { label } from "../../src/modules/company-config";
@@ -33,6 +34,11 @@ import { chupAnh, suaTrang } from "../e2e/sua-trang";
 
 import { manyNumbers, xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 import { signInWithCode } from "./dang-nhap-vai";
+
+// A namespace import, so the NT-B case loads on the code before the row (red before) and fails at the step, not at a
+// name the old copy module lacks.
+const { IMPORT_COPY: C, PROBLEM_WORDS, STEP_WORDS } = copy;
+const M = copy.MAPPING_COPY;
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -832,6 +838,31 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
 // ---- E15 · the inventory's way in, and the imported listings on it (AC-11) -------------------------------------------
 
 /** Clears this file's company of listings (the cases before it leave some), so the inventory opens empty. */
+/**
+ * Row NT-B: the company as on its first import — no template, custom field, label or spelling learned by an earlier
+ * case — so a case that meets the yellow row or the folded counts does not depend on the cases run before it.
+ */
+async function firstImport(): Promise<void> {
+  const db = new pg.Client({ connectionString: OWNER_URL });
+  await db.connect();
+  try {
+    const company = "(select id from companies where name = $1)";
+    for (const table of [
+      "company_import_templates",
+      "company_fields",
+      "company_labels",
+      "company_value_aliases",
+      "company_catalog_aliases",
+    ])
+      await db.query(
+        `update ${table} set retired_at = now() where company_id = ${company} and retired_at is null`,
+        [COMPANY],
+      );
+  } finally {
+    await db.end();
+  }
+}
+
 async function emptyInventory(): Promise<void> {
   const db = new pg.Client({ connectionString: OWNER_URL });
   await db.connect();
@@ -1134,6 +1165,8 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   );
   test.setTimeout(180_000);
   await openScreen(page);
+  // Its own company layer: no template or label an earlier test left decides where a column lands (S4 re-pin, 12/12).
+  await retireLabels(true);
   const bar = await stepBar(page);
   expect(bar.connectors).toBe(4);
   expect(bar.gap, "last step stretches").toBeLessThanOrEqual(1);
@@ -1171,7 +1204,9 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   await lightAndDark(page, "ST-nhap-tep-da-doc", readBlock(page));
 
   await next(page).click();
-  await expect(page.locator('[role="tabpanel"] [role="listitem"]')).toHaveCount(19);
+  // Row NT-B: the column step is the table by standard field (it was one list item per column before).
+  const mapping = page.locator('[data-slot="ghep-cot-chuan"]');
+  await expect(mapping).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: C.back }).click();
   // Keyboard: from the row above the header, Tab passes the header row (it has no button) to the next row's button,
   // and Enter makes that row the header.
@@ -1182,7 +1217,14 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   await expect(previewRow(page, 5)).toHaveAttribute("data-tieu-de", "true");
   await fileRead(page);
   await next(page).click();
-  await expect(page.locator('[role="tabpanel"] [role="listitem"]').first()).toContainText("Q-0001");
+  // The step reads the file from row 5 now: «Q-0001» is a column's name, one the unit row can take (S4 re-pin, 12/12).
+  // A name shows only in a row's picker or in the folded custom fields, never as row text, so the check opens the
+  // unit row's picker; from the old header row «Q-0001» is a value and no picker offers it.
+  await mapping
+    .getByRole("combobox", { name: `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}` })
+    .click();
+  await expect(page.getByRole("option", { name: "Q-0001", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 const HINH_DANG_ANH = process.env["HINH_DANG_ANH"];
@@ -1241,4 +1283,123 @@ test("hinh dang anh: the pictures of the block, the merge offer and the error li
   await toPreview(page);
   await expect(page.locator('[data-state="o-loi"]')).toHaveText(C.formulaErrors(2));
   await snap("o-loi-1440-sang", "light");
+});
+
+// Row NT-B, E7: the column step by standard field on dang-that.xlsx, at the two desktop widths — four heads within 10
+// seconds, the yellow rows within the answer key's count, «Đúng» by keyboard drops the count, the owner's folded row
+// opens by keyboard, no text runs out of a cell, light and dark axe clean, then Áp and the listings on the inventory.
+test("ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !["1024", "1440"].includes(width),
+    "the screen is for a computer (below 768 it says so)",
+  );
+  test.setTimeout(300_000);
+  const key = (
+    JSON.parse(readFileSync(join(FIX, "ghep-cot", "dap-an.json"), "utf8")) as Record<
+      string,
+      { yellowRows?: number }
+    >
+  )["dang-that.xlsx"]!;
+  await emptyInventory();
+  await firstImport();
+  await openScreen(page);
+  await choose(page, "ghep-cot/dang-that.xlsx");
+  await fileRead(page);
+  await next(page).click();
+  const step = page.locator('[data-slot="ghep-cot-chuan"]');
+  await expect(step).toBeVisible({ timeout: 10_000 });
+  await expect(step.getByRole("columnheader")).toHaveText([...M.heads]);
+  const yellow = step.locator('[data-state="can-nguoi"]');
+  expect(await yellow.count()).toBeLessThanOrEqual(key.yellowRows!);
+  const asks = async () =>
+    Number(/\d+/.exec((await step.locator('[data-slot="con-cau"]').textContent()) ?? "")?.[0] ?? 0);
+  const before = await asks();
+  // No text runs out of a cell of the four-column table.
+  const over = await step
+    .locator('[role="cell"]')
+    .evaluateAll((cells) =>
+      cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent),
+    );
+  expect(over, "text runs out of its cell").toEqual([]);
+  await lightAndDark(page, "ghep-cot-chuan", step);
+  if (before > 0) {
+    // Keyboard: Tab from the step's first control to the first yellow row's «Đúng», then Enter.
+    const yes = yellow.first().getByRole("button", { name: M.yes });
+    await step.getByRole("combobox").first().focus();
+    for (let i = 0; i < 60 && !(await yes.evaluate((b) => b === document.activeElement)); i += 1)
+      await page.keyboard.press("Tab");
+    await expect(yes).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(asks).toBe(before - 1);
+  }
+  const owner = step.locator('[data-slot="goi-cot"]').last();
+  await owner.focus();
+  await page.keyboard.press("Enter");
+  await expect(owner).toHaveAttribute("aria-expanded", "true");
+  await next(page).click();
+  await next(page).click();
+  await expect(page.locator('[data-state="dem-dau"]')).toBeVisible({ timeout: 60_000 });
+  const apply = page.getByRole("button", { name: new RegExp(`^Áp `) });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+  await page.goto("/inventory");
+  await waitReady(page);
+  await regionReady(page);
+  await expect(
+    page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]').first(),
+  ).toBeVisible();
+});
+
+// Row NT-B: the column step by what the product needs to know, on a file of the real file's shape. GHEP_COT_ANH takes
+// the pictures of the scope gate and of the grader; a grading run of E7 takes none.
+const GHEP_COT_ANH = process.env["GHEP_COT_ANH"];
+test("ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader", async ({
+  page,
+}) => {
+  const width = test.info().project.name;
+  test.skip(
+    !GHEP_COT_ANH || !["1024", "1440"].includes(width),
+    "pictures for a gate or grading round only",
+  );
+  test.setTimeout(180_000);
+  if (process.env["GHEP_COT_ANH"] === undefined) return;
+  const dir = join(process.cwd(), "_acceptance/nap-tep-ghep-cot-theo-chuan/evidence");
+  mkdirSync(dir, { recursive: true });
+  const snap = async (name: string, scheme: "light" | "dark") => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    // Same width, a window tall enough for the whole step: a full-page picture of a long page puts the frame's
+    // sticky bar in the middle of it.
+    await page.setViewportSize({ width: Number(width), height: 2200 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bottom = await page
+      .getByRole("button", { name: new RegExp(`^${C.next}`) })
+      .evaluate((b) => b.getBoundingClientRect().bottom);
+    await chupAnh(page, {
+      path: join(dir, `${name}.png`),
+      clip: { x: 0, y: 0, width: Number(width), height: Math.ceil(bottom) + 24 },
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+  };
+  await emptyInventory();
+  await firstImport();
+  await openScreen(page);
+  await choose(page, "ghep-cot/dang-that.xlsx");
+  await fileRead(page);
+  await next(page).click();
+  const step = page.locator('[data-slot="ghep-cot-chuan"]');
+  await expect(step).toBeVisible({ timeout: 10_000 });
+  if (width === "1440") await snap("ghep-cot-1440-sang", "light");
+  else await snap("ghep-cot-1024-toi", "dark");
+  if (width !== "1440") return;
+  // Open every folded row; each click re-renders the list, so take the first closed one each time.
+  const closed = step.locator('[data-slot="goi-cot"][aria-expanded="false"]');
+  while ((await closed.count()) > 0) await closed.first().click();
+  await snap("ghep-cot-mo-goi-1440-sang", "light");
 });

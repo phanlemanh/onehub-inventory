@@ -1,0 +1,494 @@
+{
+ "dang-that.xlsx": [
+  {
+   "i": 0,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 1,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 2,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 3,
+   "key": "unitCode",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 4,
+   "key": "Unit.propertySubType",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 5,
+   "key": "Unit.livingArea",
+   "why": "standard-label"
+  },
+  {
+   "i": 6,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 7,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 8,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 9,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 10,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 11,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 12,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 13,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 14,
+   "key": "owner",
+   "why": "owner-column"
+  },
+  {
+   "i": 15,
+   "key": "owner",
+   "why": "owner-column"
+  },
+  {
+   "i": 16,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 17,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 18,
+   "key": "owner",
+   "why": "owner-column"
+  }
+ ],
+ "toa-tang-can.xlsx": [
+  {
+   "i": 0,
+   "key": "Unit.buildingName",
+   "why": "standard-label"
+  },
+  {
+   "i": 1,
+   "key": "Unit.floor",
+   "why": "standard-label"
+  },
+  {
+   "i": 2,
+   "key": "unitCode",
+   "why": "standard-label"
+  },
+  {
+   "i": 3,
+   "key": "Unit.livingArea",
+   "why": "standard-label"
+  },
+  {
+   "i": 4,
+   "key": "Listing.listPrice",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 5,
+   "key": "Unit.directionFaces",
+   "why": "standard-label"
+  }
+ ],
+ "vuot-tran.xlsx": [
+  {
+   "i": 0,
+   "key": "unitCode",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 1,
+   "key": "Listing.listPrice",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 2,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 3,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 4,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 5,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 6,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 7,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 8,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 9,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 10,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 11,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 12,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 13,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 14,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 15,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 16,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 17,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 18,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 19,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 20,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 21,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 22,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 23,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 24,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 25,
+   "key": "none",
+   "why": "unknown"
+  }
+ ],
+ "ten-chuan-sach.xlsx": [
+  {
+   "i": 0,
+   "key": "unitCode",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 1,
+   "key": "Unit.livingArea",
+   "why": "standard-label"
+  },
+  {
+   "i": 2,
+   "key": "Unit.bedroomsTotal",
+   "why": "standard-label"
+  },
+  {
+   "i": 3,
+   "key": "Unit.directionFaces",
+   "why": "standard-label"
+  },
+  {
+   "i": 4,
+   "key": "Unit.floor",
+   "why": "standard-label"
+  },
+  {
+   "i": 5,
+   "key": "Listing.listPrice",
+   "why": "header-dictionary"
+  }
+ ],
+ "dang-that-lan-hai.xlsx": [
+  {
+   "i": 0,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 1,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 2,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 3,
+   "key": "unitCode",
+   "why": "template"
+  },
+  {
+   "i": 4,
+   "key": "Unit.propertySubType",
+   "why": "template"
+  },
+  {
+   "i": 5,
+   "key": "Unit.livingArea",
+   "why": "template"
+  },
+  {
+   "i": 6,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 7,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 8,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 9,
+   "key": "new:?",
+   "why": "template"
+  },
+  {
+   "i": 10,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 11,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 12,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 13,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 14,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 15,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 16,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 17,
+   "key": "skip",
+   "why": "template"
+  },
+  {
+   "i": 18,
+   "key": "skip",
+   "why": "template"
+  }
+ ],
+ "doi-ten-hai-cot.xlsx": [
+  {
+   "i": 0,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 1,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 2,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 3,
+   "key": "unitCode",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 4,
+   "key": "Unit.propertySubType",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 5,
+   "key": "Unit.livingArea",
+   "why": "header-dictionary"
+  },
+  {
+   "i": 6,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 7,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 8,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 9,
+   "key": "new:?",
+   "why": "company-label"
+  },
+  {
+   "i": 10,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 11,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 12,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 13,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 14,
+   "key": "owner",
+   "why": "owner-column"
+  },
+  {
+   "i": 15,
+   "key": "owner",
+   "why": "owner-column"
+  },
+  {
+   "i": 16,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 17,
+   "key": "none",
+   "why": "unknown"
+  },
+  {
+   "i": 18,
+   "key": "owner",
+   "why": "owner-column"
+  },
+  {
+   "i": 19,
+   "key": "Unit.directionFaces",
+   "why": "standard-label"
+  }
+ ]
+}
