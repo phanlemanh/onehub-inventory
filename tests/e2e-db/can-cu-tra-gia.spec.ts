@@ -1,8 +1,8 @@
 // Row 14b (can-cu-tra-gia, _acceptance/can-cu-tra-gia/evals.yaml E6U, E9b and the browser half of E5), signed in, on
 // the lane's Postgres at 1440: the list agent keeping a unit on offer types «2,6 tỷ» in «Giá đáy mới», saves «Giữ giá»
 // — one floor row with the call — and on the next call reads it back in «Giá đáy chủ nói» with its day. Once the number
-// is on the tab (the positive control), the record in Xem and its «Lịch sử» hold it neither raw nor formatted
-// (khong-o-xem). A buyer agent asking the floor door straight gets 403 and no number. Test data only: «[Tên]».
+// is on the tab (the positive control), the browser's four stores (khong-luu-tren-may), the record in Xem and its
+// «Lịch sử» (khong-o-xem) hold it neither raw nor formatted. A buyer agent asking the floor door straight gets 403 and no number. Test data only: «[Tên]».
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
@@ -11,6 +11,7 @@ import { vnDay } from "../../src/modules/listings/today-queue";
 import { DB_URL } from "../../playwright.db.config";
 import { seedSampleInventory } from "../db/can-mau";
 import { signInWithCode } from "./dang-nhap-vai";
+import { MARK, markStores, stored, STORES } from "../can-cu-tra-gia-kho";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -109,6 +110,17 @@ test.describe("the floor saved with the call, signed in (row 14b)", () => {
     const floorFact = page.locator('[data-slot="summary-floor"]');
     await expect(floorFact).toContainText(formatMoney(FLOOR));
     await expect(floorFact).toContainText(formatDate(rows[0]!.day));
+
+    // khong-luu-tren-may: a floor read from the server reaches none of the four stores. The reading is first shown to
+    // see each store, by a mark of its own put in and taken out again.
+    await markStores(page, true);
+    const marked = await stored(page);
+    for (const store of STORES)
+      expect(marked, `khong-luu-tren-may: đọc thiếu kho ${store}`).toContain(`${MARK}-${store}`);
+    await markStores(page, false);
+    const kept = await stored(page);
+    for (const form of FORMS)
+      expect(kept, "khong-luu-tren-may: có ghi vào bộ nhớ của trình duyệt").not.toContain(form);
 
     // khong-o-xem: the call's «Lịch sử» tab, then the record in Xem, hold the floor in no form.
     await page.getByRole("tab", { name: "Lịch sử" }).click();
