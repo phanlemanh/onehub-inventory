@@ -1,0 +1,11 @@
+# Hồ sơ hoãn — chủ kho chọn lối 1 ở thẻ Lối ra ngày 2026-12-09. Phép «hỏng» của các hồ sơ này còn đỏ trên main, nên lát
+# trả tệp của chúng về đúng bản main và không neo. Hàng quet-lai-lop-bai-do-tren-main nhận lại; phần neo đã làm nằm ở
+# commit 7ca536f6. E3 (--lop) đòi mỗi tên dưới đây có dòng trong bang-lop.tsv và không có tệp nào đổi trong khoảng commit.
+bring-out-claude-design
+design-decisions-40-of-40
+dua-deploy-yml-len-main
+english-query-words
+nang-kit-3-1
+upgrade-design-assembly-0-33-0
+upgrade-design-assembly-0-69-0
+upgrade-design-assembly-0-76-0

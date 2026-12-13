@@ -30,7 +30,7 @@ const BACKUP = join(ROOT, "db/scripts/sao-luu.sh");
 const RESTORE = join(ROOT, "db/scripts/khoi-phuc-thu.sh");
 const LOG_PAGE = join(ROOT, "docs/van-hanh/nhat-ky-khoi-phuc.md");
 const RUNBOOK = join(ROOT, "docs/van-hanh/khoi-phuc.md");
-const PG = pgClient("k");
+const PG = pgClient();
 const SEED = readFileSync(join(ROOT, "db/tests/vai-dang-nhap-mau.sql"), "utf8");
 
 type Run = { code: number | null; out: string; err: string };
