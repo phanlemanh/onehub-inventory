@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Kho chuyển sang bộ công cụ nghiệm thu bản 3.8.0 ở cả phiên làm việc lẫn bước kiểm của CI. Vòng này chỉ đổi số bản ở hai chỗ ghim, không bật công tắc mới nào.",
+  "feature_plain": "Kho chuyển sang bộ công cụ nghiệm thu bản 3.8.0 ở cả phiên làm việc lẫn bước kiểm của CI; không bật công tắc mới nào. Dòng ghim của phiên đã commit trên nhánh trước cổng này (9fec2fe8, chưa đẩy) — cổng này duyệt tiêu chí chấm và phạm vi. Thẻ này thay thẻ gửi lúc trước.",
   "will_do": [
     {
       "id": "AC-1",

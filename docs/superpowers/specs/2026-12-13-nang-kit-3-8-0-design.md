@@ -122,7 +122,7 @@ AC-6: `pre-merge-check.sh --recheck-all` trên merge-base bằng kit `v3.7.0` r�
 `_acceptance/nang-kit-3-8-0/rang/` chép khuôn của `nang-kit-3-7-0/rang/` và đổi cho cặp thẻ mới: ma trận ghim cặp
 `v3.7.0`/`v3.8.0`, năm khoá bật và hai khoá có giá trị phải đọc như cũ ở cả hai kit, `suite_long_running` vắng, hai khoá
 gói đợt mới bị dispatch 3.7.0 từ chối. Mỗi phép đo kéo kit theo thẻ vào thư mục tạm ngoài kho. Cặp hai chiều ở
-`rang/two-way.mjs` (61 bài).
+`rang/two-way.mjs` (64 bài).
 
 ## Kế hoạch
 

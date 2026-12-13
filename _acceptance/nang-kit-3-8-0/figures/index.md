@@ -10,7 +10,7 @@
 
 - Loại hình: dòng thời gian trái sang phải (process), một làn «chủ kho» phía trên, một làn «máy» phía dưới.
 - Các bước: (1) chủ kho duyệt Cổng Phạm vi và áp bản vá một dòng `KIT_TAG v3.7.0 → v3.8.0` [chủ kho] → (2) chờ lượt máy do
-  giám sát đợt macbook gọi, khoảng 90 phút [máy] → (3) chấm 14 phép đo, `make check`, 63 bài hai chiều [máy] → (4) ký Cổng
+  giám sát đợt macbook gọi, khoảng 90 phút [máy] → (3) chấm 14 phép đo, `make check`, 64 bài hai chiều [máy] → (4) ký Cổng
   Bằng chứng [chủ kho] → (5) đẩy nhánh, mở PR hạng high, không bật tự gộp; đọc nhật ký việc `gate` của CI (E11: `KIT_TAG
   v3.8.0`, có luật chạy) [máy] → (6) gộp khi CI xanh và ba hồ sơ đang chấm của đợt (V-2 #263, GC-2,
   goi-y-nep-cho-trang-gan) xong lượt [chủ kho].

@@ -156,6 +156,11 @@ test("E2 tag (a): red when the tag peels to another commit", async () => {
   );
 });
 
+test("E2 tag (d): red when the tag is absent from the kit repo", async () => {
+  await greenOnce("tag", () => tag.measure());
+  redWith(tag.judge({ peeled: null, kitDir: fetchKit(NEW_KIT) }), "tag: v3.8.0 on phanlemanh/delivery-loop is missing, want 5c653064");
+});
+
 test("E2 tag (b): red on the plugin versions of v3.7.0", async () => {
   await greenOnce("tag", () => tag.measure());
   redWith(tag.judge({ peeled: NEW_KIT.sha, kitDir: fetchKit(OLD_KIT) }), "tag: acceptance-gate is 3.7.0, want 3.8.0");

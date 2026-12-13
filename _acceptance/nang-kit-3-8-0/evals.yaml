@@ -24,7 +24,7 @@ evals:
     cmd: node _acceptance/nang-kit-3-8-0/rang/tag.mjs
     layer: backend-effect
     paths: ["_acceptance/nang-kit-3-8-0/rang/**"]
-    expected: "exit 0; dòng 'tag: v3.8.0 on phanlemanh/delivery-loop peels to 5c653064; 6 plugin versions as in the matrix (5 at 3.8.0)'. Chiều đỏ (two-way): thẻ bóc ra b80a7fe3: 'tag: v3.8.0 on phanlemanh/delivery-loop is b80a7fe3, want 5c653064'; plugin.json của v3.7.0: 'tag: acceptance-gate is 3.7.0, want 3.8.0'; bản chép sáu plugin.json của thẻ với diagram-design đổi sang 3.8.0 (bản chép nguyên thì xanh): 'tag: diagram-design is 3.8.0, want 3.0.0'"
+    expected: "exit 0; dòng 'tag: v3.8.0 on phanlemanh/delivery-loop peels to 5c653064; 6 plugin versions as in the matrix (5 at 3.8.0)'. Chiều đỏ (two-way): thẻ bóc ra b80a7fe3: 'tag: v3.8.0 on phanlemanh/delivery-loop is b80a7fe3, want 5c653064'; plugin.json của v3.7.0: 'tag: acceptance-gate is 3.7.0, want 3.8.0'; bản chép sáu plugin.json của thẻ với diagram-design đổi sang 3.8.0 (bản chép nguyên thì xanh): 'tag: diagram-design is 3.8.0, want 3.0.0'; thẻ vắng trên kho kit (dưới ngưỡng: chưa phát hành) thì KHÔNG chấm tiếp: 'tag: v3.8.0 on phanlemanh/delivery-loop is missing, want 5c653064'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
@@ -107,7 +107,7 @@ evals:
     long_running: 20
     layer: backend-effect
     paths: ["_acceptance/**", ".claude/settings.json", ".github/workflows/ci.yml", "docs/plan/*/dieu-phoi.config.json"]
-    expected: "exit 0; node --test in 'pass 63' và 'fail 0': với mỗi chiều đỏ kê ở expected của E1–E8, E11, E12, E13, E14 một bài «xanh trên vật lành, đỏ trên bản phá với đúng thông điệp ghim» (E1 ba, E2 ba, E3 ba, E4 ba, E5 chín, E6 bốn, E7 bốn, E8 năm, E11 hai — chỉ hai bài chọn lượt không gọi gh, E12 chín, E13 mười, E14 bảy, cộng một bài ma trận: danh sách 24 tệp của matrix.mjs bằng git diff --name-only v3.7.0 v3.8.0 -- plugins/ rút từ bản kéo thật). Vật lành của E1, E3 và của E8 (a), (c) dựng từ merge-base, ma trận và bản vá; E8 (b), (d), (e) đọc cổng chạy trên cây đích (worktree của HEAD, áp bản vá khi ci.yml chưa mang, chép thư mục hồ sơ rồi commit) nên không chờ bản vá, nhưng đi theo lời phán của cổng về hồ sơ như nó đang có; E6 (c) chạy hai kit trên HEAD"
+    expected: "exit 0; node --test in 'pass 64' và 'fail 0': với mỗi chiều đỏ kê ở expected của E1–E8, E11, E12, E13, E14 một bài «xanh trên vật lành, đỏ trên bản phá với đúng thông điệp ghim» (E1 ba, E2 bốn, E3 ba, E4 ba, E5 chín, E6 bốn, E7 bốn, E8 năm, E11 hai — chỉ hai bài chọn lượt không gọi gh, E12 chín, E13 mười, E14 bảy, cộng một bài ma trận: danh sách 24 tệp của matrix.mjs bằng git diff --name-only v3.7.0 v3.8.0 -- plugins/ rút từ bản kéo thật). Vật lành của E1, E3 và của E8 (a), (c) dựng từ merge-base, ma trận và bản vá; E8 (b), (d), (e) đọc cổng chạy trên cây đích (worktree của HEAD, áp bản vá khi ci.yml chưa mang, chép thư mục hồ sơ rồi commit) nên không chờ bản vá, nhưng đi theo lời phán của cổng về hồ sơ như nó đang có; E6 (c) chạy hai kit trên HEAD"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E12
     criterion: AC-11
