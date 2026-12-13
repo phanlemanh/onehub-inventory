@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-13-ghep-cot-noi-ro-ly-do-chan-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-13
@@ -76,3 +76,5 @@ Trục quét bằng tay (xem dòng `descope` «bỏ coverage-scan»); mỗi ô c
 - Ngoài-11 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi tệp có nhiều cột «Lưu ý», bài kiểm chỉ đối chiếu tên của một cột, nên lệch tên ở hai cột còn lại có thể không bị bắt. — `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
 - Ngoài-12 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi hai cột cùng vào một trường đang dùng, bài kiểm chỉ xác nhận một cột bị chặn, nên có thể sót trường hợp cột kia không hiện đúng lý do hay nút. — `tests/ghep-cot-noi-ro-ly-do-chan.test.ts`
 - Ngoài-13 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Bài kiểm kiểm tên trường riêng trong một sàn trống, nên chưa chứng minh được tên máy đặt không trùng nhãn trường chuẩn của sàn thật. — `tests/ghep-cot-noi-ro-ly-do-chan.test.ts`
+- Ngoài-1 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Khi tệp không có cột mã căn mà lại có một cột máy chưa hiểu, màn báo «Còn 1 câu». Người nạp trả lời xong thì hiện thêm một câu hỏi mới nên số câu tăng lên. — `src/modules/imports/ui/column-mapping.tsx`
+- Ngoài-2 (máy định tuyến 2026-12-13, đề xuất S4 known-limits): Một bài kiểm về cột hòa giữa hai cách hiểu tự dựng dữ liệu theo khuôn không giống dữ liệu máy thật tạo ra. Nếu màn lỗi ở đúng ca này, bài kiểm có thể không bắt được. — `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`

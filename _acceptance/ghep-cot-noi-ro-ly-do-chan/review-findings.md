@@ -2,24 +2,22 @@
 
 ## Trong hợp đồng
 
-(không có)
-
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Shape 5 – the test claims to cover every kind of waiting row, but the table is hand-picked and leaves out two kinds that the code tints and counts**
-  Người dùng thấy gì: Hai loại cột chờ người xử lý (cột đoán theo tên tiêu đề và cột trỏ tới trường đã bỏ) chưa có bài kiểm riêng. Nếu sau này có chỗ lệch, người nạp có thể thấy «Còn N câu» không khớp với số dòng đang được tô.
-  Căn cứ: Hiện chưa có lỗi nhìn thấy được, chỉ là bài kiểm chưa phủ hết; người dùng tải lại là thấy đúng, và bổ sung hai ca vào bài kiểm sau này rẻ nên ghi lại là đủ.
-  file: `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+- **A file with no unit-code column hides its unclear (and tied) columns: «Còn 1 câu» rises after the one answer**
+  Người dùng thấy gì: Khi tệp không có cột mã căn mà lại có một cột máy chưa hiểu, màn báo «Còn 1 câu». Người nạp trả lời xong thì hiện thêm một câu hỏi mới nên số câu tăng lên.
+  Căn cứ: Không mất và không lộ dữ liệu, người nạp chỉ phải trả lời thêm một câu rồi đi tiếp bình thường. Lỗi này đã có từ trước hàng này, và chỉ gặp ở tệp thiếu cột mã căn lại có cột lạ.
+  file: `src/modules/imports/ui/column-mapping.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 2 – a hand-written value-tie fixture shaped for the reader, not produced by matchColumns**
-  Người dùng thấy gì: Ca thử dòng hoà giữa hai cách hiểu dùng dữ liệu viết tay, nên nếu máy ghép cột đổi cách điền thì bài kiểm vẫn xanh. Người nạp có thể thấy dòng hoà hiện lệch mà bài kiểm không báo.
-  Căn cứ: Không mất dữ liệu và không ảnh hưởng người dùng hiện tại; rủi ro chỉ xuất hiện khi có người sửa máy ghép cột sau này, và người nạp tự xử lý được dòng ấy trên màn.
+- **Hình dạng 2 — fixture viết tay đúng khuôn bên đọc: ca «cột hoà giữa hai cách hiểu» tự dựng cột hoà, và chính bộ khung thử gỡ nó**
+  Người dùng thấy gì: Một bài kiểm về cột hòa giữa hai cách hiểu tự dựng dữ liệu theo khuôn không giống dữ liệu máy thật tạo ra. Nếu màn lỗi ở đúng ca này, bài kiểm có thể không bắt được.
+  Căn cứ: Người dùng không thấy gì khác đi, vì màn hình vẫn chạy đúng và chỉ có khả năng sót lỗi sau này. Có thể bổ sung bài kiểm sau mà không cần đổi sản phẩm.
   file: `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
-  severity: low
+  severity: medium
   Đề xuất: known-limits
 
 - **Hình dạng 5: bài tuyên quét cả LỚP «Còn N câu = số hàng tô» nhưng chỉ có hai điểm-case, không có ma trận toàn phần viết trước (r3 · tệp đã đổi)**

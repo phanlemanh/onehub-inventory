@@ -1,19 +1,17 @@
 ---
 schema_version: 2
 feature_slug: ghep-cot-noi-ro-ly-do-chan
-verdict: BLOCKED
+verdict: PASS
 failed_evals: []
-reason: "Lệnh `DATABASE_URL= make e2e` (lệnh suite, không gắn eval) đã chạy quá 30 phút (ngưỡng long_running mặc định, không tìm thấy khai báo long_running trong evals/) mà chưa có dòng kết thúc. Lệnh được chuyển nền ở lần gọi đầu (ID bkh7q4xz4), tệp đầu ra vẫn rỗng vì khung bọc chỉ in khi xong. Tiến trình Playwright worker vẫn chạy (PID 2023, tuổi 06:23 ở lần kiểm cuối). Không có exit code thật nên không kết luận PASS hay FAIL. Không khởi động bản sao thứ hai, không dừng tiến trình. Cần khai long_running cho e2e hoặc người xem lại tiến trình bkh7q4xz4 khi nó kết thúc."
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e9d2cca84a8a3d574df52f86cc0e7abdb74d6f61
+verified_commit: 00139926aac4120548474bbb6b035bfa5c1c0877
 human_signoff:
 ---
 
 # Evidence Report: ghep-cot-noi-ro-ly-do-chan
-
-Vòng 4. Mọi eval có lệnh chạy được đều xanh; riêng lệnh suite `DATABASE_URL= make e2e` chưa kết thúc nên báo cáo dừng ở BLOCKED.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -38,68 +36,52 @@ Vòng 4. Mọi eval có lệnh chạy được đều xanh; riêng lệnh suite 
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    (không có dòng kết quả ngoài dòng kết thúc của khung bọc)
+    bài màn Nạp tệp (mười ca) chạy xanh qua chay.sh E2
 
 - eval: E4
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    11 passed (37.4s)
+    11 passed (35.1s)
 
 - eval: E12
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E12-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    11 passed (37.4s)  (cùng lệnh với E4, chạy một lần)
+    ca (2) của E4 nằm trong lần chạy 11 bài đã qua (35.1s)
 
 - eval: E5
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    (không có dòng kết quả ngoài dòng kết thúc của khung bọc)
+    bài quét nhãn từ bảng chạy xanh qua chay.sh E5
 
 - eval: E6
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    (không có dòng kết quả ngoài dòng kết thúc của khung bọc)
-
-- eval: E7
-  run_id:
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-13T13:26:07Z
-  screenshot: evidence/E7-step1.png
-  observed: |
-    E7-step1 (doi-cot 1440 light): The column step shows "Giá chào" taken from the "Giá gốc" column, with the example 2500 · 2507 · 2514. "Còn 1 câu" sits next to one yellow "Cần người" row ("Lưu ý": «Giữ làm trường riêng» / «Bỏ cột»). The kept group "3 cột giữ làm trường riêng của sàn" is open with three rows: "Giá chào — Chữ · lưu tên «Giá chào (tệp)»", "Lưu ý — Chữ" with no name note, and "Lưu ý — Chữ · lưu tên «Lưu ý (tệp)»". Text is clear, nothing overlaps, no horizontal scrollbar.
-    E7-step2 (doi-cot 1024 dark): Same content on a dark background. "Còn 1 câu" is under the heading and matches the one "Cần người" row. The kept group is open with the same three rows, and "lưu tên" appears only on the two rows with a different name. Long examples wrap but stay whole, and the contrast is good.
-    E7-step3 (du-20 1440 light): The row "Giá chào / Giá chào / 3000 · 3010 · 3020" has the red "Chặn" mark and the reason "Sàn đã đủ 20 trường riêng, tính cả cột mới của tệp này — bỏ cột này để đi tiếp." with a "Bỏ cột" button. "Còn 1 câu" matches the one coloured row. The line "0 cột giữ làm trường riêng của sàn" is collapsed. The row is fully readable.
-    E7-step4 (du-20 1024 dark): The same Chặn row with the reason wrapped over three lines and the "Bỏ cột" button. "Còn 1 câu" is under the heading. No cut or overlapping text, and the red mark is readable on dark.
-    E7-step5 (giữ-tên-khác 1440 light): The Chặn row shows «Giá chào (tệp)» đã có chỗ khác dùng — giữ cột với tên khác hay bỏ cột? The buttons are "Giữ với tên «Giá chào (tệp 2)»" and "Bỏ cột". "Còn 1 câu" matches. All text is readable.
-    E7-step6 (áp-bị-chặn 1440 light): The preview step shows a red message "Cột «Giá chào» chưa giữ được làm trường riêng — bạn về bước Ghép cột xem lý do và sửa trước khi áp." The counters read Giữ nguyên 6 / Máy sửa 0 / Cần người 6 / Chặn 6, the table has a pink Giá chào column, and the buttons read "Quay lại", "Còn 6 chỗ chặn" and "Áp 0 dòng · 6 ô giữ chữ gốc". The message names the column.
-  network_observed: n-a (driver)
+    bài đơn vị cũ của màn Nạp tệp và module imports chạy xanh qua chay.sh E6
 
 - eval: E8
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E8-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
     2 tệp giao diện ngoài bản đồ
 
@@ -108,70 +90,89 @@ Vòng 4. Mọi eval có lệnh chạy được đều xanh; riêng lệnh suite 
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    (không có dòng in ra: sàn thiết kế không báo mã màu thô)
+    sàn thiết kế S4 không in mã màu thô nào
 
 - eval: E11
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E11-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
-    (không có dòng kết quả ngoài dòng kết thúc của khung bọc)
+    phần (c), (d) và đối chứng của E3 chạy xanh qua chay.sh E3
 
 - eval: E13
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E13-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
   output: |
     pha-thu: 9/9
 
-### Eval mang từ vòng trước (carry-forward)
+- eval: E7
+  run_id: 20261213142752
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-13T14:27:52Z
+  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/ban-huong-chia-se-17-9f3ad9/.acceptance-runs/ghep-cot-noi-ro-ly-do-chan/s4-ui/20261213142752/E7-step1.png
+  observed: |
+    Step1 doi-cot-1440-sang (light): step Ghép cột with badge «Còn 1 câu»; one yellow row «Lưu ý» with chip «Cần người» and buttons «Giữ làm trường riêng» / «Bỏ cột»; group «3 cột giữ làm trường riêng của sàn» open with three rows, «lưu tên «Giá chào (tệp)»» and «lưu tên «Lưu ý (tệp)»» on the two renamed columns. Text clear, no overlap, no horizontal scrollbar.
+    Step2 doi-cot-1024-toi (dark): same content, narrower columns wrap example values, still readable, no clipping. Step3 du-20-1440-sang and Step4 du-20-1024-toi (dark): row «Giá chào» (3000 · 3010 · 3020) has red «Chặn» chip, sentence that the company already has 20 own fields counting the new column, only button «Bỏ cột»; «Còn 1 câu» matches the one yellow row.
+    Step5 giu-ten-khac-1440-sang: «Chặn» row, sentence says name «Giá chào (tệp)» is used elsewhere, buttons «Giữ với tên «Giá chào (tệp 2)»» and «Bỏ cột», «Còn 1 câu». Step6 ap-bi-chan-1440-sang: red line names column «Giá chào» and tells the person to go back to Ghép cột; chips Chặn 6; disabled «Còn 6 chỗ chặn». All legible, no overlap.
+  network_observed: n-a (driver)
+
+### Eval mang từ round trước
 
 - eval: E1
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E1-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
   verified_at: 2026-12-13T10:28:31Z
   carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E3-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
   verified_at: 2026-12-13T10:28:31Z
   carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E10
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-E10-r1
   exit_code: 0
+  baseline: n-a
   verifier: _acceptance/ghep-cot-noi-ro-ly-do-chan/rang/chay.sh
   verified_at: 2026-12-13T10:28:31Z
   carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
 
 - cmd: npm run build
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-13T13:26:07Z
+  verified_at: 2026-12-13T14:27:52Z
 
 - cmd: DATABASE_URL= make e2e
   run_id: minted-ghep-cot-noi-ro-ly-do-chan-SUITE-DATABASE_URL_make_e2e-r4
-  trạng thái: chưa kết thúc, không có exit code thật (không kết luận PASS hay FAIL)
-  ghi chú: đã chạy hơn 30 phút ở nền (ID bkh7q4xz4), tệp đầu ra rỗng, Playwright worker PID 2023 vẫn chạy; không khởi động bản sao, không dừng tiến trình.
+  exit_code: 0
+  verified_at: 2026-12-13T14:27:52Z
 
 ## Known limits
 
@@ -179,21 +180,19 @@ Vòng 4. Mọi eval có lệnh chạy được đều xanh; riêng lệnh suite 
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay. Mọi eval ghi baseline n-a vì vòng này không đo lại.
+carried tu round 1 — baseline khong do lai round nay.
 
-Eval không phân biệt (xanh cả trên mã mới lẫn mã cũ), cần viết lại để khẳng định hành vi mới hoặc xác nhận là lưới hồi quy có chủ ý:
-- E8 (config:executors.design.khuon)
-- E9 (config:executors.design.floor) — theo hợp đồng đây là lưới bắt buộc của kho cho mọi vòng chạm giao diện, không phải bằng chứng riêng cho AC-3.
+Eval không-phân-biệt (xanh cả trên bản hiện tại lẫn bản cũ, chứng minh bộ đo chứ không phải tính năng; ghi nhận là lưới bắt buộc của kho cho vòng chạm giao diện, giữ có chủ ý): E8, E9.
 
-Panel giám khảo: không có eval judgment nào trong vòng này, không có panel.
+Baseline khong do: mọi eval ghi baseline n-a vì round này không đo lại (evals.yaml không đổi từ lần đo baseline cuối, round 1).
 
 ## Variance
 
-none — every multi-run eval is uniform (mọi eval chạy một lần, không eval nào có runs lớn hơn 1).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E1, E3, E10 được đo và mang tiếp sang các vòng sau.
-Round 2: bị từ chối, hồ sơ báo cáo và phát hiện đã ghi (commit 64638367).
+Round 1: E1, E3, E10 chạy lần đầu và đạt; ba eval này được mang sang các round sau.
 Round 3: đạt trên 7825b5c8.
-Round 4: BLOCKED — các eval chạy được đều xanh trên e9d2cca8; lệnh suite `DATABASE_URL= make e2e` chưa kết thúc sau hơn 30 phút nên chưa có kết luận. Cách gỡ: khai long_running cho e2e rồi chạy lại với thời hạn dài hơn, hoặc người xem kết quả tiến trình bkh7q4xz4 khi nó xong.
+Round 4 (lần trước): bị chặn vì `make e2e` chạy quá 30 phút; ghi lại bằng báo cáo BLOCKED.
+Round 4 (lần này): chạy lại trên 00139926, mọi eval và lệnh suite đạt.
