@@ -115,7 +115,9 @@ case "${1:-}" in
     log="$OUT/e4.log"
     DATABASE_URL= npx playwright test "$SPEC" -g "IA-3 on a computer" --project=1024 --project=1440 --retries=0 --workers=1 >"$log" 2>&1
     code=$?
-    ok="$(grep -c "✓" "$log" || true)"; ko="$(grep -c "✘" "$log" || true)"
+    # Count from Playwright's summary lines: the dev server also prints «✓ Ready», so counting ticks over-counts.
+    ok="$(sed -n 's/^ *\([0-9][0-9]*\) passed.*/\1/p' "$log" | tail -1)"; ok="${ok:-0}"
+    ko="$(sed -n 's/^ *\([0-9][0-9]*\) failed.*/\1/p' "$log" | tail -1)"; ko="${ko:-0}"
     echo "chay.sh: nhóm IA-3 trên máy tính: $ok xanh, $ko đỏ ($log)"
     [ "$code" = 0 ] && [ "$ko" = 0 ] && [ "$ok" -ge 18 ] || { tail -40 "$log" >&2; exit 1; }
     ;;
