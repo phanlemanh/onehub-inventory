@@ -56,7 +56,9 @@ type Seen = "company" | "own" | null;
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
-const DB_CELLS = 472; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 18a (migration 038): lock and unlock (lockMember, unlockMember) and the four handover functions (handOverMember,
+// undoHandover), 6 doors × 4 roles — 24.
+const DB_CELLS = 496; // row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -659,6 +661,46 @@ async function viewWrite(
   return (own === 1 ? (other === 1 ? "company" : "own") : other === 1 ? "?" : null) as Seen;
 }
 
+// Row 18a: a person of A who left — locked, with one handover not undone and no listing or contact, so no other read
+// measure counts more rows — loaded once per world by the owner, so the handover list has someone to show. Not one of
+// PEOPLE: no measure runs as them.
+const leftOf = new WeakMap<World, Promise<string>>();
+function leftFixture(w: World): Promise<string> {
+  let p = leftOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const id = (
+        await w.db.owner.query<{ id: string }>(
+          "insert into identity.users (email, name) values ('da-nghi@example.test', '[Tên]') returning id",
+        )
+      ).rows[0]!.id;
+      await w.db.owner.query(
+        `insert into company_members (company_id, user_id, name, roles, locked_at, locked_by)
+         values ($1, $2, '[Tên]', '{ListAgent}', now(), $3)`,
+        [w.A, id, w.id.CA],
+      );
+      await w.db.owner.query(
+        `insert into member_handovers (company_id, from_user, listings_to, contacts_to, listings_count, contacts_count,
+                                       by_user)
+         values ($1, $2, $3, $3, 0, 0, $4)`,
+        [w.A, id, w.id.LA, w.id.TL],
+      );
+      return id;
+    })();
+    leftOf.set(w, p);
+  }
+  return p;
+}
+
+/** A narrow function of row 18a that answers with a status: refused is null, any answer past the door is company. */
+function statusDoor(w: World, who: Person, sql: string, params: unknown[]): Promise<Seen> {
+  return asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query(sql, params);
+    const s = (rows[0] as { s: string }).s;
+    return (s === "forbidden" ? null : "company") as Seen;
+  });
+}
+
 /** What one person gets at one database door, read the way the door works. */
 async function observe(w: World, who: Person, door: string): Promise<Seen> {
   const A = w.A;
@@ -696,6 +738,37 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         const s = (rows[0] as { s: string }).s;
         return (s === "ok" ? "company" : s === "forbidden" ? null : `?${s}`) as Seen;
       });
+    // Row 18a: lock BA (neither the caller nor the last admin), unlock BA who is not locked, hand over BA who is not
+    // locked, undo a handover that does not exist. Past the door each answers a status other than forbidden.
+    case "function app.member_lock(uuid)":
+      return statusDoor(w, who, "select app.member_lock($1) as s", [w.id.BA]);
+    case "function app.member_unlock(uuid)":
+      return statusDoor(w, who, "select app.member_unlock($1) as s", [w.id.BA]);
+    case "function app.member_hand_over(uuid, uuid, uuid)":
+      return statusDoor(w, who, "select status as s from app.member_hand_over($1, $2, $2)", [
+        w.id.BA,
+        w.id.LA,
+      ]);
+    case "function app.member_hand_over_undo(uuid)":
+      return statusDoor(w, who, "select status as s from app.member_hand_over_undo($1)", [
+        "00000000-0000-4000-8000-0000000018a0",
+      ]);
+    case "function app.handover_recipients()":
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select user_id from app.handover_recipients()");
+        return (
+          rows.length >= 4 ? "company" : rows.length === 0 ? null : `?${rows.length}`
+        ) as Seen;
+      });
+    case "function app.handover_list()": {
+      const left = await leftFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select user_id from app.handover_list()");
+        const ids = (rows as { user_id: string }[]).map((r) => r.user_id);
+        if (ids.length === 0) return null;
+        return (ids.length === 1 && ids[0] === left ? "company" : `?${ids.length}`) as Seen;
+      });
+    }
     case "table companies select":
       return asPerson(w, who, A, async (c) => {
         const { rows } = await c.query("select id from companies");
@@ -1622,8 +1695,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // app.contact_for_phone (privileged, REVIEWED_DEFINERS) and app.listing_kept_by_me (the caller's rights): fifteen;
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
     // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
-    // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen.
-    expect(r.scanned).toBe(19);
+    // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18a's lock,
+    // unlock and four handover functions (privileged, REVIEWED_DEFINERS; migration 038): twenty-five.
+    expect(r.scanned).toBe(25);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1773,6 +1847,16 @@ const REVIEWED_DEFINERS = [
   "app.admin_event_record",
   "app.admin_log_people",
   "app.my_reveals_today",
+  // Row 18a (migration 038): the company of the session, empty for a locked person; lock and unlock; the handover
+  // list, its recipients, the handover and its undo — in the plan the owner approved at Gate 1.5
+  // (_acceptance/khoa-nguoi-ban-giao/decisions.jsonl d-20261213T220250Z-25); isolation case 19 names them.
+  "app.current_company_id",
+  "app.member_lock",
+  "app.member_unlock",
+  "app.handover_list",
+  "app.handover_recipients",
+  "app.member_hand_over",
+  "app.member_hand_over_undo",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

@@ -11,10 +11,15 @@ properties:
   fromUser: { type: uuid, required: true, display: none }
   listingsTo: { type: uuid, required: false, display: none }
   contactsTo: { type: uuid, required: false, display: none }
+  listingsCount: { type: integer, required: true, min: 0, display: count }
+  contactsCount: { type: integer, required: true, min: 0, display: count }
   by: { type: uuid, required: true, display: none }
   at: { type: datetime, required: true, display: datetime }
   undoneBy: { type: uuid, required: false, display: none }
   undoneAt: { type: datetime, required: false, display: datetime }
+  restoredListings: { type: integer, required: false, min: 0, display: count }
+  restoredContacts: { type: integer, required: false, min: 0, display: count }
+  kept: { type: integer, required: false, min: 0, display: count }
 
 rules:
   - id: from-a-locked-person
@@ -28,7 +33,23 @@ rules:
     implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
 
 not_set:
-  system: [id, companyId, fromUser, listingsTo, contactsTo, by, at, undoneBy, undoneAt]
+  system:
+    [
+      id,
+      companyId,
+      fromUser,
+      listingsTo,
+      contactsTo,
+      listingsCount,
+      contactsCount,
+      by,
+      at,
+      undoneBy,
+      undoneAt,
+      restoredListings,
+      restoredContacts,
+      kept,
+    ]
 
 code:
   model: src/modules/identity/

@@ -68,29 +68,42 @@ actions:
     description: Lock a person of the company who left; their row and history stay, no door of the company opens for them.
     entity: Member
     kind: update
-    status: planned
+    status: live
     scope: { CompanyAdmin: company }
+    doors:
+      db: ["function app.member_lock(uuid)"]
 
   - name: unlockMember
     description: Unlock a locked person of the company; they work again with the roles they had.
     entity: Member
     kind: update
-    status: planned
+    status: live
     scope: { CompanyAdmin: company }
+    doors:
+      db: ["function app.member_unlock(uuid)"]
 
   - name: handOverMember
     description: Hand every listing and every contact a locked person still holds to people still working, in one go.
     entity: MemberHandover
     kind: create
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    doors:
+      db:
+        [
+          "function app.handover_list()",
+          "function app.handover_recipients()",
+          "function app.member_hand_over(uuid, uuid, uuid)",
+        ]
 
   - name: undoHandover
     description: Undo a handover; only the rows the receiver has not changed since go back.
     entity: MemberHandover
     kind: update
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    doors:
+      db: ["function app.member_hand_over_undo(uuid)"]
 
   - name: viewPermissionTable
     description: See which role may do which action, and at which scope, read from this permission table itself.

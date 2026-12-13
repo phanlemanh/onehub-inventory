@@ -146,3 +146,6 @@ Quét bằng `morphological-scan` (preset entity-feature). Chân sản phẩm: `
 
 - Hỏi-1 (cắt phạm vi), Hỏi-2 (khoá trước bàn giao), Hỏi-3 (một người nhận cho mỗi loại), Hỏi-4 (bàn giao qua hàm hẹp), Hỏi-5 (bản bấm được ở Gate 1.5): xem sổ quyết định.
 - Hai tệp chung với 18b, `ontology/actions.yaml` và `tests/db/bang-quyen.db.test.ts`, gộp theo thứ tự.
+- Known limits — ghi ở S3 2026-12-14:
+  - Số migration: hợp đồng và đặc tả viết 037, mã dùng `db/migrations/038_khoa_nguoi_ban_giao.sql` vì 037 là của hàng 14b; `paths` của các eval đổi theo, phép đo và kỳ vọng giữ nguyên.
+  - Danh mục dùng chung (`readCatalog`) vẫn đọc được với người đã khoá, như với mọi phiên chưa chọn sàn: luật đọc của nó là `true` và nó không phải dữ liệu của sàn. Ca `nguoi-khoa-bi-chan-moi-cua` đo `app.allowed('readCatalog')` đóng, và chứng cửa ấy đọc được khi không có sàn nào.

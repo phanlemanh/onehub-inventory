@@ -704,7 +704,8 @@ end $$;
 --     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63), row 13
 --     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20) and row 13a
 --     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names) and row 14
---     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today). A 16th function needs the owner's word first.
+--     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today) and row 18a (khoa-nguoi-ban-giao#d-20261213T220250Z-25,
+--     Gate 1.5, lock and handover). A 25th function needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -735,7 +736,17 @@ insert into ham_cho_phep values
   -- 032_nhat_ky_quan_tri.sql (hàng 19a): the triggers' one writer of the admin log, and the names of the people in the
   -- company's admin log for a person who may read it (Hỏi-8, the owner's word at Gate 1.5, 2026-12-09).
   ('app.admin_event_record', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
-  ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38');
+  ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
+  -- 038_khoa_nguoi_ban_giao.sql (hàng 18a): the company of the session, empty when its person is locked there (read
+  -- as the identity role, since the read rule of company_members calls it); lock and unlock; the handover list, its
+  -- recipients, the handover and its undo. The owner approved the plan that names them at Gate 1.5 (2026-12-14).
+  ('app.current_company_id', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_lock', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_unlock', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.handover_list', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.handover_recipients', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_hand_over', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_hand_over_undo', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25');
 do $$
 declare r record; k int := 0;
 begin
@@ -2431,5 +2442,88 @@ begin
   select count(*) into n from owner_calls;
   if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 1 - n; end if;
   raise notice 'ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền';
+end $$;
+rollback;
+
+-- 41. Handovers (row 18a, hồ sơ khoa-nguoi-ban-giao, AC-9; migration 038): nobody reads or writes member_handovers or
+--     member_handover_items under the API role; only the narrow functions do, and only in the company of the session.
+--     A's company admin locks a list agent of A, A's team lead sees and hands over their unit and contact (positive
+--     control); B's team lead neither sees A's locked person, nor hands them over, nor undoes A's handover.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a6', 'truong-nhom-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a7', 'da-nghi-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a8', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b6', 'truong-nhom-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên]', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a8', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b6', '[Tên]', '{TeamLead}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a1801', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000,
+   '00000000-0000-4000-8000-0000000000a7', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member) values
+  ('00000000-0000-4000-8000-0000000d1801', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Buyer}', '0900000018',
+   '0900000018', '00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a7');
+set local role quy_hang_app;
+do $$
+declare
+  n int;
+  v_status text;
+  v_handover uuid;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_lock('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG ban-giao-theo-san: đối chứng — quản trị A không khoá được người của A';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  select count(*) into n from app.handover_list();
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: đối chứng — trưởng nhóm A thấy % người đã khoá', n; end if;
+  perform pg_temp.phai_loi('ban-giao-theo-san', 'select count(*) from member_handovers',
+    'permission denied for table member_handovers');
+  perform pg_temp.phai_loi('ban-giao-theo-san', 'select count(*) from member_handover_items',
+    'permission denied for table member_handover_items');
+  perform pg_temp.phai_loi('ban-giao-theo-san',
+    'insert into member_handovers (company_id, from_user, listings_count, contacts_count, by_user) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000a7'', 0, 0, '
+    '''00000000-0000-4000-8000-0000000000a6'')', 'permission denied for table member_handovers');
+  select h.status, h.handover_id into v_status, v_handover
+    from app.member_hand_over('00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a8',
+                              '00000000-0000-4000-8000-0000000000a8') h;
+  if v_status <> 'ok' then
+    raise exception 'HỎNG ban-giao-theo-san: đối chứng — trưởng nhóm A không bàn giao được (%)', v_status;
+  end if;
+  -- B's team lead: nothing of A.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b6', true);
+  select count(*) into n from app.handover_list();
+  if n <> 0 then raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B thấy % người đã khoá của A', n; end if;
+  select count(*) into n from app.handover_recipients();
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B chọn được % người (chỉ chính mình)', n; end if;
+  select h.status into v_status
+    from app.member_hand_over('00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a8',
+                              '00000000-0000-4000-8000-0000000000a8') h;
+  if v_status <> 'not-member' then
+    raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B bàn giao người của A (%)', v_status;
+  end if;
+  select u.status into v_status from app.member_hand_over_undo(v_handover) u;
+  if v_status <> 'not-handed-over' then
+    raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B hoàn tác lần bàn giao của A (%)', v_status;
+  end if;
+end $$;
+reset role;
+do $$
+declare n int;
+begin
+  select count(*) into n from listings
+   where id = '00000000-0000-4000-8000-0000000a1801' and list_agent_user_id = '00000000-0000-4000-8000-0000000000a8';
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: căn của A không ở người nhận của A'; end if;
+  select count(*) into n from member_handovers where undone_at is not null;
+  if n <> 0 then raise exception 'HỎNG ban-giao-theo-san: lần bàn giao của A bị hoàn tác từ sàn B'; end if;
+  raise notice 'ok ban-giao-theo-san — chỉ hàm hẹp, chỉ sàn của phiên; sàn B không thấy, không bàn giao, không hoàn tác';
 end $$;
 rollback;

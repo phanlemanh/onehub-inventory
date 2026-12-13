@@ -1,0 +1,452 @@
+// Lock a member and hand over their units and contacts, on this lane's Postgres (row 18a,
+// _acceptance/khoa-nguoi-ban-giao/evals.yaml E1, E3, E4, E5, E7, E8, E10, E11, E13, E14; migration 038). Each `it`
+// carries the name of its case. People, units and contacts are written through the real doors under the API role: the
+// world of the permission-table tests (bang-quyen-world), units and contacts added by the list agent through the row
+// rules, a second company admin invited with app.member_invite. The owner writes only what no door writes yet: the
+// shared catalog, a unit's code, and in hoan-tac-chi-dong-chua-doi the change of keeper that row 18c will give a door.
+// The seven break cases are in khoa-ban-giao-pha.db.test.ts; the scene and the door list in khoa-ban-giao-scene.ts.
+import { afterEach, describe, expect, it } from "vitest";
+
+import { type DbClient } from "@/modules/identity/with-company";
+
+import { asPerson, liveRows, world } from "./bang-quyen-world";
+import {
+  DOORS,
+  TABLES,
+  as,
+  doorsOfLA,
+  handOver,
+  held,
+  lock,
+  scene,
+  sessionOf,
+  signIn,
+  snapshot,
+  status,
+  undo,
+  unlock,
+  dropWorlds,
+  worlds,
+} from "./khoa-ban-giao-scene";
+
+afterEach(dropWorlds);
+
+describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
+  it("the door list is written for exactly the live actions the list agent has a cell for", () => {
+    const live = liveRows()
+      .filter((a) => a.scope.ListAgent)
+      .map((a) => a.name)
+      .sort();
+    expect(live.length).toBeGreaterThan(0);
+    expect(Object.keys(DOORS).sort()).toEqual(live);
+  });
+
+  it("khoa-ghi-dong", async () => {
+    const { w } = await scene("khoa_ghi");
+    const row = () =>
+      w.db.owner
+        .query<{ locked_at: Date | null; locked_by: string | null; roles: string[]; name: string }>(
+          "select locked_at, locked_by, roles, name from company_members where company_id = $1 and user_id = $2",
+          [w.A, w.id.LA],
+        )
+        .then((r) => r.rows[0]!);
+    const before = await row();
+    expect(before.locked_at, "đối chứng: dòng chưa khoá").toBeNull();
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const after = await row();
+    expect(after.locked_at, "khoa-ghi-dong: khoá không ghi vào dòng thành viên").not.toBeNull();
+    expect(Date.now() - after.locked_at!.getTime()).toBeLessThan(60_000);
+    expect(after.locked_by).toBe(w.id.CA);
+    expect([after.roles, after.name]).toEqual([before.roles, before.name]);
+    const list = await as(w, "CA", w.A, "select user_id, locked_at from app.member_list()");
+    const mine = (list.rows as { user_id: string; locked_at: Date | null }[]).find(
+      (m) => m.user_id === w.id.LA,
+    );
+    expect(mine?.locked_at).not.toBeNull();
+  });
+
+  it("khoa-day-khoi-phien", async () => {
+    const { w } = await scene("khoa_phien");
+    // X belongs to A and B: a session set on A.
+    const first = await signIn(w, w.email.X, "tok-x-1");
+    expect(first).toMatchObject({ asked: "send", status: "ok", company_count: 2 });
+    await w.db.owner.query("select app.session_set_company($1, $2)", ["tok-x-1", w.A]);
+    expect((await sessionOf(w, "tok-x-1")).company_id, "đối chứng: phiên ở A").toBe(w.A);
+    // LA belongs to A only: a code asked before the lock.
+    const askedLA = (
+      await w.db.owner.query<{ s: string }>(
+        "select app.login_request_code($1, 'kh-la', 600, 5, 600) as s",
+        [w.email.LA],
+      )
+    ).rows[0]!.s;
+    expect(askedLA).toBe("send");
+
+    expect(await lock(w, "CA", w.id.X)).toBe("ok");
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+
+    const s = await sessionOf(w, "tok-x-1");
+    expect(s.company_id, "khoa-day-khoi-phien: phiên vẫn ở sàn đã khoá").toBeNull();
+    expect(s.company_count).toBe(1);
+    const companies = await w.db.owner.query<{ id: string }>(
+      "select id from app.session_companies($1)",
+      ["tok-x-1"],
+    );
+    expect(companies.rows.map((r) => r.id)).toEqual([w.B]);
+    const set = await w.db.owner.query<{ ok: boolean }>(
+      "select app.session_set_company($1, $2) as ok",
+      ["tok-x-1", w.A],
+    );
+    expect(set.rows[0]!.ok).toBe(false);
+    const again = await signIn(w, w.email.X, "tok-x-2");
+    expect(again).toMatchObject({ status: "ok", company_count: 1 });
+    expect((await sessionOf(w, "tok-x-2")).company_id).toBe(w.B);
+    const rolesInB = await asPerson(w, "X", w.B, async (c: DbClient) => {
+      const r = await c.query("select app.member_roles() as r");
+      return (r.rows[0] as { r: string[] }).r;
+    });
+    expect(rolesInB).toEqual(["CompanyAdmin"]);
+
+    const la = await w.db.owner.query<{ status: string }>(
+      "select status from app.login_verify_code($1, 'kh-la', 'tok-la', 3600, 5)",
+      [w.email.LA],
+    );
+    expect(la.rows[0]!.status).toBe("no-company");
+  });
+
+  it("nguoi-khoa-bi-chan-moi-cua", async () => {
+    const s = await scene("khoa_cua");
+    const before = await doorsOfLA(s, true);
+    expect(await lock(s.w, "CA", s.w.id.LA)).toBe("ok");
+    const counts = await snapshot(s.w);
+    const during = await doorsOfLA(s, false);
+    expect(
+      await snapshot(s.w),
+      "nguoi-khoa-bi-chan-moi-cua: một cửa đổi dòng khi người đã khoá",
+    ).toBe(counts);
+    expect(await unlock(s.w, "CA", s.w.id.LA)).toBe("ok");
+    const after = await doorsOfLA(s, true);
+    const n = liveRows().filter((a) => a.scope.ListAgent).length;
+    const asserts = before.asserts + during.asserts + after.asserts;
+    console.info(`nguoi-khoa-bi-chan-moi-cua: ${n} thao tác, ${asserts} assert`);
+    expect(n).toBeGreaterThan(0);
+    expect(asserts).toBe(3 * (2 * n + TABLES.length));
+    expect([...before.failures, ...during.failures, ...after.failures]).toEqual([]);
+  });
+
+  it("bien-khoa", async () => {
+    const { w } = await scene("khoa_bien");
+    // A second company admin, invited through the real writer.
+    const invited = await as(
+      w,
+      "CA",
+      w.A,
+      "select status, user_id from app.member_invite('n@example.test', '[Tên] N', '{CompanyAdmin}')",
+    );
+    const N = (invited.rows[0] as { user_id: string }).user_id;
+    const activeAdmins = () =>
+      w.db.owner
+        .query<{ n: number }>(
+          "select count(*)::int as n from company_members where company_id = $1 and locked_at is null and 'CompanyAdmin' = any (roles)",
+          [w.A],
+        )
+        .then((r) => r.rows[0]!.n);
+    const refused = async (label: string, run: () => Promise<string>, want: string) => {
+      const before = await snapshot(w);
+      expect(await run(), label).toBe(want);
+      expect(await snapshot(w), `${label}: không dòng nào đổi`).toBe(before);
+    };
+    await refused("tự khoá", () => lock(w, "CA", w.id.CA), "self");
+    expect(await lock(w, "CA", N), "khoá một Quản trị sàn khi còn người đang làm khác").toBe("ok");
+    const last = await lock(w, "CA", w.id.CA);
+    expect(await activeAdmins(), "bien-khoa: sàn không còn Quản trị sàn đang làm").toBeGreaterThan(
+      0,
+    );
+    expect(last).toBe("last-admin");
+    await refused(
+      "bỏ vai Quản trị sàn của người đang làm cuối cùng",
+      () => status(w, "CA", w.A, "select app.member_set_roles($1, '{TeamLead}') as s", [w.id.CA]),
+      "last-admin",
+    );
+    await refused("người chỉ ở B", () => lock(w, "CA", w.id.Y), "not-member");
+    for (const who of ["LA", "BA", "TL"] as const) {
+      await refused(`${who} khoá`, () => lock(w, who, w.id.X), "forbidden");
+      await refused(`${who} mở khoá`, () => unlock(w, who, N), "forbidden");
+    }
+  });
+
+  it("mo-khoa-vao-lai", async () => {
+    const s = await scene("khoa_mo");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    expect((await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA)).status).toBe("ok");
+    expect(await signIn(w, w.email.LA, "tok-la-1")).toMatchObject({
+      asked: "skip",
+      status: "invalid",
+    });
+    expect(await unlock(w, "CA", w.id.LA)).toBe("ok");
+    const row = await w.db.owner.query<{ locked_at: Date | null }>(
+      "select locked_at from company_members where company_id = $1 and user_id = $2",
+      [w.A, w.id.LA],
+    );
+    expect(row.rows[0]!.locked_at).toBeNull();
+    expect(
+      await signIn(w, w.email.LA, "tok-la-2"),
+      "mo-khoa-vao-lai: người được mở khoá không vào lại sàn",
+    ).toMatchObject({
+      asked: "send",
+      status: "ok",
+      company_count: 1,
+    });
+    expect((await sessionOf(w, "tok-la-2")).company_id).toBe(w.A);
+    const roles = await asPerson(w, "LA", w.A, async (c: DbClient) => {
+      const r = await c.query("select app.member_roles() as r");
+      return (r.rows[0] as { r: string[] }).r;
+    });
+    expect(roles).toEqual(["ListAgent"]);
+    expect(await held(w, w.id.X)).toMatchObject({ l: 3 });
+    expect(await held(w, w.id.BA)).toMatchObject({ c: 4 });
+  });
+
+  it("ban-giao-tron", async () => {
+    const s = await scene("khoa_tron");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const list = await as(
+      w,
+      "TL",
+      w.A,
+      "select user_id, listings, contacts from app.handover_list()",
+    );
+    expect(list.rows).toEqual([{ user_id: w.id.LA, listings: 3, contacts: 4 }]);
+
+    // One transaction: a writer that throws half way leaves every row as it was.
+    await w.db.owner
+      .query(`create function public.hong_giua_chung() returns trigger language plpgsql as $$
+      begin if new.contact_id is not null then raise exception 'ghi hỏng giữa chừng'; end if; return new; end $$`);
+    await w.db.owner.query(
+      "create trigger hong_giua_chung before insert on member_handover_items for each row execute function public.hong_giua_chung()",
+    );
+    const before = await snapshot(w);
+    await expect(handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA)).rejects.toThrow(
+      /ghi hỏng giữa chừng/,
+    );
+    expect(await snapshot(w), "một giao dịch: không dòng nào đổi").toBe(before);
+    await w.db.owner.query("drop trigger hong_giua_chung on member_handover_items");
+
+    const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(r).toMatchObject({ status: "ok", listings: 3, contacts: 4 });
+    const left = await held(w, w.id.LA);
+    expect(left.l).toBe(0);
+    expect(left.c, "ban-giao-tron: còn 4 khách đứng tên người đã khoá").toBe(0);
+    const names = await w.db.owner.query<{ n: string }>(
+      "select list_agent_full_name as n from listings where id = any ($1)",
+      [s.listings],
+    );
+    expect(names.rows.map((x) => x.n)).toEqual(["[Tên A]", "[Tên A]", "[Tên A]"]);
+    expect(await held(w, w.id.BA)).toMatchObject({ c: 4 });
+    const items = await w.db.owner.query<{ n: number }>(
+      "select count(*)::int as n from member_handover_items where handover_id = $1",
+      [r.handover_id],
+    );
+    expect(items.rows[0]!.n).toBe(7);
+  });
+
+  it("nguoi-nhan-hop-le", async () => {
+    const s = await scene("khoa_nhan");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const refused = async (
+      label: string,
+      from: string,
+      lto: string | null,
+      cto: string | null,
+      want: string,
+    ) => {
+      const before = await snapshot(w);
+      expect((await handOver(s, "TL", w.A, from, lto, cto)).status, label).toBe(want);
+      expect(await snapshot(w), `${label}: không dòng nào đổi`).toBe(before);
+    };
+    expect(await lock(w, "CA", w.id.BA)).toBe("ok");
+    await refused("người nhận đã khoá", w.id.LA, w.id.X, w.id.BA, "recipient-locked");
+    expect(await unlock(w, "CA", w.id.BA)).toBe("ok");
+    await refused(
+      "người nhận căn không là Đầu chủ",
+      w.id.LA,
+      w.id.TL,
+      w.id.BA,
+      "recipient-not-list-agent",
+    );
+    await refused("người nhận ở sàn B", w.id.LA, w.id.X, w.id.Y, "not-member");
+    await refused("người cũ chưa khoá", w.id.X, w.id.LA, w.id.BA, "not-locked");
+  });
+
+  it("danh-sach-chon-bo-nguoi-khoa", async () => {
+    const { w } = await scene("khoa_chon");
+    const lists = async () => {
+      const read = async (sql: string) =>
+        (await as(w, "TL", w.A, sql)).rows.map((r) => (r as { user_id: string }).user_id);
+      return {
+        "người nhận căn": await read(
+          "select user_id from app.handover_recipients() where is_list_agent",
+        ),
+        "người nhận khách": await read("select user_id from app.handover_recipients()"),
+        "Đầu chủ của nạp tệp": await read("select user_id from app.import_list_agents()"),
+        "người phụ trách liên hệ": await read("select user_id from app.contact_members()"),
+      };
+    };
+    for (const [name, ids] of Object.entries(await lists()))
+      expect(ids, `đối chứng: ${name} có người trước khi khoá`).toContain(w.id.LA);
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    for (const [name, ids] of Object.entries(await lists()))
+      expect(ids, `danh-sach-chon-bo-nguoi-khoa: ${name} còn người đã khoá`).not.toContain(w.id.LA);
+  });
+
+  it("hoan-tac-chi-dong-chua-doi", async () => {
+    const s = await scene("khoa_hoan");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(r.status).toBe("ok");
+    // [Tên A] hands one unit to TL after the handover (the keeper change row 18c gives a door to).
+    await w.db.owner.query(
+      "update listings set list_agent_user_id = $1, list_agent_full_name = '[Tên] TL', version = version + 1 where id = $2",
+      [w.id.TL, s.listings[0]],
+    );
+    const u = await undo(s, "TL", w.A, r.handover_id!);
+    expect(u).toEqual({ status: "ok", restored_listings: 2, restored_contacts: 4, kept: 1 });
+    const kept = await w.db.owner.query<{ k: string }>(
+      "select list_agent_user_id as k from listings where id = $1",
+      [s.listings[0]],
+    );
+    expect(
+      kept.rows[0]!.k,
+      "hoan-tac-chi-dong-chua-doi: hoàn tác ghi đè dòng đã đổi sau bàn giao",
+    ).toBe(w.id.TL);
+    expect(await held(w, w.id.LA)).toEqual({ l: 2, c: 4 });
+    const names = await w.db.owner.query<{ n: string }>(
+      "select list_agent_full_name as n from listings where id = any ($1) and list_agent_user_id = $2",
+      [s.listings, w.id.LA],
+    );
+    expect(names.rows.map((x) => x.n)).toEqual(["[Tên] LA", "[Tên] LA"]);
+    const before = await snapshot(w);
+    expect(await undo(s, "TL", w.A, r.handover_id!)).toEqual({
+      status: "ok",
+      restored_listings: 0,
+      restored_contacts: 0,
+      kept: 0,
+    });
+    expect(await snapshot(w), "hoàn tác lần hai không đổi gì").toBe(before);
+  });
+
+  it("nhat-ky-bon-dong", async () => {
+    const s = await scene("khoa_nhat_ky");
+    const { w } = s;
+    const start = (
+      await w.db.owner.query<{ n: number }>(
+        "select coalesce(max(id), 0)::int as n from admin_events",
+      )
+    ).rows[0]!.n;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const h = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect((await undo(s, "TL", w.A, h.handover_id!)).status).toBe("ok");
+    expect(await unlock(w, "CA", w.id.LA)).toBe("ok");
+    const ev = await w.db.owner.query<{
+      kind: string;
+      actor: string;
+      subject_user: string;
+      listings_to: string | null;
+      contacts_to: string | null;
+      listings_count: number | null;
+      contacts_count: number | null;
+      handover_id: string | null;
+    }>(
+      `select kind, actor, subject_user, listings_to, contacts_to, listings_count, contacts_count, handover_id
+         from admin_events where company_id = $1 and id > $2 order by id`,
+      [w.A, start],
+    );
+    const kinds = ev.rows.map((e) => e.kind);
+    for (const k of ["member-locked", "handover", "handover-undone", "member-unlocked"])
+      expect(kinds, `nhat-ky-bon-dong: thiếu ${k}`).toContain(k);
+    expect(kinds).toEqual(["member-locked", "handover", "handover-undone", "member-unlocked"]);
+    expect(ev.rows.map((e) => e.actor)).toEqual([w.id.CA, w.id.TL, w.id.TL, w.id.CA]);
+    expect(ev.rows.every((e) => e.subject_user === w.id.LA)).toBe(true);
+    expect(ev.rows[1]).toMatchObject({
+      listings_to: w.id.X,
+      contacts_to: w.id.BA,
+      listings_count: 3,
+      contacts_count: 4,
+      handover_id: h.handover_id,
+    });
+    expect(ev.rows[2]).toMatchObject({
+      listings_count: 3,
+      contacts_count: 4,
+      handover_id: h.handover_id,
+    });
+    for (const sql of ["update admin_events set kind = kind", "delete from admin_events"])
+      await expect(as(w, "CA", w.A, sql), sql).rejects.toThrow();
+  });
+
+  it("cach-ly-ban-giao", async () => {
+    const s = await scene("khoa_cach_ly");
+    const { w } = s;
+    // Y leads a team in B.
+    await w.db.owner.query(
+      "update company_members set roles = '{CompanyAdmin,TeamLead}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const handed = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(await undo(s, "TL", w.A, handed.handover_id!)).toMatchObject({ status: "ok" });
+    const list = await as(w, "Y", w.B, "select user_id from app.handover_list()");
+    expect(list.rows).toEqual([]);
+    const before = await snapshot(w);
+    const r = await handOver(s, "Y", w.B, w.id.LA, w.id.X, w.id.X);
+    expect(r.status, "cach-ly-ban-giao: bàn giao được người của sàn khác").toBe("not-member");
+    expect(await snapshot(w), "cach-ly-ban-giao: bàn giao được người của sàn khác").toBe(before);
+    expect((await undo(s, "Y", w.B, handed.handover_id!)).status).toBe("not-handed-over");
+    expect(await snapshot(w)).toBe(before);
+    expect(await held(w, w.id.LA)).toEqual({ l: 3, c: 4 });
+  });
+});
+
+// Step 7 of the plan: the lock check lives in app.current_company_id(), which every row rule calls. Reading 2 000 units
+// of A under the API role must not cost more than twice what it cost before migration 038.
+describe("khoa-nguoi-ban-giao: the cost of the lock check", () => {
+  const UNITS = 2000;
+  const RUNS = 9;
+  async function medianRead(upTo?: number): Promise<number> {
+    const w = await world(upTo ? "khoa_gia_truoc" : "khoa_gia_sau", undefined, upTo);
+    worlds.push(w);
+    await w.db.owner.query(
+      `insert into listings (id, company_id, standard_status, list_price)
+       select gen_random_uuid(), $1, 'Incomplete', 3000000000 from generate_series(1, $2)`,
+      [w.A, UNITS],
+    );
+    await w.db.owner.query("analyze listings");
+    const times: number[] = [];
+    for (let i = 0; i < RUNS; i += 1) {
+      const ms = await asPerson(w, "LA", w.A, async (c: DbClient) => {
+        const n = await c.query("select count(*)::int as n from listings");
+        expect((n.rows[0] as { n: number }).n).toBe(UNITS);
+        const plan = await c.query("explain (analyze, format json) select count(*) from listings");
+        const row = plan.rows[0] as { "QUERY PLAN": [{ "Execution Time": number }] };
+        return row["QUERY PLAN"][0]["Execution Time"];
+      });
+      times.push(ms);
+    }
+    times.sort((a, b) => a - b);
+    return times[Math.floor(RUNS / 2)]!;
+  }
+
+  it("current-company-mot-lan", async () => {
+    const before = await medianRead(37);
+    const after = await medianRead();
+    console.info(
+      `current-company-mot-lan: ${UNITS} căn, trước 038 ${before.toFixed(2)} ms, sau ${after.toFixed(2)} ms`,
+    );
+    expect(
+      after,
+      "current-company-mot-lan: đọc chậm hơn gấp đôi sau chốt khoá",
+    ).toBeLessThanOrEqual(2 * before);
+  });
+});

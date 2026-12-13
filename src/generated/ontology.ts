@@ -501,12 +501,17 @@ export interface MemberHandover {
   fromUser: string;
   listingsTo?: string;
   contactsTo?: string;
+  listingsCount: number;
+  contactsCount: number;
   by: string;
   /** ISO datetime */
   at: string;
   undoneBy?: string;
   /** ISO datetime */
   undoneAt?: string;
+  restoredListings?: number;
+  restoredContacts?: number;
+  kept?: number;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
@@ -1096,11 +1101,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       CompanyAdmin: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["function app.member_lock(uuid)"],
     },
   },
   {
@@ -1120,11 +1125,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       CompanyAdmin: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["function app.member_unlock(uuid)"],
     },
   },
   {
@@ -1144,11 +1149,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["function app.handover_list()", "function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"],
     },
   },
   {
@@ -1168,11 +1173,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       TeamLead: "company",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
       api: [],
-      db: [],
+      db: ["function app.member_hand_over_undo(uuid)"],
     },
   },
   {
