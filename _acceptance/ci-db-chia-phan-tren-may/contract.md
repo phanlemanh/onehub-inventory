@@ -5,7 +5,7 @@ slug: ci-db-chia-phan-tren-may
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-13
 design_doc: _acceptance/ci-db-chia-phan-tren-may/design.md
@@ -36,8 +36,8 @@ sản phẩm, không đổi cách ly (SP-1); nó gọi lại đúng bộ kiểm 
   `1Z-1 HONG: steps differ`.
 - AC-2: Given một `ci-db.sh` giả ghi lúc bắt đầu và lúc xong của từng phần, When chạy lệnh bằng `/bin/bash` của máy
   (3.2 trên macOS, như khi lệnh tới máy chấm phụ qua ssh) với mặc định, với
-  `CHIA_PHAN_CUNG_LUC=2`, và với giá trị 0, 4, `x`, Then mặc định có lúc đúng 3 phần trình duyệt chạy cùng lúc và không lúc
-  nào hơn 3, giá trị 2 thì không lúc nào hơn 2, đủ chín phần trình duyệt đều chạy đúng một lần; giá trị ngoài 1–3 thoát 2
+  `CHIA_PHAN_CUNG_LUC=3`, và với giá trị 0, 4, `x`, Then mặc định có lúc đúng 2 phần trình duyệt chạy cùng lúc và không lúc
+  nào hơn 2 (mặc định hạ từ 3 theo AC-8), giá trị 3 thì có lúc đúng 3 và không lúc nào hơn 3, đủ chín phần trình duyệt đều chạy đúng một lần; giá trị ngoài 1–3 thoát 2
   với `ci-db-chia-phan: CHIA_PHAN_CUNG_LUC` trước khi chạy phần nào. Bể không giới hạn đỏ với `1Z-2 HONG: more than`.
 - AC-3: Given `docker` giả ghi lệnh, When chạy lệnh (xanh, có phần đỏ, và khi còn sót container cùng tên), Then lệnh dựng
   đúng một container `postgres:16` tên `onehub-inventory-db-<DB_LANE>-bai` trên 127.0.0.1, chạy `chuan-bi cach-ly bai-db`

@@ -17,7 +17,7 @@ evals:
     executor: script
     cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-2
     paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
-    expected: "exit 0; khối «(1Z-2)» đạt, lệnh chạy bằng /bin/bash của máy: với ci-db.sh giả ghi lúc bắt đầu và xong, mặc định có lúc đúng 3 phần trình duyệt chạy cùng lúc và không lúc nào hơn 3; CHIA_PHAN_CUNG_LUC=2 không lúc nào hơn 2; đủ chín phần trình duyệt chạy đúng một lần; 0, 4, x thoát 2 với 'ci-db-chia-phan: CHIA_PHAN_CUNG_LUC' trước khi phần nào chạy; bản sao bỏ giới hạn bể đỏ với '1Z-2 HONG: more than'"
+    expected: "exit 0; khối «(1Z-2)» đạt, lệnh chạy bằng /bin/bash của máy: với ci-db.sh giả ghi lúc bắt đầu và xong, mặc định có lúc đúng 2 phần trình duyệt chạy cùng lúc và không lúc nào hơn 2 (hạ từ 3 theo AC-8); CHIA_PHAN_CUNG_LUC=3 có lúc đúng 3 và không lúc nào hơn 3; đủ chín phần trình duyệt chạy đúng một lần; 0, 4, x thoát 2 với 'ci-db-chia-phan: CHIA_PHAN_CUNG_LUC' trước khi phần nào chạy; bản sao bỏ giới hạn bể đỏ với '1Z-2 HONG: more than'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
