@@ -148,4 +148,5 @@ Quét bằng `morphological-scan` (preset entity-feature). Chân sản phẩm: `
 - Hai tệp chung với 18b, `ontology/actions.yaml` và `tests/db/bang-quyen.db.test.ts`, gộp theo thứ tự.
 - Known limits — ghi ở S3 2026-12-14:
   - Số migration: hợp đồng và đặc tả viết 037, mã dùng `db/migrations/038_khoa_nguoi_ban_giao.sql` vì 037 là của hàng 14b; `paths` của các eval đổi theo, phép đo và kỳ vọng giữ nguyên.
+  - Migration 038 định nghĩa lại `app.member_roles()` — hàm mọi lần kiểm quyền đều hỏi (SP-1): nó tự bỏ dòng đã khoá thay vì gọi lồng `app.current_company_id()`, để đọc không chậm thêm. Ca cách ly 42 `khoa-mat-moi-vai` giữ nó: người bị khoá ở một sàn mất mọi vai ở sàn ấy, vẫn giữ vai sàn khác giao; người chưa khoá giữ nguyên vai.
   - Danh mục dùng chung (`readCatalog`) vẫn đọc được với người đã khoá, như với mọi phiên chưa chọn sàn: luật đọc của nó là `true` và nó không phải dữ liệu của sàn. Ca `nguoi-khoa-bi-chan-moi-cua` đo `app.allowed('readCatalog')` đóng, và chứng cửa ấy đọc được khi không có sàn nào.

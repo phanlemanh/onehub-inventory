@@ -2527,3 +2527,53 @@ begin
   raise notice 'ok ban-giao-theo-san — chỉ hàm hẹp, chỉ sàn của phiên; sàn B không thấy, không bàn giao, không hoàn tác';
 end $$;
 rollback;
+
+-- 42. A lock takes every role in that company and nothing else (row 18a, hồ sơ khoa-nguoi-ban-giao; migration 038
+--     redefines app.member_roles(), which every permission check asks). P is ListAgent in A and CompanyAdmin in B; Q is
+--     ListAgent in A (positive control). With P locked in A: in a session of A, P has no role, no company and no action;
+--     in a session of B, P keeps B's own role and none of A's; Q keeps its role in A and has none in B.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a9', 'hai-san@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a8', 'con-lam@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a8', '[Tên]', '{ListAgent}');
+update company_members set locked_at = now(), locked_by = '00000000-0000-4000-8000-0000000000a8'
+ where company_id = '00000000-0000-4000-8000-00000000000a' and user_id = '00000000-0000-4000-8000-0000000000a9';
+set local role quy_hang_app;
+do $$
+begin
+  -- Q, not locked: keeps its role in A (positive control), nothing in B.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a8', true);
+  if app.member_roles() is distinct from '{ListAgent}'::text[] or app.allowed('viewListings') is distinct from 'company'
+     or app.current_company_id() is distinct from '00000000-0000-4000-8000-00000000000a'::uuid then
+    raise exception 'HỎNG khoa-mat-moi-vai: đối chứng — người chưa khoá mất vai ở sàn A';
+  end if;
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if cardinality(app.member_roles()) <> 0 then
+    raise exception 'HỎNG khoa-mat-moi-vai: người chỉ thuộc sàn A có vai ở sàn B';
+  end if;
+  -- P, locked in A: no role, no company, no action there.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a9', true);
+  if cardinality(app.member_roles()) <> 0 then
+    raise exception 'HỎNG khoa-mat-moi-vai: người đã khoá còn vai % ở sàn A', app.member_roles();
+  end if;
+  if app.current_company_id() is not null or app.allowed('viewListings') is not null then
+    raise exception 'HỎNG khoa-mat-moi-vai: người đã khoá còn sàn hay quyền ở sàn A';
+  end if;
+  -- P in a session of B: B's own role only, none of A's.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if app.member_roles() is distinct from '{CompanyAdmin}'::text[] then
+    raise exception 'HỎNG khoa-mat-moi-vai: ở sàn B người ấy có vai % thay vì vai sàn B giao', app.member_roles();
+  end if;
+  if app.allowed('createListing') is not null then
+    raise exception 'HỎNG khoa-mat-moi-vai: vai Đầu chủ của sàn A lọt sang sàn B';
+  end if;
+  raise notice 'ok khoa-mat-moi-vai — khoá ở sàn A lấy mọi vai ở A, không đụng vai sàn B giao; người chưa khoá giữ vai';
+end $$;
+rollback;
