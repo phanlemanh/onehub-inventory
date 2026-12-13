@@ -3,10 +3,10 @@ schema_version: 1
 slug: ci-db-chia-phan-tren-may
 feature: Trên máy của kho, một lệnh chạy trọn bộ kiểm trên cơ sở dữ liệu theo cách CI chia — co-phien tám phần, ba phần một lúc, bai-db song song — và cho cùng kết quả từng bài với lượt nối đuôi, để một dãy thôi chờ 71 phút mỗi lượt
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided                # discovery | decided | archived
+decision: build
+decided_by: Manh Phan
+decided_at: 2026-12-13T07:58:07Z
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -29,4 +29,4 @@ Vì sao: Số đo 11/12 trên máy chấm phụ (12 nhân): `make ci-db` trọn 
 - Câu hỏi phép đo trả lời: [đề xuất] đã đạt «Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ» chưa?
 - Kết quả nào là SỐNG: [đề xuất] Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ
 - Kết quả nào là CHẾT: [đề xuất] chưa đạt «Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ» khi hết timebox
-- Timebox: …
+- Timebox: 21/12/2026 (chủ kho, Cổng Đáng 13/12: «Cổng Đáng 1z: build · timebox: 21/12»)
