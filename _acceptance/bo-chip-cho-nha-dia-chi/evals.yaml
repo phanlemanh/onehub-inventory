@@ -1,0 +1,60 @@
+schema_version: 1
+feature_slug: bo-chip-cho-nha-dia-chi
+evals:
+  - id: E1
+    criterion: AC-4
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/bo-chip-cho-nha-dia-chi/rang/chay.sh E1
+    paths: [src/modules/listings/ui/use-filter-address.ts, tests/dang-nhap-giu-du-bo-loc.test.ts]
+    expected: "exit 0; tests/dang-nhap-giu-du-bo-loc.test.ts gọi hàm thật placeToWrite của use-filter-address.ts trên một ma trận viết sẵn, mỗi hàng một ca, số ca = số hàng (bảng ở design.md mục «Ma trận E1», 14 hàng: 6 ca đã ký của hàng dang-nhap-giu-du-bo-loc giữ nguyên lời và kết quả, cộng 8 hàng mới phủ năm lớp tương đương của Coverage (bảng «Ô của Coverage → hàng E1»)). Phép đo là quan hệ: giá trị trả về bằng đúng giá trị của hàng (chuỗi chỗ · null = bỏ place= · undefined = để nguyên). Hàng mới chính của AC-1: lúc mở {}, bộ lọc chỗ đã từng đổi, bây giờ {} , chỗ null → null. Hàng AC-4: lúc mở hai toà, đã từng đổi, bây giờ lại đúng hai toà, chỗ null → null. Đối chứng dương AC-2/AC-3: chưa từng đổi → undefined (ca đã ký dòng 194 và ca hai toà). Chiều đỏ trên cùng tệp, cùng ma trận: chạy trên use-filter-address.ts của main a4d0ce1b (chưa sửa) thì đúng hai hàng AC-1 và AC-4 đỏ với thông điệp ghim 'place= kept after the place filters moved', mười hai hàng còn lại xanh, exit 1 — nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bo-chip-cho-nha-dia-chi/rang/chay.sh E2
+    paths: [src/modules/listings/ui/use-filter-address.ts, tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts]
+    expected: "exit 0; tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts trên Postgres của dãy, chỉ ca «AC-1 · removing the Toà and Dự án chips…», khổ 1440, lặp 5 lần = 5 lượt xanh. Mỗi lượt: đăng nhập, mở /inventory không place=, CHỜ trang sống (lưới tương tác được, mục chỗ ở cột hai đã gắn bộ bấm của trang) rồi bấm một toà ở cột hai → địa chỉ mang place= của toà, mục ấy sáng, và dấu đặt trên cửa sổ trước khi bấm còn nguyên (đã chọn tại chỗ, không mở trang mới — thiếu dấu thì đỏ 'the building was picked by opening a new page, not in place'); bấm «Bỏ lọc Toà» rồi «Bỏ lọc Dự án» → poll từng chip tới khi chip Toà và chip Dự án đều mất (mỗi chip một phép chờ có thông điệp ghim), poll địa chỉ tới khi không còn place=, mục toà ở cột hai thôi mang aria-current (thông điệp ghim 'the building stayed lit after both place chips were removed') và mục đang sáng là «Tất cả hàng» (href /inventory, đúng như lúc mở trang); tải lại trang → dải lọc không có chip Toà hay Dự án và số đếm ở chân lưới bằng số căn mẫu đầy đủ (số biết trước từ dữ liệu mẫu, lớn hơn số căn của toà đã chọn). Chiều đỏ: chính tệp đã commit chạy trên use-filter-address.ts của main a4d0ce1b, 5 lượt → cả 5 đỏ (đã chờ trang sống nên lần chọn luôn đi đường tại chỗ, đúng đường lỗi; bấm trước khi trang sống là đường loc-loi-thuong từng xanh may) ở phép chờ địa chỉ thôi mang place= với thông điệp ghim 'place= kept after both place chips were removed' — nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bo-chip-cho-nha-dia-chi/rang/chay.sh E3
+    paths: [src/modules/listings/ui/use-filter-address.ts, tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts]
+    expected: "exit 0; ca «AC-2 · two buildings» của tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts, khổ 1440, lặp 3 lần = 3 lượt xanh. Mỗi lượt: đăng nhập thẳng vào /inventory mang hai place= (khoá toà S1.03, S1.05 của cây), chờ trang sống, gõ «<=50» vào ô lọc cột Giá chào, poll tới khi địa chỉ mang filter=Listing.listPrice:<=50 (bộ ghi đã ghi), rồi getAll('place') bằng đúng mảng lúc mở; tải lại, vẫn bằng. Thông điệp ghim khi mất: 'the opening place= values were dropped though no place filter changed'. Chiều đỏ trên cùng tệp: bộ ghi cố ý bật cờ «đã từng đổi» khi BẤT KỲ bộ lọc nào đổi (so cả bộ lọc thay vì phần chỗ) → cả 3 lượt đỏ với thông điệp ghim — nhật ký evidence/e2e-do-co-sai.txt; trên main a4d0ce1b cả 3 xanh (đối chứng: luật giữ cũ đúng ở ca này)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-3
+    covers: [AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bo-chip-cho-nha-dia-chi/rang/chay.sh E6
+    paths: [src/modules/listings/ui/use-filter-address.ts, tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts]
+    expected: "exit 0; ca «AC-3 · a place the tree does not hold» của tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts, khổ 1440, lặp 3 lần = 3 lượt xanh. Mỗi lượt: đăng nhập thẳng vào /inventory?place=[Nơi không có] (lúc mở lưới không lọc chỗ), chờ trang sống, gõ «<=50» vào ô lọc cột Giá chào, poll tới khi địa chỉ mang filter=Listing.listPrice:<=50, rồi getAll('place') bằng ['[Nơi không có]']; tải lại, vẫn bằng. Thông điệp ghim khi mất: 'the opening place= values were dropped though no place filter changed'. Chiều đỏ trên cùng tệp: bộ ghi cố ý bật cờ «đã từng đổi» khi bất kỳ bộ lọc nào đổi → cả 3 lượt đỏ với thông điệp ghim — nhật ký evidence/e2e-do-co-sai.txt; trên main a4d0ce1b cả 3 xanh (đối chứng)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bo-chip-cho-nha-dia-chi/rang/chay.sh E4
+    paths: [src/modules/listings/ui/use-filter-address.ts, tests/e2e-db/loc-loi-thuong.spec.ts]
+    expected: "exit 0; ca «AC-10 · a status entry changes only its column» của tests/e2e-db/loc-loi-thuong.spec.ts (không sửa tệp), khổ 1440, lặp 10 lần = 10 lượt xanh (0 đỏ), kể cả phép chờ địa chỉ thôi mang place= sau khi bỏ hai chip chỗ (dòng 355). Ca này chập chờn trên main vì lỗi của vòng: nhật ký chạy lặp 10 lần trên main a4d0ce1b ghi số lượt đỏ ở dòng 355 (tỉ lệ đo được, ít nhất 1); không có lượt đỏ nào trên main thì E4 chỉ là đối chứng không hồi quy, báo cáo phải nói vậy — evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-1
+    covers: [AC-1]
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/use-filter-address.ts]
+    expected: "exit 0; sàn thiết kế ở S4 không in mã màu thô nào trên tệp giao diện vòng chạm. Đây là lưới bắt buộc của kho cho mọi vòng chạm thư mục giao diện, KHÔNG phải bằng chứng cho AC-1: tệp vòng chạm không vẽ màu nào."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -1,0 +1,119 @@
+{
+  "feature_plain": "TRƯỚC KHI KÝ — một lỗi trong đúng phạm vi hàng này, lượt chấm 3 tìm ra: ở bước Ghép cột, khi người dùng chọn cột khác cho một dòng (ví dụ dòng «Giá chào» lấy cột khác), cột cũ tự về nhóm trường riêng; nếu máy chủ không nhận cột ấy làm trường riêng thì màn vẫn ghi nó là «Giữ», số câu còn hỏi vẫn là 0, và nút Áp bị chặn mà không nói cột nào, vì sao. Máy chủ không nhận trong hai trường hợp: tên cột trùng tên một trường chuẩn (như «Giá», «Mã căn»), hoặc sàn đã đủ 20 trường riêng. Điều tôi biết về tệp thật của sàn đầu: tệp thử dạng thật đi hết bước này mà không cột nào bị từ chối (5 trường riêng mới, sàn bắt đầu từ 0), nên lỗi chỉ hiện khi người dùng đổi cột của một dòng mà cột cũ mang tên trường chuẩn, hoặc khi sàn đã tích đủ 20 trường; tệp thật của anh tôi không có nên không nói chắc hơn được. Không có dữ liệu sai: lần nhập bị chặn, không dòng nào ghi. Bằng chứng lượt 3 không có ảnh màn ở trạng thái này. Hai lối: (A, máy khuyên) ký hàng này và mở một hàng sửa-sau-gộp cho lỗi ấy — vì lỗi không làm sai dữ liệu, sàn đầu khó gặp ở lần nạp đầu, và giữ được hạn 13/12; (B) trả lại để sửa trong hàng — hàng đã dùng hết ba lượt chấm, nên cần anh cho thêm một lượt (khoảng hai giờ máy). Ký là chọn A; trả là chọn B. Việc hàng này làm: bước Ghép cột hỏi theo thứ sản phẩm cần biết, máy đoán sẵn cột theo cả tên lẫn giá trị, nên tệp thật lần đầu chỉ còn vài câu thay vì mười sáu. Năm điều khác anh cần biết: (1) thêm một cột vào cơ sở dữ liệu (migration 036 — đổi từ 035 vì hàng 14a đã dùng số ấy), để mọi gói 200 dòng ghi theo cách ghép cột của cả tệp; (2) luật «tệp lần hai có hai cột đổi chỗ» của hàng nhập Excel đổi theo lời anh 12/12 «Nhận theo tên cột»; (3) một lần nạp mở trước bản cập nhật mà còn ghi dở thì màn nói đã ghi bao nhiêu dòng, giữ các dòng ấy và bảo nạp lại tệp; (4) sau khi lượt chấm 2 đạt, lượt ghim lại hồ sơ hàng nhập Excel bắt thêm hai lỗi do hàng này: bảng mới làm mất ô «Gọi cột này là … trên bảng» (nay vẽ lại, ảnh kèm) và một bài trình duyệt viết lại sai — đã sửa, chạy trọn bộ bài trình duyệt hàng nhập Excel ở mọi khổ xanh, lượt chấm 3 (lượt cuối) đạt, hồ sơ hàng nhập Excel đã ghim lại xanh; (5) hai đề xuất anh quyết sau, không sửa trong hàng: cho phép kiểm E7 của hàng này chạy trọn bộ bài trình duyệt hàng nhập Excel (lượt chấm 2 chỉ chạy một phần nên không bắt được hai lỗi trên), và sửa câu hỏi ảnh E18 của hàng nhập Excel vì nó còn tả cách cũ (cột chủ nhà bị chặn, «View» cần người) mà anh đã đổi ở Cổng Phạm vi hàng này. Hai phép kiểm bằng ảnh của hàng nhập Excel không chạy trong lượt ghim lại máy, mà hàng này chạm thứ chúng đo: E18 xem ảnh các bước nạp tệp mẫu (thanh năm bước, dấu của cột «View» và «SĐT chủ», số đếm ở Xem trước, màn Xong) — bước Ghép cột đã đổi nên câu hỏi phải viết lại theo bảng mới, tôi đề xuất viết lại ở hàng sửa-sau-gộp; E19 xem ảnh bảng hàng trống và sau khi nạp ba căn — hàng này chỉ đổi bước giữa, kết quả ba căn không đổi và bài trình duyệt nạp tệp ấy vào bảng hàng xanh trong lượt ghim lại, tôi đề xuất giữ nguyên và chụp lại ở buổi nghiệm thu chung.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ bày bước Ghép cột thành bảng «sản phẩm cần biết — lấy từ cột nào — ví dụ trong tệp — máy đoán thế nào», dòng cần người tô vàng."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ đoán cột theo giá trị khi tên cột không nói gì: phần đầu mã căn, giá, ngày, có/không, chọn một, số, chữ."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ lấy tên cho cột hỏng tên từ trang cùng dạng trong tệp, và máy chủ ghi đúng như màn hiện."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ biến cột không có trong chuẩn thành trường riêng của sàn, trong giới hạn 20 trường, 30 lựa chọn; phần dư giữ chữ gốc và nói rõ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ ghép mã căn từ ba cột toà, tầng, căn khi tệp không có cột mã căn."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chỉ hỏi cột mới khi sàn nạp lại tệp cùng dạng đã đổi vài cột."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ gom cột tên, số điện thoại chủ nhà và cột số thứ tự vào một dòng riêng, không nhập, không hỏi; máy chủ chặn mọi lời đưa chúng vào tin."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ đạt ngưỡng anh ký ở Hỏi-3 trên bộ tệp thử có đáp án."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ không làm mất ô nào: mọi ô có chữ hoặc thành giá trị của tin, hoặc được giữ chữ gốc kèm lý do."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Chưa làm khối «Tệp này nói về đâu?» và phần máy bổ sung theo chuẩn — hàng NT-D."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Chưa gộp cách viết khác nhau, tách ô nhiều nghĩa, đọc ngày và số kiểu Việt — hàng NT-C."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không dùng AI ở hàng này — hàng NT-E; chỗ mẫu ghi AI thì thành câu cho người hay trường riêng."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Chưa thêm trường chuẩn cho phân khu, dãy, ngày nhận hàng — NT-F và NT-G; tạm lưu trường riêng (Hỏi-2)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Hoàn tác lần nhập không xoá trường riêng lần nhập đã tạo — Quản trị sàn tự bỏ ở Cài đặt."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Bỏ phần màu tô, chữ gạch ngang, dòng ẩn — theo lời anh ở cổng này; ô của những dòng ấy nhập như mọi dòng."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi cách máy biết nghĩa một cột — mẫu nhập, nhãn của sàn, từ điển tên, trang khác, giá trị, ghép ba cột, trường riêng, chủ nhà, số thứ tự — mỗi cách một ca đo (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi loại giá trị máy đoán được, kể cả cột rỗng và cột quá 30 giá trị, mỗi loại một ca (AC-2, AC-4)."
+    },
+    {
+      "i": 2,
+      "p": "Khi hai cột tranh một thứ hay máy phân vân giữa hai thứ, máy hỏi chứ không tự đè (AC-2)."
+    },
+    {
+      "i": 3,
+      "p": "Trường riêng từ 0 tới đủ 20, và cột quá 30 giá trị (AC-4)."
+    },
+    {
+      "i": 4,
+      "p": "Đo ở bốn tầng: phép tính trên trình duyệt, màn, máy chủ có cơ sở dữ liệu, trình duyệt thật hai khổ màn (mọi tiêu chí)."
+    },
+    {
+      "i": 5,
+      "p": "Lần nhập đầu, nạp lại đúng tệp, nạp tệp đổi vài cột (AC-6, AC-8)."
+    },
+    {
+      "i": 6,
+      "p": "Mọi tệp thử của các hàng nhập tệp trước vẫn ghép như cũ (AC-8)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Máy đã tự nới luật cột chủ nhà cho «Ngân hàng» và «Xác nhận chủ nhà» — việc ấy là của anh. Đã rút lại: «Ngân hàng» thành trường riêng; «Xác nhận chủ nhà» vẫn bị luật cũ gói, thành Hỏi-4."
+    },
+    {
+      "i": 1,
+      "p": "Bảng ca đo thiếu vài trường hợp (cột rỗng, hai cột tranh một thứ, màu hay gạch chỉ ở một ô, đủ 20 trường). Đã thêm, bảng đủ 24 ca."
+    },
+    {
+      "i": 2,
+      "p": "Màu trong tệp thử dựng tay theo đặc tả, chưa qua Excel thật; tệp thật có thể ghi màu kiểu khác. Đã thêm ba cách ghi màu vào bảng đo; phần qua Excel thật để tệp của anh ở buổi nghiệm thu."
+    },
+    {
+      "i": 3,
+      "p": "Tên cột lấy từ trang khác chưa có phép đo ở máy chủ. Đã thêm ca nạp thật đọc lại cơ sở dữ liệu, kèm đối chứng."
+    },
+    {
+      "i": 4,
+      "p": "Bước chấm ảnh hỏi những điều nó không có gì để so. Đã cho nó so với bảng đáp án, bỏ vế «giống mẫu»."
+    }
+  ]
+}

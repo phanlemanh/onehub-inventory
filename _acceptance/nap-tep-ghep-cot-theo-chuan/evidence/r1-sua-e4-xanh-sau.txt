@@ -1,0 +1,19 @@
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/inspiring-moser-97a1e7
+
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a) 18 fields and 4 unknown columns: 2 new fields of their kinds, the 2 past the cap kept as written on every row 3061ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > control: a file with no unknown column creates no field 2697ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a2) a file of three batches: the new field is made from the whole file and every row's value lands, not the last batch's 11876ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a3) an import opened before migration 035 has no columns pinned: its batch is refused, nothing written 2699ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (b) tower, floor and stack columns: each listing is tied to the pending unit of its composed code 2618ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (c) the same file again with two columns renamed and one added: 0 questions on the shared names, a new template kept 2719ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (d) an Apply that sends the phone column into a field is 422 owner-column, standard or custom; nothing written 2562ms
+ ✓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (e) a header «11.5» borrows «Giá bán» from the other sheet of the same shape; a sheet of another shape lends nothing 5100ms
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > san khac khong thay (SP-1) > company A's new field and template are not seen by company B, whose own import makes its own field
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > bo tep thu qua cua: every cell with text of every file is a value or kept, through the preview door
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > break: the cells past the 20 custom fields taken out of the kept set are named as lost
+
+ Test Files  1 passed (1)
+      Tests  8 passed | 3 skipped (11)
+   Start at  17:36:08
+   Duration  33.72s (tests 99%, import 1%)
