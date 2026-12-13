@@ -7,6 +7,7 @@ import { PageState } from "@/components/templates/page-state";
 import { BangQuyenShowcase } from "./bang-quyen-va-nhat-ky";
 import { BehaviorShowcase } from "./behavior-showcase";
 import { ContactsShowcase } from "./contacts-showcase";
+import { HandoverProto } from "./khoa-nguoi-ban-giao";
 import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
 import InventoryPage from "../../inventory/page";
 
@@ -39,6 +40,7 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { state, columns, permission } = await searchParams;
   if (slug === CONTACTS_SLUG) return <ContactsShowcase searchParams={searchParams} />;
+  if (slug === "khoa-nguoi-ban-giao") return <HandoverProto />; // row 18a, Gate 1.5; removed before its evidence gate
   if (slug === PERMISSIONS_SLUG) return <BangQuyenShowcase searchParams={searchParams} />;
   if (slug === RECORD_SLUG) {
     const { khe } = (await searchParams) as { khe?: string };
