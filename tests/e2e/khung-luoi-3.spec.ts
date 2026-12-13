@@ -1190,12 +1190,20 @@ const THREE = current.listings.find(
       .length === 3,
 )!.id;
 
+/**
+ * From this width each listing is one line, its price and day shown whole; below it each takes two even lines (row VP10-3
+ * round 4, h-103: at 360 the line «Lần <n> · đang xem», the status and the price and day do not fit, measured 398 px of 328).
+ */
+const ONE_LINE_FROM = 414;
+
 interface ListingLine {
   label: string;
   tops: number[];
   height: number;
   current: boolean;
   link: boolean;
+  /** The price and day are cut short (their box is narrower than their words). */
+  cut: boolean;
 }
 
 async function readListings(page: Page): Promise<ListingLine[]> {
@@ -1216,6 +1224,7 @@ async function readListings(page: Page): Promise<ListingLine[]> {
           if (r.width > 0) tops.add(Math.round(r.top / 3) * 3);
       }
       const label = li.querySelector('[data-slot="listing-in-view"], [data-slot="listing-other"]');
+      const priceDay = li.querySelector<HTMLElement>('[data-slot="listing-price-day"]');
       return {
         label: label?.textContent?.trim() ?? "",
         tops: [...tops].sort((a, b) => a - b),
@@ -1224,6 +1233,7 @@ async function readListings(page: Page): Promise<ListingLine[]> {
         link:
           label?.getAttribute("data-slot") === "listing-other" &&
           label.querySelector("svg") !== null,
+        cut: priceDay === null || priceDay.scrollWidth > priceDay.clientWidth + 0.5,
       };
     }),
   );
@@ -1236,11 +1246,13 @@ function listingProblems(lines: ListingLine[], width: number): string[] {
     l.tops.filter((t, i) => i === 0 || t - l.tops[i - 1]! > 3).length;
   for (const l of lines) {
     const n = lineCount(l);
-    if (width >= 360 && n > 1) out.push(`listing «${l.label}» wraps to ${n} lines at ${width}`);
-    if (width < 360 && n !== 2)
+    if (width >= ONE_LINE_FROM && n > 1)
+      out.push(`listing «${l.label}» wraps to ${n} lines at ${width}`);
+    if (width < ONE_LINE_FROM && n !== 2)
       out.push(`listing «${l.label}» is ${n === 1 ? "one line" : `${n} lines`} at ${width}`);
+    if (l.cut) out.push(`listing «${l.label}» cuts its price and day at ${width}`);
   }
-  if (width < 360) {
+  if (width < ONE_LINE_FROM) {
     const heights = lines.map((l) => Math.round(l.height));
     if (Math.max(...heights) - Math.min(...heights) > 1)
       out.push(`listing heights differ at ${width}: ${heights.join(", ")}`);
@@ -1254,7 +1266,9 @@ function listingProblems(lines: ListingLine[], width: number): string[] {
 }
 
 test.describe("AC-8 · listings one line", () => {
-  test("AC-8 · listings one line from 360, two even lines at 320", async ({ page }) => {
+  test("AC-8 · listings one line from 414, two even lines below, price and day whole", async ({
+    page,
+  }) => {
     test.setTimeout(300_000);
     let measured = 0;
     for (const width of [320, 360, 414, 1024, 1440] as const)
@@ -1267,7 +1281,9 @@ test.describe("AC-8 · listings one line", () => {
     assertCount(measured, 10);
   });
 
-  test("AC-8 · red: a wider price block wraps at 414, one-line items at 320", async ({ page }) => {
+  test("AC-8 · red: a wider price block wraps at 414, one-line items at 320, price and day cut", async ({
+    page,
+  }) => {
     await open(page, `/inventory?record=${THREE}`, 414);
     await page.locator('[data-slot="listings-of-unit"] li').nth(2).waitFor();
     await suaTrang(page, () => {
@@ -1292,6 +1308,18 @@ test.describe("AC-8 · listings one line", () => {
     expect(oneLine.some((p) => /^listing «Lần \d+ · đang xem» is one line at 320$/.test(p))).toBe(
       true,
     );
+    // Cut short: the price and day of every listing squeezed to 40 px at 414.
+    await open(page, `/inventory?record=${THREE}`, 414);
+    await page.locator('[data-slot="listings-of-unit"] li').nth(2).waitFor();
+    await suaTrang(page, () => {
+      document
+        .querySelectorAll<HTMLElement>('[data-slot="listing-price-day"]')
+        .forEach((el) => (el.style.maxWidth = "40px"));
+    });
+    const cut = listingProblems(await readListings(page), 414);
+    expect(
+      cut.some((p) => /^listing «Lần \d+ · đang xem» cuts its price and day at 414$/.test(p)),
+    ).toBe(true);
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
 });
