@@ -1,0 +1,26 @@
+{
+ "heads": [
+  {
+   "t": "Liên hệ",
+   "vis": false
+  }
+ ],
+ "btns": [
+  {
+   "n": "Cột",
+   "x": 117,
+   "txt": ""
+  },
+  {
+   "n": "Toàn màn hình",
+   "x": 1359,
+   "txt": ""
+  }
+ ],
+ "regionCount": 0,
+ "footer": "50 dòng",
+ "cards": 0,
+ "scrollW": 1440,
+ "clientW": 1440,
+ "tracks": 4
+}

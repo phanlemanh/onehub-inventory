@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5b92f7ac104b730a254dfba87a78ae2fa03f7440
+verified_commit: 27c21ed2fe5be3bd0d29c8b43c7439a94addf38c
 human_signoff: Manh Phan 2026-12-03
 ---
 
@@ -280,3 +280,11 @@ sha: 8db2ea5adea8687ac26f94fafc5dba814df7f3bd · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-03, do sửa CI e2e-db: hộp thoại bị từ chối đóng không hỏi bỏ thay đổi
 run_id: repin-20261203T090018Z-58919
 sha: 5b92f7ac104b730a254dfba87a78ae2fa03f7440 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-13, do hoá cũ do sửa sau ký của VP10-3 (PR #307)
+run_id: repin-20261213T133248Z-48743
+sha: e5a91a1a49de3599465addb30b313a18af8b5e01 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ), E10 (khoá làn đổi môi trường chạy eval so pin cũ), E12 (khoá làn đổi môi trường chạy eval so pin cũ), E13 (khoá làn đổi môi trường chạy eval so pin cũ), E14 (khoá làn đổi môi trường chạy eval so pin cũ), E15 (khoá làn đổi môi trường chạy eval so pin cũ), E16 (khoá làn đổi môi trường chạy eval so pin cũ), E17 (khoá làn đổi môi trường chạy eval so pin cũ), E18 (khoá làn đổi môi trường chạy eval so pin cũ), E19 (khoá làn đổi môi trường chạy eval so pin cũ), E20 (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 4 — 2026-12-13, do hoá cũ khi gộp main (PR #263) vào nhánh VP10-3 (PR #307)
+run_id: repin-20261213T144414Z-80920
+sha: 27c21ed2fe5be3bd0d29c8b43c7439a94addf38c · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E6 (E6 không khai paths), E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e5a91a1 (paths không giao phần đổi, không chạy lại): E1←repin-20261213T133248Z-48743, E2←repin-20261213T133248Z-48743, E4←repin-20261213T133248Z-48743, E5←repin-20261213T133248Z-48743, E8←repin-20261213T133248Z-48743, E9←repin-20261213T133248Z-48743, E10←repin-20261213T133248Z-48743, E12←repin-20261213T133248Z-48743, E17←repin-20261213T133248Z-48743, E18←repin-20261213T133248Z-48743 · chạy lại theo phần đổi: E3 (vùng bị chạm: tests/e2e-db/nhap-excel.spec.ts), E7 (vùng bị chạm: tests/e2e-db/nhap-excel.spec.ts), E13 (lệnh trùng một suite chung — suite luôn chạy), E14 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E15 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E19 (mục paths không chứng được: tests/e2e/co-bieu-tuong.spec.ts), E20 (mục paths không chứng được: tests/e2e/hang-cong-cu-dien-thoai.spec.ts)

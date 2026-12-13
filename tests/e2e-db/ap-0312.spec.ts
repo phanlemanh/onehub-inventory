@@ -440,6 +440,10 @@ interface ToolbarButton {
   paint: string;
   pressed: boolean;
   bottom: number;
+  /** The height a finger can press: the button's own, or the 44 px area a touch target spills around it. */
+  tap: number;
+  /** Whether the button shows an icon beside or instead of its words. */
+  icon: boolean;
 }
 
 const clear = (color: string) =>
@@ -473,8 +477,42 @@ export function toolbarProblems(
   return out;
 }
 
-async function readToolbar(page: Page) {
-  const bar = page.locator('[data-slot="phone-toolbar"]').first();
+/**
+ * What keeps the two saves in the row under the phone toolbar from being one family with the toolbar (row VP10-3,
+ * Hỏi-9; owner 2026-12-13 «Lối 1 gọn, nút 36»): 36 px to the eye and a 44 px finger area, the type of «Lọc», an icon
+ * each, the main save in the primary colour and the other one with neither frame nor fill, all above the row's line.
+ */
+export function savesRowProblems(
+  saves: readonly ToolbarButton[],
+  toolbarFont: string,
+  rowBottom: number,
+  primary: string,
+): string[] {
+  const out: string[] = [];
+  for (const b of saves) {
+    if (Math.abs(b.height - 36) > 0.5) out.push(`${b.name} is ${b.height} px high, not 36`);
+    if (b.tap < 43.5) out.push(`${b.name} takes a finger on ${b.tap} px, not 44`);
+    if (b.fontSize !== toolbarFont)
+      out.push(`${b.name} sets ${b.fontSize}, the toolbar sets ${toolbarFont}`);
+    if (!b.icon) out.push(`${b.name} has no icon`);
+    if (b.bottom >= rowBottom) out.push(`${b.name} touches the row's bottom line`);
+    if (b.slot === "save-view-changes") {
+      if (b.paint !== primary)
+        out.push(`${b.name} is not in the primary colour: ${b.paint}, not ${primary}`);
+      continue;
+    }
+    if (!clear(b.border)) out.push(`${b.name} is outlined`);
+    if (!clear(b.background)) out.push(`${b.name} has a fill`);
+  }
+  return out;
+}
+
+/** The buttons of the phone toolbar, or of the row under it that holds the saves of a changed view (VP10-3, Hỏi-9). */
+async function readToolbar(
+  page: Page,
+  slot: "phone-toolbar" | "phone-toolbar-row" = "phone-toolbar",
+) {
+  const bar = page.locator(`[data-slot="${slot}"]`).first();
   // No hover and no colour still moving: read each button as it rests.
   await page.mouse.move(0, 0);
   await bar.evaluate((el) =>
@@ -515,6 +553,13 @@ async function readToolbar(page: Page) {
           paint: toPixel(s.backgroundColor),
           pressed: el.getAttribute("aria-pressed") === "true",
           bottom: r.bottom,
+          tap: Math.max(
+            r.height,
+            parseFloat(
+              getComputedStyle(el.closest('[data-slot="touch-target"]') ?? el, "::before").height,
+            ) || 0,
+          ),
+          icon: el.querySelector("svg") !== null,
         };
       });
   });
@@ -523,12 +568,14 @@ async function readToolbar(page: Page) {
 
 /**
  * Hand-written: the toolbar of a view as saved, and of an open view with unsaved changes, where the opener of a new view
- * gives its place to the two saves of row 2c (record ap-quyet-dinh-thiet-ke-0312, ledger line on E20).
+ * gives its place to the two saves of row 2c (record ap-quyet-dinh-thiet-ke-0312, ledger line on E20). Since row VP10-3
+ * (Hỏi-9, owner 2026-11-27) the two saves stand with their words in the row under the toolbar, not in it.
  */
 const TOOLBAR = {
   // Row IA-3 (G-0812-28): the views button stands before the saves, its icon alone, named «Góc nhìn».
   unchanged: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Thêm góc nhìn"],
-  changed: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Lưu thay đổi", "Lưu thành mới"],
+  changed: ["Lọc", "Nhóm theo Toà", "Góc nhìn"],
+  changedRow: ["Lưu thay đổi", "Lưu thành mới"],
 };
 
 test("hang cong cu dien thoai: the phone toolbar's buttons are one family", async ({ browser }) => {
@@ -574,6 +621,19 @@ test("hang cong cu dien thoai: the phone toolbar's buttons are one family", asyn
       scheme,
     ).toEqual(TOOLBAR.changed);
     expect(toolbarProblems(after.buttons, after.rowBottom, after.primary), scheme).toEqual([]);
+    // The two saves, in the row under the toolbar: one family with the toolbar's buttons, at 36 px to the eye.
+    const row = await readToolbar(page, "phone-toolbar-row");
+    console.log(
+      `hang cong cu (${scheme}, row): ${row.buttons.length} buttons ${JSON.stringify(row.buttons.map((b) => b.name))}`,
+    );
+    expect(
+      row.buttons.map((b) => b.name),
+      scheme,
+    ).toEqual(TOOLBAR.changedRow);
+    expect(
+      savesRowProblems(row.buttons, after.buttons[0]!.fontSize, row.rowBottom, row.primary),
+      scheme,
+    ).toEqual([]);
     await context.close();
   }
 });
@@ -587,6 +647,8 @@ test("hang cong cu dien thoai: red direction, an outlined secondary button is na
     paint: "0,0,0,0",
     pressed: false,
     bottom: 100,
+    tap: 44,
+    icon: true,
   };
   const outlined = [
     { ...base, name: "Lọc", border: "rgba(0, 0, 0, 0)" },
@@ -607,4 +669,18 @@ test("hang cong cu dien thoai: red direction, an outlined secondary button is na
   expect(toolbarProblems(pale, 120, "0,0,255,255")).toContain(
     "Lưu thay đổi is not in the primary colour: 0,0,255,204, not 0,0,255,255",
   );
+  // The saves row: a save 44 px to the eye with no icon, and one only 36 px to the finger.
+  const tall = [
+    { ...base, name: "Lưu thành mới", height: 44, icon: false, border: "rgba(0, 0, 0, 0)" },
+  ];
+  expect(savesRowProblems(tall, "14px", 120, "0,0,255,255")).toEqual([
+    "Lưu thành mới is 44 px high, not 36",
+    "Lưu thành mới has no icon",
+  ]);
+  const small = [
+    { ...base, name: "Lưu thành mới", height: 36, tap: 36, border: "rgba(0, 0, 0, 0)" },
+  ];
+  expect(savesRowProblems(small, "14px", 120, "0,0,255,255")).toEqual([
+    "Lưu thành mới takes a finger on 36 px, not 44",
+  ]);
 });

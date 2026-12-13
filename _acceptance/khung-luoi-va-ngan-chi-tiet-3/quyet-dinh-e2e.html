@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VP10-3 · quyết định sau lượt chấm 2</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --muted: #777; --warn: #b45309; --ok: #15803d; --bad: #b91c1c; }
+  body { font: 15px/1.55 system-ui, sans-serif; max-width: 860px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
+  .note { border-left: 4px solid var(--warn); padding: 8px 12px; background: #f59e0b14; margin: 12px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #8881; font-weight: 600; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 0.9em; }
+  pre { background: #8881; padding: 10px 12px; overflow-x: auto; }
+  img { max-width: 100%; border: 1px solid var(--line); }
+  figure { margin: 8px 0; } figcaption { font-size: 0.85em; color: var(--muted); }
+</style>
+<body>
+<h1>VP10-3 · Khung lưới Bảng hàng — quyết định sau lượt chấm 2</h1>
+<p class="muted">Trang này KHÔNG phải thẻ kit. Thẻ kit của lượt này không in khối «Lối ra» (khối ấy chỉ hiện ở trần số lượt hoặc khi một
+tiêu chí đỏ lặp lại; ở đây cái đỏ là bộ thử trình duyệt chung, mới lượt 2/3) và ghi «máy đang quay lại sửa code» — điều đó không
+đúng: không ai sửa ca này trong hàng. Thẻ kit: <code>card.html</code>; trang bằng chứng: <code>evidence-page.html</code> (cùng thư mục).</p>
+
+<h2>1 · Phán quyết của máy chấm</h2>
+<table>
+  <tr><th>Phần</th><th>Kết quả</th></tr>
+  <tr><td>Phán quyết</td><td class="bad">Trả lại (REJECT)</td></tr>
+  <tr><td>Lý do duy nhất</td><td>Bộ thử trình duyệt chung đỏ 1 ca, 2307 ca qua (lệnh <code>DATABASE_URL= make e2e</code>)</td></tr>
+  <tr><td>Tiêu chí của hàng</td><td class="ok">10 tiêu chí đo lại đều đạt (E1–E10); 3 tiêu chí giữ kết quả lượt 1 (E11–E13)</td></tr>
+  <tr><td>Lỗi trong hợp đồng</td><td class="ok">0</td></tr>
+</table>
+
+<h2>2 · Ca đỏ và cơ chế đo được</h2>
+<p>Ca đỏ: lưu kết quả cuộc gọi ở khổ 1024 (<code>tests/e2e/ghi-cuoc-goi.spec.ts:182</code>, «axe-goi»). Đúng ca này, cùng cơ chế, ở cả lượt 1 và lượt 2.</p>
+<table>
+  <tr><th>Đo được</th><th>Căn cứ</th></tr>
+  <tr><td>Huy hiệu của máy dev Next ở góc phải dưới nở thành «Compiling …» và đè lên nút «Lưu cuộc gọi», vốn nằm sát góc ấy ở khổ 1024</td><td>Khung màn hình trong bản ghi lượt chạy, 10:47:44.9 và 10:47:45.100</td></tr>
+  <tr><td>Huy hiệu nở TRƯỚC lúc bài thử ngắt mạng, nên không do ngắt mạng</td><td>Ngắt mạng lúc 10:47:45.119; huy hiệu đã trùm nút ở 10:47:45.100</td></tr>
+  <tr><td>Nguyên nhân làm huy hiệu báo «building» chưa chứng được</td><td>Bộ gác đếm 0 dòng biên dịch của máy dev trong lúc chạy bài; tệp duy nhất được ghi trong cây quanh lúc ấy được ghi 1,2 giây SAU khi huy hiệu nở</td></tr>
+  <tr><td>Thay đổi chữ của hàng không dời nút, và nút chưa bận lúc bị bấm</td><td>Hàng đổi chữ «Đang lưu» thành «Đang lưu…» ở hai tệp chữ của chế độ gọi (<code>call-copy.ts</code>, <code>call-result.tsx</code>); nút đọc «Lưu cuộc gọi» lúc bấm. Bài thử và vị trí nút không đổi.</td></tr>
+</table>
+<p class="muted">Lệnh: <code>git diff --stat origin/main...HEAD -- tests/e2e/ghi-cuoc-goi.spec.ts tests/e2e/nut-cho-so.ts tests/e2e/nut-cho-luat.ts 'src/modules/listings/ui/record-parts/call-*' src/modules/workspace/ui/call-session.ts</code>
+→ <code>call-copy.ts | 2 +-</code>, <code>call-result.tsx | 2 +-</code>.</p>
+
+<h2>3 · Ca này ở nơi khác (không có diff của hàng)</h2>
+<table>
+  <tr><th>Nơi chạy</th><th>Ca 182 ở khổ 1024</th><th>Ghi chú</th></tr>
+  <tr><td>Nhánh của hàng chuan-hoa-he-design (main <code>d5c4b9fe</code> cộng 9 dòng ở một tệp thử, không đụng chế độ gọi), Studio, sáng 13/12</td><td class="bad">Đỏ</td><td>Cùng cơ chế: lớp phủ của máy dev chặn cú bấm; bộ gác đếm 0 dòng biên dịch. Nhánh ấy KHÔNG chứa thay đổi của hàng này. Lượt ấy gọi tên ca này là chập chờn.</td></tr>
+  <tr><td>Đường nền đầu vòng của hàng này, trên main <code>e2f0e3d4</code>, Studio (13/12, 07:06)</td><td class="ok">Qua</td><td>Bước nền chạy trọn ba bộ kiểm của kho, có bộ thử trình duyệt, và cả ba thoát 0 (tệp <code>duong-nen.md</code>: bộ kiểm xanh, không đọc lại từ lần trước).</td></tr>
+  <tr><td>CI trên main <code>e2f0e3d4</code> và <code>d74769a0</code></td><td class="ok">Qua (khổ 1024 và 1440)</td><td>Ô e2e của CI trên main vẫn đỏ, vì những ca khác (màu trạng thái, cột thứ hai), không vì ca này.</td></tr>
+  <tr><td>Lượt chấm đường nền trong lượt 1 và lượt 2</td><td class="muted">Không chạy</td><td>Lượt ấy chỉ chạy lệnh của tiêu chí trên main, không chạy bộ thử trình duyệt chung (sổ chạy, dòng 25 và 51).</td></tr>
+</table>
+<p>Đọc số: ca này đỏ cả ở nhánh không có thay đổi của hàng, và qua ở main. Nên ca này chập chờn trên máy chấm, số đo không nghiêng về diff của hàng.</p>
+
+<h2>4 · Hai lỗi ngoài hợp đồng — chủ kho chọn</h2>
+<table>
+  <tr><th>Mục</th><th>Người dùng gặp gì</th><th>Máy đề xuất</th></tr>
+  <tr><td>Ngoài-1</td><td>Không gặp gì hôm nay. Nếu nút «Góc nhìn» biến mất khỏi thanh công cụ của góc nhìn đã đổi, một bài thử sẽ không thấy (bài thử khác vẫn canh nút này).</td><td>không sửa (wont-fix)</td></tr>
+  <tr><td>Ngoài-2</td><td>Không gặp hôm nay (dữ liệu mẫu không có căn có ảnh). Bài thử giữ thẻ điện thoại có ảnh tìm một dấu mà ô xám thật không mang, nên nếu ô xám quay lại cạnh ảnh thì bài ấy không bắt.</td><td>ghi giới hạn đã biết (known-limits)</td></tr>
+</table>
+
+<h2>5 · Lối ra</h2>
+<table>
+  <tr><th>Lối</th><th>Việc</th><th>Giá</th></tr>
+  <tr><td><b>A</b> (máy khuyên)</td><td>Nhận hàng; ca 182 ở khổ 1024 được gọi tên là đỏ sẵn ngoài hàng. Mở việc sửa ca chập chờn ngay sau mốc.</td><td>Không thêm lượt chấm. <span class="bad">Kit không có đường ký cho A</span>: báo cáo REJECT không ký được và ô «gate» của PR đòi PASS — chọn A nghĩa là chủ kho cho một lối gộp ngoài luật kit, và phải nói lối ấy.</td></tr>
+  <tr><td><b>B</b></td><td>Một PR riêng tắt huy hiệu dev trong cấu hình bộ thử trình duyệt (<code>devIndicators</code>), không đụng mã sản phẩm; gộp main; rồi chấm lượt 3 (lượt cuối kit cho).</td><td>Khoảng 60–90 phút Studio, sau hàng 14b và hàng L. Là lối duy nhất đi tới PASS theo luật kit.</td></tr>
+</table>
+<p>Vì sao máy khuyên A: số đo ở mục 3 không cho thấy diff của hàng gây ca đỏ. Nếu chủ kho không muốn mở lối gộp ngoài luật kit, B là lối an toàn.</p>
+
+<h2>Dòng trả lời mẫu</h2>
+<pre>VP10-3: lối ___; Ngoài-1: ___; Ngoài-2: ___</pre>
+<p class="muted">Lối: A hoặc B. Ngoài-1, Ngoài-2: a (ghi Known limits) · b (mở hợp đồng mới) · c (nâng phạm vi sửa ngay) · không sửa.</p>
+
+<h2>Khung màn hình</h2>
+<figure><img src="evidence/e2e-r2-1024-truoc.jpeg" width="800" height="600" alt="10:47:44.5: huy hiệu dev còn nhỏ ở góc phải dưới, nút Lưu cuộc gọi bấm được"><figcaption>10:47:44.5 — huy hiệu còn nhỏ; cú bấm này qua.</figcaption></figure>
+<figure><img src="evidence/e2e-r2-1024-sau.jpeg" width="800" height="600" alt="10:47:45.100: huy hiệu Compiling đè lên nút Lưu cuộc gọi"><figcaption>10:47:45.100 — «Compiling …» trùm nút; cú bấm kế bị chặn tới hết hạn.</figcaption></figure>
+</body>
+</html>

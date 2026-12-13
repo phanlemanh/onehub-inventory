@@ -15,6 +15,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -45,9 +46,10 @@ import { DataGridColumnVisibility } from "@/components/reui/data-grid/data-grid-
 import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTableRowExpand } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-table-virtual";
-import { Frame, FrameHeader, FramePanel } from "@/components/reui/frame";
+import { Frame, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +65,7 @@ import {
 } from "./column-kind";
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { CellEditor } from "./cell-editor";
+import { useScrollEdge } from "./scroll-edge";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
 import { FilterMark, FilterStrip, stripChips, type StripNote } from "./filter-strip";
 import { moneyDealsOf } from "./filter-words";
@@ -95,7 +98,7 @@ import {
   type RecordGuard,
   type RecordView,
 } from "./record-panel";
-import { RegionTitle, RegionToolbar } from "./region-header";
+import { RegionToolbar } from "./region-header";
 import { RowPickProvider, useRowPick, type RowPick } from "./row-pick";
 import { RowActions, type RecordAction } from "./row-actions";
 import {
@@ -206,6 +209,15 @@ const FLOAT_LABEL = "in-data-record-beside:sr-only";
 // Repeated under lg: so it beats the lg: height of the normal page, which would otherwise win from 1024 (AC-11).
 const FULL_SCREEN_HEIGHT_CLASS =
   "group-data-full-screen/region:h-(--region-full-height) lg:group-data-full-screen/region:h-(--region-full-height)";
+/**
+ * D2 (owner, BH session 2026-11-27, row VP10-3): the sideways scrollbar sits in its own 12 px track under the last row
+ * instead of lying on it, the track has a ground of its own, and the right edge fades while columns remain to its right
+ * (a layer over the grid, placed by what `useScrollEdge` reads from the viewport it watches).
+ */
+const GRID_EDGE_CLASS =
+  "relative data-edge-overflow:[&_[data-slot=data-grid-scroll-area]]:pb-3 [&_[data-slot=data-grid-scrollbar][data-orientation=horizontal]]:bg-muted";
+/** The vendor's scrollbar size, 12 px for the track of D2 (both scrollbars, as the prototype approved). */
+const GRID_EDGE_STYLE = { "--data-grid-scrollbar-size": "0.75rem" } as CSSProperties;
 const REGION_HEIGHTS = {
   // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
   // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
@@ -221,8 +233,12 @@ const REGION_HEIGHTS = {
   // Less the «Đang lọc» strip while it shows (row VP11-3), measured with its gap by the region (`--strip-height`).
   // The toolbar is measured the same way (row IA-3: it wraps at 1024 once the views button joins it), so the fixed part
   // leaves out its one row and gap, 36 px: 282 − 36 = 246 px, and the full screen's 160 − 36 = 124 px.
-  "--region-height": "calc(100dvh - 15.375rem - var(--strip-height, 0px))",
-  "--region-full-height": "calc(100dvh - 7.75rem - var(--strip-height, 0px))",
+  // D1 (owner, BH session 2026-11-27, row VP10-3): one frame and no visible title give back the title strip and the
+  // outer frame's padding and border, 47 px: 246 − 47 = 199 px, and 124 − 47 = 77 px. The grid still ends 16 px above
+  // the work area's bottom, which is the inset's 8 px margin above the screen's, and the page never scrolls (measured at
+  // 1024 × 768 and 1440 × 900).
+  "--region-height": "calc(100dvh - 12.4375rem - var(--strip-height, 0px))",
+  "--region-full-height": "calc(100dvh - 4.8125rem - var(--strip-height, 0px))",
 } as CSSProperties;
 
 const noSubscribe = () => () => undefined;
@@ -317,6 +333,28 @@ export interface RegionRowActions {
 
 /** How many leading data columns stay put while the grid scrolls sideways, after the row numbers. */
 export const FROZEN_COLUMNS = 2;
+
+/**
+ * Hỏi-8 (scope gate of row VP10-3): on the screen that asks for it (`lockFirstColumn`, the inventory), the first column,
+ * the unit's code, is always pinned, and nothing offers to unpin it. The header reads the column through this view,
+ * whose `getCanPin()` is false; with nothing else to put in a menu the supplier's header then draws a plain sort button,
+ * no menu (owner 2026-12-12, AC-6). The table keeps the real column, so the sticky pin stays. One view per column, so
+ * the header's memo keeps its identity.
+ */
+const pinLockedViews = new WeakMap<object, object>();
+function pinLocked<T extends object>(column: T): T {
+  const known = pinLockedViews.get(column);
+  if (known) return known as T;
+  const view = new Proxy(column, {
+    get(target, key) {
+      if (key === "getCanPin") return () => false;
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  pinLockedViews.set(column, view);
+  return view;
+}
 
 /** The keys the sheet grid moves by: pressed on a row's unit code, they go to the grid (ruling D-1211-19). */
 const GRID_KEYS = new Set([
@@ -861,6 +899,7 @@ export function DataRegion({
   unappliedFromAddress,
   rowSelection,
   addRow,
+  lockFirstColumn = false,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -933,6 +972,11 @@ export function DataRegion({
    * under the empty region's words; never while loading, after an error, or in the phone list.
    */
   addRow?: (ctx: AddRowContext) => ReactNode;
+  /**
+   * Hỏi-8 of row VP10-3: the first column stays pinned and nothing offers to unpin it; its header is a plain sort button.
+   * Only the inventory's unit code (AC-6); every other grid keeps the menu that pins and unpins its first column.
+   */
+  lockFirstColumn?: boolean;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -1216,7 +1260,7 @@ export function DataRegion({
   const headers = useMemo(
     () =>
       columns.map(
-        (column) =>
+        (column, index) =>
           helper.accessor((row: TableRow) => row[column.field], {
             id: column.field,
             header: ({ column: tableColumn }) => (
@@ -1230,7 +1274,7 @@ export function DataRegion({
                   )}
                 >
                   <DataGridColumnHeader
-                    column={tableColumn}
+                    column={index === 0 && lockFirstColumn ? pinLocked(tableColumn) : tableColumn}
                     title={column.header}
                     className={column.align === "right" ? "ms-auto" : undefined}
                   />
@@ -1245,7 +1289,7 @@ export function DataRegion({
             ),
           }).header,
       ),
-    [columns, options],
+    [columns, options, lockFirstColumn],
   );
 
   const recordAddress = record?.address;
@@ -1597,10 +1641,18 @@ export function DataRegion({
     start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
     end: [],
   }));
+  // Hỏi-8 (`lockFirstColumn`, the inventory): the row numbers and the first column lead the start side whatever the
+  // person pinned since, in that order. Every other grid keeps the person's pinning as before.
+  const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
+  const personStart = columnPinning.start ?? [];
+  const lockedPinning = pinnedTooWide
+    ? lockedStart
+    : [...lockedStart, ...personStart.filter((id) => !lockedStart.includes(id))];
+  const freePinning = pinnedTooWide
+    ? personStart.filter((id) => id === ROW_NUMBER_ID || id === firstField)
+    : personStart;
   const shownPinning: ColumnPinningState = {
-    start: pinnedTooWide
-      ? (columnPinning.start ?? []).filter((id) => id === ROW_NUMBER_ID || id === firstField)
-      : (columnPinning.start ?? []),
+    start: lockFirstColumn ? lockedPinning : freePinning,
     end: rowActions
       ? [...(columnPinning.end ?? []).filter((id) => id !== ROW_ACTIONS_ID), ROW_ACTIONS_ID]
       : (columnPinning.end ?? []),
@@ -1877,6 +1929,11 @@ export function DataRegion({
     (c) => !filterIsEmpty(filters[c.field]) && filterIsEmpty(cleared[c.field]),
   );
   const regionRef = useRef<HTMLElement>(null);
+  const titleId = useId();
+  const gridBox = useRef<HTMLDivElement>(null);
+  // Restarts the watch when the grid is drawn anew: a density switch keys the virtual body afresh, and the scroll area
+  // is drawn only once the rows have come.
+  const edge = useScrollEdge(gridBox, `${density}:${status}`);
   // The strip's height, gap included, taken off the grid's viewport so the page still does not scroll (row 2a's footer
   // in view): written straight on the region as a custom property, so a strip that wraps redraws nothing.
   // The `lead` row above the toolbar is measured into the same property (row IA-3): every measured box adds its height
@@ -1994,12 +2051,15 @@ export function DataRegion({
       </>
     );
   // The toolbar sits inside the grid when the grid shows, so its sheet tools reach the grid's table.
-  const toolbar = (tools: ReactNode) => (
+  // D1 (owner, BH session 2026-11-27): the count shows once, in the footer; full screen is the toolbar's last button.
+  const toolbar = (tools: ReactNode, trailing?: ReactNode) => (
     <RegionToolbar
       total={showsRows ? rows.length : undefined}
       shown={showsRows && narrowed ? shown.length : undefined}
       tools={tools}
       action={toolbarAction}
+      trailing={trailing}
+      showCount={false}
     />
   );
   const sheetTools =
@@ -2035,30 +2095,37 @@ export function DataRegion({
             </Button>
           }
         />
-        {/* From 768px only: on a phone the toolbar wraps and the phone has no full screen of its own (row 2b). */}
-        {canFullScreen ? (
-          <span className="hidden md:contents">
-            <Button
-              variant={fullScreen ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={fullScreen}
-              ref={fullScreenButtonRef}
-              data-slot="full-screen-toggle"
-              title={fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen}
-              onClick={toggleFullScreen}
-            >
-              {fullScreen ? (
-                <Minimize2Icon aria-hidden="true" />
-              ) : (
-                <Maximize2Icon aria-hidden="true" />
-              )}
-              <span className={FLOAT_LABEL}>
-                {fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen}
-              </span>
-            </Button>
-          </span>
-        ) : null}
       </div>
+    ) : null;
+  // From 768px only: on a phone the toolbar wraps and the phone has no full screen of its own (row 2b). D1: an icon with
+  // its name for assistive tech and a hint on hover or focus (rule of row VP12, AC-6), last in the toolbar.
+  const fullScreenWords = fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen;
+  const fullScreenTool =
+    sheetTools && canFullScreen ? (
+      <span className="hidden md:contents">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant={fullScreen ? "secondary" : "outline"}
+                size="icon-sm"
+                aria-label={fullScreenWords}
+                aria-pressed={fullScreen}
+                ref={fullScreenButtonRef}
+                data-slot="full-screen-toggle"
+                onClick={toggleFullScreen}
+              />
+            }
+          >
+            {fullScreen ? (
+              <Minimize2Icon aria-hidden="true" />
+            ) : (
+              <Maximize2Icon aria-hidden="true" />
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{fullScreenWords}</TooltipContent>
+        </Tooltip>
+      </span>
     ) : null;
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
@@ -2246,7 +2313,7 @@ export function DataRegion({
             data-slot="toolbar-box"
             className="@container/toolbar empty:hidden"
           >
-            {toolbar(sheetTools)}
+            {toolbar(sheetTools, fullScreenTool)}
           </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
@@ -2254,19 +2321,41 @@ export function DataRegion({
         </div>
         {/* Row 16: the screen's strip for the ticked rows, across the region under its toolbar. */}
         {rowSelection?.strip}
-        <DataGridContainer>
-          <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
-            {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
+        <div
+          ref={gridBox}
+          data-slot="data-region-grid"
+          data-edge-overflow={edge.overflow || undefined}
+          data-edge-fade={edge.fade || undefined}
+          className={GRID_EDGE_CLASS}
+          style={GRID_EDGE_STYLE}
+        >
+          <DataGridContainer>
+            <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
+              {/* Keyed by density: the virtual body keeps the estimate it started with for rows it has not measured, so a
                 switch from normal to dense rows must start it again or the run's height (and its last rows) go wrong. */}
-            <div
-              data-slot="data-region-scroll-content"
-              onKeyDownCapture={onGridKeyDownCapture}
-              onPasteCapture={cellEdit?.paste ? onPasteCapture : undefined}
-            >
-              <DataGridTableVirtual key={density} estimateSize={ROW_HEIGHT_PX[density]} />
-            </div>
-          </DataGridScrollArea>
-        </DataGridContainer>
+              <div
+                data-slot="data-region-scroll-content"
+                onKeyDownCapture={onGridKeyDownCapture}
+                onPasteCapture={cellEdit?.paste ? onPasteCapture : undefined}
+              >
+                <DataGridTableVirtual key={density} estimateSize={ROW_HEIGHT_PX[density]} />
+              </div>
+            </DataGridScrollArea>
+          </DataGridContainer>
+          {edge.fade ? (
+            <span
+              aria-hidden="true"
+              data-slot="scroll-fade-end"
+              className="pointer-events-none absolute top-0 right-(--fade-right) bottom-(--fade-bottom) w-10 bg-linear-to-r from-transparent to-background"
+              style={
+                {
+                  "--fade-right": `${edge.right}px`,
+                  "--fade-bottom": `${edge.bottom}px`,
+                } as CSSProperties
+              }
+            />
+          ) : null}
+        </div>
         <div
           data-slot="region-footer"
           className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-3 py-2"
@@ -2327,6 +2416,7 @@ export function DataRegion({
             : ""
         }
         data-full-screen={fullScreen || undefined}
+        aria-labelledby={titleId}
         style={REGION_HEIGHTS}
         className={`group/region mr-(--record-pinned,0px) flex min-w-0 flex-col bg-background ${PINNED_EDGE_CLASS}`}
       >
@@ -2347,7 +2437,10 @@ export function DataRegion({
             data-layout={twoLayouts ? "phone" : undefined}
             className={cn("-mx-4 min-w-0", twoLayouts && "md:hidden")}
           >
-            <h2 className="sr-only">{title}</h2>
+            {/* One id per page: the table's heading names the region whenever the table is drawn too. */}
+            <h2 id={isPhone ? titleId : undefined} className="sr-only">
+              {title}
+            </h2>
             {status === "partial" ? (
               <div className="px-4 pb-2">
                 <RegionPartial onRetry={onRetry} />
@@ -2357,14 +2450,20 @@ export function DataRegion({
           </div>
         ) : null}
         {phoneList && isPhone && gridShown ? null : (
+          // D1 (owner, BH session 2026-11-27): one frame, the panel's own border, and no visible title; the region keeps
+          // its heading for screen readers and is named by it.
           <Frame
-            className={cn("min-w-0", twoLayouts && gridShown && "max-md:hidden")}
+            variant="ghost"
+            className={cn(
+              "min-w-0 gap-0 bg-transparent p-0",
+              twoLayouts && gridShown && "max-md:hidden",
+            )}
             data-layout={twoLayouts && gridShown ? "table" : undefined}
           >
-            <FrameHeader>
-              <RegionTitle title={title} />
-            </FrameHeader>
             <FramePanel className="flex min-w-0 flex-col gap-3 p-0">
+              <h2 id={titleId} className="sr-only">
+                {title}
+              </h2>
               {gridShown ? null : <div className="px-3 pt-3 empty:hidden">{toolbar(null)}</div>}
               {status === "partial" && rows.length > 0 ? (
                 <div className="px-3">

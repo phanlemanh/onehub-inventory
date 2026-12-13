@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at bf1111dde356. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 093da68edde2. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -8,7 +8,7 @@ Written from the design ledgers at bf1111dde356. Do not change it here: change a
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
@@ -19,13 +19,14 @@ Written from the design ledgers at bf1111dde356. Do not change it here: change a
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
+- **OutsidePhoneToolbar** (organism), `src/components/candidate/phone-list.tsx`
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, strip, filterCount, count, group, more, rowAction, sort, onOpen, noMatch
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
 - **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus, draft, guardRef
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
-- **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, showCount
+- **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, trailing, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
 - **RegionLoading** (molecule), `src/components/candidate/region-state.tsx`: columns, rows, onCancel
 - **RegionEmpty** (molecule), `src/components/candidate/region-state.tsx`: why, action
