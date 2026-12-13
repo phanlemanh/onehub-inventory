@@ -110,6 +110,7 @@ describe("tap-cap-bang-tich", () => {
     expect(got).toEqual(want);
     expect(outside).toEqual({
       proto: "dev",
+      "proto-ghi-cuoc-goi": "dev",
       "proto-permitted-actions": "dev",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
@@ -229,7 +230,7 @@ describe("thanh-ben-khop-so-man", () => {
       "/contacts",
       "/inventory",
       "/nhap-tep",
-      "/sent",
+      // Row 16a (Hỏi-3): «Đã gửi» left the menu; its screen keeps its address and its register row.
       "/settings/admin-log",
       "/settings/appearance",
       "/settings/companies",

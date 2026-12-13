@@ -404,7 +404,7 @@ export function listingRecord(
             />
           ),
         footer: words ? (
-          // Row 14 (AC-8): the list agent keeping the unit gets «Ghi cuộc gọi»; everyone else keeps AskListAgent.
+          // Row 14 (AC-8): the list agent keeping the unit gets the call button (`RecordOwnerCall`); everyone else keeps AskListAgent.
           (full?.keepers ? full.keepers[view.id] : sampleKeeperOf(view.id))?.kind === "viewer" &&
           callable(data?.listings.find((l) => l.id === view.id)) ? (
             <RECORD_CALL_FOOTER.Component

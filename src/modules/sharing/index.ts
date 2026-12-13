@@ -18,3 +18,17 @@ export {
   type NotSendableWhy,
   type SendPick,
 } from "./pick";
+export {
+  floorBand,
+  PUBLIC_UNIT_FIELDS,
+  publicUnit,
+  publicUnitText,
+  SHARE_PHOTOS_MAX,
+  sharePhotoFiles,
+  type FloorBand,
+  type PublicUnit,
+  type PublicUnitField,
+  type PublicWords,
+  type SharedPhoto,
+} from "./public-unit";
+export { customerCopies, type CustomerCopy } from "./customer-copy";

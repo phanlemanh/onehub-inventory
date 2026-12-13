@@ -1,0 +1,1958 @@
+[
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-light-tab1.png",
+  "cfg": "1440-col2gap",
+  "scheme": "light",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-light-tab2.png",
+  "cfg": "1440-col2gap",
+  "scheme": "light",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-light-tab3.png",
+  "cfg": "1440-col2gap",
+  "scheme": "light",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-dark-tab1.png",
+  "cfg": "1440-col2gap",
+  "scheme": "dark",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-dark-tab2.png",
+  "cfg": "1440-col2gap",
+  "scheme": "dark",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2gap-dark-tab3.png",
+  "cfg": "1440-col2gap",
+  "scheme": "dark",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-light-tab1.png",
+  "cfg": "1440-col2mo",
+  "scheme": "light",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-light-tab2.png",
+  "cfg": "1440-col2mo",
+  "scheme": "light",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-light-tab3.png",
+  "cfg": "1440-col2mo",
+  "scheme": "light",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-dark-tab1.png",
+  "cfg": "1440-col2mo",
+  "scheme": "dark",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-dark-tab2.png",
+  "cfg": "1440-col2mo",
+  "scheme": "dark",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1440-col2mo-dark-tab3.png",
+  "cfg": "1440-col2mo",
+  "scheme": "dark",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-light-tab1.png",
+  "cfg": "1024-col2gap",
+  "scheme": "light",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-light-tab2.png",
+  "cfg": "1024-col2gap",
+  "scheme": "light",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": false,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-light-tab3.png",
+  "cfg": "1024-col2gap",
+  "scheme": "light",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-dark-tab1.png",
+  "cfg": "1024-col2gap",
+  "scheme": "dark",
+  "tab": "Tính giá"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "true",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-dark-tab2.png",
+  "cfg": "1024-col2gap",
+  "scheme": "dark",
+  "tab": "Còn thiếu"
+ },
+ {
+  "panelW": 399,
+  "panel": {
+   "x": 617,
+   "y": 56,
+   "w": 399,
+   "h": 704
+  },
+  "resultTop": 305,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 633,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 821,
+    "y": 333,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 633,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 821,
+    "y": 373,
+    "w": 180,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "false",
+    "x": 636,
+    "y": 425,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 707,
+    "y": 425,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "true",
+    "x": 814,
+    "y": 425,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 633,
+   "y": 640,
+   "w": 367,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1024,
+  "dark": true,
+  "file": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/vigilant-bartik-fab8fe/.acceptance-runs/ghi-cuoc-goi/s4-ui/20261212053842/E2U-1024-col2gap-dark-tab3.png",
+  "cfg": "1024-col2gap",
+  "scheme": "dark",
+  "tab": "Lịch sử"
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "step4-before",
+  "scheme": "light",
+  "cfg": "step4"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": false,
+  "file": "step4-after",
+  "scheme": "light",
+  "cfg": "step4",
+  "modeAfter": 1
+ },
+ {
+  "panelW": 590,
+  "panel": {
+   "x": 842,
+   "y": 56,
+   "w": 590,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 100,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 858,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 1141,
+    "y": 313,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 858,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1141,
+    "y": 353,
+    "w": 275,
+    "h": 32
+   }
+  ],
+  "rows": 2,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 861,
+    "y": 405,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 932,
+    "y": 405,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 1039,
+    "y": 405,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 858,
+   "y": 772,
+   "w": 558,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "step4-before",
+  "scheme": "dark",
+  "cfg": "step4"
+ },
+ {
+  "panelW": 767,
+  "panel": {
+   "x": 665,
+   "y": 56,
+   "w": 767,
+   "h": 836
+  },
+  "resultTop": 285,
+  "resultH": 60,
+  "btns": [
+   {
+    "t": "Hạ giáH",
+    "x": 681,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Giữ giáG",
+    "x": 867,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Đã cọc / bánB",
+    "x": 1053,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   },
+   {
+    "t": "Không nghe máyK",
+    "x": 1238,
+    "y": 313,
+    "w": 178,
+    "h": 32
+   }
+  ],
+  "rows": 1,
+  "tabs": [
+   {
+    "t": "Tính giá",
+    "sel": "true",
+    "x": 684,
+    "y": 365,
+    "w": 67,
+    "h": 25
+   },
+   {
+    "t": "Còn thiếu1",
+    "sel": "false",
+    "x": 755,
+    "y": 365,
+    "w": 102,
+    "h": 25
+   },
+   {
+    "t": "Lịch sử",
+    "sel": "false",
+    "x": 862,
+    "y": 365,
+    "w": 62,
+    "h": 25
+   }
+  ],
+  "note": {
+   "x": 681,
+   "y": 772,
+   "w": 735,
+   "h": 64
+  },
+  "noteBelowResult": true,
+  "buttonsBelowNote": [],
+  "noteBottomVsPanelBottom": 56,
+  "pageOver": 0,
+  "bodyOver": 0,
+  "clipped": [
+   "Tính giá sw65/cw65 sh28/ch23",
+   "Lịch sử sw60/cw60 sh28/ch23"
+  ],
+  "vw": 1440,
+  "dark": true,
+  "file": "step4-after",
+  "scheme": "dark",
+  "cfg": "step4",
+  "modeAfter": 1
+ }
+]

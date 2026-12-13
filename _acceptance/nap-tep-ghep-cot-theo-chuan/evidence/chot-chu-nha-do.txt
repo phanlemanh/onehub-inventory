@@ -1,0 +1,5 @@
+# Doi chung AC-7 (viec 5): chot chan cot chu nha o cua nhap bi go tam thoi, 2026-12-11T13:33:42Z, commit goc 3c1cf368 + thay doi chua commit
+     × an owner column sent into a field is refused with 422 owner-column, standard or custom 19ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: owner column reached the import: expected 201 to be 422 // Object.is equality
+      Tests  1 failed | 8 skipped (9)

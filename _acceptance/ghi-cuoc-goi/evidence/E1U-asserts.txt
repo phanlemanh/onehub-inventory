@@ -1,0 +1,65 @@
+listing 1671b022-2d6a-58bf-914a-335f2793a201 Active kept by ListAgent; test person gcg-e1u-e1u-1797054117792@example.test
+1024-light BEFORE {"mode":null,"panelW":409,"panelL":607,"regionL":72,"regionW":944,"visibleTable":535,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+1024-light CALL {"mode":"call","panelW":399,"panelL":617,"regionL":72,"regionW":944,"visibleTable":545,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":400}],"foot":["Thôi","Lưu cuộc gọi"]}
+PASS 1024-light call mode on
+PASS 1024-light no sliding sheet/dialog [{"slot":null,"role":"dialog","name":"0503 · S1.05","w":400}]
+PASS 1024-light panel<=768 and <=3/5 region panel=399 region=944 cap=566.4
+PASS 1024-light table visible>=480 visible=545
+PASS 1024-light foot exactly Thôi + Lưu cuộc gọi ["Thôi","Lưu cuộc gọi"]
+PASS 1024-light no hscroll
+1024-light ESC-untyped {"mode":null,"panelW":409,"panelL":607,"regionL":72,"regionW":944,"visibleTable":535,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+PASS 1024-light Esc untyped back to reading
+PASS 1024-light width restored after Esc before=409 after=409
+1024-light THOI-typed ask: Bỏ thay đổi? | Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. | Bỏ thay đổi | Ở lại
+PASS 1024-light Thôi typed asks «Bỏ thay đổi?»
+1024-light AFTER-DISCARD {"mode":null,"panelW":409,"panelL":607,"regionL":72,"regionW":944,"visibleTable":535,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+PASS 1024-light leaving call restores width before=409 after=409
+1024-dark BEFORE {"mode":null,"panelW":409,"panelL":615,"regionL":72,"regionW":944,"visibleTable":543,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+1024-dark CALL {"mode":"call","panelW":399,"panelL":617,"regionL":72,"regionW":944,"visibleTable":545,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":400}],"foot":["Thôi","Lưu cuộc gọi"]}
+PASS 1024-dark call mode on
+PASS 1024-dark no sliding sheet/dialog [{"slot":null,"role":"dialog","name":"0503 · S1.05","w":400}]
+PASS 1024-dark panel<=768 and <=3/5 region panel=399 region=944 cap=566.4
+PASS 1024-dark table visible>=480 visible=545
+PASS 1024-dark foot exactly Thôi + Lưu cuộc gọi ["Thôi","Lưu cuộc gọi"]
+PASS 1024-dark no hscroll
+1024-dark ESC-untyped {"mode":null,"panelW":409,"panelL":607,"regionL":72,"regionW":944,"visibleTable":535,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+PASS 1024-dark Esc untyped back to reading
+PASS 1024-dark width restored after Esc before=409 after=409
+1024-dark THOI-typed ask: Bỏ thay đổi? | Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. | Bỏ thay đổi | Ở lại
+PASS 1024-dark Thôi typed asks «Bỏ thay đổi?»
+1024-dark AFTER-DISCARD {"mode":null,"panelW":409,"panelL":607,"regionL":72,"regionW":944,"visibleTable":535,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":410}],"foot":[]}
+PASS 1024-dark leaving call restores width before=409 after=409
+1440-light BEFORE {"mode":null,"panelW":511,"panelL":921,"regionL":72,"regionW":1360,"visibleTable":849,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+1440-light CALL {"mode":"call","panelW":590,"panelL":842,"regionL":72,"regionW":1360,"visibleTable":770,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":591}],"foot":["Thôi","Lưu cuộc gọi"]}
+PASS 1440-light call mode on
+PASS 1440-light no sliding sheet/dialog [{"slot":null,"role":"dialog","name":"0503 · S1.05","w":591}]
+PASS 1440-light panel<=768 and <=3/5 region panel=590 region=1360 cap=768
+PASS 1440-light table visible>=480 visible=770
+PASS 1440-light foot exactly Thôi + Lưu cuộc gọi ["Thôi","Lưu cuộc gọi"]
+PASS 1440-light no hscroll
+1440-light ESC-untyped {"mode":null,"panelW":511,"panelL":921,"regionL":72,"regionW":1360,"visibleTable":849,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+PASS 1440-light Esc untyped back to reading
+PASS 1440-light width restored after Esc before=511 after=511
+1440-light THOI-typed ask: Bỏ thay đổi? | Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. | Bỏ thay đổi | Ở lại
+PASS 1440-light Thôi typed asks «Bỏ thay đổi?»
+1440-light AFTER-DISCARD {"mode":null,"panelW":511,"panelL":921,"regionL":72,"regionW":1360,"visibleTable":849,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+PASS 1440-light leaving call restores width before=511 after=511
+1440-dark BEFORE {"mode":null,"panelW":511,"panelL":926,"regionL":72,"regionW":1360,"visibleTable":854,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+1440-dark CALL {"mode":"call","panelW":590,"panelL":842,"regionL":72,"regionW":1360,"visibleTable":770,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":591}],"foot":["Thôi","Lưu cuộc gọi"]}
+PASS 1440-dark call mode on
+PASS 1440-dark no sliding sheet/dialog [{"slot":null,"role":"dialog","name":"0503 · S1.05","w":591}]
+PASS 1440-dark panel<=768 and <=3/5 region panel=590 region=1360 cap=768
+PASS 1440-dark table visible>=480 visible=770
+PASS 1440-dark foot exactly Thôi + Lưu cuộc gọi ["Thôi","Lưu cuộc gọi"]
+PASS 1440-dark no hscroll
+1440-dark ESC-untyped {"mode":null,"panelW":511,"panelL":921,"regionL":72,"regionW":1360,"visibleTable":849,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+PASS 1440-dark Esc untyped back to reading
+PASS 1440-dark width restored after Esc before=511 after=511
+1440-dark THOI-typed ask: Bỏ thay đổi? | Chữ bạn vừa gõ chưa được lưu; bỏ thì mất, ở lại thì còn nguyên. | Bỏ thay đổi | Ở lại
+PASS 1440-dark Thôi typed asks «Bỏ thay đổi?»
+1440-dark AFTER-DISCARD {"mode":null,"panelW":511,"panelL":921,"regionL":72,"regionW":1360,"visibleTable":849,"hScroll":false,"dialogs":[{"slot":null,"role":"dialog","name":"0503 · S1.05","w":512}],"foot":[]}
+PASS 1440-dark leaving call restores width before=511 after=511
+414 {"mode":null,"panelW":414,"panelL":0,"regionL":0,"regionW":414,"visibleTable":0,"hScroll":false,"dialogs":[{"slot":"record-panel","role":"dialog","name":"0503 · S1.05","w":414},{"slot":"sheet-content","role":"dialog","name":"Kết quả cuộc gọi · S1.05 · 0503","w":311}],"foot":[]}
+414 sheet text: Kết quả cuộc gọi · S1.05 · 0503 | Hạ giá | H | Giữ giá | G | Đã cọc / bán | B | Không nghe máy | K | Thôi | Lưu
+PASS 414 result sheet opens (row 14)
+PASS 414 no call mode

@@ -66,6 +66,62 @@ export function pinAvailable(room: number): boolean {
   return room >= PIN_MIN_AREA;
 }
 
+/** The call mode's widest record, in px (row 14a, AC-1): wider than this the calc block gains nothing. */
+export const CALL_MAX_WIDTH = 768;
+/** The narrowest work area the call mode opens in: a 320 px record beside a 480 px grid. */
+export const CALL_MIN_AREA = PIN_MIN_AREA;
+/** The narrowest grid the call mode leaves beside the record. */
+export const CALL_GRID_FLOOR = PIN_MIN_GRID;
+
+/**
+ * The record's width in the call mode (row 14a, AC-1): three fifths of the work area, at most 768 px, and at least 480 px
+ * left for the grid in the data region `room`; never under the 320 px floor. It does not depend on how the record was
+ * shown before (floating, pinned, pinned at its widest), and it never changes the pin cookie.
+ */
+export function callWidth(area: number, room: number = area): number {
+  return Math.round(
+    Math.max(PIN_MIN_WIDTH, Math.min(CALL_MAX_WIDTH, area * PIN_MAX_SHARE, room - CALL_GRID_FLOOR)),
+  );
+}
+
+/** What the record column is before its width is chosen (row 14a, AC-1). */
+export interface RecordWidthInput {
+  /** The call mode holds the column. */
+  held: boolean;
+  pinned: boolean;
+  /** The pinned width, from the cookie or the float's width, already clamped. */
+  pinnedWidth: number;
+  floatingWidth: number;
+  area: number;
+  room: number;
+}
+
+/**
+ * The record column's width: the call width while the call mode holds it, whatever it was before; otherwise the pinned
+ * or the floating width, so letting go gives back exactly the width it had.
+ */
+export function recordWidth(x: RecordWidthInput): number {
+  if (x.held) return callWidth(x.area, x.room);
+  return x.pinned ? x.pinnedWidth : x.floatingWidth;
+}
+
+/**
+ * The data region's width without a pinned column: its own width plus the margin it gives up to the column. Here, not in
+ * the record panel, so a screen's part (the record's footer) reads it without importing the panel itself.
+ */
+export function regionRoom(): number {
+  const region = document.querySelector<HTMLElement>('[data-slot="data-region"]');
+  if (!region) return 0;
+  return (
+    region.getBoundingClientRect().width + (parseFloat(getComputedStyle(region).marginRight) || 0)
+  );
+}
+
+/** Whether the call mode is offered: the data region holds a 320 px record beside a 480 px grid. */
+export function callAvailable(room: number): boolean {
+  return room >= CALL_MIN_AREA;
+}
+
 function cookieValue(): string | undefined {
   if (typeof document === "undefined") return undefined;
   return document.cookie
@@ -100,4 +156,33 @@ export function useRecordPin() {
     for (const listener of listeners) listener();
   }, []);
   return { state, set };
+}
+
+// Row 14a (ghi-cuoc-goi, AC-1): a state of the record that needs its own width — the call mode — holds the column at
+// callWidth while it is open, floating or pinned alike, and lets it go back to the width it had. The hold is not a pin:
+// it writes no cookie, and the person's pinned width is the same after.
+const holdListeners = new Set<() => void>();
+let holding = false;
+
+function holdSnapshot(): boolean {
+  return holding;
+}
+
+function holdSubscribe(listener: () => void) {
+  holdListeners.add(listener);
+  return () => holdListeners.delete(listener);
+}
+
+function setHolding(next: boolean) {
+  if (holding === next) return;
+  holding = next;
+  for (const listener of holdListeners) listener();
+}
+
+/** Whether a state of the record holds the column at the call width, and the two ways to change it. */
+export function useRecordWidthHold(): { held: boolean; hold: () => void; release: () => void } {
+  const held = useSyncExternalStore(holdSubscribe, holdSnapshot, () => false);
+  const hold = useCallback(() => setHolding(true), []);
+  const release = useCallback(() => setHolding(false), []);
+  return { held, hold, release };
 }

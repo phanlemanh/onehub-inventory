@@ -106,6 +106,53 @@ describe("cua-http", () => {
     expect(await read("own")).toEqual([200, [{ userId: "u1", name: "[Tên]" }]]);
     expect((await read("forbidden"))[0]).toBe(403);
   });
+  // Row NT-B, AC-7: a request that sends an owner column (name, phone, «Xác nhận chủ nhà») into any field is refused
+  // at the door, a standard field and a custom field alike, before the store opens anything.
+  it("an owner column sent into a field is refused with 422 owner-column, standard or custom", async () => {
+    const headers = ["Mã căn", "SĐT", "Ngân hàng"];
+    const rows = [["A01-12-05", "0900 000 001", "Ngân hàng A"]];
+    const into = (target: unknown) => ({
+      ...OPEN,
+      headers,
+      rows,
+      choices: { columns: { 1: { target } }, values: {}, units: {} },
+    });
+    for (const target of [
+      { standard: "Listing.listPrice" },
+      { newField: { name: "SĐT chủ", kind: "text", options: [] } },
+      { custom: "ghi_chu" },
+    ]) {
+      const r = await handlers().open(post(into(target)));
+      expect(r.status, "owner column reached the import").toBe(422);
+      expect(await r.json()).toEqual({ error: "owner-column" });
+      const batch = await handlers().batch(
+        post({
+          headers,
+          rows,
+          choices: into(target).choices,
+          batchNo: 0,
+          rowOffset: 0,
+          last: true,
+        }),
+        "run-1",
+      );
+      expect(batch.status, "owner column reached the import").toBe(422);
+    }
+    // Control: dropping the owner column is what the step offers, and goes through.
+    expect((await handlers().open(post(into({ skip: true })))).status).toBe(201);
+    // The bank column is an ordinary column: sending it into a custom field is not refused.
+    const bank = {
+      ...OPEN,
+      headers,
+      rows,
+      choices: {
+        columns: { 2: { target: { newField: { name: "Ngân hàng", kind: "text", options: [] } } } },
+        values: {},
+        units: {},
+      },
+    };
+    expect((await handlers().open(post(bank))).status).toBe(201);
+  });
   it("an error inside answers 500 without the error's text", async () => {
     const h = createImportsHandlers({
       door: door("own") as never,

@@ -284,6 +284,8 @@ export interface ImportRun {
   batchHashes?: Record<string, unknown> | unknown[];
   /** When the file's unit attribute values of this import became the listings' own values from a file (row 3h): an import made since then is marked when it is made; an older one when the one-time reading reads it, so a run again skips it (migration 021).; ISO datetime */
   fileValuesReadAt?: string;
+  /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
+  columns?: Record<string, unknown> | unknown[];
 }
 
 /** The shape of a sheet a company imported — its column names in order — and where each column goes: a standard field, a custom field, or left out on purpose. The next sheet of the same shape needs no matching again. */
@@ -486,6 +488,27 @@ export interface Member {
   invitedBy?: string;
   /** ISO datetime */
   invitedAt?: string;
+}
+
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
+
+/** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
+export interface OwnerCall {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or the owner did not answer. */
+  outcome: OwnerCallOutcome;
+  /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
+  note?: string;
+  /** id of Member */
+  callerUserId: string;
+  /** The roles the person held in the company when the call was saved; a later role change leaves it. */
+  callerRoles: Record<string, unknown> | unknown[];
+  /** ISO datetime */
+  calledAt: string;
 }
 
 /** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
@@ -700,6 +723,9 @@ export interface CreateListingInput {
 export interface UpdateListingInput {
 }
 
+export interface RecordOwnerCallInput {
+}
+
 export interface ActivateListingInput {
 }
 
@@ -817,6 +843,8 @@ export interface ActionHandlers {
   createListing(input: CreateListingInput, ctx: ActionContext): Promise<void>;
   /** Change a listing's price, fees or details. */
   updateListing(input: UpdateListingInput, ctx: ActionContext): Promise<void>;
+  /** Record a call to the owner of a listing the person keeps. */
+  recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
@@ -1501,7 +1529,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
   {
@@ -1553,6 +1581,30 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: ["table listings update", "table listing_units update (upi)", "table listing_units update (open)", "table listing_pending_units update (open)", "table listing_pending_units update (moved_at)", "table listing_events insert"],
+    },
+  },
+  {
+    name: "recordOwnerCall",
+    description: "Record a call to the owner of a listing the person keeps.",
+    entity: "OwnerCall",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PATCH /api/v1/listings/[id]"],
+      db: ["table owner_calls insert"],
     },
   },
   {
@@ -2186,6 +2238,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
+  OwnerCall: ["note"],
   ShareLink: ["recipientName"],
 };
 

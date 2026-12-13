@@ -321,6 +321,11 @@ decisions:
     kind: closed
     source: "design/behaviors.md (quyết định 0024; khung ngăn nổi và đầu một dòng chủ kho chốt 2026-11-27, quyết định 0051)"
     check: "test:tests/behavior.test.tsx"
+  - id: record-call-width
+    layer: patterns
+    kind: formula
+    source: "design/patterns/ho-so-can.md (## Gọi: rộng nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480, không dưới 320; chỉ mở từ vùng 800; chủ kho «Chọn A» 2026-12-11, hàng 14a ghi-cuoc-goi)"
+    check: "test:tests/ghi-cuoc-goi-luat.test.ts"
   - id: row-selection-on-ask
     layer: patterns
     kind: closed

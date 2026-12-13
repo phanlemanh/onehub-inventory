@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "den": "820416bd40a968cdd9e6a7645dada12d3b7510f7",
+  "base": "f1fd3f1b2ed8bcc27caf9d0dd79ce9a6a6b38050",
+  "ghim": {
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "aa59d358b4db604835b24835133cc699516a094e",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "299a86f2baf00b0582527e3b58d7b87f4fc3398a",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "19bc6b20dc2c7fa37ca7f7bac9a1cb5974a8bb66"
+  },
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/listing-record-full.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [],
+  "ngoai_ban_do": 23,
+  "nhom": [
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

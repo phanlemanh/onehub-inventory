@@ -240,7 +240,12 @@ insert into luat_thu_hep values
    '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''updateListing''::text) IS NOT NULL) OR (app.allowed(''createListing''::text) IS NOT NULL)))'),
   -- 032_nhat_ky_quan_tri.sql (hàng 19a): the admin log is read with viewAdminLog (Hỏi-2); no role adds, changes or
   -- removes a line, only the triggers' writer function (Hỏi-5).
-  ('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)');
+  ('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)'),
+  -- 034_cuoc_goi_chu_nha.sql (hàng 14a): calls are read with viewListings; a call is added only under the person's own
+  -- id, by a list agent who keeps the listing.
+  ('owner_calls', 'owner_calls_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  ('owner_calls', 'owner_calls_insert_by_permission',
+   '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -2329,5 +2334,102 @@ begin
   perform pg_temp.phai_loi('dau-mo-so-hom-nay', 'select count(*) from owner_phone_reveals',
     'permission denied for table owner_phone_reveals');
   raise notice 'ok dau-mo-so-hom-nay — chỉ dấu hôm nay của chính người của phiên, ở sàn của phiên';
+end $$;
+rollback;
+
+-- 39. Calls to the owner (row 14a, hồ sơ ghi-cuoc-goi, AC-8; migration 034): A's calls show to A's people and to nobody
+--     else; a call is added only on a listing of the same company, under the person's own id, by a list agent who keeps
+--     that listing — not another list agent of A, not A's company admin; the note holds at most 500 characters; the
+--     API role cannot change or delete a call; a call leaves with its listing. Positive control: A's keeper adds one
+--     call with a 500-character Vietnamese note and reads it back.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a3', 'dau-chu-a2@example.test', '[Tên] 03'),
+  ('00000000-0000-4000-8000-0000000000a4', 'quan-tri-a@example.test', '[Tên] 04'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a3', '[Tên] 03', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] 04', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Active',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000b0001', '00000000-0000-4000-8000-00000000000b', 'Active',
+   '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000b0001', 'PriceKept',
+   '00000000-0000-4000-8000-0000000000b2', '{ListAgent}');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001', 'PriceLowered',
+     repeat('ạ', 500), '00000000-0000-4000-8000-0000000000a2', '{ListAgent}');
+  select count(*) into n from owner_calls;
+  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: đối chứng — đầu chủ sàn A thấy % cuộc gọi', n; end if;
+  -- A note past 500 characters, another person's id, B's company, B's listing: refused.
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''PriceKept'', '
+    'repeat(''ạ'', 501), ''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'')', 'owner_calls_note_check');
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''PriceKept'', '
+    '''00000000-0000-4000-8000-0000000000a3'', ''{ListAgent}'')', 'owner_calls_insert_by_permission');
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000b0001'', ''PriceKept'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'')', 'for table "owner_calls"');
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000b0001'', ''PriceKept'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''{ListAgent}'')', 'owner_calls_insert_by_permission');
+  -- Never changed, never deleted under the API role.
+  perform pg_temp.phai_loi('cuoc-goi-theo-san', 'update owner_calls set note = null',
+    'permission denied for table owner_calls');
+  perform pg_temp.phai_loi('cuoc-goi-theo-san', 'delete from owner_calls',
+    'permission denied for table owner_calls');
+  -- Another list agent of A who does not keep the listing: reads the call, adds none.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from owner_calls;
+  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: đầu chủ khác của sàn A thấy % cuộc gọi', n; end if;
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''NoAnswer'', '
+    '''00000000-0000-4000-8000-0000000000a3'', ''{ListAgent}'')', 'owner_calls_insert_by_permission');
+  -- A company admin: no call either.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  perform pg_temp.phai_loi('cuoc-goi-theo-san',
+    'insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', ''NoAnswer'', '
+    '''00000000-0000-4000-8000-0000000000a4'', ''{CompanyAdmin}'')', 'owner_calls_insert_by_permission');
+  -- Company B: sees its own call only; no company in the session: nothing.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from owner_calls where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: sàn B thấy % cuộc gọi của A', n; end if;
+  select count(*) into n from owner_calls;
+  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: đối chứng — sàn B không thấy cuộc gọi của chính mình'; end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from owner_calls;
+  if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: phiên chưa chọn sàn thấy % cuộc gọi', n; end if;
+end $$;
+reset role;
+-- A call leaves with its listing, and only that listing's calls.
+do $$
+declare n int;
+begin
+  delete from listings where id = '00000000-0000-4000-8000-0000000a0001';
+  select count(*) into n from owner_calls where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG cuoc-goi-theo-san: còn % cuộc gọi sau khi lần chào bị gỡ', n; end if;
+  select count(*) into n from owner_calls;
+  if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 1 - n; end if;
+  raise notice 'ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền';
 end $$;
 rollback;

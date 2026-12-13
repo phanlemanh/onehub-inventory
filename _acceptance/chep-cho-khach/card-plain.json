@@ -1,0 +1,96 @@
+{
+  "feature_plain": "Đầu khách tích căn trên Bảng hàng rồi chép phần công khai của từng căn để dán vào Zalo; trên điện thoại bấm «Gửi» để mở bảng chia sẻ kèm ảnh «Gửi được». Không còn tạo link.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ dựng chữ khách nhận ở máy chủ bằng luật ẩn, chỉ có chín trường công khai, đọc loại hình, phòng ngủ, diện tích, hướng, tầng như Bảng hàng (giá trị riêng của tin rao, không có thì giá trị Danh bạ): không mã căn, không số tầng, không người giữ căn, không chủ nhà, không ghi chú, không giá chốt, không pháp lý."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ ghi nấc tầng (theo lời chốt ở Hỏi-1), không bao giờ ghi số tầng; căn chưa có tầng thì bỏ hẳn phần tầng."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ để máy chủ chọn ảnh gửi kèm: trình duyệt chỉ nhận ảnh «Gửi được», ảnh bìa trước, nhiều nhất 10 ảnh, tên tệp không mang mã nào."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cho thấy trước đúng chữ khách nhận; «Chép» từng căn và «Chép tất cả» báo «Đã chép — dán vào Zalo để gửi.», căn đã chép có dấu, ngăn không còn ô link."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ mở bảng chia sẻ của điện thoại khi bấm «Gửi», kèm chữ và ảnh «Gửi được» của căn; người tự chọn người nhận và bấm gửi; máy không chia sẻ được tệp thì chỉ có «Chép»."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG ghi lần gửi nào khi chép hay gửi; bảng lần gửi và lần sửa cơ sở dữ liệu số 029 giữ nguyên."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ đổi ô «gỡ» trong vòng đời của link đã gửi theo lời chốt ở Hỏi-2 và xoá hàng 18 khỏi lộ trình."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ đặt mục «Đã gửi» của trình đơn theo lời chốt ở Hỏi-3."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ đúng chữ ở mọi trạng thái của ngăn trên bốn khổ màn, nút đủ to để bấm trên điện thoại (cao ít nhất 44 px, máy đo), không lỗi trợ năng ở nền sáng và tối; bảy trạng thái mới vào sổ màn ở bước làm, trước lượt chấm."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ bỏ căn đang giao dịch hay chưa đủ để rao khỏi phần chép và gói chia sẻ, chỉ nêu tên căn và lý do; một cửa duy nhất làm việc này cho mọi màn."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ cho thấy trong thẻ mỗi căn đúng các ảnh «Gửi được» sẽ đi kèm (ảnh bìa trước, nhiều nhất 10, không ảnh «Nội bộ») và — theo lời chốt ở Hỏi-5 — trên máy tính có «Tải ảnh» tải đúng các ảnh ấy; hàng ảnh, tệp tải và gói chia sẻ cùng lấy từ một cửa ảnh của máy chủ."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG làm trang khách hay link nội bộ (chờ quyết định riêng)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG gửi qua Zalo của sàn, không kèm ảnh khi chép trên máy tính, không lưu khách, không ghi lần gửi vào «Đã gửi» (để hàng Zalo sau)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG sửa lời luật «phần nội bộ không ra ngoài» trong tệp luật sản phẩm — việc của chủ kho."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG thêm lần sửa cơ sở dữ liệu nào và không đóng cửa ghi lần gửi."
+    }
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài hàng này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không quét thêm không gian tiêu chí: câu giao của hàng lộ trình và quyết định 0078 đã khoanh phạm vi; mười tiêu chí phủ đúng các vế của câu ấy."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Bản thiết kế đầu để trình duyệt nhận cả ảnh «Nội bộ» rồi tự lọc — đúng điều luật cấm. Đã sửa: máy chủ chọn ảnh bằng luật ảnh công khai sẵn có của hàng 15; bài đo đi qua cửa ảnh thật và đã thấy đỏ khi ảnh nội bộ lọt."
+    },
+    {
+      "i": 1,
+      "p": "Khuyến nghị tầng ba nấc lệch câu lộ trình (hai nấc cao hay thấp) mà không nói ra. Đã sửa: Hỏi-1 nói rõ độ lệch và trình cả hai lối."
+    },
+    {
+      "i": 2,
+      "p": "Căn không gửi được (đang giao dịch, chưa đủ để rao) chưa có tiêu chí nào canh. Đã sửa: thêm tiêu chí AC-10 (căn không gửi được không lọt) và bài đo viết trước, đã thấy đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Người duyệt chưa thấy mẫu chữ khách nhận. Đã sửa: mẫu chữ một căn nằm ngay trong Hỏi-1."
+    },
+    {
+      "i": 4,
+      "p": "Hai lời hứa của AC-4 (dấu «Đã chép» từng căn, câu về ảnh theo thiết bị) chưa có phép đo. Đã sửa: AC-4 nói rõ và bài đo đo cả hai."
+    }
+  ]
+}

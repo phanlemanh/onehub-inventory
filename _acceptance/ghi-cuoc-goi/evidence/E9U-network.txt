@@ -1,0 +1,24 @@
+200 document GET http://127.0.0.1:4560/login?next=%2F
+200 fetch POST http://127.0.0.1:4560/api/v1/auth/code
+200 fetch POST http://127.0.0.1:4560/api/v1/auth/session
+200 document GET http://127.0.0.1:4560/
+200 document GET http://127.0.0.1:4560/inventory?record=0505ac9e-af7c-5427-9a15-a5bccdd1090c
+200 fetch GET http://127.0.0.1:4560/api/v1/company/fee-schedule
+200 fetch GET http://127.0.0.1:4560/api/v1/company/fee-schedule
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/owners
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/owners
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/photos
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events
+FAILED GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events net::ERR_INTERNET_DISCONNECTED
+console.error Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+FAILED GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events net::ERR_INTERNET_DISCONNECTED
+console.error Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+FAILED GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events net::ERR_INTERNET_DISCONNECTED
+console.error Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events
+200 fetch PATCH http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/owners
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/owners
+200 fetch GET http://127.0.0.1:4560/api/v1/listings/0505ac9e-af7c-5427-9a15-a5bccdd1090c/events
+200 fetch GET http://127.0.0.1:4560/inventory?record=0505ac9e-af7c-5427-9a15-a5bccdd1090c&_rsc=ntoPyqJ4uaSvBsB_

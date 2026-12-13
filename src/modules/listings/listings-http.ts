@@ -24,6 +24,8 @@ import {
   type ListingRow,
 } from "./inventory-read";
 import { eventsOf } from "./events";
+import { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES } from "./owner-call";
+import { recordOwnerCall } from "./owner-calls";
 import { recordListingEvents } from "./record-events";
 import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
@@ -84,6 +86,19 @@ const UNIT_ATTRIBUTES = {
   sources: z.partialRecord(z.enum(UNIT_ATTRIBUTE_FIELDS), z.literal("File")).optional(),
 };
 
+/**
+ * A call's note (row 14a, Hỏi-5): composed (NFC) and trimmed, at most 500 characters a person sees — the table counts
+ * the same way (char_length) — and an empty note is none. A NUL, which the database's text refuses, is refused here.
+ */
+const NOTE = z.string().transform((raw, ctx) => {
+  const text = raw.normalize("NFC").trim();
+  if ([...text].length > OWNER_CALL_NOTE_MAX || text.includes("\u0000")) {
+    ctx.addIssue({ code: "custom", message: "note" });
+    return z.NEVER;
+  }
+  return text === "" ? null : text;
+});
+
 const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
@@ -117,6 +132,18 @@ const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
   // Row 3c, «Đã xác nhận với chủ nhà»: no value, only the confirmation and its event.
   z.object({ field: z.literal("ownerConfirmed") }).strict(),
+  // Row 14a: one saved call to the owner — its outcome, what the outcome needs, the details answered, a note.
+  z
+    .object({
+      field: z.literal("call"),
+      outcome: z.enum(OWNER_CALL_OUTCOMES),
+      listPrice: LIST_PRICE.optional(),
+      closePrice: z.number().int().optional(),
+      closeDate: z.iso.date().optional(),
+      details: z.object(DETAILS).strict().optional(),
+      note: NOTE.optional(),
+    })
+    .strict(),
   // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
   z
     .object({
@@ -284,6 +311,20 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
+          // Row 14a (AC-10): only a list agent who keeps an Active listing saves a call on it; the database checks the
+          // keeper and the role again on insert, and the whole save rolls back if it refuses.
+          if (change.field === "call") {
+            const roles = await c.query("select app.member_roles() as roles");
+            const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes(
+              "ListAgent",
+            );
+            if (
+              !mine ||
+              listing.listAgentKey !== door.ctx.userId ||
+              listing.standardStatus !== "Active"
+            )
+              return { kind: "forbidden" };
+          }
           // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
           if (
             input.via === "record-ready" &&
@@ -300,6 +341,11 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           if (change.field === "unit") {
             const moved = await moveUnit(c, id, row.upi, change.upi);
             if (moved) return { kind: "invalid", why: moved };
+          }
+          // «No answer» (row 14a): the call only — the listing, its version and its history stay as they are.
+          if (change.field === "call" && change.outcome === "NoAnswer") {
+            await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
+            return { kind: "saved", listing: l };
           }
           const r = await c.query(
             `update listings
@@ -351,6 +397,9 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
               ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
             }),
           );
+          // Row 14a: the call last, in the same transaction as the change and its events.
+          if (change.field === "call")
+            await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
           return { kind: "saved", listing: l };
         });
         switch (outcome.kind) {

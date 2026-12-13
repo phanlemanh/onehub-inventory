@@ -23,6 +23,9 @@ export const HISTORY_COPY = {
     DetailsChanged: "Đổi thông tin",
     OwnerConfirmed: "Xác nhận với chủ nhà",
   } satisfies Record<ListingEventKind, string>,
+  /** A call to the owner (row 14a): «Gọi chủ nhà · <outcome>», its note under it. */
+  call: (outcome: string) => `Gọi chủ nhà · ${outcome}`,
+  note: (text: string) => `«${text}»`,
   /** The person reading made it. */
   me: "Bạn",
   listingNumber: (n: number) => `Lần chào ${n}`,

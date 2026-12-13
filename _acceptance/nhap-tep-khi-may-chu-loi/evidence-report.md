@@ -7,92 +7,103 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 17b03e906631c0bf3acf393aef0f49d15ed210f3
-human_signoff:
+verified_commit: f8a6821240dfbe9ca10635b1517c769311d5dd4d
+human_signoff: Phan Le Manh 2026-12-12
 ---
 
 # Evidence Report: nhap-tep-khi-may-chu-loi
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS (mang từ vòng 2) |
-| E2 | AC-3 | script | PASS (mang từ vòng 3) |
-| E5 | AC-5 | script | PASS (mang từ vòng 4) |
-| E3 | AC-1 | ui-check | PASS (mang từ vòng 2) |
-| E4 | AC-1 | script | PASS (mang từ vòng 2) |
+| E1 | AC-1 | test | PASS |
+| E2 | AC-3 | script | PASS |
+| E5 | AC-5 | script | PASS |
+| E3 | AC-1 | ui-check | PASS |
+| E4 | AC-1 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-nhap-tep-khi-may-chu-loi-E1-r2
+  run_id: minted-nhap-tep-khi-may-chu-loi-E1-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh
-  verified_at: 2026-12-04T11:45:36Z
-  carried_from_round: 2
+  verified_at: 2026-12-12T00:38:09Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E1
+    __EXIT=0
 
 - eval: E2
-  run_id: minted-nhap-tep-khi-may-chu-loi-E2-r3
+  run_id: minted-nhap-tep-khi-may-chu-loi-E2-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh
-  verified_at: 2026-12-04T12:08:04Z
-  carried_from_round: 3
+  verified_at: 2026-12-12T00:38:09Z
   output: |
-    carry-forward tu round 3 — delta khong cham paths cua eval
+    bash _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh E2
+      2 passed (18.4s)
+    __EXIT=0
 
 - eval: E5
-  run_id: minted-nhap-tep-khi-may-chu-loi-E5-r4
+  run_id: minted-nhap-tep-khi-may-chu-loi-E5-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nhap-tep-khi-may-chu-loi/rang/chay.sh
-  verified_at: 2026-12-04T12:39:21Z
-  carried_from_round: 4
+  verified_at: 2026-12-12T00:38:09Z
   output: |
-    carry-forward tu round 4 — delta khong cham paths cua eval
-
-- eval: E3
-  run_id: minted-nhap-tep-khi-may-chu-loi-E3-r2
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-04T11:45:36Z
-  carried_from_round: 2
-  screenshot: evidence/E3-step1.png
-  observed: |
-    Đã mở từng ảnh bằng Read. (1) may-chu-loi-1024-sang: màn Nạp tệp, thanh 5 bước với bước 4 «Xem trước» đang chọn; dưới «Nhập cho Đầu chủ nào?» là câu «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.» (ngắt 2 dòng), cạnh đó nút viền trắng «Thử lại»; không có ô chọn trống; số dấu Giữ nguyên 14 / Máy sửa 0 / Cần người 1 / Chặn 0 còn; chân bước có «Quay lại» và «Áp 3 dòng · 2 ô giữ chữ gốc». Nền sáng, chữ đọc rõ. (2) may-chu-loi-1440-toi: cùng nội dung và cùng câu lỗi máy chủ trên nền tối, nút «Thử lại» có viền, thanh bước, số dấu, hai nút chân bước đủ; đọc rõ. (3) mat-mang-1024-sang: câu «Chưa tải được danh sách đầu chủ — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; các bước đã làm không mất.» (3 dòng), nút «Thử lại» cạnh đó; không ô chọn trống; thanh bước, số dấu, chân bước còn. Ghi chú nhỏ: nút này có nền xám nhạt (khả năng là trạng thái hover của nút viền) nhưng vẫn thấy viền khi phóng to. (4) mat-mang-1440-toi: cùng câu mất mạng trên nền tối, nút viền «Thử lại», thanh bước, số dấu, chân bước đủ; đọc rõ. (5) thu-lai-xong-1440-sang: không còn câu lỗi nào; đúng chỗ câu lỗi là ô chọn Đầu chủ (placeholder «Nhập cho Đầu chủ nào?» với mũi tên); thanh bước, số dấu và chân bước còn nguyên. Khớp Expected.
-  network_observed: n-a (driver)
-  output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    Chấm chung một lệnh với E2 (cùng ca «danh sach dau chu loi», 1024 và 1440).
+      2 passed (18.4s)
+    __EXIT=0
 
 - eval: E4
-  run_id: minted-nhap-tep-khi-may-chu-loi-E4-r2
+  run_id: minted-nhap-tep-khi-may-chu-loi-E4-r7
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-04T11:45:36Z
-  carried_from_round: 2
+  verified_at: 2026-12-12T00:38:09Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    node "$R/scripts/design-floor-khuon.mjs" --kiem --root .
+    __EXIT=0
+
+- eval: E3
+  run_id: minted-nhap-tep-khi-may-chu-loi-E3-r7
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-12T00:38:09Z
+  screenshot: evidence/E3-step1.png
+  observed: |
+    I opened all five frames with Read. Each is a copy of a committed evidence image at commit f8a68212, with no dev server or browser needed. step1 is may-chu-loi-1024-sang, step2 may-chu-loi-1440-toi, step3 mat-mang-1024-sang, step4 mat-mang-1440-toi and step5 thu-lai-xong-1440-sang.
+
+    step1 (server error, 1024, light): the five-step bar is complete and step 4 "Xem trước" is the current one. Under the title "Nhập cho Đầu chủ nào?" the line reads «Chưa tải được danh sách đầu chủ — lỗi máy chủ. Bấm Thử lại; các bước đã làm không mất.». Beside it is a bordered "Thử lại" button. The counts of marks (Giữ nguyên 14, Máy sửa 0, Cần người 1, Chặn 0) are present, and so are the preview table and the footer buttons "Quay lại" and "Áp 3 dòng · 2 ô giữ chữ gốc". No empty select. The text is readable on the light background.
+
+    step2 (server error, 1440, dark): same content and layout on a dark background. The error text is white and clearly legible, the "Thử lại" button is bordered, and the step bar, counts and footer buttons are all there. No empty select.
+
+    step3 (network lost, 1024, light): the step bar and step 4 are intact. The line reads «Chưa tải được danh sách đầu chủ — mất kết nối mạng. Kết nối lại rồi bấm Thử lại; các bước đã làm không mất.», wrapped over three lines. The "Thử lại" button is beside it with a faint border and a grey fill. The counts, table and footer buttons are all present. No empty select.
+
+    step4 (network lost, 1440, dark): same wording and layout, readable on dark. The "Thử lại" button is bordered, and the step bar, counts and footer are intact. No empty select.
+
+    step5 (after retry, 1440, light): at the exact place of the error line there is a select box with the placeholder "Nhập cho Đầu chủ nào?" and a chevron. There is no error sentence anywhere. The step bar, counts, table and footer buttons are all there.
+
+    Every frame matches Expected. One small point: in step3 the "Thử lại" button looks grey-filled where the other frames show it white, probably a hover or focus state. I do not count that against the criterion.
+  network_observed: n-a (driver)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-make_check-r5
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-make_check-r7
   exit_code: 0
-  verified_at: 2026-12-04T13:05:01Z
+  verified_at: 2026-12-12T00:38:09Z
 
 - cmd: npm run build
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-build-r5
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-build-r7
   exit_code: 0
-  verified_at: 2026-12-04T13:05:01Z
+  verified_at: 2026-12-12T00:38:09Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-DATABASE_URL_make_e2e-r5
+  run_id: minted-nhap-tep-khi-may-chu-loi-SUITE-DATABASE_URL_make_e2e-r7
   exit_code: 0
-  verified_at: 2026-12-04T13:05:01Z
+  verified_at: 2026-12-12T00:38:09Z
 
 ## Known limits
 
@@ -102,20 +113,12 @@ human_signoff:
 
 carried tu round 4 — baseline khong do lai round nay
 
-Không có eval nào không-phân-biệt được liệt kê.
+Khong co eval khong-phan-biet duoc liet ke. Baseline round nay khong do (evals.yaml khong doi tu lan baseline cuoi, round 4), nen field baseline cua tung eval ghi n-a.
 
 ## Variance
 
-none — every multi-run eval is uniform
-
-## Judge
-
-Không có judgment item: mọi eval là máy (test, script, ui-check); không có panel được đề xuất và không có human_override cần điền.
+none — every eval is deterministic (runs: 1) and uniform
 
 ## Iterations
 
-Round 1: lần đầu chạy, các eval của vòng 1 được ghi vào run-log.
-Round 2: E1, E3, E4 chạy lại và xanh sau bản sửa picker.
-Round 3: E2 chạy lại và xanh trên Postgres của dãy.
-Round 4: thêm E5 (cặp lớp dữ liệu của AC-5), E5 xanh; lệnh make check của vòng này đỏ và được sửa ở vòng sau.
-Round 5: make check, npm run build, e2e xanh trên verified_commit; E1-E5 mang sang từ vòng gốc, delta không chạm paths của các eval.
+Round 7: E1, E2, E3, E4, E5 deu xanh, ba lenh suite xanh; khong eval nao hong, khong muc nao cho nguoi phan xu.

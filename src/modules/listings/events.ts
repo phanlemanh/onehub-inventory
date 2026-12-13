@@ -113,6 +113,13 @@ export function eventsOf(
   ctx: EventsContext = {},
 ): ListingEventDraft[] {
   if (change.field === "ownerConfirmed") return [{ kind: "OwnerConfirmed", change: {} }];
+  // Row 14a: «price kept» is a confirmation with the owner, as «Đã xác nhận» is; whatever else the call changed (its
+  // details) follows by the same comparison as any edit.
+  if (change.field === "call" && change.outcome === "PriceKept")
+    return [
+      { kind: "OwnerConfirmed", change: {} },
+      ...eventsOf(before, after, { field: "details" }, ctx),
+    ];
   const price: Record<string, FieldTrace> = {};
   const status: Record<string, FieldTrace> = {};
   const details: Record<string, FieldTrace> = {};

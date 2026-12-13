@@ -153,6 +153,56 @@ describe("RecordHistory", () => {
     expect(two.container.textContent).toContain("Lần chào 2");
   });
 
+  it("shows a call to the owner among the events by time, above the events of the same save, its note under it", async () => {
+    const at = "2026-11-28T09:05:00.000Z";
+    answer({
+      events: [
+        ev({ occurredAt: "2026-11-29T08:00:00.000Z", kind: "DetailsChanged", change: {} }),
+        ev({ occurredAt: at }),
+        ev({ occurredAt: "2026-11-20T08:00:00.000Z", kind: "Created" }),
+      ],
+      calls: [
+        {
+          outcome: "NoAnswer",
+          note: null,
+          actorRoles: ["ListAgent"],
+          isMe: true,
+          calledAt: "2026-11-25T02:00:00.000Z",
+          listingNumber: 1,
+        },
+        {
+          outcome: "PriceKept",
+          note: "Chủ hẹn tuần sau",
+          actorRoles: ["ListAgent"],
+          isMe: false,
+          calledAt: at,
+          listingNumber: 1,
+        },
+      ],
+      startedOn: null,
+      truncated: false,
+    });
+    const { container } = render(<RecordHistory {...props()} />);
+    await waitFor(() => expect(container.querySelector("[data-history=ready]")).not.toBeNull());
+    const lines = [...container.querySelectorAll("[data-history-item]")].map(
+      (n) => n.textContent ?? "",
+    );
+    const call = (code: "OwnerCallPriceKept" | "OwnerCallNoAnswer") =>
+      `Gọi chủ nhà · ${label(code)}`;
+    expect(lines).toHaveLength(5);
+    expect(lines[0]).toContain("Đổi thông tin");
+    expect(lines[1], "the call stands above the confirmation of the same save").toContain(
+      call("OwnerCallPriceKept"),
+    );
+    expect(lines[1]).toContain("«Chủ hẹn tuần sau»");
+    expect(lines[1]).toContain(label("ListAgent"));
+    expect(lines[2]).toContain("Xác nhận với chủ nhà");
+    expect(lines[3]).toContain(call("OwnerCallNoAnswer"));
+    expect(lines[3]).toContain("Bạn");
+    expect(lines[3]).not.toContain("«");
+    expect(lines[4]).toContain("Tạo lần chào");
+  });
+
   it("says where the history begins and when it was cut", async () => {
     answer({ events: [ev()], startedOn: "2026-11-29T18:30:00.000Z", truncated: true });
     const { container } = render(<RecordHistory {...props()} />);

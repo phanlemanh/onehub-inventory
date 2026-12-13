@@ -1,0 +1,9 @@
+ten: CallMissing
+tep: src/modules/listings/ui/record-parts/call-missing.tsx
+nguon: tao-tay
+nhu_cau: hoi-muc-con-thieu
+mo_ta: Danh sách mục còn thiếu của căn để hỏi chủ nhà — mỗi mục một dòng với vài lựa chọn sẵn và «Gõ khác…», chọn bằng số 1–9, Delete bỏ; khoá lại khi chủ không nghe máy
+ho_so: ghi-cuoc-goi
+duyet: 2026-12-12
+searched: checklist missing; toggle group options; radio card select option
+nearest: dialog-4

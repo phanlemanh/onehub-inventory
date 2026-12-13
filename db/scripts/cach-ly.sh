@@ -9,7 +9,7 @@
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 57 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 58 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -72,6 +72,7 @@ CA_SQL=(
   lich-su-theo-san
   gui-link-cach-ly
   dau-mo-so-hom-nay
+  cuoc-goi-theo-san
 )
 CA_LENH=(
   ap-hai-lan

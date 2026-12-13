@@ -17,6 +17,7 @@ import {
   tableOfShape,
   valuedRows,
   type BookSheet,
+  type Borrowed,
   type Merge,
   type Shape,
 } from "./shape";
@@ -50,6 +51,8 @@ export type ReadTable =
       /** Row NT-A: every sheet as read and the shape the table was built from, for the screen to offer the others. */
       book?: BookSheet[];
       shape?: Shape;
+      /** Row NT-B, GH3: the columns whose broken header took a name from a sheet of the same shape. */
+      borrowed?: Borrowed[];
     }
   | { ok: false; problem: ReadProblem };
 
@@ -373,11 +376,12 @@ export function readShape(book: readonly BookSheet[], shape: Shape | null): Read
       ? `${t.sheetLabel.slice(0, SHEET_LABEL_LIMIT - 1)}…`
       : t.sheetLabel;
   const used = new Set([shape.sheet, ...shape.merged]);
-  return finish(
+  const read = finish(
     { headers: t.headers, rows: t.rows },
     label,
     book.filter((s, i) => !used.has(i) && s.name !== null).map((s) => s.name!),
   );
+  return read.ok && t.borrowed.length > 0 ? { ...read, borrowed: t.borrowed } : read;
 }
 
 /**

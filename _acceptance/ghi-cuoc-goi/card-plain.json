@@ -1,0 +1,6 @@
+{
+  "feature_plain": "Đầu chủ đang gọi chủ nhà có thể ghi kết quả cuộc gọi, giá mới, các mục còn thiếu và ghi chú ngay trong hồ sơ căn, rồi lưu tất cả bằng một lần bấm.",
+  "decisions_plain": [
+    {"id": "d-20261211T235242Z-76", "p": "Ba phần của trạng thái Gọi (kết quả, khối tính giá, tab còn thiếu) dùng chung một bản nháp và một lần lưu nên được làm trong cùng một đợt sửa — đổi lại, không có bước trung gian nào chạy riêng được."}
+  ]
+}

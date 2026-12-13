@@ -1,12 +1,14 @@
 "use client";
 // Slot of the unit record template (design/patterns/ho-so-can.md): the one button at the foot of the record, `record-footer`.
 // Filled by row 14 `hom-nay` (AC-8, Hỏi-4). Only that row edits this file; the record frame reads it through ./order.ts.
-// The list agent keeping a unit on offer (Active) gets «Ghi cuộc gọi», which opens the same call result panel as Today;
-// everyone else gets nothing here, and the frame keeps AskListAgent for them.
+// The list agent keeping a unit on offer (Active) gets the call button (`RecordOwnerCall`); everyone else gets nothing here, and the frame
+// keeps AskListAgent for them. Row 14a (AC-1): with a work area of 800 or more at the press, the button turns the record
+// to its call mode; narrower, it opens the same call result panel as Today.
 import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
@@ -17,6 +19,7 @@ import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
 import type { SampleKeeper } from "../../sample";
 
 import { CALL_COPY } from "./call-copy";
+import { enterCallMode } from "./call-mode-store";
 import { CallResultPanel, type CallListing } from "./call-result";
 
 export interface CallFooterProps {
@@ -29,7 +32,7 @@ export interface CallFooterProps {
 
 const words = (code: ConceptCode) => label(code);
 
-/** Whether the foot of the record carries «Ghi cuộc gọi»: the list agent who keeps a unit that is on offer. */
+/** Whether the foot of the record carries the call button (`RecordOwnerCall`): the list agent who keeps a unit that is on offer. */
 export function callFooterShown(
   roles: readonly string[],
   keeper: SampleKeeper,
@@ -52,7 +55,8 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           size="lg"
           className="w-full"
           data-action="updateListing"
-          onClick={() => setOpen(true)}
+          data-slot="record-call-open"
+          onClick={() => (callAvailable(regionRoom()) ? enterCallMode(listing.id) : setOpen(true))}
         >
           <PhoneIcon aria-hidden="true" />
           {CALL_COPY.open}

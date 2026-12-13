@@ -89,6 +89,47 @@ const NUT_BI_CHE = new Set([
   "not-found|khach|414",
 ]);
 
+/**
+ * The walks of the screens that read `?role=` on a computer, given 60 s too, by the same line: over 20 s on the e2e
+ * job. The list is drawn from the register's roles and ROLE_SCREENS, never written by hand.
+ *
+ * The sample Contacts joined ROLE_SCREENS on main (row 13a). On main runs 48737010193 and 48825648935 its walks took,
+ * at 1024 and 1440: ListAgent 21.8–25.8 s, BuyerAgent 22.3–26.3 s, TeamLead 28.4–34.4 s (cut at 30 s three times of
+ * four). CompanyAdmin took 16.5–17.8 s: it is under the line, and given 60 s with the others, since the list follows
+ * the register rather than a hand-kept exception.
+ *
+ * The sample grid (12-07): since VP11-2 each row of the grid holds an open button that shows under the pointer,
+ * icon-only, and on a computer the walk
+ * rests the pointer on every icon-only button to read its hint: 29 more on the sample grid, of 97 buttons read as
+ * ListAgent at 1440. On the e2e job these four walks took 17.2–18.5 s on main 850d9037 (run 47617443748) and 23.3–26.6 s
+ * at 1024 on 47e7d1d6, the merge of VP11-2 (run 47656011496). On d504e4df and 9539bd77 (runs 47667561614, 47711206012)
+ * the runner was 1.3–1.4 times slower on every spec file, with the same inputs: 28.0–28.3 s for the walks that passed,
+ * the others cut at 30 s, and main red twice. Three of those seconds on d504e4df, six on 9539bd77 (so-chu-nha gave the
+ * record a second opener), were 3 s waits inside the record that ran out (dongLop, tests/e2e/nut-cho-do.ts), gone in
+ * the same change. What is left is worked out, not measured: 25 s on such a runner for the walks that passed and more
+ * for the others, against 30 s. What the walk asserts is not changed, and it is not retried.
+ */
+const KHO_MAY_TINH = ["1024", "1440"];
+const NUT_MO_MOI_DONG = new Set(
+  [...ROLE_SCREENS].flatMap((man) =>
+    ROLES.flatMap((vai) => KHO_MAY_TINH.map((kho) => `${man}|${vai}|${kho}`)),
+  ),
+);
+/**
+ * «contacts» × ListAgent, BuyerAgent and TeamLead at 414, given 60 s by the same line (owner, 12-12, Hỏi-1 of
+ * _acceptance/e2e-main-het-gio). On main runs 48737010193 and 48825648935: TeamLead 33.0 s and 32.6 s, cut at 30 s on
+ * both; BuyerAgent 23.6–27.0 s; ListAgent 22.4–25.2 s. CompanyAdmin took 16.9–17.1 s and keeps 30 s. Only the times
+ * are measured here, not why the walk is slow at this width. What the walk asserts is not changed, and it is not
+ * retried.
+ */
+const LIEN_HE_414 = new Set([
+  "contacts|ListAgent|414",
+  "contacts|BuyerAgent|414",
+  "contacts|TeamLead|414",
+]);
+/** Every walk given 60 s; the self-check below holds each entry to a walk of this lane. */
+const SAU_MUOI_GIAY = new Set([...NUT_BI_CHE, ...NUT_MO_MOI_DONG, ...LIEN_HE_414]);
+
 async function moTrang(page: Page, url: string): Promise<"sign-in" | "page"> {
   await page.goto(url);
   const where = await landing(page, url);
@@ -107,7 +148,7 @@ test.describe("may giu nut: lan khong phien", () => {
   for (const luot of LUOT) {
     test(`${luot.man} × ${luot.vai}`, async ({ page }, info) => {
       const kho = info.project.name;
-      if (NUT_BI_CHE.has(`${luot.man}|${luot.vai}|${kho}`)) test.setTimeout(60_000);
+      if (SAU_MUOI_GIAY.has(`${luot.man}|${luot.vai}|${kho}`)) test.setTimeout(60_000);
       const writes = gacGhi(page);
       if ((await moTrang(page, luot.url)) === "sign-in") {
         ghiTep(`${DI(kho)}/${luot.man}.${luot.vai}`, "giao");
@@ -150,7 +191,7 @@ test.describe("may giu nut: lan khong phien", () => {
     test.skip(info.project.name !== "360", "mot lan la du");
     const walks = new Set(LUOT.map((l) => `${l.man}|${l.vai}`));
     const widths = new Set(info.config.projects.map((p) => p.name));
-    const stray = [...NUT_BI_CHE].filter((key) => {
+    const stray = [...SAU_MUOI_GIAY].filter((key) => {
       const [man, vai, kho] = key.split("|");
       return !walks.has(`${man}|${vai}`) || !widths.has(kho!);
     });

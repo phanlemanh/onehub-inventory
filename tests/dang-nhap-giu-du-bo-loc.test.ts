@@ -212,3 +212,48 @@ describe("the grid's address writer keeps the places the page opened with", () =
     expect(placeToWrite(undefined, twoBuildings, {})).toBeUndefined();
   });
 });
+
+// Row bo-chip-cho-nha-dia-chi, eval E1 (rows 7-14 of the matrix in its design.md; rows 1-6 are the cases above, kept
+// word for word): the keep rule holds only while the place filters have NEVER left the ones the page opened with. The
+// fourth argument says they have. Break direction (evidence/do-truoc-khi-sua.txt): on the writer of main a4d0ce1b,
+// which reads no fourth argument, rows 7 and 8 are red with «place= kept after the place filters moved».
+describe("the grid's address writer stops keeping the opening places once the place filters moved", () => {
+  const PROJECT = "Listing.subdivisionName";
+  const BUILDING = "Listing.buildingName";
+  const twoBuildings = { [PROJECT]: ["Khu A"], [BUILDING]: ["S1.03", "S1.05"] };
+  const oneBuilding = { [PROJECT]: ["Khu A"], [BUILDING]: ["S1.03"] };
+  const MOVED = "place= kept after the place filters moved";
+
+  it("7 · opened with no place, a building picked then both chips removed: place= goes (AC-1)", () => {
+    expect(placeToWrite(null, {}, {}, true), MOVED).toBeNull();
+  });
+
+  it("8 · opened with two buildings, changed, then back to the same two: place= goes (AC-4)", () => {
+    expect(placeToWrite(null, twoBuildings, twoBuildings, true), MOVED).toBeNull();
+  });
+
+  it("9 · opened with no place, never moved: place= is left as it is (AC-3)", () => {
+    expect(placeToWrite(null, {}, {}, false)).toBeUndefined();
+  });
+
+  it("10 · opened with two buildings, never moved, another filter changed: place= is left (AC-2)", () => {
+    const now = { ...twoBuildings, "Listing.listPrice": "<=50" };
+    expect(placeToWrite(null, twoBuildings, now, false)).toBeUndefined();
+  });
+
+  it("11 · moved, and the filters now amount to one place: that place is written", () => {
+    expect(placeToWrite("Khu A›S1.03", {}, oneBuilding, true)).toBe("Khu A›S1.03");
+  });
+
+  it("12 · moved, the place not known yet: it stays unknown", () => {
+    expect(placeToWrite(undefined, twoBuildings, oneBuilding, true)).toBeUndefined();
+  });
+
+  it("13 · opened on one place of the tree, moved, back on it: that place is written", () => {
+    expect(placeToWrite("Khu A›S1.03", oneBuilding, oneBuilding, true)).toBe("Khu A›S1.03");
+  });
+
+  it("14 · opened with two buildings, moved and still different, no single place: place= goes", () => {
+    expect(placeToWrite(null, twoBuildings, {}, true)).toBeNull();
+  });
+});
