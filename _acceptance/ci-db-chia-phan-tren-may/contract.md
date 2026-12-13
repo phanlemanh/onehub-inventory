@@ -5,9 +5,9 @@ slug: ci-db-chia-phan-tren-may
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-13
 design_doc: _acceptance/ci-db-chia-phan-tren-may/design.md
 ---
 
