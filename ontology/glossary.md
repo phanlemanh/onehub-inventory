@@ -65,4 +65,5 @@ defines the concept; anything else is marked as our own. Every display label and
 | `ListingContractDate` | Ngày sàn nhận căn từ chủ để chào. RESO `ListingContractDate`. | RESO `OriginalEntryTimestamp` (lúc hàng vào hệ thống) | Ngày nhận hàng |
 | `PurchaseContractPrice` | Giá trên hợp đồng mua bán gốc của chủ căn. Riêng của ta. | RESO `OriginalListPrice` (giá chào ban đầu với môi giới); `listPrice` | Giá gốc hợp đồng |
 | `OwnerCall` | Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ: kết quả (một trong sáu), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc lưu. Ghi chú chỉ trả về cho người được xem số chủ nhà của căn. | ListingEvent — sổ việc chỉ thêm, không mang chữ tự do (quyết định 0057) | Cuộc gọi chủ nhà |
+| `MemberHandover` | Một lần Trưởng nhóm chuyển trọn căn và khách của một người đã khoá cho người đang làm; hoàn tác được. |  | MemberHandover |
 <!-- Add your terms above. Keep definitions to one sentence. -->
