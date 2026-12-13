@@ -120,7 +120,8 @@ Task 1).
   `evals.yaml`.
 - Modify: `tests/db/bang-quyen.db.test.ts`: cửa của bốn thao tác trong ma trận cửa (tệp chung với 18b, gộp theo thứ tự).
 - Modify: `_acceptance/khoa-nguoi-ban-giao/evals.yaml`: `paths` của các eval đang ghi `db/migrations/037_*.sql` đổi sang
-  `038_*.sql` (037 nay là tệp của 14b); một dòng sổ `S3` nêu lý do.
+  `038_*.sql` (037 nay là tệp của 14b). Thêm một dòng sổ `S3` nói rõ chỉ đổi phần mang kết quả sang lượt sau,
+  phép đo giữ nguyên, và một gạch trong Known limits ở `## Notes` của hợp đồng cho người chấm S4 (lời G).
 - Modify: bộ cách ly (`make cach-ly-dich` đọc nó): một ca cho `member_handovers` và một ca cho
   `member_handover_items`.
 
