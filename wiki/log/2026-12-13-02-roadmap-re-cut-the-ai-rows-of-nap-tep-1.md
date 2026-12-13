@@ -1,0 +1,1 @@
+roadmap: re-cut the AI rows of nap-tep-1 — NT-E becomes the first AI slice (column meaning, on NT-B only, milestone 2026-12-18), new NT-J carries AI on value groups with the confirmed file context, on NT-C and NT-D
