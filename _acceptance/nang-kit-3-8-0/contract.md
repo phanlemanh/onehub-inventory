@@ -59,7 +59,8 @@ của `CHANGELOG.md` của kit, phần «Kho tiêu thụ làm gì khi nhận»; 
   --base origin/main` như CI chạy, Then kit chạy là `v3.8.0`, đầu ra có dòng `pre-merge-check: rules ran=<r>` với r > 0, và
   trước chữ ký có ít nhất một dòng `VIOLATION`, mọi dòng đều gọi tên hồ sơ `nang-kit-3-8-0`; sau chữ ký Cổng Bằng chứng cùng
   lệnh 0 dòng `VIOLATION` (đo ở S5 bằng `gate-branch --signed`). (cross-layer) Nhật ký việc `gate` của lần chạy CI thật trên
-  đầu nhánh PR chỉ có sau khi đẩy (E11 khai không chạy); CI của PR là chốt, phiên đọc nó ở bước giao và ghi vào mô tả PR.
+  đầu nhánh PR chạy với `KIT_TAG v3.8.0` và in `rules ran=<r>` với r > 0 — đo ở S5 sau khi đẩy bằng E11 (`ci-run.mjs`, khai
+  không chạy ở S4 vì lần chạy ấy chỉ có sau khi đẩy); E11 thoát khác 0 thì PR không xin lời gộp.
 - AC-9: Given nhánh ở HEAD, When chạy `make check`, Then lệnh thoát 0.
 - AC-10: Given mỗi phép đo ở `_acceptance/nang-kit-3-8-0/rang/`, When chạy nó trên vật lành rồi trên một bản sao đã phá đúng
   điều nó canh, Then vật lành cho xanh và bản phá cho đỏ với thông điệp ghim trong `evals.yaml`.
@@ -109,10 +110,12 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
 
 - Known limits (khai trước): (1) máy cài sáu gói 3.7.0 — đúng bản kho đang ghim; hồ sơ đo kit theo thẻ, không đo bản cài;
   `kiem-ban-cai --may --ref v3.8.0` chỉ đạt sau khi máy cài 3.8.0, tức sau gộp. (2) Phần «sau chữ ký, 0 VIOLATION» của AC-8
-  chỉ đo được sau Cổng Bằng chứng. (3) E11 (nhật ký việc `gate` của CI trên đầu nhánh) khai không chạy: lần chạy ấy chỉ có
-  sau khi đẩy; CI của PR là chốt. (4) Không phép đo nào so `_acceptance/config.yaml` của HEAD với merge-base ngoài băm quanh
+  chỉ đo được sau Cổng Bằng chứng. (3) E11 (nhật ký việc `gate` của CI trên đầu nhánh) khai không chạy ở S4: lần chạy ấy chỉ
+  có sau khi đẩy; nó chạy ở S5 sau chữ ký, nên bằng chứng của nó không nằm trong báo cáo đã ký mà ở mô tả PR. (4) Không phép đo nào so `_acceptance/config.yaml` của HEAD với merge-base ngoài băm quanh
   lệnh `--kiem` của E12. (5) Sáu đổi hành vi không qua khoá của 3.8.0 không có tiêu chí; kit đo chúng trên hồ sơ của kit,
-  đợt đầu chạy bằng 3.8.0 là phép thử thật. (6) Nếu trước khi gộp phải gộp nhánh chính vào nhánh, commit gộp chạm `paths`
+  đợt đầu chạy bằng 3.8.0 là phép thử thật. Mục bấm gộp của NM8 không có khoá tắt: chi phí của nó (thêm lời gọi `gh`, hãm
+  60 giây mỗi PR đã ký chạm vùng cấm — tối đa 60 lời gọi một giờ cho mỗi PR như vậy, trên hạn mức GitHub chung của hai máy)
+  đi kèm lệnh nâng chủ kho đã giao; lối duy nhất tránh nó là không nâng. (6) Nếu trước khi gộp phải gộp nhánh chính vào nhánh, commit gộp chạm `paths`
   phủ cả kho của E8, E9 nên hồ sơ hoá cũ và phải ghim lại.
 - Sáu đổi hành vi không qua khoá (ghi chú phát hành): (1) mục bấm gộp của NM8 — mặc định, không có khoá tắt: đợt cho tự
   gộp có PR đã ký chạm vùng cấm nhận một mục chờ người trên hộp quyết định, và bộ phát lịch thêm lời gọi `gh` mỗi PR như vậy

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cli, fetchKit, git, mergeBase, repoRoot } from "./kit.mjs";
-import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, SETTINGS_CHANGED } from "./matrix.mjs";
+import { KEPT_PLUGIN, MARKETPLACE, NEW_KIT, PLUGINS, SETTINGS_CHANGED } from "./matrix.mjs";
 
 export function kitMarketplace(kitDir) {
   const m = JSON.parse(readFileSync(join(kitDir, ".claude-plugin/marketplace.json"), "utf8"));
@@ -23,6 +23,8 @@ export function judge(text, baseText, market) {
   const settings = JSON.parse(text);
   const src = settings.extraKnownMarketplaces?.[MARKETPLACE]?.source ?? {};
   if (market.name !== MARKETPLACE) return { ok: false, line: `settings: kit marketplace is ${market.name}, want ${MARKETPLACE}` };
+  if (market.plugins.join(",") !== [...PLUGINS].sort().join(","))
+    return { ok: false, line: `settings: kit marketplace lists ${market.plugins.length} plugins (${market.plugins.join(", ")}), want the ${PLUGINS.length} of the matrix` };
   if (src.source !== "github" || src.repo !== NEW_KIT.repo)
     return { ok: false, line: `settings: marketplace source is ${src.source}:${src.repo}, want github:${NEW_KIT.repo}` };
   if (src.ref !== NEW_KIT.tag) return { ok: false, line: `settings: marketplace not pinned to ${NEW_KIT.tag}` };

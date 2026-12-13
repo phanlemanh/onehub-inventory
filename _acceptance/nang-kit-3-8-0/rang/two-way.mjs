@@ -136,6 +136,17 @@ test("E1 settings (b): red when a second line changes", () => {
   redWith(settings.judge(`${JSON.stringify(s, null, 2)}\n`, baseSettings(), market()), "settings: differs from origin/main in 2 lines");
 });
 
+test("E1 settings (c): red when the kit marketplace does not list the six plugins of the matrix", () => {
+  const sound = soundSettings();
+  const m = market();
+  assert.equal(m.plugins.length, 6, "fixture: the real marketplace does not list six plugins");
+  redWith(
+    settings.judge(sound, baseSettings(), { ...m, plugins: [...m.plugins, "extra-plugin"].sort() }),
+    "settings: kit marketplace lists 7 plugins",
+  );
+  redWith(settings.judge(sound, baseSettings(), { ...m, plugins: [] }), "settings: kit marketplace lists 0 plugins");
+});
+
 // --- E2 tag --------------------------------------------------------------------------------------------------------
 test("E2 tag (a): red when the tag peels to another commit", async () => {
   await greenOnce("tag", () => tag.measure());
@@ -148,6 +159,22 @@ test("E2 tag (a): red when the tag peels to another commit", async () => {
 test("E2 tag (b): red on the plugin versions of v3.7.0", async () => {
   await greenOnce("tag", () => tag.measure());
   redWith(tag.judge({ peeled: NEW_KIT.sha, kitDir: fetchKit(OLD_KIT) }), "tag: acceptance-gate is 3.7.0, want 3.8.0");
+});
+
+test("E2 tag (c): red when diagram-design moves off 3.0.0", async () => {
+  await greenOnce("tag", () => tag.measure());
+  const real = fetchKit(NEW_KIT);
+  const files = {};
+  for (const p of ["acceptance-gate", "dispatch", "diagram-design", "feature-loop", "knowledge", "roadmap"]) {
+    const f = `plugins/${p}/.claude-plugin/plugin.json`;
+    files[f] = readFileSync(join(real, f), "utf8");
+  }
+  const sound = tempRoot(files);
+  assert.equal(tag.judge({ peeled: NEW_KIT.sha, kitDir: sound }).ok, true, "fixture: the copied plugin.json files are not green");
+  const f = "plugins/diagram-design/.claude-plugin/plugin.json";
+  const pkg = JSON.parse(files[f]);
+  pkg.version = "3.8.0";
+  redWith(tag.judge({ peeled: NEW_KIT.sha, kitDir: tempRoot({ ...files, [f]: `${JSON.stringify(pkg, null, 2)}\n` }) }), "tag: diagram-design is 3.8.0, want 3.0.0");
 });
 
 // --- E3 ci-line ----------------------------------------------------------------------------------------------------

@@ -16,7 +16,10 @@ nên một gói đợt khai chúng trước khi máy cài 3.8.0 thì bộ phát 
 Thẻ `v3.8.0` chưa có khi vòng mở (13/12, 06:07 UTC — `git ls-remote --tags`). Ghi chú phát hành nói thẻ gắn vào commit
 gộp của PR mốc; đỉnh nhánh chính của kit lúc soạn là `5c653064` (gộp PR #137) và mang mục 3.8.0 của `CHANGELOG.md`. Ma
 trận ghim `5c653064`; vòng KHÔNG ghim sha hay nhánh thay cho thẻ — hai dòng ghim chỉ đổi khi thẻ có, và phép đo E2 đòi thẻ
-bóc tới đúng commit của ma trận (lệch thì sửa ma trận trước khi chấm, không chấm trên đoán).
+bóc tới đúng commit của ma trận. Thẻ Cổng Phạm vi chỉ trình sau khi thẻ có và E2 xanh, nên mọi con số chủ kho duyệt (24
+tệp, 76/77 khoá, 8/8 mục cài, «lõi cổng không đổi») là số của chính thẻ. Thẻ gắn vào commit khác `5c653064`: máy tự sửa ma
+trận chỉ khi `git diff 5c653064..v3.8.0` nằm gọn trong `CHANGELOG.md` và các `plugin.json`; diff chạm tệp nào khác thì máy
+đo lại cả bảng tệp đổi, AC-6, AC-7 trên thẻ thật trước khi trình cổng và ghi điều đã đổi lên thẻ.
 
 ## Thay đổi
 
@@ -107,8 +110,10 @@ AC-6: `pre-merge-check.sh --recheck-all` trên merge-base bằng kit `v3.7.0` r�
   giành, không chấm chồng.
 - Máy cài sáu gói **3.7.0** — đúng bản kho đang ghim; phiên chạy chữ skill và kịch bản 3.7.0. Hồ sơ đo kit theo thẻ, kéo
   vào thư mục tạm ngoài kho, nên không lệ thuộc bản cài.
-- E11 (nhật ký việc `gate` của CI trên đầu nhánh) khai `status: not-run`: lần chạy CI của đầu nhánh chỉ có sau khi đẩy,
-  mà đẩy đến sau bước chấm. Phiên đọc CI của PR ở bước giao và ghi kết quả vào mô tả PR.
+- E11 (nhật ký việc `gate` của CI trên đầu nhánh) khai `status: not-run` ở S4: lần chạy CI của đầu nhánh chỉ có sau
+  khi đẩy, mà đẩy đến sau bước chấm. Ở S5, sau khi đẩy và CI xong, phiên chạy `ci-run.mjs` trên HEAD đã đẩy — nhật ký việc
+  `gate` phải in `KIT_TAG v3.8.0` và `rules ran` > 0; thoát khác 0 thì PR không xin lời gộp. Dòng nó in vào mô tả PR. AC-6
+  chứng hai kit in cùng lời phán, nên CI xanh một mình không nói kit nào đã chạy — vì thế phải đọc nhật ký.
 - Postgres: không phép đo nào của vòng cần.
 
 ## Phép đo
