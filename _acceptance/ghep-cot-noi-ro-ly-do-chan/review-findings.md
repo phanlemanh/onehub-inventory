@@ -1,15 +1,28 @@
+# Review findings: ghep-cot-noi-ro-ly-do-chan (round 4)
+
 ## Trong hợp đồng
 
-- **«Còn N câu» now counts the blocked rows a missing unit code column causes, contradicting the repo's existing question-count rule** — `src/modules/imports/ui/column-mapping.tsx:174` · medium · AC: AC-8
-  asksAt(t) treats any standard row whose column has mark === "block" as a question. When the file has no unit code column, mark.ts (lines 507-510) sets mark "block" / why "no-unit-column" on EVERY column not already blocked, and keeps each column's standard target. So every shown standard row that has a column (price is always shown, plus tower, area and so on) now adds 1 to `asks`, on top of the unitCode row. Example: headers ["Toà","Giá chào"] (tests/nhap-excel-ghep-cot.test.ts:115) used to show «Còn 1 câu» and now shows «Còn 3 câu». One answer (picking the unit code column) then drops it to 0. Before this commit those rows were already tinted, but the old count added only `unitBlocked ? 1 : 0` for this case. This breaks the rule the repo already states in tests/nhap-tep-ghep-cot-dap-an.test.ts:109-112: "A missing unit code column is one question of its own (the «Mã căn» row), on top of the blocked columns it causes". That measure deliberately leaves out `why === "no-unit-column"`. The question count is now defined two different ways (AGENTS.md: every business rule lives in one place). It also breaks the pattern held by tests/nhap-tep-ghep-cot-man.test.tsx:153 that answering one question lowers N by one. The comment on asksAt names only ties, a missing unit code and two columns sharing a field. It does not mention the no-unit-column cascade, and no test covers the no-unit case in the new count (cases 11 and 12 only cover same-target). Fix direction: exclude `current.why === "no-unit-column"` from the per-row ask (or from the tint and the count together, so N still equals the tinted rows), and add a case with no unit code column.
-- **«Còn N câu» counts the one missing-unit-code question once for every mapped standard field when the file has no unit-code column** — `src/modules/imports/ui/column-mapping.tsx:174` · medium · AC: AC-8
-  This is a regression in this round's fix (7825b5c8). When a file has no column mapped to the unit code, the matcher in mark.ts (lines 508-510) marks every column `block` with why `no-unit-column`, except owner columns and columns already blocked. That includes the price column and any other column the dictionary mapped to a standard field. The new `asksAt(t)` treats `columns.find((c) => isStandard(c, t))?.mark === "block"` as a question of its own, so every one of those rows now adds 1 to `asks`. Each such row shows the same text from `howOf`, M.why["no-unit-column"] = «Tệp chưa có cột mã căn — chọn cột», which is the unit-code row's question again. Picking the unit-code column clears all of them at once, and the price row cannot be answered on its own: moving price to «Tệp không có» makes it a custom field that is still blocked. Example: a file with no unit-code column but with price, area and direction columns the dictionary maps. Before the fix the badge read «Còn 1 câu» (`unitBlocked ? 1 : 0`). Now it reads «Còn 4 câu» (unit row + price + area + direction), although the person has one thing to do. The count now matches the tinted rows, but it does so by counting a consequence as separate questions. The new tests do not cover this case: (11) has a unit column, and (12) is same-target with a unit column. Note: grading rule 0056 asks for a whole-class sweep of the count-vs-tint shape, and this is the other instance of that class. Either count no-unit-column blocks once (not tint those rows as waiting, or leave them out of `asksAt` when `current.why === "no-unit-column"`), or show them as consequences instead of questions.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hình dạng 5: bài tuyên quét cả LỚP «Còn N câu = số hàng tô» nhưng chỉ có hai điểm-case, không có ma trận toàn phần viết trước**
+- **Shape 5 – the test claims to cover every kind of waiting row, but the table is hand-picked and leaves out two kinds that the code tints and counts**
+  Người dùng thấy gì: Hai loại cột chờ người xử lý (cột đoán theo tên tiêu đề và cột trỏ tới trường đã bỏ) chưa có bài kiểm riêng. Nếu sau này có chỗ lệch, người nạp có thể thấy «Còn N câu» không khớp với số dòng đang được tô.
+  Căn cứ: Hiện chưa có lỗi nhìn thấy được, chỉ là bài kiểm chưa phủ hết; người dùng tải lại là thấy đúng, và bổ sung hai ca vào bài kiểm sau này rẻ nên ghi lại là đủ.
+  file: `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 2 – a hand-written value-tie fixture shaped for the reader, not produced by matchColumns**
+  Người dùng thấy gì: Ca thử dòng hoà giữa hai cách hiểu dùng dữ liệu viết tay, nên nếu máy ghép cột đổi cách điền thì bài kiểm vẫn xanh. Người nạp có thể thấy dòng hoà hiện lệch mà bài kiểm không báo.
+  Căn cứ: Không mất dữ liệu và không ảnh hưởng người dùng hiện tại; rủi ro chỉ xuất hiện khi có người sửa máy ghép cột sau này, và người nạp tự xử lý được dòng ấy trên màn.
+  file: `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5: bài tuyên quét cả LỚP «Còn N câu = số hàng tô» nhưng chỉ có hai điểm-case, không có ma trận toàn phần viết trước (r3 · tệp đã đổi)**
   Người dùng thấy gì: Một vài loại dòng chờ người xử lý (dòng hoà, dòng chủ nhà, cột chưa rõ) chưa có bài kiểm riêng bảo đảm số «Còn N câu» khớp số dòng được tô. Nếu sau này có chỗ lệch, người dùng có thể thấy số câu không khớp với các dòng đang chờ.
   Căn cứ: Không làm mất dữ liệu và người dùng nhìn thấy ngay nếu số lệch; bổ sung bài kiểm sau này rẻ và không cần sửa hành vi hiện tại.
   file: `tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx`
