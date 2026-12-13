@@ -1,1 +1,0 @@
-Rà soát lộ trình 13/12: thêm 1z vào mốc Ra mắt 21/12 (h-100), hạng 1z thành T3, gỡ vòng 3h → 12 → VP10-2 và phụ thuộc bắc cầu; bản rà soát docs/plan/ra-soat-lo-trinh-2026-12-13.md với ba câu hỏi cho chủ kho

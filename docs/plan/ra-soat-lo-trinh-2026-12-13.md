@@ -16,7 +16,7 @@ soát không thêm trường `trang_thai`: kit coi lời khai «đang làm» mà
 
 ## Câu hỏi cho chủ kho
 
-Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát không tự sửa, chỉ hỏi.
+Bốn câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát không tự sửa, chỉ hỏi.
 
 **Hỏi-1. Nếu 14b chưa được ký Cổng Bằng chứng trong ngày 14/12, có dời 14b sang mốc Ra mắt 21/12 không?**
 
@@ -56,18 +56,53 @@ Ba câu dưới đây làm đổi phạm vi của một mốc. Bản rà soát k
   - Các hàng T3 gần đây đều tốn ba vòng chấm trở lên: 11a bảy lượt, VP10-3 bốn vòng, 14b ba lượt mà chưa xong.
   - 18b đứng sau 18a vì vùng tệp trùng nhau. Tách 18a ra thì 18b vào được sớm hơn.
 
+**Hỏi-4. NT-C, NT-D và NT-J có vào mốc Ra mắt 21/12 không?** Ba hàng do PR #311 cắt lại, hiện chưa có mốc. NT-E (lát AI
+đầu, nghĩa cột) đã gắn mốc 18/12.
+
+Bốn hàng NT-E, NT-C, NT-D, NT-J đều là T3 và cùng vùng `src/modules/imports/**` và `src/app/(app)/nhap-tep/**`. Vì vậy cả
+bốn phải đi lần lượt trên một dãy, sau #310. NT-J đứng sau cả NT-C lẫn NT-D. Thứ tự sớm nhất là: #310 → NT-E (gộp sớm nhất
+17–18/12) → NT-C → NT-D → NT-J.
+
+Theo nhịp T3 của tuần này, mỗi hàng mất một tới hai ngày từ Cổng Phạm vi tới khi gộp. Chưa kể giờ chờ chủ kho ký.
+
+Bản đồ máy ước giờ máy của mốc 21/12 khi thêm từng hàng (cùng lệnh `/roadmap:status`, tính trên lộ trình đã gộp #311 và
+PR này):
+
+| Thêm vào mốc 21/12 | Giờ máy    | % hạn mức tuần | Máy ước xong |
+| ------------------ | ---------- | -------------- | ------------ |
+| không thêm         | ~10,3–57,1 | ~22,8 %        | 15/12        |
+| NT-C               | ~12,6–70,5 | ~29,3 %        | 16/12        |
+| NT-C, NT-D         | ~14,9–83,9 | ~35,8 %        | 16/12        |
+| NT-C, NT-D, NT-J   | ~17,3–97,3 | ~42,3 %        | 17/12        |
+
+Máy tính ngày xong với giả định mọi hàng chạy song song 24/24 và không chờ người. Ba hàng này lại phải chạy lần lượt, nên
+ngày ước ấy quá sớm. Hạn mức tuần không phải nút thắt: hạn mức đặt lại ngày 17/12. Nút thắt là một dãy duy nhất được sửa
+vùng nạp tệp, và khoá s4 duy nhất.
+
+- **NT-C — khuyên: vào mốc 21/12, có điều kiện.** NT-C chỉ vào mốc nếu NT-E gộp trước hết ngày 17/12. Nếu không, NT-C ra
+  khỏi mốc. Căn cứ:
+  - NT-C không dùng AI và chỉ đứng trên 7e và 11, đều đã xong. Cổng Phạm vi của NT-C mở được ngay trong lúc NT-E đang dựng.
+  - Hàng gộp nhóm giá trị, tách ô nhiều nghĩa, đọc ngày và số kiểu Việt. Đây là chất lượng nạp tệp mà sàn đầu tiên gặp ngay
+    khi ra mắt.
+  - Cần hai đến bốn ngày sau khi NT-E gộp: vừa kịp nếu NT-E gộp ngày 17/12.
+- **NT-D — khuyên: không vào mốc 21/12.** Căn cứ:
+  - NT-D chỉ dựng được sau NT-C, vì cùng vùng, nên sớm nhất bắt đầu quanh 19–20/12.
+  - NT-D còn chạm `src/modules/listings/**` và `db/migrations/**`, trùng với 18a, 18b và NT-G của chính mốc này. Hàng sẽ
+    giành lượt với hai hàng quản trị không dời được.
+- **NT-J — khuyên: không vào mốc 21/12.** NT-J đứng trên cả NT-C lẫn NT-D, nên chỉ bắt đầu được sau NT-D.
+
 Đã áp mà không hỏi lại, nêu ra để G kiểm: thêm 1z vào mốc 21/12. Chủ kho đã chọn lối A của câu h-100 ngày 13/12 («Mở hàng
 cho mốc Ra mắt 21/12»), lối ấy mở 1z cho dãy U, và tin giao việc của G cũng ghi 1z thuộc mốc 21/12. Nếu G thấy chủ kho
 không có ý đó, chỉ cần bỏ dòng `"1z"` trong mốc 21/12.
 
 ## Bảng tổng
 
-| Mốc               | Ngày  | Xong  | Đang dở                            | Chưa bắt đầu                                | Nguy cơ                                    |
-| ----------------- | ----- | ----- | ---------------------------------- | ------------------------------------------- | ------------------------------------------ |
-| Bỏ Sheet          | 14/12 | 82/84 | VP10-3 (#307), 14b (#306)          | —                                           | Vừa: 14b đứng sau cả chuỗi của #307        |
-| Gửi căn cho khách | 18/12 | 3/3   | lát AI nạp tệp (phiên cắt lượt AI) | lát AI chưa mở                              | Cao: hàng T3 có AI, còn 4,5 ngày           |
-| Ra mắt            | 21/12 | 7/11  | 1z (#308)                          | 18a, 18b, 20                                | Vừa tới cao: 18a và 18b phải chạy lần lượt |
-| Chưa hẹn mốc      | —     | —     | NT-G (#281)                        | NT-C, NT-D, NT-E, NT-H, NT-I, 3i, ZL-1…ZL-8 | —                                          |
+| Mốc               | Ngày  | Xong  | Đang dở                   | Chưa bắt đầu                                | Nguy cơ                                    |
+| ----------------- | ----- | ----- | ------------------------- | ------------------------------------------- | ------------------------------------------ |
+| Bỏ Sheet          | 14/12 | 82/84 | VP10-3 (#307), 14b (#306) | —                                           | Vừa: 14b đứng sau cả chuỗi của #307        |
+| Gửi căn cho khách | 18/12 | 3/4   | —                         | NT-E (lát AI đầu, vào mốc bằng #311)        | Cao: hàng T3 có AI, còn 4,5 ngày           |
+| Ra mắt            | 21/12 | 7/11  | 1z (#308)                 | 18a, 18b, 20                                | Vừa tới cao: 18a và 18b phải chạy lần lượt |
+| Chưa hẹn mốc      | —     | —     | NT-G (#281)               | NT-C, NT-D, NT-J, NT-H, NT-I, 3i, ZL-1…ZL-8 | —                                          |
 
 Các PR mở không thuộc hàng nào của lộ trình:
 
@@ -114,16 +149,19 @@ ký, và vòng 4 phải đạt (Hỏi-1).
 
 ## Mốc 18/12 — Gửi căn cho khách
 
-**Đã xong: 3/3 hàng** (6, 16, 16a). Hàng cuối là 16a «Chép cho khách» (#288, 12/12).
+**Đã xong: 3/4 hàng** (6, 16, 16a). Hàng xong gần nhất là 16a «Chép cho khách» (#288, 12/12).
 
-**Đang dở:** lát AI đầu tiên của nạp tệp.
+**Đang dở:** không có hàng nào.
+
+**Chưa bắt đầu:** NT-E `nap-tep-ai-de-xuat`, lát AI đầu tiên của nạp tệp (nghĩa cột). Chưa có hồ sơ.
 
 - Chủ kho chốt lúc 12:50Z ngày 13/12: «Chốt mốc 18/12, mở lát AI ngay hôm nay».
-- Phiên «cắt lượt AI vào nạp tệp» ([t-studio-c-t-l-t-ai-v-o](#local_25e6ec70-2ef5-48de-87be-4c779ea98bf7)) đang cắt NT-C,
-  NT-D, NT-E và thêm lát ấy vào mốc này bằng một PR `docs(plan)` riêng.
-- Bản rà soát này không sửa NT-C, NT-D, NT-E và không sửa danh sách hàng của mốc 18/12.
-
-**Chưa bắt đầu:** chính lát AI. Hàng chưa có, hồ sơ chưa có.
+- PR #311 của phiên «cắt lượt AI vào nạp tệp»
+  ([t-studio-c-t-l-t-ai-v-o](#local_25e6ec70-2ef5-48de-87be-4c779ea98bf7)) làm ba việc:
+  - gắn NT-E vào mốc này, `dung_tren` chỉ còn NT-B;
+  - thêm hàng NT-J `nap-tep-ai-gia-tri` (AI cho giá trị kèm bối cảnh), chưa gắn mốc;
+  - thêm ghi chú cho NT-C và NT-D.
+- Bản rà soát này không sửa NT-C, NT-D, NT-E, NT-J.
 
 **Nguy cơ trễ: cao.** Căn cứ:
 
@@ -137,7 +175,8 @@ ký, và vòng 4 phải đạt (Hỏi-1).
 **Đề xuất:**
 
 - Lát AI chạy trên một dãy riêng từ 14/12 (xem mục «Chia dãy và máy»).
-- Gộp hoặc đóng #310 trước khi lát AI vào S3.
+- Gộp #310 trước khi NT-E vào S3, như ghi chú của NT-E và lời G đã nêu. Hai bên cùng sửa `column-mapping.tsx`,
+  `import-wizard.tsx` và `mark.ts`.
 - Giữ lát hẹp: một lời gọi qua lớp `llm`, có đường dự phòng tất định khi mô hình từ chối hoặc lỗi, và client giả trong mọi
   bài kiểm.
 
@@ -181,10 +220,10 @@ ký, và vòng 4 phải đạt (Hỏi-1).
 ## Hàng chưa hẹn mốc
 
 - **NT-G** (#281): Hỏi-2.
-- **NT-C, NT-D, NT-E:** thuộc phiên cắt lượt AI.
-- **NT-H và NT-I:** hai hàng T2 nhỏ (bốn và năm tiêu chí), cùng tách từ bằng chứng của NT-A, cùng vùng
-  `src/modules/imports/**`. Đề xuất gộp thành một vòng, chạy trên dãy của lát AI ngay sau lát ấy, vì đằng nào cũng phải đứng
-  sau lát AI do trùng vùng.
+- **NT-C, NT-D, NT-J:** Hỏi-4.
+- **NT-H và NT-I:** hai hàng T2 nhỏ (bốn và năm tiêu chí). Cả hai cùng tách từ bằng chứng của NT-A và cùng vùng
+  `src/modules/imports/**`. Đề xuất gộp thành một vòng. Vì trùng vùng, vòng này dù sao cũng phải chạy trên dãy nạp tệp sau
+  NT-E; xếp nó sau NT-C nếu NT-C vào mốc 21/12.
 - **3i:** đứng sau NT-D; giữ nguyên, sau ra mắt.
 - **ZL-1 tới ZL-8:** sau ra mắt; giữ nguyên.
 
@@ -213,10 +252,10 @@ Hai hàng trùng vùng thì phải chạy lần lượt.
 | ----------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
 | `src/modules/listings/**`                             | VP10-3 (`ui/**`), 14b, 18a, 18b, NT-D, NT-G, 3i, ZL-6, ZL-7 | VP10-3 → 14b → 18a ‖ 18b (sau khi thu hẹp vùng) → NT-G → NT-D → 3i |
 | `src/modules/contacts/**`                             | 14b, 18a, 18b, ZL-4, ZL-8                                   | 14b → 18a ‖ 18b                                                    |
-| `src/modules/imports/**`, `src/app/(app)/nhap-tep/**` | #310, lát AI (NT-C, NT-D, NT-E), NT-H, NT-I                 | #310 → lát AI → NT-H gộp với NT-I                                  |
+| `src/modules/imports/**`, `src/app/(app)/nhap-tep/**` | #310, NT-E, NT-C, NT-D, NT-J, NT-H, NT-I                    | #310 → NT-E → NT-C → NT-H gộp với NT-I → NT-D → NT-J               |
 | `db/**`, `db/migrations/**`                           | 14b, NT-D, NT-G, ZL-1, ZL-2; 1z (`db/scripts/`)             | 14b trước; 1z không trùng tệp thật với 14b                         |
 | `src/app/**`, `tools/**`                              | 20 với nhiều hàng; #303, #304                               | Thu hẹp vùng của 20                                                |
-| `src/ai/**`, `evals/**`                               | NT-E, ZL-6                                                  | NT-E trước                                                         |
+| `src/ai/**`, `evals/**`                               | NT-E, NT-J, ZL-6                                            | NT-E → NT-J; ZL-6 sau ra mắt                                       |
 | `ontology/**`                                         | 14b, ZL-1, ZL-2, 3i; NT-F đã xong                           | 14b trước                                                          |
 
 ## Chia dãy và máy
@@ -242,12 +281,12 @@ chấm ngắn lại.
 
 Chia dãy đề xuất từ 14/12, sau khi gộp xong #307 và 14b:
 
-| Dãy | Việc                                                                                       | Máy dựng | Máy chạy nặng |
-| --- | ------------------------------------------------------------------------------------------ | -------- | ------------- |
-| A   | VP10-3 → 18a, rồi 18c nếu chủ kho cho tách                                                 | Studio   | mini          |
-| C   | 14b → 18b (song song với 18a khi vùng đã thu hẹp)                                          | Studio   | mini          |
-| U   | 1z → 20; NT-G khi có tệp danh mục thật (Hỏi-2)                                             | Studio   | mini          |
-| L   | lát AI của mốc 18/12 → NT-H gộp với NT-I; sau đóng đợt: nâng kit 3.8.0, #298 → #303 → #304 | Studio   | mini          |
+| Dãy | Việc                                                                                                                 | Máy dựng | Máy chạy nặng |
+| --- | -------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
+| A   | VP10-3 → 18a, rồi 18c nếu chủ kho cho tách                                                                           | Studio   | mini          |
+| C   | 14b → 18b (song song với 18a khi vùng đã thu hẹp)                                                                    | Studio   | mini          |
+| U   | 1z → 20; NT-G khi có tệp danh mục thật (Hỏi-2)                                                                       | Studio   | mini          |
+| L   | NT-E (mốc 18/12) → NT-C nếu chủ kho nhận Hỏi-4 → NT-H gộp với NT-I; sau đóng đợt: nâng kit 3.8.0, #298 → #303 → #304 | Studio   | mini          |
 
 Hàng 20 chuyển từ dãy C sang dãy U, vì dãy C đã nhận 18b và 1z là hàng nhỏ, xong sớm.
 
