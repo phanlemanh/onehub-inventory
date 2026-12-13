@@ -2,7 +2,7 @@
 // CI splits it. The real db/scripts/ci-db-chia-phan.sh runs in a scratch git repository where db/scripts/ci-db.sh,
 // docker and the parts are fakes that log what they were given and fail on demand. Blocks are named «(1Z-<n>)» after
 // the criteria; _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh runs one block at a time.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
@@ -99,8 +99,10 @@ for i in $(seq 1 50); do echo "phan $ten: dong $i"; done
 ngu_bien="SLEEP_$bien"; ngu="\${!ngu_bien:-\${SLEEP:-0.3}}"
 if [ -n "\${PIDS:-}" ] && [ "$ten" != chuan-bi ] && [ "$ten" != dem ]; then
   echo $$ >> "$PIDS"; sleep 300 & echo $! >> "$PIDS"
+  sleep "$ngu" & echo $! >> "$PIDS"; wait $!
+else
+  sleep "$ngu"
 fi
-sleep "$ngu"
 echo "$ten end $(now)" >> "$CALLS"
 loi_bien="FAIL_$bien"; exit "\${!loi_bien:-0}"
 `;
@@ -643,10 +645,128 @@ describe("dong tung buoc, dem, dong ket (1Z-5)", () => {
   });
 
   it("break: a copy that skips dem after a red part is caught, naming the case", () => {
-    const broken = source().replace(/^chay dem "" ""/m, '[ -z "$hong" ] && chay dem "" ""');
+    const broken = source().replace(
+      /^cho "\$OUT\/nhat-ky\/dem\.log" dem "" ""$/m,
+      '[ -z "$hong" ] && cho "$OUT/nhat-ky/dem.log" dem "" ""',
+    );
     expect(broken).not.toBe(source());
     const d = world({ script: broken });
     const r = run(d, { SLEEP: "0.1", FAIL_KHONG_PHIEN: "1" });
     expect(checkCase(r, "khong-phien")).toMatch(/^1Z-5 HONG: khong-phien red: /);
   });
+});
+
+const alive = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** AC-6's check: none of the processes the parts started is still running. */
+export function checkStopped(pids: number[]): string | null {
+  const left = pids.filter(alive);
+  return left.length ? `1Z-6 HONG: left running: ${left.join(",")}` : null;
+}
+
+/** The given processes and every process below them, from one `ps` snapshot. */
+function tree(roots: number[]): number[] {
+  const rows = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
+    .stdout.trim()
+    .split("\n")
+    .map((l) => l.trim().split(/\s+/).map(Number));
+  const all = new Set(roots);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [pid = 0, ppid = 0] of rows)
+      if (all.has(ppid) && !all.has(pid)) {
+        all.add(pid);
+        grew = true;
+      }
+  }
+  return [...all];
+}
+
+const until = async (ok: () => boolean, ms: number): Promise<boolean> => {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100)))
+    if (ok()) return true;
+  return ok();
+};
+
+/** Starts the command with parts that sleep long and leave a child behind, signals it once four parts run. */
+async function stopWith(sig: "SIGTERM" | "SIGINT", script?: string) {
+  const d = world(script ? { script } : {});
+  const pidFile = join(d, "log/pids");
+  const pids = () =>
+    existsSync(pidFile)
+      ? readFileSync(pidFile, "utf8").trim().split("\n").filter(Boolean).map(Number)
+      : [];
+  const child = spawn("bash", [join(d, SCRIPT)], {
+    cwd: d,
+    env: {
+      ...process.env,
+      PATH: `${join(d, "bin")}:${process.env["PATH"]}`,
+      CALLS: join(d, "log/calls.log"),
+      DOCKER_LOG: join(d, "log/docker.log"),
+      CI_DB_OUT: join(d, "out"),
+      CHIA_PHAN_NHIP: "0.1",
+      CI_DB_CONTAINER: "",
+      DB_LANE: "t",
+      PIDS: pidFile,
+      SLEEP: "300",
+      SLEEP_CHUAN_BI: "0.1",
+      SLEEP_DEM: "0.1",
+    },
+    stdio: "ignore",
+  });
+  const exited = new Promise<number | null>((res) => child.on("exit", (code) => res(code)));
+  try {
+    // Three browser parts and the second Postgres's chain, three processes each: the fake, a child it leaves running
+    // in the background and the one it waits for.
+    expect(await until(() => pids().length >= 12, 15_000)).toBe(true);
+    const all = pids();
+    const sent = Date.now();
+    child.kill(sig);
+    const code = await Promise.race([
+      exited,
+      new Promise<"hung">((r) => setTimeout(() => r("hung"), 25_000)),
+    ]);
+    await until(() => checkStopped(all) === null, 20_000 - (Date.now() - sent));
+    return {
+      d,
+      code,
+      stopped: checkStopped(all),
+      docker: readFileSync(join(d, "log/docker.log"), "utf8"),
+    };
+  } finally {
+    // Whatever the outcome, nothing this test started outlives it.
+    for (const pid of tree([...pids(), ...(child.pid ? [child.pid] : [])]))
+      if (alive(pid)) process.kill(pid, "SIGKILL");
+  }
+}
+
+describe("dung giua chung (1Z-6)", () => {
+  it.each([
+    ["SIGTERM", 143],
+    ["SIGINT", 130],
+  ] as const)(
+    "%s while three parts run: every part's process gone within 20 s, the second Postgres removed, exit %i",
+    async (sig, code) => {
+      const r = await stopWith(sig);
+      expect(r.stopped).toBeNull();
+      expect(r.code).toBe(code);
+      expect(r.docker.trim().split("\n").at(-1)).toBe(`rm -f ${PG2}`);
+      expect(existsSync(join(r.d, "log/container"))).toBe(false);
+    },
+    60_000,
+  );
+
+  it("break: a copy that stops only the parts' parent processes is caught", async () => {
+    const broken = source().replace(/^\s*pids="\$\(cay \$goc\)"$/m, '  pids="$goc"');
+    expect(broken).not.toBe(source());
+    const r = await stopWith("SIGTERM", broken);
+    expect(r.stopped).toMatch(/^1Z-6 HONG: left running/);
+  }, 60_000);
 });

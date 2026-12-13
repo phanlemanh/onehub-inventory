@@ -16,6 +16,8 @@
 # Twelve steps as `make ci-db` counts them: chuan-bi, the ten parts, dem. The last line is
 # `ci-db-chia-phan: <k>/12 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
 #
+# TERM or INT stops every process the parts started and removes the second Postgres; exit 143 or 130.
+#
 # The first line, also in <CI_DB_OUT>/nhat-ky/dau.txt, names the commit, whether the tree has changes, the parts at
 # once and the report folder: a run on a changed tree does not stand for that commit.
 #
@@ -210,10 +212,67 @@ chay_be() {
   done
 }
 
+# Stop: every process the parts started, not only their parents — a Playwright or vitest worker does not exit when its
+# parent gets TERM. The tree comes from one `ps` snapshot of pid and parent pid; TERM, then KILL after 10 seconds for what
+# is left; the second Postgres goes with the EXIT trap. Only processes this command started are touched: a part already
+# finished is not a root, its pid may belong to someone else by now.
+FG_PID=""
+cay() { # <pid…> → those processes and every process below them
+  local tat=" $* " bang pid ppid doi=1
+  bang="$(ps -A -o pid=,ppid=)"
+  while [ "$doi" = 1 ]; do
+    doi=0
+    while read -r pid ppid; do
+      case "$tat" in *" $ppid "*) case "$tat" in *" $pid "*) ;; *) tat="$tat$pid " doi=1 ;; esac ;; esac
+    done <<<"$bang"
+  done
+  echo $tat
+}
+con_song() { # <pid…>: true while one of them runs (a zombie does not)
+  local p
+  for p in "$@"; do
+    case "$(ps -o stat= -p "$p" 2>/dev/null)" in "" | Z*) ;; *) return 0 ;; esac
+  done
+  return 1
+}
+dung() { # <signal number>
+  trap - TERM INT
+  local goc="$PG2_PID $FG_PID" pids p i=0
+  while [ "$i" -lt "${#P_PID[@]}" ]; do
+    [ -z "${P_XONG[$i]:-}" ] && goc="$goc ${P_PID[$i]}"
+    i=$((i + 1))
+  done
+  goc="$(echo $goc)"
+  if [ -n "$goc" ]; then
+    pids="$(cay $goc)"
+    kill -TERM $pids 2>/dev/null
+    i=0
+    while [ "$i" -lt 20 ] && con_song $pids; do
+      sleep 0.5
+      i=$((i + 1))
+    done
+    for p in $pids; do con_song "$p" && kill -KILL "$p" 2>/dev/null; done
+  fi
+  echo "ci-db-chia-phan: dừng theo tín hiệu $1" >&2
+  exit $((128 + $1))
+}
+trap 'dung 15' TERM
+trap 'dung 2' INT
+
+# A step the command waits for runs in the background: `wait` returns at once on a signal, a foreground command not.
+cho() { # <log> <steps> <size> <half>
+  local log="$1"
+  shift
+  chay "$@" >"$log" 2>&1 &
+  FG_PID=$!
+  wait "$FG_PID"
+  ma=$?
+  FG_PID=""
+}
+
 # chuan-bi once on Postgres 1, before any part: two parts recreating the login role at once would break each other.
 t=$(date +%s)
-chay chuan-bi "" "" >"$OUT/nhat-ky/chuan-bi.log" 2>&1
-ma=$?
+cho "$OUT/nhat-ky/chuan-bi.log" chuan-bi "" ""
 ghi chuan-bi "$ma" "$(($(date +%s) - t))"
 [ "$ma" -eq 0 ] || ket
 
@@ -225,7 +284,6 @@ chay_be
 
 # dem reads every report in the folder, a red part's too: CI's total job counts whatever the parts left.
 t=$(date +%s)
-chay dem "" "" >"$OUT/nhat-ky/dem.log" 2>&1
-ma=$?
+cho "$OUT/nhat-ky/dem.log" dem "" ""
 ghi dem "$ma" "$(($(date +%s) - t))"
 ket
