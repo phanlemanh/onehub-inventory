@@ -21,12 +21,13 @@ theo họ `list-frame`.
 
 ## Global Constraints
 
-- Migration mới là `db/migrations/037_khoa_nguoi_ban_giao.sql`. Tên tệp và chú thích đầu tệp viết tiếng Việt như các
-  tệp trước. Một tệp đã commit không bao giờ sửa: mọi thay đổi cơ sở dữ liệu của vòng nằm trong 037, và chỉ commit 037
+- Migration mới là `db/migrations/038_khoa_nguoi_ban_giao.sql` (037 là của 14b, #306; 18b dùng 039; thứ tự gộp đổi thì
+  đánh số lại trước khi gộp, lời G). Tên tệp và chú thích đầu tệp viết tiếng Việt như các
+  tệp trước. Một tệp đã commit không bao giờ sửa: mọi thay đổi cơ sở dữ liệu của vòng nằm trong 038, và chỉ commit 038
   khi Task 2 xong.
 - Mọi bảng của sàn có `company_id`, bật và ép RLS, có một ca trong bộ cách ly (SP-1). Mọi truy vấn đi qua `withCompany`.
 - Không mã nào trong `src/modules/listings/` hay `src/modules/contacts/`. Các hàm chọn người của hai module ấy được định
-  nghĩa lại trong 037 (Hỏi-4).
+  nghĩa lại trong 038 (Hỏi-4).
 - Chữ người dùng thấy lấy từ `ontology/labels.yaml` qua `label()`. Không gõ cứng nhãn nào trong `src/`.
 - Dữ liệu thử dùng `[Tên]` và `0900 000 0xx`.
 - Mã lỗi cố định của máy chủ: `self`, `last-admin`, `not-member`, `forbidden`, `not-locked`, `recipient-locked`,
@@ -51,7 +52,7 @@ theo họ `list-frame`.
 - Quản trị sàn tự bỏ vai Quản trị sàn của mình khi người còn lại duy nhất đã bị khoá. Mong đợi: `last-admin`. Ca
   `bien-khoa` (Task 2).
 - `app.current_company_id()` chậm đi khi luật theo dòng gọi nó trên mỗi dòng. Mong đợi: thêm một phép đo thời gian
-  trên 2 000 căn, không quá gấp đôi mốc trước 037. Ca `current-company-mot-lan` (Task 2, bước 7).
+  trên 2 000 căn, không quá gấp đôi mốc trước 038. Ca `current-company-mot-lan` (Task 2, bước 7).
 
 ## Thứ tự
 
@@ -106,18 +107,20 @@ Phục vụ E14, E19. `independent: false`.
       `src/modules/identity/permissions.test.ts`. Chạy `npx vitest run src/modules/identity/permissions.test.ts`, mong đợi
       xanh. Commit `test(identity): four new rows in the hand-written permission matrix`. Từ đây đẩy được.
 
-### Task 2: Cơ sở dữ liệu — migration 037 và bài kiểm db
+### Task 2: Cơ sở dữ liệu — migration 038 và bài kiểm db
 
 Phục vụ E1 (phần db), E3, E4, E5, E7 (phần db), E8, E10, E11, E13, E14. `independent: false` (cần tên thao tác của
 Task 1).
 
 **Files:**
 
-- Create: `db/migrations/037_khoa_nguoi_ban_giao.sql`
+- Create: `db/migrations/038_khoa_nguoi_ban_giao.sql`
 - Create: `tests/db/khoa-ban-giao.db.test.ts`
 - Create: `tests/db/khoa-ban-giao-pha/*.sql`: bảy bản phá, mỗi bản một tệp, tên đúng tên ca phá thử của
   `evals.yaml`.
 - Modify: `tests/db/bang-quyen.db.test.ts`: cửa của bốn thao tác trong ma trận cửa (tệp chung với 18b, gộp theo thứ tự).
+- Modify: `_acceptance/khoa-nguoi-ban-giao/evals.yaml`: `paths` của các eval đang ghi `db/migrations/037_*.sql` đổi sang
+  `038_*.sql` (037 nay là tệp của 14b); một dòng sổ `S3` nêu lý do.
 - Modify: bộ cách ly (`make cach-ly-dich` đọc nó): một ca cho `member_handovers` và một ca cho
   `member_handover_items`.
 
@@ -158,7 +161,7 @@ restored_contacts int, kept int)`
 
 - [ ] **Bước 2:** Dựng Postgres của dãy A (`make db-up` với `DB_LANE`/`DB_PORT` của dãy) rồi chạy
       `npx vitest run tests/db/khoa-ban-giao.db.test.ts`. Mong đợi: FAIL, vì `app.member_lock` chưa có.
-- [ ] **Bước 3: Phần khoá của 037.**
+- [ ] **Bước 3: Phần khoá của 038.**
   - Thêm hai cột. `member_lock` và `member_unlock` theo khuôn `member_set_roles` (006:112): khoá ổ
     `thanh-vien:<company>`, kiểm `app.allowed('lockMember')`, `for update` dòng đích.
   - `app.member_roles()` trả `'{}'` khi dòng có `locked_at`.
@@ -168,7 +171,7 @@ restored_contacts int, kept int)`
   - Năm hàm phiên và đăng nhập của 002 lọc `locked_at is null`.
   - Luật «còn ít nhất một Quản trị sàn» của `member_set_roles` đếm thêm `locked_at is null`.
   - Định nghĩa lại `app.import_list_agents()` (019) và `app.contact_members()` (028), thêm `and m.locked_at is null`.
-- [ ] **Bước 4: Phần bàn giao của 037.**
+- [ ] **Bước 4: Phần bàn giao của 038.**
   - Hai bảng, có `company_id`, ép RLS, chỉ đọc qua hàm.
   - Bốn hàm trên. `member_hand_over` chuyển mọi `listings.list_agent_user_id = p_from` (và `list_agent_full_name` theo
     tên trong sàn của người nhận) và mọi `contacts.owner_member = p_from`, ghi từng dòng vào `member_handover_items`.
@@ -180,7 +183,7 @@ restored_contacts int, kept int)`
 - [ ] **Bước 6:** Chạy lại `npx vitest run tests/db/khoa-ban-giao.db.test.ts tests/db/bang-quyen.db.test.ts`. Mong đợi:
       PASS, bảy ca phá thử đỏ đúng thông điệp ghim.
 - [ ] **Bước 7:** Thêm ca `current-company-mot-lan`: 2 000 căn của A, đo `select count(*) from listings` dưới vai API
-      trước và sau 037 (dựng thế giới bằng `upTo: 36`). Mong đợi: không quá gấp đôi. Đỏ thì đổi cách kiểm ở bước 3 sang
+      trước và sau 038 (dựng thế giới bằng `upTo: 37`). Mong đợi: không quá gấp đôi. Đỏ thì đổi cách kiểm ở bước 3 sang
       một luật thu hẹp riêng cho ba bảng và ghi dòng sổ `S3` nêu lý do.
 - [ ] **Bước 8:** `make cach-ly-dich`. Mong đợi: hai ca mới xanh.
 - [ ] **Bước 9:** Commit `feat(db): lock a member and hand over their units and contacts (row 18a)`.
