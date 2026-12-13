@@ -12,7 +12,7 @@ cp $D/zz-chup-e11.spec.ts "$wt/tests/e2e/zz-chup-e11.spec.ts"
 cat "$wt/tests/e2e-db/goc-nhin.spec.ts" $D/them-db.ts > "$wt/tests/e2e-db/zz-chup-e11-db.spec.ts"
 echo "== $tag $(git -C "$wt" rev-parse --short HEAD) load $(sysctl -n vm.loadavg) $(date -u +%T)"
 (cd "$wt" && env DATABASE_URL= E11_OUT="$out" npx playwright test -c playwright.config.ts tests/e2e/zz-chup-e11.spec.ts --project 1440 --workers=1 --reporter=list) || rc=1
-(cd "$wt" && env DB_LANE=a DB_PORT=5597 E11_OUT="$out" npx playwright test -c playwright.db.config.ts tests/e2e-db/zz-chup-e11-db.spec.ts -g "chup e11" --project 360 --workers=1 --reporter=list) || rc=1
+(cd "$wt" && env DB_LANE=a DB_PORT=5597 E11_CHUP=1 E11_OUT="$out" npx playwright test -c playwright.db.config.ts tests/e2e-db/zz-chup-e11-db.spec.ts -g "chup e11" --project 360 --workers=1 --reporter=list) || rc=1
 rm -f "$wt/tests/e2e/zz-chup-e11.spec.ts" "$wt/tests/e2e-db/zz-chup-e11-db.spec.ts"
 ls "$out" | wc -l
 echo "== done rc=$rc $(date -u +%T)"
