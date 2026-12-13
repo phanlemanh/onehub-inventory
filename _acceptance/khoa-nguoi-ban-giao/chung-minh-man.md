@@ -1,8 +1,8 @@
 # Chứng minh màn — khoa-nguoi-ban-giao
 
-Hai màn của hàng 18a. Thành viên là màn mẫu của họ Danh sách khung, nên đi lối màn mẫu mới. Bàn giao chưa có dòng trong
-sổ màn (S3 thêm `design/screens/handover.yaml`, việc 5 của kế hoạch), nên máy suy lối họ mới. Mục `### Hướng` dưới đây
-trình ở Gate 1.5 cùng bản bấm được. Ma trận trạng thái, bảng Khối và ảnh so tới trước Cổng Bằng chứng.
+Hai màn của hàng 18a. Thành viên là màn mẫu của họ Danh sách khung, nên đi lối màn mẫu mới. Bàn giao đã có dòng
+`family: list-frame`, `status: planned` trong sổ màn, nên đi lối theo mẫu của members. Mục `### Hướng` dưới đây giữ để
+so hai hướng ở Gate 1.5 cùng bản bấm được. Ma trận trạng thái, bảng Khối và ảnh so tới trước Cổng Bằng chứng.
 
 ## Màn members
 
@@ -37,9 +37,9 @@ Không chọn khối mới: màn giữ khuôn đã chọn ở hàng 9b; hai ứn
 
 ### Họ
 
-| Họ đề xuất | Lối    | Vì sao                                                                                                              |
-| ---------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
-| rỗng       | họ mới | màn chưa có dòng trong sổ màn; S3 thêm dòng `family: list-frame` (hướng A), từ đó máy suy lối theo mẫu của màn members |
+| Họ đề xuất | Lối      | Vì sao                                                                                                   |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| list-frame | theo mẫu | danh sách ngắn, việc trên dòng mở hộp — đúng họ Danh sách khung có màn mẫu members (hướng A, chờ Gate 1.5) |
 
 ### Hướng
 
