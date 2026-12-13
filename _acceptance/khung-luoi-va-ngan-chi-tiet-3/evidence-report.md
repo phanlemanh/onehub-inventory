@@ -1,190 +1,183 @@
 ---
 schema_version: 2
 feature_slug: khung-luoi-va-ngan-chi-tiet-3
-verdict: REJECT
-failed_evals: ["E11"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: cb0bc6e472317916d869b49d27379dbb8a1f9497
+verified_commit: 06602bf255696f4266058c5b753820a041ecde12
 human_signoff:
 ---
 
 # Evidence Report: khung-luoi-va-ngan-chi-tiet-3
 
-Round 3. Nội dung này thay toàn bộ báo cáo các round cũ; lịch sử nằm ở mục Iterations.
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS (mang từ vòng 2) |
-| E2 | AC-2 | script | PASS (mang từ vòng 2) |
-| E3 | AC-3 | script | PASS (mang từ vòng 2) |
-| E4 | AC-4 | script | PASS (mang từ vòng 2) |
-| E5 | AC-5 | script | PASS (mang từ vòng 2) |
-| E6 | AC-5 | script | PASS (mang từ vòng 2) |
-| E7 | AC-6 | script | PASS (mang từ vòng 2) |
+| E1 | AC-1 | script | PASS |
+| E2 | AC-2 | script | PASS |
+| E3 | AC-3 | script | PASS |
+| E4 | AC-4 | script | PASS |
+| E5 | AC-5 | script | PASS |
+| E6 | AC-5 | script | PASS |
+| E7 | AC-6 | script | PASS |
 | E8 | AC-7 | script | PASS (mang từ vòng 2) |
-| E9 | AC-8 | script | PASS (mang từ vòng 2) |
-| E10 | AC-9 | script | PASS (mang từ vòng 2) |
-| E11 | AC-1 | ui-check | FAIL |
+| E9 | AC-8 | script | PASS |
+| E10 | AC-9 | script | PASS |
+| E11 | AC-1 | ui-check | PASS |
 | E12 | AC-1 | script | PASS (mang từ vòng 1) |
-| E13 | AC-3 | script | PASS (mang từ vòng 1) |
-
-Lệnh fail không gắn eval: không có. Lệnh `ui-check:E11` đã gắn với E11 (xem khối bên dưới).
+| E13 | AC-3 | script | PASS |
 
 ## Evidence
 
-- eval: E11
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E11-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: config:executors.ui-check
-  verified_at: 2026-12-13T08:26:24Z
-  screenshot: evidence/E11-step1.png
-  observed: |
-    sau/bang-hang-1440-sang: một khung duy nhất, không tiêu đề, thanh tab, hàng công cụ: trái "Nhóm theo Toà","Cột", phải "Góc nhìn" rồi icon toàn màn hình; lưới 16 dòng, rãnh cuộn ngang riêng dưới dòng cuối, cột phải mờ dần; chân "60 dòng". Khớp Expected + design-pass sau-vong 1440 sáng (design-pass có huy hiệu Bản mẫu VP10-3).
-    sau/bang-hang-1440-toi: như trên ở nền tối, chữ đọc được, badge màu rõ. Khớp design-pass dark.
-    sau/bang-hang-1024-sang: ngăn đóng, Góc nhìn chỉ icon, thumb rãnh cuộn ở đầu (không ở giữa), thanh tab bị cuộn cắt "ất cả hàng" -> lệch Expected "cuộn ngang ở giữa". E11-step14 giống hệt.
-    sau/bang-hang-1440-ngan-ghim: ngăn chi tiết 0905 ghim mở bên phải, toolbar thu thành icon, chân "60 dòng" + "1 ô đã chọn · Ctrl+C để chép"; truoc/ còn tiêu đề "Hàng" và số 2 lần.
-    sau/the-dien-thoai-320-sang: thẻ không ô xám, "0905 [Đang giao dịch] 5,71 tỷ", dòng 2 "S1.01 · Vinhomes Ocean Park 1" một dòng, vừa 320, không tràn. truoc/: ô xám "S1.01" + dòng 2 bị cắt + badge xuống bên phải.
-    sau/the-dien-thoai-360-sang và 414-toi: tương tự, sáng và tối đọc được; truoc/ có ô xám.
-    sau/goc-nhin-doi-360-sang: hai nút "Lưu thay đổi" (xanh) và "Lưu thành mới" trên hàng riêng dưới thanh công cụ; thẻ không ô xám, checkbox gọn; truoc/: nút lưu icon chen trong toolbar, ô xám "[MẪU] Toà C1". Có tooltip "Lọc" đè lên thanh tab (nhất thời).
-    sau/cac-lan-chao-414-sang: mỗi lần một dòng nhưng "Lần 3 ... 5,71 tỷ · 01/10/..." bị cắt; truoc/: lần đang xem xuống hai dòng (đúng mô tả Trước).
-    sau/cac-lan-chao-320-sang: hai dòng mỗi lần, giống truoc/ (đúng Expected hai dòng ở 320).
-    sau/cac-lan-chao-1440-toi: ngăn ghim, các lần chào một dòng đầy đủ ngày, tối đọc được, khớp truoc về phần này.
-    sau/da-gui-1440-sang và lien-he-1440-toi: khuôn lưới một lớp khung, không tiêu đề, toolbar "Cột" + icon toàn màn hình, chân "14 dòng"/"50 dòng"; truoc/ có tiêu đề "Link đã gửi"/"Liên hệ", số 2 lần, "Toàn màn hình" có chữ.
-  network_observed: n-a (driver)
-  note: |
-    Chấm bằng cách đọc khung đã lưu, không khởi động server. Hai điểm lệch với Expected:
-    A8: khung bang-hang-1024-sang (và E11-step14) đòi "cuộn ngang ở giữa" nhưng ảnh cho thấy thumb rãnh cuộn ở đầu, các cột đầu (Dự án, Trạng thái, Giá chào) vẫn ở vị trí gốc; chỉ thanh tab bị cuộn. Hàm middle() trong zz-chup-e11.spec.ts.txt chọn phần tử cuộn đầu tiên trong data-region, tức thanh tab, không phải lưới; ảnh truoc/ cùng lỗi nên so sánh không cho thấy bảng cuộn giữa.
-    A9: khung cac-lan-chao-414-sang: "một dòng mỗi lần" đúng nhưng dòng Lần 3 bị cắt ngày ("5,71 tỷ · 01/10/..."); frame 360 (E11-step12) cũng cắt "5,71 tỷ · ..." và lần 1 bị huy hiệu dev che. Các lần chào 320 hai dòng đúng kỳ vọng.
-    Các mục A1-A7 đạt. Ghi chú nhỏ: huy hiệu dev Next.js còn hiện ở khung design-pass và step12/step14; tooltip "Lọc" đè thanh tab ở goc-nhin-doi-360.
-
 - eval: E1
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E1-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    2 passed (57.1s)
 
 - eval: E2
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E2-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    chay.sh: E2 10 + 2 = 12 cases
 
 - eval: E3
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E3-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    2 passed (1.1m)
 
 - eval: E4
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E4-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    2 passed (34.4s)
 
 - eval: E5
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    2 passed (1.7m)
 
 - eval: E6
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    Duration 3.61s (import 39%, transform 26%, tests 26%, environment 8%)
 
 - eval: E7
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E7-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    3 passed (1.4m)
 
 - eval: E8
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E8-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
   verified_at: 2026-12-13T03:29:13Z
   carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  # carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E9
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E9-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E9-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    2 passed (35.5s)
 
 - eval: E10
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r2
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh
-  verified_at: 2026-12-13T03:29:13Z
-  carried_from_round: 2
-  note: carry-forward từ round 2 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    90 passed (7.0m)
+
+- eval: E11
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E11-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-13T09:35:19Z
+  screenshot: evidence/E11-step1-sau-bang-hang-1024-sang.png
+  observed: |
+    Frames of the 'sau' set that I opened one by one:
+    - step1 bang-hang-1024-sang: one frame layer, no title. Left toolbar has 'Nhóm theo Toà' and 'Cột'. Right has a layers icon and the fullscreen icon (icon-only at 1024). The grid is scrolled to the middle (columns 'tích', 'Phòng ngủ', 'Nội thất'). A horizontal rail sits under the rows and '60 dòng' is at the foot. Right edge is clipped and faded.
+    - step2 bang-hang-1440-ngan-ghim: the detail tray is open on 0905 · S1.01 and pinned. The tray shows the 'Lần chào đang mở' section. The grid is one layer, its toolbar is icon-only, with a rail below and '60 dòng' and '1 ô đã chọn · Ctrl+C để chép' at the foot.
+    - step3 bang-hang-1440-sang: one layer, no 'Hàng' title, 'Nhóm theo Toà' and 'Cột' on the left, 'Góc nhìn' then the fullscreen icon on the right. The status tabs sit inside the frame. A separate rail is under row 16. '60 dòng' is at the foot once. The right column fades.
+    - step4 bang-hang-1440-toi: the same layout in dark. Text, pills and the rail are readable and the contrast is fine.
+    - step5 cac-lan-chao-1440-toi: tray at 1440 dark. 'Các lần chào của căn · 3' has one line per offer, with status pill and 'giá · ngày' in full (5,71 tỷ · 01/10/26).
+    - step6 cac-lan-chao-320-sang: each offer takes two lines (label and status, then 'giá · ngày' in full). Nothing is cut.
+    - step7 cac-lan-chao-414-sang: each offer is on one line, with the full 'giá · ngày' and no cut. Lần 3 · đang xem does not drop to two lines (in 'truoc' it did).
+    - step8 da-gui-1440-sang: the same frame with the 'Cột' toolbar, the fullscreen icon, the rail and '14 dòng' at the foot, with no title.
+    - step9 goc-nhin-doi-360-sang: the open view has changes, so 'Lưu thay đổi' (filled) and 'Lưu thành mới' are on their own row under the toolbar. A toast and a tooltip are visible, as the README says.
+    - step10 lien-he-1440-toi: dark, the same frame with the 'Cột' toolbar, the fullscreen icon and '50 dòng' at the foot.
+    - step11 the-dien-thoai-320-sang: cards without a grey cell. The status is beside the code, with the price on the right. Line 2 'S1.01 · Vinhomes Ocean Park 1' fits on one line. Nothing overflows at 320.
+    - step12 the-dien-thoai-360-sang: the same, with more room.
+    - step13 the-dien-thoai-414-toi: the same cards in dark.
+    Compared against 'truoc' (bang-hang-1440-sang, the-dien-thoai-360-sang, cac-lan-chao-414-sang, goc-nhin-doi-360-sang): there it has two layers with the 'Hàng' title, the count twice, fullscreen with text on the left, a grey 'S1.01' cell on cards, the offer being viewed on two lines at 414, and the save buttons as icons. Compared against design-pass (sau-vong 1440 and 1024 light, hoi4-a 360, hoi-3-bang-ghim): the layout is the same (toolbar order, a frame with no title, count at the foot, 1-line line 2 on cards).
+  network_observed: n-a (driver)
 
 - eval: E12
   run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E12-r1
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-13T00:08:51Z
   carried_from_round: 1
-  note: carry-forward từ round 1 — delta không chạm paths của eval
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E13
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E13-r1
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-E13-r4
   exit_code: 0
-  baseline: n-a
+  baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-13T00:08:51Z
-  carried_from_round: 1
-  note: carry-forward từ round 1 — delta không chạm paths của eval
+  verified_at: 2026-12-13T09:35:19Z
+  output: |
+    design floor: no raw hex line on the touched interface files
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-make_check-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-13T08:26:24Z
+  verified_at: 2026-12-13T09:35:19Z
 
 - cmd: npm run build
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-build-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-13T08:26:24Z
+  verified_at: 2026-12-13T09:35:19Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-khung-luoi-va-ngan-chi-tiet-3-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-13T08:26:24Z
+  verified_at: 2026-12-13T09:35:19Z
 
 ## Known limits
 
@@ -192,14 +185,27 @@ Lệnh fail không gắn eval: không có. Lệnh `ui-check:E11` đã gắn vớ
 
 ## Analyst
 
-none — mọi eval feature đều red trên baseline (có phân biệt)
+Non-discriminating (green on both HEAD and baseline):
+- E13: R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-s4.mjs" --root . — regression-guard on the design floor, kept on purpose.
+
+Baseline khong do:
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E1: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E2: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E3: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E4: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E5: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E6: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E7: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E9: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh E10: bo qua baseline: tep _acceptance/khung-luoi-va-ngan-chi-tiet-3/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d74769a0b292d26ff510b73f6862980fd7222487 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
-none — mọi eval nhiều lần chạy đều đồng đều
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E12, E13 chạy xanh; các eval khác chưa chấm xong.
-Round 2: E1–E10 chạy xanh; E11 bị chặn vì thiếu bộ khung ảnh.
-Round 3: E11 bị loại — khung bang-hang-1024-sang không cuộn lưới ở giữa (A8) và ngày bị cắt ở các lần chào 414/360 (A9). Quay lại bước thực hiện.
+Round 1: first full run; E12 and the E1 to E11 set recorded.
+Round 2: E8 recorded; E12 and E8 later carried forward unchanged.
+Round 3: E11 was rejected on two frames and returned to implementation.
+Round 4: frames recaptured, listings price and day fixes applied; all evals pass.

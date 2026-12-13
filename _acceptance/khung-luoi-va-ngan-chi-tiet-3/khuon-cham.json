@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "den": "cb0bc6e472317916d869b49d27379dbb8a1f9497",
+  "den": "06602bf255696f4266058c5b753820a041ecde12",
   "base": "d74769a0b292d26ff510b73f6862980fd7222487",
   "ghim": {
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -32,7 +32,7 @@
     }
   ],
   "khong_do": [],
-  "ngoai_ban_do": 16,
+  "ngoai_ban_do": 17,
   "nhom": [
     "dang-nhap",
     "danh-sach-khung",
