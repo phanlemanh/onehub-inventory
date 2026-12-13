@@ -15,6 +15,7 @@ import { closeRecordAddress } from "@/components/candidate/record-panel";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
+import { failureOfStatus } from "@/lib/write-failure";
 import { label } from "@/modules/company-config";
 
 import { DRAFT_COPY } from "./draft-copy";
@@ -102,12 +103,21 @@ export function removeListingAction(
 
 type RemoveRefusal = "shared" | "closed" | "conflict" | "gone" | "refused" | "offline" | "failed";
 
-/** One DELETE /api/v1/listings/<id> with the version the person saw; null when removed, else why not. */
-async function removeOverHttp(id: string, version: number): Promise<RemoveRefusal | null> {
+/**
+ * One DELETE /api/v1/listings/<id> with the version the person saw; null when removed, else why not. The status is read
+ * by the one rule of src/lib/write-failure.ts; the body's error names which conflict it was (blocked, changed, gone).
+ * `send` stands in for the network in a test; offline, nothing is sent (AGENTS.md: no writes while offline).
+ */
+export async function removeOverHttp(
+  id: string,
+  version: number,
+  send: (input: string, init: RequestInit) => Promise<Response> = (input, init) =>
+    fetch(input, init),
+): Promise<RemoveRefusal | null> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   let res: Response;
   try {
-    res = await fetch(`/api/v1/listings/${encodeURIComponent(id)}`, {
+    res = await send(`/api/v1/listings/${encodeURIComponent(id)}`, {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ version }),
@@ -115,14 +125,21 @@ async function removeOverHttp(id: string, version: number): Promise<RemoveRefusa
   } catch {
     return "offline";
   }
-  if (res.status === 204) return null;
+  if (res.ok) return null;
   const body = (await res.json().catch(() => null)) as { error?: string; reason?: string } | null;
-  if (res.status === 404) return "gone";
-  if (res.status === 403 || res.status === 401) return "refused";
-  if (body?.error === "blocked" && (body.reason === "shared" || body.reason === "closed"))
-    return body.reason;
-  if (body?.error === "conflict") return "conflict";
-  return "failed";
+  switch (failureOfStatus(res.status)) {
+    case "expired":
+    case "refused":
+      return "refused";
+    case "conflict":
+      if (body?.error === "not-found") return "gone";
+      if (body?.error === "blocked" && (body.reason === "shared" || body.reason === "closed"))
+        return body.reason;
+      return "conflict";
+    case "invalid":
+    case "fault":
+      return "failed";
+  }
 }
 
 function refusalWords(why: RemoveRefusal, unit: string, inventory: string): string {
