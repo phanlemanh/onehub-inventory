@@ -166,10 +166,10 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
       const phone = width < 768;
       if (phone ? layers > 1 : layers !== 1)
         out.push(`region on ${screen} ${width} has ${layers} frame layers`);
-      const shown = (sel: string, root: Element = region) =>
+      const drawnIn = (sel: string, root: Element = region) =>
         [...root.querySelectorAll(sel)].filter(isShownBox);
       const COUNT = '[data-slot="region-count"], [data-slot="region-footer-count"]';
-      const counts = shown(COUNT);
+      const counts = drawnIn(COUNT);
       if (counts.length !== 1) out.push(`row count shown ${counts.length} times at ${width}`);
       else if (!/^\d+( \/ \d+)? dòng$/.test(counts[0]!.textContent?.trim() ?? ""))
         out.push(`row count reads «${counts[0]!.textContent?.trim()}» at ${width}`);
@@ -178,12 +178,12 @@ async function frameProblems(page: Page, screen: Screen, width: number): Promise
       // the grid.
       const phoneBar = visible('[data-slot="phone-toolbar"]');
       if (phoneBar) {
-        if (shown(COUNT, phoneBar).length !== 1)
+        if (drawnIn(COUNT, phoneBar).length !== 1)
           out.push(`row count is not in the phone toolbar at ${width}`);
       } else {
-        if (shown('[data-slot="region-count"]').length > 0)
+        if (drawnIn('[data-slot="region-count"]').length > 0)
           out.push(`row count is in the toolbar at ${width}`);
-        const under = shown('[data-slot="region-footer-count"]').filter(
+        const under = drawnIn('[data-slot="region-footer-count"]').filter(
           (c) => !c.closest('[data-slot="region-toolbar"]'),
         );
         if (under.length !== 1) out.push(`row count is not under the grid at ${width}`);
