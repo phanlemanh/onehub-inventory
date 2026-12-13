@@ -537,6 +537,37 @@ test("ghep cot noi ro (4): two columns into one live custom field — two tinted
   await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
 });
 
+// Gate 2 of 13/12, «Trả và sửa»: a file with no unit code column asks one question, the «Căn» row. The field rows its
+// columns fill are blocked by that same question and wait on nothing of their own, so they are neither tinted nor
+// counted; 7825b5c8 counted each of them («Còn 3 câu» for this file). Answering the one question leaves none.
+test("ghep cot noi ro (5): no unit code column — one tinted row, «Còn 1 câu»; picking the column leaves none", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const body = [
+    "Toà,Giá chào",
+    ...Array.from({ length: ROWS }, (_, k) => `A0${(k % 3) + 1},${3000 + k * 10}`),
+  ].join("\n");
+  await toColumnStep(page, { name: "thieu-ma-can.csv", body });
+  await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(1));
+  await fitsAndReads(page, "thieu-ma-can");
+  const trigger = page.getByRole("combobox", {
+    name: `${M.heads[1]}: ${label(TARGET_CONCEPT.unitCode)}`,
+  });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const option = page.getByRole("option", { name: "Toà", exact: true });
+  await expect(option).toBeVisible();
+  for (let i = 0; i < 40 && (await option.getAttribute("data-highlighted")) === null; i += 1)
+    await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(trigger).toContainText("Toà");
+  await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
+  await expect(step(page).locator('[data-state="can-nguoi"]')).toHaveCount(0);
+});
+
 // The pictures of E7: GC2_ANH set by `rang/chay.sh anh`, at 1440 light and 1024 dark; a grading run of E4 takes none.
 test("anh ghep cot ro ly do: the pictures of the column step, for the grader", async ({
   page,

@@ -4,9 +4,10 @@
 // the real markTable over a company layer the case sets (and may change between two previews). Cases 3 and 8 need a
 // value tie no file of this test produces, so they render the column step alone on the marks of matchColumns.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { FIELD_LIMIT, label } from "@/modules/company-config";
+import { FIELD_LIMIT, label, templateSignature } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import {
   markTable,
@@ -399,6 +400,190 @@ describe("ghep cot noi ro: «Còn N câu» is the number of tinted rows", () => 
     expect(waitingRows()).toBe(1);
     expect(asksLeft(), "the count and the tinted rows differ").toBe(1);
   });
+});
+
+/**
+ * The column step on its own, answered as a person answers it: each answer goes back through matchColumns, as the
+ * screen's next preview would. `tie` holds a column at a value tie until the person answers it (no file makes one).
+ */
+function Live(props: { headers: string[]; rows: string[][]; layer: LayerView; tie?: number }) {
+  const [choices, setChoices] = useState<Choices>(NO_CHOICES);
+  const columns = matchColumns(props.headers, props.layer, choices, props.rows).map((c) =>
+    props.tie === c.index && !choices.columns[c.index]
+      ? {
+          ...c,
+          target: null,
+          mark: "ask" as const,
+          why: "value-tie" as const,
+          candidates: ["Unit.livingArea" as const],
+          freeName: "Diện tích (tệp)",
+        }
+      : c,
+  );
+  return (
+    <ColumnMapping columns={columns} rows={props.rows} choices={choices} choose={setChoices} />
+  );
+}
+
+const rowsOf = (...cols: ((k: number) => string)[]) =>
+  Array.from({ length: ROWS }, (_, k) => cols.map((f) => f(k)));
+const tower = (k: number) => `A0${(k % 3) + 1}`;
+const price = (k: number) => String(3000 + k * 10);
+const LONG = "Lời dặn riêng dành cho người đi xem lần đầu tiên nhé";
+const OWNER_LAYER: LayerView = {
+  ...fields(["Người liên hệ"]),
+  templates: [
+    {
+      id: "t1",
+      signature: templateSignature(["Mã căn", "Tên chủ"]),
+      columns: [{ standard: "Unit.unitNumber" }, { custom: "f0" }],
+    },
+  ],
+};
+/** Open a field's «Lấy từ cột» picker and take the column named. */
+const pick = async (field: string, column: string) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("combobox", { name: `${M.heads[1]}: ${field}` }));
+  });
+  // Two columns may share a name: the first is the one the file lists first.
+  const option = await waitFor(() => {
+    const o = screen.getAllByRole("option").find((x) => x.textContent === column);
+    if (!o) throw new Error(`no option «${column}»`);
+    return o;
+  });
+  await act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseDown(option, { button: 0 });
+    fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseUp(option, { button: 0 });
+    fireEvent.click(option);
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("combobox", { name: `${M.heads[1]}: ${field}` }).textContent).toContain(
+      column,
+    ),
+  );
+};
+const pressIn = (name: string, word: string) =>
+  act(async () => {
+    const row = name
+      ? stuckRow(name)!
+      : (step().querySelector('[data-state="can-nguoi"]') as HTMLElement);
+    fireEvent.click([...row.querySelectorAll("button")].find((b) => b.textContent === word)!);
+  });
+
+/**
+ * One case per kind of row that waits on a person (Gate 2 of 13/12: «Trả và sửa»). Each case reads the count off the
+ * badge and the tint off the rows before and after one answer: the two are equal at both moments, and the count is
+ * the one the case names. Written before the fix of the missing unit code; the «thiếu cột mã căn» case is red on
+ * 7825b5c8, which counted every field row that file blocks.
+ */
+const KINDS: {
+  kind: string;
+  headers: string[];
+  rows: string[][];
+  layer: LayerView;
+  tie?: number;
+  /** What the person did before the row came: the case's starting point, not its answer. */
+  setup?: () => Promise<void>;
+  before: number;
+  answer: () => Promise<void>;
+  after: number;
+}[] = [
+  {
+    kind: "cột hoà giữa hai cách hiểu",
+    headers: ["Mã căn", "Diện tích"],
+    rows: rowsOf(code, (k) => String(50 + k)),
+    layer: EMPTY,
+    tie: 1,
+    before: 1,
+    answer: () => pressIn("", M.yes),
+    after: 0,
+  },
+  {
+    kind: "thiếu cột mã căn",
+    headers: ["Toà", PRICE],
+    rows: rowsOf(tower, price),
+    layer: EMPTY,
+    before: 1,
+    answer: () => pick(label(TARGET_CONCEPT.unitCode), "Toà"),
+    after: 0,
+  },
+  {
+    kind: "cột chưa rõ",
+    headers: ["Mã căn", PRICE, LONG],
+    rows: rowsOf(code, price, (k) => `lời dặn số ${k}`),
+    layer: EMPTY,
+    before: 1,
+    answer: () => pressIn(LONG, M.keepAsCustom),
+    after: 0,
+  },
+  {
+    kind: "cột chủ nhà bị chặn",
+    headers: ["Mã căn", "Tên chủ"],
+    rows: rowsOf(code, () => "[Tên]"),
+    layer: OWNER_LAYER,
+    before: 1,
+    answer: () => pressIn("Tên chủ", M.dropColumn),
+    after: 0,
+  },
+  {
+    kind: "cột bị từ chối vì sàn đủ trường",
+    headers: ["Mã căn", PRICE, "Giá gốc"],
+    rows: rowsOf(code, price, (k) => String(2500 + k * 7)),
+    layer: full(),
+    // The price moves to «Giá gốc»: the column it leaves would be a 21st custom field, which the layer refuses.
+    setup: () => pick(PRICE, "Giá gốc"),
+    before: 1,
+    answer: () => pressIn(PRICE, M.dropColumn),
+    after: 0,
+  },
+  {
+    // One answer settles both rows: with one column dropped, the other no longer shares its field.
+    kind: "hai cột vào một trường riêng",
+    headers: ["Mã căn", PRICE, "Ghi chú", "Ghi chú"],
+    rows: rowsOf(
+      code,
+      price,
+      (k) => `ghi ${k}`,
+      (k) => `ghi chú ${k}`,
+    ),
+    layer: fields(["Ghi chú"]),
+    before: 2,
+    answer: async () => {
+      await act(async () => {
+        fireEvent.click(
+          [...stuckRows()[0]!.querySelectorAll("button")].find(
+            (b) => b.textContent === M.dropColumn,
+          )!,
+        );
+      });
+    },
+    after: 0,
+  },
+  {
+    kind: "hai cột vào một trường chuẩn",
+    headers: ["Mã căn", PRICE, PRICE],
+    rows: rowsOf(code, price, (k) => String(3100 + k)),
+    layer: EMPTY,
+    before: 1,
+    answer: () => pick(PRICE, PRICE),
+    after: 0,
+  },
+];
+
+describe("ghep cot noi ro: every kind of waiting row, «Còn N câu» = tinted rows before and after one answer", () => {
+  afterEach(() => cleanup());
+  for (const c of KINDS)
+    it(c.kind, async () => {
+      render(<Live headers={c.headers} rows={c.rows} layer={c.layer} tie={c.tie} />);
+      await c.setup?.();
+      expect(waitingRows(), `${c.kind}: tinted rows before`).toBe(c.before);
+      expect(asksLeft(), `${c.kind}: «Còn N câu» before`).toBe(c.before);
+      await c.answer();
+      await waitFor(() => expect(waitingRows(), `${c.kind}: tinted rows after`).toBe(c.after));
+      expect(asksLeft(), `${c.kind}: «Còn N câu» after`).toBe(c.after);
+    });
 });
 
 /** A column the values tie to one standard field, under a header a live field of the company also has. */

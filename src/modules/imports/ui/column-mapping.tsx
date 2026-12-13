@@ -170,11 +170,17 @@ export function ColumnMapping({
   const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
 
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
-  // A field row waits on a person when a column ties for it, the unit code has no column, or two columns share it.
-  const asksAt = (t: StandardTarget) =>
-    ties.some((c) => c.candidates![0] === t) ||
-    (t === "unitCode" && unitBlocked) ||
-    columns.find((c) => isStandard(c, t))?.mark === "block";
+  // A field row waits on a person when a column ties for it, the unit code has no column, or two columns share it. A
+  // field whose column is blocked only because the file has no unit code asks nothing of its own: the unit code row is
+  // that one question, and answering it frees them all (Gate 2 of 13/12, «Trả và sửa»).
+  const asksAt = (t: StandardTarget) => {
+    const current = columns.find((c) => isStandard(c, t));
+    return (
+      ties.some((c) => c.candidates![0] === t) ||
+      (t === "unitCode" && unitBlocked) ||
+      (current?.mark === "block" && current.why !== "no-unit-column")
+    );
+  };
   // The rows below the fields that wait on a person: one per column, blocked or not.
   const waiting = [...unsure, ...ownerBlocked, ...stuck];
   // «Còn N câu» counts the rows drawn as waiting, from the same two lists that draw them, so N is the tinted rows.
