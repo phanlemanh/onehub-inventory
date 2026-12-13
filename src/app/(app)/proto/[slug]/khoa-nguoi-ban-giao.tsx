@@ -109,6 +109,9 @@ export function HandoverProto() {
     setNote(row.done && row.done.kept > 0 ? COPY.kept(row.done.kept) : null);
   }
 
+  // ?view=members draws direction B of the proof's «Hướng»: no screen of its own, the dialog opens from the members list.
+  if (query.get("view") === "members") return <MembersDirection people={people} filled={filled} />;
+
   const shown = state === "empty" ? [] : rows;
   return (
     <>
@@ -174,6 +177,50 @@ export function HandoverProto() {
           }
         />
       )}
+    </>
+  );
+}
+
+const MEMBERS: readonly { id: string; name: string; roles: string; row: Row | null }[] = [
+  { id: "a", name: "[Tên A]", roles: "Đầu chủ", row: null },
+  { id: "b", name: "[Tên B]", roles: "Đầu khách", row: null },
+  { id: "x", name: "[Tên X]", roles: "Đầu chủ · Đầu khách", row: START[0] ?? null },
+  { id: "y", name: "[Tên Y]", roles: "Đầu khách", row: START[1] ?? null },
+];
+
+/** Direction B: the members list itself carries «Bàn giao» on a locked person's row; no screen of its own. */
+function MembersDirection({ people, filled }: { people: readonly Person[]; filled: boolean }) {
+  return (
+    <>
+      <PageHeader title={`${COPY.screen} › Thành viên`} />
+      <FramedList
+        slot="members-direction"
+        title="Thành viên"
+        count={`${MEMBERS.length} người`}
+        empty={{ title: COPY.emptyTitle, why: COPY.emptyWhy }}
+        rows={MEMBERS.map((m) => ({
+          id: m.id,
+          main: (
+            <ListFace
+              name={m.name}
+              sub={
+                m.row
+                  ? `${m.roles} · còn giữ ${COPY.waiting(m.row.listings, m.row.contacts)}`
+                  : m.roles
+              }
+            />
+          ),
+          tags: m.row ? <Badge variant="outline">{COPY.locked}</Badge> : undefined,
+          control: m.row ? (
+            <HandoverDialog
+              row={m.row}
+              people={people}
+              onDone={() => undefined}
+              filled={filled && m.id === "x"}
+            />
+          ) : undefined,
+        }))}
+      />
     </>
   );
 }

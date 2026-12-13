@@ -6,8 +6,8 @@ material: real-components
 context: standalone
 context_scenes: []
 reaction: nac-1 (gui-kem-the-gate-1-5)
-options:
-divergence: skipped — màn theo khuôn danh-sach-khung có sẵn (màn mẫu members), không còn hai hướng bố cục khả dĩ
+options: chung-minh-man.md (mục Hướng của màn handover)
+divergence: opened
 ds_skill: inventory-ui
 states: [ready, dialog-filled, dialog-missing, empty, loading, error, forbidden, no-list-agent]
 breakpoints: [mobile-360, desktop-1440]
