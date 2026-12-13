@@ -12,11 +12,15 @@
 //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs [--cho <phút>]
 //   node _acceptance/migration-vai-chu-khong-sieu-cap/rang/ci.mjs --tu-kiem [--cho <phút>]  # dữ liệu thật xanh, mỗi dòng đỏ một bản phá
 //   --cho: chờ tối đa bấy nhiêu phút cho lượt trên đầu nhánh xong (lượt chấm bắt đầu ngay sau khi đẩy).
-import { execFileSync } from "node:child_process";
+// The branch head and the fork point are PR #135's fixed range in rang/khoang.txt («goc», «dinh»), not HEAD and
+// origin/main; a missing or malformed file is red.
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..", "..", "..");
 const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 // GitHub's API quota is shared by every session of the account: when it is spent, wait for its reset (inside --cho)
 // rather than crash; past --cho the measure stops with one pinned line.
@@ -50,9 +54,23 @@ export const parseReuse = (log) => {
 };
 const JOBS = ["quick", "check", "e2e", "e2e-db"];
 
-const head = sh("git", ["rev-parse", "HEAD"]).trim();
-const base = sh("git", ["merge-base", "origin/main", "HEAD"]).trim();
-const code = sh("git", ["log", "--format=%H", `${base}..HEAD`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
+/** Base and head of the PR from rang/khoang.txt: exactly «goc <40 hex>» and «dinh <40 hex>», both commits here. */
+function khoang() {
+  const red = (why) => (console.log(`ci: không chạy được — ${why}`), process.exit(1));
+  const p = join(HERE, "khoang.txt");
+  if (!existsSync(p)) red("thiếu rang/khoang.txt (hai dòng «goc <sha>», «dinh <sha>»)");
+  const lines = readFileSync(p, "utf8").split("\n").filter((l) => l.trim());
+  const m = lines.map((l) => /^(goc|dinh) ([0-9a-f]{40})$/.exec(l.trim()));
+  if (lines.length !== 2 || m.some((x) => !x) || m[0][1] !== "goc" || m[1][1] !== "dinh")
+    red("rang/khoang.txt phải đúng hai dòng «goc <40 hex>» rồi «dinh <40 hex>»");
+  for (const [, , sha] of m)
+    if (spawnSync("git", ["cat-file", "-e", `${sha}^{commit}`], { cwd: ROOT }).status !== 0) red(`rang/khoang.txt: không có commit ${sha.slice(0, 8)} trong kho`);
+  return { base: m[0][2], head: m[1][2] };
+}
+
+// Fixed range of PR #135 (luat-cham-va-bai-do-hong, class C1): the PR's head is the commit whose CI is read.
+const { base, head } = khoang();
+const code = sh("git", ["log", "--format=%H", `${base}..${head}`, "--", ".", ...EXCL]).split("\n").filter(Boolean)[0];
 
 function latestRun(sha, wait) {
   const deadline = Date.now() + wait * 60_000;
