@@ -170,14 +170,15 @@ export function ColumnMapping({
   const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
 
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
-  const asks =
-    unsure.length +
-    ownerBlocked.length +
-    stuck.filter((c) => c.why === "field-refused").length +
-    ties.length +
-    (unitBlocked ? 1 : 0) +
-    new Set(columns.filter((c) => c.why === "same-target").map((c) => JSON.stringify(c.target)))
-      .size;
+  // A field row waits on a person when a column ties for it, the unit code has no column, or two columns share it.
+  const asksAt = (t: StandardTarget) =>
+    ties.some((c) => c.candidates![0] === t) ||
+    (t === "unitCode" && unitBlocked) ||
+    columns.find((c) => isStandard(c, t))?.mark === "block";
+  // The rows below the fields that wait on a person: one per column, blocked or not.
+  const waiting = [...unsure, ...ownerBlocked, ...stuck];
+  // «Còn N câu» counts the rows drawn as waiting, from the same two lists that draw them, so N is the tinted rows.
+  const asks = shown.filter(asksAt).length + waiting.length;
 
   const columnSelect = (t: StandardTarget, current: ColumnMatch | undefined) => (
     <Select
@@ -236,7 +237,7 @@ export function ColumnMapping({
         {shown.map((t) => {
           const current = columns.find((c) => isStandard(c, t));
           const tie = ties.find((c) => c.candidates![0] === t);
-          const ask = !!tie || (t === "unitCode" && unitBlocked) || current?.mark === "block";
+          const ask = asksAt(t);
           const how = tie
             ? {
                 tag: "ask" as Tag,
@@ -370,7 +371,7 @@ export function ColumnMapping({
             </span>
           </div>
         ))}
-        {[...unsure, ...ownerBlocked, ...stuck].map((c) => {
+        {waiting.map((c) => {
           const blocked = c.mark === "block";
           // A column that can still be kept: every row but an owner column and a company already at its limit.
           const full = c.problems?.includes("field-limit") ?? false;

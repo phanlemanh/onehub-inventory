@@ -1,0 +1,50 @@
+# Chứng minh tại máy trước vòng 3 (G-1312-63), khoá s4 12:09:51–12:19:38 UTC 2026-12-13, nhả mã 0
+
+## (a) Ca «hai cột một trường riêng»: đỏ trên column-mapping.tsx của 8ed0ba93, xanh trên bản sửa
+### jsdom, column-mapping của 8ed0ba93 (ca 11 đỏ, ca 12 là đối chứng xanh)
+ ✓ tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx > ghep cot noi ro: «Còn N câu» is the number of tinted rows > (12) two columns into one standard field: the field's own row is the one tinted row, counted once 6ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/ghep-cot-noi-ro-ly-do-chan-man.test.tsx > ghep cot noi ro: «Còn N câu» is the number of tinted rows > (11) two columns into one live custom field: two tinted rows, «Còn 2 câu»; drop one, «Không còn câu nào»
+AssertionError: the count left out a tinted row: expected 1 to be 2 // Object.is equality
+      Tests  1 failed | 1 passed | 10 skipped (12)
+__EXIT=1 __SEC=2
+### e2e-db ca (4), column-mapping của 8ed0ba93
+  ✘  1 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both (23.5s)
+  ✘  2 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both (21.4s)
+  1) [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Còn 2 câu"
+    Received: "Còn 1 câu"
+  2) [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Còn 2 câu"
+    Received: "Còn 1 câu"
+  2 failed
+    [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both
+    [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both
+__EXIT=1 __SEC=53
+### jsdom, bản sửa
+      Tests  12 passed (12)
+__EXIT=0 __SEC=1
+### e2e-db, bản sửa (lần 1: ca 4 ở 1440 vấp giới hạn xin mã của tài khoản quản trị khi đăng nhập để thêm trường — bài đổi sang ghi trường bằng SQL như freshCompany; lần 2 dưới đây)
+  ✓   1 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:325:1 › ghep cot noi ro (1): price moved, three «Lưu ý» kept, by keyboard to Áp; every kept cell read back (4.6s)
+  ✓   2 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:379:1 › ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column and writes nothing, «Bỏ cột», Áp (2.3s)
+  ✓   3 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:428:1 › ghep cot noi ro (3): a field of the free name added while the file is open — the row offers the next one (2.6s)
+  ✓   4 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:471:1 › ghep cot noi ro (3b): a 40-character name taken while the file is open — the row fits its cell at 1024 (2.2s)
+  ✓   5 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both (1.2s)
+  ✓   6 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:325:1 › ghep cot noi ro (1): price moved, three «Lưu ý» kept, by keyboard to Áp; every kept cell read back (1.9s)
+  ✓   7 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:379:1 › ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column and writes nothing, «Bỏ cột», Áp (2.3s)
+  ✓   8 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:428:1 › ghep cot noi ro (3): a field of the free name added while the file is open — the row offers the next one (2.1s)
+  ✓  10 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:513:1 › ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both (1.3s)
+  1 skipped
+  9 passed (28.2s)
+__EXIT=0 __SEC=28
+### make check, bản sửa
+ Test Files  343 passed (343)
+      Tests  4932 passed | 2 skipped (4934)
+__EXIT=0 __SEC=213
+
+## (b) tests/e2e/ghi-cuoc-goi.spec.ts:182 «axe-goi» ở 1024
+Nhánh (bản sửa): 1 1 1 → 3 xanh, 0 đỏ
+Main 7ed17ff3 (bốn tệp src của main; ngoài chúng src nhánh = main): 1 1 1 → 3 xanh, 0 đỏ
+Không lần nào đỏ tại máy, ở cả hai: chưa đủ điều kiện gọi là chập chờn theo G-1312-63; lần đỏ của vòng 2 (lượt e2e 12696) chưa có nguyên nhân.

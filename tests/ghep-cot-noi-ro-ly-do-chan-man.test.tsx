@@ -361,6 +361,46 @@ describe("ghep-cot-noi-ro-ly-do-chan — the column step says what is blocked an
   });
 });
 
+// «Còn N câu» counts the rows the step draws as waiting on a person, never a tally of its own: N is the rows marked
+// data-state="can-nguoi" (the tinted rows). Round 2 of S4 found two columns into one live custom field drawn as two
+// tinted rows under «Còn 1 câu».
+const waitingRows = () => document.querySelectorAll('[data-state="can-nguoi"]').length;
+
+describe("ghep cot noi ro: «Còn N câu» is the number of tinted rows", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("(11) two columns into one live custom field: two tinted rows, «Còn 2 câu»; drop one, «Không còn câu nào»", async () => {
+    const s = await open(["Mã căn", PRICE, "Ghi chú", "Ghi chú"], fields(["Ghi chú"]));
+    const rows = await waitFor(() => {
+      const r = stuckRows();
+      if (r.length !== 2) throw new Error("a refused column is shown as kept");
+      return r;
+    });
+    expect(waitingRows()).toBe(2);
+    expect(asksLeft(), "the count left out a tinted row").toBe(waitingRows());
+    await press(rows[0]!, M.dropColumn);
+    await waitFor(() => expect(stuckRows()).toHaveLength(0));
+    expect(asksLeft()).toBe(0);
+    expect(waitingRows()).toBe(0);
+    expect(s.opened).toHaveLength(0);
+  });
+
+  it("(12) two columns into one standard field: the field's own row is the one tinted row, counted once", () => {
+    const headers = ["Mã căn", PRICE, PRICE];
+    const rows = Array.from({ length: ROWS }, (_, k) => [code(k), "3000", "3100"]);
+    const columns = matchColumns(headers, EMPTY, NO_CHOICES, rows);
+    // The pair shares a standard field, so it is not a custom-field row below: it waits on the field's row above.
+    expect(columns.filter((c) => c.why === "same-target")).toHaveLength(2);
+    render(<ColumnMapping columns={columns} rows={rows} choices={NO_CHOICES} choose={vi.fn()} />);
+    expect(stuckRows(), "a shared standard field drawn as custom-field rows").toHaveLength(0);
+    expect(waitingRows()).toBe(1);
+    expect(asksLeft(), "the count and the tinted rows differ").toBe(1);
+  });
+});
+
 /** A column the values tie to one standard field, under a header a live field of the company also has. */
 function suggested(layer: LayerView) {
   const headers = ["Mã căn", "Diện tích"];

@@ -508,6 +508,35 @@ test("ghep cot noi ro (3b): a 40-character name taken while the file is open —
   await fitsAndReads(page, "ten-40");
 });
 
+// Two columns into one live custom field: each is blocked on its own tinted row, and «Còn N câu» counts both — the
+// case round 2 of S4 found counted once. fitsAndReads holds N to the tinted rows in light and dark.
+test("ghep cot noi ro (4): two columns into one live custom field — two tinted rows, «Còn 2 câu», «Bỏ cột» clears both", async ({
+  page,
+}) => {
+  computer();
+  await makeWorld();
+  await freshCompany();
+  const codes = await catalogCodes(ROWS);
+  // The live field exists before the file is opened, so it is written as freshCompany writes its fields: signing the
+  // admin in once more would pass the limit on sign-in codes that cases (3) and (3b) already use.
+  await sql(
+    `insert into company_fields (company_id, code, name, kind, position)
+       values (${COMPANY_ID}, $2, 'Ghi chú', 'text', 0)`,
+    [COMPANY, `ghi_chu_${RUN}_${Date.now()}`],
+  );
+  await toColumnStep(
+    page,
+    file(codes, ["Mã căn", PRICE, "Ghi chú", "Ghi chú"], { ...COLS, "Ghi chú": (k) => `ghi ${k}` }),
+  );
+  const rows = stuckRow(page, "Ghi chú");
+  await expect(rows, "the two columns of one live field are not blocked").toHaveCount(2);
+  await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(2));
+  await fitsAndReads(page, "chung-truong");
+  await pressByKeyboard(page, rows.first().getByRole("button", { name: M.dropColumn }));
+  await expect(stuckRow(page, "Ghi chú")).toHaveCount(0);
+  await expect(step(page).locator('[data-slot="con-cau"]')).toHaveText(M.open(0));
+});
+
 // The pictures of E7: GC2_ANH set by `rang/chay.sh anh`, at 1440 light and 1024 dark; a grading run of E4 takes none.
 test("anh ghep cot ro ly do: the pictures of the column step, for the grader", async ({
   page,
