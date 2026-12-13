@@ -1,18 +1,24 @@
 {
   "schema": 1,
   "slug": "ghep-cot-noi-ro-ly-do-chan",
-  "ghi_luc": "2026-12-13T15:05:30Z",
+  "ghi_luc": "2026-12-13T15:20:45Z",
   "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
       "verdict": "REJECT",
-      "tang": []
+      "tang": [
+        "mau-token",
+        "truy-cap",
+        "bai-kiem-ha-tang"
+      ]
     },
     {
       "vong": 2,
       "verdict": "REJECT",
-      "tang": []
+      "tang": [
+        "trang-thai-hanh-vi"
+      ]
     },
     {
       "vong": 3,
@@ -25,10 +31,27 @@
       "tang": []
     }
   ],
-  "lam_lai": [],
+  "lam_lai": [
+    {
+      "nguon": "r1",
+      "tang": "mau-token"
+    },
+    {
+      "nguon": "r1",
+      "tang": "truy-cap"
+    },
+    {
+      "nguon": "r1",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r2",
+      "tang": "trang-thai-hanh-vi"
+    }
+  ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 0,
-    "trang-thai-hanh-vi": 0,
+    "bai-kiem-ha-tang": 1,
+    "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
     "thanh-phan": 0,
@@ -36,13 +59,10 @@
     "hop-dong-yeu-cau": 0,
     "link": 0,
     "chu-dinh-dang": 0,
-    "mau-token": 0,
-    "truy-cap": 0
+    "mau-token": 1,
+    "truy-cap": 1
   },
-  "chua_phan": [
-    "r1",
-    "r2"
-  ],
+  "chua_phan": [],
   "thuoc_vat": {
     "vat": [
       303,
