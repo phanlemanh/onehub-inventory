@@ -256,3 +256,13 @@ rows:
     entry:
       - screen
     decided: "«Giữ cả ba», 2026-12-14"
+  - entity: MemberHandover
+    task: view
+    actions:
+      - listHandovers
+    surface: page
+    mode: read
+    screen: handover
+    entry:
+      - screen
+    decided: "«Giữ khuyến nghị», 2026-12-14"

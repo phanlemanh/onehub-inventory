@@ -2,6 +2,14 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-14: rule written: `structure:MemberHandover/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MemberHandover/view` written: surface page, mode read
+- why: «Giữ khuyến nghị»
+- screens to bring over: handover
+
 ## 2026-12-14: rule written: `structure:MemberHandover/edit`
 
 <!-- design-assembly: rule -->
