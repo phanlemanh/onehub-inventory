@@ -5,7 +5,7 @@ slug: nap-tep-ap-theo-lo
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-14
 design_doc: _acceptance/nap-tep-ap-theo-lo/design.md
@@ -91,3 +91,6 @@ dòng đặt đủ ô của hai trục ấy.
 ## Notes
 
 - CI của PR: bài `:1293` phải xanh ở cả hai nửa e2e-db trước khi trình Cổng Bằng chứng (lời G-1412-4: hàng cơ sở dữ liệu, CI xanh trước rồi mới ký); thẻ ghi thời gian của bài ở mỗi nửa cạnh biên 180 giây. Đây là điều kiện trình ký, không phải một phép máy của hồ sơ.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-1: Phép đếm số lần tra căn chờ mỗi lô chỉ chặn trên, nên nếu sau này câu tra đổi cách viết và không còn được đếm thì phép vẫn xanh; bài nạp tệp thật trên CI vẫn bắt được nếu bước Áp chậm trở lại.
+  - Ngoài-3: Một số tổ hợp mã hiếm (mã có khoảng trắng ở căn chờ, mã lặp ở căn chờ chưa khớp, mã có gạch chéo ở chỗ đã có chủ) chưa có dòng thử riêng; mục Coverage nói «đủ ô» là nói quá.

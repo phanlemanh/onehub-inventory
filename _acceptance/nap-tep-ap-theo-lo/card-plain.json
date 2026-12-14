@@ -1,17 +1,44 @@
 {
-  "feature_plain": "Bước «Áp» khi nạp tệp chạy nhanh hơn nhiều với tệp dài: tệp mẫu thật 1.515 dòng áp xong trong khoảng 20 giây thay vì gần 2 phút ở máy dãy (2–3 phút trên máy CI, vượt mức chờ 3 phút). Kết quả áp và cách ly giữa các sàn giữ nguyên.",
+  "feature_plain": "Nạp một tệp dài thì bước «Áp» xong nhanh: tệp thật 1.515 dòng trên máy kiểm tra của GitHub nay áp xong trong 27,2 giây ở màn rộng và 23,3 giây ở màn vừa, trước là 2,2–3,1 phút; kết quả áp và việc mỗi sàn chỉ thấy căn của mình giữ nguyên như trước.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ tra căn chờ một lần cho mỗi lô 200 dòng thay vì một lần cho mỗi mã, và ghi giá trị trường riêng mới một lần ở lô cuối; mọi dòng vẫn thành tin rao mang đủ giá trị."},
-    {"id": "AC-2", "p": "Sẽ giữ thời gian tra căn chờ gần như không đổi dù sàn đã có hàng trăm căn chờ — không còn chậm dần theo độ dài tệp."},
-    {"id": "AC-3", "p": "Sẽ áp ra kết quả giống hệt bản trước từng dòng: cùng dòng được tạo, cùng dòng bị chặn, cùng căn, giá và trường riêng — kể cả mã viết khác hoa thường, có khoảng trắng, lặp lại, hay chưa ai có."},
-    {"id": "AC-4", "p": "Sẽ chỉ cho mỗi sàn thấy căn chờ và mã riêng của chính mình, kể cả khi hai sàn dùng cùng một mã; căn chờ đã ngừng không bị tra ra."},
-    {"id": "AC-5", "p": "Sẽ áp xong tệp mẫu thật trong dưới một phút ở máy dãy, hai lần liên tiếp."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ tra căn chờ một lần cho mỗi lô 200 dòng thay vì một lần cho mỗi mã, và ghi giá trị trường riêng mới một lần ở lô cuối; mọi dòng vẫn thành tin rao mang đủ giá trị."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ giữ thời gian tra căn chờ gần như không đổi dù sàn đã có hàng trăm căn chờ — không còn chậm dần theo độ dài tệp."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ áp ra kết quả giống hệt bản trước từng dòng: cùng dòng được tạo, cùng dòng bị chặn, cùng căn, giá và trường riêng — kể cả mã viết khác hoa thường, có khoảng trắng, lặp lại, hay chưa ai có."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chỉ cho mỗi sàn thấy căn chờ và mã riêng của chính mình, kể cả khi hai sàn dùng cùng một mã; căn chờ đã ngừng không bị tra ra."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ áp xong tệp mẫu thật trong dưới một phút ở máy dãy, hai lần liên tiếp."
+    }
   ],
   "wont_do": [
-    {"id": "OOS-1", "p": "Không gộp các câu ghi từng dòng khác của bước Áp (ghi tin rao, nối căn, lịch sử): mỗi câu dưới một phần nghìn giây, không chậm dần theo tệp."},
-    {"id": "OOS-2", "p": "Không thêm chỉ mục cho bảng căn chờ: đã thử, không nhanh hơn."},
-    {"id": "OOS-3", "p": "Không nới mức chờ 3 phút của bài kiểm và không sửa bài ấy."},
-    {"id": "OOS-4", "p": "Không sửa luật đọc theo dòng của bảng căn chờ (gốc chậm của Thêm căn ở sàn nhiều căn chờ): việc ấy chạm luật cách ly SP-1, làm riêng nếu anh chọn."}
+    {
+      "id": "OOS-1",
+      "p": "Không gộp các câu ghi từng dòng khác của bước Áp (ghi tin rao, nối căn, lịch sử): mỗi câu dưới một phần nghìn giây, không chậm dần theo tệp."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không thêm chỉ mục cho bảng căn chờ: đã thử, không nhanh hơn."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không nới mức chờ 3 phút của bài kiểm và không sửa bài ấy."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không sửa luật đọc theo dòng của bảng căn chờ (gốc chậm của Thêm căn ở sàn nhiều căn chờ): việc ấy chạm luật cách ly SP-1, làm riêng nếu anh chọn."
+    }
   ],
   "scope_plain": "Đây là bản sửa tốc độ anh đã cho làm (G-1412-1), không phải hàng mới của lộ trình."
 }
