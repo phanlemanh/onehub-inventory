@@ -106,7 +106,7 @@ function GuessMark({
 }) {
   return (
     <span data-source="may-doan" className={className}>
-      <Badge variant="info-light">{M.guessTag}</Badge>
+      <Badge variant="outline">{M.guessTag}</Badge>
       <span className="text-muted-foreground">
         {M.guessLine(meaningWords(guess.meaning), guess.reason)}
       </span>
