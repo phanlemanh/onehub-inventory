@@ -47,6 +47,7 @@ modules:
   - name: imports
     description: Data import, including the AI-assisted planning call
     owns: [ImportRun]
+    # Row NT-E (decision 0082): only suggest.ts calls src/ai, once per file, with column names and masked examples.
     depends_on: [identity, catalog, company-config, listings]
   - name: workspace
     description: Today queues, navigation and team views
