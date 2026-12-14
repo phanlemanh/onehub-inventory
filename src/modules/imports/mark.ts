@@ -7,6 +7,7 @@ import { isFloor } from "@/modules/catalog";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { attributeFits, canMove, readPrice } from "@/modules/listings";
 import {
+  NAME_LIMIT,
   PENDING_CODE_LIMIT,
   checkCustomValue,
   checkFieldDraft,
@@ -14,7 +15,9 @@ import {
   label,
   templateSignature,
   valueSetOf,
+  type FieldContext,
   type FieldKind,
+  type FieldProblem,
 } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
@@ -84,7 +87,21 @@ export interface ColumnMatch {
   candidates?: StandardTarget[];
   /** Row NT-B, GH5: on the stack column, the columns and joiner its unit code is composed from (compose.ts). */
   composed?: ComposeAt & { joiner: Joiner };
+  /** On a column kept out of the custom fields: every rule of the company layer it breaks (checkFieldDraft). */
+  problems?: FieldProblem[];
+  /** The name this column takes when it is kept as a new custom field, set only when its own header is taken. */
+  freeName?: string;
 }
+
+/** The name a column gives its new custom field: its header, cut to what a field name may hold. */
+export const ownFieldName = (c: { header: string; index: number }): string =>
+  (c.header.trim() || `Cột ${c.index + 1}`).slice(0, NAME_LIMIT);
+
+/** A column blocked because of the custom field it was sent to: refused as a new one, or sharing one with another column. */
+export const stuckInField = (c: ColumnMatch): boolean =>
+  c.mark === "block" &&
+  (c.why === "field-refused" ||
+    (c.why === "same-target" && c.target !== null && !("standard" in c.target)));
 
 export interface ColumnChoice {
   target: Target;
@@ -414,6 +431,7 @@ export function matchColumns(
           mark: "block",
           why: "field-refused",
           learnLabel: null,
+          problems,
         };
       drafts.push({ code: `new:${index}`, name: draft.name });
     }
@@ -475,19 +493,66 @@ export function matchColumns(
   });
   if (rows) guessUnknown(out, rows, layer, drafts);
   if (rows) composeCode(out, rows);
-  // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by).
+  // Two columns into one target: both blocked until the person changes one (Quỹ hàng let the second slip by). A column
+  // refused as a new field is blocked by its own reason: it takes no target, so it does not block the column that has it.
+  const refused = (c: ColumnMatch) => c.why === "field-refused";
   for (const a of out)
     if (
       a.target &&
       !("skip" in a.target) &&
-      out.some((b) => b !== a && sameTarget(a.target, b.target))
+      !refused(a) &&
+      out.some((b) => b !== a && !refused(b) && sameTarget(a.target, b.target))
     )
       Object.assign(a, { mark: "block", why: "same-target" as const });
   if (!out.some((c) => c.target && "standard" in c.target && c.target.standard === "unitCode"))
     for (const c of out)
       if (c.mark !== "block" && c.why !== "owner-column")
         Object.assign(c, { mark: "block", why: "no-unit-column" as const });
+  nameFreely(out, layer);
   return out;
+}
+
+/**
+ * A column the person keeps as a custom field must get a name the company layer takes, or «Giữ làm trường riêng» and
+ * moving a standard field to another column would only lead to a refusal. Each column whose own header is taken — by a
+ * live field, a label, a standard field or another column of the file — carries the next free one: «X (tệp)», «X (tệp
+ * 2)»…, the words guessUnknown already uses. Names are handed out in file order, so two columns never get the same one.
+ */
+function nameFreely(out: ColumnMatch[], layer: LayerView): void {
+  const names: FieldContext = {
+    liveFields: layer.fields,
+    labels: layer.labels.map((l) => l.label),
+    standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
+  };
+  const kept = out.flatMap((c) =>
+    c.target && "newField" in c.target && c.why !== "field-refused" ? [c.target.newField.name] : [],
+  );
+  const given = [...kept];
+  const problemsOf = (name: string) =>
+    checkFieldDraft(
+      { name, kind: "text", options: [] },
+      {
+        ...names,
+        liveFields: [...layer.fields, ...kept.map((k, i) => ({ code: `new:${i}`, name: k }))],
+        labels: [...names.labels, ...given],
+      },
+    );
+  const free = (name: string) => !problemsOf(name).includes("name-taken");
+  for (const c of out) {
+    if (c.why === "owner-column") continue;
+    if (c.target && "newField" in c.target && c.why !== "field-refused") continue;
+    const own = ownFieldName(c);
+    let name = own;
+    for (let n = 1; !free(name); n += 1) {
+      const tail = n === 1 ? " (tệp)" : ` (tệp ${n})`;
+      name = own.slice(0, NAME_LIMIT - tail.length).trimEnd() + tail;
+    }
+    given.push(name);
+    if (name !== own) c.freeName = name;
+    // Two columns in one field of a company at its limit: neither can move to a new field, so the screen must not offer it.
+    if (stuckInField(c) && !c.problems && problemsOf(name).includes("field-limit"))
+      c.problems = ["field-limit"];
+  }
 }
 
 export interface CellMark {

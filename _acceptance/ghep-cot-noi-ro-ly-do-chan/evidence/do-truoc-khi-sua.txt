@@ -1,0 +1,86 @@
+# Red before the fix: tests of ghep-cot-noi-ro-ly-do-chan on the code of main 2578ee8c (src/ = main), 2026-12-13T02:54:47Z
+
+## E1
+✓ tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > has the 17 cases written before the code 1ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (1) the price column left its row takes the next free name 3ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (2) a header that is the company's own label 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (3) a header that is a live custom field 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (4) a header another column of the file already has 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (5) «X (tệp)» taken too 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (6) two long headers alike in their first 40 letters 1ms
+✓ tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (7) an empty header is named by its place 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (8) a call that sends a taken name 2ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (9) the company has all its custom fields 1ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (10) a taken name and no room left 1ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (11) a refused column does not block the column that holds the name 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (12) two columns into one live custom field 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (13) 19 fields and two new ones from the file 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (14) two columns into one live field of a company at its limit 1ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (15) «Giữ làm trường riêng» on an unsure column at the limit 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (16) a call that sends an empty name 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > (17) a call that sends a name of 41 letters 0ms
+✓ tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > a free header keeps its own name 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > 3 columns «Lưu ý»: each «Giữ» answers one question 1ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > 4 columns «Lưu ý»: each «Giữ» answers one question 0ms
+× tests/ghep-cot-noi-ro-ly-do-chan.test.ts > ghep-cot-noi-ro-ly-do-chan — names and reasons of a kept column > 5 columns «Lưu ý»: each «Giữ» answers one question 1ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: no free name for a taken header: expected 'Giá chào' to be 'Giá chào (tệp)' // Object.is equality
+AssertionError: no free name for a taken header: expected 'Block' to be 'Block (tệp)' // Object.is equality
+AssertionError: no free name for a taken header: expected 'View' to be 'View (tệp)' // Object.is equality
+AssertionError: no free name for a taken header: expected 'Lưu ý' to be 'Lưu ý (tệp)' // Object.is equality
+AssertionError: no free name for a taken header: expected 'Giá chào' to be 'Giá chào (tệp 2)' // Object.is equality
+AssertionError: two columns got one name: expected 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…' not to be 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…' // Object.is equality
+AssertionError: refusal without its reason: expected [] to deeply equal [ 'name-taken' ]
+AssertionError: refusal without its reason: expected [] to deeply equal [ 'field-limit' ]
+AssertionError: refusal without its reason: expected [] to deeply equal [ 'field-limit', 'name-taken' ]
+AssertionError: a refused column blocked the column that holds the name: expected 'block' not to be 'block' // Object.is equality
+AssertionError: two columns got one name: expected 'Ghi chú' not to be 'Ghi chú' // Object.is equality
+AssertionError: refusal without its reason: expected [] to deeply equal [ 'name-empty' ]
+AssertionError: refusal without its reason: expected [] to deeply equal [ 'name-too-long' ]
+AssertionError: keeping one column moved the question to another: expected 3 to be 1 // Object.is equality
+AssertionError: keeping one column moved the question to another: expected 4 to be 2 // Object.is equality
+AssertionError: keeping one column moved the question to another: expected 5 to be 3 // Object.is equality
+Tests  19 failed | 3 passed (22)
+
+## E5
+× tests/ghep-cot-nhan-tu-bang.test.ts > ghep-cot-noi-ro-ly-do-chan — the screen's concept words come from the label table > (1) no text of the screen writes «trường riêng» or «chủ nhà» by hand 91ms
+× tests/ghep-cot-nhan-tu-bang.test.ts > ghep-cot-noi-ro-ly-do-chan — the screen's concept words come from the label table > (2) a new label reaches every sentence that carried the old one 71ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: hand-written concept word: expected [ …(10) ] to deeply equal []
++   "src/modules/imports/ui/copy.ts:203 «Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột còn lại tự giữ làm trường riêng ở dưới.»",
++   "src/modules/imports/ui/copy.ts:223 «Giá trị là phần đầu của mã căn — tạm ở trường riêng»",
++   "src/modules/imports/ui/copy.ts:238 «cột giữ làm trường riêng của sàn»",
++   "src/modules/imports/ui/copy.ts:240 «cột vượt trần 20 trường riêng — giữ chữ gốc»",
++   "src/modules/imports/ui/copy.ts:243 «cột hồ sơ chủ nhà»",
++   "src/modules/imports/ui/copy.ts:247 «Không nhập, không rời máy. Vào hồ sơ chủ nhà khi có bước nhập liên hệ.»",
++   "src/modules/imports/ui/copy.ts:254 «Máy chưa biết cột này là gì — giữ làm trường riêng hay bỏ?»",
++   "src/modules/imports/ui/copy.ts:255 «Cột này từng vào một trường riêng nay đã bỏ — giữ làm trường riêng mới hay bỏ?»",
++   "src/modules/imports/ui/copy.ts:256 «Giữ làm trường riêng»",
++   "src/modules/imports/ui/copy.ts:258 «Cột hồ sơ chủ nhà từng được ghép vào một trường — không nhập được, bỏ cột để đi tiếp»",
+AssertionError: hand-written concept word: expected [ …(10) ] to deeply equal []
+Tests  2 failed (2)
+
+
+## E2
+× (1) the price moved to another column: the old column is kept under its free name, no new question 1691ms
+→ MAPPING_COPY.savedAs is not a function
+× (2) three columns «Lưu ý»: one «Giữ làm trường riêng» answers the last question 1242ms
+→ expected 'Sản phẩm cần biết gì, lấy từ cột nàoM…' to contain 'Không còn câu nào'
+× (3) «Không phải» on a suggested row whose name is taken keeps the column 33ms
+→ a free name was refused: expected 'block' not to be 'block' // Object.is equality
+× (4) a company at 20 custom fields: the old column has a blocked row with one way out 206ms
+→ a refused column is shown as kept: expected true to be false // Object.is equality
+× (5) the company takes the free name between two previews: the row offers the next one 1337ms
+→ a refused column is shown as kept
+× (6) two columns into one live field: keeping one under another name unblocks both 1099ms
+→ a refused column is shown as kept
+× (7) «Áp» with a blocked column names it and writes nothing; other blocks keep their sentence 152ms
+→ Áp is blocked without naming the column: expected 'Còn 12 chỗ chặn — bạn sửa trước khi á…' to contain '«Giá chào»'
+× (8) a company at 20: «Không phải» on a suggested row leads to one way out 56ms
+→ a refused column is shown as kept: expected undefined to be defined
+× (9) a company at 20 and two columns in one live field: drop one, both unblock 1139ms
+→ a refused column is shown as kept
+× (10) three columns «Lưu ý»: «Áp» sends each column with the name the server gave it 1140ms
+→ expected 'Sản phẩm cần biết gì, lấy từ cột nàoM…' to contain 'Không còn câu nào'
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+Tests  10 failed (10)

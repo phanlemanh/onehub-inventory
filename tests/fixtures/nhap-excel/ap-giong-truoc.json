@@ -9,7 +9,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Mã căn (tệp)"
       },
       {
         "index": 1,
@@ -19,7 +20,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Giá bán (tệp)"
       },
       {
         "index": 2,
@@ -57,7 +59,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Hạng riêng (tệp)"
       }
     ],
     "cells": [
@@ -7523,7 +7526,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Mã căn (tệp)"
       },
       {
         "index": 1,
@@ -7533,7 +7537,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Giá bán (tệp)"
       },
       {
         "index": 2,
@@ -7571,7 +7576,8 @@
         },
         "mark": "keep",
         "why": "template",
-        "learnLabel": null
+        "learnLabel": null,
+        "freeName": "Hạng riêng (tệp)"
       }
     ],
     "cells": [

@@ -43,7 +43,7 @@ import {
 } from "@/modules/listings/ui";
 
 import type { LearnedItem } from "../learned";
-import { NO_CHOICES, type Choices, type Mark } from "../mark";
+import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
 import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, type MarkedTable } from "../table";
@@ -281,8 +281,15 @@ export function ImportWizard({
   const skipped = choices.skipRows ?? [];
   const blocks = marked?.counts.block ?? 0;
   const agentMissing = forOthers && !agent;
+  const stuck = marked?.columns.filter(stuckInField) ?? [];
   const applyBlocked =
-    marked && !marked.canApply ? (blocks > 0 ? C.fixBlocksFirst(blocks) : C.nothingToApply) : null;
+    marked && !marked.canApply
+      ? stuck.length > 0
+        ? C.columnsFirst(stuck.map((c) => c.header.trim() || `Cột ${c.index + 1}`))
+        : blocks > 0
+          ? C.fixBlocksFirst(blocks)
+          : C.nothingToApply
+      : null;
   return (
     <>
       <p className="text-muted-foreground md:hidden" data-state="dien-thoai">
