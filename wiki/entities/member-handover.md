@@ -19,12 +19,16 @@ khái niệm này.
 - Chỉ bàn giao người đã khoá ở sàn ấy, và chỉ cho người của cùng sàn còn đang làm.
 - Người nhận căn là Đầu chủ đang làm; người nhận khách là thành viên đang làm bất kỳ (Hỏi-3 của hàng 18a).
 - Hoàn tác chỉ trả những dòng người nhận chưa đổi; dòng đã đổi giữ nguyên và được đếm.
+- Không ai gỡ một lần bàn giao: hoàn tác chỉ đánh dấu, dòng và các mục của nó ở lại làm lịch sử (Hỏi-D của hàng 18a).
+- Ai được xem danh sách bàn giao: thao tác `listHandovers`, cùng vai với bàn giao (Trưởng nhóm), xem ngay trên trang Bàn
+  giao (Hỏi-E).
 - Cách ly theo sàn như mọi bảng của sàn (SP-1).
 
 ## Where in the code
 
 - Bảng `member_handovers`, `member_handover_items` và các hàm bàn giao, hoàn tác:
-  `db/migrations/038_khoa_nguoi_ban_giao.sql`.
+  `db/migrations/038_khoa_nguoi_ban_giao.sql`, vá ở `db/migrations/039_va_bao_mat_khoa_ban_giao.sql`
+  (quyết định [0081](../decisions/0081-khoa-o-cua-sang-cong-ty.md)).
 - Logic và đường `/api/v1/handovers`: `src/modules/identity/`.
 - Màn Cài đặt › Bàn giao: `src/app/(app)/settings/handover/`.
 
