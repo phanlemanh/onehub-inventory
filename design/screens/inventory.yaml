@@ -82,6 +82,11 @@ states:
   - share-no-photo
   - share-cancelled
   - excluded
+  # Removing a listing made by mistake, an owner erased on request and the owner's edit (row 18b, the state table of
+  # _acceptance/sua-go-xoa-du-lieu/design.md).
+  - xoa-can-confirm
+  - chu-nha-da-xoa
+  - sua-chu-nha
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:
