@@ -164,6 +164,7 @@ export const LABELS = {
   MergeContacts: {"pref": "Gộp liên hệ"},
   EraseContactPersonalData: {"pref": "Xoá tên và số"},
   ErasedOnRequest: {"pref": "Đã xoá theo yêu cầu"},
+  EraseRequestedOn: {"pref": "Ngày nhận yêu cầu"},
   AskListAgent: {"pref": "Hỏi đầu chủ"},
   ReportUnitError: {"pref": "Báo sai thông tin"},
   ShareLink: {"pref": "Link đã gửi"},

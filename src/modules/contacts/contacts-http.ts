@@ -598,9 +598,17 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         if (!input) return error("bad-request");
         if (input.requestedOn > vnToday(new Date((deps.now ?? Date.now)())))
           return error("invalid");
-        const result = await run((client) => eraseContact(client, { id, ...input }));
-        if (!result.ok) return error(result.code);
-        return Response.json({ version: result.version });
+        const result = await run(async (client) => {
+          const done = await eraseContact(client, { id, ...input });
+          if (done.ok || done.code !== "conflict") return { done };
+          // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does.
+          const current = await oneRow(client, id);
+          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
+          const by = current ? (names.get(current.updated_by ?? current.created_by) ?? "") : "";
+          return { done, extra: { by, latest: { version: current?.version ?? null } } };
+        });
+        if (!result.done.ok) return error(result.done.code, result.extra);
+        return Response.json({ version: result.done.version });
       }),
   };
 }

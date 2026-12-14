@@ -6,13 +6,7 @@ import { z } from "zod";
 
 import type { DbClient } from "@/modules/identity/server";
 
-/** Vietnam keeps UTC+7 all year (no daylight saving). */
-const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
-
-/** The day in Vietnam at `now`, as YYYY-MM-DD: the latest day a request may be dated. */
-export function vnToday(now: Date): string {
-  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
-}
+export { vnToday } from "./vn-day";
 
 /** A calendar day written YYYY-MM-DD that exists (2026-02-30 does not). */
 const IsoDay = z

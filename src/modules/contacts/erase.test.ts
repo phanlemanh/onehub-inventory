@@ -11,6 +11,7 @@ import { eraseContact, vnToday } from "./erase";
 const A = "00000000-0000-4000-8000-00000000000a";
 const T = "00000000-0000-4000-8000-0000000000a7";
 const L = "33333333-3333-4333-8333-333333333333";
+const M = "00000000-0000-4000-8000-0000000000b2";
 // 23:30 in Vietnam on 14/12 (16:30 UTC): «today» is the 14th there, still the 14th in UTC too but the 15th is refused.
 const NOW = Date.parse("2026-12-14T16:30:00Z");
 
@@ -22,6 +23,11 @@ const client = {
   query: async (text: string, params: unknown[] = []) => {
     calls.push({ text: text.replace(/\s+/g, " ").trim(), params });
     if (/app\.erase_contact/.test(text)) return { rows: [answer], rowCount: 1 };
+    // A conflict names who saved meanwhile: the contact as it is now, and the company's members.
+    if (/app\.contact_members/.test(text))
+      return { rows: [{ user_id: M, name: "[Tên] Đồng nghiệp 02" }], rowCount: 1 };
+    if (/from contacts c/.test(text) && params[0] === L)
+      return { rows: [{ id: L, version: 5, updated_by: M, created_by: T }], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   },
 } as unknown as DbClient;
@@ -89,7 +95,11 @@ describe("xoá tên và số", () => {
       answer = { code, version: null };
       const res = await erase({ version: 1, requestedOn: "2026-12-13" });
       expect(res.status, code).toBe(status);
-      expect(await res.json(), code).toEqual({ error: code });
+      expect(await res.json(), code).toEqual(
+        code === "conflict"
+          ? { error: code, by: "[Tên] Đồng nghiệp 02", latest: { version: 5 } }
+          : { error: code },
+      );
     }
   });
 

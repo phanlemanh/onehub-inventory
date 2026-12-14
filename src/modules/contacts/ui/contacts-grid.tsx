@@ -85,6 +85,7 @@ import { maskedPhone, readPhone, showPhone } from "../phone";
 import { SAMPLE_ID_PREFIX, buildSampleContacts } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
+import { EraseDialog } from "./erase-dialog";
 import {
   httpContactsDoor,
   nameProblems,
@@ -119,6 +120,12 @@ export interface ContactsWords {
   notes: string;
   types: Record<ContactType, string>;
   leadSources: Record<LeadSource, string>;
+  /**
+   * Row 18b: EraseContactPersonalData and EraseRequestedOn, the last item of a contact's «…» and the field of its
+   * dialog. A page that lends neither draws no such item.
+   */
+  erase?: string;
+  requestedOn?: string;
 }
 
 /** The screen's states a development address may open (`?state=`), as the other grids do. */
@@ -1107,6 +1114,10 @@ export function ContactsGrid({
   const [contacts, setContacts] = useState<ContactRow[]>(() => door.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
+  const [erasing, setErasing] = useState<ContactRow | null>(null);
+  // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
+  const eraseWords =
+    w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
   const refresh = () => setContacts(door.rows());
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
@@ -1196,6 +1207,15 @@ export function ContactsGrid({
             },
           },
         },
+    ...(eraseWords
+      ? ([
+          {
+            action: "eraseContactPersonalData",
+            label: eraseWords.erase,
+            onSelect: () => setErasing(c),
+          },
+        ] satisfies RecordAction[])
+      : []),
   ];
 
   const cellEdit: RegionCellEdit = {
@@ -1300,6 +1320,19 @@ export function ContactsGrid({
           onClose={() => setMerging(null)}
           onMerged={() => {
             setMerging(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {erasing && eraseWords ? (
+        <EraseDialog
+          words={eraseWords}
+          row={erasing}
+          door={door}
+          onClose={() => setErasing(null)}
+          onErased={() => {
+            setErasing(null);
+            // The door dropped the contact: it leaves the grid (Hỏi-4).
             refresh();
           }}
         />

@@ -689,6 +689,25 @@ describe("xoá tên và số", () => {
     expect(la.status).toBe(403);
   });
 
+  it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
+    const C = await freshCompany();
+    const L = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    const now = await version(L);
+    const res = await contactsAs("TL", C).erase(
+      eraseReq(L, { version: now + 1, requestedOn: vnDay(-1) }),
+      L,
+    );
+    expect(res.status).toBe(409);
+    const body = (await res.json()) as { error: string; by: string; latest: { version: number } };
+    expect(body).toMatchObject({ error: "conflict", latest: { version: now } });
+    // The contact was written by LA: the dialog names that member, never an empty «» vừa sửa.
+    expect(body.by.length).toBeGreaterThan(0);
+    const row = (
+      await w.db.owner.query("select full_name, erased_at from contacts where id = $1", [L])
+    ).rows[0];
+    expect(row).toEqual({ full_name: "[Tên] Chủ 01", erased_at: null });
+  });
+
   it("dấu vết: đủ ai, lúc nào, ngày nhận; không cột nào mang chữ cũ", async () => {
     const C = await freshCompany();
     const L = await contact(C, "[Tên] Chủ 01", ["0900000011", "0900000012"], {

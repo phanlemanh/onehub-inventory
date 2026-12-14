@@ -30,6 +30,15 @@ export type ContactWrite =
 
 export type ContactRevealed =
   { kind: "shown"; phones: string[] } | { kind: "refused"; why: ContactRefusal };
+/**
+ * The answer to erasing a contact's name and numbers at that person's request (row 18b, AC-1): erased, the contact left
+ * the grid; a save meanwhile names who saved; `erased` when it was erased already.
+ */
+export type ContactErased =
+  | { kind: "erased" }
+  | { kind: "refused"; why: "conflict"; by: string }
+  | { kind: "refused"; why: ContactRefusal | "erased" };
+
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
 
@@ -49,6 +58,11 @@ export interface ContactsDoor {
    * number never reaches an address or a log.
    */
   lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
+  /**
+   * Row 18b: erases the name and numbers at the person's request, with the version the grid holds and the day the
+   * request came (YYYY-MM-DD). Optional: a door without it (a stand-in of an older test) draws no erase item.
+   */
+  erase?(id: string, version: number, requestedOn: string): Promise<ContactErased>;
 }
 
 /** What is wrong with a typed name alone: the check of the whole contact, its name part. */
@@ -63,7 +77,10 @@ export function nameProblems(fullName: string): ContactInputProblem[] {
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 /** The sample company's door, in memory; `newId` makes the id of an added contact. */
-export function sampleContactsDoor(seed: SampleContactRows, newId: () => string): ContactsDoor {
+export function sampleContactsDoor(
+  seed: SampleContactRows,
+  newId: () => string,
+): Required<ContactsDoor> {
   // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
   // path only, never what was typed (window.__sampleContactCalls, sample page only).
   const asked = (method: string, path: string) => {
@@ -184,6 +201,18 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       rows.delete(id);
       return { kind: "removed" };
     },
+    async erase(id, version) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${id}/erase`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.version !== version)
+        return { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02" };
+      // The sample keeps no history of its own: the erased contact leaves the list with its numbers.
+      rows.delete(id);
+      phones.delete(id);
+      return { kind: "erased" };
+    },
     async reveal(id) {
       if (offline()) return { kind: "refused", why: "offline" };
       asked("POST", `/${id}/reveal`);
@@ -244,7 +273,7 @@ export function httpContactsDoor(
   initial: readonly ContactListItem[],
   unitOf: (listingId: string) => string,
   deps: { fetch?: typeof fetch; online?: () => boolean } = {},
-): ContactsDoor {
+): Required<ContactsDoor> {
   const call = deps.fetch ?? ((input, init) => fetch(input, init));
   const online =
     deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
@@ -322,6 +351,22 @@ export function httpContactsDoor(
         };
       rows.delete(id);
       return { kind: "removed" };
+    },
+    async erase(id, version, requestedOn) {
+      const r = await send(at(id, "/erase"), json("POST", { version, requestedOn }));
+      if (r.ok) {
+        rows.delete(id);
+        return { kind: "erased" };
+      }
+      if (r.why === "conflict")
+        return {
+          kind: "refused",
+          why: "conflict",
+          by: typeof r.body.by === "string" ? r.body.by : "",
+        };
+      // 409 erased is not one of the screen's other refusals: it was erased already, by someone else.
+      if (r.body.error === "erased") return { kind: "refused", why: "erased" };
+      return { kind: "refused", why: r.why };
     },
     async reveal(id) {
       const r = await send(at(id, "/reveal"), json("POST"));

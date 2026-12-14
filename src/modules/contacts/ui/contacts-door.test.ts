@@ -176,3 +176,48 @@ describe("httpContactsDoor", () => {
     expect(door.rows().map((r) => r.id)).toEqual(["a"]);
   });
 });
+
+// Row 18b (AC-1): erasing a contact's name and numbers at that person's request. One POST of …/erase with the version
+// the grid holds and the day the request came; the contact then leaves the grid (Hỏi-4).
+describe("httpContactsDoor · erase (row 18b)", () => {
+  it("posts the version and the request day once, and the contact leaves the list", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 200, body: { version: 2 } }));
+    const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased" });
+    expect(sent).toEqual([
+      {
+        url: "/api/v1/contacts/a/erase",
+        method: "POST",
+        body: { version: 1, requestedOn: "2026-12-13" },
+      },
+    ]);
+    expect(door.rows().map((r) => r.id)).toEqual(["b"]);
+  });
+
+  it("refusals: a save meanwhile names who saved, an erased contact, a refusal; offline sends nothing", async () => {
+    const answers: { status: number; body: unknown }[] = [
+      {
+        status: 409,
+        body: { error: "conflict", by: "[Tên] Đồng nghiệp 02", latest: { version: 4 } },
+      },
+      { status: 409, body: { error: "erased" } },
+      { status: 403, body: { error: "forbidden" } },
+      { status: 400, body: { error: "invalid" } },
+    ];
+    const { f } = fakeFetch(() => answers.shift()!);
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({
+      kind: "refused",
+      why: "conflict",
+      by: "[Tên] Đồng nghiệp 02",
+    });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+    const quiet = fakeFetch(() => ({ status: 200 }));
+    const off = httpContactsDoor([item("a")], units, { fetch: quiet.f, online: () => false });
+    expect(await off.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "offline" });
+    expect(quiet.sent).toEqual([]);
+  });
+});

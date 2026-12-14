@@ -37,6 +37,25 @@ export const CONTACTS_COPY = {
   openTaken: (name: string) => `Mở ${name}`,
   saving: "Đang lưu…",
   saved: (name: string) => `Đã lưu ${name}.`,
+  /**
+   * Row 18b (AC-1): the dialog that erases a person's name and numbers at their request. `verb` is the page's label of
+   * EraseContactPersonalData; the field's label and the unit word come from the label table.
+   */
+  erase: {
+    title: (verb: string) => `${verb} theo yêu cầu?`,
+    what: (name: string, tail: string) =>
+      `Tên và mọi số của ${name} (${tail}) rời khỏi ${company}; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
+    /** Hỏi-2: free text elsewhere is not swept; the person who erases checks the call notes by hand. */
+    notesReminder: `Ghi chú cuộc gọi ở các ${LABELS.Unit.pref.toLocaleLowerCase("vi")} người này làm chủ không tự xoá theo: bạn mở từng ${LABELS.Unit.pref.toLocaleLowerCase("vi")} để kiểm và sửa tay nếu ghi chú có tên hay số của người này.`,
+    dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
+    dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
+    busy: "Đang gửi…",
+    done: (verb: string) => `Đã ${verb.toLocaleLowerCase("vi")} theo yêu cầu.`,
+    offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
+    already: (verb: string) =>
+      `${LABELS.Contact.pref} này đã được ${verb.toLocaleLowerCase("vi")} từ trước.`,
+    failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
+  },
   added: (name: string) => `Đã thêm ${name}.`,
   removed: (name: string) => `Đã xoá ${name}.`,
   removeFailed: (name: string) => `Chưa xoá được ${name}. Tải lại trang rồi thử lại.`,
