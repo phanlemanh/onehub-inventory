@@ -247,6 +247,41 @@ export function readOwnerEmail(raw: string | undefined): string | null {
   return email;
 }
 
+/** Refusal when the run on a hosted database is not on the declared staging project. */
+export const NOT_STAGING =
+  "từ chối: chuỗi nối không thuộc dự án bản thử DU_LIEU_THU_DU_AN — lệnh chỉ nạp bản thử";
+
+/**
+ * The Supabase project a connection string points at: the `<ref>` of a pooler user `<role>.<ref>`, or of a direct host
+ * `db.<ref>.supabase.co`. Null when it names neither.
+ */
+export function projectOf(url: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  const host = /^db\.([a-z0-9]+)\.supabase\.co$/.exec(u.hostname);
+  if (host) return host[1]!;
+  const user = /^[a-z_]+\.([a-z0-9]+)$/.exec(decodeURIComponent(u.username));
+  return user && u.hostname.endsWith(".supabase.com") ? user[1]! : null;
+}
+
+/**
+ * Guard of a hosted run: both connection strings must point at the staging project the person declared
+ * (DU_LIEU_THU_DU_AN, the project id of staging's SUPABASE_URL). Throws NOT_STAGING otherwise, before any connection.
+ */
+export function assertStaging(
+  project: string | undefined,
+  ownerUrl: string,
+  loginUrl: string,
+): void {
+  const ref = project?.trim() ?? "";
+  if (!/^[a-z0-9]{20}$/.test(ref) || projectOf(ownerUrl) !== ref || projectOf(loginUrl) !== ref)
+    throw new Error(NOT_STAGING);
+}
+
 const zero = (): Record<TrialKind, number> =>
   Object.fromEntries(TRIAL_KINDS.map((k) => [k, 0])) as Record<TrialKind, number>;
 

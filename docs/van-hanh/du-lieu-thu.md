@@ -10,14 +10,18 @@ trong kho. Chủ kho gõ nó lúc nạp, và lệnh chỉ in dạng che (`c***@t
 
 ## Nạp
 
-| Việc         | Lệnh                                                                         | Đạt khi                                               |
-| ------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Chạy khô     | `make du-lieu-thu KHO=1`                                                     | In số đếm từng loại, không nối cơ sở dữ liệu nào      |
-| Nạp trên máy | `make du-lieu-thu DB=<cơ sở dữ liệu>` (sau `make db-login`)                  | In «thêm mới / đã có» từng loại                       |
-| Nạp bản thử  | `MIGRATE_DATABASE_URL=… DATABASE_URL=… DU_LIEU_THU_EMAIL=… make du-lieu-thu` | Như trên; dòng cuối là địa chỉ của chủ kho ở dạng che |
+| Việc         | Lệnh                                                                                             | Đạt khi                                               |
+| ------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Chạy khô     | `make du-lieu-thu KHO=1`                                                                         | In số đếm từng loại, không nối cơ sở dữ liệu nào      |
+| Nạp trên máy | `make du-lieu-thu DB=<cơ sở dữ liệu>` (sau `make db-login`)                                      | In «thêm mới / đã có» từng loại                       |
+| Nạp bản thử  | `MIGRATE_DATABASE_URL=… DATABASE_URL=… DU_LIEU_THU_DU_AN=… DU_LIEU_THU_EMAIL=… make du-lieu-thu` | Như trên; dòng cuối là địa chỉ của chủ kho ở dạng che |
 
-- Hai chuỗi nối là chuỗi của bản thử, lấy ở nơi chủ kho giữ khoá, giống `make tin-rao-doc-lai`. Máy không giữ và không
-  in chúng.
+- Chủ kho chạy lần nạp bản thử trong terminal của mình. Hai chuỗi nối là chuỗi của bản thử, lấy ở nơi chủ kho giữ khoá,
+  giống `make tin-rao-doc-lai`. Máy không giữ và không in chúng.
+- `DU_LIEU_THU_DU_AN` là mã dự án của bản thử, không bí mật: phần giữa `https://` và `.supabase.co` của biến
+  `SUPABASE_URL` ở môi trường `staging` (`gh variable get SUPABASE_URL --env staging`). Chuỗi nối nào không thuộc dự án
+  ấy thì lệnh từ chối trước khi nối, với dòng «từ chối: chuỗi nối không thuộc dự án bản thử». Nhờ vậy lệnh không nạp
+  nhầm vào bản thật.
 - Chạy lại bao nhiêu lần cũng được. Lần sau không thêm dòng nào, chỉ báo «đã có».
 - Lệnh chỉ ghi vào sàn «[MAU] Sàn trải nghiệm»:
   - Chủ bảng chỉ tạo sàn này, người của nó, và những dòng danh mục chung mà hàng mẫu trỏ tới (dự án Ocean Park op1–op3).
@@ -162,15 +166,20 @@ Lệnh không nạp ảnh. Trên bản thử, ảnh nằm trong kho ảnh riêng
 
 ### 7. Căn cứ trả giá — so giá và giá đáy (14b)
 
-Phần này **chờ PR #306 gộp**. Hiện main chưa có tab so giá và chưa có bảng giá đáy.
+Phần này **chờ PR #306 gộp**. Hiện main chưa có tab so giá và chưa có bảng giá đáy. Dữ liệu cho phần so giá đã có sẵn:
+hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng thái (Đã bán có Giá chốt). Giá đáy lệnh không nạp, vì giá
+đáy là thứ Đầu chủ gõ lúc gọi chủ nhà.
 
-- **Dữ liệu cho phần so giá đã có sẵn:** hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng thái (Đã bán có
-  Giá chốt).
-- **Giá đáy:** lệnh không nạp, vì giá đáy là thứ Đầu chủ gõ lúc gọi chủ nhà.
-- **Sau khi #306 gộp:**
-  - đăng nhập Trưởng nhóm, mở một hàng Đang bán ở op1, sang tab so giá;
-  - kỳ vọng: thấy thấp, giữa, cao của các căn cùng loại;
-  - với Đầu chủ do chủ kho mời, gõ giá đáy trong lúc ghi cuộc gọi, như ở mục 5.
+- **Vai:**
+  - Trưởng nhóm, để so giá;
+  - Đầu chủ do chủ kho mời, để gõ giá đáy.
+- **Màn:** hồ sơ một hàng Đang bán ở op1 › tab so giá (sau khi #306 gộp).
+- **Thử:**
+  1. Đăng nhập Trưởng nhóm, mở tab so giá của hàng ấy.
+  2. Đăng nhập Đầu chủ do chủ kho mời, gõ giá đáy trong lúc ghi cuộc gọi, như ở mục 5.
+- **Kỳ vọng:**
+  - thấy thấp, giữa, cao của các căn cùng loại;
+  - trước khi #306 gộp: không có tab so giá — đó là đúng, không phải lỗi.
 
 ### 8. Nạp tệp (Excel)
 
@@ -219,7 +228,8 @@ kênh của người gửi.
   - ở Căn chờ khớp, bấm khớp.
 - **Kỳ vọng:**
   - ba nhãn riêng hiện thay tên cột ở Bảng hàng;
-  - ba căn chờ (`A-101`, `A-102` và một mã dài bị cắt gọn) còn chờ, vì chúng không có trong danh mục.
+  - ba căn chờ (`A-101`, `A-102` và một mã dài bị cắt gọn) còn chờ, vì chúng không có trong danh mục;
+  - Quản trị sàn không thấy Liên hệ: vai này quản sàn, không làm hàng. Muốn xem Liên hệ thì đăng nhập Trưởng nhóm.
 
 ### 11. Thành viên, Bảng quyền, Nhật ký quản trị
 
@@ -242,6 +252,7 @@ kênh của người gửi.
 
 - **Vai:** Đầu chủ do chủ kho mời.
 - **Màn:** Hôm nay.
+- **Thử:** mở Hôm nay ngay sau lần đăng nhập đầu, rồi mở lại sau bàn giao ở mục 13.
 - **Kỳ vọng:**
   - lúc đầu rỗng, vì người ấy chưa giữ hàng «Đang bán» nào. Đây là trạng thái rỗng;
   - sau bàn giao ở mục 13, hoặc sau khi tự thêm hàng Đang bán quá 10 ngày chưa gọi, hàng hiện trong danh sách gọi hôm
@@ -286,15 +297,21 @@ Phần này **chờ PR #316 gộp**, và gộp sau 18a.
 
 ### 15. Trạng thái rỗng, đang tải, lỗi
 
-- **Rỗng:**
-  - Hôm nay hoặc Đã gửi của người mới mời;
-  - một màn của sàn trước khi có dữ liệu.
-- **Không có kết quả:** lọc theo một giá trị không có.
-- **Không đủ quyền:** Đầu khách mở Nhật ký quản trị hoặc Bảng quyền.
-- **Đang tải và lỗi:**
-  - dữ liệu không tạo ra được hai trạng thái này;
-  - xem bằng DevTools của trình duyệt › Network: chọn «Slow 4G» thì thấy đang tải, chọn «Offline» rồi tải lại vùng dữ
-    liệu thì thấy lỗi kèm nút thử lại.
+- **Vai:**
+  - Đầu chủ hoặc Đầu khách do chủ kho mời, cho trạng thái rỗng;
+  - Đầu khách, cho trạng thái không đủ quyền;
+  - vai nào cũng được, cho đang tải và lỗi.
+- **Màn:** Hôm nay, Đã gửi, Bảng hàng, Nhật ký quản trị, Bảng quyền.
+- **Thử:**
+  - rỗng: mở Hôm nay hoặc Đã gửi của người mới mời;
+  - không có kết quả: ở Bảng hàng, lọc theo một giá trị không có;
+  - không đủ quyền: Đầu khách mở Nhật ký quản trị hoặc Bảng quyền;
+  - đang tải và lỗi: dữ liệu không tạo ra được hai trạng thái này. Mở DevTools của trình duyệt › Network, chọn «Slow 4G»
+    rồi tải lại, sau đó chọn «Offline» rồi tải lại vùng dữ liệu.
+- **Kỳ vọng:**
+  - rỗng và không có kết quả: màn nói không có gì, không trắng trơn;
+  - không đủ quyền: màn nói người này không được xem, không lộ dữ liệu;
+  - Slow 4G: thấy đang tải; Offline: thấy lỗi kèm nút thử lại.
 
 ## Khi đỏ
 

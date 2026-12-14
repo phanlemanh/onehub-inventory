@@ -14,6 +14,7 @@ import {
   buildTrialPlan,
   loadTrialData,
   planCounts,
+  type Queryable,
 } from "./du-lieu-thu";
 import { scratchDb, type ScratchDb } from "./helpers";
 
@@ -30,6 +31,10 @@ const COMPANY_TABLES = [
   "company_labels",
   "company_pending_units",
 ];
+
+// Company tables the table owner must never write: every one of their rows goes through withCompany (SP-1).
+const DOOR_ONLY =
+  /^\s*(?:insert\s+into|update|delete\s+from)\s+(listings|listing_units|contacts|listing_owners|owner_calls|share_link|share_link_listing|company_labels|company_pending_units)\b/i;
 
 const open: { db: ScratchDb; pool: pg.Pool }[] = [];
 afterEach(async () => {
@@ -141,5 +146,66 @@ describe("loadTrialData", () => {
     expect(member.rows).toEqual([
       { company_id: companyId, roles: ["CompanyAdmin"], name: "[Tên] Đã có" },
     ]);
+  });
+
+  it("never writes a company table on the table owner's connection", async () => {
+    const { db, pool } = await fresh("chu_bang");
+    const seen: string[] = [];
+    const watched: Queryable = {
+      query: (text, values) => {
+        seen.push(text);
+        return db.owner.query(text, values) as never;
+      },
+    };
+
+    await loadTrialData(watched, pool, { ownerEmail: null });
+
+    const wrote = seen.map((t) => DOOR_ONLY.exec(t)?.[1]).filter(Boolean);
+    expect(wrote, "the table owner wrote a company table").toEqual([]);
+    expect(
+      seen.some((t) => /insert into company_members/.test(t)),
+      "the owner makes members",
+    ).toBe(true);
+  });
+
+  it("lets a member newly invited to each role read what the guide promises", async () => {
+    const { db, pool } = await fresh("moi_vao");
+    const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const invite = async (role: string) => {
+      const id = (
+        await db.owner.query<{ id: string }>(
+          "insert into identity.users (email, name) values ($1, '[Tên] Mới mời') returning id",
+          [`moi-${role.toLowerCase()}@example.test`],
+        )
+      ).rows[0]!.id;
+      await db.owner.query(
+        "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên] Mới mời', $3)",
+        [companyId, id, [role]],
+      );
+      return id;
+    };
+    const count = (userId: string, table: string) =>
+      withCompany(pool, { userId, companyId }, async (c) =>
+        Number(((await c.query(`select count(*) as n from ${table}`)).rows[0] as { n: string }).n),
+      );
+    const promised: Record<string, Record<string, number>> = {
+      TeamLead: {
+        listings: 90,
+        listing_owners: 60,
+        owner_calls: 6,
+        share_link: 14,
+        company_labels: 3,
+        company_pending_units: 3,
+      },
+      ListAgent: { listings: 90, owner_calls: 6, share_link: 0 },
+      BuyerAgent: { listings: 90, contacts: 50, listing_owners: 0, share_link: 0 },
+      CompanyAdmin: { company_labels: 3, company_pending_units: 3 },
+    };
+
+    for (const [role, tables] of Object.entries(promised)) {
+      const userId = await invite(role);
+      for (const [table, n] of Object.entries(tables))
+        expect(await count(userId, table), `${role} reads ${table}`).toBe(n);
+    }
   });
 });

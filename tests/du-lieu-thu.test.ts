@@ -3,11 +3,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  NOT_STAGING,
   TRIAL_KINDS,
   TRIAL_PEOPLE,
+  assertStaging,
   buildTrialPlan,
   maskEmail,
   planCounts,
+  projectOf,
   readOwnerEmail,
   type TrialPlan,
 } from "./db/du-lieu-thu";
@@ -109,5 +112,47 @@ describe("the owner's address", () => {
     expect(readOwnerEmail(undefined)).toBeNull();
     expect(readOwnerEmail("  ")).toBeNull();
     expect(() => readOwnerEmail("khong-phai-thu")).toThrow(/không phải một địa chỉ e-mail/);
+  });
+});
+
+describe("a hosted run", () => {
+  const STAGING = "aaaaaaaaaaaaaaaaaaaa";
+  const OTHER = "bbbbbbbbbbbbbbbbbbbb";
+  const pooler = (role: string, ref: string) =>
+    `postgres://${role}.${ref}:x@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`;
+  const direct = (ref: string) => `postgres://postgres:x@db.${ref}.supabase.co:5432/postgres`;
+
+  it("reads the project of a pooler user or a direct host, and nothing else", () => {
+    expect(projectOf(pooler("postgres", STAGING))).toBe(STAGING);
+    expect(projectOf(pooler("quy_hang_login", STAGING))).toBe(STAGING);
+    expect(projectOf(direct(STAGING))).toBe(STAGING);
+    expect(projectOf("postgres://postgres:x@127.0.0.1:5560/onehub_dev")).toBeNull();
+    expect(
+      projectOf(`postgres://postgres.${STAGING}:x@evil.example.test:5432/postgres`),
+    ).toBeNull();
+    expect(projectOf("not a url")).toBeNull();
+  });
+
+  it("goes on only when both strings are on the declared staging project", () => {
+    expect(() =>
+      assertStaging(STAGING, pooler("postgres", STAGING), pooler("quy_hang_login", STAGING)),
+    ).not.toThrow();
+    expect(() =>
+      assertStaging(STAGING, direct(STAGING), pooler("quy_hang_login", STAGING)),
+    ).not.toThrow();
+  });
+
+  it("is refused when a string is on another project or no project is declared", () => {
+    const refused = [
+      [STAGING, pooler("postgres", OTHER), pooler("quy_hang_login", OTHER)],
+      [STAGING, pooler("postgres", STAGING), pooler("quy_hang_login", OTHER)],
+      [STAGING, direct(OTHER), pooler("quy_hang_login", STAGING)],
+      [undefined, pooler("postgres", STAGING), pooler("quy_hang_login", STAGING)],
+      ["short", pooler("postgres", "short"), pooler("quy_hang_login", "short")],
+    ] as const;
+    for (const [project, ownerUrl, loginUrl] of refused)
+      expect(() => assertStaging(project, ownerUrl, loginUrl), `${project} ${ownerUrl}`).toThrow(
+        NOT_STAGING,
+      );
   });
 });

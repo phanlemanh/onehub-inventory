@@ -4,18 +4,20 @@
 // Two connections, never printed: the table owner makes the company, its people and the shared catalog rows; every
 // company row goes through withCompany on the app's login role, as the member it belongs to (SP-1). On a lane:
 // DB=<database> with DB_PORT (after `make db-login`). On a hosted database: MIGRATE_DATABASE_URL and DATABASE_URL from
-// the owner's shell. DU_LIEU_THU_EMAIL, when set, is the owner's own address: it becomes a company admin of the trial
+// the owner's shell, and DU_LIEU_THU_DU_AN, the staging project id: a hosted run whose strings are not on that project
+// is refused before it connects, so production is never loaded. DU_LIEU_THU_EMAIL, when set, is the owner's own address: it becomes a company admin of the trial
 // company. It is typed for the run only and printed masked.
 //
 //   make du-lieu-thu KHO=1                    (dry run: counts per kind, no connection)
 //   make du-lieu-thu DB=onehub_dev            (DB_PORT, default 5560)
-//   MIGRATE_DATABASE_URL=… DATABASE_URL=… DU_LIEU_THU_EMAIL=… make du-lieu-thu
+//   MIGRATE_DATABASE_URL=… DATABASE_URL=… DU_LIEU_THU_DU_AN=… DU_LIEU_THU_EMAIL=… make du-lieu-thu
 import pg from "pg";
 
 import {
   KIND_NAMES,
   TRIAL_COMPANY,
   TRIAL_KINDS,
+  assertStaging,
   buildTrialPlan,
   loadTrialData,
   maskEmail,
@@ -46,6 +48,7 @@ async function main() {
     throw new Error(
       "cách dùng: nap-du-lieu-thu.ts <cơ sở dữ liệu> (chữ thường, số, _), hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL; --kho để chạy khô",
     );
+  if (hostedOwner) assertStaging(process.env["DU_LIEU_THU_DU_AN"], hostedOwner, hostedLogin!);
   const port = process.env["DB_PORT"] ?? "5560";
   const lane = (who: string) => `postgres://${who}:local-only@127.0.0.1:${port}/${db}`;
   const owner = new pg.Client({ connectionString: hostedOwner ?? lane("postgres") });
