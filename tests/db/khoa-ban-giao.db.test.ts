@@ -7,6 +7,8 @@
 // The seven break cases are in khoa-ban-giao-pha.db.test.ts; the scene and the door list in khoa-ban-giao-scene.ts.
 import { afterEach, describe, expect, it } from "vitest";
 
+import { readAdminLog } from "@/modules/identity/admin-log-http";
+import { ADMIN_LOG_COPY } from "@/modules/identity/admin-log-copy";
 import { type DbClient, withCompany } from "@/modules/identity/with-company";
 
 import { asPerson, liveRows, world } from "./bang-quyen-world";
@@ -421,6 +423,51 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     });
     for (const sql of ["update admin_events set kind = kind", "delete from admin_events"])
       await expect(as(w, "CA", w.A, sql), sql).rejects.toThrow();
+  });
+
+  it("nhat-ky-ten-nguoi-nhan", async () => {
+    const s = await scene("khoa_ten_nhan");
+    const { w } = s;
+    const o = w.db.owner;
+    // A receiver who joined before the admin log began (migration 032) has no admin event at all: the member row is
+    // written with the member trigger off, as such a member stands in a database today.
+    const r = (
+      await o.query<{ id: string }>(
+        "insert into identity.users (email, name) values ('nhan-cu@example.test', '[Tên] R') returning id",
+      )
+    ).rows[0]!.id;
+    await o.query("begin");
+    try {
+      await o.query("set local session_replication_role = replica");
+      await o.query(
+        "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên R]', '{ListAgent}')",
+        [w.A, r],
+      );
+      await o.query("commit");
+    } catch (e) {
+      await o.query("rollback");
+      throw e;
+    }
+    const seen = await o.query<{ n: number }>(
+      "select count(*)::int as n from admin_events where actor = $1 or subject_user = $1",
+      [r],
+    );
+    expect(seen.rows[0]!.n, "nhat-ky-ten-nguoi-nhan: the receiver already has an admin event").toBe(
+      0,
+    );
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    expect((await handOver(s, "TL", w.A, w.id.LA, r, r)).status).toBe("ok");
+    // The log as its reader builds it: the names come from app.admin_log_people, not from a map written here.
+    const log = await withCompany(w.pool, { userId: w.id.CA, companyId: w.A }, (c) =>
+      readAdminLog(c, { filter: "all", cursor: null }, async () => []),
+    );
+    const line = log.entries.find((e) => e.sentence.includes("[Tên R]"));
+    expect(
+      line?.sentence,
+      "nhat-ky-ten-nguoi-nhan: the handover line does not name its receiver",
+    ).toBeDefined();
+    expect(line!.sentence.split("[Tên R]").length - 1).toBe(2);
+    expect(log.entries.some((e) => e.sentence.includes(ADMIN_LOG_COPY.unknown))).toBe(false);
   });
 
   it("cach-ly-ban-giao", async () => {

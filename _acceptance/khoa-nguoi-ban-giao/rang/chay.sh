@@ -93,7 +93,7 @@ case "${1:-}" in
   E11) V src/modules/identity/handover-http.test.ts -t "undoes" \
       && VDB "$MAIN" "$BREAK" -t "hoan-tac-chi-dong-chua-doi|pha-thu-hoan-tac-de-dong-da-doi" ;;
   E12) PWDB --grep "hoan-tac-tren-man" ;;
-  E13) V src/modules/identity/admin-log-khoa.test.ts && VDB "$MAIN" -t "nhat-ky-bon-dong" ;;
+  E13) V src/modules/identity/admin-log-khoa.test.ts && VDB "$MAIN" -t "nhat-ky-bon-dong|nhat-ky-ten-nguoi-nhan" ;;
   E14) VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       && VDB "$MAIN" "$BREAK" -t "cach-ly-ban-giao|pha-thu-ban-giao-moi-san" ;;
   E16) KHOA_BAN_GIAO_ANH=1 PWDB --grep "axe-sang-toi" ;;
