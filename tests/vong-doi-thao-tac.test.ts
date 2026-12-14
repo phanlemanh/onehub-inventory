@@ -73,6 +73,8 @@ const PARTS = [
   "_acceptance/chep-cho-khach/decisions.jsonl",
   // Row 1x: row 19b's scope gate holds the fee version that is never edited nor removed.
   "_acceptance/lich-su-muc-thue-phi/decisions.jsonl",
+  // Row 18b: row 9e's scope gate (Hỏi-6) holds the company admin who has no contact cell.
+  "_acceptance/bo-nut-theo-quyen/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -950,7 +952,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "chep-cho-khach#d-20261211T061420Z-43")).toHaveLength(1);
     // Row 19b's scope gate of 29/11 holds the fee version no one edits or removes (declared by row 1x).
     expect(refs.filter((r) => r === "lich-su-muc-thue-phi#d-20261129T121623Z-48")).toHaveLength(2);
-    expect(refs).toHaveLength(15);
+    // Row 9e's scope gate of 12/11 (Hỏi-6) holds the company admin who has no contact cell (declared by row 18b).
+    expect(refs.filter((r) => r === "bo-nut-theo-quyen#d-20261112T132606Z-19")).toHaveLength(1);
+    expect(refs).toHaveLength(16);
   });
 });
 

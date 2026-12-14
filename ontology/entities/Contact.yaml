@@ -82,7 +82,14 @@ wiki: wiki/entities/contact.md
 # khong = deliberately absent, with the owner's gate line in duyet. Cells as approved at the 1t scope gate.
 vong_doi:
   them: { co: createContact }
-  xem: { co: viewContacts }
+  xem:
+    co: viewContacts
+    # Row 18b: the Inventory screen shows a unit's owner contact (the Edit item, Hỏi-6); company admins open Inventory
+    # but have no contact cell — recorded here, not changed.
+    chan:
+      CompanyAdmin:
+        khong: "Company admins have no contact cell (row 9e, Hỏi-6)."
+        duyet: "bo-nut-theo-quyen#d-20261112T132606Z-19"
   sua: { co: updateContact }
   go: { co: removeContact }
   rieng:
