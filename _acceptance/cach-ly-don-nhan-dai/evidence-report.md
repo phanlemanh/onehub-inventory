@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a7110d465721548d415607ad59f22444de431cd5
+verified_commit: 7b2ce181ce291c67d3f2d5e2d628c8442ea2cfb6
 human_signoff: Phan Le Manh 2026-12-15
 ---
 
@@ -99,3 +99,7 @@ none — every multi-run eval is uniform
 Round 1: PASS on e1bd841; five findings on the record's rig were left out of contract and waited for routing.
 Round 2: graded again with the kit's own script and args; findings kept as known-limits.
 Round 3: E1-E4 and the three suite commands all pass on a7110d465; E3 run time raised to 45 minutes after the earlier attempt was blocked on its declared run time.
+
+### Re-pin lần 1 — 2026-12-14, do main gộp #315 (đổi db/scripts/cach-ly.sh, db/tests/cach-ly.sql và bốn migration) sau chữ ký
+run_id: repin-20261214T225750Z-44659
+sha: 7b2ce181ce291c67d3f2d5e2d628c8442ea2cfb6 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ a7110d4 (paths không giao phần đổi, không chạy lại): E3←minted-cach-ly-don-nhan-dai-E3-r3 · chạy lại theo phần đổi: E1 (vùng bị chạm: db/scripts/cach-ly.sh), E2 (vùng bị chạm: db/scripts/cach-ly.sh), E4 (vùng bị chạm: db/migrations/038_khoa_nguoi_ban_giao.sql)
