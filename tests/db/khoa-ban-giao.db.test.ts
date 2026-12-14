@@ -7,7 +7,7 @@
 // The seven break cases are in khoa-ban-giao-pha.db.test.ts; the scene and the door list in khoa-ban-giao-scene.ts.
 import { afterEach, describe, expect, it } from "vitest";
 
-import { type DbClient } from "@/modules/identity/with-company";
+import { type DbClient, withCompany } from "@/modules/identity/with-company";
 
 import { asPerson, liveRows, world } from "./bang-quyen-world";
 import {
@@ -414,6 +414,117 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     expect((await undo(s, "Y", w.B, handed.handover_id!)).status).toBe("not-handed-over");
     expect(await snapshot(w)).toBe(before);
     expect(await held(w, w.id.LA)).toEqual({ l: 3, c: 4 });
+  });
+
+  // Security review of 038 (finding 1): the person of the session is a uuid however it is written, so a locked member
+  // whose id reaches the database in capitals still has no company; an id that is no uuid keeps the read working.
+  it("khoa-uuid-viet-hoa", async () => {
+    const { w } = await scene("khoa_hoa");
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const company = async (userId: string) =>
+      (
+        (
+          await withCompany(w.pool, { userId, companyId: w.A }, (c) =>
+            c.query("select app.current_company_id() as id"),
+          )
+        ).rows[0] as { id: string | null }
+      ).id;
+    expect(await company(w.id.LA)).toBeNull();
+    expect(await company(w.id.LA.toUpperCase()), "khoa-uuid-viet-hoa: chữ hoa lọt khoá").toBeNull();
+    expect(await company(w.id.CA.toUpperCase())).toBe(w.A);
+    expect(await company("khong-phai-uuid")).toBe(w.A);
+  });
+
+  // Security review of 038 (finding 2): the identity role reads only the columns of units and contacts that the narrow
+  // functions use, as migrations 022 and 028 gave them, never a whole row.
+  it("vai-danh-tinh-chi-doc-cot-can", async () => {
+    const { w } = await scene("khoa_cot");
+    const can = async (table: string, column: string) =>
+      (
+        await w.db.owner.query<{ v: boolean }>(
+          "select has_column_privilege('quy_hang_identity', $1, $2, 'SELECT') as v",
+          [table, column],
+        )
+      ).rows[0]!.v;
+    for (const c of ["id", "company_id", "list_agent_user_id", "version"])
+      expect(await can("listings", c), `listings.${c}`).toBe(true);
+    for (const c of [
+      "id",
+      "company_id",
+      "owner_member",
+      "removed_at",
+      "merged_into",
+      "version",
+      "phones",
+    ])
+      expect(await can("contacts", c), `contacts.${c}`).toBe(true);
+    expect(await can("listings", "list_agent_full_name"), "vai-danh-tinh-chi-doc-cot-can").toBe(
+      false,
+    );
+    expect(await can("contacts", "full_name"), "vai-danh-tinh-chi-doc-cot-can").toBe(false);
+    expect(await can("contacts", "notes"), "vai-danh-tinh-chi-doc-cot-can").toBe(false);
+  });
+
+  // Security review of 038 (finding 3): a session without the permission does not hold the company's member lock,
+  // so it cannot stall lock, unlock, role changes and handovers of that company for the length of its transaction.
+  it("khong-quyen-khong-giu-khoa-san", async () => {
+    const { w } = await scene("khoa_giu");
+    const free = await withCompany(w.pool, { userId: w.id.TL, companyId: w.A }, async (c) => {
+      const r = await c.query("select app.member_lock($1) as s", [w.id.LA]);
+      expect((r.rows[0] as { s: string }).s).toBe("forbidden");
+      const probe = await w.db.owner.query<{ ok: boolean }>(
+        "select pg_try_advisory_xact_lock(hashtext('thanh-vien:' || $1::uuid::text)) as ok",
+        [w.A],
+      );
+      return probe.rows[0]!.ok;
+    });
+    expect(free, "khong-quyen-khong-giu-khoa-san: người không quyền giữ khoá của sàn").toBe(true);
+  });
+
+  // Security review of 038 (finding 4): a unit given to the locked member while the handover runs is either moved and
+  // counted, or left with them; the count on the handover and on its log line is the number of units it moved.
+  it("dem-dung-dong-da-chuyen", async () => {
+    const s = await scene("khoa_dem");
+    const { w } = s;
+    const late = crypto.randomUUID();
+    await as(
+      w,
+      "X",
+      w.A,
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+       values ($1, $2, 'Incomplete', 3000000000, $3, '[Tên A]')`,
+      [late, w.A, w.id.X],
+    );
+    // Between the count and the move of 038, the unit of X goes to the locked member.
+    await w.db.owner.query(
+      `create function chen_giua_ban_giao() returns trigger language plpgsql security definer
+         set search_path = pg_catalog, public as $f$
+       begin
+         update listings set list_agent_user_id = new.from_user where id = '${late}';
+         return new;
+       end $f$`,
+    );
+    await w.db.owner.query(
+      "create trigger chen_giua before insert on member_handovers for each row execute function chen_giua_ban_giao()",
+    );
+    try {
+      expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+      const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+      expect(r.status).toBe("ok");
+      const n = await w.db.owner.query<{ items: number; counted: number; logged: number }>(
+        `select (select count(*)::int from member_handover_items where handover_id = $1 and listing_id is not null) as items,
+                (select listings_count from member_handovers where id = $1) as counted,
+                (select listings_count from admin_events where handover_id = $1 and kind = 'handover') as logged`,
+        [r.handover_id],
+      );
+      const { items, counted, logged } = n.rows[0]!;
+      expect(counted, "dem-dung-dong-da-chuyen: số căn ghi khác số căn đã chuyển").toBe(items);
+      expect(logged, "dem-dung-dong-da-chuyen: nhật ký ghi khác số căn đã chuyển").toBe(items);
+      expect(r.listings).toBe(items);
+    } finally {
+      await w.db.owner.query("drop trigger chen_giua on member_handovers");
+      await w.db.owner.query("drop function chen_giua_ban_giao()");
+    }
   });
 });
 
