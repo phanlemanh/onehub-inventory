@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
 screens: [members, handover]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-14
 design_doc: docs/superpowers/specs/2026-12-14-khoa-nguoi-ban-giao-design.md
@@ -162,3 +162,14 @@ Quét bằng `morphological-scan` (preset entity-feature). Chân sản phẩm: `
   - Ngoài-6: Bài kiểm «người không đủ quyền không làm kẹt thao tác khoá của sàn» có thể xanh mà không đo được điều nó hứa.
   - Ngoài-8: Bài kiểm chặn sửa, xoá nhật ký quản trị có thể xanh vì một lỗi khác, không phải vì bị từ chối quyền.
   - Ngoài-10: Chưa kiểm chắc rằng người đã khoá không đưa được căn lên «đang bán» qua đường thật của thao tác ấy.
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-15:
+  - Ngoài-1: Phần thành viên ghi vào căn và khách khi bàn giao, mà chưa trang quyết định nào ghi việc ấy; người dùng không thấy khác.
+  - Ngoài-2: Màn Bàn giao và Nhật ký quản trị gọi cùng một thứ bằng hai tên, chỗ «khách», chỗ «Liên hệ».
+  - Ngoài-3: Khi hai Trưởng nhóm cùng hoàn tác một lần bàn giao, người đến sau vẫn thấy «Đã trả lại» dù không có gì được trả thêm; dữ liệu không đổi, không mất, không sai.
+  - Ngoài-4: Bài kiểm «người đã khoá không đổi được dòng nào» không thể báo đỏ, nên không bắt được lỗi cho người đã khoá đổi dữ liệu.
+  - Ngoài-5: Bài thử phá của khoá và hoàn tác ghim thông điệp của chính nó, nên chưa chứng được bài kiểm thật đỏ đúng chỗ đã hứa.
+  - Ngoài-6: Bài kiểm trình duyệt «ba vai không thấy nút Khoá» có thể xanh chỉ vì trang đã bị chặn.
+  - Ngoài-7: Bộ ảnh minh chứng sáng tối có thể thiếu ảnh mà bài kiểm vẫn xanh.
+  - Ngoài-8: Bài kiểm bàn giao dùng căn và khách dựng tay, nên có thể sót lỗi chỉ hiện với căn, khách do sản phẩm thật tạo ra.
+  - Ngoài-9: Bài kiểm đường gọi bàn giao chạy trên cơ sở dữ liệu giả, nên đổi cột thật vẫn có thể xanh.
