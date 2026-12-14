@@ -9,7 +9,7 @@
 // and count what reached the route. What needs a server — the request bodies, the database rows, real roles, the logs,
 // two sessions — is tests/e2e-db/sua-go-xoa-du-lieu.spec.ts. The sample owner door lists one owner erased on request, as a
 // second line on the last unit the viewer keeps (owner-door.tsx), so ST-inventory-chu-nha-da-xoa is measured here too.
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -90,6 +90,9 @@ const NEW_PHONE = "0900 000 099";
 const NEW_NAME = "[Tên] Chủ 01 Mới";
 
 const TWO = new Set(["360", "1440"]);
+// The record's folder is named only on the line that reads the capture flag (tests/canh-ho-so.test.ts).
+const PAIRS =
+  process.env["SUA_GO_XOA_ANH"] && join("_acceptance", "sua-go-xoa-du-lieu", "evidence");
 const PHONE_BELOW = 768;
 /** The WCAG levels the repository's axe checks hold (tests/e2e/frame.spec.ts). */
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -619,4 +622,22 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await openErasedOwner(page);
     await save("chu-nha-da-xoa");
   });
+});
+
+// ---- Proof pairs (chung-minh-man.md, «Ảnh cạnh màn mẫu») ----------------------------------------------------------
+// The Contacts screen beside the family's reference screen, Inventory, for one team lead of the sample company, light,
+// at each width. Drawn into the record only behind the capture flag.
+test("anh-canh-man-mau", async ({ page }, info) => {
+  test.skip(!PAIRS, "pictures only behind SUA_GO_XOA_ANH");
+  mkdirSync(PAIRS!, { recursive: true });
+  for (const name of ["contacts", "inventory"] as const) {
+    await page.goto(`/${name}?role=TeamLead`);
+    await regionReady(page);
+    await pageReady(page);
+    await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+    await dungYen(page);
+    const file = join(PAIRS!, `${name}-${info.project.name}.png`);
+    await chupAnh(page, { path: file, fullPage: true });
+    expect(existsSync(file), `anh-canh-man-mau: thiếu ${file}`).toBe(true);
+  }
 });
