@@ -26,8 +26,10 @@ evals `…/evals.yaml` (E1–E12); commands `…/rang/chay.sh`.
 - Area: `src/modules/{catalog,listings,company-config}/**`, `src/app/(app)/inventory/**`,
   `src/app/(app)/settings/company-layer/**`, `src/app/api/v1/company-layer/**`, `ontology/**`, `src/generated/**`,
   `db/{migrations,scripts,danh-muc}/**`, `mk/**`, `design/screens/{inventory,company-layer}.yaml`, `tests/**`, `wiki/**`.
-  `tools/deploy/len-ban.mjs`, `tools/deploy/deploy.test.ts` and `db/tests/cach-ly.sql` are asked of the batch supervisor
-  (14/12); Task 6 step 4 waits for that word. `src/modules/imports/**` is not touched (PR #310).
+  `tools/deploy/len-ban.mjs`, `tools/deploy/deploy.test.ts` and `db/tests/cach-ly.sql` opened by the batch supervisor
+  (14/12). `db/tests/cach-ly.sql` is also edited by #315 and #316: Task 11 writes it only after #316 is on `main` and
+  `main` is merged into this branch. `src/modules/imports/**` is not touched (PR #310). A new decision on the migration
+  number is asked of the supervisor before it is set.
 - Low-rise sub-type rule, verbatim from `ontology/entities/Unit.yaml:42-50`: `Attached`, `Shophouse` → `Townhouse`;
   `SemiDetached`, `Quad`, `Detached` → `Single Family Residence`. Low-rise columns (033): `low_rise_type` ∈ {Attached,
   SemiDetached, Quad, Shophouse, Detached}; `finish_level` ∈ {Shell, ExteriorFinished, BasicFinished, Finished};
@@ -179,13 +181,11 @@ admits `matchPendingUnits`, which the same three roles hold. Modify `src/modules
 - HTTP: `POST /api/v1/company-layer/pending-units/assign`, body `{ ids: string[] (1–200 uuids), subdivisionKey: string }`
   → 200 `{ assigned, matched, waiting }`; 403 for BuyerAgent; 422 for an unknown project.
 
-- [ ] Step 1: DB cases «gan du an» (E6), «tu khop» parts (a), (b), (d), (e) (E7), an isolation case in the same file
-      (company B neither reads nor writes A's `subdivision_key`; red side: the same read on the owner connection sees
-      A's rows), Review Focus 2 and 4.
+- [ ] Step 1: DB cases «gan du an» (E6), «tu khop» parts (a), (b), (d), (e) (E7), Review Focus 2 and 4. The isolation
+      case of the new column is Task 11 (in `db/tests/cach-ly.sql`, after #316).
 - [ ] Step 2: On `$TRUOC` → `no assign-project route`, `low-rise pending not matched`; log.
 - [ ] Step 3: Implement; unit tests of the handler next to `company-layer-http.test.ts` (403, 422, body bounds).
-- [ ] Step 4: Tell the supervisor; on the mini: `chay.sh E6`, `chay.sh E7`, `chay.sh E8` green. If the supervisor opens
-      `db/tests/cach-ly.sql`, the isolation case moves there; otherwise it stays in the test file.
+- [ ] Step 4: Tell the supervisor; on the mini: `chay.sh E6`, `chay.sh E7` green.
 - [ ] Step 5: `make test` green. Commit.
 
 ### Task 6: Match after a catalog load, and the deploy step (E7 c, Hỏi-7)
@@ -194,7 +194,7 @@ serves E7 · depends on: Tasks 4, 5 · independent: false
 
 **Files:** Modify `db/scripts/nap-danh-muc.ts`; add the case «tu khop» part (c) and Review Focus 1 to
 `tests/db/danh-muc-thap-tang.db.test.ts`; modify `tools/deploy/len-ban.mjs` and `tools/deploy/deploy.test.ts` (area
-asked).
+opened 14/12; the deploy path to staging and production, T3).
 
 **Interfaces — Produces:** `matchAfterCatalogLoad(app: DbPool, owner: Queryable): Promise<{ companies: number; matched: number; skipped: string[] }>`
 — for each company with live unmatched pending rows that have a project, runs `matchPendingUnits` inside
@@ -204,9 +204,13 @@ the owner role writing across companies would break SP-1). No CompanyAdmin → c
 - [ ] Step 1: Write part (c) and Review Focus 1; on `$TRUOC` → `low-rise pending not matched`; log.
 - [ ] Step 2: Implement; `nap-danh-muc.ts` runs the pass after the load transaction commits.
 - [ ] Step 3: Tell the supervisor; on the mini `chay.sh E7` green.
-- [ ] Step 4 (waits for the area word): `len-ban.mjs` gets step `danh-muc` right after `migration` in both the staging
-      and production lists; a case in `deploy.test.ts` pins the order. Without the word, stop here and say so at the
-      evidence gate.
+- [ ] Step 4: `len-ban.mjs` gets step `danh-muc` right after `migration` in both the staging and production lists. It
+      loads `db/danh-muc/` with the owner connection the `migration` step uses, then runs `matchAfterCatalogLoad`
+      through the API role. A refused file or a failed load stops the deploy before `dung`; a company skipped by the
+      pass does not stop it (one line in the deploy log). Cases in `deploy.test.ts`: the order of the step in both
+      lists; a refused file stops the deploy; the step run twice on the same catalog adds no row and matches nothing
+      twice (the second run reports 0 loaded, 0 matched). The PR description states what the step does, the roles
+      it runs under, and that a load error stops the deploy while a skipped company does not.
 - [ ] Step 5: `make test` green. Commit.
 
 ### Task 7: The «Phân khu» column of the inventory grid (E5)
@@ -256,10 +260,24 @@ serves E10, E11, E12 · depends on: Tasks 6, 7, 8
 
 ### Task 10: Close the loop
 
-depends on: Tasks 1–9
+depends on: Tasks 1–9 (Task 11 may land after it)
 
 - [ ] Step 1: Screen proof `chung-minh-man.md`: `### Ảnh cạnh màn mẫu`, `### Mặt so`, `### Khối`, `### Vùng`;
       `python3 tools/proof_gate/check.py --root .` passes with the record `implemented`.
 - [ ] Step 2: Wiki: `wiki/entities/pending-unit.md`, `building.md`; `make log m="NT-G low-rise catalog, complex filter, pending auto-match"`.
 - [ ] Step 3: `make check` green; contract `status: implemented`; commit; push the branch (draft PR per the repo).
-- [ ] Step 4: S4 only through the batch's `s4` turn (`dieu-phoi.mjs ghi-danh`), told to the supervisor.
+- [ ] Step 4: S4 only through the batch's `s4` turn (`dieu-phoi.mjs ghi-danh`), told to the supervisor, and only
+      after Task 11.
+
+### Task 11: Isolation case in the isolation suite (E8) — after #316 is on `main`
+
+serves E8 · depends on: Task 5, and #316 merged into `main` · independent: false
+
+**Files:** Modify `db/tests/cach-ly.sql` (only add).
+
+- [ ] Step 1: Merge `main` into the branch; `make gen` for `src/generated/**`; resolve conflicts on this branch's side.
+- [ ] Step 2: Add a numbered case: `company_pending_units.subdivision_key` of company A is neither read nor written by
+      company B through the API role; red side on the same rows: the same read as the owner sees A's value, pinned
+      `column readable across companies`.
+- [ ] Step 3: Tell the supervisor; on the mini `chay.sh E8` green (every old case unchanged: `git diff` of
+      `db/tests/cach-ly.sql` adds lines only). Commit.
