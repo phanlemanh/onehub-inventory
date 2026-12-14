@@ -22,6 +22,7 @@ export {
   editLabel,
   findTemplate,
   lookupInCompany,
+  lookupManyInCompany,
   matchPendingUnits,
   nearInCompany,
   readLayer,
