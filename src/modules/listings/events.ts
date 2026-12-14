@@ -32,6 +32,7 @@ export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   companyId: "not-an-event",
   // The catalog's words for the unit; a move of the unit is kept as `unit` (Gate 1.5, point d).
   subdivisionName: "not-an-event",
+  complexName: "not-an-event",
   buildingName: "not-an-event",
   unitNumber: "not-an-event",
   standardStatus: "value",

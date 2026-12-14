@@ -1,0 +1,24 @@
+## E5 — trước khi sửa
+
+Cây fbc8067dc ngoài kho (/private/tmp/claude-501/s/929622556373/scratchpad/truoc-sua), node_modules nối tắt, chép vào tests/bang-hang-phan-khu.test.tsx (bản cuối của bài).
+Lệnh: npx vitest run tests/bang-hang-phan-khu.test.tsx --coverage.enabled=false --reporter=verbose → exit 1
+Thông điệp ghim: no complex column
+Ca cây nơi chốn (dự án → phân khu → dãy) xanh cả trước khi sửa: thiết kế §3 nói cây đã dựng ba tầng, chỉ cần bài kiểm.
+
+```
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > rows carry the complex from the listing or its catalog unit; an apartment's cell is empty 5ms
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > the complex column stands right after the project column, its header from the label table, with a filter box 500ms
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > typing a complex, then a row, keeps that row's units of that complex, counted; the address carries both 116ms
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > the address opens the same grid: both boxes filled, the same rows 74ms
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > an empty complex box filters nothing: the apartments stay 103ms
+ × tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > at 360 px the filter sheet has the complex, and the running filter is a chip 1115ms
+ ✓ tests/bang-hang-phan-khu.test.tsx > bang hang phan khu (E5) > the geo tree reads project → complex → row 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+Error: no complex column
+Error: no complex column
+Error: no complex column
+Error: no complex column
+Error: no complex column
+Error: no complex column
+      Tests  6 failed | 1 passed (7)
+```

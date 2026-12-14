@@ -22,6 +22,7 @@ import {
   inventoryColumns,
   NET_BASIS_FIELD,
   type InventoryField,
+  type InventoryHeaders,
   type NetBasis,
 } from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
@@ -85,10 +86,7 @@ const text = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
 /** The view of one row: the unit number names it; building and subdivision say where it is. */
-export function listingView(
-  row: GridRow,
-  headers: Readonly<Record<InventoryField, string>>,
-): ListingView {
+export function listingView(row: GridRow, headers: InventoryHeaders): ListingView {
   const columns = inventoryColumns(headers);
   const byField = new Map(columns.map((column) => [column.field, column]));
   const pick = (field: InventoryField) => ({
@@ -337,11 +335,11 @@ function callable(
 
 /**
  * How the inventory grid opens a row: the record names the unit and shows the listing's record body — the full record
- * of row 3b when the page passes the row's unit and listings, otherwise the eight inventory fields of row 3. With
+ * of row 3b when the page passes the row's unit and listings, otherwise the inventory fields of row 3. With
  * `words` (row 3e) the record also carries ReportUnitError on its unit properties and AskListAgent at its foot.
  */
 export function listingRecord(
-  headers: Readonly<Record<InventoryField, string>>,
+  headers: InventoryHeaders,
   full?: FullRecordInput,
   words?: AskWords,
 ): RegionRecord {

@@ -39,7 +39,7 @@ import {
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
   markLookFrom,
-  type InventoryField,
+  type InventoryHeaders,
   type RecordLabels,
 } from "@/modules/listings/ui";
 
@@ -67,14 +67,15 @@ const ASK_WORDS = {
 };
 
 /**
- * Headers of the eight inventory columns, from the label table (approved at the scope gate, Hỏi-2), with the
- * company's own words where it chose some (row 7e).
+ * Headers of the nine inventory columns, from the label table (approved at the scope gate, Hỏi-2; the complex of row
+ * NT-G), with the company's own words where it chose some (row 7e).
  */
-function headersFor(overrides: Parameters<typeof label>[1]): Record<InventoryField, string> {
+function headersFor(overrides: Parameters<typeof label>[1]): InventoryHeaders {
   return {
     "Listing.unitNumber": label("Unit", overrides),
     "Listing.buildingName": label("Building", overrides),
     "Listing.subdivisionName": label("Subdivision", overrides),
+    "Listing.complexName": label("Complex", overrides),
     "Listing.standardStatus": label("StandardStatus", overrides),
     "Listing.listPrice": label("ListPrice", overrides),
     "Unit.livingArea": label("LivingArea", overrides),
