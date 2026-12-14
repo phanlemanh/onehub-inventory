@@ -512,6 +512,16 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db")) expect(c.env["CONT"]).toBe("pg1");
   });
 
+  // Measured on Mac Studio (2026-12-14): with psql and pg_dump 19 on the machine and no CI_DB_CONTAINER, the backup
+  // tests on the second Postgres looked for its container by published port, found none (a random host port), and ran
+  // the machine's pg_dump against server 16. The command started that container, so it always names it.
+  it("psql on the machine (no CI_DB_CONTAINER): the chain still names the second Postgres's container", () => {
+    const d = world();
+    const cs = calls(run(d, { CI_DB_CONTAINER: "" }).calls);
+    expect(cs.find((c) => c.ten === "cach-ly-bai-db")?.env["CONT"]).toBe(PG2);
+    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db")) expect(c.env["CONT"]).toBe("");
+  });
+
   it.each([
     [
       "docker run fails (port taken)",

@@ -158,12 +158,11 @@ chuoi_pg2() {
     fi
     sleep 1
   done
-  # A caller without psql names Postgres 1's container; the chain then runs psql in the second one's.
-  if [ -n "${CI_DB_CONTAINER:-}" ]; then
-    chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong" CI_DB_CONTAINER="$PG2"
-  else
-    chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong"
-  fi
+  # The chain always names the second Postgres's container, which this command started: psql, pg_dump and pg_restore
+  # then run inside it, at the server's own version. Without the name the backup tests look the container up by
+  # published port, which does not find a random host port, and fall back to the machine's pg_dump (2026-12-14: pg_dump
+  # 19 against server 16 on Mac Studio).
+  chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong" CI_DB_CONTAINER="$PG2"
 }
 
 # The browser parts: every part of the plan but cach-ly-bai-db. Fields are tab separated; only trailing ones are empty.
