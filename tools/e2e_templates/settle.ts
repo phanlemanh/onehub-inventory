@@ -90,6 +90,7 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "the sheet check fails while the sheet is still open",
   ],
   "tests/e2e-db/members.spec.ts": ["moi-nguoi-va-dang-nhap", "doi-vai-thanh-ben", "khong-du-quyen"],
+  "tests/e2e-db/khoa-ban-giao.spec.ts": ["nut-theo-vai"],
   "tests/e2e-db/bo-nut-members.spec.ts": [
     "thanh-ben-theo-bang · man-thanh-vien-theo-bang",
     "tu-choi-403-cau-rieng",

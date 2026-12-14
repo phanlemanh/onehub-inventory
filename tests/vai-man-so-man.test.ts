@@ -52,9 +52,12 @@ describe("so-man-du-cua-vao", () => {
       "sign-in": null,
       contacts: "viewContacts",
       members: "listMembers",
+      // Row 18a: the handover opens for the role that may see the handovers, the team lead.
+      handover: "listHandovers",
     });
     const members = t.screens.find((s) => s.id === "members")!;
-    expect(members.mo_san).toEqual(["inviteMember", "changeMemberRoles"]);
+    // Row 18a: «lock» shows on every working member's row as soon as the screen opens; «unlock» only on a locked one.
+    expect(members.mo_san).toEqual(["inviteMember", "changeMemberRoles", "lockMember"]);
     // Row 16 (gui-link): «Gửi căn» on Sent opens Inventory, where the units are picked.
     expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual(["createShareLink"]);
   });
@@ -100,10 +103,12 @@ describe("tap-cap-bang-tich", () => {
     // Row 19a: the permission table and the admin log; only the company admin opens them (Hỏi-1, Hỏi-2).
     "roles",
     "admin-log",
+    // Row 18a: the handover of the locked members; only the team lead opens it.
+    "handover",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
-  it("56 pairs, and every other screen of the register with its reason", () => {
+  it("60 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = pairs(ROOT);
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -122,6 +127,10 @@ describe("tap-cap-bang-tich", () => {
       "admin-log×TeamLead",
       // Row 13a, Hỏi-6: the company admin holds no viewContacts.
       "contacts×CompanyAdmin",
+      // Row 18a: only the team lead holds listHandovers.
+      "handover×BuyerAgent",
+      "handover×CompanyAdmin",
+      "handover×ListAgent",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",
@@ -151,11 +160,12 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(60);
+    expect(all).toHaveLength(64);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
     // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
-    // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log).
-    expect(pairs(ROOT).pairs).toHaveLength(56);
+    // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log, row 18a
+    // the handover).
+    expect(pairs(ROOT).pairs).toHaveLength(60);
   });
 });
 
@@ -236,6 +246,7 @@ describe("thanh-ben-khop-so-man", () => {
       "/settings/appearance",
       "/settings/companies",
       "/settings/company-layer",
+      "/settings/handover",
       "/settings/members",
       "/settings/profile",
       "/settings/roles",

@@ -18,6 +18,7 @@ const MEASURED = [
   "appearance",
   "company-layer",
   "contacts",
+  "handover",
   "inventory",
   "members",
   "my-companies",

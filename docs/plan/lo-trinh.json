@@ -111,6 +111,7 @@
       "hang": [
         "18a",
         "18b",
+        "18c",
         "19a",
         "20",
         "1z",
@@ -2036,6 +2037,27 @@
       "nhom": "quan-tri",
       "dot": "mvp-dot-1",
       "ghi_chu": "Bề mặt Liên hệ: nút xoá dữ liệu cá nhân cắm vào màn Liên hệ của hàng 13a; gỡ căn tạo nhầm theo luật nút của hồ sơ căn"
+    },
+    {
+      "ma": "18c",
+      "cau_giao": "Quản trị sàn gỡ được một thành viên khỏi sàn, Đầu chủ nhận được căn chưa ai giữ, và Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-13 ở Cổng Phạm vi của hàng 18a gõ «duyệt hay sửa: duyệt», nhận khuyến nghị Hỏi-1: «Cắt phạm vi: vòng này làm lõi N8 (khoá, mở khoá, bàn giao trọn căn và khách, hoàn tác); ba việc thêm — gỡ thành viên khỏi sàn, Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ căn thường ngày — thành hàng mới 18c trong cùng mốc 21/12.» (_acceptance/khoa-nguoi-ban-giao/decisions.jsonl, dòng Hỏi-1). Ba việc này do Cổng Phạm vi hàng 10 (Hỏi-4) và hàng 1t ngày 2026-11-15 dồn về 18a",
+      "dung_tren": [
+        "18a"
+      ],
+      "slug": "go-thanh-vien-va-giao-can",
+      "bat_khi": "Đầu chủ nhận được một căn chưa ai giữ («nhận căn») và thành người giữ căn ấy; Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày, không chỉ khi có người nghỉ; Quản trị sàn gỡ được một thành viên khỏi sàn; gỡ thành viên, nhận căn và đổi người giữ căn mỗi việc có dòng quyền trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e; sau khi gỡ một người, không căn hay khách nào còn đứng tên người ấy",
+      "vung": [
+        "src/modules/identity/**",
+        "src/app/(app)/settings/members/**",
+        "src/modules/listings/ui/**"
+      ],
+      "ghi_chu": "Tách từ 18a ở Cổng Phạm vi của 18a. Vùng hẹp: gỡ thành viên ở identity và màn Thành viên; nhận căn và đổi người giữ đi qua hàm hẹp như bàn giao của 18a, chỉ chạm listings ở hai nút trên hồ sơ căn (listings/ui)",
+      "hang": "T3",
+      "nhom": "quan-tri",
+      "dot": "mvp-dot-1"
     },
     {
       "ma": "19",

@@ -70,10 +70,11 @@ describe("bang-sinh-khop-quyen", () => {
     expect(cells).toBe(t.screens.length * 4);
   });
 
-  it("the members screen: only the company admin, with invite and change roles", () => {
+  it("the members screen: only the company admin, with invite, change roles, lock and unlock", () => {
     const members = table(ROOT).screens.find((s) => s.id === "members")!;
     expect(members.cells.CompanyAdmin.map((c) => c.action).sort()).toEqual(
-      ["changeMemberRoles", "inviteMember", "listMembers"].sort(),
+      // Row 18a: lock and unlock sit on the rows, for the company admin alone.
+      ["changeMemberRoles", "inviteMember", "listMembers", "lockMember", "unlockMember"].sort(),
     );
     for (const role of ["ListAgent", "BuyerAgent", "TeamLead"] as const)
       expect(members.cells[role], role).toEqual([]);

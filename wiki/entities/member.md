@@ -55,3 +55,7 @@ chuyển vào bảng quyền chung ở hàng 9a, 12/11/2026 (hồ sơ `_acceptan
 Hàng 9e, 12/11/2026: mục Thành viên của thanh bên và màn Thành viên hiện theo ô `listMembers` của bảng quyền, không so tên vai; nút Mời và Đổi vai đi qua `PermittedAction`; máy chủ trả 403 thì hộp thoại hiện câu «Không đủ quyền làm việc này» và trang làm mới (hồ sơ `_acceptance/bo-nut-theo-quyen/`, quyết định [0025](../decisions/0025-bo-nut-theo-quyen.md)).
 
 Hàng 9c, 14/11/2026: màn Thành viên xếp lại theo khối ReUI `solution-users-8` (họ màn Danh sách khung) và hộp mời theo dáng `dialog-2`; quyền và luật mời không đổi (hồ sơ `_acceptance/thanh-vien-chon-tu-reui/`, quyết định [0033](../decisions/0033-ho-man-danh-sach-khung.md)).
+
+Hàng 18a, 14/12/2026: Quản trị sàn khoá được người đã nghỉ. Người bị khoá giữ dòng và lịch sử, nhưng không cửa nào của sàn
+ấy mở cho họ; sàn khác không đổi. Căn và khách của họ chuyển qua một [lần bàn giao](member-handover.md) (hồ sơ
+`_acceptance/khoa-nguoi-ban-giao/`).
