@@ -5,7 +5,7 @@ slug: ci-db-chia-phan-tren-may
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-13
 design_doc: _acceptance/ci-db-chia-phan-tren-may/design.md
@@ -126,3 +126,17 @@ giữ điều kiện để tách ấy còn đúng (không biến kế thừa), A
 - Giới hạn đã biết (14/12, giám sát quyết U-1412-11): E7 chỉ cho commit đo khác HEAD trong `_acceptance/`, và khai
   `vung_toan_kho`. Sau khi gộp, đổi bất cứ đâu trên nhánh chính thì E7 đỏ; tới lượt ghim lại, E7 phải đo lại hai lượt
   (khoảng 2 giờ) hoặc khai không chạy kèm lý do — chủ kho quyết lúc ấy.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-2: ở vòng 3, phép so commit của 1Z-7 không xét danh mục màn hình; đã đóng ở vòng 4, khi mọi tệp ngoài
+    `_acceptance/` đều làm số đo thành cũ.
+  - Ngoài-3: ở vòng 3, danh sách tệp mà lượt đo đọc do người chọn tay và chỉ có một lượt phá; vòng 4 bỏ danh sách ấy,
+    có thêm hai lượt phá (đổi lockfile, dời một tệp bài).
+  - Ngoài-4: ở vòng 2, E8 vẫn xanh khi bỏ dòng sổ đã hạ mặc định; vòng 3 thêm lượt phá chỉ bỏ đúng dòng ấy.
+  - Ngoài-5: ở vòng 2, phép so commit của 1Z-7 bỏ ngoài `src/`, `next.config.ts` và `db/migrations`; đã đóng ở vòng 4.
+  - Ngoài-6: ở vòng 2, một dòng sổ chỉ mô tả thước đo cũng thoả điều kiện «đã hạ mặc định»; vòng 3 thu điều kiện về câu
+    mở đầu của dòng quyết định.
+  - Ngoài-7: E8 so số phút của hai lượt đã lưu nhưng tự nó không kiểm hai lượt chạy trên cùng commit; việc đó do E7 giữ.
+  - Ngoài-9: công cụ so từng bài bỏ qua một tệp báo cáo không đọc hay giải nén được, thay vì dừng với mã 2.
+  - Ngoài-10: phép kiểm 1Z-1 so bản kế hoạch `--in` với `ci.yml`, không so các lần gọi thật của lệnh.
+  - Ngoài-11: dòng đầu (`dau.txt`) của lượt nối đuôi do giàn đo tự viết, nên dòng «cây sạch» không do lệnh nối đuôi
+    chứng.
