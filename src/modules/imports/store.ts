@@ -13,7 +13,7 @@ import {
 import { fold, label, templateSignature, type FieldDraft } from "@/modules/company-config";
 import {
   learnFromImport,
-  lookupInCompany,
+  lookupManyInCompany,
   readLayer,
   retireLearned,
   type LearnedIds,
@@ -132,24 +132,27 @@ async function context(
   const at = unitAt(probe);
   const units = new Map<string, UnitFound>();
   const codeRows = composedRows(probe.columns, table.rows);
+  // The first spelling of each code, looked up together: one read of the pending units for the whole table.
+  const firstRaw = new Map<string, string>();
   if (at >= 0)
-    for (const raw of new Set(codeRows.map((r) => (r[at] ?? "").trim()).filter(Boolean))) {
-      const f = fold(raw);
-      if (units.has(f)) continue;
-      const found = await lookupInCompany(run, raw);
-      units.set(
-        f,
-        !found
-          ? { kind: "none" }
-          : found.source === "pending"
-            ? found.unitKey
-              ? { kind: "catalog", via: "company", unitKeys: [found.unitKey] }
-              : { kind: "pending", pendingUnitId: found.pendingId }
-            : found.unitKeys.length === 0
-              ? { kind: "none" }
-              : { kind: "catalog", via: found.source, unitKeys: found.unitKeys },
-      );
-    }
+    for (const raw of new Set(codeRows.map((r) => (r[at] ?? "").trim()).filter(Boolean)))
+      if (!firstRaw.has(fold(raw))) firstRaw.set(fold(raw), raw);
+  const looked = await lookupManyInCompany(run, [...firstRaw.values()]);
+  for (const [f, raw] of firstRaw) {
+    const found = looked.get(raw) ?? null;
+    units.set(
+      f,
+      !found
+        ? { kind: "none" }
+        : found.source === "pending"
+          ? found.unitKey
+            ? { kind: "catalog", via: "company", unitKeys: [found.unitKey] }
+            : { kind: "pending", pendingUnitId: found.pendingId }
+          : found.unitKeys.length === 0
+            ? { kind: "none" }
+            : { kind: "catalog", via: found.source, unitKeys: found.unitKeys },
+    );
+  }
   const listed = new Set<string>();
   const { rows } = await c.query(
     // A pending unit matched to the catalog since keeps its open listings on the pending link: they count for its
@@ -598,7 +601,10 @@ async function learnAtEnd(
   // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
   // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes
   // (row NT-B, E7 on the real-shaped file).
+  // The values are written in one statement, each listing's new fields merged at once: one update a cell made the last
+  // batch of a 1,515-row file with five new fields thousands of round trips long.
   const cellLayer = await readLayer(run);
+  const newValues = new Map<string, Record<string, unknown>>();
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
     const [row, col] = cellKey.split(":").map(Number);
     const t = marked.columns[col!]?.target;
@@ -614,12 +620,16 @@ async function learnAtEnd(
       choice: input.choices.values[valueKey(col!, raw)],
     });
     if (m.value === null) continue;
-    await c.query(
-      `update listings set custom_fields = custom_fields || jsonb_build_object($2::text, $3::jsonb)
-        where id = $1 and import_run_id::text = $4`,
-      [listingIdOf(runId, row!), code, JSON.stringify(m.value), runId],
-    );
+    const id = listingIdOf(runId, row!);
+    newValues.set(id, { ...newValues.get(id), [code]: m.value });
   }
+  if (newValues.size)
+    await c.query(
+      `update listings l set custom_fields = l.custom_fields || v.fields
+         from unnest($1::uuid[], $2::jsonb[]) as v (id, fields)
+        where l.id = v.id and l.import_run_id::text = $3`,
+      [[...newValues.keys()], [...newValues.values()].map((x) => JSON.stringify(x)), runId],
+    );
   for (const [code, choice] of Object.entries(input.choices.units))
     if ("unitKey" in choice && choice.remember) {
       const raw =
