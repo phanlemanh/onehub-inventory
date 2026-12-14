@@ -103,7 +103,7 @@ Hàng này thêm hộp Khoá, Mở khoá và nhãn «Đã khoá» trên dòng; m
 | Hộp mở từ màn | giống | ảnh 1440: hộp Bàn giao mở từ nút trên dòng, cùng khuôn hộp với hộp Khoá (evidence/ban-giao-1440-sang.png, evidence/thanh-vien-khoa-1440-sang.png) |
 | Trạng thái tải, lỗi, không đủ quyền | khác — có lý do | tests/e2e-db/khoa-ban-giao.spec.ts (axe-sang-toi: màn rỗng có câu, không nút; nut-theo-vai: vai không có listHandovers nhận trang «Không đủ quyền» của máy chủ, không phải trạng thái trong khung như Thành viên) |
 | Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Bàn giao» như «Cài đặt › Thành viên»; nhãn «Đã khoá» cùng chữ, cùng kiểu trên hai màn |
-| Quyền theo vai | khác — có lý do | tests/e2e-db/khoa-ban-giao.spec.ts (nut-theo-vai: chỉ Trưởng nhóm thấy mục và mở được màn; Thành viên mở cho Quản trị sàn) — wiki/decisions/0081 |
+| Quyền theo vai | khác — có lý do | tests/e2e-db/khoa-ban-giao.spec.ts (nut-theo-vai: chỉ Trưởng nhóm thấy mục và mở được màn; Thành viên mở cho Quản trị sàn) — wiki/decisions/0083 |
 | Điện thoại | giống | ảnh 360: cùng khung một cột, nút cuối dòng vẫn trong màn, trang không cuộn ngang |
 
 ### Khối

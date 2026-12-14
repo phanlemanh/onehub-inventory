@@ -31,7 +31,7 @@ khái niệm này.
 - Bảng `member_handovers`, `member_handover_items` và các hàm bàn giao, hoàn tác:
   `db/migrations/038_khoa_nguoi_ban_giao.sql`, vá ở `db/migrations/039_va_bao_mat_khoa_ban_giao.sql`
   và `db/migrations/042_tu_choi_ban_giao_rong.sql`
-  (quyết định [0081](../decisions/0081-khoa-o-cua-sang-cong-ty.md)).
+  (quyết định [0083](../decisions/0083-khoa-o-cua-sang-cong-ty.md)).
 - Logic và đường `/api/v1/handovers`: `src/modules/identity/`.
 - Màn Cài đặt › Bàn giao: `src/app/(app)/settings/handover/`.
 

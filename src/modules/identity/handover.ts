@@ -1,4 +1,4 @@
-// Handing over the units and contacts of a locked member (row 18a, decision 0081). Every call goes through the one
+// Handing over the units and contacts of a locked member (row 18a, decision 0083). Every call goes through the one
 // door, withCompany, and reaches the rows only through the narrow functions of migration 038: they check the permission
 // table and touch the session's company only. A handover moves every unit and every contact the person still keeps, in
 // one transaction; its undo gives back only the rows whose keeper is still the receiver.

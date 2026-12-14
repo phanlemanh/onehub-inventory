@@ -20,7 +20,7 @@ sources:
   ]
 ---
 
-# 0081 Khoá người đặt ở cửa vào sàn, không ở từng luật theo dòng
+# 0083 Khoá người đặt ở cửa vào sàn, không ở từng luật theo dòng
 
 ## Status
 
@@ -63,3 +63,6 @@ luật theo dòng và hàm hẹp. Sửa từng chỗ thì dễ sót một chỗ,
 - `withCompany` là cửa duy nhất đặt `app.company_id` và `app.user_id`. Một phiên tự đặt hai giá trị ấy có thể dò xem ai bị
   khoá. Giới hạn này có từ trước 038 và ghi trong Known limits của hồ sơ.
 - Số migration 039 giả định 18a gộp trước 18b. Thứ tự gộp đổi thì đánh số lại.
+- Trang này mang số 0081 tới ngày 2026-12-14, khi số ấy đã được dùng ở nhánh chính cho một quyết định khác. Chú thích
+  đầu tệp của ba migration đã commit (038, 039, 042) còn ghi «quyết định 0081»; migration đã commit không sửa, nên đọc
+  số ấy là trang này.
