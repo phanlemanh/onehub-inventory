@@ -1,0 +1,5 @@
+commit 6541c119c668ab6d8f872050f450c2703eb7052c
+cay sach
+out /var/folders/9d/08v498213jd2lcnpvdlky46m0000gn/T/ci-db-chia-phan-do/noi-duoi
+bat_dau 1797200156
+ket_thuc 1797204690

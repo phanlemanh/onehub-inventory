@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gate 1.5 — kế hoạch 1z</title>
+<body style="margin:0;padding:24px">
+<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;color:#1f1f1d;line-height:1.5">
+<p style="font-size:13px;color:#6b6b66;margin:0">Gate 1.5 · duyệt kế hoạch TRƯỚC khi viết mã · hạng T3 · ci-db-chia-phan-tren-may (hàng 1z)</p>
+<h1 style="font-size:20px;margin:6px 0 12px">Kế hoạch: một lệnh chạy bộ kiểm có cơ sở dữ liệu theo cách CI chia, trên máy của kho</h1>
+<p>Phạm vi đã duyệt ở Cổng Phạm vi (13/12). Tám việc. Năm việc đầu làm nối tiếp trên cùng tệp lệnh và cùng tệp bài thử. Việc 6 làm song song được với năm việc ấy. Việc 7 (lượt đo dài) chỉ chạy sau 14/12, trên máy chấm phụ.</p>
+
+<table style="border-collapse:collapse;width:100%;font-size:14px">
+<thead><tr style="background:#f3f2ee;text-align:left">
+<th style="padding:6px 8px;border-bottom:1px solid #ddd">#</th>
+<th style="padding:6px 8px;border-bottom:1px solid #ddd">Người làm kho thấy gì khác</th>
+<th style="padding:6px 8px;border-bottom:1px solid #ddd">Đụng đâu</th>
+<th style="padding:6px 8px;border-bottom:1px solid #ddd">Phục vụ tiêu chí</th></tr></thead>
+<tbody>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">1</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Lệnh in đúng mười phần như CI chia; CI đổi phần hay bước mà lệnh không theo thì bài thử đỏ</td><td style="padding:6px 8px;border-bottom:1px solid #eee"><code>db/scripts/ci-db-chia-phan.sh</code> (mới), <code>tests/ci-db-chia-phan.test.ts</code> (mới)</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-1 (khớp cách CI chia)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">2</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Ba phần chạy cùng lúc, mỗi phần một bộ riêng; dòng đầu ghi bản mã, cây sạch hay bẩn, số phần một lúc</td><td style="padding:6px 8px;border-bottom:1px solid #eee">cùng hai tệp</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-2 (giới hạn ba phần), AC-4 (mỗi phần một bộ riêng)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">3</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Bài kiểm cơ sở dữ liệu chạy song song trên cơ sở dữ liệu thứ hai, lệnh tự dựng và tự gỡ; dựng hỏng thì báo hỏng, không treo</td><td style="padding:6px 8px;border-bottom:1px solid #eee">cùng hai tệp</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-3 (cơ sở dữ liệu thứ hai)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">4</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Gõ <code>make ci-db-chia-phan</code>: mỗi phần một dòng đạt hay hỏng, dòng cuối đếm bước như lệnh cũ</td><td style="padding:6px 8px;border-bottom:1px solid #eee">cùng hai tệp, <code>mk/db.mk</code></td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-5 (dòng kết như lệnh cũ)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">5</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Bấm dừng thì mọi phần dừng sạch và cơ sở dữ liệu thứ hai được gỡ</td><td style="padding:6px 8px;border-bottom:1px solid #eee">cùng hai tệp</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-6 (dừng không bỏ sót)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">6</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Bên chấm có lệnh so hai cách từng bài, so số phút và kiểm không nới gì</td><td style="padding:6px 8px;border-bottom:1px solid #eee">bốn lệnh trong hồ sơ (<code>rang/</code>)</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-7, AC-8, AC-9 (thước đo)</td></tr>
+<tr><td style="padding:6px 8px;border-bottom:1px solid #eee">7</td><td style="padding:6px 8px;border-bottom:1px solid #eee">Một lượt đo hai cách trên cùng bản mã, trên máy chấm phụ; bài lệch được chạy riêng; ba phần đỏ hơn thì hạ xuống hai</td><td style="padding:6px 8px;border-bottom:1px solid #eee"><code>do/</code> của hồ sơ</td><td style="padding:6px 8px;border-bottom:1px solid #eee">AC-7 (kết quả bằng nhau), AC-8 (nhanh hơn)</td></tr>
+<tr><td style="padding:6px 8px">8</td><td style="padding:6px 8px">Một dòng nhật ký wiki và lượt kiểm trọn trước lượt chấm</td><td style="padding:6px 8px"><code>wiki/log/</code> (hỏi giám sát trước, ngoài vùng)</td><td style="padding:6px 8px">cả hồ sơ</td></tr>
+</tbody></table>
+
+<h2 style="font-size:16px;margin:20px 0 6px">Thứ tự</h2>
+<pre style="background:#f7f6f2;padding:10px;border-radius:6px;font-size:13px">1 → 2 → 3 → 4 → 5 ─┐
+6 (song song) ──────┴→ 7 (sau 14/12, máy chấm phụ) → 8</pre>
+
+<h2 style="font-size:16px;margin:20px 0 6px">Năm điểm soi thêm</h2>
+<p style="margin:0 0 6px">Đây là năm đầu vào mà tiêu chí chưa đo sẵn. Kế hoạch gắn mỗi điểm một ca thử vào đúng việc.</p>
+<ul style="margin:0;padding-left:20px">
+<li>Người gọi lệnh từ trong một lượt kiểm khác (đã có mã lượt trong môi trường) — các phần vẫn tách riêng (việc 2).</li>
+<li>Máy không có psql, phải dùng psql trong container — cơ sở dữ liệu thứ hai dùng container của chính nó (việc 3).</li>
+<li>Thư mục báo cáo còn báo cáo cũ — lệnh dừng trước khi chạy, không trộn hai lượt (việc 4).</li>
+<li>Cổng của cơ sở dữ liệu thứ hai bị chiếm — đi đường «dựng hỏng» (việc 3).</li>
+<li>Gọi lệnh từ thư mục khác gốc kho — lệnh tự về gốc (việc 4).</li>
+</ul>
+
+<h2 style="font-size:16px;margin:20px 0 6px">Hai lựa chọn máy đã ghi sổ</h2>
+<ul style="margin:0;padding-left:20px">
+<li>Danh sách mười phần viết sẵn trong lệnh, và bài thử so nó với CI. Lệnh không đọc tệp CI mỗi lần chạy. Đổi lại: CI thêm phần thì lệnh trên máy chỉ biết khi bài thử chạy.</li>
+<li>Lượt đo chạy bằng một lệnh của hồ sơ. Lệnh kiểm cây sạch, dựng cơ sở dữ liệu mới cho mỗi lượt và tự ghi nguồn gốc. Đây là điều anh đã duyệt ở Hỏi-1.</li>
+</ul>
+
+<p style="margin-top:16px;color:#6b6b66;font-size:13px">Nền hạ tầng: chưa đo (đường nền bỏ qua trước 14/12, như thẻ Cổng Phạm vi). Kế hoạch đủ: <code>_acceptance/ci-db-chia-phan-tren-may/plan.md</code>.</p>
+
+<div style="border:2px solid #1f1f1d;border-radius:8px;padding:12px 14px;margin-top:18px">
+<strong>👉 VIỆC CỦA ANH</strong> — duyệt kế hoạch hay sửa gì?<br>
+Trả lời mẫu: «Duyệt kế hoạch 1z» hoặc «Sửa kế hoạch 1z: ___»
+</div>
+</div>
+</body>

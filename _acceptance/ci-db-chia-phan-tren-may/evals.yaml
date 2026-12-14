@@ -1,0 +1,71 @@
+schema_version: 1
+feature_slug: ci-db-chia-phan-tren-may
+# Lệnh riêng của hồ sơ chạy thẳng từ rang/ (không thêm khoá vào _acceptance/config.yaml).
+# rang/vitest.sh 1Z-<n> chạy đúng khối «(1Z-<n>)» của tests/ci-db-chia-phan.test.ts và đòi ≥ 1 bài đạt, 0 đỏ.
+# rang/hai-chieu.sh <E> chạy lượt lành rồi lượt --pha trên bản sao, đòi lượt pha đỏ với đúng thông điệp ghim.
+# E7, E8 đọc lượt đo đã lưu ở do/ (chạy một lần ở S3 trên máy chấm phụ); lượt chấm không chạy lại hai lượt dài.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-1
+    paths: ["db/scripts/ci-db-chia-phan.sh", ".github/workflows/ci.yml", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-1)» đạt: ci-db-chia-phan.sh --in liệt đúng mười phần cùng tên và cùng bước với ma trận e2e-db-phan đọc từ ci.yml ở HEAD (cach-ly-bai-db với chuan-bi cach-ly bai-db, khong-phien, co-phien-<khổ>-<nửa> cho 360, 414, 1024, 1440 và 1/2, 2/2), mỗi phần co-phien gọi db/scripts/ci-db.sh với CO_PHIEN_KHO và CO_PHIEN_NUA của nó, không tự liệt tệp bài; bước của mỗi phần bằng BUOC của phần ấy trong ci.yml bỏ chuan-bi với chín phần trình duyệt và giữ nguyên với cach-ly-bai-db; bản sao ci.yml bỏ co-phien-1024-2 đỏ với '1Z-1 HONG: parts differ from ci.yml'; bản sao chỉ đổi BUOC của một phần (giữ tên) đỏ với '1Z-1 HONG: steps differ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-2
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-2)» đạt, lệnh chạy bằng /bin/bash của máy: với ci-db.sh giả ghi lúc bắt đầu và xong, mặc định có lúc đúng 2 phần trình duyệt chạy cùng lúc và không lúc nào hơn 2 (hạ từ 3 theo AC-8); CHIA_PHAN_CUNG_LUC=3 có lúc đúng 3 và không lúc nào hơn 3; đủ chín phần trình duyệt chạy đúng một lần; 0, 4, x thoát 2 với 'ci-db-chia-phan: CHIA_PHAN_CUNG_LUC' trước khi phần nào chạy; bản sao bỏ giới hạn bể đỏ với '1Z-2 HONG: more than'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-3
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-3)» đạt: docker giả ghi lệnh; ở ca xanh, ca có phần đỏ và ca còn container sót cùng tên, lệnh dựng đúng một container postgres:16 tên onehub-inventory-db-<DB_LANE>-bai trên 127.0.0.1, phần cach-ly-bai-db chạy chuan-bi cach-ly bai-db trên cổng của nó và bắt đầu trước khi phần trình duyệt cuối xong, container được gỡ khi thoát ở cả ba ca, container sót được gỡ trước khi dựng, không lệnh docker nào nêu container khác tên; docker giả thoát khác 0 lúc dựng, và container giả không sẵn sàng với CHIA_PHAN_PG2_CHO=2: lệnh in 'ci-db-chia-phan: cach-ly-bai-db HỎNG' kèm lý do, chín phần trình duyệt và dem vẫn chạy, thoát 1 trong dưới 30 giây; bản sao bỏ bước gỡ đỏ với '1Z-3 HONG: container left'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-4
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-4)» đạt: môi trường có sẵn E2E_DB_RUN, E2E_DB_PORT, E2E_PORT, PLAYWRIGHT_JSON_OUTPUT_NAME mà không phần nào nhận; chuan-bi của Postgres 1 chạy đúng một lần trước mọi phần, BUOC của phần nào trong bể cũng không có chuan-bi; mọi phần nhận cùng CI_DB_OUT; đầu ra mỗi phần ở <thư mục>/nhat-ky/<phần>.log; dòng đầu (và nhat-ky/dau.txt) mang commit HEAD, cờ cây sạch/bẩn theo git status --porcelain (kho giả sạch và kho giả có một tệp sửa), CHIA_PHAN_CUNG_LUC và thư mục báo cáo; bản sao để E2E_DB_RUN lọt vào phần đỏ với '1Z-4 HONG: inherited'; bản sao bỏ cờ cây khỏi dòng đầu đỏ với '1Z-4 HONG: header'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-5
+    paths: ["db/scripts/ci-db-chia-phan.sh", "mk/db.mk", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-5)» đạt trên ma trận viết trước mã — mọi bước xanh; mỗi phần trong mười phần đỏ một ca; dem đỏ; chuan-bi Postgres 1 đỏ: mỗi phần in 'ci-db-chia-phan: <phần> đạt|HỎNG (mã <n>, <s> giây)', phần đỏ in 40 dòng cuối nhật ký, dem chạy đúng một lần ở cuối kể cả khi có phần đỏ, dòng cuối đếm mười hai bước (chuan-bi, mười phần, dem): 'ci-db-chia-phan: 12/12 bước đạt (<s> giây)' thoát 0 hoặc '<k>/12 bước đạt (<s> giây) — HỎNG: <bước>' thoát 1, chuan-bi đỏ thì thoát 1 và không phần nào chạy; make ci-db-chia-phan gọi đúng db/scripts/ci-db-chia-phan.sh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh 1Z-6
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh"]
+    expected: "exit 0; khối «(1Z-6)» đạt: các phần giả ngủ dài và sinh tiến trình con; TERM lúc ba phần đang chạy → trong 20 giây không còn pid nào của các phần (kể cả con), container Postgres 2 đã gỡ, mã thoát 143; INT → 130; bản sao chỉ dừng tiến trình cha của phần đỏ với '1Z-6 HONG: left running'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E7
+    paths: ["**"]
+    vung_toan_kho: "E7 chứng rằng số đo ứng với đúng commit đang chấm; mọi tệp ngoài _acceptance đều có thể đổi kết quả đo, nên đổi bất cứ đâu là số đo cũ"
+    expected: "exit 0; lượt lành (rang/so-tung-bai.mjs trên do/) in '1Z-7 ok: <n> bài, 0 thiếu, 0 thừa, <k> lệch đã chạy riêng' khi commit C đọc từ dòng đầu do lệnh in (nhat-ky/dau.txt của lượt chia phần; dòng đầu của nhật ký make ci-db) chỉ khác HEAD trong _acceptance/ (git diff --no-renames, nên một tệp dời đi hiện cả ở đường cũ; ngoại lệ duy nhất: ci-db-chia-phan.sh khác chỉ ở con số mặc định) và cả hai lượt báo cây sạch, lượt chia phần chạy ở đúng mức mặc định cuối của ci-db-chia-phan.sh, hai lượt cùng tập bài theo (tệp, dự án, đường tiêu đề) với n > 0, cùng kết quả từng bài: bài đỏ chỉ ở lượt nối đuôi có kết quả chạy riêng (make bai-do RUN=<thư mục>) ghi cạnh, không bài nào chỉ đỏ ở lượt chia phần; năm lượt --pha trên bản sao do/: bỏ một bài thoát 1 với '1Z-7 HONG: missing:' kèm bài; một bài chỉ đỏ ở lượt chia phần (chạy riêng xanh) thoát 1 với '1Z-7 HONG: chia-phan-only:' kèm bài; dòng đầu báo cây bẩn thoát 1 với '1Z-7 HONG: dirty tree'; HEAD đọc ra khác commit đo ở package-lock.json thoát 1 với 'differs from HEAD on: package-lock.json'; HEAD đọc ra là một commit dựng từ HEAD với một tệp tests/e2e-db dời ra ngoài thoát 1 với dòng 'differs from HEAD on:' nêu cả đường mới lẫn đường cũ ', tests/e2e-db/'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E8
+    paths: ["db/scripts/ci-db-chia-phan.sh", "_acceptance/ci-db-chia-phan-tren-may/do/**", "_acceptance/ci-db-chia-phan-tren-may/decisions.jsonl", "_acceptance/ci-db-chia-phan-tren-may/rang/**"]
+    expected: "exit 0; lượt lành (rang/so-tung-bai.mjs --phut) in số phút của lượt nối đuôi và lượt chia phần (từ dòng đầu tới dòng kết của nhật ký) và của từng phần, cùng mức CHIA_PHAN_CUNG_LUC đọc từ dòng đầu do lệnh in, rồi '1Z-8 ok:' khi lượt chia phần ở mức mặc định cuối mất ít phút hơn lượt nối đuôi trên cùng commit, mặc định trong ci-db-chia-phan.sh bằng mức ấy, và — nếu lượt ở mức 3 có bài đỏ mà lượt nối đuôi xanh và chạy riêng xanh — mặc định là 2, có lượt đo lại ở mức 2 và decisions.jsonl có dòng fix hay revisit mà câu quyết định MỞ ĐẦU bằng việc hạ CHIA_PHAN_CUNG_LUC từ 3 xuống 2 (hay mang target san-pham và nêu việc hạ) kèm lý do — dòng chỉ nhắc tới việc hạ, như dòng sửa thước đo, không tính; năm lượt --pha trên bản sao: lệnh đặt mặc định khác mức đã đo thoát 1 với '1Z-8 HONG: default'; do/ có lượt mức 3 mang một bài như vậy mà mặc định vẫn 3 thoát 1 với '1Z-8 HONG: not lowered'; nhật ký có số phút chia phần lớn hơn nối đuôi thoát 1 với '1Z-8 HONG: slower'; sổ đọc ra mất các dòng hạ mặc định thoát 1 với '1Z-8 HONG: default lowered to 2 without a line'; sổ đọc ra chỉ mất dòng quyết định hạ (theo mã, các dòng chỉ nhắc tới việc hạ vẫn còn) thoát 1 với cùng dòng ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E9
+    paths: [".github/**", "db/scripts/**", "mk/db.mk", "playwright.db.config.ts", "playwright.config.ts", "vitest.db.config.ts", "tests/**", "_acceptance/ci-db-chia-phan-tren-may/rang/**"]
+    expected: "exit 0; lượt lành (rang/khong-noi.mjs so merge-base với origin/main và HEAD) in '1Z-9 ok:' khi .github/**, db/scripts/ci-db.sh, đích ci-db trong mk/db.mk, playwright.db.config.ts, playwright.config.ts, vitest.db.config.ts, tests/e2e-db/**, tests/db/**, tests/ci-db.test.ts giữ nguyên từng byte và db/scripts/ci-db-chia-phan.sh không mang test.skip, --grep-invert, --last-failed, --shard, retries hay workers; lượt --pha (thêm một dòng --grep-invert vào bản sao của lệnh mới) thoát 1 với '1Z-9 HONG: weaker:' kèm dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

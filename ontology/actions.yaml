@@ -306,10 +306,12 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
       # Row 3c: a unit's history is read like the listing. Row 15 (Task 5): the photo list and the bytes of a photo open
-      # this door; Private ones also need viewInternalPhotos.
+      # this door; Private ones also need viewInternalPhotos. Row 14b: the comparable units of a listing in its building
+      # are read like the listings themselves (AC-2).
       api:
         [
           "GET /api/v1/listings/[id]/events",
+          "GET /api/v1/listings/[id]/comparables",
           "GET /api/v1/listings/[id]/photos",
           "GET /api/v1/listing-photos/[photoId]/[variant]",
         ]
@@ -375,7 +377,8 @@ actions:
     scope: { ListAgent: own }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
-      db: ["table owner_calls insert"]
+      # Row 14b: a floor the owner named is added with the call, in the same transaction.
+      db: ["table owner_calls insert", "table owner_floor_prices insert"]
 
   - name: activateListing
     description: Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet).
@@ -492,8 +495,18 @@ actions:
     # writes an OwnerPhoneReveal in the same transaction. Cells approved at the row's scope gate (Hỏi-1).
     doors:
       api:
-        ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"]
-      db: ["table listing_owners select", "table owner_phone_reveals insert"]
+        [
+          "GET /api/v1/listings/[id]/owners",
+          "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
+          "GET /api/v1/listings/[id]/floor-prices",
+        ]
+      # Row 14b (can-cu-tra-gia): the owner's floor prices are read through this cell, as the call note is (AC-5).
+      db:
+        [
+          "table listing_owners select",
+          "table owner_phone_reveals insert",
+          "table owner_floor_prices select",
+        ]
 
   - name: addListingOwner
     description: Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).
