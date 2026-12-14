@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9b0c9ed75756be63c2733144f76b7feda09a0169
+verified_commit: 4b5a109123b2e3f974dabbb66da1af432e8eaa33
 human_signoff: Manh Phan 2026-12-14
 ---
 
@@ -200,3 +200,7 @@ Round 4 (lần này): chạy lại trên 00139926, mọi eval và lệnh suite �
 ### Re-pin lần 1 — 2026-12-13, do main fdd48661 gộp vào nhánh đổi company-config/ui/copy.ts
 run_id: repin-20261213T201203Z-22652
 sha: 9b0c9ed75756be63c2733144f76b7feda09a0169 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E7 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 0013992 (paths không giao phần đổi, không chạy lại): E1←minted-ghep-cot-noi-ro-ly-do-chan-E1-r1, E2←minted-ghep-cot-noi-ro-ly-do-chan-E2-r4, E4←minted-ghep-cot-noi-ro-ly-do-chan-E4-r4, E5←minted-ghep-cot-noi-ro-ly-do-chan-E5-r4, E12←minted-ghep-cot-noi-ro-ly-do-chan-E12-r4, E13←minted-ghep-cot-noi-ro-ly-do-chan-E13-r4 · chạy lại theo phần đổi: E3 (vùng bị chạm: src/modules/company-config/ui/copy.ts), E6 (vùng bị chạm: src/modules/company-config/ui/copy.ts), E8 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E9 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E10 (vùng bị chạm: src/modules/company-config/ui/copy.ts), E11 (vùng bị chạm: src/modules/company-config/ui/copy.ts)
+
+### Re-pin lần 2 — 2026-12-14, do main mang vào bản sửa #317 (fbc8067d)
+run_id: repin-20261214T073747Z-80468
+sha: 4b5a109123b2e3f974dabbb66da1af432e8eaa33 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E7 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 9b0c9ed (paths không giao phần đổi, không chạy lại): E1←minted-ghep-cot-noi-ro-ly-do-chan-E1-r1, E2←minted-ghep-cot-noi-ro-ly-do-chan-E2-r4 · chạy lại theo phần đổi: E3 (vùng bị chạm: src/modules/company-config/server.ts), E4 (vùng bị chạm: src/modules/imports/store.ts), E5 (vùng bị chạm: src/modules/imports/store.ts), E6 (vùng bị chạm: src/modules/company-config/server.ts), E8 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E9 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E10 (vùng bị chạm: src/modules/company-config/server.ts), E11 (vùng bị chạm: src/modules/company-config/server.ts), E12 (vùng bị chạm: src/modules/imports/store.ts), E13 (vùng bị chạm: src/modules/imports/store.ts)
