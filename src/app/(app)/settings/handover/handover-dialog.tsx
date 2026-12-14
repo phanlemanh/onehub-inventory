@@ -1,0 +1,266 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+
+import { FieldMissing, FormDialog, type Missing } from "@/components/candidate/form-dialog";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notify, notifyResult } from "@/components/templates/notify";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { HANDOVERS_BASE_PATH } from "@/modules/identity";
+import type { ListedHandover } from "@/modules/identity/ui";
+
+import { handoverRefusal, HANDOVER_COPY as COPY } from "./copy";
+import type { HandoverLabels, Recipient } from "./handover-screen";
+
+async function errorCode(res: Response): Promise<string | undefined> {
+  try {
+    return ((await res.json()) as { error?: string }).error;
+  } catch {
+    return undefined;
+  }
+}
+
+function PersonSelect({
+  id,
+  label,
+  hint,
+  people,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  people: readonly Recipient[];
+  value: string | null;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Select
+        value={value}
+        onValueChange={(v) => v && onChange(String(v))}
+        items={people.map((p) => ({ value: p.userId, label: p.name }))}
+      >
+        <SelectTrigger id={id} aria-describedby={`${id}-missing`}>
+          <SelectValue placeholder={COPY.pick} />
+        </SelectTrigger>
+        <SelectContent>
+          {people.map((p) => (
+            <SelectItem key={p.userId} value={p.userId}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      <FieldMissing field={id} />
+    </Field>
+  );
+}
+
+/** What a handover sends: a receiver per kind the member keeps; a kind they keep none of sends null. */
+export function handoverBody(
+  row: Pick<ListedHandover, "userId" | "listings" | "contacts">,
+  listingsTo: string | null,
+  contactsTo: string | null,
+): { from: string; listingsTo: string | null; contactsTo: string | null } {
+  return {
+    from: row.userId,
+    listingsTo: row.listings ? listingsTo : null,
+    contactsTo: row.contacts ? contactsTo : null,
+  };
+}
+
+/**
+ * Row 18a: the HandOverMember dialog of one locked member (the approved prototype's dialog). One receiver for the units, only a
+ * working list agent; one for the contacts, any working member; a field whose kind is 0 is not shown. The preview says
+ * what moves to whom; a refusal of the server shows its sentence, never the code.
+ */
+export function HandoverDialog({
+  row,
+  recipients,
+  labels,
+  onDone,
+}: {
+  row: ListedHandover;
+  recipients: readonly Recipient[];
+  labels: HandoverLabels;
+  onDone: () => void;
+}) {
+  const router = useRouter();
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [listingsTo, setListingsTo] = useState<string | null>(null);
+  const [contactsTo, setContactsTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [refused, setRefused] = useState(false);
+  const agents = recipients.filter((r) => r.listAgent);
+  const name = (pid: string | null) => recipients.find((r) => r.userId === pid)?.name ?? "…";
+  const listingsField = `${id}-listings`;
+  const contactsField = `${id}-contacts`;
+  const noAgent = COPY.noListAgent(labels.company, labels.listAgent);
+
+  function missing(): Missing[] {
+    return [
+      ...(row.listings && !agents.length ? [{ message: noAgent }] : []),
+      ...(row.listings && agents.length && !listingsTo
+        ? [{ field: listingsField, message: COPY.missingListings }]
+        : []),
+      ...(row.contacts && !contactsTo
+        ? [{ field: contactsField, message: COPY.missingContacts }]
+        : []),
+    ];
+  }
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const res = await fetch(HANDOVERS_BASE_PATH, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(handoverBody(row, listingsTo, contactsTo)),
+      });
+      if (res.ok) {
+        setOpen(false);
+        notifyResult({ message: COPY.done(row.name) });
+        onDone();
+      } else if (res.status === 403) {
+        setRefused(true);
+        setError(FRAME_COPY.refusedAction);
+      } else setError(handoverRefusal(await errorCode(res), labels));
+    } catch {
+      setError(COPY.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const chosen = (!row.listings || listingsTo) && (!row.contacts || contactsTo);
+  return (
+    <FormDialog
+      slot="handover-dialog"
+      trigger={{
+        render: (
+          <Button variant="outline" size="sm" aria-label={`${labels.handOver} · ${row.name}`} />
+        ),
+        label: labels.handOver,
+      }}
+      title={`${labels.handOver} · ${row.name}`}
+      description={COPY.dialogDescription(row.name)}
+      submitLabel={labels.handOver}
+      busyLabel={COPY.busy}
+      busy={busy}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setError(undefined);
+        if (!next) {
+          setListingsTo(null);
+          setContactsTo(null);
+          if (refused) {
+            setRefused(false);
+            router.refresh();
+          }
+        }
+      }}
+      missing={missing}
+      onSubmit={() => void submit()}
+      formError={error}
+      refused={refused}
+    >
+      {row.listings ? (
+        agents.length ? (
+          <PersonSelect
+            id={listingsField}
+            label={labels.listingsTo}
+            hint={COPY.listingsToHint(labels.listAgent)}
+            people={agents}
+            value={listingsTo}
+            onChange={setListingsTo}
+          />
+        ) : (
+          <p className="text-sm text-destructive">{noAgent}</p>
+        )
+      ) : null}
+      {row.contacts ? (
+        <PersonSelect
+          id={contactsField}
+          label={labels.contactsTo}
+          people={recipients}
+          value={contactsTo}
+          onChange={setContactsTo}
+        />
+      ) : null}
+      <p className="text-sm" data-slot="handover-preview">
+        {chosen
+          ? COPY.preview(row.listings, name(listingsTo), row.contacts, name(contactsTo))
+          : COPY.previewWaiting(row.listings, row.contacts)}
+      </p>
+    </FormDialog>
+  );
+}
+
+/**
+ * Row 18a: UndoHandover of a member's last handover, one step. The rows the receivers changed since stay with
+ * them, and the toast says how many; a refusal is a banner with its sentence.
+ */
+export function UndoHandoverButton({
+  row,
+  labels,
+  onUndone,
+}: {
+  row: ListedHandover;
+  labels: HandoverLabels;
+  onUndone: () => void;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const last = row.last;
+  if (!last || last.undone) return null;
+
+  async function undo(handoverId: string) {
+    setBusy(true);
+    try {
+      const res = await fetch(`${HANDOVERS_BASE_PATH}/${handoverId}/undo`, { method: "POST" });
+      if (res.ok) {
+        const body = (await res.json()) as { kept: number };
+        notifyResult({
+          message: body.kept > 0 ? COPY.kept(body.kept) : COPY.undone(row.name),
+        });
+        onUndone();
+      } else if (res.status === 403) {
+        notify("screen", { message: FRAME_COPY.refusedAction });
+        router.refresh();
+      } else notify("screen", { message: handoverRefusal(await errorCode(res), labels) });
+    } catch {
+      notify("screen", { message: COPY.failed });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={busy}
+      aria-label={`${labels.undo} · ${row.name}`}
+      onClick={() => void undo(last.id)}
+      data-slot="undo-handover"
+    >
+      {busy ? COPY.undoing : labels.undo}
+    </Button>
+  );
+}
