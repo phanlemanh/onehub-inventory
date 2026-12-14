@@ -29,7 +29,9 @@ và trục; mã gốc của căn là `<dự án>/<DÃY>-<SỐ>`. Vì tên dãy l
 
 ## Where in the code
 
-`src/modules/catalog/`, bảng trong `db/migrations/007_danh_muc_nhu_invest.sql`.
+`src/modules/catalog/`, bảng trong `db/migrations/007_danh_muc_nhu_invest.sql`. Tệp danh mục thấp tầng đọc ở `src/modules/catalog/catalog-file.ts`; lệnh nạp `db/scripts/nap-danh-muc.ts` (chạy
+bằng vai chủ bảng, một giao dịch, giữ khoá đã có theo UPI) và bước triển khai `danh-muc` ngay sau `migration`
+(`tools/deploy/len-ban.mjs`).
 
 ## History
 
