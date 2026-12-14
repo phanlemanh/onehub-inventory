@@ -64,6 +64,14 @@ export interface LayerPendingUnit {
   rawCode: string;
   unitKey: string | null;
   matchedAt: string | null;
+  /** The project the pending unit belongs to (row NT-G): a low-rise code matches only inside it. */
+  subdivisionKey: string | null;
+  subdivisionName: string | null;
+}
+/** A project of the shared catalog a pending unit can be assigned to. */
+export interface LayerProject {
+  slug: string;
+  name: string;
 }
 /** Where one column of a sheet goes: a standard field, a custom field, or out on purpose. */
 export type TemplateTarget = { standard: string } | { custom: string } | { skip: true };
@@ -79,6 +87,7 @@ export interface CompanyLayer {
   aliases: LayerAlias[];
   pendingUnits: LayerPendingUnit[];
   templates: LayerTemplate[];
+  projects: LayerProject[];
 }
 
 export type LayerProblem =
@@ -130,8 +139,11 @@ export async function readLayer(run: RunAs): Promise<CompanyLayer> {
       `select id::text, field, raw, value from company_value_aliases where ${live} order by field, raw_fold`,
     );
     const pending = await c.query(
-      `select id::text, raw_code, unit_key, matched_at::text from company_pending_units where ${live}
-        order by created_at, id`,
+      `select p.id::text, p.raw_code, p.unit_key, p.matched_at::text, p.subdivision_key, n.name as subdivision_name
+         from company_pending_units p
+         left join catalog_nodes n on n.slug = p.subdivision_key and n.node_type = 'project'
+        where p.${live}
+        order by p.created_at, p.id`,
     );
     const templates = await c.query(
       `select id::text, name, signature, columns from company_import_templates where ${live} order by name, id`,
@@ -146,14 +158,19 @@ export async function readLayer(run: RunAs): Promise<CompanyLayer> {
           raw_code: string;
           unit_key: string | null;
           matched_at: string | null;
+          subdivision_key: string | null;
+          subdivision_name: string | null;
         }[]
       ).map((r) => ({
         id: r.id,
         rawCode: r.raw_code,
         unitKey: r.unit_key,
         matchedAt: r.matched_at,
+        subdivisionKey: r.subdivision_key,
+        subdivisionName: r.subdivision_name,
       })),
       templates: templates.rows as LayerTemplate[],
+      projects: await readCatalogProjects(c),
     };
   });
 }
@@ -451,6 +468,9 @@ export async function lookupManyInCompany(
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
     const rest: string[] = [];
+    // A pending unit that has a project may be matched by now (row NT-G, AC-7 b): try it first, so the lookup below
+    // answers with the catalog unit. Without the permission the row rules change no row and nothing is refused.
+    await matchPendingIn(c, { codes });
     for (const code of new Set(codes)) {
       const found = await resolveUnitCode(c, code);
       if (found.source) out.set(code, found);
@@ -557,25 +577,96 @@ export async function nearInCompany(run: RunAs, code: string): Promise<NearCode[
   });
 }
 
-/** Matches every waiting pending unit whose code the catalog now resolves to exactly one unit; the catalog never changes. */
-export async function matchPendingUnits(run: RunAs): Promise<{ matched: number; waiting: number }> {
-  return run(async (c) => {
-    const { rows } = await c.query(
-      "select id::text, raw_code from company_pending_units where retired_at is null and unit_key is null",
+/** Which pending units one matching pass looks at: all the waiting ones, or only these ids or these codes. */
+export interface MatchScope {
+  ids?: readonly string[];
+  codes?: readonly string[];
+}
+
+/**
+ * Matches waiting pending units whose code the catalog now resolves to exactly one unit; the catalog never changes. A
+ * unit with a project is looked up inside that project, so a low-rise code matches there; a unit without one is looked
+ * up without a project, so a low-rise code never matches (rule pending-unit-matches-once, row NT-G). A matched unit is
+ * never re-pointed. `matched` counts the rows the row rules let change.
+ */
+export async function matchPendingUnits(
+  run: RunAs,
+  only?: MatchScope,
+): Promise<{ matched: number; waiting: number }> {
+  return run((c) => matchPendingIn(c, only));
+}
+
+async function matchPendingIn(
+  c: DbClient,
+  only?: MatchScope,
+): Promise<{ matched: number; waiting: number }> {
+  const where = ["retired_at is null", "unit_key is null"];
+  const args: unknown[] = [];
+  if (only?.ids) {
+    args.push([...only.ids]);
+    where.push(`id::text = any($${args.length}::text[])`);
+  }
+  if (only?.codes) {
+    args.push([...only.codes]);
+    where.push(
+      `upper(raw_code) = any(select upper(btrim(x)) from unnest($${args.length}::text[]) as x)`,
     );
-    let matched = 0;
-    for (const p of rows as { id: string; raw_code: string }[]) {
-      const found = await resolveUnitCode(c, p.raw_code);
-      if (found.source && found.unitKeys.length === 1) {
-        await c.query(
-          "update company_pending_units set unit_key = $2, matched_at = now() where id::text = $1",
-          [p.id, found.unitKeys[0]],
-        );
-        matched += 1;
-      }
+  }
+  const { rows } = await c.query(
+    `select id::text, raw_code, subdivision_key from company_pending_units where ${where.join(" and ")}`,
+    args,
+  );
+  let matched = 0;
+  for (const p of rows as { id: string; raw_code: string; subdivision_key: string | null }[]) {
+    const found = await resolveUnitCode(
+      c,
+      p.raw_code,
+      p.subdivision_key ? { project: p.subdivision_key } : undefined,
+    );
+    if (found.source && found.unitKeys.length === 1) {
+      const res = await c.query(
+        `update company_pending_units set unit_key = $2, matched_at = now()
+          where id::text = $1 and unit_key is null and retired_at is null`,
+        [p.id, found.unitKeys[0]],
+      );
+      matched += res.rowCount ?? 0;
     }
-    return { matched, waiting: rows.length - matched };
+  }
+  return { matched, waiting: rows.length - matched };
+}
+
+/**
+ * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6). Only live, unmatched
+ * rows of the company change: an id already matched, retired or of another company changes nothing.
+ */
+export async function assignPendingUnitProject(
+  run: RunAs,
+  input: { ids: readonly string[]; subdivisionKey: string },
+): Promise<
+  { assigned: number; matched: number; waiting: number } | { problem: "project-unknown" }
+> {
+  return run(async (c) => {
+    const project = await c.query(
+      "select 1 from catalog_nodes where slug = $1 and node_type = 'project'",
+      [input.subdivisionKey],
+    );
+    if (!project.rowCount) return { problem: "project-unknown" as const };
+    const res = await c.query(
+      `update company_pending_units set subdivision_key = $2
+        where id::text = any($1::text[]) and unit_key is null and retired_at is null`,
+      [[...input.ids], input.subdivisionKey],
+    );
+    const { matched, waiting } = await matchPendingIn(c, { ids: input.ids });
+    return { assigned: res.rowCount ?? 0, matched, waiting };
   });
+}
+
+/** The projects of the shared catalog, by name: the choices of the assign-project action. */
+async function readCatalogProjects(c: DbClient): Promise<LayerProject[]> {
+  const { rows } = await c.query(
+    "select slug, name from catalog_nodes where node_type = 'project' order by name, slug",
+  );
+  return rows as LayerProject[];
 }
 
 // ---- import templates ----------------------------------------------------------------------------------------------

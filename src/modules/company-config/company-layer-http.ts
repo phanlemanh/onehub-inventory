@@ -15,6 +15,7 @@ import {
   addField,
   addLabel,
   addPendingUnit,
+  assignPendingUnitProject,
   editAlias,
   editField,
   editLabel,
@@ -29,7 +30,7 @@ import {
   type Write,
 } from "./store";
 
-export type CompanyLayerErrorCode = DoorError | LayerProblem | "bad-request";
+export type CompanyLayerErrorCode = DoorError | LayerProblem | "bad-request" | "project-unknown";
 
 const status = (code: CompanyLayerErrorCode): number =>
   code === "unauthenticated"
@@ -40,7 +41,9 @@ const status = (code: CompanyLayerErrorCode): number =>
         ? 404
         : code === "server-error"
           ? 500
-          : 400;
+          : code === "project-unknown"
+            ? 422
+            : 400;
 
 function error(code: CompanyLayerErrorCode): Response {
   return Response.json({ error: code }, { status: status(code) });
@@ -114,6 +117,14 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   }
 }
 
+/** assignPendingUnitProject (row NT-G): up to 200 pending units at once, one project of the shared catalog. */
+const ASSIGN = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(200),
+    subdivisionKey: z.string().min(1).max(200),
+  })
+  .strict();
+
 const isPart = (p: string): p is LayerPart => (LAYER_PARTS as readonly string[]).includes(p);
 
 function written(r: Write, created = false): Response {
@@ -137,6 +148,7 @@ export interface CompanyLayerHandlers {
   edit(req: Request, part: string, id: string): Promise<Response>;
   retire(req: Request, part: string, id: string): Promise<Response>;
   match(req: Request): Promise<Response>;
+  assign(req: Request): Promise<Response>;
 }
 
 export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayerHandlers {
@@ -246,5 +258,13 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
 
     match: (req) =>
       guarded(req, "matchPendingUnits", async (run) => Response.json(await matchPendingUnits(run))),
+
+    assign: (req) =>
+      guarded(req, "assignPendingUnitProject", async (run) => {
+        const b = await body(req, ASSIGN);
+        if (!b) return error("bad-request");
+        const r = await assignPendingUnitProject(run, b);
+        return "problem" in r ? error(r.problem) : Response.json(r);
+      }),
   };
 }
