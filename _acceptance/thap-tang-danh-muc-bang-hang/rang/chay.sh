@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Commands of the record thap-tang-danh-muc-bang-hang (row NT-G), one per eval, run from the repository root.
+# Usage: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh <E-id|anh>
+# E10 takes no pictures, so a grading run never rewrites the images E11 reads; `anh` takes them, once, before grading.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+
+vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
+lane() { DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}" "$@"; }
+vdb() { lane npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
+pwdb() {
+  lane npx playwright test -c playwright.db.config.ts tests/e2e-db/thap-tang.spec.ts --reporter=list "$@"
+}
+
+case "${1:-}" in
+  E1) vt tests/danh-muc-thap-tang.test.ts ;;
+  E2) vt src/modules/catalog/unit-code.test.ts src/modules/catalog/resolve.test.ts tests/ma-can-thap-tang.test.ts ;;
+  E3) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "nap danh muc" ;;
+  E4) vdb tests/db/danh-muc-thap-tang.db.test.ts tests/db/nap-mau-dev.db.test.ts tests/db/danh-muc.db.test.ts -t "mau" ;;
+  E5) vt tests/bang-hang-phan-khu.test.tsx src/modules/listings/ui/geo-tree.test.ts tests/inventory.test.tsx ;;
+  E6) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "gan du an" ;;
+  E7) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "tu khop" ;;
+  E8) vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts ;;
+  E9) make gen && git diff --exit-code src/generated && make ontology ;;
+  E10) pwdb --project=360 --project=414 --project=1024 --project=1440 ;;
+  anh) THAP_TANG_ANH=1 pwdb --project=360 --project=1440 ;;
+  *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
+esac

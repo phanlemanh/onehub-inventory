@@ -1,0 +1,36 @@
+{
+  "feature_plain": "Đầu chủ bán dự án thấp tầng thấy dãy và căn của dự án trong danh mục, lọc Bảng hàng theo phân khu và dãy, và căn chờ khớp tự vào danh mục khi danh mục có căn ấy — sàn không phải nhập lại.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ nạp danh mục một dự án thấp tầng từ một tệp công khai: mỗi dãy thành một toà, mỗi căn mang loại nhà, số tầng, hoàn thiện, vị trí lô; nạp lại lần hai không thêm gì; sàn vẫn chỉ đọc danh mục."},
+    {"id": "AC-2", "p": "Sẽ từ chối trọn một tệp danh mục sai (loại lạ, mã trùng, căn thấp tầng có tầng, cột lạ như số điện thoại) và chỉ ra dòng sai; danh mục không đổi gì."},
+    {"id": "AC-3", "p": "Sẽ có một dự án thấp tầng mẫu (tên giả, nhãn MAU) cho máy thử và bài kiểm, không bao giờ lên bản thật; bộ căn hộ mẫu giữ nguyên."},
+    {"id": "AC-4", "p": "Sẽ tra mã dãy-số (vd LK05-12) ra đúng căn khi biết dự án; không biết dự án thì không đoán; mã căn hộ đọc như cũ."},
+    {"id": "AC-5", "p": "Sẽ có cột Phân khu trên Bảng hàng, gõ ở ô lọc Phân khu rồi ô lọc Toà là chỉ còn căn của dãy ấy; bộ lọc nằm trong đường dẫn; điện thoại lọc qua ngăn Lọc; cây nơi chốn có dự án → phân khu → dãy."},
+    {"id": "AC-6", "p": "Sẽ cho người giữ hàng chọn nhiều căn chờ khớp rồi «Gán dự án»; Đầu khách chỉ xem; sàn này không thấy hay sửa được căn chờ của sàn khác."},
+    {"id": "AC-7", "p": "Sẽ tự khớp căn chờ đã có dự án vào danh mục — lúc gán, lúc nhập lại mã ấy, sau mỗi lần nạp danh mục — chỉ khi ra đúng một căn; căn chưa có dự án thì không bao giờ tự khớp; dòng đã khớp lọc được theo phân khu."},
+    {"id": "AC-8", "p": "Sẽ giữ bộ kiểm cách ly các sàn xanh, kể cả cột dự án mới của căn chờ; căn hộ và căn chờ căn hộ chạy như trước."},
+    {"id": "AC-9", "p": "Sẽ ghi các khái niệm mới (dự án của căn chờ, phân khu của tin, lệnh Gán dự án) vào mô hình nghiệp vụ và trang wiki."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Màn Nạp tệp chưa đổi: cột «Phân khu», «Dãy» của tệp vẫn thành trường riêng của sàn tới hàng NT-C, NT-D."},
+    {"id": "OOS-2", "p": "Một sàn bán hai dự án thấp tầng có cùng mã dãy vẫn dùng chung một căn chờ — để hàng sau."},
+    {"id": "OOS-3", "p": "Chưa có gỡ một lần khớp, chưa có màn quản trị nạp danh mục; tệp danh mục thật của dự án đầu tiên vào bằng PR riêng của chủ kho (Hỏi-2)."},
+    {"id": "OOS-4", "p": "Chữ đầu cột của dãy theo câu trả lời Hỏi-5, không làm thêm ngoài đó."}
+  ],
+  "scope_plain": "Bốn việc gần đây cố ý để ngoài hàng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Loại căn: căn hộ, thấp tầng có phân khu, thấp tầng không phân khu — đủ năm loại nhà thấp tầng trong luật của NT-F."},
+    {"i": 1, "p": "Trạng thái gắn danh mục: căn của danh mục, căn chờ có dự án, căn chờ chưa có dự án, căn chờ đã khớp."},
+    {"i": 2, "p": "Chỗ thấy hay làm: lệnh nạp, tra mã, Bảng hàng trên máy tính và điện thoại, cây nơi chốn, phần Căn chờ khớp."},
+    {"i": 3, "p": "Làm ngay: nạp và tra mã thấp tầng (AC-1 đến AC-4), lọc trên Bảng hàng (AC-5), gán và tự khớp (AC-6, AC-7), căn hộ không đổi và cách ly (AC-8), khái niệm (AC-9)."},
+    {"i": 4, "p": "Để sau: ghép cột Phân khu, Dãy của tệp nhập vào trường chuẩn; mã căn chờ theo từng dự án; gỡ khớp; màn quản trị nạp; số tầng của toà căn hộ."},
+    {"i": 5, "p": "Không bao giờ: sàn ghi vào danh mục chung; khớp căn thấp tầng chỉ bằng mã trên cả danh mục; dãy thành thực thể riêng; thuộc tính thấp tầng làm trường riêng của sàn."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Thiết kế để mỗi lần triển khai tự nạp danh mục và tự khớp căn chờ của mọi sàn trên bản thật mà chưa ai duyệt, và dự án mẫu có thể lọt lên bản thật. Đã sửa: dự án mẫu dời khỏi đường triển khai (có bài kiểm), việc tự nạp và tự khớp trên bản thật thành câu hỏi Hỏi-7."},
+    {"i": 1, "p": "Không bài nào bắt lỗi khớp căn thấp tầng chỉ bằng mã khi mã có ở đúng một dự án. Đã sửa: thêm ca mã một dự án cho tra mã và cho căn chờ chưa có dự án (sau nút Khớp, sau nhập, sau nạp), kèm ca đối chứng."},
+    {"i": 2, "p": "Số câu hỏi trong hợp đồng lệch với sổ nên câu trả lời có thể sửa nhầm tiêu chí. Đã sửa: đánh số theo thẻ, mỗi câu nêu tiêu chí và bài đo nó sửa."},
+    {"i": 3, "p": "Vế «khớp lúc nhập tệp» không đo được vì tệp chưa mang dự án. Đã sửa: viết lại thành «lần nhập sau mang lại mã của căn chờ đã có dự án thì khớp», thêm ca lần nhập đầu ở lại chờ."},
+    {"i": 4, "p": "Không bài nào thấy Đầu khách chỉ xem phần Căn chờ khớp. Đã sửa: bài trình duyệt thêm bước Đầu khách thấy cột Dự án mà không có ô chọn hay nút Gán dự án."}
+  ]
+}

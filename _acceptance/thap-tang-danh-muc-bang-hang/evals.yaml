@@ -1,0 +1,127 @@
+schema_version: 1
+feature_slug: thap-tang-danh-muc-bang-hang
+evals:
+  - id: E1
+    criterion: AC-2
+    covers: [AC-1, AC-2]
+    executor: test
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E1
+    paths: [src/modules/catalog/**, db/danh-muc/**, db/scripts/**, tests/danh-muc-thap-tang.test.ts, tests/fixtures/danh-muc/**]
+    expected: "exit 0; tests/danh-muc-thap-tang.test.ts gọi hàm đọc tệp danh mục thật (không cơ sở dữ liệu) trên bộ tệp viết trước, mỗi ca một kết cục ghim: (1) tệp đúng một dự án hai phân khu ba dãy đủ năm loại thấp tầng → danh sách dòng ghi với dãy là toà, tầng và trục rỗng, property_sub_type theo luật low-rise-type-sub-type (liền kề, shophouse → Townhouse; song lập, tứ lập, đơn lập → Single Family Residence) lấy từ đúng một hàm của module catalog, mã gốc «<dự án>/<DÃY>-<SỐ>»; (2) loại thấp tầng lạ → từ chối cả tệp, thông điệp nêu dòng và 'unknown low-rise type'; (3) hai căn cùng mã trong một dãy → 'duplicate unit'; (4) dãy không có dự án → 'building without project'; (5) căn thấp tầng có tầng → 'low-rise unit has a floor'; (6) cột không thuộc khuôn (số điện thoại, tên người) → 'column not allowed', không dòng nào được trả. Đối chứng: tệp đúng không bị từ chối. Chiều đỏ: trước khi sửa module catalog không có hàm đọc tệp danh mục (thông điệp ghim 'no catalog file reader'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-4
+    covers: [AC-4]
+    executor: test
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E2
+    paths: [src/modules/catalog/unit-code.ts, src/modules/catalog/resolve.ts, src/modules/catalog/unit-code.test.ts, src/modules/catalog/resolve.test.ts, tests/ma-can-thap-tang.test.ts]
+    expected: "exit 0; tests/ma-can-thap-tang.test.ts trên danh mục giả có căn LK05-12 ở hai dự án: tra «LK05-12» kèm dự án A → đúng căn của A; kèm dự án B → căn của B; không kèm dự án → không ra căn nào (kết cục 'needs project'); mã «DL02-07» chỉ có ở dự án A, tra không kèm dự án → cũng 'needs project' (đối chứng dương: kèm dự án A → ra căn); «lk05-12», «LK05 - 12» → cùng căn như «LK05-12» trong dự án đã biết; mã ba nhóm của căn hộ (toà-tầng-trục) đọc như cũ. Mọi ca cũ của src/modules/catalog/unit-code.test.ts và resolve.test.ts vẫn xanh, không ca nào bị sửa kỳ vọng (đối chiếu git diff của hai tệp: chỉ thêm ca). Chiều đỏ: unit-code.ts trước khi sửa trả «refused» cho «LK05-12» (thông điệp ghim 'low-rise code refused'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E3
+    paths: [src/modules/catalog/**, db/danh-muc/**, db/scripts/**, mk/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    expected: "exit 0; ca «nap danh muc» của tests/db/danh-muc-thap-tang.db.test.ts trên Postgres của dãy (DB_LANE ntg) chạy lệnh nạp danh mục thật dưới vai chủ bảng với tệp mẫu thấp tầng: đọc bằng SQL thấy đúng số dự án, phân khu, toà (mỗi dãy một toà), căn; mọi căn thấp tầng có floor và stack null, bốn cột low_rise_type, stories, finish_level, lot_position đúng tệp, property_sub_type đúng luật, catalog_aliases kind ma_goc mang «<dự án>/<DÃY>-<SỐ>»; nạp lần hai → số dòng mọi bảng danh mục không đổi; vai ứng dụng (không sở hữu bảng) insert vào catalog_units → bị từ chối; tệp sai (một ca của E1) → lệnh thoát khác 0 và danh mục không đổi dòng nào (so số dòng và băm trước, sau). Chiều đỏ: chính ca ấy trên mã trước khi sửa — load-sql.ts không ghi bốn cột thấp tầng (thông điệp ghim 'low-rise columns empty'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    covers: [AC-3, AC-4]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E4
+    paths: [src/modules/catalog/**, db/danh-muc/**, db/scripts/**, tests/db/danh-muc-thap-tang.db.test.ts, tests/db/nap-mau-dev.db.test.ts, tests/db/danh-muc.db.test.ts, tests/fixtures/danh-muc/**]
+    expected: "exit 0; các ca «mau» trên Postgres của dãy: chạy lệnh nạp danh mục trên thư mục db/danh-muc của kho → không dự án nào mang nhãn MAU (thông điệp ghim 'sample on deploy path'; đối chứng dương: bộ nạp mẫu của dev tạo dự án ấy); sau khi nạp bộ mẫu, có một dự án thấp tầng mang nhãn MAU với ít nhất hai phân khu, nhiều dãy và đủ năm loại thấp tầng; danh sách căn hộ của bộ mẫu cũ (mã, toà, tầng, trục, diện tích) giống từng dòng bản chép trước khi sửa (tests/fixtures/danh-muc/can-ho-truoc.json); các ca cũ của nap-mau-dev và danh-muc vẫn xanh. Chiều đỏ: trước khi sửa bộ mẫu không có dự án thấp tầng (thông điệp ghim 'no low-rise sample'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5]
+    executor: test
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E5
+    paths: [src/modules/listings/ui/**, src/modules/listings/index.ts, src/app/(app)/inventory/**, tests/bang-hang-phan-khu.test.tsx, tests/inventory.test.tsx]
+    expected: "exit 0; tests/bang-hang-phan-khu.test.tsx dựng lưới Bảng hàng thật (jsdom) với 12 dòng thấp tầng ở hai phân khu, bốn dãy và 3 căn hộ: cột «Phân khu» đứng ngay sau cột Dự án, có ô lọc dưới đầu cột; gõ tên một phân khu → chỉ còn dòng của phân khu ấy, đếm dòng đúng; gõ thêm mã dãy ở ô lọc cột Toà → chỉ còn dòng của dãy ấy trong phân khu ấy; đường dẫn mang hai lọc (filter=complexName:…, filter=buildingName:…) và dựng lại từ đường dẫn ra đúng lưới ấy; căn hộ có ô Phân khu trống và không bị lọc nhầm khi ô lọc trống; ở 360 px ngăn «Lọc» có mục Phân khu và lọc đang chạy hiện thành chip; cây nơi chốn (geo-tree) hiện dự án → phân khu → dãy. Bài cũ tests/inventory.test.tsx và geo-tree.test.ts vẫn xanh. Chiều đỏ: lưới trước khi sửa không có cột Phân khu (thông điệp ghim 'no complex column'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    covers: [AC-6]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E6
+    paths: [src/modules/company-config/**, src/app/api/v1/company-layer/**, db/migrations/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    expected: "exit 0; ca «gan du an» trên Postgres của dãy qua cửa /api/v1/company-layer thật dưới vai không sở hữu bảng: Đầu chủ gán dự án cho ba căn chờ → đọc bằng SQL thấy subdivision_key của đúng ba căn ấy; Trưởng nhóm, Quản trị sàn cũng gán được; Đầu khách → 403, không dòng nào đổi; sàn B gán dự án cho id căn chờ của sàn A → không dòng nào đổi (404 hay 0 dòng); sàn B đọc căn chờ → không thấy dự án của sàn A; cột mới có company_id của sàn và luật theo dòng ép. Chiều đỏ: trước khi sửa không có đường gán (thông điệp ghim 'no assign-project route'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    covers: [AC-7, AC-4]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E7
+    paths: [src/modules/company-config/**, src/modules/catalog/**, src/modules/listings/inventory-read.ts, db/scripts/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    expected: "exit 0; ca «tu khop» trên Postgres của dãy, mỗi lúc một ca: (a) gán dự án cho căn chờ «LK05-12» khi danh mục của dự án có đúng một căn ấy → căn chờ có unit_key và matched_at ngay sau lời gán, không ai gọi đường «Khớp với danh mục»; (b) căn chờ «LK06-03» đã gán dự án mà danh mục chưa có căn, nạp danh mục có căn, rồi một lần nhập qua /api/v1/imports mang lại mã ấy → sau Áp căn chờ có unit_key và tin của lần nhập gắn đúng căn danh mục ấy; ca âm: lần nhập đầu của mã thấp tầng «LK07-01» (chưa có căn chờ) → tạo căn chờ chưa có dự án, không khớp (thông điệp ghim 'first import stays pending'); (c) căn chờ có dự án mà danh mục chưa có căn → vẫn chờ; nạp danh mục có căn ấy → căn chờ khớp sau lần nạp; (d) căn chờ không có dự án mang mã có ở hai dự án → vẫn chờ; căn chờ không có dự án mang mã «DL02-07» chỉ có ở một dự án → vẫn chờ sau đường «Khớp với danh mục» (matchPendingUnits), sau một lần áp nhập và sau một lần nạp danh mục (thông điệp ghim 'matched without project'; đối chứng dương: gán dự án A thì khớp ngay); (e) đọc Bảng hàng của sàn sau khớp → dòng của căn mang dự án, phân khu, dãy của danh mục; số dòng danh mục trước và sau mọi bước không đổi. Chiều đỏ: chính ca ấy trên mã trước khi sửa — căn chờ thấp tầng không khớp (thông điệp ghim 'low-rise pending not matched'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    covers: [AC-8, AC-6]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E8
+    paths: [db/migrations/**, src/modules/**, tests/db/**]
+    expected: "exit 0; bộ kiểm cách ly (cach-ly, cach-ly-hai-luot) và các bộ danh-muc, can-cho-khop-muon-du-an, lop-rieng, bang-hang-that trên Postgres của dãy đã áp mọi migration của nhánh: mọi ca xanh, kể cả ca mới của cột dự án của căn chờ khớp trong bộ cách ly (bảng có company_id, luật theo dòng ép, vai API không sở hữu); không ca cũ nào bị sửa kỳ vọng hay bỏ (đối chiếu git diff tests/db: chỉ thêm ca). Chiều đỏ: ca cách ly mới đỏ khi cột thiếu luật theo dòng (thông điệp ghim 'column readable across companies'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E9
+    paths: [ontology/**, src/generated/**, wiki/**]
+    expected: "exit 0; make gen không đổi byte nào của src/generated (git diff --exit-code) và make ontology xanh; ontology/entities/PendingUnit.yaml có subdivisionKey (ref Subdivision, required false), ontology/actions.yaml có assignPendingUnitProject với roles đúng bằng roles của matchPendingUnits, Listing.yaml có complexName (reso ComplexName), luật pending-unit-matches-once nói căn thấp tầng chỉ khớp trong dự án đã biết; wiki/entities/pending-unit.md và building.md nhắc điều ấy. Chiều đỏ: thiếu một trong hai thuộc tính → make ontology đỏ (thông điệp ghim của tools/ontology); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-5
+    covers: [AC-5, AC-6, AC-7]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E10
+    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/settings/**, tests/e2e-db/thap-tang.spec.ts]
+    expected: "exit 0; tests/e2e-db/thap-tang.spec.ts ở bốn khổ 360, 414, 1024, 1440 trên Postgres của dãy, đăng nhập thật: Đầu chủ mở phần Căn chờ khớp, chọn hai căn chờ thấp tầng, «Gán dự án» → hai căn rời danh sách chờ (đã khớp); mở Bảng hàng → hai dòng ấy có Dự án, Phân khu, Toà của danh mục; ≥ 1024 gõ ô lọc Phân khu rồi ô lọc Toà, < 768 dùng ngăn Lọc → lưới còn đúng số dòng, tải lại trang ra đúng lưới ấy; đăng nhập Đầu khách mở phần Căn chờ khớp → thấy cột Dự án, 0 ô chọn và 0 nút «Gán dự án» (thông điệp ghim 'buyer agent can assign'; đối chứng dương: Đầu chủ trên cùng màn thấy nút); axe không lỗi nghiêm trọng ở sáng và tối. Chiều đỏ: chính bài trên mã trước khi sửa đỏ ở bước «Gán dự án» (thông điệp ghim 'assign project missing'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-5
+    covers: [AC-5]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/app/(app)/inventory/**]
+    steps:
+      - "Open _acceptance/thap-tang-danh-muc-bang-hang/evidence/bang-hang-loc-1440-sang.png and bang-hang-loc-360-toi.png: the inventory grid of the low-rise sample with the Phân khu and Toà filters set. The images come from one run of `bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh anh` at the graded commit; E10 takes no pictures."
+      - "Open evidence/bang-hang-cay-1440-sang.png: the place tree open on the low-rise project."
+      - "Read the column heads, the filter cells or the filter drawer and chips, the row count, and the tree levels."
+    expected: "Ở 1440 cột Phân khu đứng sau Dự án, ô lọc dưới đầu cột Phân khu và Toà mang chữ đã gõ, mọi dòng hiện thuộc đúng phân khu và dãy ấy, đếm dòng khớp; ở 360 lọc đang chạy hiện thành chip đọc được, không chữ đè nhau, không ô cắt chữ; cây nơi chốn có ba tầng dự án → phân khu → dãy; chữ đọc rõ ở nền sáng và tối."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-6
+    covers: [AC-6, AC-7]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/company-config/ui/**, src/app/(app)/settings/**]
+    steps:
+      - "Open _acceptance/thap-tang-danh-muc-bang-hang/evidence/cho-khop-gan-1440-sang.png and cho-khop-gan-360-toi.png: the pending-unit part of the company layer screen with rows selected and the «Gán dự án» picker open."
+      - "Open evidence/cho-khop-vua-khop-1440-sang.png: the same part right after the assignment."
+    expected: "Thanh chọn nhiều dòng nêu số căn đã chọn và nút «Gán dự án»; bộ chọn dự án chỉ có dự án của danh mục; sau khi gán, căn khớp rời danh sách chờ và một dòng báo nêu số căn đã khớp và số căn còn chờ; chữ đọc rõ sáng và tối, ở 360 không chữ đè nhau."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
