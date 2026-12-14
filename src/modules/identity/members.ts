@@ -19,6 +19,8 @@ export interface MemberRow {
   roles: Role[];
   invitedByName: string | null;
   invitedAt: string | null;
+  /** Locked in this company (row 18a): no door of the company opens for them; their rows stay. */
+  locked: boolean;
 }
 
 export interface InviteInput {
@@ -30,6 +32,10 @@ export interface InviteInput {
 export type InviteResult =
   { status: "ok"; userId: string } | { status: "already-member" | "forbidden" };
 export type SetRolesResult = "ok" | "not-member" | "last-admin" | "forbidden";
+/** Row 18a, app.member_lock(): the caller may not lock themselves, nor the last company admin still working. */
+export type LockResult =
+  "ok" | "self" | "last-admin" | "not-member" | "already-locked" | "forbidden";
+export type UnlockResult = "ok" | "not-member" | "not-locked" | "forbidden";
 
 /** Postgres «insufficient_privilege», raised by app.member_list() for a caller who is not a company admin. */
 const FORBIDDEN_SQLSTATE = "42501";
@@ -57,7 +63,7 @@ export async function listMembers(
   try {
     return await withCompany(deps.pool, ctx, async (client) => {
       const { rows } = await client.query(
-        "select user_id, name, email, roles, invited_by_name, invited_at from app.member_list()",
+        "select user_id, name, email, roles, invited_by_name, invited_at, locked_at from app.member_list()",
       );
       return (rows as Record<string, unknown>[]).map((r) => ({
         userId: String(r["user_id"]),
@@ -66,6 +72,7 @@ export async function listMembers(
         roles: roles(r["roles"]),
         invitedByName: (r["invited_by_name"] as string | null) ?? null,
         invitedAt: r["invited_at"] ? new Date(r["invited_at"] as string).toISOString() : null,
+        locked: r["locked_at"] !== null && r["locked_at"] !== undefined,
       }));
     });
   } catch (err) {
@@ -120,6 +127,30 @@ export async function setMemberRoles(
       canonicalRoles(newRoles),
     ]);
     return (rows[0] as { status: SetRolesResult }).status;
+  });
+}
+
+/** Locks one member of the session's company (row 18a): their rows stay, no door of the company opens for them. */
+export async function lockMember(
+  deps: Pick<MembersDeps, "pool">,
+  ctx: CompanyContext,
+  userId: string,
+): Promise<LockResult> {
+  return withCompany(deps.pool, ctx, async (client) => {
+    const { rows } = await client.query("select app.member_lock($1) as status", [userId]);
+    return (rows[0] as { status: LockResult }).status;
+  });
+}
+
+/** Unlocks one member of the session's company (row 18a): every door their roles open is open again. */
+export async function unlockMember(
+  deps: Pick<MembersDeps, "pool">,
+  ctx: CompanyContext,
+  userId: string,
+): Promise<UnlockResult> {
+  return withCompany(deps.pool, ctx, async (client) => {
+    const { rows } = await client.query("select app.member_unlock($1) as status", [userId]);
+    return (rows[0] as { status: UnlockResult }).status;
   });
 }
 

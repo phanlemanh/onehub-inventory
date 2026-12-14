@@ -83,6 +83,7 @@ describe("members over HTTP", () => {
           roles: ["TeamLead", "ListAgent", "Owner"],
           invited_by_name: "[Tên] P",
           invited_at: "2026-11-11T09:00:00Z",
+          locked_at: "2026-12-13T09:00:00Z",
         },
         {
           user_id: P,
@@ -91,6 +92,7 @@ describe("members over HTTP", () => {
           roles: null,
           invited_by_name: null,
           invited_at: null,
+          locked_at: null,
         },
       ],
     });
@@ -105,6 +107,7 @@ describe("members over HTTP", () => {
           roles: ["ListAgent", "TeamLead"],
           invitedByName: "[Tên] P",
           invitedAt: "2026-11-11T09:00:00.000Z",
+          locked: true,
         },
         {
           userId: P,
@@ -113,6 +116,7 @@ describe("members over HTTP", () => {
           roles: [],
           invitedByName: null,
           invitedAt: null,
+          locked: false,
         },
       ],
     });
@@ -136,12 +140,16 @@ describe("members over HTTP", () => {
         await h.list(req("GET")),
         await h.invite(req("POST", { email: "x@example.test", name: "x", roles: ["ListAgent"] })),
         await h.setRoles(req("PUT", { roles: ["ListAgent"] }, `/${R}/roles`), R),
+        await h.lock(req("POST", undefined, `/${R}/lock`), R),
+        await h.unlock(req("POST", undefined, `/${R}/unlock`), R),
       ];
       for (const res of answers) {
         expect(res.status, `${roles.join("+") || "không vai"}`).toBe(403);
         expect(await res.text()).toBe('{"error":"forbidden"}');
       }
-      expect(pool.seen.filter((t) => /member_(list|invite|set_roles)/.test(t))).toEqual([]);
+      expect(pool.seen.filter((t) => /member_(list|invite|set_roles|lock|unlock)/.test(t))).toEqual(
+        [],
+      );
     }
   });
 
@@ -236,6 +244,48 @@ describe("members over HTTP", () => {
       (await h.setRoles(req("PUT", { roles: ["BuyerAgent"] }), "khong-phai-uuid")).status,
     ).toBe(404);
     expect((await h.setRoles(req("PUT", { roles: [] }), R)).status).toBe(400);
+  });
+
+  it("locks and unlocks, and maps each answer of the database to one code (row 18a)", async () => {
+    const lockCodes: [string, number, string | null][] = [
+      ["ok", 200, null],
+      ["self", 409, "self"],
+      ["last-admin", 409, "last-admin"],
+      ["already-locked", 409, "already-locked"],
+      ["not-member", 404, "not-member"],
+      ["forbidden", 403, "forbidden"],
+    ];
+    for (const [status, http, code] of lockCodes) {
+      const { h, pool } = world({ "select app.member_lock": () => [{ status }] });
+      const res = await h.lock(req("POST", undefined, `/${R}/lock`), R);
+      expect(res.status, status).toBe(http);
+      expect(await res.json()).toEqual(code ? { error: code } : { ok: true });
+      expect(pool.seen.find((t) => t.startsWith("select app.member_lock"))).toBeDefined();
+    }
+    const unlockCodes: [string, number, string | null][] = [
+      ["ok", 200, null],
+      ["not-locked", 409, "not-locked"],
+      ["not-member", 404, "not-member"],
+      ["forbidden", 403, "forbidden"],
+    ];
+    for (const [status, http, code] of unlockCodes) {
+      const { h } = world({ "select app.member_unlock": () => [{ status }] });
+      const res = await h.unlock(req("POST", undefined, `/${R}/unlock`), R);
+      expect(res.status, status).toBe(http);
+      expect(await res.json()).toEqual(code ? { error: code } : { ok: true });
+    }
+  });
+
+  it("answers not-member for an id that is not a uuid, without asking the database", async () => {
+    const { h, pool } = world({});
+    for (const res of [
+      await h.lock(req("POST", undefined, "/x/lock"), "x"),
+      await h.unlock(req("POST", undefined, "/x/unlock"), "x"),
+    ]) {
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "not-member" });
+    }
+    expect(pool.seen.filter((t) => /member_(lock|unlock)/.test(t))).toEqual([]);
   });
 
   it("is a server error when members are not configured", async () => {
