@@ -3,11 +3,25 @@
 // from the company and the sample id, so two companies never share one, and a test finds a sample row's id with `idOf`.
 // Test data only.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { sampleInventoryData } from "@/app/(app)/inventory-sample-data";
-import { sampleCatalog } from "@/modules/catalog";
+import {
+  mintKey,
+  readCatalogFile,
+  sampleCatalog,
+  SAMPLE_ALIAS_SOURCE,
+  SAMPLE_EPOCH_MS,
+  SAMPLE_UPI_PREFIX,
+  type KeyPrefix,
+  type SampleCatalog,
+} from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { listingLoadStatements } from "@/modules/listings/load-sql";
+
+import { writeCatalog, type CatalogWrite, type Queryable } from "../../db/scripts/nap-danh-muc";
 
 interface Owner {
   query(text: string, values?: unknown[]): Promise<unknown>;
@@ -58,6 +72,54 @@ export async function seedSampleInventory(
   return { idOf, count: data.current.length };
 }
 
+/** The MAU low-rise project (row NT-G, AC-3): outside db/danh-muc/, so the deploy's catalog load never reads it. */
+export const LOW_RISE_SAMPLE_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "fixtures",
+  "danh-muc",
+  "mau-thap-tang.json",
+);
+
+/**
+ * The MAU low-rise sample read like a public catalog file, with the sample's own rules: keys minted at the sample clock
+ * from a counter (letters only, as the apartment sample), every UPI under the sample prefix, original codes of source
+ * MAU. Deterministic: the same catalog on every call.
+ */
+export function lowRiseSampleCatalog(): SampleCatalog {
+  let n = 0;
+  const mint = (prefix: KeyPrefix) => {
+    let left = ++n;
+    // Crockford letters only (10–31), the counter in base 22, after a fixed first letter that tells this sample apart.
+    const random = [31];
+    for (let i = 0; i < 15; i++) {
+      random.push(10 + (left % 22));
+      left = Math.floor(left / 22);
+    }
+    return mintKey(prefix, SAMPLE_EPOCH_MS, random);
+  };
+  const read = readCatalogFile(
+    JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")),
+    SAMPLE_ALIAS_SOURCE,
+    { mint, firstSeen: new Date(SAMPLE_EPOCH_MS).toISOString() },
+  );
+  if (!read.ok) throw new Error(`MAU low-rise sample refused: ${JSON.stringify(read.errors)}`);
+  const upi = (u: string) => u.replace(/^urn:onehub:upi:/, SAMPLE_UPI_PREFIX);
+  return {
+    ...read.catalog,
+    buildings: read.catalog.buildings.map((b) => ({ ...b, upi: upi(b.upi) })),
+    units: read.catalog.units.map((u) => ({ ...u, upi: upi(u.upi) })),
+  };
+}
+
+/**
+ * Loads the MAU low-rise project into the shared catalog as the owner, in the caller's transaction; a second call adds
+ * nothing. Called by the dev and test sample loaders only, never by seedSampleInventory.
+ */
+export async function seedLowRiseSample(owner: Queryable): Promise<CatalogWrite> {
+  return writeCatalog(owner, lowRiseSampleCatalog());
+}
+
 const DEV_ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
 interface OwnerClient {
@@ -67,7 +129,8 @@ interface OwnerClient {
 /**
  * Fills a developer's own database (one already migrated, e.g. after `make db-up`) with the sample inventory, in one
  * transaction: the company named `companyName` and the person `email` are made when missing — the person holding all
- * four roles there — then every sample listing, the person keeping the ones the sample gives «the person viewing».
+ * four roles there — then every sample listing, the person keeping the ones the sample gives «the person viewing», and
+ * the MAU low-rise project of the catalog (row NT-G).
  * Refuses when the company already has listings, so running it twice never doubles the rows. Test data only.
  */
 export async function loadDevSample(
@@ -110,6 +173,7 @@ export async function loadDevSample(
       [companyId, user.id, user.name, DEV_ROLES],
     );
     const { count } = await seedSampleInventory(owner, companyId, user);
+    await seedLowRiseSample(owner);
     await owner.query("commit");
     return { companyId, count };
   } catch (err) {

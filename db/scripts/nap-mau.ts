@@ -1,12 +1,13 @@
 // The development database of row 10 (bang-hang-du-lieu-that): a fresh scratch database on this lane's Postgres with
 // the migrations applied, three companies made from the sample — «[MAU]» with every sample listing, «[MAU-2]» with three
-// of them, «[MAU-TRONG]» with none — and one person per role in all three («[Tên]», example.test). It prints the
+// of them, «[MAU-TRONG]» with none — and one person per role in all three («[Tên]», example.test); the shared catalog
+// also gets the MAU low-rise project (row NT-G, seedLowRiseSample). It prints the
 // DATABASE_URL a dev server connects with (the app's login role, never the owner) and the people's emails. It only ever
 // creates and drops the database named bang_hang_dev. Test data only.
 //
 //   DB_LANE=r DB_PORT=5565 npx tsx db/scripts/nap-mau.ts
 import { scratchDb } from "../../tests/db/helpers";
-import { companyListingId, seedSampleInventory } from "../../tests/db/can-mau";
+import { companyListingId, seedLowRiseSample, seedSampleInventory } from "../../tests/db/can-mau";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 
 const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"] as const;
@@ -40,6 +41,7 @@ async function main() {
   const agent = people["mau-listagent@example.test"]!;
   await seedSampleInventory(o, mau, agent);
   await seedSampleInventory(o, mau2, agent);
+  await seedLowRiseSample(o);
   const keep = sampleInventoryData()
     .current.slice(0, 3)
     .map((l) => companyListingId(mau2, l.id));
