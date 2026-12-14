@@ -17,6 +17,9 @@ sources:
 Accepted, 2026-12-08. Chủ kho cho đưa Mac mini vào dùng thật («Bắt đầu») sau lượt chấm thử xanh. Kit điều phối chưa biết
 máy thứ hai trong một đợt; xem Consequences.
 
+Bổ sung 2026-12-14 bởi [quyết định 0081](0081-mac-mini-extension-machine.md): mini là máy mở rộng của Mac Studio; lượt
+ghim lại và đường nền đi qua khe máy phụ của kit, lượt chấm S4 có tác tử chạy trên Mac Studio.
+
 ## Context
 
 Trong đợt của Mac Studio, nghẽn nằm ở lượt chấm S4 và lượt ghim lại: cả hai giữ khoá nặng của máy, mỗi lúc chỉ một lượt.
