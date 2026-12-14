@@ -21,6 +21,7 @@ import type { Role } from "@/generated/ontology";
 import {
   ADMIN_LOG_HREF,
   APPEARANCE_HREF,
+  HANDOVER_HREF,
   MEMBERS_HREF,
   MY_COMPANIES_HREF,
   PROFILE_HREF,
@@ -113,12 +114,14 @@ const PERSON_LINKS: readonly NavLink[] = [
 ];
 
 /**
- * The company's group (row IA-1): the members (row 9b), then every part of the company layer (row 7e) with the import
+ * The company's group (row IA-1): the members (row 9b) and their handover (row 18a), then every part of the company layer (row 7e) with the import
  * screen right above the import templates it uses (VP10-4, AC-2). Each place shows by its own action, so a person
  * whose roles open none of them does not see the group.
  */
 const COMPANY_LINKS: readonly NavLink[] = [
   { href: MEMBERS_HREF, title: label("Member"), action: "listMembers" },
+  // Row 18a: the locked members whose units and contacts wait for a handover, right after the members.
+  { href: HANDOVER_HREF, title: label("HandOverMember"), action: "listHandovers" },
   { href: ROLES_HREF, title: label("PermissionTable"), action: "viewPermissionTable" },
   { href: ADMIN_LOG_HREF, title: label("AdminLog"), action: "viewAdminLog" },
   ...LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [

@@ -61,6 +61,59 @@ actions:
       api: ["PUT /api/v1/members/[id]/roles"]
       db: ["function app.member_set_roles(uuid, text[])"]
 
+  # Row 18a (khoa-nguoi-ban-giao): the cells are the owner's word at the scope gate (2026-12-14, Hỏi-1 to Hỏi-4). A
+  # locked person keeps their row and its history but no door of the company opens for them; a team lead hands their
+  # whole listings and contacts to people still working, once each, and can undo it. Doors: migration 038.
+  - name: lockMember
+    description: Lock a person of the company who left; their row and history stay, no door of the company opens for them.
+    entity: Member
+    kind: update
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/members/[id]/lock"]
+      db: ["function app.member_lock(uuid)"]
+
+  - name: unlockMember
+    description: Unlock a locked person of the company; they work again with the roles they had.
+    entity: Member
+    kind: update
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/members/[id]/unlock"]
+      db: ["function app.member_unlock(uuid)"]
+
+  - name: handOverMember
+    description: Hand every listing and every contact a locked person still holds to people still working, in one go.
+    entity: MemberHandover
+    kind: create
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/handovers"]
+      db: ["function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"]
+
+  - name: listHandovers
+    description: See the locked people whose listings and contacts wait for a handover, and their last handover.
+    entity: MemberHandover
+    kind: query
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["GET /api/v1/handovers"]
+      db: ["function app.handover_list()"]
+
+  - name: undoHandover
+    description: Undo a handover; only the rows the receiver has not changed since go back.
+    entity: MemberHandover
+    kind: update
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/handovers/[id]/undo"]
+      db: ["function app.member_hand_over_undo(uuid)"]
+
   - name: viewPermissionTable
     description: See which role may do which action, and at which scope, read from this permission table itself.
     entity: Member

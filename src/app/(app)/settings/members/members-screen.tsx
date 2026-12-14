@@ -12,7 +12,7 @@ import { MEMBERS_BASE_PATH } from "@/modules/identity";
 import { MembersList, PermittedAction } from "@/modules/identity/ui";
 
 import { MEMBERS_COPY as COPY } from "./copy";
-import { InviteDialog, RolesDialog } from "./member-dialogs";
+import { InviteDialog, LOCK_SLOT, LockDialog, RolesDialog, UnlockButton } from "./member-dialogs";
 
 export interface Member {
   userId: string;
@@ -21,6 +21,8 @@ export interface Member {
   roles: Role[];
   invitedByName: string | null;
   invitedAt: string | null;
+  /** Row 18a: locked in this company — the row keeps its place and says so. */
+  locked: boolean;
 }
 
 export interface MembersLabels {
@@ -36,6 +38,19 @@ export interface MembersLabels {
   changeRoles: string;
   companyAdmin: string;
   roles: Record<Role, string>;
+  /** Row 18a: the words of locking a member; a screen given none marks and offers no lock. */
+  lock?: LockLabels;
+}
+
+/** Row 18a: the concept names the lock dialog and the locked tag use, from label() in the page. */
+export interface LockLabels {
+  lock: string;
+  /** The lock dialog's submit: a word apart from the opener (button guard, rule AC-7). */
+  confirmLock: string;
+  unlock: string;
+  locked: string;
+  teamLead: string;
+  handOver: string;
 }
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
@@ -115,6 +130,32 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
     </PermittedAction>
   );
 
+  // Row 18a (Hỏi-A, kept by the owner): «lock» opens a dialog from the row; a locked row offers «unlock», one step.
+  const lockAction = (m: Member, lock: LockLabels) =>
+    m.locked ? (
+      <PermittedAction action="unlockMember">
+        <span className={LOCK_SLOT}>
+          <UnlockButton member={m} labels={labels} lock={lock} onUnlocked={reload} />
+        </span>
+      </PermittedAction>
+    ) : (
+      <PermittedAction action="lockMember">
+        <span className={LOCK_SLOT}>
+          <LockDialog member={m} labels={labels} lock={lock} onLocked={reload} />
+        </span>
+      </PermittedAction>
+    );
+  const { lock } = labels;
+  const rowAction = (m: Member) =>
+    lock ? (
+      <>
+        {changeRoles(m)}
+        {lockAction(m, lock)}
+      </>
+    ) : (
+      changeRoles(m)
+    );
+
   return (
     <div className="flex flex-col gap-6" data-state="ready">
       {header}
@@ -126,7 +167,9 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
           `${COPY.columns.invited}: ${COPY.invitedBy(m.invitedByName, formatDate(m.invitedAt))}`
         }
         roleLabels={labels.roles}
-        action={changeRoles}
+        lockedLabel={labels.lock?.locked}
+        action={rowAction}
+        controlWidth={lock ? "fit" : "fixed"}
       />
     </div>
   );

@@ -112,6 +112,8 @@ describe("design/ia.md naming rules", () => {
       "admin-log",
       "appearance",
       "company-layer",
+      // Row 18a: the handover of a locked member's listings and contacts (planned until its S3 builds it).
+      "handover",
       "members",
       "my-companies",
       "profile",

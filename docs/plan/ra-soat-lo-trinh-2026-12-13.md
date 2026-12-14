@@ -209,6 +209,9 @@ ký, và vòng 4 phải đạt (Hỏi-1).
   - Căn cứ: 18a là T3, chín tiêu chí, chạm bảng quyền, lớp khó đảo nhất của hàng (mục `ghi_chu`). Câu giao gộp hai việc
     khác nhau, do Cổng Phạm vi của hàng 10 và hàng 1t (15/11) dồn về: lối thoát khi người nghỉ, và việc giao căn hằng ngày.
     Các hàng T3 gần đây đều tốn ba vòng chấm trở lên: 11a bảy lượt, VP10-3 bốn vòng, 14b ba lượt mà chưa xong.
+  - Lời chủ kho, 2026-12-13 ở Cổng Phạm vi của 18a: «duyệt hay sửa: duyệt», nhận Hỏi-1 của thẻ. Cổng ấy cắt rộng hơn đề
+    xuất trên: 18a chỉ giữ khoá, mở khoá, bàn giao và hoàn tác; gỡ thành viên khỏi sàn cũng sang 18c cùng hai việc giao
+    căn. Hàng 18c (`go-thanh-vien-va-giao-can`) đã thêm vào `docs/plan/lo-trinh.json`, mốc 21/12, đứng sau 18a.
 - **Cho 18a và 18b chạy song song.** Ở Cổng Phạm vi, thu hẹp vùng của hai hàng về các tệp thật sự chạm. 18a: bảng quyền,
   `src/modules/identity/**`, phần đổi người giữ căn trong `listings`. 18b: phần sửa và xoá trong `src/modules/contacts/**`,
   phần gỡ căn trong `listings`. Hai tệp chung, `ontology/actions.yaml` và `tests/db/bang-quyen.db.test.ts`, gộp theo thứ

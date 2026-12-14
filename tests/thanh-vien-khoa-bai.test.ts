@@ -83,10 +83,28 @@ export const ROW_19A_IDENTITY_GRANTS = [
   '      "admin_events:SELECT",',
 ];
 
-/** Lines of a unified diff of an unchanged-by-rule file that go beyond row 19a's three identity-grant lines. */
+/**
+ * Row 18a (khoa-nguoi-ban-giao, supervisor ruling of 14/12 under batch rule 31): migration 038 lets the identity role
+ * add, read and change the handover rows, through the handover functions the owner approved at row 18a's scope gate
+ * (Hỏi-4); migration 039 takes back the whole-table read of listings and contacts 038 gave, so the identity role reads
+ * only columns of them. These eight added lines, word for word and each once, are the only other change allowed; no
+ * line may go.
+ */
+export const ROW_18A_IDENTITY_GRANTS = [
+  "    // Row 18a (migrations 038, 039): the handover rows, through the handover functions; what the identity role reads",
+  "    // and changes of listings and contacts are column grants, which has_table_privilege does not count.",
+  '      "member_handover_items:INSERT",',
+  '      "member_handover_items:SELECT",',
+  '      "member_handover_items:UPDATE",',
+  '      "member_handovers:INSERT",',
+  '      "member_handovers:SELECT",',
+  '      "member_handovers:UPDATE",',
+];
+
+/** Lines of a unified diff of an unchanged-by-rule file beyond row 19a's three and row 18a's eight identity-grant lines. */
 export function beyondRow19a(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
-  const left = [...ROW_19A_IDENTITY_GRANTS];
+  const left = [...ROW_19A_IDENTITY_GRANTS, ...ROW_18A_IDENTITY_GRANTS];
   const bad: string[] = [];
   for (const l of lines) {
     const at = l.startsWith("+") ? left.indexOf(l.slice(1)) : -1;
@@ -137,7 +155,7 @@ describe("row 9 tests keep their words (row 9c)", () => {
   });
 
   it.skipIf(from === null).each(UNCHANGED)(
-    "%s changes only by row 19a's three identity-grant lines",
+    "%s changes only by row 19a's three and row 18a's eight identity-grant lines",
     (file) => {
       expect(beyondRow19a(git(["diff", "-U0", from!, "--", file]))).toEqual([]);
     },
@@ -147,6 +165,22 @@ describe("row 9 tests keep their words (row 9c)", () => {
 
   it("row 19a's three identity-grant lines are allowed, word for word", () => {
     expect(beyondRow19a(row19a.join("\n"))).toEqual([]);
+  });
+
+  it("row 18a's eight identity-grant lines are allowed, word for word; a whole-table read or a write on listings or contacts is caught", () => {
+    const row18a = [...row19a, ...ROW_18A_IDENTITY_GRANTS.map((l) => `+${l}`)];
+    expect(beyondRow19a(row18a.join("\n"))).toEqual([]);
+    for (const extra of [
+      '      "listings:UPDATE",',
+      '      "contacts:UPDATE",',
+      '      "listings:SELECT",',
+      '      "contacts:SELECT",',
+      '      "member_handovers:DELETE",',
+    ])
+      expect(beyondRow19a([...row18a, `+${extra}`].join("\n"))).toEqual([extra]);
+    expect(beyondRow19a([...row18a, `+${ROW_18A_IDENTITY_GRANTS[2]}`].join("\n"))).toEqual([
+      ROW_18A_IDENTITY_GRANTS[2],
+    ]);
   });
 
   it("pha thu: UPDATE or DELETE on admin_events is caught", () => {

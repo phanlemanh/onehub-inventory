@@ -197,11 +197,16 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
   // Row 9 (migration 003, owner's choice at its scope gate, Hỏi-4): the identity role also inserts and updates
   // company_members through the four member functions. Row 19a (migration 032, Hỏi-8; owner's choice again at the
   // scope gate of sua-sau-gop-19a, Hỏi-1): it reads and adds rows to admin_events through the two log functions.
+  // Row 18a (migration 038, the plan the owner approved at Gate 1.5, khoa-nguoi-ban-giao d-20261213T220250Z-25): it
+  // reads, adds and changes the handover rows, through the handover functions; what it reads and changes of listings
+  // and contacts are column grants only (migration 039 took back the whole-table read 038 gave), not listed here.
   // Nothing else, and no DELETE anywhere.
   const allowedByTable: Record<string, string[]> = {
     admin_events: ["INSERT", "SELECT"],
     companies: ["SELECT"],
     company_members: ["INSERT", "SELECT", "UPDATE"],
+    member_handover_items: ["INSERT", "SELECT", "UPDATE"],
+    member_handovers: ["INSERT", "SELECT", "UPDATE"],
   };
   for (const g of grants) {
     if (!allowedByTable[g.t]?.includes(g.p)) {
@@ -586,8 +591,10 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // d-20261207T072248Z-38, signed by the owner at the head of the Gate 2 card), row 14's own reveal marks of today
     // (migration 031: app.my_reveals_today, in the plan the owner approved at Gate 1.5, _acceptance/hom-nay/decisions.jsonl
     // d-20261209T014624Z-45), and row 19a's two log functions (migration 032: app.admin_event_record,
-    // app.admin_log_people; Hỏi-8, _acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38).
-    expect(await checkIdentityRoleNarrow(w)).toBe(17);
+    // app.admin_log_people; Hỏi-8, _acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38), and row
+    // 18a's company of the session, lock, unlock and four handover functions (migration 038, in the plan the owner
+    // approved at Gate 1.5, _acceptance/khoa-nguoi-ban-giao/decisions.jsonl d-20261213T220250Z-25).
+    expect(await checkIdentityRoleNarrow(w)).toBe(24);
   });
 });
 
