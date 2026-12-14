@@ -1,0 +1,14 @@
+1024-light tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1024-light compact=0
+1024-light tinh-gia overflow={"page":0,"panel":0,"cut":[]}
+1024-light floor-after-switch="2,6 tỷ"
+1024-light blocks=["call-so-gia-summary","call-floor","call-compare"]
+1024-light so-gia overflow={"page":0,"panel":0,"cut":[]}
+1024-dark tabs=["Tính giá","Còn thiếu","Lịch sử","So giá"]
+1024-dark compact=0
+1024-dark tinh-gia overflow={"page":0,"panel":0,"cut":[]}
+1024-dark floor-after-switch="2,6 tỷ"
+1024-dark blocks=["call-so-gia-summary","call-floor","call-compare"]
+1024-dark so-gia overflow={"page":0,"panel":0,"cut":[]}
+listings=90
+lease-words-in-grid=false

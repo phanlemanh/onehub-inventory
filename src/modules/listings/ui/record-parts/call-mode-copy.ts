@@ -5,6 +5,7 @@
 import type { ConceptCode } from "../../../../generated/labels";
 
 import type { CallDetail, CallProblem } from "./call-mode-rules";
+import { COMPARE_COPY } from "./compare-copy";
 
 type Word = (code: ConceptCode) => string;
 
@@ -70,7 +71,11 @@ export const CALL_MODE_COPY = {
             ? "Giá mới bằng giá đang chào — không có gì để đổi."
             : p === "close-price"
               ? `Cần ${lower(w("ClosePrice"))} để ghi.`
-              : "Ghi chú dài quá 500 ký tự.",
+              : p === "floor-unreadable"
+                ? COMPARE_COPY.field.unreadable
+                : p === "floor-range"
+                  ? COMPARE_COPY.field.range
+                  : "Ghi chú dài quá 500 ký tự.",
   saved: (unit: string) => `Đã lưu cuộc gọi của ${unit}.`,
   reload: "Tải lại",
 } as const;

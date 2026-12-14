@@ -1,0 +1,6 @@
+# Tests red in one run only, run again alone on the grading machine (mini, 340dc53b, make bai-do, 2026-12-13).
+co-phien · screens.spec.ts · co-phien-414 · man inventory › vung › pha vung cho-tai: bo do tre cua dong ho vung	dat	npx playwright test -c playwright.db.config.ts --project=co-phien-414 tests/e2e-db/screens.spec.ts --grep '(^| )man inventory vung pha vung cho-tai: bo do tre cua dong ho vung( @[^ ]+)*$'
+co-phien · screens.spec.ts · co-phien-360 · man inventory › vung › pha vung cho-tai: bo do tre cua dong ho vung	dat	npx playwright test -c playwright.db.config.ts --project=co-phien-360 tests/e2e-db/screens.spec.ts --grep '(^| )man inventory vung pha vung cho-tai: bo do tre cua dong ho vung( @[^ ]+)*$'
+co-phien · screens.spec.ts · co-phien-414 · man contacts › vung › vung cho-tai	dat	npx playwright test -c playwright.db.config.ts --project=co-phien-414 tests/e2e-db/screens.spec.ts --grep '(^| )man contacts vung vung cho-tai( @[^ ]+)*$'
+# Tests red in one run only, run again alone on the Studio (46a3c0fb, make bai-do RUN=<tail run>, 2026-12-14 11:45Z).
+co-phien · anh-can.spec.ts · 360 · E5 đổi bìa và chuyển ngăn: the third becomes the cover; the cover moved inside hands it on; one moved back goes last	dat	npx playwright test -c playwright.db.config.ts --project=360 tests/e2e-db/anh-can.spec.ts:349

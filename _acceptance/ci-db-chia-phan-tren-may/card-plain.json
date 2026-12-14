@@ -1,0 +1,100 @@
+{
+  "feature_plain": "Người làm kho gõ một lệnh trên máy là chạy trọn bộ kiểm có cơ sở dữ liệu theo đúng cách CI chia — mặc định hai phần một lúc thay vì nối đuôi — để một lượt kiểm thôi mất khoảng 74 phút (đo trên Studio: 41 phút), mà kết quả từng bài vẫn y như lượt nối đuôi.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chạy đúng mười phần như CI chia, cùng tên và cùng bước (AC-1, khớp cách CI chia), lệch CI một phần hay một bước là bài thử đỏ."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chạy nhiều nhất ba phần trình duyệt một lúc, chỉnh được xuống hai hay một; giá trị sai thì dừng trước khi chạy gì (AC-2, giới hạn ba phần)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ tự dựng một cơ sở dữ liệu thứ hai riêng cho bài kiểm cơ sở dữ liệu và tự gỡ nó khi xong, kể cả khi đỏ; dựng không được thì báo hỏng ngay, không treo (AC-3, cơ sở dữ liệu thứ hai)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ cho mỗi phần một bộ riêng (cổng, cơ sở dữ liệu, thư mục) và in ở dòng đầu bản mã, cây sạch hay bẩn và số phần một lúc (AC-4, mỗi phần một bộ riêng)."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ in một dòng đạt hay hỏng cho mỗi phần, đếm bước đạt ở dòng cuối như lệnh cũ, và báo lỗi khi có phần đỏ (AC-5, dòng kết như lệnh cũ)."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ dừng sạch mọi phần đang chạy và gỡ cơ sở dữ liệu thứ hai khi người bấm dừng (AC-6, dừng không bỏ sót)."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ có một lượt đo hai cách trên cùng bản mã: cùng tập bài, không bài nào mất, không bài nào chỉ đỏ khi chạy chia phần (AC-7, kết quả từng bài bằng nhau)."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ ghi số phút của hai cách và đòi cách chia phần nhanh hơn; nếu ba phần một lúc làm đỏ bài thì hạ xuống hai và ghi lý do (AC-8, nhanh hơn mà không đỏ hơn)."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-9",
+      "p": "Sẽ KHÔNG đổi lệnh kiểm cũ, CI, cấu hình chạy bài hay bất kỳ bài kiểm nào, và không bỏ hay nới bài nào (AC-9, không đổi không nới)."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG cho lượt chấm và lượt ghim lại dùng lệnh mới ở hàng này — đó là việc riêng sau."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG đổi CI, lệnh kiểm cũ, số thợ trong một phần hay cách chạy bài kiểm cơ sở dữ liệu."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG chia phần sang hai máy cùng lúc."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG dùng cách tự chia của Playwright, vì nó chia cả bài dựng phiên đăng nhập."
+    }
+  ],
+  "scope_plain": "Hàng này chỉ thêm lệnh và chứng nó cho cùng kết quả; nối lệnh vào lượt chấm là bước sau.",
+  "coverage_plain": [
+    {
+      "i": 2,
+      "p": "Mọi phần của lượt chạy — chuẩn bị, tám phần đăng nhập, phần không đăng nhập, chuỗi cơ sở dữ liệu thứ hai, bước đếm — đều có tiêu chí (AC-1, AC-3, AC-4, AC-5)."
+    },
+    {
+      "i": 3,
+      "p": "Mọi kết cục — đạt, đỏ, không khởi được (giá trị sai, còn sót, docker hỏng, cơ sở dữ liệu thứ hai không sẵn sàng), bị dừng — đều có tiêu chí (AC-2, AC-3, AC-5, AC-6)."
+    },
+    {
+      "i": 4,
+      "p": "Mọi thứ các phần có thể dùng chung — cụm cơ sở dữ liệu, cổng, thư mục, biến môi trường, thư mục báo cáo — đều được tách hay kiểm (AC-3, AC-4)."
+    },
+    {
+      "i": 5,
+      "p": "Phép so hai cách đo tập bài, kết quả từng bài, số phút, bài lệch phải chạy riêng, và không nới gì (AC-7, AC-8, AC-9)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Máy ghi «chỉ một lối» cho việc ai chạy lượt đo, nhưng lối để bên chấm tự chạy vẫn khả thi — nếu để nguyên, anh duyệt một lựa chọn tưởng là bắt buộc. Đã thành câu Hỏi-1 cho anh; lệnh còn tự in bản mã, cây sạch và số phần một lúc để bên chấm kiểm."
+    },
+    {
+      "i": 1,
+      "p": "Chưa nói rõ bước của từng phần trên máy quy đổi từ CI thế nào, nên CI thêm bước mà lệnh không theo vẫn lọt. Đã ghi luật quy đổi và thêm lượt phá đổi bước."
+    },
+    {
+      "i": 2,
+      "p": "Phép so chấp nhận mọi bài lệch đã chạy riêng, nên lệnh làm đỏ bài vốn xanh vẫn qua. Đã đòi không bài nào chỉ đỏ ở cách chia phần, và có lượt phá cho nhánh «phải hạ xuống hai»."
+    },
+    {
+      "i": 3,
+      "p": "Lời hứa «nhanh hơn 71 phút» chỉ được ghi số, không ai so. Đã đòi cách chia phần ít phút hơn và có lượt phá «chậm hơn»."
+    },
+    {
+      "i": 4,
+      "p": "Chưa nói lệnh làm gì khi không dựng được cơ sở dữ liệu thứ hai, nên lượt đo có thể treo. Đã thêm hai ca: báo hỏng, các phần khác vẫn chạy, thoát trong thời gian ghim."
+    }
+  ]
+}
