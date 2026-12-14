@@ -120,4 +120,6 @@ giữ điều kiện để tách ấy còn đúng (không biến kế thừa), A
   ở mức 2) chạy trên Mac Studio, không phải máy chấm phụ — lưới trước khi đẩy chặn mọi lệnh đẩy, kể cả sang máy chấm phụ,
   khi bằng chứng vòng 1 đã cũ so với nhánh chính, và giám sát không cho đi đường lưới không thấy. Lượt mức 3
   (`do/chia-phan-3`) là lượt đo ở 340dc53b đã dẫn tới hạ mặc định, giữ làm căn cứ của AC-8; lượt cũ ở mức 2 và lượt nối
-  đuôi cũ cất ở `do/luot-340dc53b/`.
+  đuôi cũ cất ở `do/luot-340dc53b/`. Lượt đo đầu trên Studio (6541c119, `do/luot-6541c119/`) phơi ra một lỗi thật của
+  lệnh (bốn bài sao lưu đỏ chỉ ở lượt chia phần vì pg_dump của máy khác bản máy chủ); sửa ở bb4fd7df, rồi hai lượt đo
+  lại ở bb4fd7df (`do/noi-duoi` 73,7 phút, `do/chia-phan` 40,9 phút) cùng 3625 bài, không bài nào lệch.
