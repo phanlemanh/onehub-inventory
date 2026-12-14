@@ -87,7 +87,7 @@ Mỗi lần phá chạy trên bản tạm của tệp mã, rồi trả lại t�
 | E4 | đoạn luật khớp chung bỏ `retired_at is null` | «a retired pending unit: expected { source: 'pending', …(2) } to be null» |
 | E4 | câu tra gộp bỏ `btrim` | «expected null to deeply equal { source: 'pending', … }» («zz-chung ») |
 | E6 | đoạn luật khớp chung bỏ `retired_at is null` | vẫn xanh 29/29 — E6 không đo điều kiện ấy, E4 đo |
-| E5 | mã cũ | chạy ở lượt máy s4 trước lượt chấm; kết quả ghi vào bằng chứng |
+| E5 | ba tệp mã của 9f331403 (lượt máy s4 14/12 02:52Z, trước lượt chấm) | hai lần 1,8 phút → «DO ap-that: 0/2 runs passed under a minute», exit 1 |
 
 E3 không bắt được lần phá «bỏ `btrim`», vì `context()` đã cắt khoảng trắng trước khi tra. E4 bắt được lần phá ấy.
 Phần nạp tệp của sàn A ở E4 chưa có chiều đỏ riêng: trong mã không có lối nào để bước Áp lấy kết nối chủ bảng, nên không
