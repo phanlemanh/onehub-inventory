@@ -61,7 +61,7 @@ khớp vào đó.
 ### 4. Căn chờ khớp thấp tầng tự khớp (TT3)
 
 - Căn chờ khớp có thêm dự án (`company_pending_units.subdivision_key`, không bắt buộc, khoá sàn như bảng). Migration mới
-  (số do giám sát cấp; hồ sơ tạm ghi 045).
+  (số do giám sát cấp: 046).
 - Phần «Căn chờ khớp» của màn Tuỳ chỉnh của sàn: cột Dự án, chọn nhiều dòng rồi «Gán dự án». Ghi qua `/api/v1`, trong
   `withCompany`. NT-D về sau điền sẵn dự án từ «Tệp này nói về đâu?».
 - Máy tự khớp — không cần ai bấm «Khớp với danh mục» — ở ba lúc: khi sàn gán dự án; khi một lần nhập sau mang lại mã của căn chờ đã có dự án

@@ -115,7 +115,7 @@ DD 2.1]` (`SubdivisionName`, `ComplexName`, `BuildingName`, `PropertySubType`).
   Hỏi-5 chữ cột Toà (AC-5), Hỏi-6 đường nền, Hỏi-7 lệnh nạp và lượt khớp ở bước triển khai trên bản thật (AC-1, AC-7,
   E3, E7). Mọi tiêu chí viết theo khuyến nghị; câu trả lời khác thì sửa đúng tiêu chí ấy trước khi
   duyệt.
-- Migration 045 (giám sát đợt cấp 14/12), với điều kiện hàng gộp sau 18b (#316, giữ 043/044); 18b chưa vào main lúc gộp
+- Migration 046 (giám sát đợt cấp 14/12, đổi từ 045 vì 18a giữ 043 và 18b giữ 044/045), với điều kiện hàng gộp sau 18b (#316); 18b chưa vào main lúc gộp
   thì báo giám sát để giữ hàng lại hoặc lấy số mới.
 - Vùng mã (giám sát đợt cho phép 14/12, khai bằng `hang vung` khi hàng vào dãy): `src/modules/catalog/**`,
   `src/modules/listings/**`, `src/modules/company-config/**`, `src/app/(app)/inventory/**`,
