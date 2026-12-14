@@ -161,6 +161,14 @@ case "${1:-}" in
       echo "chay.sh E3: chiều đỏ không đỏ đúng lời" >&2
       exit 1
     fi
+    echo "== E3 chiều đỏ 2: mẫu LIKE không thoát gạch dưới" >&2
+    out=$(vitest_pha like-tran -t ten-cua-minh 2>&1)
+    code=$?
+    printf '%s\n' "$out" | ghi E3-do-2 >&2
+    if [ "$code" -eq 0 ] || ! grep -q "ten-cua-minh: mẫu LIKE không thoát gạch dưới" <<<"$out"; then
+      echo "chay.sh E3: chiều đỏ 2 không đỏ đúng lời" >&2
+      exit 1
+    fi
     echo "chay.sh E3: đạt" >&2
     ;;
   E4)

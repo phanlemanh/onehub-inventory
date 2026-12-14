@@ -51,17 +51,24 @@ const exists = (db: string) =>
     async (c) =>
       (await c.query("select 1 from pg_database where datname = $1", [db])).rowCount === 1,
   );
+/** A LIKE pattern for names that start with `prefix`: `_`, `%` and `\` in the prefix match only themselves. */
+const likePrefix = (prefix: string): string => `${prefix.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 const namesLike = (prefix: string) =>
   admin(async (c) =>
     (
-      await c.query("select datname from pg_database where datname like $1", [`${prefix}%`])
+      await c.query("select datname from pg_database where datname like $1 escape '\\'", [
+        likePrefix(prefix),
+      ])
     ).rows.map((r) => r.datname as string),
   );
 const sessionsLike = (prefix: string) =>
   admin(async (c) =>
     Number(
-      (await c.query("select count(*) from pg_stat_activity where datname like $1", [`${prefix}%`]))
-        .rows[0].count,
+      (
+        await c.query("select count(*) from pg_stat_activity where datname like $1 escape '\\'", [
+          likePrefix(prefix),
+        ])
+      ).rows[0].count,
     ),
   );
 const oidOf = (db: string) =>
@@ -475,6 +482,10 @@ describe("ten-cua-minh (cach-ly-don-nhan-dai E3)", () => {
       if (got && !ours) faults.push(`ten-cua-minh: nhận nhầm ${name}`);
       if (!got && ours) faults.push(`ten-cua-minh: bỏ sót ${name}`);
     }
+    // The queries that list and count by prefix escape `_`: cach_ly_p123_ never takes cach_ly_p1234_.
+    const pattern = likePrefix("cach_ly_p123_");
+    if (pattern !== "cach\\_ly\\_p123\\_%")
+      faults.push(`ten-cua-minh: mẫu LIKE không thoát gạch dưới: ${pattern}`);
     expect(faults).toEqual([]);
   });
 });

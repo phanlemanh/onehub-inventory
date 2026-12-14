@@ -1,17 +1,19 @@
 ---
 schema_version: 2
 feature_slug: cach-ly-don-nhan-dai
-verdict: PASS
+verdict: REJECT
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e1bd841240560db8be7a317f822ce532423ccd5c
+verified_commit: 0c61c7a00f0bd7a7554516abcaa9d2780b96c767
 human_signoff:
 ---
 
 # Evidence Report: cach-ly-don-nhan-dai
+
+Vòng 2. Cả bốn eval máy đều đạt và các lệnh suite đều xanh. Verdict vẫn là REJECT vì còn một phát hiện mức high nằm trong hợp đồng (AC-3, `tests/db/cach-ly-hai-luot.db.test.ts` dòng 286). Chi tiết ở `review-findings.md`.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -23,57 +25,57 @@ human_signoff:
 ## Evidence
 
 - eval: E1
-  run_id: minted-cach-ly-don-nhan-dai-E1-r1
+  run_id: r2-l1-1-20261214161532
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cach-ly-don-nhan-dai/rang/chay.sh
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
   output: |
     chay.sh E1: đạt
 
 - eval: E2
-  run_id: minted-cach-ly-don-nhan-dai-E2-r1
+  run_id: r2-l2-1-20261214161532
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cach-ly-don-nhan-dai/rang/chay.sh
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
   output: |
     chay.sh E2: đạt
 
 - eval: E3
-  run_id: r1-l3-1-20261214151717
+  run_id: r2-l3-1-20261214161532
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cach-ly-don-nhan-dai/rang/chay.sh
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
   output: |
     chay.sh E3: đạt
 
 - eval: E4
-  run_id: r1-l4-1-20261214151717
+  run_id: r2-l4-1-20261214161532
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cach-ly-don-nhan-dai/rang/chay.sh
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
   output: |
     chay.sh E4: đạt
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-cach-ly-don-nhan-dai-SUITE-make_check-r1
+  run_id: minted-cach-ly-don-nhan-dai-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
 
 - cmd: npm run build
-  run_id: minted-cach-ly-don-nhan-dai-SUITE-build-r1
+  run_id: minted-cach-ly-don-nhan-dai-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: bgnq3mq3f
+  run_id: minted-cach-ly-don-nhan-dai-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-14T15:17:17Z
+  verified_at: 2026-12-14T16:15:32Z
 
 ## Known limits
 
@@ -81,18 +83,17 @@ human_signoff:
 
 ## Analyst
 
-none — không eval nào đo được là green trên baseline (bốn eval đều là eval mới, baseline không đo).
+carried tu round 1 — baseline khong do lai round nay
 
-Baseline khong do:
-- bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E1: bo qua baseline: tep _acceptance/cach-ly-don-nhan-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base a05e630c27610d70ac57b55d273f9c75729d4ee1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E2: bo qua baseline: tep _acceptance/cach-ly-don-nhan-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base a05e630c27610d70ac57b55d273f9c75729d4ee1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E3: bo qua baseline: tep _acceptance/cach-ly-don-nhan-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base a05e630c27610d70ac57b55d273f9c75729d4ee1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E4: bo qua baseline: tep _acceptance/cach-ly-don-nhan-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base a05e630c27610d70ac57b55d273f9c75729d4ee1 — eval moi, chay tren code cu khong phan biet gi
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline): không có.
+
+Ghi chú: eval không có panel judge nào; các eval đều là script.
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval đều chạy một lần, tất định, không có eval nhiều lượt chạy.
 
 ## Iterations
 
-Round 1: E1, E2, E3, E4 và ba lệnh suite đều đạt; không có eval hỏng.
+Round 1: S4 đạt trên e1bd841; năm phát hiện ngoài hợp đồng về bộ đo của hồ sơ được ghi lại chờ định tuyến.
+Round 2: E1, E2, E3, E4 và ba lệnh suite đều đạt; REJECT vì một phát hiện high trong hợp đồng (AC-3): ca don-khi-bi-ngat vẫn chọn tên để xoá bằng LIKE. Trả về cho bước hiện thực.

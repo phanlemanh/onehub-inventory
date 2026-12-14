@@ -34,3 +34,37 @@ wall: 2837s
 - **claude-haiku-5-5**: 7 agent · 39 calls · out 287,532 · in 78 · cache_read 1,184,783 · cache_create 388,637
 - **claude-opus-5-5**: 3 agent · 33 calls · out 40,127 · in 70 · cache_read 1,829,620 · cache_create 232,537
 - **claude-sonnet-5-5**: 4 agent · 9 calls · out 10,864 · in 18 · cache_read 182,405 · cache_create 175,961
+### S4 round 2 — wf_42495844-d89 (14 agent, 462,691 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/cach-ly-don-nhan-dai/ra | claude-haiku-5-5 | 9 | 391,222 | 18 | 197,889 | 1472 |
+| review:bugs | claude-opus-5-5 | 7 | 15,955 | 16 | 351,662 | 161 |
+| review:conventions | claude-opus-5-5 | 13 | 13,326 | 28 | 800,953 | 145 |
+| review:measurement | claude-opus-5-5 | 7 | 11,396 | 14 | 324,475 | 117 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 15 | 7,750 | 30 | 518,355 | 1705 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 5,525 | 4 | 42,937 | 32 |
+| machine:bash _acceptance/cach-ly-don-nhan-dai/ra | claude-haiku-5-5 | 4 | 4,558 | 8 | 113,736 | 202 |
+| triage | claude-sonnet-5-5 | 2 | 3,617 | 4 | 35,101 | 25 |
+| machine:bash _acceptance/cach-ly-don-nhan-dai/ra | claude-haiku-5-5 | 3 | 3,101 | 6 | 74,088 | 30 |
+| machine:bash _acceptance/cach-ly-don-nhan-dai/ra | claude-haiku-5-5 | 3 | 3,069 | 6 | 70,556 | 27 |
+| refute:cach-ly-hai-luot.db.test.ts | claude-sonnet-5-5 | 4 | 1,328 | 8 | 101,629 | 17 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,025 | 4 | 33,541 | 12 |
+| machine:make check | claude-haiku-5-5 | 2 | 469 | 4 | 33,537 | 273 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 350 | 4 | 28,801 | 5 |
+
+
+wall: 3544s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 7 | 411,194 | 1,041,702 | 3464 | 16:16:15 | 17:13:58 |
+| review | 3 | 40,677 | 1,477,090 | 162 | 16:16:15 | 16:18:57 |
+| triage | 1 | 3,617 | 35,101 | 25 | 17:13:58 | 17:14:24 |
+| refute | 1 | 1,328 | 101,629 | 17 | 17:14:24 | 17:14:41 |
+| capture | 1 | 350 | 28,801 | 5 | 17:14:41 | 17:14:47 |
+| synthesize | 1 | 5,525 | 42,937 | 32 | 17:14:47 | 17:15:19 |
+
+- **claude-haiku-5-5**: 7 agent · 38 calls · out 411,194 · in 76 · cache_read 1,041,702 · cache_create 435,088
+- **claude-opus-5-5**: 3 agent · 27 calls · out 40,677 · in 58 · cache_read 1,477,090 · cache_create 235,846
+- **claude-sonnet-5-5**: 4 agent · 10 calls · out 10,820 · in 20 · cache_read 208,468 · cache_create 172,951

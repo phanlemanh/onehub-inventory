@@ -89,6 +89,14 @@ const BREAKS = {
       "if (name.startsWith(own)) return true;",
       "isOwn bỏ điều kiện ký tự kế",
     ),
+  // E3: the LIKE prefix stops escaping, so `_` matches any character again.
+  "like-tran": (t) =>
+    once(
+      t,
+      "const likePrefix = (prefix: string): string => `${prefix.replace(/[\\\\%_]/g, (ch) => `\\\\${ch}`)}%`;",
+      "const likePrefix = (prefix: string): string => `${prefix}%`;",
+      "likePrefix bỏ thoát ký tự",
+    ),
 };
 
 function pha(kind, out) {

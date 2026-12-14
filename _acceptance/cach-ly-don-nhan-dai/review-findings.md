@@ -1,48 +1,68 @@
-# Review findings: cach-ly-don-nhan-dai (round 1)
+# Review findings: cach-ly-don-nhan-dai (round 2)
 
 ## Trong hợp đồng
 
-Không có finding nào map được vào AC.
+- **Ca don-khi-bi-ngat vẫn chọn tên để xoá bằng LIKE, nên xoá cả cơ sở của lượt khác. Cùng dáng lỗi mà hàng này sửa nhưng chưa quét cả lớp** — `tests/db/cach-ly-hai-luot.db.test.ts:286` · high · AC: AC-3
+  Diff thêm vào đầu tệp lời hứa «the file drops every scratch database it made and none it did not». Chú thích của isOwn cũng tự ghi «in LIKE, `_` matches any character». Nhưng ca don-khi-bi-ngat (dòng 284-288 và 312) vẫn làm `for (const db of await namesLike(prefix)) await dropForce(db)` với prefix = `cach_ly_p${r.pid}_`. namesLike sinh mẫu `cach_ly_p123_%`, trong đó `_` sau 123 khớp một ký tự bất kỳ, nên mẫu khớp cả `cach_ly_p1234_lanh` của một lượt khác (pid 1234) đang chạy trên cùng lane. Hệ quả có hai: (1) cơ sở của lượt kia bị `drop ... with (force)`, phiên của nó bị cắt; (2) `expect(left).toEqual([])` đỏ oan. sessionsLike(prefix) cũng dính đúng lỗi này. Đây là dáng lỗi đã sửa ở dropOwn/isOwn, nhưng diff chưa quét cả lớp trong cùng tệp, trái luật 0056 (một dáng lỗi lặp lại thì phải quét cả lớp). Cách sửa: lọc bằng `ownNames(...)`/startsWith, hoặc thoát `_` trong mẫu LIKE.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **chay.sh leaves its Postgres container, the record lock and the temp db/ copy behind when it is stopped by SIGTERM**
-  Người dùng thấy gì: If a grading run of this record is stopped from outside, a throwaway database container and a lock can stay on the machine. Later runs then wait up to half an hour or need a manual clean-up.
-  Căn cứ: Impact is limited to the grading machine, nothing is lost for users, and the leftover is removable by hand or by waiting.
+- **chay.sh đặt `trap don EXIT` trước khi giữ khoá, lệch mẫu của hồ sơ anh em; nhánh usage và lượt đang chờ khoá sẽ xoá khoá của lượt khác**
+  Người dùng thấy gì: Chạy bộ đo sai cách hoặc dừng nó lúc đang chờ có thể xoá khoá của một lượt đo khác đang chạy, làm lượt đó hỏng hoặc chạy chồng. Người dùng sản phẩm không bị ảnh hưởng.
+  Căn cứ: Chỉ ảnh hưởng công cụ nghiệm thu nội bộ, không mất dữ liệu người dùng, chạy lại lượt đo là xong.
   file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **EXIT trap is set before the lock is taken and removes the lock without checking it is this run's (G-0712-33 shape)**
-  Người dùng thấy gì: A mistaken or overlapping grading run can delete the lock of another run that is in progress, so two runs may overlap. Each run uses its own database, so results stay correct.
-  Căn cứ: Mild consequence, limited to the grading machine, no user data affected, and a rerun fixes any confusion.
+- **chay.sh không xoá HUONG, CACH_LY_SH, TESTS_DIR, MIGRATIONS_DIR khỏi môi trường người gọi, trong khi tệp bài và bộ chạy đọc chúng. Chiều xanh có thể chạy sai bộ chạy hoặc bỏ qua ca mà vẫn đạt**
+  Người dùng thấy gì: Nếu máy người chạy còn sót các biến cấu hình cũ, lượt đo có thể báo đạt dù chạy sai bộ chạy hoặc bỏ qua ca. Kết quả nghiệm thu có thể xanh giả.
+  Căn cứ: Chỉ xảy ra khi môi trường người chạy bị lẫn, không đụng dữ liệu người dùng, và thêm một dòng làm sạch sau này rất rẻ.
+  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Chiều đỏ 2 của E1 coi lỗi kết nối là 'cơ sở đã bị xoá' nên báo đạt khi không đo được gì**
+  Người dùng thấy gì: Nếu cơ sở dữ liệu đo bị chết giữa chừng, phép đo vẫn có thể báo đạt dù chẳng đo được gì. Người dùng sản phẩm không thấy gì.
+  Căn cứ: Chỉ làm bộ đo kém tin cậy ở chiều đỏ trong tình huống hiếm, không mất dữ liệu, chạy lại là phát hiện.
+  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **E2 chiều xanh có thể đạt khi bài không chạy tới bộ chạy**
+  Người dùng thấy gì: Phép đo dọn dẹp có thể báo đạt khi bài chưa hề chạy tới chỗ tạo cơ sở. Chỉ ảnh hưởng độ tin cậy của lần nghiệm thu.
+  Căn cứ: Hậu quả chỉ là một lần nghiệm thu xanh giả hiếm gặp, không đụng người dùng hay dữ liệu, và dễ phát hiện khi chạy lại.
   file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
   severity: low
   Đề xuất: known-limits
 
-- **chay.sh has no TERM/INT trap, so a killed eval leaves its Postgres container, temp copy and lock behind**
-  Người dùng thấy gì: If a grading run is killed partway, a throwaway database and a lock can remain, and the next runs wait or need manual clean-up.
-  Căn cứ: Only the grading machine is affected, nothing is lost for users, and it can be cleaned by hand; it duplicates another finding on the same behaviour.
-  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
-  severity: medium
-  Đề xuất: known-limits
-
-- **don() removes the lock even when this process never took it; a 30-minute stale takeover can also steal a live lock**
-  Người dùng thấy gì: A wrong command or a very slow grading run can release or take over the lock of another run, so two grading runs may go at the same time on one machine.
-  Căn cứ: Rare, harmless to users, and each run keeps its own database, so at worst a run is repeated.
-  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
+- **Bước 3 của ten-co-so-nhap coi hết giờ chờ là 'không bị từ chối'**
+  Người dùng thấy gì: Khi máy quá chậm, bài có thể báo bộ chạy hỏng dù nó chạy đúng. Chỉ làm lượt kiểm tra đỏ oan, không ảnh hưởng người dùng.
+  Căn cứ: Đỏ giả chỉ xuất hiện lúc máy tải nặng, chạy lại là qua, không mất dữ liệu.
+  file: `tests/db/cach-ly-hai-luot.db.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Shape 3 (string presence instead of a relation): E4's green direction only checks that each case name appears in the verbose report, not that the case passed**
-  Người dùng thấy gì: The grading check could report a pass even if some cases were skipped, for example when a direction setting is left in the environment. A weaker check could let a gap go unnoticed.
-  Căn cứ: It only happens under an unusual environment setting, no user data is affected, and a person rerunning the check in a clean environment sees the truth.
+- **Shape 3 (presence of a string where the promise is a relation): E4's green side greps case names, not that each case passed**
+  Người dùng thấy gì: Phép đo có thể coi một ca bị bỏ qua là đã đạt vì chỉ tìm tên ca. Nghiệm thu có thể xanh dù một ca không chạy.
+  Căn cứ: Chỉ làm bộ đo lỏng hơn mức hứa, không động tới dữ liệu hay người dùng, sửa sau rẻ.
   file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-## Chưa adversarial-verify (refuter chết)
+- **Shape 4 (negative assertion alone): E2's green side passes on 'no new names' without checking that the cases created any databases**
+  Người dùng thấy gì: Phép đo dọn dẹp có thể báo đạt chỉ vì không có gì được tạo, chứ không phải vì dọn đúng. Người dùng sản phẩm không ảnh hưởng.
+  Căn cứ: Chỉ có thể cho một lần nghiệm thu xanh giả hiếm, không mất dữ liệu, chạy lại và đối chiếu được.
+  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 4 (negative assertion with no pinned cause): E1's second red side treats any non-zero exit of `cong-cu co` as 'database deleted'**
+  Người dùng thấy gì: Lỗi kết nối có thể bị đọc nhầm thành việc cơ sở đã bị xoá, nên chiều đỏ báo đúng dù không đo được gì. Chỉ ảnh hưởng độ tin cậy của lần nghiệm thu.
+  Căn cứ: Hậu quả nhẹ, chỉ ở công cụ đo nội bộ, không mất dữ liệu người dùng và chạy lại là thấy.
+  file: `_acceptance/cach-ly-don-nhan-dai/rang/chay.sh`
+  severity: low
+  Đề xuất: known-limits
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
