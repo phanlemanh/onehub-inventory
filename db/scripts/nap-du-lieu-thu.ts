@@ -13,6 +13,8 @@
 //   MIGRATE_DATABASE_URL=… DATABASE_URL=… DU_LIEU_THU_DU_AN=… DU_LIEU_THU_EMAIL=… make du-lieu-thu
 import pg from "pg";
 
+import { LABELS, type ConceptCode } from "@/generated/labels";
+
 import {
   KIND_NAMES,
   TRIAL_COMPANY,
@@ -61,7 +63,10 @@ async function main() {
     const r = await loadTrialData(owner, login, { ownerEmail });
     console.log(`${TRIAL_COMPANY}: thêm mới / đã có`);
     for (const k of TRIAL_KINDS) console.log(`  ${KIND_NAMES[k]}: ${r.added[k]} / ${r.existed[k]}`);
-    if (ownerEmail) console.log(`  quản trị sàn: ${maskEmail(ownerEmail)}`);
+    if (ownerEmail)
+      console.log(
+        `  ${maskEmail(ownerEmail)}: ${(r.ownerRoles ?? []).map((role) => LABELS[role as ConceptCode]?.pref ?? role).join(", ")}`,
+      );
   } finally {
     await owner.end();
     await login.end();

@@ -230,6 +230,8 @@ export interface LoadResult {
   companyId: string;
   added: Record<TrialKind, number>;
   existed: Record<TrialKind, number>;
+  /** The roles the owner's address holds in the trial company after the run, read back; null without an address. */
+  ownerRoles: string[] | null;
 }
 
 /** «a***@domain»: enough for the owner to know which address, never the whole of it. */
@@ -327,6 +329,24 @@ async function member(
   return { id: user.id, added: added.rows.length > 0 };
 }
 
+/** The owner's address as a company admin only: made when missing, its roles set when it is already a member. */
+async function ownerAdmin(owner: Queryable, companyId: string, email: string): Promise<string[]> {
+  const { id } = await member(owner, companyId, {
+    email,
+    name: "[Tên] Chủ kho",
+    roles: OWNER_ROLES,
+  });
+  await owner.query(
+    "update company_members set roles = $3 where company_id = $1 and user_id = $2",
+    [companyId, id, [...OWNER_ROLES]],
+  );
+  const held = await owner.query<{ roles: string[] }>(
+    "select roles from company_members where company_id = $1 and user_id = $2",
+    [companyId, id],
+  );
+  return held.rows[0]!.roles;
+}
+
 /**
  * Loads the trial data into the one trial company. `owner` is the table owner's connection (company, people, shared
  * catalog); `pool` is the app's login role, the only one that writes company rows. `ownerEmail`, when given, becomes a
@@ -346,6 +366,7 @@ export async function loadTrialData(
 
   await owner.query("begin");
   let companyId: string;
+  let ownerRoles: string[] | null = null;
   const ids = {} as Record<PersonKey, string>;
   const keepers = new Map<string, string>();
   try {
@@ -363,12 +384,7 @@ export async function loadTrialData(
       keepers.set(k.name, m.id);
       count("people", m.added);
     }
-    if (opts.ownerEmail)
-      await member(owner, companyId, {
-        email: opts.ownerEmail,
-        name: "[Tên] Chủ kho",
-        roles: OWNER_ROLES,
-      });
+    if (opts.ownerEmail) ownerRoles = await ownerAdmin(owner, companyId, opts.ownerEmail);
     for (const s of catalogLoadStatements(sampleCatalog())) await owner.query(s.text, s.values);
     await owner.query("commit");
   } catch (err) {
@@ -516,5 +532,5 @@ export async function loadTrialData(
     count("pendingUnits", true);
   }
 
-  return { companyId, added, existed };
+  return { companyId, added, existed, ownerRoles };
 }

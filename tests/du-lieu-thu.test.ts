@@ -14,6 +14,7 @@ import {
   readOwnerEmail,
   type TrialPlan,
 } from "./db/du-lieu-thu";
+import { sampleKeepers } from "./db/can-mau";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -29,6 +30,37 @@ const allIds = (p: TrialPlan): string[] => [
   ...p.owners.map((o) => o.id),
   ...p.links.map((l) => l.id),
 ];
+
+/** Every string held anywhere in a value: statement text, statement values, objects and arrays. */
+const textsOf = (v: unknown): string[] =>
+  typeof v === "string"
+    ? [v]
+    : Array.isArray(v)
+      ? v.flatMap(textsOf)
+      : v && typeof v === "object"
+        ? Object.values(v).flatMap(textsOf)
+        : [];
+
+const emailsIn = (s: string): string[] => s.match(/[^\s@,;()"']+@[^\s@,;()"']+/g) ?? [];
+
+/** Digit runs of a phone number's length, spaces and dots allowed between groups, never part of an id. */
+const phonesIn = (s: string): string[] =>
+  (s.match(/(?<![\w-])0[\d .]{8,13}\d(?![\w-])/g) ?? [])
+    .map((run) => run.replace(/\D/g, ""))
+    .filter((digits) => digits.length >= 10);
+
+/** The values an insert statement puts in a column whose name says it holds a person's name. */
+const nameColumnsOf = (st: { text: string; values: readonly unknown[] }): string[] => {
+  const m = /insert into \S+\s*\(([^)]*)\)\s*values\s*\(([^)]*)\)/i.exec(st.text);
+  if (!m) return [];
+  const cols = m[1]!.split(",").map((c) => c.trim());
+  const slots = m[2]!.split(",").map((v) => v.trim());
+  return cols.flatMap((col, i) => {
+    const slot = /^\$(\d+)/.exec(slots[i] ?? "");
+    const value = slot ? st.values[Number(slot[1]) - 1] : undefined;
+    return /name/i.test(col) && typeof value === "string" ? [value] : [];
+  });
+};
 
 describe("trial data plan", () => {
   it("is the same on every run, so a second load finds every row", () => {
@@ -46,7 +78,8 @@ describe("trial data plan", () => {
 
     const shared = allIds(a).filter((id) => allIds(b).includes(id));
     expect(shared).toEqual([]);
-    expect(a.links.map((l) => l.code)).not.toContain(b.links[0]!.code);
+    const codesOfB = new Set(b.links.map((l) => l.code));
+    expect(a.links.map((l) => l.code).filter((code) => codesOfB.has(code))).toEqual([]);
   });
 
   it("writes every listing into the one company and links only its own listings", () => {
@@ -81,18 +114,21 @@ describe("trial data plan", () => {
     for (const k of TRIAL_KINDS) expect(counts[k], k).toBeGreaterThan(0);
   });
 
-  it("uses only placeholder names, 0900 000 0xx numbers and example.test addresses", () => {
+  it("uses only placeholder names, 0900 000 0xx numbers and example.test addresses in every row it writes", () => {
     const p = planFor(A);
+    const everything = [...textsOf(p), ...textsOf(TRIAL_PEOPLE), ...textsOf(sampleKeepers(A))];
+    const names = [
+      ...[...p.sellers, ...p.buyers].map((c) => c.fullName),
+      ...p.links.flatMap((l) => (l.recipientName ? [l.recipientName] : [])),
+      ...Object.values(TRIAL_PEOPLE).map((person) => person.name),
+      ...sampleKeepers(A).map((k) => k.name),
+      ...p.listings.flatMap(nameColumnsOf),
+    ];
 
-    for (const c of [...p.sellers, ...p.buyers]) {
-      expect(c.fullName).toMatch(/^\[Tên\]/);
-      for (const n of c.phones.split(", ")) expect(n).toMatch(/^09000000\d\d$/);
-    }
-    for (const l of p.links) if (l.recipientName) expect(l.recipientName).toMatch(/^\[Tên\]/);
-    for (const person of Object.values(TRIAL_PEOPLE)) {
-      expect(person.email).toMatch(/@example\.test$/);
-      expect(person.name).toMatch(/^\[Tên\]/);
-    }
+    expect(everything.flatMap(emailsIn).filter((e) => !/@example\.test$/.test(e))).toEqual([]);
+    expect(everything.flatMap(phonesIn).filter((n) => !/^09000000\d\d$/.test(n))).toEqual([]);
+    expect(names.filter((n) => !/^\[Tên\]/.test(n))).toEqual([]);
+    expect(names.length).toBeGreaterThan(0);
   });
 
   it("makes link codes of the shape the database checks", () => {

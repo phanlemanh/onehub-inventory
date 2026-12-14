@@ -148,6 +148,30 @@ describe("loadTrialData", () => {
     ]);
   });
 
+  it("makes the owner's address a company admin only, even when it is already a member with another role", async () => {
+    const { db, pool } = await fresh("chu_kho_co_vai");
+    const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const user = await db.owner.query<{ id: string }>(
+      "insert into identity.users (email, name) values ($1, '[Tên] Đã có') returning id",
+      [OWNER_EMAIL],
+    );
+    await db.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên] Đã có', $3)",
+      [companyId, user.rows[0]!.id, ["ListAgent"]],
+    );
+
+    const result = await loadTrialData(db.owner, pool, { ownerEmail: OWNER_EMAIL });
+
+    const member = await db.owner.query<{ roles: string[] }>(
+      "select roles from company_members where company_id = $1 and user_id = $2",
+      [companyId, user.rows[0]!.id],
+    );
+    expect(member.rows).toEqual([{ roles: ["CompanyAdmin"] }]);
+    expect(result.ownerRoles, "the run reports the roles the address really holds").toEqual([
+      "CompanyAdmin",
+    ]);
+  });
+
   it("never writes a company table on the table owner's connection", async () => {
     const { db, pool } = await fresh("chu_bang");
     const seen: string[] = [];
