@@ -1,1 +1,1 @@
-dev server 3470 not running (curl 000); steps are static evidence review, no app traffic
+dev server 3470 not running (curl 000); static evidence review of ui:E15, no app traffic

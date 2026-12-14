@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khoa-nguoi-ban-giao",
-  "ghi_luc": "2026-12-14T13:07:46Z",
-  "vong_cham": 5,
+  "ghi_luc": "2026-12-14T15:08:56Z",
+  "vong_cham": 6,
   "luot": [
     {
       "vong": 1,
@@ -38,6 +38,11 @@
         "bai-kiem-ha-tang",
         "du-lieu-api"
       ]
+    },
+    {
+      "vong": 6,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -82,18 +87,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      574,
+      649,
       36
     ],
     "thuoc": [
-      31,
-      4
+      32,
+      5
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 14.86,
+    "gio_may": 16.9,
     "gio_cho": 1.86,
-    "phan_tram_tuan": 16.28
+    "phan_tram_tuan": 18
   }
 }
