@@ -99,6 +99,16 @@ const BREAKS = {
     ),
 };
 
+// E3: namesLike stops building its pattern through likePrefix, so the call site matches `_` as any character.
+const NAMES_QUERY = String.raw`"select datname from pg_database where datname like $1 escape '\\'", [`;
+BREAKS["goi-tran"] = (t) =>
+  once(
+    t,
+    NAMES_QUERY + "\n        likePrefix(prefix),",
+    NAMES_QUERY + "\n        `${prefix}%`,",
+    "namesLike bỏ likePrefix",
+  );
+
 function pha(kind, out) {
   const brk = BREAKS[kind];
   if (!brk) throw new Error(`cong-cu: không có lần phá ${kind}`);

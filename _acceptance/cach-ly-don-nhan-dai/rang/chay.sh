@@ -169,6 +169,14 @@ case "${1:-}" in
       echo "chay.sh E3: chiều đỏ 2 không đỏ đúng lời" >&2
       exit 1
     fi
+    echo "== E3 chiều đỏ 3: namesLike bỏ likePrefix ở chỗ gọi" >&2
+    out=$(vitest_pha goi-tran -t ten-cua-minh 2>&1)
+    code=$?
+    printf '%s\n' "$out" | ghi E3-do-3 >&2
+    if [ "$code" -eq 0 ] || ! grep -q "ten-cua-minh: namesLike bắt nhầm cach_ly_p" <<<"$out"; then
+      echo "chay.sh E3: chiều đỏ 3 không đỏ đúng lời" >&2
+      exit 1
+    fi
     echo "chay.sh E3: đạt" >&2
     ;;
   E4)

@@ -293,7 +293,7 @@ describe("don-khi-bi-ngat (E3)", () => {
         const prefix = await stopMidway();
         const left = await namesLike(prefix);
         const sessions = await sessionsLike(prefix);
-        for (const db of left) await dropForce(db);
+        await dropOwn(prefix);
         expect(left, `don-khi-bi-ngat: còn sót ${left.join(", ")}`).toEqual([]);
         expect(sessions, "don-khi-bi-ngat: còn phiên").toBe(0);
         passed++;
@@ -318,7 +318,7 @@ describe("don-khi-bi-ngat (E3)", () => {
           async () => (await namesLike(prefix)).includes(`${prefix}lanh`),
           30_000,
         );
-        for (const db of await namesLike(prefix)) await dropForce(db);
+        await dropOwn(prefix);
         expect(
           left,
           "don-khi-bi-ngat: bản sao bỏ trap không để sót — phép thử không phân biệt",
@@ -486,6 +486,33 @@ describe("ten-cua-minh (cach-ly-don-nhan-dai E3)", () => {
     const pattern = likePrefix("cach_ly_p123_");
     if (pattern !== "cach\\_ly\\_p123\\_%")
       faults.push(`ten-cua-minh: mẫu LIKE không thoát gạch dưới: ${pattern}`);
+    expect(faults).toEqual([]);
+  });
+
+  it("namesLike and sessionsLike take a prefix literally on Postgres: cach_ly_p<pid>_ never lists or counts cach_ly_p<pid>1_", async () => {
+    // The decoy carries a longer pid made from this process's own, so no other run's name is touched.
+    const decoy = `cach_ly_p${process.pid}1_x`;
+    const prefix = `cach_ly_p${process.pid}_`;
+    await admin((c) => c.query(`create database ${decoy}`));
+    const url = new URL(ADMIN_URL);
+    url.pathname = `/${decoy}`;
+    const held = new pg.Client({ connectionString: url.toString() });
+    const faults: string[] = [];
+    try {
+      await held.connect();
+      // Control: the decoy and its session are there and seen under their own name.
+      if (!(await namesLike(decoy)).includes(decoy))
+        faults.push(`ten-cua-minh: không thấy ${decoy} — phép thử không phân biệt`);
+      if ((await sessionsLike(decoy)) < 1)
+        faults.push(`ten-cua-minh: không thấy phiên trên ${decoy} — phép thử không phân biệt`);
+      if ((await namesLike(prefix)).includes(decoy))
+        faults.push(`ten-cua-minh: namesLike bắt nhầm ${decoy}`);
+      if ((await sessionsLike(prefix)) !== 0)
+        faults.push(`ten-cua-minh: sessionsLike đếm nhầm phiên trên ${decoy}`);
+    } finally {
+      await held.end();
+      await dropForce(decoy);
+    }
     expect(faults).toEqual([]);
   });
 });
