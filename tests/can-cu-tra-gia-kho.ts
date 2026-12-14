@@ -66,3 +66,25 @@ export async function markStores(page: Page, put: boolean): Promise<void> {
     { mark: MARK, put },
   );
 }
+
+/**
+ * Elements of the tab whose own content is wider than their box, whatever their `overflow`: a one-line badge
+ * (`whitespace-nowrap`) spills past its grid cell and past the panel while every leaf still says `overflow: visible`,
+ * which `cutWords` and the panel's scroll width both miss (round 4 of 14b, E1U at 1024). Elements that scroll on
+ * purpose are left out.
+ */
+export async function spills(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="call-so-gia"], [data-slot="call-so-gia"] *',
+      ),
+    ]
+      .filter((el) => !["auto", "scroll"].includes(getComputedStyle(el).overflowX))
+      .filter((el) => el.scrollWidth > el.clientWidth + 1)
+      .map(
+        (el) =>
+          `${el.dataset.slot ?? el.tagName.toLowerCase()}: ${(el.textContent ?? "").trim().slice(0, 40)}`,
+      ),
+  );
+}

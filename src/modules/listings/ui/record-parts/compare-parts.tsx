@@ -40,9 +40,19 @@ export function noBandWord(load: Load<ComparablesView>): string {
   return nets === 0 ? C.noBand.none : C.noBand.one;
 }
 
+/**
+ * The badge sits in narrow cells (the summary's three columns, the compact two, the floor field) of a call panel that
+ * is 367px wide at 1024: it wraps inside its cell instead of keeping the library badge's one unbreakable line, which
+ * spilled past the panel (round 4 of can-cu-tra-gia, AC-1).
+ */
 export function DiffBadge({ text }: { text: string | null }) {
   return text ? (
-    <Badge variant="secondary" size="sm" data-slot="compare-diff">
+    <Badge
+      variant="secondary"
+      size="sm"
+      data-slot="compare-diff"
+      className="h-auto max-w-full shrink py-0.5 text-left leading-tight whitespace-normal"
+    >
       {text}
     </Badge>
   ) : null;

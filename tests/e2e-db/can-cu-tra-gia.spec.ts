@@ -11,7 +11,7 @@ import { vnDay } from "../../src/modules/listings/today-queue";
 import { DB_URL } from "../../playwright.db.config";
 import { seedSampleInventory } from "../db/can-mau";
 import { signInWithCode } from "./dang-nhap-vai";
-import { MARK, markStores, stored, STORES } from "../can-cu-tra-gia-kho";
+import { MARK, markStores, spills, stored, STORES } from "../can-cu-tra-gia-kho";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -77,6 +77,23 @@ async function enterCall(page: Page, listing: string): Promise<void> {
   await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
 }
 
+/** The keeper's floor on the listing, recorded with a call, as the save of «Giữ giá» leaves it. */
+async function recordFloor(listing: string): Promise<void> {
+  const call = (
+    await owner.query<{ id: string; company: string; agent: string }>(
+      `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+       select company_id, id, 'PriceKept', list_agent_user_id, '{ListAgent}' from listings where id = $1
+       returning id, company_id as company, caller_user_id as agent`,
+      [listing],
+    )
+  ).rows[0]!;
+  await owner.query(
+    `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+     values ($1, $2, $3, $4, current_date, $5)`,
+    [call.company, listing, call.id, FLOOR, call.agent],
+  );
+}
+
 const FORMS = [String(FLOOR), formatMoney(FLOOR)];
 
 test.describe("the floor saved with the call, signed in (row 14b)", () => {
@@ -139,24 +156,32 @@ test.describe("the floor saved with the call, signed in (row 14b)", () => {
 
   test("dau-khach-khong-doc-gia-day", async ({ page }, info) => {
     const w = await world(info);
-    // A floor the keeper recorded: the call, then its floor.
-    const call = (
-      await owner.query<{ id: string; company: string; agent: string }>(
-        `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
-         select company_id, id, 'PriceKept', list_agent_user_id, '{ListAgent}' from listings where id = $1
-         returning id, company_id as company, caller_user_id as agent`,
-        [w.listing],
-      )
-    ).rows[0]!;
-    await owner.query(
-      `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
-       values ($1, $2, $3, $4, current_date, $5)`,
-      [call.company, w.listing, call.id, FLOOR, call.agent],
-    );
+    await recordFloor(w.listing);
     await signInWithCode(page, w.buyer);
     const res = await page.request.get(`/api/v1/listings/${w.listing}/floor-prices`);
     expect(res.status()).toBe(403);
     const body = await res.text();
     for (const form of FORMS) expect(body).not.toContain(form);
+  });
+
+  // Round 4 of 14b: at 1024 with the second column folded the call panel is 367 px wide, and with a floor on the
+  // listing the summary's badges («căn này thấp hơn …») spilled past their cells and the panel. Only a saved floor
+  // shows the floor cell's badge, so this case needs the lane's Postgres; the sample-company spec cannot reach it.
+  test("khong-tran-o-1024", async ({ page }, info) => {
+    const w = await world(info);
+    await recordFloor(w.listing);
+    await signInWithCode(page, w.agent);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page
+      .context()
+      .addCookies([{ name: "app_shell_cot2", value: "0", url: "http://127.0.0.1" }]);
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await enterCall(page, w.listing);
+      await page.getByRole("tab", { name: "So giá" }).click();
+      await expect(page.locator('[data-slot="summary-floor"]')).toContainText(formatMoney(FLOOR));
+      await page.locator("#call-floor-new").fill("2,6 tỷ");
+      expect(await spills(page), `khong-tran-o: ${scheme} · So giá · 1024`).toEqual([]);
+    }
   });
 });

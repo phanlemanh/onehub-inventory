@@ -9,7 +9,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { formatMoney } from "../../src/lib/format";
-import { markStores, stored, STORES, MARK } from "../can-cu-tra-gia-kho";
+import { markStores, spills, stored, STORES, MARK } from "../can-cu-tra-gia-kho";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 
 import { dungYen } from "./dung-yen";
@@ -124,6 +124,7 @@ test.describe("So gia tab of the call mode (row 14b)", () => {
         panel: 0,
       });
       expect(await cutWords(page), `khong-cat-chu: ${scheme} · So giá`).toEqual([]);
+      expect(await spills(page), `khong-tran-o: ${scheme} · So giá`).toEqual([]);
       await page.getByRole("tab", { name: "Tính giá" }).click();
       expect(await sideways(page), `khong-cuon-ngang: ${scheme} · Tính giá`).toEqual({
         page: 0,
