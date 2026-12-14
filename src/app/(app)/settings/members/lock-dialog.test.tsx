@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { label } from "@/modules/company-config";
+import { MEMBERS_BASE_PATH } from "@/modules/identity";
 
 import { lockRefusal, MEMBERS_COPY } from "./copy";
 import { LockDialog } from "./member-dialogs";
@@ -87,7 +88,7 @@ describe("hộp khoá — the lock dialog (E7b)", () => {
     const { submit, fetch, onLocked } = open({ status: 200, body: { ok: true } });
     fireEvent.click(submit);
     await waitFor(() => expect(onLocked).toHaveBeenCalledTimes(1));
-    expect(fetch).toHaveBeenCalledWith(`/api/v1/members/${MEMBER.userId}/lock`, {
+    expect(fetch).toHaveBeenCalledWith(`${MEMBERS_BASE_PATH}/${MEMBER.userId}/lock`, {
       method: "POST",
     });
     expect(screen.queryByRole("dialog")).toBeNull();
