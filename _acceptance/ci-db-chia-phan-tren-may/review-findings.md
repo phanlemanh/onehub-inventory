@@ -1,22 +1,26 @@
-# Review findings: ci-db-chia-phan-tren-may (round 3)
+# Review findings: ci-db-chia-phan-tren-may (round 4)
 
 ## Trong hợp đồng
-
-- **1Z-7 commit check misses a measured file moved out of the read set: git diff without a pathspec reports a rename only under its new path** — `_acceptance/ci-db-chia-phan-tren-may/rang/so-tung-bai.mjs:196` · medium · AC: AC-7
-  This round dropped the `-- ...READ` pathspec from `git diff --name-only <C> HEAD` and moved the filtering into JS with `.filter(isRead)`. Without a pathspec, git's default rename detection (diff.renames is on by default and is not set to false in this repo) lists a moved file only under its destination. With the old pathspec form, the same move showed up as a deletion of the old path inside READ. I checked this with git 2.50.1 in a scratch repo. After `git mv tests/e2e-db/a.spec.ts other/a.spec.ts`, `git diff --name-only HEAD~1 HEAD` prints only `other/a.spec.ts`, while `git diff --name-only HEAD~1 HEAD -- tests/e2e-db` prints `tests/e2e-db/a.spec.ts`. As a result, if a test or support file is moved between the measured commit C and HEAD from tests/e2e-db, tests/db, tests/e2e, src, db/migrations or tests/support to a path outside READ, isRead never sees it. HEAD then no longer runs that file, but 1Z-7 still prints `1Z-7 ok`. Both runs were measured at C, so the missing/extra comparison cannot catch the move either. That is exactly the stale-measurement case this round's change set out to close. Fix: pass `--no-renames` to the git diff, or put the pathspec back and keep isRead as a second filter.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **1Z-7 checks that the measured commit matches HEAD, but its file list misses the screen register that decides which browser tests exist**
+- **The doc comment for sameButDefault() now sits above the new git() helper, so it describes the wrong function**
+  Người dùng thấy gì: Một dòng chú thích trong công cụ so sánh hai lượt đo nằm sai chỗ nên người đọc mã có thể hiểu nhầm. Người dùng cuối không thấy gì khác đi và kết quả đo vẫn đúng.
+  Căn cứ: Hậu quả rất nhẹ: chỉ làm người đọc mã bối rối chốc lát, không mất hay lộ dữ liệu, kết quả đo không đổi. Sửa thì rẻ nhưng chạm vào tệp đo đã chốt nên chỉ ghi nhận, không mở việc riêng.
+  file: `_acceptance/ci-db-chia-phan-tren-may/rang/so-tung-bai.mjs`
+  severity: low
+  Đề xuất: wont-fix
+
+- **1Z-7 checks that the measured commit matches HEAD, but its file list misses the screen register that decides which browser tests exist (r3 · tệp đã đổi)**
   Người dùng thấy gì: If someone adds or removes a screen after the timing runs, the comparison could still say the two runs match even though HEAD would run a different set of browser tests. Today nothing besides the evidence folder changed since the measured commit, so this round's result is not affected.
   Căn cứ: The risk only appears on a future change to the screen list after measuring, it does not touch this round's result, and a person re-measuring would see it; it can be noted as a known limit.
   file: `_acceptance/ci-db-chia-phan-tren-may/rang/so-tung-bai.mjs`
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 5 (claims a class sweep but tests one case): 1Z-7's 'every file the measured runs read' list is hand-picked, and its only break covers 1 of 12 roots**
+- **Shape 5 (claims a class sweep but tests one case): 1Z-7's 'every file the measured runs read' list is hand-picked, and its only break covers 1 of 12 roots (r3 · tệp đã đổi)**
   Người dùng thấy gì: The check that the measured commit equals the current one covers a hand-picked set of files and only one deliberate failure case proves it. A version upgrade of the test tools after measuring could go unnoticed.
   Căn cứ: The gap affects only the strength of the evidence check on a future upgrade, nothing the user sees, and re-measuring fixes it; recording it as a known limit is cheap and safe.
   file: `_acceptance/ci-db-chia-phan-tren-may/rang/so-tung-bai.mjs`
@@ -85,5 +89,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/ci-db-chia-phan.test.ts`
   severity: low
   Đề xuất: wont-fix
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

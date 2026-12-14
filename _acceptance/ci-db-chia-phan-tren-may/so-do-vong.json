@@ -1,11 +1,26 @@
 {
   "schema": 1,
   "slug": "ci-db-chia-phan-tren-may",
-  "ghi_luc": "2026-12-13T20:37:28Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-14T05:36:04Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 4,
       "verdict": "PASS",
       "tang": []
     }
@@ -27,18 +42,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      27,
+      9
     ],
     "thuoc": [
-      0,
-      0
+      93,
+      31
     ],
-    "nhat": 0
+    "nhat": 3
   },
   "gio_may": {
-    "gio_may": 7.43,
-    "gio_cho": 5.11,
-    "phan_tram_tuan": 8.22
+    "gio_may": 14.84,
+    "gio_cho": 6.79,
+    "phan_tram_tuan": 4.59
   }
 }

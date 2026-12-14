@@ -5,7 +5,7 @@ slug: ci-db-chia-phan-tren-may
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-13
 design_doc: _acceptance/ci-db-chia-phan-tren-may/design.md
@@ -123,3 +123,6 @@ giữ điều kiện để tách ấy còn đúng (không biến kế thừa), A
   đuôi cũ cất ở `do/luot-340dc53b/`. Lượt đo đầu trên Studio (6541c119, `do/luot-6541c119/`) phơi ra một lỗi thật của
   lệnh (bốn bài sao lưu đỏ chỉ ở lượt chia phần vì pg_dump của máy khác bản máy chủ); sửa ở bb4fd7df, rồi hai lượt đo
   lại ở bb4fd7df (`do/noi-duoi` 73,7 phút, `do/chia-phan` 40,9 phút) cùng 3625 bài, không bài nào lệch.
+- Giới hạn đã biết (14/12, giám sát quyết U-1412-11): E7 chỉ cho commit đo khác HEAD trong `_acceptance/`, và khai
+  `vung_toan_kho`. Sau khi gộp, đổi bất cứ đâu trên nhánh chính thì E7 đỏ; tới lượt ghim lại, E7 phải đo lại hai lượt
+  (khoảng 2 giờ) hoặc khai không chạy kèm lý do — chủ kho quyết lúc ấy.

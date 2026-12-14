@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d9e7ba47a8e613e7a4ce73cf77a53479d73a82bf
+verified_commit: 6dcde9020fd80d7d3980ed828d9c64b5b1f299f8
 human_signoff:
 ---
 
@@ -30,100 +30,106 @@ human_signoff:
 - eval: E1
   run_id: minted-ci-db-chia-phan-tren-may-E1-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-ci-db-chia-phan-tren-may-E2-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: minted-ci-db-chia-phan-tren-may-E3-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E4
   run_id: minted-ci-db-chia-phan-tren-may-E4-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-ci-db-chia-phan-tren-may-E5-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E6
   run_id: minted-ci-db-chia-phan-tren-may-E6-r2
   exit_code: 0
-  carried_from_round: 2
+  baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/vitest.sh
   verified_at: 2026-12-14T02:19:47Z
+  carried_from_round: 2
   output: |
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E7
-  run_id: minted-ci-db-chia-phan-tren-may-E7-r3
+  run_id: minted-ci-db-chia-phan-tren-may-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
   output: |
     hai-chieu: E7 ok (good run green, every break red with its line)
 
 - eval: E8
-  run_id: minted-ci-db-chia-phan-tren-may-E8-r3
+  run_id: minted-ci-db-chia-phan-tren-may-E8-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
   output: |
     hai-chieu: E8 ok (good run green, every break red with its line)
 
 - eval: E9
-  run_id: minted-ci-db-chia-phan-tren-may-E9-r3
+  run_id: minted-ci-db-chia-phan-tren-may-E9-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
   output: |
     hai-chieu: E9 ok (good run green, every break red with its line)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-ci-db-chia-phan-tren-may-SUITE-make_check-r3
+  run_id: minted-ci-db-chia-phan-tren-may-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
 
 - cmd: npm run build
-  run_id: minted-ci-db-chia-phan-tren-may-SUITE-build-r3
+  run_id: minted-ci-db-chia-phan-tren-may-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-ci-db-chia-phan-tren-may-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-ci-db-chia-phan-tren-may-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-14T03:52:28Z
+  verified_at: 2026-12-14T05:01:30Z
 
 ## Known limits
 
@@ -133,7 +139,7 @@ human_signoff:
 
 none — moi eval feature deu red tren baseline (co phan biet)
 
-Baseline khong do
+Baseline khong do:
 - bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E7: bo qua baseline: tep _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E8: bo qua baseline: tep _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh E9: bo qua baseline: tep _acceptance/ci-db-chia-phan-tren-may/rang/hai-chieu.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
@@ -144,6 +150,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: ket qua do o commit dee22d7d da duoc dat sang mot ben, do lai o round 2.
-Round 2: do lai ca hai luot tai bb4fd7df, PASS; E1-E6 chay o round nay.
-Round 3: E7, E8, E9 chay lai tai d9e7ba47 va PASS; E1-E6 carry-forward tu round 2.
+Round 4: E7, E8, E9 chay lai tren commit 6dcde9020; E1 den E6 mang tu round 2 (delta khong cham paths cua eval); make check, npm run build, DATABASE_URL= make e2e xanh. Verdict PASS.
