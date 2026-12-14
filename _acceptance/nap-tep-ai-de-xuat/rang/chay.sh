@@ -2,6 +2,7 @@
 # Commands of the record nap-tep-ai-de-xuat (row NT-E), one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh <E-id>
 # Database runs use this record's lane (DB_LANE nte, DB_PORT 5630): make db-up DB_LANE=nte DB_PORT=5630 first.
+# E7 starts a dev server on the lane's Postgres and writes evidence/E7-*.png.
 # E6 calls the real API and costs money: it needs ANTHROPIC_API_KEY (the owner sets it with make dat-khoa).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -35,5 +36,12 @@ case "${1:-}" in
   E4) vtdb tests/db/nap-tep-ai-de-xuat.db.test.ts ;;
   E5) vt tests/nap-tep-ai-mot-cua.test.ts && vtdb tests/db/nhap-excel.db.test.ts -t "one door" ;;
   E6) make eval ;;
+  # E7: the screen pictures for the ui-check grader. The dev server answers the guess from the fake file (never in
+  # production); NAP_TEP_AI_ANH lets the signed-in suite write the pictures into evidence/ (tests/e2e-db/canh-ho-so.ts).
+  E7)
+    DATABASE_URL= NAP_TEP_AI_ANH=1 NAP_TEP_AI_GIA="$PWD/evals/nap-tep-ai/gia-man.json" \
+      DB_LANE="${DB_LANE:-nte}" DB_PORT="${DB_PORT:-5630}" \
+      npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-ai.spec.ts --project=1440 --project=1024
+    ;;
   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
 esac

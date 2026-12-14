@@ -64,7 +64,11 @@ evals:
     cmd: config:executors.design.ui_check
     layer: ui-observed
     paths: [src/modules/imports/ui/**, _acceptance/nap-tep-ai-de-xuat/evidence/**]
-    expected: "Trên bản chạy thật (dev của dãy, vai ListAgent, tệp thử evals/nap-tep-ai/ten-viet-tat.xlsx, máy chủ với khách LLM giả trả đề xuất cố định qua biến môi trường của bài): bước Ghép cột ở 1440 sáng và 1024 tối — dòng cột hoà có dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải», dòng không nhảy chỗ khi đề xuất về; dòng trường riêng có tên và kiểu đề xuất; bấm «Đúng» → «Còn N câu» giảm; khung với khách giả lỗi → bước y như ba tầng, không dải báo; chữ đọc được ở cả hai chủ đề (axe sáng và tối không lỗi tương phản). Ảnh evidence/E7-*.png."
+    steps:
+      - "Môi trường (sự kiện): Postgres của dãy (DB_LANE nte, DB_PORT 5630). Chạy: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E7 — máy chủ dev đọc đề xuất từ evals/nap-tep-ai/gia-man.json qua NAP_TEP_AI_GIA (không gọi Claude), người mẫu vai ListAgent, tệp thử may-doan.csv dựng trong tests/e2e-db/nap-tep-ai.spec.ts (hằng FILE). Lệnh phải thoát 0."
+      - "Open _acceptance/nap-tep-ai-de-xuat/evidence/: E7-may-doan-1440-light.png và E7-may-doan-1024-dark.png (bước Ghép cột với đề xuất), E7-dung-1440-light.png và E7-dung-1024-dark.png (sau khi bấm nút đề xuất trên dòng cột hoà và «Đúng» trên dòng trường riêng), E7-cua-loi-1440-light.png và E7-cua-loi-1024-light.png (cửa đề xuất trả lỗi)."
+      - "Open design-pass.md và ảnh lượt duyệt thiết kế trong _acceptance/nap-tep-ai-de-xuat/evidence/design-pass/ để so dòng «Máy đoán» với bản đã duyệt."
+    expected: "Trên bản chạy thật (dev của dãy, vai ListAgent, tệp thử may-doan.csv của tests/e2e-db/nap-tep-ai.spec.ts, máy chủ với khách LLM giả trả đề xuất cố định qua biến môi trường của bài): bước Ghép cột ở 1440 sáng và 1024 tối — dòng cột hoà có dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải», dòng không nhảy chỗ khi đề xuất về; dòng trường riêng có tên và kiểu đề xuất; bấm «Đúng» → «Còn N câu» giảm; khung với khách giả lỗi → bước y như ba tầng, không dải báo; chữ đọc được ở cả hai chủ đề (axe sáng và tối không lỗi tương phản). Ảnh evidence/E7-*.png."
     evidence_required: [run_id, screenshot, verifier, verified_at, observed]
 
   - id: E8
