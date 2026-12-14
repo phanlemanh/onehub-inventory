@@ -49,3 +49,51 @@ wall: 2209s
 - **claude-opus-5-5**: 3 agent · 34 calls · out 29,822 · in 74 · cache_read 1,884,574 · cache_create 230,423
 - **claude-sonnet-5-5**: 10 agent · 28 calls · out 35,223 · in 60 · cache_read 733,104 · cache_create 508,173
 - **claude-haiku-5-5**: 14 agent · 43 calls · out 20,054 · in 86 · cache_read 1,055,083 · cache_create 508,399
+### S4 round 2 — wf_d8ba49fb-c1a (26 agent, 90,242 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 14 | 13,596 | 30 | 869,566 | 153 |
+| review:measurement | claude-opus-5-5 | 7 | 9,609 | 16 | 352,495 | 103 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 9,491 | 4 | 45,046 | 59 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 9,276 | 6 | 92,946 | 51 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 8,986 | 38 | 701,644 | 1824 |
+| review:conventions | claude-opus-5-5 | 15 | 8,188 | 32 | 838,270 | 107 |
+| judge:E12:domain-correctness | claude-sonnet-5-5 | 2 | 5,490 | 4 | 30,027 | 39 |
+| judge:E12:spec-alignment | claude-sonnet-5-5 | 7 | 4,030 | 16 | 325,832 | 32 |
+| triage | claude-sonnet-5-5 | 2 | 2,499 | 4 | 33,204 | 20 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 2,092 | 4 | 33,680 | 23 |
+| judge:E12:operational-feasibility | claude-sonnet-5-5 | 3 | 2,006 | 6 | 90,548 | 16 |
+| refute:du-lieu-thu.db.test.ts | claude-sonnet-5-5 | 5 | 1,482 | 10 | 155,995 | 20 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,458 | 4 | 33,683 | 11 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,436 | 4 | 33,681 | 10 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,247 | 4 | 33,681 | 9 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,244 | 4 | 33,680 | 24 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,235 | 4 | 33,677 | 16 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,083 | 4 | 33,680 | 13 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,055 | 4 | 33,634 | 13 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 1,000 | 4 | 33,680 | 10 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 944 | 4 | 30,150 | 9 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 935 | 4 | 33,680 | 7 |
+| machine:make check | claude-haiku-5-5 | 2 | 518 | 4 | 33,630 | 286 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 517 | 4 | 33,680 | 19 |
+| machine:bash _acceptance/du-lieu-thu/rang/chay.s | claude-haiku-5-5 | 2 | 489 | 4 | 33,685 | 6 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 336 | 4 | 28,896 | 5 |
+
+
+wall: 2254s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 9,276 | 92,946 | 51 | 22:31:51 | 22:32:42 |
+| machine | 15 | 24,239 | 1,169,545 | 2149 | 22:31:51 | 23:07:39 |
+| judge | 3 | 11,526 | 446,407 | 39 | 22:32:00 | 22:32:39 |
+| review | 3 | 31,393 | 2,060,331 | 154 | 22:32:02 | 22:34:36 |
+| triage | 1 | 2,499 | 33,204 | 20 | 23:07:40 | 23:08:00 |
+| refute | 1 | 1,482 | 155,995 | 21 | 23:08:00 | 23:08:20 |
+| capture | 1 | 336 | 28,896 | 5 | 23:08:20 | 23:08:26 |
+| synthesize | 1 | 9,491 | 45,046 | 59 | 23:08:26 | 23:09:25 |
+
+- **claude-opus-5-5**: 3 agent · 36 calls · out 31,393 · in 78 · cache_read 2,060,331 · cache_create 237,968
+- **claude-sonnet-5-5**: 8 agent · 26 calls · out 34,610 · in 54 · cache_read 802,494 · cache_create 420,827
+- **claude-haiku-5-5**: 15 agent · 47 calls · out 24,239 · in 94 · cache_read 1,169,545 · cache_create 542,670
