@@ -1,0 +1,9 @@
+ten: CompareTab
+tep: src/modules/listings/ui/record-parts/compare-tab.tsx
+nguon: tao-tay
+nhu_cau: so-gia-cung-loai
+mo_ta: Tab «So giá» của trạng thái Gọi — dải ba số (về tay căn này, giá đáy chủ nói, mức giữa cùng loại) kèm nhãn lệch, ô «Giá đáy mới», rồi danh sách căn cùng loại trong toà với thanh dải; mỗi khối đọc riêng, lỗi riêng; không gợi ý giá
+ho_so: can-cu-tra-gia
+duyet: 2026-12-12
+searched: comparison table price; spec comparison; side by side compare
+nearest: comparison-2

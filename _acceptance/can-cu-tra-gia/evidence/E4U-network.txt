@@ -1,0 +1,5 @@
+200 POST http://127.0.0.1:4120/api/v1/auth/code
+200 POST http://127.0.0.1:4120/api/v1/auth/session
+200 GET http://127.0.0.1:4120/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4120/api/v1/listings/0c9ae883-3e35-5b45-aece-d57c7c546dc1/photos
+200 GET http://127.0.0.1:4120/api/v1/listings/0c9ae883-3e35-5b45-aece-d57c7c546dc1/owners

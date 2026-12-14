@@ -9,17 +9,26 @@ import type { OwnerCallOutcome } from "../../generated/ontology";
 
 import type { Queryable } from "./create";
 
+/** The call just written: its id and the moment the database gave it (row 14b: a floor said in it takes its day). */
+export interface RecordedCall {
+  id: string;
+  calledAt: string;
+}
+
 /** Write one call for `listingId` in the caller's transaction. */
 export async function recordOwnerCall(
   c: Queryable,
   listingId: string,
   call: { outcome: OwnerCallOutcome; note: string | null },
-): Promise<void> {
-  await c.query(
+): Promise<RecordedCall> {
+  const { rows } = await c.query(
     `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles)
-     values (app.current_company_id(), $1, $2, $3, current_setting('app.user_id')::uuid, app.member_roles())`,
+     values (app.current_company_id(), $1, $2, $3, current_setting('app.user_id')::uuid, app.member_roles())
+     returning id::text as id, called_at`,
     [listingId, call.outcome, call.note],
   );
+  const row = rows[0] as { id: string; called_at: Date | string };
+  return { id: row.id, calledAt: new Date(row.called_at).toISOString() };
 }
 
 /** One call as read, before the history numbers its listing. */

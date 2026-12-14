@@ -1,0 +1,15 @@
+1440 light bang hang url=http://127.0.0.1:4297/inventory
+OPEN 1440-light-mac-dinh callMode=true secondColFoldedButtonNow=false
+TINH-GIA 1440-light-mac-dinh {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":558,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":false}
+SO-GIA 1440-light-mac-dinh floorValue="2,6 tỷ" order={"summary":473,"input":594.25,"similar":677.25} {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":558,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":false}
+OPEN 1440-light-gap callMode=true secondColFoldedButtonNow=true
+TINH-GIA 1440-light-gap {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":735,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":true}
+SO-GIA 1440-light-gap floorValue="2,6 tỷ" order={"summary":413,"input":534.25,"similar":617.25} {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":735,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":true}
+1440 dark bang hang url=http://127.0.0.1:4297/inventory
+OPEN 1440-dark-mac-dinh callMode=true secondColFoldedButtonNow=false
+TINH-GIA 1440-dark-mac-dinh {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":558,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":false}
+SO-GIA 1440-dark-mac-dinh floorValue="2,6 tỷ" order={"summary":473,"input":594.25,"similar":677.25} {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":558,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":false}
+OPEN 1440-dark-gap callMode=true secondColFoldedButtonNow=true
+TINH-GIA 1440-dark-gap {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":735,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":true}
+SO-GIA 1440-dark-gap floorValue="2,6 tỷ" order={"summary":413,"input":534.25,"similar":617.25} {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":735,"tabs":["Tính giá","Còn thiếu2","Lịch sử","So giá"],"beside":true}
+app responses seen: 484
