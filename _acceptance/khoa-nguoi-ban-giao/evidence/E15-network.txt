@@ -1,1 +1,1 @@
-n/a: dev server 127.0.0.1:3470 not running (HTTP 000); image review only
+dev server 3470 not running (curl 000); steps are static evidence review, no app traffic

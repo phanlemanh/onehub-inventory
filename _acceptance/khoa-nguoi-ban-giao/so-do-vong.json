@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khoa-nguoi-ban-giao",
-  "ghi_luc": "2026-12-14T09:53:40Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-12-14T13:07:46Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -30,6 +30,14 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 5,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang",
+        "du-lieu-api"
+      ]
     }
   ],
   "lam_lai": [
@@ -48,12 +56,20 @@
     {
       "nguon": "r4",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r5",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r5",
+      "tang": "du-lieu-api"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 2,
+    "bai-kiem-ha-tang": 3,
     "trang-thai-hanh-vi": 0,
-    "du-lieu-api": 0,
+    "du-lieu-api": 1,
     "nghiep-vu": 1,
     "thanh-phan": 0,
     "bo-cuc": 1,
@@ -66,18 +82,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      544,
+      574,
       36
     ],
     "thuoc": [
-      8,
-      3
+      31,
+      4
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 12.61,
-    "gio_cho": 0.89,
-    "phan_tram_tuan": 11.04
+    "gio_may": 14.86,
+    "gio_cho": 1.86,
+    "phan_tram_tuan": 16.28
   }
 }
