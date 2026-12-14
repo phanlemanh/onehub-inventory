@@ -39,8 +39,10 @@ const UNDO = "Hoàn tác bàn giao";
 const LISTINGS_TO = "Người nhận căn";
 const CONTACTS_TO = "Người nhận khách";
 const FORBIDDEN = "Không đủ quyền";
-const SHOTS = process.env["KHOA_BAN_GIAO_ANH"]
-  ? join("_acceptance", "khoa-nguoi-ban-giao", "evidence")
+// The record's folder is named only on the line that reads the capture flag (tests/canh-ho-so.test.ts).
+const RECORD = process.env["KHOA_BAN_GIAO_ANH"] && join("_acceptance", "khoa-nguoi-ban-giao");
+const SHOTS = RECORD
+  ? join(RECORD, "evidence")
   : join(".acceptance-runs", "khoa-nguoi-ban-giao", "anh");
 
 let owner: pg.Client;
@@ -216,7 +218,7 @@ test("loi-khoa-tren-hop", async ({ page }, info) => {
   expect(text, "loi-khoa-tren-hop: hộp hiện mã lỗi thô").not.toMatch(/\b(self|last-admin)\b/);
 });
 
-test("nut-theo-vai", async ({ page }, info) => {
+test("nut-theo-vai", { tag: "@cho" }, async ({ page }, info) => {
   const c = await company(info, "vai", {
     AD: ["CompanyAdmin"],
     TL: ["TeamLead"],
