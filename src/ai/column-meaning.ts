@@ -6,7 +6,7 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
-import { checked, modelName, type LLMClient } from "./llm.js";
+import { checked, modelName, type LLMClient } from "./llm";
 
 /** The kinds a suggested custom field may take: the five of the company layer. */
 export const FIELD_KINDS = ["text", "number", "date", "single_select", "boolean"] as const;
