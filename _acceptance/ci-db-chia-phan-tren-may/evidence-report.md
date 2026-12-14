@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6dcde9020fd80d7d3980ed828d9c64b5b1f299f8
+verified_commit: 1be39284b83751cf073031d453bb3573046c864c
 human_signoff: Phan Le Manh 2026-12-14
 ---
 
@@ -151,3 +151,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 4: E7, E8, E9 chay lai tren commit 6dcde9020; E1 den E6 mang tu round 2 (delta khong cham paths cua eval); make check, npm run build, DATABASE_URL= make e2e xanh. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-14, do merge of main bd076843 (#317, #306) and a new measurement on it
+run_id: repin-20261214T114628Z-57360
+sha: 1be39284b83751cf073031d453bb3573046c864c · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/ci-db-chia-phan-tren-may/do/chay-rieng.txt)
