@@ -89,6 +89,7 @@ export function EraseDialog({
       refused={refused}
       slot="contact-erase"
       askBeforeDiscard={false}
+      focusCancel
       missing={missing}
     >
       <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">

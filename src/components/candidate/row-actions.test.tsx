@@ -103,6 +103,37 @@ describe("thu-tu-trong-menu", () => {
 });
 
 describe("menu-rong-khong-hien", () => {
+  // Row 18b: a removing action with a dialog of its own joins the red group; without the flag nothing moves.
+  it("danger: an item that opens its own dialog sits last in red and only calls its onSelect", async () => {
+    const own = vi.fn();
+    // Listed first among the ordinary ones by the caller; the flag alone moves it behind the line.
+    show(everything, [
+      ...actions().slice(1),
+      { action: "eraseContactPersonalData", label: "Xoá riêng", onSelect: own, danger: true },
+    ]);
+    await openMenu();
+    expect(orderBreaks(screen.getByRole("menu"))).toEqual([]);
+    const last = screen.getAllByRole("menuitem").at(-1)!;
+    expect(last.textContent).toBe("Xoá riêng");
+    expect(last.getAttribute("data-variant")).toBe("destructive");
+    await act(async () => {
+      fireEvent.click(last);
+    });
+    expect(own).toHaveBeenCalledOnce();
+    expect(document.querySelector('[data-slot="confirm-change"]')).toBeNull();
+  });
+
+  it("without danger the same item stays with the ordinary ones, not red", async () => {
+    show(everything, [
+      { action: "eraseContactPersonalData", label: "Xoá riêng", onSelect: () => {} },
+      ...actions(),
+    ]);
+    await openMenu();
+    const item = screen.getByRole("menuitem", { name: "Xoá riêng" });
+    expect(item.getAttribute("data-variant")).not.toBe("destructive");
+    expect(screen.getAllByRole("menuitem").at(-1)!.textContent).toBe("Bỏ dòng");
+  });
+
   it("nothing permitted: no «…» in the page", () => {
     show(() => false, actions());
     expect(screen.queryByRole("button")).toBeNull();

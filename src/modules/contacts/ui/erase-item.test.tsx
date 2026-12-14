@@ -2,6 +2,9 @@
 // Row 18b (sua-go-xoa-du-lieu, AC-1, AC-4): the erase item on the Contacts screen. The grid runs over the sample door:
 // a team lead finds the item last in a contact's «…» and the erased contact leaves the grid with one call of the door;
 // a list agent has no such item, and neither has anyone on a page that lends no erase words.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -139,6 +142,10 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     draw("TeamLead", door);
     const items = await itemsOf(first.fullName);
     expect(items.at(-1)).toBe(WORDS.erase);
+    // Last and red, behind the line, like every removing item.
+    expect(screen.getAllByRole("menuitem").at(-1)!.getAttribute("data-variant")).toBe(
+      "destructive",
+    );
     expect(document.querySelector('[data-action="eraseContactPersonalData"]')).not.toBeNull();
     await act(async () => {
       fireEvent.click(screen.getAllByRole("menuitem").at(-1)!);
@@ -165,5 +172,15 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     draw("TeamLead", door, without);
     expect(await itemsOf(first.fullName)).not.toContain(WORDS.erase);
     expect(document.querySelector('[data-action="eraseContactPersonalData"]')).toBeNull();
+  });
+
+  it("the Contacts page lends both words, so the item is drawn on /contacts and its clickable build", () => {
+    const root = join(__dirname, "..", "..", "..", "..");
+    const text = readFileSync(join(root, "src/app/(app)/contacts/contacts-words.ts"), "utf8");
+    const words =
+      /export const CONTACTS_WORDS: ContactsWords = \{[\s\S]*?\n\};/.exec(text)?.[0] ?? "";
+    expect(words).not.toBe("");
+    expect(words).toContain('erase: label("EraseContactPersonalData")');
+    expect(words).toContain('requestedOn: label("EraseRequestedOn")');
   });
 });

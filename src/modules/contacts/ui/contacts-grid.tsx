@@ -1213,6 +1213,7 @@ export function ContactsGrid({
             action: "eraseContactPersonalData",
             label: eraseWords.erase,
             onSelect: () => setErasing(c),
+            danger: true,
           },
         ] satisfies RecordAction[])
       : []),

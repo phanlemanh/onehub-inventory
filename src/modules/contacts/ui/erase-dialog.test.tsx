@@ -105,6 +105,14 @@ describe("erase dialog (row 18b, AC-1)", () => {
     expect(calls).toEqual([]);
   });
 
+  it("opens with focus on «Thôi», so Enter on opening erases nothing (E10)", async () => {
+    const { door, calls } = fakeDoor(async () => ({ kind: "erased" }));
+    show(door);
+    const cancel = await screen.findByRole("button", { name: "Thôi" });
+    await waitFor(() => expect(document.activeElement).toBe(cancel));
+    expect(calls).toEqual([]);
+  });
+
   it("«Thôi» sends nothing and closes", async () => {
     const { door, calls } = fakeDoor(async () => ({ kind: "erased" }));
     const { onClose } = show(door);

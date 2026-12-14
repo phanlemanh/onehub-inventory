@@ -26,7 +26,18 @@ export type RecordAction = {
   action: PermissionAction;
   /** Verb plus noun from the labels, e.g. label("RemoveListing"). */
   label: string;
-} & ({ onSelect: () => void; remove?: never } | { remove: RemoveChange; onSelect?: never });
+} & (
+  | {
+      onSelect: () => void;
+      remove?: never;
+      /**
+       * Row 18b: a removing action that asks in a dialog of its own (a day to fill, a sentence the shared confirmation
+       * cannot hold) — it sits last in red with the removing ones, and choosing it only calls `onSelect`.
+       */
+      danger?: true;
+    }
+  | { remove: RemoveChange; onSelect?: never; danger?: never }
+);
 
 /**
  * The actions the session may run on this record, in the menu's order: ordinary ones first, removing ones last.
@@ -39,8 +50,8 @@ export function useRecordActions(
   const permitted = useActionPermission();
   const allowed = actions.filter((a) => permitted(a.action, mine));
   return {
-    plain: allowed.filter((a) => a.remove === undefined),
-    removing: allowed.filter((a) => a.remove !== undefined),
+    plain: allowed.filter((a) => a.remove === undefined && !a.danger),
+    removing: allowed.filter((a) => a.remove !== undefined || a.danger === true),
   };
 }
 

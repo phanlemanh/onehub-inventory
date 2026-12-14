@@ -17,8 +17,10 @@ function Harness({
   onSubmit,
   startOpen = true,
   badge,
+  focusCancel,
 }: {
   badge?: ReactNode;
+  focusCancel?: boolean;
   busy?: boolean;
   formError?: string;
   onSubmit: () => void;
@@ -38,6 +40,7 @@ function Harness({
       onSubmit={onSubmit}
       formError={formError}
       badge={badge}
+      focusCancel={focusCancel}
     >
       <input aria-label="ô" />
     </FormDialog>
@@ -84,6 +87,21 @@ describe("FormDialog", () => {
       fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.confirm.cancel }));
     });
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  // Row 18b: a dialog that cannot be undone opens on «Thôi»; every other dialog still opens on its first field.
+  it("opens with focus on the first field by default", async () => {
+    render(<Harness onSubmit={() => {}} />);
+    const field = await screen.findByLabelText("ô");
+    await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("focusCancel: opens with focus on «Thôi», and Enter there sends nothing", async () => {
+    const submit = vi.fn();
+    render(<Harness focusCancel onSubmit={submit} />);
+    const cancel = await screen.findByRole("button", { name: FRAME_COPY.confirm.cancel });
+    await vi.waitFor(() => expect(document.activeElement).toBe(cancel));
+    expect(submit).not.toHaveBeenCalled();
   });
 
   // Row 9c, AC-5: the badge beside the title (ReUI dialog-2) is off by default, so the other dialogs keep their shape.
