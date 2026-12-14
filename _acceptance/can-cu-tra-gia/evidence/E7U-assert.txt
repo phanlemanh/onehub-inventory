@@ -1,11 +1,13 @@
-waiting placeholders: 0
-summary-floor html: <dt class="text-xs text-muted-foreground">Giá đáy chủ nói</dt><dd class="text-base font-semibold tabular-nums">—</dd><dd class="flex flex-wrap items-center gap-1 text-xs"><span class="text-muted-foreground">chủ chưa nói</span></dd>
-compare-failed text: Chưa tải được các căn cùng loại. Thử lại sau ít giây.
-Thử lại
-compare retry visible: true
+summary-floor settled to chủ chưa nói: true after ms 1287
+compare-failed text: Chưa tải được các căn cùng loại. Thử lại sau ít giây. | Thử lại
+retry button visible: true
 floor-failed count: 0
-floor field value: 2,6 tỷ enabled=true
-floor summary: Giá đáy chủ nói | — | chủ chưa nói
+any failed slots: call-compare-failed
+summary-floor: Giá đáy chủ nói | — | chủ chưa nói
+floor field enabled: true
+floor field value after typing: 2,6 tỷ
+floor-failed count after typing: 0
 call-floor block: Giá đáy mới | về tay |  | = 2,6 tỷ · nói hôm nay
-after retry: failed=0 band count=1 rows=4
-compare section: Cùng loại trong toà | S1.05 · 2 phòng ngủ · 4 căn | Thấp | 3,7 tỷ | Giữa | 4,42 tỷ | Cao | 5,8 tỷ | Căn | m² | Giá chào | Về tay | 1304 | 82.3 | 3,7 tỷ không bao phí | 3,7 tỷ | Đang bán | 0603 | 75 | 4,13 tỷ không bao phí | 4,13 tỷ | Đang bán | 0903 | 75 | 4,88 tỷ bao phí | 4,71 tỷ | Đang giao dịch | 1104 | 82.3 | 6,01 tỷ bao phí | 5,8 tỷ | Đang giao dịch
+after retry: compare-failed count=0 band count=1 rows=4
+floor field value after retry: 2,6 tỷ
+compare section: Cùng loại trong toà | [MAU] Toà E7U · 2 phòng ngủ · 4 căn | Thấp | 4 tỷ | Giữa | 4,2 tỷ | Cao | 6 tỷ | Căn | m² | Giá chào | Về tay | E1 | — | 4 tỷ không bao phí | 4 tỷ | Đang bán | E2 | — | 4,1 tỷ không bao phí | 4,1 tỷ | Đang bán | E3 | — | 4,3 tỷ không bao phí | 4,3 tỷ | Đang bán | E4 | — | 6 tỷ không bao phí | 6 tỷ | Đang bán
