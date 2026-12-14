@@ -278,7 +278,7 @@ Phục vụ E9, E10b, E12, E15, E16, E17, E18. `independent: true` (so với Tas
 - Consumes: `HandoverRow`, `HANDOVERS_BASE_PATH`, hình đáp của GET (Task 3).
 - Hộp: hai `Select`. Ô «Người nhận căn» chỉ có `recipients.filter(r => r.listAgent)`, ô «Người nhận khách» có mọi
   người. Ô nào loại ấy bằng 0 thì ẩn. Dòng xem trước: «Sẽ chuyển {listings} căn cho {A} và {contacts} khách cho {B}».
-  Nút «Bàn giao» chỉ bật khi mọi ô đang hiện đã chọn. Đang ghi thì nút tắt.
+  Nút «Bàn giao» luôn bấm được, thiếu thì báo dưới ô (Hỏi-6). Đang ghi thì nút tắt.
 - Sau «Hoàn tác»: `notifyResult` báo «{kept} mục đã đổi sau bàn giao, giữ nguyên» khi `kept > 0`.
 
 - [ ] **Bước 1:** Thêm ca `ban-giao-tren-man`, `o-chon-bo-nguoi-khoa`, `hoan-tac-tren-man`, `axe-sang-toi` vào

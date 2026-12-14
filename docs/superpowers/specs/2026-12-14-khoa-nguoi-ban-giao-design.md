@@ -158,7 +158,7 @@ thành viên thứ ba và câu hỏi mời lại, trên một hàng đã ở c�
 ### 4. Hành vi
 
 - Hộp Khoá và hộp Bàn giao theo hành vi hộp thoại của `design/behaviors.md`: Esc đóng, tiêu điểm về đúng nút đã mở hộp.
-- Nút «Bàn giao» trong hộp chỉ bật khi mọi ô đang hiện đều đã chọn.
+- Nút «Bàn giao» trong hộp luôn bấm được; bấm khi còn ô chưa chọn thì báo thiếu dưới đúng ô ấy và không gửi gì (Hỏi-6, Cổng 1.5, luật submit-not-disabled).
 - Trong lúc ghi, nút hiện trạng thái đang làm và không nhận lần bấm thứ hai.
 - Khung co theo khuôn `FramedList`: khe `secondary` ẩn dưới 56rem, dòng dồn hai hàng dưới 42rem. Đo ở bốn khổ 360, 414,
   1024 và 1440.

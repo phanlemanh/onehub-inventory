@@ -1,10 +1,74 @@
 #!/usr/bin/env bash
-# Runner of the machine evals of khoa-nguoi-ban-giao (row 18a): `bash chay.sh <eval id>`. Each case runs from the repo
-# root and exits with the eval's own exit code.
+# Runner of the machine evals of khoa-nguoi-ban-giao (row 18a): `bash chay.sh <eval id>`, from any folder of the repo,
+# on this lane's Postgres (DB_LANE, DB_PORT). Each case runs exactly its own tests and fails when the filter finds none.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 DIR=_acceptance/khoa-nguoi-ban-giao/rang
+MAIN=tests/db/khoa-ban-giao.db.test.ts
+BREAK=tests/db/khoa-ban-giao-pha.db.test.ts
+SPEC=tests/e2e-db/khoa-ban-giao.spec.ts
+
+# A vitest run whose filter matched nothing passes with every test skipped: the run is red unless at least one test
+# passed and none failed.
+counted() {
+  local out rc=0
+  out="$(mktemp "${TMPDIR:-/tmp}/khoa-ban-giao.XXXXXX")"
+  "$@" 2>&1 | tee "$out" || rc=$?
+  if [ "$rc" = 0 ] && ! grep -Eq 'Tests +[0-9]+ passed' "$out"; then
+    echo "chay.sh: bộ lọc không ra ca nào — $*" >&2
+    rc=1
+  fi
+  rm -f "$out"
+  return "$rc"
+}
+
+V() { counted npx vitest run --coverage.enabled=false --reporter=verbose "$@"; }
+
+# One database test run at a time: tests/db/helpers.ts names its scratch database after the test, so two evals
+# running the same file side by side drop each other's database (the way of row 19a, bang-quyen-va-nhat-ky).
+LOCK_DIR=".acceptance-runs/khoa-nguoi-ban-giao/vtdb.lock"
+release() {
+  if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null)" = "$$" ]; then rm -rf "$LOCK_DIR"; fi
+}
+VDB() {
+  mkdir -p "$(dirname "$LOCK_DIR")"
+  until mkdir "$LOCK_DIR" 2>/dev/null; do
+    if [ -f "$LOCK_DIR/pid" ] && ! kill -0 "$(cat "$LOCK_DIR/pid" 2>/dev/null)" 2>/dev/null; then rm -rf "$LOCK_DIR"; fi
+    sleep 2
+  done
+  echo $$ >"$LOCK_DIR/pid"
+  trap release EXIT
+  local rc=0
+  counted npx vitest run -c vitest.db.config.ts --reporter=verbose "$@" || rc=$?
+  release
+  trap - EXIT
+  return "$rc"
+}
+
+# Playwright exits 1 on "No tests found", so a grep that matches nothing is red on its own.
+PWDB() { npx playwright test -c playwright.db.config.ts "$SPEC" "$@"; }
+
 case "${1:-}" in
+  E1) V src/modules/identity/members-http.test.ts -t "locks and unlocks" && VDB "$MAIN" -t "khoa-ghi-dong" ;;
+  E2) PWDB --grep "khoa-tren-man-thanh-vien" ;;
+  E3) VDB "$MAIN" "$BREAK" -t "khoa-day-khoi-phien|pha-thu-phien-bo-khoa" ;;
+  E4) VDB "$MAIN" "$BREAK" -t "nguoi-khoa-bi-chan-moi-cua|the door list|pha-thu-allowed-bo-khoa|pha-thu-luat-doc-bo-khoa" ;;
+  E5) VDB "$MAIN" "$BREAK" -t "bien-khoa|pha-thu-quan-tri-cuoi" ;;
+  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai" ;;
+  E7) VDB "$MAIN" -t "mo-khoa-vao-lai" ;;
+  E7b) PWDB --grep "mo-khoa-tren-man" ;;
+  E8) V src/modules/identity/handover-http.test.ts -t "hands over" \
+      && VDB "$MAIN" "$BREAK" -t "ban-giao-tron|pha-thu-ban-giao-thieu-khach" ;;
+  E9) PWDB --grep "ban-giao-tren-man" ;;
+  E10) VDB "$MAIN" -t "nguoi-nhan-hop-le|danh-sach-chon-bo-nguoi-khoa" ;;
+  E10b) PWDB --grep "o-chon-bo-nguoi-khoa" ;;
+  E11) V src/modules/identity/handover-http.test.ts -t "undoes" \
+      && VDB "$MAIN" "$BREAK" -t "hoan-tac-chi-dong-chua-doi|pha-thu-hoan-tac-de-dong-da-doi" ;;
+  E12) PWDB --grep "hoan-tac-tren-man" ;;
+  E13) V src/modules/identity/admin-log-khoa.test.ts && VDB "$MAIN" -t "nhat-ky-bon-dong" ;;
+  E14) VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
+      && VDB "$MAIN" "$BREAK" -t "cach-ly-ban-giao|pha-thu-ban-giao-moi-san" ;;
+  E16) SHOTS_DIR="$PWD/_acceptance/khoa-nguoi-ban-giao/evidence" PWDB --grep "axe-sang-toi" ;;
   E19) node "$DIR/e19.mjs" . ;;
   *) echo "chay.sh: không có eval '${1:-}'" >&2; exit 2 ;;
 esac

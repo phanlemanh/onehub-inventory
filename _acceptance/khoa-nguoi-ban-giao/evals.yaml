@@ -117,7 +117,7 @@ evals:
     executor: script
     cmd: bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E9
     paths: ["src/app/(app)/settings/handover/**", src/modules/identity/ui/**, tests/e2e-db/khoa-ban-giao.spec.ts]
-    expected: "exit 0; ca 'ban-giao-tren-man' ở bốn khổ: Trưởng nhóm mở /settings/handover, thấy dòng [Tên] «3 căn · 4 khách»; «Bàn giao» mở hộp, nút xác nhận tắt tới khi chọn đủ hai người; dòng xem trước đúng «Sẽ chuyển 3 căn cho [Tên A] và 4 khách cho [Tên B]»; xác nhận → dòng thành «Đã bàn giao cho [Tên A]» kèm «Hoàn tác»; Esc đóng hộp và tiêu điểm về nút đã mở. Chiều đỏ: dòng xem trước sai số thì ca in 'ban-giao-tren-man: xem trước lệch số sẽ chuyển'"
+    expected: "exit 0; ca 'ban-giao-tren-man' ở bốn khổ: Trưởng nhóm mở /settings/handover, thấy dòng [Tên] «3 căn · 4 khách»; «Bàn giao» mở hộp, bấm «Bàn giao» khi chưa chọn thì dưới hai ô hiện «Chọn người nhận căn.» và «Chọn người nhận khách.», không yêu cầu nào gửi đi (Hỏi-6); dòng xem trước đúng «Sẽ chuyển 3 căn cho [Tên A] và 4 khách cho [Tên B]»; xác nhận → dòng thành «Đã bàn giao cho [Tên A]» kèm «Hoàn tác»; Esc đóng hộp và tiêu điểm về nút đã mở. Chiều đỏ: dòng xem trước sai số thì ca in 'ban-giao-tren-man: xem trước lệch số sẽ chuyển'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
