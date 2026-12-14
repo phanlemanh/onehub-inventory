@@ -875,7 +875,7 @@ concepts:
   ErasedOnRequest:
     kind: value
     own: true
-    pref: Đã xoá theo yêu cầu
+    pref: Xoá theo yêu cầu
     en: Erased on request
   EraseRequestedOn:
     kind: field

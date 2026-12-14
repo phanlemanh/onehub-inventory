@@ -218,3 +218,12 @@ rows:
     entry:
       - parent
     decided: "«Đồng ý», 2026-12-12"
+  - entity: Contact
+    task: eraseContactPersonalData
+    actions:
+      - eraseContactPersonalData
+    surface: dialog
+    mode: edit
+    screen: contacts
+    save: whole
+    decided: "«Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị», 2026-12-14"

@@ -84,7 +84,7 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
     }
   });
 
-  it("the erased state reads «Đã xoá theo yêu cầu»", () => {
-    expect(label("ErasedOnRequest" as Parameters<typeof label>[0])).toBe("Đã xoá theo yêu cầu");
+  it("the erased state reads the label the owner chose (Hỏi-13)", () => {
+    expect(label("ErasedOnRequest" as Parameters<typeof label>[0])).toBe("Xoá theo yêu cầu");
   });
 });
