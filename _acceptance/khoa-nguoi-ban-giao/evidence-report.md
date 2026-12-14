@@ -1,48 +1,42 @@
 ---
 schema_version: 2
 feature_slug: khoa-nguoi-ban-giao
-verdict: BLOCKED
-failed_evals: ["E4"]
-reason: |
-  16 lệnh eval không chạy được vì môi trường thiếu DB_LANE và DB_PORT của lane riêng (tests/support/lane.ts không có mặc định; cần make db-up rồi chạy lại). Không phải công cụ giết lệnh, không phải kết quả nghiệp vụ.
-  - E1, E3, E5, E7, E8, E10, E11, E13: bài kiểm DB dừng ngay lúc khởi tạo vì DB_PORT chưa đặt.
-  - E2, E6, E7b, E9, E10b, E12, E16: Playwright dừng khi nạp playwright.db.config.ts vì DB_PORT chưa đặt.
-  - E14: 28 ca hỏng lúc khởi tạo cùng nguyên nhân; chỉ 1 ca qua.
-  - E4: cùng nguyên nhân thiếu lane (3 ca hỏng, 1 ca qua), được ghi là eval hỏng theo kết quả máy.
-  Verifier không tự đặt DB_LANE/DB_PORT, không sửa code, không đổi branch, không chạy lại.
+verdict: REJECT
+failed_evals: [E15]
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 9e4489990f31bf97ac9012ac200334be01d5e012
+verified_commit: 0f94410909c2ee655edaefa6bcf797e018205c61
 human_signoff:
 ---
 
 # Evidence Report: khoa-nguoi-ban-giao
 
-Bộ test không chạy: eval do E4 (suite_after_evals bỏ qua make check, npm run build, DATABASE_URL= make e2e).
+Round 2. Nội dung này thay toàn bộ round cũ; lịch sử round nằm ở mục Iterations.
 
-Lệnh hỏng không gắn eval: không có (E4 gắn eval E4).
+Lệnh fail không gắn eval: không có. Lệnh fail duy nhất là `ui-check:E15`, và nó gắn với E15.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E2 | AC-1 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E3 | AC-2 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E4 | AC-3 | script | FAIL |
-| E5 | AC-4 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E6 | AC-4 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E7 | AC-5 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E7b | AC-5 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E8 | AC-6 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E9 | AC-6 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E10 | AC-7 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E10b | AC-7 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E11 | AC-8 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E12 | AC-8 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E13 | AC-9 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E14 | AC-10 | script | BLOCKED (không chạy được: thiếu lane DB) |
-| E15 | AC-6 | ui-check | PASS |
-| E16 | AC-6 | script | BLOCKED (không chạy được: thiếu lane DB) |
+| E1 | AC-1 | script | PASS |
+| E2 | AC-1 | script | PASS |
+| E3 | AC-2 | script | PASS |
+| E4 | AC-3 | script | PASS |
+| E5 | AC-4 | script | PASS |
+| E6 | AC-4 | script | PASS |
+| E7 | AC-5 | script | PASS |
+| E7b | AC-5 | script | PASS |
+| E8 | AC-6 | script | PASS |
+| E9 | AC-6 | script | PASS |
+| E10 | AC-7 | script | PASS |
+| E10b | AC-7 | script | PASS |
+| E11 | AC-8 | script | PASS |
+| E12 | AC-8 | script | PASS |
+| E13 | AC-9 | script | PASS |
+| E14 | AC-10 | script | PASS |
+| E15 | AC-6 | ui-check | REJECT |
+| E16 | AC-6 | script | PASS |
 | E17 | AC-6 | script | PASS |
 | E18 | AC-6 | script | PASS |
 | E19 | AC-10 | script | PASS |
@@ -50,224 +44,220 @@ Lệnh hỏng không gắn eval: không có (E4 gắn eval E4).
 ## Evidence
 
 - eval: E1
-  run_id: minted-khoa-nguoi-ban-giao-E1-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E1-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  1 failed (1)
-    Tests  1 failed | 16 skipped (17)
+    ca khoa-ghi-dong chạy xong, không in dòng lỗi nào.
 
 - eval: E2
-  run_id: minted-khoa-nguoi-ban-giao-E2-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E2-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    tại playwright.db.config.ts:38 qua tests/support/lane.ts:9
+    gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: minted-khoa-nguoi-ban-giao-E3-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E3-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  2 failed | 22 skipped (24)
+    ca khoa-day-khoi-phien chạy xong, không in dòng lỗi nào.
 
 - eval: E4
-  run_id: minted-khoa-nguoi-ban-giao-E4-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E4-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  3 failed | 1 passed | 20 skipped (24)
+    ca nguoi-khoa-bi-chan-moi-cua chạy xong, không in dòng lỗi nào.
 
 - eval: E5
-  run_id: minted-khoa-nguoi-ban-giao-E5-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E5-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  2 failed | 22 skipped (24)
+    ca bien-khoa chạy xong, không in dòng lỗi nào.
 
 - eval: E6
-  run_id: minted-khoa-nguoi-ban-giao-E6-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E6-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    gac-hydration: 0 canh bao
 
 - eval: E7
-  run_id: minted-khoa-nguoi-ban-giao-E7-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E7-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  1 failed (1)
-    Tests  1 failed | 16 skipped (17)
+    ca mo-khoa-vao-lai chạy xong, không in dòng lỗi nào.
 
 - eval: E7b
-  run_id: minted-khoa-nguoi-ban-giao-E7b-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E7b-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    gac-hydration: 0 canh bao
 
 - eval: E8
-  run_id: minted-khoa-nguoi-ban-giao-E8-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E8-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  2 failed | 22 skipped (24)
+    ca ban-giao-tron chạy xong, không in dòng lỗi nào.
 
 - eval: E9
-  run_id: minted-khoa-nguoi-ban-giao-E9-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E9-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    gac-hydration: 0 canh bao
 
 - eval: E10
-  run_id: minted-khoa-nguoi-ban-giao-E10-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E10-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  1 failed (1)
-    Tests  2 failed | 15 skipped (17)
+    ca nguoi-nhan-hop-le và danh-sach-chon-bo-nguoi-khoa chạy xong, không in dòng lỗi nào.
 
 - eval: E10b
-  run_id: minted-khoa-nguoi-ban-giao-E10b-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E10b-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    gac-hydration: 0 canh bao
 
 - eval: E11
-  run_id: minted-khoa-nguoi-ban-giao-E11-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E11-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  2 failed | 22 skipped (24)
+    ca hoan-tac-chi-dong-chua-doi chạy xong, không in dòng lỗi nào.
 
 - eval: E12
-  run_id: minted-khoa-nguoi-ban-giao-E12-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E12-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    gac-hydration: 0 canh bao
 
 - eval: E13
-  run_id: minted-khoa-nguoi-ban-giao-E13-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E13-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  1 failed (1)
-    Tests  1 failed | 16 skipped (17)
+    ca nhat-ky-bon-dong chạy xong, không in dòng lỗi nào.
 
 - eval: E14
-  run_id: minted-khoa-nguoi-ban-giao-E14-r1
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E14-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    Test Files  2 failed (2)
-    Tests  28 failed | 1 passed (29)
+    bài kiểm bảng quyền và ca cach-ly-ban-giao chạy xong, không in dòng lỗi nào.
 
 - eval: E15
-  run_id: 20261214043012
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.ui-check
-  verified_at: 2026-12-14T04:30:12Z
-  screenshot: evidence/E15-step1-members-1440.png
-  observed: |
-    Mười ba khung E15 (members 1440, thành viên khoá, bàn giao 1440 sáng/tối, handover, bàn giao xong, 360 sáng/tối, rỗng, Không đủ quyền): màn Thành viên và Bàn giao cùng khuôn khung có tên và số đếm, mỗi người một dòng, việc ở cuối dòng.
-    Chip «Đã khoá» cùng kiểu chip vai; hộp Bàn giao có hai ô chọn, dòng xem trước «Sẽ chuyển 3 căn cho [Tên] LC và 4 khách cho [Tên] BA.» và nút «Bàn giao». Ở 360 phần chính lên dòng riêng, không tràn ngang; sáng và tối đều đọc được; rỗng và Không đủ quyền dùng khuôn của kho.
-    Ghi chú nhẹ: các khung thanh-vien-khoa-* chụp lúc hộp Khoá mở nên dòng «Đã khoá» bị làm mờ, dòng thấy rõ ở members-* và ban-giao-xong-*.
-  network_observed: n-a (driver)
-
-- eval: E16
-  run_id: minted-khoa-nguoi-ban-giao-E16-r1
+  run_id: minted-khoa-nguoi-ban-giao-E15-r2
   exit_code: 1
   baseline: n-a
-  verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-14T05:36:05Z
+  screenshot: evidence/E15-step1.png
+  observed: |
+    step1 thanh-vien-khoa-1440-sang: hộp «Khoá · [Tên] LA» rõ, 3 gạch đầu dòng, nút Thôi và Khoá. step2 ban-giao-1440-sang: hộp Bàn giao có 2 ô chọn, dòng xem trước «Sẽ chuyển 3 căn cho [Tên] LC và 4 khách cho [Tên] BA.», nút Thôi và Bàn giao, khớp expected. step3 đến step7, step9 đến step14: 360 không tràn ngang, tối đọc được, trạng thái rỗng và Không đủ quyền đúng khuôn kho, màn Bàn giao 1440 có khung tên, số đếm, nhãn Đã khoá cùng kiểu nhãn vai. step8 members-1440 (4 người): dòng LA có nhãn «Đã khoá» và nút «Mở khoá», NHƯNG cột «Người mời», nhãn vai và nút lệch trái khoảng 21px so với 3 dòng còn lại (684 so với 705; 924 so với 945), cột không thẳng hàng.
+  network_observed: n-a (driver)
   output: |
-    Error: tests: DB_PORT is not set — set DB_LANE and DB_PORT of your own lane (make db-up); there is no default lane
-    dừng khi nạp playwright.db.config.ts
+    Môi trường: dev server 3470 không chạy; không start server vì bản chất eval là đọc ảnh e2e đã chụp. Không có đường đọc network (n-a driver).
+    Frame đã lưu: E15-step1 đến step14 (bản sao của evidence/, trong .acceptance-runs/khoa-nguoi-ban-giao/s4-ui/20261214053605/).
+    Assertion PASS: hộp Khoá có tiêu đề, 3 gạch đầu dòng, nút Thôi và Khoá; hộp Bàn giao có 2 ô chọn, dòng xem trước, nút Bàn giao.
+    Assertion PASS: màn Bàn giao 1440 là khung có tên, đếm «1 người đã khoá còn giữ căn hay khách», mỗi người một dòng, nhãn Đã khoá cùng kiểu viền nhãn vai, việc ở cuối dòng.
+    Assertion PASS: 360 phần chính lên dòng riêng, không tràn ngang; tối đọc được; trạng thái rỗng và Không đủ quyền đúng khuôn kho.
+    Assertion FAIL: màn Thành viên 1440 (members-1440 = step8) với dòng Đã khoá: cột không thẳng hàng giữa các dòng, «Người mời» ở x≈684 (dòng [Tên] LA) so với x≈705 ở mọi dòng khác; nhãn vai x≈924 so với 945; cột việc rộng hơn do nút «Mở khoá» và 2 nhãn. Mất số «Dòng và cột thẳng hàng» của design/patterns/danh-sach-khung.md trên màn Thành viên khi có dòng Đã khoá (dòng 360 không bị ảnh hưởng, màn Bàn giao thẳng hàng). Mâu thuẫn với «hai màn cùng khuôn».
+    Lưu ý: ảnh thanh-vien-khoa-*-sang/toi chỉ chụp hộp Khoá mở (nền mờ) nên dòng Đã khoá trên màn Thành viên chỉ thấy rõ qua members-1440 và members-360.
+
+- eval: E16
+  run_id: minted-khoa-nguoi-ban-giao-E16-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
+  verified_at: 2026-12-14T05:36:05Z
+  output: |
+    gac-hydration: 0 canh bao
 
 - eval: E17
-  run_id: minted-khoa-nguoi-ban-giao-E17-r1
+  run_id: minted-khoa-nguoi-ban-giao-E17-r2
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
     18 tệp giao diện ngoài bản đồ
 
 - eval: E18
-  run_id: minted-khoa-nguoi-ban-giao-E18-r1
+  run_id: minted-khoa-nguoi-ban-giao-E18-r2
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
-    (không có dòng lỗi)
+    sàn thiết kế không in dòng hex thô nào.
 
 - eval: E19
-  run_id: minted-khoa-nguoi-ban-giao-E19-r1
+  run_id: minted-khoa-nguoi-ban-giao-E19-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T04:30:12Z
+  verified_at: 2026-12-14T05:36:05Z
   output: |
     E19: đạt
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-14T05:36:05Z
+
+- cmd: npm run build
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-build-r2
+  exit_code: 0
+  verified_at: 2026-12-14T05:36:05Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-14T05:36:05Z
 
 ## Known limits
 
@@ -275,30 +265,11 @@ Lệnh hỏng không gắn eval: không có (E4 gắn eval E4).
 
 ## Analyst
 
-Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature):
-- E17: chạy lệnh design-floor-khuon --kiem, xanh trên baseline.
-- E18: chạy lệnh design-floor-s4, xanh trên baseline.
-Cả hai nên được xác nhận là regression-guard có chủ ý hoặc viết lại để assert hành vi mới.
+Carried từ round 1 — baseline không đo lại round này.
 
-Baseline không đo:
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E1: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E2: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E3: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E4: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E5: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E6: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E7: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E7b: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E8: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E9: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E10: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E10b: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E11: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E12: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E13: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E14: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E16: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/khoa-nguoi-ban-giao/rang/chay.sh E19: bo qua baseline: tep _acceptance/khoa-nguoi-ban-giao/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9f3314033b36bfa10812787bb79b7cf71f308bd1 — eval moi, chay tren code cu khong phan biet gi
+Eval không phân biệt (xanh trên cả code hiện tại lẫn baseline đã mang từ round 1): E17, E18. Hai eval này chứng minh bộ kiểm khuôn và sàn thiết kế, không chứng minh tính năng. Cần viết lại để khẳng định hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
+
+Baseline không đo: mọi eval ghi `n-a` vì round này không đo lại (evals.yaml không đổi từ lần đo baseline cuối ở round 1).
 
 ## Variance
 
@@ -306,4 +277,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E1-E14 và E16 không chạy được vì thiếu DB_LANE/DB_PORT (cần make db-up rồi chạy lại); E4 ghi hỏng theo kết quả máy; E15, E17, E18, E19 xanh. Verdict BLOCKED, chờ dựng lane DB và chạy lại.
+Round 1: bị chặn bởi bench của chính nó (theo lịch sử commit «round 1 of row 18a, blocked by its bench»). Chuyển sang sửa.
+Round 2: E15 không đạt — màn Thành viên 1440 có dòng «Đã khoá» làm cột «Người mời», nhãn vai và nút lệch trái khoảng 21px so với các dòng khác, mất tiêu chí «Dòng và cột thẳng hàng» của khuôn Danh sách khung. Trả về cho bước cài đặt.
