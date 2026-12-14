@@ -4,6 +4,8 @@
 // tests/e2e-db/nhap-excel.spec.ts:1293 waits for on a CI runner. Through the real handlers of /api/v1/imports, the
 // identity door and withCompany under the API role, on this lane's Postgres.
 import pg from "pg";
+import { writeFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -114,11 +116,12 @@ describe("Áp writes a batch per batch, not per row", () => {
       )
     ).rows.map((r) => r.value);
     const ROWS = 1000;
-    const headers = ["Mã căn", "Giá bán", "Ghi chú riêng"];
+    const headers = ["Mã căn", "Giá bán", "Ghi chú riêng", "Ghi chú thêm"];
     const rows = Array.from({ length: ROWS }, (_, i) => [
       i < codes.length ? codes[i]! : `CHO-${String(i).padStart(4, "0")}`,
       String(4_000_000_000 + i * 1_000_000),
       `ghi chú ${i}`,
+      `thêm ${i}`,
     ]);
     const choices = NO_CHOICES;
     const pv = await h.preview(req(`${URL_}/preview`, "POST", { headers, rows, choices }, cookie));
@@ -183,22 +186,27 @@ describe("Áp writes a batch per batch, not per row", () => {
       [id],
     );
     expect(Number(written.rows[0]!.n)).toBe(ROWS);
+    // AP_SO_DO=<file> keeps the per-batch numbers there, for the record's evidence.
+    const soDo = process.env["AP_SO_DO"];
+    if (soDo) writeFileSync(soDo, `${JSON.stringify(per)}\n`);
     // Half the codes are not in the catalog: each batch looks its pending units up in one read, not one per code.
     for (const [b, p] of per.entries())
       expect(p.pendingByCode, `batch ${b}: pending units read by code`).toBeLessThanOrEqual(1);
     // And that one read does not run once per code inside the database either (a subquery for each code): its time stays
-    // a small part of a batch with no pending unit at all, the first one, whatever the number of pending units.
+    // under half of the whole of batch 1, a batch of catalog codes only that reads no pending unit, run after batch 0 has
+    // warmed the connection; batches 2–4 read up to 500 pending units of the company.
     for (const [b, p] of per.entries())
       expect(
         p.pendingMs,
-        `batch ${b}: ms reading pending units by code, against ${Math.round(per[0]!.ms)} ms for batch 0`,
-      ).toBeLessThan(per[0]!.ms / 2);
-    // The new field's 1,000 values reach the listings in one write at the last batch, not one per cell.
+        `batch ${b}: ms reading pending units by code, against ${Math.round(per[1]!.ms)} ms for batch 1`,
+      ).toBeLessThan(per[1]!.ms / 2);
+    // The two new fields' 2,000 values reach the listings in one write at the last batch, not one per cell.
     expect(per.at(-1)!.customFields, "custom field writes of the last batch").toBe(1);
     const note = await w.db.owner.query<{ n: string }>(
-      `select count(*) as n from listings where import_run_id = $1 and custom_fields <> '{}'::jsonb`,
+      `select count(*) as n from listings
+        where import_run_id = $1 and (select count(*) from jsonb_object_keys(custom_fields)) = 2`,
       [id],
     );
-    expect(Number(note.rows[0]!.n), "every listing carries its note").toBe(ROWS);
+    expect(Number(note.rows[0]!.n), "listings carrying both new fields").toBe(ROWS);
   }, 600_000);
 });
