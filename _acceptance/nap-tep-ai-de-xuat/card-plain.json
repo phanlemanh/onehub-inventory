@@ -60,7 +60,7 @@
       "p": "KHÔNG đặt hạn mức số lần gọi theo sàn hay theo ngày — chờ số đo thật."
     }
   ],
-  "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau.",
+  "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau. Vùng mã (G cho phép 14/12): mô-đun nạp tệp, màn Nạp tệp, cửa nạp tệp của API, lớp AI, bộ đo AI, bài dò một cửa; thêm sổ màn của Nạp tệp, trang mẫu nhập, trang quyết định 0082, nhãn chữ (chỉ thêm) và mô tả mô-đun nạp tệp (gộp sau #306, #315); không chạm hồ sơ nhập Excel đã ký.",
   "coverage_plain": [
     {
       "i": 0,
