@@ -5,7 +5,7 @@ slug: cach-ly-don-nhan-dai
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 veto_state: mo
 veto_opened_at: 2026-12-14T14:58:00Z
 approved_by:
@@ -72,3 +72,11 @@ Bỏ quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳng,
 - Dọn trong ca (`finally`) và lưới cuối tệp (`afterAll`) không đo tách: bản sao chỉ bỏ dọn trong ca vẫn xanh ở AC-2 vì
   lưới bắt được — đúng thiết kế lưới; AC-2 đỏ khi bỏ cả hai.
 - Postgres đo: mỗi eval một Postgres dùng-rồi-bỏ của riêng nó (Docker), không trên làn đang dùng của dãy nào.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-15:
+  - Ngoài-1: Công cụ chấm của hồ sơ có thể gỡ khoá của một lượt chấm khác khi nó thoát sớm mà chưa giữ khoá.
+  - Ngoài-2: Một chiều đỏ của phép kiểm thứ nhất vẫn báo đạt khi cơ sở dữ liệu thử chết giữa chừng.
+  - Ngoài-3: Một lượt chấm bị dừng cứng để lại khoá và cơ sở dữ liệu thử tới 30 phút, có thể làm lượt sau chờ quá hạn.
+  - Ngoài-4: Chiều xanh của phép kiểm thứ hai có thể đạt khi bài thử hỏng trước lúc tạo cơ sở nào.
+  - Ngoài-5: Trên máy quá tải, bài thử có thể báo sai lý do khi chỉ hết 60 giây chờ.
+  - Ngoài-6: Chiều xanh của phép kiểm thứ tư chỉ thấy tên các ca, không thấy từng ca đã qua.
+  - Ngoài-7: Chiều xanh của phép kiểm thứ hai chỉ khẳng định không có tên mới, thiếu đối chứng trong cùng lượt.
