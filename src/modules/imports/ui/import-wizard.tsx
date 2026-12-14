@@ -45,6 +45,7 @@ import {
 import type { LearnedItem } from "../learned";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
+import { hasColumnsToAsk, type Suggestion } from "../suggestion";
 import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, type MarkedTable } from "../table";
 import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
@@ -159,6 +160,37 @@ export function ImportWizard({
   // Only the newest preview may land: a press of another sheet, header row or choice before the earlier answer came back
   // makes that answer stale, and a stale one would show one table's marks over another's rows (row NT-A, round 4).
   const asked = useRef(0);
+
+  // Row NT-E: the machine's guess, asked once per file when the column step first opens with a column the three tiers
+  // leave open. A new file asks again; a new sheet or header row of the same file clears the guess and does not. An
+  // answer that comes back after the file or its shape changed belongs to another table and is dropped.
+  const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
+  const [dismissed, setDismissed] = useState<ReadonlySet<number>>(new Set());
+  const guessAsked = useRef(false);
+  const guessFor = useRef(0);
+  const forgetGuess = () => {
+    guessFor.current += 1;
+    setSuggestions([]);
+    setDismissed(new Set());
+  };
+  useEffect(() => {
+    if (step !== 2 || !marked || !table || guessAsked.current) return;
+    if (!hasColumnsToAsk(marked.columns)) return;
+    guessAsked.current = true;
+    const mine = guessFor.current;
+    void answer<{ suggestions?: Suggestion[] }>(
+      fetch("/api/v1/imports/suggest", {
+        method: "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ headers: table.headers, rows: table.rows, choices }),
+      }),
+    ).then((r) => {
+      // Any failure leaves the step as the three tiers drew it: no banner, no warning (AC-7).
+      if (mine !== guessFor.current || r.status !== 200) return;
+      if (Array.isArray(r.body?.suggestions)) setSuggestions(r.body.suggestions);
+    });
+  }, [step, marked, table, choices]);
+
   const refresh = useCallback(async (t: Table, c: Choices, keep: Banner = null) => {
     const mine = ++asked.current;
     setBusy(true);
@@ -189,6 +221,7 @@ export function ImportWizard({
   /** Build the table of one shape of the file and read the preview again from fresh choices (row NT-A, AC-2). */
   async function applyShape(sheets: BookSheet[], fileName: string, next: Shape) {
     asked.current += 1;
+    forgetGuess();
     setBusy(false);
     setShape(next);
     setShapeProblem(null);
@@ -215,6 +248,8 @@ export function ImportWizard({
 
   async function onFile(file: File) {
     asked.current += 1;
+    forgetGuess();
+    guessAsked.current = false;
     setProblem(null);
     setShapeProblem(null);
     setBook(null);
@@ -439,6 +474,9 @@ export function ImportWizard({
                 choices={choices}
                 choose={choose}
                 {...(table.borrowed ? { borrowed: table.borrowed } : {})}
+                suggestions={suggestions}
+                dismissed={dismissed}
+                onDismiss={(i) => setDismissed((d) => new Set([...d, i]))}
               />
             ) : null}
             {step === 3 && marked ? (

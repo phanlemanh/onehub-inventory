@@ -21,3 +21,26 @@ AssertionError: expected [ { index: 3, …(2) }, …(2) ] to deeply equal []
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 AssertionError: expected [ 'header', 'inputTokens', …(5) ] to deeply equal [ 'inputTokens', 'kept', 'ms', …(3) ]
       Tests  1 failed | 6 skipped (7)
+
+# E3 — chiều đỏ, 2026-12-14T15:13:38Z
+# 1) wizard và column-mapping về HEAD (chữ mới giữ); 2) bỏ chốt thế hệ tệp, chạy ca tệp cũ; 3) bỏ tự mở khối trường riêng, chạy (9)
+     × (1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks 1099ms
+     × (2) each guess carries the mark, the field it names, its reason and its presses 1035ms
+     × (3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing 1032ms
+     × (4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it 1031ms
+     × (5) a guess that comes after the person chose that column is not shown 1028ms
+     × (6) a new header row drops the guesses and asks nothing more; going back without a change keeps them 1035ms
+     × (7) on a tie row the tier's words stay and the press of the guessed field stands first 1027ms
+     × (8) a standard guess on a column kept as a custom field asks nothing more and sends nothing unless pressed 1028ms
+     × (9) the custom fold opens by itself when it holds a guess; the other folds stay closed 1028ms
+     × an answer for the first file that comes after a second file was chosen is never drawn on the second 1029ms
+     × two presses of «yes» for one standard field leave the second column for the preview to block 1032ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  11 failed (11)
+     × an answer for the first file that comes after a second file was chosen is never drawn on the second 148ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 10 skipped (11)
+      Tests  1 passed | 10 skipped (11)
+     × (9) the custom fold opens by itself when it holds a guess; the other folds stay closed 1109ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 10 skipped (11)

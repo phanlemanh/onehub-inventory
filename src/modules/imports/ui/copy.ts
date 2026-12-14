@@ -208,6 +208,11 @@ export const MAPPING_COPY = {
   noColumn: "Tệp không có",
   open: (n: number) => (n === 0 ? "Không còn câu nào" : `Còn ${n} câu`),
   fixedTag: "Máy sửa",
+  // Row NT-E: the mark of a suggestion from Claude, beside the three tiers' own marks.
+  guessTag: "Máy đoán",
+  guessYes: "Đúng",
+  guessNo: "Không phải",
+  guessLine: (meaning: string, reason: string) => `${meaning} — ${reason}`,
   askTag: "Cần người",
   keepTag: "Giữ nguyên",
   blockTag: "Chặn",
@@ -271,6 +276,7 @@ export const MAPPING_COPY = {
   sharedFieldFull: `Hai cột cùng vào một ${word("CustomField")} mà ${word("Company")} đã đủ ${FIELD_LIMIT} ${word("CustomField")} — bỏ một cột.`,
   keepNamed: (name: string) => `Giữ với tên «${name}»`,
   savedAs: (name: string) => `lưu tên «${name}»`,
+  guessCustom: (name: string, kind: string) => `${label("CustomField")} «${name}» · ${kind}`,
   kinds: {
     text: "Chữ",
     number: "Số",

@@ -1,0 +1,393 @@
+// @vitest-environment jsdom
+// E3 of row NT-E (nap-tep-ai-de-xuat): the machine's guess on the real import screen. The reader is real; the server is
+// a fake whose preview is the real markTable and whose /suggest answers what each case sets. One call per file, the
+// mark and its two presses, a press that becomes the person's choice, every failure drawn as no guess at all, a guess
+// that never covers a choice already made, a guess dropped with the shape it was made for, the tie row's order, a soft
+// guess on a column the tiers already keep, and the custom fold that opens by itself.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { label } from "@/modules/company-config";
+import { SessionRoles } from "@/modules/identity/ui";
+import {
+  markTable,
+  TARGET_CONCEPT,
+  type Choices,
+  type LayerView,
+  type Suggestion,
+} from "@/modules/imports";
+import { ImportWizard } from "@/modules/imports/ui";
+import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
+
+const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+// 0 unit code, 1 price, 2 a header hint (one candidate), 3 a new number field, 4 a header hint, 5 a new text field.
+const CSV = [
+  "Mã căn,Giá chào,Hướng BC,Phí QL,Sổ,Ghi chú",
+  'A1-01,"4,65 tỷ",Đông,15000,Đã có,gọi trước',
+  'A1-02,"3,9 tỷ",Tây,12000,Chờ sổ,',
+].join("\n");
+// The three tiers settle every column of this one: nothing to ask.
+const SETTLED = ["Mã căn,Giá chào", 'A1-01,"4,65 tỷ"'].join("\n");
+
+const HINT: Suggestion = {
+  index: 2,
+  meaning: { standard: "Unit.directionFaces" },
+  reason: "Đông, Tây là hướng.",
+};
+const FEE: Suggestion = {
+  index: 3,
+  meaning: { custom: { name: "Phí quản lý", kind: "number", options: [] } },
+  reason: "Số tiền mỗi tháng.",
+};
+const PAPERS: Suggestion = {
+  index: 4,
+  meaning: { standard: "Listing.legalStatus" },
+  reason: "Tình trạng sổ.",
+};
+const NOTE: Suggestion = {
+  index: 5,
+  meaning: { standard: "Listing.occupantType" },
+  reason: "Câu về người ở.",
+};
+const ALL = [HINT, FEE, PAPERS, NOTE];
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+type Body = { headers: string[]; rows: string[][]; choices: Choices };
+type Reply = (body: Body) => Promise<Response>;
+
+/** The fake server. `reply` answers /suggest; by default every guess of ALL. */
+function server(reply: Reply = async () => Response.json({ suggestions: ALL })) {
+  const previews: Body[] = [];
+  const asks: Body[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (!init?.method || init.method === "GET") return Response.json([]);
+      const body = JSON.parse(String(init.body)) as Body;
+      if (url.endsWith("/preview")) {
+        previews.push(body);
+        return Response.json(
+          markTable(
+            { headers: body.headers, rows: body.rows },
+            { layer: LAYER, today: "2026-12-14", units: new Map(), listed: new Set() },
+            body.choices,
+          ),
+        );
+      }
+      if (url.endsWith("/suggest")) {
+        asks.push(body);
+        return reply(body);
+      }
+      return Response.json({}, { status: 404 });
+    }),
+  );
+  return { previews, asks };
+}
+
+const mount = () =>
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <ImportWizard />
+    </SessionRoles>,
+  );
+
+async function pickFile(name: string, text: string) {
+  const input = screen.getByLabelText(C.drop) as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(input, { target: { files: [new File([text], name)] } });
+  });
+}
+const nextButton = () => screen.getByRole("button", { name: new RegExp(`^${C.next}`) });
+const stepTwo = () =>
+  waitFor(() => {
+    const s = document.querySelector('[data-slot="ghep-cot-chuan"]');
+    if (!s) throw new Error("no column step");
+    return s as HTMLElement;
+  });
+
+async function openStep(s: ReturnType<typeof server>, text = CSV, name = "hang.csv") {
+  await pickFile(name, text);
+  await waitFor(() => expect(s.previews.length).toBeGreaterThan(0));
+  fireEvent.click(nextButton());
+  return stepTwo();
+}
+const marks = () => [...document.querySelectorAll<HTMLElement>('[data-source="may-doan"]')];
+const markOf = (index: number) =>
+  document.querySelector<HTMLElement>(`[data-col="${index}"] [data-source="may-doan"]`);
+const rowOf = (index: number) => document.querySelector<HTMLElement>(`[data-col="${index}"]`)!;
+const asksLeft = (step: HTMLElement) =>
+  Number(/\d+/.exec(step.querySelector('[data-slot="con-cau"]')!.textContent ?? "")?.[0] ?? 0);
+const folds = () => [...document.querySelectorAll<HTMLButtonElement>('[data-slot="goi-cot"]')];
+const fold = (head: string) => folds().find((b) => b.textContent?.includes(head))!;
+const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
+
+describe("nap-tep-ai-man (E3)", () => {
+  it("(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks", async () => {
+    const s = server();
+    mount();
+    const step = await openStep(s);
+    await waitFor(() => expect(marks().length).toBeGreaterThan(0));
+    expect(s.asks).toHaveLength(1);
+    expect(s.asks[0]!.headers).toEqual(CSV.split("\n")[0]!.split(","));
+    await act(async () => fireEvent.click(within(rowOf(4)).getByRole("button", { name: M.yes })));
+    await waitFor(() => expect(s.previews.length).toBeGreaterThan(1));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.pickHeader(2) })));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    await flush();
+    expect(s.asks).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await openStep(s, CSV, "hang-2.csv");
+    await waitFor(() => expect(s.asks).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await openStep(s, SETTLED, "gon.csv");
+    await flush();
+    expect(s.asks).toHaveLength(2);
+    expect(step).toBeTruthy();
+  });
+
+  it("(2) each guess carries the mark, the field it names, its reason and its presses", async () => {
+    const s = server();
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    for (const g of ALL) {
+      const m = markOf(g.index)!;
+      expect(m.textContent).toContain(M.guessTag);
+      expect(m.textContent).toContain(g.reason);
+    }
+    expect(markOf(3)!.textContent).toContain(M.guessCustom("Phí quản lý", M.kinds.number));
+    expect(markOf(2)!.textContent).toContain(label(TARGET_CONCEPT["Unit.directionFaces"]));
+    for (const i of [3, 5]) {
+      const presses = within(markOf(i)!)
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+      expect(presses).toEqual([M.guessYes, M.guessNo]);
+    }
+  });
+
+  it("(3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing", async () => {
+    const s = server();
+    mount();
+    const step = await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    const before = asksLeft(step);
+    expect(s.previews.at(-1)!.choices.columns).toEqual({});
+    await act(async () => fireEvent.click(within(rowOf(4)).getAllByRole("button")[0]!));
+    await waitFor(() => expect(asksLeft(step)).toBe(before - 1));
+    expect(s.previews.at(-1)!.choices.columns[4]).toEqual({
+      target: { standard: "Listing.legalStatus" },
+    });
+    await act(async () =>
+      fireEvent.click(within(markOf(3)!).getByRole("button", { name: M.guessYes })),
+    );
+    await waitFor(() =>
+      expect(s.previews.at(-1)!.choices.columns[3]).toEqual({
+        target: { newField: { name: "Phí quản lý", kind: "number", options: [] } },
+      }),
+    );
+    const sent = s.previews.length;
+    await act(async () =>
+      fireEvent.click(within(markOf(5)!).getByRole("button", { name: M.guessNo })),
+    );
+    expect(markOf(5)).toBeNull();
+    expect(s.previews).toHaveLength(sent);
+    expect(s.previews.at(-1)!.choices.columns[5]).toBeUndefined();
+    expect(markOf(2)).not.toBeNull();
+    expect(s.previews.at(-1)!.choices.columns[2]).toBeUndefined();
+  });
+
+  it("(4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it", async () => {
+    const replies: Reply[] = [
+      async () => Response.json({ suggestions: [] }),
+      async () => Response.json({ error: "server-error" }, { status: 500 }),
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+      () => new Promise<Response>(() => {}),
+    ];
+    for (const reply of replies) {
+      const s = server(reply);
+      mount();
+      const step = await openStep(s);
+      await waitFor(() => expect(s.asks).toHaveLength(1));
+      await flush();
+      expect(marks()).toHaveLength(0);
+      expect(step.querySelectorAll('[role="alert"]')).toHaveLength(0);
+      expect(document.querySelectorAll('[role="alertdialog"], [role="dialog"]')).toHaveLength(0);
+      expect((nextButton() as HTMLButtonElement).disabled).toBe(false);
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("(5) a guess that comes after the person chose that column is not shown", async () => {
+    let release: (r: Response) => void = () => {};
+    const s = server(() => new Promise<Response>((r) => (release = r)));
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(s.asks).toHaveLength(1));
+    await act(async () => fireEvent.click(within(rowOf(4)).getByRole("button", { name: M.yes })));
+    await waitFor(() => expect(s.previews.at(-1)!.choices.columns[4]).toBeDefined());
+    await act(async () => release(Response.json({ suggestions: ALL })));
+    await waitFor(() => expect(marks().length).toBe(ALL.length - 1));
+    expect(markOf(4)).toBeNull();
+  });
+
+  it("(6) a new header row drops the guesses and asks nothing more; going back without a change keeps them", async () => {
+    const s = server();
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    expect(marks()).toHaveLength(ALL.length);
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.pickHeader(2) })));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    await flush();
+    expect([marks().length, s.asks.length]).toEqual([0, 1]);
+  });
+
+  it("(7) on a tie row the tier's words stay and the press of the guessed field stands first", async () => {
+    const other: Suggestion = {
+      index: 2,
+      meaning: { standard: "Unit.floor" },
+      reason: "Thử một trường khác.",
+    };
+    const s = server(async () => Response.json({ suggestions: [other] }));
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(markOf(2)).not.toBeNull());
+    const row = rowOf(2);
+    const hinted = label(TARGET_CONCEPT["Unit.directionFaces"]);
+    expect(row.textContent).toContain(M.why["header-hint"](hinted));
+    const presses = within(row)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(presses[0]).toBe(M.otherIs(label(TARGET_CONCEPT["Unit.floor"])));
+    expect(presses).toContain(M.otherIs(hinted));
+    // Control: a guess that agrees with the tier keeps the tier's own order.
+    cleanup();
+    vi.unstubAllGlobals();
+    const t = server(async () => Response.json({ suggestions: [HINT] }));
+    mount();
+    await openStep(t);
+    await waitFor(() => expect(markOf(2)).not.toBeNull());
+    expect(
+      within(rowOf(2))
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([M.yes, M.notThis]);
+  });
+
+  it("(8) a standard guess on a column kept as a custom field asks nothing more and sends nothing unless pressed", async () => {
+    const base = server(async () => Response.json({ suggestions: [] }));
+    mount();
+    const plain = await openStep(base);
+    await waitFor(() => expect(base.asks).toHaveLength(1));
+    const n = asksLeft(plain);
+    cleanup();
+    vi.unstubAllGlobals();
+    const s = server(async () => Response.json({ suggestions: [NOTE] }));
+    mount();
+    const step = await openStep(s);
+    await waitFor(() => expect(markOf(5)).not.toBeNull());
+    expect(asksLeft(step)).toBe(n);
+    expect((nextButton() as HTMLButtonElement).disabled).toBe(false);
+    expect(s.previews.at(-1)!.choices.columns[5]).toBeUndefined();
+    await act(async () =>
+      fireEvent.click(within(markOf(5)!).getByRole("button", { name: M.guessYes })),
+    );
+    await waitFor(() =>
+      expect(s.previews.at(-1)!.choices.columns[5]).toEqual({
+        target: { standard: "Listing.occupantType" },
+      }),
+    );
+  });
+
+  it("(9) the custom fold opens by itself when it holds a guess; the other folds stay closed", async () => {
+    const s = server(async () => Response.json({ suggestions: [FEE] }));
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(markOf(3)).not.toBeNull());
+    const custom = fold(M.customHint);
+    expect(custom.getAttribute("aria-expanded")).toBe("true");
+    for (const other of folds().filter((b) => b !== custom))
+      expect(other.getAttribute("aria-expanded")).toBe("false");
+    // Control: with no guess the custom fold stays closed.
+    cleanup();
+    vi.unstubAllGlobals();
+    const t = server(async () => Response.json({ error: "server-error" }, { status: 500 }));
+    mount();
+    await openStep(t);
+    await waitFor(() => expect(t.asks).toHaveLength(1));
+    await flush();
+    expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("an answer for the first file that comes after a second file was chosen is never drawn on the second", async () => {
+    let releaseFirst: (r: Response) => void = () => {};
+    let n = 0;
+    const s = server(() =>
+      ++n === 1
+        ? new Promise<Response>((r) => (releaseFirst = r))
+        : Promise.resolve(Response.json({ suggestions: [] })),
+    );
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(s.asks).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await openStep(s, CSV, "hang-b.csv");
+    await waitFor(() => expect(s.asks).toHaveLength(2));
+    await act(async () => releaseFirst(Response.json({ suggestions: ALL })));
+    await flush();
+    expect(marks()).toHaveLength(0);
+  });
+
+  it("two presses of «yes» for one standard field leave the second column for the preview to block", async () => {
+    const twin: Suggestion = {
+      index: 5,
+      meaning: { standard: "Unit.directionFaces" },
+      reason: "Cũng là hướng.",
+    };
+    const s = server(async () => Response.json({ suggestions: [HINT, twin] }));
+    mount();
+    const step = await openStep(s);
+    await waitFor(() => expect(markOf(5)).not.toBeNull());
+    await act(async () => fireEvent.click(within(rowOf(2)).getAllByRole("button")[0]!));
+    await waitFor(() => expect(s.previews.at(-1)!.choices.columns[2]).toBeDefined());
+    await act(async () =>
+      fireEvent.click(within(markOf(5)!).getByRole("button", { name: M.guessYes })),
+    );
+    await waitFor(() => expect(s.previews.at(-1)!.choices.columns[5]).toBeDefined());
+    await waitFor(() => expect(step.textContent).toContain(M.why["same-target"]));
+  });
+});
