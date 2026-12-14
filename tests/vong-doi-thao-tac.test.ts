@@ -73,6 +73,8 @@ const PARTS = [
   "_acceptance/chep-cho-khach/decisions.jsonl",
   // Row 1x: row 19b's scope gate holds the fee version that is never edited nor removed.
   "_acceptance/lich-su-muc-thue-phi/decisions.jsonl",
+  // Row 18a: its scope gate holds the handover no one removes (Hỏi-D).
+  "_acceptance/khoa-nguoi-ban-giao/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -198,8 +200,8 @@ describe("may-thay-man-hien", () => {
       // Row 19a: the entity of each screen's entry action (planned until its S3).
       roles: ["Member"],
       "admin-log": ["AdminEvent"],
-      // Row 18a: planned until its S3, the handover screen shows no record yet.
-      handover: [],
+      // Row 18a: the handover screen shows the handovers of the locked people.
+      handover: ["MemberHandover"],
     };
     const screens = table(ROOT).screens;
     expect(Object.keys(screens).length).toBe(16);
@@ -950,7 +952,9 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "chep-cho-khach#d-20261211T061420Z-43")).toHaveLength(1);
     // Row 19b's scope gate of 29/11 holds the fee version no one edits or removes (declared by row 1x).
     expect(refs.filter((r) => r === "lich-su-muc-thue-phi#d-20261129T121623Z-48")).toHaveLength(2);
-    expect(refs).toHaveLength(15);
+    // Row 18a's answer to Hỏi-D of 14/12 holds the handover no one removes.
+    expect(refs.filter((r) => r === "khoa-nguoi-ban-giao#d-20261214T022851Z-53")).toHaveLength(1);
+    expect(refs).toHaveLength(16);
   });
 });
 
