@@ -1,0 +1,42 @@
+schema_version: 1
+feature_slug: cach-ly-don-nhan-dai
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Mỗi eval dựng một Postgres
+# dùng-rồi-bỏ của riêng nó (container onehub-inventory-db-cldn<pid>, cổng do Docker cấp, gỡ khi thoát), mỗi lần một eval
+# dưới khoá thư mục của hồ sơ — tên cơ sở hiện ra trong lượt là của lượt, xoá chúng không đụng ai.
+# Chiều đỏ chạy một bản sao bị phá của chính tệp bài ở .acceptance-runs/cach-ly-don-nhan-dai/ (đường nhập tuyệt đối,
+# cấu hình vitest tạm), mỗi lần phá đúng một chỗ sửa và kiểm lần phá thật sự đổi tệp. Bộ chạy «không từ chối, không dọn»
+# là bản sao của db/scripts/cach-ly.sh với TEN_TOI_DA=999, bỏ dòng `trap cleanup EXIT` và `trap 'exit 143' TERM` —
+# cũng kiểm từng lần thay thật sự đổi tệp. Chờ theo sự kiện, không ngủ cố định.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E1
+    long_running: 6
+    paths: ["tests/db/cach-ly-hai-luot.db.test.ts", "db/scripts/cach-ly.sh", "_acceptance/cach-ly-don-nhan-dai/rang/**"]
+    expected: "exit 0. Chiều xanh: trên Postgres riêng, chay.sh tạo sẵn cơ sở cach_ly_ + 55 chữ 'a', chạy ca 'ten-co-so-nhap' của tệp bài với db/scripts/cach-ly.sh → vitest thoát 0, và sau ca cơ sở đặt sẵn vẫn có trong pg_database (không thì 'chay.sh E1: bài xoá cơ sở không phải của nó'). Chiều đỏ: bản sao tệp bài với nhãn bước 3 trả về \"a\".repeat(60) (thiếu lần thay thì 'chay.sh E1: bản phá không đổi tệp'), cùng cơ sở đặt sẵn → vitest thoát khác 0 và output có 'ten-co-so-nhap: còn cơ sở mang nhãn dài' (không thì 'chay.sh E1: chiều đỏ không đỏ đúng lời'), và cơ sở đặt sẵn vẫn còn (không thì 'chay.sh E1: bản phá xoá cơ sở không phải của nó'). Chiều đỏ 2 trên cùng cơ sở đặt sẵn: bản sao với ownNames chọn mọi tên có tiền tố, quên điều kiện của mình → sau ca cơ sở đặt sẵn mất và chay.sh in 'chay.sh E1: bản phá 2 xoá cơ sở không phải của nó — đúng chiều đỏ' (cơ sở còn thì 'chay.sh E1: chiều đỏ 2 không xoá cơ sở đặt sẵn — phép kiểm không phân biệt')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E2
+    long_running: 15
+    paths: ["tests/db/cach-ly-hai-luot.db.test.ts", "db/scripts/cach-ly.sh", "_acceptance/cach-ly-don-nhan-dai/rang/**"]
+    expected: "exit 0. Chiều xanh: trên Postgres riêng, chụp danh sách tên cach_ly_%, chạy ca 'ten-co-so-nhap' và 'nhan-vua-dai' của tệp bài với bộ chạy không từ chối không dọn (vitest được phép đỏ — bộ chạy hỏng), chụp lại → không có tên nào mới (không thì 'chay.sh E2: còn cơ sở bài tạo: <tên>'). Chiều đỏ: bản sao tệp bài với hàm dropOwn thành không làm gì (thiếu lần thay thì 'chay.sh E2: bản phá không đổi tệp'), cùng bộ chạy → output của chay.sh có 'chay.sh E2: còn cơ sở bài tạo:' và các tên mới có đủ ba dáng AC-2 kê, mỗi dáng ít nhất một tên: cach_ly_t<số> + chữ a dài đúng 63 ký tự (nhãn dài bị cắt), cach_ly_t<số> + chữ b + '_' (nhãn 25 ký tự), cach_ly_p<số>_ (bước không nhãn bị dừng) — thiếu dáng nào thì 'chay.sh E2: chiều đỏ thiếu dáng <dáng>'; chay.sh tự xoá đúng các tên mới ấy sau khi đo."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E3
+    long_running: 2
+    paths: ["tests/db/cach-ly-hai-luot.db.test.ts", "_acceptance/cach-ly-don-nhan-dai/rang/**"]
+    expected: "exit 0. Chiều xanh: ca 'ten-cua-minh' của tệp bài chạy chính hàm ownNames mà dropOwn và afterAll dùng để chọn tên cần xoá, trên ma trận 11 tên viết trước với dấu t123 và pid 456: nhận cach_ly_t123_lanh, cach_ly_t123 + chữ a tới 63 ký tự, cach_ly_t123d_lanh, cach_ly_p456_lanh; từ chối cach_ly_t1234_lanh, cach_ly_t12_lanh, cach_ly_p4567_lanh, cach_ly_p45_lanh, cach_ly_lanh, cach_ly_ + 55 chữ a, cachxlyxt123_lanh; ma trận khai đúng 11 dòng (bớt dòng thì đỏ) → vitest thoát 0. Chiều đỏ: bản sao với isOwn bỏ điều kiện ký tự kế không phải chữ số (thiếu lần thay thì 'chay.sh E3: bản phá không đổi tệp') → vitest thoát khác 0 và output có 'ten-cua-minh: nhận nhầm cach_ly_t1234_lanh'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/cach-ly-don-nhan-dai/rang/chay.sh E4
+    long_running: 20
+    paths: ["tests/db/cach-ly-hai-luot.db.test.ts", "db/scripts/cach-ly.sh", "db/scripts/psql.sh", "db/scripts/migrate.sh", "db/migrations/**", "db/tests/**", "_acceptance/cach-ly-don-nhan-dai/rang/**"]
+    expected: "exit 0. Chiều xanh: cả tệp bài với db/scripts/cach-ly.sh → vitest thoát 0 và báo cáo verbose có tên đủ tám ca: 'two untagged runs on one lane at the same time both pass', 'a name over 63 is refused', 'three runs stopped mid-way leave nothing', 'is refused within 20 s and that session lives on', 'co-so-sot-khong-phien', 'nhan-vua-dai', 'so-phien-khong-doc-duoc', 'ten-cua-minh' (thiếu ca nào thì 'chay.sh E4: thiếu ca <tên>'). Chiều đỏ: ca 'ten-co-so-nhap' của cùng tệp với bộ chạy không từ chối không dọn → vitest thoát khác 0 và output có 'ten-co-so-nhap: tên quá 63 ký tự không bị từ chối' (không thì 'chay.sh E4: chiều đỏ không đỏ đúng lời'); chay.sh xoá các tên cach_ly_% mới sau lượt đỏ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
