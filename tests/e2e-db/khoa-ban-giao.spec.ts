@@ -405,6 +405,52 @@ test("hoan-tac-tren-man", async ({ page }, info) => {
   await expect(button(page, HAND_OVER, c.p["LA"]!)).toBeVisible();
 });
 
+// ---- E9 · khoa-lai-ban-giao-lai (AC-6, found by round 1) ------------------------------------------------------------
+// A member locked, handed over, unlocked, given one more unit and locked again keeps something again: the row says what
+// they keep now and offers «Bàn giao» (AC-6), and the earlier handover can still be undone.
+
+test("khoa-lai-ban-giao-lai", async ({ page }, info) => {
+  const c = await company(info, "khoa-lai", {
+    AD: ["CompanyAdmin"],
+    TL: ["TeamLead"],
+    LA: ["ListAgent"],
+    LC: ["ListAgent"],
+    BA: ["BuyerAgent"],
+  });
+  await keeps(c, "LA", 2, 1);
+  await lock(c, "AD", "LA");
+  await signIn(page, c.p["TL"]!, HANDOVER);
+  await handOver(page, c);
+  await owner.query(
+    "update company_members set locked_at = null, locked_by = null where company_id = $1 and user_id = $2",
+    [c.id, c.p["LA"]!.id],
+  );
+  await keeps(c, "LA", 1, 0);
+  await lock(c, "AD", "LA");
+  await page.reload();
+  await expect(page.locator('[data-state="ready"]')).toBeVisible();
+  const row = page.locator(`[data-handover="${c.p["LA"]!.name}"]`);
+  await expect(
+    row.getByText(HANDOVER_COPY.keeps(1, 0), { exact: true }),
+    "khoa-lai-ban-giao-lai: dòng không nêu căn đang giữ",
+  ).toBeVisible();
+  await expect(
+    button(page, HAND_OVER, c.p["LA"]!),
+    "khoa-lai-ban-giao-lai: dòng không có nút Bàn giao",
+  ).toBeVisible();
+  await expect(button(page, UNDO, c.p["LA"]!)).toBeVisible();
+  // The second handover goes through and leaves the member nothing.
+  await button(page, HAND_OVER, c.p["LA"]!).click();
+  await choose(page, LISTINGS_TO, c.p["LC"]!);
+  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  const left = await owner.query<{ n: number }>(
+    "select count(*)::int as n from listings where company_id = $1 and list_agent_user_id = $2",
+    [c.id, c.p["LA"]!.id],
+  );
+  expect(left.rows[0]!.n, "khoa-lai-ban-giao-lai: căn mới còn đứng tên người đã khoá").toBe(0);
+});
+
 // ---- E16 · axe-sang-toi -------------------------------------------------------------------------------------------
 
 test("axe-sang-toi", async ({ page }, info) => {

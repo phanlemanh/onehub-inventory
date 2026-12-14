@@ -63,7 +63,7 @@ case "${1:-}" in
   E7b) PWDB --grep "mo-khoa-tren-man" ;;
   E8) V src/modules/identity/handover-http.test.ts -t "hands over" \
       && VDB "$MAIN" "$BREAK" -t "ban-giao-tron|pha-thu-ban-giao-thieu-khach" ;;
-  E9) PWDB --grep "ban-giao-tren-man" ;;
+  E9) PWDB --grep "ban-giao-tren-man|khoa-lai-ban-giao-lai" ;;
   E10) VDB "$MAIN" -t "nguoi-nhan-hop-le|danh-sach-chon-bo-nguoi-khoa" ;;
   E10b) PWDB --grep "o-chon-bo-nguoi-khoa" ;;
   E11) V src/modules/identity/handover-http.test.ts -t "undoes" \
