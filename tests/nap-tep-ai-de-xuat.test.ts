@@ -1,9 +1,22 @@
 // E1 of row NT-E (nap-tep-ai-de-xuat): the pure parts of the column guess — the redaction rule, the columns sent, the
 // model call and the guard on its answer — run on their real functions with a fake client. Every case is written
 // before the code; each matrix has one assertion per case.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import type { ColumnMatch, ColumnWhy } from "@/modules/imports";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
+import { columnsToAsk, EXAMPLE_LENGTH, EXAMPLE_LIMIT } from "@/modules/imports/suggest";
+
+vi.mock("server-only", () => ({}));
+
+const col = (index: number, why: ColumnWhy, header = `Cột ${index + 1}`): ColumnMatch => ({
+  index,
+  header,
+  target: null,
+  mark: "ask",
+  why,
+  learnLabel: null,
+});
 
 describe("redaction", () => {
   const masked: [string, string, string][] = [
@@ -44,5 +57,86 @@ describe("redaction", () => {
       expect([h, isPersonHeader(h)]).toEqual([h, true]);
     for (const h of ["Giá TT", "Phí QL", "Ghi chú", "Sổ", "DT"])
       expect([h, isPersonHeader(h)]).toEqual([h, false]);
+  });
+});
+
+describe("columns sent", () => {
+  const sent: ColumnWhy[] = [
+    "value-tie",
+    "header-hint",
+    "unknown",
+    "target-retired",
+    "new-field",
+    "code-part",
+    "field-overflow",
+  ];
+  const kept: ColumnWhy[] = [
+    "template",
+    "company-label",
+    "standard-label",
+    "header-dictionary",
+    "value-guess",
+    "composed",
+    "chosen",
+    "owner-column",
+    "sequence",
+    "empty-column",
+  ];
+  const rows = [["x"], ["y"]];
+  for (const why of sent)
+    it(`sends a column the tiers left as ${why}`, () =>
+      expect(columnsToAsk([col(0, why)], rows).map((c) => c.why)).toEqual([why]));
+  for (const why of kept)
+    it(`never sends a column the tiers settled as ${why}`, () =>
+      expect(columnsToAsk([col(0, why)], rows)).toEqual([]));
+  it("sends nothing for a table with no open column", () =>
+    expect(columnsToAsk([col(0, "template"), col(1, "header-dictionary")], rows)).toEqual([]));
+
+  it("sends at most eight distinct values, each cut to sixty characters, empty and error cells left out", () => {
+    const cells = [
+      "",
+      "   ",
+      "#N/A",
+      "a1",
+      "a1",
+      "a2",
+      "a3",
+      "a4",
+      "a5",
+      "a6",
+      "a7",
+      "a8",
+      "a9",
+      "x".repeat(80),
+    ];
+    const [c] = columnsToAsk(
+      [col(0, "unknown")],
+      cells.map((v) => [v]),
+    );
+    expect(c!.values).toEqual(["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"]);
+    expect(EXAMPLE_LIMIT).toBe(8);
+    const [long] = columnsToAsk([col(0, "unknown")], [["x".repeat(80)]]);
+    expect(long!.values[0]).toHaveLength(EXAMPLE_LENGTH);
+    expect(EXAMPLE_LENGTH).toBe(60);
+  });
+
+  it("sends the header and no value for a column about a person", () => {
+    const [c] = columnsToAsk([col(0, "unknown", "Tên khách")], [["anh Bảo"], ["chị Lan"]]);
+    expect(c).toEqual({ index: 0, header: "Tên khách", why: "unknown", values: [] });
+  });
+
+  it("masks the values it sends", () => {
+    const [c] = columnsToAsk([col(0, "new-field", "Ghi chú")], [["gọi 0900 000 012"]]);
+    expect(c!.values).toEqual(["gọi [SĐT]"]);
+  });
+
+  it("carries the candidates of a tie and nothing else", () => {
+    const tie = {
+      ...col(2, "value-tie", "Giá"),
+      candidates: ["Listing.listPrice", "Listing.closePrice"],
+    } as ColumnMatch;
+    const [c] = columnsToAsk([tie], [["", "", "3000"]]);
+    expect(Object.keys(c!).sort()).toEqual(["candidates", "header", "index", "values", "why"]);
+    expect(JSON.stringify({ columns: [c] }).startsWith('{"columns":')).toBe(true);
   });
 });
