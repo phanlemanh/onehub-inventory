@@ -12,13 +12,15 @@
 //
 // Without --phut (E7): `1Z-7 ok: <n> bài, 0 thiếu, 0 thừa, <k> lệch đã chạy riêng`, or `1Z-7 HONG: …` lines.
 // With --phut (E8): the minutes of each run and step, the level of each split run, then `1Z-8 ok: …` or `1Z-8 HONG: …`.
-// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban, doi-src (E7: HEAD as read differs
-// from the measured commit on one app file); mac-dinh, khong-ha, cham, bo-dong-so (E8: the ledger as read loses the lines
+// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban, doi-lock (E7: HEAD as read differs
+// from the measured commit on package-lock.json), doi-ten (E7: HEAD as read is a commit object made from HEAD with one
+// test file moved out of tests/, never on a branch); mac-dinh, khong-ha, cham, bo-dong-so (E8: the ledger as read loses the lines
 // that lower the default), bo-dong-ha (E8: the ledger as read loses only the decision that lowered it, d-…-28, and keeps
 // every line that merely names the move, such as the fix to this measure).
 // Exit 0 · 1 on HONG · 2 when the folder cannot be read. Plain Node; the report reader is tools/rerun_red's.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
@@ -34,23 +36,11 @@ const LENH = opt("--lenh", join(ROOT, "db/scripts/ci-db-chia-phan.sh"));
 const SO = opt("--so", join(HERE, "..", "decisions.jsonl"));
 const PHUT = args.includes("--phut");
 const PHA = opt("--pha", "");
-// Every file the measured runs read: a commit that differs from HEAD on one of them measured other tests or another app.
-// The app (src, next.config.ts), the schema (db/migrations), the scripts the chain calls and the test support count too.
-const READ = [
-  "src",
-  "next.config.ts",
-  "db/migrations",
-  "db/scripts",
-  "tests/support",
-  "tests/e2e-db",
-  "tests/e2e",
-  "tests/db",
-  "tools/e2e_templates",
-  "playwright.config.ts",
-  "playwright.db.config.ts",
-  "vitest.db.config.ts",
-];
-const isRead = (f) => READ.some((r) => f === r || f.startsWith(`${r}/`));
+// The measured commit may differ from HEAD only in the record (_acceptance/): anything else may change what the runs
+// test — the app, the schema, the screen register, the lockfile, a test file moved — and a list of what the runs read,
+// picked by hand, missed some of it twice (round 2 t2, round 3 t1/t2/t3). The one exception is ci-db-chia-phan.sh
+// differing in its default level only (AC-8; 1Z-8 checks the level).
+const isRecord = (f) => f.startsWith("_acceptance/");
 const RANK = { bo: 0, dat: 1, do: 2 };
 
 function fail(line) {
@@ -170,13 +160,46 @@ const list = (label, keys) => {
 };
 
 /** The file at the commit and at HEAD differ in the default level only. */
-function sameButDefault(commit, file) {
+const git = (argv, env = {}) =>
+  execFileSync("git", argv, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+    env: { ...process.env, ...env },
+  });
+
+/** doi-ten: a commit object made from HEAD with its first file under tests/e2e-db moved to khac/, on no branch; its own
+ * index file, so the working tree and the real index are not touched. */
+function movedOut() {
+  const index = join(tmpdir(), `so-tung-bai-doi-ten-${process.pid}.index`);
+  const env = {
+    GIT_INDEX_FILE: index,
+    GIT_AUTHOR_NAME: "doi-ten",
+    GIT_AUTHOR_EMAIL: "doi-ten@invalid",
+    GIT_COMMITTER_NAME: "doi-ten",
+    GIT_COMMITTER_EMAIL: "doi-ten@invalid",
+  };
+  try {
+    const [line] = git(["ls-tree", "-r", "HEAD", "--", "tests/e2e-db"]).split("\n");
+    const [meta, path] = line.split("\t");
+    const [mode, , blob] = meta.split(" ");
+    git(["read-tree", "HEAD"], env);
+    git(["update-index", "--force-remove", path], env);
+    git(["update-index", "--add", "--cacheinfo", `${mode},${blob},khac/${basename(path)}`], env);
+    const tree = git(["write-tree"], env).trim();
+    return git(["commit-tree", tree, "-p", "HEAD", "-m", "doi-ten"], env).trim();
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+
+function sameButDefault(commit, file, target = "HEAD") {
   const show = (rev) =>
     execFileSync("git", ["show", `${rev}:${file}`], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
       .replace(/CHIA_PHAN_CUNG_LUC:-\d/g, "CHIA_PHAN_CUNG_LUC:-N")
       .replace(/(CHIA_PHAN_CUNG_LUC [^\n]*\(default )\d\)/g, "$1N)");
   try {
-    return show(commit) === show("HEAD");
+    return show(commit) === show(target);
   } catch {
     return false;
   }
@@ -193,19 +216,13 @@ function e7() {
     problems.push(`1Z-7 HONG: commit differs: noi-duoi ${tail.dau.commit}, ${split.name} ${split.dau.commit}`);
   else if (/^[0-9a-f]{40}$/.test(tail.dau.commit ?? "")) {
     try {
-      const changed = execFileSync("git", ["diff", "--name-only", tail.dau.commit, "HEAD"], {
-        cwd: ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      })
-        .trim()
-        .split("\n")
-        .filter(Boolean);
-      if (PHA === "doi-src") changed.push("src/app/layout.tsx");
+      const target = PHA === "doi-ten" ? movedOut() : "HEAD";
+      // --no-renames: a file moved out of a folder is listed under its old path too, not only under the new one.
+      const changed = git(["diff", "--no-renames", "--name-only", tail.dau.commit, target]).trim().split("\n").filter(Boolean);
+      if (PHA === "doi-lock") changed.push("package-lock.json");
       const differ = changed
-        .filter(isRead)
-        // Lowering the default after the run at level 2 (AC-8) changes only the default: 1Z-8 checks the level.
-        .filter((f) => f !== "db/scripts/ci-db-chia-phan.sh" || !sameButDefault(tail.dau.commit, f));
+        .filter((f) => !isRecord(f))
+        .filter((f) => f !== "db/scripts/ci-db-chia-phan.sh" || !sameButDefault(tail.dau.commit, f, target));
       if (differ.length) problems.push(`1Z-7 HONG: commit ${tail.dau.commit} differs from HEAD on: ${differ.join(", ")}`);
     } catch {
       problems.push(`1Z-7 HONG: commit ${tail.dau.commit} is not in this repository`);

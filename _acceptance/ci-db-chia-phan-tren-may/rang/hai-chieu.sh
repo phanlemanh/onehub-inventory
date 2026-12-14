@@ -44,7 +44,8 @@ case "${1:-}" in
     pha "1Z-7 HONG: missing:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha bo-bai
     pha "1Z-7 HONG: chia-phan-only:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha chi-chia-phan
     pha "1Z-7 HONG: dirty tree" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha cay-ban
-    pha "differs from HEAD on: src/app/layout.tsx" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha doi-src
+    pha "differs from HEAD on: package-lock.json" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha doi-lock
+    pha ", tests/e2e-db/" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha doi-ten
     ;;
   E8)
     lanh "1Z-8 ok:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut
