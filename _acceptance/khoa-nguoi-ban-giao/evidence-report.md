@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a6b343e0f4a007d5fca7e9dc6be4d9906572c2b7
+verified_commit: d9661f2cd2c3f0be78a2bcc84ee36907f1777f64
 human_signoff:
 ---
 
@@ -270,3 +270,7 @@ none — every multi-run eval is uniform
 
 Round 5: rejected on make e2e and AC-9 (the lien-he case was load). Returned to implementation.
 Round 6: all evals E1-E19 and the three suite commands passed on the pinned commit.
+
+### Re-pin lần 1 — 2026-12-14, do gộp main 849856e (#308, #310, #319, #320) và đổi số quyết định sang 0083
+run_id: repin-20261214T153518Z-26770
+sha: d9661f2cd2c3f0be78a2bcc84ee36907f1777f64 · suites: 3 lệnh exit 0 · evals: 20/20 eval máy đạt kỳ vọng · ngoài làn máy: E15 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ a6b343e (paths không giao phần đổi, không chạy lại): E1←minted-khoa-nguoi-ban-giao-E1-r6, E2←minted-khoa-nguoi-ban-giao-E2-r6, E3←minted-khoa-nguoi-ban-giao-E3-r6, E4←minted-khoa-nguoi-ban-giao-E4-r6, E5←minted-khoa-nguoi-ban-giao-E5-r6, E6←minted-khoa-nguoi-ban-giao-E6-r6, E7←minted-khoa-nguoi-ban-giao-E7-r6, E7b←minted-khoa-nguoi-ban-giao-E7b-r6, E8←minted-khoa-nguoi-ban-giao-E8-r6, E9←minted-khoa-nguoi-ban-giao-E9-r6, E10←minted-khoa-nguoi-ban-giao-E10-r6, E10b←minted-khoa-nguoi-ban-giao-E10b-r6, E11←minted-khoa-nguoi-ban-giao-E11-r6, E12←minted-khoa-nguoi-ban-giao-E12-r6, E13←minted-khoa-nguoi-ban-giao-E13-r6, E14←minted-khoa-nguoi-ban-giao-E14-r6, E16←minted-khoa-nguoi-ban-giao-E16-r6, E19←minted-khoa-nguoi-ban-giao-E19-r6 · chạy lại theo phần đổi: E17 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E18 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
