@@ -41,6 +41,9 @@ export const waitsForHandover = (h: ListedHandover): boolean => h.listings > 0 |
 
 /** The member's last handover still stands, so it can be undone (AC-8), whether or not they keep something again. */
 export const canUndoHandover = (h: ListedHandover): boolean => h.last !== null && !h.last.undone;
+/** Some row offers both actions: then every row keeps a place for both, so the actions line up from row to row. */
+export const holdsTwoActions = (rows: readonly ListedHandover[]): boolean =>
+  rows.some((h) => waitsForHandover(h) && canUndoHandover(h));
 
 /**
  * The locked members of the company on the shared framed list (row 18a, family list-frame, reference screen
@@ -63,8 +66,9 @@ export function HandoverList<H extends ListedHandover>({
     <FramedList
       slot="handover-frame"
       // A row may hold two actions (undo the old handover, hand over what is kept again): only then does the column fit
-      // them, as on the members screen; otherwise it keeps the family's fixed width, so the tags stay in one column.
-      controlWidth={rows.some((h) => waitsForHandover(h) && canUndoHandover(h)) ? "fit" : "fixed"}
+      // them, and the screen keeps an empty place in every row for the action it lacks, so the column is one width;
+      // otherwise it keeps the family's fixed width.
+      controlWidth={holdsTwoActions(rows) ? "fit" : "fixed"}
       title={words.title}
       count={waiting ? undefined : words.count(rows.filter(waitsForHandover).length)}
       waiting={waiting}

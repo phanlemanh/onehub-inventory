@@ -12,7 +12,7 @@ import { MEMBERS_BASE_PATH } from "@/modules/identity";
 import { MembersList, PermittedAction } from "@/modules/identity/ui";
 
 import { MEMBERS_COPY as COPY } from "./copy";
-import { InviteDialog, LockDialog, RolesDialog, UnlockButton } from "./member-dialogs";
+import { InviteDialog, LOCK_SLOT, LockDialog, RolesDialog, UnlockButton } from "./member-dialogs";
 
 export interface Member {
   userId: string;
@@ -132,11 +132,15 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
   const lockAction = (m: Member, lock: LockLabels) =>
     m.locked ? (
       <PermittedAction action="unlockMember">
-        <UnlockButton member={m} labels={labels} lock={lock} onUnlocked={reload} />
+        <span className={LOCK_SLOT}>
+          <UnlockButton member={m} labels={labels} lock={lock} onUnlocked={reload} />
+        </span>
       </PermittedAction>
     ) : (
       <PermittedAction action="lockMember">
-        <LockDialog member={m} labels={labels} lock={lock} onLocked={reload} />
+        <span className={LOCK_SLOT}>
+          <LockDialog member={m} labels={labels} lock={lock} onLocked={reload} />
+        </span>
       </PermittedAction>
     );
   const { lock } = labels;

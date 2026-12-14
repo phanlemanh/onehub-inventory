@@ -11,6 +11,7 @@ export { MembersList, type ListedMember } from "./members-list";
 export {
   HandoverList,
   canUndoHandover,
+  holdsTwoActions,
   waitsForHandover,
   type HandoverListWords,
   type ListedHandover,

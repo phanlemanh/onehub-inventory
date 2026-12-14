@@ -328,7 +328,14 @@ export function LockDialog({
     <FormDialog
       slot="lock-dialog"
       trigger={{
-        render: <Button variant="outline" size="sm" aria-label={`${lock.lock} · ${member.name}`} />,
+        render: (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            aria-label={`${lock.lock} · ${member.name}`}
+          />
+        ),
         label: lock.lock,
       }}
       title={`${lock.lock} · ${member.name}`}
@@ -354,6 +361,12 @@ export function LockDialog({
     </FormDialog>
   );
 }
+
+/**
+ * «Khoá» and «Mở khoá» sit in one slot width (the button fills it), so a locked row's control column is as wide as any other row's and the
+ * members' columns stay in line (round 2 of row 18a, E15). One width for the pair, never one per label.
+ */
+export const LOCK_SLOT = "flex min-w-20";
 
 /** Row 18a: «Unlock» is one step, no dialog; the result is a toast, a refusal a banner with its sentence. */
 export function UnlockButton({
@@ -392,6 +405,7 @@ export function UnlockButton({
     <Button
       variant="outline"
       size="sm"
+      className="w-full"
       disabled={busy}
       aria-label={`${lock.unlock} · ${member.name}`}
       onClick={() => void unlock()}

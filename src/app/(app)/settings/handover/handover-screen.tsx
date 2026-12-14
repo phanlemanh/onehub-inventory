@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/templates/page-header";
+import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/templates/page-state";
 import { formatDateTime } from "@/lib/format";
 import { HANDOVERS_BASE_PATH } from "@/modules/identity";
 import {
   HandoverList,
   canUndoHandover,
+  holdsTwoActions,
   waitsForHandover,
   PermittedAction,
   type HandoverListWords,
@@ -17,6 +19,20 @@ import {
 
 import { HANDOVER_COPY as COPY } from "./copy";
 import { HandoverDialog, UndoHandoverDialog } from "./handover-dialog";
+
+/**
+ * The place of an action this row does not offer, as wide as that action's button and never seen or reached: when one
+ * row offers both actions, every row keeps both places, so the control column is one width and the rows line up.
+ */
+function EmptySlot({ label }: { label: string }) {
+  return (
+    <span aria-hidden="true" className="invisible" data-slot="empty-action">
+      <Button variant="outline" size="sm" tabIndex={-1}>
+        {label}
+      </Button>
+    </span>
+  );
+}
 
 /** A member a handover may name: every working member; units go only to a list agent. */
 export interface Recipient {
@@ -130,6 +146,7 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
     );
 
   const { recipients } = load;
+  const both = holdsTwoActions(load.rows);
   return (
     <div className="flex flex-col gap-6" data-state={load.rows.length ? "ready" : "empty"}>
       {header}
@@ -144,11 +161,15 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
               <PermittedAction action="undoHandover">
                 <UndoHandoverDialog row={h} labels={labels} onUndone={reload} />
               </PermittedAction>
+            ) : both ? (
+              <EmptySlot label={labels.undo} />
             ) : null}
             {waitsForHandover(h) ? (
               <PermittedAction action="handOverMember">
                 <HandoverDialog row={h} recipients={recipients} labels={labels} onDone={reload} />
               </PermittedAction>
+            ) : both ? (
+              <EmptySlot label={labels.handOver} />
             ) : null}
           </>
         )}

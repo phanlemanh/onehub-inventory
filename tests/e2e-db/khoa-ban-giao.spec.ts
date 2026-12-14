@@ -453,6 +453,95 @@ test("khoa-lai-ban-giao-lai", async ({ page }, info) => {
 
 // ---- E16 · axe-sang-toi -------------------------------------------------------------------------------------------
 
+// ---- Cột thẳng hàng (round 2, E15): every part of a row starts where the same part of every other row starts. Measured
+// where the parts sit side by side; on a phone each row stacks, so there is no column to keep.
+const SIDE_BY_SIDE = 1024;
+
+/** The left edge of each part in every row, by part: a part whose rows disagree is a column out of line. */
+async function partEdges(page: Page, rows: string): Promise<Record<string, number[]>> {
+  return page.locator(rows).evaluateAll((els) => {
+    const edges: Record<string, number[]> = {};
+    for (const el of els)
+      for (const part of el.querySelectorAll<HTMLElement>("[data-part]")) {
+        const name = part.dataset["part"]!;
+        if (name !== "note")
+          (edges[name] ??= []).push(Math.round(part.getBoundingClientRect().left));
+      }
+    return edges;
+  });
+}
+
+function inLine(
+  edges: Record<string, number[]>,
+  parts: string[],
+  rows: number,
+  what: string,
+): void {
+  for (const part of parts) {
+    expect(edges[part]?.length, `${what}: thiếu cột ${part}`).toBe(rows);
+    expect(
+      new Set(edges[part]).size,
+      `${what}: cột ${part} lệch giữa các dòng (${edges[part]})`,
+    ).toBe(1);
+  }
+}
+
+test("cot-thang-hang-thanh-vien", async ({ page }, info) => {
+  test.skip(Number(info.project.name) < SIDE_BY_SIDE, "cột chỉ đứng cạnh nhau từ 1024");
+  const c = await company(info, "cot-tv", {
+    AD: ["CompanyAdmin"],
+    TL: ["TeamLead"],
+    LA: ["ListAgent"],
+    BA: ["BuyerAgent"],
+  });
+  await lock(c, "AD", "LA");
+  await signIn(page, c.p["AD"]!, MEMBERS);
+  await expect(locked(page)).toHaveCount(1);
+  await expect(button(page, UNLOCK, c.p["LA"]!)).toBeVisible();
+  await expect(button(page, LOCK, c.p["BA"]!)).toBeVisible();
+  inLine(
+    await partEdges(page, "[data-member]"),
+    ["secondary", "tags", "control"],
+    4,
+    "cot-thang-hang-thanh-vien",
+  );
+});
+
+test("cot-thang-hang-ban-giao", async ({ page }, info) => {
+  test.skip(Number(info.project.name) < SIDE_BY_SIDE, "cột chỉ đứng cạnh nhau từ 1024");
+  const c = await company(info, "cot-bg", {
+    AD: ["CompanyAdmin"],
+    TL: ["TeamLead"],
+    LA: ["ListAgent"],
+    LB: ["ListAgent"],
+    LC: ["ListAgent"],
+    BA: ["BuyerAgent"],
+  });
+  await keeps(c, "LA", 2, 1);
+  await keeps(c, "LB", 1, 0);
+  await lock(c, "AD", "LA", "LB");
+  await signIn(page, c.p["TL"]!, HANDOVER);
+  await handOver(page, c);
+  // LA comes back, takes a new unit and leaves again: the row offers both actions, LB's row only «Bàn giao».
+  await owner.query(
+    "update company_members set locked_at = null, locked_by = null where company_id = $1 and user_id = $2",
+    [c.id, c.p["LA"]!.id],
+  );
+  await keeps(c, "LA", 1, 0);
+  await lock(c, "AD", "LA");
+  await page.reload();
+  await expect(button(page, UNDO, c.p["LA"]!)).toBeVisible();
+  await expect(button(page, HAND_OVER, c.p["LA"]!)).toBeVisible();
+  await expect(button(page, HAND_OVER, c.p["LB"]!)).toBeVisible();
+  await expect(button(page, UNDO, c.p["LB"]!)).toHaveCount(0);
+  inLine(
+    await partEdges(page, "[data-handover]"),
+    ["tags", "control"],
+    2,
+    "cot-thang-hang-ban-giao",
+  );
+});
+
 test("axe-sang-toi", async ({ page }, info) => {
   const size = info.project.name;
   const drawn: string[] = [];

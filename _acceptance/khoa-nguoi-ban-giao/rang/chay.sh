@@ -58,13 +58,13 @@ case "${1:-}" in
   E3) VDB "$MAIN" "$BREAK" -t "khoa-day-khoi-phien|pha-thu-phien-bo-khoa" ;;
   E4) VDB "$MAIN" "$BREAK" -t "nguoi-khoa-bi-chan-moi-cua|the door list|pha-thu-allowed-bo-khoa|pha-thu-luat-doc-bo-khoa" ;;
   E5) VDB "$MAIN" "$BREAK" -t "bien-khoa|pha-thu-quan-tri-cuoi" ;;
-  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai" ;;
+  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai|cot-thang-hang-thanh-vien" ;;
   E7) VDB "$MAIN" -t "mo-khoa-vao-lai" ;;
   E7b) PWDB --grep "mo-khoa-tren-man" ;;
   E8) V src/modules/identity/handover-http.test.ts -t "hands over" \
       && VDB "$MAIN" "$BREAK" -t "ban-giao-tron|pha-thu-ban-giao-thieu-khach" ;;
-  E9) PWDB --grep "ban-giao-tren-man|khoa-lai-ban-giao-lai" ;;
-  E10) VDB "$MAIN" -t "nguoi-nhan-hop-le|danh-sach-chon-bo-nguoi-khoa" ;;
+  E9) PWDB --grep "ban-giao-tren-man|khoa-lai-ban-giao-lai|cot-thang-hang-ban-giao" ;;
+  E10) VDB "$MAIN" -t "nguoi-nhan-hop-le|danh-sach-chon-bo-nguoi-khoa|khong-con-gi-khong-ban-giao" ;;
   E10b) PWDB --grep "o-chon-bo-nguoi-khoa" ;;
   E11) V src/modules/identity/handover-http.test.ts -t "undoes" \
       && VDB "$MAIN" "$BREAK" -t "hoan-tac-chi-dong-chua-doi|pha-thu-hoan-tac-de-dong-da-doi" ;;
