@@ -1,0 +1,260 @@
+#!/usr/bin/env node
+// Break pairs of the record sua-go-xoa-du-lieu (row 18b), plan task 11: one pair per machine eval the plan names. Each
+// pair replaces one pinned snippet of one file, runs the group of chay.sh that measures it, and asks for a non-zero exit
+// with the pinned test name on a failing line of the output (a line that also holds FAIL, × or ✘ — the verbose
+// reporters print passing names too, so a name alone would match a green run); then it puts the file back.
+//
+// No break ever touches the tree being graded: the pairs run in a temporary worktree built from HEAD at
+// .acceptance-runs/sua-go-xoa-du-lieu/pha-thu-<run>/ (ignored by git), with the main checkout's node_modules linked in,
+// and the worktree is removed at the end, however the run ends. The db pairs run on the lane's Postgres
+// (DB_LANE/DB_PORT, as chay.sh sets them); the database tests build their own database from the worktree's migrations,
+// so a break in a migration lives only in that database. The tree being graded must not change by one byte:
+// `git status --porcelain` is compared before and after. The engine is row 14b's (can-cu-tra-gia/rang/pha-thu.mjs).
+//
+// Usage: node pha-thu.mjs [pair name …]   ·   --doan checks only that every snippet occurs once in HEAD, runs nothing.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
+const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
+
+/** The number of pairs plan task 11 names; the run is red when the list below holds another number. */
+export const PAIR_COUNT = 7;
+
+const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
+const ERASE = "src/modules/contacts/erase.ts";
+const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
+
+/** One pair: file, exact snippet (must occur once), its replacement, the group of chay.sh to run, the pinned name. */
+export const PAIRS = [
+  // E3: the merge chain is not walked, so M (merged into L) keeps its name and number.
+  {
+    ten: "pha-thu-bo-chuoi-gop",
+    tep: MIGRATION,
+    tu:
+      "    select p_id\n" +
+      "    union\n" +
+      "    select m.id\n" +
+      "      from public.contacts m\n" +
+      "      join chain on m.merged_into = chain.id\n" +
+      "     where m.company_id = v_company\n",
+    thanh: "    select p_id\n",
+    nhom: "E3",
+    ghim: "chuỗi gộp: L và M rỗng trong một giao dịch",
+  },
+  // E8: the restrictive read rule lets a removed listing through.
+  {
+    ten: "pha-thu-doc-can-da-xoa",
+    tep: MIGRATION,
+    tu: "create policy listings_read_not_removed on listings as restrictive for select\n  using (removed_at is null);",
+    thanh: "create policy listings_read_not_removed on listings as restrictive for select\n  using (true);",
+    nhom: "E8",
+    ghim: "vai API đọc listings không thấy X2",
+  },
+  // E4: a list agent gets the erase cell.
+  {
+    ten: "pha-thu-dau-chu-xoa-ten-so",
+    tep: MIGRATION,
+    tu: "  ('eraseContactPersonalData', 'TeamLead', 'company');",
+    thanh:
+      "  ('eraseContactPersonalData', 'TeamLead', 'company'),\n" +
+      "  ('eraseContactPersonalData', 'ListAgent', 'company');",
+    nhom: "E4",
+    ghim: "LA, BA, CA bị từ chối và không dòng nào đổi",
+  },
+  // E9: a sold or leased listing can be removed.
+  {
+    ten: "pha-thu-xoa-can-da-ban",
+    tep: MIGRATION,
+    tu: "  if v_status = 'Closed' then",
+    thanh: "  if false then",
+    nhom: "E9",
+    ghim: "Closed → blocked/closed",
+  },
+  // E5: the erase command writes the old name and numbers to the server's log.
+  {
+    ten: "pha-thu-log-ten-cu",
+    tep: ERASE,
+    tu: '  const { rows } = await db.query("select code, version from app.erase_contact($1, $2, $3)", [',
+    thanh:
+      '  const before = await db.query("select full_name, phones from contacts where id = $1", [input.id]);\n' +
+      '  console.info("[lien-he] erase", JSON.stringify(before.rows[0] ?? null));\n' +
+      '  const { rows } = await db.query("select code, version from app.erase_contact($1, $2, $3)", [',
+    nhom: "E5",
+    ghim: "dấu vết:",
+  },
+  // E1: the dialog drops the reminder about call notes.
+  {
+    ten: "pha-thu-bo-cau-nhac-ghi-chu",
+    tep: DIALOG,
+    tu:
+      '      <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">\n' +
+      "        {C.erase.notesReminder}\n" +
+      "      </p>\n",
+    thanh: "",
+    nhom: "E1",
+    ghim: "xoá tên và số: last and red in a team lead's «…»",
+  },
+  // E10: the dialog opens with focus on the erase button, so Enter on opening erases.
+  {
+    ten: "pha-thu-tieu-diem-nut-xoa",
+    tep: DIALOG,
+    tu: "      askBeforeDiscard={false}\n      focusCancel\n",
+    thanh: "      askBeforeDiscard={false}\n",
+    nhom: "E10",
+    ghim: "bốn khổ: the erase dialog, its date error",
+  },
+];
+/** The text with `tu` replaced by `thanh`; `tu` must occur exactly once. */
+function broken(text, { tu, thanh }) {
+  const first = text.indexOf(tu);
+  const count = first === -1 ? 0 : text.split(tu).length - 1;
+  if (count !== 1) throw new Error(`đoạn ghim gặp ${count} lần, cần đúng 1`);
+  return text.slice(0, first) + thanh + text.slice(first + tu.length);
+}
+
+const git = (cwd, ...args) => spawnSync("git", args, { cwd, encoding: "utf8" });
+
+/** Checks every snippet against HEAD without running anything; the problems, one line each. */
+function snippetProblems(list) {
+  const out = [];
+  for (const p of list) {
+    const show = git(ROOT, "show", `HEAD:${p.tep}`);
+    if (show.status !== 0) {
+      out.push(`${p.ten}: ${p.tep} không có ở HEAD`);
+      continue;
+    }
+    try {
+      const once = broken(show.stdout, p);
+      if (p.them) broken(once, p.them);
+    } catch (e) {
+      out.push(`${p.ten}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return out;
+}
+
+let child = null;
+let tree = null;
+
+/** Removes the temporary worktree; safe to call twice. */
+function dropTree() {
+  if (!tree) return;
+  git(ROOT, "worktree", "remove", "--force", tree);
+  if (existsSync(tree)) rmSync(tree, { recursive: true, force: true });
+  git(ROOT, "worktree", "prune");
+  tree = null;
+}
+
+function stop(signal) {
+  // The child leads its own process group (detached), so the group goes too.
+  if (child?.pid) {
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      // already gone
+    }
+  }
+  dropTree();
+  console.log(`DO dừng giữa chừng (${signal}) — đã gỡ worktree tạm, cây đang chấm không bị chạm`);
+  process.exit(130);
+}
+
+/** Runs one group of chay.sh inside the temporary worktree. */
+function chay(nhom) {
+  return new Promise((done) => {
+    let out = "";
+    child = spawn("bash", [CHAY, nhom], { cwd: tree, detached: true, env: process.env });
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (out += d));
+    child.on("close", (status) => {
+      child = null;
+      done({ status, out });
+    });
+  });
+}
+
+/** Whether a failing line of the output names the pinned test: the name and a failure mark on one line. */
+function failedOn(out, ghim) {
+  return out.split("\n").some((line) => line.includes(ghim) && /FAIL|×|✘/.test(line));
+}
+
+async function run(pair) {
+  const path = join(tree, pair.tep);
+  const original = readFileSync(path, "utf8");
+  try {
+    const once = broken(original, pair);
+    writeFileSync(path, pair.them ? broken(once, pair.them) : once);
+    const r = await chay(pair.nhom);
+    if (r.status === 0) return { ok: false, why: "nhóm vẫn xanh trên bản phá" };
+    if (!failedOn(r.out, pair.ghim)) return { ok: false, why: `đỏ nhưng không có dòng hỏng mang «${pair.ghim}»` };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, why: e instanceof Error ? e.message : String(e) };
+  } finally {
+    writeFileSync(path, original);
+  }
+}
+
+/** A worktree of HEAD under .acceptance-runs/, with the main checkout's node_modules and the drawn glossary. */
+function buildTree() {
+  const at = resolve(ROOT, RUNS, `pha-thu-${Date.now()}`);
+  mkdirSync(dirname(at), { recursive: true });
+  const made = git(ROOT, "worktree", "add", "--detach", at, "HEAD");
+  if (made.status !== 0) throw new Error(`không dựng được worktree tạm: ${made.stderr.trim()}`);
+  tree = at;
+  symlinkSync(join(ROOT, "node_modules"), join(at, "node_modules"), "dir");
+  // Drawn files (make derived) are not in git; the model and ontology tests read the glossary.
+  for (const drawn of ["ontology/glossary.md", "wiki/log.md", "wiki/index.md"])
+    if (existsSync(join(ROOT, drawn)) && !existsSync(join(at, drawn)))
+      writeFileSync(join(at, drawn), readFileSync(join(ROOT, drawn)));
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const onlySnippets = args.includes("--doan");
+  const chosen = args.filter((a) => a !== "--doan");
+  const list = chosen.length > 0 ? PAIRS.filter((p) => chosen.includes(p.ten)) : PAIRS;
+  let red = false;
+  if (PAIRS.length !== PAIR_COUNT) {
+    console.log(`DO danh sách có ${PAIRS.length} cặp, evals.yaml ghim ${PAIR_COUNT}`);
+    red = true;
+  }
+  const unknown = chosen.filter((n) => !PAIRS.some((p) => p.ten === n));
+  if (unknown.length > 0) {
+    console.log(`DO không có cặp: ${unknown.join(", ")}`);
+    red = true;
+  }
+  const problems = snippetProblems(list);
+  for (const p of problems) console.log(`DO ${p}`);
+  if (problems.length > 0 || onlySnippets) {
+    if (onlySnippets && problems.length === 0) console.log(`đoạn ghim: ${list.length}/${list.length} gặp đúng một lần ở HEAD`);
+    process.exitCode = problems.length > 0 || red ? 1 : 0;
+    return;
+  }
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, () => stop(signal));
+  const before = git(ROOT, "status", "--porcelain").stdout;
+  let passed = 0;
+  try {
+    buildTree();
+    for (const pair of list) {
+      const r = await run(pair);
+      if (r.ok) passed += 1;
+      console.log(r.ok ? `đỏ đúng ${pair.ten}` : `DO ${pair.ten} — ${r.why}`);
+    }
+  } finally {
+    dropTree();
+  }
+  if (git(ROOT, "status", "--porcelain").stdout !== before) {
+    console.log("DO cây đang chấm đổi sau khi chạy (git status khác lúc đầu)");
+    red = true;
+  }
+  console.log(`pha-thu: ${passed}/${list.length}`);
+  if (red || passed !== list.length) process.exitCode = 1;
+}
+
+// Only as the main script: a file that imports this one (a syntax check, a tool) never builds a worktree.
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) await main();
