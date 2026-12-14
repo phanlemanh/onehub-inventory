@@ -56,8 +56,12 @@ code:
   tests: tests/db/
 wiki: wiki/entities/member-handover.md
 
-# Lifecycle (row 1t): added and undone on Cài đặt › Bàn giao; whether a handover is ever removed waits on the owner (Hỏi-D).
+# Lifecycle (row 1t): added and undone on Cài đặt › Bàn giao; never removed: an undo marks it and keeps it as history
+# (Hỏi-D, the owner's word).
 vong_doi:
   them: { co: handOverMember }
   xem: { co: listHandovers }
   sua: { co: undoHandover }
+  go:
+    khong: "No one removes a handover: an undo marks it undone and keeps it, with its rows, as history (Hỏi-D)."
+    duyet: "khoa-nguoi-ban-giao#d-20261214T022851Z-53"

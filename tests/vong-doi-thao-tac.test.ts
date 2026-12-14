@@ -823,12 +823,13 @@ describe("bang-da-duyet", () => {
       khoa: "lockMember",
       mo_khoa: "unlockMember",
     },
-    // Row 18a: a handover is added and undone on Cài đặt › Bàn giao (Hỏi-B, Hỏi-C), seen by listHandovers. Whether one
-    // is ever removed waits on the owner (Hỏi-D); until then the repository has no remove cell and this case is red.
+    // Row 18a: a handover is added and undone on Cài đặt › Bàn giao (Hỏi-B, Hỏi-C), seen by listHandovers, and never
+    // removed: an undo marks it and keeps it as history (Hỏi-D, the owner's word).
     MemberHandover: {
       them: "handOverMember",
       xem: "listHandovers",
       sua: "undoHandover",
+      go: "khong",
     },
     // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
     // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.
@@ -887,8 +888,8 @@ describe("bang-da-duyet", () => {
       cells += Object.keys(want).length;
     }
     // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
-    // Row 18a adds Member's two own cells, lock and unlock.
-    expect(cells).toBe(78);
+    // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
+    expect(cells).toBe(82);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
