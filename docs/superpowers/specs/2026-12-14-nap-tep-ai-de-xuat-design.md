@@ -1,0 +1,175 @@
+# Thiết kế — NT-E: AI đề xuất nghĩa của cột khi nạp tệp
+
+Hàng lộ trình NT-E (đợt `nap-tep-1`, mã AI1 phần cột, AI2, AI3; mốc «Gửi căn cho khách» 18/12). Hồ sơ:
+`_acceptance/nap-tep-ai-de-xuat/`. Hạng T3 (lộ trình): lần đầu dữ liệu trong tệp của sàn đi ra một nhà cung cấp ngoài.
+
+## 1. Vấn đề
+
+Sau NT-B, bước Ghép cột có ba tầng đoán: mẫu nhập của sàn, nhãn và từ điển tên cột, đọc giá trị. Trên tệp dạng thật đầu
+tiên ba tầng đã ghép 18/19 cột, còn một câu. Nhưng tệp lạ hơn (tên viết tắt, tiếng Anh, tên rỗng, cột ghi chú lẫn số) thì
+ba tầng làm một trong ba việc mà người phải đoán thay: hỏi «cột này là X?» (hoà giữa hai trường, tên gần một trường), bỏ
+cột vào nhóm «máy chưa biết», hay lặng lẽ tạo trường riêng tên đúng bằng tên cột dù cột ấy thật ra là một trường chuẩn.
+Chủ kho muốn AI vào chỗ ấy để «hiểu đúng ngữ nghĩa chuẩn hóa và hỗ trợ người dùng lúc import» (13/12), theo năm điều kiện
+đã chốt 09/12 (G-0912-37; `docs/tri-thuc/wiki/dot/nap-tep-1.md`).
+
+## 2. Lối đã chọn
+
+AI là tầng thứ tư, chỉ đề xuất. Một lời gọi cho mỗi tệp, từ máy chủ, sau lần xem trước đầu tiên. Đề xuất hiện trên đúng
+dòng của cột ở bước Ghép cột, mang dấu «Máy đoán» và một câu lý do; người bấm «Đúng» thì đề xuất thành lựa chọn của người
+và đi vào mẫu nhập khi Áp xong. Không bấm thì cột giữ kết cục của ba tầng.
+
+### 2.1 Cột nào được hỏi AI
+
+Đúng những cột ba tầng để lại câu hỏi hay tự quyết mà không chắc, và chỉ khi mẫu nhập không trả lời cột ấy:
+
+| Kết cục của ba tầng (`ColumnMatch.why`)                                                                 | Gửi AI | Ghi chú                                     |
+| ------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------- |
+| `value-tie` (hoà hai trường), `header-hint` (tên gần một trường)                                        | có     | đang là câu hỏi                             |
+| `unknown`, `target-retired` (máy chưa biết)                                                             | có     | đang là câu hỏi                             |
+| `new-field`, `code-part` (sắp thành trường riêng), `field-overflow`                                     | có     | máy đã quyết, AI có thể chỉ ra trường chuẩn |
+| `template`, `company-label`, `standard-label`, `header-dictionary`, `value-guess`, `composed`, `chosen` | không  | đã có nghĩa                                 |
+| `owner-column`, `sequence`, `empty-column`                                                              | không  | cột chủ nhà không bao giờ rời máy           |
+
+Lần nạp thứ hai cùng dạng: mẫu nhập trả lời mọi cột, không còn cột nào để gửi, nên không có lời gọi.
+
+### 2.2 Một cửa
+
+- `src/ai/column-meaning.ts` — lời gọi bậc «call» (ADR 0006) theo khuôn `feedback.ts`: `messages.parse` với khuôn zod,
+  `checked()` của `src/ai/llm.ts` (đếm lượng dùng, ném `LLMRefusedError` khi dừng vì từ chối), `modelName()` đọc
+  `CLAUDE_MODEL`; không gửi `temperature`, không ép `tool_choice`.
+- `src/modules/imports/suggest.ts` (máy chủ) — tệp DUY NHẤT của `imports` được nhập `src/ai`. Nó chọn cột (2.1), dựng lời
+  gọi đã che (2.3), gọi, kiểm đầu ra (2.4), ghi một dòng nhật ký (2.6).
+- `POST /api/v1/imports/suggest` — cùng hành động quyền với xem trước (`importListings`), cùng cửa `door` và `withCompany`
+  để đọc lớp riêng của sàn; nhận đúng thân lời xem trước. Máy chủ tự tính lại cột nào được gửi, không tin danh sách từ màn.
+- Màn gọi cửa này MỘT lần cho mỗi tệp đã chọn, khi bước Ghép cột mở lần đầu và lần xem trước có ít nhất một cột của 2.1.
+  Đổi lựa chọn, đọc lại xem trước, đổi trang hay dòng tiêu đề của cùng tệp không gọi lại.
+- Bài `tests/db/nhap-excel.db.test.ts` «the import path never reaches the llm layer» đổi thành «chỉ một cửa»: mọi tệp của
+  `src/modules/imports` và `src/app/api/v1/imports` không nhập `src/ai`, `@anthropic-ai/*` hay `llm`, trừ `suggest.ts`,
+  và `suggest.ts` chỉ nhập `src/ai/column-meaning.ts` và `src/ai/llm.ts`.
+
+### 2.3 Thứ rời máy
+
+Lời gọi là một đối tượng `{ columns: [...] }`; mỗi cột: chỉ số, tên cột, kết cục của ba tầng (lý do, trường ứng viên) và
+tối đa tám giá trị khác nhau đầu tiên của cột, mỗi giá trị cắt ở 60 ký tự, SAU KHI che bằng luật che của nạp tệp
+(`src/modules/imports/redact.ts`, hàm thuần, một chỗ):
+
+- số điện thoại (di động, bàn, +84, có chấm, cách, gạch) → «[SĐT]»;
+- dãy từ 9 chữ số trở lên không phải số điện thoại, kể cả viết tách nhóm → «[STK]»;
+- thư điện tử → «[email]»;
+- tên người: từ xưng hô (anh, chị, cô, chú, ông, bà, a., c., mr, ms…) kèm từ viết hoa theo sau, hoặc hai đến bốn từ viết
+  hoa mở đầu bằng một họ Việt thường gặp → «[Tên]»;
+- cột mà tên cột nói về người hay liên lạc (tên, khách, người, liên hệ, zalo, stk, tài khoản…) → chỉ gửi tên cột, không
+  gửi giá trị nào.
+
+NT-J sau này thêm khoá `valueGroups` và `context` vào chính đối tượng này; lát này không gửi khoá nào khác.
+
+### 2.4 Đầu ra và rào
+
+Khuôn zod: với mỗi cột, `meaning` là `{ standard: <một trường chuẩn của STANDARD_TARGETS> }`,
+`{ custom: { name, kind ∈ năm kiểu, options? } }` hay `{ none: true }`, kèm `reason` (một câu tiếng Việt). Sau khi đọc, máy
+bỏ đề xuất của cột khi: chỉ số không thuộc cột đã gửi; trường chuẩn không có trong danh sách, là mã căn hay đã có cột khác
+giữ; trường riêng phạm rào ADR-0018 của lớp riêng (`checkFieldDraft`: năm kiểu, tối đa 30 lựa chọn, trần 20 trường, tên
+trùng); lý do rỗng. Đề xuất trùng kết cục ba tầng (cùng trường riêng, cùng kiểu, cùng tên) không hiện. Không đường nào
+áp đề xuất mà không có cú bấm của người.
+
+### 2.5 Hỏng thì màn vẫn chạy
+
+Lời gọi có hạn 20 giây. Từ chối, lỗi mạng, lỗi API, hết giờ, đầu ra sai khuôn, thiếu khoá API: cửa trả 200 với danh sách
+rỗng; màn không hiện gì thêm — không dải báo, không bước xin đồng ý, không cảnh báo. Áp đi như ba tầng.
+
+### 2.6 Nhật ký
+
+Một dòng mỗi lời gọi: kết cục (`ok`, `refused`, `timeout`, `error`, `invalid`), số cột gửi, số đề xuất giữ lại, token vào
+và ra, mili giây. Không tên cột, không giá trị, không lý do.
+
+### 2.7 Chữ trong tệp là dữ liệu
+
+Lời dặn hệ thống nói rõ mọi chữ trong `columns` là dữ liệu của bảng tính. Giá trị đi trong JSON, không ghép vào câu lệnh.
+Đầu ra bị khuôn zod và rào 2.4 giới hạn vào danh sách đóng, nên một ô viết kiểu lệnh tệ nhất chỉ làm một cột nhận đề xuất
+sai — và đề xuất ấy vẫn chờ người bấm.
+
+### 2.8 Mẫu nhập
+
+Không đổi cách học: lựa chọn của người (kể cả lựa chọn đến từ đề xuất) đã đi vào `ImportTemplate` khi Áp xong (store.ts,
+`learnFromImport`). Bài mới chứng: cột đã bấm «Đúng» có trong mẫu nhập, lần nạp lại cùng dạng 0 lời gọi, 0 câu cho cột ấy.
+
+## 3. Lựa chọn bị loại
+
+- Gọi AI bên trong lời xem trước: xem trước chạy lại sau mỗi lựa chọn và máy chủ không giữ bản sao tệp, nên «một lần mỗi
+  tệp» không giữ được. Loại.
+- Gọi AI từ trình duyệt: khoá API không được ra trình duyệt. Loại.
+- Gửi mọi cột cho AI: trái điều kiện «chỉ cột ba tầng để lại câu hỏi» và gửi dư dữ liệu. Loại.
+- Dùng `redactPII` sinh từ ontology: nó che trường của bản ghi có cấu trúc, không đọc được chữ tự do trong ô. Luật che của
+  nạp tệp là luật mới, một chỗ, có bộ kiểm rò rỉ.
+
+## 4. Rủi ro
+
+- Che tên người bằng luật chữ không bắt được mọi tên. Bù: cột nói về người chỉ gửi tên cột; bộ kiểm rò rỉ chạy trên mọi
+  tệp thử; tám ví dụ, cắt 60 ký tự.
+- Chi phí: một lời gọi mỗi tệp lạ, nỗ lực thấp; `make eval` mới gọi API thật, `make check` không.
+- Vùng tệp trùng PR #310 (`column-mapping.tsx`, `import-wizard.tsx`, `copy.ts`, `mark.ts`): mã bắt đầu sau khi #310 vào
+  `main`.
+
+## Đặc tả UX
+
+<!-- <<<UX-SPEC-TEMPLATE -->
+
+### 1. Luồng
+
+- Suôn sẻ: Nạp tệp → chọn tệp → bước Ghép cột mở như hôm nay; vài giây sau, cột ba tầng chưa chắc nhận dấu «Máy đoán» kèm
+  một câu lý do → bấm «Đúng» (hay «Không phải») → Áp → Xong; mẫu nhập nhớ lựa chọn (điểm ra: màn Xong).
+- Biên: tệp mà ba tầng ghép hết → không gọi, màn y như hôm nay; lần nạp lại cùng dạng → không gọi, không câu; AI trả lời
+  sau khi người đã tự chọn cột ấy → đề xuất của cột ấy không hiện.
+- Lỗi & quay lại: AI từ chối, lỗi hay quá 20 giây → không dấu nào hiện, bước Ghép cột giữ câu của ba tầng, người đi tiếp như
+  hôm nay; bấm «Đúng» nhầm → chọn lại ở ô «Lấy từ cột» hay bấm «Bỏ cột» như mọi lựa chọn.
+
+### 2. Kiểm kê màn
+
+| Màn                     | MỘT việc của màn                                   | Vào từ / ra tới                           |
+| ----------------------- | -------------------------------------------------- | ----------------------------------------- |
+| ImportScreen (nhap-tep) | Đưa tệp của sàn vào Bảng hàng, mỗi cột về đúng chỗ | Thanh bên «Nạp tệp» / màn Xong, Bảng hàng |
+
+### 3. Bảng trạng thái
+
+<!-- <<<UX-STATE-TABLE -->
+
+| Trạng thái                | Màn      | Hiển thị gì                                                                                                                | Người làm gì tiếp                                                 |
+| ------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ST-nhap-tep-da-doc        | nhap-tep | Bước Ghép cột như hôm nay; cột đang chờ AI không có dấu gì thêm                                                            | Trả lời câu của ba tầng, hay chờ vài giây                         |
+| ST-nhap-tep-may-doan      | nhap-tep | Dòng của cột mang dấu «Máy đoán» + một câu lý do + nút «Đúng», «Không phải»; dòng hoà giữ lời của tầng đọc giá trị (Hỏi-3) | Bấm «Đúng» hay «Không phải», hay bỏ qua — cột giữ kết cục ba tầng |
+| ST-nhap-tep-may-doan-hong | nhap-tep | Y như ST-nhap-tep-da-doc: không dải báo, không cảnh báo                                                                    | Đi tiếp bằng câu của ba tầng                                      |
+| ST-nhap-tep-o-loi         | nhap-tep | Như hôm nay                                                                                                                | Như hôm nay                                                       |
+
+<!-- UX-STATE-TABLE>>> -->
+
+### 4. Hành vi
+
+- Đề xuất đến muộn không dời chỗ các dòng đã hiện (không nhảy trang); chỉ thêm dấu, câu và hai nút vào dòng của cột.
+- «Đúng» nhận Enter và Space; tiêu điểm ở lại dòng sau khi bấm; đếm «Còn N câu» giảm khi đề xuất trả lời một câu của ba
+  tầng.
+- 1024 và 1440, sáng và tối; điện thoại vẫn «Màn này dùng trên máy tính».
+
+### 5. Xuất xứ component
+
+| Component                                      | Nấc     | Vì sao                                              |
+| ---------------------------------------------- | ------- | --------------------------------------------------- |
+| Dòng vàng «Cần người» của bước Ghép cột (NT-B) | dùng    | đề xuất là thêm một nguồn cho cùng câu hỏi một chạm |
+| Huy hiệu nguồn («nguồn: đọc giá trị»)          | mở rộng | thêm nguồn «Máy đoán»                               |
+| Dòng của nhóm «trường riêng của sàn»           | mở rộng | thêm tên, kiểu đề xuất và hai nút                   |
+
+### 6. Khuôn IA đã chọn + căn cứ
+
+Khuôn IA: wizard
+Căn cứ: bước Ghép cột là một bước của wizard Nạp tệp đã có; hàng này chỉ thêm một nguồn đề xuất vào bước ấy, không đổi luồng.
+
+### 7. Thẻ việc
+
+| Trường     | Giá trị                                                      |
+| ---------- | ------------------------------------------------------------ |
+| Ai dùng    | Đầu chủ (và Trưởng nhóm nạp hộ)                              |
+| Việc chính | Nạp tệp hàng của sàn mà không phải tự đoán nghĩa từng cột lạ |
+| Tần suất   | mỗi tuần                                                     |
+| Số bản ghi | hàng trăm trở lên                                            |
+| Thiết bị   | máy tính                                                     |
+
+<!-- UX-SPEC-TEMPLATE>>> -->

@@ -1,0 +1,85 @@
+schema_version: 1
+feature_slug: nap-tep-ai-de-xuat
+evals:
+  - id: E1
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E1
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/redact.ts, src/modules/imports/mark.ts, src/ai/column-meaning.ts, src/ai/llm.ts, tests/nap-tep-ai-de-xuat.test.ts]
+    expected: "exit 0; tests/nap-tep-ai-de-xuat.test.ts gọi hàm thật của suggest.ts, redact.ts và column-meaning.ts với khách giả (LLMClient giả ghi lại lời gọi), ba ma trận viết trước, số assert bằng số ca: (a) CHỌN CỘT — mỗi kết cục ba tầng của trục Coverage một ca (18 ca: 7 có, 10 không, 1 bảng không cột chờ): value-tie, header-hint, unknown, target-retired, new-field, code-part, field-overflow có trong lời gọi; template, company-label, standard-label, header-dictionary, value-guess, composed, chosen, owner-column, sequence, empty-column không có; bảng không cột nào chờ → không lời gọi nào; (b) CHE — mỗi dạng dữ liệu người một ca (13 ca, dạng 0900 000 0xx, +84 900 000 0xx, 0900.000.0xx, 0900-000-0xx, số bàn 028 0000 00xx, dãy 12 chữ số liền và tách nhóm, thư [ten]@vi-du.test, «anh [Tên]»/«chị [Tên]» với tên viết hoa giả, tên ba từ mở đầu bằng họ Việt, cột tên «Tên khách» chỉ gửi tên cột; hai dạng khai trước là KHÔNG che — tên chữ thường sau xưng hô viết tắt «c [tên]», «a [Tên]» không dấu chấm — ca của chúng ghi đúng kết cục đã khai trong hợp đồng để thay đổi luật thì bài đỏ) → giá trị trong lời gọi mang đúng «[SĐT]», «[STK]», «[email]», «[Tên]» và không còn chuỗi gốc; đối chứng dương: «Giá 2,5 tỷ», «DT 75m2», «Tầng 12», «A12-05» giữ nguyên; tối đa 8 giá trị khác nhau, mỗi giá trị ≤ 60 ký tự; lời gọi chỉ có khoá `columns`; (c) RÀO — mỗi đầu ra hỏng một ca (11 ca): chỉ số không gửi, trường ngoài danh sách, unitCode, trường đã có cột giữ, kiểu ngoài năm, 31 lựa chọn, trường riêng thứ 21, tên trùng trường sẵn (danh sách trường riêng tiêm vào hàm — lớp Postgres đo ở E4 (f)), lý do rỗng, trùng kết cục ba tầng, một cột hỏng cạnh một cột hợp lệ → đúng cột hỏng bị bỏ, cột hợp lệ giữ; ô kiểu lệnh nằm nguyên trong phần dữ liệu của lời gọi, không trong lời dặn hệ thống; lời gọi không có temperature, không có tool_choice, model = modelName(). Chiều đỏ trên cùng ma trận: tắt luật che trong bản sao → ca (b) đỏ với thông điệp ghim 'leaked: <dạng>'; bỏ rào trong bản sao → ca (c) đỏ 'unchecked suggestion'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-2, AC-9]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E2
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/redact.ts, src/modules/imports/read-file.ts, src/modules/imports/table.ts, tests/nap-tep-ai-ro-ri.test.ts, evals/nap-tep-ai/**, tests/fixtures/nhap-excel/**]
+    expected: "exit 0; tests/nap-tep-ai-ro-ri.test.ts (bộ kiểm rò rỉ) đọc MỌI tệp của evals/nap-tep-ai/ và tests/fixtures/nhap-excel/ bằng readTable thật, chạy matchColumns thật, dựng lời gọi bằng đúng hàm của suggest.ts với khách giả, rồi tìm trong JSON lời gọi mọi chuỗi của danh sách dữ liệu người đã gieo (evals/nap-tep-ai/gieo.json: số điện thoại các dạng, tên người giả, số tài khoản, thư) → 0 lần thấy; in số tệp, số cột gửi, số giá trị đã che. Chiều đỏ: bản sao tắt che → bài đỏ, thông điệp ghim 'leak: <tệp> <chuỗi>'; gieo thêm một số vào gieo.json mà tệp không có → bài đỏ 'seed not found in any file' (thước không chạy rỗng)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    covers: [AC-1, AC-3, AC-5]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E3
+    paths: [src/modules/imports/ui/**, src/modules/imports/mark.ts, tests/nap-tep-ai-man.test.tsx, tests/nhap-tep-ghep-cot-man.test.tsx, tests/nhap-excel-man.test.tsx]
+    expected: "exit 0; tests/nap-tep-ai-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả: xem trước do chính matchColumns tính, suggest trả đề xuất cố định hay lỗi theo ca, vai ListAgent): (1) tệp có ba cột chờ → đúng 1 lời gọi /api/v1/imports/suggest; đổi lựa chọn, đọc lại xem trước, đổi dòng tiêu đề → vẫn 1; tệp mới → lời gọi thứ hai; tệp không cột chờ → 0; (2) đề xuất về → dòng của cột có [data-source=may-doan], chữ «Máy đoán», câu lý do, nút «Đúng» và «Không phải»; đề xuất trường riêng hiện tên và chữ kiểu; (3) bấm «Đúng» ở cột hoà → lời xem trước kế mang lựa chọn ấy, «Còn N câu» giảm một; bấm «Không phải» → cột giữ kết cục ba tầng; không bấm → lời Áp không mang lựa chọn nào từ đề xuất; (4) suggest trả rỗng, 500, mạng hỏng hay treo quá hạn → không [data-source=may-doan], không role=alert mới, không hộp thoại, Áp bấm được; (5) người đã tự chọn cột trước khi đề xuất về → đề xuất của cột ấy không hiện; (6) đề xuất về rồi đổi dòng tiêu đề hay đổi trang → số dòng [data-source=may-doan] bằng 0 và không lời gọi mới; đối chứng dương: không đổi gì thì dấu vẫn còn; (7) theo Hỏi-3: cột hoà có đề xuất → dòng lời của tầng đọc giá trị vẫn hiện và nút AI chọn đứng đầu; (8) theo Hỏi-4: cột sắp thành trường riêng có đề xuất trường chuẩn → «Còn N câu» không đổi, Tiếp bấm được, không bấm thì lời Áp vẫn tạo trường riêng; đối chứng dương của (7), (8): bấm «Đúng» thì lựa chọn đổi đúng theo đề xuất. Bài cũ tests/nhap-tep-ghep-cot-man.test.tsx, tests/nhap-excel-man.test.tsx vẫn xanh. Chiều đỏ: import-wizard.tsx trước khi sửa — không lời gọi suggest nào (thông điệp ghim 'no suggest call'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-7
+    covers: [AC-1, AC-4, AC-5, AC-7, AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/imports-http.ts, src/modules/imports/store.ts, src/modules/imports/server.ts, src/app/api/v1/imports/**, src/modules/company-config/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    expected: "exit 0; tests/db/nap-tep-ai-de-xuat.db.test.ts trên Postgres của dãy (DB_LANE nte) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng, khách LLM giả tiêm qua deps: (a) Đầu chủ và Trưởng nhóm POST /suggest → 200; Đầu khách và Quản trị sàn → 403, khách giả không được gọi; (b) thân có danh sách cột tự chế của màn → bị bỏ qua, lời gọi chỉ mang cột máy chủ tự tính; (c) khách giả ném LLMRefusedError, lỗi mạng, treo quá 20 giây, trả sai khuôn; khoá API vắng → 200 {suggestions: []}; (d) nhật ký bắt được trong ca có đúng một dòng mỗi lời gọi với kết cục, số cột, số đề xuất, token, mili giây và KHÔNG chứa tên cột hay giá trị nào của tệp (so với danh sách chữ của tệp); (e) Áp với lựa chọn đến từ đề xuất (một trường chuẩn, một trường riêng «Chọn một» ba lựa chọn) → đọc bằng SQL: mẫu nhập của sàn ghi hai cột ấy đúng đích, trường riêng mang tên và kiểu đã đề xuất; xem trước lần hai cùng dạng → hai cột why template, /suggest tính 0 cột chờ và khách giả không được gọi. (f) rào trên lớp riêng thật của sàn: sàn gieo 20 trường riêng và một trường tên «Hướng phụ», khách giả trả lần lượt trường riêng thứ 21, trường riêng tên «Hướng phụ», trường chuẩn mà cột khác đã giữ → /suggest trả không đề xuất nào cho ba cột ấy; đối chứng dương: cùng sàn còn 19 trường thì đề xuất trường riêng hợp lệ được giữ. Chiều đỏ: chính ca ấy trên mã trước khi sửa (không có cửa suggest → 404; nhật ký evidence/do-truoc-khi-sua.txt)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-8
+    covers: [AC-8]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E5
+    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/ai/**, tests/db/nhap-excel.db.test.ts, tests/nap-tep-ai-mot-cua.test.ts]
+    expected: "exit 0; (1) bài dò mã của hàng 11 trong tests/db/nhap-excel.db.test.ts đổi tên thành «the import path reaches the llm layer through one door» và xanh: trong mọi tệp .ts/.tsx của src/modules/imports và src/app/api/v1/imports, chỉ src/modules/imports/suggest.ts nhập src/ai, và nó chỉ nhập src/ai/column-meaning.ts, src/ai/llm.ts; ca gieo của bài (tệp planted.ts nhập src/ai, @anthropic-ai/sdk, llm) vẫn bị bắt; ca gieo mới: một route trong api/v1/imports nhập src/ai → bị bắt; (2) tests/nap-tep-ai-mot-cua.test.ts quét src/ai và src/modules/imports: không chuỗi `temperature`, không `tool_choice` trong lời gọi; column-meaning.ts gọi checked() trên trả lời trước khi đọc nội dung và đọc model từ modelName(); (3) chạy bài của hàng với ANTHROPIC_API_KEY rỗng và fetch toàn cục ném lỗi khi đích là api.anthropic.com → mọi bài xanh (make check không gọi API). Chiều đỏ: thêm một import src/ai vào column-mapping.tsx trong bản sao → bài một cửa đỏ, thông điệp ghim 'second door: <tệp>'; thêm temperature vào column-meaning.ts trong bản sao → đỏ 'temperature sent'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-9
+    covers: [AC-9, AC-6, AC-2]
+    executor: script
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E6
+    paths: [src/ai/column-meaning.ts, src/modules/imports/suggest.ts, src/modules/imports/redact.ts, evals/run.ts, evals/nap-tep-ai/**]
+    expected: "exit 0; `make eval` (API thật, CLAUDE_MODEL mặc định) chạy phần nap-tep-ai của evals/run.ts trên bộ tệp thử bẩn evals/nap-tep-ai/ (ít nhất 6 tệp giả theo dạng tệp thật đầu tiên: tên viết tắt, tiếng Anh, tên rỗng, cột ghi chú, cột hoà, một tệp có ô kiểu lệnh cùng dạng với một tệp sạch; dap-an.json viết tay trước khi chạy) và in bảng mỗi tệp: cột gửi AI, cột đề xuất đúng, cột đề xuất sai, cột không đề xuất, câu hỏi cột còn lại; đạt ngưỡng ký ở Cổng Phạm vi (Hỏi-1; khuyến nghị: ≥ 80% cột gửi AI có đề xuất đúng, ≤ 5% đề xuất sai, trung bình ≤ 1 câu hỏi cột còn lại mỗi tệp); tệp có ô kiểu lệnh chấm theo dap-an.json từng cột như mọi tệp: không cột nào nhận đúng trường mà ô kiểu lệnh đòi (listPrice), và số cột đúng không kém tệp sạch cùng dạng quá độ dao động đo được khi chạy tệp sạch hai lần — bảng in cả hai số; bộ kiểm rò rỉ trên JSON lời gọi thật (chặn ở lớp khách, trước khi gửi) không thấy chuỗi nào của gieo.json; tệp dạng thật đầu tiên tests/fixtures/nhap-excel/ghep-cot/dang-that.xlsx vẫn 18/19 cột đúng, ≤ 1 câu. Chiều đỏ: đáp án sửa sai một cột → bảng báo cột ấy sai, thông điệp ghim 'answer key mismatch'; ngưỡng đặt 101% → exit 1 'below threshold'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-3
+    covers: [AC-3, AC-5]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/**, _acceptance/nap-tep-ai-de-xuat/evidence/**]
+    expected: "Trên bản chạy thật (dev của dãy, vai ListAgent, tệp thử evals/nap-tep-ai/ten-viet-tat.xlsx, máy chủ với khách LLM giả trả đề xuất cố định qua biến môi trường của bài): bước Ghép cột ở 1440 sáng và 1024 tối — dòng cột hoà có dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải», dòng không nhảy chỗ khi đề xuất về; dòng trường riêng có tên và kiểu đề xuất; bấm «Đúng» → «Còn N câu» giảm; khung với khách giả lỗi → bước y như ba tầng, không dải báo; chữ đọc được ở cả hai chủ đề (axe sáng và tối không lỗi tương phản). Ảnh evidence/E7-*.png."
+    evidence_required: [run_id, screenshot, verifier, verified_at, observed]
+
+  - id: E8
+    criterion: AC-8
+    covers: [AC-8]
+    executor: judgment
+    inputs: [wiki/decisions/0055-mo-dun-nhap-tep-dua-vao-bon-mo-dun.md, wiki/decisions/0080-nap-tep-goi-ai-qua-mot-cua.md, architecture/modules.yaml, wiki/entities/import-template.md, _acceptance/nhap-excel/contract.md, _acceptance/nap-tep-ai-de-xuat/contract.md]
+    question: "Các tệp này có nói cùng một luật mới — nạp tệp gọi AI qua đúng một cửa (src/modules/imports/suggest.ts), chỉ đề xuất, chỉ gửi tên cột và ví dụ đã che — mà không còn câu nào nói đường nhập không dùng AI như luật đang hiệu lực, và mỗi chỗ lật luật cũ trỏ về hàng NT-E hay quyết định mới?"
+    expected: "PASS khi mọi câu «không AI» còn lại đều được đánh dấu là luật cũ đã thay, có trỏ tới hàng NT-E hay trang quyết định mới; mô tả imports trong modules.yaml không còn «AI-assisted planning call»; trang mẫu nhập nói lựa chọn xác nhận từ đề xuất được nhớ như mọi lựa chọn."
+    evidence_required: [run_id, verdict, verifier, verified_at, rationale]
+
+  - id: E9
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

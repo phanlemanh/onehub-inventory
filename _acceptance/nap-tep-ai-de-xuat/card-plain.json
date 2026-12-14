@@ -1,0 +1,94 @@
+{
+  "feature_plain": "Khi Đầu chủ nạp một tệp lạ, cột mà ba tầng đoán sẵn chưa ra được có thêm một đề xuất của AI — trường chuẩn hay trường riêng kèm kiểu, dấu «Máy đoán» và một câu lý do — và người bấm «Đúng» thì mới áp; lần nạp sau cùng dạng không cần AI nữa.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ gọi AI đúng một lần mỗi tệp, chỉ khi còn cột ba tầng để lại câu hỏi; đổi lựa chọn hay đổi trang không gọi lại; chỉ vai được nạp tệp mới gọi được."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ gửi tên cột và tối đa tám ví dụ mỗi cột, đã che số điện thoại, số tài khoản, thư điện tử, tên người; cột về người chỉ gửi tên cột."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hiện đề xuất trên dòng của cột với dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải» — chưa bấm thì cột giữ như ba tầng đã đoán."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ để màn chạy y như hôm nay khi AI từ chối, lỗi hay chậm quá 20 giây — không dải báo, không cảnh báo."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ coi chữ kiểu lệnh trong tệp là dữ liệu: nó không đổi được đề xuất và không áp được gì."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ nhớ cột đã bấm «Đúng» vào mẫu nhập của sàn, nên lần nạp tệp cùng dạng không gọi AI và không hỏi lại cột ấy."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ gọi AI qua đúng một cửa của kho, ghi mỗi lần gọi một dòng số liệu không có nội dung tệp; bộ kiểm hằng ngày không gọi AI thật."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ đo trên bộ tệp thử bẩn với AI thật: tỉ lệ cột đoán đúng và số câu còn lại đạt ngưỡng anh chọn ở Hỏi-1, và không dữ liệu người nào lọt ra."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-4",
+      "p": "Chặn mọi đề xuất ngoài danh sách cho phép: trường lạ, mã căn, trường đã có cột giữ, trường riêng quá rào của sàn hay thiếu lý do đều bị bỏ, không lên màn."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG đoán nghĩa nhóm giá trị và bối cảnh tệp — hàng NT-J thêm vào chính lời gọi này sau."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG gộp cách viết, tách ô nhiều nghĩa hay khối «Tệp này nói về đâu?» — hàng NT-C và NT-D."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG thêm bước xin đồng ý hay cảnh báo dữ liệu — anh đã bỏ ngày 09/12."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG dùng AI khi dán khối vào lưới hay ở bước Giá trị và mã."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG đặt hạn mức số lần gọi theo sàn hay theo ngày — chờ số đo thật."
+    }
+  ],
+  "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi kết cục của ba tầng đã xét: cột nào được gửi cho AI, cột nào không bao giờ — đủ khi ma trận chọn cột của E1 xanh (AC-1 gọi một lần, AC-2 gửi gì)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi dạng dữ liệu người trong ô — số di động, số bàn, số tách, số tài khoản, thư điện tử, tên — đều được che — đủ khi ma trận che E1 và bộ kiểm rò rỉ E2 xanh (AC-2, AC-9)."
+    },
+    {
+      "i": 2,
+      "p": "Mọi kiểu trả lời của AI, cả đúng, sai rào và chữ kiểu lệnh, đều được rào lại — đủ khi ma trận rào của E1 xanh (AC-3, AC-4, AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Mọi cách AI hỏng — từ chối, lỗi, hết giờ, sai khuôn, thiếu khoá — màn vẫn đi hết — đủ khi E3 trên màn và E4 qua máy chủ xanh (AC-5)."
+    },
+    {
+      "i": 4,
+      "p": "Lần nạp đầu, đổi lựa chọn, đổi trang, tệp không cột nào chờ và lần nạp hai cùng dạng — đủ khi E3, E4 đếm đúng số lời gọi (AC-1, AC-7)."
+    },
+    {
+      "i": 5,
+      "p": "Mỗi lớp đều có phép đo: hàm thuần, màn, cửa máy chủ trên cơ sở dữ liệu, trình duyệt thật 1024 và 1440 sáng tối, và AI thật — đủ khi E1 tới E8 xanh."
+    },
+    {
+      "i": 6,
+      "p": "Bốn vai: Đầu chủ và Trưởng nhóm gọi được, Đầu khách và Quản trị sàn bị chặn — đủ khi E4 xanh (AC-1)."
+    }
+  ]
+}
