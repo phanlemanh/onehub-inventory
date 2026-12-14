@@ -1,0 +1,690 @@
+{
+ "numTotalTestSuites": 7,
+ "numPassedTestSuites": 7,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 50,
+ "numPassedTests": 6,
+ "numFailedTests": 0,
+ "numPendingTests": 44,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 0,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) the CI matrix has the ten agreed parts",
+     "status": "passed",
+     "title": "the CI matrix has the ten agreed parts",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) --in prints the CI matrix under the conversion rule, and touches nothing",
+     "status": "passed",
+     "title": "--in prints the CI matrix under the conversion rule, and touches nothing",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) the command names no test file",
+     "status": "passed",
+     "title": "the command names no test file",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) break: a ci.yml without co-phien-1024-2 is caught",
+     "status": "passed",
+     "title": "break: a ci.yml without co-phien-1024-2 is caught",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) break: a ci.yml that changes one part's steps, same name, is caught",
+     "status": "passed",
+     "title": "break: a ci.yml that changes one part's steps, same name, is caught",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "ke hoach muoi phan khop ci.yml (1Z-1)"
+     ],
+     "fullName": "ke hoach muoi phan khop ci.yml (1Z-1) an unknown argument: exit 2, nothing runs",
+     "status": "passed",
+     "title": "an unknown argument: exit 2, nothing runs",
+     "duration": 0,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) default: three browser parts at once at some moment, never four, each part once",
+     "status": "skipped",
+     "title": "default: three browser parts at once at some moment, never four, each part once",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) CHIA_PHAN_CUNG_LUC=2: never more than two",
+     "status": "skipped",
+     "title": "CHIA_PHAN_CUNG_LUC=2: never more than two",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) runs under the machine's /bin/bash (3.2 on macOS, as over ssh)",
+     "status": "skipped",
+     "title": "runs under the machine's /bin/bash (3.2 on macOS, as over ssh)",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) CHIA_PHAN_CUNG_LUC=\"0\": exit 2 before any part runs",
+     "status": "skipped",
+     "title": "CHIA_PHAN_CUNG_LUC=\"0\": exit 2 before any part runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) CHIA_PHAN_CUNG_LUC=\"4\": exit 2 before any part runs",
+     "status": "skipped",
+     "title": "CHIA_PHAN_CUNG_LUC=\"4\": exit 2 before any part runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) CHIA_PHAN_CUNG_LUC=\"x\": exit 2 before any part runs",
+     "status": "skipped",
+     "title": "CHIA_PHAN_CUNG_LUC=\"x\": exit 2 before any part runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) CHIA_PHAN_CUNG_LUC=\"\": exit 2 before any part runs",
+     "status": "skipped",
+     "title": "CHIA_PHAN_CUNG_LUC=\"\": exit 2 before any part runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "toi da ba phan mot luc (1Z-2)"
+     ],
+     "fullName": "toi da ba phan mot luc (1Z-2) break: a copy with an unbounded pool is caught",
+     "status": "skipped",
+     "title": "break: a copy with an unbounded pool is caught",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) no part sees the four run variables; every part writes to one folder; chuan-bi once, first",
+     "status": "skipped",
+     "title": "no part sees the four run variables; every part writes to one folder; chuan-bi once, first",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) the part runs ci-db.sh with its size and half",
+     "status": "skipped",
+     "title": "the part runs ci-db.sh with its size and half",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) first line: commit, clean tree, parts at once, report folder — on screen and in nhat-ky/dau.txt",
+     "status": "skipped",
+     "title": "first line: commit, clean tree, parts at once, report folder — on screen and in nhat-ky/dau.txt",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) a tree with a changed file is told as dirty",
+     "status": "skipped",
+     "title": "a tree with a changed file is told as dirty",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) break: a copy that lets E2E_DB_RUN through is caught",
+     "status": "skipped",
+     "title": "break: a copy that lets E2E_DB_RUN through is caught",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "moi phan mot bo rieng, dong dau (1Z-4)"
+     ],
+     "fullName": "moi phan mot bo rieng, dong dau (1Z-4) break: a copy whose first line drops the tree flag is caught",
+     "status": "skipped",
+     "title": "break: a copy whose first line drops the tree flag is caught",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db on its port while the pool runs, removed",
+     "status": "skipped",
+     "title": "green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db on its port while the pool runs, removed",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) a red part: the container is still removed",
+     "status": "skipped",
+     "title": "a red part: the container is still removed",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) a container of the same name left over: removed before the new one starts",
+     "status": "skipped",
+     "title": "a container of the same name left over: removed before the new one starts",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) psql in a container (CI_DB_CONTAINER): the chain uses the second Postgres's own container",
+     "status": "skipped",
+     "title": "psql in a container (CI_DB_CONTAINER): the chain uses the second Postgres's own container",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) docker run fails (port taken): cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "status": "skipped",
+     "title": "docker run fails (port taken): cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) never ready: cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "status": "skipped",
+     "title": "never ready: cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) no host port (the chain would land on Postgres 1): cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "status": "skipped",
+     "title": "no host port (the chain would land on Postgres 1): cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) CHIA_PHAN_PG2_CHO not a whole number of seconds: exit 2 before anything runs",
+     "status": "skipped",
+     "title": "CHIA_PHAN_PG2_CHO not a whole number of seconds: exit 2 before anything runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "Postgres thu hai tu dung, tu go (1Z-3)"
+     ],
+     "fullName": "Postgres thu hai tu dung, tu go (1Z-3) break: a copy that does not remove the container on exit is caught",
+     "status": "skipped",
+     "title": "break: a copy that does not remove the container on exit is caught",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: null",
+     "status": "skipped",
+     "title": "red matrix, written before the code: null",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: chuan-bi",
+     "status": "skipped",
+     "title": "red matrix, written before the code: chuan-bi",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: cach-ly-bai-db",
+     "status": "skipped",
+     "title": "red matrix, written before the code: cach-ly-bai-db",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: khong-phien",
+     "status": "skipped",
+     "title": "red matrix, written before the code: khong-phien",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-360-1",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-360-1",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-360-2",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-360-2",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-414-1",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-414-1",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-414-2",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-414-2",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-1024-1",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-1024-1",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-1024-2",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-1024-2",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-1440-1",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-1440-1",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: co-phien-1440-2",
+     "status": "skipped",
+     "title": "red matrix, written before the code: co-phien-1440-2",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) red matrix, written before the code: dem",
+     "status": "skipped",
+     "title": "red matrix, written before the code: dem",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) make ci-db-chia-phan runs the command with the lane's name",
+     "status": "skipped",
+     "title": "make ci-db-chia-phan runs the command with the lane's name",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) CI_DB_OUT already holding a report of a run: exit 2 before anything runs",
+     "status": "skipped",
+     "title": "CI_DB_OUT already holding a report of a run: exit 2 before anything runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) CI_DB_OUT already holding a first line of a run: exit 2 before anything runs",
+     "status": "skipped",
+     "title": "CI_DB_OUT already holding a first line of a run: exit 2 before anything runs",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) called from another folder: runs from the repository root",
+     "status": "skipped",
+     "title": "called from another folder: runs from the repository root",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dong tung buoc, dem, dong ket (1Z-5)"
+     ],
+     "fullName": "dong tung buoc, dem, dong ket (1Z-5) break: a copy that skips dem after a red part is caught, naming the case",
+     "status": "skipped",
+     "title": "break: a copy that skips dem after a red part is caught, naming the case",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dung giua chung (1Z-6)"
+     ],
+     "fullName": "dung giua chung (1Z-6) SIGTERM while three parts run: every part's process gone within 20 s, the second Postgres removed, exit 143",
+     "status": "skipped",
+     "title": "SIGTERM while three parts run: every part's process gone within 20 s, the second Postgres removed, exit 143",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dung giua chung (1Z-6)"
+     ],
+     "fullName": "dung giua chung (1Z-6) SIGINT while three parts run: every part's process gone within 20 s, the second Postgres removed, exit 130",
+     "status": "skipped",
+     "title": "SIGINT while three parts run: every part's process gone within 20 s, the second Postgres removed, exit 130",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    },
+    {
+     "ancestorTitles": [
+      "dung giua chung (1Z-6)"
+     ],
+     "fullName": "dung giua chung (1Z-6) break: a copy that stops only the parts' parent processes is caught",
+     "status": "skipped",
+     "title": "break: a copy that stops only the parts' parent processes is caught",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": [],
+     "duration": 0
+    }
+   ],
+   "startTime": 0,
+   "endTime": 0,
+   "status": "passed",
+   "message": "",
+   "name": "/ROOT/tests/ci-db-chia-phan.test.ts"
+  }
+ ]
+}

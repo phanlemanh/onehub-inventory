@@ -1,0 +1,1 @@
+ci-db chia phần trên máy (hàng 1z): make ci-db-chia-phan chạy bộ kiểm có cơ sở dữ liệu theo đúng mười phần của CI, tối đa ba phần một lúc, cach-ly-bai-db trên Postgres thứ hai lệnh tự dựng và tự gỡ, dem ở cuối — https://github.com/phanlemanh/onehub-inventory/pull/308
