@@ -62,9 +62,9 @@ export function HandoverList<H extends ListedHandover>({
   return (
     <FramedList
       slot="handover-frame"
-      // A row may hold two actions (undo the old handover, hand over what is kept again): the column fits them, as on
-      // the members screen with its lock beside the roles.
-      controlWidth="fit"
+      // A row may hold two actions (undo the old handover, hand over what is kept again): only then does the column fit
+      // them, as on the members screen; otherwise it keeps the family's fixed width, so the tags stay in one column.
+      controlWidth={rows.some((h) => waitsForHandover(h) && canUndoHandover(h)) ? "fit" : "fixed"}
       title={words.title}
       count={waiting ? undefined : words.count(rows.filter(waitsForHandover).length)}
       waiting={waiting}
