@@ -83,6 +83,8 @@ describe("doc-giao-dien-mo-dun", () => {
       "removeView",
       "saveView",
       "undoImport",
+      // Row 18b (Hỏi-6): the owner part draws the Edit item of the owner's contact.
+      "updateContact",
       "updateListing",
       "updateListingPhoto",
       "viewListings",

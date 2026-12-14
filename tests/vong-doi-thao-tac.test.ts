@@ -177,7 +177,9 @@ describe("may-thay-man-hien", () => {
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
       today: ["Listing", "ListingOwner"],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
+      // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
+        "Contact",
         "ImportRun",
         "Listing",
         "ListingOwner",
