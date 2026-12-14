@@ -1,0 +1,21 @@
+{
+  "id": "chosen-proto-can-cu-tra-gia-1",
+  "kind": "chosen",
+  "item": "chosen:proto-can-cu-tra-gia",
+  "choices": [
+    {
+      "kind": "other",
+      "what": "The prototype of the So giá tab is a dev row of the ledger of screens: audience dev, status built, no title and no family, shaped as proto-ghi-cuoc-goi",
+      "where": "design/screens/proto-can-cu-tra-gia.yaml:1",
+      "basis": "design/screens/proto-ghi-cuoc-goi.yaml, the call mode prototype of row 14a; the supervisor widened the row for this file on 2026-12-12"
+    },
+    {
+      "kind": "words",
+      "what": "The prototype reads the concept words it shows (OwnerFloorPrice, RecordOwnerCall, NetToSeller) from the label table through label(), as the built tab does",
+      "where": "src/app/(app)/proto/can-cu-tra-gia/so-gia-gon.tsx:122",
+      "basis": "ontology/labels.yaml and tests/language.test.ts (no hard-coded label in src)"
+    }
+  ],
+  "chosen_on": "2026-12-12",
+  "filed": "a2570daf304baaad"
+}

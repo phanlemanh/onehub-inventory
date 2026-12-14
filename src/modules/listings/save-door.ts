@@ -106,6 +106,8 @@ export type CallChange = {
   closeDate?: string;
   details?: Omit<DetailsChange, "field">;
   note?: string | null;
+  /** Row 14b: the floor the owner named, net to seller in đồng; saved with the call, never with «No answer». */
+  floorPrice?: number;
 };
 
 /**
