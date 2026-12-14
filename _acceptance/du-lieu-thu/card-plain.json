@@ -32,6 +32,10 @@
   {
    "id": "AC-10",
    "p": "Sẽ có trang hướng dẫn mười lăm mục, mục nào cũng nói vai, màn, việc thử và điều thấy; ba phần chưa gộp ghi rõ PR đang chờ."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ cho mỗi link của sàn mẫu một mã ngẫu nhiên do chính hàm sinh mã của app tạo, nên không thành viên nào đoán ra được link của người khác; nạp lại vẫn giữ mã cũ."
   }
  ],
  "wont_do": [
@@ -104,10 +108,14 @@
   },
   {
    "i": 9,
-   "p": "Trang hướng dẫn: đủ mười lăm mục, phần chờ PR, cách đăng nhập, nhãn đúng, số người được mời thấy (AC-5, AC-10)."
+   "p": "Mã của từng link sàn mẫu là mã ngẫu nhiên, không ai suy ra được từ mã sàn hay mã link; nạp lại giữ mã cũ (AC-11 mã link ngẫu nhiên)."
   },
   {
    "i": 10,
+   "p": "Trang hướng dẫn: đủ mười lăm mục, phần chờ PR, cách đăng nhập, nhãn đúng, số người được mời thấy (AC-5, AC-10)."
+  },
+  {
+   "i": 11,
    "p": "Để sau: ảnh mẫu, giá đáy mẫu. Không bao giờ: lối đăng nhập riêng cho bản thử."
   }
  ],
