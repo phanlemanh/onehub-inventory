@@ -1,1 +1,1 @@
-n-a (driver): frames read from e2e-captured PNGs; no dev server on 3470 (curl code 000), no browser network read.
+driver: image review only; dev server 127.0.0.1:3470 not running (HTTP 000), no browser network read

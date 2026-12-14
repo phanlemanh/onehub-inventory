@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
 screens: [members, handover]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-14
 design_doc: docs/superpowers/specs/2026-12-14-khoa-nguoi-ban-giao-design.md

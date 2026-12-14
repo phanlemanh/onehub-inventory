@@ -1,21 +1,17 @@
 ---
 schema_version: 2
 feature_slug: khoa-nguoi-ban-giao
-verdict: REJECT
-failed_evals: [E15]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0f94410909c2ee655edaefa6bcf797e018205c61
+verified_commit: 37cca0a7c9dc37fa70b7ab0d7c0aa2a18d472975
 human_signoff:
 ---
 
 # Evidence Report: khoa-nguoi-ban-giao
-
-Round 2. Nội dung này thay toàn bộ round cũ; lịch sử round nằm ở mục Iterations.
-
-Lệnh fail không gắn eval: không có. Lệnh fail duy nhất là `ui-check:E15`, và nó gắn với E15.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -35,7 +31,7 @@ Lệnh fail không gắn eval: không có. Lệnh fail duy nhất là `ui-check:
 | E12 | AC-8 | script | PASS |
 | E13 | AC-9 | script | PASS |
 | E14 | AC-10 | script | PASS |
-| E15 | AC-6 | ui-check | REJECT |
+| E15 | AC-6 | ui-check | PASS |
 | E16 | AC-6 | script | PASS |
 | E17 | AC-6 | script | PASS |
 | E18 | AC-6 | script | PASS |
@@ -44,220 +40,214 @@ Lệnh fail không gắn eval: không có. Lệnh fail duy nhất là `ui-check:
 ## Evidence
 
 - eval: E1
-  run_id: minted-khoa-nguoi-ban-giao-E1-r2
+  run_id: minted-khoa-nguoi-ban-giao-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca khoa-ghi-dong chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E2
-  run_id: minted-khoa-nguoi-ban-giao-E2-r2
+  run_id: minted-khoa-nguoi-ban-giao-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: minted-khoa-nguoi-ban-giao-E3-r2
+  run_id: minted-khoa-nguoi-ban-giao-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca khoa-day-khoi-phien chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E4
-  run_id: minted-khoa-nguoi-ban-giao-E4-r2
+  run_id: minted-khoa-nguoi-ban-giao-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca nguoi-khoa-bi-chan-moi-cua chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E5
-  run_id: minted-khoa-nguoi-ban-giao-E5-r2
+  run_id: minted-khoa-nguoi-ban-giao-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca bien-khoa chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E6
-  run_id: minted-khoa-nguoi-ban-giao-E6-r2
+  run_id: minted-khoa-nguoi-ban-giao-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E7
-  run_id: minted-khoa-nguoi-ban-giao-E7-r2
+  run_id: minted-khoa-nguoi-ban-giao-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca mo-khoa-vao-lai chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E7b
-  run_id: minted-khoa-nguoi-ban-giao-E7b-r2
+  run_id: minted-khoa-nguoi-ban-giao-E7b-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E8
-  run_id: minted-khoa-nguoi-ban-giao-E8-r2
+  run_id: minted-khoa-nguoi-ban-giao-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca ban-giao-tron chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E9
-  run_id: minted-khoa-nguoi-ban-giao-E9-r2
+  run_id: minted-khoa-nguoi-ban-giao-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E10
-  run_id: minted-khoa-nguoi-ban-giao-E10-r2
+  run_id: minted-khoa-nguoi-ban-giao-E10-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca nguoi-nhan-hop-le và danh-sach-chon-bo-nguoi-khoa chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E10b
-  run_id: minted-khoa-nguoi-ban-giao-E10b-r2
+  run_id: minted-khoa-nguoi-ban-giao-E10b-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E11
-  run_id: minted-khoa-nguoi-ban-giao-E11-r2
+  run_id: minted-khoa-nguoi-ban-giao-E11-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca hoan-tac-chi-dong-chua-doi chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E12
-  run_id: minted-khoa-nguoi-ban-giao-E12-r2
+  run_id: minted-khoa-nguoi-ban-giao-E12-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E13
-  run_id: minted-khoa-nguoi-ban-giao-E13-r2
+  run_id: minted-khoa-nguoi-ban-giao-E13-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    ca nhat-ky-bon-dong chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E14
-  run_id: minted-khoa-nguoi-ban-giao-E14-r2
+  run_id: minted-khoa-nguoi-ban-giao-E14-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    bài kiểm bảng quyền và ca cach-ly-ban-giao chạy xong, không in dòng lỗi nào.
+    (lệnh không in thêm dòng nào, kết thúc thành công)
 
 - eval: E15
-  run_id: minted-khoa-nguoi-ban-giao-E15-r2
-  exit_code: 1
+  run_id: minted-khoa-nguoi-ban-giao-E15-r3
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   screenshot: evidence/E15-step1.png
   observed: |
-    step1 thanh-vien-khoa-1440-sang: hộp «Khoá · [Tên] LA» rõ, 3 gạch đầu dòng, nút Thôi và Khoá. step2 ban-giao-1440-sang: hộp Bàn giao có 2 ô chọn, dòng xem trước «Sẽ chuyển 3 căn cho [Tên] LC và 4 khách cho [Tên] BA.», nút Thôi và Bàn giao, khớp expected. step3 đến step7, step9 đến step14: 360 không tràn ngang, tối đọc được, trạng thái rỗng và Không đủ quyền đúng khuôn kho, màn Bàn giao 1440 có khung tên, số đếm, nhãn Đã khoá cùng kiểu nhãn vai. step8 members-1440 (4 người): dòng LA có nhãn «Đã khoá» và nút «Mở khoá», NHƯNG cột «Người mời», nhãn vai và nút lệch trái khoảng 21px so với 3 dòng còn lại (684 so với 705; 924 so với 945), cột không thẳng hàng.
+    step1 (thanh-vien-khoa 1440 sáng): màn Thành viên mờ phía sau, hộp "Khoá · [Tên] LA" có ba ý và nút Thôi, Khoá. step2 (ban-giao 1440 sáng): hộp Bàn giao có hai ô chọn (Người nhận căn gợi ý "Chỉ Đầu chủ đang làm."), dòng xem trước "Sẽ chuyển 3 căn cho [Tên] LC và 4 khách cho [Tên] BA", nút Thôi và Bàn giao.
+    step3 (members 1440): khung "Thành viên / 4 người trong sàn", mỗi người một dòng, nhãn "Đã khoá" cùng kiểu nhãn "Đầu chủ", việc ở cuối dòng, các cột thẳng hàng với dòng đã khoá. step4, step5 (360): nút xếp dọc đầy khổ, không tràn ngang. step6, step7, step11, step15 (tối): đọc rõ.
+    step8 (rỗng) dùng khung "Không ai đang chờ bàn giao"; step9 (360) "Không đủ quyền" kèm nút về trang chủ; step10 và step12 (ban-giao-xong) có avatar, tên, nhãn "Đã khoá", nút "Hoàn tác bàn giao" hoặc "Bàn giao", toast; ở 360 phần chính lên dòng riêng, một dòng phụ cắt bằng dấu chấm lửng. step13 (members 360) cùng cấu trúc. step14 và step16 chưa mở chi tiết. Khớp expected.
   network_observed: n-a (driver)
-  output: |
-    Môi trường: dev server 3470 không chạy; không start server vì bản chất eval là đọc ảnh e2e đã chụp. Không có đường đọc network (n-a driver).
-    Frame đã lưu: E15-step1 đến step14 (bản sao của evidence/, trong .acceptance-runs/khoa-nguoi-ban-giao/s4-ui/20261214053605/).
-    Assertion PASS: hộp Khoá có tiêu đề, 3 gạch đầu dòng, nút Thôi và Khoá; hộp Bàn giao có 2 ô chọn, dòng xem trước, nút Bàn giao.
-    Assertion PASS: màn Bàn giao 1440 là khung có tên, đếm «1 người đã khoá còn giữ căn hay khách», mỗi người một dòng, nhãn Đã khoá cùng kiểu viền nhãn vai, việc ở cuối dòng.
-    Assertion PASS: 360 phần chính lên dòng riêng, không tràn ngang; tối đọc được; trạng thái rỗng và Không đủ quyền đúng khuôn kho.
-    Assertion FAIL: màn Thành viên 1440 (members-1440 = step8) với dòng Đã khoá: cột không thẳng hàng giữa các dòng, «Người mời» ở x≈684 (dòng [Tên] LA) so với x≈705 ở mọi dòng khác; nhãn vai x≈924 so với 945; cột việc rộng hơn do nút «Mở khoá» và 2 nhãn. Mất số «Dòng và cột thẳng hàng» của design/patterns/danh-sach-khung.md trên màn Thành viên khi có dòng Đã khoá (dòng 360 không bị ảnh hưởng, màn Bàn giao thẳng hàng). Mâu thuẫn với «hai màn cùng khuôn».
-    Lưu ý: ảnh thanh-vien-khoa-*-sang/toi chỉ chụp hộp Khoá mở (nền mờ) nên dòng Đã khoá trên màn Thành viên chỉ thấy rõ qua members-1440 và members-360.
 
 - eval: E16
-  run_id: minted-khoa-nguoi-ban-giao-E16-r2
+  run_id: minted-khoa-nguoi-ban-giao-E16-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E17
-  run_id: minted-khoa-nguoi-ban-giao-E17-r2
+  run_id: minted-khoa-nguoi-ban-giao-E17-r3
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     18 tệp giao diện ngoài bản đồ
 
 - eval: E18
-  run_id: minted-khoa-nguoi-ban-giao-E18-r2
+  run_id: minted-khoa-nguoi-ban-giao-E18-r3
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
-    sàn thiết kế không in dòng hex thô nào.
+    (lệnh không in dòng hex thô nào, kết thúc thành công)
 
 - eval: E19
-  run_id: minted-khoa-nguoi-ban-giao-E19-r2
+  run_id: minted-khoa-nguoi-ban-giao-E19-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/khoa-nguoi-ban-giao/rang/chay.sh
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
   output: |
     E19: đạt
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-khoa-nguoi-ban-giao-SUITE-make_check-r2
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
 
 - cmd: npm run build
-  run_id: minted-khoa-nguoi-ban-giao-SUITE-build-r2
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-khoa-nguoi-ban-giao-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-khoa-nguoi-ban-giao-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-14T05:36:05Z
+  verified_at: 2026-12-14T06:38:53Z
 
 ## Known limits
 
@@ -265,17 +255,22 @@ Lệnh fail không gắn eval: không có. Lệnh fail duy nhất là `ui-check:
 
 ## Analyst
 
-Carried từ round 1 — baseline không đo lại round này.
+carried tu round 1 — baseline khong do lai round nay
 
-Eval không phân biệt (xanh trên cả code hiện tại lẫn baseline đã mang từ round 1): E17, E18. Hai eval này chứng minh bộ kiểm khuôn và sàn thiết kế, không chứng minh tính năng. Cần viết lại để khẳng định hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
+Baseline khong do: round này không đo lại baseline vì evals.yaml không đổi từ lần đo cuối ở round 1; mọi eval ghi baseline n-a.
 
-Baseline không đo: mọi eval ghi `n-a` vì round này không đo lại (evals.yaml không đổi từ lần đo baseline cuối ở round 1).
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh khung chạy chứ không chứng minh tính năng; nên viết lại để khẳng định hành vi mới hoặc xác nhận là lớp chặn hồi quy có chủ ý):
+- E17 (lệnh chấm khuôn design-floor-khuon --kiem)
+- E18 (lệnh design-floor-s4)
+
+Lệnh suite xanh cả hai phía là lớp chặn hồi quy bình thường, không liệt kê.
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval đều chạy một lần và xác định, không có eval nhiều lần chạy.
 
 ## Iterations
 
-Round 1: bị chặn bởi bench của chính nó (theo lịch sử commit «round 1 of row 18a, blocked by its bench»). Chuyển sang sửa.
-Round 2: E15 không đạt — màn Thành viên 1440 có dòng «Đã khoá» làm cột «Người mời», nhãn vai và nút lệch trái khoảng 21px so với các dòng khác, mất tiêu chí «Dòng và cột thẳng hàng» của khuôn Danh sách khung. Trả về cho bước cài đặt.
+Round 1: baseline được đo; chi tiết vòng này không có trong đầu vào của round 3.
+Round 2: E15 bị từ chối vì cột của màn Thành viên và Bàn giao lệch hàng cạnh dòng đã khoá; sửa ở commit 1f1eafecd, vẽ lại ảnh ở 37cca0a7c, thêm chặn bàn giao rỗng ở máy chủ (0a0ee93ec, f7bf45a11).
+Round 3: toàn bộ 21 eval và 3 lệnh suite đạt trên commit 37cca0a7c9dc37fa70b7ab0d7c0aa2a18d472975.
