@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 37cca0a7c9dc37fa70b7ab0d7c0aa2a18d472975
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-14
 ---
 
 # Evidence Report: khoa-nguoi-ban-giao

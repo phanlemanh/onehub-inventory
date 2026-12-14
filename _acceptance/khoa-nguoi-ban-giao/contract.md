@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
 screens: [members, handover]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-14
 design_doc: docs/superpowers/specs/2026-12-14-khoa-nguoi-ban-giao-design.md
@@ -152,3 +152,13 @@ Quét bằng `morphological-scan` (preset entity-feature). Chân sản phẩm: `
   - Migration `db/migrations/039_va_bao_mat_khoa_ban_giao.sql` vá bốn điều lượt rà bảo mật của 038 tìm ra. Nó phải đứng ngay sau 038, trước mọi migration của hàng 18b; nếu thứ tự gộp đổi thì đánh số lại.
   - Khoá và vai của một phiên dựa vào việc `withCompany` là cửa duy nhất đặt `app.company_id` và `app.user_id`: `app.current_company_id()` và `app.member_roles()` không kiểm người của phiên có thuộc sàn ấy không. Điều này có từ trước 038. 038 chỉ thêm một việc: một phiên tự đặt hai giá trị ấy dò được một người có bị khoá ở một sàn hay không. Vai API không chạy câu SQL tự do nào, nên đường này đóng chừng nào cửa ấy còn là cửa duy nhất.
   - Danh mục dùng chung (`readCatalog`) vẫn đọc được với người đã khoá, như với mọi phiên chưa chọn sàn: luật đọc của nó là `true` và nó không phải dữ liệu của sàn. Ca `nguoi-khoa-bi-chan-moi-cua` đo `app.allowed('readCatalog')` đóng, và chứng cửa ấy đọc được khi không có sàn nào.
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-1: Phần thành viên sửa người giữ căn và khách khi bàn giao, mà sơ đồ phân quyền giữa các phần mã chưa ghi điều ấy; người dùng không thấy khác.
+  - Ngoài-2: Khi hai Trưởng nhóm cùng bàn giao hay hoàn tác một dòng, người đến sau được bảo đóng hộp để thấy dòng mới, nhưng phải tải lại trang mới thấy.
+  - Ngoài-3: Khi hai Quản trị sàn cùng khoá hay mở khoá một người, người đến sau thấy câu báo dòng đã đổi nhưng dòng trên màn chỉ mới sau khi tải lại trang.
+  - Ngoài-4: Bài kiểm bàn giao và hoàn tác chạy trên căn dựng tay, nên có thể sót lỗi chỉ hiện với căn sản phẩm thật tạo ra.
+  - Ngoài-5: Bài kiểm ảnh màn hình có thể không báo khi thiếu một ảnh minh chứng.
+  - Ngoài-6: Bài kiểm «người không đủ quyền không làm kẹt thao tác khoá của sàn» có thể xanh mà không đo được điều nó hứa.
+  - Ngoài-8: Bài kiểm chặn sửa, xoá nhật ký quản trị có thể xanh vì một lỗi khác, không phải vì bị từ chối quyền.
+  - Ngoài-10: Chưa kiểm chắc rằng người đã khoá không đưa được căn lên «đang bán» qua đường thật của thao tác ấy.
