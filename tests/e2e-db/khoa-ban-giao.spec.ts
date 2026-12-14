@@ -25,6 +25,7 @@ import pg from "pg";
 import { DB_URL } from "../../playwright.db.config";
 import { HANDOVER_COPY } from "../../src/app/(app)/settings/handover/copy";
 import { MEMBERS_COPY } from "../../src/app/(app)/settings/members/copy";
+import { label } from "../../src/modules/company-config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh } from "../e2e/sua-trang";
@@ -36,6 +37,10 @@ const LOCK = "Khoá";
 const UNLOCK = "Mở khoá";
 const HAND_OVER = "Bàn giao";
 const UNDO = "Hoàn tác bàn giao";
+// The dialogs' submits differ from their openers in the first word (button guard, rule AC-7).
+const CONFIRM_LOCK = label("ConfirmLock");
+const CONFIRM_HAND_OVER = label("ConfirmHandover");
+const CONFIRM_UNDO = label("ConfirmUndoHandover");
 const LISTINGS_TO = "Người nhận căn";
 const CONTACTS_TO = "Người nhận khách";
 const FORBIDDEN = "Không đủ quyền";
@@ -194,7 +199,7 @@ test("khoa-tren-man-thanh-vien", async ({ page }, info) => {
   await expect(points).toHaveCount(3);
   const said = (await points.allInnerTexts()).join(" ");
   expect(said, "khoa-tren-man-thanh-vien: hộp xác nhận nêu số").not.toMatch(/\d/);
-  await dialog(page).getByRole("button", { name: LOCK, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
   for (const pass of ["sau-khi-khoa", "sau-khi-tai-lai"]) {
     if (pass === "sau-khi-tai-lai") await page.reload();
@@ -212,7 +217,7 @@ test("loi-khoa-tren-hop", async ({ page }, info) => {
   const c = await company(info, "tu-khoa", { AD: ["CompanyAdmin"], AE: ["CompanyAdmin"] });
   await signIn(page, c.p["AD"]!, MEMBERS);
   await button(page, LOCK, c.p["AD"]!).click();
-  await dialog(page).getByRole("button", { name: LOCK, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
   await expect(dialog(page).locator('[data-slot="form-error"]')).toHaveText(MEMBERS_COPY.lockSelf);
   const text = await page.locator("body").innerText();
   expect(text, "loi-khoa-tren-hop: hộp hiện mã lỗi thô").not.toMatch(/\b(self|last-admin)\b/);
@@ -294,7 +299,7 @@ test("ban-giao-tren-man", async ({ page }, info) => {
   await expect(dialog(page)).toHaveCount(0);
   await expect(open).toBeFocused();
   await open.click();
-  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_HAND_OVER, exact: true }).click();
   await expect(dialog(page).getByText(HANDOVER_COPY.missingListings).first()).toBeVisible();
   await expect(dialog(page).getByText(HANDOVER_COPY.missingContacts).first()).toBeVisible();
   expect(sent, "ban-giao-tren-man: bấm khi chưa chọn vẫn gửi").toEqual([]);
@@ -304,7 +309,7 @@ test("ban-giao-tren-man", async ({ page }, info) => {
     dialog(page).locator('[data-slot="handover-preview"]'),
     "ban-giao-tren-man: xem trước lệch số sẽ chuyển",
   ).toHaveText(HANDOVER_COPY.preview(3, c.p["LC"]!.name, 4, c.p["BA"]!.name));
-  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_HAND_OVER, exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByText(`Đã bàn giao cho ${c.p["LC"]!.name}`)).toBeVisible();
   await expect(button(page, UNDO, c.p["LA"]!)).toBeVisible();
@@ -371,7 +376,7 @@ async function handOver(page: Page, c: Company): Promise<void> {
   await button(page, HAND_OVER, c.p["LA"]!).click();
   await choose(page, LISTINGS_TO, c.p["LC"]!);
   await choose(page, CONTACTS_TO, c.p["BA"]!);
-  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_HAND_OVER, exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(button(page, UNDO, c.p["LA"]!)).toBeVisible();
 }
@@ -396,7 +401,7 @@ test("hoan-tac-tren-man", async ({ page }, info) => {
     [c.id, c.p["LC"]!.id, c.p["LD"]!.id, c.p["LD"]!.name],
   );
   await button(page, UNDO, c.p["LA"]!).click();
-  await dialog(page).getByRole("button", { name: UNDO, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_UNDO, exact: true }).click();
   await expect(
     page.getByText(HANDOVER_COPY.kept(1)).first(),
     "hoan-tac-tren-man: thiếu lời báo mục đã đổi",
@@ -442,7 +447,7 @@ test("khoa-lai-ban-giao-lai", async ({ page }, info) => {
   // The second handover goes through and leaves the member nothing.
   await button(page, HAND_OVER, c.p["LA"]!).click();
   await choose(page, LISTINGS_TO, c.p["LC"]!);
-  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_HAND_OVER, exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
   const left = await owner.query<{ n: number }>(
     "select count(*)::int as n from listings where company_id = $1 and list_agent_user_id = $2",
@@ -564,7 +569,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await button(page, LOCK, c.p["LA"]!).click();
   await expect(dialog(page)).toBeVisible();
   drawn.push(...(await state(page, info, "members, hộp Khoá", "thanh-vien-khoa")));
-  await dialog(page).getByRole("button", { name: LOCK, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
 
   // Handover refused for the company admin.
@@ -584,7 +589,7 @@ test("axe-sang-toi", async ({ page }, info) => {
     HANDOVER_COPY.preview(3, c.p["LC"]!.name, 4, c.p["BA"]!.name),
   );
   drawn.push(...(await state(page, info, "handover, hộp Bàn giao", "ban-giao")));
-  await dialog(page).getByRole("button", { name: HAND_OVER, exact: true }).click();
+  await dialog(page).getByRole("button", { name: CONFIRM_HAND_OVER, exact: true }).click();
   await expect(button(page, UNDO, c.p["LA"]!)).toBeVisible();
   drawn.push(...(await state(page, info, "handover, đã bàn giao", "ban-giao-xong")));
 

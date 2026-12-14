@@ -51,6 +51,8 @@ VDB() {
 
 # Playwright exits 1 on "No tests found", so a grep that matches nothing is red on its own.
 PWDB() { npx playwright test -c playwright.db.config.ts "$SPEC" "$@"; }
+# Round 4: the button guard walks the same dialogs as a role (opener and submit differ in the first word, rule AC-7).
+PWNUT() { npx playwright test -c playwright.db.config.ts tests/e2e-db/may-giu-nut.spec.ts "$@"; }
 
 case "${1:-}" in
   E1) V src/modules/identity/members-http.test.ts -t "locks and unlocks" && VDB "$MAIN" -t "khoa-ghi-dong" ;;
@@ -58,12 +60,12 @@ case "${1:-}" in
   E3) VDB "$MAIN" "$BREAK" -t "khoa-day-khoi-phien|pha-thu-phien-bo-khoa" ;;
   E4) VDB "$MAIN" "$BREAK" -t "nguoi-khoa-bi-chan-moi-cua|the door list|pha-thu-allowed-bo-khoa|pha-thu-luat-doc-bo-khoa" ;;
   E5) VDB "$MAIN" "$BREAK" -t "bien-khoa|pha-thu-quan-tri-cuoi" ;;
-  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai|cot-thang-hang-thanh-vien" ;;
+  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai|cot-thang-hang-thanh-vien" && PWNUT --grep "nut CompanyAdmin" ;;
   E7) VDB "$MAIN" -t "mo-khoa-vao-lai" ;;
   E7b) PWDB --grep "mo-khoa-tren-man" ;;
   E8) V src/modules/identity/handover-http.test.ts -t "hands over" \
       && VDB "$MAIN" "$BREAK" -t "ban-giao-tron|pha-thu-ban-giao-thieu-khach" ;;
-  E9) PWDB --grep "ban-giao-tren-man|khoa-lai-ban-giao-lai|cot-thang-hang-ban-giao" ;;
+  E9) PWDB --grep "ban-giao-tren-man|khoa-lai-ban-giao-lai|cot-thang-hang-ban-giao" && PWNUT --grep "hai hop Ban giao" ;;
   E10) VDB "$MAIN" -t "nguoi-nhan-hop-le|danh-sach-chon-bo-nguoi-khoa|khong-con-gi-khong-ban-giao" ;;
   E10b) PWDB --grep "o-chon-bo-nguoi-khoa" ;;
   E11) V src/modules/identity/handover-http.test.ts -t "undoes" \

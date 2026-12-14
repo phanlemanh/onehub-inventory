@@ -160,7 +160,7 @@ export function HandoverDialog({
       }}
       title={`${labels.handOver} · ${row.name}`}
       description={COPY.dialogDescription(row.name)}
-      submitLabel={labels.handOver}
+      submitLabel={labels.confirmHandOver}
       busyLabel={COPY.busy}
       busy={busy}
       open={open}
@@ -270,7 +270,7 @@ export function UndoHandoverDialog({
       }}
       title={`${labels.undo} · ${row.name}`}
       description={COPY.undoLead(row.name)}
-      submitLabel={labels.undo}
+      submitLabel={labels.confirmUndo}
       busyLabel={COPY.undoing}
       busy={busy}
       open={open}

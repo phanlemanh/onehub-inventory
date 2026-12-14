@@ -49,6 +49,9 @@ export interface HandoverLabels {
   title: string;
   handOver: string;
   undo: string;
+  /** The two dialogs' submits: words apart from their openers (button guard, rule AC-7). */
+  confirmHandOver: string;
+  confirmUndo: string;
   locked: string;
   listingsTo: string;
   contactsTo: string;

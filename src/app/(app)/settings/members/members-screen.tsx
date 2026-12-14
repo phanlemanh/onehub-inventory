@@ -45,6 +45,8 @@ export interface MembersLabels {
 /** Row 18a: the concept names the lock dialog and the locked tag use, from label() in the page. */
 export interface LockLabels {
   lock: string;
+  /** The lock dialog's submit: a word apart from the opener (button guard, rule AC-7). */
+  confirmLock: string;
   unlock: string;
   locked: string;
   teamLead: string;

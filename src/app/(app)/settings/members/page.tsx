@@ -32,6 +32,7 @@ export default async function Page() {
         companyAdmin: admin,
         lock: {
           lock: label("LockMember"),
+          confirmLock: label("ConfirmLock"),
           unlock: label("UnlockMember"),
           locked: label("MemberLocked"),
           teamLead: label("TeamLead"),

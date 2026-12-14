@@ -340,7 +340,7 @@ export function LockDialog({
       }}
       title={`${lock.lock} · ${member.name}`}
       description={COPY.lockLead(member.name)}
-      submitLabel={lock.lock}
+      submitLabel={lock.confirmLock}
       busyLabel={COPY.locking}
       busy={busy}
       open={open}

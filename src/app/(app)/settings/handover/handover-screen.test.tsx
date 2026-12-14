@@ -20,6 +20,8 @@ const LABELS: HandoverLabels = {
   title: label("HandOverMember"),
   handOver: label("HandOverMember"),
   undo: label("UndoHandover"),
+  confirmHandOver: label("ConfirmHandover"),
+  confirmUndo: label("ConfirmUndoHandover"),
   locked: label("MemberLocked"),
   listingsTo: label("ListingsReceiver"),
   contactsTo: label("ContactsReceiver"),

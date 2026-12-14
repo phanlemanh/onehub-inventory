@@ -32,6 +32,7 @@ const LABELS: MembersLabels = {
 };
 const LOCK: LockLabels = {
   lock: label("LockMember"),
+  confirmLock: label("ConfirmLock"),
   unlock: label("UnlockMember"),
   locked: label("MemberLocked"),
   teamLead: label("TeamLead"),
@@ -67,7 +68,7 @@ function open(answer: { status: number; body: unknown }) {
   render(<LockDialog member={MEMBER} labels={LABELS} lock={LOCK} onLocked={onLocked} />);
   fireEvent.click(screen.getByRole("button", { name: `${LOCK.lock} · ${MEMBER.name}` }));
   const dialog = screen.getByRole("dialog");
-  const submit = within(dialog).getByRole("button", { name: LOCK.lock });
+  const submit = within(dialog).getByRole("button", { name: LOCK.confirmLock });
   return { dialog, submit, fetch, onLocked };
 }
 

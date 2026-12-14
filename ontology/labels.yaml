@@ -756,6 +756,11 @@ concepts:
     own: true
     pref: Khoá
     en: Lock
+  ConfirmLock:
+    kind: action
+    own: true
+    pref: Xác nhận khoá
+    en: Confirm lock
   UnlockMember:
     kind: action
     own: true
@@ -771,6 +776,11 @@ concepts:
     own: true
     pref: Bàn giao
     en: Hand over
+  ConfirmHandover:
+    kind: action
+    own: true
+    pref: Xác nhận bàn giao
+    en: Confirm handover
   ListHandovers:
     kind: action
     own: true
@@ -781,6 +791,11 @@ concepts:
     own: true
     pref: Hoàn tác bàn giao
     en: Undo handover
+  ConfirmUndoHandover:
+    kind: action
+    own: true
+    pref: Xác nhận hoàn tác
+    en: Confirm undo
   MemberHandover:
     kind: entity
     own: true
