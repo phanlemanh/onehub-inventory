@@ -14,6 +14,7 @@ import {
 } from "./login";
 import { memberRoles, type MembersDeps } from "./members";
 import { createMembersHandlers, type MembersHandlers } from "./members-http";
+import { createHandoverHandlers, type HandoverHandlers } from "./handover-http";
 import type { ActionName } from "./permissions";
 import { healthOf, type Health } from "./health";
 import { createPool, type DbPool } from "./with-company";
@@ -49,6 +50,14 @@ let membersHandlersCache: MembersHandlers | undefined;
 export function membersHandlers(): MembersHandlers {
   membersHandlersCache ??= createMembersHandlers(liveDeps);
   return membersHandlersCache;
+}
+
+let handoverHandlersCache: HandoverHandlers | undefined;
+
+/** The handlers behind /api/v1/handovers (row 18a). */
+export function handoverHandlers(): HandoverHandlers {
+  handoverHandlersCache ??= createHandoverHandlers(liveDeps);
+  return handoverHandlersCache;
 }
 
 export interface CurrentSession extends Session {

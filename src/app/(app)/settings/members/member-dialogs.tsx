@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notify, notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -13,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import type { Role } from "@/generated/ontology";
 import { MEMBER_NAME_MAX, MEMBERS_BASE_PATH, ROLES } from "@/modules/identity";
 
-import { MEMBERS_COPY as COPY } from "./copy";
-import type { Member, MembersLabels } from "./members-screen";
+import { lockRefusal, MEMBERS_COPY as COPY } from "./copy";
+import type { LockLabels, Member, MembersLabels } from "./members-screen";
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -272,5 +273,145 @@ export function RolesDialog({
     >
       <RolePicker value={roles} onChange={setRoles} labels={labels} error={errors.roles} />
     </FormDialog>
+  );
+}
+
+async function errorCode(res: Response): Promise<string | undefined> {
+  try {
+    return ((await res.json()) as { error?: string }).error;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Row 18a: «Lock» of one member. The dialog says three things and no count; a refusal of the server (self, the last
+ * company admin, a row that changed meanwhile) shows its sentence from the copy, never the raw code.
+ */
+export function LockDialog({
+  member,
+  labels,
+  lock,
+  onLocked,
+}: {
+  member: Member;
+  labels: MembersLabels;
+  lock: LockLabels;
+  onLocked: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const refusal = useRefusal();
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/lock`, { method: "POST" });
+      if (res.ok) {
+        setOpen(false);
+        setError(undefined);
+        notifyResult({ message: COPY.lockedDone(lock.locked, member.name) });
+        onLocked();
+      } else if (res.status === 403) {
+        refusal.refused();
+        setError(FRAME_COPY.refusedAction);
+      } else setError(lockRefusal(await errorCode(res), labels.companyAdmin));
+    } catch {
+      setError(COPY.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <FormDialog
+      slot="lock-dialog"
+      trigger={{
+        render: (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            aria-label={`${lock.lock} · ${member.name}`}
+          />
+        ),
+        label: lock.lock,
+      }}
+      title={`${lock.lock} · ${member.name}`}
+      description={COPY.lockLead(member.name)}
+      submitLabel={lock.confirmLock}
+      busyLabel={COPY.locking}
+      busy={busy}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) refusal.onClose();
+        setError(undefined);
+      }}
+      onSubmit={() => void submit()}
+      formError={error}
+      refused={refusal.is}
+    >
+      <ul className="flex list-disc flex-col gap-2 ps-5 text-sm" data-slot="lock-points">
+        {COPY.lockPoints(member.name, labels.company, lock.teamLead, lock.handOver).map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+    </FormDialog>
+  );
+}
+
+/**
+ * The lock and unlock buttons sit in one slot width (the button fills it), so a locked row's control column is as wide as any other row's and the
+ * members' columns stay in line (round 2 of row 18a, E15). One width for the pair, never one per label.
+ */
+export const LOCK_SLOT = "flex min-w-20";
+
+/** Row 18a: «Unlock» is one step, no dialog; the result is a toast, a refusal a banner with its sentence. */
+export function UnlockButton({
+  member,
+  labels,
+  lock,
+  onUnlocked,
+}: {
+  member: Member;
+  labels: MembersLabels;
+  lock: LockLabels;
+  onUnlocked: () => void;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function unlock() {
+    setBusy(true);
+    try {
+      const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/unlock`, { method: "POST" });
+      if (res.ok) {
+        notifyResult({ message: COPY.unlockedDone(member.name) });
+        onUnlocked();
+      } else if (res.status === 403) {
+        notify("screen", { message: FRAME_COPY.refusedAction });
+        router.refresh();
+      } else notify("screen", { message: lockRefusal(await errorCode(res), labels.companyAdmin) });
+    } catch {
+      notify("screen", { message: COPY.failed });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="w-full"
+      disabled={busy}
+      aria-label={`${lock.unlock} · ${member.name}`}
+      onClick={() => void unlock()}
+      data-slot="unlock-member"
+    >
+      {lock.unlock}
+    </Button>
   );
 }

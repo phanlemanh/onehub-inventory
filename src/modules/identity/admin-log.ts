@@ -19,14 +19,31 @@ export const OLD_LOG_QUERY = ["loai", "sau"] as const;
 /** Lines per page of the log, and per «Xem thêm». */
 export const LOG_PAGE = 50;
 
-export type AdminEventKind = "member-invited" | "member-roles" | "config" | "phone-reveal";
+export type AdminEventKind =
+  | "member-invited"
+  | "member-roles"
+  | "member-locked"
+  | "member-unlocked"
+  | "handover"
+  | "handover-undone"
+  | "config"
+  | "phone-reveal";
+/** Row 18a: who leaves or comes back, and whose units and contacts move, are people work — the «Vai» filter keeps them. */
+const PEOPLE_KINDS = [
+  "member-invited",
+  "member-roles",
+  "member-locked",
+  "member-unlocked",
+  "handover",
+  "handover-undone",
+] as const;
 export type LogPart = "fees" | "labels" | "fields" | "aliases" | "templates";
 export type LogChange = "add" | "edit" | "retire" | "set";
 
 /** The kinds of line each filter keeps. */
 export const FILTER_KINDS: Record<LogFilter, readonly AdminEventKind[]> = {
-  all: ["member-invited", "member-roles", "config", "phone-reveal"],
-  roles: ["member-invited", "member-roles"],
+  all: [...PEOPLE_KINDS, "config", "phone-reveal"],
+  roles: PEOPLE_KINDS,
   config: ["config"],
   "phone-reveal": ["phone-reveal"],
 };
@@ -78,6 +95,11 @@ export interface AdminLogEntry {
   revealFrom: "unit-record" | "contacts" | null;
   /** The code of the unit a reveal was made on, from the listings module; null when unknown. */
   unitCode: string | null;
+  /** Row 18a: a handover's two receivers, and how many units and contacts it moved (or its undo gave back). */
+  listingsTo?: string | null;
+  contactsTo?: string | null;
+  listingsCount?: number | null;
+  contactsCount?: number | null;
 }
 
 /** One line of the log as the page shows it: no number, no customer name, no e-mail. */
@@ -132,6 +154,20 @@ function configSentence(e: AdminLogEntry): string {
   }
 }
 
+/** HandOverMember, then ListingsReceiver and ContactsReceiver with their counts; a kind it moved none of is left out. */
+function handoverSentence(e: AdminLogEntry, names: ReadonlyMap<string, string>): string {
+  const parts = [`${word("HandOverMember")} ${personName(e.subjectUser, names)}`];
+  if (e.listingsCount)
+    parts.push(
+      `${word("ListingsReceiver")} ${personName(e.listingsTo ?? null, names)} (${e.listingsCount})`,
+    );
+  if (e.contactsCount)
+    parts.push(
+      `${word("ContactsReceiver")} ${personName(e.contactsTo ?? null, names)} (${e.contactsCount})`,
+    );
+  return parts.join(" · ");
+}
+
 /** The plain sentence of one line. */
 export function logSentence(e: AdminLogEntry, names: ReadonlyMap<string, string>): string {
   switch (e.kind) {
@@ -139,6 +175,14 @@ export function logSentence(e: AdminLogEntry, names: ReadonlyMap<string, string>
       return `${word("Invite")} ${personName(e.subjectUser, names)} · ${roleWords(e.rolesAfter)}`;
     case "member-roles":
       return `${word("ChangeRoles")} ${personName(e.subjectUser, names)}: ${roleWords(e.rolesBefore)} → ${roleWords(e.rolesAfter)}`;
+    case "member-locked":
+      return `${word("LockMember")} ${personName(e.subjectUser, names)}`;
+    case "member-unlocked":
+      return `${word("UnlockMember")} ${personName(e.subjectUser, names)}`;
+    case "handover":
+      return handoverSentence(e, names);
+    case "handover-undone":
+      return `${word("UndoHandover")} ${personName(e.subjectUser, names)} · ${word("Unit")} ${e.listingsCount ?? 0} · ${word("Contact")} ${e.contactsCount ?? 0}`;
     case "config":
       return configSentence(e);
     case "phone-reveal":
