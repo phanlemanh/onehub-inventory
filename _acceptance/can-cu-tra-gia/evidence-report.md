@@ -132,7 +132,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
   run_id: 20261214031024
   exit_code: 0
   baseline: n-a
-  verifier: ui-check:E1U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-14T03:10:24Z
   screenshot: evidence/E1U-step2-bang-hang-1024-light.png
   observed: |
@@ -143,7 +143,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
   run_id: 20261214031024
   exit_code: 0
   baseline: n-a
-  verifier: ui-check:E2U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-14T03:10:24Z
   screenshot: evidence/E2U-step2.png
   observed: |
@@ -156,7 +156,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
   run_id: 20261214031024
   exit_code: 0
   baseline: n-a
-  verifier: ui-check:E3U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-14T03:10:24Z
   screenshot: evidence/E3U-step2.png
   observed: |
@@ -167,7 +167,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
   run_id: 20261214031024
   exit_code: 0
   baseline: n-a
-  verifier: ui-check:E4U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-14T03:10:24Z
   screenshot: evidence/E4U-step2.png
   observed: |
@@ -180,7 +180,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
   run_id: 20261214031024
   exit_code: 0
   baseline: n-a
-  verifier: ui-check:E7U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-14T03:10:24Z
   screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/agitated-shannon-4854b2/.acceptance-runs/can-cu-tra-gia/s4-ui/20261214031024/E7U-step2.png
   observed: |
@@ -228,7 +228,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
 - eval: E5U
   run_id: 20261212225541
   exit_code: 0
-  verifier: ui-check:E5U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   note: carry-forward tu round 1 — delta khong cham paths cua eval
@@ -258,7 +258,7 @@ Vòng 5. Nội dung thay trọn vòng cũ; lịch sử các vòng nằm ở mụ
 - eval: E6U
   run_id: 20261212225541
   exit_code: 0
-  verifier: ui-check:E6U
+  verifier: config:executors.ui-check
   verified_at: 2026-12-12T22:55:41Z
   carried_from_round: 1
   note: carry-forward tu round 1 — delta khong cham paths cua eval
