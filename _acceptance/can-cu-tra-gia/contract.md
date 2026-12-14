@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md
@@ -231,3 +231,30 @@ Bản nháp đã soạn theo khuyến nghị ở từng câu. Anh duyệt một 
 - Vế «không chữ nào bị cắt» của AC-1 thu về «trong ngăn gọi» (chủ kho chọn sau lượt chấm 3, 13/12: «14b: chọn A.» cho
   E1U, rồi «h-98: A» cho AC-1): đầu hồ sơ một dòng cắt «…» khi tên dài là thiết kế đã chốt (`design/behaviors.md:55–57`),
   không tính là chữ bị cắt. E1U đổi cùng lời ở commit 63689804.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - Ngoài-4: Bộ kiểm lớp luật không ghim đủ số ô đã hứa và thiếu trục cùng toà, nên bỏ bớt một ca thì không có gì báo đỏ; người dùng vẫn thấy đúng căn cùng toà, cùng số phòng ngủ.
+  - Ngoài-5: Một nút gợi ý giá thêm sau này với chữ lạ có thể lọt bộ kiểm; hôm nay màn không có gợi ý nào.
+  - Ngoài-6: Giá đáy lộ ra ở tab Lịch sử hay màn Xem qua một đường khác có thể lọt phép kiểm nhập tệp; hôm nay hai chỗ ấy không hiện giá đáy.
+  - Ngoài-7: Lời từ chối cho người không có quyền xem hàng mới chỉ đo bằng cửa giả, chưa đo bằng một thành viên thật; hôm nay mọi vai đều có quyền ấy.
+  - Ngoài-8: Nếu danh sách căn so cùng toà hỏi nhầm quyền thì bộ kiểm hiện có không thấy; hôm nay mọi vai đều có quyền nên người dùng không thấy khác.
+  - Ngoài-9: Lời từ chối được chứng bằng cửa giả thay vì một thành viên thật thiếu quyền; hôm nay không thành viên nào thiếu quyền ấy.
+  - Ngoài-10: Toà có nhiều căn đã đóng hay đã rút thì tab So giá vẫn đúng nhưng có thể mở chậm dần theo thời gian.
+  - Ngoài-11: Cơ sở dữ liệu chưa tự chặn một cuộc gọi mang hai giá đáy; hiện chỉ đường lưu của ứng dụng giữ đúng một giá.
+  - Ngoài-13: Khi tải căn so bị lỗi, số đầu của dải ghi «chưa tính», dễ khiến Đầu chủ tưởng căn thiếu điều kiện phí dù chỉ là lỗi mạng.
+  - Ngoài-14: Người không được xem số chủ nhà thấy ô «Giá đáy chủ nói» với dấu «—», trông như chủ chưa nói giá.
+  - Ngoài-15: Phép thử số phòng ngủ chưa chứng rằng số người dùng nhập được tab So giá đọc đúng; hai bên lệch thì phép thử vẫn xanh.
+  - Ngoài-16: Phép thử «không gợi ý giá» kiểm chữ trong mã, chưa thử trên màn thật; câu gợi ý hiện ra bằng đường khác có thể lọt.
+  - Ngoài-17: Chưa có phép thử tự động chắc rằng giá đáy không rơi vào IndexedDB hay bộ nhớ đệm của trình duyệt, hay không hiện ở màn Xem.
+  - Ngoài-19: Phép thử chọn căn so chỉ thử vài ca cho trục cùng toà và khác toà; lỗi chỉ ở tổ hợp hiếm có thể lọt.
+  - Ngoài-20: Như Ngoài-7 (mục mang sang từ lượt 2): lời từ chối mới chỉ đo bằng cửa giả.
+  - Ngoài-21: Như Ngoài-8 (mục mang sang từ lượt 2): hỏi nhầm quyền thì bộ kiểm hiện có không thấy.
+  - Ngoài-22: Như Ngoài-9 (mục mang sang từ lượt 2): lời từ chối được chứng bằng cửa giả.
+  - Ngoài-23: Như Ngoài-10 (mục mang sang từ lượt 1): tab So giá có thể mở chậm dần ở toà nhiều căn đã đóng.
+  - Ngoài-24: Như Ngoài-11 (mục mang sang từ lượt 1): cơ sở dữ liệu chưa chặn một cuộc gọi mang hai giá đáy.
+  - Ngoài-26: Như Ngoài-13 (mục mang sang từ lượt 1): lỗi tải căn so hiện «chưa tính».
+  - Ngoài-27: Như Ngoài-14 (mục mang sang từ lượt 1): ô giá đáy hiện «—» cho người không được xem.
+  - Ngoài-28: Như Ngoài-15 (mục mang sang từ lượt 1): phép thử số phòng ngủ chưa đi qua đường nhập thật.
+  - Ngoài-29: Như Ngoài-16 (mục mang sang từ lượt 1): «không gợi ý giá» chưa thử trên màn thật.
+  - Ngoài-30: Như Ngoài-17 (mục mang sang từ lượt 1): chưa chắc giá đáy không vào bộ nhớ trình duyệt.
+  - Ngoài-32: Như Ngoài-19 (mục mang sang từ lượt 1): phép thử chọn căn so chưa phủ mọi tổ hợp toà.
+  - Việc tiếp theo «siết phép đo tràn của 14b» (bốn mục còn mở trong hợp đồng ở lượt 5, đều AC-1): ca đo tràn tự động chưa phủ bản gọn bên «Tính giá» ở 1440, có thể đo trước khi nhãn chênh hiện nên xanh mà chưa đo gì, và chưa có ca chứng chiều đỏ ghi trong kho. Việc ấy sửa ca đo (chờ nhãn hiện, đòi số phần tử đã đo lớn hơn 0, phủ bản gọn, thêm ca chứng chiều đỏ) và quét mọi phép đo tràn khác của 14b. Màn thật lượt 5 đo không tràn ở 1024 và 1440, cả hai tab, sáng và tối.
