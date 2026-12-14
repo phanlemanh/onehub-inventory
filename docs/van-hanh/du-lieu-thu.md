@@ -68,7 +68,7 @@ Bốn người mẫu `@example.test` không nhận được mã nên không đă
 - «[Tên] Đầu chủ thử» giữ phần lớn hàng và gọi chủ nhà.
 - «[Tên] Đầu khách thử» gửi link.
 - «[Tên] Trưởng nhóm thử» thêm hàng và gắn chủ nhà.
-- «[Tên] Quản trị thử» thêm lớp riêng.
+- «[Tên] Quản trị thử» thêm phần tuỳ chỉnh của sàn.
 
 Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Khi 18a gộp, việc bàn giao hàng ở mục 13 sẽ chuyển hàng sang
 cho người ấy.
@@ -122,11 +122,11 @@ Lệnh không nạp ảnh. Trên bản thử, ảnh nằm trong kho ảnh riêng
   - hồ sơ một hàng › Chủ nhà của căn;
   - màn **Liên hệ**.
 - **Thử:**
-  - mở số của một chủ nhà;
+  - bấm «Hiện số» của một chủ nhà;
   - ở Liên hệ, lọc Phía chủ và Phía khách;
   - tìm tên dài nhất (`[Tên] [Tên] [Tên] [Tên] [Tên] …`).
 - **Kỳ vọng:**
-  - mở số xong thấy đủ `0900 000 0xx`, và có một dòng mới ở Nhật ký quản trị;
+  - hiện số xong thấy đủ `0900 000 0xx`, và có một dòng mới ở Nhật ký quản trị;
   - Đầu khách thấy danh sách Liên hệ nhưng không mở được số chủ nhà;
   - bốn căn cuối không có chủ nhà;
   - tên dài bị cắt gọn trong lưới.
@@ -198,7 +198,7 @@ hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng
   - hoàn tác thì hàng ấy mất;
   - mã căn lạ đi vào Căn chờ khớp.
 
-### 9. Link đã gửi và «Chép cho khách»
+### 9. Link đã gửi và «Gửi cho khách»
 
 Trang khách đã bị bỏ (quyết định 0078). Không còn trang công khai cho khách. Gửi cho khách giờ là chép chữ để dán sang
 kênh của người gửi.
@@ -208,17 +208,17 @@ kênh của người gửi.
   - Đầu khách do chủ kho mời, xem phần của mình.
 - **Màn:**
   - Đã gửi;
-  - Bảng hàng › chọn vài hàng › Chép cho khách.
+  - Bảng hàng › chọn vài hàng › Gửi cho khách › Chép tất cả.
 - **Thử:**
   - lọc danh sách Đã gửi;
   - đọc tên người nhận dài;
-  - chọn ba hàng «Đang bán», bấm chép.
+  - chọn ba hàng «Đang bán», bấm «Gửi cho khách» rồi «Chép tất cả».
 - **Kỳ vọng:**
   - Trưởng nhóm thấy 14 link của «[Tên] Đầu khách thử», có số lần mở và lần mở cuối;
   - Đầu khách mới mời thấy Đã gửi rỗng, tức trạng thái rỗng, cho tới khi tự gửi;
   - chữ chép ra không có số chủ nhà, không có ghi chú nội bộ.
 
-### 10. Lớp riêng của sàn
+### 10. Tuỳ chỉnh của sàn
 
 - **Vai:** Quản trị sàn hoặc Trưởng nhóm.
 - **Màn:** Cài đặt › Nhãn riêng, Trường riêng, Cách viết riêng, Căn chờ khớp, Mẫu nhập.
@@ -320,4 +320,4 @@ Phần này **chờ PR #316 gộp**, và gộp sau 18a.
 | `có 2 sàn tên [MAU] Sàn trải nghiệm`              | Có người đã tạo trùng tên                      | Chủ kho chọn sàn giữ lại; máy không xoá                 |
 | `DU_LIEU_THU_EMAIL không phải một địa chỉ e-mail` | Gõ nhầm                                        | Gõ lại                                                  |
 | `cửa từ chối vai nối …`                           | `DATABASE_URL` không phải vai `quy_hang_login` | Dùng chuỗi của vai đăng nhập, không dùng chuỗi chủ bảng |
-| `không thêm được nhãn …` / `căn chờ …`            | Luật của lớp riêng từ chối                     | Mở issue, dán nguyên dòng đỏ                            |
+| `không thêm được nhãn …` / `căn chờ …`            | Luật tuỳ chỉnh của sàn từ chối                 | Mở issue, dán nguyên dòng đỏ                            |
