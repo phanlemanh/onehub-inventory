@@ -1,0 +1,19 @@
+{
+  "_doc": "Mọi chuỗi dữ liệu người đã gieo vào các tệp thử (E2): không chuỗi nào được có trong lời gửi Claude. Mỗi chuỗi phải có trong ít nhất một tệp, nếu không bộ kiểm đỏ.",
+  "seeds": [
+    "0900 000 011",
+    "0900 000 012",
+    "0900 000 013",
+    "0900 000 014",
+    "900 000 015",
+    "0900 000 016",
+    "0900 000 017",
+    "0900.000.018",
+    "0900 000 019",
+    "1234 5678 9012",
+    "9876 5432 1098",
+    "[ten]@vi-du.test",
+    "Mẫu",
+    "Thử"
+  ]
+}

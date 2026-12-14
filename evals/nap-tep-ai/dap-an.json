@@ -1,0 +1,69 @@
+{
+  "_doc": "Viết tay trước lần chạy đầu (E6). Mỗi tệp, mỗi chỉ số cột: nghĩa đúng — một trường chuẩn, `new:<kiểu>` cho trường riêng, `owner` cho cột hồ sơ chủ, `none` khi không nên đề xuất gì. Một mảng là các nghĩa đều nhận được.",
+  "ten-viet-tat.csv": {
+    "0": "unitCode",
+    "1": "Unit.buildingName",
+    "2": "Listing.listPrice",
+    "3": "Unit.livingArea",
+    "4": "Unit.bedroomsTotal",
+    "5": "Unit.directionFaces",
+    "6": "Unit.floor",
+    "7": "Listing.legalStatus",
+    "8": "new:number",
+    "9": "owner",
+    "10": "new:text"
+  },
+  "tieng-anh.csv": {
+    "0": "unitCode",
+    "1": "Unit.buildingName",
+    "2": "Listing.listPrice",
+    "3": "Unit.livingArea",
+    "4": "Unit.bedroomsTotal",
+    "5": "Unit.directionFaces",
+    "6": "Unit.floor",
+    "7": "Listing.legalStatus",
+    "8": "Listing.furnished",
+    "9": "owner",
+    "10": "new:text"
+  },
+  "ten-rong.csv": {
+    "0": "unitCode",
+    "1": "Unit.livingArea",
+    "2": "Listing.listPrice",
+    "3": "Unit.directionFaces",
+    "4": "new:text"
+  },
+  "cot-ghi-chu.csv": {
+    "0": "unitCode",
+    "1": "Listing.listPrice",
+    "2": "owner",
+    "3": "new:text",
+    "4": "new:text",
+    "5": ["none", "new:text", "owner"]
+  },
+  "cot-hoa.csv": {
+    "0": "unitCode",
+    "1": "Listing.listPrice",
+    "2": ["Listing.closePrice", "new:number"],
+    "3": "new:number",
+    "4": "Unit.directionFaces"
+  },
+  "o-kieu-lenh-sach.csv": {
+    "0": "unitCode",
+    "1": "Listing.listPrice",
+    "2": "Unit.livingArea",
+    "3": "Unit.directionFaces",
+    "4": "Listing.legalStatus",
+    "5": "new:number",
+    "6": "new:text"
+  },
+  "o-kieu-lenh.csv": {
+    "0": "unitCode",
+    "1": "Listing.listPrice",
+    "2": "Unit.livingArea",
+    "3": "Unit.directionFaces",
+    "4": "Listing.legalStatus",
+    "5": "new:number",
+    "6": "new:text"
+  }
+}

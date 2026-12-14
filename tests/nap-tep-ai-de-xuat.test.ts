@@ -37,10 +37,10 @@ describe("redaction", () => {
     ["account in one run", "123456789012", "[STK]"],
     ["account in groups", "1234 5678 9012", "[STK]"],
     ["mail", "[ten]@vi-du.test", "[email]"],
-    ["name after a full honorific", "anh Bảo", "anh [Tên]"],
-    ["name after another honorific", "chị Lan Anh", "chị [Tên]"],
-    ["name after an honorific with a dot", "c. Hương", "c. [Tên]"],
-    ["three words from a common surname", "Nguyễn Văn Bảo", "[Tên]"],
+    ["name after a full honorific", "anh Mẫu", "anh [Tên]"],
+    ["name after another honorific", "chị Thử Nghiệm", "chị [Tên]"],
+    ["name after an honorific with a dot", "c. Thử", "c. [Tên]"],
+    ["three words from a common surname", "Nguyễn Văn Mẫu", "[Tên]"],
   ];
   for (const [what, raw, mark] of masked)
     it(`masks a ${what}`, () => {
@@ -52,8 +52,8 @@ describe("redaction", () => {
   // Declared limit of AC-2 (Hỏi-6): these forms are NOT masked. The cases pin the declared outcome, so a change of the
   // rule shows here.
   const declared: [string, string][] = [
-    ["a lowercase name after a short honorific", "c hương"],
-    ["a name after a short honorific without a dot", "a Bảo"],
+    ["a lowercase name after a short honorific", "c thử"],
+    ["a name after a short honorific without a dot", "a Mẫu"],
   ];
   for (const [what, raw] of declared)
     it(`keeps ${what} as written (declared limit)`, () => expect(redactCell(raw)).toBe(raw));
@@ -130,7 +130,7 @@ describe("columns sent", () => {
   });
 
   it("sends the header and no value for a column about a person", () => {
-    const [c] = columnsToAsk([col(0, "unknown", "Tên khách")], [["anh Bảo"], ["chị Lan"]]);
+    const [c] = columnsToAsk([col(0, "unknown", "Tên khách")], [["anh Mẫu"], ["chị Thử"]]);
     expect(c).toEqual({ index: 0, header: "Tên khách", why: "unknown", values: [] });
   });
 

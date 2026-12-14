@@ -1,6 +1,6 @@
 // The redaction rule of the import (row NT-E, AC-2): what a cell may carry when its values leave the machine for the
 // column guess. One pure place, checked by the leak suite (tests/nap-tep-ai-ro-ri.test.ts). Declared limit: a name in
-// lowercase, or after a short honorific with no dot («c hương», «a Bảo»), is not masked; a column whose header speaks of
+// lowercase, or after a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of
 // a person sends no value at all.
 import { fold } from "@/modules/company-config";
 
