@@ -1,6 +1,6 @@
 // Row 18a (khoa-nguoi-ban-giao), the built handover screen on this lane's Postgres, signed in as a team lead.
 //   anh-ban-giao — a company with two locked people: LA still holds two units and one contact, LB was handed over to BA
-//     already. The list shows both, LA with the hand-over button and LB with the undo button; the hand-over dialog
+//     already, LC and BA are at work. The list shows both, LA with the hand-over button and LB with the undo button; the hand-over dialog
 //     opens on LA's row. With SHOTS_DIR=<folder>, «danh-sach» and «hop-ban-giao» are drawn at 360 and 1440, light and
 //     dark, for the evidence gate's card.
 import { mkdirSync } from "node:fs";
@@ -11,6 +11,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
+import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const HANDOVER = "/settings/handover";
@@ -71,7 +72,7 @@ async function frame(page: Page, info: TestInfo, name: string): Promise<void> {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(250);
-    await page.screenshot({
+    await chupAnh(page, {
       path: join(SHOTS, `${name}-${info.project.name}-${scheme === "light" ? "sang" : "toi"}.png`),
       fullPage: true,
     });
@@ -86,6 +87,7 @@ test("anh-ban-giao", async ({ page }, info) => {
     TL: ["TeamLead"],
     LA: ["ListAgent"],
     LB: ["ListAgent"],
+    LC: ["ListAgent"],
     BA: ["BuyerAgent"],
   });
   await unit(id, p["LA"]!);
