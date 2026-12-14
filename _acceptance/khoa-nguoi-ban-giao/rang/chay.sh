@@ -7,6 +7,9 @@ DIR=_acceptance/khoa-nguoi-ban-giao/rang
 MAIN=tests/db/khoa-ban-giao.db.test.ts
 BREAK=tests/db/khoa-ban-giao-pha.db.test.ts
 SPEC=tests/e2e-db/khoa-ban-giao.spec.ts
+# This record's own Postgres lane (make db-up DB_LANE=kb DB_PORT=5611) when the caller names none, and no DATABASE_URL
+# from a worktree's .env.local: the database suites take their lane from DB_LANE and DB_PORT alone.
+export DB_LANE="${DB_LANE:-kb}" DB_PORT="${DB_PORT:-5611}" DATABASE_URL=
 
 # A vitest run whose filter matched nothing passes with every test skipped: the run is red unless at least one test
 # passed and none failed.
