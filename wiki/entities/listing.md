@@ -61,6 +61,11 @@ Hồ sơ căn hiện nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán» k
 và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nút ghi (`via: "record-ready"`) và trả 400
 `listing-not-ready` kèm danh sách thiếu.
 
+Xoá căn (hàng 18b, `removeListing`): người giữ căn hay Trưởng nhóm xoá một căn tạo nhầm. Dòng còn, kèm ai xoá và lúc
+nào; luật đọc giấu nó khỏi mọi màn. Căn Đã bán, Đã cho thuê hay đã gửi trong một link không xoá được. Một link gửi khách
+không nhận căn đã xoá, kể cả khi lần gửi và lần xoá chạy cùng lúc. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm
+`app.remove_listing` đặt dấu ấy.
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -72,7 +77,10 @@ trị hiệu lực và luật đọc ở `unit-attributes.ts`, ô thuộc tính 
 `ui/attribute-differs-mark.tsx`, hộp «Sửa» của khối căn ở `ui/unit-attributes-edit.tsx`, dán ở `ui/listing-paste.ts`,
 ghi giá trị tệp ở `create.ts` (`setFileValues`), đọc lại lần nhập cũ ở `src/modules/imports/reread.ts`; cột ở
 `db/migrations/020_tin_rao_gia_tri_rieng.sql`. Hàng 15: luật Sẵn sàng bán ở `ready.ts` (xuất qua `index.ts`, dùng được ở
-trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của căn ở [listing-photo](listing-photo.md).
+trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của căn ở [listing-photo](listing-photo.md). Hàng 18b: lệnh
+xoá căn ở `remove.ts` (`DELETE /api/v1/listings/[id]`), mục «…» ở `ui/record-parts/more.tsx`; hàm `app.remove_listing` và
+luật đọc ở `db/migrations/040_sua_go_xoa_du_lieu.sql`, chặn dấu xoá khi thêm và chặn link vào căn đã xoá ở
+`db/migrations/041_tra_lien_he_da_go.sql`.
 
 ## History
 
@@ -138,3 +146,6 @@ kèm nguồn), `listingContractDate` (ngày sàn nhận căn để chào, RESO `
 (giá trên hợp đồng mua bán gốc của chủ — của ta, không phải RESO `OriginalListPrice`). Chín thuộc tính nguồn nhận thêm
 giá trị `Supplemented` («Máy bổ sung»); bảng `listings` chỉ nhận nó từ NT-D, và thứ hạng của nó so với `Typed`, `File`
 do NT-D đặt. Chưa thao tác nào ghi mười thuộc tính mới (`not_set: later` trong tệp thực thể).
+
+Hàng 18b `sua-go-xoa-du-lieu`, 14/12/2026: xoá căn tạo nhầm chạy thật, giữ dấu vết; căn đã bán, đã cho thuê hay đã gửi
+không xoá được (`_acceptance/sua-go-xoa-du-lieu/`).
