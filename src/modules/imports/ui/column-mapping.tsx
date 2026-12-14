@@ -147,11 +147,17 @@ export function ColumnMapping({
   onDismiss?: (index: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  // A guess shows until the person answers its column: by a press here, or by any choice of their own.
-  const guessAt = (index: number | undefined) =>
-    index === undefined || choices.columns[index] || dismissed.has(index)
-      ? undefined
-      : suggestions.find((s) => s.index === index);
+  // A guess shows until the person answers its column: by a press here, or by any choice of their own. A guess whose
+  // field another column took since it came is dropped too, so «Đúng» never sends two columns to one field.
+  const takenElsewhere = (g: Suggestion) =>
+    columns.some(
+      (c) => c.index !== g.index && c.target && sameTarget(c.target, targetOf(g.meaning)),
+    );
+  const guessAt = (index: number | undefined) => {
+    if (index === undefined || choices.columns[index] || dismissed.has(index)) return undefined;
+    const g = suggestions.find((s) => s.index === index);
+    return g && !takenElsewhere(g) ? g : undefined;
+  };
   // The press removes the guess; the keyboard stays on the column's row (design, UX spec §4).
   const refocus = (index: number) =>
     setTimeout(() =>

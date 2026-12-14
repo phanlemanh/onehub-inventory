@@ -372,7 +372,7 @@ describe("nap-tep-ai-man (E3)", () => {
     expect(marks()).toHaveLength(0);
   });
 
-  it("two presses of «yes» for one standard field leave the second column for the preview to block", async () => {
+  it("a guess whose standard field another column took since it came is no longer shown", async () => {
     const twin: Suggestion = {
       index: 5,
       meaning: { standard: "Unit.directionFaces" },
@@ -384,10 +384,8 @@ describe("nap-tep-ai-man (E3)", () => {
     await waitFor(() => expect(markOf(5)).not.toBeNull());
     await act(async () => fireEvent.click(within(rowOf(2)).getAllByRole("button")[0]!));
     await waitFor(() => expect(s.previews.at(-1)!.choices.columns[2]).toBeDefined());
-    await act(async () =>
-      fireEvent.click(within(markOf(5)!).getByRole("button", { name: M.guessYes })),
-    );
-    await waitFor(() => expect(s.previews.at(-1)!.choices.columns[5]).toBeDefined());
-    await waitFor(() => expect(step.textContent).toContain(M.why["same-target"]));
+    await waitFor(() => expect(markOf(5)).toBeNull());
+    expect(s.previews.at(-1)!.choices.columns[5]).toBeUndefined();
+    expect(step.textContent).not.toContain(M.why["same-target"]);
   });
 });

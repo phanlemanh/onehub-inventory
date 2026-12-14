@@ -57,7 +57,7 @@ export function columnsToAsk(
     .filter((c) => ASK_WHYS.has(c.why))
     .map((c) => ({
       index: c.index,
-      header: c.header,
+      header: redactCell(c.header).slice(0, EXAMPLE_LENGTH),
       why: c.why,
       ...(c.candidates?.length ? { candidates: [...c.candidates] } : {}),
       values: isPersonHeader(c.header) ? [] : examplesOf(c.index, rows),
@@ -103,13 +103,17 @@ function standardOf(
   raw: string,
   index: number,
   columns: readonly ColumnMatch[],
+  keptStandards: readonly string[],
 ): SuggestedMeaning | null {
-  if (!isSuggestable(raw)) return null;
+  if (!isSuggestable(raw) || keptStandards.includes(raw)) return null;
   const held = columns.some(
     (c) => c.index !== index && c.target && "standard" in c.target && c.target.standard === raw,
   );
   return held ? null : { standard: raw };
 }
+
+/** The longest reason the screen draws: a reason is one sentence, and the model may echo file text in it. */
+export const REASON_LENGTH = 160;
 
 function customOf(
   draft: { name: string; kind: string; options?: string[] },
@@ -135,26 +139,29 @@ function customOf(
 
 /**
  * Only the suggestions inside the closed list and the custom field rules survive (AC-4): an index that was asked, a
- * standard field no other column holds, a custom field the company layer would accept, a reason that says something,
- * and never a guess that only repeats what the three tiers reached.
+ * standard field no other column holds and no earlier guess took, a custom field the company layer would accept, a
+ * reason that says something (masked by the redaction rule and cut to REASON_LENGTH, since the screen draws it), and
+ * never a guess that only repeats what the three tiers reached.
  */
 export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext): Suggestion[] {
   const askedAt = new Set(ctx.asked.map((a) => a.index));
   const out: Suggestion[] = [];
   const keptNames: string[] = [];
+  const keptStandards: string[] = [];
   for (const r of raw) {
     const column = ctx.columns.find((c) => c.index === r.index);
-    const reason = r.reason.trim();
+    const reason = redactCell(r.reason.trim()).slice(0, REASON_LENGTH);
     if (!askedAt.has(r.index) || !column || !reason || out.some((s) => s.index === r.index))
       continue;
     const meaning =
       "standard" in r.meaning
-        ? standardOf(r.meaning.standard, r.index, ctx.columns)
+        ? standardOf(r.meaning.standard, r.index, ctx.columns, keptStandards)
         : "custom" in r.meaning
           ? customOf(r.meaning.custom, r.index, ctx, keptNames)
           : null;
     if (!meaning || sameAsOutcome(meaning, column)) continue;
     if ("custom" in meaning) keptNames.push(meaning.custom.name);
+    else keptStandards.push(meaning.standard);
     out.push({ index: r.index, meaning, reason });
   }
   return out;
@@ -203,22 +210,24 @@ export async function suggestFrom(
   const started = Date.now();
   const signal = AbortSignal.timeout(deps.timeoutMs);
   const line = { sent: asked.length, kept: 0, inputTokens: 0, outputTokens: 0 };
+  let got: Awaited<ReturnType<typeof askColumnMeaning>>;
   try {
-    const got = await askColumnMeaning({ columns: asked }, SUGGESTABLE_TARGETS, client, signal);
-    const kept = guardSuggestions(got.answer, { asked, ...read });
-    deps.log({
-      outcome: "ok",
-      ...line,
-      kept: kept.length,
-      inputTokens: got.inputTokens,
-      outputTokens: got.outputTokens,
-      ms: Date.now() - started,
-    });
-    return kept;
+    got = await askColumnMeaning({ columns: asked }, SUGGESTABLE_TARGETS, client, signal);
   } catch (err) {
     deps.log({ outcome: outcomeOf(err, signal), ...line, ms: Date.now() - started });
     return [];
   }
+  // Outside the try: a fault of the guard is a fault of this code, not of the call, and must not pass as an outage.
+  const kept = guardSuggestions(got.answer, { asked, ...read });
+  deps.log({
+    outcome: "ok",
+    ...line,
+    kept: kept.length,
+    inputTokens: got.inputTokens,
+    outputTokens: got.outputTokens,
+    ms: Date.now() - started,
+  });
+  return kept;
 }
 
 /**

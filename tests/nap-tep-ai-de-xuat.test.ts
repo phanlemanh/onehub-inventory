@@ -13,6 +13,7 @@ import {
   EXAMPLE_LENGTH,
   EXAMPLE_LIMIT,
   guardSuggestions,
+  REASON_LENGTH,
   type AskColumn,
 } from "@/modules/imports/suggest";
 
@@ -41,6 +42,9 @@ describe("redaction", () => {
     ["name after another honorific", "chị Thử Nghiệm", "chị [Tên]"],
     ["name after an honorific with a dot", "c. Thử", "c. [Tên]"],
     ["three words from a common surname", "Nguyễn Văn Mẫu", "[Tên]"],
+    ["name in capitals", "NGUYỄN VĂN MẪU", "[Tên]"],
+    ["name without marks", "Nguyen Van Mau", "[Tên]"],
+    ["name in capitals without marks", "TRAN THI THU", "[Tên]"],
   ];
   for (const [what, raw, mark] of masked)
     it(`masks a ${what}`, () => {
@@ -58,7 +62,16 @@ describe("redaction", () => {
   for (const [what, raw] of declared)
     it(`keeps ${what} as written (declared limit)`, () => expect(redactCell(raw)).toBe(raw));
 
-  for (const raw of ["Giá 2,5 tỷ", "DT 75m2", "Tầng 12", "A12-05", "2024-12-14", "3000"])
+  for (const raw of [
+    "Giá 2,5 tỷ",
+    "DT 75m2",
+    "Tầng 12",
+    "A12-05",
+    "2024-12-14",
+    "3000",
+    "ĐÔNG NAM",
+    "VIEW HỒ",
+  ])
     it(`keeps «${raw}» as written`, () => expect(redactCell(raw)).toBe(raw));
 
   it("reads a header about a person or a contact", () => {
@@ -132,6 +145,15 @@ describe("columns sent", () => {
   it("sends the header and no value for a column about a person", () => {
     const [c] = columnsToAsk([col(0, "unknown", "Tên khách")], [["anh Mẫu"], ["chị Thử"]]);
     expect(c).toEqual({ index: 0, header: "Tên khách", why: "unknown", values: [] });
+  });
+
+  it("masks the header it sends and cuts it to sixty characters", () => {
+    const [named, long] = columnsToAsk(
+      [col(0, "unknown", "Nguyễn Văn Mẫu 0900 000 012"), col(1, "unknown", "Cột ".repeat(40))],
+      [["x", "y"]],
+    );
+    expect(named!.header).toBe("[Tên] [SĐT]");
+    expect(long!.header).toHaveLength(EXAMPLE_LENGTH);
   });
 
   it("masks the values it sends", () => {
@@ -319,6 +341,28 @@ describe("guard", () => {
     expect(
       guardSuggestions(twice as never, { asked, columns, layer: layerWith(0) }).map((s) => s.index),
     ).toEqual([2]);
+  });
+
+  it("keeps one standard field once, for the first column", () => {
+    const twice = [1, 3].map((index) => ({
+      index,
+      meaning: { standard: "Listing.legalStatus" },
+      reason: "Tình trạng sổ.",
+    }));
+    expect(
+      guardSuggestions(twice as never, { asked, columns, layer: layerWith(0) }).map((s) => s.index),
+    ).toEqual([1]);
+  });
+
+  it("masks the reason and cuts it to the reason limit", () => {
+    const [kept] = guardSuggestions(
+      [
+        { ...good, reason: `Giống cột của anh Mẫu, gọi 0900 000 012. ${"Rất dài. ".repeat(40)}` },
+      ] as never,
+      { asked, columns, layer: layerWith(0) },
+    );
+    expect(kept!.reason.startsWith("Giống cột của anh [Tên], gọi [SĐT].")).toBe(true);
+    expect(kept!.reason).toHaveLength(REASON_LENGTH);
   });
 
   it("hands back a custom field with its options and a trimmed reason", () => {

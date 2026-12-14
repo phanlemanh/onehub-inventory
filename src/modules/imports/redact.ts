@@ -1,7 +1,8 @@
 // The redaction rule of the import (row NT-E, AC-2): what a cell may carry when its values leave the machine for the
-// column guess. One pure place, checked by the leak suite (tests/nap-tep-ai-ro-ri.test.ts). Declared limit: a name in
-// lowercase, or after a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of
-// a person sends no value at all.
+// column guess. One pure place, checked by the leak suite (tests/nap-tep-ai-ro-ri.test.ts). A name from a common
+// surname is masked in title case or capitals, with or without its marks. Declared limit: a name in lowercase, or after
+// a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of a person sends no
+// value at all.
 import { fold } from "@/modules/company-config";
 
 export const REDACT_MARKS = {
@@ -31,6 +32,30 @@ export const VIET_SURNAMES = [
   "Lý",
 ] as const;
 
+/** The same surnames as people type them without marks: a sheet is often written that way. */
+const BARE_SURNAMES = [
+  "Nguyen",
+  "Tran",
+  "Le",
+  "Pham",
+  "Hoang",
+  "Huynh",
+  "Phan",
+  "Vu",
+  "Vo",
+  "Dang",
+  "Bui",
+  "Do",
+  "Ho",
+  "Ngo",
+  "Duong",
+  "Ly",
+];
+const SURNAMES = [...VIET_SURNAMES, ...BARE_SURNAMES].flatMap((w) => [
+  w,
+  w.toLocaleUpperCase("vi"),
+]);
+
 const HONORIFICS = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "mr", "ms", "mrs"];
 const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
 
@@ -40,7 +65,8 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
 const PHONE = new RegExp(`(?<![\\d])(?:\\+84|0)(?:${SEP}\\d){8,10}(?![\\d])`, "gu");
 // Any other run of nine or more digits, groups split the same way: an account number.
 const ACCOUNT = new RegExp(`(?<![\\d])\\d(?:${SEP}\\d){8,}(?![\\d])`, "gu");
-const WORD = "\\p{Lu}[\\p{Ll}\\p{M}]*";
+// A capitalised word, in title case or in capitals.
+const WORD = "\\p{Lu}[\\p{L}\\p{M}]*";
 const cased = (w: string) => [w, w[0]!.toUpperCase() + w.slice(1)];
 const escape = (w: string) => w.replace(/[.]/g, "\\.");
 const AFTER_HONORIFIC = new RegExp(
@@ -49,7 +75,7 @@ const AFTER_HONORIFIC = new RegExp(
   "gu",
 );
 const FROM_SURNAME = new RegExp(
-  `(?<![\\p{L}])(?:${VIET_SURNAMES.join("|")})(?:\\s+${WORD}){1,3}(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:${SURNAMES.join("|")})(?:\\s+${WORD}){1,3}(?![\\p{L}])`,
   "gu",
 );
 
