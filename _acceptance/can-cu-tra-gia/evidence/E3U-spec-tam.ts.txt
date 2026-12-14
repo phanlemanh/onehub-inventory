@@ -1,0 +1,85 @@
+import { writeFileSync } from "node:fs";
+import { expect, test, type TestInfo } from "@playwright/test";
+import pg from "pg";
+
+import { feeVersionAt, netToSeller } from "../../src/modules/company-config";
+import { DB_URL } from "../../playwright.db.config";
+import { sampleCatalog } from "../../src/modules/catalog";
+import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
+import { signInWithCode } from "./dang-nhap-vai";
+
+const OUT = process.env["E3U_OUT"]!;
+let owner: pg.Client;
+test.beforeAll(async () => { owner = new pg.Client({ connectionString: DB_URL }); await owner.connect(); });
+test.afterAll(async () => { await owner.end(); });
+
+let n = 0;
+async function building(name: string, units: number): Promise<string[]> {
+  const sub = (await owner.query("select subdivision_key from catalog_buildings limit 1")).rows[0].subdivision_key as string;
+  const bkey = `bld_${String(900000 + ++n).padStart(26, "0")}`;
+  await owner.query("insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1,$2,$3,$4)", [bkey, sub, name, `E3U-BLD-${n}`]);
+  const upis: string[] = [];
+  for (let i = 0; i < units; i++) {
+    const upi = `E3U-UPI-${n}-${i}`;
+    await owner.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number, bedrooms_total, property_type, property_sub_type)
+       values ($1,$2,$3,$4,$5,$6,2,'Residential','Condominium')`,
+      [`unt_${String(800000 + ++n).padStart(26, "0")}`, upi, sub, bkey, name, `E${n}`]);
+    upis.push(upi);
+  }
+  return upis;
+}
+
+test("e3u", async ({ page }, info: TestInfo) => {
+  test.skip(info.project.name !== "1440", "1440");
+  test.setTimeout(400_000);
+  const stamp = Date.now();
+  const company = (await owner.query("insert into companies (name) values ($1) returning id", [`[MAU E3U ${stamp}]`])).rows[0].id as string;
+  const email = `e3u-${stamp}@example.test`;
+  const uid = (await owner.query("insert into identity.users (email, name) values ($1,'[Tên] P') returning id", [email])).rows[0].id as string;
+  await owner.query("insert into company_members (company_id, user_id, name, roles) values ($1,$2,'[Tên] P','{ListAgent}')", [company, uid]);
+  for (const s of catalogLoadStatements(sampleCatalog())) await owner.query(s.text, s.values);
+  const offer = async (upi: string, price: number) => {
+    const id = crypto.randomUUID();
+    await owner.query(`insert into listings (id, company_id, standard_status, list_price, fee_inclusion, list_agent_user_id, list_agent_full_name) values ($1,$2,'Active',$3,'Excluded',$4,'[Tên] P')`, [id, company, price, uid]);
+    await owner.query("insert into listing_units (listing_id, company_id, upi, open) values ($1,$2,$3,true)", [id, company, upi]);
+    return id;
+  };
+  const prices = [4_000_000_000, 4_100_000_000, 4_300_000_000, 6_000_000_000];
+  const a = await building("[MAU] Toà bốn", 5);
+  const subj4 = await offer(a[0]!, 4_500_000_000);
+  for (let i = 0; i < 4; i++) await offer(a[i + 1]!, prices[i]!);
+  const b = await building("[MAU] Toà một", 2);
+  const subj1 = await offer(b[0]!, 4_200_000_000);
+  await offer(b[1]!, 4_000_000_000);
+  const c = await building("[MAU] Toà không", 1);
+  const subj0 = await offer(c[0]!, 4_200_000_000);
+
+  const items = feeVersionAt([], null).items;
+  const nets = prices.map((p) => netToSeller(p, "Excluded", items)!);
+  const subjNet = netToSeller(4_500_000_000, "Excluded", items);
+  writeFileSync(`${OUT}/E3U-expected.json`, JSON.stringify({ nets, subjNet, low: Math.min(...nets), high: Math.max(...nets), mid: (nets[1]! + nets[2]!) / 2 }));
+
+  await signInWithCode(page, email);
+  const net: string[] = [];
+  page.on("response", (r) => { if (r.url().includes("/api/")) net.push(`${r.status()} ${r.request().method()} ${r.url()}`); });
+  page.on("requestfailed", (r) => net.push(`FAILED ${r.url()} ${r.failure()?.errorText}`));
+  const consoleErr: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") consoleErr.push(m.text()); });
+  let step = 2;
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  for (const [id, label] of [[subj4, "4"], [subj1, "1"], [subj0, "0"]] as const) {
+    await page.goto(`/inventory?record=${id}`);
+    await expect(page.locator('[data-slot="record-panel"]')).toHaveAttribute("data-record-id", id);
+    await page.locator('[data-slot="record-call-open"]').click();
+    await page.getByRole("tab", { name: "So giá" }).click();
+    await expect(page.locator('[data-slot="call-compare"]')).toBeVisible();
+    await page.waitForTimeout(4000);
+    writeFileSync(`${OUT}/E3U-step${step}.txt`, await page.locator('[data-slot="call-so-gia"]').innerText());
+    writeFileSync(`${OUT}/E3U-step${step}.html`, await page.locator('[data-slot="call-so-gia"]').evaluate((e) => e.outerHTML));
+    await page.screenshot({ path: `${OUT}/E3U-step${step}.png`, fullPage: false });
+    step++;
+    void label;
+  }
+  writeFileSync(`${OUT}/E3U-network.txt`, net.join("\n") + "\nCONSOLE ERRORS:\n" + consoleErr.join("\n"));
+});

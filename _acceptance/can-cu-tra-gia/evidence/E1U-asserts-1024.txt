@@ -1,0 +1,11 @@
+1024 light bang hang url=http://127.0.0.1:4297/inventory
+OPEN 1024-light-mac-dinh callMode=false secondColFoldedButtonNow=false
+OPEN 1024-light-gap callMode=true secondColFoldedButtonNow=true
+TINH-GIA 1024-light-gap {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":367,"tabs":["Tính giá","Còn thiếu1","Lịch sử","So giá"],"beside":false}
+SO-GIA 1024-light-gap floorValue="2,6 tỷ" order={"summary":437,"input":574.25,"similar":657.25} {"missing":false,"docH":false,"panelH":false,"hs":["overflow call-mode:S1.05 · 0503Giá chào3,83 tỷ · ","overflow call-tabs:Tính giáCòn thiếu1Lịch sửSo gi","overflow tabs-content:Về tay căn này3,7 tỷGiá đáy ch","overflow call-so-gia:Về tay căn này3,7 tỷGiá đáy ch","overflow call-so-gia-summary:Về tay căn này3,7 tỷGiá đáy ch","overflow summary-middle:Mức giữa cùng loại4,42 tỷcăn n","overflow DD:căn này thấp hơn 16,4 %"],"cut":[],"panelW":367,"tabs":["Tính giá","Còn thiếu1","Lịch sử","So giá"],"beside":false}
+1024 dark bang hang url=http://127.0.0.1:4297/inventory
+OPEN 1024-dark-mac-dinh callMode=false secondColFoldedButtonNow=false
+OPEN 1024-dark-gap callMode=true secondColFoldedButtonNow=true
+TINH-GIA 1024-dark-gap {"missing":false,"docH":false,"panelH":false,"hs":[],"cut":[],"panelW":367,"tabs":["Tính giá","Còn thiếu1","Lịch sử","So giá"],"beside":false}
+SO-GIA 1024-dark-gap floorValue="2,6 tỷ" order={"summary":437,"input":574.25,"similar":657.25} {"missing":false,"docH":false,"panelH":false,"hs":["overflow call-mode:S1.05 · 0503Giá chào3,83 tỷ · ","overflow call-tabs:Tính giáCòn thiếu1Lịch sửSo gi","overflow tabs-content:Về tay căn này3,7 tỷGiá đáy ch","overflow call-so-gia:Về tay căn này3,7 tỷGiá đáy ch","overflow call-so-gia-summary:Về tay căn này3,7 tỷGiá đáy ch","overflow summary-middle:Mức giữa cùng loại4,42 tỷcăn n","overflow DD:căn này thấp hơn 16,4 %"],"cut":[],"panelW":367,"tabs":["Tính giá","Còn thiếu1","Lịch sử","So giá"],"beside":false}
+app responses seen: 475

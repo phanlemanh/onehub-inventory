@@ -82,6 +82,8 @@ export const FIELD_DISPLAY = {
   "OwnerCall.calledAt": "datetime",
   "OwnerCall.note": "text",
   "OwnerCall.outcome": "status",
+  "OwnerFloorPrice.netAmount": "money",
+  "OwnerFloorPrice.statedOn": "date",
   "OwnerPhoneReveal.revealedAt": "datetime",
   "PendingUnit.buildingText": "text",
   "PendingUnit.matchedAt": "datetime",
