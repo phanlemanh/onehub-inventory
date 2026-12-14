@@ -67,7 +67,7 @@ Lời chủ kho: «bố cục chưa thật sự cân đối». Bộ ảnh trên 
 - Vòng 2: dòng «Máy đoán» của trường riêng vào đúng cột lý do, nút đứng cùng một chỗ như dòng Pháp lý.
 - Vòng 2: khối trường riêng tự mở khi có dòng «Máy đoán» bên trong (hành vi của lát này, S3 làm cùng AC-3); khối cột
   trống giữ đóng.
-- Không có: dấu «Máy đoán» dùng huy hiệu `info-light` sẵn có, khác màu với «Máy sửa» (`primary-light`), «Cần người»
+- Vòng 1: dấu «Máy đoán» dùng huy hiệu `info-light` sẵn có, khác màu với «Máy sửa» (`primary-light`), «Cần người»
   (`warning-light`) và «Giữ nguyên» (`success-light`), nên đọc ra ngay đâu là lời của AI.
 
 ### Nhóm 2 — đòi-đổi-DS/component (chờ Gate 1)
@@ -79,5 +79,5 @@ vòng 2 vẽ thử điều 1 để chủ kho thấy, ba điều còn lại chưa
 - Hai khung lồng nhau gần trùng mép, trông như viền đúp.
 - Thứ bậc chữ ngược: «Nạp tệp» và «Ghép cột» nhỏ hơn câu «Sản phẩm cần biết gì…» bên trong.
 - «Không phải» chỉ là chữ cạnh nút «Đúng» có viền, khó thấy là nút.
-- Không có. Ghi để S3: ở lối «Cần người» của Hỏi-4, bản thật đưa dòng «Giá TT» lên bảng chính cùng các dòng chờ người;
+- Ghi để S3: ở lối «Cần người» của Hỏi-4, bản thật đưa dòng «Giá TT» lên bảng chính cùng các dòng chờ người;
   bản vẽ chỉ tô vàng dòng trong khối gập. Độ tương phản của `info-light` ở chủ đề tối do E7 (axe sáng và tối) chấm ở S4.
