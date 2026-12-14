@@ -22,6 +22,9 @@ export const MEANING_SYSTEM = [
 
 const MAX_TOKENS = 2048;
 
+/** The answer did not parse into the expected shape. */
+export class MeaningInvalidError extends Error {}
+
 function answerSchema(standardTargets: readonly string[]) {
   const [first, ...rest] = standardTargets;
   if (first === undefined) throw new Error("the closed list of standard fields is empty");
@@ -68,7 +71,8 @@ export async function askColumnMeaning(
       { signal },
     ),
   );
-  if (!response.parsed_output) throw new Error("Claude did not return a valid column meaning");
+  if (!response.parsed_output)
+    throw new MeaningInvalidError("Claude did not return a valid column meaning");
   return {
     answer: response.parsed_output.columns,
     inputTokens: response.usage?.input_tokens ?? 0,

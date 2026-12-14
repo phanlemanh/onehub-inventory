@@ -15,7 +15,9 @@ import {
   recentImports,
   undoImport,
   writeBatch,
+  columnsForSuggest,
 } from "./store";
+import { suggestFrom, type AskDeps } from "./suggest";
 import { STANDARD_TARGETS } from "./targets";
 
 export interface ImportsDeps {
@@ -25,10 +27,14 @@ export interface ImportsDeps {
     ctx: { userId: string; companyId: string },
     fn: (c: DbClient) => Promise<T>,
   ): Promise<T>;
+  /** Row NT-E: the column guess. Absent, the suggest door answers an empty list. */
+  ask?: AskDeps;
 }
 
 export interface ImportsHandlers {
   preview(req: Request): Promise<Response>;
+  /** Row NT-E: the machine's guess for the columns the three tiers leave open; empty on any failure of the call. */
+  suggest(req: Request): Promise<Response>;
   open(req: Request): Promise<Response>;
   batch(req: Request, id: string): Promise<Response>;
   undo(req: Request, id: string): Promise<Response>;
@@ -193,6 +199,23 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
           ? Response.json(await previewImport(c, b, choicesOf(b.choices)))
           : error("bad-request");
       }),
+    suggest: async (req) => {
+      try {
+        const door = await deps.door(req, "importListings");
+        if (typeof door === "string") return error(door);
+        const b = await body(req, PREVIEW);
+        if (!b) return error("bad-request");
+        // The file is read in the company's transaction; the call to Claude waits outside it, holding no connection.
+        const read = await deps.withCompany(door.pool, door.ctx, (c) =>
+          columnsForSuggest(c, b, choicesOf(b.choices)),
+        );
+        const suggestions = deps.ask ? await suggestFrom(read, b.rows, deps.ask) : [];
+        return Response.json({ suggestions });
+      } catch (err) {
+        console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
+        return error("server-error");
+      }
+    },
     open: (req) =>
       guarded(req, "importListings", async (door, c) => {
         const b = await body(req, OPEN);

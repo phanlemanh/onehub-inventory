@@ -1,0 +1,23 @@
+# E4 — chiều đỏ, 2026-12-14T15:05:12Z
+# 1) mã trước cửa (50aee97); 2) bản sao bỏ rào, chạy (f); 3) bản sao nhật ký chép tên cột, chạy (d)
+     × (a) a role that imports asks; a role that does not gets 403 and Claude is never called (break pinned) 2497ms
+     × (b) the server picks the columns: a client list is refused, and the request carries the columns the tiers left open 2386ms
+     × (c) a refusal, a network error, a hang, a bad shape and no key each answer 200 with an empty list 2712ms
+     × (d) one log line per call, with counts and timing and nothing of the file 2395ms
+     × (e) the confirmed suggestions are learned by the import template, and the next file of that shape makes no call 2504ms
+     × (f) on the real company layer the guard drops the 21st custom field, a taken name and a held standard field; 19 fields keep it 2465ms
+     × reads the suggestion file only outside production, and no key means no client 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+     × (f) on the real company layer the guard drops the 21st custom field, a taken name and a held standard field; 19 fields keep it 2495ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ { index: 3, …(2) }, …(2) ] to deeply equal []
+      Tests  1 failed | 6 skipped (7)
+      Tests  1 passed | 6 skipped (7)
+     × (d) one log line per call, with counts and timing and nothing of the file 2417ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'header', 'inputTokens', …(5) ] to deeply equal [ 'inputTokens', 'kept', 'ms', …(3) ]
+      Tests  1 failed | 6 skipped (7)

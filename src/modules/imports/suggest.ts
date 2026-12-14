@@ -3,7 +3,10 @@ import "server-only";
 // The column guess on the server (row NT-E): the one file of the imports module that reaches src/ai (AC-8). It picks
 // the columns the three tiers leave open, builds the masked request, calls Claude once, keeps only the suggestions
 // inside the closed list and the custom field rules, and writes one log line without any content of the file.
-import type { RawMeaning } from "@/ai/column-meaning";
+import { readFileSync } from "node:fs";
+
+import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/column-meaning";
+import { LLMRefusedError, makeClient, type LLMClient } from "@/ai/llm";
 import {
   FIELD_KINDS,
   checkFieldDraft,
@@ -155,4 +158,88 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
     out.push({ index: r.index, meaning, reason });
   }
   return out;
+}
+
+/** One log line per call to Claude (design 2.6): counts and timing only, never a header, a value or a reason. */
+export interface AskLog {
+  outcome: "ok" | "refused" | "timeout" | "error" | "invalid";
+  sent: number;
+  kept: number;
+  inputTokens: number;
+  outputTokens: number;
+  ms: number;
+}
+
+export interface AskDeps {
+  /** The client to call, or null when the server has no key: the screen then runs on the three tiers. */
+  client(): LLMClient | null;
+  log(line: AskLog): void;
+  timeoutMs: number;
+}
+
+/** A call that takes longer than this is dropped and the screen runs on the three tiers (design 2.5). */
+export const ASK_TIMEOUT_MS = 20_000;
+
+function outcomeOf(err: unknown, signal: AbortSignal): AskLog["outcome"] {
+  if (err instanceof LLMRefusedError) return "refused";
+  if (signal.aborted) return "timeout";
+  if (err instanceof MeaningInvalidError) return "invalid";
+  return "error";
+}
+
+/**
+ * The guess for the columns the three tiers left open: one call, then the guard. Every failure gives an empty list, so
+ * the screen behaves as it did before the guess (AC-7). No open column, or no client, means no call and no log line.
+ */
+export async function suggestFrom(
+  read: { columns: readonly ColumnMatch[]; layer: LayerView },
+  rows: readonly (readonly string[])[],
+  deps: AskDeps,
+): Promise<Suggestion[]> {
+  const asked = columnsToAsk(read.columns, rows);
+  if (!asked.length) return [];
+  const client = deps.client();
+  if (!client) return [];
+  const started = Date.now();
+  const signal = AbortSignal.timeout(deps.timeoutMs);
+  const line = { sent: asked.length, kept: 0, inputTokens: 0, outputTokens: 0 };
+  try {
+    const got = await askColumnMeaning({ columns: asked }, SUGGESTABLE_TARGETS, client, signal);
+    const kept = guardSuggestions(got.answer, { asked, ...read });
+    deps.log({
+      outcome: "ok",
+      ...line,
+      kept: kept.length,
+      inputTokens: got.inputTokens,
+      outputTokens: got.outputTokens,
+      ms: Date.now() - started,
+    });
+    return kept;
+  } catch (err) {
+    deps.log({ outcome: outcomeOf(err, signal), ...line, ms: Date.now() - started });
+    return [];
+  }
+}
+
+/**
+ * A client that answers from a JSON file of suggestions, for the screen check on a running server (E7). Read only
+ * outside production, so a file on a production server never stands in for Claude.
+ */
+function fileClient(path: string): LLMClient {
+  const parse = async () => ({
+    stop_reason: "end_turn",
+    usage: { input_tokens: 0, output_tokens: 0 },
+    parsed_output: { columns: JSON.parse(readFileSync(path, "utf8")) as RawMeaning[] },
+  });
+  return { messages: { parse } } as unknown as LLMClient;
+}
+
+/** The real dependencies: Claude when the server has a key, a log line on the server console, the 20 s limit. */
+export function defaultAskDeps(env: NodeJS.ProcessEnv = process.env): AskDeps {
+  const fake = env["NODE_ENV"] !== "production" ? env["NAP_TEP_AI_GIA"] : undefined;
+  return {
+    client: () => (fake ? fileClient(fake) : env["ANTHROPIC_API_KEY"] ? makeClient() : null),
+    log: (line) => console.info("[nap-tep-ai]", JSON.stringify(line)),
+    timeoutMs: ASK_TIMEOUT_MS,
+  };
 }
