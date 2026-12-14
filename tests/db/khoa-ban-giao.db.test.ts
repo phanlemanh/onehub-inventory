@@ -288,6 +288,34 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     await refused("người cũ chưa khoá", w.id.X, w.id.LA, w.id.BA, "not-locked");
   });
 
+  // A stale dialog sends a second handover once the member keeps nothing: it is refused and writes nothing, so the
+  // handover that moved the rows stays the one «Hoàn tác» undoes (round 1 of S4, finding «bàn giao rỗng»).
+  it("khong-con-gi-khong-ban-giao", async () => {
+    const s = await scene("khoa_rong");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const first = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(first.status).toBe("ok");
+    const before = await snapshot(w);
+    const again = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(again.status, "khong-con-gi-khong-ban-giao: lần bàn giao rỗng vẫn được nhận").toBe(
+      "nothing-to-hand-over",
+    );
+    expect(await snapshot(w), "khong-con-gi-khong-ban-giao: lần bàn giao rỗng ghi dòng").toBe(
+      before,
+    );
+    const last = await as(
+      w,
+      "TL",
+      w.A,
+      "select handover_id from app.handover_list() where user_id = $1",
+      [w.id.LA],
+    );
+    expect(last.rows[0]?.handover_id, "khong-con-gi-khong-ban-giao: Hoàn tác trỏ sai lần").toBe(
+      first.handover_id,
+    );
+  });
+
   it("danh-sach-chon-bo-nguoi-khoa", async () => {
     const { w } = await scene("khoa_chon");
     const lists = async () => {
