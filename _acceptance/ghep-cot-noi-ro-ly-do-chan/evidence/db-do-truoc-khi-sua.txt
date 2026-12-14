@@ -1,0 +1,18 @@
+# Red before the fix: E3 (tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts) on lane p, src = main c035631c, 2026-12-13 03:33Z
+× (a) the price moved to «Giá gốc»: «Giá chào» kept under its free name lands on every row 2721ms
+× (b) three columns «Lưu ý»: three new fields of distinct names, each cell in its column's field 2726ms
+× (c) a company at 20 fields: an Apply that still sends a 21st is refused, nothing written; 19 fields: written 2549ms
+× (d) an Apply that sends a taken name is refused, nothing written; a free name: written 2453ms
+✓ control: the same file with no column moved is written and no field name carries «(tệp)» 2488ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: the kept column was refused at apply: expected [ 400, 'blocked-cells' ] to deeply equal [ 200, null ]
+AssertionError: the kept column was refused at apply: expected [ 400, 'blocked-cells' ] to deeply equal [ 200, null ]
+AssertionError: refusal without its reason: expected [ 'field-refused', undefined ] to deeply equal [ 'field-refused', [ 'field-limit' ] ]
+AssertionError: refusal without its reason: expected [ 'field-refused', undefined ] to deeply equal [ 'field-refused', [ 'name-taken' ] ]
+Tests  4 failed | 1 passed (5)
+
+# Green on the fix, same run
+      Tests  5 passed (5)
+
+# Pair 7 (server takes a refused field) in place, restored after
+   2 AssertionError: the server let a refused field in

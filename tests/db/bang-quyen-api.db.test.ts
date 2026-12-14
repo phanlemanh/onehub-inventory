@@ -7,6 +7,7 @@ import { createAuthHandlers } from "@/modules/identity/http";
 import { captureInviteSender } from "@/modules/identity/invite-mail";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { MembersDeps } from "@/modules/identity/members";
+import { createHandoverHandlers } from "@/modules/identity/handover-http";
 import { createMembersHandlers } from "@/modules/identity/members-http";
 import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
@@ -16,10 +17,12 @@ import { createAdminLogHandlers } from "@/modules/identity/admin-log-http";
 import { createPermissionsHandlers } from "@/modules/identity/permission-page-http";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import { createFloorPricesHandlers } from "@/modules/contacts/floor-prices-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createComparablesHandlers } from "@/modules/listings/comparables-read";
 import { createEventsHandlers } from "@/modules/listings/events-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
@@ -64,9 +67,13 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
+// Row 14b: GET /api/v1/listings/[id]/comparables (viewListings) and GET /api/v1/listings/[id]/floor-prices
+// (viewOwnerPhone), 2 doors × 4 roles — 8.
+// Row 18a: lock and unlock (lockMember, unlockMember), the handovers' list and create (handOverMember) and its undo
+// (undoHandover), 5 doors × 4 roles — 20.
 // Row 18b: + 2 doors (POST /api/v1/contacts/[id]/erase and DELETE /api/v1/listings/[id]) × 4 roles — 8; counted
-// again after #306 and #315 merge.
-const API_CELLS = 200;
+// again on the tree with #306 and #315 merged: 220 + 8.
+const API_CELLS = 228;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -94,6 +101,9 @@ async function apiWorld(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const members = createMembersHandlers(() => deps);
+  // Row 18a: lock, unlock and the handovers, on a person and a handover that do not exist. Refused answers 403;
+  // allowed answers 404 after the door, and nothing is written either way.
+  const handovers = createHandoverHandlers(() => deps);
   // Row 7e: the company layer through the same door.
   const layer = createCompanyLayerHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -120,6 +130,7 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
+  const NO_ONE = "00000000-0000-4000-8000-0000000018fe";
   // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
   const history = createEventsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -153,6 +164,16 @@ async function apiWorld(suffix: string) {
   });
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
+  // Row 14b: the comparable units of a listing (viewListings) and the owner's floors (viewOwnerPhone), on a listing
+  // that does not exist. Refused answers 403; allowed answers 404 after the door — nothing is written either way.
+  const comparables = createComparablesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const floors = createFloorPricesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
   // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
   const photos = createPhotoHandlers({
@@ -231,6 +252,32 @@ async function apiWorld(suffix: string) {
         return members.setRoles(
           req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles: ["ListAgent"] }, cookie),
           w.id.LA,
+        );
+      case "POST /api/v1/members/[id]/lock":
+        return members.lock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/lock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "POST /api/v1/members/[id]/unlock":
+        return members.unlock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/unlock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "GET /api/v1/handovers":
+        return handovers.list(req(`${ORIGIN}/api/v1/handovers`, "GET", undefined, cookie));
+      case "POST /api/v1/handovers":
+        return handovers.create(
+          req(
+            `${ORIGIN}/api/v1/handovers`,
+            "POST",
+            { from: NO_ONE, listingsTo: w.id.LA, contactsTo: w.id.LA },
+            cookie,
+          ),
+        );
+      case "POST /api/v1/handovers/[id]/undo":
+        return handovers.undo(
+          req(`${ORIGIN}/api/v1/handovers/${NO_ONE}/undo`, "POST", {}, cookie),
+          NO_ONE,
         );
       case "GET /api/v1/saved-views":
         return views.list(
@@ -370,6 +417,16 @@ async function apiWorld(suffix: string) {
         );
       case "GET /api/v1/listings/[id]/owners":
         return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "GET /api/v1/listings/[id]/comparables":
+        return comparables.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/comparables`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/floor-prices":
+        return floors.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/floor-prices`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
       case "POST /api/v1/listings/[id]/owners":
         return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
       case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":

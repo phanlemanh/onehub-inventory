@@ -1,5 +1,5 @@
 // Row 18b (sua-go-xoa-du-lieu, Hỏi-5, Hỏi-9): removing a listing created by mistake. The database does the work in one
-// privileged function, app.remove_listing (migration 040): it reads the company and the person from the session, checks
+// privileged function, app.remove_listing (migration 044): it reads the company and the person from the session, checks
 // removeListing («own» is the unit one keeps), refuses a sold or leased unit and a unit sent in a link, keeps the row with
 // who removed it and when, and closes the unit's place so it can be offered again. The read rule of listings then hides
 // it everywhere. This file shapes the body and maps the code to an answer.

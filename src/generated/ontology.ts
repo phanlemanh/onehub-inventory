@@ -496,6 +496,30 @@ export interface Member {
   invitedBy?: string;
   /** ISO datetime */
   invitedAt?: string;
+  /** ISO datetime */
+  lockedAt?: string;
+  lockedBy?: string;
+}
+
+/** One handover in a company: a team lead hands every listing and every contact a locked person still holds to people still working, the listings to one list agent and the contacts to one member, in one transaction. It can be undone; undoing gives back only the rows the receivers have not changed since (row 18a). Our own. */
+export interface MemberHandover {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  fromUser: string;
+  listingsTo?: string;
+  contactsTo?: string;
+  listingsCount: number;
+  contactsCount: number;
+  by: string;
+  /** ISO datetime */
+  at: string;
+  undoneBy?: string;
+  /** ISO datetime */
+  undoneAt?: string;
+  restoredListings?: number;
+  restoredContacts?: number;
+  kept?: number;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
@@ -517,6 +541,25 @@ export interface OwnerCall {
   callerRoles: Record<string, unknown> | unknown[];
   /** ISO datetime */
   calledAt: string;
+}
+
+/** One time the owner of a listing named the lowest price they would sell at, taken as the net to the seller, with the day they said it, the person who recorded it and the call that recorded it (row 14b). Saved only with an owner call, in the same transaction. Not the listing's price and not a price the company proposes: it changes no value of the listing. A source-layer fact: read only by those who may see the owner's phone of the listing, never leaves the company, never kept on the device. */
+export interface OwnerFloorPrice {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Listing */
+  listingId: string;
+  /** id of OwnerCall */
+  ownerCallId: string;
+  /** The floor the owner named, as the net to the seller, in whole đồng, from 1 million to 1,000 billion. */
+  netAmount: number;
+  /** The day the owner said it, the call's day on the Vietnam calendar (UTC+7).; ISO date */
+  statedOn: string;
+  /** id of Member */
+  recordedBy: string;
+  /** ISO datetime */
+  recordedAt: string;
 }
 
 /** A mark that one person revealed the phone number of one owner of one listing, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13). Our own. */
@@ -668,6 +711,21 @@ export interface InviteMemberInput {
 export interface ChangeMemberRolesInput {
 }
 
+export interface LockMemberInput {
+}
+
+export interface UnlockMemberInput {
+}
+
+export interface HandOverMemberInput {
+}
+
+export interface ListHandoversInput {
+}
+
+export interface UndoHandoverInput {
+}
+
 export interface ViewPermissionTableInput {
 }
 
@@ -809,6 +867,16 @@ export interface ActionHandlers {
   inviteMember(input: InviteMemberInput, ctx: ActionContext): Promise<void>;
   /** Change the roles of a person of the company. */
   changeMemberRoles(input: ChangeMemberRolesInput, ctx: ActionContext): Promise<void>;
+  /** Lock a person of the company who left; their row and history stay, no door of the company opens for them. */
+  lockMember(input: LockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Unlock a locked person of the company; they work again with the roles they had. */
+  unlockMember(input: UnlockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Hand every listing and every contact a locked person still holds to people still working, in one go. */
+  handOverMember(input: HandOverMemberInput, ctx: ActionContext): Promise<void>;
+  /** See the locked people whose listings and contacts wait for a handover, and their last handover. */
+  listHandovers(input: ListHandoversInput, ctx: ActionContext): Promise<void>;
+  /** Undo a handover; only the rows the receiver has not changed since go back. */
+  undoHandover(input: UndoHandoverInput, ctx: ActionContext): Promise<void>;
   /** See which role may do which action, and at which scope, read from this permission table itself. */
   viewPermissionTable(input: ViewPermissionTableInput, ctx: ActionContext): Promise<void>;
   /** Read the company's admin log — invites, role changes, configuration changes and phone reveals. */
@@ -1046,6 +1114,126 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PUT /api/v1/members/[id]/roles"],
       db: ["function app.member_set_roles(uuid, text[])"],
+    },
+  },
+  {
+    name: "lockMember",
+    description: "Lock a person of the company who left; their row and history stay, no door of the company opens for them.",
+    entity: "Member",
+    kind: "update",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/members/[id]/lock"],
+      db: ["function app.member_lock(uuid)"],
+    },
+  },
+  {
+    name: "unlockMember",
+    description: "Unlock a locked person of the company; they work again with the roles they had.",
+    entity: "Member",
+    kind: "update",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/members/[id]/unlock"],
+      db: ["function app.member_unlock(uuid)"],
+    },
+  },
+  {
+    name: "handOverMember",
+    description: "Hand every listing and every contact a locked person still holds to people still working, in one go.",
+    entity: "MemberHandover",
+    kind: "create",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/handovers"],
+      db: ["function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"],
+    },
+  },
+  {
+    name: "listHandovers",
+    description: "See the locked people whose listings and contacts wait for a handover, and their last handover.",
+    entity: "MemberHandover",
+    kind: "query",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/handovers"],
+      db: ["function app.handover_list()"],
+    },
+  },
+  {
+    name: "undoHandover",
+    description: "Undo a handover; only the rows the receiver has not changed since go back.",
+    entity: "MemberHandover",
+    kind: "update",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/handovers/[id]/undo"],
+      db: ["function app.member_hand_over_undo(uuid)"],
     },
   },
   {
@@ -1536,7 +1724,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
+      api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/comparables", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
       db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
     },
   },
@@ -1612,7 +1800,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
-      db: ["table owner_calls insert"],
+      db: ["table owner_calls insert", "table owner_floor_prices insert"],
     },
   },
   {
@@ -1861,8 +2049,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert"],
+      api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
     },
   },
   {

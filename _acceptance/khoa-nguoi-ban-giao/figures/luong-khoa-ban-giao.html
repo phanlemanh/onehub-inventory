@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khoá trước, bàn giao sau · Luồng ba làn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;1,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #636b80;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Lora', 'Instrument Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+    .sub { color: var(--color-soft); font-size: 0.9rem; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Hỏi-2 · Luồng ba làn · AC-1 · AC-2 · AC-5 · AC-6 · AC-8</p>
+    <h1>Khoá đi trước, bàn giao theo sau</h1>
+    <p class="sub">Người nghỉ ra khỏi sàn ngay lúc khoá. Trưởng nhóm bàn giao lúc nào cũng được, và hoàn tác được.</p>
+
+    <svg viewBox="0 0 1200 704" xmlns="http://www.w3.org/2000/svg" font-family="'Geist', sans-serif">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- Lane dividers -->
+      <line x1="40" y1="80" x2="1168" y2="80" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="224" x2="1168" y2="224" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+      <line x1="40" y1="368" x2="1168" y2="368" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+      <line x1="40" y1="608" x2="1168" y2="608" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="160" y1="80" x2="160" y2="608" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+
+      <!-- Column heads -->
+      <text x="40" y="60" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LÀN</text>
+      <text x="184" y="60" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">CÁC BƯỚC</text>
+
+      <!-- Lane labels -->
+      <text x="40" y="156" fill="#2d3142" font-size="12" font-weight="600">Quản trị sàn</text>
+      <text x="40" y="300" fill="#2d3142" font-size="12" font-weight="600">Người đã nghỉ</text>
+      <text x="40" y="316" fill="#636b80" font-size="9">[Tên]</text>
+      <text x="40" y="492" fill="#2d3142" font-size="12" font-weight="600">Trưởng nhóm</text>
+
+      <!-- ===== Arrows (drawn before boxes) ===== -->
+      <!-- Khoá → Rơi khỏi sàn -->
+      <path d="M 264 200 L 264 288 Q 264 296 272 296 L 380 296" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Rơi khỏi sàn → Dòng chờ bàn giao -->
+      <path d="M 464 344 L 464 432 Q 464 440 472 440 L 580 440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Dòng chờ → Hộp Bàn giao -->
+      <line x1="744" y1="440" x2="780" y2="440" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Hộp Bàn giao → Đã bàn giao -->
+      <line x1="944" y1="440" x2="980" y2="440" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- Khoá → Mở khoá (nhánh) -->
+      <line x1="344" y1="152" x2="980" y2="152" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <!-- Mở khoá → Vào lại sàn -->
+      <line x1="1064" y1="200" x2="1064" y2="244" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <!-- Đã bàn giao → Hoàn tác (nhánh) -->
+      <path d="M 1064 488 L 1064 536 Q 1064 544 1056 544 L 948 544" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <!-- Hoàn tác → Dòng chờ lại -->
+      <path d="M 784 544 L 672 544 Q 664 544 664 536 L 664 492" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels (masked, 8px above the line) -->
+      <rect x="292" y="276" width="64" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="324" y="285" fill="#636b80" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NGAY LÚC ĐÓ</text>
+
+      <rect x="476" y="420" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="524" y="429" fill="#636b80" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CÒN GIỮ CĂN/KHÁCH</text>
+
+      <rect x="612" y="132" width="104" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="664" y="141" fill="#636b80" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">KHI CẦN CHO VÀO LẠI</text>
+
+      <rect x="680" y="524" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="728" y="533" fill="#636b80" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CHỜ BÀN GIAO LẠI</text>
+
+      <!-- ===== Steps ===== -->
+      <!-- Quản trị sàn: Khoá (focal) -->
+      <rect x="184" y="104" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="184" y="104" width="160" height="96" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="192" y="110" width="32" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.55)" stroke-width="0.8"/>
+      <text x="208" y="119" fill="#ba4513" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-1</text>
+      <text x="264" y="142" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">«Khoá» [Tên]</text>
+      <text x="264" y="162" fill="#4f5d75" font-size="10" text-anchor="middle">Cài đặt › Thành viên</text>
+      <text x="264" y="178" fill="#4f5d75" font-size="10" text-anchor="middle">dòng mang «Đã khoá»</text>
+
+      <!-- Quản trị sàn: Mở khoá (nhánh) -->
+      <rect x="984" y="104" width="160" height="96" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="992" y="110" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+      <text x="1008" y="119" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-5</text>
+      <text x="1064" y="150" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">«Mở khoá»</text>
+      <text x="1064" y="170" fill="#4f5d75" font-size="10" text-anchor="middle">Cài đặt › Thành viên</text>
+
+      <!-- Người đã nghỉ: Rơi khỏi sàn -->
+      <rect x="384" y="248" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="384" y="248" width="160" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="392" y="254" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="408" y="263" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-2</text>
+      <text x="464" y="286" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Rơi khỏi sàn</text>
+      <text x="464" y="306" fill="#4f5d75" font-size="10" text-anchor="middle">phiên, đăng nhập và</text>
+      <text x="464" y="322" fill="#4f5d75" font-size="10" text-anchor="middle">mọi thao tác bị chặn</text>
+
+      <!-- Người đã nghỉ: Vào lại sàn (nhánh) -->
+      <rect x="984" y="248" width="160" height="96" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="992" y="254" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+      <text x="1008" y="263" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-5</text>
+      <text x="1064" y="286" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Vào lại, đúng vai cũ</text>
+      <text x="1064" y="306" fill="#4f5d75" font-size="10" text-anchor="middle">căn, khách đã bàn giao</text>
+      <text x="1064" y="322" fill="#4f5d75" font-size="10" text-anchor="middle">ở lại người nhận</text>
+
+      <!-- Trưởng nhóm: Dòng chờ bàn giao -->
+      <rect x="584" y="392" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="584" y="392" width="160" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="592" y="398" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="608" y="407" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-6</text>
+      <text x="664" y="430" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Dòng chờ bàn giao</text>
+      <text x="664" y="450" fill="#4f5d75" font-size="10" text-anchor="middle">Cài đặt › Bàn giao</text>
+      <text x="664" y="466" fill="#4f5d75" font-size="10" text-anchor="middle">[Tên] · «N căn · M khách»</text>
+
+      <!-- Trưởng nhóm: Hộp Bàn giao -->
+      <rect x="784" y="392" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="784" y="392" width="160" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="792" y="398" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="808" y="407" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-6</text>
+      <text x="864" y="430" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Hộp Bàn giao</text>
+      <text x="864" y="448" fill="#4f5d75" font-size="10" text-anchor="middle">Người nhận căn: Đầu chủ</text>
+      <text x="864" y="462" fill="#4f5d75" font-size="10" text-anchor="middle">Người nhận khách</text>
+      <text x="864" y="476" fill="#4f5d75" font-size="10" text-anchor="middle">xem trước → «Bàn giao»</text>
+
+      <!-- Trưởng nhóm: Đã bàn giao (focal outcome) -->
+      <rect x="984" y="392" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="984" y="392" width="160" height="96" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="992" y="398" width="32" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.55)" stroke-width="0.8"/>
+      <text x="1008" y="407" fill="#ba4513" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-6</text>
+      <text x="1064" y="430" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">Đã bàn giao</text>
+      <text x="1064" y="450" fill="#4f5d75" font-size="10" text-anchor="middle">0 căn · 0 khách</text>
+      <text x="1064" y="466" fill="#4f5d75" font-size="10" text-anchor="middle">còn đứng tên [Tên]</text>
+
+      <!-- Trưởng nhóm: Hoàn tác (nhánh) -->
+      <rect x="784" y="504" width="160" height="80" rx="6" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="792" y="510" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.45)" stroke-width="0.8"/>
+      <text x="808" y="519" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">AC-8</text>
+      <text x="864" y="538" fill="#2d3142" font-size="12" font-weight="600" text-anchor="middle">«Hoàn tác»</text>
+      <text x="864" y="556" fill="#4f5d75" font-size="10" text-anchor="middle">trả về những dòng</text>
+      <text x="864" y="570" fill="#4f5d75" font-size="10" text-anchor="middle">người nhận chưa đổi</text>
+
+      <!-- ===== Legend ===== -->
+      <line x1="40" y1="636" x2="1168" y2="636" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="660" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.18em">CHÚ GIẢI</text>
+
+      <rect x="140" y="652" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="164" y="662" fill="#4f5d75" font-size="10">Bước chính</text>
+
+      <rect x="268" y="652" width="16" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="292" y="662" fill="#4f5d75" font-size="10">Điểm hỏi: khoá trước · kết quả bàn giao</text>
+
+      <rect x="540" y="652" width="16" height="12" rx="2" fill="#f5f5f5" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+      <text x="564" y="662" fill="#4f5d75" font-size="10">Nhánh: Mở khoá, Hoàn tác</text>
+
+      <line x1="736" y1="658" x2="764" y2="658" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="772" y="662" fill="#4f5d75" font-size="10">Lối nhánh, làm khi cần</text>
+
+      <text x="40" y="688" fill="#636b80" font-size="9">Mã AC ở góc mỗi bước trỏ tiêu chí trong contract.md. Tên người dùng viết [Tên].</text>
+    </svg>
+  </div>
+</body>
+</html>

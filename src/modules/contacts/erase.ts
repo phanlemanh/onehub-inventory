@@ -1,5 +1,5 @@
 // Row 18b (sua-go-xoa-du-lieu): erasing a contact's name and number at that person's request. The database does the
-// work in one privileged function, app.erase_contact (migration 040), which reads the company and the person from the
+// work in one privileged function, app.erase_contact (migration 044), which reads the company and the person from the
 // session and answers one code; this file shapes the body, knows the Vietnamese «today», and maps the code. Nothing here
 // reads or returns a name or a number.
 import { z } from "zod";

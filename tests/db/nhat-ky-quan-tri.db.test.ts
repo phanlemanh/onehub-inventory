@@ -484,6 +484,13 @@ const COLUMNS = [
   "reveal_from",
   "listing_id",
   "contact_id",
+  // Row 18a (migration 038): a handover line names its handover, its two receivers and how many it moved — ids and
+  // counts, never a number or a name.
+  "handover_id",
+  "listings_to",
+  "contacts_to",
+  "listings_count",
+  "contacts_count",
 ];
 
 describe("mở số", () => {

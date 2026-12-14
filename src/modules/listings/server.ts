@@ -17,6 +17,7 @@ import type { Role } from "@/generated/ontology";
 import { noReveals, readToday, type RevealsReader, type TodayData } from "./today-read";
 import { readInventory } from "./inventory-read";
 import { createEventsHandlers, type EventsHandlers } from "./events-http";
+import { createComparablesHandlers, type ComparablesHandlers } from "./comparables-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import { createRemoveListingHandler } from "./remove";
 import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
@@ -50,6 +51,16 @@ export {
   type EventsHandlers,
   type HistoryBody,
 } from "./events-http";
+
+// Row 14b (can-cu-tra-gia): the comparables of a listing, read with viewListings.
+export {
+  createComparablesHandlers,
+  readComparables,
+  type ComparablesDeps,
+  type ComparablesHandlers,
+  type ComparablesView,
+  type ComparableView,
+} from "./comparables-read";
 
 // Row 12 (them-can): searching a unit by its code for adding a unit, with the open listing on it.
 export {
@@ -149,6 +160,14 @@ let historyHandlers: EventsHandlers | undefined;
 export function eventsHandlers(): EventsHandlers {
   historyHandlers ??= createEventsHandlers({ door: actionDoor, withCompany });
   return historyHandlers;
+}
+
+let comparables: ComparablesHandlers | undefined;
+
+/** The handler behind GET /api/v1/listings/{id}/comparables (row 14b): the company's own units to compare with. */
+export function comparablesHandlers(): ComparablesHandlers {
+  comparables ??= createComparablesHandlers({ door: actionDoor, withCompany });
+  return comparables;
 }
 
 let photoHandlersCache: PhotoHandlers | undefined;

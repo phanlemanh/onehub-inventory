@@ -102,7 +102,7 @@ class Refused extends Error {
 }
 
 /**
- * Row 18b (security review of migration 040, LOW-4; migration 041): the database refuses a listing removed while the
+ * Row 18b (security review of migration 044, LOW-4; migration 045): the database refuses a listing removed while the
  * link was written (23503, the listing's id in the detail). Answered as not found, naming it, as the read before the
  * write answers a listing already removed; anything else is not this refusal.
  */
@@ -176,7 +176,7 @@ export function createShareLinksHandlers(deps: ShareLinksDeps): ShareLinksHandle
               [id, door.ctx.companyId, ids],
             );
           } catch (err) {
-            // Row 18b (migration 041): a listing removed while the link was written; the database names it.
+            // Row 18b (migration 045): a listing removed while the link was written; the database names it.
             const removed = removedMeanwhile(err, ids);
             if (removed) throw new Refused(removed);
             throw err;

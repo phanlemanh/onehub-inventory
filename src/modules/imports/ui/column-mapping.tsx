@@ -18,7 +18,7 @@ import {
 import { label } from "@/modules/company-config";
 
 import { examplesOf } from "../guess";
-import type { Choices, ColumnMatch } from "../mark";
+import { ownFieldName, stuckInField, type Choices, type ColumnMatch } from "../mark";
 import { composedRows } from "../compose";
 import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
 import { IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
@@ -63,6 +63,18 @@ function howOf(c: ColumnMatch): { tag: Tag; source: string; why: string } {
     return { tag: "fixed", source: M.source.values, why: M.why["code-part"] };
   if (c.why === "chosen") return { tag: "fixed", source: M.source.chosen, why: M.why.chosen };
   return { tag: "fixed", source: M.source.dictionary, why: M.why.dictionary };
+}
+
+/** Why a column waits for the person in a row of its own: what happened and what is left to do (design/language.md §5). */
+function whyStuck(c: ColumnMatch): string {
+  if (c.why === "owner-column") return M.ownerBlocked;
+  if (c.why === "target-retired") return M.retired;
+  if (c.why === "same-target")
+    return c.problems?.includes("field-limit") ? M.sharedFieldFull : M.sharedField;
+  if (c.why !== "field-refused") return M.unsure;
+  if (c.problems?.includes("field-limit")) return M.refused.full;
+  const name = c.target && "newField" in c.target ? c.target.newField.name : ownFieldName(c);
+  return c.problems?.includes("name-taken") ? M.refused.taken(name) : M.refused.other;
 }
 
 export function ColumnMapping({
@@ -111,11 +123,7 @@ export function ColumnMapping({
   const setColumns = (patch: Choices["columns"]) =>
     choose({ ...choices, columns: { ...choices.columns, ...patch } });
   const asCustom = (c: ColumnMatch): Target => ({
-    newField: {
-      name: (c.header.trim() || `Cột ${c.index + 1}`).slice(0, 40),
-      kind: "text",
-      options: [],
-    },
+    newField: { name: c.freeName ?? ownFieldName(c), kind: "text", options: [] },
   });
 
   const bundled = columns.filter(
@@ -135,9 +143,13 @@ export function ColumnMapping({
   );
   const missing = STANDARD_TARGETS.filter((t) => !shown.includes(t));
   const codeParts = columns.filter((c) => c.why === "code-part");
+  // A column the server keeps out of the custom fields: refused as a new one, or sharing one with another column. It
+  // is blocked, so it never stands among the columns «Giữ nguyên»; it has its own row above with the reason.
+  const stuck = columns.filter(stuckInField);
   const custom = columns.filter(
     (c) =>
       c.why !== "code-part" &&
+      !stuck.includes(c) &&
       ((c.target && ("newField" in c.target || "custom" in c.target)) ||
         c.why === "field-overflow"),
   );
@@ -158,13 +170,21 @@ export function ColumnMapping({
   const ownerBlocked = columns.filter((c) => c.why === "owner-column" && c.mark === "block");
 
   const unitBlocked = !columns.some((c) => isStandard(c, "unitCode"));
-  const asks =
-    unsure.length +
-    ownerBlocked.length +
-    ties.length +
-    (unitBlocked ? 1 : 0) +
-    new Set(columns.filter((c) => c.why === "same-target").map((c) => JSON.stringify(c.target)))
-      .size;
+  // A field row waits on a person when a column ties for it, the unit code has no column, or two columns share it. A
+  // field whose column is blocked only because the file has no unit code asks nothing of its own: the unit code row is
+  // that one question, and answering it frees them all (Gate 2 of 13/12, «Trả và sửa»).
+  const asksAt = (t: StandardTarget) => {
+    const current = columns.find((c) => isStandard(c, t));
+    return (
+      ties.some((c) => c.candidates![0] === t) ||
+      (t === "unitCode" && unitBlocked) ||
+      (current?.mark === "block" && current.why !== "no-unit-column")
+    );
+  };
+  // The rows below the fields that wait on a person: one per column, blocked or not.
+  const waiting = [...unsure, ...ownerBlocked, ...stuck];
+  // «Còn N câu» counts the rows drawn as waiting, from the same two lists that draw them, so N is the tinted rows.
+  const asks = shown.filter(asksAt).length + waiting.length;
 
   const columnSelect = (t: StandardTarget, current: ColumnMatch | undefined) => (
     <Select
@@ -223,7 +243,7 @@ export function ColumnMapping({
         {shown.map((t) => {
           const current = columns.find((c) => isStandard(c, t));
           const tie = ties.find((c) => c.candidates![0] === t);
-          const ask = !!tie || (t === "unitCode" && unitBlocked) || current?.mark === "block";
+          const ask = asksAt(t);
           const how = tie
             ? {
                 tag: "ask" as Tag,
@@ -357,15 +377,20 @@ export function ColumnMapping({
             </span>
           </div>
         ))}
-        {[...unsure, ...ownerBlocked].map((c) => {
-          const owner = c.why === "owner-column";
+        {waiting.map((c) => {
+          const blocked = c.mark === "block";
+          // A column that can still be kept: every row but an owner column and a company already at its limit.
+          const full = c.problems?.includes("field-limit") ?? false;
+          const keepable = c.why !== "owner-column" && !full;
           return (
             <div
               role="row"
               key={`hoi-${c.index}`}
               data-state="can-nguoi"
               data-slot="cot-chua-ro"
-              className={`${grid} border-b bg-warning/10 px-3 py-2 last:border-0`}
+              // Every row that waits on a person is tinted, so «Còn N câu» matches the tinted rows. In dark mode a
+              // blocked row's tint is halved: the red «Chặn» badge reads 4.3:1 on the full tint, 4.7:1 on half.
+              className={`${grid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
             >
               <span role="cell" className="font-medium">
                 {c.header || `Cột ${c.index + 1}`}
@@ -381,32 +406,30 @@ export function ColumnMapping({
               </span>
               <span
                 role="cell"
-                className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+                className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5"
               >
-                <Badge variant={TAG_VARIANT[owner ? "block" : "ask"]}>
-                  {TAG_WORD[owner ? "block" : "ask"]}
+                <Badge variant={TAG_VARIANT[blocked ? "block" : "ask"]}>
+                  {TAG_WORD[blocked ? "block" : "ask"]}
                 </Badge>
-                <span className="text-muted-foreground">
-                  {owner ? M.ownerBlocked : c.why === "target-retired" ? M.retired : M.unsure}
-                </span>
-                <span className="flex basis-full gap-2">
-                  {owner ? null : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setColumns({ [c.index]: { target: asCustom(c) } })}
-                    >
-                      {M.keepAsCustom}
-                    </Button>
-                  )}
+                <span className="text-muted-foreground">{whyStuck(c)}</span>
+              </span>
+              <span role="cell" className="col-span-5 col-start-2 flex flex-wrap gap-2">
+                {keepable ? (
                   <Button
                     size="sm"
-                    variant={owner ? "outline" : "ghost"}
-                    onClick={() => setColumns({ [c.index]: { target: { skip: true } } })}
+                    variant="outline"
+                    onClick={() => setColumns({ [c.index]: { target: asCustom(c) } })}
                   >
-                    {M.dropColumn}
+                    {blocked ? M.keepNamed(c.freeName ?? ownFieldName(c)) : M.keepAsCustom}
                   </Button>
-                </span>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant={keepable ? "ghost" : "outline"}
+                  onClick={() => setColumns({ [c.index]: { target: { skip: true } } })}
+                >
+                  {M.dropColumn}
+                </Button>
               </span>
             </div>
           );
@@ -433,10 +456,12 @@ export function ColumnMapping({
         open={open.custom}
         onToggle={() => setOpen({ ...open, custom: !open.custom })}
         head={M.customHead(custom.length - overflow.length)}
-        hint={overflow.length ? `${M.customHint} · ${M.overflow(overflow.length)}` : M.customHint}
+        // One hint at a time: both on one line made the page wider than a 1024 window.
+        hint={overflow.length ? M.overflow(overflow.length) : M.customHint}
       >
         {custom.map((c) => {
-          const kind = c.target && "newField" in c.target ? c.target.newField.kind : null;
+          const draft = c.target && "newField" in c.target ? c.target.newField : null;
+          const kind = draft?.kind ?? null;
           return (
             <div key={c.index} data-slot="truong-rieng" className={`${grid} py-1.5`}>
               <span className="font-medium">{c.header || `Cột ${c.index + 1}`}</span>
@@ -446,6 +471,7 @@ export function ColumnMapping({
                   : kind
                     ? M.kinds[kind]
                     : label("CustomField")}
+                {draft && draft.name !== c.header.trim() ? ` · ${M.savedAs(draft.name)}` : null}
               </span>
               <span className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word">
                 {exampleCell(c.index)}

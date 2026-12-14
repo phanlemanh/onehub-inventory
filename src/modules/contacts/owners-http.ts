@@ -169,7 +169,7 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           );
           return {
             mine,
-            // Row 18b: an erased contact has no name (contacts_erased_empty, migration 040); its line stays, empty.
+            // Row 18b: an erased contact has no name (contacts_erased_empty, migration 044); its line stays, empty.
             owners: r.map((o) => ({
               id: o.id,
               contactId: o.contact_id,

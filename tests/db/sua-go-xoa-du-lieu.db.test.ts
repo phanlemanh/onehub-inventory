@@ -1,4 +1,4 @@
-// Row 18b (sua-go-xoa-du-lieu, _acceptance/sua-go-xoa-du-lieu/evals.yaml E4, E5, E12, E13) in the database: migration 040.
+// Row 18b (sua-go-xoa-du-lieu, _acceptance/sua-go-xoa-du-lieu/evals.yaml E4, E5, E12, E13) in the database: migration 044.
 // The privileged function app.erase_contact empties a contact's name, numbers, email and notes in place, with every
 // contact merged into it, in one transaction; the row and everything pointing at it stay. It goes around forced row
 // level security, so the cases also pin the five rules of the supervisor (G, 14/12): company from the session, fixed
@@ -346,7 +346,7 @@ describe("hàm đặc quyền đúng khuôn", () => {
   it("app.erase_contact: definer, search_path cố định, chủ là vai danh tính, chỉ vai API gọi được, không SQL động", async () => {
     await expectNarrowDefiner("app.erase_contact(uuid, integer, date)");
   });
-  it("app.removed_contact_for_phone (migration 041): cùng khuôn", async () => {
+  it("app.removed_contact_for_phone (migration 045): cùng khuôn", async () => {
     await expectNarrowDefiner("app.removed_contact_for_phone(text)");
   });
 });
@@ -600,7 +600,7 @@ describe("căn nào xoá được", () => {
     expect(await listingDigest(C)).toBe(before);
   });
 
-  // Security review of migration 040, LOW-4 (migration 041): a link never holds a removed listing, even when the send
+  // Security review of migration 044, LOW-4 (migration 045): a link never holds a removed listing, even when the send
   // and the removal run at the same moment.
   // The link as the send command writes it: the link, then its listing, two statements in one transaction.
   const sendAs = async (who: Person, C: string, X: string): Promise<Answer> => {

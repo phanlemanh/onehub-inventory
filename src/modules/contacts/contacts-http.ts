@@ -233,7 +233,7 @@ export async function contactListOf(client: DbClient, me: string): Promise<Conta
 
 /**
  * Row 18b (Hỏi-10, Hỏi-12): the contact a team lead's whole number names among the removed ones, as the grid draws it.
- * app.removed_contact_for_phone (migration 041) answers an id only, and only for the company erase cell; the row is read
+ * app.removed_contact_for_phone (migration 045) answers an id only, and only for the company erase cell; the row is read
  * through the API role's own columns, never its numbers. Anyone else is never asked.
  */
 async function removedFor(
@@ -274,7 +274,7 @@ async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
 
 /**
  * Why a contact is not among the active ones: erased (an empty name is the mark, held by contacts_erased_empty in
- * migration 040) answers 409 erased before any other check; anything else, gone or of another company, is not found.
+ * migration 044) answers 409 erased before any other check; anything else, gone or of another company, is not found.
  */
 async function absent(client: DbClient, ids: readonly string[]): Promise<never> {
   const erased = await rowsOf<{ id: string }>(

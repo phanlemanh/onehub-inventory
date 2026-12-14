@@ -4,11 +4,11 @@
   "on": "2026-12-14",
   "entries": [
     {
-      "where": "structure:Contact/eraseContactPersonalData",
-      "of": "752372977fe4634f",
+      "where": "structure:Member/edit",
+      "of": "cbeddf407672a2c7",
       "answer": "keep",
-      "said": "Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị"
+      "said": "Giữ cả ba"
     }
   ],
-  "mark": "b2a884f2c835d93b"
+  "mark": "e0fa8a4b329a8586"
 }

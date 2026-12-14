@@ -39,8 +39,8 @@ mục xoá (Hỏi-12). Thêm một dòng mang sẵn dấu xoá bị từ chối:
 `src/modules/contacts/` — dữ liệu mẫu (`sample.ts`), luật nhập (`contacts.ts`, `phone.ts`), các lệnh `/api/v1/contacts`
 (`contacts-http.ts`); lớp dữ liệu ở `db/migrations/022_chu_nha_cua_can.sql` và `db/migrations/028_lien_he_tren_luoi.sql`.
 Hàng 18b: lệnh xoá tên và số ở `erase.ts` (`POST /api/v1/contacts/[id]/erase`), hộp ở `ui/erase-dialog.tsx`, tra liên hệ đã
-gỡ bằng số ở `contacts-http.ts`; hàm `app.erase_contact` ở `db/migrations/040_sua_go_xoa_du_lieu.sql`, hàm
-`app.removed_contact_for_phone` và trigger chặn dấu xoá khi thêm ở `db/migrations/041_tra_lien_he_da_go.sql`.
+gỡ bằng số ở `contacts-http.ts`; hàm `app.erase_contact` ở `db/migrations/044_sua_go_xoa_du_lieu.sql`, hàm
+`app.removed_contact_for_phone` và trigger chặn dấu xoá khi thêm ở `db/migrations/045_tra_lien_he_da_go.sql`.
 
 ## History
 

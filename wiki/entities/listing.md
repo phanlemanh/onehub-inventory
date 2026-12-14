@@ -79,8 +79,8 @@ ghi giá trị tệp ở `create.ts` (`setFileValues`), đọc lại lần nhậ
 `db/migrations/020_tin_rao_gia_tri_rieng.sql`. Hàng 15: luật Sẵn sàng bán ở `ready.ts` (xuất qua `index.ts`, dùng được ở
 trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của căn ở [listing-photo](listing-photo.md). Hàng 18b: lệnh
 xoá căn ở `remove.ts` (`DELETE /api/v1/listings/[id]`), mục «…» ở `ui/record-parts/more.tsx`; hàm `app.remove_listing` và
-luật đọc ở `db/migrations/040_sua_go_xoa_du_lieu.sql`, chặn dấu xoá khi thêm và chặn link vào căn đã xoá ở
-`db/migrations/041_tra_lien_he_da_go.sql`.
+luật đọc ở `db/migrations/044_sua_go_xoa_du_lieu.sql`, chặn dấu xoá khi thêm và chặn link vào căn đã xoá ở
+`db/migrations/045_tra_lien_he_da_go.sql`.
 
 ## History
 

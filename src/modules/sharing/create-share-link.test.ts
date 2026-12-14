@@ -22,7 +22,7 @@ let written: { links: unknown[][]; units: unknown[][] };
 let logs: string[];
 let denied: DoorError | null;
 let failInsert: string | null;
-/** Row 18b: the database's refusal of a listing removed while the link was written (migration 041). */
+/** Row 18b: the database's refusal of a listing removed while the link was written (migration 045). */
 let removedMeanwhile: string | null = null;
 
 const client: DbClient = {
@@ -180,7 +180,7 @@ describe("POST /api/v1/share-links", () => {
     expect((await handlers().create(post({ listingIds: [id(1)] }))).status).toBe(401);
   });
 
-  // Security review of migration 040, LOW-4: a listing removed while the link is written is answered as not found,
+  // Security review of migration 044, LOW-4: a listing removed while the link is written is answered as not found,
   // naming it, as the read before the write answers a listing already removed.
   it("answers a listing removed while the link was written as not found, naming it", async () => {
     removedMeanwhile = id(2);
