@@ -1,5 +1,6 @@
-// Statements that load a catalog (the sample one, row 7d) into the shared catalog tables of migration 007. Run by the
-// table owner, never by the API role: the API role only reads the shared catalog. Running them twice adds nothing.
+// Statements that load a catalog (the sample one, row 7d; a catalog file, row NT-G) into the shared catalog tables of
+// migrations 007 and 033. Run by the table owner, never by the API role: the API role only reads the shared catalog.
+// Running them twice adds nothing.
 import type { SampleCatalog } from "./sample";
 
 export interface Statement {
@@ -40,8 +41,8 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
       text:
         "insert into catalog_units (unit_key, upi, subdivision_key, complex_key, building_key, building_name, " +
         "stack_key, stack, unit_number, floor, living_area, bedrooms_total, direction_faces, property_type, " +
-        "property_sub_type) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) " +
-        "on conflict (unit_key) do nothing",
+        "property_sub_type, stories, finish_level, lot_position, low_rise_type) values ($1, $2, $3, $4, $5, $6, " +
+        "$7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) on conflict (unit_key) do nothing",
       values: [
         u.unitKey,
         u.upi,
@@ -58,6 +59,11 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
         u.directionFaces ?? null,
         u.propertyType,
         u.propertySubType,
+        // Row NT-G: the four low-rise columns of migration 033, null for an apartment.
+        u.stories ?? null,
+        u.finishLevel ?? null,
+        u.lotPosition ?? null,
+        u.lowRiseType ?? null,
       ],
     });
   for (const a of c.aliases)
