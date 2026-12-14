@@ -1,0 +1,27 @@
+Bảng ca bảy loại dòng chờ — jsdom, trên src của 7825b5c8 (chưa sửa), 2026-12-13T13:14:13Z
+     × thiếu cột mã căn 11ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: thiếu cột mã căn: tinted rows before: expected 3 to be 1 // Object.is equality
+      Tests  1 failed | 6 passed | 12 skipped (19)
+
+Luật bất biến mà bảng đo (G-1312-68, 13/12): «Còn N câu» = số dòng tô, trước và sau mỗi lần trả lời.
+KHÔNG phải «trả lời một câu thì N giảm đúng một». Ngoại lệ đã biết, chấp nhận: ca «hai cột vào một trường riêng»
+bấm «Bỏ cột» ở một cột thì N đi từ 2 về 0 — bỏ một cột thì cột kia hết trùng trường, nên một câu trả lời gỡ hai dòng.
+Sáu ca còn lại: một câu trả lời gỡ đúng một dòng.
+
+Bảng ca trên bản sửa (jsdom):
+      Tests  7 passed | 12 skipped (19)
+
+Trình duyệt, ca (5) thiếu cột mã căn, trên column-mapping của 7825b5c8:
+✘  1 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:543:1 › ghep cot noi ro (5): no unit code column — one tinted row, «Còn 1 câu»; picking the column leaves none (23.0s)
+✘  2 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:543:1 › ghep cot noi ro (5): no unit code column — one tinted row, «Còn 1 câu»; picking the column leaves none (20.9s)
+Error: expect(locator).toHaveText(expected) failed
+Expected: "Còn 1 câu"
+Received: "Còn 3 câu"
+Error: expect(locator).toHaveText(expected) failed
+
+Trình duyệt, cả tệp ghep-cot-noi-ro-ly-do-chan.spec.ts trên bản sửa (1024 + 1440):
+3 skipped
+11 passed (30.9s)
+
+make check trên bản sửa: lần một đỏ ở tests/language.test.ts (chú thích mới viết chữ nhãn «Căn» trong src), sửa chú thích; lần hai: Tests  4939 passed | 2 skipped (4941)
