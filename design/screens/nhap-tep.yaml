@@ -13,6 +13,10 @@ states:
   - trang-qua-tran
   - tep-loi
   - o-loi
+  # Row NT-E (docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md): the machine guess, and the guess that
+  # failed, drawn as no guess at all.
+  - may-doan
+  - may-doan-hong
 vao: importListings
 nut: [importListings, continueImport, undoImport]
 nut_chung: [Quay lại, Tiếp]
