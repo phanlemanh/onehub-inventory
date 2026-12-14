@@ -431,8 +431,8 @@ export async function lookupInCompany(run: RunAs, code: string): Promise<CodeLoo
 }
 
 /** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
-const PENDING_BY_CODE = (code: string) =>
-  `retired_at is null and upper(raw_code) = upper(btrim(${code}))`;
+const PENDING_BY_CODE = (code: string, of = "") =>
+  `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
 
 const pendingFound = (row: unknown): CodeLookupResult => {
   const p = row as { id: string; unit_key: string | null } | undefined;
@@ -458,11 +458,10 @@ export async function lookupManyInCompany(
     }
     if (rest.length) {
       const { rows } = await c.query(
-        `select w.code, p.id, p.unit_key
+        `select distinct on (w.code) w.code, p.id::text as id, p.unit_key
            from unnest($1::text[]) as w (code)
-           left join lateral (
-             select id::text, unit_key from company_pending_units where ${PENDING_BY_CODE("w.code")} limit 1
-           ) p on true`,
+           left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
+          order by w.code`,
         [rest],
       );
       for (const r of rows as { code: string; id: string | null; unit_key: string | null }[])

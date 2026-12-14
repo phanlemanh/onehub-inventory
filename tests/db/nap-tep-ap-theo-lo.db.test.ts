@@ -36,7 +36,10 @@ const req = (url: string, method: string, body?: unknown, cookie?: string) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
-/** The queries of a few kinds that any pg client sends while fn runs, by kind, and all of them. */
+/**
+ * The queries of a few kinds that any pg client sends while fn runs, by kind, and all of them; the time of the whole
+ * call, and the time spent waiting on the queries of each kind.
+ */
 const KINDS = {
   // A pending unit read by a typed code (lookupInCompany and lookupManyInCompany).
   pendingByCode: (t: string) => /company_pending_units/.test(t) && /btrim/.test(t),
@@ -46,19 +49,32 @@ const KINDS = {
 type Kind = keyof typeof KINDS;
 async function counted<T>(
   fn: () => Promise<T>,
-): Promise<{ value: T; all: number } & Record<Kind, number>> {
+): Promise<
+  { value: T; all: number; ms: number; msOf: Record<Kind, number> } & Record<Kind, number>
+> {
   const proto = pg.Client.prototype as unknown as { query: (...a: unknown[]) => unknown };
   const real = proto.query;
   const n = { all: 0, pendingByCode: 0, customFields: 0 };
+  const msOf = { pendingByCode: 0, customFields: 0 };
   proto.query = function (this: unknown, ...a: unknown[]) {
     const text =
       typeof a[0] === "string" ? a[0] : String((a[0] as { text?: unknown } | null)?.text ?? "");
     n.all += 1;
-    for (const k of Object.keys(KINDS) as Kind[]) if (KINDS[k](text)) n[k] += 1;
-    return real.apply(this, a);
+    const kinds = (Object.keys(KINDS) as Kind[]).filter((k) => KINDS[k](text));
+    for (const k of kinds) n[k] += 1;
+    const t0 = performance.now();
+    const out = real.apply(this, a);
+    if (kinds.length && out instanceof Promise)
+      void out.then(
+        () => kinds.forEach((k) => (msOf[k] += performance.now() - t0)),
+        () => {},
+      );
+    return out;
   };
+  const t0 = performance.now();
   try {
-    return { value: await fn(), ...n };
+    const value = await fn();
+    return { value, ...n, ms: performance.now() - t0, msOf };
   } finally {
     proto.query = real;
   }
@@ -130,7 +146,8 @@ describe("Áp writes a batch per batch, not per row", () => {
       rows.flatMap((r, i) => fresh.map((j) => [`${i}:${j}`, r[j] ?? ""])),
     );
     const batches = Math.ceil(ROWS / BATCH_ROWS);
-    const per: ({ all: number } & Record<Kind, number>)[] = [];
+    const per: { pendingByCode: number; customFields: number; ms: number; pendingMs: number }[] =
+      [];
     for (let b = 0; b < batches; b += 1) {
       const last = b === batches - 1;
       const slice = rows.slice(b * BATCH_ROWS, (b + 1) * BATCH_ROWS);
@@ -154,7 +171,12 @@ describe("Áp writes a batch per batch, not per row", () => {
         ),
       );
       expect(r.value.status, `batch ${b}`).toBe(200);
-      per.push({ all: r.all, pendingByCode: r.pendingByCode, customFields: r.customFields });
+      per.push({
+        pendingByCode: r.pendingByCode,
+        customFields: r.customFields,
+        ms: r.ms,
+        pendingMs: r.msOf.pendingByCode,
+      });
     }
     const written = await w.db.owner.query<{ n: string }>(
       "select count(*) as n from listings where import_run_id = $1",
@@ -164,6 +186,13 @@ describe("Áp writes a batch per batch, not per row", () => {
     // Half the codes are not in the catalog: each batch looks its pending units up in one read, not one per code.
     for (const [b, p] of per.entries())
       expect(p.pendingByCode, `batch ${b}: pending units read by code`).toBeLessThanOrEqual(1);
+    // And that one read does not run once per code inside the database either (a subquery for each code): its time stays
+    // a small part of a batch with no pending unit at all, the first one, whatever the number of pending units.
+    for (const [b, p] of per.entries())
+      expect(
+        p.pendingMs,
+        `batch ${b}: ms reading pending units by code, against ${Math.round(per[0]!.ms)} ms for batch 0`,
+      ).toBeLessThan(per[0]!.ms / 2);
     // The new field's 1,000 values reach the listings in one write at the last batch, not one per cell.
     expect(per.at(-1)!.customFields, "custom field writes of the last batch").toBe(1);
     const note = await w.db.owner.query<{ n: string }>(
