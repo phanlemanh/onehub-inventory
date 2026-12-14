@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 echo "repo root $(pwd)"
 
-NHOM="kho nap cach-ly moi-vao ke-hoach ca-nhan chu-kho mau-cu cach-dung chi-ban-thu huong-dan"
+NHOM="kho nap cach-ly moi-vao ke-hoach ca-nhan chu-kho mau-cu cach-dung chi-ban-thu huong-dan ma-ngau-nhien"
 GUIDE=docs/van-hanh/du-lieu-thu.md
 lane() { DB_LANE="${DB_LANE:-dlt}" DB_PORT="${DB_PORT:-5620}" "$@"; }
 vdb() { lane npx vitest run -c vitest.db.config.ts tests/db/du-lieu-thu.db.test.ts -t "$1" --reporter=verbose; }
@@ -134,6 +134,14 @@ case "${1:-}" in
     printf '%s' "$login" | grep -q 'ten+dau-chu@' || do_ "huong-dan: the sign-in section has no + address"
     if grep -qi 'LOGIN_CODE_OUTBOX\|chọn vai\|mã cố định' "$GUIDE"; then do_ "huong-dan: a sign-in bypass is described"; fi
     echo "huong-dan: fifteen sections whole, three waiting parts named, sign-in as chosen"
+    ;;
+
+  # AC-11: every link code of the trial company is random, never worked out from an id (rule code-is-random), and the
+  # count line proves the case ran: a name filter that matches nothing would pass with zero cases.
+  ma-ngau-nhien)
+    out="$(vunit "link code random" 2>&1)" || { echo "$out"; do_ "ma-ngau-nhien: the random-code case failed"; }
+    echo "$out" | grep -q "Tests  1 passed" || { echo "$out"; do_ "ma-ngau-nhien: the random-code case did not run"; }
+    echo "ma-ngau-nhien: every link code random"
     ;;
 
   *)

@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: implemented
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-14
 design_doc: _acceptance/du-lieu-thu/design.md
@@ -59,6 +59,9 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
   màn mở, việc thử và điều thấy; mục 14b, 18a, 18b ghi rõ PR nó chờ (#306, #315, #316); mục đăng nhập theo đúng lựa chọn
   của chủ kho, không lối đăng nhập riêng; và (judgment) chữ người dùng thấy trên trang là nhãn của `labels.yaml`, điều
   «kỳ vọng» khớp dữ liệu lệnh nạp, trang không chứa dữ liệu cá nhân thật.
+- AC-11: Given kế hoạch nạp, When dựng nó hai lần cho cùng một sàn, Then mỗi link đã gửi mang một mã 22 ký tự do hàm sinh mã
+  của app (`newShareCode`, luật code-is-random của ShareLink) sinh ngẫu nhiên, không mã nào của lần sau trùng lần trước,
+  không mã nào suy được từ mã sàn hay mã link; chạy lại lệnh nạp tìm link theo mã định danh và giữ mã đã có.
 
 ## Coverage
 
@@ -73,6 +76,7 @@ Quét bằng morphological-scan, preset entity-feature (một lệnh nạp × d�
 | Độ phủ tính năng | sáu trạng thái · bên bán/bên mua · sáu kết quả cuộc gọi · link đã mở/chưa mở · nhãn · căn chờ | AC-4 |
 | Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra | AC-1, AC-4, AC-6, AC-10 |
 | Đường cũ | `seedSampleInventory` · `nap-mau-dev` | AC-7 |
+| Quyền mở link | mã link ngẫu nhiên · không suy từ mã sàn hay mã link · chạy lại giữ mã (lượt chấm 1, luật L2) | AC-11 |
 | Người đọc trang | mười lăm mục · phần chờ PR · đăng nhập · nhãn · số người được mời thấy | AC-5, AC-10 |
 
 Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14b. Never: lối đăng nhập riêng cho bản thử.
@@ -91,3 +95,6 @@ Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14
 - Lật một phần quyết định 16/11 «bản thử rỗng»: Hỏi-1 trên thẻ Cổng Phạm vi. Chủ kho không duyệt thì hồ sơ dừng.
 - Bảng hàng hiện 60 hàng hiện tại trong 90 tin rao (30 lần chào cũ chỉ hiện ở Lịch sử): đó là việc của màn, đã có từ bộ mẫu
   e2e; hồ sơ này đo số dòng đọc được (AC-5), không đo màn.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
+  - SP-1: lệnh nạp mở một kết nối chủ bảng để tạo sàn mẫu, người và danh mục chung, như hai lệnh nạp mẫu đã có; mọi dữ
+    liệu của sàn vẫn ghi qua cửa cách ly dưới vai không sở hữu bảng.

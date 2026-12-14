@@ -117,3 +117,12 @@ evals:
     expected: "Cả ba vế đạt; mọi chỗ lệch được trích nguyên văn kèm mục của trang."
     paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/design.md", "_acceptance/du-lieu-thu/contract.md"]
     evidence_required: [run_id, verdict, reasoning]
+  - id: E13
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ma-ngau-nhien
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "src/modules/sharing/code.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; «Tests  1 passed» của ca «makes every link code random» rồi «ma-ngau-nhien: every link code random». Chiều đỏ đã chạy: mã lấy từ mã link (id.replace(/-/g, "").slice(0, 22)) → «DO ma-ngau-nhien: the random-code case failed»; ca không chạy (lọc tên không khớp) → «DO ma-ngau-nhien: the random-code case did not run».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -11,8 +11,6 @@
 // Ids are worked out from the company and the sample id, so a second run finds every row and adds nothing. Test data
 // only: names «[Tên] …», numbers 0900 000 0xx, people @example.test. The owner's own address comes from the run, never
 // from this file, and is never printed whole.
-import { createHash } from "node:crypto";
-
 import { sampleInventoryData } from "@/app/(app)/inventory-sample-data";
 import type { OwnerCallOutcome } from "@/generated/ontology";
 import { sampleCatalog } from "@/modules/catalog";
@@ -23,6 +21,8 @@ import { withCompany, type DbPool } from "@/modules/identity/with-company";
 import { listingLoadStatements, type Statement } from "@/modules/listings/load-sql";
 import { recordOwnerCall } from "@/modules/listings/owner-calls";
 import { buildSampleShareLinks } from "@/modules/sharing/sample";
+
+import { newShareCode } from "@/modules/sharing/code";
 
 import { companyListingId, sampleKeepers } from "./can-mau";
 
@@ -76,11 +76,6 @@ const CALL_OUTCOMES: readonly OwnerCallOutcome[] = [
 /** A uuid worked out from the company, a kind and a sample id (version 5 shape, like companyListingId). */
 export function trialId(companyId: string, kind: string, sampleId: string): string {
   return companyListingId(companyId, `${kind}:${sampleId}`);
-}
-
-/** A sent link's code in this company: 22 characters of base64url, never the shared sample's code. */
-export function trialShareCode(companyId: string, linkId: string): string {
-  return createHash("sha256").update(`ma:${companyId}:${linkId}`).digest("base64url").slice(0, 22);
 }
 
 export interface TrialPlan {
@@ -163,7 +158,9 @@ export function buildTrialPlan(
     const id = trialId(companyId, "link", l.id);
     return {
       id,
-      code: trialShareCode(companyId, id),
+      // Rule code-is-random (ontology/entities/ShareLink.yaml): the same writer as the app's send door. A second
+      // load finds the link by its id and keeps the code it already has.
+      code: newShareCode(),
       recipientName: l.recipientName ?? null,
       sentAt: l.sentAt,
       openCount: l.openCount,

@@ -31,6 +31,12 @@ const allIds = (p: TrialPlan): string[] => [
   ...p.links.map((l) => l.id),
 ];
 
+/** The plan with link codes blanked: everything else must come out the same on every run. */
+const withoutCodes = (p: TrialPlan): TrialPlan => ({
+  ...p,
+  links: p.links.map((l) => ({ ...l, code: "" })),
+});
+
 /** Every string held anywhere in a value: statement text, statement values, objects and arrays. */
 const textsOf = (v: unknown): string[] =>
   typeof v === "string"
@@ -63,13 +69,22 @@ const nameColumnsOf = (st: { text: string; values: readonly unknown[] }): string
 };
 
 describe("trial data plan", () => {
-  it("is the same on every run, so a second load finds every row", () => {
+  it("is the same on every run but for link codes, so a second load finds every row by its id", () => {
     // Arrange, Act
     const first = planFor(A);
     const again = planFor(A);
 
     // Assert
-    expect(again).toEqual(first);
+    expect(withoutCodes(again)).toEqual(withoutCodes(first));
+  });
+
+  it("makes every link code random, never worked out from the company or the link id", () => {
+    const first = planFor(A).links.map((l) => l.code);
+    const again = new Set(planFor(A).links.map((l) => l.code));
+
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.filter((code) => again.has(code))).toEqual([]);
+    expect(new Set(first).size).toBe(first.length);
   });
 
   it("gives another company none of its ids or link codes", () => {
