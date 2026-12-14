@@ -198,15 +198,13 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
   // company_members through the four member functions. Row 19a (migration 032, Hỏi-8; owner's choice again at the
   // scope gate of sua-sau-gop-19a, Hỏi-1): it reads and adds rows to admin_events through the two log functions.
   // Row 18a (migration 038, the plan the owner approved at Gate 1.5, khoa-nguoi-ban-giao d-20261213T220250Z-25): it
-  // reads listings and contacts, and reads, adds and changes the handover rows, through the handover functions; its
-  // changes to listings and contacts are column grants only (keeper, version, time), not listed here.
+  // reads, adds and changes the handover rows, through the handover functions; what it reads and changes of listings
+  // and contacts are column grants only (migration 039 took back the whole-table read 038 gave), not listed here.
   // Nothing else, and no DELETE anywhere.
   const allowedByTable: Record<string, string[]> = {
     admin_events: ["INSERT", "SELECT"],
     companies: ["SELECT"],
     company_members: ["INSERT", "SELECT", "UPDATE"],
-    contacts: ["SELECT"],
-    listings: ["SELECT"],
     member_handover_items: ["INSERT", "SELECT", "UPDATE"],
     member_handovers: ["INSERT", "SELECT", "UPDATE"],
   };
