@@ -131,7 +131,7 @@ insert into luat_thu_hep values
    '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true))))'),
   ('listings', 'listings_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
   ('listing_units', 'listing_units_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
-  -- 039_sua_go_xoa_du_lieu.sql (hàng 18b, Hỏi-9): a removed listing leaves every read of the API role.
+  -- 040_sua_go_xoa_du_lieu.sql (hàng 18b, Hỏi-9): a removed listing leaves every read of the API role.
   ('listings', 'listings_read_not_removed', '(removed_at IS NULL)'),
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
   -- 025_gan_tin_can_cho_sang_can.sql (hàng 12) replaces 019's rule: as before, or updateListing company-wide on a
@@ -740,7 +740,7 @@ insert into ham_cho_phep values
   -- company's admin log for a person who may read it (Hỏi-8, the owner's word at Gate 1.5, 2026-12-09).
   ('app.admin_event_record', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
   ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
-  -- 039_sua_go_xoa_du_lieu.sql (hàng 18b): empties one contact's name, numbers, email and notes with its merge chain, for
+  -- 040_sua_go_xoa_du_lieu.sql (hàng 18b): empties one contact's name, numbers, email and notes with its merge chain, for
   -- a team lead; removes one listing not sold, not leased and not sent, for its keeper or a team lead. Company from the
   -- session, nothing returned but a code (Hỏi-1, Hỏi-5, Hỏi-8; the owner approved the plan at Gate 1.5, 2026-12-14; the
   -- supervisor's five rules, G 14/12). Cases 40 and 41 hold them.
@@ -2444,7 +2444,7 @@ begin
 end $$;
 rollback;
 
--- 40. An erased contact (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-4, AC-5; migration 039): A's team lead erases contact
+-- 40. An erased contact (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-4, AC-5; migration 040): A's team lead erases contact
 --     Chủ 01 (positive control); after it the API role reads no name or number of it, changes nothing of it, and cannot
 --     set an erase mark by itself, not even with a session flag; P (a listing agent) may not erase; B's team lead,
 --     calling with A's contact id, finds nothing and changes nothing of A.
@@ -2498,7 +2498,7 @@ begin
 end $$;
 rollback;
 
--- 41. A removed listing (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-6, AC-7; migration 039): Q may not remove P's listing; P
+-- 41. A removed listing (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-6, AC-7; migration 040): Q may not remove P's listing; P
 --     removes the listing P keeps (positive control); after it the API role reads it nowhere and cannot change it,
 --     cannot set a removal mark by itself, and B's team lead, calling with A's listing id, finds nothing.
 begin;

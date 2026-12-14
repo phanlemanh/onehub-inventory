@@ -137,7 +137,7 @@ function client(user: string): DbClient {
     }
     if (t.startsWith("select app.contact_phones")) {
       const c = world.contacts.find((x) => x.id === p[0]);
-      // app.contact_phones gives nothing for an erased contact (migration 039).
+      // app.contact_phones gives nothing for an erased contact (migration 040).
       return { rows: [{ phones: c?.phones ? c.phones.split(", ") : [] }], rowCount: 1 };
     }
     if (t.startsWith("insert into owner_phone_reveals")) {

@@ -56,7 +56,7 @@ type Seen = "company" | "own" | null;
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
-// Row 18b (migration 039): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
+// Row 18b (migration 040): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
 // 2 doors × 4 roles — 8.
 const DB_CELLS = 480; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
@@ -1317,7 +1317,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, _ownerId, viewId) =>
           (await c.query("delete from saved_view where id = $1", [viewId])).rowCount ?? 0,
       );
-    // Row 18b (migration 039): the two privileged functions, tried on what one is in charge of and on someone else's.
+    // Row 18b (migration 040): the two privileged functions, tried on what one is in charge of and on someone else's.
     // Each try is rolled back, so the fixture stays at version 1.
     case "function app.erase_contact(uuid, integer, date)": {
       const f = await ownerFixture(w);
@@ -1646,7 +1646,7 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
     // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
     // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18b's
-    // app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 039): twenty-one.
+    // app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 040): twenty-one.
     expect(r.scanned).toBe(21);
   });
 
@@ -1788,7 +1788,7 @@ describe("thoa-thuan-chi-quan-tri", () => {
  * (_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38); isolation case 19 names both. Row 14
  * (migration 031): the caller's own reveal marks of today, as listing and time — in the plan the owner approved at
  * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it. Row 18b
- * (migration 039): erasing a contact's name and number with its merge chain, and removing a listing created by mistake —
+ * (migration 040): erasing a contact's name and number with its merge chain, and removing a listing created by mistake —
  * Hỏi-1, Hỏi-5, Hỏi-8, the owner's word at the scope gate and Gate 1.5 (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl
  * d-20261213T205504Z-37, -42) and the supervisor's five rules (G 14/12); isolation cases 19, 40 and 41 name them.
  */

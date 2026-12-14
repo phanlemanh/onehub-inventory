@@ -1,5 +1,5 @@
 // Row 18b (sua-go-xoa-du-lieu, E4, E9, E13): the business model after the row. Erasing a contact's personal data and
-// removing a listing are live, each with one api door and one db door (a privileged function of migration 039); no cell
+// removing a listing are live, each with one api door and one db door (a privileged function of migration 040); no cell
 // of the three entities still points at row 18b; the erased state has its own label.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

@@ -7,7 +7,7 @@
 có quyền sửa liên hệ thì sửa được tên, số chủ nhà ngay trong hồ sơ căn.
 
 **Architecture:** Hai thao tác nháp của bảng quyền thành `live`, mỗi thao tác đi qua đúng một hàm đặc quyền trong lần chuyển
-039 (`app.erase_contact`, `app.remove_listing`) vì luật đọc mới của `listings` (ẩn căn đã xoá) và khoá dòng đã gỡ của
+040 (`app.erase_contact`, `app.remove_listing`) vì luật đọc mới của `listings` (ẩn căn đã xoá) và khoá dòng đã gỡ của
 `contacts` không cho vai API tự ghi dấu xoá. Hai lệnh mới (`POST /api/v1/contacts/[id]/erase`, `DELETE
 /api/v1/listings/[id]`) gọi hai hàm ấy qua `withCompany` ở hai tệp mới `src/modules/contacts/erase.ts` và
 `src/modules/listings/remove.ts`. Sửa chủ nhà từ hồ sơ căn dùng lại lệnh PATCH liên hệ của hàng 13a.
@@ -21,7 +21,7 @@ nút theo quyền (`src/components/candidate/row-actions.tsx`), hộp `FormDialo
 
 ## Global Constraints
 
-- Lần chuyển là `db/migrations/039_sua_go_xoa_du_lieu.sql` (G 14/12: 037 của 14b, 038 của 18a). Thứ tự gộp đổi thì đánh số
+- Lần chuyển là `db/migrations/040_sua_go_xoa_du_lieu.sql` (G 14/12: 037 của 14b, 038 của 18a; G dời 18b sang 040, 039 về bản sửa bảo mật của 18a). Thứ tự gộp đổi thì đánh số
   lại trước khi gộp; tệp đã vào `main` không bao giờ sửa. Tên tệp và chú thích đầu tệp viết tiếng Việt như 036.
 - Mọi câu SQL đi qua `withCompany` dưới vai không sở hữu bảng. Hai hàm đặc quyền tự lọc `company_id =
 app.current_company_id()` và tự đọc `app.allowed(...)`; vai API không có đường nào khác để đặt `erased_at` của `contacts`
@@ -70,8 +70,8 @@ app.current_company_id()` và tự đọc `app.allowed(...)`; vai API không có
 | #   | Việc                                                                      | Tệp chính                                                                                                                | Kiểm từng việc                                         | Phục vụ            | Độc lập  |
 | --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ | ------------------ | -------- |
 | 1   | Mô hình: thuộc tính mới, hai thao tác `live`, nhãn mới, ô vòng đời        | `ontology/entities/{Contact,Listing,ListingOwner}.yaml`, `ontology/actions.yaml`, `ontology/labels.yaml`                 | `chay.sh E13` (phần mô hình)                           | E4, E9, E13        | không    |
-| 2   | Lần chuyển 039 phần liên hệ: cột, ràng buộc, trigger, `app.erase_contact` | `db/migrations/039_sua_go_xoa_du_lieu.sql`, `db/tests/cach-ly.sql`, `tests/db/sua-go-xoa-du-lieu.db.test.ts`             | `chay.sh E3`, `bash db/scripts/cach-ly.sh`             | E3, E4, E12        | sau 1    |
-| 3   | Lần chuyển 039 phần căn: cột, luật đọc, `app.remove_listing`, bảng quyền  | cùng tệp 039, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`                                                   | `chay.sh E12`, `chay.sh E13` (phần db)                 | E8, E9, E12, E13   | sau 2    |
+| 2   | Lần chuyển 040 phần liên hệ: cột, ràng buộc, trigger, `app.erase_contact` | `db/migrations/040_sua_go_xoa_du_lieu.sql`, `db/tests/cach-ly.sql`, `tests/db/sua-go-xoa-du-lieu.db.test.ts`             | `chay.sh E3`, `bash db/scripts/cach-ly.sh`             | E3, E4, E12        | sau 1    |
+| 3   | Lần chuyển 040 phần căn: cột, luật đọc, `app.remove_listing`, bảng quyền  | cùng tệp 040, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`                                                   | `chay.sh E12`, `chay.sh E13` (phần db)                 | E8, E9, E12, E13   | sau 2    |
 | 4   | Lệnh xoá tên và số; khoá 409 `erased`; lọc số gồm dòng đã gỡ              | `src/modules/contacts/erase.ts`, `contacts-http.ts`, `src/app/api/v1/contacts/[id]/erase/route.ts`                       | `chay.sh E1` (vitest + db), `chay.sh E5` (vitest + db) | E1, E3, E5         | sau 2    |
 | 5   | Chủ nhà đã xoá đọc «Đã xoá theo yêu cầu»; không số, không «…»             | `src/modules/contacts/owners-http.ts`, `owners.ts`                                                                       | `chay.sh E2` (phần db)                                 | E2                 | sau 4    |
 | 6   | Lệnh xoá căn; căn đã xoá vắng ở mọi bên đọc                               | `src/modules/listings/remove.ts`, `src/app/api/v1/listings/[id]/route.ts`                                                | `chay.sh E7`, `chay.sh E8`, `chay.sh E9` (vitest + db) | E7, E8, E9         | sau 3    |
@@ -82,7 +82,7 @@ app.current_company_id()` và tự đọc `app.allowed(...)`; vai API không có
 | 11  | Cặp phá thử cho mọi eval máy                                              | `_acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs`                                                                        | `node rang/pha-thu.mjs` — mỗi cặp đỏ đúng thông điệp   | E1–E14             | cuối     |
 
 Thứ tự chạy: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → `make check`, đẩy nhánh, hợp đồng `implemented`, S4 khi G
-cho dãy. Mọi task chạy tuần tự trong vòng chính: các task đều nối vào lần chuyển 039 hay vào giao diện của task trước,
+cho dãy. Mọi task chạy tuần tự trong vòng chính: các task đều nối vào lần chuyển 040 hay vào giao diện của task trước,
 không có cặp nào gom song song được mà không đụng cùng tệp.
 
 ---
@@ -123,11 +123,11 @@ Dùng `/ontology-add` cho mọi thay đổi ở `ontology/`, rồi `make gen`.
       `tests/db` xanh sau task 3).
 - [ ] **Step 6: Commit** `feat(ontology): erasing personal data and removing a listing go live (row 18b)`.
 
-### Task 2: Lần chuyển 039 — phần liên hệ
+### Task 2: Lần chuyển 040 — phần liên hệ
 
 **Files:**
 
-- Create: `db/migrations/039_sua_go_xoa_du_lieu.sql` (dùng `/new-migration`), mục 1–4.
+- Create: `db/migrations/040_sua_go_xoa_du_lieu.sql` (dùng `/new-migration`), mục 1–4.
 - Modify: `db/tests/cach-ly.sql` (ca liên hệ đã xoá, sàn khác).
 - Create: `tests/db/sua-go-xoa-du-lieu.db.test.ts` (dựng thế giới bằng `world()` của `tests/db/bang-quyen-world.ts`).
 
@@ -196,13 +196,13 @@ tests/db/sua-go-xoa-du-lieu.db.test.ts -t "chuỗi gộp|khoá sau khi xoá|sàn
 - [ ] **Step 3:** Viết mục 1–4 của lần chuyển; thêm vào `db/tests/cach-ly.sql` một ca «liên hệ đã xoá: vai API không
       đọc được tên, không sửa được, sàn B không thấy», cập nhật số ca ở dòng đầu tệp.
 - [ ] **Step 4:** Lệnh ở bước 2 xanh; `bash db/scripts/cach-ly.sh` xanh.
-- [ ] **Step 5: Commit** `feat(db): erase a contact's name and number in place, with its merge chain (039)`.
+- [ ] **Step 5: Commit** `feat(db): erase a contact's name and number in place, with its merge chain (040)`.
 
-### Task 3: Lần chuyển 039 — phần căn và bảng quyền
+### Task 3: Lần chuyển 040 — phần căn và bảng quyền
 
 **Files:**
 
-- Modify: `db/migrations/039_sua_go_xoa_du_lieu.sql` (mục 5–8, tệp chưa vào `main` nên sửa được),
+- Modify: `db/migrations/040_sua_go_xoa_du_lieu.sql` (mục 5–8, tệp chưa vào `main` nên sửa được),
   `db/tests/cach-ly.sql` (chuỗi luật của `listings` trong danh sách luật mong đợi, `:129` và chỗ tương ứng),
   `tests/db/bang-quyen.db.test.ts` (`DB_CELLS` và chú thích; một ca cho mỗi cửa db mới), `tests/db/bang-quyen-api.db.test.ts`
   (hai cửa API mới), `tests/db/sua-go-xoa-du-lieu.db.test.ts`.
@@ -236,7 +236,7 @@ Hàm `app.remove_listing` theo đúng năm điều ở đầu task 2. Nội dung
 - [ ] **Step 3:** Viết mục 5–8; nâng `DB_CELLS` đúng bằng số ô mới đếm từ bảng (hai cửa db × bốn vai), chú thích một dòng
       «18b: …»; sửa chuỗi luật mong đợi ở `cach-ly.sql`.
 - [ ] **Step 4:** `chay.sh E12` và phần `tests/db` của `chay.sh E13` xanh.
-- [ ] **Step 5: Commit** `feat(db): remove a listing created by mistake, hidden by the read rule (039)`.
+- [ ] **Step 5: Commit** `feat(db): remove a listing created by mistake, hidden by the read rule (040)`.
 
 ### Task 4: Lệnh xoá tên và số
 

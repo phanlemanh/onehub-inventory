@@ -1,4 +1,4 @@
-// Row 18b (sua-go-xoa-du-lieu, _acceptance/sua-go-xoa-du-lieu/evals.yaml E4, E5, E12, E13) in the database: migration 039.
+// Row 18b (sua-go-xoa-du-lieu, _acceptance/sua-go-xoa-du-lieu/evals.yaml E4, E5, E12, E13) in the database: migration 040.
 // The privileged function app.erase_contact empties a contact's name, numbers, email and notes in place, with every
 // contact merged into it, in one transaction; the row and everything pointing at it stay. It goes around forced row
 // level security, so the cases also pin the five rules of the supervisor (G, 14/12): company from the session, fixed

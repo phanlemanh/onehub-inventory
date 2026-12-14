@@ -70,7 +70,7 @@ rules:
       charge and every row that points at it stay, so the history of the units stays right. An erased contact is
       removed from the lists, frees its numbers and is never changed again. Only a team lead erases (row 18b, Hỏi-1,
       Hỏi-4, Hỏi-8).
-    implemented_in: db/migrations/039_sua_go_xoa_du_lieu.sql
+    implemented_in: db/migrations/040_sua_go_xoa_du_lieu.sql
 
 code:
   model: src/modules/contacts/
