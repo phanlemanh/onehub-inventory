@@ -36,7 +36,7 @@ case "${1:-}" in
     set -e
     printf '%s' "$ctl" | grep -q 'ECONNREFUSED' || do_ "kho: the control run did not try to connect"
     a="$(env -u DATABASE_URL -u MIGRATE_DATABASE_URL -u DU_LIEU_THU_EMAIL make -s du-lieu-thu KHO=1)"
-    b="$(MIGRATE_DATABASE_URL=postgres://x:y@127.0.0.1:1/nope DATABASE_URL=postgres://x:y@127.0.0.1:1/nope \
+    b="$(MIGRATE_DATABASE_URL=postgres://x:local-only@127.0.0.1:1/nope DATABASE_URL=postgres://x:local-only@127.0.0.1:1/nope \
       DU_LIEU_THU_EMAIL=Chu.Kho@Example.test npx tsx db/scripts/nap-du-lieu-thu.ts --kho)"
     printf '%s\n---\n%s\n' "$a" "$b"
     for out in "$a" "$b"; do
@@ -98,8 +98,8 @@ case "${1:-}" in
   # ECONNREFUSED); then the guard's unit cases, which accept both strings on the staging project.
   chi-ban-thu)
     set +e
-    out="$(MIGRATE_DATABASE_URL='postgres://postgres.bbbbbbbbbbbbbbbbbbbb:x@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres' \
-      DATABASE_URL='postgres://quy_hang_login.bbbbbbbbbbbbbbbbbbbb:x@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres' \
+    out="$(MIGRATE_DATABASE_URL='postgres://postgres.bbbbbbbbbbbbbbbbbbbb:local-only@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres' \
+      DATABASE_URL='postgres://quy_hang_login.bbbbbbbbbbbbbbbbbbbb:local-only@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres' \
       DU_LIEU_THU_DU_AN=aaaaaaaaaaaaaaaaaaaa npx tsx db/scripts/nap-du-lieu-thu.ts 2>&1)"
     e=$?
     set -e

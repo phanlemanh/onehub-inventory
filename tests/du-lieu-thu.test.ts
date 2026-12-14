@@ -119,16 +119,17 @@ describe("a hosted run", () => {
   const STAGING = "aaaaaaaaaaaaaaaaaaaa";
   const OTHER = "bbbbbbbbbbbbbbbbbbbb";
   const pooler = (role: string, ref: string) =>
-    `postgres://${role}.${ref}:x@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`;
-  const direct = (ref: string) => `postgres://postgres:x@db.${ref}.supabase.co:5432/postgres`;
+    `postgres://${role}.${ref}:local-only@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`;
+  const direct = (ref: string) =>
+    `postgres://postgres:local-only@db.${ref}.supabase.co:5432/postgres`;
 
   it("reads the project of a pooler user or a direct host, and nothing else", () => {
     expect(projectOf(pooler("postgres", STAGING))).toBe(STAGING);
     expect(projectOf(pooler("quy_hang_login", STAGING))).toBe(STAGING);
     expect(projectOf(direct(STAGING))).toBe(STAGING);
-    expect(projectOf("postgres://postgres:x@127.0.0.1:5560/onehub_dev")).toBeNull();
+    expect(projectOf("postgres://postgres:local-only@127.0.0.1:5560/onehub_dev")).toBeNull();
     expect(
-      projectOf(`postgres://postgres.${STAGING}:x@evil.example.test:5432/postgres`),
+      projectOf(`postgres://postgres.${STAGING}:local-only@evil.example.test:5432/postgres`),
     ).toBeNull();
     expect(projectOf("not a url")).toBeNull();
   });
