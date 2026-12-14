@@ -4,6 +4,10 @@
 // A self-check reads the register: every built screen is walked here, by the signed-out lane (screens for people not
 // signed in), or has the register reader's reason to be left out. The break case changes the real invite dialog.
 import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+
+import { DB_URL } from "../../playwright.db.config";
+import { label } from "../../src/modules/company-config";
 
 import { loadRegister, SIGNED_OUT_SCREENS, skipReason } from "../../tools/e2e_templates/register";
 import { diMan, doNut, gacGhi } from "../e2e/nut-cho-do";
@@ -19,7 +23,7 @@ import {
 import { docLech, docNgoaiLe, ghiTep, THU_MUC_CHO, trangThaiHang } from "../e2e/nut-cho-so";
 import { pageReady, suaTrang } from "../e2e/sua-trang";
 
-import { roleSession, ROLES } from "./dang-nhap-vai";
+import { roleSession, ROLES, signInWithCode } from "./dang-nhap-vai";
 import { pairs, type Pair } from "./vai-man";
 
 const LAN = "co-phien";
@@ -83,6 +87,90 @@ for (const role of ROLES) {
     });
   });
 }
+
+// Row 18a (CI of PR 315): the sample company has no locked member, so the handover screen shows no row and its two
+// dialogs were never walked. This company has one: a team lead walks the screen while the member waits for a handover,
+// hands over through the dialog, and walks it again while the handover stands — both dialogs and their openers.
+const HANDOVER_ROUTE = "/settings/handover";
+const HAND_OVER = label("HandOverMember");
+const UNDO = label("UndoHandover");
+
+test.describe("man Ban giao co nguoi da khoa", () => {
+  test("nut TeamLead tren hai hop Ban giao", async ({ page }, info) => {
+    test.setTimeout(300_000);
+    const kho = info.project.name.replace(/^vai-/, "");
+    const owner = new pg.Client({ connectionString: DB_URL });
+    await owner.connect();
+    try {
+      const stamp = `${kho}-${Date.now()}`;
+      const company = (
+        await owner.query<{ id: string }>("insert into companies (name) values ($1) returning id", [
+          "[Sàn giữ nút bàn giao]",
+        ])
+      ).rows[0]!.id;
+      const person = async (key: string, roles: string[]) => {
+        const email = `${key}-giu-nut-${stamp}@example.test`;
+        const name = `[Tên] ${key.toUpperCase()}`;
+        const id = (
+          await owner.query<{ id: string }>(
+            "insert into identity.users (email, name) values ($1, $2) returning id",
+            [email, name],
+          )
+        ).rows[0]!.id;
+        await owner.query(
+          "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+          [company, id, name, roles],
+        );
+        return { email, id, name };
+      };
+      const tl = await person("tl", ["TeamLead"]);
+      const la = await person("la", ["ListAgent"]);
+      const lc = await person("lc", ["ListAgent"]);
+      await owner.query(
+        `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+         values (gen_random_uuid(), $1, 'Incomplete', 3000000000, $2, $3)`,
+        [company, la.id, la.name],
+      );
+      await owner.query(
+        "update company_members set locked_at = now(), locked_by = $2 where company_id = $1 and user_id = $3",
+        [company, tl.id, la.id],
+      );
+      await page.context().clearCookies();
+      await signInWithCode(page, tl.email);
+
+      const red: string[] = [];
+      const walk = async (opener: string) => {
+        await moTrang(page, HANDOVER_ROUTE);
+        const nuts = await diMan(page, { man: "handover", vai: "TeamLead", kho });
+        const openers = nuts.filter((n) => n.mo_hop !== null).map((n) => n.chu || n.ten);
+        expect(openers, `hop ${opener} chua duoc di qua`).toContainEqual(
+          expect.stringContaining(opener),
+        );
+        const result = phanXu(xetLuat(nuts), NGOAI_LE, LECH, TRANG_THAI, {
+          lan: LAN,
+          di: new Set([`handover|TeamLead|${kho}`]),
+        });
+        red.push(...result.do.map((l) => `${l.thong_diep} [${l.trang_thai}]`), ...result.so);
+      };
+      await walk(HAND_OVER);
+
+      await page.getByRole("button", { name: `${HAND_OVER} · ${la.name}`, exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(label("ListingsReceiver")).click();
+      await page.getByRole("option", { name: lc.name, exact: true }).click();
+      await dialog.locator('[data-slot="dialog-footer"] button').last().click();
+      await expect(dialog).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: `${UNDO} · ${la.name}`, exact: true }),
+      ).toBeVisible();
+      await walk(UNDO);
+
+      expect(red).toEqual([]);
+    } finally {
+      await owner.end();
+    }
+  });
+});
 
 test.describe("CompanyAdmin", () => {
   test.use({ storageState: roleSession("CompanyAdmin") });
