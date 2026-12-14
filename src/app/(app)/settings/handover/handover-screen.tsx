@@ -8,7 +8,8 @@ import { formatDateTime } from "@/lib/format";
 import { HANDOVERS_BASE_PATH } from "@/modules/identity";
 import {
   HandoverList,
-  isHandedOver,
+  canUndoHandover,
+  waitsForHandover,
   PermittedAction,
   type HandoverListWords,
   type ListedHandover,
@@ -135,17 +136,22 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
       <HandoverList
         rows={load.rows}
         words={words}
-        action={(h) =>
-          isHandedOver(h) ? (
-            <PermittedAction action="undoHandover">
-              <UndoHandoverDialog row={h} labels={labels} onUndone={reload} />
-            </PermittedAction>
-          ) : (
-            <PermittedAction action="handOverMember">
-              <HandoverDialog row={h} recipients={recipients} labels={labels} onDone={reload} />
-            </PermittedAction>
-          )
-        }
+        action={(h) => (
+          // A member who keeps something again after a handover that still stands gets both: hand over what they
+          // keep now (AC-6), or undo the earlier handover (AC-8).
+          <>
+            {canUndoHandover(h) ? (
+              <PermittedAction action="undoHandover">
+                <UndoHandoverDialog row={h} labels={labels} onUndone={reload} />
+              </PermittedAction>
+            ) : null}
+            {waitsForHandover(h) ? (
+              <PermittedAction action="handOverMember">
+                <HandoverDialog row={h} recipients={recipients} labels={labels} onDone={reload} />
+              </PermittedAction>
+            ) : null}
+          </>
+        )}
       />
     </div>
   );

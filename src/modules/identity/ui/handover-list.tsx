@@ -32,8 +32,15 @@ export interface HandoverListWords {
   empty: { title: string; why: string };
 }
 
-/** A row waits for a handover until its last one stands; a row whose last handover was undone waits again. */
-export const isHandedOver = (h: ListedHandover): boolean => h.last !== null && !h.last.undone;
+/**
+ * A row waits for a handover while the member keeps a unit or a contact (AC-6): before any handover, after an undo
+ * gave things back, and after a later lock when the member took more in between. What they keep decides it, never
+ * whether a handover once happened.
+ */
+export const waitsForHandover = (h: ListedHandover): boolean => h.listings > 0 || h.contacts > 0;
+
+/** The member's last handover still stands, so it can be undone (AC-8), whether or not they keep something again. */
+export const canUndoHandover = (h: ListedHandover): boolean => h.last !== null && !h.last.undone;
 
 /**
  * The locked members of the company on the shared framed list (row 18a, family list-frame, reference screen
@@ -55,17 +62,24 @@ export function HandoverList<H extends ListedHandover>({
   return (
     <FramedList
       slot="handover-frame"
+      // A row may hold two actions (undo the old handover, hand over what is kept again): the column fits them, as on
+      // the members screen with its lock beside the roles.
+      controlWidth="fit"
       title={words.title}
-      count={waiting ? undefined : words.count(rows.filter((h) => !isHandedOver(h)).length)}
+      count={waiting ? undefined : words.count(rows.filter(waitsForHandover).length)}
       waiting={waiting}
       empty={words.empty}
       rows={rows.map((h) => ({
         id: h.userId,
-        data: { "data-handover": h.name, ...(isHandedOver(h) ? { "data-done": "" } : {}) },
+        data: { "data-handover": h.name, ...(waitsForHandover(h) ? {} : { "data-done": "" }) },
         main: (
           <ListFace
             name={h.name}
-            sub={isHandedOver(h) ? words.handedOver(h.last!) : words.keeps(h.listings, h.contacts)}
+            sub={
+              waitsForHandover(h) || !h.last
+                ? words.keeps(h.listings, h.contacts)
+                : words.handedOver(h.last)
+            }
           />
         ),
         tags: (

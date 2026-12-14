@@ -10,7 +10,8 @@ export {
 export { MembersList, type ListedMember } from "./members-list";
 export {
   HandoverList,
-  isHandedOver,
+  canUndoHandover,
+  waitsForHandover,
   type HandoverListWords,
   type ListedHandover,
 } from "./handover-list";

@@ -56,6 +56,16 @@ const UNDONE: ListedHandover = {
   contacts: 0,
   last: { ...DONE.last!, undone: true },
 };
+// Handed over, then unlocked, given one more unit and locked again (AC-6, round 1): the earlier handover still stands and
+// the member keeps something again, so the row waits for a handover; its two buttons are measured in the browser
+// (tests/e2e-db/khoa-ban-giao.spec.ts, khoa-lai-ban-giao-lai).
+const AGAIN: ListedHandover = {
+  ...DONE,
+  userId: "00000000-0000-4000-8000-0000000000a4",
+  name: "[Tên] W",
+  listings: 1,
+  contacts: 0,
+};
 const PEOPLE: Recipient[] = [
   { userId: "00000000-0000-4000-8000-0000000000b1", name: "[Tên] A", listAgent: true },
   { userId: "00000000-0000-4000-8000-0000000000b2", name: "[Tên] B", listAgent: false },
@@ -86,6 +96,18 @@ function serve(...answers: { status: number; body: unknown }[]) {
 const stateOf = () => document.querySelector("[data-state]")?.getAttribute("data-state");
 
 describe("màn bàn giao — the screen (E9, E16)", () => {
+  it("a member who keeps something again after a handover waits again", async () => {
+    serve({ status: 200, body: { rows: [AGAIN, DONE], recipients: PEOPLE } });
+    render(<HandoverScreen labels={LABELS} />);
+    await waitFor(() => expect(stateOf()).toBe("ready"));
+    const again = document.querySelector<HTMLElement>(`[data-handover="${AGAIN.name}"]`)!;
+    const done = document.querySelector<HTMLElement>(`[data-handover="${DONE.name}"]`)!;
+    expect(within(again).getByText(HANDOVER_COPY.keeps(1, 0))).toBeTruthy();
+    expect(again.hasAttribute("data-done")).toBe(false);
+    expect(done.hasAttribute("data-done")).toBe(true);
+    expect(screen.getByText(HANDOVER_COPY.count(1))).toBeTruthy();
+  });
+
   it("lists what a waiting member keeps and whom a handed-over member's things went to", async () => {
     serve({ status: 200, body: { rows: [WAITING, DONE, UNDONE], recipients: PEOPLE } });
     render(<HandoverScreen labels={LABELS} />);
