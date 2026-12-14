@@ -132,5 +132,12 @@
    "i": 4,
    "p": "Thông điệp đỏ của các phép đo chưa ghim, phép «không nối» thiếu đối chứng — đã sửa: mười hai lần phá thử đã chạy, mười một đỏ đúng thông điệp, một lần vẫn xanh và được ghi rõ; thêm đối chứng «có nối» và vế e-mail sai."
   }
+ ],
+ "decisions": [
+  {
+   "id": "E12",
+   "q": "Trang hướng dẫn đủ để anh tự thử mười lăm mục trên bản thử?",
+   "why": "Hội đồng ba người chấm đề xuất ĐẠT: mục nào cũng nói vai đăng nhập, màn, việc thử, điều sẽ thấy."
+  }
  ]
 }
