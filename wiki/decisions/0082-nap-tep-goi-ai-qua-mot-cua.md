@@ -68,5 +68,5 @@ người bấm (trái bất biến «người luôn bấm»); một bước xin 
 - Giới hạn đã khai của luật che: tên chữ thường, hay tên sau xưng hô viết tắt không dấu chấm, không được che. Luật che
   dư hơn là thiếu: «Hồ Tây» hay «Lê Văn Lương» bị che như tên người.
 - Chưa có: giới hạn số lần gọi theo người hay theo sàn ở máy chủ (màn chỉ hỏi một lần mỗi tệp), và trần số cột gửi
-  trong một lời gọi.
+  trong một lời gọi. Hàng NT-K (PR #323) làm hai việc này; chủ kho chốt phải xong trước khi bật cho công ty khách thật.
 - Biến `NAP_TEP_AI_GIA` (đường tới một tệp đề xuất giả) chỉ được đọc ngoài production, cho bài kiểm màn trên bản chạy thật.
