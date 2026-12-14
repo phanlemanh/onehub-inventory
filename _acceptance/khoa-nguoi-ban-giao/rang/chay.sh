@@ -49,10 +49,32 @@ VDB() {
   return "$rc"
 }
 
+# One Playwright run at a time (round 5): the record guard of the signed-in suite (tests/e2e-db/canh-ho-so.ts) compares
+# _acceptance/ before and after each run, and E16 writes its pictures there behind its capture flag. A run beside E16
+# saw those pictures as its own writes and went red with every case green (round 4, E6 and E9). Run after run, each
+# run's before and after both hold what the run before it wrote.
+PW_LOCK=".acceptance-runs/khoa-nguoi-ban-giao/pw.lock"
+pw_release() {
+  if [ "$(cat "$PW_LOCK/pid" 2>/dev/null)" = "$$" ]; then rm -rf "$PW_LOCK"; fi
+}
+PWRUN() {
+  mkdir -p "$(dirname "$PW_LOCK")"
+  until mkdir "$PW_LOCK" 2>/dev/null; do
+    if [ -f "$PW_LOCK/pid" ] && ! kill -0 "$(cat "$PW_LOCK/pid" 2>/dev/null)" 2>/dev/null; then rm -rf "$PW_LOCK"; fi
+    sleep 2
+  done
+  echo $$ >"$PW_LOCK/pid"
+  trap pw_release EXIT
+  local rc=0
+  npx playwright test -c playwright.db.config.ts "$@" || rc=$?
+  pw_release
+  trap - EXIT
+  return "$rc"
+}
 # Playwright exits 1 on "No tests found", so a grep that matches nothing is red on its own.
-PWDB() { npx playwright test -c playwright.db.config.ts "$SPEC" "$@"; }
+PWDB() { PWRUN "$SPEC" "$@"; }
 # Round 4: the button guard walks the same dialogs as a role (opener and submit differ in the first word, rule AC-7).
-PWNUT() { npx playwright test -c playwright.db.config.ts tests/e2e-db/may-giu-nut.spec.ts "$@"; }
+PWNUT() { PWRUN tests/e2e-db/may-giu-nut.spec.ts "$@"; }
 
 case "${1:-}" in
   E1) V src/modules/identity/members-http.test.ts -t "locks and unlocks" && VDB "$MAIN" -t "khoa-ghi-dong" ;;
@@ -60,7 +82,7 @@ case "${1:-}" in
   E3) VDB "$MAIN" "$BREAK" -t "khoa-day-khoi-phien|pha-thu-phien-bo-khoa" ;;
   E4) VDB "$MAIN" "$BREAK" -t "nguoi-khoa-bi-chan-moi-cua|the door list|pha-thu-allowed-bo-khoa|pha-thu-luat-doc-bo-khoa" ;;
   E5) VDB "$MAIN" "$BREAK" -t "bien-khoa|pha-thu-quan-tri-cuoi" ;;
-  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai|cot-thang-hang-thanh-vien" && PWNUT --grep "nut CompanyAdmin" ;;
+  E6) PWDB --grep "loi-khoa-tren-hop|nut-theo-vai|cot-thang-hang-thanh-vien" && PWNUT --grep "hop Khoa duoc di qua" ;;
   E7) VDB "$MAIN" -t "mo-khoa-vao-lai" ;;
   E7b) PWDB --grep "mo-khoa-tren-man" ;;
   E8) V src/modules/identity/handover-http.test.ts -t "hands over" \

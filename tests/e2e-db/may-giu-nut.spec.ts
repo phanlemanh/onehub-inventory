@@ -172,6 +172,36 @@ test.describe("man Ban giao co nguoi da khoa", () => {
   });
 });
 
+// Row 18a, E6 (round 5): the lock dialog of the members screen is walked, not only free of findings. The walk says how
+// many lock dialogs it opened and read, needs at least one, and each one submits with the confirm word (rule AC-7).
+test.describe("CompanyAdmin tren man Thanh vien", () => {
+  test.use({ storageState: roleSession("CompanyAdmin") });
+
+  test("hop Khoa duoc di qua", async ({ page }, info) => {
+    test.setTimeout(300_000);
+    const kho = info.project.name.replace(/^vai-/, "");
+    const members = ALL.find((p) => p.screen === "members" && p.role === "CompanyAdmin");
+    expect(members?.expect, "man Thanh vien mo cho Quan tri san").toBe("duoc-vao");
+    const writes = gacGhi(page);
+    await moTrang(page, members!.route);
+    const nuts = await diMan(page, { man: "members", vai: "CompanyAdmin", kho });
+    const lock = label("LockMember");
+    const opened = nuts.filter((n) => n.mo_hop !== null && (n.chu || n.ten).startsWith(lock));
+    console.log(`hop Khoa da mo va doc @${kho}: ${opened.length}`);
+    info.annotations.push({ type: "hop Khoa da mo va doc", description: String(opened.length) });
+    expect(opened.length, "so hop Khoa da mo va doc").toBeGreaterThan(0);
+    expect([...new Set(opened.map((n) => n.mo_hop!.gui))]).toEqual([label("ConfirmLock")]);
+    const result = phanXu(xetLuat(nuts), NGOAI_LE, LECH, TRANG_THAI, {
+      lan: LAN,
+      di: new Set([`members|CompanyAdmin|${kho}`]),
+    });
+    expect([...result.do.map((l) => `${l.thong_diep} [${l.trang_thai}]`), ...result.so]).toEqual(
+      [],
+    );
+    expect(ghiProblem(writes)).toBeNull();
+  });
+});
+
 test.describe("CompanyAdmin", () => {
   test.use({ storageState: roleSession("CompanyAdmin") });
 
