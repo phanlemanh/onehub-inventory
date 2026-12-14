@@ -1,0 +1,23 @@
+{
+ "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
+ "base": "21615a7ab85d5f2426fce23a137f7886d7b618fa",
+ "den": "cd470f61e6d4624a2a015fb43c1553a54b2bd491",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/nap-du-lieu-thu.ts",
+   "dong": 54,
+   "chu": "  const owner = new pg.Client({ connectionString: hostedOwner ?? lane(\"postgres\") });"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/nap-du-lieu-thu.ts",
+   "dong": 56,
+   "chu": "  const login = new pg.Pool({"
+  }
+ ]
+}
