@@ -44,6 +44,7 @@ case "${1:-}" in
     pha "1Z-7 HONG: missing:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha bo-bai
     pha "1Z-7 HONG: chia-phan-only:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha chi-chia-phan
     pha "1Z-7 HONG: dirty tree" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha cay-ban
+    pha "differs from HEAD on: src/app/layout.tsx" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --pha doi-src
     ;;
   E8)
     lanh "1Z-8 ok:" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut
@@ -51,6 +52,7 @@ case "${1:-}" in
     pha "1Z-8 HONG: not lowered" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha khong-ha
     pha "1Z-8 HONG: slower" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha cham
     pha "1Z-8 HONG: default lowered to 2 without a line" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha bo-dong-so
+    pha "1Z-8 HONG: default lowered to 2 without a line" node "$R/so-tung-bai.mjs" ${do_[@]+"${do_[@]}"} --phut --pha bo-dong-ha
     ;;
   E9)
     lanh "1Z-9 ok:" node "$R/khong-noi.mjs"

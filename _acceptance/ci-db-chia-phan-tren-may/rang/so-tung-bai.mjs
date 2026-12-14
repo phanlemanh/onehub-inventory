@@ -12,8 +12,10 @@
 //
 // Without --phut (E7): `1Z-7 ok: <n> bài, 0 thiếu, 0 thừa, <k> lệch đã chạy riêng`, or `1Z-7 HONG: …` lines.
 // With --phut (E8): the minutes of each run and step, the level of each split run, then `1Z-8 ok: …` or `1Z-8 HONG: …`.
-// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban (E7); mac-dinh, khong-ha, cham,
-// bo-dong-so (E8: the ledger as read loses the lines that lower the default).
+// --pha changes the folder as read, never on disk: bo-bai, chi-chia-phan, cay-ban, doi-src (E7: HEAD as read differs
+// from the measured commit on one app file); mac-dinh, khong-ha, cham, bo-dong-so (E8: the ledger as read loses the lines
+// that lower the default), bo-dong-ha (E8: the ledger as read loses only the decision that lowered it, d-…-28, and keeps
+// every line that merely names the move, such as the fix to this measure).
 // Exit 0 · 1 on HONG · 2 when the folder cannot be read. Plain Node; the report reader is tools/rerun_red's.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -32,8 +34,14 @@ const LENH = opt("--lenh", join(ROOT, "db/scripts/ci-db-chia-phan.sh"));
 const SO = opt("--so", join(HERE, "..", "decisions.jsonl"));
 const PHUT = args.includes("--phut");
 const PHA = opt("--pha", "");
-// Every file the measured runs read: a commit that differs from HEAD on one of them measured other tests.
+// Every file the measured runs read: a commit that differs from HEAD on one of them measured other tests or another app.
+// The app (src, next.config.ts), the schema (db/migrations), the scripts the chain calls and the test support count too.
 const READ = [
+  "src",
+  "next.config.ts",
+  "db/migrations",
+  "db/scripts",
+  "tests/support",
   "tests/e2e-db",
   "tests/e2e",
   "tests/db",
@@ -41,9 +49,8 @@ const READ = [
   "playwright.config.ts",
   "playwright.db.config.ts",
   "vitest.db.config.ts",
-  "db/scripts/ci-db.sh",
-  "db/scripts/ci-db-chia-phan.sh",
 ];
+const isRead = (f) => READ.some((r) => f === r || f.startsWith(`${r}/`));
 const RANK = { bo: 0, dat: 1, do: 2 };
 
 function fail(line) {
@@ -186,14 +193,17 @@ function e7() {
     problems.push(`1Z-7 HONG: commit differs: noi-duoi ${tail.dau.commit}, ${split.name} ${split.dau.commit}`);
   else if (/^[0-9a-f]{40}$/.test(tail.dau.commit ?? "")) {
     try {
-      const differ = execFileSync("git", ["diff", "--name-only", tail.dau.commit, "HEAD", "--", ...READ], {
+      const changed = execFileSync("git", ["diff", "--name-only", tail.dau.commit, "HEAD"], {
         cwd: ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       })
         .trim()
         .split("\n")
-        .filter(Boolean)
+        .filter(Boolean);
+      if (PHA === "doi-src") changed.push("src/app/layout.tsx");
+      const differ = changed
+        .filter(isRead)
         // Lowering the default after the run at level 2 (AC-8) changes only the default: 1Z-8 checks the level.
         .filter((f) => f !== "db/scripts/ci-db-chia-phan.sh" || !sameButDefault(tail.dau.commit, f));
       if (differ.length) problems.push(`1Z-7 HONG: commit ${tail.dau.commit} differs from HEAD on: ${differ.join(", ")}`);
@@ -234,13 +244,19 @@ function ledger() {
       }
     });
 }
-// A line that lowers the default from 3 to 2: a fix or a revisit (a change after the design step) whose decision names
-// CHIA_PHAN_CUNG_LUC and the move from 3 to 2, and says why.
+// The line that lowers the default from 3 to 2: a fix or a revisit (a change after the design step) whose decision OPENS
+// with the lowering itself, or a line marked as a change to the product (target san-pham) that names it, and says why.
+// A line that only mentions the move — the fix to this very measure (d-…-32), the owner's rewording (d-…-31) — is not it:
+// before this, such a line kept 1Z-8 green with the real decision gone (round 1 t5, round 2 t1/t3).
+const OPENS = /^\s*Hạ mặc định CHIA_PHAN_CUNG_LUC\b[^;]*từ 3 xuống 2/;
 const lowers = (d) =>
   (d.type === "fix" || d.type === "revisit") &&
-  /CHIA_PHAN_CUNG_LUC/.test(d.decision ?? "") &&
-  /từ 3 xuống 2|3 → 2|3 -> 2/.test(d.decision ?? "") &&
+  (OPENS.test(d.decision ?? "") ||
+    (d.target === "san-pham" && /CHIA_PHAN_CUNG_LUC[^;]*từ 3 xuống 2/.test(d.decision ?? ""))) &&
   String(d.why ?? "").trim() !== "";
+// The decision that lowered the default, by its id: the ledger is append-only, so the id stays. bo-dong-ha drops it and
+// nothing else, so the break is not drawn by the predicate it checks.
+const LOWERED_BY = "d-20261213T132321Z-28";
 
 function e8() {
   const minutes = (run) => (Number(run.dau.ket_thuc) - Number(run.dau.bat_dau)) / 60;
@@ -262,7 +278,9 @@ function e8() {
   const made = three ? madeRed(three) : [];
   if (made.length && level === 3) list("1Z-8 HONG: not lowered:", made);
   if (made.length && level === 2) {
-    const so = ledger().filter((d) => !(PHA === "bo-dong-so" && lowers(d)));
+    const so = ledger().filter(
+      (d) => !(PHA === "bo-dong-so" && lowers(d)) && !(PHA === "bo-dong-ha" && d.id === LOWERED_BY),
+    );
     if (!so.some(lowers)) problems.push("1Z-8 HONG: default lowered to 2 without a line in decisions.jsonl");
   }
   if (problems.length === 0)
