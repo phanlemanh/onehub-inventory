@@ -130,6 +130,8 @@ describe("man-khai-hien", () => {
         // Row 19a: the permission table and the admin log (planned until its S3).
         "roles",
         "admin-log",
+        // Row 18a: the handover of a locked member's listings and contacts (planned until its S3).
+        "handover",
       ].sort(),
     );
   });
@@ -196,9 +198,11 @@ describe("may-thay-man-hien", () => {
       // Row 19a: the entity of each screen's entry action (planned until its S3).
       roles: ["Member"],
       "admin-log": ["AdminEvent"],
+      // Row 18a: planned until its S3, the handover screen shows no record yet.
+      handover: [],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(15);
+    expect(Object.keys(screens).length).toBe(16);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -735,8 +739,9 @@ describe("bang-da-duyet", () => {
       go: "removeListing·18b",
       sua_ngoai_gia: "hang 3g",
       dua_len_ban: "activateListing",
-      nhan: "hang 18a",
-      doi_nguoi_giu: "hang 18a",
+      // Row 18a's scope gate (Hỏi-1) moved these two cells to row 18c, the same milestone.
+      nhan: "hang 18c",
+      doi_nguoi_giu: "hang 18c",
       // Row 3h (tin-rao-giu-gia-tri-rieng, design §2): the company edits its own values of the unit attributes.
       sua_thuoc_tinh_can: "updateListing",
     },
@@ -808,7 +813,15 @@ describe("bang-da-duyet", () => {
       sua: "updateListingPhoto",
       go: "removeListingPhoto",
     },
-    Member: { them: "inviteMember", xem: "listMembers", sua: "changeMemberRoles", go: "hang 18a" },
+    // Row 18a's scope gate (Hỏi-1): removing a person moved to row 18c; row 18a locks and unlocks instead.
+    Member: {
+      them: "inviteMember",
+      xem: "listMembers",
+      sua: "changeMemberRoles",
+      go: "hang 18c",
+      khoa: "hang 18a",
+      mo_khoa: "hang 18a",
+    },
     // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
     // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.
     AdminEvent: { them: "khong", xem: "viewAdminLog", sua: "khong", go: "khong" },
@@ -866,7 +879,8 @@ describe("bang-da-duyet", () => {
       cells += Object.keys(want).length;
     }
     // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
-    expect(cells).toBe(76);
+    // Row 18a adds Member's two own cells, lock and unlock.
+    expect(cells).toBe(78);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -877,8 +891,9 @@ describe("bang-da-duyet", () => {
           Cell
         > & { rieng: Record<"sua_ngoai_gia" | "nhan" | "doi_nguoi_giu" | "gop", Cell> };
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
-    expect(life("Listing").rieng.nhan.hang).toBe("18a");
-    expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18a");
+    // Row 18a's scope gate (Hỏi-1) moved these two gaps to row 18c.
+    expect(life("Listing").rieng.nhan.hang).toBe("18c");
+    expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18c");
     // Row 13a closed these two gaps: the cells now point at the live actions.
     expect(life("Contact").xem.co).toBe("viewContacts");
     expect(life("Contact").rieng.gop.co).toBe("mergeContacts");

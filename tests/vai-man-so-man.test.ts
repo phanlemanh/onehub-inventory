@@ -109,6 +109,8 @@ describe("tap-cap-bang-tich", () => {
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
     expect(got).toEqual(want);
     expect(outside).toEqual({
+      // Row 18a: the handover screen is planned until its S3 builds it.
+      handover: "planned",
       proto: "dev",
       "proto-ghi-cuoc-goi": "dev",
       "proto-permitted-actions": "dev",

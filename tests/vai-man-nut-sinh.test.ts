@@ -159,6 +159,8 @@ describe("giu-moi-man", () => {
       "appearance",
       "company-layer",
       "contacts",
+      // Row 18a: the handover of a locked member's listings and contacts (planned until its S3 builds it).
+      "handover",
       "inventory",
       "members",
       // Row IA-2: the person's companies and profile, in the person's group of the settings entry.
@@ -183,7 +185,8 @@ describe("bang-du-muc", () => {
   it("the generated file: 18 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    expect(heads).toHaveLength(18);
+    // Row 18a: + the handover screen.
+    expect(heads).toHaveLength(19);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
