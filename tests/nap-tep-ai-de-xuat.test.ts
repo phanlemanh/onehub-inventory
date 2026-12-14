@@ -3,11 +3,18 @@
 // before the code; each matrix has one assertion per case.
 import { describe, expect, it, vi } from "vitest";
 
-import { askColumnMeaning, MEANING_SYSTEM } from "@/ai/column-meaning";
+import { askColumnMeaning, FIELD_KINDS as ASKED_KINDS, MEANING_SYSTEM } from "@/ai/column-meaning";
+import { FIELD_KINDS } from "@/modules/company-config";
 import { LLMRefusedError, modelName, type LLMClient } from "@/ai/llm";
-import type { ColumnMatch, ColumnWhy } from "@/modules/imports";
+import type { ColumnMatch, ColumnWhy, LayerView } from "@/modules/imports";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
-import { columnsToAsk, EXAMPLE_LENGTH, EXAMPLE_LIMIT } from "@/modules/imports/suggest";
+import {
+  columnsToAsk,
+  EXAMPLE_LENGTH,
+  EXAMPLE_LIMIT,
+  guardSuggestions,
+  type AskColumn,
+} from "@/modules/imports/suggest";
 
 vi.mock("server-only", () => ({}));
 
@@ -178,6 +185,9 @@ describe("model call", () => {
     expect(options).toEqual({ signal });
   });
 
+  it("offers the model the five kinds of the company layer", () =>
+    expect([...ASKED_KINDS]).toEqual([...FIELD_KINDS]));
+
   it("stops on a refusal", async () => {
     const { client } = fake({ stop_reason: "refusal", parsed_output: null });
     await expect(
@@ -190,5 +200,143 @@ describe("model call", () => {
     await expect(
       askColumnMeaning(request, TARGETS, client, new AbortController().signal),
     ).rejects.toThrow("Claude did not return a valid column meaning");
+  });
+});
+
+describe("guard", () => {
+  const layerWith = (n: number, extra: string[] = []): LayerView => ({
+    labels: [],
+    fields: [
+      ...Array.from({ length: n }, (_, i) => ({
+        code: `f${i}`,
+        name: `Trường ${i}`,
+        kind: "text" as const,
+        options: [],
+      })),
+      ...extra.map((name, i) => ({ code: `x${i}`, name, kind: "text" as const, options: [] })),
+    ],
+    aliases: [],
+    templates: [],
+  });
+  const asked: AskColumn[] = [
+    { index: 1, header: "Sổ", why: "header-hint", values: [] },
+    { index: 2, header: "Phí QL", why: "new-field", values: [] },
+    { index: 3, header: "Ghi chú", why: "unknown", values: [] },
+    { index: 4, header: "", why: "unknown", values: [] },
+  ];
+  const columns: ColumnMatch[] = [
+    {
+      ...col(0, "header-dictionary", "Giá"),
+      target: { standard: "Listing.listPrice" },
+      mark: "keep",
+    },
+    col(1, "header-hint", "Sổ"),
+    {
+      ...col(2, "new-field", "Phí QL"),
+      target: { newField: { name: "Phí QL", kind: "number", options: [] } },
+    },
+    col(3, "unknown", "Ghi chú"),
+    col(4, "unknown", ""),
+  ];
+  const good = {
+    index: 1,
+    meaning: { standard: "Listing.legalStatus" },
+    reason: "Tình trạng sổ.",
+  } as const;
+  const run = (bad: unknown, layer = layerWith(0)) =>
+    guardSuggestions([bad, good] as never, { asked, columns, layer }).map((s) => s.index);
+
+  const broken: [string, unknown][] = [
+    [
+      "an index that was not asked",
+      { index: 9, meaning: { standard: "Listing.floor" }, reason: "x" },
+    ],
+    [
+      "a field outside the closed list",
+      { index: 3, meaning: { standard: "Listing.owner" }, reason: "x" },
+    ],
+    ["the unit code", { index: 3, meaning: { standard: "unitCode" }, reason: "x" }],
+    [
+      "a field another column holds",
+      { index: 3, meaning: { standard: "Listing.listPrice" }, reason: "x" },
+    ],
+    [
+      "a kind outside the five",
+      { index: 3, meaning: { custom: { name: "Hạng", kind: "rating" } }, reason: "x" },
+    ],
+    [
+      "thirty-one options",
+      {
+        index: 3,
+        meaning: {
+          custom: {
+            name: "Hạng",
+            kind: "single_select",
+            options: Array.from({ length: 31 }, (_, i) => `o${i}`),
+          },
+        },
+        reason: "x",
+      },
+    ],
+    [
+      "the name of a live field",
+      { index: 3, meaning: { custom: { name: "trường 0", kind: "text" } }, reason: "x" },
+    ],
+    [
+      "an empty reason",
+      { index: 3, meaning: { custom: { name: "Ghi chú nội bộ", kind: "text" } }, reason: "   " },
+    ],
+    ["no meaning", { index: 3, meaning: { none: true }, reason: "Không rõ." }],
+    [
+      "the outcome the tiers already reached",
+      { index: 2, meaning: { custom: { name: "phí ql", kind: "number" } }, reason: "Phí quản lý." },
+    ],
+    [
+      "an empty name",
+      { index: 4, meaning: { custom: { name: " ", kind: "text" } }, reason: "Cột trống tên." },
+    ],
+  ];
+  for (const [what, bad] of broken)
+    it(`drops ${what} and keeps the rest`, () => expect(run(bad, layerWith(1))).toEqual([1]));
+
+  // The new field column 2 will create counts against the limit, as the import creates it on apply.
+  it("drops the twenty-first custom field and keeps the twentieth", () => {
+    const custom = {
+      index: 3,
+      meaning: { custom: { name: "Ghi chú nội bộ", kind: "text" } },
+      reason: "Ghi chú.",
+    };
+    expect(run(custom, layerWith(19))).toEqual([1]);
+    expect(run(custom, layerWith(18))).toEqual([3, 1]);
+  });
+
+  it("keeps one custom name once, for the first column", () => {
+    const twice = [2, 3].map((index) => ({
+      index,
+      meaning: { custom: { name: "Phí quản lý", kind: "number" } },
+      reason: "Phí quản lý.",
+    }));
+    expect(
+      guardSuggestions(twice as never, { asked, columns, layer: layerWith(0) }).map((s) => s.index),
+    ).toEqual([2]);
+  });
+
+  it("hands back a custom field with its options and a trimmed reason", () => {
+    const pick = {
+      index: 3,
+      meaning: {
+        custom: { name: "Hướng ban công", kind: "single_select", options: ["Đông", "Tây"] },
+      },
+      reason: " Hai hướng. ",
+    };
+    expect(guardSuggestions([pick] as never, { asked, columns, layer: layerWith(0) })).toEqual([
+      {
+        index: 3,
+        meaning: {
+          custom: { name: "Hướng ban công", kind: "single_select", options: ["Đông", "Tây"] },
+        },
+        reason: "Hai hướng.",
+      },
+    ]);
   });
 });
