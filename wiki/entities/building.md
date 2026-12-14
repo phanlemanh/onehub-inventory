@@ -2,7 +2,12 @@
 type: entity
 title: Building (Toà)
 links: [ontology/entities/Building.yaml]
-sources: ["_acceptance/danh-muc-can-nhu-onehub-invest/contract.md", "https://dd.reso.org/DD2.1/"]
+sources:
+  [
+    "_acceptance/danh-muc-can-nhu-onehub-invest/contract.md",
+    "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
+    "https://dd.reso.org/DD2.1/",
+  ]
 summary: toà, khoá `bld_`
 ---
 
@@ -18,6 +23,10 @@ nhãn thay thế «Dãy»). Không có thực thể dãy riêng; căn vẫn bắ
 
 Khoá cấp một lần, không suy từ nội dung (luật `prefixed-keys`); mã toà người gõ là bí danh, không phải khoá.
 
+Dãy thấp tầng (hàng NT-G): nạp từ tệp danh mục công khai trong `db/danh-muc/`, mỗi dãy một toà, căn của dãy không có tầng
+và trục; mã gốc của căn là `<dự án>/<DÃY>-<SỐ>`. Vì tên dãy lặp giữa các dự án, mã dãy-số chỉ tra ra căn khi đã biết dự
+án.
+
 ## Where in the code
 
 `src/modules/catalog/`, bảng trong `db/migrations/007_danh_muc_nhu_invest.sql`.
@@ -25,4 +34,5 @@ Khoá cấp một lần, không suy từ nội dung (luật `prefixed-keys`); m�
 ## History
 
 Thêm ở hàng 7d (danh mục căn lưu như onehub-invest), 12/11/2026. Hàng NT-F, 10/12/2026: toà cũng là dãy của thấp
-tầng.
+tầng. Hàng NT-G, 15/12/2026: dãy
+thấp tầng nạp từ tệp danh mục, mã dãy-số tra trong dự án đã biết.

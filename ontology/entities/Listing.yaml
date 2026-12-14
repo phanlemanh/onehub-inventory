@@ -6,6 +6,7 @@ properties:
   id: { type: uuid, required: true, unique: true }
   companyId: { type: ref, target: Company, required: true }
   subdivisionName: { type: string, display: text, reso: SubdivisionName }
+  complexName: { type: string, display: text, reso: ComplexName }
   buildingName: { type: string, required: true, display: text, reso: BuildingName }
   unitNumber: { type: string, display: text, reso: UnitNumber }
   standardStatus:

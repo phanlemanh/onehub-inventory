@@ -1,0 +1,4 @@
+## E9 — trước khi sửa (cây fbc8067dc ngoài kho)
+ĐỎ: không có subdivisionKey trong ontology/entities/PendingUnit.yaml
+ĐỎ: không có complexName trong ontology/entities/Listing.yaml
+ĐỎ: không có assignPendingUnitProject trong ontology/actions.yaml
