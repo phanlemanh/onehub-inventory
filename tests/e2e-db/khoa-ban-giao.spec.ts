@@ -123,6 +123,8 @@ const button = (page: Page, action: string, who: Person) =>
   page.getByRole("button", { name: `${action} · ${who.name}`, exact: true });
 const dialog = (page: Page) => page.getByRole("dialog");
 const locked = (page: Page) => page.locator('[data-slot="member-locked"]');
+// A page the session's roles may not open is refused on the server, by the shared page state.
+const refusedPage = (page: Page) => page.locator('[data-slot="page-state"][data-kind="forbidden"]');
 
 /** The names a choice field offers; the list closes again. */
 async function options(page: Page, field: string): Promise<string[]> {
@@ -226,7 +228,7 @@ test("nut-theo-vai", async ({ page }, info) => {
   for (const who of ["LA", "BA", "TL"]) {
     await signIn(page, c.p[who]!, MEMBERS);
     await expect(
-      page.locator('[data-state="ready"], [data-state="forbidden"]').first(),
+      page.locator('[data-state="ready"], [data-slot="page-state"]').first(),
     ).toBeVisible();
     for (const action of [LOCK, UNLOCK])
       await expect(
@@ -236,10 +238,7 @@ test("nut-theo-vai", async ({ page }, info) => {
   }
   for (const who of ["LA", "BA", "AD"]) {
     await signIn(page, c.p[who]!, HANDOVER);
-    await expect(
-      page.locator('[data-state="forbidden"]'),
-      `nut-theo-vai: ${who} mở được màn`,
-    ).toBeVisible();
+    await expect(refusedPage(page), `nut-theo-vai: ${who} mở được màn`).toBeVisible();
     await expect(page.getByText(FORBIDDEN).first()).toBeVisible();
     await expect(await handoverEntry(page, info), `nut-theo-vai: ${who} thấy mục`).toHaveCount(0);
   }
@@ -433,7 +432,7 @@ test("axe-sang-toi", async ({ page }, info) => {
 
   // Handover refused for the company admin.
   await page.goto(HANDOVER);
-  await expect(page.locator('[data-state="forbidden"]')).toBeVisible();
+  await expect(refusedPage(page)).toBeVisible();
   const refusedShot = size === "360" ? "ban-giao-khong-du-quyen" : undefined;
   drawn.push(...(await state(page, info, "handover, Không đủ quyền", refusedShot)));
 
