@@ -1,0 +1,119 @@
+schema_version: 1
+feature_slug: du-lieu-thu
+# Lệnh riêng của hồ sơ: bash _acceptance/du-lieu-thu/rang/chay.sh <nhóm>; lệnh tự suy gốc kho từ vị trí của nó và in dòng
+# «repo root …». Nhóm cơ sở dữ liệu chạy trên Postgres của dãy (DB_LANE/DB_PORT, mặc định dlt/5620).
+# Chiều đỏ của mỗi phép đã chạy trên bản tạm của mã, trả lại từ HEAD sau mỗi lần (design.md, «Chiều đỏ đã chạy»).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh kho
+    layer: backend-effect
+    paths: ["db/scripts/nap-du-lieu-thu.ts", "mk/du-lieu-thu.mk", "tests/db/du-lieu-thu.ts", "tests/db/can-mau.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; dòng «kho: eight counts twice, address masked, no database». Đối chứng dương trong cùng nhóm: lệnh không --kho ở cổng 1 phải ra ECONNREFUSED, không thì «DO kho: the control run did not try to connect». Chiều đỏ đã chạy: chạy khô nối cơ sở dữ liệu → «nap-du-lieu-thu: connect ECONNREFUSED 127.0.0.1:1», exit ≠ 0; in trọn địa chỉ → «DO kho: the address is not masked».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh nap
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/can-mau.ts", "tests/db/du-lieu-thu.db.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; ca «loads every planned row once, through the door, and a second run adds nothing» xanh. Chiều đỏ đã chạy: tìm sàn bằng cách luôn tạo mới → «people: expected 11 to be +0».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh cach-ly
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "src/modules/identity/with-company.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; ba ca «leaves another company of the database exactly as it was», «gives the trial company's people what row level security lets each one read», «never writes a company table on the table owner's connection» xanh. Chiều đỏ đã chạy: ghi tin rao bằng kết nối chủ bảng (giữ đúng người tạo) → «the table owner wrote a company table: expected [ 'listings', 'listing_units', …(178) ] to deeply equal []».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ke-hoach
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/can-mau.ts", "tests/du-lieu-thu.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; «Tests  6 passed | 6 skipped (12)». Chiều đỏ đã chạy: bỏ «SoldElsewhere» khỏi danh sách kết quả cuộc gọi → ca «holds every listing state, owners and buyers, every call outcome and sent links» đỏ với «expected 5 to be 6».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ca-nhan
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; «Tests  1 passed | 11 skipped (12)». Chiều đỏ đã chạy: số điện thoại mẫu đổi đầu 0900 thành 0911 → «expected '0911000001' to match /^09000000\d\d$/».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh moi-vao
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; ca «lets a member newly invited to each role read what the guide promises» xanh. Chiều đỏ đã chạy: không nạp link → «TeamLead reads share_link: expected +0 to be 14».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh chu-kho
+    layer: backend-effect
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "tests/du-lieu-thu.test.ts", "db/scripts/nap-du-lieu-thu.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; ca cơ sở dữ liệu «makes the owner's address a company admin of the trial company, and keeps a name it already has» và hai ca «the owner's address» xanh. Chiều đỏ đã chạy: địa chỉ chủ kho nhận thêm vai Trưởng nhóm → «expected [ { …(3) } ] to deeply equal [ { …(3) } ]».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh mau-cu
+    layer: backend-effect
+    paths: ["tests/db/can-mau.ts", "tests/db/nap-mau-dev.db.test.ts", "db/scripts/nap-mau-dev.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; «Tests  3 passed (3)» như trên main. Chiều đỏ đã chạy: sampleKeepers bỏ một người giữ hàng → ba ca đỏ với ràng buộc «listings_keeper_named». (Đảo thứ tự người giữ hàng vẫn xanh: bài không đo thứ tự.)
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh cach-dung
+    layer: backend-effect
+    paths: ["db/scripts/nap-du-lieu-thu.ts", "mk/du-lieu-thu.mk", "tests/db/du-lieu-thu.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; dòng «cach-dung: all three refused before connecting; the control run connected». Chiều đỏ đã chạy: bỏ phép kiểm khuôn tên → lệnh nối cổng 1 («connect ECONNREFUSED 127.0.0.1:1») và «DO cach-dung: a bad database name».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh chi-ban-thu
+    layer: backend-effect
+    paths: ["db/scripts/nap-du-lieu-thu.ts", "tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; «Tests  3 passed | 9 skipped (12)» (ca «a hosted run», gồm hai chuỗi cùng dự án thì đi tiếp) rồi «chi-ban-thu: another project refused before connecting». Chiều đỏ đã chạy: bỏ chốt chỉ bản thử → «DO chi-ban-thu: another project was not refused».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/du-lieu-thu/rang/chay.sh huong-dan
+    layer: backend-effect
+    paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    expected: >-
+      exit 0; mười lăm dòng «### n. …» mỗi dòng bốn số ≥ 1, rồi «huong-dan: fifteen sections whole, three waiting parts named, sign-in as chosen». Chiều đỏ đã chạy: bỏ số PR của 18a → «DO huong-dan: 18a does not name #315».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-10
+    executor: judgment
+    inputs: ["docs/van-hanh/du-lieu-thu.md", "ontology/labels.yaml", "_acceptance/du-lieu-thu/design.md", "_acceptance/du-lieu-thu/contract.md"]
+    question: >-
+      Trang docs/van-hanh/du-lieu-thu.md có dùng đúng nhãn của ontology/labels.yaml cho vai (Đầu chủ, Đầu khách, Trưởng nhóm,
+      Quản trị sàn), trạng thái hàng và kết quả cuộc gọi không; điều «Kỳ vọng» của từng mục có khớp bảng «Dữ liệu ra» của
+      design.md và các số người mới được mời đọc được ở AC-5 của contract.md (14 link cho Trưởng nhóm, 0 link cho Đầu khách
+      mới, 6 cuộc gọi, 50 liên hệ cho Đầu khách) không; và trang có chứa tên, số điện thoại hay e-mail trông như của người thật
+      không (chỉ `[Tên]`, `0900 000 0xx`, `@example.test` và địa chỉ dạng `ten+…@…` là được)? Trả PASS khi cả ba vế đạt, nêu
+      từng chỗ lệch kèm câu trích.
+    expected: "Cả ba vế đạt; mọi chỗ lệch được trích nguyên văn kèm mục của trang."
+    paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/design.md", "_acceptance/du-lieu-thu/contract.md"]
+    evidence_required: [run_id, verdict, reasoning]
