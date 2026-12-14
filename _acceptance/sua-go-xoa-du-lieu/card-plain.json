@@ -2,7 +2,7 @@
   "feature_plain": "Trưởng nhóm xử lý xong một yêu cầu xoá dữ liệu cá nhân ngay trong sản phẩm mà lịch sử các căn vẫn đúng; Đầu chủ tự xoá căn mình tạo nhầm và sửa tên, số chủ nhà ngay trong hồ sơ căn.",
   "will_do": [
     {"id": "AC-1", "p": "Sẽ cho Trưởng nhóm bấm «Xoá tên và số» trên một liên hệ, ghi ngày nhận yêu cầu, rồi tên, số, email, ghi chú của người ấy biến mất mà dòng liên hệ vẫn ở lại."},
-    {"id": "AC-2", "p": "Sẽ giữ nguyên lịch sử căn, cuộc gọi, lần hiện số; phần Chủ nhà của căn đọc «Đã xoá theo yêu cầu», và số cũ đăng ký lại được cho người khác."},
+    {"id": "AC-2", "p": "Sẽ giữ nguyên lịch sử căn, cuộc gọi, lần hiện số; phần Chủ nhà của căn đọc «Xoá theo yêu cầu», và số cũ đăng ký lại được cho người khác."},
     {"id": "AC-3", "p": "Sẽ xoá luôn tên và số ở các liên hệ đã gộp vào người ấy, và khoá liên hệ đã xoá: không sửa, không hiện số, không gộp được nữa."},
     {"id": "AC-4", "p": "Sẽ chỉ cho Trưởng nhóm xoá tên và số; người khác không thấy nút và bị từ chối ở cả lệnh lẫn cơ sở dữ liệu; sàn khác không thấy gì."},
     {"id": "AC-6", "p": "Sẽ cho sửa tên, số chủ nhà ngay từ hồ sơ căn, đi qua đúng lệnh sửa liên hệ đã có, báo rõ khi người khác vừa sửa trước."},

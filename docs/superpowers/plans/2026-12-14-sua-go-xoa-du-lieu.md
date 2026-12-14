@@ -40,7 +40,7 @@ app.current_company_id()` và tự đọc `app.allowed(...)`; vai API không có
   `today-read.ts`, `unit-search*.ts`, `src/modules/identity/**`, `src/modules/sharing/**`.
 - Mã lỗi mới: `erased` (409) ở `ContactsErrorCode`; `blocked` (409, kèm `reason: "closed" | "shared"`) ở lệnh xoá căn.
   PATCH, `…/reveal`, `…/merge`, `…/erase` trên liên hệ đã xoá trả 409 `erased` trước mọi kiểm khác trừ 404 của sàn khác.
-- Chữ người đọc lấy từ `ontology/labels.yaml` qua `label()`; nhãn mới `ErasedOnRequest` («Đã xoá theo yêu cầu»). Câu
+- Chữ người đọc lấy từ `ontology/labels.yaml` qua `label()`; nhãn mới `ErasedOnRequest` («Xoá theo yêu cầu»). Câu
   của hộp ở `contacts-copy.ts`, `owner-copy.ts` theo nếp sẵn có, dựng từ nhãn.
 - Không câu trả lời, dòng nhật ký máy chủ hay cột nào mang tên, số, email, ghi chú cũ (AC-5); lệnh xoá không ghi giá trị
   cũ vào `admin_events` hay `console`.
@@ -73,7 +73,7 @@ app.current_company_id()` và tự đọc `app.allowed(...)`; vai API không có
 | 2   | Lần chuyển 040 phần liên hệ: cột, ràng buộc, trigger, `app.erase_contact` | `db/migrations/040_sua_go_xoa_du_lieu.sql`, `db/tests/cach-ly.sql`, `tests/db/sua-go-xoa-du-lieu.db.test.ts`             | `chay.sh E3`, `bash db/scripts/cach-ly.sh`             | E3, E4, E12        | sau 1    |
 | 3   | Lần chuyển 040 phần căn: cột, luật đọc, `app.remove_listing`, bảng quyền  | cùng tệp 040, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`                                                   | `chay.sh E12`, `chay.sh E13` (phần db)                 | E8, E9, E12, E13   | sau 2    |
 | 4   | Lệnh xoá tên và số; khoá 409 `erased`; lọc số gồm dòng đã gỡ              | `src/modules/contacts/erase.ts`, `contacts-http.ts`, `src/app/api/v1/contacts/[id]/erase/route.ts`                       | `chay.sh E1` (vitest + db), `chay.sh E5` (vitest + db) | E1, E3, E5         | sau 2    |
-| 5   | Chủ nhà đã xoá đọc «Đã xoá theo yêu cầu»; không số, không «…»             | `src/modules/contacts/owners-http.ts`, `owners.ts`                                                                       | `chay.sh E2` (phần db)                                 | E2                 | sau 4    |
+| 5   | Chủ nhà đã xoá đọc «Xoá theo yêu cầu»; không số, không «…»                | `src/modules/contacts/owners-http.ts`, `owners.ts`                                                                       | `chay.sh E2` (phần db)                                 | E2                 | sau 4    |
 | 6   | Lệnh xoá căn; căn đã xoá vắng ở mọi bên đọc                               | `src/modules/listings/remove.ts`, `src/app/api/v1/listings/[id]/route.ts`                                                | `chay.sh E7`, `chay.sh E8`, `chay.sh E9` (vitest + db) | E7, E8, E9         | sau 3    |
 | 7   | Màn Liên hệ: mục «Xoá tên và số», hộp có ô ngày, dòng đã gỡ mờ            | `src/modules/contacts/ui/{contacts-grid.tsx,erase-dialog.tsx,contacts-copy.ts,contacts-door.ts}`                         | vitest của tệp, `chay.sh E14`                          | E1, E4, E10        | sau 4    |
 | 8   | Hồ sơ căn: «Xoá căn» ở «…» đầu hồ sơ; «Sửa» chủ nhà; chủ nhà đã xoá       | `src/modules/listings/ui/record-parts/more.tsx`, `src/modules/contacts/ui/{owner-part.tsx,owner-door.tsx,owner-copy.ts}` | vitest của tệp, `chay.sh E11`                          | E2, E6, E7, E10    | sau 5, 6 |
@@ -98,7 +98,7 @@ không có cặp nào gom song song được mà không đụng cùng tệp.
 - Modify: `ontology/actions.yaml:550-555` (`removeListing` → `live`, `doors.api: ["DELETE /api/v1/listings/[id]"]`,
   `doors.db: ["function app.remove_listing"]`), `:638-643` (`eraseContactPersonalData` → `live`,
   `doors.api: ["POST /api/v1/contacts/[id]/erase"]`, `doors.db: ["function app.erase_contact"]`). Ô quyền giữ nguyên.
-- Modify: `ontology/labels.yaml` — khái niệm `ErasedOnRequest` (`kind: state`, `pref: Đã xoá theo yêu cầu`, `en: Erased
+- Modify: `ontology/labels.yaml` — khái niệm `ErasedOnRequest` (`kind: state`, `pref: Xoá theo yêu cầu`, `en: Erased
 on request`); câu nhắc ghi chú cuộc gọi (Hỏi-2) là khái niệm `EraseCallNotesReminder` nếu kho xếp câu dài ở labels,
   không thì ở `contacts-copy.ts`.
 - Create: `tests/sua-go-xoa-du-lieu-mo-hinh.test.ts`.
@@ -110,7 +110,7 @@ Dùng `/ontology-add` cho mọi thay đổi ở `ontology/`, rồi `make gen`.
 - [ ] **Step 1: Test mô hình đỏ.** `tests/sua-go-xoa-du-lieu-mo-hinh.test.ts`: ca «eraseContactPersonalData live với hai
       cửa» (status `live`, `doors.api` và `doors.db` đúng như trên, scope `{ TeamLead: company }`); ca «removeListing live với
       hai cửa» (scope `{ ListAgent: own, TeamLead: company }`); ca «không ô nào còn trỏ hàng 18b» (đọc ba tệp thực thể, không
-      chuỗi `hang: "18b"`); ca «nhãn ErasedOnRequest» (`label("ErasedOnRequest") === "Đã xoá theo yêu cầu"`).
+      chuỗi `hang: "18b"`); ca «nhãn ErasedOnRequest» (`label("ErasedOnRequest") === "Xoá theo yêu cầu"`).
 - [ ] **Step 2:** `npx vitest run tests/sua-go-xoa-du-lieu-mo-hinh.test.ts` — đỏ ở cả bốn ca.
 - [ ] **Step 3:** Sửa `ontology/` qua `/ontology-add`, `make gen`.
 - [ ] **Step 4: Ba test cũ theo mô hình mới.** Bảng đã duyệt của `vong-doi-thao-tac.test.ts` đổi `removeListing·18b` →
@@ -279,7 +279,7 @@ company`, trả cờ `removed: true`), `contacts-http.test.ts`, `src/modules/con
       số dòng `listing_owners`, `listing_events`, `owner_calls`, `owner_phone_reveals`, `contact_phone_reveals` của X và L
       không đổi, từng dòng giữ người và lúc; `lookup` «0900 000 011» không trả L; thêm chủ nhà mới với số ấy cho X được.
 - [ ] **Step 2:** chạy — đỏ. **Step 3:** sửa hai câu đọc. **Step 4:** phần db của `chay.sh E2` xanh.
-- [ ] **Step 5: Commit** `feat(contacts): an erased owner reads «Đã xoá theo yêu cầu» on the listing record`.
+- [ ] **Step 5: Commit** `feat(contacts): an erased owner reads «Xoá theo yêu cầu» on the listing record`.
 
 ### Task 6: Lệnh xoá căn
 

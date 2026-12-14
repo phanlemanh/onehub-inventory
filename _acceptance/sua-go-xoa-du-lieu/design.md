@@ -34,7 +34,7 @@ chiếu văn bản gốc).
   không đổi — nên lịch sử căn vẫn đủ việc, đúng người làm, đúng lúc, chỉ không còn tên và số của người đã yêu cầu.
   Căn cứ: 0016 «Xoá dữ liệu cá nhân theo yêu cầu (xoá tên và số, giữ lịch sử)». Lối xoá hẳn dòng chết vì phá «lịch sử vẫn
   đúng» và khoá ngoài của `listing_owners`.
-- **Nơi hiện liên hệ đã xoá** đọc nhãn «Đã xoá theo yêu cầu» từ `ontology/labels.yaml`, không ghi chữ ấy vào cơ sở dữ liệu.
+- **Nơi hiện liên hệ đã xoá** đọc nhãn «Xoá theo yêu cầu» từ `ontology/labels.yaml`, không ghi chữ ấy vào cơ sở dữ liệu.
   Chỉ hai tệp đọc `full_name` (`contacts-http.ts`, `owners-http.ts`) — đổi ở hai chỗ ấy.
 - **Cả chuỗi gộp**: mọi dòng có `merged_into` trỏ về liên hệ ấy cũng làm rỗng trong cùng giao dịch.
 - **Khoá sau xoá**: liên hệ đã xoá không sửa, không «Hiện số», không gộp, không xoá lần hai (trigger `contact_change_guard`
@@ -98,7 +98,7 @@ Mọi lựa chọn về cách xoá dữ liệu cá nhân là của chủ kho; th
   hồ sơ đóng, dòng rời Bảng hàng, thông báo «Đã xoá căn <mã căn>.» (điểm ra: Bảng hàng).
 - Suôn sẻ, sửa chủ nhà: hồ sơ căn → phần Chủ nhà → «…» của chủ nhà → «Sửa» → đổi tên hay số → «Lưu» → tên mới ở phần Chủ
   nhà.
-- Biên: liên hệ đã xoá hiện ở phần Chủ nhà là «Đã xoá theo yêu cầu», không số, không «…»; căn Đã bán, Đã cho thuê không có
+- Biên: liên hệ đã xoá hiện ở phần Chủ nhà là «Xoá theo yêu cầu», không số, không «…»; căn Đã bán, Đã cho thuê không có
   «Xoá căn» (theo Hỏi-5); vai không có ô thì không có mục.
 - Lỗi & quay lại: ngày nhận yêu cầu sau hôm nay → lỗi dưới ô, không gửi; bản cũ (409) → «<tên người> vừa sửa …», hộp giữ
   nguyên; mất mạng → một dòng trên hai nút, bấm lại được; «Thôi» không gửi gì.
@@ -131,7 +131,7 @@ Mọi lựa chọn về cách xoá dữ liệu cá nhân là của chủ kho; th
 | ST-inventory-ho-so-khong-quyen | inventory | «…» không có «Xoá căn» với người không giữ căn | — |
 | ST-inventory-ho-so-khoa | inventory | căn Đã bán, Đã cho thuê: không có «Xoá căn» (theo Hỏi-5) | — |
 | ST-inventory-xoa-can-confirm | inventory | hộp «Bạn chắc muốn xoá căn?» «<mã căn> rời Bảng hàng; sàn vẫn ghi ai xoá và lúc nào.» | «Xoá căn» hay «Thôi» |
-| ST-inventory-chu-nha-da-xoa | inventory | phần Chủ nhà: «Đã xoá theo yêu cầu», không số, không «…» | «Ghi số chủ nhà» cho người mới |
+| ST-inventory-chu-nha-da-xoa | inventory | phần Chủ nhà: «Xoá theo yêu cầu», không số, không «…» | «Ghi số chủ nhà» cho người mới |
 | ST-inventory-sua-chu-nha | inventory | hộp sửa tên và số của chủ nhà | «Lưu» hay «Thôi» |
 <!-- UX-STATE-TABLE>>> -->
 
