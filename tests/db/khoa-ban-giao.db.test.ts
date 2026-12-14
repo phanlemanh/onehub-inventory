@@ -311,9 +311,10 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
       "select handover_id from app.handover_list() where user_id = $1",
       [w.id.LA],
     );
-    expect(last.rows[0]?.handover_id, "khong-con-gi-khong-ban-giao: Hoàn tác trỏ sai lần").toBe(
-      first.handover_id,
-    );
+    expect(
+      (last.rows[0] as { handover_id?: string } | undefined)?.handover_id,
+      "khong-con-gi-khong-ban-giao: Hoàn tác trỏ sai lần",
+    ).toBe(first.handover_id);
   });
 
   it("danh-sach-chon-bo-nguoi-khoa", async () => {

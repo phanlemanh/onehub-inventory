@@ -23,6 +23,7 @@ export type HandoverErrorCode =
   | "not-locked"
   | "recipient-locked"
   | "recipient-not-list-agent"
+  | "nothing-to-hand-over"
   | "bad-request"
   | "server-error";
 
@@ -34,6 +35,7 @@ const STATUS: Record<HandoverErrorCode, number> = {
   "not-locked": 409,
   "recipient-locked": 409,
   "recipient-not-list-agent": 409,
+  "nothing-to-hand-over": 409,
   "bad-request": 400,
   "server-error": 500,
 };

@@ -36,6 +36,8 @@ export const HANDOVER_COPY = {
     "recipient-not-list-agent": (listingsTo: string, listAgent: string) =>
       `${listingsTo} phải là ${listAgent} đang làm. Chọn người khác.`,
     "not-member": "Người này không còn trong danh sách. Đóng hộp để thấy dòng mới.",
+    "nothing-to-hand-over":
+      "Người này không còn giữ căn hay khách nào, có thể vừa được bàn giao. Đóng hộp để thấy dòng mới.",
     "not-handed-over":
       "Việc này đã được hoàn tác trước đó hoặc không còn. Tải lại để thấy dòng mới.",
   },
@@ -55,6 +57,7 @@ export function handoverRefusal(
     code === "not-locked" ||
     code === "recipient-locked" ||
     code === "not-member" ||
+    code === "nothing-to-hand-over" ||
     code === "not-handed-over"
   )
     return r[code];

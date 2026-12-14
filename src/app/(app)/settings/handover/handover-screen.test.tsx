@@ -209,6 +209,7 @@ describe("hộp bàn giao — the dialog (E9, E10b)", () => {
       "recipient-not-list-agent",
       "not-member",
       "not-handed-over",
+      "nothing-to-hand-over",
     ];
     const said = codes.map((c) => handoverRefusal(c, words));
     expect(new Set(said).size).toBe(codes.length);

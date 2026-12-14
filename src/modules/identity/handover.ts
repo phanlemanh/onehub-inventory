@@ -40,7 +40,12 @@ export interface HandOverInput {
 }
 
 export type HandOverRefusal =
-  "not-locked" | "recipient-locked" | "recipient-not-list-agent" | "not-member" | "forbidden";
+  | "not-locked"
+  | "recipient-locked"
+  | "recipient-not-list-agent"
+  | "not-member"
+  | "nothing-to-hand-over"
+  | "forbidden";
 export type HandOverResult =
   | { status: "ok"; handoverId: string; listings: number; contacts: number }
   | { status: HandOverRefusal };

@@ -112,6 +112,7 @@ describe("handovers over HTTP", () => {
       ["not-locked", 409, { error: "not-locked" }],
       ["recipient-locked", 409, { error: "recipient-locked" }],
       ["recipient-not-list-agent", 409, { error: "recipient-not-list-agent" }],
+      ["nothing-to-hand-over", 409, { error: "nothing-to-hand-over" }],
       ["not-member", 404, { error: "not-member" }],
       ["forbidden", 403, { error: "forbidden" }],
     ];
