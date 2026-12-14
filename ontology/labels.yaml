@@ -998,6 +998,11 @@ concepts:
     own: true
     pref: Khớp với danh mục
     en: Match with catalog
+  AssignPendingUnitProject:
+    kind: action
+    own: true
+    pref: Gán dự án
+    en: Assign project
   RetireItem:
     kind: action
     own: true

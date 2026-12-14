@@ -123,6 +123,8 @@ khớp vào đó.
 | ST-company-layer-empty | company-layer | Phần Căn chờ khớp không còn căn chờ: lời như cũ, không có thanh chọn | Mở Bảng hàng |
 | ST-company-layer-error | company-layer | Gán dự án lỗi: các dòng giữ nguyên và đang chọn, lời báo lỗi, nút «Gán dự án» bấm lại được | Bấm lại |
 | ST-company-layer-no-results | company-layer | Như cũ (tìm trong phần không ra căn) | Xoá ô tìm |
+| ST-company-layer-chon-nhieu | company-layer | Phần Căn chờ khớp có dòng được chọn: ô chọn hiện ở mọi dòng, thanh chọn dưới thanh công cụ đếm «N căn đã chọn», nút «Gán dự án» và «Bỏ chọn» | Bấm «Gán dự án», chọn dự án, Lưu; hay Bỏ chọn |
+| ST-company-layer-vua-khop | company-layer | Sau khi gán: dòng báo «Đã khớp N căn, còn chờ M», ô chọn bỏ hết, thanh chọn tắt, lưới đọc lại: căn khớp đổi sang «Đã khớp», cột Dự án có tên dự án | Mở Bảng hàng, hay gán tiếp các căn còn chờ |
 <!-- UX-STATE-TABLE>>> -->
 
 ### 4. Hành vi

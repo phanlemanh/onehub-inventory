@@ -2,6 +2,7 @@
 // Concept names — the screen, the five parts, the add, rename, match and retire buttons — come from label().
 import type { ConceptCode } from "@/generated/labels";
 
+import { label } from "../index";
 import type { FieldKind } from "../rules";
 import type { LayerPart, LayerProblem } from "../store";
 
@@ -102,6 +103,8 @@ export const LAYER_COPY = {
     state: "Tình trạng",
     template: "Tên mẫu",
     columns: "Số cột",
+    /** The project a pending unit belongs to (row NT-G), named by its concept. */
+    project: label("Subdivision"),
   },
   kinds: {
     text: "Chữ",
@@ -137,6 +140,24 @@ export const LAYER_COPY = {
   added: (name: string) => `Đã thêm ${name}`,
   saved: (name: string) => `Đã lưu ${name}`,
   matched: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn ${waiting} căn chờ`,
+  // Row NT-G: ticking pending units and giving them a project (state table ST-company-layer-*). `u` is the unit word
+  // in lower case, from label() at the screen.
+  /** The press that opens the project picker for the ticked rows. */
+  assign: label("AssignPendingUnitProject"),
+  /** The strip's count of ticked rows. */
+  picked: (n: number, u: string) => `${n} ${u} đã chọn`,
+  /** The name of one row's tick box, and of the header's. */
+  pickLabel: (code: string, u: string) => `Chọn ${u} ${code}`,
+  pickAllLabel: (u: string) => `Chọn tất cả ${u} đang hiện`,
+  clear: "Bỏ chọn",
+  /** Under the picker's title: what giving a project does. */
+  assignWhy: (n: number, u: string) =>
+    `${n} ${u} đã chọn sẽ thuộc dự án này. Máy khớp ngay những ${u} có đúng một mã trong dự án ấy.`,
+  /** The result once the server answered: how many matched, how many still wait. */
+  assigned: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn chờ ${waiting}`,
+  assignFailed: "Chưa gán được. Các dòng vẫn đang chọn, bạn bấm lại sau ít phút.",
+  /** A project must be chosen before the picker commits. */
+  projectMissing: "Chọn một dự án trong danh sách.",
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
 } as const;

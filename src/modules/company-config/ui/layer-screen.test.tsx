@@ -2,10 +2,11 @@
 // Row 7e, the company layer screen without a server: fetch is replaced, so these cases pin what the screen owns —
 // which part shows which rows and head button for which roles, what each form sends, and where a refusal shows.
 // The same screen against a real database and real sessions is tests/e2e-db/lop-rieng.spec.ts.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { EMPTY as EMPTY_MARK } from "@/lib/format";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
@@ -18,6 +19,12 @@ import { AliasDialog, FieldDialog, LabelDialog, RenameDialog, send } from "./lay
 import { CompanyLayerScreen, valueText } from "./layer-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+// The result line of an action is a toast (design/behaviors.md); the cases read what it was asked to say.
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("sonner", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("sonner")>()),
+  toast,
+}));
 
 const LAYER: CompanyLayer = {
   labels: [{ id: "l1", concept: "Building", label: "Block" }],
@@ -31,22 +38,55 @@ const LAYER: CompanyLayer = {
     },
   ],
   aliases: [{ id: "a1", field: "Unit.directionFaces", raw: "ĐN", value: "Đông Nam" }],
-  pendingUnits: [{ id: "p1", rawCode: "S1.01-0501", unitKey: null, matchedAt: null }],
+  pendingUnits: [
+    {
+      id: "p1",
+      rawCode: "S1.01-0501",
+      unitKey: null,
+      matchedAt: null,
+      subdivisionKey: null,
+      subdivisionName: null,
+    },
+    {
+      id: "p2",
+      rawCode: "LK05-12",
+      unitKey: null,
+      matchedAt: null,
+      subdivisionKey: "sao-bien",
+      subdivisionName: "Sao Biển",
+    },
+    {
+      id: "p3",
+      rawCode: "NT02-07",
+      unitKey: "unt_7",
+      matchedAt: "2026-12-14T08:00:00Z",
+      subdivisionKey: "ngoc-trai",
+      subdivisionName: "Ngọc Trai",
+    },
+  ],
   templates: [{ id: "t1", name: "Sheet tuần", signature: ["ma can", "gia"], columns: [] }],
+  // The catalog's projects the picker offers; «Ngọc Trai» of p3 is not among them on purpose.
+  projects: [
+    { slug: "sao-bien", name: "Sao Biển" },
+    { slug: "hoa-sen", name: "Hoa Sen" },
+  ],
 };
 
 type Call = { url: string; method: string; body: unknown };
 let calls: Call[] = [];
+/** What a read answers; a case may swap it to show what the server holds after a write. */
+let served: CompanyLayer = LAYER;
 
 /** Replaces fetch: the layer for a read, and `answer` for every write. */
 function serve(answer: { status: number; body: unknown } = { status: 200, body: { id: "x" } }) {
   calls = [];
+  served = LAYER;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const r = method === "GET" ? { status: 200, body: LAYER } : answer;
+      const r = method === "GET" ? { status: 200, body: served } : answer;
       return new Response(JSON.stringify(r.body), { status: r.status });
     }),
   );
@@ -75,6 +115,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  toast.mockClear();
 });
 
 function show(part: GridPart, role: Role) {
@@ -283,5 +324,161 @@ describe("gui-va-tu-choi", () => {
         '[data-slot="field-dialog"] [data-field="kind"] [data-slot="field-error"]',
       )?.textContent,
     ).toBe(PROBLEM_COPY["kind-unknown"]!.text);
+  });
+});
+
+describe("gan-du-an", () => {
+  const u = label("Unit").toLocaleLowerCase("vi");
+  const box = (code: string) => screen.getByRole("checkbox", { name: C.pickLabel(code, u) });
+  const strip = () => document.querySelector<HTMLElement>('[data-slot="assign-strip"]');
+  const cell = (rowId: string, field: string) =>
+    document.querySelector(`tr[data-row-id="${rowId}"] td[data-col-id="${field}"]`)?.textContent;
+
+  /** Opens the pending-units part as `role` and waits for its rows. */
+  async function open(role: Role) {
+    show("pending-units", role);
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-part="pending-units"][data-state="ready"]'),
+      ).not.toBeNull(),
+    );
+    await waitFor(() => expect(document.body.textContent).toContain("LK05-12"));
+  }
+
+  /** Ticks two waiting rows, opens the picker and chooses «Sao Biển»; gives the dialog back. */
+  async function pickAndChoose() {
+    await act(async () => fireEvent.click(box("S1.01-0501")));
+    await act(async () => fireEvent.click(box("LK05-12")));
+    await act(async () =>
+      fireEvent.click(within(strip()!).getByRole("button", { name: C.assign })),
+    );
+    const dialog = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('[data-slot="assign-dialog"]');
+      expect(d).not.toBeNull();
+      return d!;
+    });
+    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
+    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    return dialog;
+  }
+
+  it("the project column shows the project's name, and stays empty where there is none", async () => {
+    serve();
+    await open("ListAgent");
+    const header = [...document.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(header.some((h) => h?.includes(C.col.project))).toBe(true);
+    expect(cell("p2", "PendingUnit.subdivisionKey")).toBe("Sao Biển");
+    expect(cell("p3", "PendingUnit.subdivisionKey")).toBe("Ngọc Trai");
+    expect(cell("p1", "PendingUnit.subdivisionKey")).toBe(EMPTY_MARK);
+  });
+
+  it("ticked rows bring the strip with their count and the press that gives a project", async () => {
+    serve();
+    await open("ListAgent");
+    expect(strip()).toBeNull();
+    await act(async () => fireEvent.click(box("S1.01-0501")));
+    await act(async () => fireEvent.click(box("LK05-12")));
+    expect(strip()!.textContent).toContain(C.picked(2, u));
+    expect(within(strip()!).getByRole("button", { name: C.assign })).toBeTruthy();
+    await act(async () => fireEvent.click(within(strip()!).getByRole("button", { name: C.clear })));
+    expect(strip()).toBeNull();
+  });
+
+  it("the picker offers the catalog's projects and nothing else", async () => {
+    serve();
+    await open("TeamLead");
+    await act(async () => fireEvent.click(box("LK05-12")));
+    await act(async () =>
+      fireEvent.click(within(strip()!).getByRole("button", { name: C.assign })),
+    );
+    const dialog = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('[data-slot="assign-dialog"]');
+      expect(d).not.toBeNull();
+      return d!;
+    });
+    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
+    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+    expect(options).toEqual(["Sao Biển", "Hoa Sen"]);
+  });
+
+  it("an answered assign says how many matched and still wait, clears the ticks and reads the rows again", async () => {
+    serve({ status: 200, body: { assigned: 2, matched: 1, waiting: 1 } });
+    await open("CompanyAdmin");
+    const dialog = await pickAndChoose();
+    // What the server holds after the write: the first row found its catalog unit.
+    served = {
+      ...LAYER,
+      pendingUnits: LAYER.pendingUnits.map((p) =>
+        p.id === "p1"
+          ? {
+              ...p,
+              subdivisionKey: "sao-bien",
+              subdivisionName: "Sao Biển",
+              unitKey: "unt_1",
+              matchedAt: "2026-12-15T08:00:00Z",
+            }
+          : p,
+      ),
+    };
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(1, 1)));
+    expect(calls.find((c) => c.method === "POST")).toEqual({
+      url: "/api/v1/company-layer/pending-units/assign",
+      method: "POST",
+      body: { ids: ["p1", "p2"], subdivisionKey: "sao-bien" },
+    });
+    await waitFor(() => expect(cell("p1", "custom.state")).toBe(C.matchedState));
+    expect(cell("p1", "PendingUnit.subdivisionKey")).toBe("Sao Biển");
+    expect(strip()).toBeNull();
+    expect(screen.queryAllByRole("checkbox", { checked: true })).toEqual([]);
+  });
+
+  it("a failed assign keeps the rows ticked, says so and can be pressed again", async () => {
+    serve({ status: 500, body: { error: "server-error" } });
+    await open("ListAgent");
+    const dialog = await pickAndChoose();
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="form-error"]')?.textContent).toBe(C.assignFailed),
+    );
+    expect(strip()!.textContent).toContain(C.picked(2, u));
+    // The dialog hides the grid from the reader while open; the rows keep their ticks under it.
+    expect(document.querySelector('tr[data-row-id="p1"] [data-row-ticked]')).not.toBeNull();
+    expect(document.querySelector('tr[data-row-id="p2"] [data-row-ticked]')).not.toBeNull();
+    const again = within(dialog).getByRole("button", { name: FRAME_COPY.retry });
+    expect(again).toHaveProperty("disabled", false);
+    // The network gone is the same failure; the second press sends again.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new Error("offline"))),
+    );
+    await act(async () => fireEvent.click(again));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="form-error"]')?.textContent).toBe(C.assignFailed),
+    );
+    expect(strip()!.textContent).toContain(C.picked(2, u));
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("a refusal says the action is not allowed and leaves nothing to press again", async () => {
+    serve({ status: 403, body: { error: "forbidden" } });
+    await open("ListAgent");
+    const dialog = await pickAndChoose();
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="form-error"]')?.textContent).toBe(
+        FRAME_COPY.refusedAction,
+      ),
+    );
+    expect(within(dialog).queryByRole("button", { name: FRAME_COPY.retry })).toBeNull();
+  });
+
+  it("a buyer agent sees the project column but no tick box and no press", async () => {
+    serve();
+    await open("BuyerAgent");
+    expect(cell("p2", "PendingUnit.subdivisionKey")).toBe("Sao Biển");
+    expect(document.querySelector('[data-slot="row-tick"], [data-slot="row-tick-all"]')).toBeNull();
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
+    expect(screen.queryByRole("button", { name: C.assign })).toBeNull();
   });
 });

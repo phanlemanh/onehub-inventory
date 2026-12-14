@@ -19,7 +19,17 @@ vao: readCompanyLayer
 # Thuế phí part (/settings/fee-schedule, row 19) has one button, setFeeSchedule.
 # Row 19b: under its items frame, the read-only frame «Các mức đã áp» lists every FeeScheduleVersion, newest first; it is
 # read with readFeeSchedule, the action of FeeItem, so the lifecycle check sees the part through FeeItem.
-nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, matchPendingUnits, setFeeSchedule]
+# Row NT-G: on «pending-units» a person who may (assignPendingUnitProject) ticks rows and gives them a project from the
+# strip; the same roles as matchPendingUnits.
+nut:
+  [
+    addCompanyLayer,
+    editCompanyLayer,
+    retireCompanyLayer,
+    matchPendingUnits,
+    assignPendingUnitProject,
+    setFeeSchedule,
+  ]
 mo_san: [addCompanyLayer]
 nut_chung: [Lọc, Cột, Toàn màn hình]
 hien:
@@ -41,3 +51,7 @@ states:
   - no-results
   - dang-sua-o
   - sua-o-loi
+  # Row NT-G (state table of _acceptance/thap-tang-danh-muc-bang-hang/design.md): pending units ticked with the strip
+  # shown, and the result line after a project was given.
+  - chon-nhieu
+  - vua-khop
