@@ -1,0 +1,17 @@
+FAILED http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/comparables net::ERR_FAILED
+FAILED http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/comparables net::ERR_FAILED
+200 GET http://127.0.0.1:4283/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/owners
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/owners
+200 GET http://127.0.0.1:4283/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/events
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/photos
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/events
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/events
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/events
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/floor-prices
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/floor-prices
+200 GET http://127.0.0.1:4283/api/v1/listings/24bfacc4-0bab-46d2-924d-820088e2cb65/comparables
+CONSOLE ERRORS:
+Failed to load resource: net::ERR_FAILED
+Failed to load resource: net::ERR_FAILED

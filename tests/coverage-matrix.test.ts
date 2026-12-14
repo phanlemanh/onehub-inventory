@@ -188,6 +188,7 @@ describe("screens", () => {
         "/inventory",
         "/sent",
         "/proto/[slug]",
+        "/proto/can-cu-tra-gia",
         "/proto/ghi-cuoc-goi",
         "/proto/permitted-actions",
         "/login",

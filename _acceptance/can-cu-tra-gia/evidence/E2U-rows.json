@@ -1,0 +1,32 @@
+[
+ {
+  "id": "6497a3ca-b912-5711-8f18-cab50b96179b",
+  "own": null,
+  "cat": 2,
+  "bk": "bld_01M6YSNJ00RTSFJNKMKSFWRTFK",
+  "bn": "S1.05",
+  "list_price": "3830000000",
+  "fee_inclusion": "Included",
+  "n": "14"
+ },
+ {
+  "id": "a1b14f28-1a68-5bbb-a0fd-acb1157e6a02",
+  "own": null,
+  "cat": 2,
+  "bk": "bld_01M6YSNJ00GGNQPHFWDFQKWEQX",
+  "bn": "[MAU] Toà E1",
+  "list_price": "5100000000",
+  "fee_inclusion": "Included",
+  "n": "16"
+ },
+ {
+  "id": "d18e140c-dead-5623-9c4c-d9bc80fa314b",
+  "own": null,
+  "cat": 2,
+  "bk": "bld_01M6YSNJ00RBHNBKRNMNXASTVB",
+  "bn": "[MAU] Toà C1",
+  "list_price": "4860000000",
+  "fee_inclusion": "Excluded",
+  "n": "14"
+ }
+]

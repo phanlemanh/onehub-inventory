@@ -169,6 +169,8 @@ describe("giu-moi-man", () => {
       "not-found",
       "profile",
       "proto",
+      // Row 14b: the prototype of the call mode's «So giá» tab, a dev screen.
+      "proto-can-cu-tra-gia",
       "proto-ghi-cuoc-goi",
       "proto-permitted-actions",
       "roles",
@@ -181,12 +183,12 @@ describe("giu-moi-man", () => {
 
 describe("bang-du-muc", () => {
   // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
-  // Row 19a adds the sections of its two planned screens.
-  it("the generated file: 18 sections, 4 columns, 4 role rows each", () => {
+  // Row 19a adds the sections of its two planned screens; row 14b the section of its prototype.
+  it("the generated file: 20 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
     // Row 18a: + the handover screen.
-    expect(heads).toHaveLength(19);
+    expect(heads).toHaveLength(20);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
