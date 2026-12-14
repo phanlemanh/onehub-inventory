@@ -6,15 +6,15 @@
 // Fixtures are written as the owner; everything the product does runs through the door, withCompany, on the app's login
 // role. Every red side has its pinned message. The isolation case of the new column is in db/tests/cach-ly.sql.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
+import * as layerStore from "@/modules/company-config/store";
 import {
-  assignPendingUnitProject,
   lookupManyInCompany,
   matchPendingUnits,
   readLayer,
@@ -31,21 +31,12 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { listingIdOf } from "@/modules/imports/server";
 import { readInventory } from "@/modules/listings/inventory-read";
 
-import {
-  CatalogRefused,
-  DEFAULT_DIR,
-  loadCatalogDir,
-  matchAfterCatalogLoad,
-  type Queryable,
-} from "../../db/scripts/nap-danh-muc";
+import type * as LoadCommand from "../../db/scripts/nap-danh-muc";
+import type { CatalogRefused, Queryable } from "../../db/scripts/nap-danh-muc";
 import { tempDir } from "../support/temp-dir";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
-import {
-  LOW_RISE_SAMPLE_FILE,
-  loadDevSample,
-  seedLowRiseSample,
-  seedSampleInventory,
-} from "./can-mau";
+import * as sample from "./can-mau";
+import { loadDevSample, seedSampleInventory } from "./can-mau";
 import { scratchDb, type ScratchDb } from "./helpers";
 
 // The match pass loads the company layer's server door; outside Next.js its "server-only" guard has nothing to guard.
@@ -53,6 +44,41 @@ vi.mock("server-only", () => ({}));
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FIXTURES = join(ROOT, "tests", "fixtures", "danh-muc");
+
+// ---- the red side: what exists only after the change --------------------------------------------------------------
+// On the tree before the change the load command, the low-rise sample and the assign action do not exist. Every name of
+// the change goes through these wrappers, which fail the running case with the pinned message of its eval (set by each
+// describe), so the red side names the eval instead of stopping the file at its imports.
+let pin = "low-rise columns empty";
+const COMMAND_FILE = join(ROOT, "db", "scripts", "nap-danh-muc.ts");
+let command: typeof LoadCommand | null | undefined;
+
+async function loadCommand(): Promise<typeof LoadCommand> {
+  if (command === undefined)
+    command = await import(/* @vite-ignore */ COMMAND_FILE).then(
+      (m: typeof LoadCommand) => m,
+      () => null,
+    );
+  if (!command) throw new Error(pin);
+  return command;
+}
+
+function present<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error(pin);
+  return value;
+}
+
+const loadCatalogDir: typeof LoadCommand.loadCatalogDir = async (...a) =>
+  (await loadCommand()).loadCatalogDir(...a);
+const matchAfterCatalogLoad: typeof LoadCommand.matchAfterCatalogLoad = async (...a) =>
+  (await loadCommand()).matchAfterCatalogLoad(...a);
+const catalogRefused = async () => (await loadCommand()).CatalogRefused;
+const defaultDir = async () => (await loadCommand()).DEFAULT_DIR;
+const seedLowRiseSample: typeof sample.seedLowRiseSample = (...a) =>
+  present(sample.seedLowRiseSample)(...a);
+const lowRiseSampleFile = () => present(sample.LOW_RISE_SAMPLE_FILE);
+const assignPendingUnitProject: typeof layerStore.assignPendingUnitProject = (...a) =>
+  present(layerStore.assignPendingUnitProject)(...a);
 
 const worlds: World[] = [];
 const dbs: ScratchDb[] = [];
@@ -103,6 +129,7 @@ const fixture = (name: string): string => readFileSync(join(FIXTURES, `${name}.j
 
 /** The real load command on `db`, as `make nap-danh-muc` runs it: owner and login connections, never printed. */
 function runCommand(db: ScratchDb, dir: string): { code: number | null; out: string } {
+  if (!existsSync(COMMAND_FILE)) throw new Error(pin);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     MIGRATE_DATABASE_URL: db.url,
@@ -214,6 +241,10 @@ const GOOD_UNITS = [
 const GOOD_PROJECT = "mau-e1-thap-tang";
 
 describe("nap danh muc (E3)", () => {
+  beforeEach(() => {
+    pin = "low-rise columns empty";
+  });
+
   it("nap danh muc: the command loads a low-rise project as the owner, and a second load adds no row", async () => {
     const w = await freshWorld("nap");
     const o = w.db.owner;
@@ -338,7 +369,7 @@ describe("nap danh muc (E3)", () => {
       },
     };
     const refused = await loadCatalogDir(spy, dir).catch((err: unknown) => err);
-    expect(refused).toBeInstanceOf(CatalogRefused);
+    expect(refused).toBeInstanceOf(await catalogRefused());
     expect((refused as CatalogRefused).refusals).toEqual([
       { file: "b-loai-la.json", at: "rows[0].units[1]", reason: "unknown low-rise type" },
       { file: "c-cot-la.json", at: "rows[0].units[0].phone", reason: "column not allowed" },
@@ -409,10 +440,14 @@ async function mauProjects(o: Queryable): Promise<string[]> {
 const OPTS = { companyName: "[Sàn thử]", email: "dev@example.test", personName: "[Tên] Dev" };
 
 describe("mau (E4)", () => {
+  beforeEach(() => {
+    pin = "no low-rise sample";
+  });
+
   it("mau: the deploy's folder db/danh-muc makes no MAU project; the dev sample loader does", async () => {
     const d = await freshDb("duong_trien_khai");
-    expect(LOW_RISE_SAMPLE_FILE.startsWith(join(ROOT, DEFAULT_DIR))).toBe(false);
-    await loadCatalogDir(d.owner, join(ROOT, DEFAULT_DIR));
+    expect(lowRiseSampleFile().startsWith(join(ROOT, await defaultDir()))).toBe(false);
+    await loadCatalogDir(d.owner, join(ROOT, await defaultDir()));
     expect(await mauProjects(d.owner), "sample on deploy path").toEqual([]);
 
     await loadDevSample(d.owner, OPTS);
@@ -542,6 +577,10 @@ async function apiWorld(suffix: string) {
 }
 
 describe("gan du an (E6)", () => {
+  beforeEach(() => {
+    pin = "no assign-project route";
+  });
+
   it("gan du an: ListAgent, TeamLead and CompanyAdmin assign a project through /api/v1; BuyerAgent gets 403 and nothing changes", async () => {
     const { w, assign } = await apiWorld("gan");
     const ids = [
@@ -726,6 +765,10 @@ async function pendingIdOf(w: World, code: string): Promise<string> {
 }
 
 describe("tu khop (E7)", () => {
+  beforeEach(() => {
+    pin = "low-rise pending not matched";
+  });
+
   it("tu khop (a): assigning the project matches a pending low-rise unit at once, nobody presses «Khớp với danh mục»", async () => {
     const { w } = await matchWorld("luc_gan");
     const id = await pending(w, "LK05-12");
