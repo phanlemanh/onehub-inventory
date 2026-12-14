@@ -71,9 +71,9 @@ evals:
     criterion: AC-8
     covers: [AC-8]
     executor: judgment
-    inputs: [wiki/decisions/0055-mo-dun-nhap-tep-dua-vao-bon-mo-dun.md, wiki/decisions/0080-nap-tep-goi-ai-qua-mot-cua.md, architecture/modules.yaml, wiki/entities/import-template.md, _acceptance/nhap-excel/contract.md, _acceptance/nap-tep-ai-de-xuat/contract.md]
-    question: "Các tệp này có nói cùng một luật mới — nạp tệp gọi AI qua đúng một cửa (src/modules/imports/suggest.ts), chỉ đề xuất, chỉ gửi tên cột và ví dụ đã che — mà không còn câu nào nói đường nhập không dùng AI như luật đang hiệu lực, và mỗi chỗ lật luật cũ trỏ về hàng NT-E hay quyết định mới?"
-    expected: "PASS khi mọi câu «không AI» còn lại đều được đánh dấu là luật cũ đã thay, có trỏ tới hàng NT-E hay trang quyết định mới; mô tả imports trong modules.yaml không còn «AI-assisted planning call»; trang mẫu nhập nói lựa chọn xác nhận từ đề xuất được nhớ như mọi lựa chọn."
+    inputs: [wiki/decisions/0055-mo-dun-nhap-tep-dua-vao-bon-mo-dun.md, wiki/decisions/0082-nap-tep-goi-ai-qua-mot-cua.md, architecture/modules.yaml, wiki/entities/import-template.md, _acceptance/nap-tep-ai-de-xuat/contract.md]
+    question: "Các tệp này có nói cùng một luật mới — nạp tệp gọi AI qua đúng một cửa (src/modules/imports/suggest.ts), chỉ đề xuất, chỉ gửi tên cột và ví dụ đã che — mà không còn câu nào nói đường nhập không dùng AI như luật đang hiệu lực, mỗi chỗ lật luật cũ trỏ về hàng NT-E hay quyết định mới, và trang 0082 nói luật «không AI» của hồ sơ nhap-excel (đã ký, không sửa) nay đã được thay?"
+    expected: "PASS khi mọi câu «không AI» còn lại trong các tệp này đều được đánh dấu là luật cũ đã thay, có trỏ tới hàng NT-E hay trang 0082; trang 0082 gọi tên luật «không AI» của hồ sơ nhap-excel là đã thay; mô tả imports trong modules.yaml không còn «AI-assisted planning call»; trang mẫu nhập nói lựa chọn xác nhận từ đề xuất được nhớ như mọi lựa chọn."
     evidence_required: [run_id, verdict, verifier, verified_at, rationale]
 
   - id: E9

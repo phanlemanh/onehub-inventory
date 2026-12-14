@@ -74,6 +74,7 @@ hôm nay; cửa `suggest` dùng chính hành động ấy.
 ## Notes
 
 - Ontology: không thực thể, quan hệ hay luật mới; chữ mới («Máy đoán») vào `ontology/labels.yaml` theo khái niệm và chữ của màn ở `src/modules/imports/ui/copy.ts`.
-- Đổi kèm: bài dò mã `tests/db/nhap-excel.db.test.ts` (một cửa), mô tả `imports` trong `architecture/modules.yaml`, một trang quyết định mới thay dòng «không AI» của 0055, một dòng ghi chú trỏ hàng này ở cuối `_acceptance/nhap-excel/contract.md`, `wiki/entities/import-template.md`.
+- Đổi kèm: bài dò mã `tests/db/nhap-excel.db.test.ts` (một cửa), mô tả `imports` trong `architecture/modules.yaml`, trang quyết định mới `wiki/decisions/0082-nap-tep-goi-ai-qua-mot-cua.md` thay dòng «không AI» của 0055 và nói rõ luật «không AI» của hồ sơ nhap-excel (đã ký, không sửa) nay được thay bởi hàng này, `wiki/entities/import-template.md`.
+- Vùng mã của hàng (G cho phép 14/12): `src/modules/imports/**`, `src/app/(app)/nhap-tep/**`, `src/app/api/v1/imports/**`, `src/ai/**`, `evals/**`, `tests/db/nhap-excel.db.test.ts`, thêm `design/screens/` của màn nhap-tep, `wiki/entities/import-template.md`, `wiki/decisions/0082-*`, `ontology/labels.yaml` (chỉ thêm mục), `architecture/modules.yaml` (chỉ mô tả `imports`, gộp sau #306 và #315). Không chạm `_acceptance/nhap-excel/` — hồ sơ đã ký.
 - Trùng tệp: PR #310 (`column-mapping.tsx`, `import-wizard.tsx`, `copy.ts`, `mark.ts`) — mã của hàng bắt đầu sau khi #310 vào `main`.
 - Hỏi chờ chủ kho ở Cổng Phạm vi: Hỏi-1 ngưỡng; Hỏi-2 «hỗ trợ người dùng» ở lát này; Hỏi-3 cột hoà; Hỏi-4 đề xuất trường chuẩn cho cột sắp thành trường riêng; Hỏi-5 nguồn đường nền (CI của main ở fbc8067d, hay hoãn tới lượt khe phụ); Hỏi-6 (khó đảo) đúng những gì gửi cho Claude theo AC-2.
