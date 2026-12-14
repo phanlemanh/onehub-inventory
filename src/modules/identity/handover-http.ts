@@ -92,7 +92,7 @@ export function createHandoverHandlers(getDeps: () => HandoverDeps | null): Hand
 
   return {
     list: (req) =>
-      guarded(req, "handOverMember", async (deps, ctx) => {
+      guarded(req, "listHandovers", async (deps, ctx) => {
         const [rows, recipients] = await Promise.all([
           listHandovers(deps, ctx),
           handoverRecipients(deps, ctx),

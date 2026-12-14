@@ -12,7 +12,7 @@ import { MEMBERS_BASE_PATH } from "@/modules/identity";
 import { MembersList, PermittedAction } from "@/modules/identity/ui";
 
 import { MEMBERS_COPY as COPY } from "./copy";
-import { InviteDialog, RolesDialog } from "./member-dialogs";
+import { InviteDialog, LockDialog, RolesDialog, UnlockButton } from "./member-dialogs";
 
 export interface Member {
   userId: string;
@@ -128,6 +128,28 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
     </PermittedAction>
   );
 
+  // Row 18a (Hỏi-A, kept by the owner): «lock» opens a dialog from the row; a locked row offers «unlock», one step.
+  const lockAction = (m: Member, lock: LockLabels) =>
+    m.locked ? (
+      <PermittedAction action="unlockMember">
+        <UnlockButton member={m} labels={labels} lock={lock} onUnlocked={reload} />
+      </PermittedAction>
+    ) : (
+      <PermittedAction action="lockMember">
+        <LockDialog member={m} labels={labels} lock={lock} onLocked={reload} />
+      </PermittedAction>
+    );
+  const { lock } = labels;
+  const rowAction = (m: Member) =>
+    lock ? (
+      <>
+        {changeRoles(m)}
+        {lockAction(m, lock)}
+      </>
+    ) : (
+      changeRoles(m)
+    );
+
   return (
     <div className="flex flex-col gap-6" data-state="ready">
       {header}
@@ -140,7 +162,8 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
         }
         roleLabels={labels.roles}
         lockedLabel={labels.lock?.locked}
-        action={changeRoles}
+        action={rowAction}
+        controlWidth={lock ? "fit" : "fixed"}
       />
     </div>
   );

@@ -6,9 +6,16 @@ import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { formatDateTime } from "@/lib/format";
 import { HANDOVERS_BASE_PATH } from "@/modules/identity";
-import { HandoverList, type HandoverListWords, type ListedHandover } from "@/modules/identity/ui";
+import {
+  HandoverList,
+  isHandedOver,
+  PermittedAction,
+  type HandoverListWords,
+  type ListedHandover,
+} from "@/modules/identity/ui";
 
 import { HANDOVER_COPY as COPY } from "./copy";
+import { HandoverDialog, UndoHandoverDialog } from "./handover-dialog";
 
 /** A member a handover may name: every working member; units go only to a list agent. */
 export interface Recipient {
@@ -60,7 +67,8 @@ export function listWords(labels: HandoverLabels): HandoverListWords {
 /**
  * The handover place of the settings entry (row 18a, direction A approved at Gate 1.5): the locked members who still keep units or
  * contacts, or whose last handover can still be undone, on the framed list of the members screen's family. It reads
- * GET /api/v1/handovers; the rows' actions are placed once the owner answers where they sit.
+ * GET /api/v1/handovers. A member still waiting has «hand over» on the row, a member handed over «undo», each a dialog
+ * (Hỏi-B and Hỏi-C, kept by the owner).
  */
 export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -85,6 +93,7 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
   }, [tick]);
 
   const words = listWords(labels);
+  const reload = () => setTick((t) => t + 1);
   const header = <PageHeader title={labels.screen} />;
 
   if (load.kind === "forbidden")
@@ -119,10 +128,25 @@ export function HandoverScreen({ labels }: { labels: HandoverLabels }) {
       </div>
     );
 
+  const { recipients } = load;
   return (
     <div className="flex flex-col gap-6" data-state={load.rows.length ? "ready" : "empty"}>
       {header}
-      <HandoverList rows={load.rows} words={words} />
+      <HandoverList
+        rows={load.rows}
+        words={words}
+        action={(h) =>
+          isHandedOver(h) ? (
+            <PermittedAction action="undoHandover">
+              <UndoHandoverDialog row={h} labels={labels} onUndone={reload} />
+            </PermittedAction>
+          ) : (
+            <PermittedAction action="handOverMember">
+              <HandoverDialog row={h} recipients={recipients} labels={labels} onDone={reload} />
+            </PermittedAction>
+          )
+        }
+      />
     </div>
   );
 }

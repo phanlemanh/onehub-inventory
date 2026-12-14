@@ -813,14 +813,22 @@ describe("bang-da-duyet", () => {
       sua: "updateListingPhoto",
       go: "removeListingPhoto",
     },
-    // Row 18a's scope gate (Hỏi-1): removing a person moved to row 18c; row 18a locks and unlocks instead.
+    // Row 18a's scope gate (Hỏi-1): removing a person moved to row 18c; row 18a locks and unlocks instead, and its S3
+    // puts both buttons on the members' rows (Hỏi-A, kept by the owner).
     Member: {
       them: "inviteMember",
       xem: "listMembers",
       sua: "changeMemberRoles",
       go: "hang 18c",
-      khoa: "hang 18a",
-      mo_khoa: "hang 18a",
+      khoa: "lockMember",
+      mo_khoa: "unlockMember",
+    },
+    // Row 18a: a handover is added and undone on Cài đặt › Bàn giao (Hỏi-B, Hỏi-C), seen by listHandovers. Whether one
+    // is ever removed waits on the owner (Hỏi-D); until then the repository has no remove cell and this case is red.
+    MemberHandover: {
+      them: "handOverMember",
+      xem: "listHandovers",
+      sua: "undoHandover",
     },
     // Row 19a: the admin log. Only database triggers write it; no one adds, changes or removes a line (Hỏi-5, the
     // owner at row 19a's scope gate). Its S3 turns viewAdminLog live, so the cell drops the row it waited on.

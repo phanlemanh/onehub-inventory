@@ -143,6 +143,7 @@ export const LABELS = {
   UnlockMember: {"pref": "Mở khoá"},
   MemberLocked: {"pref": "Đã khoá"},
   HandOverMember: {"pref": "Bàn giao"},
+  ListHandovers: {"pref": "Xem bàn giao"},
   UndoHandover: {"pref": "Hoàn tác bàn giao"},
   MemberHandover: {"pref": "Lần bàn giao"},
   ListingsReceiver: {"pref": "Người nhận căn"},

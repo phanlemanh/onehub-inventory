@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 
 import { FieldMissing, FormDialog, type Missing } from "@/components/candidate/form-dialog";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import { notify, notifyResult } from "@/components/templates/notify";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatDateTime } from "@/lib/format";
 import { HANDOVERS_BASE_PATH } from "@/modules/identity";
 import type { ListedHandover } from "@/modules/identity/ui";
 
@@ -213,10 +214,10 @@ export function HandoverDialog({
 }
 
 /**
- * Row 18a: UndoHandover of a member's last handover, one step. The rows the receivers changed since stay with
- * them, and the toast says how many; a refusal is a banner with its sentence.
+ * Row 18a: UndoHandover of a member's last handover, confirmed in a dialog (Hỏi-C, kept by the owner). The rows the
+ * receivers changed since stay with them, and the toast says how many; a refusal shows its sentence in the dialog.
  */
-export function UndoHandoverButton({
+export function UndoHandoverDialog({
   row,
   labels,
   onUndone,
@@ -226,7 +227,10 @@ export function UndoHandoverButton({
   onUndone: () => void;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [refused, setRefused] = useState(false);
   const last = row.last;
   if (!last || last.undone) return null;
 
@@ -236,31 +240,60 @@ export function UndoHandoverButton({
       const res = await fetch(`${HANDOVERS_BASE_PATH}/${handoverId}/undo`, { method: "POST" });
       if (res.ok) {
         const body = (await res.json()) as { kept: number };
-        notifyResult({
-          message: body.kept > 0 ? COPY.kept(body.kept) : COPY.undone(row.name),
-        });
+        setOpen(false);
+        notifyResult({ message: body.kept > 0 ? COPY.kept(body.kept) : COPY.undone(row.name) });
         onUndone();
       } else if (res.status === 403) {
-        notify("screen", { message: FRAME_COPY.refusedAction });
-        router.refresh();
-      } else notify("screen", { message: handoverRefusal(await errorCode(res), labels) });
+        setRefused(true);
+        setError(FRAME_COPY.refusedAction);
+      } else setError(handoverRefusal(await errorCode(res), labels));
     } catch {
-      notify("screen", { message: COPY.failed });
+      setError(COPY.failed);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={busy}
-      aria-label={`${labels.undo} · ${row.name}`}
-      onClick={() => void undo(last.id)}
-      data-slot="undo-handover"
+    <FormDialog
+      slot="undo-handover-dialog"
+      trigger={{
+        render: (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`${labels.undo} · ${row.name}`}
+            data-slot="undo-handover"
+          />
+        ),
+        label: labels.undo,
+      }}
+      title={`${labels.undo} · ${row.name}`}
+      description={COPY.undoLead(row.name)}
+      submitLabel={labels.undo}
+      busyLabel={COPY.undoing}
+      busy={busy}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        setError(undefined);
+        if (!next && refused) {
+          setRefused(false);
+          router.refresh();
+        }
+      }}
+      onSubmit={() => void undo(last.id)}
+      formError={error}
+      refused={refused}
     >
-      {busy ? COPY.undoing : labels.undo}
-    </Button>
+      <p className="text-sm" data-slot="undo-what">
+        {COPY.handedOver(
+          [...new Set([last.listingsTo, last.contactsTo].filter((n): n is string => !!n))].join(
+            ", ",
+          ),
+          formatDateTime(last.at),
+        )}
+      </p>
+    </FormDialog>
   );
 }

@@ -45,6 +45,7 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   lockMember: { CompanyAdmin: "company" },
   unlockMember: { CompanyAdmin: "company" },
   handOverMember: { TeamLead: "company" },
+  listHandovers: { TeamLead: "company" },
   undoHandover: { TeamLead: "company" },
   // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
   viewPermissionTable: { CompanyAdmin: "company" },
@@ -256,11 +257,11 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 50 × 15 = 750 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +4)", () => {
+  it("every live action × every set of roles gets the widest scope: 51 × 15 = 765 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15.
-    expect(r.count).toBe(750);
+    // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
+    expect(r.count).toBe(765);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

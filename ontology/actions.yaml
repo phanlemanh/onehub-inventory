@@ -91,13 +91,18 @@ actions:
     status: live
     scope: { TeamLead: company }
     doors:
-      api: ["GET /api/v1/handovers", "POST /api/v1/handovers"]
-      db:
-        [
-          "function app.handover_list()",
-          "function app.handover_recipients()",
-          "function app.member_hand_over(uuid, uuid, uuid)",
-        ]
+      api: ["POST /api/v1/handovers"]
+      db: ["function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"]
+
+  - name: listHandovers
+    description: See the locked people whose listings and contacts wait for a handover, and their last handover.
+    entity: MemberHandover
+    kind: query
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["GET /api/v1/handovers"]
+      db: ["function app.handover_list()"]
 
   - name: undoHandover
     description: Undo a handover; only the rows the receiver has not changed since go back.

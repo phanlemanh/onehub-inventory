@@ -24,6 +24,8 @@ export const HANDOVER_COPY = {
     `Sẽ chuyển ${join([listings ? `${listings} căn` : "", contacts ? `${contacts} khách` : ""], " và ")}. Chọn người nhận để xem trước.`,
   busy: "Đang bàn giao…",
   undoing: "Đang hoàn tác…",
+  undoLead: (name: string) =>
+    `Những căn và khách của lần này trở về ${name}. Mục nào người nhận đã đổi sau đó thì giữ nguyên.`,
   done: (name: string) => `Đã bàn giao những gì ${name} giữ`,
   undone: (name: string) => `Đã trả lại cho ${name}`,
   kept: (n: number) => `${n} mục đã đổi sau bàn giao, giữ nguyên`,

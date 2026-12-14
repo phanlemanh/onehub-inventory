@@ -55,3 +55,9 @@ code:
   model: src/modules/identity/
   tests: tests/db/
 wiki: wiki/entities/member-handover.md
+
+# Lifecycle (row 1t): added and undone on Cài đặt › Bàn giao; whether a handover is ever removed waits on the owner (Hỏi-D).
+vong_doi:
+  them: { co: handOverMember }
+  xem: { co: listHandovers }
+  sua: { co: undoHandover }

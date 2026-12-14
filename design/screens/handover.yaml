@@ -1,12 +1,12 @@
 id: handover
 # Row 18a: «Cài đặt › Bàn giao» — locked people who still hold listings or contacts, handed over to someone working and
-# undone when wrong. Planned at the scope gate; S3 fills vao and nut once the actions are in ontology/actions.yaml.
+# undone when wrong. Planned at the scope gate; built in S3 once the owner kept where its actions sit (Hỏi-B, Hỏi-C).
 route: /settings/handover
 title: Settings
 family: list-frame
 audience: staff
-status: planned
-vao: null
-nut: []
+status: built
+vao: listHandovers
+nut: [handOverMember, undoHandover]
 nut_chung: []
-hien: []
+hien: [MemberHandover]

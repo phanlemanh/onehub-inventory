@@ -771,6 +771,11 @@ concepts:
     own: true
     pref: Bàn giao
     en: Hand over
+  ListHandovers:
+    kind: action
+    own: true
+    pref: Xem bàn giao
+    en: See handovers
   UndoHandover:
     kind: action
     own: true

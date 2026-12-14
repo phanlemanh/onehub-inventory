@@ -28,6 +28,7 @@ export function MembersList<M extends ListedMember>({
   roleLabels,
   lockedLabel,
   action,
+  controlWidth = "fixed",
 }: {
   members: readonly M[];
   title: string;
@@ -40,10 +41,13 @@ export function MembersList<M extends ListedMember>({
   lockedLabel?: string;
   /** The row's action, at the end of the row. */
   action: (m: M) => ReactNode;
+  /** Row 18a: the end column as wide as each row's actions, when a row has more than one. */
+  controlWidth?: "fixed" | "fit";
 }) {
   return (
     <FramedList
       slot="members-frame"
+      controlWidth={controlWidth}
       title={title}
       count={count}
       rows={members.map((m) => ({

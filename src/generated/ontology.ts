@@ -693,6 +693,9 @@ export interface UnlockMemberInput {
 export interface HandOverMemberInput {
 }
 
+export interface ListHandoversInput {
+}
+
 export interface UndoHandoverInput {
 }
 
@@ -843,6 +846,8 @@ export interface ActionHandlers {
   unlockMember(input: UnlockMemberInput, ctx: ActionContext): Promise<void>;
   /** Hand every listing and every contact a locked person still holds to people still working, in one go. */
   handOverMember(input: HandOverMemberInput, ctx: ActionContext): Promise<void>;
+  /** See the locked people whose listings and contacts wait for a handover, and their last handover. */
+  listHandovers(input: ListHandoversInput, ctx: ActionContext): Promise<void>;
   /** Undo a handover; only the rows the receiver has not changed since go back. */
   undoHandover(input: UndoHandoverInput, ctx: ActionContext): Promise<void>;
   /** See which role may do which action, and at which scope, read from this permission table itself. */
@@ -1152,8 +1157,32 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/handovers", "POST /api/v1/handovers"],
-      db: ["function app.handover_list()", "function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"],
+      api: ["POST /api/v1/handovers"],
+      db: ["function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"],
+    },
+  },
+  {
+    name: "listHandovers",
+    description: "See the locked people whose listings and contacts wait for a handover, and their last handover.",
+    entity: "MemberHandover",
+    kind: "query",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/handovers"],
+      db: ["function app.handover_list()"],
     },
   },
   {
