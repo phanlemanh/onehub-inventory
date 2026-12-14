@@ -650,7 +650,12 @@ actions:
     # privileged function; the row and every row pointing at it stay.
     doors:
       api: ["POST /api/v1/contacts/[id]/erase"]
-      db: ["function app.erase_contact(uuid, integer, date)"]
+      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only (migration 041).
+      db:
+        [
+          "function app.erase_contact(uuid, integer, date)",
+          "function app.removed_contact_for_phone(text)",
+        ]
 
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies) and functions that read the session context.

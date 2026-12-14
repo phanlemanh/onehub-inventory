@@ -39,6 +39,13 @@ export type ContactErased =
   | { kind: "refused"; why: "conflict"; by: string }
   | { kind: "refused"; why: ContactRefusal | "erased" };
 
+/**
+ * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — a removed
+ * contact, given whole because the grid does not hold it, so its erase can be reached; or nothing.
+ */
+export type ContactLookup =
+  { kind: "found"; id: string } | { kind: "removed"; row: ContactRow } | { kind: "none" };
+
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
 
@@ -57,7 +64,7 @@ export interface ContactsDoor {
    * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
    * number never reaches an address or a log.
    */
-  lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
+  lookup(digits: string): Promise<ContactLookup>;
   /**
    * Row 18b: erases the name and numbers at the person's request, with the version the grid holds and the day the
    * request came (YYYY-MM-DD). Optional: a door without it (a stand-in of an older test) draws no erase item.
@@ -384,7 +391,11 @@ export function httpContactsDoor(
     async lookup(digits) {
       const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));
       const id = r.ok ? r.body.id : null;
-      return typeof id === "string" ? { kind: "found", id } : { kind: "none" };
+      if (typeof id === "string") return { kind: "found", id };
+      const removed = r.ok ? r.body.removed : undefined;
+      if (removed && typeof removed === "object")
+        return { kind: "removed", row: rowOf(removed as ContactListItem) };
+      return { kind: "none" };
     },
   };
 }

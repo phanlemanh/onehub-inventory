@@ -79,6 +79,20 @@ describe("httpContactsDoor", () => {
     expect(await limited.lookup("0900000013")).toEqual({ kind: "none" });
   });
 
+  it("whole number of a removed contact (row 18b, Hỏi-10): the team lead's answer is that contact's row, not in the list", async () => {
+    const removed = item("r", { fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 });
+    const door = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null, removed } })).f,
+    });
+    const found = await door.lookup("0900000012");
+    expect(found).toMatchObject({
+      kind: "removed",
+      row: { id: "r", fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 },
+    });
+    // The removed contact is not one of the grid's rows: only the erase may reach it.
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+  });
+
   it("an added contact heads the list; an edit sends the version it started from", async () => {
     const { f, sent } = fakeFetch((s) =>
       s.method === "POST"

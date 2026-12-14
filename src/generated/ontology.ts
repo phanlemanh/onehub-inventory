@@ -2141,7 +2141,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contact_for_phone(text)"],
     },
   },
 ];

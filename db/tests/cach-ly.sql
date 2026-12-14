@@ -745,7 +745,11 @@ insert into ham_cho_phep values
   -- session, nothing returned but a code (Hỏi-1, Hỏi-5, Hỏi-8; the owner approved the plan at Gate 1.5, 2026-12-14; the
   -- supervisor's five rules, G 14/12). Cases 40 and 41 hold them.
   ('app.erase_contact', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
-  ('app.remove_listing', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42');
+  ('app.remove_listing', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
+  -- 041_tra_lien_he_da_go.sql (hàng 18b, Hỏi-10 and Hỏi-12): the id of a removed, not erased contact of the session's
+  -- company that keeps a whole number, for a team lead only; no name or number returned (the owner chose it, 2026-12-14).
+  -- Case 42 holds it.
+  ('app.removed_contact_for_phone', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261214T012149Z-69');
 do $$
 declare r record; k int := 0;
 begin
@@ -2532,5 +2536,92 @@ begin
     'update listings set removed_at = now(), removed_by = ''00000000-0000-4000-8000-0000000000a2'', '
     'version = version + 1 where id = ''00000000-0000-4000-8000-0000000d0102''', 'only app.remove_listing removes a listing');
   raise notice 'ok can-da-xoa — người giữ căn xoá, căn rời mọi lối đọc, không sửa, không tự đặt dấu, sàn khác không thấy';
+end $$;
+rollback;
+
+-- 42. A removed contact found by its whole number (row 18b, hồ sơ sua-go-xoa-du-lieu, Hỏi-10, Hỏi-12; migration 041):
+--     an active contact is not answered; after A's team lead removes Chủ 03 the team lead finds it (positive control);
+--     P (a listing agent) may not ask; B's team lead with the same number finds nothing of A; once erased it is not
+--     answered any more.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+select pg_temp.dung_chu_nha();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000a7', 'truong-nhom-a@example.test', '[Tên] TN');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên] TN', '{TeamLead}');
+set local role quy_hang_app;
+do $$
+declare n int; k text; v uuid;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: liên hệ còn hoạt động bị trả như đã gỡ';
+  end if;
+  update contacts set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a7', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0303';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm không gỡ được Chủ 03'; end if;
+  v := app.removed_contact_for_phone('0900000013');
+  if v is distinct from '00000000-0000-4000-8000-0000000d0303' then
+    raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm tra số đủ của liên hệ đã gỡ ra %', v;
+  end if;
+  -- P may not ask.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform pg_temp.phai_loi('lien-he-da-go', 'select app.removed_contact_for_phone(''0900000013'')',
+    'eraseContactPersonalData does not allow this');
+  -- B's team lead with the same number: nothing of A.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: sàn B tra ra liên hệ đã gỡ của sàn A';
+  end if;
+  -- Erased, it is answered no more.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0303', 2, current_date - 1);
+  if k <> 'ok' then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm xoá liên hệ đã gỡ ra %', k; end if;
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: liên hệ đã xoá còn tra ra';
+  end if;
+  raise notice 'ok lien-he-da-go — trưởng nhóm tra ra liên hệ đã gỡ, đầu chủ không hỏi được, sàn khác không thấy, đã xoá thì thôi';
+end $$;
+rollback;
+
+-- 43. The erase and removal marks on insert (row 18b; security review of migration 040, MEDIUM-1; migration 041): the API
+--     role may not add a contact that already carries an erase mark, nor a listing that already carries a removal mark,
+--     with any person named; an ordinary contact and listing are still added (positive control).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform pg_temp.phai_loi('dau-xoa-khi-them',
+    'insert into contacts (company_id, contact_types, created_by, owner_member, removed_at, removed_by, erased_at, '
+    'erased_by, erase_requested_on) values (''00000000-0000-4000-8000-00000000000a'', ''{Seller}'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''00000000-0000-4000-8000-0000000000a2'', now(), '
+    '''00000000-0000-4000-8000-0000000000a3'', now(), ''00000000-0000-4000-8000-0000000000a3'', current_date)',
+    'only app.erase_contact erases a contact');
+  perform pg_temp.phai_loi('dau-xoa-khi-them',
+    'insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name, '
+    'removed_at, removed_by) values (''00000000-0000-4000-8000-0000000d0108'', ''00000000-0000-4000-8000-00000000000a'', '
+    '''Incomplete'', 3000000000, '
+    '''00000000-0000-4000-8000-0000000000a2'', ''[Tên]'', now(), ''00000000-0000-4000-8000-0000000000a3'')',
+    'only app.remove_listing removes a listing');
+  insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
+    values ('00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 09', '{Seller}', '0900000019', '0900000019',
+            '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2');
+  insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+    values ('00000000-0000-4000-8000-0000000d0109', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000,
+            '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG dau-xoa-khi-them: đối chứng — đầu chủ không thêm được căn thường'; end if;
+  raise notice 'ok dau-xoa-khi-them — vai API không thêm dòng mang sẵn dấu xoá hay dấu gỡ, dòng thường vẫn thêm được';
 end $$;
 rollback;

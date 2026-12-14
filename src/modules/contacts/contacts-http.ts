@@ -158,12 +158,13 @@ interface Row {
 }
 
 /** The columns the API role may read (migration 028 §9), the reveal right, and the listings the contact owns now. */
-const ROW_SQL = `select c.id, c.full_name, c.contact_types, c.phone_tail, c.phone_count, c.created_by, c.created_at,
+const ROW_SELECT = `select c.id, c.full_name, c.contact_types, c.phone_tail, c.phone_count, c.created_by, c.created_at,
        c.owner_member, c.email, c.lead_source, c.notes, c.version, c.updated_by,
        cardinality(app.contact_phones(c.id)) > 0 as can_reveal,
        coalesce((select array_agg(lo.listing_id::text order by lo.created_at, lo.id) from listing_owners lo
                   where lo.contact_id = c.id and lo.removed_at is null), '{}') as owner_listings
-  from contacts c
+  from contacts c`;
+const ROW_SQL = `${ROW_SELECT}
  where c.removed_at is null`;
 
 const RIGHTS_SQL = `select app.allowed('updateContact') as upd, app.allowed('removeContact') as rem,
@@ -230,6 +231,42 @@ export async function contactListOf(client: DbClient, me: string): Promise<Conta
   };
 }
 
+/**
+ * Row 18b (Hỏi-10, Hỏi-12): the contact a team lead's whole number names among the removed ones, as the grid draws it.
+ * app.removed_contact_for_phone (migration 041) answers an id only, and only for the company erase cell; the row is read
+ * through the API role's own columns, never its numbers. Anyone else is never asked.
+ */
+async function removedFor(
+  client: DbClient,
+  me: string,
+  digits: string,
+): Promise<ContactListItem | null> {
+  const cell = (
+    await rowsOf<{ erase: string | null }>(
+      client,
+      "select app.allowed('eraseContactPersonalData') as erase",
+    )
+  )[0];
+  if (cell?.erase !== "company") return null;
+  const id = (
+    await rowsOf<{ id: string | null }>(client, "select app.removed_contact_for_phone($1) as id", [
+      digits,
+    ])
+  )[0]?.id;
+  if (!id) return null;
+  const row = (
+    await rowsOf<Row>(
+      client,
+      `${ROW_SELECT}
+ where c.id = $1 and c.removed_at is not null and c.full_name is not null`,
+      [id],
+    )
+  )[0];
+  if (!row) return null;
+  const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
+  return itemOf(row, me, await rightsOf(client), names);
+}
+
 /** One active contact as the viewer reads it, or none. */
 async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
   return (await rowsOf<Row>(client, `${ROW_SQL} and c.id = $1`, [id]))[0];
@@ -237,7 +274,7 @@ async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
 
 /**
  * Why a contact is not among the active ones: erased (an empty name is the mark, held by contacts_erased_empty in
- * migration 039) answers 409 erased before any other check; anything else, gone or of another company, is not found.
+ * migration 040) answers 409 erased before any other check; anything else, gone or of another company, is not found.
  */
 async function absent(client: DbClient, ids: readonly string[]): Promise<never> {
   const erased = await rowsOf<{ id: string }>(
@@ -346,17 +383,20 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         const phone = readPhone(input.phone);
         if (!phone.ok) return error("bad-request");
         if (!underLimit(door.ctx.userId)) return error("rate-limited");
-        const id = await run(
-          async (client) =>
+        const found = await run(async (client) => {
+          const id =
             (
               await rowsOf<{ id: string | null }>(
                 client,
                 "select app.contact_for_phone($1) as id",
                 [phone.digits],
               )
-            )[0]?.id ?? null,
-        );
-        return Response.json({ id });
+            )[0]?.id ?? null;
+          if (id) return { id };
+          const removed = await removedFor(client, door.ctx.userId, phone.digits);
+          return removed ? { id: null, removed } : { id: null };
+        });
+        return Response.json(found);
       }),
 
     create: (req) =>

@@ -346,6 +346,9 @@ describe("hàm đặc quyền đúng khuôn", () => {
   it("app.erase_contact: definer, search_path cố định, chủ là vai danh tính, chỉ vai API gọi được, không SQL động", async () => {
     await expectNarrowDefiner("app.erase_contact(uuid, integer, date)");
   });
+  it("app.removed_contact_for_phone (migration 041): cùng khuôn", async () => {
+    await expectNarrowDefiner("app.removed_contact_for_phone(text)");
+  });
 });
 
 /** The five rules, read from the catalog (G, 14/12). */
@@ -597,6 +600,77 @@ describe("căn nào xoá được", () => {
     expect(await listingDigest(C)).toBe(before);
   });
 
+  // Security review of migration 040, LOW-4 (migration 041): a link never holds a removed listing, even when the send
+  // and the removal run at the same moment.
+  // The link as the send command writes it: the link, then its listing, two statements in one transaction.
+  const sendAs = async (who: Person, C: string, X: string): Promise<Answer> => {
+    try {
+      return await withCompany(w.pool, { userId: w.id[who], companyId: C }, async (c) => {
+        const link = await c.query(
+          "insert into share_link (company_id, sender_id, code) values ($1, $2, $3) returning id",
+          [C, w.id[who], `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`],
+        );
+        const r = await c.query(
+          "insert into share_link_listing (share_link_id, listing_id, company_id, position) values ($1, $2, $3, 0)",
+          [(link.rows[0] as { id: string }).id, X, C],
+        );
+        return { rows: [], rowCount: r.rowCount ?? 0 };
+      });
+    } catch (err) {
+      return (err as { code?: string }).code ?? "error";
+    }
+  };
+  const linksOf = async (X: string) =>
+    (
+      await w.db.owner.query<{ n: number }>(
+        "select count(*)::int as n from share_link_listing where listing_id = $1",
+        [X],
+      )
+    ).rows[0]!.n;
+
+  it("link không nhận căn đã xoá; đối chứng: căn còn dùng gửi được", async () => {
+    const C = await freshCompany();
+    const kept = await listing(C);
+    expect(await sendAs("LA", C, kept)).toMatchObject({ rowCount: 1 });
+    const X = await listing(C);
+    expect(await removeListing("TL", C, X)).toMatchObject({ code: "ok" });
+    expect(await sendAs("LA", C, X)).toBe("23503");
+    expect(await linksOf(X)).toBe(0);
+  });
+
+  it("gửi và xoá cùng lúc: lần gửi đợi lần xoá rồi bị từ chối, căn đã xoá không vào link nào", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let removed!: () => void;
+    const didRemove = new Promise<void>((r) => (removed = r));
+    // The removal takes its lock and holds the transaction open.
+    const removal = withCompany(w.pool, { userId: w.id.TL, companyId: C }, async (c) => {
+      const r = await c.query("select code from app.remove_listing($1, $2)", [
+        X,
+        await listingVersion(X),
+      ]);
+      removed();
+      await held;
+      return (r.rows[0] as { code: string }).code;
+    });
+    await didRemove;
+    const send = sendAs("LA", C, X);
+    // The send waits on the removal's lock before the removal commits.
+    for (let i = 0; i < 100; i += 1) {
+      const waiting = await w.db.owner.query<{ n: number }>(
+        "select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query like '%share_link_listing%'",
+      );
+      if (waiting.rows[0]!.n > 0) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    release();
+    expect(await removal).toBe("ok");
+    expect(await send).toBe("23503");
+    expect(await linksOf(X)).toBe(0);
+  });
+
   it("đặt removed_at dưới vai API bị từ chối, kể cả sau cờ phiên", async () => {
     const C = await freshCompany();
     const X = await listing(C);
@@ -653,6 +727,42 @@ const eraseReq = (id: string, body: unknown) =>
     method: "POST",
     body: JSON.stringify(body),
   });
+
+// Hỏi-10 and Hỏi-12 (owner, 14/12): a team lead finds a removed contact by its whole number, to erase it.
+describe("tra số liên hệ đã gỡ", () => {
+  const lookupReq = (phone: string) =>
+    new Request("http://x/api/v1/contacts/lookup", {
+      method: "POST",
+      body: JSON.stringify({ phone }),
+    });
+
+  it("TL thấy dòng của liên hệ đã gỡ, không số đủ; LA và sàn khác không thấy; xoá rồi thì thôi", async () => {
+    const C = await freshCompany();
+    const R = await contact(C, "[Tên] Chủ 05", ["0900000015"], { removed: true });
+    const body = (await (await contactsAs("TL", C).lookup(lookupReq("0900 000 015"))).json()) as {
+      id: string | null;
+      removed?: Record<string, unknown>;
+    };
+    expect(body.id).toBeNull();
+    expect(body.removed).toMatchObject({ id: R, fullName: "[Tên] Chủ 05", phoneTail: "015" });
+    expect(JSON.stringify(body)).not.toContain("0900000015");
+    expect(await (await contactsAs("LA", C).lookup(lookupReq("0900 000 015"))).json()).toEqual({
+      id: null,
+    });
+    const other = await freshCompany();
+    expect(await (await contactsAs("TL", other).lookup(lookupReq("0900 000 015"))).json()).toEqual({
+      id: null,
+    });
+    const res = await contactsAs("TL", C).erase(
+      eraseReq(R, { version: await version(R), requestedOn: vnDay(-1) }),
+      R,
+    );
+    expect(res.status).toBe(200);
+    expect(await (await contactsAs("TL", C).lookup(lookupReq("0900 000 015"))).json()).toEqual({
+      id: null,
+    });
+  });
+});
 
 describe("xoá tên và số", () => {
   it("qua lệnh thật: 200, dòng ở lại rỗng; liên hệ đã gỡ từ trước cũng xoá được; lần hai 409 erased", async () => {

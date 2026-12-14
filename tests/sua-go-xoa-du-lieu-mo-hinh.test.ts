@@ -39,13 +39,17 @@ const action = (name: string): Action =>
 const entity = (name: string): Entity => parse(`ontology/entities/${name}.yaml`) as Entity;
 
 describe("sua-go-xoa-du-lieu-mo-hinh", () => {
-  it("eraseContactPersonalData is live with its two doors, team lead only", () => {
+  it("eraseContactPersonalData is live with its api door and two db doors, team lead only", () => {
     const a = action("eraseContactPersonalData");
     expect(a.status ?? "live").toBe("live");
     expect(a.scope).toEqual({ TeamLead: "company" });
+    // Hỏi-10 and Hỏi-12 (migration 041): the removed contact is reached by its whole number, an id only.
     expect(a.doors).toEqual({
       api: ["POST /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)"],
+      db: [
+        "function app.erase_contact(uuid, integer, date)",
+        "function app.removed_contact_for_phone(text)",
+      ],
     });
   });
 

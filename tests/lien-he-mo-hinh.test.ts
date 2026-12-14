@@ -68,7 +68,7 @@ describe("lien-he-mo-hinh", () => {
     expect(Object.fromEntries(Object.keys(HOI_6).map((n) => [n, action(n).scope]))).toEqual(HOI_6);
   });
 
-  it("the design ledgers: the Contacts screen is built, and structure.yaml has the five rows Contact × view, create, edit, remove, merge", () => {
+  it("the design ledgers: the Contacts screen is built, and structure.yaml has the six rows Contact × view, create, edit, remove, merge, erase", () => {
     const screens = parse("design/screens.yaml") as { screens: { id: string; status: string }[] };
     expect(screens.screens.find((x) => x.id === "contacts")?.status).toBe("built");
     const rows = (
@@ -82,6 +82,7 @@ describe("lien-he-mo-hinh", () => {
       "edit updateContact contacts",
       "remove removeContact contacts",
       "merge mergeContacts contacts",
+      "eraseContactPersonalData eraseContactPersonalData contacts",
     ]);
   });
 

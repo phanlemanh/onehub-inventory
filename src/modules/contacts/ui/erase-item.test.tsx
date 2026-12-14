@@ -183,4 +183,53 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     expect(words).toContain('erase: label("EraseContactPersonalData")');
     expect(words).toContain('requestedOn: label("EraseRequestedOn")');
   });
+
+  // Hỏi-10 (owner, 14/12): a removed contact is reached by its whole number typed in the number column's filter.
+  it("a team lead's whole number of a removed contact shows that row with the erase item alone; erasing drops it", async () => {
+    const { first, door } = sample("company");
+    const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01", version: 7 };
+    const erased: [string, number][] = [];
+    const withRemoved: ContactsDoor = {
+      ...door,
+      lookup: async () => ({ kind: "removed", row: removed }),
+      erase: async (id, version) => {
+        erased.push([id, version]);
+        return { kind: "erased" };
+      },
+    };
+    draw("TeamLead", withRemoved);
+    const filter = (await screen.findByRole("textbox", {
+      name: `Lọc cột ${WORDS.phones}`,
+    })) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(filter, { target: { value: "0900 000 099" } });
+    });
+    expect(await itemsOf(removed.fullName)).toEqual([WORDS.erase]);
+    // Hỏi-10: the removed contact's row reads muted, apart from the active ones.
+    const removedRow = screen.getAllByText(removed.fullName, { exact: false })[0]!.closest("tr");
+    expect(removedRow?.querySelector("[data-row-muted]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("menuitem").at(-1)!);
+    });
+    fireEvent.click(await screen.findByRole("button", { name: WORDS.erase }));
+    await waitFor(() => expect(erased).toEqual([["removed-1", 7]]));
+    await waitFor(() =>
+      expect(screen.queryAllByText(removed.fullName, { exact: false })).toEqual([]),
+    );
+  });
+
+  it("a list agent's lookup never shows a removed row, even if a door answered one", async () => {
+    const { first, door } = sample("own");
+    const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01" };
+    draw("ListAgent", { ...door, lookup: async () => ({ kind: "removed", row: removed }) });
+    const filter = (await screen.findByRole("textbox", {
+      name: `Lọc cột ${WORDS.phones}`,
+    })) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(filter, { target: { value: "0900 000 099" } });
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryAllByText(removed.fullName, { exact: false })).toEqual([]);
+  });
 });

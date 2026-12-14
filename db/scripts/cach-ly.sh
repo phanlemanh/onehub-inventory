@@ -75,6 +75,8 @@ CA_SQL=(
   cuoc-goi-theo-san
   lien-he-da-xoa
   can-da-xoa
+  lien-he-da-go
+  dau-xoa-khi-them
 )
 CA_LENH=(
   ap-hai-lan

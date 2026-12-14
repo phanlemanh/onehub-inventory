@@ -101,6 +101,21 @@ class Refused extends Error {
   }
 }
 
+/**
+ * Row 18b (security review of migration 040, LOW-4; migration 041): the database refuses a listing removed while the
+ * link was written (23503, the listing's id in the detail). Answered as not found, naming it, as the read before the
+ * write answers a listing already removed; anything else is not this refusal.
+ */
+function removedMeanwhile(err: unknown, ids: readonly string[]): Refused["body"] | null {
+  const { code, detail } = (err ?? {}) as { code?: unknown; detail?: unknown };
+  if (code !== "23503" || typeof detail !== "string" || !ids.includes(detail)) return null;
+  return {
+    error: "listing_not_found",
+    listingIds: [detail],
+    refused: [{ id: detail, why: "listing_not_found" }],
+  };
+}
+
 export interface ShareLinksHandlers {
   create(req: Request): Promise<Response>;
 }
@@ -154,11 +169,18 @@ export function createShareLinksHandlers(deps: ShareLinksDeps): ShareLinksHandle
             [door.ctx.companyId, door.ctx.userId, name === "" ? null : name, code],
           );
           const id = (rows as { id: string }[])[0]!.id;
-          await c.query(
-            `insert into share_link_listing (share_link_id, listing_id, company_id, position)
-             select $1, l.id, $2, l.ord - 1 from unnest($3::uuid[]) with ordinality as l(id, ord)`,
-            [id, door.ctx.companyId, ids],
-          );
+          try {
+            await c.query(
+              `insert into share_link_listing (share_link_id, listing_id, company_id, position)
+               select $1, l.id, $2, l.ord - 1 from unnest($3::uuid[]) with ordinality as l(id, ord)`,
+              [id, door.ctx.companyId, ids],
+            );
+          } catch (err) {
+            // Row 18b (migration 041): a listing removed while the link was written; the database names it.
+            const removed = removedMeanwhile(err, ids);
+            if (removed) throw new Refused(removed);
+            throw err;
+          }
           return { id, code };
         });
         console.info(`[gui-link] createShareLink user=${userId} count=${ids.length} result=201`);

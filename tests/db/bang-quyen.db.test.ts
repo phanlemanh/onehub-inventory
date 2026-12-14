@@ -58,7 +58,7 @@ type Seen = "company" | "own" | null;
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
 // Row 18b (migration 040): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
 // 2 doors × 4 roles — 8.
-const DB_CELLS = 480; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 484; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4; row 18b: + 8 (erase_contact, remove_listing × 4 roles) + 4 (removed_contact_for_phone × 4 roles), counted again after #306 and #315 merge
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1329,6 +1329,22 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
       });
     }
+    // Row 18b (migration 041): a removed contact of A found by its whole number; the team lead's cell only.
+    case "function app.removed_contact_for_phone(text)": {
+      await w.db.owner.query(
+        `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                               removed_at, removed_by)
+         values ('00000000-0000-4000-8000-0000000c0068', $1, '[Tên] Chủ 68', '{Seller}', '0900000068', '0900000068',
+                 $2, $2, now(), $2)
+         on conflict (id) do nothing`,
+        [w.A, w.id.LA],
+      );
+      return ownerFree(w, who, door, async (c) => {
+        const { rows } = await c.query("select app.removed_contact_for_phone('0900000068') as id");
+        if ((rows[0] as { id: string | null }).id !== "00000000-0000-4000-8000-0000000c0068")
+          throw new Error("removed_contact_for_phone: không tìm ra liên hệ đã gỡ");
+      });
+    }
     case "function app.remove_listing(uuid, integer)": {
       const f = await ownerFixture(w);
       return ownOrCompany(w, who, async (c, target) => {
@@ -1646,8 +1662,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
     // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
     // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18b's
-    // app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 040): twenty-one.
-    expect(r.scanned).toBe(21);
+    // app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 040): twenty-one; plus row 18b's
+    // app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 041): twenty-two. Counted again once the
+    // rows merging before 18b (#306, #315) are in, not added by hand.
+    expect(r.scanned).toBe(22);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1791,6 +1809,8 @@ describe("thoa-thuan-chi-quan-tri", () => {
  * (migration 040): erasing a contact's name and number with its merge chain, and removing a listing created by mistake —
  * Hỏi-1, Hỏi-5, Hỏi-8, the owner's word at the scope gate and Gate 1.5 (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl
  * d-20261213T205504Z-37, -42) and the supervisor's five rules (G 14/12); isolation cases 19, 40 and 41 name them.
+ * Row 18b (migration 041): the id of a removed contact for a team lead's whole number — Hỏi-10 and Hỏi-12, the owner's
+ * word of 2026-12-14 (d-20261214T012149Z-69); isolation cases 19 and 42 name it.
  */
 const REVIEWED_DEFINERS = [
   "app.import_list_agents",
@@ -1802,6 +1822,7 @@ const REVIEWED_DEFINERS = [
   "app.my_reveals_today",
   "app.erase_contact",
   "app.remove_listing",
+  "app.removed_contact_for_phone",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

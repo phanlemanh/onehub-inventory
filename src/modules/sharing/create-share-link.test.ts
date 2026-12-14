@@ -22,6 +22,8 @@ let written: { links: unknown[][]; units: unknown[][] };
 let logs: string[];
 let denied: DoorError | null;
 let failInsert: string | null;
+/** Row 18b: the database's refusal of a listing removed while the link was written (migration 041). */
+let removedMeanwhile: string | null = null;
 
 const client: DbClient = {
   query: (async (text: string, params: unknown[] = []) => {
@@ -31,6 +33,11 @@ const client: DbClient = {
       return { rows: [{ id: "link-1" }], rowCount: 1 };
     }
     if (text.includes("insert into share_link_listing")) {
+      if (removedMeanwhile)
+        throw Object.assign(new Error("share_link_listing: listing removed"), {
+          code: "23503",
+          detail: removedMeanwhile,
+        });
       written.units.push(params);
       return { rows: [], rowCount: (params[2] as string[]).length };
     }
@@ -171,6 +178,23 @@ describe("POST /api/v1/share-links", () => {
     expect(await res.json()).toEqual({ error: "forbidden" });
     denied = "unauthenticated";
     expect((await handlers().create(post({ listingIds: [id(1)] }))).status).toBe(401);
+  });
+
+  // Security review of migration 040, LOW-4: a listing removed while the link is written is answered as not found,
+  // naming it, as the read before the write answers a listing already removed.
+  it("answers a listing removed while the link was written as not found, naming it", async () => {
+    removedMeanwhile = id(2);
+    try {
+      const res = await handlers().create(post({ listingIds: [id(1), id(2)] }));
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({
+        error: "listing_not_found",
+        listingIds: [id(2)],
+        refused: [{ id: id(2), why: "listing_not_found" }],
+      });
+    } finally {
+      removedMeanwhile = null;
+    }
   });
 
   it("answers a row rule refusal as forbidden and anything else as a server error", async () => {

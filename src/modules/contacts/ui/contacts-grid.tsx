@@ -37,6 +37,7 @@ import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
+import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -1123,6 +1124,10 @@ export function ContactsGrid({
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
+  // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows that one row with its
+  // erase alone; the grid draws it only for someone the permission table lets erase.
+  const permitted = useActionPermission();
+  const [removedMatch, setRemovedMatch] = useState<{ typed: string; row: ContactRow } | null>(null);
   const asked = useRef("");
   const onViewChange = (view: GridView) => {
     const typed = view.filters[PHONE_FIELD];
@@ -1131,6 +1136,7 @@ export function ContactsGrid({
     if (!read.ok) {
       asked.current = "";
       if (match) setMatch(null);
+      if (removedMatch) setRemovedMatch(null);
       return;
     }
     if (asked.current === text) return;
@@ -1138,11 +1144,21 @@ export function ContactsGrid({
     void door.lookup(read.digits).then((found) => {
       if (asked.current !== text) return;
       setMatch(found.kind === "found" ? { typed: text, id: found.id } : null);
+      setRemovedMatch(
+        found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
+          ? { typed: text, row: found.row }
+          : null,
+      );
     });
   };
   const rows = useMemo(
-    () => contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
-    [contacts, w, match],
+    () => [
+      ...contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
+      ...(removedMatch
+        ? [{ ...gridRowOf(w, removedMatch.row, removedMatch.typed), muted: true }]
+        : []),
+    ],
+    [contacts, w, match, removedMatch],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1157,6 +1173,18 @@ export function ContactsGrid({
         : rows;
 
   // Editing goes with the numbers' right (Hỏi-2): one's own contact that owns a unit someone else keeps is read only.
+  // The removed contact's «…» holds its erase alone (Hỏi-10).
+  const removedActions = (c: ContactRow): RecordAction[] =>
+    eraseWords
+      ? [
+          {
+            action: "eraseContactPersonalData",
+            label: eraseWords.erase,
+            onSelect: () => setErasing(c),
+            danger: true,
+          },
+        ]
+      : [];
   const actionsOf = (c: ContactRow): RecordAction[] => [
     ...(c.canReveal
       ? ([
@@ -1304,6 +1332,8 @@ export function ContactsGrid({
         emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
+          if (removedMatch && gridRow.id === removedMatch.row.id)
+            return { actions: removedActions(removedMatch.row), mine: false };
           const c = byId.get(gridRow.id);
           return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
         }}
@@ -1333,6 +1363,7 @@ export function ContactsGrid({
           onClose={() => setErasing(null)}
           onErased={() => {
             setErasing(null);
+            setRemovedMatch(null);
             // The door dropped the contact: it leaves the grid (Hỏi-4).
             refresh();
           }}
