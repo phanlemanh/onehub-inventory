@@ -149,6 +149,9 @@ export interface SampleOwnerSeed {
  * life of the page. It follows the server's rules — one contact per number, one link per contact and listing, removal
  * keeps the contact — so the prototype and the browser tests without a database see the same behaviour.
  */
+/** Row 18b: the sample contact erased at their request; it has no name and no number, so the sample store has none. */
+const ERASED_CONTACT = "sample-contact-erased";
+
 export function sampleOwnerDoor(seed: SampleOwnerSeed): Required<OwnerDoor> {
   // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
   // path only, never what was typed (window.__sampleOwnerCalls, sample page only).
@@ -159,11 +162,38 @@ export function sampleOwnerDoor(seed: SampleOwnerSeed): Required<OwnerDoor> {
   };
   const built = buildSampleContacts({ companyId: seed.companyId, listingIds: seed.listingIds });
   const contacts = new Map(built.contacts.map((c) => [c.id, { ...c }]));
-  const links = built.owners.map((o) => ({ ...o, removed: false }));
   const mine = new Set(seed.mine);
+  // Row 18b (E10): one owner erased at their request, so the sample page shows that state too — beside the owners of
+  // the last unit the viewer keeps (every kept sample unit has an owner), the line of a person whose name and number
+  // are gone.
+  const erasedOn = seed.listingIds.findLast((id) => mine.has(id));
+  const links = [
+    ...built.owners.map((o) => ({ ...o, removed: false })),
+    ...(erasedOn
+      ? [
+          {
+            id: "sample-owner-erased",
+            companyId: seed.companyId,
+            contactId: ERASED_CONTACT,
+            listingId: erasedOn,
+            contactType: "Seller" as const,
+            removed: false,
+          },
+        ]
+      : []),
+  ];
   const versions = new Map<string, number>();
   let next = 1;
   const rowOf = (link: (typeof links)[number]): OwnerRow => {
+    if (link.contactId === ERASED_CONTACT)
+      return {
+        id: link.id,
+        contactId: link.contactId,
+        fullName: "",
+        contactType: link.contactType,
+        phoneTail: null,
+        erased: true,
+      };
     const c = contacts.get(link.contactId)!;
     return {
       id: link.id,
@@ -221,11 +251,10 @@ export function sampleOwnerDoor(seed: SampleOwnerSeed): Required<OwnerDoor> {
     async reveal(listingId, ownerId) {
       asked("POST", `${base(listingId)}/${ownerId}/reveal`);
       const link = linkOf(listingId, ownerId);
-      if (!link) return { kind: "refused", why: "not-found" };
-      return {
-        kind: "shown",
-        phones: phoneList(contacts.get(link.contactId)!).map((p) => p.replace(/\s/g, "")),
-      };
+      const c = link ? contacts.get(link.contactId) : undefined;
+      // An erased owner has no number left: the same answer as an owner that is gone.
+      if (!c) return { kind: "refused", why: "not-found" };
+      return { kind: "shown", phones: phoneList(c).map((p) => p.replace(/\s/g, "")) };
     },
     async remove(listingId, ownerId) {
       asked("DELETE", `${base(listingId)}/${ownerId}`);

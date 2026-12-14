@@ -2,7 +2,7 @@
 // session, a refusal, a number already on the listing, a server fault — and sends nothing while offline.
 import { describe, expect, it, vi } from "vitest";
 
-import { httpOwnerDoor } from "./owner-door";
+import { httpOwnerDoor, sampleOwnerDoor } from "./owner-door";
 
 const INPUT = { fullName: "[Tên] Chủ 01", phone: "0900 000 012", contactType: "Seller" as const };
 const answer = (status: number, body: unknown) =>
@@ -107,5 +107,51 @@ describe("httpOwnerDoor · edit the owner's contact (row 18b)", () => {
     });
     expect(await off.contactPhones("c-1")).toEqual({ kind: "refused", why: "offline" });
     expect(quiet).not.toHaveBeenCalled();
+  });
+});
+
+describe("sampleOwnerDoor · an owner erased on request (row 18b, E10)", () => {
+  const listingIds = Array.from(
+    { length: 30 },
+    (_, i) => `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+  );
+  const ownersOf = async (door: ReturnType<typeof sampleOwnerDoor>, id: string) => {
+    const read = await door.list(id);
+    if (!read || read === "forbidden") throw new Error(`no owners read for ${id}`);
+    return read.owners;
+  };
+
+  it("adds one erased owner, with no name and no number, beside the owners of the last unit the viewer keeps", async () => {
+    // As on the sample page, every kept unit has a sample owner; the last kept one gets the erased line too.
+    const door = sampleOwnerDoor({
+      companyId: "c",
+      listingIds,
+      mine: [listingIds[0]!, listingIds[5]!],
+    });
+    const owners = await ownersOf(door, listingIds[5]!);
+    expect(owners).toHaveLength(2);
+    expect(owners[0]!.erased).toBeUndefined();
+    expect(owners[0]!.fullName).not.toBe("");
+    const erased = owners[1]!;
+    expect(erased).toMatchObject({ fullName: "", phoneTail: null, erased: true });
+    expect(await door.reveal(listingIds[5]!, erased.id)).toEqual({
+      kind: "refused",
+      why: "not-found",
+    });
+    expect(await door.contactPhones(erased.contactId)).toEqual({
+      kind: "refused",
+      why: "not-found",
+    });
+    // Positive control: the other kept unit keeps its one named owner.
+    const first = await ownersOf(door, listingIds[0]!);
+    expect(first).toHaveLength(1);
+    expect(first[0]!.erased).toBeUndefined();
+  });
+
+  it("adds no erased owner when the viewer keeps no unit", async () => {
+    const door = sampleOwnerDoor({ companyId: "c", listingIds, mine: [] });
+    for (const id of listingIds) {
+      for (const o of await ownersOf(door, id)) expect(o.erased).toBeUndefined();
+    }
   });
 });

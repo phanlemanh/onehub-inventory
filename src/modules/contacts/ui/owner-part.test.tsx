@@ -325,6 +325,35 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     expect(notified).toEqual([]);
   });
 
+  // Row 18b, a whole-class sweep (decision 0056): every button of the owner edit, the conflict row's included, sits in a
+  // row that gives it a 44 px touch box below 768 px; the size itself is measured by the e2e «bốn khổ».
+  it("every button of the owner edit, the conflict row's too, sits in a row with the touch box", async () => {
+    const door = fakeDoor({ owners: [OWNER], mine: true });
+    door.edit = vi.fn(async () => ({
+      kind: "refused" as const,
+      why: "conflict" as const,
+      by: "[Tên] Đồng nghiệp 02",
+      version: 5,
+    }));
+    show(["TeamLead"], door);
+    await chooseEdit(OWNER.fullName);
+    fireEvent.click(await screen.findByRole("button", { name: C.save }));
+    await screen.findByRole("alert");
+    const edit = document.querySelector('[data-slot="owner-edit"]')!;
+    const buttons = [...edit.querySelectorAll("button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(
+      expect.arrayContaining([
+        CONTACTS_COPY.conflict.keepMine,
+        CONTACTS_COPY.conflict.useTheirs,
+        C.save,
+      ]),
+    );
+    for (const b of buttons)
+      expect(b.parentElement!.className, b.textContent ?? "").toContain(
+        "max-md:[&>button]:min-h-11",
+      );
+  });
+
   it("a wrong number shows its error under the number and sends nothing", async () => {
     const door = fakeDoor({ owners: [OWNER], mine: true });
     show(["TeamLead"], door);

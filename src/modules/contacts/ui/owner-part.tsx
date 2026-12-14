@@ -194,6 +194,9 @@ function OwnerForm({
   );
 }
 
+/** A row of the edit's own buttons: a 44 px touch box below 768 px (the repository's touch rule), small from 768 px. */
+const TOUCH_ROW = "flex flex-wrap gap-2 max-md:[&>button]:min-h-11";
+
 /** The edit of one owner's name and numbers, in place under the part's lines (row 18b, AC-6). */
 function OwnerEditForm({
   words: w,
@@ -228,7 +231,7 @@ function OwnerEditForm({
       {conflict ? (
         <div data-slot="owner-conflict" role="alert" className="flex flex-col gap-2 text-sm">
           <p>{conflict}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className={TOUCH_ROW}>
             <Button variant="outline" size="sm" onClick={onKeepMine}>
               {CONTACTS_COPY.conflict.keepMine}
             </Button>
@@ -280,7 +283,7 @@ function OwnerEditForm({
           />
         </RecordField>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div className={TOUCH_ROW}>
         <Button
           variant="ghost"
           size="sm"
