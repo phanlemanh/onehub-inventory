@@ -363,7 +363,7 @@ export function LockDialog({
 }
 
 /**
- * «Khoá» and «Mở khoá» sit in one slot width (the button fills it), so a locked row's control column is as wide as any other row's and the
+ * The lock and unlock buttons sit in one slot width (the button fills it), so a locked row's control column is as wide as any other row's and the
  * members' columns stay in line (round 2 of row 18a, E15). One width for the pair, never one per label.
  */
 export const LOCK_SLOT = "flex min-w-20";
