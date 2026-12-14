@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "khoa-nguoi-ban-giao",
-  "ghi_luc": "2026-12-14T07:24:49Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-14T09:53:40Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -23,6 +23,13 @@
       "vong": 3,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -37,10 +44,14 @@
     {
       "nguon": "r2",
       "tang": "nghiep-vu"
+    },
+    {
+      "nguon": "r4",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 1,
@@ -55,18 +66,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      406,
-      23
+      544,
+      36
     ],
     "thuoc": [
-      6,
+      8,
       3
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 10.23,
-    "gio_cho": 0.68,
-    "phan_tram_tuan": 5.91
+    "gio_may": 12.61,
+    "gio_cho": 0.89,
+    "phan_tram_tuan": 11.04
   }
 }

@@ -1,1 +1,1 @@
-driver: image review only; dev server 127.0.0.1:3470 not running (HTTP 000), no browser network read
+n/a: dev server 127.0.0.1:3470 not running (HTTP 000); image review only

@@ -157,3 +157,49 @@ wall: 2287s
 - **claude-opus-5-5**: 3 agent · 62 calls · out 43,355 · in 136 · cache_read 5,469,943 · cache_create 378,845
 - **claude-sonnet-5-5**: 4 agent · 12 calls · out 19,023 · in 24 · cache_read 639,551 · cache_create 273,026
 - **claude-haiku-5-5**: 24 agent · 61 calls · out 42,018 · in 122 · cache_read 1,377,344 · cache_create 860,144
+### S4 round 4 — wf_d34fdfce-3b6 (25 agent, 76,155 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:conventions | claude-opus-5-5 | 22 | 10,843 | 46 | 1,482,978 | 166 |
+| review:measurement | claude-opus-5-5 | 17 | 10,670 | 38 | 1,190,071 | 128 |
+| synthesize:report | claude-sonnet-5-5 | 3 | 8,116 | 6 | 122,284 | 49 |
+| review:bugs | claude-opus-5-5 | 12 | 7,287 | 28 | 722,573 | 88 |
+| ui:E15 | claude-sonnet-5-5 | 8 | 7,278 | 16 | 753,152 | 68 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,677 | 4 | 33,445 | 72 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,652 | 4 | 33,445 | 82 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,546 | 4 | 33,445 | 126 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,540 | 4 | 33,445 | 57 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,493 | 4 | 29,918 | 18 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,270 | 4 | 33,445 | 112 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,234 | 4 | 33,445 | 49 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 2,194 | 4 | 33,445 | 182 |
+| triage | claude-sonnet-5-5 | 2 | 2,100 | 4 | 33,657 | 20 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 1,876 | 4 | 33,445 | 36 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 1,143 | 4 | 33,446 | 50 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 1,142 | 4 | 33,445 | 66 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 1,036 | 4 | 33,445 | 46 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 1,007 | 4 | 33,445 | 48 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 966 | 4 | 33,446 | 47 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 885 | 4 | 29,732 | 6 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 842 | 4 | 33,483 | 7 |
+| machine:bash _acceptance/khoa-nguoi-ban-giao/ran | claude-haiku-5-5 | 2 | 524 | 4 | 33,445 | 172 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 486 | 4 | 33,488 | 6 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 348 | 4 | 29,800 | 7 |
+
+
+wall: 307s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| ui | 1 | 7,278 | 753,152 | 68 | 09:45:16 | 09:46:24 |
+| machine | 17 | 28,628 | 565,121 | 183 | 09:45:17 | 09:48:20 |
+| review | 3 | 28,800 | 3,395,622 | 166 | 09:46:15 | 09:49:00 |
+| chep-anh | 1 | 885 | 29,732 | 6 | 09:49:00 | 09:49:07 |
+| triage | 1 | 2,100 | 33,657 | 20 | 09:49:07 | 09:49:27 |
+| capture | 1 | 348 | 29,800 | 7 | 09:49:27 | 09:49:34 |
+| synthesize | 1 | 8,116 | 122,284 | 49 | 09:49:34 | 09:50:23 |
+
+- **claude-opus-5-5**: 3 agent · 51 calls · out 28,800 · in 112 · cache_read 3,395,622 · cache_create 264,424
+- **claude-sonnet-5-5**: 4 agent · 15 calls · out 17,842 · in 30 · cache_read 938,893 · cache_create 274,015
+- **claude-haiku-5-5**: 18 agent · 36 calls · out 29,513 · in 72 · cache_read 594,853 · cache_create 609,186
