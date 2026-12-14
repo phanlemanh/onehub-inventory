@@ -463,3 +463,30 @@ test("axe-sang-toi", async ({ page }, info) => {
   for (const file of drawn) expect(existsSync(file), `axe-sang-toi: thiếu ảnh ${file}`).toBe(true);
   expect(drawn.length).toBeGreaterThanOrEqual(6);
 });
+
+// ---- Proof pairs (chung-minh-man.md, «Ảnh cạnh màn mẫu») ----------------------------------------------------------
+// The handover screen beside the family's reference screen, members, for one person who opens both (company admin and
+// team lead) in one company, light, at each width. Drawn into the record only behind the capture flag.
+
+test("anh-canh-man-mau", async ({ page }, info) => {
+  test.skip(!process.env["KHOA_BAN_GIAO_ANH"], "pictures only behind KHOA_BAN_GIAO_ANH");
+  const c = await company(info, "canh", {
+    QT: ["CompanyAdmin", "TeamLead"],
+    LA: ["ListAgent"],
+    LC: ["ListAgent"],
+    BA: ["BuyerAgent"],
+  });
+  await keeps(c, "LA", 2, 1);
+  await lock(c, "QT", "LA");
+  mkdirSync(SHOTS, { recursive: true });
+  for (const [name, href, ready] of [
+    ["members", MEMBERS, locked(page)],
+    ["handover", HANDOVER, page.locator('[data-state="ready"]')],
+  ] as const) {
+    await signIn(page, c.p["QT"]!, href);
+    await expect(ready).toBeVisible();
+    const file = join(SHOTS, `${name}-${info.project.name}.png`);
+    await chupAnh(page, { path: file, fullPage: true });
+    expect(existsSync(file), `anh-canh-man-mau: thiếu ${file}`).toBe(true);
+  }
+});
