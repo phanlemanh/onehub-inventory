@@ -43,7 +43,7 @@ trước khi dựng.
   được tên và số theo lối của Hỏi-10, kết quả trên dòng L2 như L.
 - **AC-2 — Lịch sử vẫn đúng sau khi xoá.** (cross-layer) Given L là chủ nhà căn X, X có ba việc trong lịch sử, hai cuộc gọi
   chủ nhà có ghi chú, một dấu mở số ở hồ sơ căn và một ở màn Liên hệ · When T xoá tên và số của L · Then hồ sơ căn X phần
-  Chủ nhà còn đúng một dòng chủ nhà, đọc «Đã xoá theo yêu cầu», không số, không «Hiện số», không «…»; số dòng
+  Chủ nhà còn đúng một dòng chủ nhà, đọc «Xoá theo yêu cầu», không số, không «Hiện số», không «…»; số dòng
   `listing_owners`, `listing_events`, `owner_calls`, `owner_phone_reveals`, `contact_phone_reveals` của X và L không đổi,
   từng dòng giữ người làm và lúc làm; ghi chú cuộc gọi theo Hỏi-2; `POST /api/v1/contacts/lookup` với «0900 000 011» không
   trả L; «Ghi số chủ nhà» với «0900 000 011» tạo được liên hệ mới cho X.
