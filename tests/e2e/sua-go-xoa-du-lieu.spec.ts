@@ -637,7 +637,8 @@ test("anh-canh-man-mau", async ({ page }, info) => {
     await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
     await dungYen(page);
     const file = join(PAIRS!, `${name}-${info.project.name}.png`);
-    await chupAnh(page, { path: file, fullPage: true });
+    // The viewport, as row 13a took its pairs: a whole page of the Inventory screen at 360 runs past 500 KB.
+    await chupAnh(page, { path: file });
     expect(existsSync(file), `anh-canh-man-mau: thiếu ${file}`).toBe(true);
   }
 });
