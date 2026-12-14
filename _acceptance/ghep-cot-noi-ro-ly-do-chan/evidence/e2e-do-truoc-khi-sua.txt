@@ -1,0 +1,12 @@
+# Red before the fix: E4 case (2) (tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts) on lane p, src/modules/imports of main 72d79872, 2026-12-13 10:30Z
+✘  1 [1024] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:347:1 › ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column and writes nothing, «Bỏ cột», Áp (23.0s)
+✘  2 [1440] › tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts:347:1 › ghep cot noi ro (2): a company at 20 — blocked row, Áp names the column and writes nothing, «Bỏ cột», Áp (21.1s)
+Error: no blocked row for the refused column
+expect(locator).toBeVisible() failed
+Error: element(s) not found
+Error: no blocked row for the refused column
+expect(locator).toBeVisible() failed
+Error: element(s) not found
+2 failed
+
+# The same case on the fix: green in every grading run of the branch (rang/chay.sh E4).

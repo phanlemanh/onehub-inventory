@@ -9,6 +9,7 @@
 // readyToList on the locked row; without `via` (the grid) the move goes as before (Hỏi-3).
 import { z } from "zod";
 
+import { FLOOR_PRICE_MAX, FLOOR_PRICE_MIN } from "@/modules/contacts";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
@@ -25,6 +26,7 @@ import {
 } from "./inventory-read";
 import { eventsOf } from "./events";
 import { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES } from "./owner-call";
+import { writeFloorPrice } from "./floor-price-write";
 import { recordOwnerCall } from "./owner-calls";
 import { recordListingEvents } from "./record-events";
 import { readyToList, type ReadyCondition } from "./ready";
@@ -39,7 +41,13 @@ import {
 } from "./edit-rules";
 
 export type ListingsErrorCode =
-  DoorError | "not-found" | "bad-request" | "invalid" | "conflict" | "listing-not-ready";
+  | DoorError
+  | "not-found"
+  | "bad-request"
+  | "invalid"
+  | "conflict"
+  | "listing-not-ready"
+  | "floor-with-no-answer";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -49,6 +57,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   invalid: 400,
   conflict: 409,
   "listing-not-ready": 400,
+  "floor-with-no-answer": 400,
   "server-error": 500,
 };
 
@@ -142,6 +151,8 @@ const Change = z.discriminatedUnion("field", [
       closeDate: z.iso.date().optional(),
       details: z.object(DETAILS).strict().optional(),
       note: NOTE.optional(),
+      // Row 14b: the owner's floor, net to seller in whole đồng, saved with the call (AC-6).
+      floorPrice: z.number().int().min(FLOOR_PRICE_MIN).max(FLOOR_PRICE_MAX).optional(),
     })
     .strict(),
   // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
@@ -286,6 +297,13 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           return error("bad-request");
         }
         const change = input.change as ListingChange;
+        // Row 14b (AC-6): a floor is said in a call that was answered; refused before anything is written.
+        if (
+          change.field === "call" &&
+          change.outcome === "NoAnswer" &&
+          change.floorPrice !== undefined
+        )
+          return error("floor-with-no-answer");
         const door = await deps.door(req, actionOf(change));
         if (typeof door === "string") return error(door);
         const at = (deps.now?.() ?? new Date()).toISOString();
@@ -397,9 +415,16 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
               ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
             }),
           );
-          // Row 14a: the call last, in the same transaction as the change and its events.
-          if (change.field === "call")
-            await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
+          // Row 14a: the call last, in the same transaction as the change and its events; row 14b: the floor said in
+          // it right after, so a failure of either rolls the whole save back.
+          if (change.field === "call") {
+            const call = await recordOwnerCall(c, id, {
+              outcome: change.outcome,
+              note: change.note ?? null,
+            });
+            if (change.floorPrice !== undefined)
+              await writeFloorPrice(c, { listingId: id, call, netAmount: change.floorPrice });
+          }
           return { kind: "saved", listing: l };
         });
         switch (outcome.kind) {

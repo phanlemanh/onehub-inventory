@@ -35,6 +35,8 @@ import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   buildCall,
   callHead,
+  callTabs,
+  compareSide,
   lastCallLine,
   resultColumns,
   RESULT_ROW_MIN,
@@ -44,6 +46,10 @@ import {
   type CallProblem,
 } from "./call-mode-rules";
 import { leaveCallMode } from "./call-mode-store";
+import { CompareCompact } from "./compare-compact";
+import { COMPARE_COPY } from "./compare-copy";
+import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
+import { CompareTab } from "./compare-tab";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS, type CallChoice } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
 
@@ -125,6 +131,13 @@ export function CallMode({
   const width = useWidth(root);
   const lease = listing.transaction === "lease";
   const fees = useFeeItems(!lease);
+  // Row 14b: «So giá» on a sale only; its two reads made once here, shared by the tab and the compact view.
+  const tabs = callTabs(lease ? "lease" : "sale");
+  const comparing = tabs.includes("compare");
+  const reads: CompareReads = {
+    comparables: useComparables(listing.id, comparing && readsHistory),
+    floors: useFloorPrices(listing.id, comparing && readsHistory),
+  };
   const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
   const load: Load = readsHistory ? read : NO_HISTORY;
   const [draft, setDraft] = useState<CallDraft>(() => ({
@@ -135,6 +148,7 @@ export function CallMode({
     closeDate: vnDay(now()),
     answers: {},
     note: "",
+    floor: "",
   }));
   const [calc, setCalc] = useState<CalcState | null>(null);
   const [tab, setTab] = useState("price");
@@ -160,6 +174,7 @@ export function CallMode({
     draft.outcome !== null ||
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
+    draft.floor.trim() !== "" ||
     draft.price !== startPrice;
 
   const back = () => {
@@ -278,6 +293,8 @@ export function CallMode({
 
   const priceRead = readPrice(draft.price);
   const columns = width === 0 ? 2 : resultColumns(width);
+  // Row 14b (AC-1): a two-column panel sets the compact «So giá» beside «Tính giá».
+  const beside = comparing && compareSide(width);
   const lastCall = load.state === "ready" ? (load.body.calls?.[0] ?? null) : null;
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
@@ -459,31 +476,42 @@ export function CallMode({
             ) : null}
           </TabsTrigger>
           <TabsTrigger value="history">{w("ListingHistory")}</TabsTrigger>
+          {comparing ? (
+            <TabsTrigger value="compare" data-call-tab="compare">
+              {COMPARE_COPY.tab}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
         <TabsContent value="price" keepMounted>
-          {calcNow ? (
-            <CallCalc
-              price={draft.price}
-              onPrice={(text) => change({ price: text })}
-              calc={calcNow}
-              onCalc={setCalc}
-              items={fees}
-              lease={lease}
-              wide={width >= RESULT_ROW_MIN}
-              w={w}
-            />
-          ) : (
-            <CallCalc
-              price={draft.price}
-              onPrice={() => undefined}
-              calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
-              onCalc={() => undefined}
-              items={fees}
-              lease={lease}
-              wide={false}
-              w={w}
-            />
-          )}
+          <div
+            data-slot="call-price-panel"
+            className={beside ? "grid grid-cols-2 items-start gap-6" : "flex flex-col gap-4"}
+          >
+            {calcNow ? (
+              <CallCalc
+                price={draft.price}
+                onPrice={(text) => change({ price: text })}
+                calc={calcNow}
+                onCalc={setCalc}
+                items={fees}
+                lease={lease}
+                wide={!beside && width >= RESULT_ROW_MIN}
+                w={w}
+              />
+            ) : (
+              <CallCalc
+                price={draft.price}
+                onPrice={() => undefined}
+                calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
+                onCalc={() => undefined}
+                items={fees}
+                lease={lease}
+                wide={false}
+                w={w}
+              />
+            )}
+            {beside ? <CompareCompact reads={reads} w={w} /> : null}
+          </div>
         </TabsContent>
         <TabsContent value="missing" keepMounted>
           <CallMissing
@@ -505,6 +533,17 @@ export function CallMode({
         <TabsContent value="history" keepMounted>
           <HistoryContent load={load} retry={retry} w={w} many={many} />
         </TabsContent>
+        {comparing ? (
+          <TabsContent value="compare" keepMounted>
+            <CompareTab
+              reads={reads}
+              floorDraft={draft.floor}
+              onFloorDraft={(text) => change({ floor: text })}
+              locked={draft.outcome === "no-answer"}
+              w={w}
+            />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       <RecordFoot>
