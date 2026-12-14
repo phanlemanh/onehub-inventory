@@ -29,6 +29,7 @@ import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
@@ -63,7 +64,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
-const API_CELLS = 192;
+// Row 18b: + 2 doors (POST /api/v1/contacts/[id]/erase and DELETE /api/v1/listings/[id]) × 4 roles — 8; counted
+// again after #306 and #315 merge.
+const API_CELLS = 200;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -143,6 +146,11 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
+  // Row 18b: removing a listing created by mistake (its own handler, not listings-http).
+  const removeListing = createRemoveListingHandler({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
@@ -396,6 +404,22 @@ async function apiWorld(suffix: string) {
         return contacts.remove(
           req(`${contactsAt}/${NO_CONTACT}`, "DELETE", undefined, cookie),
           NO_CONTACT,
+        );
+      // Row 18b: a contact and a listing nobody has — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/contacts/[id]/erase":
+        return contacts.erase(
+          req(
+            `${contactsAt}/${NO_CONTACT}/erase`,
+            "POST",
+            { version: 1, requestedOn: "2026-12-01" },
+            cookie,
+          ),
+          NO_CONTACT,
+        );
+      case "DELETE /api/v1/listings/[id]":
+        return removeListing(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 1 }, cookie),
+          NO_LISTING,
         );
       case "POST /api/v1/contacts/[id]/merge":
         return contacts.merge(
