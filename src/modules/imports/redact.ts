@@ -68,7 +68,8 @@ const ACCOUNT = new RegExp(`(?<![\\d])\\d(?:${SEP}\\d){8,}(?![\\d])`, "gu");
 // A capitalised word, in title case or in capitals.
 const WORD = "\\p{Lu}[\\p{L}\\p{M}]*";
 const cased = (w: string) => [w, w[0]!.toUpperCase() + w.slice(1)];
-const escape = (w: string) => w.replace(/[.]/g, "\\.");
+// Every regex metacharacter, the backslash first among them, so a word of the list is matched as written.
+const escape = (w: string) => w.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const AFTER_HONORIFIC = new RegExp(
   `(?<![\\p{L}])((?:${[...HONORIFICS.flatMap(cased), ...SHORT_HONORIFICS.flatMap(cased).map(escape)].join("|")})\\s*)` +
     `${WORD}(?:\\s+${WORD}){0,2}(?![\\p{L}])`,
