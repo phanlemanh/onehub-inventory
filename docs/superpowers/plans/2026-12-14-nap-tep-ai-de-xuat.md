@@ -18,8 +18,10 @@ học sẵn có.
 **Spec:** `docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md` · hợp đồng
 `_acceptance/nap-tep-ai-de-xuat/contract.md` (đã duyệt 14/12) · tiêu chí đo `_acceptance/nap-tep-ai-de-xuat/evals.yaml`.
 
-**Gốc mã:** đỉnh `629728a` của PR #310. Chưa viết mã trước khi #310 gộp vào `main` và Gate 1.5 được duyệt. Gộp xong:
-gộp `main` vào nhánh, so lại các chỗ trỏ dòng của kế hoạch. Đổi kế hoạch thì ghi một dòng `fix` vào sổ quyết định.
+**Gốc mã:** đỉnh `629728a` của PR #310. #310 đã gộp vào `main` (`f78a74f7`, 14/12) và `main` đã gộp vào nhánh này
+(`a66efe6c`). Đối chiếu: không tệp nào của `src/modules/imports`, `src/ai`, `src/app/api/v1/imports`, màn nhap-tep,
+`company-config/rules.ts`, `evals`, `architecture/modules.yaml` và ba bài kiểm kế hoạch trỏ tới khác giữa `629728a` và
+`f78a74f7`, nên mọi chỗ trỏ dòng của kế hoạch còn đúng. Chưa viết mã trước khi Gate 1.5 được duyệt.
 
 ## Global Constraints
 
