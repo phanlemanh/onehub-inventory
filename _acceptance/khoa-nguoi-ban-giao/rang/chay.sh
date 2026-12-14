@@ -69,7 +69,7 @@ case "${1:-}" in
   E13) V src/modules/identity/admin-log-khoa.test.ts && VDB "$MAIN" -t "nhat-ky-bon-dong" ;;
   E14) VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       && VDB "$MAIN" "$BREAK" -t "cach-ly-ban-giao|pha-thu-ban-giao-moi-san" ;;
-  E16) SHOTS_DIR="$PWD/_acceptance/khoa-nguoi-ban-giao/evidence" PWDB --grep "axe-sang-toi" ;;
+  E16) KHOA_BAN_GIAO_ANH=1 PWDB --grep "axe-sang-toi" ;;
   E19) node "$DIR/e19.mjs" . ;;
   *) echo "chay.sh: không có eval '${1:-}'" >&2; exit 2 ;;
 esac

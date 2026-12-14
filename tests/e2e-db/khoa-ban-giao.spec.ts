@@ -12,8 +12,9 @@
 //   o-chon-bo-nguoi-khoa (E10b) — the two choice fields hold exactly the working list agents and the working members;
 //     a person locked after a first look is gone from both.
 //   hoan-tac-tren-man (E12) — after one unit changed keeper, the undo reports one kept item and the row comes back.
-//   axe-sang-toi (E16) — no serious axe finding in each state, light and dark, and every picture E15 reads is drawn
-//     into SHOTS_DIR (default _acceptance/khoa-nguoi-ban-giao/evidence).
+//   axe-sang-toi (E16) — no serious axe finding in each state, light and dark, and every picture E15 reads is drawn:
+//     into the record's evidence/ when the grading round sets KHOA_BAN_GIAO_ANH (the capture flag the record guard of
+//     tests/e2e-db/canh-ho-so.ts reads), else under .acceptance-runs/.
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -38,7 +39,9 @@ const UNDO = "Hoàn tác bàn giao";
 const LISTINGS_TO = "Người nhận căn";
 const CONTACTS_TO = "Người nhận khách";
 const FORBIDDEN = "Không đủ quyền";
-const SHOTS = process.env["SHOTS_DIR"] ?? join("_acceptance", "khoa-nguoi-ban-giao", "evidence");
+const SHOTS = process.env["KHOA_BAN_GIAO_ANH"]
+  ? join("_acceptance", "khoa-nguoi-ban-giao", "evidence")
+  : join(".acceptance-runs", "khoa-nguoi-ban-giao", "anh");
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -222,7 +225,9 @@ test("nut-theo-vai", async ({ page }, info) => {
   await lock(c, "AD", "LB");
   for (const who of ["LA", "BA", "TL"]) {
     await signIn(page, c.p[who]!, MEMBERS);
-    await expect(page.locator("[data-state]").first()).toBeVisible();
+    await expect(
+      page.locator('[data-state="ready"], [data-state="forbidden"]').first(),
+    ).toBeVisible();
     for (const action of [LOCK, UNLOCK])
       await expect(
         page.getByRole("button", { name: new RegExp(`^${action} · `) }),
