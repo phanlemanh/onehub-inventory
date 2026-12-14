@@ -83,3 +83,30 @@ evals:
     paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/imports-http.ts, src/modules/imports/store.ts, src/modules/imports/server.ts, src/app/api/v1/imports/**, src/modules/company-config/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-1: cột ba tầng để ngỏ mới được gửi, đọc từ cột thật của Postgres qua cửa thật (khối b của tests/db/nap-tep-ai-de-xuat.db.test.ts). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-1; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/imports-http.ts, src/modules/imports/store.ts, src/modules/imports/server.ts, src/app/api/v1/imports/**, src/modules/company-config/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-4: rào đọc lớp riêng thật của sàn: trường riêng thứ 21 bị bỏ, thứ 20 giữ (khối f). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-4; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
+    paths: [src/modules/imports/suggest.ts, src/modules/imports/imports-http.ts, src/modules/imports/store.ts, src/modules/imports/server.ts, src/app/api/v1/imports/**, src/modules/company-config/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-5: từ chối, lỗi, quá giờ, sai khuôn và không có khoá đều trả 200 với danh sách rỗng, đúng một dòng nhật ký không mang chữ của tệp (khối c, d). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-5; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
