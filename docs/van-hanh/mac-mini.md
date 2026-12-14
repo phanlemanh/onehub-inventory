@@ -25,6 +25,7 @@ Hai vai:
 | Công cụ    | Node 24, git, Docker Desktop, Python 3.15 và bash 5 của Homebrew, PyYAML 6.0.4, Chromium     |
 | Không có   | phiên `gh` đăng nhập, và mọi khoá GitHub; mini chỉ đọc kho công khai bằng `git fetch origin` |
 | Mã hoá đĩa | FileVault bật                                                                                |
+| Chủ máy    | Máy cá nhân của chủ kho, như Mac Studio; không có quản lý thiết bị của công ty               |
 
 ## Kết nối
 
