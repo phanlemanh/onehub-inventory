@@ -14,7 +14,8 @@ counted() {
   local out rc=0
   out="$(mktemp "${TMPDIR:-/tmp}/khoa-ban-giao.XXXXXX")"
   "$@" 2>&1 | tee "$out" || rc=$?
-  if [ "$rc" = 0 ] && ! grep -Eq 'Tests +[0-9]+ passed' "$out"; then
+  # The summary line carries colour codes; read it with them taken out.
+  if [ "$rc" = 0 ] && ! sed $'s/\x1b\\[[0-9;]*m//g' "$out" | grep -Eq 'Tests +[0-9]+ passed'; then
     echo "chay.sh: bộ lọc không ra ca nào — $*" >&2
     rc=1
   fi
