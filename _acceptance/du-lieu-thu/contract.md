@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: draft
+status: approved
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/du-lieu-thu/design.md
