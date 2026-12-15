@@ -122,10 +122,11 @@ evals:
   # Added after round 2 (S4-r2), with the owner's new Gate 1: the browser suite runs 32 to 35 minutes on the Studio and
   # the kit's default watch is 30. In kit 3.7.0 a command gets a longer watch only from a test or script eval with the
   # same cmd, so this eval carries `long_running` for the suite string the kit already runs; it adds no new command.
+  # The command is named by its config key (round 7): written out, the report had no source for it and Gate 2 refused it.
   - id: E13
     criterion: AC-3
     executor: script
-    cmd: DATABASE_URL= make e2e
+    cmd: config:executors.script.e2e
     long_running: 50
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Nạp tệp với dòng «Máy đoán»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

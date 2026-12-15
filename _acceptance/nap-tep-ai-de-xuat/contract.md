@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: verified
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md
@@ -70,6 +70,7 @@ hôm nay; cửa `suggest` dùng chính hành động ấy.
 - Bước xin đồng ý, cảnh báo dữ liệu, đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025 — chủ kho bỏ ngày 09/12.
 - AI ở dán khối vào lưới (Thêm căn trên lưới) và ở bước Giá trị và mã — không thuộc lát này.
 - Giới hạn số lời gọi theo sàn hay theo ngày ở máy chủ — màn gọi một lần mỗi tệp; hạn mức máy chủ để sau khi có số đo thật.
+- Bảng giá trị ký tự số của luật che dừng ở Unicode 17 — ký tự số của bản mới hơn được đọc là chữ số 0, nên dãy chứa nó vẫn bị che nhưng có thể mang nhãn «[STK]» thay vì «[SĐT]»; nếu bản sau thêm ký tự có giá trị từ 10 trở lên thì dãy có thể bị đọc ngắn hơn thật (323 ký tự mới của Unicode 18 không có ký tự nào như vậy). Cập nhật bảng thuộc hàng sau đợt về bộ sinh `unicode-numerals.ts`.
 
 ## Notes
 
