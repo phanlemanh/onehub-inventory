@@ -1,18 +1,17 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-ai-de-xuat
-verdict: REJECT
+verdict: PENDING-JUDGMENT
 failed_evals: []
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a6ce6d49750e2312909f73857feb2cfb2ae16398
+verified_commit: 56094a74a3eeabc8a7e2b9bff04426095a9e371f
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-ai-de-xuat
-
-Vòng 5. Mọi lệnh máy đều xanh, nhưng người rà soát tìm thấy hai lỗi trong hợp đồng (AC-2, mức high) ở luật che số: các chữ số \p{No} như ❶ ➊ ⓵ ⓿ ⑴ ⒈ không được che. Số điện thoại viết bằng các ký tự đó đi tới AI nguyên văn. Đây là dữ liệu cá nhân, nên theo ADR-0056 nó chặn vòng này. Chi tiết nằm ở review-findings.md.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -22,7 +21,7 @@ Vòng 5. Mọi lệnh máy đều xanh, nhưng người rà soát tìm thấy ha
 | E4 | AC-7 | script | PASS (mang từ vòng 1) |
 | E5 | AC-8 | test | PASS |
 | E7 | AC-3 | ui-check | PASS |
-| E8 | AC-8 | judgment | PASS (đề xuất của hội đồng, chờ người) |
+| E8 | AC-8 | judgment | PENDING (hội đồng đề xuất PASS, chờ người chốt) |
 | E9 | AC-3 | script | PASS |
 | E10 | AC-1 | script | PASS (mang từ vòng 1) |
 | E11 | AC-4 | script | PASS (mang từ vòng 1) |
@@ -34,144 +33,131 @@ không chạy theo hồ sơ: E6
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-ai-de-xuat-E1-r5
+  run_id: minted-nap-tep-ai-de-xuat-E1-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T06:31:28Z
+  verified_at: 2026-12-15T07:48:54Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E1
-    chạy 1 lần, qua 1 lần, không phương sai
+    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E1 — 1 lần chạy, 1 đạt.
 
 - eval: E2
-  run_id: minted-nap-tep-ai-de-xuat-E2-r5
+  run_id: minted-nap-tep-ai-de-xuat-E2-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T06:31:28Z
+  verified_at: 2026-12-15T07:48:54Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E2
-    chạy 1 lần, qua 1 lần, không phương sai
+    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E2 — 1 lần chạy, 1 đạt.
 
 - eval: E3
-  run_id: minted-nap-tep-ai-de-xuat-E3-r5
+  run_id: minted-nap-tep-ai-de-xuat-E3-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T06:31:28Z
+  verified_at: 2026-12-15T07:48:54Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E3
-    chạy 1 lần, qua 1 lần, không phương sai
+    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E3 — 1 lần chạy, 1 đạt.
+
+- eval: E5
+  run_id: minted-nap-tep-ai-de-xuat-E5-r6
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
+  verified_at: 2026-12-15T07:48:54Z
+  output: |
+    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E5 — 1 lần chạy, 1 đạt.
+
+- eval: E7
+  run_id: minted-nap-tep-ai-de-xuat-E7-r6
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-15T07:48:54Z
+  screenshot: evidence/E7-step1.png
+  observed: |
+    may-doan-1440-light: step Ghép cột, «Còn 2 câu». Row Giá chào (tie): «Cần người» + question, then outlined neutral badge «Máy đoán», one reason line (Diện tích — số từ 38 đến 52 có phần lẻ...), buttons «Là Diện tích» (first) and «Là Giá chào» (the two field-name buttons, per decision). Row Pháp lý: «Máy đoán» badge, reason, «Đúng»/«Không phải». Custom-field block open: Hg shows «Máy đoán» + «Hướng — Đông, Tây, Nam...» + Đúng/Không phải; Phí QL shows «Trường riêng «Phí quản lý» · Số — ...» + Đúng/Không phải (name and type suggested). Text legible.
+    may-doan-1024-dark: same content in dark, columns wrapped narrower, «Còn 2 câu» badge below the subtitle, rows on dark tinted ground, badge and button text readable.
+    dung-1440-light: after pressing the guess on the tie row, Diện tích is now «Máy sửa / người chốt / Cột 2», Giá chào «Tệp không có», «Còn 1 câu» (down from 2); Pháp lý still asked; Phí QL row now «Số · lưu tên «Phí quản lý»» (Đúng pressed, guess line gone); rows above did not shift. (A sticky header strip appears mid-image: full-page capture artifact.)
+    dung-1024-dark: same state in dark, «Còn 1 câu», readable.
+    cua-loi-1440-light and 1024-light: guess door failing: step identical to the three-tier draw: «Còn 2 câu», rows Giá chào with «Đúng» / «Là Diện tích» (no Máy đoán badge), Pháp lý with Đúng/Không phải, no «Máy đoán» line, no notice strip, collapsed blocks «15 thông tin...» and «3 cột giữ làm trường riêng...».
+    vs design-pass dung-canh: same layout and placement of reason line and buttons; the «Máy đoán» mark is a neutral outlined badge rather than the pink one in the picture (owner decision d-20261214T215042Z-45), the tie row has the two field-named buttons with the guess first (AC-3, Hỏi-3), and the Pháp lý row keeps Đúng/Không phải as in the picture. No contradiction with Expected.
+  network_observed: n-a (driver)
+
+- eval: E9
+  run_id: minted-nap-tep-ai-de-xuat-E9-r6
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.khuon
+  verified_at: 2026-12-15T07:48:54Z
+  output: |
+    3 tệp giao diện ngoài bản đồ
+
+- eval: E13
+  run_id: minted-nap-tep-ai-de-xuat-E13-r6
+  exit_code: 0
+  baseline: n-a
+  verifier: không có nguồn
+  verified_at: 2026-12-15T07:48:54Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E4
   run_id: minted-nap-tep-ai-de-xuat-E4-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
-
-- eval: E5
-  run_id: minted-nap-tep-ai-de-xuat-E5-r5
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T06:31:28Z
-  output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E5
-    chạy 1 lần, qua 1 lần, không phương sai
-
-- eval: E7
-  run_id: minted-nap-tep-ai-de-xuat-E7-r5
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-15T06:31:28Z
-  screenshot: evidence/E7-may-doan-1440-light.png
-  observed: |
-    E7-may-doan-1440-light: buoc Ghep cot, «Còn 2 câu». Dong «Giá chào» (hoa gia tri) co huy hieu «Cần người», cau hoi «Giá trị hợp cả Giá chào và Diện tích», dau «Máy đoán» (huy hieu vien trung tinh), mot cau ly do «Diện tích — Số từ 38 đến 52 có phần lẻ, giống diện tích m2», hai nut «Là Diện tích» (dung dau, may doan) va «Là Giá chào» mang ten truong. Dong «Pháp lý»: «Máy đoán» + ly do + «Đúng»/«Không phải». Phan 3 cot giu lam truong rieng: Hg «Chữ», Phí QL «Số» va dong «Trường riêng «Phí quản lý» · Số — Số tiền đóng mỗi tháng» kem «Đúng»/«Không phải»; ten va kieu de xuat co mat. Chu doc ro.
-    E7-may-doan-1024-dark: cung noi dung o 1024 toi, bo cuc xep dong, dau «Máy đoán» vien trung tinh, chu sang tren nen toi doc duoc, nut du ba dong.
-    E7-dung-1440-light: sau khi bam «Là Diện tích» o dong hoa va «Đúng» o Phí QL: «Còn 1 câu» (giam tu 2); Diện tích = «Cột 2» (nguon: nguoi chot), Giá chào = «Tệp không có»/Giữ nguyên; dong Pháp lý van cho tra loi; dong Phí QL chuyen sang «Số · lưu tên «Phí quản lý»» khong con nut. Cac hang da ve giu vi tri.
-    E7-dung-1024-dark: tuong tu o 1024 toi, «Còn 1 câu», Diện tích chot Cột 2, chu doc duoc.
-    E7-cua-loi-1440-light / 1024-light: khach gia loi → buoc nhu ba tang: «Còn 2 câu», dong Giá chào va Pháp lý chi co cau hoi + «Đúng»/«Là Diện tích»/«Không phải», KHONG co «Máy đoán», KHONG co dai bao loi.
-    Khop Expected; khac anh duyet dung-canh chi o huy hieu «Máy đoán» (vien trung tinh theo quyet dinh chu kho) — dung nhu step 4 neu.
-  network_observed: n-a (driver)
-  output: |
-    Spec đã qua: dấu «Máy đoán» + lý do, nút đầu là nút máy đoán, trường riêng có kiểu đề xuất, vị trí hàng không nhảy, axe nghiêm trọng/critical rỗng ở sáng và tối tại 1440 và 1024, bấm «Đúng» giảm «Còn 2 -> Còn 1», cửa lỗi không có [data-source=may-doan] và không role=alert.
-    Lưu ý: ảnh E7-dung full-page có thanh đầu trang dính bị chụp giữa trang, nhiễu của fullPage capture, không ảnh hưởng nội dung.
-
-- eval: E9
-  run_id: minted-nap-tep-ai-de-xuat-E9-r5
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.khuon
-  verified_at: 2026-12-15T06:31:28Z
-  output: |
-    3 tệp giao diện ngoài bản đồ
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E10
   run_id: minted-nap-tep-ai-de-xuat-E10-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E11
   run_id: minted-nap-tep-ai-de-xuat-E11-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E12
   run_id: minted-nap-tep-ai-de-xuat-E12-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
-- eval: E13
-  run_id: minted-nap-tep-ai-de-xuat-E13-r5
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-nap-tep-ai-de-xuat-SUITE-make_check-r6
   exit_code: 0
-  baseline: n-a
-  verifier: không có nguồn
-  verified_at: 2026-12-15T06:31:28Z
-  output: |
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+  verified_at: 2026-12-15T07:48:54Z
+
+- cmd: npm run build
+  run_id: minted-nap-tep-ai-de-xuat-SUITE-build-r6
+  exit_code: 0
+  verified_at: 2026-12-15T07:48:54Z
 
 ### Judgment
 
 - eval: E8
-  judged_by: hội đồng ba góc nhìn (panel giữ nguyên từ round 3 — inputs không đổi, không chấm lại; rationale xem round đó)
+  judged_by: hội đồng ba lăng kính (giữ nguyên từ round 3)
   proposal: PASS
+  rationale: panel giữ nguyên từ round 3 — inputs không đổi, không chấm lại; rationale xem round đó.
+  panel giữ nguyên từ round 3 — inputs không đổi, không chấm lại; rationale xem round 3.
   votes:
     - domain-correctness: PASS (r3)
     - operational-feasibility: PASS (r3)
     - spec-alignment: PASS (r3)
   human_override:  # chi nguoi ghi
-
-### Lệnh suite (hồi quy)
-
-- cmd: make check
-  run_id: minted-nap-tep-ai-de-xuat-SUITE-make_check-r5
-  exit_code: 0
-  verified_at: 2026-12-15T06:31:28Z
-
-- cmd: npm run build
-  run_id: minted-nap-tep-ai-de-xuat-SUITE-build-r5
-  exit_code: 0
-  verified_at: 2026-12-15T06:31:28Z
 
 ## Known limits
 
@@ -181,9 +167,9 @@ không chạy theo hồ sơ: E6
 
 carried tu round 3 — baseline khong do lai round nay
 
-Eval không-phân-biệt (pass trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature):
+Eval không-phân-biệt (xanh cả trên HEAD lẫn baseline): E9 (lệnh chấm khuôn thiết kế). Cần viết lại để khẳng định hành vi mới, hoặc xác nhận là regression-guard có chủ ý.
 
-- E9 (`design-floor-khuon.mjs --kiem`): cần viết lại để assert hành vi mới, hoặc xác nhận là regression-guard có chủ ý. Round này baseline không đo lại, nên ghi `baseline: n-a`.
+Lệnh suite xanh-cả-hai-phía là regression-guard bình thường, không liệt kê.
 
 ## Variance
 
@@ -191,5 +177,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 4: REJECT — luật che số còn sót các dạng chữ số Unicode (xem commit ff84e2f11); đã sửa ở a59896365 và a6ce6d497.
-Round 5: REJECT — mọi eval máy xanh, nhưng còn hai lỗi in-contract mức high ở redact.ts (chữ số \p{No} như ❶ ➊ ⓵ ⓿ ⑴ ⒈ không được che, AC-2). Quay lại bước sửa với bài sinh phủ cả lớp.
+Round 1: E4, E10, E11, E12 pass (carried from here).
+Round 6: E1, E2, E3, E5, E7, E9, E13 and suite commands pass on commit 56094a74a; E8 panel carried from round 3, awaiting a human decision.

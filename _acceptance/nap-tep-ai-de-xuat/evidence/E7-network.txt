@@ -1,1 +1,1 @@
-driver: playwright test (tests/e2e-db/nap-tep-ai.spec.ts); no separate network reader. Run log: 4 passed, gac-hydration 0 canh bao, exit 0. WebServer log only idle-DB-connection close notices.
+driver: playwright spec (no network reader); WebServer log only showed idle-connection close notices; no failed app requests reported

@@ -1,22 +1,45 @@
 ## Trong hợp đồng
 
-- **Some digit forms that the declared threat model covers are still not masked, and a phone mixing them with 0-9 leaks its ASCII digits** — `src/modules/imports/redact.ts:84` · high · AC: AC-2
-  asAsciiDigit turns a \p{N} character into an ASCII digit only when NFKC gives a single 0-9 or the character is \p{Nd}. Many characters whose Unicode numeric value is a single digit have no single-digit NFKC form and are \p{No}, not \p{Nd}. These are: dingbat circled and negative circled digits (❶-❾ U+2776, ➀-➈ U+2780, ➊-➒ U+278A), double-circled digits (⓵-⓽ U+24F5), negative circled zero (⓿ U+24FF), parenthesized digits (⑴ U+2474) and digit-full-stop forms (⒈ U+2488). Each of them comes back unchanged. Section 4 of the design doc, «Mô hình đe doạ của luật che số», puts «mọi ký tự có giá trị một chữ số 0–9 theo Unicode … chữ số trong vòng tròn» in scope, so these cases are in-contract leaks, not owner questions. I checked them with a probe run against redactCell. «⓿❾⓿⓿⓿⓿⓿⓿❶❷», «STK ➊➋➌➍➎➏➐➑➒» and «STK ⑴⑵⑶⑷⑸⑹⑺⑻⑼» come out exactly as they went in. «0900 ❶❷❸ 0012» also comes out unchanged, which is worse. DIGIT_RUN treats ❶❷❸ as separators (NOT_LETTER_OR_DIGIT), so only 8 ASCII digits are counted. That is below the 9-digit phone minimum and below the account minimum, so the ASCII groups 0900 and 0012 of a 10-digit phone are sent to the LLM in clear. This is the fifth round in a row of the same leak class (a number escaping the mask). It is personal data, so under ADR-0056 it blocks the round. A whole-class fix is needed rather than another listed form. Either map every \p{N} character with a single-digit numeric value (for example from a table of the No ranges 2460-24FF, 2776-2793 and 1F100-1F10A), or decide that an unconverted \p{N} character counts as a digit when DIGIT_RUN measures a number.
-- **Some characters that count as a digit 0-9 in Unicode still get through the masking rule, although the threat model says they are covered** — `src/modules/imports/redact.ts:85` · high · AC: AC-2
-  The redaction rule's threat model is written in two places: the comment at redact.ts:77-80 and design doc §4 (docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md). It promises to mask every character whose Unicode value is a single digit 0-9, circled digits included. The fix only finds them through `asAsciiDigit`, which tries two checks: NFKC turns the character into one ASCII digit, or the character is `\p{Nd}`. Many `\p{No}` characters with Numeric_Value 0-9 pass neither check, so `asAsciiDigit` returns them unchanged. DIGIT_RUN never sees them and the whole number goes to the column-guess model as written. Reproduced on HEAD a6ce6d497 with a temporary vitest file, deleted afterwards: - `redactCell("⓿❾⓿⓿⓿⓿⓿⓿❶❷")` returns `"⓿❾⓿⓿⓿⓿⓿⓿❶❷"` (a phone 0900000012, not masked). - `"➊➋➌➍➎➏➐➑➒"` comes back unchanged. - `"⓵⓶⓷⓸⓹⓺⓻⓼⓽"` comes back unchanged. - `"⑴⑵⑶⑷⑸⑹⑺⑻⑼"` (NFKC gives "(1)", not one digit) comes back unchanged. - `"⒈⒉⒊…"` and `"🄁🄂🄃…"` come back unchanged. Affected ranges: U+2776–277F (❶–❿ dingbat negative circled), U+2780–2789 (➀ sans-serif circled), U+278A–2793 (➊ negative sans-serif circled), U+24F5–24FE (⓵ double circled), U+24FF (⓿), U+2474–247C (⑴ parenthesized), U+2488–2490 (⒈ digit with full stop), U+1F100–1F10A (🄀 digit with comma). By design doc §4 these are in scope, so this is a leak to fix and not a question for the owner: personal data, the same leak class for the fifth round in a row (AC-2, SP invariant 3). The generated test in tests/nap-tep-ai-de-xuat.test.ts does not catch it because its `CIRCLED` form uses only ⓪–⑨ (U+24EA, U+2460–2468), which NFKC already maps to ASCII digits. Fix: map the `\p{No}` single-digit ranges with an explicit table, or narrow the threat-model wording to what the code really reads. Then add these forms to `forms` in the generated test.
-
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The generated test draws only the circled digits that NFKC already maps, so it cannot see the forms the rule misses**
+- **Comment on the number-reading rule still calls «½» a sign that is dropped**
+  Người dùng thấy gì: Người dùng không thấy gì khác: việc che số tài khoản vẫn chạy đúng. Chỉ là một dòng ghi chú cho người sửa mã về sau còn nói sai về ký tự «½».
+  Căn cứ: Không ảnh hưởng người dùng, không mất hay lộ dữ liệu, và sửa một dòng ghi chú rất rẻ khi có dịp.
+  file: `src/modules/imports/redact.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **The 536-line numeral table has no committed generator, only a written recipe**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng hiện nay. Về sau, khi chuẩn Unicode đổi, người bảo trì có thể khó dựng lại đúng bảng ký tự số dùng để che số tài khoản.
+  Căn cứ: Chỉ là rủi ro bảo trì về sau, không mất hay lộ dữ liệu hôm nay, và bài kiểm tra đếm sẽ báo khi bảng lệch.
+  file: `src/modules/imports/unicode-numerals.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **The test's value oracle reads the same table as the code under test, despite its comment**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng: số tài khoản vẫn được che. Chỉ là một bài kiểm tra tự đối chiếu với bảng của chính nó nên khó bắt lỗi giá trị bị đổi chỗ.
+  Căn cứ: Không gây lộ dữ liệu, chỉ làm bài kiểm tra yếu hơn lời mô tả của nó, và sửa sau không tốn kém.
+  file: `tests/nap-tep-ai-de-xuat.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Shape 2 (fixture/oracle not independent of the reader): the expected numeral values are read from the rule's own table**
+  Người dùng thấy gì: Người dùng không thấy khác biệt và không có dữ liệu người nào bị lộ. Chỉ có phần khẳng định «đọc đúng giá trị số» chưa được kiểm bằng nguồn độc lập.
+  Căn cứ: Hậu quả nhẹ: không mất hay lộ dữ liệu, chỉ là độ tin cậy của bài kiểm tra, và có thể bổ sung vài giá trị ghim tay về sau.
+  file: `tests/nap-tep-ai-de-xuat.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **The generated test draws only the circled digits that NFKC already maps, so it cannot see the forms the rule misses (r5 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra tự động chỉ thử một phần các kiểu chữ số lạ, nên có thể báo xanh dù còn kiểu số điện thoại lọt ra ngoài. Người dùng không thấy gì trực tiếp, nhưng rủi ro lộ số bị che giấu khỏi phép đo.
   Căn cứ: Lỗi này nằm ở bài kiểm tra chứ không làm lộ thêm dữ liệu so với lỗi che số đã nêu riêng; nếu lỗi che số được sửa thì phần còn lại chỉ là độ tin cậy của phép đo và có thể ghi nhận.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5: tuyên quét LỚP «mọi ký tự có giá trị chữ số 0–9 theo Unicode» nhưng bảng dạng chữ số là danh sách điểm viết tay, nên ❶ và ➊ vẫn lọt mà bài sinh không thấy**
+- **Hình dạng 5: tuyên quét LỚP «mọi ký tự có giá trị chữ số 0–9 theo Unicode» nhưng bảng dạng chữ số là danh sách điểm viết tay, nên ❶ và ➊ vẫn lọt mà bài sinh không thấy (r5 · tệp đã đổi)**
   Người dùng thấy gì: Phép kiểm tra tự động tuyên bố phủ mọi kiểu chữ số nhưng thực tế chỉ thử một số kiểu, nên xanh giả. Người dùng không thấy ngay, nhưng một số điện thoại viết bằng kiểu số lạ có thể bị gửi đi mà không ai phát hiện.
   Căn cứ: Hậu quả trực tiếp với dữ liệu đã được tính ở lỗi che số; phần này chỉ làm phép đo kém tin cậy, người ký có thể chấp nhận và ghi lại, sửa sau rẻ hơn.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
