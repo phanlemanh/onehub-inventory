@@ -798,6 +798,8 @@ describe("bang-da-duyet", () => {
       sua: "editCompanyLayer",
       go: "retireCompanyLayer",
       khop: "matchPendingUnits",
+      // Row NT-G: the owner approved the assign cell on 15/12 («Đồng ý cả bốn»).
+      gan_du_an: "assignPendingUnitProject",
     },
     // Row 11 (nhap-excel): an import is started, seen, continued and undone on the Nạp tệp screen; the owner sees these
     // cells at row 11's evidence gate.
@@ -891,7 +893,8 @@ describe("bang-da-duyet", () => {
     }
     // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
-    expect(cells).toBe(82);
+    // Row NT-G adds PendingUnit's assign cell: 82 + 1.
+    expect(cells).toBe(83);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
