@@ -51,6 +51,8 @@ const BUTTON_NAME: Readonly<Record<string, string>> = {
   saveView: label("AddSavedView"),
   inviteMember: label("Invite"),
   changeMemberRoles: label("ChangeRoles"),
+  // Row 18a: the lock button on each member row, its name then the member's; unlock is not shown at open.
+  lockMember: label("LockMember"),
   // «Tuỳ chỉnh của sàn» opens on «Nhãn riêng», where the add button adds a company label (row 7e).
   addCompanyLayer: label("AddCompanyLabel"),
 };

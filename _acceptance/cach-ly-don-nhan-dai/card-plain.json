@@ -1,0 +1,1 @@
+{"feature_plain":"Khi hai lượt kiểm tra cách ly chạy cùng lúc trên một máy, mỗi lượt chỉ dọn những cơ sở dữ liệu nháp của chính nó, kể cả khi bị dừng giữa chừng, và không bao giờ xoá cơ sở của lượt kia."}

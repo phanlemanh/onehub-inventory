@@ -111,6 +111,7 @@
       "hang": [
         "18a",
         "18b",
+        "18c",
         "19a",
         "20",
         "1z",
@@ -122,7 +123,8 @@
         "V-2",
         "14b",
         "NT-C",
-        "NT-G"
+        "NT-G",
+        "NT-K"
       ]
     }
   ],
@@ -2038,6 +2040,27 @@
       "ghi_chu": "Bề mặt Liên hệ: nút xoá dữ liệu cá nhân cắm vào màn Liên hệ của hàng 13a; gỡ căn tạo nhầm theo luật nút của hồ sơ căn"
     },
     {
+      "ma": "18c",
+      "cau_giao": "Quản trị sàn gỡ được một thành viên khỏi sàn, Đầu chủ nhận được căn chưa ai giữ, và Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 2026-12-13 ở Cổng Phạm vi của hàng 18a gõ «duyệt hay sửa: duyệt», nhận khuyến nghị Hỏi-1: «Cắt phạm vi: vòng này làm lõi N8 (khoá, mở khoá, bàn giao trọn căn và khách, hoàn tác); ba việc thêm — gỡ thành viên khỏi sàn, Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ căn thường ngày — thành hàng mới 18c trong cùng mốc 21/12.» (_acceptance/khoa-nguoi-ban-giao/decisions.jsonl, dòng Hỏi-1). Ba việc này do Cổng Phạm vi hàng 10 (Hỏi-4) và hàng 1t ngày 2026-11-15 dồn về 18a",
+      "dung_tren": [
+        "18a"
+      ],
+      "slug": "go-thanh-vien-va-giao-can",
+      "bat_khi": "Đầu chủ nhận được một căn chưa ai giữ («nhận căn») và thành người giữ căn ấy; Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày, không chỉ khi có người nghỉ; Quản trị sàn gỡ được một thành viên khỏi sàn; gỡ thành viên, nhận căn và đổi người giữ căn mỗi việc có dòng quyền trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e; sau khi gỡ một người, không căn hay khách nào còn đứng tên người ấy",
+      "vung": [
+        "src/modules/identity/**",
+        "src/app/(app)/settings/members/**",
+        "src/modules/listings/ui/**"
+      ],
+      "ghi_chu": "Tách từ 18a ở Cổng Phạm vi của 18a. Vùng hẹp: gỡ thành viên ở identity và màn Thành viên; nhận căn và đổi người giữ đi qua hàm hẹp như bàn giao của 18a, chỉ chạm listings ở hai nút trên hồ sơ căn (listings/ui)",
+      "hang": "T3",
+      "nhom": "quan-tri",
+      "dot": "mvp-dot-1"
+    },
+    {
       "ma": "19",
       "cau_giao": "Quản trị sàn đặt Thuế phí và thấy Bảng hàng tính theo mức đó",
       "vai": "Quản trị sàn",
@@ -2736,6 +2759,30 @@
         "evals/**"
       ],
       "ghi_chu": "Tám tiêu chí, dưới mục tiêu: không gộp ngược vào NT-E được vì hàng này đứng trên NT-C và NT-D, mà NT-E thì không chờ hai hàng ấy. Câu để Cổng Phạm vi: ngưỡng tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "NT-K",
+      "cau_giao": "Đầu chủ dùng đề xuất nghĩa cột của AI trên bản chạy thật mà một sàn không gọi được AI quá số lần đã định, và một tệp quá nhiều cột không gửi quá số cột đã định ra nhà cung cấp AI",
+      "vai": "Đầu chủ",
+      "tieu_chi": 4,
+      "vi_sao": "Mục «Chưa có» của quyết định 0082 của NT-E: cửa POST /api/v1/imports/suggest chưa giới hạn số lần gọi và chưa có trần số cột gửi đi. Chủ kho chốt theo khuyến nghị ngày 15/12 (sổ NT-E d-20261214T215042Z-43): làm thành một hàng riêng, phải xong trước khi bật tính năng cho công ty khách thật",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-E"
+      ],
+      "slug": "nap-tep-ai-gioi-han-goi",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: mỗi công ty có giới hạn số lần gọi cửa đề xuất trong một khoảng thời gian, vượt thì cửa trả lỗi rõ và màn chạy bằng ba tầng không AI; một lần gọi gửi tối đa số cột đã định, cột thừa đi theo ba tầng kia; ngưỡng là cấu hình, không viết cứng",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "AI2"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/api/v1/imports/**",
+        "src/ai/**"
+      ],
+      "ghi_chu": "Gắn mốc Ra mắt 21/12 vì chủ kho đặt điều kiện «xong trước khi bật cho công ty khách thật». Cắt từ main sau khi NT-E (#321) gộp"
     },
     {
       "ma": "NT-F",

@@ -1,0 +1,21 @@
+{
+  "id": "chosen-members-1",
+  "kind": "chosen",
+  "item": "chosen:members",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Khoá (hộp xác nhận) hoặc Mở khoá (một bước) đứng cạnh nút Đổi vai trong ô điều khiển của dòng, chỉ hiện cho người có quyền",
+      "where": "src/app/(app)/settings/members/members-screen.tsx:166",
+      "basis": "Hỏi-A «Giữ cả ba»: khoá và mở khoá làm ngay trên dòng màn Thành viên; PermittedAction ẩn nút người không có quyền như các nút khác của màn"
+    },
+    {
+      "kind": "widths-and-checks",
+      "what": "Cột điều khiển của dòng co theo hai nút (controlWidth fit) khi màn có nút khoá, giữ bề rộng cố định khi không có",
+      "where": "src/app/(app)/settings/members/members-screen.tsx:166",
+      "basis": "hai nút trong ô cố định bị cắt chữ ở 320; FramedList đã có chế độ fit"
+    }
+  ],
+  "chosen_on": "2026-12-14",
+  "filed": "07b4acf34c5f29a2"
+}
