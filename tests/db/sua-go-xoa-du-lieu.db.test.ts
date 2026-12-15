@@ -1212,7 +1212,7 @@ describe("xoá tên và số", () => {
 
   it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
     const C = await freshCompany();
-    // S4-r3 t1: BA writes the contact, LA is in charge of it and saves last, TL erases — three different names, so the
+    // S4-r3 t1: BA writes the contact, TL hands it to LA, LA saves last, TL erases — three different names, so the
     // answer can only pass by naming the member who saved last (updated_by), never the writer or the one erasing.
     for (const k of ["LA", "BA", "TL"] as const)
       await w.db.owner.query(
@@ -1220,7 +1220,14 @@ describe("xoá tên và số", () => {
         [C, w.id[k], `[Tên] ${k}`],
       );
     const L = await contact(C, "[Tên] Chủ 01", ["0900000011"], { owner: "BA" });
-    await w.db.owner.query("update contacts set owner_member = $2 where id = $1", [L, w.id.LA]);
+    const handed = await contactsAs("TL", C).update(
+      new Request(`http://x/api/v1/contacts/${L}`, {
+        method: "PATCH",
+        body: JSON.stringify({ version: await version(L), ownerMember: w.id.LA }),
+      }),
+      L,
+    );
+    expect(handed.status, await handed.clone().text()).toBe(200);
     const seen = await version(L);
     // S4-r2 t1 (AC-6): a colleague saves new notes after the team lead read the contact. The erase answer names only
     // the version (no name, number or note, AC-5); the list the screen reads again after the conflict carries the
