@@ -5,6 +5,7 @@
 // Two connections, never printed: the database owner only lists which imports are not read yet; every read and write of
 // an import runs through withCompany on the app's login role, as the person who imported (SP-1). On a lane: DB=<database> with DB_PORT (the login role signs in with the lane's
 // password after `make db-login`). On a hosted database: MIGRATE_DATABASE_URL and DATABASE_URL from the owner's shell.
+// A run that names both is refused before it connects (db/scripts/dich-ghi.ts).
 //
 //   make tin-rao-doc-lai DB=onehub_dev        (DB_PORT, default 5560)
 //   MIGRATE_DATABASE_URL=… DATABASE_URL=… make tin-rao-doc-lai
@@ -12,22 +13,14 @@ import pg from "pg";
 
 import { asImporter, openLister, rereadImportValues } from "../../src/modules/imports/reread";
 
+import { writeTarget } from "./dich-ghi";
+
 async function main() {
-  const db = process.argv[2];
-  const hostedOwner = process.env["MIGRATE_DATABASE_URL"];
-  const hostedLogin = process.env["DATABASE_URL"];
-  if (hostedOwner ? !hostedLogin : !db || !/^[a-z0-9_]+$/.test(db))
-    throw new Error(
-      "cách dùng: doc-lai-tep.ts <cơ sở dữ liệu> (chữ thường, số, _), hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL",
-    );
-  const port = process.env["DB_PORT"] ?? "5560";
-  const lane = (who: string) => `postgres://${who}:local-only@127.0.0.1:${port}/${db}`;
+  const target = writeTarget({ script: "doc-lai-tep.ts", db: process.argv[2], env: process.env });
   // The owner's connection is read only from its first statement: it lists, the database refuses any write on it.
-  const owner = await openLister(
-    new pg.Client({ connectionString: hostedOwner ?? lane("postgres") }),
-  );
+  const owner = await openLister(new pg.Client({ connectionString: target.ownerUrl }));
   const login = new pg.Pool({
-    connectionString: hostedOwner ? hostedLogin : lane("quy_hang_login"),
+    connectionString: target.loginUrl,
     max: 2,
   });
   try {
