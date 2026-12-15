@@ -94,7 +94,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E10
     paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/settings/**, tests/e2e-db/thap-tang.spec.ts]
-    expected: "exit 0; tests/e2e-db/thap-tang.spec.ts ở bốn khổ 360, 414, 1024, 1440 trên Postgres của dãy, đăng nhập thật: Đầu chủ mở phần Căn chờ khớp, chọn hai căn chờ thấp tầng, «Gán dự án» → hai căn rời danh sách chờ (đã khớp); mở Bảng hàng → hai dòng ấy có Dự án, Phân khu, Toà của danh mục; ≥ 1024 gõ ô lọc Phân khu rồi ô lọc Toà, < 768 dùng ngăn Lọc → lưới còn đúng số dòng, tải lại trang ra đúng lưới ấy; đăng nhập Đầu khách mở phần Căn chờ khớp → thấy cột Dự án, 0 ô chọn và 0 nút «Gán dự án» (thông điệp ghim 'buyer agent can assign'; đối chứng dương: Đầu chủ trên cùng màn thấy nút); axe không lỗi nghiêm trọng ở sáng và tối. Chiều đỏ: chính bài trên mã trước khi sửa đỏ ở bước «Gán dự án» (thông điệp ghim 'assign project missing'); nhật ký evidence/do-truoc-khi-sua.txt."
+    expected: "exit 0; tests/e2e-db/thap-tang.spec.ts ở bốn khổ 360, 414, 1024, 1440 trên Postgres của dãy, đăng nhập thật: Đầu chủ mở phần Căn chờ khớp, chọn hai căn chờ thấp tầng, «Gán dự án» → hai căn ở lại lưới với tình trạng «Đã khớp» và cột Dự án mang tên dự án (Hỏi-8); mở Bảng hàng → hai dòng ấy có Dự án, Phân khu, Toà của danh mục; ≥ 1024 gõ ô lọc Phân khu rồi ô lọc Toà, < 768 dùng ngăn Lọc → lưới còn đúng số dòng, tải lại trang ra đúng lưới ấy; đăng nhập Đầu khách mở phần Căn chờ khớp → thấy cột Dự án, 0 ô chọn và 0 nút «Gán dự án» (thông điệp ghim 'buyer agent can assign'; đối chứng dương: Đầu chủ trên cùng màn thấy nút); axe không lỗi nghiêm trọng ở sáng và tối. Chiều đỏ: chính bài trên mã trước khi sửa đỏ ở bước «Gán dự án» (thông điệp ghim 'assign project missing'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
@@ -123,7 +123,7 @@ evals:
     steps:
       - "Open _acceptance/thap-tang-danh-muc-bang-hang/evidence/cho-khop-gan-1440-sang.png and cho-khop-gan-360-toi.png: the pending-unit part of the company layer screen with rows selected and the «Gán dự án» picker open."
       - "Open evidence/cho-khop-vua-khop-1440-sang.png: the same part right after the assignment."
-    expected: "Thanh chọn nhiều dòng nêu số căn đã chọn và nút «Gán dự án»; bộ chọn dự án chỉ có dự án của danh mục; sau khi gán, căn khớp rời danh sách chờ và một dòng báo nêu số căn đã khớp và số căn còn chờ; chữ đọc rõ sáng và tối, ở 360 không chữ đè nhau."
+    expected: "Thanh chọn nhiều dòng nêu số căn đã chọn và nút «Gán dự án»; bộ chọn dự án chỉ có dự án của danh mục; sau khi gán, căn khớp ở lại lưới với tình trạng «Đã khớp» và cột Dự án mang tên dự án (Hỏi-8), và một dòng báo nêu số căn đã khớp và số căn còn chờ; chữ đọc rõ sáng và tối, ở 360 không chữ đè nhau."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   # Added with the owner's new Gate 1 (15/12): the browser suite runs about 30.6 minutes on the Studio and the kit's

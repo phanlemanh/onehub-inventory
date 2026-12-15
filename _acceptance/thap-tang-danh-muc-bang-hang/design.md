@@ -94,7 +94,7 @@ khớp vào đó.
 - Suôn sẻ: Đầu chủ mở Bảng hàng → gõ tên một phân khu ở ô lọc cột Phân khu → gõ «LK05» ở ô lọc cột Toà → lưới còn các căn dãy LK05
   của phân khu ấy (điểm ra: mở hồ sơ một căn).
 - Suôn sẻ (căn chờ): Đầu chủ, Trưởng nhóm hay Quản trị sàn mở Tuỳ chỉnh của sàn › Căn chờ khớp → chọn các căn → «Gán dự án» → chọn dự án → các căn
-  có trong danh mục rời danh sách chờ, đếm «đã khớp N, còn chờ M».
+  có trong danh mục đổi sang «Đã khớp» với tên dự án và ở lại lưới (Hỏi-8, Cổng 1 ngày 15/12), đếm «đã khớp N, còn chờ M».
 - Biên: căn chờ chưa khớp có ô Phân khu trống; lọc theo phân khu không bắt nó. Dự án chưa có trong danh mục: gán được, căn
   vẫn chờ, khớp sau lần nạp danh mục kế.
 - Lỗi & quay lại: gán dự án lỗi mạng → dòng giữ nguyên, thông báo lỗi, bấm lại.
@@ -133,7 +133,7 @@ khớp vào đó.
 - Bộ lọc giữ trong đường dẫn (`filter=Listing.complexName:<giá trị>`) và trong góc nhìn đã lưu.
 - «Gán dự án» theo đúng quyền của «Khớp với danh mục» (`matchPendingUnits`: Đầu chủ, Trưởng nhóm, Quản trị sàn); Đầu khách chỉ xem. Lệnh mới `assignPendingUnitProject` khai trong `ontology/actions.yaml`.
 - Phần Căn chờ khớp có thêm cột Dự án (trống hay tên dự án), ô chọn từng dòng và nút «Gán dự án» trên thanh chọn khi có
-  dòng được chọn; sau khi gán, dòng báo «Đã khớp N căn, còn chờ M» và các căn khớp rời danh sách. Hai trạng thái này
+  dòng được chọn; sau khi gán, dòng báo «Đã khớp N căn, còn chờ M» và các căn khớp ở lại lưới với «Đã khớp» và tên dự án (Hỏi-8). Hai trạng thái này
   (chọn nhiều dòng, vừa khớp) chưa có trong sổ màn `design/screens/company-layer.yaml`: S3 thêm chúng vào sổ, sau khi giám
   sát đợt cho mở vùng `design/screens/`; khi ấy bảng trạng thái ở trên thêm hai hàng tương ứng.
 
