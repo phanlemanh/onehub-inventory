@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-2",
-      "p": "Sẽ nạp đúng số dữ liệu đã định vào một sàn mẫu duy nhất; chạy lần hai không đổi dòng nào (đọc lại cơ sở dữ liệu để chứng). Có người mẫu đang bị khoá thì lệnh từ chối trước khi ghi, nói tên người ấy và chỗ mở khoá."
+      "p": "Sẽ nạp đúng số dữ liệu đã định vào một sàn mẫu duy nhất; chạy lần hai không đổi dòng nào. Sau MỖI bước ghi của trang hướng dẫn (24 bước, từ sửa giá tới khoá, bàn giao, đổi vai), chạy lại lệnh thì hoặc không thêm gì, hoặc từ chối trước khi ghi và nói cách gỡ — không bao giờ là lỗi quyền thô."
     },
     {
       "id": "AC-3",
@@ -11,7 +11,7 @@
     },
     {
       "id": "AC-4",
-      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều giả. Phép kiểm phải đọc tới cả cột tên của tin rao, và bắt được một tên, một số, một e-mail sai khuôn cài vào thử."
+      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều giả. Phép kiểm đọc chính những gì lệnh đã ghi vào cơ sở dữ liệu (mọi bảng, mọi cột, kể cả ghi chú cuộc gọi), và bắt được một tên, một số, một e-mail thật cài vào thử."
     },
     {
       "id": "AC-5",
@@ -31,7 +31,7 @@
     },
     {
       "id": "AC-10",
-      "p": "Sẽ có trang hướng dẫn mười lăm mục, mục nào cũng nói vai, màn, việc thử, điều thấy; mục 14b và 18a nói theo màn thật (đã gộp), mục 18b ghi chờ PR #316; mục 18a có bước mở khoá để nạp lại được."
+      "p": "Sẽ có trang hướng dẫn mười lăm mục, mục nào cũng nói vai, màn, việc thử, điều thấy; cả trang không còn câu nào chờ một phần đã gộp — chỉ mục 18b còn chờ PR #316."
     },
     {
       "id": "AC-11",
@@ -80,7 +80,7 @@
     },
     {
       "i": 2,
-      "p": "Mọi cách chạy lệnh — chạy khô, nạp lần đầu, lần hai, thiếu đối số, tên sai, e-mail sai, gõ cả hai nơi ghi, chạy lại khi người mẫu bị khoá — có tiêu chí (AC-1, AC-2, AC-8)."
+      "p": "Mọi cách chạy lệnh — chạy khô, lần đầu, lần hai, sai đối số, gõ cả hai nơi ghi, và chạy lại sau từng bước ghi của trang hướng dẫn, kể cả khoá và đổi vai — có tiêu chí (AC-1, AC-2, AC-8)."
     },
     {
       "i": 3,
@@ -100,7 +100,7 @@
     },
     {
       "i": 7,
-      "p": "Không dữ liệu cá nhân thật ở tên, số, e-mail, kể cả cột tên của tin rao; e-mail chủ kho chỉ in dạng che; phép kiểm có đối chứng dương (AC-1, AC-4, AC-6, AC-10)."
+      "p": "Không dữ liệu cá nhân thật trong kế hoạch lẫn trong mọi chữ lệnh để lại ở cơ sở dữ liệu, kể cả ghi chú cuộc gọi; e-mail chủ kho chỉ in dạng che; phép kiểm có đối chứng dương (AC-1, AC-4, AC-6, AC-10)."
     },
     {
       "i": 8,
@@ -112,7 +112,7 @@
     },
     {
       "i": 10,
-      "p": "Người đọc trang: mười lăm mục, phần chờ PR và phần đã gộp nói theo màn thật, đăng nhập, nhãn, số người được mời thấy đọc từ bảng số của trang (AC-5, AC-10)."
+      "p": "Người đọc trang: mười lăm mục, phần đã gộp nói theo màn thật trên toàn trang, đăng nhập, nhãn, số người được mời thấy đọc từ bảng số của trang (AC-5, AC-10)."
     },
     {
       "i": 11,
