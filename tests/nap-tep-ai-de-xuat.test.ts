@@ -93,13 +93,29 @@ describe("redaction", () => {
     phone: ["0900", "000", "012"],
     account: ["0071", "0001", "23456"],
   };
+  // S4-r3: a gap is also the same sign written several times, bare or with a space between each, and two different
+  // signs one after the other. No count of signs between two groups may leave a group in clear.
+  const repeats = [1, 2, 3, 4, 8];
+  const gapsOf = (sep: string): [string, string][] =>
+    repeats.flatMap((times) => [
+      [`${times}×`, sep.repeat(times)],
+      [`${times}× with spaces`, ` ${Array(times).fill(sep).join(" ")} `],
+    ]);
   for (const [kind, parts] of Object.entries(groups))
     for (const sep of separators)
-      for (const around of ["", " "]) {
-        const raw = parts.join(`${around}${sep}${around}`);
-        it(`masks a ${kind} split by ${JSON.stringify(sep)}${around ? " with spaces" : ""}`, () =>
-          expect(redactCell(raw)).not.toMatch(/\d/));
+      for (const [how, gap] of gapsOf(sep)) {
+        const raw = parts.join(gap);
+        it(`masks a ${kind} split by ${JSON.stringify(sep)} ${how}`, () => {
+          const out = redactCell(raw);
+          expect(out).not.toMatch(/\d/);
+          expect(out).toContain(kind === "phone" ? "[SĐT]" : "[STK]");
+        });
       }
+  const mixed = [". -", "/ _", "-.-.", "–·", "( )", "...---...", " , ; ", "*#*#"];
+  for (const [kind, parts] of Object.entries(groups))
+    for (const gap of mixed)
+      it(`masks a ${kind} split by the mixed gap ${JSON.stringify(gap)}`, () =>
+        expect(redactCell(parts.join(gap))).not.toMatch(/\d/));
   for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
     it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
 
