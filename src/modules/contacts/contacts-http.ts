@@ -157,11 +157,16 @@ interface Row {
   owner_listings: string[];
 }
 
-/** The columns the API role may read (migration 028 §9), the reveal right, and the listings the contact owns now. */
+/**
+ * The columns the API role may read (migration 028 §9), the reveal right, and the listings the contact owns now. The
+ * join on listings lets the read rule of migration 044 (listings_read_not_removed) drop a removed listing: its owner
+ * links stay (Hỏi-9) but it is no listing in use, so it neither shows on the row nor blocks removing the contact.
+ */
 const ROW_SELECT = `select c.id, c.full_name, c.contact_types, c.phone_tail, c.phone_count, c.created_by, c.created_at,
        c.owner_member, c.email, c.lead_source, c.notes, c.version, c.updated_by,
        cardinality(app.contact_phones(c.id)) > 0 as can_reveal,
-       coalesce((select array_agg(lo.listing_id::text order by lo.created_at, lo.id) from listing_owners lo
+       coalesce((select array_agg(lo.listing_id::text order by lo.created_at, lo.id)
+                   from listing_owners lo join listings l on l.id = lo.listing_id
                   where lo.contact_id = c.id and lo.removed_at is null), '{}') as owner_listings
   from contacts c`;
 const ROW_SQL = `${ROW_SELECT}
@@ -598,16 +603,18 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
               keep.version + 1,
             ],
           );
-          // Every listing B owns moves to A, unless A owns it already: B's link closes (the merger, now), A's opens.
+          // Every listing in use B owns moves to A, unless A owns it already: B's link closes (the merger, now), A's
+          // opens. A removed listing is not read (the join, migration 044): its owner links stay as they were (Hỏi-9).
           const links = await rowsOf<{ listing_id: string; contact_type: string }>(
             client,
-            `select listing_id, contact_type from listing_owners where contact_id = $1 and removed_at is null`,
+            `select lo.listing_id, lo.contact_type from listing_owners lo join listings l on l.id = lo.listing_id
+              where lo.contact_id = $1 and lo.removed_at is null`,
             [input.from],
           );
           await client.query(
             `update listing_owners set removed_at = now(), removed_by = $2
-              where contact_id = $1 and removed_at is null`,
-            [input.from, door.ctx.userId],
+              where contact_id = $1 and removed_at is null and listing_id = any ($3::uuid[])`,
+            [input.from, door.ctx.userId, links.map((l) => l.listing_id)],
           );
           for (const link of links) {
             if (keep.owner_listings.includes(link.listing_id)) continue;

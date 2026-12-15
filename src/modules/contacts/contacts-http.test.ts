@@ -535,7 +535,7 @@ describe("contacts over HTTP, the handlers' steps", () => {
           }),
         ],
         [
-          /^select listing_id, contact_type from listing_owners/,
+          /^select lo\.listing_id, lo\.contact_type from listing_owners lo join listings l/,
           () => ({
             rows: [
               { listing_id: "y1", contact_type: "Seller" },
@@ -563,6 +563,8 @@ describe("contacts over HTTP, the handlers' steps", () => {
       4,
     ]);
     expect(close!.text).toMatch(/^update listing_owners set removed_at = now\(\)/);
+    // Only the links read through listings close: a removed listing's link stays (row 18b, Hỏi-9).
+    expect(close!.params).toEqual([M, P, ["y1", "y2"]]);
     expect(open!.text).toMatch(/^insert into listing_owners/);
     expect(open!.params.slice(1)).toEqual([A, L, "y2", "Landlord", P]);
     expect(rest).toEqual([]);

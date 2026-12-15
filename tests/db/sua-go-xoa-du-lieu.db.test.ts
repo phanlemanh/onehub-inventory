@@ -517,6 +517,32 @@ describe("căn đã xoá", () => {
     expect(r).toMatchObject({ rows: [{ p: ["0900000017"] }] });
   });
 
+  it("R hết là chủ nhà căn đang dùng: lưới Liên hệ không còn X2 ở dòng R, và Trưởng nhóm xoá được R", async () => {
+    const h = contactsAs("TL", C);
+    const list = (await (await h.list(new Request("http://x/api/v1/contacts"))).json()) as {
+      contacts: { id: string; ownerListings: string[] }[];
+    };
+    expect(list.contacts.find((c) => c.id === R)?.ownerListings).toEqual([]);
+    const res = await h.remove(
+      new Request(`http://x/api/v1/contacts/${R}`, { method: "DELETE" }),
+      R,
+    );
+    expect(res.status).toBe(204);
+    // Đối chứng: liên hệ còn là chủ nhà của căn đang dùng X1 vẫn bị chặn «still-owner».
+    const S = await contact(C, "[Tên] Chủ 08", ["0900000018"]);
+    await w.db.owner.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       values ($1, $2, $3, 'Seller', $4)`,
+      [C, S, X1, w.id.LA],
+    );
+    const kept = await h.remove(
+      new Request(`http://x/api/v1/contacts/${S}`, { method: "DELETE" }),
+      S,
+    );
+    expect(kept.status).toBe(409);
+    expect(await kept.json()).toMatchObject({ error: "still-owner" });
+  });
+
   it("một căn đã xoá không xoá lại, không sửa được", async () => {
     expect(await removeListing("TL", C, X2, 2)).toMatchObject({ code: "not-found" });
     const r = await as(
