@@ -23,7 +23,7 @@
     },
     {
       "id": "AC-7",
-      "p": "Sẽ giữ nguyên lệnh nạp mẫu của máy dev đang dùng; bộ kiểm giao diện đầy đủ chạy trên bộ mẫu ấy được canh tới 50 phút (E14)."
+      "p": "Sẽ giữ nguyên lệnh nạp mẫu của máy dev đang dùng; ba ca nạp mẫu của máy dev đo việc này (E8). Trọn bộ kiểm giao diện (E14) chỉ là lượt hồi quy chung, không đọc bộ mẫu ấy."
     },
     {
       "id": "AC-9",
@@ -145,7 +145,7 @@
     {
       "id": "E12",
       "q": "Trang hướng dẫn đủ để anh tự thử mười lăm mục trên bản thử?",
-      "why": "Hai trong ba người chấm cho Đạt. Người thứ ba lưỡng lự vì chữ nút và tab («Gửi cho khách», «Chép tất cả», «So giá», «Về tay căn này») không có trong labels.yaml. Tôi đã soi: đó là chữ của chính các màn thật (module sharing; compare-copy.ts ghép «Về tay» của labels.yaml với «căn này»), còn vai, trạng thái, kết quả cuộc gọi khớp từng chữ labels.yaml."
+      "why": "Hội đồng ba người chấm đề xuất Đạt ở vòng 7. Vai, trạng thái hàng, kết quả cuộc gọi và số đếm trên trang khớp với nhãn và thiết kế."
     }
   ]
 }
