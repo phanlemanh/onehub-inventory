@@ -31,8 +31,8 @@ vào «…» của chủ nhà, và ba hộp. Ảnh cạnh màn mẫu chụp bằ
 
 | Mặt | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Khung và bố cục | giống | ảnh 1440: App Shell, đầu màn, khung vùng có tên, thanh công cụ, lưới và chân bảng ở cùng chỗ như Bảng hàng; hàng 18b không đổi bố cục |
-| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột đầu là Tên liên hệ, các cột của liên hệ từ hàng 13a; không nhóm theo toà vì liên hệ không có trường nhóm |
+| Khung và bố cục | khác — có lý do | `_acceptance/lien-he-tren-luoi/chung-minh-man.md` (hàng 13a): trang mẫu không đăng nhập nên cột thứ hai (mục «Liên hệ») không hiện, đăng nhập thì có; phần còn lại như ảnh 1440: App Shell, đầu màn, khung vùng có tên, thanh công cụ, lưới và chân bảng như Bảng hàng; hàng 18b không đổi bố cục |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột đầu là Tên liên hệ, các cột của liên hệ từ hàng 13a; không hàng tab, không nhóm theo toà và không «Thêm góc nhìn» vì liên hệ không có trường nhóm và góc nhìn để sau MVP (như hàng 13a) |
 | Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: số dòng, Cột, Toàn màn hình; hàng lọc dưới đầu cột và mũi tên sắp xếp như Bảng hàng |
 | Bảng | giống | ảnh 1440: cột số dòng ghim, cột đầu ghim, kẻ dọc giữa cột, mật độ dòng và «…» cuối dòng như Bảng hàng; «Xoá tên và số» là mục cuối, chữ đỏ của «…» ấy |
 | Mở chi tiết cạnh bảng | giống | ảnh 1440: chữ cột đầu là nút mở hồ sơ trong ngăn cạnh bảng như Bảng hàng |
