@@ -1,0 +1,92 @@
+schema_version: 1
+feature_slug: sua-tin-rao-cat-gia-1024
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: test
+    cmd: bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/listing-record-full.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/record-pin.ts", "tests/e2e/khung-luoi-3.spec.ts"]
+    expected: "exit 0; bài «LC-1 · » ở tests/e2e/khung-luoi-3.spec.ts mở căn có ba lần chào ở chín chỗ × hai nền = 18 ca, số ca ghim bằng assertCount(measured, 18): điện thoại 320, 360, 412, 414; ngăn nổi 768, 1024, 1440; cột ghim 320 px ở 1024 và 1440. Mỗi ca đọc bề ngang thật của danh sách và ghim nó với bề ngang viết trước (sai số 1 px), rồi so với đáp án viết trước của chỗ ấy: một dòng ở 412, 414, 1024, 1440 với mép phải của ba giá thẳng nhau; hai dòng cao bằng nhau ở năm chỗ kia với mép trái của ba giá thẳng nhau; ở mọi ca hộp của giá · ngày chứa trọn chữ của nó và nằm trong danh sách. Chiều đỏ: cùng bài trên mã của d6a708b56 đỏ ở mọi máy với 'cuts its price and day at floating 768' (nhật ký evidence/do-truoc-khi-sua.txt); trong chính bài, ca «LC-1 · red» trả dòng về một dòng có cắt ở 768 → 'cuts its price and day at floating 768', và ép xuống dòng ở 1440 → 'wraps to 2 lines at floating 1440'. Bài «LC-2 · » cùng lệnh: ở 1024 nới dòng đang xem tới đúng 372 px (mức cao nhất suy cho Linux) → vẫn một dòng, và chữ của máy đang chạy không cần quá 372 px; chiều đỏ «LC-2 · red» trả lại 10 px lề → 'wraps to 2 lines at floating 1024'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-2]
+    executor: test
+    cmd: bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/listing-record-full.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/record-pin.ts", "tests/e2e/khung-luoi-3.spec.ts"]
+    expected: "exit 0; năm chỗ hẹp của E1 (cùng lệnh, chạy một lần): 320, 360, ngăn nổi 768, cột ghim 320 px ở 1024 và 1440 → đúng hai dòng, dòng trên có lần và trạng thái, dòng dưới có giá và ngày, ba lần cao bằng nhau. Chiều đỏ: ca «LC-1 · red» bỏ xuống dòng ở cột ghim → 'is one line at pinned 1440'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    covers: [AC-3]
+    executor: test
+    cmd: bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh E3
+    paths: ["src/modules/listings/ui/listing-record-full.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/record-pin.ts", "tests/e2e/khung-luoi-3.spec.ts"]
+    expected: "exit 0; bài «LC-3 · » ghim hồ sơ ở 1440, kéo vạch chia bằng chuột để lòng danh sách lần lượt là 375, 377, 480, 375, 288 px, không nạp lại trang (một dấu đặt trên window trước khi kéo còn nguyên sau cùng); mỗi lần đọc bề ngang thật trước (sai số dưới 1 px) rồi so số dòng: hai, một, một, hai, hai. Chiều đỏ trong chính bài: «LC-3 · red» giữ danh sách một dòng ở 375 px → 'is one line at list 375'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    covers: [AC-4]
+    executor: test
+    cmd: bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh E4
+    paths: ["src/modules/listings/ui/listing-record-full.tsx", "tests/e2e/khung-luoi-3.spec.ts"]
+    expected: "exit 0; bài «LC-4 · » ở chín chỗ của E1 × bảy kiểu chữ = 63 ca, ghim assertCount(measured, 63): giãn chữ 0,25 · 0,5 · 1 · 2 px mỗi chữ; chữ trạng thái dài nhất của bảng nhãn; giá có chữ dài nhất trong các giá ô nhập giá nhận, «999,9 triệu»; và ba thứ ghép lại với giãn 2 px. Mọi ca: hộp giá · ngày chứa trọn chữ của nó, nằm trong danh sách, và hồ sơ không cuộn ngang. Bài không hỏi số dòng vì số ấy theo font của máy. Chiều đỏ: «LC-4 · red» trả lại lối cắt cũ ở 1024 với giãn chữ 1 px → 'cuts its price and day at floating 1024', và ở cột ghim 320 px → 'cuts its price and day at pinned 1440'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-1, AC-5]
+    executor: test
+    cmd: bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh E5
+    paths: ["src/modules/listings/ui/**", "src/components/candidate/record-panel.tsx", "tests/e2e/khung-luoi-3.spec.ts", "tests/e2e/ho-so-du-thong-tin.spec.ts", "tests/ho-so-du-thong-tin.test.tsx"]
+    expected: "exit 0; bài AC-8 cũ của tests/e2e/khung-luoi-3.spec.ts (10 ca, chính ca đỏ trên CI), tests/e2e/ho-so-du-thong-tin.spec.ts và tests/ho-so-du-thong-tin.test.tsx xanh, và so với d6a708b56 hai tệp sau không đổi byte nào, còn đoạn «AC-8 · listings one line» của tệp đầu không mất dòng nào. Chiều đỏ: các ca «red» và «break» có sẵn trong ba tệp; phép so đỏ với 'an old test changed' khi một dòng của đoạn ấy bị xoá (chay.sh tự thử trên một bản sao)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-4]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.ui-check
+    steps:
+      - "The images come from one run of `bash _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh anh` at the graded commit, on the real app; E1, E3 and E4 take no pictures."
+      - "Open evidence/sau-floating-768-light.png, evidence/sau-floating-1024-light.png, evidence/sau-floating-1024-dark.png and evidence/sau-floating-1024-light-chu-rong.png (letters widened by 1 px): the record floating beside the grid."
+      - "Open evidence/sau-pinned-1440-light.png: the record pinned as a column of 320 px."
+      - "Open evidence/sau-phone-360-light.png, evidence/sau-phone-412-light.png and evidence/sau-phone-414-dark.png: the record on a phone."
+      - "Compare with evidence/truoc-floating-768-light.png and evidence/truoc-pinned-1440-light.png, taken on d6a708b56."
+    cmd: config:executors.ui-check
+    paths: ["src/modules/listings/ui/listing-record-full.tsx", "src/components/candidate/record-panel.tsx"]
+    expected: "Ở cả tám ảnh sau: giá và ngày của ba lần chào đọc được trọn, không dấu «…», không chữ đè nhau; ảnh hẹp có hai dòng đều nhau cho mỗi lần, ảnh rộng có một dòng; chữ «Lần <n>» của ba lần thẳng hàng trái, giá của ba lần thẳng nhau; ảnh chữ rộng được phép có một lần xuống dòng nhưng không mất chữ; đọc rõ trên nền sáng và tối."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E7
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/**"]
+    expected: "exit 0; sàn thiết kế ở S4 không in mã màu thô nào trên tệp giao diện vòng chạm. Đây là lưới bắt buộc của kho cho mọi vòng chạm giao diện, không phải bằng chứng riêng cho AC-5."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/modules/listings/ui/**", "src/components/candidate/record-panel.tsx", "tests/e2e/khung-luoi-3.spec.ts", "tests/e2e/ho-so-du-thong-tin.spec.ts"]
+    expected: "exit 0; trọn bộ bài trình duyệt của kho xanh ở bốn khổ, không ca nào đỏ. Đây là lưới chung của kho, khai thành eval riêng vì bộ mất 29,3 phút khi chạy một mình trên Mac mini (15/12), sát trần 30 phút của một bộ trong lượt chấm."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
