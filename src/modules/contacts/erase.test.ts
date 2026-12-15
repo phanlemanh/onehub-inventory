@@ -18,6 +18,9 @@ const NOW = Date.parse("2026-12-14T16:30:00Z");
 let calls: { text: string; params: unknown[] }[];
 let answer: { code: string; version: number | null };
 let logs: string[];
+let now = NOW;
+/** How many company transactions were opened: a refusal of the body opens none. */
+let opened = 0;
 
 const client = {
   query: async (text: string, params: unknown[] = []) => {
@@ -36,8 +39,11 @@ function handlers() {
   return createContactsHandlers({
     door: async () =>
       ({ pool: {}, ctx: { userId: T, companyId: A }, scope: "company" }) as unknown as OpenedDoor,
-    withCompany: async (_pool, _ctx, fn) => fn(client),
-    now: () => NOW,
+    withCompany: async (_pool, _ctx, fn) => {
+      opened += 1;
+      return fn(client);
+    },
+    now: () => now,
   });
 }
 
@@ -53,6 +59,8 @@ const erase = (body: unknown, id = L) =>
 beforeEach(() => {
   calls = [];
   logs = [];
+  now = NOW;
+  opened = 0;
   answer = { code: "ok", version: 4 };
   for (const k of ["info", "error", "warn", "log"] as const)
     vi.spyOn(console, k).mockImplementation((...a: unknown[]) => void logs.push(a.join(" ")));
@@ -107,16 +115,29 @@ describe("xoá tên và số", () => {
     expect(vnToday(new Date(NOW))).toBe("2026-12-14");
     expect(vnToday(new Date("2026-12-14T17:00:00Z"))).toBe("2026-12-15");
     expect((await erase({ version: 1, requestedOn: "2026-12-14" })).status).toBe(200);
+    expect(opened).toBe(1);
     calls = [];
     const res = await erase({ version: 1, requestedOn: "2026-12-15" });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid" });
     expect(calls).toEqual([]);
+    expect(opened, "không mở giao dịch").toBe(1);
+  });
+
+  // Sweep A12: 17:30Z on the 14th is 00:30 on the 15th in Vietnam, where the company took the request.
+  it("«hôm nay» là ngày ở Việt Nam: 17:30Z ngày 14 nhận ngày 15, từ chối ngày 16", async () => {
+    now = Date.parse("2026-12-14T17:30:00Z");
+    expect((await erase({ version: 1, requestedOn: "2026-12-15" })).status).toBe(200);
+    const res = await erase({ version: 1, requestedOn: "2026-12-16" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "invalid" });
   });
 
   it("thân sai khuôn → 400 bad-request trước mọi câu hỏi", async () => {
     for (const body of [
       {},
+      { version: 1, requestedOn: "" },
+      { version: 1 },
       { version: 0, requestedOn: "2026-12-13" },
       { version: 1, requestedOn: "13/12/2026" },
       { version: 1, requestedOn: "2026-02-30" },
@@ -125,8 +146,10 @@ describe("xoá tên và số", () => {
     ]) {
       const res = await erase(body);
       expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(await res.json(), JSON.stringify(body)).toEqual({ error: "bad-request" });
     }
     expect(calls).toEqual([]);
+    expect(opened, "không mở giao dịch").toBe(0);
   });
 
   // S4-r1 t15: the stand-in database holds the person's name and numbers on every read of their row, so a log or an

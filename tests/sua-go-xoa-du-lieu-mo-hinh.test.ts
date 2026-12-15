@@ -32,7 +32,11 @@ type Action = {
   scope: Record<string, string>;
   doors?: { api?: string[]; db?: string[] };
 };
-type Entity = { properties: Record<string, { type: string; pii?: boolean }> };
+type Cell = { co?: string; hang?: string };
+type Entity = {
+  properties: Record<string, { type: string; pii?: boolean }>;
+  vong_doi?: Record<string, unknown> & { go?: Cell; sua?: Cell; rieng?: Record<string, Cell> };
+};
 
 const action = (name: string): Action =>
   (parse("ontology/actions.yaml") as { actions: Action[] }).actions.find((a) => a.name === name)!;
@@ -61,6 +65,29 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
       api: ["DELETE /api/v1/listings/[id]"],
       db: ["function app.remove_listing(uuid, integer)"],
     });
+  });
+
+  // Sweep of `expected` (15/12, A15): the life-cycle cell itself, not only the absence of a row number, and one case per
+  // action so each grading command reads its own cell.
+  it("eraseContactPersonalData is the live cell of Contact's life cycle", () => {
+    expect(entity("Contact").vong_doi?.rieng?.xoa_du_lieu_ca_nhan).toEqual({
+      co: "eraseContactPersonalData",
+    });
+  });
+
+  it("removeListing is the live remove cell of Listing's life cycle", () => {
+    expect(entity("Listing").vong_doi?.go).toEqual({ co: "removeListing" });
+  });
+
+  it("the two screens declare the five states of the row", () => {
+    const states = (screen: string) =>
+      (parse(`design/screens/${screen}.yaml`) as { states: string[] }).states;
+    expect(states("contacts")).toEqual(
+      expect.arrayContaining(["erase-confirm", "erase-date-error"]),
+    );
+    expect(states("inventory")).toEqual(
+      expect.arrayContaining(["xoa-can-confirm", "chu-nha-da-xoa", "sua-chu-nha"]),
+    );
   });
 
   it("no cell of Contact, Listing or ListingOwner still points at row 18b", () => {

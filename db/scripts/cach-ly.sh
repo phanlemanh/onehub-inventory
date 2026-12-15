@@ -129,7 +129,7 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san ;;
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -190,6 +190,8 @@ pha_thu_ghim() {
     chu-nha-khong-cua-minh) printf '%s\n' "HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ" ;;
     lien-he-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true" ;;
+    can-chao-khong-dieu-kien-san)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listings — luật listings_read không đúng dạng cho phép: true" ;;
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;
