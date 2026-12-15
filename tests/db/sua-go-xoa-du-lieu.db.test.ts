@@ -601,7 +601,7 @@ describe("căn đã xoá", () => {
     const unitOf = async (id: string) =>
       (
         await w.db.owner.query<{ upi: string; code: string }>(
-          `select lu.upi, cu.building_name || ' ' || cu.unit_number as code
+          `select lu.upi, cu.building_name || '-' || cu.unit_number as code
              from listing_units lu join catalog_units cu on cu.upi = lu.upi where lu.listing_id = $1`,
           [id],
         )
