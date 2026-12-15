@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts, inventory]
-status: draft
+status: approved
 approved_by: Phan Le Manh
-approved_at: 2026-12-14
+approved_at: 2026-12-15
 design_doc: _acceptance/sua-go-xoa-du-lieu/design.md
 ---
 
