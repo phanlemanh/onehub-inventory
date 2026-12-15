@@ -56,12 +56,23 @@ describe("xoá căn", () => {
     expect(calls.find((c) => /app\.remove_listing/.test(c.text))?.params).toEqual([X, 2]);
   });
 
-  it("căn nào xoá được: Closed → 409 blocked closed, đã gửi → 409 blocked shared", async () => {
-    for (const reason of ["closed", "shared"]) {
-      answer = { code: "blocked", reason };
+  // S4-r1 t9: which listing may go is the database's answer (app.remove_listing); the table of eight states over real
+  // commands is in tests/db/sua-go-xoa-du-lieu.db.test.ts «căn nào xoá được». Here, the table of every answer of that
+  // function × what DELETE says, written before the code.
+  it("căn nào xoá được: mỗi câu trả lời của app.remove_listing → đúng mã và thân của DELETE", async () => {
+    const TABLE: [{ code: string; reason: string | null }, number, unknown][] = [
+      [{ code: "ok", reason: null }, 204, null],
+      [{ code: "blocked", reason: "closed" }, 409, { error: "blocked", reason: "closed" }],
+      [{ code: "blocked", reason: "shared" }, 409, { error: "blocked", reason: "shared" }],
+      [{ code: "conflict", reason: null }, 409, { error: "conflict", latest: { version: 3 } }],
+      [{ code: "not-found", reason: null }, 404, { error: "not-found" }],
+      [{ code: "forbidden", reason: null }, 403, { error: "forbidden" }],
+    ];
+    for (const [given, status, body] of TABLE) {
+      answer = given;
       const res = await del({ version: 2 });
-      expect(res.status).toBe(409);
-      expect(await res.json()).toEqual({ error: "blocked", reason });
+      expect(res.status, given.code).toBe(status);
+      if (body !== null) expect(await res.json(), given.code).toEqual(body);
     }
   });
 

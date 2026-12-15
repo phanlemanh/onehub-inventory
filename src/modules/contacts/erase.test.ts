@@ -129,13 +129,59 @@ describe("xoá tên và số", () => {
     expect(calls).toEqual([]);
   });
 
-  it("dấu vết: câu trả lời và nhật ký không mang tên, số", async () => {
-    const res = await erase({ version: 3, requestedOn: "2026-12-13" });
-    const text = await res.text();
-    expect(logs.join("\n")).toMatch(/eraseContactPersonalData/);
-    for (const s of [text, logs.join("\n")]) {
-      expect(s).not.toMatch(/\[Tên\]|09\d{8}|0900/);
+  // S4-r1 t15: the stand-in database holds the person's name and numbers on every read of their row, so a log or an
+  // answer that carried them would be seen; the control shows the same scan sees a planted line.
+  it("dấu vết: câu trả lời và nhật ký không mang tên, số — kể cả khi mọi lần đọc dòng của người ấy trả tên, số", async () => {
+    const PERSON = {
+      id: L,
+      full_name: "[Tên] Chủ 01",
+      phones: "0900000011, 0900000012",
+      phone_key: "0900000011",
+      phone_tail: "011",
+      email: "chu01@example.test",
+      notes: "[Tên] Chủ 01 0900 000 011",
+      version: 5,
+      updated_by: M,
+      created_by: T,
+    };
+    const holding = {
+      query: async (text: string, params: unknown[] = []) => {
+        if (/app\.erase_contact/.test(text)) return { rows: [answer], rowCount: 1 };
+        if (/app\.contact_members/.test(text))
+          return { rows: [{ user_id: M, name: "[Tên] Đồng nghiệp 02" }], rowCount: 1 };
+        if (/from contacts/.test(text) && params.includes(L))
+          return { rows: [PERSON], rowCount: 1 };
+        return { rows: [], rowCount: 0 };
+      },
+    } as unknown as DbClient;
+    const h = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: T, companyId: A }, scope: "company" }) as unknown as OpenedDoor,
+      withCompany: async (_pool, _ctx, fn) => fn(holding),
+      now: () => NOW,
+    });
+    const carries = (s: string) =>
+      /\[Tên\] Chủ 01|chu01@/.test(s) || s.replace(/\D/g, "").includes("0900000011");
+    const texts: string[] = [];
+    for (const given of [
+      { code: "ok", version: 6 },
+      { code: "conflict", version: null },
+    ]) {
+      answer = given;
+      const res = await h.erase(
+        new Request(`http://x/api/v1/contacts/${L}/erase`, {
+          method: "POST",
+          body: JSON.stringify({ version: 3, requestedOn: "2026-12-13" }),
+        }),
+        L,
+      );
+      texts.push(await res.text());
     }
+    expect(logs.join("\n")).toMatch(/eraseContactPersonalData/);
+    for (const s of [...texts, logs.join("\n")]) expect(carries(s), s).toBe(false);
+    // The control: a line that carries the number, written the way a log would, is seen by the same scan.
+    console.info("[lien-he] erase", JSON.stringify({ phones: "0900 000 011" }));
+    expect(carries(logs.join("\n"))).toBe(true);
   });
 });
 

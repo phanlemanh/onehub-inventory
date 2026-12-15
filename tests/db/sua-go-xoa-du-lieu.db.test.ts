@@ -16,12 +16,14 @@ import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { createEventsHandlers } from "@/modules/listings/events-http";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { checkSendable } from "@/modules/listings/send-check";
 import { readToday } from "@/modules/listings/today-read";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { openListingOnPlace } from "@/modules/listings/unit-search-place";
+import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { readSentListingIds } from "@/modules/sharing/sent-listings";
 
@@ -241,7 +243,8 @@ describe("chuỗi gộp", () => {
     );
     try {
       const r = await erase("TL", C, L, await version(L));
-      expect(r).not.toEqual(expect.objectContaining({ code: "ok" }));
+      // S4-r1 t12: the call fails on the break planted at M, after L was written — not on any refusal before it.
+      expect(r).toBe("P0001");
     } finally {
       await w.db.owner.query("drop trigger zz_break on contacts");
       await w.db.owner.query("drop function pg_temp_break()");
@@ -561,10 +564,19 @@ describe("căn đã xoá", () => {
     expect(await removeListing("TL", C, X2)).toEqual({ code: "ok", reason: null });
     const seen = await as("LA", C, "select id from listings where id = any ($1)", [[X1, X2]]);
     expect(seen).toMatchObject({ rows: [{ id: X1 }], rowCount: 1 });
-    const units = await as("LA", C, "select listing_id from listing_units where listing_id = $1", [
-      X2,
-    ]);
-    expect(typeof units === "string" ? units : units.rows.length).toBeLessThanOrEqual(1);
+    // S4-r1 t11: pinned, with its control — X1's unit link is read, X2's link stays in the table (Hỏi-9) but closed.
+    const units = await as(
+      "LA",
+      C,
+      "select listing_id, open from listing_units where listing_id = any ($1) order by listing_id = $2",
+      [[X1, X2], X1],
+    );
+    expect(units).toMatchObject({
+      rows: [
+        { listing_id: X2, open: false },
+        { listing_id: X1, open: true },
+      ],
+    });
   });
 
   it("ảnh, lịch sử, chủ nhà của X2 còn trong bảng", async () => {
@@ -871,35 +883,97 @@ describe("căn nào xoá được", () => {
     },
   );
 
-  it("Closed → blocked/closed", async () => {
-    const C = await freshCompany();
-    const X = await listing(C, "Closed");
-    const before = await listingDigest(C);
-    expect(await removeListing("TL", C, X)).toEqual({ code: "blocked", reason: "closed" });
-    expect(await listingDigest(C)).toBe(before);
+  // E9 (S4-r1 t8, t9): the table written before the code — eight states of a listing × what DELETE answers, over the real
+  // handler. A sold unit, a leased unit and a sent unit are made by the real commands (the status change of row 10 and
+  // the send of row 16), never written into the tables by hand. The database holds no lease kind yet
+  // (src/modules/listings/comparables-read.ts): «Đã cho thuê» is the Closed status under its lease word, closed by the
+  // same command on its own unit.
+  const changer = (C: string) =>
+    createListingsHandlers({ door: doorAs("LA", C), withCompany, now: () => new Date() });
+  const closeBy = async (C: string, X: string, closeDate: string) => {
+    const res = await changer(C).change(
+      new Request(`http://x/api/v1/listings/${X}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          version: await listingVersion(X),
+          change: {
+            field: "standardStatus",
+            standardStatus: "Closed",
+            closePrice: 2900000000,
+            closeDate,
+          },
+        }),
+      }),
+      X,
+    );
+    expect(res.status, "lệnh đổi trạng thái").toBe(200);
+  };
+  const sendBy = async (C: string, X: string) => {
+    // Ready to list: the one condition the sample listing lacks is its legal status.
+    await w.db.owner.query("update listings set legal_status = 'Sổ hồng' where id = $1", [X]);
+    const res = await createShareLinksHandlers({
+      door: doorAs("LA", C) as never,
+      withCompany,
+      checkSendable,
+      newCode: () => newShareCode(),
+    }).create(
+      new Request("http://x/api/v1/share-links", {
+        method: "POST",
+        body: JSON.stringify({ listingIds: [X] }),
+      }),
+    );
+    expect(res.status, "lệnh gửi").toBeLessThan(300);
+  };
+  type Row = [string, Status, ((C: string, X: string) => Promise<void>) | null, number, unknown];
+  const STATES: Row[] = [
+    ["Chưa đủ để rao", "Incomplete", null, 204, null],
+    ["Đang bán", "Active", null, 204, null],
+    ["Đặt cọc", "Pending", null, 204, null],
+    ["Tạm giữ", "Hold", null, 204, null],
+    ["Ngừng hẳn", "Withdrawn", null, 204, null],
+    [
+      "Đã bán",
+      "Active",
+      (C, X) => closeBy(C, X, "2026-12-01"),
+      409,
+      { error: "blocked", reason: "closed" },
+    ],
+    [
+      "Đã cho thuê",
+      "Active",
+      (C, X) => closeBy(C, X, "2026-12-02"),
+      409,
+      { error: "blocked", reason: "closed" },
+    ],
+    ["đã nằm trong link đã gửi", "Active", sendBy, 409, { error: "blocked", reason: "shared" }],
+  ];
+  it("bảng 8 trạng thái qua lệnh thật: năm trạng thái xoá được, Đã bán, Đã cho thuê, đã gửi bị chặn kèm lý do và không dòng nào đổi", async () => {
+    expect(STATES).toHaveLength(8);
+    for (const [name, status, make, want, body] of STATES) {
+      const C = await freshCompany();
+      const X = await listing(C, status);
+      if (make) await make(C, X);
+      const before = await listingDigest(C);
+      const res = await removerAs("TL", C)(deleteReq(X, await listingVersion(X)), X);
+      expect(res.status, name).toBe(want);
+      if (want === 409) {
+        expect(await res.json(), name).toEqual(body);
+        expect(await listingDigest(C), name).toBe(before);
+      } else
+        expect(
+          (await w.db.owner.query("select removed_by from listings where id = $1", [X])).rows,
+          name,
+        ).toEqual([{ removed_by: w.id.TL }]);
+    }
   });
 
-  it("căn đã gửi trong một link → blocked/shared; đối chứng: cùng căn trước khi gửi xoá được", async () => {
+  it("đối chứng: căn đang bán trước khi gửi xoá được; sau khi gửi bằng lệnh thật thì bị chặn", async () => {
     const C = await freshCompany();
-    const X = await listing(C);
-    // Positive control on a twin taken back: the same listing before the link was ok to remove.
     const twin = await listing(C);
     expect(await removeListing("TL", C, twin)).toMatchObject({ code: "ok" });
-    // The link as the send command writes it (row 16, migration 029); the db layer reads only share_link_listing.
-    const link = (
-      await w.db.owner.query<{ id: string }>(
-        `insert into share_link (company_id, sender_id, recipient_name, code)
-         values ($1, $2, '[Tên] Khách', $3) returning id`,
-        [C, w.id.LA, `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`],
-      )
-    ).rows[0]!.id;
-    await w.db.owner.query(
-      "insert into share_link_listing (share_link_id, listing_id, company_id, position) values ($1, $2, $3, 0)",
-      [link, X, C],
-    );
-    const before = await listingDigest(C);
+    const X = await listing(C);
+    await sendBy(C, X);
     expect(await removeListing("TL", C, X)).toEqual({ code: "blocked", reason: "shared" });
-    expect(await listingDigest(C)).toBe(before);
   });
 
   // Security review of migration 044, LOW-4 (migration 045): a link never holds a removed listing, even when the send
@@ -1126,6 +1200,10 @@ describe("xoá tên và số", () => {
       email: "chu01@example.test",
     });
     await contact(C, "[Tên] Chủ 02", ["0900000013"], { mergedInto: L });
+    // S4-r1 t14: the scan reads the email too, and is shown to see each old value before the erase (the control).
+    const OLD_WITH_MAIL = [...OLD, "chu01@example.test"];
+    const before = await textOf(C);
+    for (const s of OLD_WITH_MAIL) expect(before, `đối chứng ${s}`).toContain(s);
     const res = await contactsAs("TL", C).erase(
       eraseReq(L, { version: await version(L), requestedOn: vnDay(-2) }),
       L,
@@ -1140,7 +1218,7 @@ describe("xoá tên và số", () => {
     expect(row).toMatchObject({ erased_by: w.id.TL, on: vnDay(-2) });
     expect(row?.erased_at).not.toBeNull();
     const after = await textOf(C);
-    for (const s of OLD) expect(after, s).not.toContain(s);
+    for (const s of OLD_WITH_MAIL) expect(after, s).not.toContain(s);
   });
 });
 
@@ -1297,8 +1375,28 @@ describe("lịch sử vẫn đúng", () => {
       X,
       ownerId,
     );
-    expect(reveal.status).not.toBe(200);
-    expect(await reveal.text()).not.toContain("0900000011");
+    // S4-r1 t13: pinned — no number is left to give, so the door refuses (403); the digits of the answer are read
+    // without spaces or dots. The control below shows the same call gives a number while the owner still has one.
+    expect(reveal.status).toBe(403);
+    expect((await reveal.text()).replace(/\D/g, "")).not.toContain("0900000011");
+    const Y = await listing(C);
+    const K = await contact(C, "[Tên] Chủ 19", ["0900000019"], { owner: "LA" });
+    await w.db.owner.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       values ($1, $2, $3, 'Seller', $4)`,
+      [C, K, Y, w.id.LA],
+    );
+    const kRead = (await (
+      await owners.list(new Request(`http://x/api/v1/listings/${Y}/owners`), Y)
+    ).json()) as { owners: { id: string }[] };
+    const kOwner = kRead.owners[0]!.id;
+    const shown = await owners.reveal(
+      new Request(`http://x/api/v1/listings/${Y}/owners/${kOwner}/reveal`, { method: "POST" }),
+      Y,
+      kOwner,
+    );
+    expect(shown.status).toBe(200);
+    expect((await shown.text()).replace(/\D/g, "")).toContain("0900000019");
 
     // The number is free: lookup finds no one, and an owner with that number is recorded anew on X.
     const look = await contactsAs("TL", C).lookup(

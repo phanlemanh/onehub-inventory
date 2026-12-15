@@ -567,14 +567,19 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         ).rows.map((r: { r: unknown }) => r.r);
       return out;
     };
-    const before = await history();
-    expect(Object.values(before).map((rows) => rows.length)).toEqual([1, 3, 2, 1, 1]);
-
-    // Positive control of the page scan: before the erase P's record of X carries L's name.
+    // Positive control of the page scan: before the erase P's record of X carries L's name, and — once P presses «Hiện
+    // số» — L's number, so the scan below would see either (S4-r1 t16). The press writes its reveal mark first: the
+    // history is read after it, so the erase is shown to keep that mark too.
     await signIn(page, w, "P");
     await openRecord(page, w.x);
     await expect(ownerLines(page)).toHaveCount(1);
     expect((await page.locator("body").textContent()) ?? "").toContain(L.name);
+    await ownerLines(page).first().getByRole("button", { name: W.reveal }).click();
+    await expect
+      .poll(async () => carries((await page.locator("body").textContent()) ?? "", L.phones[0]!))
+      .toBe(true);
+    const before = await history();
+    expect(Object.values(before).map((rows) => rows.length)).toEqual([1, 3, 2, 2, 1]);
 
     await signIn(page, w, "T");
     expect(await eraseOverApi(page, w.l)).toBe(200);
@@ -902,8 +907,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     test.setTimeout(360_000);
     const w = await world(info, "da-xoa");
     await signIn(page, w, "P");
-    // Positive controls: before the remove, Bảng hàng carries X2 and its owners answer.
+    // Positive controls: before the remove, Bảng hàng and Hôm nay carry X2 and its owners answer (S4-r1 t18: the scan
+    // of «/» below is shown to see X2 first).
     expect(await (await page.request.get("/inventory")).text()).toContain(w.x2);
+    expect(await (await page.request.get("/")).text(), "Hôm nay mang X2 trước khi xoá").toContain(
+      w.x2,
+    );
     expect((await page.request.get(`/api/v1/listings/${w.x2}/owners`)).status()).toBe(200);
     const del = await page.request.delete(`/api/v1/listings/${w.x2}`, {
       data: { version: await listingVersion(w.x2) },
@@ -968,7 +977,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         if (blocked) {
           expect(res.status(), `${who} ${u.key}`).toBe(409);
           expect(await res.json()).toEqual({ error: "blocked", reason: "closed" });
-        } else expect([403, 409], `${who} ${u.key}: ${res.status()}`).toContain(res.status());
+        } else {
+          // S4-r1 t17: pinned — app.remove_listing answers «forbidden» before it reads the version or the status
+          // (migration 044), so a refusal by right is 403 whatever the unit, never a 409.
+          expect(res.status(), `${who} ${u.key}`).toBe(403);
+          expect(await res.json(), `${who} ${u.key}`).toEqual({ error: "forbidden" });
+        }
       }
     }
     await signIn(page, w, "S");
