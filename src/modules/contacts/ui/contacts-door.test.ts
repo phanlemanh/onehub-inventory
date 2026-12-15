@@ -214,23 +214,36 @@ describe("httpContactsDoor · erase (row 18b)", () => {
         status: 409,
         body: { error: "conflict", by: "[Tên] Đồng nghiệp 02", latest: { version: 4 } },
       },
+      // S4-r2 t1: the conflict is followed by one read of the list, which carries the colleague's save.
+      {
+        status: 200,
+        body: { contacts: [item("a", { version: 4, notes: "Chủ hẹn gọi lại sau Tết" })] },
+      },
       { status: 409, body: { error: "erased" } },
       { status: 403, body: { error: "forbidden" } },
       { status: 400, body: { error: "invalid" } },
     ];
-    const { f } = fakeFetch(() => answers.shift()!);
+    const { f, sent } = fakeFetch(() => answers.shift()!);
     const door = httpContactsDoor([item("a")], units, { fetch: f });
-    const before = door.rows().find((r) => r.id === "a");
-    expect(before?.version).toBe(1);
+    expect(door.rows().find((r) => r.id === "a")?.version).toBe(1);
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({
       kind: "refused",
       why: "conflict",
       by: "[Tên] Đồng nghiệp 02",
       latest: 4,
     });
-    // S4-r2 t1: the newer version lives only in the erase dialog. The cached row keeps the fields and the version it
-    // was read with, so an edit begun from it still meets the conflict instead of overwriting the colleague's save.
-    expect(door.rows().find((r) => r.id === "a")).toEqual(before);
+    // S4-r2 t1 (AC-6): the cached row becomes the record the server sent — the colleague's notes with the newer
+    // version — never the newer version on the old fields, which would let the next edit overwrite those notes.
+    const fresh = httpContactsDoor(
+      [item("a", { version: 4, notes: "Chủ hẹn gọi lại sau Tết" })],
+      units,
+      { fetch: f },
+    ).rows()[0];
+    expect(door.rows().find((r) => r.id === "a")).toEqual(fresh);
+    expect(sent.slice(0, 2).map((x) => `${x.method} ${x.url}`)).toEqual([
+      "POST /api/v1/contacts/a/erase",
+      "GET /api/v1/contacts",
+    ]);
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });

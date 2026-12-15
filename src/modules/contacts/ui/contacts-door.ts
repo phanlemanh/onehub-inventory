@@ -366,10 +366,21 @@ export function httpContactsDoor(
         return { kind: "erased" };
       }
       if (r.why === "conflict") {
-        // The server names the version it holds now. Only the erase dialog takes it (S4-r1 t4): the cached row keeps
-        // the fields and version it was read with, so an edit begun from it still meets the conflict (S4-r2 t1).
+        // A save meanwhile. The erase answer names only the version (it carries no name or number, AC-5), so the
+        // whole record is read again through the list the screen reads, and the cached row is replaced by it — fields
+        // and version together. Stamping the newer version on the old fields would let the next edit overwrite the
+        // colleague's save (S4-r1 t4, S4-r2 t1). A failed read leaves the row as it was read: an edit from it still
+        // meets the conflict; a contact gone from the list leaves the grid.
         const held = (r.body.latest as { version?: unknown } | undefined)?.version;
-        const latest = typeof held === "number" ? held : null;
+        let latest = typeof held === "number" ? held : null;
+        const list = await send(BASE, { method: "GET", cache: "no-store" });
+        if (list.ok && Array.isArray(list.body.contacts)) {
+          const fresh = (list.body.contacts as ContactListItem[]).find((c) => c.id === id);
+          if (fresh) {
+            rows.set(id, rowOf(fresh));
+            latest = fresh.version;
+          } else rows.delete(id);
+        }
         return {
           kind: "refused",
           why: "conflict",
