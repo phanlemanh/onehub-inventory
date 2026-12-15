@@ -1,0 +1,142 @@
+# Guard sweep of row NT-E after S4 round 7 (2026-12-15, Studio).
+# One change at a time, applied in memory while Vitest loads the module; no source file is written. "red": at least one test of the row fails.
+# Columns: result | file | what was taken away | failed tests | the first of them
+red  | suggest.ts | limit of examples | 1 | 'sends at most eight distinct values, each cut to sixty characters, empty and error cells left out'
+red  | suggest.ts | empty cells | 1 | 'sends at most eight distinct values, each cut to sixty characters, empty and error cells left out'
+red  | suggest.ts | error cells | 1 | 'sends at most eight distinct values, each cut to sixty characters, empty and error cells left out'
+red  | suggest.ts | values unmasked | 4 | 'masks before it cuts: a number across the sixty-character limit leaves no digit', 'masks the values it sends'
+red  | suggest.ts | values cut before masked | 1 | 'masks before it cuts: a number across the sixty-character limit leaves no digit'
+red  | suggest.ts | every column sent | 13 | 'never sends a column the tiers settled as template', 'never sends a column the tiers settled as company-label'
+red  | suggest.ts | header unmasked | 2 | 'masks the header it sends and cuts it to sixty characters', 'masks before it cuts: a number across the sixty-character limit leaves no digit'
+red  | suggest.ts | header cut before masked | 1 | 'masks before it cuts: a number across the sixty-character limit leaves no digit'
+red  | suggest.ts | person column values | 2 | 'sends the header and no value for a column about a person', 'sends one user message that is {columns} and nothing else, only the open columns, masked
+red  | suggest.ts | no candidates | 2 | 'carries the candidates of a tie and nothing else', 'sends one user message that is {columns} and nothing else, only the open columns, masked'
+red  | suggest.ts | candidates emptied | 2 | 'carries the candidates of a tie and nothing else', 'sends one user message that is {columns} and nothing else, only the open columns, masked'
+red  | suggest.ts | unit code suggestable | 2 | 'sends one user message that is {columns} and nothing else, only the open columns, masked', 'drops the unit code and keeps the rest; put right, it is
+red  | suggest.ts | own new field counted | 1 | 'drops the outcome the tiers already reached and keeps the rest; put right, it is kept'
+red  | suggest.ts | refused field counted | 1 | 'counts no new field the import refused'
+red  | suggest.ts | same outcome not folded | 1 | 'drops the outcome the tiers already reached and keeps the rest; put right, it is kept'
+red  | suggest.ts | same outcome ignores kind | 1 | 'drops the outcome the tiers already reached and keeps the rest; put right, it is kept'
+red  | suggest.ts | same standard outcome | 1 | 'drops the standard field the column already has, and keeps another'
+red  | suggest.ts | closed list | 2 | 'drops a field outside the closed list and keeps the rest; put right, it is kept', 'drops the unit code and keeps the rest; put right, it is kept'
+red  | suggest.ts | one standard once | 1 | 'keeps one standard field once, for the first column'
+LIVE | suggest.ts | own standard counted as held | 0 |
+red  | suggest.ts | held standard | 1 | 'drops a field another column holds and keeps the rest; put right, it is kept'
+LIVE | suggest.ts | kind outside five | 0 |
+red  | suggest.ts | one custom name once | 1 | 'keeps one custom name once, for the first column'
+red  | suggest.ts | other new fields count | 1 | 'drops the twenty-first custom field and keeps the twentieth'
+red  | suggest.ts | live fields | 2 | 'drops the name of a live field and keeps the rest; put right, it is kept', 'drops the twenty-first custom field and keeps the twentieth'
+red  | suggest.ts | company labels | 1 | 'drops a name the company gives a standard field and keeps the rest; put right, it is kept'
+red  | suggest.ts | standard headers | 1 | "drops the product's own word for a standard field and keeps the rest; put right, it is kept"
+red  | suggest.ts | name not trimmed | 1 | 'hands back a custom field with its options and a trimmed reason'
+red  | suggest.ts | reason not trimmed | 2 | 'drops an empty reason and keeps the rest; put right, it is kept', 'hands back a custom field with its options and a trimmed reason'
+red  | suggest.ts | reason unmasked | 1 | 'masks the reason and cuts it to the reason limit'
+red  | suggest.ts | reason uncut | 1 | 'masks the reason and cuts it to the reason limit'
+red  | suggest.ts | reason cut before masked | 1 | 'masks the reason and cuts it to the reason limit'
+red  | suggest.ts | not asked | 1 | 'drops a column the file has but that was not asked about and keeps the rest; put right, it is kept'
+red  | suggest.ts | empty reason | 1 | 'drops an empty reason and keeps the rest; put right, it is kept'
+red  | suggest.ts | one guess per column | 1 | 'keeps one guess a column, the first'
+red  | suggest.ts | same outcome | 2 | 'drops the outcome the tiers already reached and keeps the rest; put right, it is kept', 'drops the standard field the column already has, and keeps a
+red  | suggest.ts | call with nothing open | 1 | 'makes no call and writes no line when no column is open'
+red  | suggest.ts | no client logs | 1 | 'makes no call when the server has no key'
+red  | suggest.ts | extra key in the call | 2 | 'sends one user message that is {columns} and nothing else, only the open columns, masked', 'no seeded personal data is in any request built from the
+red  | suggest.ts | unit code offered to the model | 1 | 'sends one user message that is {columns} and nothing else, only the open columns, masked'
+red  | suggest.ts | refused outcome | 1 | 'answers with no guess and logs «refused»'
+red  | suggest.ts | timeout outcome | 1 | 'answers with no guess and logs «timeout»'
+red  | suggest.ts | invalid outcome | 1 | 'answers with no guess and logs «invalid»'
+red  | suggest.ts | fake file in production | 1 | 'reads the file of made-up answers outside production only'
+red  | suggestion.ts | options lost on yes | 2 | 'carries the standard field, or the custom field whole, options included', "(7) on a tie row the tier's words stay and the press of the guessed field
+red  | suggestion.ts | asks for a settled file | 3 | 'an answer lost after the server wrote a batch: Thử lại reaches Xong with the right count, and a double press runs one loop (S4-r3 t8, t9)', "reads th
+red  | column-meaning.ts | refusal unchecked | 2 | 'stops on a refusal', 'answers with no guess and logs «refused»'
+red  | column-meaning.ts | unparsed answer | 2 | 'throws when the answer does not parse', 'answers with no guess and logs «invalid»'
+red  | column-meaning.ts | signal not passed | 5 | 'calls through the llm layer with the model name, no temperature, no forced tool, the file as data', 'answers with no guess and logs «refused»'
+red  | column-meaning.ts | schema open list | 2 | 'holds the answer to the closed list and the five kinds in the shape it asks for', 'sends one user message that is {columns} and nothing else, only th
+red  | column-meaning.ts | schema open kind | 1 | 'holds the answer to the closed list and the five kinds in the shape it asks for'
+red  | import-wizard.tsx | asks before step 2 | 1 | '(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks'
+red  | import-wizard.tsx | asks again | 4 | '(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks', '(6) a new header row drops
+red  | import-wizard.tsx | asks for settled | 3 | 'an answer lost after the server wrote a batch: Thử lại reaches Xong with the right count, and a double press runs one loop (S4-r3 t8, t9)', "reads th
+red  | import-wizard.tsx | late answer | 2 | 'an answer for the first file that comes after a second file was chosen is never drawn on the second', 'an answer that comes after another header row,
+red  | import-wizard.tsx | bad status read | 1 | '(4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it'
+red  | import-wizard.tsx | banner on failure | 1 | '(4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it'
+red  | import-wizard.tsx | body shape | 1 | '(4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it'
+red  | import-wizard.tsx | shape keeps guesses | 3 | '(6) a new header row drops the guesses and asks nothing more; going back without a change keeps them', '(6) another sheet of the same file drops the
+red  | import-wizard.tsx | file keeps guesses | 2 | 'an answer for the first file that comes after a second file was chosen is never drawn on the second', 'each «Không phải» stays with its file: both st
+red  | import-wizard.tsx | new file not asked | 5 | '(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks', 'an answer for the first fi
+LIVE | import-wizard.tsx | old table stays | 0 |
+LIVE | import-wizard.tsx | old marks stay | 0 |
+red  | import-wizard.tsx | old table and marks stay | 1 | 'the column step cannot open on the first file while a second one is read, and the second is asked about once'
+red  | import-wizard.tsx | late read lands | 1 | "a first file whose read ends after the second one's never takes the screen back"
+red  | import-wizard.tsx | dismissed kept | 1 | 'each «Không phải» stays with its file: both stay answered, and a new file shows its guesses again'
+red  | import-wizard.tsx | dismissed forgets | 1 | 'each «Không phải» stays with its file: both stay answered, and a new file shows its guesses again'
+red  | import-wizard.tsx | choices not sent | 1 | '(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks'
+red  | column-mapping.tsx | same custom target | 14 | '(2) each guess carries the mark, the field it names, its reason and its presses', "(3) «yes» becomes the person's choice; «no» drops the mark and cha
+red  | column-mapping.tsx | guess over a choice | 2 | "(3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing", "the keyboard stays on the column's row afte
+red  | column-mapping.tsx | dismissed shown | 3 | "(3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing", 'each «Không phải» stays with its file: both
+red  | column-mapping.tsx | taken elsewhere | 1 | 'a guess whose standard field another column took since it came is no longer shown'
+red  | column-mapping.tsx | own target counts as taken | 1 | 'a guess that only changes the kind of the new field is shown on its column'
+red  | column-mapping.tsx | focus after yes | 1 | "the keyboard stays on the column's row after either press (design §4)"
+red  | column-mapping.tsx | focus after no | 1 | "the keyboard stays on the column's row after either press (design §4)"
+red  | column-mapping.tsx | fold stays shut | 15 | '(2) each guess carries the mark, the field it names, its reason and its presses', "(3) «yes» becomes the person's choice; «no» drops the mark and cha
+red  | column-mapping.tsx | fold opens for any guess | 1 | '(9) the custom fold opens by itself when it holds a guess; the other folds stay closed'
+red  | column-mapping.tsx | person cannot shut the fold | 1 | '(9) the custom fold opens by itself when it holds a guess; the other folds stay closed'
+red  | column-mapping.tsx | agreeing guess reorders | 4 | '(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks', '(4) an empty answer, a ser
+red  | column-mapping.tsx | double press | 1 | "(7) on a value tie the value tier's question stays and the press of the guessed field stands first"
+red  | column-mapping.tsx | yes beside a named press | 2 | "(7) on a tie row the tier's words stay and the press of the guessed field stands first", "(7) on a value tie the value tier's question stays and the
+red  | column-mapping.tsx | custom guess on a tie | 1 | "(7) on a tie row the tier's words stay and the press of the guessed field stands first"
+red  | column-mapping.tsx | tie mark | 14 | '(2) each guess carries the mark, the field it names, its reason and its presses', "(3) «yes» becomes the person's choice; «no» drops the mark and cha
+red  | column-mapping.tsx | code-part mark | 1 | 'a part of the code and a column nothing reads carry the mark and its two presses too'
+red  | column-mapping.tsx | waiting mark | 1 | 'a part of the code and a column nothing reads carry the mark and its two presses too'
+red  | redact.ts | NFC | 1 | 'masks a name typed with combining marks'
+red  | redact.ts | email | 2 | 'masks a mail', 'no seeded personal data is in any request built from the dirty set or the fixtures'
+red  | redact.ts | email half | 1 | 'masks a mail'
+red  | redact.ts | surname | 11 | 'masks a three words from a common surname', 'masks a name in capitals'
+red  | redact.ts | honorific | 17 | 'masks a name after a full honorific', 'masks a name after another honorific'
+red  | redact.ts | honorific one word | 9 | 'masks a name after another honorific', 'masks a four words after an honorific'
+red  | redact.ts | honorific three words | 2 | 'masks a four words after an honorific', 'masks a name of one to eight words after every honorific, in the three ways people type it'
+red  | redact.ts | surname four words | 1 | 'masks a five words from a common surname'
+red  | redact.ts | surname two words | 10 | 'masks a three words from a common surname', 'masks a name in capitals'
+red  | redact.ts | joiner sign listed | 1 | 'masks a name whatever sign joins its words'
+red  | redact.ts | small middle word | 2 | 'masks a name with its middle word typed small', 'masks a name from a surname with its middle word typed small'
+red  | redact.ts | initials joiner | 1 | 'masks a name with initials'
+red  | redact.ts | full stop joins names | 1 | 'masks a name before a full stop'
+red  | redact.ts | gap after an honorific only spaces | 2 | 'masks a name whatever sign stands between the honorific and the name', 'masks a name of one to eight words after every honorific, in the three ways p
+red  | redact.ts | gap after a capital honorific only spaces | 3 | 'masks a name after a dotted honorific in capitals', 'masks a name whatever sign stands between the honorific and the name'
+red  | redact.ts | honorific in capitals | 4 | 'masks a name after an honorific in capitals', 'masks a name after a dotted honorific in capitals'
+red  | redact.ts | capital honorific inside a word | 5 | 'masks a name of one to eight words after every honorific, in the three ways people type it', 'keeps «CÔNG SUẤT» as written'
+red  | redact.ts | mark read as a name | 1 | 'masks a phone right after an honorific'
+red  | redact.ts | elder honorifics | 3 | 'masks a name after an honorific of an elder', 'masks a name whatever sign stands between the honorific and the name'
+red  | redact.ts | bare surnames | 2 | 'masks a name without marks', 'masks a name in capitals without marks'
+red  | redact.ts | capital surnames | 2 | 'masks a name in capitals', 'masks a name in capitals without marks'
+red  | redact.ts | account 9 | 11 | 'masks a account of nine digits', 'reads every numeral as its value, written in ASCII digits'
+red  | redact.ts | account 8 | 4 | 'reads every numeral as its value, written in ASCII digits', 'keeps «2024-12-14» as written'
+red  | redact.ts | labelled 6 | 5 | 'masks a six-digit account after its label', 'masks a account after «tk»'
+red  | redact.ts | labelled 5 | 1 | 'keeps «STK 12345» as written'
+red  | redact.ts | label words | 4 | 'masks a account after «tk»', 'masks a account after «account no»'
+red  | redact.ts | label tail | 4 | 'masks a short account after a spelled-out label', 'masks a account after «tk»'
+red  | redact.ts | +84 length | 1 | 'masks a +84 number too long for a phone'
+red  | redact.ts | +84 head | 1 | 'masks a number of another country'
+red  | redact.ts | phone 9 | 1 | 'masks a phone of nine digits'
+red  | redact.ts | phone 11 | 3 | 'masks a landline', 'masks a phone of eleven digits'
+red  | redact.ts | phone upper | 479 | 'masks a account in groups starting with zero', 'masks a account in dotted groups'
+red  | redact.ts | long honorifics | 14 | 'masks a name after a full honorific', 'masks a name after another honorific'
+red  | redact.ts | short honorifics | 2 | 'masks a name after an honorific with a dot', 'masks a name of one to eight words after every honorific, in the three ways people type it'
+red  | redact.ts | capital honorific | 3 | 'masks a name after a capitalised honorific', 'masks a name whatever sign stands between the honorific and the name'
+red  | redact.ts | person phrase lien he | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase lien lac | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase dien thoai | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase tai khoan | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase chu nha | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase so tk | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase contact | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase ten | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase khach | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase nguoi | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase zalo | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase stk | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase sdt | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase email | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase mail | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase phone | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | person phrase name | 1 | 'reads a header about a person or a contact'
+red  | redact.ts | unknown numeral | 7 | 'reads every numeral as its value, written in ASCII digits', 'never reads a numeral as a sign between the groups of a number'
+# 138 changes, 4 stay green (each explained in ra-tung-rao.md). The same list on the tests of round 7 plus the five repairs: 61 stayed green.

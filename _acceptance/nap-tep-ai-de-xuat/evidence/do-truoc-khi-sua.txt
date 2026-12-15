@@ -131,3 +131,8 @@ untouched exit 0
      Tests  2 failed | 12 passed (14)
      AssertionError: expected 'Đúng' to be 'Là Tầng' // Object.is equality
      AssertionError: expected 'Đúng' to be 'Là Diện tích' // Object.is equality
+
+# After S4 round 7: the two race cases on the wizard as round 7 graded it, before the repair
+     × the column step cannot open on the first file while a second one is read, and the second is asked about once
+     × a first file whose read ends after the second one's never takes the screen back
+# Every guard taken away in turn, with its red case: ra-tung-rao.txt (table by criterion: ra-tung-rao.md)
