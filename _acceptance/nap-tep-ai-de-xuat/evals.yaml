@@ -118,3 +118,14 @@ evals:
     paths: [src/modules/imports/suggest.ts, src/modules/imports/imports-http.ts, src/modules/imports/store.ts, src/modules/imports/server.ts, src/app/api/v1/imports/**, src/modules/company-config/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
     expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-5: từ chối, lỗi, quá giờ, sai khuôn và không có khoá đều trả 200 với danh sách rỗng, đúng một dòng nhật ký không mang chữ của tệp (khối c, d). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-5; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Added after round 2 (S4-r2), with the owner's new Gate 1: the browser suite runs 32 to 35 minutes on the Studio and
+  # the kit's default watch is 30. In kit 3.7.0 a command gets a longer watch only from a test or script eval with the
+  # same cmd, so this eval carries `long_running` for the suite string the kit already runs; it adds no new command.
+  - id: E13
+    criterion: AC-3
+    executor: script
+    cmd: DATABASE_URL= make e2e
+    long_running: 50
+    expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Nạp tệp với dòng «Máy đoán»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: implemented
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-14
 design_doc: docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md
