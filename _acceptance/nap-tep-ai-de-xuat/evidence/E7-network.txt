@@ -1,1 +1,1 @@
-driver: playwright test (no browser-tool network); see E7-run.log
+driver: playwright test (tests/e2e-db/nap-tep-ai.spec.ts); no separate network reader. Run log: 4 passed, gac-hydration 0 canh bao, exit 0. WebServer log only idle-DB-connection close notices.
