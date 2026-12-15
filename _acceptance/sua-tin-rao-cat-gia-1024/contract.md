@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: implemented
+status: verified
 design_doc: _acceptance/sua-tin-rao-cat-gia-1024/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-16
@@ -72,3 +72,9 @@ Trục quét bằng tay (dòng sổ «bỏ coverage-scan»); mỗi ô có một 
 - Không đổi `ontology/`, cơ sở dữ liệu, cửa `/api/v1`.
 - Câu luật ở `design/behaviors.md`, mục «Thân hồ sơ căn», đổi cùng hàng: «dưới 414 px mỗi lần hai dòng đều nhau» thành «lòng hồ sơ
   dưới 376 px thì mỗi lần hai dòng đều nhau». Đi theo câu trả lời của Hỏi-1.
+- Ngoài-1 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Người dùng tăng cỡ chữ gốc của trình duyệt có thể thấy các lần chào xuống dòng không đều nhau. Giá và ngày vẫn hiện đủ. — `src/modules/listings/ui/listing-record-full.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Nếu sau này ai đó trả lại phần lề đã bớt, bài kiểm trên máy Mac vẫn xanh, và lỗi giá bị cắt trên máy Linux chỉ lộ sau khi gộp. — `tests/e2e/khung-luoi-3.spec.ts`
+- Ngoài-6 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Trên máy có thanh cuộn luôn hiện, hồ sơ dài ở màn 1024 có thể hiện mỗi lần chào hai dòng thay vì một. Giá và ngày vẫn hiện đủ. — `src/modules/listings/ui/listing-record-full.tsx`
+- Ngoài-7 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Phần lề đã bớt để vừa máy Linux không được bài kiểm trên Mac canh; nếu bị trả lại, lỗi chỉ lộ ở CI sau khi gộp. — `tests/e2e/khung-luoi-3.spec.ts`
+- Ngoài-8 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Nếu chữ gợi ý ngày đầy đủ bị mất hay đổi, không bài kiểm nào báo; hiện chưa có dấu hiệu nó đã đổi. — `_acceptance/sua-tin-rao-cat-gia-1024/evals.yaml`
+- Ngoài-9 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Một bài kiểm bị bỏ qua lặng lẽ trong tương lai có thể không bị phát hiện; hiện chưa xảy ra. — `_acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh`
