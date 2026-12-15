@@ -166,20 +166,18 @@ Lệnh không nạp ảnh. Trên bản thử, ảnh nằm trong kho ảnh riêng
 
 ### 7. Căn cứ trả giá — so giá và giá đáy (14b)
 
-Phần này **chờ PR #306 gộp**. Hiện main chưa có tab so giá và chưa có bảng giá đáy. Dữ liệu cho phần so giá đã có sẵn:
-hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng thái (Đã bán có Giá chốt). Giá đáy lệnh không nạp, vì giá
-đáy là thứ Đầu chủ gõ lúc gọi chủ nhà.
+Dữ liệu cho phần so giá đã có sẵn: hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng thái (Đã bán có Giá
+chốt). Giá đáy lệnh không nạp, vì giá đáy là thứ Đầu chủ gõ lúc gọi chủ nhà.
 
-- **Vai:**
-  - Trưởng nhóm, để so giá;
-  - Đầu chủ do chủ kho mời, để gõ giá đáy.
-- **Màn:** hồ sơ một hàng Đang bán ở op1 › tab so giá (sau khi #306 gộp).
+- **Vai:** Đầu chủ do chủ kho mời, người giữ một hàng Đang bán ở op1.
+- **Màn:** hồ sơ hàng ấy › chế độ gọi như ở mục 5 › tab «So giá» (chỉ có ở căn bán).
 - **Thử:**
-  1. Đăng nhập Trưởng nhóm, mở tab so giá của hàng ấy.
-  2. Đăng nhập Đầu chủ do chủ kho mời, gõ giá đáy trong lúc ghi cuộc gọi, như ở mục 5.
+  1. Mở tab «So giá», đọc dải ba số.
+  2. Gõ «Giá đáy mới» rồi lưu cuộc gọi.
 - **Kỳ vọng:**
-  - thấy thấp, giữa, cao của các căn cùng loại;
-  - trước khi #306 gộp: không có tab so giá — đó là đúng, không phải lỗi.
+  - dải ba số «Về tay căn này», «Giá đáy chủ nói», «Mức giữa cùng loại»;
+  - khối «Cùng loại trong toà» có dải thấp, giữa, cao và vị trí của căn đang gọi;
+  - giá đáy vừa gõ hiện ở «Giá đáy chủ nói» sau khi lưu.
 
 ### 8. Nạp tệp (Excel)
 
@@ -260,20 +258,25 @@ kênh của người gửi.
 
 ### 13. Khoá người và bàn giao (18a)
 
-Phần này **chờ PR #315 gộp**. Lệnh không cần thêm gì: người và hàng để thử đã có sẵn.
+Lệnh không cần thêm gì: người và hàng để thử đã có sẵn.
 
-- **Vai:** Quản trị sàn.
+- **Vai:**
+  - Quản trị sàn, để khoá và mở khoá;
+  - Trưởng nhóm, để bàn giao và hoàn tác.
 - **Màn:**
-  - Cài đặt › Thành viên, để khoá;
+  - Cài đặt › Thành viên, để khoá và mở khoá;
   - Cài đặt › Bàn giao.
 - **Thử:**
-  1. Khoá «[Tên] Đầu chủ thử».
-  2. Bàn giao hàng và liên hệ của người ấy sang Đầu chủ do chủ kho mời.
-  3. Hoàn tác lần bàn giao.
+  1. Quản trị sàn khoá «[Tên] Đầu chủ thử».
+  2. Trưởng nhóm bàn giao hàng và khách của người ấy sang Đầu chủ do chủ kho mời.
+  3. Trưởng nhóm hoàn tác lần bàn giao.
+  4. Quản trị sàn mở khoá «[Tên] Đầu chủ thử».
 - **Kỳ vọng:**
   - người bị khoá không vào được sàn;
   - hàng chuyển sang người nhận;
   - Hôm nay của người nhận có hàng.
+- **Lưu ý:** khi còn người mẫu bị khoá, `make du-lieu-thu` từ chối trước khi ghi, nêu tên người ấy. Làm bước 4 rồi
+  chạy lại.
 
 ### 14. Sửa, gỡ, xoá dữ liệu (18b)
 

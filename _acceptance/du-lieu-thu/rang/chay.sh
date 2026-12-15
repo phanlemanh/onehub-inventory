@@ -50,7 +50,12 @@ case "${1:-}" in
     ;;
 
   # AC-2: two loads into a migrated database.
-  nap) vdb "loads every planned row once" ;;
+  nap)
+    # Read back from the database, not the loader's counters; a locked trial person is refused before any write (round 3).
+    out="$(vdb "loads every planned row once|trial person is locked" 2>&1)" || { echo "$out"; do_ "nap: a case failed"; }
+    echo "$out"
+    echo "$out" | grep -q "Tests  2 passed" || do_ "nap: not both cases ran"
+    ;;
   # AC-3 (SP-1): another company untouched; each role reads its rows under row level security.
   # The table owner's connection is watched: it never writes a company table.
   cach-ly)
@@ -60,7 +65,16 @@ case "${1:-}" in
     echo "$out" | grep -q "Tests  4 passed" || do_ "cach-ly: not all four cases ran"
     ;;
   # AC-5: a member newly invited to each role reads what the guide promises.
-  moi-vao) vdb "newly invited to each role" ;;
+  moi-vao)
+    # The counts come from the guide's own table, and that table matches the plan kind by kind (round 3).
+    out="$(vdb "newly invited to each role" 2>&1)" || { echo "$out"; do_ "moi-vao: the database case failed"; }
+    echo "$out"
+    echo "$out" | grep -q "Tests  1 passed" || do_ "moi-vao: the database case did not run"
+    out="$(vunit "guide's table of counts" 2>&1)" || { echo "$out"; do_ "moi-vao: the guide and the plan disagree"; }
+    echo "$out"
+    echo "$out" | grep -q "Tests  2 passed" || do_ "moi-vao: not both guide cases ran"
+    echo "moi-vao: newly invited members read the guide's numbers, and the guide's numbers are the plan's"
+    ;;
   # AC-4: the plan is deterministic, kept to one company, and covers every state, side, outcome and link.
   ke-hoach) vunit "same on every run|another company none|into the one company|every listing state|counts every kind|link codes" ;;
   # AC-5: placeholder names, numbers and addresses only.
@@ -151,15 +165,19 @@ case "${1:-}" in
     missing="$(printf '%s\n' "$report" | awk -F'\t' '$2 < 1 || $3 < 1 || $4 < 1 || $5 < 1 { print $1 }')"
     [ -z "$missing" ] || do_ "huong-dan: a section lacks role, screen, try or expect: $missing"
     sec() { awk -v h="$1" 'index($0, h) == 1 { on = 1; print; next } /^##/ { on = 0 } on' "$GUIDE"; }
-    sec '### 7. ' | grep -q 'chờ PR #306' || do_ "huong-dan: 14b does not name #306"
-    sec '### 13. ' | grep -q 'chờ PR #315' || do_ "huong-dan: 18a does not name #315"
+    # 14b (#306) and 18a (#315) are on main: their sections name the real screen and wait for nothing; 18b still waits.
+    if sec '### 7. ' | grep -q 'chờ PR'; then do_ "huong-dan: 14b still waits for a PR that is merged"; fi
+    if sec '### 13. ' | grep -q 'chờ PR'; then do_ "huong-dan: 18a still waits for a PR that is merged"; fi
+    sec '### 7. ' | grep -q '«So giá»' || do_ "huong-dan: 14b does not name the So giá tab"
+    sec '### 13. ' | grep -q 'Trưởng nhóm bàn giao' || do_ "huong-dan: 18a does not give the handover to the team lead"
+    sec '### 13. ' | grep -q 'mở khoá «\[Tên\] Đầu chủ thử»' || do_ "huong-dan: 18a does not unlock before a load again"
     sec '### 14. ' | grep -q 'chờ PR #316' || do_ "huong-dan: 18b does not name #316"
     login="$(sec '## Đăng nhập từng vai')"
     printf '%s' "$login" | grep -q 'Quản trị sàn' || do_ "huong-dan: the sign-in section has no company admin"
     printf '%s' "$login" | grep -q 'Thành viên' || do_ "huong-dan: the sign-in section does not invite through Thành viên"
     printf '%s' "$login" | grep -q 'ten+dau-chu@' || do_ "huong-dan: the sign-in section has no + address"
     if grep -qi 'LOGIN_CODE_OUTBOX\|chọn vai\|mã cố định' "$GUIDE"; then do_ "huong-dan: a sign-in bypass is described"; fi
-    echo "huong-dan: fifteen sections whole, three waiting parts named, sign-in as chosen"
+    echo "huong-dan: fifteen sections whole, 14b and 18a on their real screens, 18b waits for #316, sign-in as chosen"
     ;;
 
   # AC-11: every link code of the trial company is random, never worked out from an id (rule code-is-random), and the

@@ -1,6 +1,8 @@
 // loadTrialData (db/scripts/nap-du-lieu-thu.ts, `make du-lieu-thu`): the trial company gets every planned row through
 // the door, a second run adds nothing, another company of the same database is left exactly as it was, and the owner's
 // address becomes a company admin of the trial company only.
+import { readFileSync } from "node:fs";
+
 import pg from "pg";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,10 +10,12 @@ import { withCompany } from "@/modules/identity/with-company";
 
 import { seedSampleInventory } from "./can-mau";
 import {
+  GUIDE_PATH,
   TRIAL_COMPANY,
   TRIAL_KINDS,
   TRIAL_PEOPLE,
   buildTrialPlan,
+  guideCounts,
   loadTrialData,
   planCounts,
   type Queryable,
@@ -51,6 +55,7 @@ const FORCED_NOT_COMPANY: Readonly<Record<string, string>> = {
 };
 
 interface SchemaTable {
+  s: string;
   t: string;
   forced: boolean;
   company: boolean;
@@ -59,12 +64,12 @@ interface SchemaTable {
 /** The tables of the migrated schema, outside identity: forced row level security, and whether they have company_id. */
 async function schemaTablesOf(db: ScratchDb): Promise<SchemaTable[]> {
   const { rows } = await db.owner.query<SchemaTable>(
-    `select c.relname as t, c.relforcerowsecurity as forced,
+    `select n.nspname as s, c.relname as t, c.relforcerowsecurity as forced,
             exists (select 1 from pg_attribute a
                      where a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped) as company
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where c.relkind in ('r', 'p') and n.nspname not in ('pg_catalog', 'information_schema', 'identity')
-      order by 1`,
+      order by 2`,
   );
   return rows;
 }
@@ -92,20 +97,33 @@ async function fresh(suffix: string) {
   return { db, pool };
 }
 
-/** Rows of each company table that belong to `companyId`, read by the owner. */
-async function rowsOf(db: ScratchDb, companyId: string): Promise<Record<string, number>> {
-  const out: Record<string, number> = {};
-  for (const t of COMPANY_TABLES)
-    out[t] = Number(
-      (
-        await db.owner.query<{ n: string }>(
-          `select count(*) as n from ${t} where company_id = $1`,
-          [companyId],
-        )
-      ).rows[0]!.n,
+/** One table's rows of a company: how many, and a hash of every row's whole text, so an edited cell shows. */
+interface TableShot {
+  n: number;
+  h: string;
+}
+
+/**
+ * What a company holds, read by the owner: its own row in companies, and every table of the schema that has
+ * company_id (read from the catalog, not a list by hand), each as a count and a hash of the rows' contents.
+ */
+async function snapshotOf(db: ScratchDb, companyId: string): Promise<Record<string, TableShot>> {
+  const shot = async (from: string, where: string): Promise<TableShot> => {
+    const r = await db.owner.query<{ n: string; h: string | null }>(
+      `select count(*) as n, md5(string_agg(x::text, E'\\n' order by x::text)) as h from ${from} x where ${where}`,
+      [companyId],
     );
+    return { n: Number(r.rows[0]!.n), h: r.rows[0]!.h ?? "" };
+  };
+  const out: Record<string, TableShot> = { companies: await shot("public.companies", "x.id = $1") };
+  for (const { s: schema, t } of (await schemaTablesOf(db)).filter((x) => x.company))
+    out[`${schema}.${t}`] = await shot(`"${schema}"."${t}"`, "x.company_id = $1");
   return out;
 }
+
+/** The row counts of a snapshot, table by table. */
+const countsOf = (shot: Record<string, TableShot>): Record<string, number> =>
+  Object.fromEntries(Object.entries(shot).map(([t, v]) => [t, v.n]));
 
 describe("loadTrialData", () => {
   it("loads every planned row once, through the door, and a second run adds nothing", async () => {
@@ -115,9 +133,18 @@ describe("loadTrialData", () => {
 
     // Act
     const first = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const afterFirst = await snapshotOf(db, first.companyId);
     const second = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const afterSecond = await snapshotOf(db, first.companyId);
 
-    // Assert
+    // Assert: what the database holds, read again, did not change on the second run (not only the loader's counters)
+    expect(afterSecond, "the second run changes no row of the trial company").toEqual(afterFirst);
+    expect(afterFirst["public.listings"]!.n, "the database holds every planned listing").toBe(
+      planned.listings,
+    );
+    expect(afterFirst["public.share_link"]!.n, "the database holds every planned link").toBe(
+      planned.links,
+    );
     for (const k of TRIAL_KINDS) {
       expect(first.added[k], k).toBe(planned[k]);
       expect(second.added[k], k).toBe(0);
@@ -130,6 +157,33 @@ describe("loadTrialData", () => {
     expect(companies.rows).toHaveLength(1);
   });
 
+  it("refuses before any write when a trial person is locked, and runs again once they are unlocked", async () => {
+    // Arrange: the guide's section 13 locks «[Tên] Đầu chủ thử» (row 18a)
+    const { db, pool } = await fresh("khoa_roi_nap");
+    const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const lockListAgent = (at: string | null) =>
+      db.owner.query(
+        `update company_members m set locked_at = $3::timestamptz,
+                locked_by = case when $3::timestamptz is null then null else m.user_id end
+           from identity.users u
+          where u.id = m.user_id and m.company_id = $1 and u.email = $2`,
+        [companyId, TRIAL_PEOPLE.listAgent.email, at],
+      );
+    await lockListAgent(new Date().toISOString());
+    const before = await snapshotOf(db, companyId);
+
+    // Act, Assert: refused by name, nothing written
+    await expect(loadTrialData(db.owner, pool, { ownerEmail: null })).rejects.toThrow(
+      /«\[Tên\] Đầu chủ thử» đang bị khoá .* lệnh chưa ghi gì; mở khoá ở Cài đặt › Thành viên rồi chạy lại/,
+    );
+    expect(await snapshotOf(db, companyId)).toEqual(before);
+
+    // Unlocked, the load runs again and adds nothing
+    await lockListAgent(null);
+    const again = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    for (const k of TRIAL_KINDS) expect(again.added[k], k).toBe(0);
+  });
+
   it("leaves another company of the database exactly as it was", async () => {
     const { db, pool } = await fresh("cong_ty_khac");
     const other = (
@@ -138,11 +192,27 @@ describe("loadTrialData", () => {
       )
     ).rows[0]!.id;
     await seedSampleInventory(db.owner, other);
-    const before = await rowsOf(db, other);
+    const before = await snapshotOf(db, other);
 
     await loadTrialData(db.owner, pool, { ownerEmail: null });
 
-    expect(await rowsOf(db, other)).toEqual(before);
+    // Every table with company_id, contents and not only counts, is as it was
+    const after = await snapshotOf(db, other);
+    expect(
+      Object.keys(after).length,
+      "the snapshot covers the schema, not ten tables",
+    ).toBeGreaterThan(10);
+    expect(after).toEqual(before);
+
+    // Positive control: one edited cell of the other company keeps every count and still shows
+    await db.owner.query(
+      `update company_members set name = name || ' (đổi)'
+        where ctid = (select ctid from company_members where company_id = $1 limit 1)`,
+      [other],
+    );
+    const edited = await snapshotOf(db, other);
+    expect(countsOf(edited), "the edit keeps every row count").toEqual(countsOf(before));
+    expect(edited, "the snapshot sees the edited cell").not.toEqual(before);
   });
 
   it("gives the trial company's people what row level security lets each one read", async () => {
@@ -272,24 +342,29 @@ describe("loadTrialData", () => {
       withCompany(pool, { userId, companyId }, async (c) =>
         Number(((await c.query(`select count(*) as n from ${table}`)).rows[0] as { n: string }).n),
       );
-    const promised: Record<string, Record<string, number>> = {
+    // The numbers come from the guide's own table «Số đếm của một lần nạp», not a copy by hand: the guide and what a
+    // newly invited member reads are held together. Zero is the role's own rule (no links sent, no owners shown).
+    const g = guideCounts(readFileSync(GUIDE_PATH, "utf8"));
+    const promised: Record<string, Record<string, number | undefined>> = {
       TeamLead: {
-        listings: 90,
-        listing_owners: 60,
-        owner_calls: 6,
-        share_link: 14,
-        company_labels: 3,
-        company_pending_units: 3,
+        listings: g.listings,
+        listing_owners: g.owners,
+        owner_calls: g.calls,
+        share_link: g.links,
+        company_labels: g.labels,
+        company_pending_units: g.pendingUnits,
       },
-      ListAgent: { listings: 90, owner_calls: 6, share_link: 0 },
-      BuyerAgent: { listings: 90, contacts: 50, listing_owners: 0, share_link: 0 },
-      CompanyAdmin: { company_labels: 3, company_pending_units: 3 },
+      ListAgent: { listings: g.listings, owner_calls: g.calls, share_link: 0 },
+      BuyerAgent: { listings: g.listings, contacts: g.contacts, listing_owners: 0, share_link: 0 },
+      CompanyAdmin: { company_labels: g.labels, company_pending_units: g.pendingUnits },
     };
 
     for (const [role, tables] of Object.entries(promised)) {
       const userId = await invite(role);
-      for (const [table, n] of Object.entries(tables))
+      for (const [table, n] of Object.entries(tables)) {
+        expect(n, `the guide states the count for ${role} ${table}`).toBeTypeOf("number");
         expect(await count(userId, table), `${role} reads ${table}`).toBe(n);
+      }
     }
   });
 });

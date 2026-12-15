@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: implemented
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/du-lieu-thu/design.md
@@ -31,21 +31,25 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
   liên hệ 50, chủ nhà của căn 60, cuộc gọi chủ nhà 6, link đã gửi 14, nhãn riêng 3, căn chờ khớp 3), thoát 0, không nối
   cơ sở dữ liệu nào, và địa chỉ chủ kho (nếu có) chỉ hiện ở dạng che.
 - AC-2: Given một cơ sở dữ liệu đã áp mọi migration, When nạp hai lần, Then lần đầu thêm đúng số của kế hoạch vào một sàn
-  tên «[MAU] Sàn trải nghiệm», lần hai thêm 0 và báo «đã có» đúng số ấy, và cơ sở dữ liệu có đúng một sàn tên ấy.
-- AC-3 (SP-1): Given một sàn khác đã có bộ mẫu trong cùng cơ sở dữ liệu, When nạp sàn mẫu, Then mười bảng của sàn khác giữ
-  đúng số dòng như trước; kết nối chủ bảng không ghi bảng nào của sàn (chỉ người, thành viên, danh mục chung); đọc lại dưới
+  tên «[MAU] Sàn trải nghiệm», lần hai thêm 0 và báo «đã có» đúng số ấy, và cơ sở dữ liệu có đúng một sàn tên ấy; đọc lại
+  cơ sở dữ liệu thì lần hai không đổi dòng nào của sàn mẫu. Khi một người mẫu đang bị khoá (mục 13 của hướng dẫn), lệnh từ
+  chối trước khi ghi, nêu tên người ấy và chỗ mở khoá; mở khoá rồi thì chạy lại được (Cổng Bằng chứng vòng 3).
+- AC-3 (SP-1): Given một sàn khác đã có bộ mẫu trong cùng cơ sở dữ liệu, When nạp sàn mẫu, Then mọi bảng có `company_id`
+  (rút từ cơ sở dữ liệu, không chép tay) và dòng sàn của sàn khác giữ nguyên nội dung từng dòng, không chỉ số dòng — một ô
+  bị đổi mà số dòng giữ nguyên thì phép đo thấy (Cổng Bằng chứng vòng 3); kết nối chủ bảng không ghi bảng nào của sàn (chỉ người, thành viên, danh mục chung); đọc lại dưới
   luật theo dòng thì Trưởng nhóm thấy tin rao, Đầu khách thấy link đã gửi, Đầu chủ thấy cuộc gọi chủ nhà.
 - AC-4: Given kế hoạch nạp, When dựng nó hai lần cho cùng một sàn và một lần cho sàn khác, Then hai lần cho cùng sàn giống
   hệt nhau; hai sàn không chung mã định danh hay mã link nào; mọi tin rao thuộc đúng sàn ấy và chủ nhà, link, cuộc gọi chỉ
   trỏ tin rao của nó; dữ liệu có đủ sáu trạng thái hàng, liên hệ bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và
   chưa mở; mã link đúng khuôn cơ sở dữ liệu kiểm; tên bắt đầu bằng `[Tên]`, số điện thoại có dạng `0900 000 0xx`, e-mail
   người thử thuộc `@example.test`. Phép kiểm dữ liệu cá nhân có đối chứng dương: nó đếm đúng số e-mail và số điện thoại
-  của người mẫu, và bắt được một tên, một số và một e-mail không theo khuôn giả cài vào kế hoạch (Cổng Bằng chứng vòng 2,
-  Ngoài-4).
+  của người mẫu, đọc tới cột tên của tin rao, và bắt được một tên, một số và một e-mail không theo khuôn giả cài vào kế
+  hoạch, kể cả một tên cài vào cột tên của tin rao (Cổng Bằng chứng vòng 2, Ngoài-4; vòng 3).
 - AC-5: Given sàn mẫu đã nạp, When một người mới được mời vào từng vai đọc qua `withCompany`, Then Trưởng nhóm mới đọc 90 tin
   rao, 60 chủ nhà của căn, 6 cuộc gọi, 14 link, 3 nhãn, 3 căn chờ; Đầu chủ mới đọc 90 tin rao, 6 cuộc gọi, 0 link; Đầu
   khách mới đọc 90 tin rao, 50 liên hệ, 0 chủ nhà của căn, 0 link; Quản trị sàn mới đọc 3 nhãn và 3 căn chờ — đúng điều
-  trang hướng dẫn hứa cho người chủ kho mời.
+  trang hướng dẫn hứa cho người chủ kho mời. Các số ấy đọc từ bảng «Số đếm của một lần nạp» của chính trang hướng dẫn,
+  và bảng ấy khớp số của kế hoạch nạp từng loại (Cổng Bằng chứng vòng 3).
 - AC-6: Given `DU_LIEU_THU_EMAIL` là một địa chỉ (chữ hoa lẫn thường), When nạp hai lần, Then địa chỉ ấy (chữ thường) là
   thành viên của đúng sàn mẫu với vai duy nhất Quản trị sàn, người đã có giữ tên của mình, và lệnh chỉ in dạng che
   `c***@…`; biến vắng thì không thêm ai.
@@ -60,7 +64,8 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
   ở `DU_LIEU_THU_DU_AN` (hay biến ấy vắng), Then lệnh từ chối trước khi nối, với dòng «từ chối: chuỗi nối không thuộc dự án
   bản thử», nên không bao giờ nạp vào bản thật; hai chuỗi cùng thuộc dự án đã khai thì lệnh đi tiếp.
 - AC-10: Given trang `docs/van-hanh/du-lieu-thu.md`, When đọc mười lăm mục tính năng, Then mục nào cũng nói vai đăng nhập,
-  màn mở, việc thử và điều thấy; mục 14b, 18a, 18b ghi rõ PR nó chờ (#306, #315, #316); mục đăng nhập theo đúng lựa chọn
+  màn mở, việc thử và điều thấy; mục 14b và 18a (đã gộp, #306, #315) nói theo màn thật — tab «So giá»; Trưởng nhóm bàn
+  giao và hoàn tác, Quản trị sàn khoá rồi mở khoá — và không còn chờ PR nào; mục 18b ghi rõ PR nó chờ (#316); mục đăng nhập theo đúng lựa chọn
   của chủ kho, không lối đăng nhập riêng; và (judgment) chữ người dùng thấy trên trang là nhãn của `labels.yaml`, điều
   «kỳ vọng» khớp dữ liệu lệnh nạp, trang không chứa dữ liệu cá nhân thật.
 - AC-11: Given kế hoạch nạp, When dựng nó hai lần cho cùng một sàn, Then mỗi link đã gửi mang một mã 22 ký tự do hàm sinh mã
@@ -73,15 +78,15 @@ Quét bằng morphological-scan, preset entity-feature (một lệnh nạp × d�
 
 | Trục | Phần tử | AC |
 |---|---|---|
-| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai · có cả DB lẫn chuỗi bản thử (vòng 2, L2) | AC-1, AC-2, AC-8 |
-| Đích ghi | sàn mẫu · sàn khác cùng cơ sở dữ liệu · phần danh tính được miễn · cửa `withCompany` · máy dãy · bản thử · bản thật | AC-2, AC-3, AC-9 |
+| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai · có cả DB lẫn chuỗi bản thử (vòng 2, L2) · chạy lại khi người mẫu bị khoá (vòng 3) | AC-1, AC-2, AC-8 |
+| Đích ghi | sàn mẫu · sàn khác cùng cơ sở dữ liệu · phần danh tính được miễn · cửa `withCompany` · máy dãy · bản thử · bản thật · nội dung từng dòng của sàn khác (vòng 3, L2) | AC-2, AC-3, AC-9 |
 | Vai | người mẫu của từng vai · người mới được mời của từng vai · địa chỉ của chủ kho | AC-3, AC-5, AC-6 |
 | Loại dữ liệu | tám loại của bảng «Dữ liệu ra» ở design.md | AC-1, AC-2, AC-4 |
 | Độ phủ tính năng | sáu trạng thái · bên bán/bên mua · sáu kết quả cuộc gọi · link đã mở/chưa mở · nhãn · căn chờ | AC-4 |
-| Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra · đối chứng dương của phép kiểm (vòng 2, L2) | AC-1, AC-4, AC-6, AC-10 |
+| Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra · đối chứng dương của phép kiểm (vòng 2, L2) · cột tên của tin rao (vòng 3) | AC-1, AC-4, AC-6, AC-10 |
 | Đường cũ | `seedSampleInventory` · `nap-mau-dev` | AC-7 |
 | Quyền mở link | mã link ngẫu nhiên · không suy từ mã sàn hay mã link · chạy lại giữ mã (lượt chấm 1, luật L2) | AC-11 |
-| Người đọc trang | mười lăm mục · phần chờ PR · đăng nhập · nhãn · số người được mời thấy | AC-5, AC-10 |
+| Người đọc trang | mười lăm mục · phần chờ PR · phần đã gộp nói theo màn thật (vòng 3) · đăng nhập · nhãn · số người được mời thấy, đọc từ bảng số của trang | AC-5, AC-10 |
 
 Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14b. Never: lối đăng nhập riêng cho bản thử.
 

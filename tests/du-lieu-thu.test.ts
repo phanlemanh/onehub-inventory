@@ -1,5 +1,7 @@
 // The plan of the trial data (tests/db/du-lieu-thu.ts, `make du-lieu-thu`): built without a database, the same every
 // time, every row in the one trial company, and no real personal data. The load itself is tests/db/du-lieu-thu.db.test.ts.
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -12,6 +14,8 @@ import {
   planCounts,
   projectOf,
   readOwnerEmail,
+  GUIDE_PATH,
+  guideCounts,
   type TrialPlan,
 } from "./db/du-lieu-thu";
 import { sampleKeepers } from "./db/can-mau";
@@ -78,6 +82,19 @@ const namesOf = (p: TrialPlan): string[] => [
   ...sampleKeepers(A).map((k) => k.name),
   ...p.listings.flatMap(nameColumnsOf),
 ];
+
+/** An insert statement with `name` put in the first column whose name says it holds a person's name. */
+const withNameColumn = (
+  st: { text: string; values: readonly unknown[] },
+  name: string,
+): { text: string; values: unknown[] } => {
+  const m = /insert into \S+\s*\(([^)]*)\)\s*values\s*\(([^)]*)\)/i.exec(st.text)!;
+  const cols = m[1]!.split(",").map((c) => c.trim());
+  const slots = m[2]!.split(",").map((v) => v.trim());
+  const at = cols.findIndex((col, i) => /name/i.test(col) && /^\$\d+/.test(slots[i] ?? ""));
+  const slot = Number(/^\$(\d+)/.exec(slots[at]!)![1]) - 1;
+  return { ...st, values: st.values.map((v, i) => (i === slot ? name : v)) };
+};
 
 /** The values an insert statement puts in a column whose name says it holds a person's name. */
 const nameColumnsOf = (st: { text: string; values: readonly unknown[] }): string[] => {
@@ -177,6 +194,10 @@ describe("trial data plan", () => {
       numbers,
     );
     expect(namesOf(p).length).toBeGreaterThan(0);
+    expect(
+      p.listings.flatMap(nameColumnsOf).length,
+      "the reading reaches the name columns of the listings",
+    ).toBeGreaterThan(0);
   });
 
   it("catches a name, a number and an address off the placeholder rule planted in the plan", () => {
@@ -197,6 +218,11 @@ describe("trial data plan", () => {
         ...p.links,
         { ...p.links[0]!, recipientName: "[Tên] Khách thử nguoi-thu@example.com" },
       ],
+      listings: p.listings.map((st, i) =>
+        i === p.listings.findIndex((x) => nameColumnsOf(x).length > 0)
+          ? withNameColumn(st, "Người giữ hàng không ngoặc")
+          : st,
+      ),
     };
 
     // Act
@@ -204,7 +230,12 @@ describe("trial data plan", () => {
 
     // Assert
     expect(new Set(problems)).toEqual(
-      new Set(["nguoi-thu@example.com", "0900000123", "Người thử không ngoặc"]),
+      new Set([
+        "nguoi-thu@example.com",
+        "0900000123",
+        "Người thử không ngoặc",
+        "Người giữ hàng không ngoặc",
+      ]),
     );
   });
 
@@ -312,5 +343,23 @@ describe("where a write script writes (db/scripts/dich-ghi.ts, shared by du-lieu
       expect(() => writeTarget({ script: "doc-lai-tep.ts", db, env }), String(db)).toThrow(
         /^cách dùng: doc-lai-tep\.ts/,
       );
+  });
+});
+
+describe("the guide's table of counts", () => {
+  it("states, kind by kind, the counts the plan loads", () => {
+    // Arrange
+    const stated = guideCounts(readFileSync(GUIDE_PATH, "utf8"));
+
+    // Act
+    const planned = planCounts(planFor(A));
+
+    // Assert: every kind is in the table, with the plan's number
+    expect(stated).toEqual(planned);
+  });
+
+  it("reads a changed number, so a guide that drifts from the plan fails", () => {
+    const guide = readFileSync(GUIDE_PATH, "utf8").replace(/^(\| Hàng\s+\| )90 /m, "$191 ");
+    expect(guideCounts(guide).listings).toBe(91);
   });
 });

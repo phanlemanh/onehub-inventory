@@ -20,7 +20,7 @@ evals:
     layer: backend-effect
     paths: ["tests/db/du-lieu-thu.ts", "tests/db/can-mau.ts", "tests/db/du-lieu-thu.db.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; ca «loads every planned row once, through the door, and a second run adds nothing» xanh. Chiều đỏ đã chạy: tìm sàn bằng cách luôn tạo mới → «people: expected 11 to be +0».
+      exit 0; «Tests  2 passed | 7 skipped (9)»: ca «loads every planned row once, through the door, and a second run adds nothing» (ảnh chụp nội dung mọi bảng của sàn mẫu, đọc lại từ cơ sở dữ liệu, bằng nhau sau lần một và lần hai; số tin rao và link trong cơ sở dữ liệu bằng số kế hoạch) và ca «refuses before any write when a trial person is locked, and runs again once they are unlocked». Chiều đỏ đã chạy (vòng 3): bỏ phép kiểm người bị khoá → «expected [Function] to throw error matching /«\[Tên\] Đầu chủ thử» đang bị khoá …/ but got 'new row violates row-level security p…'».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
@@ -29,7 +29,7 @@ evals:
     layer: backend-effect
     paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "src/modules/identity/with-company.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; «Tests  4 passed | 4 skipped (8)» (ba ca «leaves another company of the database exactly as it was», «gives the trial company's people what row level security lets each one read», «never writes a company table on the table owner's connection», cùng ca «reads a write behind a with clause, a schema or quotes»). Bảng của sàn rút từ schema (cột company_id), không chép tay; bảng ép luật theo dòng mà không có company_id phải khai kèm lý do. Chiều đỏ đã chạy (vòng 3): lệnh nạp chạy «delete from public.listing_events where false» bằng kết nối chủ bảng → «the table owner wrote a company table: expected [ 'listing_events' ] to deeply equal []»; phép dò chín bảng chép tay cũ vẫn xanh với chính lệnh ấy.
+      exit 0; «Tests  4 passed | 5 skipped (9)». Ca «leaves another company of the database exactly as it was» chụp nội dung (số dòng và băm từng dòng) của dòng sàn và mọi bảng có company_id rút từ cơ sở dữ liệu (30 bảng), kèm đối chứng dương: đổi một ô của sàn kia, số dòng giữ nguyên, ảnh chụp phải khác. Chiều đỏ đã chạy (vòng 3): lệnh nạp chạy «update company_members set name = name || ' x' where company_id <> $1» → ảnh chụp mới đỏ («expected { companies: { n: 1, …(1) }, …(29) } to deeply equal …»), phép đếm mười bảng cũ vẫn xanh. Vòng 2: lệnh nạp ghi «delete from public.listing_events where false» bằng kết nối chủ bảng → «the table owner wrote a company table: expected [ 'listing_events' ] to deeply equal []».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4
@@ -47,16 +47,16 @@ evals:
     layer: backend-effect
     paths: ["tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; «Tests  2 passed | 12 skipped (14)» (ca «uses only placeholder names…» đếm đủ e-mail của người thử, của người giữ và mọi số của liên hệ — đối chứng dương; ca «catches a name, a number and an address off the placeholder rule planted in the plan» bắt đúng ba mục cài vào). Chiều đỏ đã chạy: số điện thoại mẫu đổi đầu 0900 thành 0911 → «expected '0911000001' to match /^09000000\d\d$/»; vòng 3: bộ dò số trả rỗng → «every contact number is read: expected Set{} to deeply equal Set{ '0900000001', … }» và ca cài dữ liệu thiếu số 0900000123.
+      exit 0; «Tests  2 passed | 17 skipped (19)» (ca «uses only placeholder names…» đếm đủ e-mail của người thử, của người giữ, mọi số của liên hệ và đọc tới cột tên của tin rao — đối chứng dương; ca «catches a name, a number and an address off the placeholder rule planted in the plan» bắt đúng bốn mục cài vào, gồm một tên cài vào cột tên của tin rao). Chiều đỏ đã chạy: số mẫu đổi đầu 0900 thành 0911 → «expected '0911000001' to match /^09000000\d\d$/»; vòng 2: bộ dò số trả rỗng → «every contact number is read: expected Set{} …»; vòng 3: bộ đọc cột tên trả rỗng → «the reading reaches the name columns of the listings: expected 0 to be greater than 0» và ca cài dữ liệu thiếu mục thứ tư.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-5
     executor: test
     cmd: bash _acceptance/du-lieu-thu/rang/chay.sh moi-vao
     layer: backend-effect
-    paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "tests/du-lieu-thu.test.ts", "docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; ca «lets a member newly invited to each role read what the guide promises» xanh. Chiều đỏ đã chạy: không nạp link → «TeamLead reads share_link: expected +0 to be 14».
+      exit 0; dòng «moi-vao: newly invited members read the guide's numbers, and the guide's numbers are the plan's». Số người mới mời đọc lấy từ bảng «Số đếm của một lần nạp» của docs/van-hanh/du-lieu-thu.md, không chép tay; ca «states, kind by kind, the counts the plan loads» giữ bảng ấy khớp kế hoạch. Chiều đỏ đã chạy (vòng 3): sửa «Hàng 90» thành 91 trong trang → «expected { people: 11, listings: 91, …(6) } to deeply equal { people: 11, listings: 90, …(6) }».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-6
@@ -101,7 +101,7 @@ evals:
     layer: backend-effect
     paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; mười lăm dòng «### n. …» mỗi dòng bốn số ≥ 1, rồi «huong-dan: fifteen sections whole, three waiting parts named, sign-in as chosen». Chiều đỏ đã chạy: bỏ số PR của 18a → «DO huong-dan: 18a does not name #315».
+      exit 0; mười lăm dòng «### n. …» mỗi dòng bốn số ≥ 1, rồi «huong-dan: fifteen sections whole, 14b and 18a on their real screens, 18b waits for #316, sign-in as chosen». Chiều đỏ đã chạy (vòng 3): trang của vòng 2 (14b, 18a còn ghi chờ PR đã gộp) → «DO huong-dan: 14b still waits for a PR that is merged».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E12
     criterion: AC-10
@@ -125,4 +125,16 @@ evals:
     paths: ["tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "src/modules/sharing/code.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
       exit 0; «Tests  1 passed» của ca «makes every link code random» rồi «ma-ngau-nhien: every link code random». Chiều đỏ đã chạy: mã lấy từ mã link (id.replace(/-/g, "").slice(0, 22)) → «DO ma-ngau-nhien: the random-code case failed»; ca không chạy (lọc tên không khớp) → «DO ma-ngau-nhien: the random-code case did not run».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Added after round 3 (S4-r3, BLOCKED only on the clock): the browser suite runs about 31 minutes on the Studio and the
+  # kit's default watch is 30. In kit 3.7.0 a command gets a longer watch only from a test or script eval with the same
+  # cmd, so this eval carries long_running for the suite string the kit already runs; it adds no new command. AC-7: the
+  # suite runs on the sample inventory this record split (sampleKeepers).
+  - id: E14
+    criterion: AC-7
+    executor: script
+    cmd: DATABASE_URL= make e2e
+    long_running: 50
+    expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua trên bộ mẫu dev đã tách người giữ hàng; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

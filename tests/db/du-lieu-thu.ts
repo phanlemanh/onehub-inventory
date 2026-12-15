@@ -301,6 +301,43 @@ async function trialCompany(owner: Queryable): Promise<string> {
   ).rows[0]!.id;
 }
 
+/**
+ * Refuses, before any write, when a person the load writes as is locked in the trial company (row 18a: a locked
+ * member's session sees no company, so row level security would stop the load halfway). The guide's section 13 locks
+ * «[Tên] Đầu chủ thử»; unlocking them on the members screen makes the load run again.
+ */
+async function refuseLockedPeople(owner: Queryable, companyId: string): Promise<void> {
+  const emails = [
+    ...Object.values(TRIAL_PEOPLE).map((p) => p.email),
+    ...sampleKeepers(companyId).map((k) => k.email),
+  ];
+  const locked = await owner.query<{ name: string }>(
+    `select m.name from company_members m join identity.users u on u.id = m.user_id
+      where m.company_id = $1 and m.locked_at is not null and u.email = any($2::text[]) order by m.name`,
+    [companyId, emails],
+  );
+  if (locked.rows.length)
+    throw new Error(
+      `${locked.rows.map((r) => `«${r.name}»`).join(", ")} đang bị khoá ở ${TRIAL_COMPANY} — lệnh chưa ghi gì; ` +
+        "mở khoá ở Cài đặt › Thành viên rồi chạy lại",
+    );
+}
+
+/** The path of the guide, from the repository root. */
+export const GUIDE_PATH = "docs/van-hanh/du-lieu-thu.md";
+
+/** The counts the guide's table «Số đếm của một lần nạp» states, by kind; a kind missing from the table is absent. */
+export function guideCounts(guide: string): Partial<Record<TrialKind, number>> {
+  const out: Partial<Record<TrialKind, number>> = {};
+  for (const line of guide.split("\n")) {
+    const cells = line.split("|").map((c) => c.trim());
+    if (cells.length < 4) continue;
+    const kind = TRIAL_KINDS.find((k) => KIND_NAMES[k] === cells[1]!.toLowerCase());
+    if (kind && /^\d+$/.test(cells[2]!)) out[kind] = Number(cells[2]);
+  }
+  return out;
+}
+
 /** A person by address, made when missing, and their membership of the company, made when missing. */
 async function member(
   owner: Queryable,
@@ -368,6 +405,7 @@ export async function loadTrialData(
   const keepers = new Map<string, string>();
   try {
     companyId = await trialCompany(owner);
+    await refuseLockedPeople(owner, companyId);
     for (const [key, p] of Object.entries(TRIAL_PEOPLE) as [
       PersonKey,
       (typeof TRIAL_PEOPLE)[PersonKey],
