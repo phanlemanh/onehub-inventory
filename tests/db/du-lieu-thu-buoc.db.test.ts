@@ -3,7 +3,10 @@
 // round 4). Each step is the write its screen makes, as the role the guide names, through the one door (withCompany),
 // so row level security checks it exactly as on staging. A step of a numbered list first takes the steps before it.
 import pg from "pg";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// undoImport lives in a server-only module; the other database tests of imports mock the guard the same way.
+vi.mock("server-only", () => ({}));
 
 import { label } from "@/modules/company-config";
 import { defaultFeeSchedule } from "@/modules/company-config/fee-schedule";
@@ -139,8 +142,8 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
     const r = await one(
       ctx,
       "invited",
-      `insert into listings (company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
-       values ($1, 'Incomplete', 3100000000, $2, $3) returning id`,
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+       values (gen_random_uuid(), $1, 'Incomplete', 3100000000, $2, $3) returning id`,
       [ctx.companyId, me, INVITED.name],
     );
     ctx.state["own"] = r["id"]!;
@@ -150,7 +153,7 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
       ctx,
       "invited",
       `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by)
-       values ($1, '[Tên] Chủ nhà của tôi', '{Seller}', '{0900000099}', '0900000099', $2) returning id`,
+       values ($1, '[Tên] Chủ nhà của tôi', '{Seller}', '0900000099', '0900000099', $2) returning id`,
       [ctx.companyId, ctx.id.invited],
     );
     await one(
@@ -192,17 +195,19 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
     const run = await one(
       ctx,
       "listAgent",
-      `insert into import_runs (company_id, imported_by, list_agent_user_id, file_name, signature, row_count)
-       values ($1, $2, $2, 'gon.xlsx', '{ma can}', 1) returning id`,
+      `insert into import_runs (id, company_id, imported_by, list_agent_user_id, file_name, signature, row_count,
+                                learned)
+       values (gen_random_uuid(), $1, $2, $2, 'gon.xlsx', '{ma can}', 1,
+               '{"templateId":null,"labelIds":[],"fieldCodes":[],"aliasIds":[],"pendingUnits":[]}') returning id`,
       [ctx.companyId, ctx.id.listAgent],
     );
     ctx.state["run"] = run["id"]!;
     await one(
       ctx,
       "listAgent",
-      `insert into listings (company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name,
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name,
                              import_run_id)
-       values ($1, 'Incomplete', 3200000000, $2, '[Tên] Đầu chủ thử', $3)`,
+       values (gen_random_uuid(), $1, 'Incomplete', 3200000000, $2, '[Tên] Đầu chủ thử', $3)`,
       [ctx.companyId, ctx.id.listAgent, ctx.state["run"]],
     );
   },
@@ -265,7 +270,7 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
     ctx.state["handover"] = r["handover_id"]!;
   },
   "undo-hand-over": async (ctx) => {
-    const r = await one(ctx, "teamLead", "select app.member_hand_over_undo($1) as s", [
+    const r = await one(ctx, "teamLead", "select (app.member_hand_over_undo($1)).status as s", [
       ctx.state["handover"],
     ]);
     expect(r["s"]).toBe("ok");
