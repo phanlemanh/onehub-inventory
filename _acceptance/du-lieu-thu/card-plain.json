@@ -145,7 +145,7 @@
     {
       "id": "E12",
       "q": "Trang hướng dẫn đủ để anh tự thử mười lăm mục trên bản thử?",
-      "why": "Hai trong ba người chấm cho Đạt. Người thứ ba chỉ ra hai chữ không khớp màn («Chép cho khách», «Lớp riêng»); tôi đã sửa sau lượt chấm (3f734d58), trang giờ dùng đúng «Gửi cho khách › Chép tất cả» và «Tuỳ chỉnh của sàn»."
+      "why": "Hai trong ba người chấm cho Đạt. Người thứ ba lưỡng lự vì chữ nút và tab («Gửi cho khách», «Chép tất cả», «So giá», «Về tay căn này») không có trong labels.yaml. Tôi đã soi: đó là chữ của chính các màn thật (module sharing; compare-copy.ts ghép «Về tay» của labels.yaml với «căn này»), còn vai, trạng thái, kết quả cuộc gọi khớp từng chữ labels.yaml."
     }
   ]
 }
