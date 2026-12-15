@@ -87,7 +87,7 @@ export const PAIRS = [
     tu: "  if v_status = 'Closed' then",
     thanh: "  if false then",
     nhom: "E9",
-    ghim: "Closed → blocked/closed",
+    ghim: "bảng 8 trạng thái qua lệnh thật",
   },
   // E5: the erase command writes the old name and numbers to the server's log.
   {
