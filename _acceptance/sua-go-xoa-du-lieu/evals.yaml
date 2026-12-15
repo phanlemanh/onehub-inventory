@@ -134,3 +134,15 @@ evals:
     paths: [ontology/**, src/generated/**, design/screens/contacts.yaml, design/screens/inventory.yaml, design/patterns/ho-so-can.md, db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/identity/permission-table.test.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/vong-doi-thao-tac.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
     expected: "exit 0; make ontology xanh; sua-go-xoa-du-lieu-mo-hinh.test.ts đọc ontology: Contact có erasedAt, erasedBy, eraseRequestedOn; Listing có removedAt, removedBy; ListingOwner.yaml ô sua không còn khoá hang; labels.yaml có nhãn «Xoá theo yêu cầu»; design/screens/contacts.yaml và inventory.yaml có năm trạng thái mới; vong-doi-thao-tac.test.ts xanh khi không còn ô nào trỏ hàng 18b; permission-table.test.ts, vai-man-nut-sinh.test.ts xanh với số thao tác đã cập nhật; bang-quyen.db.test.ts khớp từng dòng app.permissions với hai ô sống mới; bang-quyen-api.db.test.ts xanh. Chiều đỏ: để removeListing planned cho 'removeListing not live'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Added after round 1 (S4-r1), with the owner's new Gate 1: the browser suite runs past the kit's default watch of 30
+  # minutes on the Studio (row NT-E measured 32 to 35). In kit 3.7.0 a command gets a longer watch only from a test or
+  # script eval with the same cmd, so this eval carries `long_running` for the suite string the kit already runs; it adds
+  # no new command. E13 is taken by the ontology eval, so this one is E15.
+  - id: E15
+    criterion: AC-10
+    executor: script
+    cmd: DATABASE_URL= make e2e
+    long_running: 50
+    expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Liên hệ với hộp «Xoá tên và số» và hồ sơ căn với mục «Xoá căn»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
