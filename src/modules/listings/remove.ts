@@ -65,38 +65,42 @@ export function createRemoveListingHandler(
   deps: RemoveListingDeps,
 ): (req: Request, id: string) => Promise<Response> {
   return async (req, id) => {
+    // The door opens first, as `guarded` of contacts does: a caller without a session or a right hears 401 or 403
+    // whatever the id and the body, and every way out leaves one usage line (S4-r1 of row 18b, t2).
+    let user = "-";
+    const out = (res: Response, result: string): Response => {
+      console.info(`[bang-hang] removeListing user=${user} listing=${id} result=${result}`);
+      return res;
+    };
     try {
-      if (!z.uuid().safeParse(id).success) return error("not-found");
+      const door = await deps.door(req, "removeListing");
+      if (typeof door === "string") return out(error(door), door);
+      user = door.ctx.userId;
+      if (!z.uuid().safeParse(id).success) return out(error("not-found"), "not-found");
       let version: number;
       try {
         const parsed = Body.safeParse(await req.json());
-        if (!parsed.success) return error("bad-request");
+        if (!parsed.success) return out(error("bad-request"), "bad-request");
         version = parsed.data.version;
       } catch {
-        return error("bad-request");
+        return out(error("bad-request"), "bad-request");
       }
-      const door = await deps.door(req, "removeListing");
-      if (typeof door === "string") return error(door);
       const answer = await deps.withCompany(door.pool, door.ctx, async (c) => {
         const result = await removeListing(c, { id, version });
         if (result.ok || result.code !== "conflict") return { result };
         const { rows } = await c.query("select version from listings where id = $1", [id]);
         return { result, latest: (rows[0] as { version: number } | undefined)?.version };
       });
-      console.info(
-        `[bang-hang] removeListing user=${door.ctx.userId} listing=${id} result=${
-          answer.result.ok ? "ok" : answer.result.code
-        }`,
-      );
-      if (answer.result.ok) return new Response(null, { status: 204 });
+      const result = answer.result.ok ? "ok" : answer.result.code;
+      if (answer.result.ok) return out(new Response(null, { status: 204 }), result);
       const { code, reason } = answer.result;
-      if (code === "blocked") return error(code, { reason });
+      if (code === "blocked") return out(error(code, { reason }), result);
       if (code === "conflict" && answer.latest !== undefined)
-        return error(code, { latest: { version: answer.latest } });
-      return error(code);
+        return out(error(code, { latest: { version: answer.latest } }), result);
+      return out(error(code), result);
     } catch (err) {
       console.error("[bang-hang] lỗi máy chủ:", err instanceof Error ? err.message : "không rõ");
-      return error("server-error");
+      return out(error("server-error"), "server-error");
     }
   };
 }

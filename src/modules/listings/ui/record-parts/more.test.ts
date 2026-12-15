@@ -189,4 +189,25 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
     }
     vi.unstubAllGlobals();
   });
+
+  // S4-r1 t5: «xem lại rồi xoá lại» must be possible — a conflict reads the record again, so the next removal carries the
+  // newer version; a sent or sold unit is not read again (nothing changed that the person could retry).
+  it("a conflict reads the record again, so the next removal carries the newer version", async () => {
+    const cases: [number, unknown, number][] = [
+      [409, { error: "conflict", latest: { version: 4 } }, 1],
+      [404, { error: "not-found" }, 1],
+      [409, { error: "blocked", reason: "shared" }, 0],
+    ];
+    for (const [status, body, reads] of cases) {
+      vi.stubGlobal("fetch", async () => new Response(JSON.stringify(body), { status }));
+      let read = 0;
+      const action = removeListingAction(of(kept("x2")), {
+        close: () => {},
+        refresh: () => (read += 1),
+      })!;
+      await expect(action.remove!.apply()).rejects.toBeInstanceOf(ChangeRefused);
+      expect(read, JSON.stringify(body)).toBe(reads);
+    }
+    vi.unstubAllGlobals();
+  });
 });

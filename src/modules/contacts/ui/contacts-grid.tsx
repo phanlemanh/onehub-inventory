@@ -1360,7 +1360,11 @@ export function ContactsGrid({
           words={eraseWords}
           row={erasing}
           door={door}
-          onClose={() => setErasing(null)}
+          onClose={() => {
+            setErasing(null);
+            // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
+            refresh();
+          }}
           onErased={() => {
             setErasing(null);
             setRemovedMatch(null);

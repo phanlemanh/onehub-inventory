@@ -6,6 +6,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
 import type { ContactRow } from "../contacts";
@@ -149,5 +150,21 @@ describe("erase dialog (row 18b, AC-1)", () => {
     await screen.findByRole("dialog");
     fireEvent.click(send());
     await screen.findByText(C.conflict.why("[Tên] Đồng nghiệp 02"));
+  });
+
+  // S4-r1 t4: after a conflict the next press sends the version the server named, not the stale one again.
+  it("after a conflict, pressing again sends the newer version the server named", async () => {
+    const answers: ContactErased[] = [
+      { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02", latest: 7 },
+      { kind: "erased" },
+    ];
+    const { door, calls } = fakeDoor(async () => answers.shift()!);
+    const { onErased } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await screen.findByText(C.conflict.why("[Tên] Đồng nghiệp 02"));
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
+    await waitFor(() => expect(onErased).toHaveBeenCalledWith(ROW.id));
+    expect(calls.map((c) => c[1])).toEqual([ROW.version, 7]);
   });
 });

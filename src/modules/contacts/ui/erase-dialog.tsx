@@ -46,6 +46,8 @@ export function EraseDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
+  // The version this dialog sends: the grid's, then the one the server names on a conflict (S4-r1 of row 18b, t4).
+  const [version, setVersion] = useState(row.version);
 
   const missing = () =>
     day === ""
@@ -59,15 +61,17 @@ export function EraseDialog({
     if (busy || !door.erase) return;
     setBusy(true);
     setError(undefined);
-    const result = await door.erase(row.id, row.version, day);
+    const result = await door.erase(row.id, version, day);
     setBusy(false);
     if (result.kind === "erased") {
       onErased(row.id);
       notifyResult({ message: C.erase.done(w.erase) });
       return;
     }
-    if (result.why === "conflict" && "by" in result) setError(C.conflict.why(result.by));
-    else if (result.why === "offline") setError(C.erase.offline);
+    if (result.why === "conflict" && "by" in result) {
+      if (typeof result.latest === "number") setVersion(result.latest);
+      setError(C.conflict.why(result.by));
+    } else if (result.why === "offline") setError(C.erase.offline);
     else if (result.why === "erased") setError(C.erase.already(w.erase));
     else if (result.why === "forbidden") {
       setRefused(true);

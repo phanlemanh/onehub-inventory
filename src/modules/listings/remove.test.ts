@@ -89,6 +89,37 @@ describe("xoá căn", () => {
     expect(calls).toEqual([]);
   });
 
+  // S4-r1 t2: the door opens first, as `guarded` of contacts does — a caller without a session or a right hears 401 or
+  // 403 whatever the id and body, and each refusal leaves its usage line.
+  it("cửa mở trước: không phiên → 401, không quyền → 403, kể cả khi thân hay mã sai; mỗi lần từ chối một dòng nhật ký", async () => {
+    const info = vi.mocked(console.info);
+    for (const [door, status] of [
+      ["unauthenticated", 401],
+      ["forbidden", 403],
+    ] as const) {
+      const shut = createRemoveListingHandler({
+        door: async () => door,
+        withCompany: async (_pool, _ctx, fn) => fn(client),
+      });
+      for (const [id, body] of [
+        [X, "not json"],
+        [X, "{}"],
+        ["not-a-uuid", '{"version":2}'],
+      ] as const) {
+        info.mockClear();
+        const res = await shut(
+          new Request(`http://x/api/v1/listings/${id}`, { method: "DELETE", body }),
+          id,
+        );
+        expect(res.status, `${door} ${id} ${body}`).toBe(status);
+        expect(info.mock.calls.map((c) => String(c[0]))).toEqual([
+          `[bang-hang] removeListing user=- listing=${id} result=${door}`,
+        ]);
+      }
+    }
+    expect(calls).toEqual([]);
+  });
+
   it("thân sai khuôn hay mã sai → 400 / 404 trước mọi câu hỏi", async () => {
     expect((await del({})).status).toBe(400);
     expect((await del({ version: 0 })).status).toBe(400);

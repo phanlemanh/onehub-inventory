@@ -36,7 +36,7 @@ export type ContactRevealed =
  */
 export type ContactErased =
   | { kind: "erased" }
-  | { kind: "refused"; why: "conflict"; by: string }
+  | { kind: "refused"; why: "conflict"; by: string; latest?: number | null }
   | { kind: "refused"; why: ContactRefusal | "erased" };
 
 /**
@@ -365,12 +365,20 @@ export function httpContactsDoor(
         rows.delete(id);
         return { kind: "erased" };
       }
-      if (r.why === "conflict")
+      if (r.why === "conflict") {
+        // The server names the version it holds now: the grid's row takes it, so the next erase does not send the
+        // stale one again and conflict for ever (S4-r1 of row 18b, t4).
+        const held = (r.body.latest as { version?: unknown } | undefined)?.version;
+        const latest = typeof held === "number" ? held : null;
+        const row = rows.get(id);
+        if (row && latest !== null) rows.set(id, { ...row, version: latest });
         return {
           kind: "refused",
           why: "conflict",
           by: typeof r.body.by === "string" ? r.body.by : "",
+          latest,
         };
+      }
       // 409 erased is not one of the screen's other refusals: it was erased already, by someone else.
       if (r.body.error === "erased") return { kind: "refused", why: "erased" };
       return { kind: "refused", why: r.why };

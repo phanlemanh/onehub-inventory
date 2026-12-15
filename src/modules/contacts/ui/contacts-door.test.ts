@@ -224,7 +224,10 @@ describe("httpContactsDoor · erase (row 18b)", () => {
       kind: "refused",
       why: "conflict",
       by: "[Tên] Đồng nghiệp 02",
+      latest: 4,
     });
+    // S4-r1 t4: the grid's row takes the newer version, so the next erase does not send the stale one again.
+    expect(door.rows().find((r) => r.id === "a")?.version).toBe(4);
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });

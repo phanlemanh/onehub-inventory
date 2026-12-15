@@ -93,7 +93,9 @@ export function removeListingAction(
           return;
         }
         notifyResult({ message: refusalWords(why, unit, inventory) });
-        if (why === "gone") deps.refresh();
+        // A conflict reads the record again, as a gone listing does: the next removal then carries the newer version
+        // instead of sending the stale one for ever (S4-r1 of row 18b, t5).
+        if (why === "gone" || why === "conflict") deps.refresh();
         throw new ChangeRefused(why);
       },
     },
