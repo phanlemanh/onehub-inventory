@@ -648,9 +648,10 @@ describe("căn đã xoá", () => {
       [
         "Hôm nay",
         async () => {
-          // S4-r2 t3: X1 is on offer, kept by LA and never confirmed, so LA's Today lists it — the read is shown to see
-          // a unit before it is shown not to see X2.
-          const today = JSON.stringify(await asLA((c) => readToday(c, w.id.LA, new Date())));
+          // S4-r2 t3: read a year on, when every unit LA keeps on offer is due a call — X1 among them — so the read is
+          // shown to list a unit before it is shown not to list X2.
+          const later = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+          const today = JSON.stringify(await asLA((c) => readToday(c, w.id.LA, later)));
           expect(today).toContain(X1);
           expect(today).not.toContain(X2);
         },
