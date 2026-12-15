@@ -163,7 +163,7 @@ Panel đề xuất cho E12: PASS. Mọi mục dưới đây để người quy�
   required_evidence:
     - Mục trong ontology/labels.yaml (hoặc nguồn nhãn khác mà AC-10 chấp nhận) có pref là «Gửi cho khách» và «Chép tất cả», hoặc trang du-lieu-thu.md mục 9 sửa theo nhãn thật (design.md nói «Chép cho khách»). Lấy bằng grep trong ontology/labels.yaml.
     - Mục nhãn trong labels.yaml cho tab «So giá», «Giá đáy mới», «Mức giữa cùng loại», «Cùng loại trong toà» và «Về tay căn này» (mục 7). Lấy bằng grep trong ontology/labels.yaml, hoặc chỉ ra file ngoài labels.yaml mà hợp đồng cho là nguồn nhãn của các chữ này và đưa file đó vào Input.
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-15 — Đạt
 
 ### Lệnh suite (hồi quy)
 

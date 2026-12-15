@@ -123,3 +123,9 @@ Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-15:
   - Ngoài-2: lệnh nạp tự đọc số điện thoại và tự ghi liên hệ, chủ nhà của căn thay vì dùng đường ghi của mô-đun liên hệ;
     với số mẫu hôm nay kết quả đúng, nhưng quy tắc số điện thoại đổi thì dữ liệu mẫu có thể lệch mà không ai báo.
+  - Ngoài-1 (vòng 6): chủ kho ẩn một nhãn riêng của sàn mẫu rồi chạy lại lệnh nạp thì nhãn ấy hiện lại và lệnh báo
+    thêm một nhãn; gỡ lại nhãn là xong.
+  - Ngoài-2 (vòng 6): ca kiểm «chạy lại sau từng bước» không kiểm rằng chính bước ấy đã ghi được gì, nên một bước bị
+    luật quyền chặn âm thầm vẫn để ca ấy xanh.
+  - Ngoài-3 (vòng 6): ca kiểm sau bước nạp tệp và bước gửi link dựng dữ liệu bằng tay thay vì đi qua đường ghi thật
+    của mô-đun nhập tệp và mô-đun gửi link.
