@@ -58,6 +58,10 @@
     {
       "id": "OOS-5",
       "p": "KHÔNG đặt hạn mức số lần gọi theo sàn hay theo ngày — chờ số đo thật."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG cập nhật bảng ký tự số quá bản Unicode 17 ở lát này. Ký tự số mới hơn vẫn bị che cùng cả dãy, có thể mang nhãn «[STK]» thay vì «[SĐT]»; nếu một bản sau thêm ký tự có giá trị từ 10 trở lên thì dãy có thể bị đọc ngắn hơn thật và lọt ngưỡng che. Unicode 18 không có ký tự nào như vậy."
     }
   ],
   "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau. Vùng mã (G cho phép 14/12): mô-đun nạp tệp, màn Nạp tệp, cửa nạp tệp của API, lớp AI, bộ đo AI, bài dò một cửa; thêm sổ màn của Nạp tệp, trang mẫu nhập, trang quyết định 0082, nhãn chữ (chỉ thêm) và mô tả mô-đun nạp tệp (gộp sau #306, #315); không chạm hồ sơ nhập Excel đã ký.",
