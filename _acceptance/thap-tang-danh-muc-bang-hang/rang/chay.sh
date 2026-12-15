@@ -12,9 +12,14 @@ pwdb() {
   lane npx playwright test -c playwright.db.config.ts tests/e2e-db/thap-tang.spec.ts --reporter=list "$@"
 }
 
+only_added() { bash _acceptance/thap-tang-danh-muc-bang-hang/rang/bai-cu-chi-them.sh "$@"; }
+
 case "${1:-}" in
   E1) vt tests/danh-muc-thap-tang.test.ts ;;
-  E2) vt src/modules/catalog/unit-code.test.ts src/modules/catalog/resolve.test.ts tests/ma-can-thap-tang.test.ts ;;
+  E2)
+    only_added src/modules/catalog/unit-code.test.ts src/modules/catalog/resolve.test.ts
+    vt src/modules/catalog/unit-code.test.ts src/modules/catalog/resolve.test.ts tests/ma-can-thap-tang.test.ts
+    ;;
   E3) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "nap danh muc" ;;
   # The old suites run whole: no case of nap-mau-dev has «mau» in its name, so the filter would skip the file.
   E4)
@@ -24,7 +29,10 @@ case "${1:-}" in
   E5) vt tests/bang-hang-phan-khu.test.tsx src/modules/listings/ui/geo-tree.test.ts tests/inventory.test.tsx ;;
   E6) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "gan du an" ;;
   E7) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "tu khop" ;;
-  E8) vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts ;;
+  E8)
+    only_added 'tests/db/*.test.ts' 'db/tests/*.sql'
+    vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts
+    ;;
   E9)
     make gen
     git diff --exit-code src/generated
