@@ -55,6 +55,29 @@ const phonesIn = (s: string): string[] =>
     .map((run) => run.replace(/\D/g, ""))
     .filter((digits) => digits.length >= 10);
 
+/** What breaks the placeholder rule: an address off example.test, a number off 0900 000 0xx, a name without [Tên]. */
+const personalDataProblems = (texts: readonly string[], names: readonly string[]): string[] => [
+  ...texts.flatMap(emailsIn).filter((e) => !/@example\.test$/.test(e)),
+  ...texts.flatMap(phonesIn).filter((n) => !/^09000000\d\d$/.test(n)),
+  ...names.filter((n) => !/^\[Tên\]/.test(n)),
+];
+
+/** Every string the load writes or prints for a plan: its rows, the trial people and the sample keepers. */
+const everythingOf = (p: TrialPlan): string[] => [
+  ...textsOf(p),
+  ...textsOf(TRIAL_PEOPLE),
+  ...textsOf(sampleKeepers(A)),
+];
+
+/** Every person's name a plan carries: contacts, link recipients, trial people, keepers and listing name columns. */
+const namesOf = (p: TrialPlan): string[] => [
+  ...[...p.sellers, ...p.buyers].map((c) => c.fullName),
+  ...p.links.flatMap((l) => (l.recipientName ? [l.recipientName] : [])),
+  ...Object.values(TRIAL_PEOPLE).map((person) => person.name),
+  ...sampleKeepers(A).map((k) => k.name),
+  ...p.listings.flatMap(nameColumnsOf),
+];
+
 /** The values an insert statement puts in a column whose name says it holds a person's name. */
 const nameColumnsOf = (st: { text: string; values: readonly unknown[] }): string[] => {
   const m = /insert into \S+\s*\(([^)]*)\)\s*values\s*\(([^)]*)\)/i.exec(st.text);
@@ -130,20 +153,58 @@ describe("trial data plan", () => {
   });
 
   it("uses only placeholder names, 0900 000 0xx numbers and example.test addresses in every row it writes", () => {
+    // Arrange
     const p = planFor(A);
-    const everything = [...textsOf(p), ...textsOf(TRIAL_PEOPLE), ...textsOf(sampleKeepers(A))];
-    const names = [
-      ...[...p.sellers, ...p.buyers].map((c) => c.fullName),
-      ...p.links.flatMap((l) => (l.recipientName ? [l.recipientName] : [])),
-      ...Object.values(TRIAL_PEOPLE).map((person) => person.name),
-      ...sampleKeepers(A).map((k) => k.name),
-      ...p.listings.flatMap(nameColumnsOf),
-    ];
+    const keepers = sampleKeepers(A);
+    const contacts = [...p.sellers, ...p.buyers];
 
-    expect(everything.flatMap(emailsIn).filter((e) => !/@example\.test$/.test(e))).toEqual([]);
-    expect(everything.flatMap(phonesIn).filter((n) => !/^09000000\d\d$/.test(n))).toEqual([]);
-    expect(names.filter((n) => !/^\[Tên\]/.test(n))).toEqual([]);
-    expect(names.length).toBeGreaterThan(0);
+    // Act
+    const problems = personalDataProblems(everythingOf(p), namesOf(p));
+
+    // Assert: nothing breaks the rule, and the reading really reaches the data (positive control)
+    expect(problems).toEqual([]);
+    expect(
+      textsOf(TRIAL_PEOPLE).flatMap(emailsIn),
+      "every trial person's address is read",
+    ).toHaveLength(Object.keys(TRIAL_PEOPLE).length);
+    expect(textsOf(keepers).flatMap(emailsIn), "every keeper's address is read").toHaveLength(
+      keepers.length,
+    );
+    const numbers = new Set(contacts.flatMap((c) => c.phones.split(", ")));
+    expect(numbers.size, "the contacts hold numbers").toBeGreaterThan(0);
+    expect(new Set(textsOf(contacts).flatMap(phonesIn)), "every contact number is read").toEqual(
+      numbers,
+    );
+    expect(namesOf(p).length).toBeGreaterThan(0);
+  });
+
+  it("catches a name, a number and an address off the placeholder rule planted in the plan", () => {
+    // Arrange: fake data in the test ranges, but off the repository's shape
+    const p = planFor(A);
+    const planted: TrialPlan = {
+      ...p,
+      sellers: [
+        ...p.sellers,
+        {
+          ...p.sellers[0]!,
+          fullName: "Người thử không ngoặc",
+          phones: "0900 000 123",
+          phoneKey: "0900000123",
+        },
+      ],
+      links: [
+        ...p.links,
+        { ...p.links[0]!, recipientName: "[Tên] Khách thử nguoi-thu@example.com" },
+      ],
+    };
+
+    // Act
+    const problems = personalDataProblems(everythingOf(planted), namesOf(planted));
+
+    // Assert
+    expect(new Set(problems)).toEqual(
+      new Set(["nguoi-thu@example.com", "0900000123", "Người thử không ngoặc"]),
+    );
   });
 
   it("makes link codes of the shape the database checks", () => {

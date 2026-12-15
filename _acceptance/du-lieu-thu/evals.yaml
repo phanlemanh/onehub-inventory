@@ -29,7 +29,7 @@ evals:
     layer: backend-effect
     paths: ["tests/db/du-lieu-thu.ts", "tests/db/du-lieu-thu.db.test.ts", "src/modules/identity/with-company.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; ba ca «leaves another company of the database exactly as it was», «gives the trial company's people what row level security lets each one read», «never writes a company table on the table owner's connection» xanh. Chiều đỏ đã chạy: ghi tin rao bằng kết nối chủ bảng (giữ đúng người tạo) → «the table owner wrote a company table: expected [ 'listings', 'listing_units', …(178) ] to deeply equal []».
+      exit 0; «Tests  4 passed | 4 skipped (8)» (ba ca «leaves another company of the database exactly as it was», «gives the trial company's people what row level security lets each one read», «never writes a company table on the table owner's connection», cùng ca «reads a write behind a with clause, a schema or quotes»). Bảng của sàn rút từ schema (cột company_id), không chép tay; bảng ép luật theo dòng mà không có company_id phải khai kèm lý do. Chiều đỏ đã chạy (vòng 3): lệnh nạp chạy «delete from public.listing_events where false» bằng kết nối chủ bảng → «the table owner wrote a company table: expected [ 'listing_events' ] to deeply equal []»; phép dò chín bảng chép tay cũ vẫn xanh với chính lệnh ấy.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4
@@ -47,7 +47,7 @@ evals:
     layer: backend-effect
     paths: ["tests/db/du-lieu-thu.ts", "tests/du-lieu-thu.test.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; «Tests  1 passed | 11 skipped (12)». Chiều đỏ đã chạy: số điện thoại mẫu đổi đầu 0900 thành 0911 → «expected '0911000001' to match /^09000000\d\d$/».
+      exit 0; «Tests  2 passed | 12 skipped (14)» (ca «uses only placeholder names…» đếm đủ e-mail của người thử, của người giữ và mọi số của liên hệ — đối chứng dương; ca «catches a name, a number and an address off the placeholder rule planted in the plan» bắt đúng ba mục cài vào). Chiều đỏ đã chạy: số điện thoại mẫu đổi đầu 0900 thành 0911 → «expected '0911000001' to match /^09000000\d\d$/»; vòng 3: bộ dò số trả rỗng → «every contact number is read: expected Set{} to deeply equal Set{ '0900000001', … }» và ca cài dữ liệu thiếu số 0900000123.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-5
@@ -83,7 +83,7 @@ evals:
     layer: backend-effect
     paths: ["db/scripts/nap-du-lieu-thu.ts", "mk/du-lieu-thu.mk", "tests/db/du-lieu-thu.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; dòng «cach-dung: all three refused before connecting; the control run connected». Chiều đỏ đã chạy: bỏ phép kiểm khuôn tên → lệnh nối cổng 1 («connect ECONNREFUSED 127.0.0.1:1») và «DO cach-dung: a bad database name».
+      exit 0; dòng «cach-dung: all four refused before connecting, by script and make; the control run connected». Chiều đỏ đã chạy: bỏ phép kiểm khuôn tên → lệnh nối cổng 1 («connect ECONNREFUSED 127.0.0.1:1») và «DO cach-dung: a bad database name»; vòng 3: bỏ lời từ chối khi có cả DB lẫn MIGRATE_DATABASE_URL → «DO cach-dung: a run naming both DB and MIGRATE_DATABASE_URL was not refused».
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-9

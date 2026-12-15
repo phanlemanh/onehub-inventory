@@ -53,13 +53,22 @@ case "${1:-}" in
   nap) vdb "loads every planned row once" ;;
   # AC-3 (SP-1): another company untouched; each role reads its rows under row level security.
   # The table owner's connection is watched: it never writes a company table.
-  cach-ly) vdb "leaves another company|row level security|never writes a company table" ;;
+  cach-ly)
+    out="$(vdb "leaves another company|row level security|never writes a company table|with clause" 2>&1)" ||
+      { echo "$out"; do_ "cach-ly: a case failed"; }
+    echo "$out"
+    echo "$out" | grep -q "Tests  4 passed" || do_ "cach-ly: not all four cases ran"
+    ;;
   # AC-5: a member newly invited to each role reads what the guide promises.
   moi-vao) vdb "newly invited to each role" ;;
   # AC-4: the plan is deterministic, kept to one company, and covers every state, side, outcome and link.
   ke-hoach) vunit "same on every run|another company none|into the one company|every listing state|counts every kind|link codes" ;;
   # AC-5: placeholder names, numbers and addresses only.
-  ca-nhan) vunit "placeholder names" ;;
+  ca-nhan)
+    out="$(vunit "placeholder" 2>&1)" || { echo "$out"; do_ "ca-nhan: a case failed"; }
+    echo "$out"
+    echo "$out" | grep -q "Tests  2 passed" || do_ "ca-nhan: not both cases ran"
+    ;;
   # AC-6: the owner's address — the database case, then reading and masking it.
   chu-kho)
     vdb "owner's address"
@@ -69,7 +78,8 @@ case "${1:-}" in
   mau-cu) lane npx vitest run -c vitest.db.config.ts tests/db/nap-mau-dev.db.test.ts --reporter=verbose ;;
 
   # AC-8: no mode refuses with the usage line; so does a database name of the wrong shape; an owner's address that is not
-  # an address is refused too. None connects. Positive control: a well-formed run at port 1 does fail with ECONNREFUSED.
+  # an address is refused too; so is a run that names both DB and MIGRATE_DATABASE_URL (two places to write), by the
+  # script and through make. None connects. Positive control: a well-formed run at port 1 does fail with ECONNREFUSED.
   cach-dung)
     set +e
     c="$(env -u MIGRATE_DATABASE_URL -u DATABASE_URL DU_LIEU_THU_EMAIL=khong-phai-dia-chi DB_PORT=1 \
@@ -81,6 +91,11 @@ case "${1:-}" in
     ea=$?
     b="$(env -u MIGRATE_DATABASE_URL -u DATABASE_URL DB_PORT=1 npx tsx db/scripts/nap-du-lieu-thu.ts 'Bad-Name;' 2>&1)"
     eb=$?
+    two=(MIGRATE_DATABASE_URL=postgres://x:local-only@127.0.0.1:1/nope DATABASE_URL=postgres://y:local-only@127.0.0.1:1/nope DB_PORT=1)
+    d="$(env -u DU_LIEU_THU_DU_AN "${two[@]}" npx tsx db/scripts/nap-du-lieu-thu.ts du_lieu_thu 2>&1)"
+    ed=$?
+    m="$(env -u DU_LIEU_THU_DU_AN "${two[@]}" make -s du-lieu-thu DB=du_lieu_thu 2>&1)"
+    em=$?
     set -e
     printf '%s\n(exit %s)\n---\n%s\n(exit %s)\n' "$a" "$ea" "$b" "$eb"
     [ "$ea" -ne 0 ] && printf '%s' "$a" | grep -q '^cách dùng: make du-lieu-thu' || do_ "cach-dung: make without a mode"
@@ -91,7 +106,13 @@ case "${1:-}" in
       do_ "cach-dung: a bad owner's address was not refused"
     if printf '%s' "$c" | grep -q 'ECONNREFUSED'; then do_ "cach-dung: a bad owner's address tried to connect"; fi
     printf '%s' "$ctl" | grep -q 'ECONNREFUSED' || do_ "cach-dung: the control run did not try to connect"
-    echo "cach-dung: all three refused before connecting; the control run connected"
+    printf '%s\n(exit %s)\n---\n%s\n(exit %s)\n' "$d" "$ed" "$m" "$em"
+    for both in "$ed:$d" "$em:$m"; do
+      [ "${both%%:*}" -ne 0 ] && printf '%s' "${both#*:}" | grep -q 'từ chối: có cả DB lẫn MIGRATE_DATABASE_URL' ||
+        do_ "cach-dung: a run naming both DB and MIGRATE_DATABASE_URL was not refused"
+      if printf '%s' "${both#*:}" | grep -q 'ECONNREFUSED'; then do_ "cach-dung: a run naming both tried to connect"; fi
+    done
+    echo "cach-dung: all four refused before connecting, by script and make; the control run connected"
     ;;
 
   # AC-9: a hosted run on any project but the declared staging one is refused before it connects (no DNS lookup, no

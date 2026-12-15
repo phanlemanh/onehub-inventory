@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: verified
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/du-lieu-thu/design.md
@@ -39,7 +39,9 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
   hệt nhau; hai sàn không chung mã định danh hay mã link nào; mọi tin rao thuộc đúng sàn ấy và chủ nhà, link, cuộc gọi chỉ
   trỏ tin rao của nó; dữ liệu có đủ sáu trạng thái hàng, liên hệ bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và
   chưa mở; mã link đúng khuôn cơ sở dữ liệu kiểm; tên bắt đầu bằng `[Tên]`, số điện thoại có dạng `0900 000 0xx`, e-mail
-  người thử thuộc `@example.test`.
+  người thử thuộc `@example.test`. Phép kiểm dữ liệu cá nhân có đối chứng dương: nó đếm đúng số e-mail và số điện thoại
+  của người mẫu, và bắt được một tên, một số và một e-mail không theo khuôn giả cài vào kế hoạch (Cổng Bằng chứng vòng 2,
+  Ngoài-4).
 - AC-5: Given sàn mẫu đã nạp, When một người mới được mời vào từng vai đọc qua `withCompany`, Then Trưởng nhóm mới đọc 90 tin
   rao, 60 chủ nhà của căn, 6 cuộc gọi, 14 link, 3 nhãn, 3 căn chờ; Đầu chủ mới đọc 90 tin rao, 6 cuộc gọi, 0 link; Đầu
   khách mới đọc 90 tin rao, 50 liên hệ, 0 chủ nhà của căn, 0 link; Quản trị sàn mới đọc 3 nhãn và 3 căn chờ — đúng điều
@@ -50,8 +52,10 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
 - AC-7: Given `tests/db/can-mau.ts` đã tách người giữ hàng thành `sampleKeepers`, When chạy bài nạp mẫu của máy dev, Then ba
   ca của `nap-mau-dev.db.test.ts` xanh như trên main.
 - AC-8: Given `make du-lieu-thu` không có `KHO`, `DB` hay `MIGRATE_DATABASE_URL`, hoặc một tên cơ sở dữ liệu sai khuôn, hoặc
-  `DU_LIEU_THU_EMAIL` không phải một địa chỉ, When chạy, Then lệnh in dòng từ chối («cách dùng» hay «không phải một địa
-  chỉ e-mail») và thoát khác 0, không nối cơ sở dữ liệu nào; cùng lệnh đúng khuôn thì có nối (đối chứng).
+  `DU_LIEU_THU_EMAIL` không phải một địa chỉ, hoặc có cả `DB` lẫn `MIGRATE_DATABASE_URL` (hai nơi ghi khác nhau), When chạy,
+  Then lệnh in dòng từ chối («cách dùng», «không phải một địa chỉ e-mail» hay «có cả DB lẫn MIGRATE_DATABASE_URL») và
+  thoát khác 0, không nối cơ sở dữ liệu nào; cùng lệnh đúng khuôn thì có nối (đối chứng). Mọi lệnh ghi khác của kho đọc
+  cả hai biến ấy theo cùng luật (Cổng Bằng chứng vòng 2, Ngoài-3).
 - AC-9: Given hai chuỗi nối của một cơ sở dữ liệu đặt ngoài máy, When một trong hai chuỗi không thuộc dự án Supabase đã khai
   ở `DU_LIEU_THU_DU_AN` (hay biến ấy vắng), Then lệnh từ chối trước khi nối, với dòng «từ chối: chuỗi nối không thuộc dự án
   bản thử», nên không bao giờ nạp vào bản thật; hai chuỗi cùng thuộc dự án đã khai thì lệnh đi tiếp.
@@ -69,12 +73,12 @@ Quét bằng morphological-scan, preset entity-feature (một lệnh nạp × d�
 
 | Trục | Phần tử | AC |
 |---|---|---|
-| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai | AC-1, AC-2, AC-8 |
+| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai · có cả DB lẫn chuỗi bản thử (vòng 2, L2) | AC-1, AC-2, AC-8 |
 | Đích ghi | sàn mẫu · sàn khác cùng cơ sở dữ liệu · phần danh tính được miễn · cửa `withCompany` · máy dãy · bản thử · bản thật | AC-2, AC-3, AC-9 |
 | Vai | người mẫu của từng vai · người mới được mời của từng vai · địa chỉ của chủ kho | AC-3, AC-5, AC-6 |
 | Loại dữ liệu | tám loại của bảng «Dữ liệu ra» ở design.md | AC-1, AC-2, AC-4 |
 | Độ phủ tính năng | sáu trạng thái · bên bán/bên mua · sáu kết quả cuộc gọi · link đã mở/chưa mở · nhãn · căn chờ | AC-4 |
-| Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra | AC-1, AC-4, AC-6, AC-10 |
+| Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra · đối chứng dương của phép kiểm (vòng 2, L2) | AC-1, AC-4, AC-6, AC-10 |
 | Đường cũ | `seedSampleInventory` · `nap-mau-dev` | AC-7 |
 | Quyền mở link | mã link ngẫu nhiên · không suy từ mã sàn hay mã link · chạy lại giữ mã (lượt chấm 1, luật L2) | AC-11 |
 | Người đọc trang | mười lăm mục · phần chờ PR · đăng nhập · nhãn · số người được mời thấy | AC-5, AC-10 |
@@ -98,3 +102,6 @@ Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-14:
   - SP-1: lệnh nạp mở một kết nối chủ bảng để tạo sàn mẫu, người và danh mục chung, như hai lệnh nạp mẫu đã có; mọi dữ
     liệu của sàn vẫn ghi qua cửa cách ly dưới vai không sở hữu bảng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-15:
+  - Ngoài-2: lệnh nạp tự đọc số điện thoại và tự ghi liên hệ, chủ nhà của căn thay vì dùng đường ghi của mô-đun liên hệ;
+    với số mẫu hôm nay kết quả đúng, nhưng quy tắc số điện thoại đổi thì dữ liệu mẫu có thể lệch mà không ai báo.

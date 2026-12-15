@@ -32,9 +32,50 @@ const COMPANY_TABLES = [
   "company_pending_units",
 ];
 
-// Company tables the table owner must never write: every one of their rows goes through withCompany (SP-1).
-const DOOR_ONLY =
-  /^\s*(?:insert\s+into|update|delete\s+from)\s+(listings|listing_units|contacts|listing_owners|owner_calls|share_link|share_link_listing|company_labels|company_pending_units)\b/i;
+// The company table the table owner may still write: who belongs to the company, the identity part SP-1 exempts from the
+// door. Every other company table, read from the schema below, gets its rows through withCompany only.
+const OWNER_MAY_WRITE: Readonly<Record<string, string>> = {
+  company_members: "who belongs to the company: identity, exempt from the door (SP-1)",
+};
+
+// Tables under forced row level security that carry no company_id, each with why it is not a company table. A new one
+// that is not named here fails the probe, so no table leaves the measure without a reason.
+const FORCED_NOT_COMPANY: Readonly<Record<string, string>> = {
+  companies: "the company row itself: identity (SP-1)",
+  catalog_nodes: "shared catalog, no companyId (AGENTS.md)",
+  catalog_buildings: "shared catalog, no companyId (AGENTS.md)",
+  catalog_stacks: "shared catalog, no companyId (AGENTS.md)",
+  catalog_units: "shared catalog, no companyId (AGENTS.md)",
+  catalog_aliases: "shared catalog, no companyId (AGENTS.md)",
+  permissions: "app.permissions, the role permission table: shared, no company_id (migration 006)",
+};
+
+interface SchemaTable {
+  t: string;
+  forced: boolean;
+  company: boolean;
+}
+
+/** The tables of the migrated schema, outside identity: forced row level security, and whether they have company_id. */
+async function schemaTablesOf(db: ScratchDb): Promise<SchemaTable[]> {
+  const { rows } = await db.owner.query<SchemaTable>(
+    `select c.relname as t, c.relforcerowsecurity as forced,
+            exists (select 1 from pg_attribute a
+                     where a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped) as company
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where c.relkind in ('r', 'p') and n.nspname not in ('pg_catalog', 'information_schema', 'identity')
+      order by 1`,
+  );
+  return rows;
+}
+
+// A write anywhere in a statement — after a with clause, behind a schema, in quotes — names its table here.
+const WRITE = /\b(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?(?:"?\w+"?\.)?"?(\w+)"?/gi;
+
+/** The tables a statement writes. */
+function writtenTables(sql: string): string[] {
+  return [...sql.matchAll(WRITE)].map((m) => m[1]!.toLowerCase());
+}
 
 const open: { db: ScratchDb; pool: pg.Pool }[] = [];
 afterEach(async () => {
@@ -184,12 +225,31 @@ describe("loadTrialData", () => {
 
     await loadTrialData(watched, pool, { ownerEmail: null });
 
-    const wrote = seen.map((t) => DOOR_ONLY.exec(t)?.[1]).filter(Boolean);
-    expect(wrote, "the table owner wrote a company table").toEqual([]);
+    const schema = await schemaTablesOf(db);
+    const companyTables = schema.filter((s) => s.company).map((s) => s.t);
     expect(
-      seen.some((t) => /insert into company_members/.test(t)),
-      "the owner makes members",
-    ).toBe(true);
+      schema.filter((s) => s.forced && !s.company).map((s) => s.t),
+      "every forced table without company_id is named with its reason",
+    ).toEqual(Object.keys(FORCED_NOT_COMPANY).sort());
+    for (const t of COMPANY_TABLES)
+      expect(companyTables, `the schema reading finds ${t}`).toContain(t);
+    expect(
+      companyTables.length,
+      "the schema holds more company tables than the ten counted here",
+    ).toBeGreaterThan(COMPANY_TABLES.length);
+    const written = seen.flatMap(writtenTables);
+    const wrote = written.filter((t) => companyTables.includes(t) && !(t in OWNER_MAY_WRITE));
+    expect(wrote, "the table owner wrote a company table").toEqual([]);
+    expect(written, "the probe sees the owner make members").toContain("company_members");
+  });
+
+  it("reads a write behind a with clause, a schema or quotes", () => {
+    expect(
+      writtenTables(
+        `with x as (select 1) insert into public.owner_floor_prices (a) select 1;
+         update only "listing_events" set a = 1; delete from listing_photos where false`,
+      ),
+    ).toEqual(["owner_floor_prices", "listing_events", "listing_photos"]);
   });
 
   it("lets a member newly invited to each role read what the guide promises", async () => {

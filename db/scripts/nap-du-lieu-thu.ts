@@ -5,7 +5,8 @@
 // company row goes through withCompany on the app's login role, as the member it belongs to (SP-1). On a lane:
 // DB=<database> with DB_PORT (after `make db-login`). On a hosted database: MIGRATE_DATABASE_URL and DATABASE_URL from
 // the owner's shell, and DU_LIEU_THU_DU_AN, the staging project id: a hosted run whose strings are not on that project
-// is refused before it connects, so production is never loaded. DU_LIEU_THU_EMAIL, when set, is the owner's own address: it becomes a company admin of the trial
+// is refused before it connects, so production is never loaded. A run that names both, DB and MIGRATE_DATABASE_URL, is
+// refused too: it would write to one of two places without saying which. DU_LIEU_THU_EMAIL, when set, is the owner's own address: it becomes a company admin of the trial
 // company. It is typed for the run only and printed masked.
 //
 //   make du-lieu-thu KHO=1                    (dry run: counts per kind, no connection)
@@ -46,6 +47,11 @@ async function main() {
   const db = process.argv.slice(2).find((a) => !a.startsWith("--"));
   const hostedOwner = process.env["MIGRATE_DATABASE_URL"];
   const hostedLogin = process.env["DATABASE_URL"];
+  // Two places to write named at once: a lane database and a hosted one. Refuse before connecting rather than pick one.
+  if (db && hostedOwner)
+    throw new Error(
+      `từ chối: có cả DB lẫn MIGRATE_DATABASE_URL — hai nơi ghi khác nhau; bỏ một trong hai rồi chạy lại (DB=${db})`,
+    );
   if (hostedOwner ? !hostedLogin : !db || !/^[a-z0-9_]+$/.test(db))
     throw new Error(
       "cách dùng: nap-du-lieu-thu.ts <cơ sở dữ liệu> (chữ thường, số, _), hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL; --kho để chạy khô",
