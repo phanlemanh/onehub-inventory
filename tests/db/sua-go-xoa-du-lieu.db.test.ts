@@ -155,6 +155,15 @@ async function textOf(company: string): Promise<string> {
   return r.rows[0]!.t.replace(/\s+/g, "");
 }
 
+/** Every row of the admin log of `company`, whole, with the spaces taken out, and how many there are. */
+async function adminLogOf(company: string): Promise<{ text: string; rows: number }> {
+  const r = await w.db.owner.query<{ t: string; n: number }>(
+    "select coalesce(string_agg(row_to_json(e)::text, '|'), '') as t, count(*)::int as n from admin_events e where company_id = $1",
+    [company],
+  );
+  return { text: r.rows[0]!.t.replace(/\s+/g, ""), rows: r.rows[0]!.n };
+}
+
 const OLD = ["[Tên]Chủ01", "[Tên]Chủ02", "000011", "000012", "000013"];
 
 /** A company of its own: A's people in their roles, so a case reads only its own rows. */
@@ -279,18 +288,26 @@ describe("khoá sau khi xoá", () => {
   });
 
   it("khoá sau khi xoá: sửa thẳng bị từ chối", async () => {
-    for (const id of [L, M]) {
-      const before = await digest(C);
-      const r = await as(
-        "TL",
-        C,
-        "update contacts set full_name = 'x', version = version + 1 where id = $1",
-        [id],
-      );
-      // The update rule hides a removed row (0 rows), or the trigger refuses it (42501): either way nothing changes.
-      if (typeof r === "string") expect(r).toBe("42501");
-      else expect(r.rowCount).toBe(0);
-      expect(await digest(C)).toBe(before);
+    // S4-r4 t5: two layers, each measured on its own. Under the API role the update rule hides an erased row, so the same
+    // statement that changes N (the control) changes 0 rows of L and M. The trigger behind it is reached only by a role
+    // the rule does not bind, so the owner of the table tries it and reads the trigger's own sentence.
+    for (const set of [
+      "full_name = '[Tên] Đổi'",
+      "phones = '0900000019', phone_key = '0900000019'",
+    ]) {
+      const edit = `update contacts set ${set}, version = version + 1, updated_at = now(), updated_by = $2 where id = $1`;
+      expect(await as("TL", C, edit, [N, w.id.TL]), `đối chứng N: ${set}`).toMatchObject({
+        rowCount: 1,
+      });
+      for (const id of [L, M]) {
+        const before = await digest(C);
+        expect(await as("TL", C, edit, [id, w.id.TL]), set).toMatchObject({ rowCount: 0 });
+        await expect(w.db.owner.query(edit, [id, w.id.TL]), set).rejects.toMatchObject({
+          code: "42501",
+          message: "contacts: contact erased, it does not change",
+        });
+        expect(await digest(C)).toBe(before);
+      }
     }
     const r = await as(
       "TL",
@@ -404,6 +421,38 @@ describe("sàn khác", () => {
     const before = await digest(w.A);
     expect(await erase("TL", w.B, L, await version(L))).toMatchObject({ code: "not-found" });
     expect(await digest(w.A)).toBe(before);
+  });
+
+  // S4-r4 t1, t6: the layers E12 declares, object × layer. The same person is a team lead of A and of B, so only the
+  // company of the session separates the refusal from the control.
+  it("liên hệ: sàn B gọi …/erase với mã của A → 404; sửa thẳng dấu xoá đổi 0 dòng; đối chứng ở sàn A", async () => {
+    const L = await contact(w.A, "[Tên] Chủ 03", ["0900000023"]);
+    const body = { version: await version(L), requestedOn: vnDay(-1) };
+    const before = await digest(w.A);
+    const res = await contactsAs("TL", w.B).erase(eraseReq(L, body), L);
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toMatch(/Chủ 03|0900000023/);
+    const mark = `update contacts set erased_at = now(), erased_by = $2, erase_requested_on = current_date, full_name = null,
+      phones = null, phone_key = null, version = version + 1 where id = $1`;
+    expect(await as("TL", w.B, mark, [L, w.id.TL])).toMatchObject({ rowCount: 0 });
+    expect(await digest(w.A)).toBe(before);
+    // Control: in A the same statement reaches the row and is refused, and the same request erases it.
+    expect(await as("TL", w.A, mark, [L, w.id.TL])).toBe("42501");
+    expect((await contactsAs("TL", w.A).erase(eraseReq(L, body), L)).status).toBe(200);
+  });
+
+  it("căn: sàn B gọi DELETE với mã của A → 404; sửa thẳng dấu xoá đổi 0 dòng; đối chứng ở sàn A", async () => {
+    const X = await listing(w.A);
+    const v = await listingVersion(X);
+    const before = await listingDigest(w.A);
+    const res = await removerAs("TL", w.B)(deleteReq(X, v), X);
+    expect(res.status).toBe(404);
+    const mark =
+      "update listings set removed_at = now(), removed_by = $2, version = version + 1 where id = $1";
+    expect(await as("TL", w.B, mark, [X, w.id.TL])).toMatchObject({ rowCount: 0 });
+    expect(await listingDigest(w.A)).toBe(before);
+    expect(await as("TL", w.A, mark, [X, w.id.TL])).toBe("42501");
+    expect((await removerAs("TL", w.A)(deleteReq(X, v), X)).status).toBe(204);
   });
 });
 
@@ -1101,6 +1150,23 @@ describe("căn nào xoá được", () => {
     expect(await listingDigest(C)).toBe(before);
   });
 
+  // S4-r4 t5, same shape on the other object: the row rule and the trigger each measured on its own.
+  it("căn đã xoá không đổi nữa: sửa thẳng đổi 0 dòng, trigger từ chối; đối chứng căn còn dùng", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    const kept = await listing(C);
+    expect(await removeListing("TL", C, X)).toMatchObject({ code: "ok" });
+    const edit = "update listings set version = version + 1 where id = $1";
+    const before = await listingDigest(C);
+    expect(await as("TL", C, edit, [X])).toMatchObject({ rowCount: 0 });
+    await expect(w.db.owner.query(edit, [X])).rejects.toMatchObject({
+      code: "42501",
+      message: "listings: listing removed, it does not change",
+    });
+    expect(await listingDigest(C)).toBe(before);
+    expect(await as("TL", C, edit, [kept])).toMatchObject({ rowCount: 1 });
+  });
+
   it("sàn khác: người sàn B gọi với mã căn của A → not-found, căn của A không đổi", async () => {
     const X = await listing(w.A);
     const before = await listingDigest(w.A);
@@ -1212,13 +1278,18 @@ describe("xoá tên và số", () => {
 
   it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
     const C = await freshCompany();
-    // S4-r3 t1: BA writes the contact, TL hands it to LA, LA saves last, TL erases — three different names, so the
-    // answer can only pass by naming the member who saved last (updated_by), never the writer or the one erasing.
-    for (const k of ["LA", "BA", "TL"] as const)
+    // S4-r3 t1, S4-r4 t7: BA writes the contact, TL hands it to LA, X (a second team lead) saves last, TL erases — four
+    // names, so the answer passes only by naming who saved last (updated_by): not the writer, the member in charge or
+    // the one erasing.
+    for (const k of ["LA", "BA", "TL", "X"] as const)
       await w.db.owner.query(
         "update company_members set name = $3 where company_id = $1 and user_id = $2",
         [C, w.id[k], `[Tên] ${k}`],
       );
+    await w.db.owner.query(
+      "update company_members set roles = '{TeamLead}' where company_id = $1 and user_id = $2",
+      [C, w.id.X],
+    );
     const L = await contact(C, "[Tên] Chủ 01", ["0900000011"], { owner: "BA" });
     const handed = await contactsAs("TL", C).update(
       new Request(`http://x/api/v1/contacts/${L}`, {
@@ -1232,7 +1303,7 @@ describe("xoá tên và số", () => {
     // S4-r2 t1 (AC-6): a colleague saves new notes after the team lead read the contact. The erase answer names only
     // the version (no name, number or note, AC-5); the list the screen reads again after the conflict carries the
     // whole record as it is now — the colleague's notes with that version — which the screen puts in place of its copy.
-    const saved = await contactsAs("LA", C).update(
+    const saved = await contactsAs("X", C).update(
       new Request(`http://x/api/v1/contacts/${L}`, {
         method: "PATCH",
         body: JSON.stringify({ version: seen, notes: "Chủ hẹn gọi lại sau Tết" }),
@@ -1262,8 +1333,8 @@ describe("xoá tên và số", () => {
       fullName: "[Tên] Chủ 01",
       notes: "Chủ hẹn gọi lại sau Tết",
     });
-    // LA saved last: the dialog names LA, not BA who wrote the contact nor TL who is erasing it.
-    expect(body.by).toBe("[Tên] LA");
+    // X saved last: the dialog names X, not BA who wrote it, LA who is in charge nor TL who is erasing it.
+    expect(body.by).toBe("[Tên] X");
     const row = (
       await w.db.owner.query("select full_name, erased_at from contacts where id = $1", [L])
     ).rows[0];
@@ -1280,6 +1351,17 @@ describe("xoá tên và số", () => {
     const OLD_WITH_MAIL = [...OLD, "chu01@example.test"];
     const before = await textOf(C);
     for (const s of OLD_WITH_MAIL) expect(before, `đối chứng ${s}`).toContain(s);
+    // S4-r4 t2: the company's admin log too. The control row carries every old value in its one free text column, and the
+    // same scan must see them; it belongs to another company, so it is not in the way of C's own scan below.
+    const other = await freshCompany();
+    for (const s of OLD_WITH_MAIL)
+      await w.db.owner.query(
+        "insert into admin_events (company_id, kind, part, change, item) values ($1, 'config', 'labels', 'edit', $2)",
+        [other, s],
+      );
+    const logOfOther = (await adminLogOf(other)).text;
+    for (const s of OLD_WITH_MAIL) expect(logOfOther, `đối chứng nhật ký ${s}`).toContain(s);
+    const logBefore = await adminLogOf(C);
     const res = await contactsAs("TL", C).erase(
       eraseReq(L, { version: await version(L), requestedOn: vnDay(-2) }),
       L,
@@ -1295,6 +1377,9 @@ describe("xoá tên và số", () => {
     expect(row?.erased_at).not.toBeNull();
     const after = await textOf(C);
     for (const s of OLD_WITH_MAIL) expect(after, s).not.toContain(s);
+    const logAfter = await adminLogOf(C);
+    for (const s of OLD_WITH_MAIL) expect(logAfter.text, `nhật ký ${s}`).not.toContain(s);
+    expect(logAfter.rows).toBe(logBefore.rows);
   });
 });
 

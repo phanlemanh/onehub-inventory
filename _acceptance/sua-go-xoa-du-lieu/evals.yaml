@@ -6,7 +6,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E1
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e/sua-go-xoa-du-lieu.spec.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e/sua-go-xoa-du-lieu.spec.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
     expected: "exit 0; erase.test.ts «xoá tên và số»: requestedOn rỗng, sai khuôn ngày, sau hôm nay (giờ Việt Nam) trả 400 với tên trường, không gọi withCompany; version cũ trả 409 conflict; tests/db «xoá tên và số» trên Postgres của dãy, L do P phụ trách với «[Tên] Chủ 01», «0900 000 011», «0900 000 012», email, ghi chú: T gọi erase → dòng L còn đúng một (cùng mã, count(contacts) không đổi), full_name, phones, phone_key, phone_tail, email, notes theo bảng trường viết trước của Hỏi-1, erased_at đặt, erased_by = T, erase_requested_on = ngày gửi, version + 1; e2e «xoá tên và số» (mẫu, 1440 và 360) và e2e-db: T «…» → «Xoá tên và số» → hộp nêu tên, ba số cuối, «Việc này không hoàn tác được.», câu nhắc kiểm ghi chú cuộc gọi (Hỏi-2) nguyên văn từ labels.yaml, ô «Ngày nhận yêu cầu» mặc định hôm nay → đổi hôm qua → bấm gửi đúng một POST …/erase mang version và requestedOn = hôm qua; L rời lưới; thông báo «Đã xoá tên và số theo yêu cầu.»; ngày mai báo lỗi dưới ô, không yêu cầu nào tới /api/v1/contacts; «Thôi» và Esc không gửi gì; tests/db và e2e-db «đã gỡ»: liên hệ L2 đã gỡ trước khi xoá, T xoá tên và số của L2 theo lối Hỏi-10, quét contacts (chuỗi đã bỏ ký tự không phải số) trước khi xoá thấy tên và ba số cuối của L2 (đối chứng dương), sau khi xoá không thấy. Chiều đỏ cùng bài: bỏ câu nhắc khỏi hộp cho 'erase dialog lost the free-text reminder'; xoá hẳn dòng thay vì làm rỗng cho 'erased contact row deleted'; để phones nguyên cho 'erased contact keeps a number'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -15,7 +15,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E2
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/contacts/**, src/modules/listings/ui/record-parts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/contacts/**, src/modules/listings/ui/record-parts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
     expected: "exit 0; tests/db «lịch sử vẫn đúng» với căn X có L là chủ nhà, ba việc, hai cuộc gọi có ghi chú, một dấu mở số căn, một dấu mở số liên hệ: sau erase, count của listing_owners, listing_events, owner_calls, owner_phone_reveals, contact_phone_reveals theo X và L bằng đúng số trước (bảng viết trước), cột người làm và lúc làm của từng dòng không đổi; ghi chú cuộc gọi theo Hỏi-2; app.contact_for_phone('0900000011') trả null; ghi chủ nhà căn X với «0900 000 011» tạo một liên hệ mới khác mã L; GET chủ nhà của X trả đúng một dòng mang erased: true, không tên, không số; e2e-db «lịch sử vẫn đúng» ở 1440: hồ sơ căn X phần Chủ nhà đọc «Xoá theo yêu cầu», không «Hiện số», không «…» trên dòng ấy; trang và mọi câu trả lời mạng không chứa «[Tên] Chủ 01» hay chín số cuối của hai số (so trên chuỗi đã bỏ ký tự không phải số, có đối chứng dương). Chiều đỏ: xoá dòng listing_owners của L cho 'owner row lost on erase'; giữ phone_key cho 'old number still finds the contact'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -24,7 +24,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E3
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts]
     expected: "exit 0; tests/db «chuỗi gộp» với M («[Tên] Chủ 02», «0900 000 013») đã gộp vào L: sau erase L, dòng M rỗng cùng bảng trường và mang erased_at; quét toàn bảng contacts của sàn dưới vai chủ bảng, so trên văn bản mỗi dòng đã bỏ ký tự không phải số cho số và văn bản nguyên cho tên: trước erase thấy đủ hai tên và ba số (đối chứng dương, ghim số lần thấy), sau erase không còn «[Tên] Chủ 01», «[Tên] Chủ 02» hay chín số cuối của ba số ở cột nào; một bước hỏng giữa chừng (lỗi cài ở dòng M) thì L và M không đổi; contacts-http.test.ts «đã xoá»: PATCH, POST …/reveal, POST …/merge (L là nguồn hay đích), POST …/erase lần hai trên L trả 409 erased; tests/db «khoá sau khi xoá»: update full_name hay phones của L hay M dưới vai API bị trigger từ chối 42501, số dòng đổi bằng 0. Chiều đỏ: bỏ nhánh merged_into cho 'merged contact keeps the name'; bỏ nhánh khoá trong contact_change_guard cho 'erased contact edited again'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -33,7 +33,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E4
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, ontology/actions.yaml, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, ontology/actions.yaml, src/modules/contacts/**, src/app/api/v1/contacts/**, "src/app/(app)/contacts/**", tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts]
     expected: "exit 0; tests/db «ai xoá được tên và số»: ma trận viết trước 5 người (P, Q, K, S, T) × 2 liên hệ (L của P, N của K) × 2 lớp (API, câu dưới vai API) — mỗi ô một assert: chỉ T trả 200 và dòng đổi; bốn người còn lại API 403, update erased_at dưới vai API bị từ chối, không dòng nào đổi; e2e-db «ai xoá được tên và số» ở 1440 với năm phiên thật: menu «…» của L và N có «Xoá tên và số» chỉ với T; S thấy «Không đủ quyền»; sua-go-xoa-du-lieu-mo-hinh.test.ts «eraseContactPersonalData»: status live, có doors api và db, scope {TeamLead: company}, ô xoa_du_lieu_ca_nhan của Contact.yaml không còn khoá hang. Chiều đỏ trên bản nháp: cho ListAgent scope own ở eraseContactPersonalData cho 'ListAgent erases a contact'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -42,7 +42,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E5
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/contacts/**, src/app/api/v1/contacts/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
     expected: "exit 0; erase.test.ts «dấu vết»: bắt console của bài đơn vị; e2e-db «dấu vết»: bắt stdout và stderr của máy chủ Next trong lượt chạy luồng AC-1–AC-3 thật; mọi phép quét so số trên chuỗi đã bỏ ký tự không phải số và có đối chứng dương (một dòng nhật ký cài sẵn mang số mẫu phải bị thấy); không dòng nào chứa tên, chín số cuối, email hay ghi chú cũ của L, M; JSON trả lời của erase, của GET liên hệ và của GET chủ nhà căn sau erase không chứa chúng; tests/db «dấu vết»: dòng L có erased_by = T, erased_at trong khoảng lúc gọi, erase_requested_on = ngày gửi; các cột dấu vết khác theo Hỏi-3 viết trước; admin_events của sàn không thêm dòng nào chứa tên hay số. Chiều đỏ: ghi tên cũ vào nhật ký cho 'erase log carries the name'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -60,7 +60,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E7
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/listings/remove.ts, src/modules/listings/remove.test.ts, src/modules/listings/ui/record-parts/**, src/app/api/v1/listings/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e/sua-go-xoa-du-lieu.spec.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/listings/remove.ts, src/modules/listings/remove.test.ts, src/modules/listings/ui/record-parts/**, src/app/api/v1/listings/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e/sua-go-xoa-du-lieu.spec.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
     expected: "exit 0; remove.test.ts «xoá căn»: thiếu version trả 400; version cũ 409 conflict; tests/db «xoá căn» với X2 do P giữ, Chưa đủ để rao, gắn căn U: P gọi DELETE → dòng listings X2 còn (count không đổi), removed_at đặt, removed_by = P, listing_units.open của X2 = false; tạo căn mới trên U thành công; DELETE lần hai trả 404; delete from listings dưới vai API bị từ chối; e2e «xoá căn» (mẫu, 1440 và 360) và e2e-db: hồ sơ X2 → «…» đầu hồ sơ → «Xoá căn» là mục cuối, chữ đỏ → hộp «Bạn chắc muốn xoá căn?» với câu «<mã căn> rời Bảng hàng; sàn vẫn ghi ai xoá và lúc nào.» → bấm gửi đúng một DELETE /api/v1/listings/[X2] mang version; hồ sơ đóng, dòng rời Bảng hàng, thông báo «Đã xoá căn <mã căn>.» không có «Hoàn tác»; «Thôi» không gửi gì. Chiều đỏ: xoá hẳn dòng listings cho 'listing row deleted'; quên đóng listing_units cho 'removed listing keeps the unit slot'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -69,7 +69,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E8
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/listings/**, src/modules/contacts/**, src/modules/sharing/**, src/app/api/v1/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/listings/**, src/modules/contacts/**, src/modules/sharing/**, src/app/api/v1/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts]
     expected: "exit 0; tests/db «căn đã xoá» với X2 đã xoá có ảnh, một việc, chủ nhà R chỉ làm chủ X2: dưới vai API của cả năm vai, select listings, app.listing_kept_by_me, app.contact_phones theo X2 trả 0 dòng hoặc null; bảng viết trước 12 bên đọc (Bảng hàng, Hôm nay, tìm theo mã, tìm theo nơi, chọn gửi, hồ sơ, ảnh, lịch sử, chủ nhà, mã căn, link đã gửi, chủ nhà còn dùng của liên hệ) — mỗi bên một assert: danh sách không có X2, lệnh theo mã trả 404; dòng listing_photos, listing_events, listing_owners của X2 còn nguyên dưới vai chủ bảng; DELETE liên hệ R trả 204 (thôi là chủ nhà căn đang dùng); e2e-db «căn đã xoá»: Bảng hàng, Hôm nay, ô tìm mã và hộp chọn căn để gửi không có mã của X2, mở /inventory?listing=X2 hiện trạng thái không thấy hồ sơ. Chiều đỏ: bỏ removed_at is null khỏi luật đọc listings cho 'removed listing still listed'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -78,7 +78,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E9
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, ontology/actions.yaml, ontology/entities/Listing.yaml, src/modules/listings/remove.ts, src/modules/listings/remove.test.ts, src/modules/listings/ui/record-parts/**, src/app/api/v1/listings/**, src/modules/sharing/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, ontology/actions.yaml, ontology/entities/Listing.yaml, src/modules/listings/remove.ts, src/modules/listings/remove.test.ts, src/modules/listings/ui/record-parts/**, src/app/api/v1/listings/**, src/modules/sharing/**, tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts]
     expected: "exit 0; remove.test.ts «căn nào xoá được»: bảng trạng thái viết trước (Chưa đủ để rao, Đang bán, Tạm giữ, Đặt cọc, Đã bán, Đã cho thuê, Ngừng hẳn, đã nằm trong link đã gửi) × kết quả theo Hỏi-5 — căn bị chặn trả 409 kèm mã lý do; tests/db «căn nào xoá được» trên Postgres: căn Đã bán, Đã cho thuê dựng qua lệnh đổi trạng thái thật, căn đã gửi dựng qua lệnh tạo link gửi thật của sharing (không chèn tay vào bảng); DELETE dưới API thật trả 409 với mã lý do viết trước và dòng không đổi; đối chứng dương: căn Đang bán cùng sàn trả 204; tests/db «ai xoá được căn»: ma trận viết trước 5 người × 3 căn (của P, của Q, chưa ai giữ) × 2 lớp: P xoá căn mình giữ, T xoá cả ba; Q, K, S API 403, update removed_at dưới vai API bị từ chối, không dòng nào đổi; e2e-db «ai xoá được căn» ở 1440 với năm phiên thật: «Xoá căn» trong «…» đầu hồ sơ khớp ma trận, căn bị chặn không có mục; sua-go-xoa-du-lieu-mo-hinh.test.ts «removeListing»: status live, doors api và db, scope {ListAgent: own, TeamLead: company}, ô go của Listing.yaml không còn khoá hang. Chiều đỏ trên bản nháp: cho BuyerAgent scope company ở removeListing cho 'BuyerAgent removes a listing'; bỏ kiểm «đã gửi» cho 'shared listing removed'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -107,7 +107,7 @@ evals:
     criterion: AC-10
     executor: script
     cmd: config:executors.design.khuon
-    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/"]
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -124,7 +124,7 @@ evals:
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E12
     layer: backend-effect
-    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/contacts/**, src/app/api/v1/listings/**, tests/db/sua-go-xoa-du-lieu.db.test.ts]
+    paths: [db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, db/tests/**, db/scripts/cach-ly.sh, src/app/api/v1/contacts/**, src/app/api/v1/listings/**, tests/db/sua-go-xoa-du-lieu.db.test.ts]
     expected: "exit 0; db/scripts/cach-ly.sh in số ca đạt, mọi luật đọc mới hay sửa trên contacts và listings in «ok»; bản phá thử bỏ điều kiện sàn ở luật đọc listings mới làm ca ấy in «HỎNG» nêu tên bảng; tests/db «sàn khác»: người sàn B gọi …/erase với mã L và DELETE với mã X2 của sàn A nhận 404, update erased_at, removed_at trên dòng của A đổi 0 dòng, số dòng và giá trị của A không đổi; so-chu-nha-ra-ngoai.test.ts và product-invariants.test.ts còn xanh (SP-1, SP-4)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -132,7 +132,7 @@ evals:
     criterion: AC-9
     executor: script
     cmd: bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E13
-    paths: [ontology/**, src/generated/**, design/screens/contacts.yaml, design/screens/inventory.yaml, design/patterns/ho-so-can.md, db/migrations/0*_sua_go_xoa_du_lieu.sql, src/modules/identity/permission-table.test.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/vong-doi-thao-tac.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
+    paths: [ontology/**, src/generated/**, design/screens/contacts.yaml, design/screens/inventory.yaml, design/patterns/ho-so-can.md, db/migrations/0*_sua_go_xoa_du_lieu.sql, db/migrations/045_tra_lien_he_da_go.sql, src/modules/identity/permission-table.test.ts, tests/sua-go-xoa-du-lieu-mo-hinh.test.ts, tests/vai-man-nut-sinh.test.ts, tests/vong-doi-thao-tac.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts]
     expected: "exit 0; make ontology xanh; sua-go-xoa-du-lieu-mo-hinh.test.ts đọc ontology: Contact có erasedAt, erasedBy, eraseRequestedOn; Listing có removedAt, removedBy; ListingOwner.yaml ô sua không còn khoá hang; labels.yaml có nhãn «Xoá theo yêu cầu»; design/screens/contacts.yaml và inventory.yaml có năm trạng thái mới; vong-doi-thao-tac.test.ts xanh khi không còn ô nào trỏ hàng 18b; permission-table.test.ts, vai-man-nut-sinh.test.ts xanh với số thao tác đã cập nhật; bang-quyen.db.test.ts khớp từng dòng app.permissions với hai ô sống mới; bang-quyen-api.db.test.ts xanh. Chiều đỏ: để removeListing planned cho 'removeListing not live'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -145,5 +145,6 @@ evals:
     executor: script
     cmd: config:executors.script.e2e
     long_running: 50
+    paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, ontology/roles.yaml, tools/repo_ontology.py, tools/coverage_matrix/**, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json]
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Liên hệ với hộp «Xoá tên và số» và hồ sơ căn với mục «Xoá căn»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
