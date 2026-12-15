@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record thap-tang-danh-muc-bang-hang (row NT-G), one per eval, run from the repository root.
-# Usage: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh <E-id|anh>
+# Usage: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh <E-id|anh|chung-minh>
 # E10 takes no pictures, so a grading run never rewrites the images E11 reads; `anh` takes them, once, before grading.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -24,5 +24,6 @@ case "${1:-}" in
   E9) make gen && git diff --exit-code src/generated && make ontology ;;
   E10) pwdb --project=360 --project=414 --project=1024 --project=1440 ;;
   anh) THAP_TANG_ANH=1 pwdb --project=360 --project=1440 ;;
+  chung-minh) THAP_TANG_ANH=1 pwdb --project=360 --project=414 --project=1024 --project=1440 -g "proof frames" ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac

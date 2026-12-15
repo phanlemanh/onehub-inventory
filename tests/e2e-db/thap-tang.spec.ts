@@ -459,3 +459,31 @@ test("buyer agent sees the project column but no tick box and no assign press", 
     .count();
   if (boxes + strips + presses > 0) throw new Error(BUYER_PIN);
 });
+
+// ---- screen proof (chung-minh-man.md), only with THAP_TANG_ANH=1 -----------------------------------------------------
+
+/**
+ * The company layer beside its family's reference screen, the inventory, at each width the grid family compares
+ * (`design/patterns/luoi.md`, «Khổ so»), on one set of data: the pending units of this world after their project is
+ * given, then the inventory of the same company with its low-rise listings. Run by `chay.sh chung-minh`.
+ */
+test("proof frames: the company layer beside the inventory on the same data", async ({
+  page,
+}, info) => {
+  const dir = evidenceDir();
+  test.skip(!dir, "frames only with THAP_TANG_ANH=1");
+  test.setTimeout(240_000);
+  const width = info.project.name;
+  const world = await makeWorld(info, "cm", ["ListAgent"]);
+  await signInWithCode(page, world.people.ListAgent!.email);
+  await openPending(page);
+  const answer = await assignProject(page, PENDING, async () => {});
+  expect(answer.status, "assign answered").toBe(200);
+  await openPending(page);
+  await still(page);
+  await chupAnh(page, { path: `${dir}/company-layer-${width}.png` });
+  await seedNeighbours(world);
+  await openInventory(page);
+  await still(page);
+  await chupAnh(page, { path: `${dir}/inventory-${width}.png` });
+});
