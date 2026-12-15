@@ -119,7 +119,9 @@ luật che bắt «số» nào, để vòng sau biết một biến thể mới 
 
 - mọi ký tự có giá trị một chữ số 0–9 theo Unicode: chữ số ASCII, toàn khổ, chữ số mũ và chữ số dưới, chữ số toán học
   (in đậm, gạch đôi…), chữ số trong vòng tròn, chữ số thập phân của mọi hệ chữ (`\p{Nd}`), và mọi dạng NFKC đưa về một
-  chữ số;
+  chữ số. Tập này lấy theo thuộc tính Numeric_Value của Unicode, không theo danh sách tay: mọi ký tự `\p{N}` có giá trị
+  là một số nguyên 0–9 (1271 ký tự ở Unicode 17, gồm cả ❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 mà S4-r5 tìm thấy còn lọt). Ký tự số không phải
+  một chữ số (½, ⑩, Ⅻ) được coi là dấu ngăn giữa các nhóm;
 - mọi chuỗi ký tự không phải chữ cái hay chữ số nằm giữa các chữ số, dài bao nhiêu cũng được: khoảng trắng, xuống dòng
   trong một ô, dấu chấm, gạch, ngoặc, emoji, ký tự vô hình.
 

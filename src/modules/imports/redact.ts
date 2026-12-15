@@ -4,6 +4,7 @@
 // a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of a person sends no
 // value at all.
 import { fold } from "@/modules/company-config";
+import { tableDigit } from "./unicode-digits";
 
 export const REDACT_MARKS = {
   phone: "[SĐT]",
@@ -75,18 +76,22 @@ const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;
 const ACCOUNT_LABEL = /(?:^|[^a-z])(?:stk|tk|tai khoan|account|acct|acc)(?: no| so)?\s*[:#.-]?$/u;
 // Every character whose Unicode value is one digit 0-9 is written as that ASCII digit before a number is read: the
-// decimal digits of every script, full-width, superscript and subscript, mathematical and circled digits. That is the
-// threat model of this rule (design doc, §4); letters that look like digits, numbers spelled in words and a number split
-// across cells are outside it.
+// decimal digits of every script, the forms NFKC brings to a digit (full-width, superscript, ①), and the rest from the
+// table of unicode-digits.ts (❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 and others, which S4-r5 found passing as written). That is the threat
+// model of this rule (design doc, §4); letters that look like digits, numbers spelled in words and a number split across
+// cells are outside it. A numeral that is not one digit (½, ⑩, Ⅻ) stays as written and counts as a sign between groups.
 const NUMERIC = /\p{N}/gu;
 const DECIMAL = /^\p{Nd}$/u;
 const ASCII_DIGIT = /^[0-9]$/;
 function asAsciiDigit(ch: string): string {
   const compatible = ch.normalize("NFKC");
   if (ASCII_DIGIT.test(compatible)) return compatible;
-  if (!DECIMAL.test(ch)) return ch;
-  // Unicode writes the decimal digits of a script as a run of ten code points, zero first.
   const code = ch.codePointAt(0)!;
+  if (!DECIMAL.test(ch)) {
+    const digit = tableDigit(code);
+    return digit === undefined ? ch : String(digit);
+  }
+  // Unicode writes the decimal digits of a script as a run of ten code points, zero first.
   let zero = code;
   while (DECIMAL.test(String.fromCodePoint(zero - 1))) zero -= 1;
   return String((code - zero) % 10);

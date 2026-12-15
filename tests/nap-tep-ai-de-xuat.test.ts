@@ -8,6 +8,7 @@ import { FIELD_KINDS } from "@/modules/company-config";
 import { LLMRefusedError, modelName, type LLMClient } from "@/ai/llm";
 import type { ColumnMatch, ColumnWhy, LayerView } from "@/modules/imports";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
+import { tableDigit } from "@/modules/imports/unicode-digits";
 import {
   columnsToAsk,
   EXAMPLE_LENGTH,
@@ -122,6 +123,64 @@ describe("redaction", () => {
   for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
     it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
 
+  // S4-r5: every character the engine's Unicode (17.0) calls a number, read one by one. Those whose value is one digit
+  // 0-9 must come out as that ASCII digit: 770 decimal digits of the scripts, 30 forms NFKC brings to a digit
+  // (full-width, superscript, ①), 481 more (❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 〇 Ⅸ and the numerals of old scripts). The other 643
+  // (½, ⑩, Ⅻ…) are not one digit and stay as written, as signs between groups. A new Unicode, or a form the rule
+  // stops reading, changes a count and fails here.
+  const numerals: string[] = [];
+  for (let code = 0; code < 0x110000; code += 1) {
+    if (code >= 0xd800 && code <= 0xdfff) continue;
+    const ch = String.fromCodePoint(code);
+    if (/^\p{N}$/u.test(ch) && !/^[0-9]$/.test(ch)) numerals.push(ch);
+  }
+  // The value of a numeral, worked out here and not by the rule under test: NFKC, the run of ten decimal digits of its
+  // script, or the Unicode table.
+  const valueOf = (ch: string): number | undefined => {
+    const compatible = ch.normalize("NFKC");
+    if (/^[0-9]$/.test(compatible)) return Number(compatible);
+    const code = ch.codePointAt(0)!;
+    if (!/^\p{Nd}$/u.test(ch)) return tableDigit(code);
+    let zero = code;
+    while (/^\p{Nd}$/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    return (code - zero) % 10;
+  };
+  const digitForms: string[][] = Array.from({ length: 10 }, () => []);
+  const notOneDigit: string[] = [];
+  for (const ch of numerals) {
+    const value = valueOf(ch);
+    if (value === undefined) notOneDigit.push(ch);
+    else digitForms[value]!.push(ch);
+  }
+  it("reads every Unicode character whose value is one digit as that ASCII digit", () => {
+    expect(numerals.length, "the engine's Unicode changed: rebuild unicode-digits.ts").toBe(1914);
+    expect(notOneDigit.length).toBe(643);
+    expect(digitForms.map((forms) => forms.length)).toEqual([
+      93, 147, 142, 140, 137, 136, 119, 119, 118, 120,
+    ]);
+    const misread = numerals.filter((ch) => {
+      const value = valueOf(ch);
+      const read = redactCell(ch);
+      return value === undefined ? /^[0-9]$/.test(read) : read !== String(value);
+    });
+    expect(
+      misread.slice(0, 10),
+      `leaked: ${misread.length} numeral(s) not read as their digit`,
+    ).toEqual([]);
+  });
+  for (const [raw, mark] of [
+    ["⓿❾⓿⓿⓿⓿⓿⓿❶❷", "[SĐT]"],
+    ["0900 ❶❷❸ 0012", "[SĐT]"],
+    ["🄁🄊🄁🄁🄁🄁🄁🄁🄂🄃", "[SĐT]"],
+    ["➊➋➌➍➎➏➐➑➒", "[STK]"],
+    ["➀➁➂➃➄➅➆➇➈", "[STK]"],
+    ["⓵⓶⓷⓸⓹⓺⓻⓼⓽", "[STK]"],
+    ["⑴⑵⑶⑷⑸⑹⑺⑻⑼", "[STK]"],
+    ["⒈⒉⒊⒋⒌⒍⒎⒏⒐", "[STK]"],
+  ] as const)
+    it(`masks «${raw}» as ${mark}`, () =>
+      expect(redactCell(raw), `leaked: ${JSON.stringify(raw)}`).toBe(mark));
+
   // S4-r3 and S4-r4: the same class leaked four rounds in a row through listed matrices, so it is generated. The threat
   // model the rule answers (design doc, §4): a «number» is any run of characters whose Unicode value is a digit 0-9
   // (ASCII, full-width, superscript and subscript, mathematical, circled, the decimal digits of every script, any form
@@ -158,27 +217,9 @@ describe("redaction", () => {
       "、",
       "。",
     ];
-    // Each form maps a digit 0-9 to how it is written.
-    const run = (zero: number) => (d: number) => String.fromCodePoint(zero + d);
-    const SUPERSCRIPT = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
-    const CIRCLED = ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
-    const forms: ((d: number) => string)[] = [
-      ...Array<(d: number) => string>(8).fill(String),
-      run(0xff10), // full-width
-      (d) => SUPERSCRIPT[d]!,
-      run(0x2080), // subscript
-      (d) => CIRCLED[d]!,
-      run(0x1d7ce), // mathematical bold
-      run(0x1d7d8), // double-struck
-      run(0x1d7e2), // sans-serif
-      run(0x1d7f6), // monospace
-      run(0x0660), // Arabic-Indic
-      run(0x06f0), // extended Arabic-Indic
-      run(0x0966), // Devanagari
-      run(0x0e50), // Thai
-      run(0x17e0), // Khmer
-      run(0x1040), // Myanmar
-    ];
+    // A digit is written in ASCII half the time, otherwise as any character of the engine's Unicode with that value
+    // (S4-r5: a hand-made list of forms missed ❶ ➊ ⓵ ⑴ ⒈ and the rest; the forms now come from the whole table).
+    const writeDigit = (d: number) => (random() < 0.5 ? String(d) : pick(digitForms[d]!));
     const number = (): { kind: "phone" | "account"; digits: string } => {
       const tail = String(between(0, 99)).padStart(2, "0");
       switch (between(0, 2)) {
@@ -197,7 +238,7 @@ describe("redaction", () => {
       }
     };
     const cut = (digits: string): string => {
-      const written = [...digits].map((d) => pick(forms)(Number(d)));
+      const written = [...digits].map((d) => writeDigit(Number(d)));
       const groups: string[] = [];
       for (let at = 0; at < written.length;) {
         const size = between(1, 5);
