@@ -1,38 +1,69 @@
+# Review findings: du-lieu-thu (round 3)
+
 ## Trong hợp đồng
 
-- **Hình dạng 5: tuyên quét LỚP «không ghi bảng nào của sàn» nhưng chỉ dò 9 bảng chép tay** — `tests/db/du-lieu-thu.db.test.ts:36` · medium · AC: AC-3
-  Ca «never writes a company table on the table owner's connection» (dòng 175-193) và AC-3 hứa cho cả lớp: kết nối chủ bảng không ghi BẤT KỲ bảng nào của sàn, chỉ người, thành viên và danh mục chung. Nhưng phép đo `DOOR_ONLY` (dòng 36-37) là một danh sách chép tay 9 bảng: listings, listing_units, contacts, listing_owners, owner_calls, share_link, share_link_listing, company_labels, company_pending_units. Các migration đang ép luật theo dòng (force row level security) trên khoảng 24 bảng. Danh sách thiếu listing_events, listing_pending_units, listing_photos, owner_floor_prices, contact_phone_reveals, owner_phone_reveals, saved_view, company_catalog_aliases, company_fee_items, admin_events, import_runs, agreements và nhiều bảng khác. Regex còn neo `^\s*` và không nhận tiền tố schema, nên `insert into public.listings …` hay một câu `with … insert into …` cũng lọt. Danh sách không rút từ schema (ví dụ đọc pg_class.relforcerowsecurity trên cơ sở dữ liệu tạm đã áp migration), và số bảng được dò không bằng số bảng của sàn. Hệ quả: nếu loader ghi một bảng công ty ngoài 9 bảng này bằng kết nối chủ bảng, bài vẫn xanh. Đối chứng dương ở dòng 189-192 chỉ cho thấy phép dò thấy được company_members, không chứng minh nó phủ hết lớp.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Trial sent links include non-Active listings, breaking ShareLink rule up-to-30-ready-units**
-  Người dùng thấy gì: Trên bản thử, chủ kho sẽ thấy các link đã gửi chứa cả căn đang chờ, thiếu thông tin, tạm giữ hay đã đóng, điều mà app thật không cho gửi. Dữ liệu mẫu trông không giống thứ app có thể tạo ra.
-  Căn cứ: Chỉ làm dữ liệu mẫu trên bản thử kém thật, không mất hay lộ dữ liệu của ai; nhưng chủ kho dễ hiểu nhầm cách gửi link, và sửa lúc này còn rẻ.
+- **Trial loader writes its own phone normalization and separator instead of using the contacts module's phone rule**
+  Người dùng thấy gì: Nếu quy tắc số điện thoại của app đổi, dữ liệu mẫu có thể lệch mà không ai báo. Với số mẫu hôm nay thì kết quả vẫn đúng.
+  Căn cứ: Nhẹ: chỉ ảnh hưởng dữ liệu mẫu, hôm nay đúng, đã được ghi là han chế đã biết ở Cổng Bằng chứng, và chỉ lộ ra khi quy tắc số điện thoại đổi.
+  file: `tests/db/du-lieu-thu.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Re-running the loader after the guide's own section 13 (lock «[Tên] Đầu chủ thử») fails on row level security partway through**
+  Người dùng thấy gì: Nếu chủ kho khoá người «Đầu chủ thử» theo hướng dẫn rồi chạy lại lệnh nạp, lệnh dừng giữa chừng với một lỗi khó hiểu và chỉ nạp được một phần dữ liệu.
+  Căn cứ: Vừa: không mất hay lộ dữ liệu, chủ kho gỡ được bằng cách mở khoá người đó rồi chạy lại, và chỉ gặp khi làm đúng chuỗi thử khoá rồi nạp lại.
   file: `tests/db/du-lieu-thu.ts`
   severity: medium
-  Đề xuất: new-contract
+  Đề xuất: known-limits
 
-- **Contacts, owner links and phone handling are rewritten in the loader instead of using the module's own write code**
-  Người dùng thấy gì: Hiện người dùng không thấy gì sai. Nếu sau này cách đọc số điện thoại đổi, dữ liệu mẫu có thể lệch khỏi quy tắc thật mà không ai báo.
-  Căn cứ: Không gây hại hôm nay và chỉ ảnh hưởng dữ liệu thử; rủi ro là lệch dần về sau, ghi lại để biết là đủ.
-  file: `tests/db/du-lieu-thu.ts`
+- **Guide says #306 (14b) and #315 (18a) are not merged, but both are already in the diff base; the grading script requires the stale text**
+  Người dùng thấy gì: Trang hướng dẫn nói hai tính năng chưa có trên bản chính trong khi thực tế đã gộp, nên chủ kho có thể bỏ qua không thử chúng.
+  Căn cứ: Nhẹ: chỉ là chữ trên trang hướng dẫn, không đụng dữ liệu, sửa nhanh bằng một lần cập nhật trang sau khi hợp đồng cho phép.
+  file: `docs/van-hanh/du-lieu-thu.md`
   severity: low
   Đề xuất: known-limits
 
-- **A DB= argument is silently ignored when MIGRATE_DATABASE_URL is already in the shell**
-  Người dùng thấy gì: Nếu chủ kho còn đặt sẵn địa chỉ bản thử trong terminal rồi gõ lệnh nạp vào máy cục bộ, lệnh có thể nạp vào bản thử mà không báo gì.
-  Căn cứ: Hậu quả giới hạn ở bản thử (đã có chốt chặn bản thật) và chỉ xảy ra khi môi trường còn sót; người dùng tự phát hiện và gỡ được, sửa sau cũng không đắt.
-  file: `db/scripts/nap-du-lieu-thu.ts`
-  severity: low
+- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): «another company exactly as it was» chỉ đo 10 bảng chép tay, trong khi chính file đã khẳng định schema có nhiều bảng của sàn hơn**
+  Người dùng thấy gì: Phép kiểm chỉ chứng minh mười bảng của sàn khác không bị đụng; nếu lệnh nạp lỡ ghi vào một bảng khác của sàn đó thì kiểm tra vẫn xanh.
+  Căn cứ: Vừa: là lỗ hổng trong lưới an toàn chứ không phải lỗi thật đang xảy ra, nhưng việc ghi lọt sang sàn khác sẽ khó thấy; mở rộng phép kiểm khá rẻ.
+  file: `tests/db/du-lieu-thu.db.test.ts`
+  severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4: kiểm e-mail và số điện thoại chỉ là assert âm tính, không có đối chứng dương**
-  Người dùng thấy gì: Hiện dữ liệu mẫu vẫn dùng đúng tên, số và địa chỉ giả. Nhưng nếu phép kiểm hỏng thầm lặng, một dữ liệu cá nhân thật lọt vào mẫu có thể không bị phát hiện.
-  Căn cứ: Hôm nay chưa có dữ liệu sai nào lọt ra; đây là điểm yếu của lưới kiểm, người dùng không thấy, sửa lúc nào cũng rẻ.
+- **Hình dạng 3 (assert một con số trong khi lời hứa là QUAN HỆ giữa các giá trị): «exactly as it was» chỉ so số dòng theo company_id, không so nội dung**
+  Người dùng thấy gì: Phép kiểm chỉ đếm số dòng của sàn khác, nên nếu lệnh nạp sửa nhầm nội dung một dòng của sàn đó thì không ai biết.
+  Căn cứ: Vừa: không có lỗi thật nào đang xảy ra, chỉ là phép đo yếu; sửa bằng cách so nội dung khá rẻ nhưng ngoài lời hứa hiện tại.
+  file: `tests/db/du-lieu-thu.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 1 (đo CHỈ DẪN thay vì ĐẦU RA): «loads every planned row once… a second run adds nothing» đo bộ đếm tự khai của loader, không đọc lại cơ sở dữ liệu**
+  Người dùng thấy gì: Phép kiểm tin vào số đếm lệnh nạp tự báo, nên nếu lệnh báo sai mà dữ liệu thật khác thì có thể không bị phát hiện.
+  Căn cứ: Nhẹ đến vừa: dữ liệu thật vẫn được đếm sàn, rủi ro thấp vì số đếm và việc ghi đi cùng một đường, và dễ bổ sung đếm lại sau.
+  file: `tests/db/du-lieu-thu.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm tính một mình, không có đối chứng dương): nhánh đọc tên trong cột listings của phép kiểm dữ liệu cá nhân không có đối chứng nào chứng minh nó đọc được gì**
+  Người dùng thấy gì: Nếu tên người giữ hàng trong tin rao là tên thật thì phép kiểm dữ liệu cá nhân có thể không bắt được.
+  Căn cứ: Vừa: liên quan dữ liệu cá nhân nên đáng chú ý, nhưng dữ liệu mẫu hôm nay đều theo khuôn giả và chỉ là lỗ hổng của phép kiểm, sửa rẻ.
   file: `tests/du-lieu-thu.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert hằng số chép tay trong khi lời hứa là QUAN HỆ với hướng dẫn): ca «reads what the guide promises» không đọc hướng dẫn**
+  Người dùng thấy gì: Nếu trang hướng dẫn và dữ liệu mẫu lệch nhau về số lượng thì không có máy nào báo; chỉ người rà lại mới thấy.
+  Căn cứ: Nhẹ: chủ kho chỉ thấy một con số trên trang không khớp, không mất dữ liệu, và người rà soát đã có bước kiểm tay cho chỗ này.
+  file: `tests/db/du-lieu-thu.db.test.ts`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

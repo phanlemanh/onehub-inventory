@@ -1,19 +1,19 @@
 ---
 schema_version: 2
 feature_slug: du-lieu-thu
-verdict: PENDING-JUDGMENT
+verdict: BLOCKED
 failed_evals: []
-reason:
+reason: "DATABASE_URL= make e2e: lenh chay qua 30 phut chua xong — khai long_running: 30 cho eval trong evals.yaml (khong doc duoc evals.yaml o day, dung mac dinh 30 phut). Khong phai bi cong cu giet: lenh duoc chuyen sang nen, van dang chay. Chua co exit code that."
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6614fed6c99912319a1676ab1691d755884c442a
+verified_commit: e60015cdc02ceeaf7209d95f0e2aa8d7de3b49c3
 human_signoff:
 ---
 
 # Evidence Report: du-lieu-thu
 
-Round 2. Mọi eval máy đạt; còn một mục judgment (E12) có một phiếu chống, cần người quyết ở Cổng 2.
+Round 3. Verdict BLOCKED: lenh suite `DATABASE_URL= make e2e` chua ra ket qua that sau hon 30 phut cho. Khong co eval nao that bai; khong co lenh fail nao khong gan eval.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -28,150 +28,147 @@ Round 2. Mọi eval máy đạt; còn một mục judgment (E12) có một phi�
 | E9 | AC-8 | script | PASS |
 | E10 | AC-9 | script | PASS |
 | E11 | AC-10 | script | PASS |
-| E12 | AC-10 | judgment | UNCERTAIN |
+| E12 | AC-10 | judgment | PASS (de xuat cua hoi dong, cho nguoi chot o Cong 2) |
 | E13 | AC-11 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-du-lieu-thu-E1-r2
+  run_id: minted-du-lieu-thu-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
     kho: eight counts twice, address masked, no database
 
 - eval: E2
-  run_id: minted-du-lieu-thu-E2-r2
+  run_id: minted-du-lieu-thu-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ca «loads every planned row once, through the door, and a second run adds nothing» xanh)
+    (lenh xong, khong in them dong tom tat)
 
 - eval: E3
-  run_id: minted-du-lieu-thu-E3-r2
+  run_id: minted-du-lieu-thu-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ba ca cô lập công ty xanh)
+    Duration  12.94s (tests 99%, import 1%)
 
 - eval: E4
-  run_id: minted-du-lieu-thu-E4-r2
+  run_id: minted-du-lieu-thu-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; kỳ vọng sáu ca đạt)
+    (lenh xong, khong in them dong tom tat)
 
 - eval: E5
-  run_id: minted-du-lieu-thu-E5-r2
+  run_id: minted-du-lieu-thu-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ca dữ liệu mẫu xanh)
+    Duration  332ms (transform 44%, import 42%, tests 13%, worker 1%)
 
 - eval: E6
-  run_id: minted-du-lieu-thu-E6-r2
+  run_id: minted-du-lieu-thu-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ca thành viên mới mời xanh)
+    (lenh xong, khong in them dong tom tat)
 
 - eval: E7
-  run_id: minted-du-lieu-thu-E7-r2
+  run_id: minted-du-lieu-thu-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ba ca địa chỉ chủ kho xanh)
+    (lenh xong, khong in them dong tom tat)
 
 - eval: E8
-  run_id: minted-du-lieu-thu-E8-r2
+  run_id: minted-du-lieu-thu-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    (lệnh không in dòng tóm tắt; ba ca mẫu cũ xanh)
+    (lenh xong, khong in them dong tom tat)
 
 - eval: E9
-  run_id: minted-du-lieu-thu-E9-r2
+  run_id: minted-du-lieu-thu-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
-    cach-dung: all three refused before connecting; the control run connected
+    cach-dung: all four refused before connecting, by script and make; so did tin-rao-doc-lai naming both; the control run connected
 
 - eval: E10
-  run_id: minted-du-lieu-thu-E10-r2
+  run_id: minted-du-lieu-thu-E10-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
     chi-ban-thu: another project refused before connecting
 
 - eval: E11
-  run_id: minted-du-lieu-thu-E11-r2
+  run_id: minted-du-lieu-thu-E11-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
     huong-dan: fifteen sections whole, three waiting parts named, sign-in as chosen
 
 - eval: E13
-  run_id: minted-du-lieu-thu-E13-r2
+  run_id: minted-du-lieu-thu-E13-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
   output: |
     ma-ngau-nhien: every link code random
 
 ### Judgment
 
 - eval: E12
-  judged_by: hội đồng ba lens (fresh context), đề xuất PASS
-  verdict: UNCERTAIN
-  rationale: Hai lens cho điểm đạt, một lens chống; ba vế dữ liệu cá nhân, số liệu «Kỳ vọng» và nhãn vai/trạng thái/kết quả cuộc gọi đạt, nhưng còn hai chỗ lệch nhãn do lens spec-alignment nêu.
-  panel:
-    - domain-correctness: PASS — Bốn vai, sáu trạng thái hàng và sáu kết quả cuộc gọi đúng nguyên văn `pref` trong labels.yaml; «Chủ bán nơi khác» lấy từ nhãn WithdrawnSoldElsewhere vì labels.yaml không có nhãn riêng. Các «Kỳ vọng» (11, 90, 50, 60, 6, 14, 3, 3, 14 link cho Trưởng nhóm, Đã gửi rỗng cho Đầu khách mới, 6 cuộc gọi, Quản trị sàn thấy 0 liên hệ) khớp bảng «Dữ liệu ra» của design.md và AC-5. Trang chỉ dùng `[Tên]`, `0900 000 0xx`, `@example.test`, `ten+…@…` và `c***@ten-mien`. Hai điểm nhỏ ngoài ba nhóm nhãn không đổi kết luận. Mục 4 viết «mở số» trong khi labels.yaml là «Hiện số». Các chữ «Gọi» và «Chép cho khách» không có trong labels.yaml. Trang không nêu con số 50 liên hệ cho Đầu khách, nhưng không mâu thuẫn với bảng.
-    - operational-feasibility: PASS — Ba vế đều đạt. Nhãn khớp labels.yaml: 4 vai, 6 trạng thái hàng (Đang bán, Chưa đủ để rao, Đang giao dịch, Tạm ngừng, Đã bán, Ngừng hẳn) và 6 kết quả cuộc gọi. Điều «Kỳ vọng» khớp bảng «Dữ liệu ra» của design.md (11/90/50/60/6/14/3/3, trạng thái 24+8+7×4=60) và các số AC-5. Trang chỉ dùng dữ liệu giả, không có tên, số hay e-mail thật.
-    - spec-alignment: FAIL — Vế dữ liệu cá nhân đạt, các số 14, 0, 6, 50, 60 khớp design.md và AC-5, nhãn vai/trạng thái/kết quả cuộc gọi đúng labels.yaml. Vế nhãn vẫn lệch ở hai chỗ: «Chép cho khách» không có trong labels.yaml (grep «Chép|chép» ra 0 dòng), và tiêu đề «### 10. Lớp riêng của sàn» dùng chữ nằm trong `avoid`.
-  required_evidence:
-    - Trong ontology/labels.yaml phải có một mục với `pref: Chép cho khách`, hoặc docs/van-hanh/du-lieu-thu.md (mục 9 và ghi chú mục 9) phải đổi sang nhãn đang có. Hiện grep «Chép|chép» trong labels.yaml ra 0 dòng. Nhãn gần nhất là «Trang khách» ở dòng 364, mà trang đã bỏ.
-    - Tiêu đề mục 10 («### 10. Lớp riêng của sàn») phải đổi sang `pref: Tuỳ chỉnh của sàn` (labels.yaml dòng 925-930, CompanyLayer, `avoid: [Lớp riêng, Cài đặt sàn]`), hoặc có chỗ nói rõ đây không phải chữ người dùng thấy. Nhìn lại docs/van-hanh/du-lieu-thu.md dòng 221.
+  judged_by: hoi dong ba judge (de xuat, fresh context)
+  verdict: PASS
+  rationale: De xuat PASS. Ba judge deu thay nhan vai, sau trang thai hang va sau ket qua cuoc goi tren trang khop labels.yaml, cac so khop bang «Du lieu ra» va AC-5, trang chi dung du lieu mau.
+  votes:
+    - domain-correctness: PASS — Nhan vai, sau trang thai hang va sau ket qua cuoc goi tren trang khop tung chu voi labels.yaml (dong 262-343 va 667-708). Cac dieu «Ky vong» khop bang «Du lieu ra» va AC-5: Truong nhom thay 14 link, Dau khach moi thay «Da gui» rong, sau cuoc goi du sau ket qua, Lien he gom 50 (40 phia chu cong 10 phia khach), Quan tri san 0 lien he. Trang chi dung `[Ten]`, `0900 000 0xx`, `@example.test`, `ten+...@...` va `c***@ten-mien`, khong co ten, so hay e-mail that.
+    - operational-feasibility: PASS — Nhan vai (Dau chu, Dau khach, Truong nhom, Quan tri san), sau trang thai hang va sau ket qua cuoc goi tren trang deu khop `pref` trong labels.yaml (dong 262-343 va 667-708). Cac so tren trang khop bang «Du lieu ra» cua design.md va AC-5: 11, 90, 50, 60, 6, 14, 3, 3; Truong nhom thay 14 link; Dau khach moi moi thay «Da gui» rong; Quan tri san khong thay Lien he. Trang chi dung `[Ten]`, `0900 000 0xx`, `@example.test`, `ten+...@...` va dang che `c***@ten-mien`, khong co du lieu ca nhan that.
+    - spec-alignment: PASS — Bon vai (Dau chu, Dau khach, Truong nhom, Quan tri san), sau trang thai hang va sau ket qua cuoc goi tren trang deu trung chu `pref` trong labels.yaml (tru nhan kieu «Goi», «Hien so» ma judge khong doi chieu). Phan «Ky vong» khop design.md va AC-5: 14 link cho Truong nhom, «Da gui» rong cho Dau khach moi, 6 cuoc goi, 50 lien he, va Quan tri san khong thay Lien he. Trang chi dung `[Ten]`, `0900 000 0xx`, `@example.test`, `ten+...@...` va `c***@ten-mien`, khong co du lieu ca nhan that.
   human_override:  # chi nguoi ghi
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-du-lieu-thu-SUITE-make_check-r2
+  run_id: minted-du-lieu-thu-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
 
 - cmd: npm run build
-  run_id: minted-du-lieu-thu-SUITE-build-r2
+  run_id: minted-du-lieu-thu-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-14T22:00:16Z
+  verified_at: 2026-12-15T01:13:12Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-du-lieu-thu-SUITE-DATABASE_URL_make_e2e-r2
-  exit_code: 0
-  verified_at: 2026-12-14T22:00:16Z
+  run_id: bg5knlxde
+  verified_at: 2026-12-15T01:13:12Z
+  status: chua xong — BLOCKED, khong co ket qua that. Lenh chay nen qua 30 phut (tien trinh make e2e pid 17779 va playwright test pid 18228 van chay, etime 29:45 o lan kiem cuoi); khong co dong ket thuc nao in ra, tep dau ra nen con rong. Khong phai bi cong cu giet. Khong quan sat duoc ket qua dat hay hong nao.
 
 ## Known limits
 
@@ -181,22 +178,22 @@ Round 2. Mọi eval máy đạt; còn một mục judgment (E12) có một phi�
 
 none — moi eval feature deu red tren baseline (co phan biet)
 
-Ghi chú: baseline của mọi eval máy đều là n-a (không đo), nên dòng trên là mặc định theo quy ước chứ chưa được baseline chứng minh.
+Luu y: khong eval nao co baseline do duoc (tat ca n-a), nen cau tren chi la mau bat buoc khi danh sach rong; khong phai bang chung rang eval co phan biet.
 
 ### Baseline khong do
 
-- bash _acceptance/du-lieu-thu/rang/chay.sh kho: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh nap: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh ke-hoach: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh ca-nhan: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh moi-vao: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh chu-kho: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh mau-cu: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh cach-dung: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh chi-ban-thu: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh huong-dan: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-lieu-thu/rang/chay.sh ma-ngau-nhien: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 849856e53383cfa944a76b9c1ccaab1ff9573343 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh kho: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh nap: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh cach-ly: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh ke-hoach: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh ca-nhan: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh moi-vao: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh chu-kho: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh mau-cu: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh cach-dung: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh chi-ban-thu: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh huong-dan: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-lieu-thu/rang/chay.sh ma-ngau-nhien: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -204,4 +201,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 2: mọi eval máy đạt (E1-E11, E13) và ba lệnh suite xanh; E12 còn một phiếu chống về nhãn nên verdict là PENDING-JUDGMENT, chờ người quyết ở Cổng 2. Lịch sử round 1 nằm trong run-log.jsonl.
+Round 3: moi eval may (E1-E11, E13) va hai lenh suite make check, npm run build deu xanh; E12 de xuat PASS cho nguoi chot. BLOCKED vi `DATABASE_URL= make e2e` chay qua 30 phut chua ra ket qua that (khong bi cong cu giet). Cach go: chay lai voi thoi gian cho dai hon hoac doi lenh nen xong roi doc ket qua; khong phai loi ma.
