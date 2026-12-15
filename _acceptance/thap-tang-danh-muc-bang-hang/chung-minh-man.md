@@ -78,13 +78,13 @@ Hàng NT-G chỉ thêm cột Phân khu có ô lọc; mọi trạng thái của v
 | --- | --- | --- |
 | Khung và bố cục | giống | ảnh 1440: App Shell, cột thứ hai liệt các phần của Tuỳ chỉnh, vùng lưới chiếm phần còn lại như Bảng hàng |
 | Cột chính và góc nhìn | khác — có lý do | `src/modules/company-config/ui/layer-screen.tsx`: phần Căn chờ khớp là lưới ba cột (mã sàn gõ, dự án, tình trạng), không có góc nhìn lưu như Bảng hàng |
-| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: ô lọc dưới mỗi tiêu đề và nút «Cột» như Bảng hàng; chọn dòng mở dải đếm và nút việc như dải «Gửi cho khách» của Bảng hàng (`src/modules/sharing/ui/send-strip.tsx`) |
+| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: ô lọc dưới mỗi tiêu đề và nút «Cột» như Bảng hàng; chọn dòng mở dải đếm và nút việc như dải «Gửi cho khách» của Bảng hàng (evidence/cho-khop-gan-1440-sang.png) |
 | Bảng | giống | ảnh 1440: cùng lưới DataRegion, cột số dòng, kẻ ô, chân đếm dòng |
 | Mở chi tiết cạnh bảng | khác — có lý do | `src/modules/company-config/ui/layer-screen.tsx`: căn chờ không có hồ sơ riêng; việc trên dòng mở hộp thoại của phần (FormDialog) |
 | Trạng thái tải, trống, lỗi | giống | ảnh 1024: tải và lỗi là của vùng dùng chung; src/modules/company-config/ui/layer-screen.test.tsx (đọc hỏng ra trạng thái lỗi) |
 | Ghi và báo đã lưu | giống | ảnh 1440: «Gán dự án» ghi qua `/api/v1/company-layer/pending-units/assign`, báo bằng thông báo nổi như mọi lần ghi của màn; hỏng thì giữ dòng đã chọn (src/modules/company-config/ui/layer-screen.test.tsx) |
 | Phím tắt | giống | ảnh 1440: lưới giữ phím của DataRegion; ô chọn dòng đi bằng Tab và Space |
-| Điện thoại | giống | ảnh 360: lưới thành danh sách dòng như Bảng hàng ở 360, không cuộn ngang; hộp chọn dự án vừa khổ (evidence/cho-khop-gan-360-toi.png) |
+| Điện thoại | khác — có lý do | `design/patterns/luoi.md`:38: màn họ Lưới chưa khai thẻ giữ thân vùng là bảng ở mọi khổ; ảnh 360 cho thấy lưới cuộn ngang trong vùng, trang không cuộn ngang, còn Bảng hàng đã khai thẻ nên thành danh sách thẻ; hộp chọn dự án vừa khổ (evidence/cho-khop-gan-360-toi.png) |
 | Tốc độ mở màn | giống | ảnh 1024: phần đọc cùng một lần `/api/v1/company-layer`, danh sách dự án đi kèm lần đọc ấy |
 | Chữ và nhãn | giống | ảnh 1440: tiêu đề cột và nút từ `ontology/labels.yaml` (Subdivision, AssignPendingUnitProject); câu ở `src/modules/company-config/ui/copy.ts` |
 | Quyền theo vai | giống | ảnh 1440: ô chọn và nút chỉ cho vai có `assignPendingUnitProject`; tests/e2e-db/thap-tang.spec.ts (môi giới bên mua không có ô chọn, không có nút) |
