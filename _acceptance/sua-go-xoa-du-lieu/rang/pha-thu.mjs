@@ -21,12 +21,14 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
 const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
-/** The number of pairs plan task 11 names; the run is red when the list below holds another number. */
-export const PAIR_COUNT = 7;
+/** Seven pairs of plan task 11 and six of S4 round 4 (t1, t2, t5, t6, t7); red when the list holds another number. */
+export const PAIR_COUNT = 13;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const ERASE = "src/modules/contacts/erase.ts";
 const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
+const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
+const REMOVE = "src/modules/listings/remove.ts";
 
 /** One pair: file, exact snippet (must occur once), its replacement, the group of chay.sh to run, the pinned name. */
 export const PAIRS = [
@@ -106,6 +108,83 @@ export const PAIRS = [
     thanh: "      askBeforeDiscard={false}\n",
     nhom: "E10",
     ghim: "bốn khổ: the erase dialog, its date error",
+  },
+  // E3 (S4-r4 t5): the trigger no longer locks an erased contact.
+  {
+    ten: "pha-thu-bo-khoa-lien-he-da-xoa",
+    tep: MIGRATION,
+    tu:
+      "  if old.erased_at is not null then\n" +
+      "    raise exception 'contacts: contact erased, it does not change' using errcode = '42501';\n" +
+      "  end if;\n",
+    thanh: "",
+    nhom: "E3",
+    ghim: "khoá sau khi xoá: sửa thẳng bị từ chối",
+  },
+  // E8 (S4-r4 t5, the same shape): the trigger no longer locks a removed listing.
+  {
+    ten: "pha-thu-bo-khoa-can-da-xoa",
+    tep: MIGRATION,
+    tu:
+      "  if old.removed_at is not null then\n" +
+      "    raise exception 'listings: listing removed, it does not change' using errcode = '42501';\n" +
+      "  end if;\n",
+    thanh: "",
+    nhom: "E8",
+    ghim: "căn đã xoá không đổi nữa: sửa thẳng đổi 0 dòng",
+  },
+  // E5 (S4-r4 t2): an erase leaves the old name in the company's admin log.
+  {
+    ten: "pha-thu-nhat-ky-quan-tri-mang-ten",
+    tep: MIGRATION,
+    tu: "-- 9. Bảng quyền (hàng 9a)",
+    thanh:
+      "create function app.pha_thu_log() returns trigger language plpgsql security definer as $f$\n" +
+      "begin\n" +
+      "  insert into public.admin_events (company_id, kind, part, change, item)\n" +
+      "    values (old.company_id, 'config', 'labels', 'edit', old.full_name);\n" +
+      "  return null;\n" +
+      "end $f$;\n" +
+      "create trigger pha_thu_log after update on contacts for each row\n" +
+      "  when (old.erased_at is null and new.erased_at is not null) execute function app.pha_thu_log();\n" +
+      "-- 9. Bảng quyền (hàng 9a)",
+    nhom: "E5",
+    ghim: "dấu vết: đủ ai",
+  },
+  // E12 (S4-r4 t1, t6): another company's contact answers «forbidden», which says that it exists.
+  {
+    ten: "pha-thu-san-khac-lien-he-403",
+    tep: CONTACTS_HTTP,
+    tu: '  "not-found": 404,\n',
+    thanh: '  "not-found": 403,\n',
+    nhom: "E12",
+    ghim: "liên hệ: sàn B gọi …/erase với mã của A → 404",
+  },
+  // E12 (S4-r4 t6): the same for another company's listing.
+  {
+    ten: "pha-thu-san-khac-can-403",
+    tep: REMOVE,
+    tu: '  "not-found": 404,\n',
+    thanh: '  "not-found": 403,\n',
+    nhom: "E12",
+    ghim: "căn: sàn B gọi DELETE với mã của A → 404",
+  },
+  // E1 (S4-r4 t7): the 409 names the member in charge instead of the last saver.
+  // The unit test has no member in charge and stays green, so only the case on the database can tell the two apart.
+  {
+    ten: "pha-thu-409-neu-nguoi-phu-trach",
+    tep: CONTACTS_HTTP,
+    tu:
+      "          // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does.\n" +
+      "          const current = await oneRow(client, id);\n" +
+      "          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));\n" +
+      '          const by = current ? (names.get(current.updated_by ?? current.created_by) ?? "") : "";\n',
+    thanh:
+      "          const current = await oneRow(client, id);\n" +
+      "          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));\n" +
+      '          const by = current ? (names.get(current.owner_member ?? current.updated_by ?? "") ?? "") : "";\n',
+    nhom: "E1",
+    ghim: "bản cũ: 409 conflict nêu người lưu",
   },
 ];
 /** The text with `tu` replaced by `thanh`; `tu` must occur exactly once. */
