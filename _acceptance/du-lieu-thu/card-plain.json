@@ -7,11 +7,11 @@
     },
     {
       "id": "AC-3",
-      "p": "Sẽ ghi dữ liệu của sàn mẫu qua cửa cách ly theo sàn (luật SP-1), dưới đúng vai; sàn khác trong cùng cơ sở dữ liệu giữ nguyên từng dòng."
+      "p": "Sẽ ghi dữ liệu của sàn mẫu qua cửa cách ly theo sàn (luật SP-1), dưới đúng vai; sàn khác giữ nguyên từng dòng. Phép đo đọc danh sách bảng của sàn từ chính cơ sở dữ liệu, không chép tay; bảng nào được miễn đều ghi lý do."
     },
     {
       "id": "AC-4",
-      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều là chỗ giữ chỗ, không ai thật."
+      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều giả. Phép kiểm phải đếm thấy đủ số và e-mail của người mẫu, và bắt được một tên, một số, một e-mail sai khuôn cài vào thử."
     },
     {
       "id": "AC-5",
@@ -45,7 +45,7 @@
     },
     {
       "id": "AC-8",
-      "p": "Chặn lệnh thiếu chế độ, tên cơ sở dữ liệu sai khuôn hay e-mail sai — từ chối trước khi nối."
+      "p": "Chặn lệnh thiếu chế độ, tên cơ sở dữ liệu sai khuôn, e-mail sai, hay gõ cả DB lẫn chuỗi nối bản thử (hai nơi ghi) — từ chối trước khi nối. Lệnh tin-rao-doc-lai theo cùng luật."
     },
     {
       "id": "OOS-1",
@@ -80,7 +80,7 @@
     },
     {
       "i": 2,
-      "p": "Mọi cách chạy lệnh — chạy khô, nạp lần đầu, lần hai, thiếu đối số, tên sai, e-mail sai — có tiêu chí (AC-1 chạy khô, AC-2 chạy lại, AC-8 từ chối)."
+      "p": "Mọi cách chạy lệnh — chạy khô, nạp lần đầu, lần hai, thiếu đối số, tên sai, e-mail sai, gõ cả hai nơi ghi — có tiêu chí (AC-1 chạy khô, AC-2 chạy lại, AC-8 từ chối)."
     },
     {
       "i": 3,
@@ -100,7 +100,7 @@
     },
     {
       "i": 7,
-      "p": "Không dữ liệu cá nhân thật ở tên, số, e-mail, và e-mail chủ kho chỉ in dạng che (AC-1, AC-4, AC-6, AC-10)."
+      "p": "Không dữ liệu cá nhân thật ở tên, số, e-mail; e-mail chủ kho chỉ in dạng che; phép kiểm có đối chứng dương để chứng nó thật sự đọc tới dữ liệu (AC-1, AC-4, AC-6, AC-10)."
     },
     {
       "i": 8,
