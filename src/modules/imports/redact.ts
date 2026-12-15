@@ -60,11 +60,12 @@ const HONORIFICS = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "mr", "m
 const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
-// Between two groups of digits a person writes spaces or a tab, a dot, a dash, a slash or an underscore (spaces around
-// it or not), or a bare comma. The whole run is read first and only then called a phone or an account, so a phone-like
-// head can never cut an account in two and leave its first group in clear (S4-r1 of row NT-E).
-const GAP = "(?:\\s*[.\\-/_]\\s*|,|\\s+)";
-const DIGIT_RUN = new RegExp(`(?<![\\d])(?:\\+\\s*)?\\d(?:${GAP}?\\d)*(?![\\d])`, "gu");
+// Between two groups of digits a person may write any sign that is not a letter or a digit: spaces or a tab, a dot, a
+// dash of any width, a slash, a bracket, a middle dot, a comma, up to three of them with spaces around. The whole run is
+// read first and only then called a phone or an account, so no separator can cut a number into pieces too short to
+// mask, and a phone-like head can never leave an account's first group in clear (S4-r1 and S4-r2 of row NT-E).
+const GAP = "\\s*(?:[^\\p{L}\\p{N}\\s]\\s*){0,3}";
+const DIGIT_RUN = new RegExp(`(?<![\\d])(?:\\+\\s*)?\\d(?:${GAP}\\d)*(?![\\d])`, "gu");
 // A run from nine digits is an account; after a word that names an account, from six.
 const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;

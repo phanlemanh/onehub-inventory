@@ -66,6 +66,43 @@ describe("redaction", () => {
       for (const digits of raw.match(/\d{3,}/g) ?? []) expect(out).not.toContain(digits);
     });
 
+  // S4-r2: the class «a digit run the separators split», swept as a class. The separators are every printable ASCII
+  // sign that is not a letter or a digit, the Unicode dashes and dots office tools put in, and the narrow and
+  // full-width spaces, each written bare and with spaces around it; the matrix is built from that set, not from the
+  // rule. A cell that holds only a phone or an account must come back with no digit at all.
+  const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).filter((c) =>
+    /[^\p{L}\p{N}]/u.test(c),
+  );
+  const separators = [
+    ...ascii,
+    "\t",
+    "\u00a0",
+    "\u2009",
+    "\u3000",
+    "–",
+    "—",
+    "‒",
+    "−",
+    "·",
+    "•",
+    "‧",
+    "／",
+    "＿",
+  ];
+  const groups = {
+    phone: ["0900", "000", "012"],
+    account: ["0071", "0001", "23456"],
+  };
+  for (const [kind, parts] of Object.entries(groups))
+    for (const sep of separators)
+      for (const around of ["", " "]) {
+        const raw = parts.join(`${around}${sep}${around}`);
+        it(`masks a ${kind} split by ${JSON.stringify(sep)}${around ? " with spaces" : ""}`, () =>
+          expect(redactCell(raw)).not.toMatch(/\d/));
+      }
+  for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
+    it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
+
   it("masks an account written in full-width digits", () =>
     expect(redactCell("１２３４５６７８９０")).toBe("[STK]"));
 
