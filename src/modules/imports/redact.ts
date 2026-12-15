@@ -62,7 +62,7 @@ const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
 // A number is read whole before it is called a phone or an account. From its first digit to its last, everything
 // between two groups that is not a letter or a digit (0-9) is dropped: spaces and line breaks, dots, dashes of any
-// width, slashes, brackets, emoji, a sign such as «²» or «½», as many as the cell holds. What is left is the digits, and
+// width, slashes, brackets, emoji, a sign such as «½», as many as the cell holds. What is left is the digits, and
 // only those are measured, so there is no gap to outgrow and no sign that cuts a number into pieces too short to mask.
 // The same class leaked in S4-r1, S4-r2 and S4-r3 of row NT-E through listed separators; this rule has no list.
 const NOT_LETTER_OR_DIGIT = "[^\\p{L}0-9]";
@@ -74,7 +74,23 @@ const DIGIT_RUN = new RegExp(
 const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;
 const ACCOUNT_LABEL = /(?:^|[^a-z])(?:stk|tk|tai khoan|account|acct|acc)(?: no| so)?\s*[:#.-]?$/u;
-const FULL_WIDTH_DIGIT = /[\uFF10-\uFF19]/gu;
+// Every character whose Unicode value is one digit 0-9 is written as that ASCII digit before a number is read: the
+// decimal digits of every script, full-width, superscript and subscript, mathematical and circled digits. That is the
+// threat model of this rule (design doc, §4); letters that look like digits, numbers spelled in words and a number split
+// across cells are outside it.
+const NUMERIC = /\p{N}/gu;
+const DECIMAL = /^\p{Nd}$/u;
+const ASCII_DIGIT = /^[0-9]$/;
+function asAsciiDigit(ch: string): string {
+  const compatible = ch.normalize("NFKC");
+  if (ASCII_DIGIT.test(compatible)) return compatible;
+  if (!DECIMAL.test(ch)) return ch;
+  // Unicode writes the decimal digits of a script as a run of ten code points, zero first.
+  const code = ch.codePointAt(0)!;
+  let zero = code;
+  while (DECIMAL.test(String.fromCodePoint(zero - 1))) zero -= 1;
+  return String((code - zero) % 10);
+}
 
 /** What a run of digits is: a Vietnamese phone (+84 or 0, nine to eleven digits in all), an account, or neither. */
 function digitRunMark(run: string, before: string): string {
@@ -109,7 +125,7 @@ export function redactCell(raw: string): string {
   return (
     raw
       .normalize("NFC")
-      .replace(FULL_WIDTH_DIGIT, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
+      .replace(NUMERIC, asAsciiDigit)
       // Numbers first: a mail address read first could swallow the middle of a number and leave its ends in clear.
       .replace(DIGIT_RUN, (run: string, at: number, text: string) =>
         digitRunMark(run, text.slice(0, at)),

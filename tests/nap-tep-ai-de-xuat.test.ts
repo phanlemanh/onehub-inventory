@@ -115,16 +115,23 @@ describe("redaction", () => {
   for (const [kind, parts] of Object.entries(groups))
     for (const gap of mixed)
       it(`masks a ${kind} split by the mixed gap ${JSON.stringify(gap)}`, () =>
-        expect(redactCell(parts.join(gap))).not.toMatch(/\d/));
+        expect(
+          redactCell(parts.join(gap)),
+          `leaked: ${kind} with the gap ${JSON.stringify(gap)}`,
+        ).toBe(kind === "phone" ? "[SĐT]" : "[STK]"));
   for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
     it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
 
-  // S4-r3: the same class leaked three rounds in a row through listed matrices, so it is also generated. A fixed seed
-  // draws thousands of cells: a sample phone (`0900 000 0xx`, also as +84) or a fake account, cut into groups of one to
-  // five digits, each gap a run of zero to twelve signs drawn from every kind a person or an office tool may put
-  // between digits, the groups sometimes in full-width digits, the number sometimes inside a few words. After masking,
-  // no digit of the number may be left in the cell.
-  it("masks every generated phone and account, whatever the gaps between its groups", () => {
+  // S4-r3 and S4-r4: the same class leaked four rounds in a row through listed matrices, so it is generated. The threat
+  // model the rule answers (design doc, §4): a «number» is any run of characters whose Unicode value is a digit 0-9
+  // (ASCII, full-width, superscript and subscript, mathematical, circled, the decimal digits of every script, any form
+  // NFKC brings to a digit), with any run of signs between them. A fixed seed draws thousands of cells: a sample phone
+  // (`0900 000 0xx`, also as +84) or a fake account that cannot read as a phone, each digit written in any of those
+  // forms, cut into groups of one to five digits, each gap a run of zero to twelve signs of every kind, the number
+  // sometimes inside a few words. After masking the cell must read: the words around it, then the mark of its kind.
+  // Out of the model, so not drawn: letters that look like digits (O, l, I), numbers spelled in words, a number split
+  // across cells or lines of the file.
+  it("masks every generated phone and account, whatever its digits and the gaps between its groups", () => {
     let seed = 20261215;
     const random = () => {
       seed = (seed + 0x6d2b79f5) | 0;
@@ -138,11 +145,10 @@ describe("redaction", () => {
       ...separators,
       "\n",
       "\r",
-      "​",
-      "⁠",
-      "́",
+      "\u200b",
+      "\u2060",
+      "\u0301",
       "→",
-      "²",
       "½",
       "📞",
       "★",
@@ -152,28 +158,53 @@ describe("redaction", () => {
       "、",
       "。",
     ];
-    const number = (): string => {
+    // Each form maps a digit 0-9 to how it is written.
+    const run = (zero: number) => (d: number) => String.fromCodePoint(zero + d);
+    const SUPERSCRIPT = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+    const CIRCLED = ["⓪", "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨"];
+    const forms: ((d: number) => string)[] = [
+      ...Array<(d: number) => string>(8).fill(String),
+      run(0xff10), // full-width
+      (d) => SUPERSCRIPT[d]!,
+      run(0x2080), // subscript
+      (d) => CIRCLED[d]!,
+      run(0x1d7ce), // mathematical bold
+      run(0x1d7d8), // double-struck
+      run(0x1d7e2), // sans-serif
+      run(0x1d7f6), // monospace
+      run(0x0660), // Arabic-Indic
+      run(0x06f0), // extended Arabic-Indic
+      run(0x0966), // Devanagari
+      run(0x0e50), // Thai
+      run(0x17e0), // Khmer
+      run(0x1040), // Myanmar
+    ];
+    const number = (): { kind: "phone" | "account"; digits: string } => {
       const tail = String(between(0, 99)).padStart(2, "0");
       switch (between(0, 2)) {
         case 0:
-          return `09000000${tail}`;
+          return { kind: "phone", digits: `09000000${tail}` };
         case 1:
-          return `+8490000000${tail}`;
+          return { kind: "phone", digits: `+8490000000${tail}` };
         default:
-          return Array.from({ length: between(9, 16) }, () => between(0, 9)).join("");
+          return {
+            kind: "account",
+            digits: [
+              between(1, 9),
+              ...Array.from({ length: between(8, 15) }, () => between(0, 9)),
+            ].join(""),
+          };
       }
     };
-    const fullWidth = (digits: string) =>
-      digits.replace(/\d/g, (d) => String.fromCharCode(d.charCodeAt(0) + 0xfee0));
     const cut = (digits: string): string => {
+      const written = [...digits].map((d) => pick(forms)(Number(d)));
       const groups: string[] = [];
-      for (let at = 0; at < digits.length;) {
+      for (let at = 0; at < written.length;) {
         const size = between(1, 5);
-        groups.push(digits.slice(at, at + size));
+        groups.push(written.slice(at, at + size).join(""));
         at += size;
       }
-      const shaped = groups.map((g) => (random() < 0.1 ? fullWidth(g) : g));
-      return shaped.reduce(
+      return groups.reduce(
         (cell, g) => cell + Array.from({ length: between(0, 12) }, () => pick(signs)).join("") + g,
       );
     };
@@ -186,14 +217,21 @@ describe("redaction", () => {
     ] as const;
     const leaks: string[] = [];
     for (let n = 0; n < 5000; n += 1) {
-      const raw = number();
-      const body = raw.startsWith("+") ? `+${pick(["", " ", "  "])}${cut(raw.slice(1))}` : cut(raw);
+      const { kind, digits } = number();
+      const body = digits.startsWith("+")
+        ? `+${pick(["", " ", "  "])}${cut(digits.slice(1))}`
+        : cut(digits);
       const [before, after] = pick(around);
       const cell = `${before}${body}${after}`;
       const out = redactCell(cell);
-      if (/[0-9０-９]/u.test(out)) leaks.push(`${JSON.stringify(cell)} → ${JSON.stringify(out)}`);
+      const want = `${before}${kind === "phone" ? "[SĐT]" : "[STK]"}${after}`;
+      if (out !== want)
+        leaks.push(`leaked: ${kind} ${JSON.stringify(cell)} → ${JSON.stringify(out)}`);
     }
-    expect(leaks.slice(0, 5), `${leaks.length} of 5000 cells kept a digit`).toEqual([]);
+    expect(
+      leaks.slice(0, 5),
+      `${leaks.length} of 5000 cells did not read as words plus the mark`,
+    ).toEqual([]);
   });
 
   it("masks an account written in full-width digits", () =>
