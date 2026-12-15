@@ -613,9 +613,21 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await openContacts(page);
     await openErase(page);
     await save("hop-xoa-ten-so-toi");
+    // S4-r2 E10U point 10: two dark frames that carry red text — the day error under the date field and the record
+    // head's «…» with «Xoá căn» — so red on the dark ground is shown, not only the dialog's plain text.
+    await dayInput(page).fill(vnDay(1));
+    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
+    await save("loi-ngay-toi");
     // Close what is open before the next page, as «bốn khổ» does: going to a page with a dialog still open let a late
     // navigation destroy the context in regionReady (S4-r1 of row 18b, E10U).
     await closeOpen(page, eraseBox(page));
+    await openRecord(page, KEPT.id);
+    await recordMore(page, KEPT.unit).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: W.removeListing })).toBeVisible();
+    await save("menu-ho-so-mo-toi");
+    await closeOpen(page, page.getByRole("menu"));
     await page.emulateMedia({ colorScheme: "light" });
     await openContacts(page);
     await openErase(page);
@@ -635,6 +647,12 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await closeOpen(page, confirmBox(page));
     await openRecord(page, WITH_OWNERS.id);
     await openOwnerEdit(page);
+    // S4-r2 E10U point 9: the edit stands at the foot of the record's owner part; it is brought into view with its
+    // «Thôi» and «Lưu», so the frame shows the whole edit and not the panel cut above its buttons.
+    const editSave = ownerEdit(page).getByRole("button", { name: OWNER_COPY.save });
+    await editSave.scrollIntoViewIfNeeded();
+    await expect(ownerEdit(page).getByRole("button", { name: SAID.cancel })).toBeInViewport();
+    await expect(editSave).toBeInViewport();
     await save("hop-sua-chu-nha");
     await openErasedOwner(page);
     await save("chu-nha-da-xoa");

@@ -535,6 +535,12 @@ describe("căn đã xoá", () => {
     C = await freshCompany();
     X1 = await listing(C);
     X2 = await listing(C);
+    // S4-r2 t2: both units are ready to send (the sample lacks only the legal status), so a send of X2 refused after
+    // the removal is refused because it is removed and for no other reason.
+    await w.db.owner.query(
+      "update listings set legal_status = 'Sổ hồng' where id = any ($1::uuid[])",
+      [[X1, X2]],
+    );
     R = await contact(C, "[Tên] Chủ 07", ["0900000017"], { owner: "BA" });
     await w.db.owner.query(
       `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
@@ -561,6 +567,10 @@ describe("căn đã xoá", () => {
   });
 
   it("vai API đọc listings không thấy X2", async () => {
+    // S4-r2 t2, the control before the removal: X2 is found, on offer and misses nothing to be sent.
+    expect(
+      await withCompany(w.pool, { userId: w.id.LA, companyId: C }, (c) => checkSendable(c, [X2])),
+    ).toEqual([{ id: X2, found: true, status: "Active", missing: [] }]);
     expect(await removeListing("TL", C, X2)).toEqual({ code: "ok", reason: null });
     const seen = await as("LA", C, "select id from listings where id = any ($1)", [[X1, X2]]);
     expect(seen).toMatchObject({ rows: [{ id: X1 }], rowCount: 1 });
@@ -638,9 +648,11 @@ describe("căn đã xoá", () => {
       [
         "Hôm nay",
         async () => {
-          expect(
-            JSON.stringify(await asLA((c) => readToday(c, w.id.LA, new Date()))),
-          ).not.toContain(X2);
+          // S4-r2 t3: X1 is on offer, kept by LA and never confirmed, so LA's Today lists it — the read is shown to see
+          // a unit before it is shown not to see X2.
+          const today = JSON.stringify(await asLA((c) => readToday(c, w.id.LA, new Date())));
+          expect(today).toContain(X1);
+          expect(today).not.toContain(X2);
         },
       ],
       [
@@ -708,13 +720,28 @@ describe("căn đã xoá", () => {
             checkSendable,
             newCode: () => `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`,
           });
-          const res = await links.create(
-            new Request("http://x/api/v1/share-links", {
-              method: "POST",
-              body: JSON.stringify({ listingIds: [X2] }),
-            }),
-          );
-          expect(res.status).toBeGreaterThanOrEqual(400);
+          // S4-r2 t2: both units were made ready to send before the removal (beforeAll, and its control in «vai API
+          // đọc listings»), so the one reason left to refuse X2 is that it is removed. X1, in use, goes into a link.
+          const send = (id: string) =>
+            links.create(
+              new Request("http://x/api/v1/share-links", {
+                method: "POST",
+                body: JSON.stringify({ listingIds: [id] }),
+              }),
+            );
+          const res = await send(X2);
+          expect(res.status).toBe(422);
+          expect(await res.json()).toEqual({
+            error: "listing_not_found",
+            listingIds: [X2],
+            refused: [{ id: X2, why: "listing_not_found" }],
+          });
+          const sent = await send(X1);
+          expect(sent.status, await sent.clone().text()).toBeLessThan(300);
+          expect(
+            (await w.db.owner.query("select 1 from share_link_listing where listing_id = $1", [X1]))
+              .rowCount,
+          ).toBe(1);
           expect(
             (await w.db.owner.query("select 1 from share_link_listing where listing_id = $1", [X2]))
               .rowCount,
@@ -745,8 +772,15 @@ describe("căn đã xoá", () => {
     for (const who of ["LA", "X", "BA", "CA", "TL"] as const) {
       const seen = await as(who, C, "select id from listings where id = $1", [X2]);
       expect(seen, who).toMatchObject({ rowCount: 0 });
-      const kept = await as(who, C, "select app.listing_kept_by_me($1) as k", [X2]);
-      expect(typeof kept === "string" ? kept : (kept.rows[0]?.["k"] ?? null), who).not.toBe(true);
+      // S4-r2 (out of contract, routed to a fix): pinned to false for every role, beside the control on X1, which is
+      // in use and kept by LA — true for LA alone. A call that fails reads as its error and fails the pin.
+      const kept = await as(
+        who,
+        C,
+        "select app.listing_kept_by_me($1) as removed, app.listing_kept_by_me($2) as in_use",
+        [X2, X1],
+      );
+      expect(kept, who).toMatchObject({ rows: [{ removed: false, in_use: who === "LA" }] });
     }
   });
 
@@ -1178,14 +1212,40 @@ describe("xoá tên và số", () => {
   it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
     const C = await freshCompany();
     const L = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    const seen = await version(L);
+    // S4-r2 t1 (AC-6): a colleague saves new notes after the team lead read the contact. The erase answer names only
+    // the version (no name, number or note, AC-5); the list the screen reads again after the conflict carries the
+    // whole record as it is now — the colleague's notes with that version — which the screen puts in place of its copy.
+    const saved = await contactsAs("LA", C).update(
+      new Request(`http://x/api/v1/contacts/${L}`, {
+        method: "PATCH",
+        body: JSON.stringify({ version: seen, notes: "Chủ hẹn gọi lại sau Tết" }),
+      }),
+      L,
+    );
+    expect(saved.status, await saved.clone().text()).toBe(200);
     const now = await version(L);
+    expect(now).toBe(seen + 1);
     const res = await contactsAs("TL", C).erase(
-      eraseReq(L, { version: now + 1, requestedOn: vnDay(-1) }),
+      eraseReq(L, { version: seen, requestedOn: vnDay(-1) }),
       L,
     );
     expect(res.status).toBe(409);
-    const body = (await res.json()) as { error: string; by: string; latest: { version: number } };
-    expect(body).toMatchObject({ error: "conflict", latest: { version: now } });
+    const body = (await res.json()) as { error: string; by: string; latest: unknown };
+    expect({ error: body.error, latest: body.latest }).toEqual({
+      error: "conflict",
+      latest: { version: now },
+    });
+    const list = (await (
+      await contactsAs("TL", C).list(new Request("http://x/api/v1/contacts"))
+    ).json()) as {
+      contacts: { id: string; version: number; fullName: string; notes: string }[];
+    };
+    expect(list.contacts.find((c) => c.id === L)).toMatchObject({
+      version: now,
+      fullName: "[Tên] Chủ 01",
+      notes: "Chủ hẹn gọi lại sau Tết",
+    });
     // The contact was written by LA: the dialog names that member, never an empty «» vừa sửa.
     expect(body.by.length).toBeGreaterThan(0);
     const row = (
@@ -1472,5 +1532,47 @@ describe("căn đã gửi", () => {
     const res = await removerAs("LA", C)(deleteReq(X, 1), X);
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "blocked", reason: "shared" });
+  });
+});
+
+// S4-r2 (out of contract, routed to a fix): merging contacts against Postgres, where the read rule of migration 044
+// hides a removed listing. Before, only a stand-in database with the rows already filtered measured this promise.
+describe("gộp liên hệ chủ căn đã xoá", () => {
+  it("liên kết chủ nhà của căn đã xoá giữ nguyên; liên kết của căn đang dùng chuyển sang liên hệ giữ lại", async () => {
+    const C = await freshCompany();
+    const gone = await listing(C);
+    const inUse = await listing(C);
+    const B = await contact(C, "[Tên] Chủ 08", ["0900000018"]);
+    const A = await contact(C, "[Tên] Chủ 09", ["0900000019"]);
+    for (const X of [gone, inUse])
+      await w.db.owner.query(
+        `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+         values ($1, $2, $3, 'Seller', $4)`,
+        [C, B, X, w.id.LA],
+      );
+    expect(await removeListing("TL", C, gone)).toEqual({ code: "ok", reason: null });
+    const res = await contactsAs("TL", C).merge(
+      new Request(`http://x/api/v1/contacts/${A}/merge`, {
+        method: "POST",
+        body: JSON.stringify({ from: B, version: await version(A) }),
+      }),
+      A,
+    );
+    expect(res.status, await res.clone().text()).toBe(200);
+    const links = async (X: string) =>
+      (
+        await w.db.owner.query<{ contact_id: string; open: boolean }>(
+          `select contact_id, removed_at is null as open from listing_owners
+            where listing_id = $1 order by contact_id = $2 desc`,
+          [X, B],
+        )
+      ).rows;
+    // The removed listing: B's link stays open and A gets none (Hỏi-9).
+    expect(await links(gone)).toEqual([{ contact_id: B, open: true }]);
+    // The control: the listing in use moves — B's link closes, A's opens.
+    expect(await links(inUse)).toEqual([
+      { contact_id: B, open: false },
+      { contact_id: A, open: true },
+    ]);
   });
 });
