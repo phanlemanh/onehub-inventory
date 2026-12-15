@@ -370,6 +370,19 @@ describe("nap-tep-ai-man (E3)", () => {
     expect(s.previews.at(-1)!.choices.columns[1]).toEqual({
       target: { standard: "Unit.livingArea" },
     });
+    // Control: a guess that names the field the tier asks about leaves the presses of that question as they were.
+    cleanup();
+    vi.unstubAllGlobals();
+    const agrees: Suggestion = { ...area, meaning: { standard: "Listing.listPrice" } };
+    const t = server(async () => Response.json({ suggestions: [agrees] }));
+    mount();
+    await openStep(t, tie);
+    await waitFor(() => expect(markOf(1)).not.toBeNull());
+    expect(
+      within(rowOf(1))
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([M.yes, M.otherIs(living)]);
   });
 
   it("(8) a standard guess on a column kept as a custom field asks nothing more and sends nothing unless pressed", async () => {

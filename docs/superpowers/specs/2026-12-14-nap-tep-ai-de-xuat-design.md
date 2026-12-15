@@ -161,12 +161,12 @@ Một biến thể ngoài phạm vi không làm trượt lượt chấm; nó là
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                | Màn      | Hiển thị gì                                                                                                                | Người làm gì tiếp                                                 |
-| ------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| ST-nhap-tep-da-doc        | nhap-tep | Bước Ghép cột như hôm nay; cột đang chờ AI không có dấu gì thêm                                                            | Trả lời câu của ba tầng, hay chờ vài giây                         |
-| ST-nhap-tep-may-doan      | nhap-tep | Dòng của cột mang dấu «Máy đoán» + một câu lý do + nút «Đúng», «Không phải»; dòng hoà giữ lời của tầng đọc giá trị (Hỏi-3) | Bấm «Đúng» hay «Không phải», hay bỏ qua — cột giữ kết cục ba tầng |
-| ST-nhap-tep-may-doan-hong | nhap-tep | Y như ST-nhap-tep-da-doc: không dải báo, không cảnh báo                                                                    | Đi tiếp bằng câu của ba tầng                                      |
-| ST-nhap-tep-o-loi         | nhap-tep | Như hôm nay                                                                                                                | Như hôm nay                                                       |
+| Trạng thái                | Màn      | Hiển thị gì                                                                                                                                                             | Người làm gì tiếp                                                 |
+| ------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ST-nhap-tep-da-doc        | nhap-tep | Bước Ghép cột như hôm nay; cột đang chờ AI không có dấu gì thêm                                                                                                         | Trả lời câu của ba tầng, hay chờ vài giây                         |
+| ST-nhap-tep-may-doan      | nhap-tep | Dòng của cột mang dấu «Máy đoán» + một câu lý do + nút «Đúng», «Không phải»; dòng hoà giữ lời của tầng đọc giá trị, nút nêu tên trường khi máy đoán trường khác (Hỏi-3) | Bấm «Đúng» hay «Không phải», hay bỏ qua — cột giữ kết cục ba tầng |
+| ST-nhap-tep-may-doan-hong | nhap-tep | Y như ST-nhap-tep-da-doc: không dải báo, không cảnh báo                                                                                                                 | Đi tiếp bằng câu của ba tầng                                      |
+| ST-nhap-tep-o-loi         | nhap-tep | Như hôm nay                                                                                                                                                             | Như hôm nay                                                       |
 
 <!-- UX-STATE-TABLE>>> -->
 

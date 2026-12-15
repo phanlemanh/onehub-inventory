@@ -11,7 +11,7 @@
     },
     {
       "id": "AC-3",
-      "p": "Sẽ hiện đề xuất trên dòng của cột với dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải» — chưa bấm thì cột giữ như ba tầng đã đoán."
+      "p": "Sẽ hiện đề xuất trên dòng của cột với dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải»; nếu máy đoán khác trường màn đang hỏi thì nút nêu tên trường, nút máy đoán đứng đầu — chưa bấm thì cột giữ như ba tầng đã đoán."
     },
     {
       "id": "AC-5",
