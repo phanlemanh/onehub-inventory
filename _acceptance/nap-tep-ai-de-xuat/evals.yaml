@@ -129,6 +129,6 @@ evals:
     executor: script
     cmd: config:executors.script.e2e
     long_running: 50
-    paths: [tools/e2e_templates/**, tests/e2e/**, playwright.config.ts, src/**]
+    paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, ontology/roles.yaml, tools/coverage_matrix/**, tools/repo_ontology.py, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json]
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Nạp tệp với dòng «Máy đoán»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
