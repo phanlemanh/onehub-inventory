@@ -28,7 +28,9 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
+import { PICK_PREFIX, tickOf, tickShown } from "../e2e/gui-link-chon";
 import { shellReady } from "./dang-nhap-vai";
+import { codeInput, dropDraft, openDraft, openRecordLink, readRow } from "./them-can-ban-nhap";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -71,6 +73,7 @@ const SAID = {
   removed: (unit: string) => `Đã xoá căn ${unit}.`,
   undo: "Hoàn tác",
   conflict: "[Tên] Trưởng nhóm vừa sửa liên hệ này.",
+  staleLink: "Căn trong đường dẫn không còn trong Bảng hàng.",
 };
 
 const DATA = sampleInventoryData();
@@ -86,6 +89,10 @@ const X2 = sampleListing(0x06);
 const Y = sampleListing(0x0b);
 const Z = sampleListing(0x09);
 const U = sampleListing(0x05);
+/** V: on offer and ready to send, P keeps it: sent to a customer by the test that needs it. */
+const V = sampleListing(0x21);
+/** The whole code of X2 as a person types it: its tower, then its number. */
+const X2_CODE = `S1.01-${X2.unit}`;
 
 type Who = "P" | "Q" | "K" | "T" | "S";
 const PEOPLE: Record<Who, { role: string; name: string }> = {
@@ -115,6 +122,7 @@ interface World {
   y: string;
   z: string;
   u: string;
+  v: string;
   l: string;
   m: string;
   n: string;
@@ -148,10 +156,18 @@ async function world(info: TestInfo, tag: string): Promise<World> {
   }
   await seedSampleInventory(owner, company, { id: people.P.id, name: PEOPLE.P.name });
   const idOf = (s: { sample: string }) => companyListingId(company, s.sample);
-  const [x, x2, y, z, u] = [X, X2, Y, Z, U].map(idOf) as [string, string, string, string, string];
+  const [x, x2, y, z, u, v] = [X, X2, Y, Z, U, V].map(idOf) as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
   for (const [listing, who] of [
     [y, "Q"],
     [z, "P"],
+    [v, "P"],
   ] as const)
     await owner.query(
       "update listings set list_agent_user_id = $2, list_agent_full_name = $3 where id = $1",
@@ -197,7 +213,7 @@ async function world(info: TestInfo, tag: string): Promise<World> {
   const n = await contact(N, "K");
   await ownerOf(n, y, "Q");
   const l2 = await contact(L2, "P", { removedBy: "P" });
-  return { company, stamp, people, x, x2, y, z, u, l, m, n, l2, lEmail };
+  return { company, stamp, people, x, x2, y, z, u, v, l, m, n, l2, lEmail };
 }
 
 function codes(email: string): string[] {
@@ -271,8 +287,13 @@ const carries = (text: string, number: string) => digits(text).includes(number.s
 function contactTraffic(page: Page): {
   sent: { what: string; body: unknown }[];
   bodies: string[];
+  unread: string[];
 } {
-  const seen = { sent: [] as { what: string; body: unknown }[], bodies: [] as string[] };
+  const seen = {
+    sent: [] as { what: string; body: unknown }[],
+    bodies: [] as string[],
+    unread: [] as string[],
+  };
   page.on("request", (r) => {
     const url = new URL(r.url());
     if (url.pathname.startsWith("/api/v1/contacts"))
@@ -283,7 +304,11 @@ function contactTraffic(page: Page): {
   });
   page.on("response", async (r) => {
     if (new URL(r.url()).pathname.startsWith("/api/v1/contacts"))
-      seen.bodies.push(await r.text().catch(() => ""));
+      await r.text().then(
+        (text) => seen.bodies.push(text),
+        // An answer that cannot be read is named, never counted as one that carries nothing.
+        () => seen.unread.push(`${r.request().method()} ${r.url()}`),
+      );
   });
   return seen;
 }
@@ -302,14 +327,21 @@ function writesTo(page: Page, re: RegExp): { what: string; body: unknown }[] {
   return seen;
 }
 
-/** Every answer the page receives (the page itself and every fetch), as text, from the moment this is called. */
-function allAnswers(page: Page): string[] {
-  const bodies: string[] = [];
+/**
+ * Every answer the page receives (the page itself and every fetch), as text, from the moment this is called; an answer
+ * that cannot be read is named in `unread`, so a scan never takes it for one that carries nothing.
+ */
+function allAnswers(page: Page): { bodies: string[]; unread: string[] } {
+  const seen = { bodies: [] as string[], unread: [] as string[] };
   page.on("response", async (r) => {
-    if (["document", "fetch", "xhr"].includes(r.request().resourceType()))
-      bodies.push(await r.text().catch(() => ""));
+    if (!["document", "fetch", "xhr"].includes(r.request().resourceType())) return;
+    if (r.status() >= 300 && r.status() < 400) return;
+    await r.text().then(
+      (text) => seen.bodies.push(text),
+      () => seen.unread.push(`${r.request().method()} ${r.url()}`),
+    );
   });
-  return bodies;
+  return seen;
 }
 
 const row = (page: Page, id: string) => page.locator(`tbody tr[data-row-id="${id}"]`);
@@ -571,6 +603,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     // số» — L's number, so the scan below would see either (S4-r1 t16). The press writes its reveal mark first: the
     // history is read after it, so the erase is shown to keep that mark too.
     await signIn(page, w, "P");
+    const answersBefore = allAnswers(page);
     await openRecord(page, w.x);
     await expect(ownerLines(page)).toHaveCount(1);
     expect((await page.locator("body").textContent()) ?? "").toContain(L.name);
@@ -582,6 +615,15 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect
       .poll(async () => carries((await page.locator("body").textContent()) ?? "", L.phones[0]!))
       .toBe(true);
+    // Positive control of the answers' scan and of the lookup (sweep A8): before the erase the answers carry the name
+    // and the number, and the number finds L.
+    await expect.poll(() => answersBefore.bodies.some((t) => t.includes(L.name))).toBe(true);
+    await expect.poll(() => answersBefore.bodies.some((t) => carries(t, L.phones[0]!))).toBe(true);
+    const lookUp = async () =>
+      (
+        await page.request.post("/api/v1/contacts/lookup", { data: { phone: "0900 000 011" } })
+      ).json();
+    expect(await lookUp()).toMatchObject({ id: w.l });
     const before = await history();
     expect(Object.values(before).map((rows) => rows.length)).toEqual([1, 3, 2, 2, 1]);
 
@@ -600,8 +642,10 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect(ownerPart(page).getByText(W.reveal)).toHaveCount(0);
     const body = (await page.locator("body").textContent()) ?? "";
     expect(body).not.toContain(L.name);
-    expect(answers.length, "đã nhận câu trả lời của trang").toBeGreaterThan(0);
-    for (const text of [body, ...answers]) {
+    expect(answers.bodies.length, "đã nhận câu trả lời của trang").toBeGreaterThan(0);
+    expect(answers.unread, "câu trả lời không đọc được").toEqual([]);
+    expect(await lookUp()).toEqual({ id: null });
+    for (const text of [body, ...answers.bodies]) {
       expect(text).not.toContain(L.name);
       for (const n of L.phones) expect(carries(text, n), n).toBe(false);
     }
@@ -640,6 +684,10 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         const items = await contactItems(page, c.name);
         if (who === "T") expect(items, `${who} ${c.name}`).toContain(W.erase);
         else expect(items ?? [], `${who} ${c.name}`).not.toContain(W.erase);
+        // Sweep A4: the one in charge of the contact does open its «…» and finds work there, so «no such item» is read
+        // off an open menu and not off a row without one.
+        if ((who === "P" && c === L) || (who === "K" && c === N))
+          expect(items?.length ?? 0, `${who} mở được «…» của ${c.name}`).toBeGreaterThan(0);
       }
       if (who === "T") continue;
       for (const id of [w.l, w.n])
@@ -736,10 +784,20 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
           data: { version: v, requestedOn: vnDay(-1) },
         }),
       ];
+      // AC-2 on the same server (sweep A6): the old number finds no one, and records a new owner of X.
+      const lookedUp = await page.request.post("/api/v1/contacts/lookup", {
+        data: { phone: "0900 000 011" },
+      });
+      expect(await lookedUp.json()).toEqual({ id: null });
       const reads = [
+        lookedUp,
         await page.request.get("/api/v1/contacts"),
         await page.request.get(`/api/v1/listings/${w.x}/owners`),
       ];
+      const added = await page.request.post(`/api/v1/listings/${w.x}/owners`, {
+        data: { fullName: "[Tên] Chủ mới", phone: "0900 000 011", contactType: "Seller" },
+      });
+      expect(added.status(), await added.text()).toBe(201);
       for (const r of refused) {
         expect(r.status(), r.url()).toBe(409);
         expect(await r.json(), r.url()).toEqual({ error: "erased" });
@@ -747,11 +805,15 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       for (const r of reads) expect(r.status(), r.url()).toBe(200);
       const texts = [
         ...answers.bodies,
-        ...(await Promise.all([...refused, ...reads].map((r) => r.text()))),
+        ...(await Promise.all([...refused, ...reads, added].map((r) => r.text()))),
       ];
+      expect(answers.unread, "câu trả lời không đọc được").toEqual([]);
       await page.context().close();
-      // The server has written what this flow made it write: its request lines name the erase.
+      // The server has written what this flow made it write: its request lines name the erase, and the line of one last
+      // request, sent after every other, is there too — so no later line is missed.
       await expect.poll(() => log.includes(`/api/v1/contacts/${w.l}/erase`)).toBe(true);
+      await fetch(`${base}/dau-vet-dong-cuoi`).catch(() => undefined);
+      await expect.poll(() => log.includes("/dau-vet-dong-cuoi"), { timeout: 30_000 }).toBe(true);
 
       const gone = [L.name, M.name, w.lEmail, L.notes];
       for (const [what, text] of [
@@ -852,6 +914,10 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     });
     expect(q.status()).toBe(403);
     await signIn(page, w, "K");
+    await openRecord(page, w.x);
+    await expect(page.locator('[data-slot="listings-of-unit"]')).toBeVisible();
+    await expect(ownerPart(page), "đầu khách không có phần Chủ nhà").toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: W.edit })).toHaveCount(0);
     const k = await page.request.patch(`/api/v1/contacts/${w.l}`, {
       data: { version: await contactVersion(w.l), fullName: "[Tên] K đổi" },
     });
@@ -917,7 +983,35 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     expect(await (await page.request.get("/")).text(), "Hôm nay mang X2 trước khi xoá").toContain(
       w.x2,
     );
-    expect((await page.request.get(`/api/v1/listings/${w.x2}/owners`)).status()).toBe(200);
+    for (const part of ["owners", "events", "photos"])
+      expect(
+        (await page.request.get(`/api/v1/listings/${w.x2}/${part}`)).status(),
+        `trước khi xoá: ${part}`,
+      ).toBe(200);
+    // The code input of «Thêm căn» finds X2's listing on offer, and the grid lets X2 be ticked for a customer.
+    const openInventory = async () => {
+      await page.goto("/inventory");
+      await page.waitForLoadState("networkidle");
+      await regionReady(page);
+      await pageReady(page);
+      await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+    };
+    /** The grid holds one box per unit it can send; the filter of the unit column brings the one asked for into view. */
+    const boxesOf = async (unit: string) => {
+      await page.getByLabel(`Lọc cột ${W.unit}`).first().fill(unit);
+      await expect(page.getByLabel(`Lọc cột ${W.unit}`).first()).toHaveValue(unit);
+      await dungYen(page);
+      return tickOf(page, unit).count();
+    };
+    await openInventory();
+    await openDraft(page);
+    await codeInput(page).fill(X2_CODE);
+    await expect(openRecordLink(page), "ô tìm mã thấy căn đang chào").toBeVisible();
+    await dropDraft(page);
+    await openInventory();
+    await tickShown(page, X2.unit);
+    await expect(tickOf(page, X2.unit)).toBeChecked();
+    expect(await boxesOf(X2.unit), "trước khi xoá: chọn được để gửi").toBe(1);
     const del = await page.request.delete(`/api/v1/listings/${w.x2}`, {
       data: { version: await listingVersion(w.x2) },
     });
@@ -934,10 +1028,27 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
           `${who} ${part}`,
         ).toBe(who === "K" && part === "owners" ? 403 : 404);
       await page.goto(`/inventory?record=${w.x2}`);
+      await expect(notice(page, SAID.staleLink), who).toBeVisible();
       await page.waitForLoadState("networkidle");
       await pageReady(page);
       await expect(page.locator('[data-slot="listing-record"]'), who).toHaveCount(0);
       await expect(page.locator("main"), who).not.toContainText(X2.unit);
+      // «Gửi cho khách» takes the units ticked on the grid: X can be ticked, X2 has no box.
+      await openInventory();
+      await expect(
+        page.getByRole("checkbox", { name: new RegExp(`^${PICK_PREFIX}`) }).first(),
+        `${who}: lưới cho chọn căn để gửi`,
+      ).toBeVisible();
+      expect(await boxesOf(X.unit), `${who}: đối chứng`).toBe(1);
+      expect(await boxesOf(X2.unit), `${who}: căn đã xoá`).toBe(0);
+      // The code input is for those who may add a unit: the code still names the unit, on offer nowhere.
+      if (who === "K") continue;
+      await openInventory();
+      await openDraft(page);
+      await codeInput(page).fill(X2_CODE);
+      await expect(readRow(page, "Unit.floor"), `${who}: mã vẫn chỉ đúng căn`).toBeVisible();
+      await expect(openRecordLink(page), `${who}: không lần chào nào đang mở`).toHaveCount(0);
+      await dropDraft(page);
     }
     const kept = await owner.query(
       "select (select count(*) from listings where id = $1)::int as listings",
@@ -957,16 +1068,29 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       { key: "y", id: w.y, unit: Y.unit },
       { key: "u", id: w.u, unit: U.unit },
       { key: "z", id: w.z, unit: Z.unit },
+      { key: "v", id: w.v, unit: V.unit },
     ] as const;
-    // Written before: who has «Xoá căn» on P's unit, Q's unit, the unkept one and the sold one (P keeps it).
-    const WANT: Record<"P" | "Q" | "K" | "T", Record<(typeof units)[number]["key"], boolean>> = {
-      P: { x2: true, y: false, u: false, z: false },
-      Q: { x2: false, y: true, u: false, z: false },
-      K: { x2: false, y: false, u: false, z: false },
-      T: { x2: true, y: true, u: true, z: false },
+    // Written before: who has «Xoá căn» on P's unit, Q's unit, the unkept one, the sold one and the one already sent to
+    // a customer (P keeps both). The company admin opens every record and has the item on none (sweep A2, A3).
+    const WANT: Record<Who, Record<(typeof units)[number]["key"], boolean>> = {
+      P: { x2: true, y: false, u: false, z: false, v: false },
+      Q: { x2: false, y: true, u: false, z: false, v: false },
+      K: { x2: false, y: false, u: false, z: false, v: false },
+      T: { x2: true, y: true, u: true, z: false, v: false },
+      S: { x2: false, y: false, u: false, z: false, v: false },
     };
+    const WHY: Partial<Record<(typeof units)[number]["key"], string>> = {
+      z: "closed",
+      v: "shared",
+    };
+    // V: P has the item until the real send command puts the unit in a customer's link.
+    await signIn(page, w, "P");
+    await openRecord(page, w.v);
+    expect(await recordItems(page, V.unit), "đối chứng: trước khi gửi").toContain(W.removeListing);
+    const sent = await page.request.post("/api/v1/share-links", { data: { listingIds: [w.v] } });
+    expect(sent.status(), await sent.text()).toBe(201);
     const before = await digest("listings", w.company);
-    for (const who of ["P", "Q", "K", "T"] as const) {
+    for (const who of ["P", "Q", "K", "T", "S"] as const) {
       await signIn(page, w, who);
       for (const u of units) {
         await openRecord(page, u.id);
@@ -976,11 +1100,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         const res = await page.request.delete(`/api/v1/listings/${u.id}`, {
           data: { version: await listingVersion(u.id) },
         });
-        // The sold unit is blocked for the one who could remove it otherwise; the rest are refused by right.
-        const blocked = u.key === "z" && (who === "P" || who === "T");
-        if (blocked) {
+        // The sold unit and the sent one are blocked for the one who could remove them otherwise; the rest are refused
+        // by right.
+        const reason = who === "P" || who === "T" ? WHY[u.key] : undefined;
+        if (reason) {
           expect(res.status(), `${who} ${u.key}`).toBe(409);
-          expect(await res.json()).toEqual({ error: "blocked", reason: "closed" });
+          expect(await res.json(), `${who} ${u.key}`).toEqual({ error: "blocked", reason });
         } else {
           // S4-r1 t17: pinned — app.remove_listing answers «forbidden» before it reads the version or the status
           // (migration 044), so a refusal by right is 403 whatever the unit, never a 409.
@@ -988,13 +1113,6 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
           expect(await res.json(), `${who} ${u.key}`).toEqual({ error: "forbidden" });
         }
       }
-    }
-    await signIn(page, w, "S");
-    for (const u of units) {
-      const res = await page.request.delete(`/api/v1/listings/${u.id}`, {
-        data: { version: await listingVersion(u.id) },
-      });
-      expect(res.status(), `S ${u.key}`).toBe(403);
     }
     expect(await digest("listings", w.company), "không dòng nào đổi").toBe(before);
     // Positive control: the team lead's DELETE of the unkept unit goes through.

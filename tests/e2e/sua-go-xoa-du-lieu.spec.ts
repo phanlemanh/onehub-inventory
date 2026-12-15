@@ -194,6 +194,16 @@ async function closeOpen(page: Page, box: Locator): Promise<void> {
   await expect(box).toBeHidden();
 }
 
+/** The date error's place: right under its field, however wide the screen. */
+async function errorUnderDate(page: Page): Promise<void> {
+  const error = eraseBox(page).locator('[data-slot="field-missing"]');
+  await expect(error).toHaveText(SAID.dateAfterToday);
+  const field = (await dayInput(page).boundingBox())!;
+  const under = (await error.boundingBox())!;
+  expect(under.y, "lỗi nằm dưới ô ngày").toBeGreaterThanOrEqual(field.y + field.height - 1);
+  expect(under.y - (field.y + field.height), "lỗi nằm ngay dưới ô ngày").toBeLessThan(24);
+}
+
 const ownerPart = (page: Page) => page.locator('[data-slot="record-owner"]');
 const ownerLines = (page: Page) => ownerPart(page).locator('[data-slot="owner-line"]');
 const ownerEdit = (page: Page) => ownerPart(page).locator('[data-slot="owner-edit"]');
@@ -363,11 +373,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await openErase(page);
     await dayInput(page).fill(vnDay(1));
     await box.getByRole("button", { name: W.erase }).click();
-    const error = box.locator('[data-slot="field-missing"]');
-    await expect(error).toHaveText(SAID.dateAfterToday);
-    const field = (await dayInput(page).boundingBox())!;
-    const under = (await error.boundingBox())!;
-    expect(under.y, "lỗi nằm dưới ô ngày").toBeGreaterThanOrEqual(field.y + field.height - 1);
+    await errorUnderDate(page);
     expect(await contactCalls(page)).toEqual([]);
 
     // Yesterday: one POST …/erase, the row leaves the grid, the notice has no undo.
@@ -509,7 +515,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
   }) => {
     test.setTimeout(120_000);
     const phone = page.viewportSize()!.width < PHONE_BELOW;
-    await answerRemovals(page);
+    const removals = await answerRemovals(page);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       // ST-contacts-erase-confirm.
@@ -519,6 +525,8 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       await expect(box.getByRole("heading")).toHaveText(SAID.eraseTitle);
       await expect(box).toContainText(SAID.notUndone);
       await expect(box).toContainText(SAID.notesReminder);
+      await expect(box).toContainText(ERASABLE.name);
+      await expect(box).toContainText(`•••• ••• ${ERASABLE.tail}`);
       await expect(box.getByText(W.requestedOn, { exact: true })).toBeVisible();
       await expect(box.getByRole("button", { name: SAID.cancel })).toBeFocused();
       expect(await spills(page, '[data-slot="contact-erase"]'), `erase-confirm ${scheme}`).toEqual(
@@ -528,7 +536,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       // ST-contacts-erase-date-error.
       await dayInput(page).fill(vnDay(1));
       await box.getByRole("button", { name: W.erase }).click();
-      await expect(box.locator('[data-slot="field-missing"]')).toHaveText(SAID.dateAfterToday);
+      await errorUnderDate(page);
       expect(
         await spills(page, '[data-slot="contact-erase"]'),
         `erase-date-error ${scheme}`,
@@ -544,6 +552,10 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       await expect(confirmBox(page).locator('[data-part="what"]')).toHaveText(
         SAID.removeWhat(KEPT.unit),
       );
+      await expect(
+        confirmBox(page).getByRole("button", { name: SAID.cancel }),
+        `xoa-can-confirm ${scheme}: tiêu điểm ở «Thôi»`,
+      ).toBeFocused();
       expect(
         await spills(page, '[data-slot="confirm-change"]'),
         `xoa-can-confirm ${scheme}`,
@@ -551,6 +563,8 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       if (phone) await targetsHold(page, '[data-slot="confirm-change"]', "xoa-can-confirm", scheme);
       await page.keyboard.press("Escape");
       await expect(confirmBox(page)).toBeHidden();
+      expect(removals, `xoa-can-confirm ${scheme}: Esc không gửi gì`).toEqual([]);
+      await expect(page.locator('[data-slot="listing-record"]')).toBeVisible();
 
       // ST-inventory-sua-chu-nha.
       await openRecord(page, WITH_OWNERS.id);
@@ -572,8 +586,9 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
   for (const scheme of ["light", "dark"] as const)
     test(`axe (${scheme}): the erase dialog, its date error, the remove-unit question, the owner edit and the erased owner`, async ({
       page,
-    }, info) => {
-      test.skip(!TWO.has(info.project.name), "1440 and 360");
+    }) => {
+      // Every width of the repository (AC-10): axe runs where «bốn khổ» measures.
+      test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme: scheme });
       await answerRemovals(page);
       await openContacts(page);
@@ -603,10 +618,21 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     const dir = process.env["SHOTS_DIR"];
     test.skip(!dir, "only with SHOTS_DIR");
     test.skip(!TWO.has(info.project.name), "1440 and 360");
+    test.setTimeout(120_000);
     mkdirSync(dir!, { recursive: true });
     const save = async (state: string) => {
       await dungYen(page);
       await chupAnh(page, { path: join(dir!, `E10U-${state}-${info.project.name}.png`) });
+    };
+    // S4-r2 E10U point 9: the edit stands at the foot of the record's owner part; it is brought into view with its
+    // «Thôi» and «Lưu», so the frame shows the whole edit and not the panel cut above its buttons.
+    const ownerEditInView = async () => {
+      await openRecord(page, WITH_OWNERS.id);
+      await openOwnerEdit(page);
+      const editSave = ownerEdit(page).getByRole("button", { name: OWNER_COPY.save });
+      await editSave.scrollIntoViewIfNeeded();
+      await expect(ownerEdit(page).getByRole("button", { name: SAID.cancel })).toBeInViewport();
+      await expect(editSave).toBeInViewport();
     };
     await answerRemovals(page);
     await page.emulateMedia({ colorScheme: "dark" });
@@ -627,7 +653,14 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.getByRole("menuitem", { name: W.removeListing })).toBeVisible();
     await save("menu-ho-so-mo-toi");
-    await closeOpen(page, page.getByRole("menu"));
+    await page.getByRole("menuitem", { name: W.removeListing }).click();
+    await expect(confirmBox(page)).toBeVisible();
+    await save("hop-xoa-can-toi");
+    await closeOpen(page, confirmBox(page));
+    await ownerEditInView();
+    await save("hop-sua-chu-nha-toi");
+    await openErasedOwner(page);
+    await save("chu-nha-da-xoa-toi");
     await page.emulateMedia({ colorScheme: "light" });
     await openContacts(page);
     await openErase(page);
@@ -645,17 +678,19 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await expect(confirmBox(page)).toBeVisible();
     await save("hop-xoa-can");
     await closeOpen(page, confirmBox(page));
-    await openRecord(page, WITH_OWNERS.id);
-    await openOwnerEdit(page);
-    // S4-r2 E10U point 9: the edit stands at the foot of the record's owner part; it is brought into view with its
-    // «Thôi» and «Lưu», so the frame shows the whole edit and not the panel cut above its buttons.
-    const editSave = ownerEdit(page).getByRole("button", { name: OWNER_COPY.save });
-    await editSave.scrollIntoViewIfNeeded();
-    await expect(ownerEdit(page).getByRole("button", { name: SAID.cancel })).toBeInViewport();
-    await expect(editSave).toBeInViewport();
+    await ownerEditInView();
     await save("hop-sua-chu-nha");
     await openErasedOwner(page);
     await save("chu-nha-da-xoa");
+    // The edit of the Contacts screen (row 13a), for the one who looks at both edits side by side.
+    await page.goto(`/contacts?role=ListAgent&record=${OWN_OWNER.id}`);
+    await regionReady(page);
+    await pageReady(page);
+    await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+    const contactRecord = page.locator('[data-slot="contact-record"]');
+    await contactRecord.getByRole("button", { name: W.edit }).click();
+    await expect(contactRecord).toHaveAttribute("data-record-mode", "edit");
+    await save("hop-sua-lien-he");
   });
 });
 
