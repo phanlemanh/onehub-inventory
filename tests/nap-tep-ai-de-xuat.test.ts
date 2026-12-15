@@ -119,6 +119,83 @@ describe("redaction", () => {
   for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
     it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
 
+  // S4-r3: the same class leaked three rounds in a row through listed matrices, so it is also generated. A fixed seed
+  // draws thousands of cells: a sample phone (`0900 000 0xx`, also as +84) or a fake account, cut into groups of one to
+  // five digits, each gap a run of zero to twelve signs drawn from every kind a person or an office tool may put
+  // between digits, the groups sometimes in full-width digits, the number sometimes inside a few words. After masking,
+  // no digit of the number may be left in the cell.
+  it("masks every generated phone and account, whatever the gaps between its groups", () => {
+    let seed = 20261215;
+    const random = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+    const between = (low: number, high: number) => low + Math.floor(random() * (high - low + 1));
+    const signs = [
+      ...separators,
+      "\n",
+      "\r",
+      "​",
+      "⁠",
+      "́",
+      "→",
+      "²",
+      "½",
+      "📞",
+      "★",
+      "…",
+      "“",
+      "»",
+      "、",
+      "。",
+    ];
+    const number = (): string => {
+      const tail = String(between(0, 99)).padStart(2, "0");
+      switch (between(0, 2)) {
+        case 0:
+          return `09000000${tail}`;
+        case 1:
+          return `+8490000000${tail}`;
+        default:
+          return Array.from({ length: between(9, 16) }, () => between(0, 9)).join("");
+      }
+    };
+    const fullWidth = (digits: string) =>
+      digits.replace(/\d/g, (d) => String.fromCharCode(d.charCodeAt(0) + 0xfee0));
+    const cut = (digits: string): string => {
+      const groups: string[] = [];
+      for (let at = 0; at < digits.length;) {
+        const size = between(1, 5);
+        groups.push(digits.slice(at, at + size));
+        at += size;
+      }
+      const shaped = groups.map((g) => (random() < 0.1 ? fullWidth(g) : g));
+      return shaped.reduce(
+        (cell, g) => cell + Array.from({ length: between(0, 12) }, () => pick(signs)).join("") + g,
+      );
+    };
+    const around = [
+      ["", ""],
+      ["gọi ", " nhé"],
+      ["Liên hệ: ", " (chủ nhà)"],
+      ["STK ", "."],
+      ["[Tên] - ", ""],
+    ] as const;
+    const leaks: string[] = [];
+    for (let n = 0; n < 5000; n += 1) {
+      const raw = number();
+      const body = raw.startsWith("+") ? `+${pick(["", " ", "  "])}${cut(raw.slice(1))}` : cut(raw);
+      const [before, after] = pick(around);
+      const cell = `${before}${body}${after}`;
+      const out = redactCell(cell);
+      if (/[0-9０-９]/u.test(out)) leaks.push(`${JSON.stringify(cell)} → ${JSON.stringify(out)}`);
+    }
+    expect(leaks.slice(0, 5), `${leaks.length} of 5000 cells kept a digit`).toEqual([]);
+  });
+
   it("masks an account written in full-width digits", () =>
     expect(redactCell("１２３４５６７８９０")).toBe("[STK]"));
 

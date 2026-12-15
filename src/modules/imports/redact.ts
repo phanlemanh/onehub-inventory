@@ -60,14 +60,16 @@ const HONORIFICS = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "mr", "m
 const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
-// Between two groups of digits a person may write any sign that is not a letter or a digit: spaces or a tab, a dot, a
-// dash of any width, a slash, a bracket, a middle dot, a comma, as many of them as they like, with spaces around. The
-// whole run is read first and only then called a phone or an account, so no separator, and no count of separators, can
-// cut a number into pieces too short to mask, and a phone-like head can never leave an account's first group in clear
-// (S4-r1, S4-r2 and S4-r3 of row NT-E). The gap has no cap: a sign is never a digit or a letter, so a run cannot reach
-// past the text it reads.
-const GAP = "\\s*(?:[^\\p{L}\\p{N}\\s]\\s*)*";
-const DIGIT_RUN = new RegExp(`(?<![\\d])(?:\\+\\s*)?\\d(?:${GAP}\\d)*(?![\\d])`, "gu");
+// A number is read whole before it is called a phone or an account. From its first digit to its last, everything
+// between two groups that is not a letter or a digit (0-9) is dropped: spaces and line breaks, dots, dashes of any
+// width, slashes, brackets, emoji, a sign such as «²» or «½», as many as the cell holds. What is left is the digits, and
+// only those are measured, so there is no gap to outgrow and no sign that cuts a number into pieces too short to mask.
+// The same class leaked in S4-r1, S4-r2 and S4-r3 of row NT-E through listed separators; this rule has no list.
+const NOT_LETTER_OR_DIGIT = "[^\\p{L}0-9]";
+const DIGIT_RUN = new RegExp(
+  `(?<![0-9])(?:\\+${NOT_LETTER_OR_DIGIT}*)?[0-9](?:${NOT_LETTER_OR_DIGIT}*[0-9])*`,
+  "gu",
+);
 // A run from nine digits is an account; after a word that names an account, from six.
 const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;
@@ -76,7 +78,7 @@ const FULL_WIDTH_DIGIT = /[\uFF10-\uFF19]/gu;
 
 /** What a run of digits is: a Vietnamese phone (+84 or 0, nine to eleven digits in all), an account, or neither. */
 function digitRunMark(run: string, before: string): string {
-  const digits = run.replace(/\D/g, "");
+  const digits = run.replace(/[^0-9]/g, "");
   const phone = run.startsWith("+")
     ? digits.startsWith("84") && digits.length >= 10 && digits.length <= 12
     : digits.startsWith("0") && digits.length >= 9 && digits.length <= 11;
@@ -104,15 +106,18 @@ const FROM_SURNAME = new RegExp(
 
 /** A cell's text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
 export function redactCell(raw: string): string {
-  return raw
-    .normalize("NFC")
-    .replace(FULL_WIDTH_DIGIT, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
-    .replace(EMAIL, REDACT_MARKS.email)
-    .replace(DIGIT_RUN, (run: string, at: number, text: string) =>
-      digitRunMark(run, text.slice(0, at)),
-    )
-    .replace(AFTER_HONORIFIC, (_m, honorific: string) => `${honorific}${REDACT_MARKS.name}`)
-    .replace(FROM_SURNAME, REDACT_MARKS.name);
+  return (
+    raw
+      .normalize("NFC")
+      .replace(FULL_WIDTH_DIGIT, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
+      // Numbers first: a mail address read first could swallow the middle of a number and leave its ends in clear.
+      .replace(DIGIT_RUN, (run: string, at: number, text: string) =>
+        digitRunMark(run, text.slice(0, at)),
+      )
+      .replace(EMAIL, REDACT_MARKS.email)
+      .replace(AFTER_HONORIFIC, (_m, honorific: string) => `${honorific}${REDACT_MARKS.name}`)
+      .replace(FROM_SURNAME, REDACT_MARKS.name)
+  );
 }
 
 const PERSON_WORDS = new Set([
