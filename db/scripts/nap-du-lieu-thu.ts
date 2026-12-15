@@ -28,6 +28,8 @@ import {
   readOwnerEmail,
 } from "../../tests/db/du-lieu-thu";
 
+import { writeTarget } from "./dich-ghi";
+
 const DRY_COMPANY = "00000000-0000-4000-8000-000000000000";
 
 function dryRun(ownerEmail: string | null): void {
@@ -44,27 +46,17 @@ function dryRun(ownerEmail: string | null): void {
 async function main() {
   const ownerEmail = readOwnerEmail(process.env["DU_LIEU_THU_EMAIL"]);
   if (process.argv.includes("--kho")) return dryRun(ownerEmail);
-  const db = process.argv.slice(2).find((a) => !a.startsWith("--"));
-  const hostedOwner = process.env["MIGRATE_DATABASE_URL"];
-  const hostedLogin = process.env["DATABASE_URL"];
-  // Two places to write named at once: a lane database and a hosted one. Refuse before connecting rather than pick one.
-  if (db && hostedOwner)
-    throw new Error(
-      `từ chối: có cả DB lẫn MIGRATE_DATABASE_URL — hai nơi ghi khác nhau; bỏ một trong hai rồi chạy lại (DB=${db})`,
-    );
-  if (hostedOwner ? !hostedLogin : !db || !/^[a-z0-9_]+$/.test(db))
-    throw new Error(
-      "cách dùng: nap-du-lieu-thu.ts <cơ sở dữ liệu> (chữ thường, số, _), hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL; --kho để chạy khô",
-    );
-  if (hostedOwner) assertStaging(process.env["DU_LIEU_THU_DU_AN"], hostedOwner, hostedLogin!);
-  const port = process.env["DB_PORT"] ?? "5560";
-  const lane = (who: string) => `postgres://${who}:local-only@127.0.0.1:${port}/${db}`;
-  const owner = new pg.Client({ connectionString: hostedOwner ?? lane("postgres") });
-  await owner.connect();
-  const login = new pg.Pool({
-    connectionString: hostedOwner ? hostedLogin : lane("quy_hang_login"),
-    max: 2,
+  const target = writeTarget({
+    script: "nap-du-lieu-thu.ts",
+    db: process.argv.slice(2).find((a) => !a.startsWith("--")),
+    env: process.env,
+    usageTail: "; --kho để chạy khô",
   });
+  if (target.hosted)
+    assertStaging(process.env["DU_LIEU_THU_DU_AN"], target.ownerUrl, target.loginUrl);
+  const owner = new pg.Client({ connectionString: target.ownerUrl });
+  await owner.connect();
+  const login = new pg.Pool({ connectionString: target.loginUrl, max: 2 });
   try {
     const r = await loadTrialData(owner, login, { ownerEmail });
     console.log(`${TRIAL_COMPANY}: thêm mới / đã có`);

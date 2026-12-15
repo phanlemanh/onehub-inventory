@@ -79,7 +79,7 @@ case "${1:-}" in
 
   # AC-8: no mode refuses with the usage line; so does a database name of the wrong shape; an owner's address that is not
   # an address is refused too; so is a run that names both DB and MIGRATE_DATABASE_URL (two places to write), by the
-  # script and through make. None connects. Positive control: a well-formed run at port 1 does fail with ECONNREFUSED.
+  # script and through make, for du-lieu-thu and tin-rao-doc-lai alike (one rule, db/scripts/dich-ghi.ts). None connects. Positive control: a well-formed run at port 1 does fail with ECONNREFUSED.
   cach-dung)
     set +e
     c="$(env -u MIGRATE_DATABASE_URL -u DATABASE_URL DU_LIEU_THU_EMAIL=khong-phai-dia-chi DB_PORT=1 \
@@ -96,6 +96,10 @@ case "${1:-}" in
     ed=$?
     m="$(env -u DU_LIEU_THU_DU_AN "${two[@]}" make -s du-lieu-thu DB=du_lieu_thu 2>&1)"
     em=$?
+    r="$(env "${two[@]}" npx tsx --conditions=react-server db/scripts/doc-lai-tep.ts du_lieu_thu 2>&1)"
+    er=$?
+    t="$(env "${two[@]}" make -s tin-rao-doc-lai DB=du_lieu_thu 2>&1)"
+    et=$?
     set -e
     printf '%s\n(exit %s)\n---\n%s\n(exit %s)\n' "$a" "$ea" "$b" "$eb"
     [ "$ea" -ne 0 ] && printf '%s' "$a" | grep -q '^cách dùng: make du-lieu-thu' || do_ "cach-dung: make without a mode"
@@ -107,12 +111,13 @@ case "${1:-}" in
     if printf '%s' "$c" | grep -q 'ECONNREFUSED'; then do_ "cach-dung: a bad owner's address tried to connect"; fi
     printf '%s' "$ctl" | grep -q 'ECONNREFUSED' || do_ "cach-dung: the control run did not try to connect"
     printf '%s\n(exit %s)\n---\n%s\n(exit %s)\n' "$d" "$ed" "$m" "$em"
-    for both in "$ed:$d" "$em:$m"; do
+    printf '%s\n(exit %s)\n---\n%s\n(exit %s)\n' "$r" "$er" "$t" "$et"
+    for both in "$ed:$d" "$em:$m" "$er:$r" "$et:$t"; do
       [ "${both%%:*}" -ne 0 ] && printf '%s' "${both#*:}" | grep -q 'từ chối: có cả DB lẫn MIGRATE_DATABASE_URL' ||
         do_ "cach-dung: a run naming both DB and MIGRATE_DATABASE_URL was not refused"
       if printf '%s' "${both#*:}" | grep -q 'ECONNREFUSED'; then do_ "cach-dung: a run naming both tried to connect"; fi
     done
-    echo "cach-dung: all four refused before connecting, by script and make; the control run connected"
+    echo "cach-dung: all four refused before connecting, by script and make; so did tin-rao-doc-lai naming both; the control run connected"
     ;;
 
   # AC-9: a hosted run on any project but the declared staging one is refused before it connects (no DNS lookup, no

@@ -15,6 +15,7 @@ import {
   type TrialPlan,
 } from "./db/du-lieu-thu";
 import { sampleKeepers } from "./db/can-mau";
+import { writeTarget } from "../db/scripts/dich-ghi";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -266,6 +267,50 @@ describe("a hosted run", () => {
     for (const [project, ownerUrl, loginUrl] of refused)
       expect(() => assertStaging(project, ownerUrl, loginUrl), `${project} ${ownerUrl}`).toThrow(
         NOT_STAGING,
+      );
+  });
+});
+
+describe("where a write script writes (db/scripts/dich-ghi.ts, shared by du-lieu-thu and tin-rao-doc-lai)", () => {
+  const hosted = {
+    MIGRATE_DATABASE_URL: "postgres://x:local-only@127.0.0.1:1/nope",
+    DATABASE_URL: "postgres://y:local-only@127.0.0.1:1/nope",
+  };
+
+  it("refuses a run that names both a lane database and MIGRATE_DATABASE_URL", () => {
+    for (const script of ["nap-du-lieu-thu.ts", "doc-lai-tep.ts"])
+      expect(() => writeTarget({ script, db: "du_lieu_thu", env: hosted })).toThrow(
+        /^từ chối: có cả DB lẫn MIGRATE_DATABASE_URL/,
+      );
+  });
+
+  it("takes the lane database when the shell has no hosted string, and the hosted one when no DB is named", () => {
+    // Arrange, Act
+    const lane = writeTarget({ script: "s", db: "du_lieu_thu", env: { DB_PORT: "5620" } });
+    const away = writeTarget({ script: "s", db: undefined, env: hosted });
+
+    // Assert
+    expect(lane).toEqual({
+      ownerUrl: "postgres://postgres:local-only@127.0.0.1:5620/du_lieu_thu",
+      loginUrl: "postgres://quy_hang_login:local-only@127.0.0.1:5620/du_lieu_thu",
+      hosted: false,
+    });
+    expect(away).toEqual({
+      ownerUrl: hosted.MIGRATE_DATABASE_URL,
+      loginUrl: hosted.DATABASE_URL,
+      hosted: true,
+    });
+  });
+
+  it("gives the usage line for no target, a bad name, or a hosted owner without its login string", () => {
+    const cases: [string | undefined, Record<string, string>][] = [
+      [undefined, {}],
+      ["Bad-Name;", {}],
+      [undefined, { MIGRATE_DATABASE_URL: hosted.MIGRATE_DATABASE_URL }],
+    ];
+    for (const [db, env] of cases)
+      expect(() => writeTarget({ script: "doc-lai-tep.ts", db, env }), String(db)).toThrow(
+        /^cách dùng: doc-lai-tep\.ts/,
       );
   });
 });

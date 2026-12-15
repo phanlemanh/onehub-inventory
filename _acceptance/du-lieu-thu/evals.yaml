@@ -81,9 +81,9 @@ evals:
     executor: script
     cmd: bash _acceptance/du-lieu-thu/rang/chay.sh cach-dung
     layer: backend-effect
-    paths: ["db/scripts/nap-du-lieu-thu.ts", "mk/du-lieu-thu.mk", "tests/db/du-lieu-thu.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    paths: ["db/scripts/nap-du-lieu-thu.ts", "db/scripts/dich-ghi.ts", "db/scripts/doc-lai-tep.ts", "mk/du-lieu-thu.mk", "tests/db/du-lieu-thu.ts", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; dòng «cach-dung: all four refused before connecting, by script and make; the control run connected». Chiều đỏ đã chạy: bỏ phép kiểm khuôn tên → lệnh nối cổng 1 («connect ECONNREFUSED 127.0.0.1:1») và «DO cach-dung: a bad database name»; vòng 3: bỏ lời từ chối khi có cả DB lẫn MIGRATE_DATABASE_URL → «DO cach-dung: a run naming both DB and MIGRATE_DATABASE_URL was not refused».
+      exit 0; dòng «cach-dung: all four refused before connecting, by script and make; so did tin-rao-doc-lai naming both; the control run connected». Luật chọn nơi ghi ở một chỗ, db/scripts/dich-ghi.ts, dùng chung cho du-lieu-thu và tin-rao-doc-lai. Chiều đỏ đã chạy: bỏ phép kiểm khuôn tên → lệnh nối cổng 1 («connect ECONNREFUSED 127.0.0.1:1») và «DO cach-dung: a bad database name»; vòng 3: bỏ lời từ chối khi có cả DB lẫn MIGRATE_DATABASE_URL → «DO cach-dung: a run naming both DB and MIGRATE_DATABASE_URL was not refused»; vòng 3, quét cả lớp: doc-lai-tep.ts trả về bản cũ → «doc-lai-tep: connect ECONNREFUSED 127.0.0.1:1» (nó nối vào chuỗi bản host dù có DB=) rồi cùng dòng DO ấy.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E10
     criterion: AC-9
