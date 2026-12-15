@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Break pairs of the record sua-go-xoa-du-lieu (row 18b), plan task 11: one pair per machine eval the plan names. Each
-// pair replaces one pinned snippet of one file, runs the group of chay.sh that measures it, and asks for a non-zero exit
+// Break pairs of the record sua-go-xoa-du-lieu (row 18b), plan task 11 and the rounds after it. Each pair
+// replaces one pinned snippet of one file, runs the group of chay.sh that measures it, and asks for a non-zero exit
 // with the pinned test name on a failing line of the output (a line that also holds FAIL, × or ✘ — the verbose
 // reporters print passing names too, so a name alone would match a green run); then it puts the file back.
 //
 // No break ever touches the tree being graded: the pairs run in a temporary worktree built from HEAD at
-// .acceptance-runs/sua-go-xoa-du-lieu/pha-thu-<run>/ (ignored by git), with the main checkout's node_modules linked in,
-// and the worktree is removed at the end, however the run ends. The db pairs run on the lane's Postgres
+// .acceptance-runs/sua-go-xoa-du-lieu/pha-thu-<run>/ (ignored by git), with its own copy of the main checkout's
+// node_modules (Turbopack refuses a link), and the worktree is removed at the end, however the run ends.
+// The db pairs run on the lane's Postgres
 // (DB_LANE/DB_PORT, as chay.sh sets them); the database tests build their own database from the worktree's migrations,
 // so a break in a migration lives only in that database. The tree being graded must not change by one byte:
 // `git status --porcelain` is compared before and after. The engine is row 14b's (can-cu-tra-gia/rang/pha-thu.mjs).
@@ -21,11 +22,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
 const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
-/** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7) and ten of the sweep of `expected` on 15/12
- *  (A1, A21); red when the list holds another number. */
-export const PAIR_COUNT = 23;
+/** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
+ *  A21) and four of the handover fix after round 5 (migration 048); red when the list holds another number. */
+export const PAIR_COUNT = 27;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
+const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
 const ERASE = "src/modules/contacts/erase.ts";
 const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
 const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
@@ -68,6 +70,45 @@ export const PAIRS = [
     thanh: "create policy listings_read_not_removed on listings as restrictive for select\n  using (true);",
     nhom: "E8",
     ghim: "vai API đọc listings không thấy X2",
+  },
+  // E8: the handover tries to move the removed listing again, so the guard of 044 fails the whole handover (round 5).
+  {
+    ten: "pha-thu-ban-giao-cham-can-da-xoa",
+    tep: HANDOVER,
+    tu:
+      "     where l.company_id = v_company and l.list_agent_user_id = p_from and l.removed_at is null\n" +
+      "       and v_lto.user_id is not null\n",
+    thanh:
+      "     where l.company_id = v_company and l.list_agent_user_id = p_from and v_lto.user_id is not null\n",
+    nhom: "E8",
+    ghim: "bàn giao bỏ qua căn đã xoá",
+  },
+  // E8: the handover counts a removed listing, so a person left with nothing but removed ones still needs a receiver.
+  {
+    ten: "pha-thu-ban-giao-dem-can-da-xoa",
+    tep: HANDOVER,
+    tu: "   where l.company_id = v_company and l.list_agent_user_id = p_from and l.removed_at is null;\n",
+    thanh: "   where l.company_id = v_company and l.list_agent_user_id = p_from;\n",
+    nhom: "E8",
+    ghim: "bàn giao người chỉ còn căn đã xoá",
+  },
+  // E8: the undo tries to give back a listing its receiver removed.
+  {
+    ten: "pha-thu-hoan-tac-cham-can-da-xoa",
+    tep: HANDOVER,
+    tu: "       and l.list_agent_user_id = v_h.listings_to and l.removed_at is null\n",
+    thanh: "       and l.list_agent_user_id = v_h.listings_to\n",
+    nhom: "E8",
+    ghim: "hoàn tác bàn giao bỏ qua căn người nhận đã xoá",
+  },
+  // E8: the handover list counts the removed listing.
+  {
+    ten: "pha-thu-dem-can-da-xoa",
+    tep: HANDOVER,
+    tu: "                 and l.removed_at is null) as listings,\n",
+    thanh: "                 ) as listings,\n",
+    nhom: "E8",
+    ghim: "danh sách bàn giao không đếm căn đã xoá",
   },
   // E4: a list agent gets the erase cell.
   {
@@ -440,7 +481,7 @@ async function main() {
   const list = chosen.length > 0 ? PAIRS.filter((p) => chosen.includes(p.ten)) : PAIRS;
   let red = false;
   if (PAIRS.length !== PAIR_COUNT) {
-    console.log(`DO danh sách có ${PAIRS.length} cặp, evals.yaml ghim ${PAIR_COUNT}`);
+    console.log(`DO danh sách có ${PAIRS.length} cặp, PAIR_COUNT ghim ${PAIR_COUNT}`);
     red = true;
   }
   const unknown = chosen.filter((n) => !PAIRS.some((p) => p.ten === n));

@@ -5,7 +5,7 @@
 // search_path, execute for the API role only, nothing across companies, one narrow job. Everything the product does runs
 // through the door, withCompany, under the API role; fixtures are written as the owner. Sample data only: [Tên],
 // 0900 000 0xx.
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sampleCatalog } from "@/modules/catalog";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
@@ -29,6 +29,15 @@ import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { readSentListingIds } from "@/modules/sharing/sent-listings";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import {
+  as as inScene,
+  dropWorlds,
+  handOver,
+  lock,
+  scene,
+  undo,
+  type Scene,
+} from "./khoa-ban-giao-scene";
 
 // The handlers import server doors; outside Next.js their "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -1954,5 +1963,139 @@ describe("gộp liên hệ chủ căn đã xoá", () => {
       { contact_id: B, open: false },
       { contact_id: A, open: true },
     ]);
+  });
+});
+
+// Round 5 of S4: the guard of migration 044 refuses every change of a removed listing, also one made by the handover
+// functions of row 18a, so one removed listing failed the whole handover of its keeper. Migration 048: a removed listing
+// stays with the keeper who had it; the handover, its undo and its list pass over it. The scene is row 18a's: LA keeps
+// three listings and four contacts in A, X receives the listings and BA the contacts.
+describe("căn đã xoá và bàn giao", () => {
+  afterEach(dropWorlds);
+
+  /** Removes one listing of the scene as `who`, through the product's function. */
+  async function removeInScene(s: Scene, who: Person, id: string): Promise<void> {
+    const r = await inScene(
+      s.w,
+      who,
+      s.w.A,
+      "select code from app.remove_listing($1, (select version from listings where id = $1))",
+      [id],
+    );
+    expect(r.rows).toEqual([{ code: "ok" }]);
+  }
+  const rowOf = async (s: Scene, id: string) =>
+    (
+      await s.w.db.owner.query<{ keeper: string; name: string; version: number; removed: boolean }>(
+        `select list_agent_user_id as keeper, list_agent_full_name as name, version, removed_at is not null as removed
+           from listings where id = $1`,
+        [id],
+      )
+    ).rows[0]!;
+  const keepersOf = async (s: Scene, ids: string[]) =>
+    (
+      await s.w.db.owner.query<{ k: string }>(
+        "select list_agent_user_id as k from listings where id = any ($1) order by id",
+        [ids],
+      )
+    ).rows.map((r) => r.k);
+  const itemOf = async (s: Scene, handover: string, listing: string) =>
+    (
+      await s.w.db.owner.query<{ undo_result: string | null }>(
+        "select undo_result from member_handover_items where handover_id = $1 and listing_id = $2",
+        [handover, listing],
+      )
+    ).rows;
+
+  it("bàn giao bỏ qua căn đã xoá: mọi căn và khách còn lại chuyển đi, căn ấy ở lại với người giữ cũ", async () => {
+    const s = await scene("xoa_giao");
+    const { w } = s;
+    const [gone, ...rest] = s.listings as [string, ...string[]];
+    await removeInScene(s, "LA", gone);
+    const before = await rowOf(s, gone);
+    expect(before).toMatchObject({ keeper: w.id.LA, removed: true });
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+
+    const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(r).toMatchObject({ status: "ok", listings: 2, contacts: 4 });
+    expect(await keepersOf(s, rest)).toEqual([w.id.X, w.id.X]);
+    expect(await rowOf(s, gone), "căn đã xoá không đổi gì").toEqual(before);
+    expect(await itemOf(s, r.handover_id!, gone)).toEqual([]);
+    // The undo of that handover gives back what moved and has nothing to say about the removed listing.
+    expect(await undo(s, "TL", w.A, r.handover_id!)).toEqual({
+      status: "ok",
+      restored_listings: 2,
+      restored_contacts: 4,
+      kept: 0,
+    });
+    expect(await rowOf(s, gone)).toEqual(before);
+  });
+
+  it("bàn giao người chỉ còn căn đã xoá: khách chuyển đi mà không đòi người nhận căn", async () => {
+    const s = await scene("xoa_het");
+    const { w } = s;
+    for (const id of s.listings) await removeInScene(s, "LA", id);
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    expect(await handOver(s, "TL", w.A, w.id.LA, null, w.id.BA)).toMatchObject({
+      status: "ok",
+      listings: 0,
+      contacts: 4,
+    });
+    // Nothing is left to hand over: the second call is refused as it is for anyone with no listing and no contact.
+    expect((await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA)).status).toBe(
+      "nothing-to-hand-over",
+    );
+    expect(await keepersOf(s, s.listings)).toEqual([w.id.LA, w.id.LA, w.id.LA]);
+  });
+
+  it("hoàn tác bàn giao bỏ qua căn người nhận đã xoá: căn ấy ở lại với người nhận, phần còn lại trả về", async () => {
+    const s = await scene("xoa_hoan");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(r).toMatchObject({ status: "ok", listings: 3, contacts: 4 });
+    const [gone, ...rest] = s.listings as [string, ...string[]];
+    await removeInScene(s, "X", gone);
+    const before = await rowOf(s, gone);
+    expect(before).toMatchObject({ keeper: w.id.X, removed: true });
+
+    expect(await undo(s, "TL", w.A, r.handover_id!)).toEqual({
+      status: "ok",
+      restored_listings: 2,
+      restored_contacts: 4,
+      kept: 1,
+    });
+    expect(await keepersOf(s, rest)).toEqual([w.id.LA, w.id.LA]);
+    expect(await rowOf(s, gone), "căn đã xoá không đổi gì").toEqual(before);
+    expect(await itemOf(s, r.handover_id!, gone)).toEqual([{ undo_result: "kept" }]);
+  });
+
+  it("danh sách bàn giao không đếm căn đã xoá; đối chứng: trước khi xoá đếm đủ ba căn", async () => {
+    const s = await scene("xoa_dem");
+    const { w } = s;
+    const counts = async () =>
+      (await inScene(w, "TL", w.A, "select user_id, listings, contacts from app.handover_list()"))
+        .rows;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    expect(await counts()).toEqual([{ user_id: w.id.LA, listings: 3, contacts: 4 }]);
+    // LA is locked, so the team lead removes it: its keeper stays LA.
+    await removeInScene(s, "TL", s.listings[0]!);
+    expect(await counts()).toEqual([{ user_id: w.id.LA, listings: 2, contacts: 4 }]);
+  });
+
+  it("đối chứng: không căn nào bị xoá thì bàn giao và hoàn tác đủ ba căn, bốn khách như trước", async () => {
+    const s = await scene("xoa_khong");
+    const { w } = s;
+    expect(await lock(w, "CA", w.id.LA)).toBe("ok");
+    const r = await handOver(s, "TL", w.A, w.id.LA, w.id.X, w.id.BA);
+    expect(r).toMatchObject({ status: "ok", listings: 3, contacts: 4 });
+    expect(await keepersOf(s, s.listings)).toEqual([w.id.X, w.id.X, w.id.X]);
+    expect(await undo(s, "TL", w.A, r.handover_id!)).toEqual({
+      status: "ok",
+      restored_listings: 3,
+      restored_contacts: 4,
+      kept: 0,
+    });
+    expect(await keepersOf(s, s.listings)).toEqual([w.id.LA, w.id.LA, w.id.LA]);
   });
 });

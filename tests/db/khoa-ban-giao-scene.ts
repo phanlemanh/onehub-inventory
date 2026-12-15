@@ -303,6 +303,12 @@ export const DOORS: Record<string, Door> = {
     params: (s) => [s.w.A, s.listings[0], s.w.id.LA],
     seeded: true,
   },
+  // Row 18b: the one door is the narrow function, which answers a refusal as a code, so only «ok» is a row.
+  removeListing: {
+    sql: `select 1 from app.remove_listing($1, (select version from listings where id = $1)) where code = 'ok'`,
+    params: (s) => [s.listings[1]],
+    seeded: true,
+  },
   // No database door of its own: the guard trigger of listings asks app.allowed('activateListing').
   activateListing: {
     sql: "select 1 where app.allowed('activateListing') is not null",
