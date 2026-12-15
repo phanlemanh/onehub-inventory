@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-ai-de-xuat",
-  "ghi_luc": "2026-12-15T09:35:07Z",
-  "vong_cham": 6,
+  "ghi_luc": "2026-12-15T22:25:03Z",
+  "vong_cham": 7,
   "luot": [
     {
       "vong": 1,
@@ -43,6 +43,14 @@
       "vong": 6,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
+    },
+    {
+      "vong": 7,
+      "verdict": "REJECT",
+      "tang": [
+        "trang-thai-hanh-vi",
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -67,13 +75,25 @@
       "tang": "nghiep-vu"
     },
     {
+      "nguon": "r7",
+      "tang": "trang-thai-hanh-vi"
+    },
+    {
+      "nguon": "r7",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
       "nguon": "repin-do:repin-20261215T083025Z-71042",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "repin-do:repin-20261215T093607Z-89424",
       "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 3,
-    "trang-thai-hanh-vi": 0,
+    "bai-kiem-ha-tang": 5,
+    "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 3,
     "thanh-phan": 0,
@@ -87,18 +107,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      1142,
-      18
+      1289,
+      22
     ],
     "thuoc": [
-      28,
-      1
+      39,
+      9
     ],
-    "nhat": 2
+    "nhat": 6
   },
   "gio_may": {
-    "gio_may": 18.17,
-    "gio_cho": 4.93,
-    "phan_tram_tuan": 37.21
+    "gio_may": 25.93,
+    "gio_cho": 11.16,
+    "phan_tram_tuan": 29.01
   }
 }

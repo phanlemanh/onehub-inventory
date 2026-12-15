@@ -1,31 +1,33 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-ai-de-xuat
-verdict: PENDING-JUDGMENT
+verdict: REJECT
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 56094a74a3eeabc8a7e2b9bff04426095a9e371f
+verified_commit: 246c6c7355869b72e215cfb64144f4823c251cf1
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-ai-de-xuat
+
+Vòng 7. Mọi eval máy đều xanh; verdict REJECT vì review tìm ra 4 finding trong hợp đồng (AC-1, AC-2, AC-4, AC-5), xem review-findings.md.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-2 | test | PASS |
 | E2 | AC-2 | test | PASS |
 | E3 | AC-3 | test | PASS |
-| E4 | AC-7 | script | PASS (mang từ vòng 1) |
+| E4 | AC-7 | script | PASS |
 | E5 | AC-8 | test | PASS |
 | E7 | AC-3 | ui-check | PASS |
-| E8 | AC-8 | judgment | PENDING (hội đồng đề xuất PASS, chờ người chốt) |
+| E8 | AC-8 | judgment | đề xuất PASS, chờ người chốt |
 | E9 | AC-3 | script | PASS |
 | E10 | AC-1 | script | PASS (mang từ vòng 1) |
 | E11 | AC-4 | script | PASS (mang từ vòng 1) |
-| E12 | AC-5 | script | PASS (mang từ vòng 1) |
+| E12 | AC-5 | script | PASS |
 | E13 | AC-3 | script | PASS |
 
 không chạy theo hồ sơ: E6
@@ -33,82 +35,87 @@ không chạy theo hồ sơ: E6
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-ai-de-xuat-E1-r6
+  run_id: minted-nap-tep-ai-de-xuat-E1-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T07:48:54Z
+  verified_at: 2026-12-15T21:46:56Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E1 — 1 lần chạy, 1 đạt.
+    Chạy 1 lần, qua 1 lần, không phương sai. tests/nap-tep-ai-de-xuat.test.ts xanh.
 
 - eval: E2
-  run_id: minted-nap-tep-ai-de-xuat-E2-r6
+  run_id: minted-nap-tep-ai-de-xuat-E2-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T07:48:54Z
+  verified_at: 2026-12-15T21:46:56Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E2 — 1 lần chạy, 1 đạt.
+    Chạy 1 lần, qua 1 lần, không phương sai. Bộ kiểm rò rỉ tests/nap-tep-ai-ro-ri.test.ts xanh.
 
 - eval: E3
-  run_id: minted-nap-tep-ai-de-xuat-E3-r6
+  run_id: minted-nap-tep-ai-de-xuat-E3-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T07:48:54Z
+  verified_at: 2026-12-15T21:46:56Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E3 — 1 lần chạy, 1 đạt.
+    Chạy 1 lần, qua 1 lần, không phương sai. tests/nap-tep-ai-man.test.tsx xanh.
+
+- eval: E4
+  run_id: minted-nap-tep-ai-de-xuat-E4-r7
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
+  verified_at: 2026-12-15T21:46:56Z
+  output: |
+    Chạy 1 lần (chung với E12), qua 1 lần, không phương sai. tests/db/nap-tep-ai-de-xuat.db.test.ts xanh trên Postgres của dãy.
+
+- eval: E12
+  run_id: minted-nap-tep-ai-de-xuat-E12-r7
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
+  verified_at: 2026-12-15T21:46:56Z
+  output: |
+    Cùng lần chạy với E4 (khối c, d): lỗi, quá giờ, sai khuôn, không khoá đều trả danh sách rỗng, nhật ký không mang chữ của tệp.
 
 - eval: E5
-  run_id: minted-nap-tep-ai-de-xuat-E5-r6
+  run_id: minted-nap-tep-ai-de-xuat-E5-r7
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-15T07:48:54Z
+  verified_at: 2026-12-15T21:46:56Z
   output: |
-    bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E5 — 1 lần chạy, 1 đạt.
-
-- eval: E7
-  run_id: minted-nap-tep-ai-de-xuat-E7-r6
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-15T07:48:54Z
-  screenshot: evidence/E7-step1.png
-  observed: |
-    may-doan-1440-light: step Ghép cột, «Còn 2 câu». Row Giá chào (tie): «Cần người» + question, then outlined neutral badge «Máy đoán», one reason line (Diện tích — số từ 38 đến 52 có phần lẻ...), buttons «Là Diện tích» (first) and «Là Giá chào» (the two field-name buttons, per decision). Row Pháp lý: «Máy đoán» badge, reason, «Đúng»/«Không phải». Custom-field block open: Hg shows «Máy đoán» + «Hướng — Đông, Tây, Nam...» + Đúng/Không phải; Phí QL shows «Trường riêng «Phí quản lý» · Số — ...» + Đúng/Không phải (name and type suggested). Text legible.
-    may-doan-1024-dark: same content in dark, columns wrapped narrower, «Còn 2 câu» badge below the subtitle, rows on dark tinted ground, badge and button text readable.
-    dung-1440-light: after pressing the guess on the tie row, Diện tích is now «Máy sửa / người chốt / Cột 2», Giá chào «Tệp không có», «Còn 1 câu» (down from 2); Pháp lý still asked; Phí QL row now «Số · lưu tên «Phí quản lý»» (Đúng pressed, guess line gone); rows above did not shift. (A sticky header strip appears mid-image: full-page capture artifact.)
-    dung-1024-dark: same state in dark, «Còn 1 câu», readable.
-    cua-loi-1440-light and 1024-light: guess door failing: step identical to the three-tier draw: «Còn 2 câu», rows Giá chào with «Đúng» / «Là Diện tích» (no Máy đoán badge), Pháp lý with Đúng/Không phải, no «Máy đoán» line, no notice strip, collapsed blocks «15 thông tin...» and «3 cột giữ làm trường riêng...».
-    vs design-pass dung-canh: same layout and placement of reason line and buttons; the «Máy đoán» mark is a neutral outlined badge rather than the pink one in the picture (owner decision d-20261214T215042Z-45), the tie row has the two field-named buttons with the guess first (AC-3, Hỏi-3), and the Pháp lý row keeps Đúng/Không phải as in the picture. No contradiction with Expected.
-  network_observed: n-a (driver)
+    Chạy 1 lần, qua 1 lần, không phương sai. Bài dò một cửa vào lớp llm xanh.
 
 - eval: E9
-  run_id: minted-nap-tep-ai-de-xuat-E9-r6
+  run_id: minted-nap-tep-ai-de-xuat-E9-r7
   exit_code: 0
-  baseline: n-a
+  baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-15T07:48:54Z
+  verified_at: 2026-12-15T21:46:56Z
   output: |
     3 tệp giao diện ngoài bản đồ
 
 - eval: E13
-  run_id: minted-nap-tep-ai-de-xuat-E13-r6
+  run_id: minted-nap-tep-ai-de-xuat-E13-r7
   exit_code: 0
-  baseline: n-a
-  verifier: không có nguồn
-  verified_at: 2026-12-15T07:48:54Z
+  baseline: red
+  verifier: config:executors.script.e2e
+  verified_at: 2026-12-15T21:46:56Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
-- eval: E4
-  run_id: minted-nap-tep-ai-de-xuat-E4-r1
+- eval: E7
+  run_id: minted-nap-tep-ai-de-xuat-E7-r7
   exit_code: 0
-  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-14T23:29:19Z
-  carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-15T21:46:56Z
+  screenshot: evidence/E7-may-doan-1440-light.png
+  observed: |
+    E7-may-doan-1440-light.png (Ghép cột, light): header «Còn 2 câu». Row Giá chào (Cần người) has an outlined neutral «Máy đoán» badge, the reason «Diện tích — Số từ 38 đến 52 có phần lẻ, giống diện tích m2», and two buttons named after the fields, «Là Diện tích» first and «Là Giá chào» second. Row Pháp lý (hint question on a close name; machine guess matches the question): badge, reason, and «Đúng» and «Không phải». Custom-field rows: Hg shows badge, «Hướng — Đông, Tây, Nam là hướng của căn», «Đúng» and «Không phải»; Phí QL shows badge, «Trường riêng «Phí quản lý» · Số — …», «Đúng» and «Không phải»; Ghi chú has no mark. Text is readable. E7-may-doan-1024-dark.png: same content in dark, row order identical, layout reflowed to narrow width, no overflow, all text readable with good contrast. E7-dung-1440-light.png: after the press on the tie row, «Còn 1 câu»; Diện tích now maps to Cột 2 (source: người chốt, «Người chọn»), Giá chào set to «Tệp không có»; Pháp lý still marked; on the custom row Phí QL after «Đúng» the mark is gone and it reads «Số · lưu tên «Phí quản lý»»; Hg still has the mark. The sticky header sits mid-page, an artifact of the full-page capture, not a product defect. E7-dung-1024-dark.png: same state in dark, «Còn 1 câu», Phí QL without the mark, readable (sticky header artifact again). E7-cua-loi-1440-light.png and E7-cua-loi-1024-light.png: with the guess door failing, the Ghép cột step is the three-tier one: «Còn 2 câu», Giá chào with «Đúng» and «Là Diện tích», Pháp lý with «Đúng» and «Không phải», no «Máy đoán» badge, no alert banner, no custom-field marks. Design-pass dung-canh--1440--light.png: reasons and buttons sit in the same positions; the one difference is the badge, neutral outlined here versus magenta there, per the recorded owner decision. All consistent with Expected.
+  network_observed: n-a (driver)
 
 - eval: E10
   run_id: minted-nap-tep-ai-de-xuat-E10-r1
@@ -116,7 +123,8 @@ không chạy theo hồ sơ: E6
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E11
   run_id: minted-nap-tep-ai-de-xuat-E11-r1
@@ -124,40 +132,32 @@ không chạy theo hồ sơ: E6
   verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
   verified_at: 2026-12-14T23:29:19Z
   carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
-
-- eval: E12
-  run_id: minted-nap-tep-ai-de-xuat-E12-r1
-  exit_code: 0
-  verifier: _acceptance/nap-tep-ai-de-xuat/rang/chay.sh
-  verified_at: 2026-12-14T23:29:19Z
-  carried_from_round: 1
-  # carry-forward tu round 1 — delta khong cham paths cua eval
-
-### Lệnh suite (hồi quy)
-
-- cmd: make check
-  run_id: minted-nap-tep-ai-de-xuat-SUITE-make_check-r6
-  exit_code: 0
-  verified_at: 2026-12-15T07:48:54Z
-
-- cmd: npm run build
-  run_id: minted-nap-tep-ai-de-xuat-SUITE-build-r6
-  exit_code: 0
-  verified_at: 2026-12-15T07:48:54Z
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Judgment
 
 - eval: E8
-  judged_by: hội đồng ba lăng kính (giữ nguyên từ round 3)
+  judged_by: judge panel (fresh context)
   proposal: PASS
-  rationale: panel giữ nguyên từ round 3 — inputs không đổi, không chấm lại; rationale xem round đó.
-  panel giữ nguyên từ round 3 — inputs không đổi, không chấm lại; rationale xem round 3.
+  rationale: Ba thẩm phán cùng thấy năm tệp nói một luật mới; hai câu cũ trong 0055 có ghi chú «Đã được thay (hàng NT-E)» trỏ về 0082.
   votes:
-    - domain-correctness: PASS (r3)
-    - operational-feasibility: PASS (r3)
-    - spec-alignment: PASS (r3)
+    - domain-correctness: PASS — Cả năm tệp nói cùng một luật: AI chỉ được gọi qua suggest.ts, chỉ để đề xuất cho người bấm, chỉ gửi tên cột và ví dụ đã che. Hai câu cũ trong 0055 (dòng 40 và dòng 52) có ghi chú «Đã được thay (hàng NT-E)» trỏ tới 0082. Mô tả imports trong modules.yaml đã đổi. Trang 0082 nói luật «không AI» của hồ sơ nhap-excel được giữ làm sử liệu và nay do hàng NT-E thay.
+    - operational-feasibility: PASS — Cả năm tệp cùng nói một luật mới; modules.yaml đã bỏ «AI-assisted planning call» và có chú thích «Row NT-E (decision 0082)». import-template.md và hợp đồng trỏ về NT-E hay 0082. Hai dòng dài của hợp đồng (33 và 38) bị lược khỏi kết quả tìm kiếm nên thẩm phán chưa đọc được.
+    - spec-alignment: PASS — 0082 và modules.yaml nói chỉ suggest.ts gọi src/ai. Hai chỗ của 0055 còn nhắc «không AI» đều có ghi chú trỏ về 0082. Câu «lần nạp sau cùng dạng không gọi AI» trong import-template.md nói về lần nạp đã có mẫu nhập, không phải luật cấm AI.
   human_override:  # chi nguoi ghi
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-nap-tep-ai-de-xuat-SUITE-make_check-r7
+  exit_code: 0
+  verified_at: 2026-12-15T21:46:56Z
+
+- cmd: npm run build
+  run_id: minted-nap-tep-ai-de-xuat-SUITE-build-r7
+  exit_code: 0
+  verified_at: 2026-12-15T21:46:56Z
 
 ## Known limits
 
@@ -165,11 +165,14 @@ không chạy theo hồ sơ: E6
 
 ## Analyst
 
-carried tu round 3 — baseline khong do lai round nay
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline): E9 (lệnh design-floor-khuon.mjs --kiem --root .). Đây là bước chấm khuôn, giữ làm regression-guard có chủ ý; hình của bước ghép cột do E7 đo.
 
-Eval không-phân-biệt (xanh cả trên HEAD lẫn baseline): E9 (lệnh chấm khuôn thiết kế). Cần viết lại để khẳng định hành vi mới, hoặc xác nhận là regression-guard có chủ ý.
-
-Lệnh suite xanh-cả-hai-phía là regression-guard bình thường, không liệt kê.
+Baseline khong do:
+- bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-ai-de-xuat/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-ai-de-xuat/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-ai-de-xuat/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-ai-de-xuat/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-ai-de-xuat/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -177,5 +180,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E4, E10, E11, E12 pass (carried from here).
-Round 6: E1, E2, E3, E5, E7, E9, E13 and suite commands pass on commit 56094a74a; E8 panel carried from round 3, awaiting a human decision.
+Round 7: không eval máy nào đỏ; REJECT vì 4 finding trong hợp đồng (AC-1 lời gọi lẫn tệp khi mở bước 2 lúc đang đọc tệp thứ hai; AC-5, AC-4, AC-2 ba bài đo không bắt được lỗi đã gieo thử). Quay lại bước thực hiện. Lịch sử các vòng trước nằm trong run-log.jsonl.
