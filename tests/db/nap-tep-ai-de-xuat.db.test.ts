@@ -44,9 +44,10 @@ function req(url: string, method: string, body?: unknown, cookie?: string): Requ
 
 type Answer = (asked: number[], signal: AbortSignal) => Promise<unknown>;
 
-/** A fake Claude client: records the indexes of every request and answers through `answer`. */
+/** A fake Claude client: records every request whole, and its indexes, and answers through `answer`. */
 function fakeClaude(answer: Answer) {
   const asked: number[][] = [];
+  const bodies: Record<string, unknown>[] = [];
   const client = {
     messages: {
       parse: async (
@@ -56,11 +57,12 @@ function fakeClaude(answer: Answer) {
         const body = JSON.parse(params.messages[0]!.content) as { columns: { index: number }[] };
         const indexes = body.columns.map((c) => c.index);
         asked.push(indexes);
+        bodies.push(body);
         return answer(indexes, options.signal);
       },
     },
   } as unknown as LLMClient;
-  return { client, asked };
+  return { client, asked, bodies };
 }
 
 const parsed = (columns: unknown[]) =>
@@ -179,6 +181,10 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     expect(e.fake.asked).toEqual([]);
     await suggest(e, "LA", fileBody(e));
     expect(e.fake.asked).toEqual([ASKED]);
+    expect(
+      e.fake.bodies.map((b) => Object.keys(b)),
+      "the request is {columns} and nothing else",
+    ).toEqual([["columns"]]);
     // Control: once the person chose column 4, the server no longer asks about it.
     await suggest(
       e,
@@ -186,6 +192,13 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
       fileBody(e, { ...BASE, columns: { ...BASE.columns, 4: { target: { skip: true } } } }),
     );
     expect(e.fake.asked.at(-1)).toEqual([3, 5]);
+    // The fake still answers for column 4, with a meaning that is kept when the column is asked about (case (a)).
+    const left = await suggest(
+      e,
+      "LA",
+      fileBody(e, { ...BASE, columns: { ...BASE.columns, 4: { target: { skip: true } } } }),
+    );
+    expect(left.body.suggestions?.map((s) => s.index)).toEqual([3, 5]);
   });
 
   it("(c) a refusal, a network error, a hang, a bad shape and no key each answer 200 with an empty list", async () => {
@@ -233,7 +246,8 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
       20,
     ]);
     const text = JSON.stringify(e.logs);
-    for (const piece of [...HEADERS, ...rowsOf(e.codes).flat(), "Phí quản lý", "Hướng ban công"])
+    const said = ANSWER.flatMap((x) => [x.reason, x.meaning.custom?.name ?? ""]).filter(Boolean);
+    for (const piece of [...HEADERS, ...rowsOf(e.codes).flat(), ...said])
       expect([piece, text.includes(piece)]).toEqual([piece, false]);
     // A file with no open column makes no call and writes no line.
     const settled: Choices = {

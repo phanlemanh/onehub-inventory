@@ -160,6 +160,8 @@ export function ImportWizard({
   // Only the newest preview may land: a press of another sheet, header row or choice before the earlier answer came back
   // makes that answer stale, and a stale one would show one table's marks over another's rows (row NT-A, round 4).
   const asked = useRef(0);
+  // Only the file chosen last may land: a large file can end its read after the next one was read (row NT-E, S4-r7).
+  const reading = useRef(0);
 
   // Row NT-E: the machine's guess, asked once per file when the column step first opens with a column the three tiers
   // leave open. A new file asks again; a new sheet or header row of the same file clears the guess and does not. An
@@ -247,9 +249,14 @@ export function ImportWizard({
   }
 
   async function onFile(file: File) {
+    const mine = ++reading.current;
     asked.current += 1;
     forgetGuess();
     guessAsked.current = false;
+    // The old table leaves the screen before the read starts: the step bar opens on `table` alone, so a table left here
+    // let the column step ask about the old file again and draw its guesses on the new one's columns (S4-r7).
+    setTable(null);
+    setMarked(null);
     setProblem(null);
     setShapeProblem(null);
     setBook(null);
@@ -261,14 +268,10 @@ export function ImportWizard({
       t = await readTable(file, file.name);
     } catch {
       t = { ok: false, problem: "broken" };
-    } finally {
-      setBusy(false);
     }
-    if (!t.ok) {
-      setTable(null);
-      setMarked(null);
-      return setProblem(PROBLEM_WORDS[t.problem]);
-    }
+    if (mine !== reading.current) return;
+    setBusy(false);
+    if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
     if (t.book && t.shape) {
       setBook({ sheets: t.book, fileName: file.name });
       setShape(t.shape);

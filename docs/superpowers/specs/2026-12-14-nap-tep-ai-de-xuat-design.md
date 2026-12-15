@@ -56,8 +56,8 @@ tối đa tám giá trị khác nhau đầu tiên của cột, mỗi giá trị 
 - số điện thoại (di động, bàn, +84, có chấm, cách, gạch) → «[SĐT]»;
 - dãy từ 9 chữ số trở lên không phải số điện thoại, kể cả viết tách nhóm → «[STK]»;
 - thư điện tử → «[email]»;
-- tên người: từ xưng hô (anh, chị, cô, chú, ông, bà, a., c., mr, ms…) kèm từ viết hoa theo sau, hoặc hai đến bốn từ viết
-  hoa mở đầu bằng một họ Việt thường gặp → «[Tên]»;
+- tên người: từ xưng hô (anh, chị, cô, chú, ông, bà, a., c., mr, ms…) kèm mọi từ viết hoa liền sau, hoặc từ hai từ viết
+  hoa trở lên mở đầu bằng một họ Việt thường gặp → «[Tên]»; che tới từ viết hoa cuối cùng, không đếm số từ;
 - cột mà tên cột nói về người hay liên lạc (tên, khách, người, liên hệ, zalo, stk, tài khoản…) → chỉ gửi tên cột, không
   gửi giá trị nào.
 

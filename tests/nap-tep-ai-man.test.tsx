@@ -82,7 +82,10 @@ type Body = { headers: string[]; rows: string[][]; choices: Choices };
 type Reply = (body: Body) => Promise<Response>;
 
 /** The fake server. `reply` answers /suggest; by default every guess of ALL. */
-function server(reply: Reply = async () => Response.json({ suggestions: ALL })) {
+function server(
+  reply: Reply = async () => Response.json({ suggestions: ALL }),
+  preview?: () => Response | undefined,
+) {
   const previews: Body[] = [];
   const asks: Body[] = [];
   const opens: Body[] = [];
@@ -93,6 +96,8 @@ function server(reply: Reply = async () => Response.json({ suggestions: ALL })) 
       const body = JSON.parse(String(init.body)) as Body;
       if (url.endsWith("/preview")) {
         previews.push(body);
+        const set = preview?.();
+        if (set) return set;
         return Response.json(
           markTable(
             { headers: body.headers, rows: body.rows },
@@ -124,12 +129,23 @@ const mount = () =>
     </SessionRoles>,
   );
 
-async function pickFile(name: string, text: BlobPart) {
+async function choose(file: File) {
   const input = screen.getByLabelText(C.drop) as HTMLInputElement;
   await act(async () => {
-    fireEvent.change(input, { target: { files: [new File([text], name)] } });
+    fireEvent.change(input, { target: { files: [file] } });
   });
 }
+const pickFile = (name: string, text: BlobPart) => choose(new File([text], name));
+/** A file whose read waits until `release`, as a large one does. */
+function slowFile(name: string, text: string) {
+  let release: () => void = () => {};
+  const read = new Promise<void>((r) => (release = r));
+  const file = new File([text], name);
+  const bytes = file.arrayBuffer.bind(file);
+  Object.defineProperty(file, "arrayBuffer", { value: () => read.then(bytes) });
+  return { file, release: () => act(async () => release()) };
+}
+const tab = (step: number) => screen.getAllByRole("tab")[step - 1]!;
 const nextButton = () => screen.getByRole("button", { name: new RegExp(`^${C.next}`) });
 const stepTwo = () =>
   waitFor(() => {
@@ -152,15 +168,27 @@ const asksLeft = (step: HTMLElement) =>
   Number(/\d+/.exec(step.querySelector('[data-slot="con-cau"]')!.textContent ?? "")?.[0] ?? 0);
 const folds = () => [...document.querySelectorAll<HTMLButtonElement>('[data-slot="goi-cot"]')];
 const fold = (head: string) => folds().find((b) => b.textContent?.includes(head))!;
+/** Every notice of the wizard, wherever it stands: its banner is a status outside the step, not an alert inside it. */
+const notices = () =>
+  [...document.querySelectorAll('[data-state^="banner-"], [role="alert"]')].map(
+    (n) => n.getAttribute("data-state") ?? n.textContent,
+  );
 const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 describe("nap-tep-ai-man (E3)", () => {
   it("(1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks", async () => {
     const s = server();
     mount();
-    const step = await openStep(s);
+    await pickFile("hang.csv", CSV);
+    await waitFor(() => expect(s.previews).toHaveLength(1));
+    await flush();
+    expect(s.asks).toHaveLength(0);
+    fireEvent.click(nextButton());
+    const step = await stepTwo();
     await waitFor(() => expect(marks().length).toBeGreaterThan(0));
-    expect(s.asks).toHaveLength(1);
+    // The table and the person's choices, the same body the preview read: no list of columns goes up (AC-1).
+    expect(s.asks).toEqual([s.previews[0]]);
+    expect(Object.keys(s.asks[0]!).sort()).toEqual(["choices", "headers", "rows"]);
     expect(s.asks[0]!.headers).toEqual(CSV.split("\n")[0]!.split(","));
     await act(async () => fireEvent.click(within(rowOf(4)).getByRole("button", { name: M.yes })));
     await waitFor(() => expect(s.previews.length).toBeGreaterThan(1));
@@ -220,6 +248,7 @@ describe("nap-tep-ai-man (E3)", () => {
         target: { newField: { name: "Phí quản lý", kind: "number", options: [] } },
       }),
     );
+    expect(markOf(3)).toBeNull();
     const sent = s.previews.length;
     await act(async () =>
       fireEvent.click(within(markOf(5)!).getByRole("button", { name: M.guessNo })),
@@ -235,6 +264,11 @@ describe("nap-tep-ai-man (E3)", () => {
     const replies: Reply[] = [
       async () => Response.json({ suggestions: [] }),
       async () => Response.json({ error: "server-error" }, { status: 500 }),
+      // A body that looks right under a status that is not, and bodies of another shape under a status that is.
+      async () => Response.json({ suggestions: ALL }, { status: 500 }),
+      async () => Response.json({ suggestions: "ALL" }),
+      async () => Response.json(null),
+      async () => new Response("<html>"),
       async () => {
         throw new TypeError("Failed to fetch");
       },
@@ -243,16 +277,26 @@ describe("nap-tep-ai-man (E3)", () => {
     for (const reply of replies) {
       const s = server(reply);
       mount();
-      const step = await openStep(s);
+      await openStep(s);
       await waitFor(() => expect(s.asks).toHaveLength(1));
       await flush();
       expect(marks()).toHaveLength(0);
-      expect(step.querySelectorAll('[role="alert"]')).toHaveLength(0);
+      expect(notices()).toEqual([]);
       expect(document.querySelectorAll('[role="alertdialog"], [role="dialog"]')).toHaveLength(0);
       expect((nextButton() as HTMLButtonElement).disabled).toBe(false);
       cleanup();
       vi.unstubAllGlobals();
     }
+    // Control: the same reading names a notice when there is one, here a preview the server fails.
+    let broken = false;
+    const s = server(undefined, () => (broken ? Response.json({}, { status: 500 }) : undefined));
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    expect(notices()).toEqual([]);
+    broken = true;
+    await act(async () => fireEvent.click(within(rowOf(4)).getByRole("button", { name: M.yes })));
+    await waitFor(() => expect(notices()).toEqual(["banner-failed"]));
   });
 
   it("(5) a guess that comes after the person chose that column is not shown", async () => {
@@ -328,8 +372,31 @@ describe("nap-tep-ai-man (E3)", () => {
     const presses = within(row)
       .getAllByRole("button")
       .map((b) => b.textContent);
-    expect(presses[0]).toBe(M.otherIs(label(TARGET_CONCEPT["Unit.floor"])));
-    expect(presses).toContain(M.otherIs(hinted));
+    expect(presses).toEqual([
+      M.otherIs(label(TARGET_CONCEPT["Unit.floor"])),
+      M.otherIs(hinted),
+      M.notThis,
+    ]);
+    // A guess of a custom field stands first too, under the name it would be kept with, and is sent whole.
+    cleanup();
+    vi.unstubAllGlobals();
+    const own = {
+      name: "Hướng ban công",
+      kind: "single_select" as const,
+      options: ["Đông", "Tây"],
+    };
+    const u = server(async () =>
+      Response.json({ suggestions: [{ ...other, meaning: { custom: own } }] }),
+    );
+    mount();
+    await openStep(u);
+    await waitFor(() => expect(markOf(2)).not.toBeNull());
+    const first = within(rowOf(2)).getAllByRole("button")[0]!;
+    expect(first.textContent).toBe(M.keepNamed(own.name));
+    await act(async () => fireEvent.click(first));
+    await waitFor(() =>
+      expect(u.previews.at(-1)!.choices.columns[2]).toEqual({ target: { newField: own } }),
+    );
     // Control: a guess that agrees with the tier keeps the tier's own order.
     cleanup();
     vi.unstubAllGlobals();
@@ -363,7 +430,11 @@ describe("nap-tep-ai-man (E3)", () => {
     const row = rowOf(1);
     expect(row.textContent).toContain(M.why["value-tie"](price, living));
     expect(markOf(1)!.textContent).toContain(area.reason);
-    expect(within(row).getAllByRole("button")[0]!.textContent).toBe(M.otherIs(living));
+    expect(
+      within(row)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([M.otherIs(living), M.otherIs(price)]);
     const before = asksLeft(step);
     await act(async () => fireEvent.click(within(row).getAllByRole("button")[0]!));
     await waitFor(() => expect(asksLeft(step)).toBe(before - 1));
@@ -424,7 +495,17 @@ describe("nap-tep-ai-man (E3)", () => {
     expect(fold(M.ownerHead(0, 1))).toBeTruthy();
     for (const other of folds().filter((b) => b !== custom))
       expect(other.getAttribute("aria-expanded")).toBe("false");
-    // Control: with no guess the custom fold stays closed.
+    // It opened by itself, and the person can still shut it.
+    fireEvent.click(custom);
+    expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("false");
+    // Control: a guess on a column outside it, or no guess at all, leaves it closed.
+    cleanup();
+    vi.unstubAllGlobals();
+    const outside = server(async () => Response.json({ suggestions: [PAPERS] }));
+    mount();
+    await openStep(outside);
+    await waitFor(() => expect(markOf(4)).not.toBeNull());
+    expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("false");
     cleanup();
     vi.unstubAllGlobals();
     const t = server(async () => Response.json({ error: "server-error" }, { status: 500 }));
@@ -473,6 +554,183 @@ describe("nap-tep-ai-man (E3)", () => {
     await act(async () => releaseFirst(Response.json({ suggestions: ALL })));
     await flush();
     expect(marks()).toHaveLength(0);
+  });
+
+  // S4-r7: the wizard kept the first file on the screen while it read the second, so the column step could be opened
+  // between the two: the first file was asked about again and its guesses stood on the second file's columns.
+  const SECOND = ["Mã căn,Giá chào,Sổ,Hướng BC,Phí", 'B1-01,"5,1 tỷ",Đã có,Nam,9000'].join("\n");
+  const headersOf = (csv: string) => csv.split("\n")[0]!.split(",");
+  const echo: Reply = async (body) =>
+    Response.json({
+      suggestions: body.headers[2] === "Hướng BC" ? ALL : [{ ...PAPERS, index: 2 }],
+    });
+
+  it("the column step cannot open on the first file while a second one is read, and the second is asked about once", async () => {
+    const s = server(echo);
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    const second = slowFile("hang-b.csv", SECOND);
+    await choose(second.file);
+    await act(async () => fireEvent.click(tab(2)));
+    await flush();
+    expect(document.querySelector('[data-slot="ghep-cot-chuan"]')).toBeNull();
+    expect(s.asks).toHaveLength(1);
+    await second.release();
+    await waitFor(() => expect(s.previews.at(-1)!.headers).toEqual(headersOf(SECOND)));
+    await act(async () => fireEvent.click(tab(2)));
+    await stepTwo();
+    await waitFor(() => expect(marks()).toHaveLength(1));
+    expect(s.asks.map((a) => a.headers)).toEqual([headersOf(CSV), headersOf(SECOND)]);
+    expect(markOf(2)!.textContent).toContain(PAPERS.reason);
+  });
+
+  it("a first file whose read ends after the second one's never takes the screen back", async () => {
+    const s = server(echo);
+    mount();
+    const first = slowFile("hang-a.csv", CSV);
+    await choose(first.file);
+    await openStep(s, SECOND, "hang-b.csv");
+    await waitFor(() => expect(marks()).toHaveLength(1));
+    const sent = s.previews.length;
+    await first.release();
+    await flush();
+    expect(screen.queryByText(/hang-a\.csv/)).toBeNull();
+    expect(screen.getByText(/hang-b\.csv/)).toBeTruthy();
+    expect([s.previews.length, s.asks.length, marks().length]).toEqual([sent, 1, 1]);
+  });
+
+  // Every other way an answer can come late for the table it was asked about.
+  it("an answer that comes after another header row, or while a second file is read, is never drawn", async () => {
+    let release: (r: Response) => void = () => {};
+    const held: Reply = () => new Promise<Response>((r) => (release = r));
+    const s = server(held);
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(s.asks).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.pickHeader(2) })));
+    await act(async () => release(Response.json({ suggestions: ALL })));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    await flush();
+    expect([marks().length, s.asks.length]).toEqual([0, 1]);
+    cleanup();
+    vi.unstubAllGlobals();
+    let n = 0;
+    const t = server((body) =>
+      ++n === 1 ? held(body) : Promise.resolve(Response.json({ suggestions: [] })),
+    );
+    mount();
+    await openStep(t);
+    await waitFor(() => expect(t.asks).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    const second = slowFile("hang-b.csv", CSV);
+    await choose(second.file);
+    await act(async () => release(Response.json({ suggestions: ALL })));
+    await second.release();
+    await waitFor(() => expect((nextButton() as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    await waitFor(() => expect(t.asks).toHaveLength(2));
+    await flush();
+    expect(marks()).toHaveLength(0);
+  });
+
+  it("an answer that comes while the person is back on the file step is there when the column step opens again", async () => {
+    let release: (r: Response) => void = () => {};
+    const s = server(() => new Promise<Response>((r) => (release = r)));
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(s.asks).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await act(async () => release(Response.json({ suggestions: ALL })));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    expect([marks().length, s.asks.length]).toEqual([ALL.length, 1]);
+  });
+
+  it("each «Không phải» stays with its file: both stay answered, and a new file shows its guesses again", async () => {
+    const s = server();
+    mount();
+    await openStep(s);
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    for (const i of [3, 5])
+      await act(async () =>
+        fireEvent.click(within(markOf(i)!).getByRole("button", { name: M.guessNo })),
+      );
+    expect([markOf(3), markOf(5)]).toEqual([null, null]);
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await openStep(s, CSV, "hang-2.csv");
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+  });
+
+  it("the keyboard stays on the column's row after either press (design §4)", async () => {
+    for (const press of [M.guessYes, M.guessNo]) {
+      server();
+      mount();
+      await pickFile("hang.csv", CSV);
+      await waitFor(() => expect((nextButton() as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(nextButton());
+      await stepTwo();
+      for (const i of [3, 5]) {
+        await waitFor(() => expect(markOf(i)).not.toBeNull());
+        await act(async () =>
+          fireEvent.click(within(markOf(i)!).getByRole("button", { name: press })),
+        );
+        await waitFor(() => expect(markOf(i)).toBeNull());
+        await flush();
+        expect(
+          document.activeElement?.closest("[data-col]")?.getAttribute("data-col"),
+          `${press} on column ${i}`,
+        ).toBe(String(i));
+      }
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a guess that only changes the kind of the new field is shown on its column", async () => {
+    const text: Suggestion = {
+      index: 3,
+      meaning: { custom: { name: "Phí QL", kind: "text", options: [] } },
+      reason: "Có ô ghi chữ.",
+    };
+    const s = server(async () => Response.json({ suggestions: [text] }));
+    mount();
+    await openStep(s);
+    await waitFor(() =>
+      expect(markOf(3)?.textContent).toContain(M.guessCustom("Phí QL", M.kinds.text)),
+    );
+  });
+
+  it("a part of the code and a column nothing reads carry the mark and its two presses too", async () => {
+    // Column 1 holds the head of every unit code; 2-4 share one name, so the last has no free name and waits.
+    const csv = [
+      "Mã căn,Nhóm,Lạ,Lạ,Lạ",
+      "A1-01,A1,x y,x y,x y",
+      "A2-02,A2,z t,z t,z t",
+      "A1-03,A1,u v,u v,u v",
+    ].join("\n");
+    const guesses: Suggestion[] = [
+      { index: 1, meaning: { standard: "Unit.buildingName" }, reason: "Đầu mã căn." },
+      { index: 4, meaning: { standard: "Unit.floor" }, reason: "Thử một trường." },
+    ];
+    const s = server(async () => Response.json({ suggestions: guesses }));
+    mount();
+    await openStep(s, csv);
+    await waitFor(() => expect(marks()).toHaveLength(guesses.length));
+    expect(rowOf(1).textContent).toContain(M.why["code-part"]);
+    expect(rowOf(4).textContent).toContain(M.unsure);
+    for (const g of guesses) {
+      expect(markOf(g.index)!.textContent).toContain(g.reason);
+      expect(
+        within(markOf(g.index)!)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([M.guessYes, M.guessNo]);
+    }
   });
 
   it("a guess whose standard field another column took since it came is no longer shown", async () => {

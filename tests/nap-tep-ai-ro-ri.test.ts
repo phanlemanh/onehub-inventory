@@ -1,6 +1,6 @@
 // E2 of row NT-E (nap-tep-ai-de-xuat, AC-2): the leak check. Every file of the dirty set (evals/nap-tep-ai/) and of the
 // import fixtures (tests/fixtures/nhap-excel/) is read by the real reader, marked by the real three tiers, and turned
-// into the very request suggest.ts sends; no string of personal data seeded into those files may be in it. Each check
+// into the call suggestFrom makes, read from a fake client; no string of personal data seeded into those files may be in it. Each check
 // carries its break: an unmasked copy of the request leaks, and a seed no file holds is caught.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { readTable } from "@/modules/imports";
-import { columnsToAsk } from "@/modules/imports/suggest";
+import type { LLMClient } from "@/ai/llm";
+import { columnsToAsk, suggestFrom } from "@/modules/imports/suggest";
 
 import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
 
@@ -55,7 +56,31 @@ const unplanted = (tables: readonly Read[], seeds: readonly string[]) => {
 };
 /** The request of a file as the screen sends it, once the person answered the unit code question when there was one. */
 const columnsOf = (t: Read) => asPersonMeetsIt(t.headers, t.rows, KEYS[basename(t.name)]).columns;
-const requestOf = (t: Read) => JSON.stringify({ columns: columnsToAsk(columnsOf(t), t.rows) });
+/** What suggestFrom really hands to Claude for a file: the whole call, or null when it makes none. */
+async function callOf(t: Read): Promise<{ call: string; columns: { values: string[] }[] } | null> {
+  const calls: { messages: { content: string }[] }[] = [];
+  const client = {
+    messages: {
+      parse: async (params: { messages: { content: string }[] }) => {
+        calls.push(params);
+        return { stop_reason: "end_turn", parsed_output: { columns: [] }, usage: {} };
+      },
+    },
+  } as unknown as LLMClient;
+  const layer = { labels: [], fields: [], aliases: [], templates: [] };
+  await suggestFrom({ columns: columnsOf(t), layer }, t.rows, {
+    client: () => client,
+    log: () => {},
+    timeoutMs: 1000,
+  });
+  if (!calls.length) return null;
+  // The content is JSON inside JSON: read back once, a seed with a quote in it is matched as it stands in the file.
+  const content = calls.flatMap((c) => c.messages.map((m) => m.content));
+  return {
+    call: [JSON.stringify(calls), ...content].join("\n"),
+    columns: content.flatMap((c) => (JSON.parse(c) as { columns: { values: string[] }[] }).columns),
+  };
+}
 
 describe("nap-tep-ai-ro-ri (E2)", () => {
   it("no seeded personal data is in any request built from the dirty set or the fixtures", async () => {
@@ -66,13 +91,14 @@ describe("nap-tep-ai-ro-ri (E2)", () => {
     let masked = 0;
     const leaks: string[] = [];
     for (const t of tables) {
-      const request = requestOf(t);
-      const columns = (JSON.parse(request) as { columns: { values: string[] }[] }).columns;
+      const made = await callOf(t);
+      if (!made) continue;
+      const { call, columns } = made;
       sent += columns.length;
       masked += columns
         .flatMap((c) => c.values)
         .filter((v) => /\[(SĐT|STK|email|Tên)\]/.test(v)).length;
-      leaks.push(...leaksOf(t.name, request, SEEDS));
+      leaks.push(...leaksOf(t.name, call, SEEDS));
     }
     console.info(`[E2] ${tables.length} tệp · ${sent} cột gửi · ${masked} giá trị đã che`);
     expect(sent).toBeGreaterThan(10);

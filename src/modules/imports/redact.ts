@@ -57,8 +57,12 @@ const SURNAMES = [...VIET_SURNAMES, ...BARE_SURNAMES].flatMap((w) => [
   w.toLocaleUpperCase("vi"),
 ]);
 
-const HONORIFICS = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "mr", "ms", "mrs"];
-const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
+const HONORIFICS = [
+  ...["anh", "chị", "cô", "chú", "ông", "bà", "em", "bác", "dì", "cậu", "thím", "mợ", "thầy"],
+  ...["mr", "ms", "mrs"],
+];
+// One letter is an honorific only with its dot; after a whole word the dot is part of the gap («Mr. Mẫu»).
+const SHORT_HONORIFICS = ["a.", "c."];
 
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
 // A number is read whole before it is called a phone or an account. From its first digit to its last, everything
@@ -110,16 +114,34 @@ function digitRunMark(run: string, before: string): string {
 
 // A capitalised word, in title case or in capitals.
 const WORD = "\\p{Lu}[\\p{L}\\p{M}]*";
+// What joins two words of one name: spaces, with a middle word typed small («Nguyễn thị Mẫu»); one sign with no space
+// around it, whichever sign it is («Mẫu-Thử», «Nguyễn_Văn_Mẫu»); the dot after an initial («N. V. Mẫu»).
+const JOINER =
+  "(?:\\s+(?:(?:văn|thị|van|thi)\\s+)?|[^\\p{L}\\p{M}0-9\\s]|(?<=(?<![\\p{L}])\\p{Lu})\\.\\s+)";
+// A name is masked to its last capitalised word, however many it has: a count here left the rest of a longer name in
+// clear («chị Nguyễn Thị Thử Mẫu» went out as «chị [Tên] Mẫu»), the way listed separators once cut numbers.
+const MORE_WORDS = `(?:${JOINER}${WORD})`;
+// Between an honorific and its name any run of signs may stand («anh: Mẫu», «Chị - Thử», «anh(Mẫu)»); a mark the rule
+// already wrote there is not a name.
+const GAP = "[^\\p{L}\\p{M}0-9]";
+const NOT_A_MARK = "(?!(?:SĐT|STK)\\])";
 const cased = (w: string) => [w, w[0]!.toUpperCase() + w.slice(1)];
+const inCapitals = (w: string) => w.toLocaleUpperCase("vi");
 // Every regex metacharacter, the backslash first among them, so a word of the list is matched as written.
 const escape = (w: string) => w.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+// An honorific in capitals needs a gap after it, or «CÔNG SUẤT» would read as «CÔ» and a name.
+const CAPITAL_HONORIFICS = `(?:${HONORIFICS.map(inCapitals).join("|")})${GAP}+`;
+const HONORIFICS_AS_TYPED = [
+  ...HONORIFICS.flatMap(cased),
+  ...SHORT_HONORIFICS.flatMap(cased).map(escape),
+];
 const AFTER_HONORIFIC = new RegExp(
-  `(?<![\\p{L}])((?:${[...HONORIFICS.flatMap(cased), ...SHORT_HONORIFICS.flatMap(cased).map(escape)].join("|")})\\s*)` +
-    `${WORD}(?:\\s+${WORD}){0,2}(?![\\p{L}])`,
+  `(?<![\\p{L}])((?:${HONORIFICS_AS_TYPED.join("|")})${GAP}*|${CAPITAL_HONORIFICS})` +
+    `${NOT_A_MARK}${WORD}${MORE_WORDS}*(?![\\p{L}])`,
   "gu",
 );
 const FROM_SURNAME = new RegExp(
-  `(?<![\\p{L}])(?:${SURNAMES.join("|")})(?:\\s+${WORD}){1,3}(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:${SURNAMES.join("|")})${MORE_WORDS}+(?![\\p{L}])`,
   "gu",
 );
 

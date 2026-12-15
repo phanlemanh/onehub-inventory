@@ -226,7 +226,16 @@ test("cua loi: the guess door fails and the step is the one the three tiers draw
   await expect(step.locator('[data-source="may-doan"]')).toHaveCount(0);
   // No notice of the failure: Next's route announcer is an empty alert, so only an alert with words counts.
   await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+  // The wizard's own banner is a status outside the step, so it is looked for by its state.
+  const banner = page.locator('[data-state^="banner-"]');
+  await expect(banner).toHaveCount(0);
   expect(await asks(step)).toBeGreaterThan(0);
   mkdirSync(SHOTS, { recursive: true });
   await chupAnh(page, { path: join(SHOTS, `E7-cua-loi-${width}-light.png`), fullPage: true });
+  // Control: a failure of the preview does raise that banner, so the count above can see one.
+  await page.route("**/api/v1/imports/preview", (route) =>
+    route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"x"}' }),
+  );
+  await step.getByRole("button", { name: M.yes }).first().click();
+  await expect(banner).toHaveCount(1);
 });

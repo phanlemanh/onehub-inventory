@@ -4,19 +4,23 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { askColumnMeaning, FIELD_KINDS as ASKED_KINDS, MEANING_SYSTEM } from "@/ai/column-meaning";
-import { FIELD_KINDS } from "@/modules/company-config";
+import { FIELD_KINDS, label } from "@/modules/company-config";
 import { LLMRefusedError, modelName, type LLMClient } from "@/ai/llm";
 import type { ColumnMatch, ColumnWhy, LayerView } from "@/modules/imports";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
 import { numeralValue } from "@/modules/imports/unicode-numerals";
 import {
   columnsToAsk,
+  defaultAskDeps,
   EXAMPLE_LENGTH,
   EXAMPLE_LIMIT,
   guardSuggestions,
   REASON_LENGTH,
+  suggestFrom,
   type AskColumn,
+  type AskLog,
 } from "@/modules/imports/suggest";
+import { targetOf } from "@/modules/imports/suggestion";
 
 vi.mock("server-only", () => ({}));
 
@@ -30,11 +34,12 @@ const col = (index: number, why: ColumnWhy, header = `Cột ${index + 1}`): Colu
 });
 
 describe("redaction", () => {
+  // Each case says the whole cell after masking: a mark beside a half of the name or the mail it stands for is a leak.
   const masked: [string, string, string][] = [
-    ["mobile with spaces", "gọi 0900 000 012", "[SĐT]"],
+    ["mobile with spaces", "gọi 0900 000 012", "gọi [SĐT]"],
     ["mobile with country code", "+84 900 000 012", "[SĐT]"],
     ["mobile with dots", "0900.000.012", "[SĐT]"],
-    ["mobile with dashes", "0900-000-012 chính chủ", "[SĐT]"],
+    ["mobile with dashes", "0900-000-012 chính chủ", "[SĐT] chính chủ"],
     ["landline", "028 0000 0012", "[SĐT]"],
     ["account in one run", "123456789012", "[STK]"],
     ["account in groups", "1234 5678 9012", "[STK]"],
@@ -59,13 +64,37 @@ describe("redaction", () => {
     ["name in capitals", "NGUYỄN VĂN MẪU", "[Tên]"],
     ["name without marks", "Nguyen Van Mau", "[Tên]"],
     ["name in capitals without marks", "TRAN THI THU", "[Tên]"],
+    // The sweep after S4-r7 took each part of the rule away in turn. It found names longer than the count the rule
+    // allowed, with their last words in clear, and honorifics in capitals that masked nothing.
+    ["four words after an honorific", "chị Nguyễn Thị Thử Mẫu", "chị [Tên]"],
+    ["five words from a common surname", "Nguyễn Hoàng Thị Thử Mẫu", "[Tên]"],
+    ["two whole names side by side", "Nguyễn Văn Mẫu, Trần Thị Thử", "[Tên], [Tên]"],
+    ["three words after an honorific", "anh Văn Thử Mẫu gọi lại", "anh [Tên] gọi lại"],
+    ["name joined by a hyphen", "chị Mẫu-Thử", "chị [Tên]"],
+    ["name with initials", "anh N. V. Mẫu", "anh [Tên]"],
+    ["name with its middle word typed small", "chị Nguyễn thị Mẫu", "chị [Tên]"],
+    ["name from a surname with its middle word typed small", "Trần văn Thử", "[Tên]"],
+    ["phone right after an honorific", "anh: 0900 000 012", "anh: [SĐT]"],
+    ["name before a full stop", "ông Mẫu. Tầng 5", "ông [Tên]. Tầng 5"],
+    ["name after a capitalised honorific", "Anh Mẫu", "Anh [Tên]"],
+    ["name after an honorific in capitals", "CHỊ THỬ MẪU gọi lại", "CHỊ [Tên] gọi lại"],
+    ["name after a dotted honorific in capitals", "MR. MẪU", "MR. [Tên]"],
+    ["name after an honorific of an elder", "bác Mẫu", "bác [Tên]"],
+    ["name typed with combining marks", "Nguyễn Văn Mẫu".normalize("NFD"), "[Tên]"],
+    ["account of nine digits", "123456789", "[STK]"],
+    ["phone of nine digits", "0900 00012", "[SĐT]"],
+    ["phone of eleven digits", "0900 000 0012", "[SĐT]"],
+    ["account of twelve digits starting with zero", "0900 0000 0012", "[STK]"],
+    ["number of another country", "+65 0000 0012", "[STK]"],
+    ["+84 number too long for a phone", "+84 900 000 012 345", "[STK]"],
+    ["six-digit account after its label", "STK 123456", "STK [STK]"],
+    ["account after «tk»", "TK: 123456", "TK: [STK]"],
+    ["account after «account no»", "account no 123456", "account no [STK]"],
+    ["account after «acct»", "acct. 123456", "acct. [STK]"],
+    ["account after «acc»", "acc 123456", "acc [STK]"],
   ];
-  for (const [what, raw, mark] of masked)
-    it(`masks a ${what}`, () => {
-      const out = redactCell(raw);
-      expect(out).toContain(mark);
-      for (const digits of raw.match(/\d{3,}/g) ?? []) expect(out).not.toContain(digits);
-    });
+  for (const [what, raw, want] of masked)
+    it(`masks a ${what}`, () => expect(redactCell(raw), `leaked: ${what}`).toBe(want));
 
   // S4-r2: the class «a digit run the separators split», swept as a class. The separators are every printable ASCII
   // sign that is not a letter or a digit, the Unicode dashes and dots office tools put in, and the narrow and
@@ -106,11 +135,10 @@ describe("redaction", () => {
     for (const sep of separators)
       for (const [how, gap] of gapsOf(sep)) {
         const raw = parts.join(gap);
-        it(`masks a ${kind} split by ${JSON.stringify(sep)} ${how}`, () => {
-          const out = redactCell(raw);
-          expect(out).not.toMatch(/\d/);
-          expect(out).toContain(kind === "phone" ? "[SĐT]" : "[STK]");
-        });
+        it(`masks a ${kind} split by ${JSON.stringify(sep)} ${how}`, () =>
+          expect(redactCell(raw), `leaked: ${kind} split by ${JSON.stringify(sep)} ${how}`).toBe(
+            kind === "phone" ? "[SĐT]" : "[STK]",
+          ));
       }
   const mixed = [". -", "/ _", "-.-.", "–·", "( )", "...---...", " , ; ", "*#*#"];
   for (const [kind, parts] of Object.entries(groups))
@@ -120,8 +148,45 @@ describe("redaction", () => {
           redactCell(parts.join(gap)),
           `leaked: ${kind} with the gap ${JSON.stringify(gap)}`,
         ).toBe(kind === "phone" ? "[SĐT]" : "[STK]"));
-  for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
-    it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
+
+  // The same class for names: no sign between an honorific and its name, none between two words of one name, and no
+  // number of words may leave a part of the name in clear. Built from the same set of signs, not from the rule.
+  it("masks a name whatever sign stands between the honorific and the name", () => {
+    const leaks = separators
+      .flatMap((sep) => [sep, ` ${sep} `])
+      .flatMap((gap) => ["anh", "Chị", "BÁC"].map((h) => `${h}${gap}`))
+      .filter((head) => redactCell(`${head}Mẫu`) !== `${head}[Tên]`);
+    expect(leaks).toEqual([]);
+  });
+  it("masks a name whatever sign joins its words", () => {
+    const leaks = separators.filter(
+      (sep) =>
+        redactCell(["Nguyễn", "Văn", "Mẫu"].join(sep)) !== "[Tên]" ||
+        redactCell(`anh ${["Thử", "Mẫu"].join(sep)}`) !== "anh [Tên]",
+    );
+    expect(leaks).toEqual([]);
+  });
+  it("masks a name of one to eight words after every honorific, in the three ways people type it", () => {
+    const full = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "bác", "dì", "cậu", "thím", "mợ"];
+    const heads = [...full, "thầy", "mr", "ms", "mrs", "a.", "c.", "mr.", "ms.", "mrs."];
+    const cases = heads.flatMap((h) => [h, h[0]!.toUpperCase() + h.slice(1), h.toUpperCase()]);
+    const words = ["Nguyễn", "Hoàng", "Thị", "Thử", "Mẫu", "An", "Bình", "Minh"];
+    const leaks = cases.flatMap((h) =>
+      words
+        .map((_w, i) => words.slice(0, i + 1).join(" "))
+        .filter((name) => redactCell(`${h} ${name} gọi lại`) !== `${h} [Tên] gọi lại`)
+        .map((name) => `${h} ${name}`),
+    );
+    expect(leaks).toEqual([]);
+  });
+
+  for (const [raw, want] of [
+    ["(090) 000 0012", "([SĐT]"],
+    ["(0071) 0001 23456", "([STK]"],
+    ["[0071] 0001 23456", "[[STK]"],
+    ["0900 (000) 012", "[SĐT]"],
+  ] as const)
+    it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).toBe(want));
 
   // S4-r5: every character the engine's Unicode (17.0) calls a number. None of them is a sign between groups, ever:
   // a value of one digit 0-9 is that ASCII digit (760 decimal digits of the scripts, 30 forms NFKC brings to a digit
@@ -358,11 +423,27 @@ describe("redaction", () => {
     "3000",
     "ĐÔNG NAM",
     "VIEW HỒ",
+    "12345678",
+    "STK 12345",
+    // An honorific in capitals is a word of its own, never the head of another word.
+    "CÔNG SUẤT",
+    "BÀI ĐẬU XE",
+    "BÀN GIAO",
+    "EMAIL",
+    "Emerald Bay",
+    "Hồ sơ Đẹp",
+    "Nguyễn văn phòng",
+    "Đông/Tây",
   ])
     it(`keeps «${raw}» as written`, () => expect(redactCell(raw)).toBe(raw));
 
   it("reads a header about a person or a contact", () => {
-    for (const h of ["Tên khách", "SĐT liên hệ", "Zalo", "STK", "Tài khoản", "Email chủ nhà"])
+    // One header per word of the rule, each with that word alone, so no word stands in for another.
+    for (const h of [
+      ...["Tên", "Khách", "Người gửi", "Zalo", "STK", "SĐT", "Email", "Mail", "Phone", "Name"],
+      ...["Liên hệ", "Liên lạc", "Điện thoại", "Tài khoản", "Chủ nhà", "Số TK", "Contact"],
+      ...["Tên khách", "SĐT liên hệ", "Email chủ nhà"],
+    ])
       expect([h, isPersonHeader(h)]).toEqual([h, true]);
     for (const h of ["Giá TT", "Phí QL", "Ghi chú", "Sổ", "DT"])
       expect([h, isPersonHeader(h)]).toEqual([h, false]);
@@ -443,6 +524,14 @@ describe("columns sent", () => {
     expect(long!.header).toHaveLength(EXAMPLE_LENGTH);
   });
 
+  // Cut first, a number that crosses the limit loses its tail and passes as a short run of digits.
+  it("masks before it cuts: a number across the sixty-character limit leaves no digit", () => {
+    const across = `${"x".repeat(52)} 0900 000 012`;
+    const [c] = columnsToAsk([col(0, "unknown", across)], [[across]]);
+    const cut = `${"x".repeat(52)} [SĐT]`;
+    expect([c!.header, c!.values]).toEqual([cut, [cut]]);
+  });
+
   it("masks the values it sends", () => {
     const [c] = columnsToAsk([col(0, "new-field", "Ghi chú")], [["gọi 0900 000 012"]]);
     expect(c!.values).toEqual(["gọi [SĐT]"]);
@@ -454,8 +543,13 @@ describe("columns sent", () => {
       candidates: ["Listing.listPrice", "Listing.closePrice"],
     } as ColumnMatch;
     const [c] = columnsToAsk([tie], [["", "", "3000"]]);
-    expect(Object.keys(c!).sort()).toEqual(["candidates", "header", "index", "values", "why"]);
-    expect(JSON.stringify({ columns: [c] }).startsWith('{"columns":')).toBe(true);
+    expect(c).toEqual({
+      index: 2,
+      header: "Giá",
+      why: "value-tie",
+      candidates: ["Listing.listPrice", "Listing.closePrice"],
+      values: ["3000"],
+    });
   });
 });
 
@@ -509,6 +603,28 @@ describe("model call", () => {
   it("offers the model the five kinds of the company layer", () =>
     expect([...ASKED_KINDS]).toEqual([...FIELD_KINDS]));
 
+  it("holds the answer to the closed list and the five kinds in the shape it asks for", async () => {
+    const { client, calls } = fake({ stop_reason: "end_turn", parsed_output: { columns: [] } });
+    await askColumnMeaning(request, TARGETS, client, new AbortController().signal);
+    const { format } = calls[0]!.params["output_config"] as {
+      format: { parse: (text: string) => unknown };
+    };
+    const reads = (meaning: unknown) => {
+      try {
+        format.parse(JSON.stringify({ columns: [{ index: 3, meaning, reason: "x" }] }));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(TARGETS.map((standard) => reads({ standard }))).toEqual([true, true, true]);
+    expect(reads({ standard: "Listing.owner" })).toBe(false);
+    expect(FIELD_KINDS.map((kind) => reads({ custom: { name: "Hạng", kind } }))).toEqual(
+      FIELD_KINDS.map(() => true),
+    );
+    expect(reads({ custom: { name: "Hạng", kind: "rating" } })).toBe(false);
+  });
+
   it("stops on a refusal", async () => {
     const { client } = fake({ stop_reason: "refusal", parsed_output: null });
     await expect(
@@ -524,9 +640,158 @@ describe("model call", () => {
   });
 });
 
+describe("what leaves the machine", () => {
+  // Read from the call itself, not from an object this file builds: everything of the file that goes to Claude is here.
+  it("sends one user message that is {columns} and nothing else, only the open columns, masked", async () => {
+    const calls: Record<string, unknown>[] = [];
+    const client = {
+      messages: {
+        parse: async (params: Record<string, unknown>) => {
+          calls.push(params);
+          return { stop_reason: "end_turn", parsed_output: { columns: [] }, usage: {} };
+        },
+      },
+    } as unknown as LLMClient;
+    const columns = [
+      { ...col(0, "header-dictionary", "Giá"), target: { standard: "Listing.listPrice" } },
+      { ...col(1, "value-tie", "Cột 2"), candidates: ["Listing.listPrice", "Unit.livingArea"] },
+      col(2, "unknown", "Tên khách"),
+      col(3, "new-field", "Ghi chú"),
+    ] as ColumnMatch[];
+    const rows = [
+      ["4650000000", "45,5", "anh Mẫu", "gọi 0900 000 012"],
+      ["3900000000", "52,3", "chị Thử", "anh Mẫu giữ chìa khoá"],
+    ];
+    const layer: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+    await suggestFrom({ columns, layer }, rows, {
+      client: () => client,
+      log: () => {},
+      timeoutMs: 1000,
+    });
+    expect(calls).toHaveLength(1);
+    const { messages, output_config, ...rest } = calls[0]!;
+    expect(rest).toEqual({ model: modelName(), max_tokens: 2048, system: MEANING_SYSTEM });
+    expect(Object.keys(output_config as object).sort()).toEqual(["effort", "format"]);
+    const sent = messages as { role: string; content: string }[];
+    expect(sent.map((m) => m.role)).toEqual(["user"]);
+    expect(
+      JSON.parse(sent[0]!.content),
+      "leaked: the call carries more than the open columns",
+    ).toEqual({
+      columns: [
+        {
+          index: 1,
+          header: "Cột 2",
+          why: "value-tie",
+          candidates: ["Listing.listPrice", "Unit.livingArea"],
+          values: ["45,5", "52,3"],
+        },
+        { index: 2, header: "Tên khách", why: "unknown", values: [] },
+        {
+          index: 3,
+          header: "Ghi chú",
+          why: "new-field",
+          values: ["gọi [SĐT]", "anh [Tên] giữ chìa khoá"],
+        },
+      ],
+    });
+    expect(JSON.stringify(calls[0])).not.toContain("4650000000");
+    // The closed list of the answer never offers the unit code: only the person or a template sets it.
+    const shape = JSON.stringify(output_config);
+    expect([shape.includes("Listing.listPrice"), shape.includes("unitCode")]).toEqual([
+      true,
+      false,
+    ]);
+  });
+});
+
+describe("one call and its log line", () => {
+  const layer: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+  const open = [col(0, "unknown", "Cột lạ")];
+  const run = async (
+    parse: (signal: AbortSignal) => Promise<unknown>,
+    columns = open,
+    timeoutMs = 1000,
+  ) => {
+    const log: AskLog[] = [];
+    let calls = 0;
+    const client = {
+      messages: {
+        parse: async (_params: unknown, options: { signal: AbortSignal }) => {
+          calls += 1;
+          return parse(options.signal);
+        },
+      },
+    } as unknown as LLMClient;
+    const out = await suggestFrom({ columns, layer }, [["x"]], {
+      client: () => client,
+      log: (line) => void log.push(line),
+      timeoutMs,
+    });
+    return {
+      out,
+      calls,
+      log: log.map(({ ms, ...line }) => (expect(ms).toBeTypeOf("number"), line)),
+    };
+  };
+  const usage = { input_tokens: 120, output_tokens: 30 };
+  const none = { sent: 1, kept: 0, inputTokens: 0, outputTokens: 0 };
+  const untilAborted = (signal: AbortSignal) =>
+    new Promise((_resolve, reject) =>
+      signal.addEventListener("abort", () => reject(new Error("aborted"))),
+    );
+
+  it("makes no call and writes no line when no column is open", async () =>
+    expect(await run(async () => ({}), [col(0, "template")])).toEqual({
+      out: [],
+      calls: 0,
+      log: [],
+    }));
+
+  const failures: [AskLog["outcome"], (signal: AbortSignal) => Promise<unknown>][] = [
+    ["refused", async () => ({ stop_reason: "refusal", parsed_output: null, usage })],
+    ["invalid", async () => ({ stop_reason: "end_turn", parsed_output: null, usage })],
+    ["timeout", untilAborted],
+    ["error", async () => Promise.reject(new Error("network down"))],
+  ];
+  for (const [outcome, parse] of failures)
+    it(`answers with no guess and logs «${outcome}»`, async () =>
+      expect(await run(parse, open, outcome === "timeout" ? 20 : 1000)).toEqual({
+        out: [],
+        calls: 1,
+        log: [{ outcome, ...none }],
+      }));
+
+  it("logs the counts of a good answer, never a header, a value or a reason", async () => {
+    const columns = [{ index: 0, meaning: { standard: "Unit.floor" }, reason: "Lời giải thích." }];
+    const { out, log } = await run(async () => ({
+      stop_reason: "end_turn",
+      parsed_output: { columns },
+      usage,
+    }));
+    expect(out).toEqual(columns);
+    expect(log).toEqual([{ outcome: "ok", sent: 1, kept: 1, inputTokens: 120, outputTokens: 30 }]);
+  });
+
+  it("reads the file of made-up answers outside production only", () => {
+    const client = (NODE_ENV: "production" | "development") =>
+      defaultAskDeps({ NODE_ENV, NAP_TEP_AI_GIA: "tests/khong-co.json" }).client();
+    expect(client("production")).toBeNull();
+    expect(client("development")).not.toBeNull();
+  });
+});
+
+describe("the choice a press makes", () => {
+  it("carries the standard field, or the custom field whole, options included", () => {
+    expect(targetOf({ standard: "Unit.floor" })).toEqual({ standard: "Unit.floor" });
+    const custom = { name: "Hạng", kind: "single_select" as const, options: ["A", "B"] };
+    expect(targetOf({ custom })).toEqual({ newField: custom });
+  });
+});
+
 describe("guard", () => {
   const layerWith = (n: number, extra: string[] = []): LayerView => ({
-    labels: [],
+    labels: [{ concept: "Listing.listPrice", label: "Giá công ty đặt" }],
     fields: [
       ...Array.from({ length: n }, (_, i) => ({
         code: `f${i}`,
@@ -567,68 +832,96 @@ describe("guard", () => {
   const run = (bad: unknown, layer = layerWith(0)) =>
     guardSuggestions([bad, good] as never, { asked, columns, layer }).map((s) => s.index);
 
-  const broken: [string, unknown][] = [
-    [
-      "an index that was not asked",
-      { index: 9, meaning: { standard: "Listing.floor" }, reason: "x" },
-    ],
-    [
-      "a field outside the closed list",
-      { index: 3, meaning: { standard: "Listing.owner" }, reason: "x" },
-    ],
-    ["the unit code", { index: 3, meaning: { standard: "unitCode" }, reason: "x" }],
-    [
-      "a field another column holds",
-      { index: 3, meaning: { standard: "Listing.listPrice" }, reason: "x" },
-    ],
-    [
-      "a kind outside the five",
-      { index: 3, meaning: { custom: { name: "Hạng", kind: "rating" } }, reason: "x" },
-    ],
+  // Each dropped guess stands beside the same guess with only its fault put right, and that one is kept: without the
+  // pair a case can be dropped for another reason than the one it names (S4-r7: an index that was not asked).
+  const floor = { standard: "Unit.floor" };
+  const custom = (name: string, kind = "text", options?: string[]) => ({
+    custom: { name, kind, ...(options ? { options } : {}) },
+  });
+  const choicesOf = (n: number) => Array.from({ length: n }, (_, i) => `o${i}`);
+  type Raw = { index: number; meaning: unknown; reason: string };
+  const at = (index: number, meaning: unknown, reason = "Có căn cứ."): Raw => ({
+    index,
+    meaning,
+    reason,
+  });
+  const broken: [string, Raw, Raw][] = [
+    ["a column the file has but that was not asked about", at(0, floor), at(3, floor)],
+    ["a column the file does not have", at(9, floor), at(3, floor)],
+    ["a field outside the closed list", at(3, { standard: "Listing.owner" }), at(3, floor)],
+    ["the unit code", at(3, { standard: "unitCode" }), at(3, floor)],
+    ["a field another column holds", at(3, { standard: "Listing.listPrice" }), at(3, floor)],
+    ["a kind outside the five", at(3, custom("Hạng", "rating")), at(3, custom("Hạng", "number"))],
     [
       "thirty-one options",
-      {
-        index: 3,
-        meaning: {
-          custom: {
-            name: "Hạng",
-            kind: "single_select",
-            options: Array.from({ length: 31 }, (_, i) => `o${i}`),
-          },
-        },
-        reason: "x",
-      },
+      at(3, custom("Hạng", "single_select", choicesOf(31))),
+      at(3, custom("Hạng", "single_select", choicesOf(30))),
     ],
-    [
-      "the name of a live field",
-      { index: 3, meaning: { custom: { name: "trường 0", kind: "text" } }, reason: "x" },
-    ],
-    [
-      "an empty reason",
-      { index: 3, meaning: { custom: { name: "Ghi chú nội bộ", kind: "text" } }, reason: "   " },
-    ],
-    ["no meaning", { index: 3, meaning: { none: true }, reason: "Không rõ." }],
+    ["the name of a live field", at(3, custom("trường 0")), at(3, custom("trường 9"))],
+    ["an empty reason", at(3, floor, "   "), at(3, floor, " x ")],
+    ["no meaning", at(3, { none: true }), at(3, floor)],
     [
       "the outcome the tiers already reached",
-      { index: 2, meaning: { custom: { name: "phí ql", kind: "number" } }, reason: "Phí quản lý." },
+      at(2, custom("phí ql", "number")),
+      at(2, custom("phí ql", "text")),
+    ],
+    ["an empty name", at(4, custom(" ")), at(4, custom("Ghi thêm"))],
+    [
+      "a name the company gives a standard field",
+      at(3, custom("Giá công ty đặt")),
+      at(3, custom("Giá khác")),
     ],
     [
-      "an empty name",
-      { index: 4, meaning: { custom: { name: " ", kind: "text" } }, reason: "Cột trống tên." },
+      "the product's own word for a standard field",
+      at(3, custom(label("ListPrice"))),
+      at(3, custom("Giá khác")),
     ],
   ];
-  for (const [what, bad] of broken)
-    it(`drops ${what} and keeps the rest`, () => expect(run(bad, layerWith(1))).toEqual([1]));
+  for (const [what, bad, put] of broken)
+    it(`drops ${what} and keeps the rest; put right, it is kept`, () => {
+      expect(run(bad, layerWith(1)), `unchecked suggestion: ${what}`).toEqual([1]);
+      expect(run(put, layerWith(1))).toEqual([put.index, 1]);
+    });
 
   // The new field column 2 will create counts against the limit, as the import creates it on apply.
   it("drops the twenty-first custom field and keeps the twentieth", () => {
-    const custom = {
-      index: 3,
-      meaning: { custom: { name: "Ghi chú nội bộ", kind: "text" } },
-      reason: "Ghi chú.",
-    };
-    expect(run(custom, layerWith(19))).toEqual([1]);
-    expect(run(custom, layerWith(18))).toEqual([3, 1]);
+    const another = at(3, custom("Ghi chú nội bộ"));
+    expect(run(another, layerWith(19))).toEqual([1]);
+    expect(run(another, layerWith(18))).toEqual([3, 1]);
+  });
+
+  it("drops the standard field the column already has, and keeps another", () => {
+    const settled = columns.map((c) =>
+      c.index === 1 ? { ...c, target: { standard: "Listing.legalStatus" } } : c,
+    ) as ColumnMatch[];
+    const of = (standard: string) =>
+      guardSuggestions([at(1, { standard })] as never, {
+        asked,
+        columns: settled,
+        layer: layerWith(0),
+      }).map((s) => s.index);
+    expect(of("Listing.legalStatus")).toEqual([]);
+    expect(of("Unit.floor")).toEqual([1]);
+  });
+
+  // A new field the import refused is never created, so its name is free and it takes no place in the limit.
+  it("counts no new field the import refused", () => {
+    const refused = columns.map((c) =>
+      c.index === 2 ? { ...c, why: "field-refused" as const } : c,
+    );
+    const kept = guardSuggestions([at(3, custom("Phí QL"))] as never, {
+      asked,
+      columns: refused,
+      layer: layerWith(19),
+    });
+    expect(kept.map((s) => s.index)).toEqual([3]);
+  });
+
+  it("keeps one guess a column, the first", () => {
+    const two = [at(3, floor), at(3, custom("Ghi chú nội bộ"))];
+    expect(
+      guardSuggestions(two as never, { asked, columns, layer: layerWith(0) }).map((s) => s.meaning),
+    ).toEqual([floor]);
   });
 
   it("keeps one custom name once, for the first column", () => {
@@ -668,7 +961,7 @@ describe("guard", () => {
     const pick = {
       index: 3,
       meaning: {
-        custom: { name: "Hướng ban công", kind: "single_select", options: ["Đông", "Tây"] },
+        custom: { name: " Hướng ban công ", kind: "single_select", options: ["Đông", "Tây"] },
       },
       reason: " Hai hướng. ",
     };
