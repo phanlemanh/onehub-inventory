@@ -127,7 +127,10 @@ describe("redaction", () => {
   // a value of one digit 0-9 is that ASCII digit (760 decimal digits of the scripts, 30 forms NFKC brings to a digit
   // such as full-width, superscript and ①, 481 more such as ❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 〇 Ⅸ); a whole value of more digits is
   // written as that number (519, such as ⑩ ⑳ ⒛ Ⅻ ௱); a value that is not whole (124: ½, ¾, the Tibetan half digits)
-  // is read as the digit 0. A new Unicode, or a numeral the rule stops reading, changes a count and fails here.
+  // is read as the digit 0. On 17.0 the counts are exact: a numeral the rule stops reading changes one and fails here.
+  // Node 24 moves to a newer Unicode between its minor versions (24.23 has 18.0, with 323 more numerals), so on a newer
+  // engine the same counts are the least there may be. A numeral the table does not know yet is read as the digit 0:
+  // its value may be wrong, so what is asked of every numeral, known or not, is that the number around it is masked.
   const numerals: string[] = [];
   for (let code = 0; code < 0x110000; code += 1) {
     if (code >= 0xd800 && code <= 0xdfff) continue;
@@ -158,11 +161,18 @@ describe("redaction", () => {
   }
   const longCount = [...longForms.values()].reduce((sum, forms) => sum + forms.length, 0);
   it("counts every numeral of the engine's Unicode, so a missing table cannot pass in silence", () => {
-    expect(numerals.length, "the engine's Unicode changed: rebuild unicode-numerals.ts").toBe(1914);
-    expect(digitForms.map((forms) => forms.length)).toEqual([
-      93, 147, 142, 140, 137, 136, 119, 119, 118, 120,
-    ]);
+    const byDigit = [93, 147, 142, 140, 137, 136, 119, 119, 118, 120];
+    const counted = digitForms.map((forms) => forms.length);
+    // The table alone gives these, so they are the same on every engine.
     expect(longCount).toBe(519);
+    if (Number(process.versions.unicode) > 17) {
+      expect(numerals.length).toBeGreaterThanOrEqual(1914);
+      expect(notWhole.length).toBeGreaterThanOrEqual(124);
+      expect(counted.filter((count, digit) => count < byDigit[digit]!)).toEqual([]);
+      return;
+    }
+    expect(numerals.length).toBe(1914);
+    expect(counted).toEqual(byDigit);
     expect(notWhole.length).toBe(124);
   });
   it("reads every numeral as its value, written in ASCII digits", () => {
@@ -181,6 +191,23 @@ describe("redaction", () => {
     const signs = numerals.filter((ch) => redactCell(`12345${ch}678`) !== "[STK]");
     expect(signs.slice(0, 10), `leaked: ${signs.length} numeral(s) read as a sign`).toEqual([]);
   });
+  // Each numeral in turn stands for each digit of a phone and of a nine-digit account, the shortest one masked. The mark
+  // may be either one, since a numeral without a value in the table reads as 0; a digit left in clear may not be.
+  for (const [kind, digits] of [
+    ["phone", "0900000012"],
+    ["phone", "+84900000012"],
+    ["account", "123456789"],
+  ] as const)
+    it(`masks the ${kind} ${digits} whichever of its digits is written as any numeral`, () => {
+      const at = [...digits].flatMap((c, i) => (c === "+" ? [] : [i]));
+      const leaks = numerals.flatMap((ch) =>
+        at
+          .map((i) => digits.slice(0, i) + ch + digits.slice(i + 1))
+          .filter((cell) => !["[SĐT]", "[STK]"].includes(redactCell(cell))),
+      );
+      expect(numerals.length * at.length).toBeGreaterThan(17000);
+      expect(leaks.slice(0, 10), `leaked: ${leaks.length} cell(s) not masked whole`).toEqual([]);
+    });
   for (const [raw, mark] of [
     ["⓿❾⓿⓿⓿⓿⓿⓿❶❷", "[SĐT]"],
     ["0900 ❶❷❸ 0012", "[SĐT]"],

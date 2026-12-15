@@ -1,8 +1,9 @@
 // The whole value of every Unicode numeral that neither NFKC nor the decimal-digit rule of redact.ts already reads as
 // one digit: ❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 〇 (one digit), ⑩ ⑳ ⒛ Ⅻ ௱ (more digits), the counting rods and the numerals of old
-// scripts. Taken from the Numeric_Value field of UnicodeData.txt for Unicode 17.0.0, the version of the engine;
-// a numeral whose value is not whole (½, ¾, the Tibetan half digits) is not in it. tests/nap-tep-ai-de-xuat.test.ts
-// counts every numeral the engine knows and fails when a new Unicode adds one. Rebuild with Python's unicodedata:
+// scripts. Taken from the Numeric_Value field of UnicodeData.txt for Unicode 17.0.0. A numeral
+// whose value is not whole (½, ¾, the Tibetan half digits) is not in it, nor is one a later Unicode adds: redact.ts
+// reads both as the digit 0, so the number around it is still masked, and tests/nap-tep-ai-de-xuat.test.ts asks that of
+// every numeral the engine knows. Rebuild with Python's unicodedata:
 // categories No and Nl, numeric() a whole number from 0, NFKC not one ASCII digit.
 
 /** [first code point, last code point, value of the first]; the value rises by one with each code point. */
