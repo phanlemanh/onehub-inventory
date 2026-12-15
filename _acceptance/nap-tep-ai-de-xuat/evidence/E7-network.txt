@@ -1,1 +1,1 @@
-driver: playwright test (chay.sh E7); no browser-tool network reader; spec asserts route /api/v1/imports/suggest 500 in cua-loi
+driver: playwright test via chay.sh E7 (no network reader); suggest door 500 in cua-loi test was injected by the spec on purpose (expected). n-a (driver)

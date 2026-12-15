@@ -1,29 +1,43 @@
-# Review findings: nap-tep-ai-de-xuat (round 2)
+# Review findings: nap-tep-ai-de-xuat (round 3)
 
 ## Trong hợp đồng
 
-- **Phone numbers with brackets, an en dash or a middle dot go to the AI unmasked** — `src/modules/imports/redact.ts:66` · high · AC: AC-2
-  The rewritten masking rule (commit 0d14792c1, 'mask an account number however its groups are split') only treats whitespace, ASCII '.', '-', '/', '_' and ',' as separators between digit groups (GAP on line 66). Any other separator breaks a number into short pieces, and the rule masks neither piece. I called redactCell on the current HEAD in a temporary vitest probe: "(090) 000 0001" -> "(090) 000 0001", "0900–000–001" (en dash U+2013, which Word and Excel autocorrect often insert) -> unchanged, "0900 · 000 · 001" -> unchanged. Each output is a full Vietnamese mobile number in clear. redactCell is the only filter on example values before suggest.ts sends them to Claude, so these cells would leave the company. The project rules (personal-data.md, AGENTS.md invariant 3: data leaving is built from the redaction rule) forbid that. None of these forms is a declared limit: the declared list in tests/nap-tep-ai-de-xuat.test.ts only names lowercase names and short honorifics. This is the same defect class as the round-1 sweep ('a digit run the separators split'), so the sweep is incomplete. Fix: widen GAP to cover Unicode dashes (\p{Pd}), the middle dot and parentheses around a group, or treat any non-letter, non-digit character between digit groups as a separator. Add these three cases to the leak table.
+- **A run of four or more separator signs between digit groups still leaves a phone number unmasked** — `src/modules/imports/redact.ts:67` · high · AC: AC-2
+  The round-2 fix limits the separator run between two digit groups to `{0,3}` signs: `const GAP = "\\s*(?:[^\\p{L}\\p{N}\\s]\\s*){0,3}"`. When the gap has four or more signs, the number is split into groups that are each too short to be called a phone or an account, so every group goes out unmasked. I checked this with redactCell in vitest: `"0900....000....012"` came back as `"0900....000....012"` and `"0900 - - - - 000 012"` came back unchanged. A three-dot gap (`"0900...000...012"`) is masked, so the leak starts at four signs. This is the same separator class that S4-r1 and S4-r2 fixed. The cap is arbitrary and nothing in the comment explains it. A whole phone number reaching the column-guess call (suggest.ts examplesOf → redactCell) is a personal-data leak, and decision 0056 makes that a round-blocking finding. The new test in tests/nap-tep-ai-de-xuat.test.ts (lines ~79-103) only builds gaps of one sign, bare or with one space on each side, so it cannot catch this. Fix: drop the upper bound, e.g. `\\s*(?:[^\\p{L}\\p{N}\\s]\\s*)*`. The sign class excludes whitespace, so the run is still unambiguous. Also add matrix cells that repeat the separator (e.g. 4 and 8 times).
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Phone length limits in digitRunMark are bare numbers while the account limits next to them are named constants**
+- **Assertion âm-tính-một-mình (hình dạng 4): ma trận quét lớp separator chỉ assert not.toMatch(/\d/), không có đối chứng dương cho cái GAP vừa nới**
+  Người dùng thấy gì: Khoảng giá hoặc khoảng ngày trong ô có thể bị che nhầm thành số tài khoản trước khi gửi cho máy đoán, nên máy có ít thông tin hơn để đoán cột. Dữ liệu người dùng không bị lộ và không bị sửa.
+  Căn cứ: Hậu quả nhẹ: chỉ làm máy đoán kém chính xác hơn ở vài cột, không lộ dữ liệu, và người dùng vẫn tự chọn được nghĩa của cột.
+  file: `tests/nap-tep-ai-de-xuat.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Tuyên quét LỚP nhưng chỉ có điểm-case (hình dạng 5): luật nhận tới 3 dấu giữa hai nhóm số, ma trận chỉ dựng mỗi khe một dấu**
+  Người dùng thấy gì: Bộ kiểm tra chưa thử hết các kiểu dấu ngăn nhiều ký tự liên tiếp giữa các nhóm số. Người dùng không thấy khác biệt, nhưng một lỗi che số điện thoại có thể lọt qua mà không bị phát hiện.
+  Căn cứ: Hậu quả gián tiếp, không ảnh hưởng người dùng ngay; chi phí bổ sung ca kiểm tra thấp và có thể làm sau, nhất là khi lỗi che số điện thoại đã được xử lý riêng.
+  file: `tests/nap-tep-ai-de-xuat.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Phone length limits in digitRunMark are bare numbers while the account limits next to them are named constants (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy khác biệt nào: số điện thoại vẫn được che đúng. Chỉ là mã khó sửa hơn về sau nếu ai đó đổi độ dài số.
   Căn cứ: Không ảnh hưởng người dùng hay dữ liệu, chỉ là chuyện gọn mã; sửa không cấp bách nên ghi nhận và bỏ qua.
   file: `src/modules/imports/redact.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Shape 5: the test claims to sweep a whole class but only checks single cases. The matrix copies the regex's own separators, so unlisted separators still leak an account number in clear**
+- **Shape 5: the test claims to sweep a whole class but only checks single cases. The matrix copies the regex's own separators, so unlisted separators still leak an account number in clear (r2 · tệp đã đổi)**
   Người dùng thấy gì: Số tài khoản viết ngăn bằng dấu gạch ngang dài, chấm giữa, gạch đứng hoặc dấu phẩy kèm cách vẫn có thể được gửi nguyên cho AI. Trường hợp này hiếm trong tệp thật nhưng là dữ liệu người rời máy.
   Căn cứ: Hậu quả là lộ số tài khoản nếu tệp viết theo kiểu lạ, không tự thu hồi được sau khi gửi; sửa khá rẻ nên người quyết định có thể muốn mở việc riêng.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Shape 5 (with shape 3): the test checks that rows keep their place only on the tie row, while the claim and the code change cover every row that waits on a person**
+- **Shape 5 (with shape 3): the test checks that rows keep their place only on the tie row, while the claim and the code change cover every row that waits on a person (r2)**
   Người dùng thấy gì: Khi đề xuất của máy về, các dòng phía dưới có thể nhảy chỗ mà bài thử tự động không phát hiện; người chấm phải nhìn bằng mắt.
   Căn cứ: Chỉ là khoảng trống kiểm thử về cảm giác dùng, không mất hay lộ dữ liệu, người dùng không bị hại; ghi nhận giới hạn là đủ.
   file: `tests/e2e-db/nap-tep-ai.spec.ts`
