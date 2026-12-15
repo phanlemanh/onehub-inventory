@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: du-lieu-thu
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 03f6fdfdedb50790582677f59efb353d10405870
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-16
 ---
 
 # Evidence Report: du-lieu-thu
@@ -151,7 +151,7 @@ Panel de xuat cho E12 (3 judge, ca ba bo phieu PASS); human_override de TRONG ch
     - domain-correctness: PASS
     - operational-feasibility: PASS
     - spec-alignment: PASS — ghi chu nho khong doi ket luan: muc 9 viet «so lan mo va lan mo cuoi» trong khi labels.yaml la «Luot mo» va «Mo gan nhat»; muc 4 chi noi Dau khach «thay danh sach Lien he», con so 50 nam o bang dem nen khong mau thuan.
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-16 — Đạt
 
 ### Lệnh suite (hồi quy)
 

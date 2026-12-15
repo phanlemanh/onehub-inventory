@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/du-lieu-thu/design.md
@@ -129,3 +129,7 @@ Later: nạp ảnh mẫu lên kho riêng của Supabase; giá đáy mẫu cho 14
     luật quyền chặn âm thầm vẫn để ca ấy xanh.
   - Ngoài-3 (vòng 6): ca kiểm sau bước nạp tệp và bước gửi link dựng dữ liệu bằng tay thay vì đi qua đường ghi thật
     của mô-đun nhập tệp và mô-đun gửi link.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-16 (vòng 7; Ngoài-4, 5, 6 là Ngoài-1, 2, 3 của vòng 6 ở trên):
+  - Ngoài-1 (vòng 7): phép đo E14 lúc chấm chưa khai nó đọc những tệp nào; đã khai sau lượt chấm, ghi để lưu vết.
+  - Ngoài-2 và Ngoài-3 (vòng 7): phần mô tả của E14 nói bộ trình duyệt chạy trên bộ mẫu đã tách người giữ hàng, nhưng
+    bộ ấy không nạp dữ liệu đó; tách người giữ hàng (AC-7) chỉ được chứng bằng E8.
