@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-15T07:07:34Z",
-  "generated_sha": "633e88a8f13eb9b3f6cae6922c11aef28b212d22",
+  "generated_at": "2026-12-15T10:55:33Z",
+  "generated_sha": "2e4b3d5195a17d3809871478469a35ce0ee55cec",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "sua-go-xoa-du-lieu",
-  "round": 3,
+  "round": 4,
   "riskTier": "T3",
   "evals": [
     {
@@ -262,9 +262,10 @@
       "expected": "\"Ảnh chụp từ bản chạy ở hai khổ cho thấy đủ các điều trong câu hỏi; mỗi điều trả lời có/không kèm ảnh\"",
       "question": "\"Trên ảnh ở 360 và 1440: hộp «Xoá tên và số» nêu rõ tên người, ba số cuối, câu «Việc này không hoàn tác được.», câu nhắc kiểm ghi chú cuộc gọi và ô «Ngày nhận yêu cầu», nút xác nhận ghi đúng «Xoá tên và số»; lỗi ngày nằm ngay dưới ô ngày; «Xoá căn» là mục cuối, chữ đỏ, trong «…» ở đầu hồ sơ căn, không có nút xoá nào khác ở đầu hồ sơ; hộp «Bạn chắc muốn xoá căn?» nêu mã căn; phần Chủ nhà của căn có chủ đã xoá đọc «Xoá theo yêu cầu», không số, không nút «Hiện số»; hộp sửa chủ nhà có «Thôi / Lưu» ở đáy và giữ hình của hộp sửa liên hệ ở màn Liên hệ; ở bản tối các chữ đỏ và chữ phụ vẫn đọc rõ trên nền; chữ không tràn khỏi ô và không bị chặt giữa từ («bị cắt» theo nghĩa của lien-he-tren-luoi E9U: phần dưới lớp phủ hay ngoài tầm cuộn không tính)?\"",
       "executor": "ui-check",
+      "ref": "config:executors.ui-check",
       "expectedExit": 0,
       "steps": [
-        "Run SHOTS_DIR=.acceptance-runs/sua-go-xoa-du-lieu/e10u npx playwright test tests/e2e/sua-go-xoa-du-lieu.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E10U-<state>-<360|1440>.png there, outside the signed record, for the states hop-xoa-ten-so, hop-xoa-ten-so-toi (dark), loi-ngay, menu-ho-so-mo (the record-head «…» open), hop-xoa-can, chu-nha-da-xoa, hop-sua-chu-nha; the main loop copies the frames into _acceptance/sua-go-xoa-du-lieu/evidence/ with the evidence package.",
+        "Run DATABASE_URL= SHOTS_DIR=.acceptance-runs/sua-go-xoa-du-lieu/e10u npx playwright test tests/e2e/sua-go-xoa-du-lieu.spec.ts --grep \"ảnh cổng\" (the sample company, no database); it saves E10U-<state>-<360|1440>.png there, outside the signed record, for the states hop-xoa-ten-so, hop-xoa-ten-so-toi (dark), loi-ngay, menu-ho-so-mo (the record-head «…» open), hop-xoa-can, chu-nha-da-xoa, hop-sua-chu-nha; the main loop copies the frames into _acceptance/sua-go-xoa-du-lieu/evidence/ with the evidence package.",
         "Open the frames of 360 and 1440 for each state and answer every point of the question with yes or no, naming the frame."
       ],
       "paths": [
@@ -381,6 +382,7 @@
       "cmd": "DATABASE_URL= make e2e",
       "expected": "\"exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Liên hệ với hộp «Xoá tên và số» và hồ sơ căn với mục «Xoá căn»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0.\"",
       "executor": "script",
+      "ref": "config:executors.script.e2e",
       "expectedExit": 0,
       "evidence_required": [
         "run_id",
@@ -389,8 +391,7 @@
         "verified_at",
         "output"
       ],
-      "longRunning": 50,
-      "refKhongNguon": true
+      "longRunning": 50
     }
   ],
   "devServerUrl": "http://127.0.0.1:3470",
@@ -406,8 +407,8 @@
   "templatePath": "/Users/manh-macmini/.claude/plugins/cache/delivery-loop/acceptance-gate/3.8.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/jovial-carson-ee4455/_acceptance/sua-go-xoa-du-lieu/contract.md",
-  "invokedAt": "2026-12-15T07:07:34Z",
-  "invokedSha": "633e88a8f13eb9b3f6cae6922c11aef28b212d22",
+  "invokedAt": "2026-12-15T10:55:33Z",
+  "invokedSha": "2e4b3d5195a17d3809871478469a35ce0ee55cec",
   "vungVat": [
     "DESIGN.md",
     "_acceptance/sua-go-xoa-du-lieu/card-plain.json",
@@ -874,20 +875,23 @@
     "tests/vong-doi-thao-tac.test.ts"
   ],
   "coEvalPaths": true,
-  "evalsHash": "04a7f39af3942eb30d879820fad93b1fb10c866ab5e1cada25204209ef6eadfd",
-  "runBaseline": false,
-  "carriedAnalyst": {
-    "fromRound": 2,
-    "nonDiscriminating": [
-      {
-        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
-        "evals": [
-          "E14"
-        ]
-      }
-    ]
-  },
+  "evalsHash": "2019a4adf6e79f01e8b4cd69346d5990ee8c4c5da7a5e62a76568069af7dd53f",
+  "runBaseline": true,
   "carriedEvals": [
+    {
+      "id": "E6",
+      "runId": "minted-sua-go-xoa-du-lieu-E6-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-15T07:07:34Z",
+      "cmd": "bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E6"
+    },
+    {
+      "id": "E10",
+      "runId": "minted-sua-go-xoa-du-lieu-E10-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-15T07:07:34Z",
+      "cmd": "bash _acceptance/sua-go-xoa-du-lieu/rang/chay.sh E10"
+    },
     {
       "id": "E11",
       "runId": "minted-sua-go-xoa-du-lieu-E11-r1",
@@ -911,6 +915,16 @@
     }
   ],
   "carriedFindings": [
+    {
+      "file": "tests/db/sua-go-xoa-du-lieu.db.test.ts",
+      "title": "Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là QUAN HỆ): ca «bản cũ: 409 conflict nêu người lưu sau cùng» chỉ kiểm `body.by.length > 0`",
+      "severity": "medium",
+      "plain": "Khi hai người cùng sửa một liên hệ, hộp báo xung đột có thể nêu sai tên người vừa lưu mà bài kiểm tra vẫn không bắt được. Người dùng chỉ thấy tên không đúng trong thông báo, dữ liệu không mất.",
+      "can_cu": "Hậu quả nhẹ vì chỉ lệch tên trong một thông báo, không mất hay lộ dữ liệu, và người dùng tải lại là thấy đúng; việc siết phép đo có thể làm sau với chi phí thấp.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": true
+    },
     {
       "file": "src/modules/contacts/contacts-http.test.ts",
       "title": "Hình dạng 2 (fixture viết tay theo đúng khuôn bên đọc): lời hứa «gộp không đóng liên kết của căn đã xoá» chỉ đo trên DB giả đã trả sẵn kết quả đã lọc",
@@ -959,7 +973,7 @@
       "can_cu": "Không mất hay lộ dữ liệu và người dùng tự gỡ được bằng cách tải lại trang; chỉ gây phiền toái ở tình huống hiếm.",
       "proposal": "known-limits",
       "fromRound": 1,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "src/modules/listings/ui/record-parts/more.tsx",
@@ -1079,7 +1093,7 @@
       "can_cu": "Là điểm yếu của bài kiểm tra, quyền thật được chặn ở lớp API và dữ liệu; sửa rẻ.",
       "proposal": "known-limits",
       "fromRound": 1,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "src/modules/contacts/ui/erase-item.test.tsx",
@@ -1093,21 +1107,19 @@
     }
   ],
   "deltaFiles": [
+    "_acceptance/sua-go-xoa-du-lieu/card.html",
+    "_acceptance/sua-go-xoa-du-lieu/evals.yaml",
     "_acceptance/sua-go-xoa-du-lieu/s4-args.json",
-    "src/modules/contacts/ui/contacts-door.test.ts",
-    "src/modules/contacts/ui/contacts-door.ts",
-    "tests/db/sua-go-xoa-du-lieu.db.test.ts",
-    "tests/e2e/lien-he.spec.ts",
-    "tests/e2e/sua-go-xoa-du-lieu.spec.ts"
+    "tests/db/sua-go-xoa-du-lieu.db.test.ts"
   ],
   "thuocChup": {
-    "sha": "633e88a8f13eb9b3f6cae6922c11aef28b212d22",
+    "sha": "2e4b3d5195a17d3809871478469a35ce0ee55cec",
     "n": 643,
-    "digest": "e045f7bd91edb95becd4d674afaf16dff4add51078eed7e1162b7bc3a54dbfe3",
+    "digest": "ba639625ce1077feab0759d65c3845b1b04cff2eec55baf66bfa63eedd70d1fa",
     "tep": {
       "_acceptance/config.yaml": "77e0ae28b89fc48f37d51aef7563adb5819b755925cba1373dbf2baca5378d33",
       "_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt": "ce9ee4e6cc1dcd8ebf795d1cc442b9a8277e8740bbf31d2b927a83342a140145",
-      "_acceptance/sua-go-xoa-du-lieu/evals.yaml": "04a7f39af3942eb30d879820fad93b1fb10c866ab5e1cada25204209ef6eadfd",
+      "_acceptance/sua-go-xoa-du-lieu/evals.yaml": "2019a4adf6e79f01e8b4cd69346d5990ee8c4c5da7a5e62a76568069af7dd53f",
       "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh": "8d7608868dfae182d8632c362688fab8ceec077e3f59ee0f4e09216be7929c93",
       "_acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs": "6ff42566b2a2615b2a8d3056eff06c213a7c1ab44dbca7acbbc59245281d4896",
       "src/app/(app)/settings/handover/handover-screen.test.tsx": "d31bd9deb1c83a1fc95f7257fe4efeb67c284181635bf88298b4335fe6ddb577",
@@ -1351,7 +1363,7 @@
       "tests/db/sao-luu.db.test.ts": "ed647c8918910f13b73fa32cc11a4df6653f0880101fa0af8f0b0046b71ce131",
       "tests/db/so-chu-nha.db.test.ts": "d2830df66bec58bb09d88925aff949636e73f99b868b4ad253211a1d2844720f",
       "tests/db/sua-ca-ho-so.db.test.ts": "fa6a4abf7e892cf84d7c2a49853fe64baa06414bc598b6bb41c127859e554bec",
-      "tests/db/sua-go-xoa-du-lieu.db.test.ts": "965ff1b30b57b04316be3fbfe3a8927fffe984b661fd32abcdd0b26092ae1df6",
+      "tests/db/sua-go-xoa-du-lieu.db.test.ts": "ea1076013b04f576ef5569d8f975119be737cd69b97dfafe9e35f2c6b023be4f",
       "tests/db/them-can-anh-theo-tin.db.test.ts": "57495f2892fff5e95a17ac621158562177f1c83800c17e4c3201ba02f84a138f",
       "tests/db/them-can-tren-luoi.db.test.ts": "c2c21fb753975827a2015dfdfdbae635a4ca6d7089430a286420eb828509c208",
       "tests/db/them-can.db.test.ts": "36c057eb30d4a1e8147873afd8fb45881bdb28b1d65ed903b55fc311a4bd9038",
@@ -1751,7 +1763,7 @@
     }
   },
   "cayChup": {
-    "sha": "633e88a8f13eb9b3f6cae6922c11aef28b212d22",
+    "sha": "2e4b3d5195a17d3809871478469a35ce0ee55cec",
     "ban": {},
     "chuaTheoDoi": []
   }

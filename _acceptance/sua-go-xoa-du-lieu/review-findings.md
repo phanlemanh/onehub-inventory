@@ -1,14 +1,42 @@
-# Review findings: sua-go-xoa-du-lieu (round 3)
+# Review findings: sua-go-xoa-du-lieu (round 4)
 
 ## Trong hợp đồng
 
-Không có finding nào.
+- **E12 «sàn khác» does not run the cross-company HTTP calls and direct updates that evals.yaml declares (SP-1)** — `tests/db/sua-go-xoa-du-lieu.db.test.ts:400` · medium · AC: AC-4
+  E12 in _acceptance/sua-go-xoa-du-lieu/evals.yaml, with AC-4 and AC-9, says a person of company B calling …/erase with L's id and DELETE with X2's id gets 404, and that `update erased_at` / `update removed_at` on A's rows changes 0 rows. The two «sàn khác» cases that `chay.sh E12` selects (lines 400-408 and 1104-1109) only call the SQL functions app.erase_contact and app.remove_listing and expect `not-found`. Neither goes through the real handlers (`contactsAs("TL", w.B).erase`, `removerAs("TL", w.B)`), and neither issues a direct UPDATE from a session of B against a row of A. db/tests/cach-ly.sql cases 43 and 44 have the same gap: B only calls the functions, and the direct updates there run inside company A. The 404 mapping is measured only with a stand-in database in erase.test.ts and remove.test.ts. E12 can therefore be green while part of its company-isolation claim was never run. This is a gap in the measure; I found no isolation defect in the code.
+- **E5 «dấu vết» declares a check of admin_events that no test in its command performs** — `tests/db/sua-go-xoa-du-lieu.db.test.ts:1273` · medium · AC: AC-5
+  AC-5 and the E5 entry in evals.yaml say the company's `admin_events` gains no row carrying the erased name or number. The string `admin_events` appears in none of the three files `chay.sh E5` runs: src/modules/contacts/erase.test.ts, tests/db/sua-go-xoa-du-lieu.db.test.ts and tests/e2e-db/sua-go-xoa-du-lieu.spec.ts. The «dấu vết» database case scans only the text columns of `contacts`, through textOf. A later change that copies the old name or number into the admin log would leave E5 green. This is a personal-data promise without a measure. The current erase path does not appear to write to that table.
+- **Hình dạng 4 (assertion âm tính một mình, không ghim thông điệp): «khoá sau khi xoá: sửa thẳng bị từ chối» xanh cả khi bỏ nhánh khoá liên hệ đã xoá** — `tests/db/sua-go-xoa-du-lieu.db.test.ts:290` · medium · AC: AC-3
+  Dòng 281-294: với L và M đã xoá, ca nhận một trong hai kết quả: `if (typeof r === "string") expect(r).toBe("42501"); else expect(r.rowCount).toBe(0)`, cộng digest không đổi. Eval E3 và contract AC-3 hứa câu sửa thẳng «bị trigger từ chối (42501)», chiều đỏ là «bỏ nhánh khoá trong contact_change_guard cho 'erased contact edited again'». Liên hệ đã xoá luôn có removed_at (ràng buộc contacts_erased_is_removed, migration 044), còn luật contacts_update_by_permission (migration 028, dòng 255-256) có `using (removed_at is null ...)`. Vì vậy câu update dưới vai API luôn đổi 0 dòng, không bao giờ tới trigger. Bỏ nhánh `if old.erased_at is not null` của contact_change_guard thì ca vẫn xanh; nhánh ấy không được ca này đo. Ca cũng không có đối chứng dương (cùng câu update tên trên liên hệ N chưa xoá đổi được 1 dòng), và chỉ thử full_name, trong khi E3 ghi «full_name hay phones». rang/pha-thu.mjs không có cặp phá nào cho nhánh này. Ca cach-ly 43 (lien-he-da-xoa) cũng chỉ kiểm row_count = 0.
+- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): «sàn khác» của E12 chỉ gọi hàm SQL, thiếu lớp API 404 và lớp sửa thẳng dấu xoá** — `tests/db/sua-go-xoa-du-lieu.db.test.ts:400` · medium · AC: AC-9
+  E12 trong evals.yaml tuyên cho tests/db «sàn khác»: người sàn B gọi …/erase với mã L và DELETE với mã X2 của sàn A «nhận 404», và «update erased_at, removed_at trên dòng của A đổi 0 dòng». Tức là 2 đối tượng × 2 lớp (API, câu dưới vai API). Hai ca thật (dòng 400-409 và 1104-1109) chỉ gọi `erase("TL", w.B, L, ...)` và `removeListing("TL", w.B, X)`, là hai helper chạy thẳng `select * from app.erase_contact / app.remove_listing`, rồi assert `code: "not-found"`. Không ca nào dựng contactsAs("TL", w.B).erase hay removerAs("TL", w.B) với mã của A để đo 404. Không ca nào chạy `update contacts set erased_at` hay `update listings set removed_at` từ phiên sàn B lên dòng của A. Hai ca khác mà bộ lọc -t "sàn khác" của chay.sh E12 bắt được (tra số liên hệ đã gỡ, căn đã gửi) đo việc khác. Cả bốn ô đã tuyên không có assert riêng và không có bảng viết trước, nên E12 xanh không chứng minh được điều nó ghi. Phần hàm SQL thì đã đo.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là QUAN HỆ): ca «bản cũ: 409 conflict nêu người lưu sau cùng» chỉ kiểm `body.by.length > 0`**
+- **Eval `paths` match only migration 044; migration 045 of the same row is outside every eval's paths**
+  Người dùng thấy gì: Nếu sau này chỉ sửa một phần của cơ sở dữ liệu thì kết quả kiểm cũ có thể được giữ lại là xanh dù chưa kiểm lại. Người dùng cuối không thấy gì ngay, chỉ rủi ro lỗi lọt qua kiểm.
+  Căn cứ: Hiện chưa gây sai kết quả nào và chỉ xảy ra nếu có thay đổi sau này; ghi lại để người sửa sau biết là đủ, sửa rất rẻ khi cần.
+  file: `_acceptance/sua-go-xoa-du-lieu/evals.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **No eval's `paths` covers migration 045, so a later change to it can keep stale green results without a warning**
+  Người dùng thấy gì: Một thay đổi về sau ở phần tra liên hệ đã gỡ hoặc khoá căn đã xoá có thể không bị kiểm lại, nên lỗi có thể lọt mà không ai biết. Hôm nay chưa có gì sai.
+  Căn cứ: Không ảnh hưởng người dùng ở vòng này và không mất dữ liệu; chỉ là lưới an toàn cho lần sửa sau, nên ghi hạn chế đã biết.
+  file: `_acceptance/sua-go-xoa-du-lieu/evals.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (lời hứa là QUAN HỆ «by = người lưu sau cùng», phép đo không tách được khỏi người phụ trách): ca «bản cũ: 409 conflict»**
+  Người dùng thấy gì: Khi hai người sửa cùng lúc, hộp báo xung đột có thể nêu tên người phụ trách thay vì người vừa lưu mà kiểm tra vẫn không phát hiện. Người dùng chỉ thấy sai tên trong thông báo.
+  Căn cứ: Hậu quả nhẹ: chỉ sai tên trong một thông báo, không mất hay lộ dữ liệu, và người dùng vẫn biết có người vừa sửa nên tải lại được.
+  file: `tests/db/sua-go-xoa-du-lieu.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là QUAN HỆ): ca «bản cũ: 409 conflict nêu người lưu sau cùng» chỉ kiểm `body.by.length > 0` (r3 · tệp đã đổi)**
   Người dùng thấy gì: Khi hai người cùng sửa một liên hệ, hộp báo xung đột có thể nêu sai tên người vừa lưu mà bài kiểm tra vẫn không bắt được. Người dùng chỉ thấy tên không đúng trong thông báo, dữ liệu không mất.
   Căn cứ: Hậu quả nhẹ vì chỉ lệch tên trong một thông báo, không mất hay lộ dữ liệu, và người dùng tải lại là thấy đúng; việc siết phép đo có thể làm sau với chi phí thấp.
   file: `tests/db/sua-go-xoa-du-lieu.db.test.ts`
@@ -43,7 +71,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Erase conflict: the dialog keeps resending the stale version, so it conflicts every time until the page is reloaded (r1 · tệp đã đổi)**
+- **Erase conflict: the dialog keeps resending the stale version, so it conflicts every time until the page is reloaded (r1)**
   Người dùng thấy gì: Nếu một người khác vừa sửa liên hệ, Trưởng nhóm bấm xoá tên và số sẽ luôn báo xung đột cho đến khi tải lại trang.
   Căn cứ: Không mất hay lộ dữ liệu và người dùng tự gỡ được bằng cách tải lại trang; chỉ gây phiền toái ở tình huống hiếm.
   file: `src/modules/contacts/ui/contacts-door.ts`
@@ -127,7 +155,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 — e2e mẫu: ListAgent và BuyerAgent «không có mục xoá» có thể xanh mà không mở menu nào (r1 · tệp đã đổi)**
+- **Hình dạng 4 — e2e mẫu: ListAgent và BuyerAgent «không có mục xoá» có thể xanh mà không mở menu nào (r1)**
   Người dùng thấy gì: Bài kiểm tra việc ẩn mục xoá với Đầu chủ và Đầu khách có thể xanh mà thực tế chưa mở menu nào để xem.
   Căn cứ: Là điểm yếu của bài kiểm tra, quyền thật được chặn ở lớp API và dữ liệu; sửa rẻ.
   file: `tests/e2e/sua-go-xoa-du-lieu.spec.ts`
@@ -141,4 +169,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 2/7 lỗi rơi vào file không bộ đo nào phủ (_acceptance/sua-go-xoa-du-lieu/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
