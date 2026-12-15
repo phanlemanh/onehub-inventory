@@ -724,9 +724,11 @@ describe("căn đã xoá", () => {
     );
   });
 
-  it("R hết là chủ nhà căn đang dùng: trước khi xoá căn, người phụ trách R không thấy số", async () => {
+  it("R hết là chủ nhà căn đang dùng: trước khi xoá căn, người phụ trách R không thấy số, Trưởng nhóm thấy", async () => {
     const r = await as("BA", C, "select app.contact_phones($1) as p", [R]);
     expect(r).toMatchObject({ rows: [{ p: [] }] });
+    const lead = await as("TL", C, "select app.contact_phones($1) as p", [R]);
+    expect(lead).toMatchObject({ rows: [{ p: ["0900000017"] }] });
   });
 
   it("vai API đọc listings không thấy X2", async () => {
@@ -951,9 +953,11 @@ describe("căn đã xoá", () => {
     }
   });
 
-  it("R hết là chủ nhà căn đang dùng: người phụ trách R thấy và sửa được số", async () => {
-    const r = await as("BA", C, "select app.contact_phones($1) as p", [R]);
-    expect(r).toMatchObject({ rows: [{ p: ["0900000017"] }] });
+  it("R hết là chủ nhà căn đang dùng: người phụ trách R và Trưởng nhóm đọc được số theo quyền Liên hệ", async () => {
+    for (const who of ["BA", "TL"] as const) {
+      const r = await as(who, C, "select app.contact_phones($1) as p", [R]);
+      expect(r, who).toMatchObject({ rows: [{ p: ["0900000017"] }] });
+    }
   });
 
   it("R hết là chủ nhà căn đang dùng: lưới Liên hệ không còn X2 ở dòng R, và Trưởng nhóm xoá được R", async () => {

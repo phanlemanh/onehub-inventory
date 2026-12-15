@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts, inventory]
-status: implemented
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/sua-go-xoa-du-lieu/design.md
@@ -51,10 +51,10 @@ trước khi dựng.
   PATCH, `…/reveal`, `…/merge`, `…/erase` lần hai trên L, và sửa thẳng tên hay số của L hay M dưới vai API · Then theo Hỏi-8, trong cùng
   giao dịch dòng M cũng rỗng tên, số, email, ghi chú và mang `erased_at`; không dòng nào của `contacts` của sàn còn chứa
   «[Tên] Chủ 01», «[Tên] Chủ 02» hay chín số cuối của ba số; bốn lệnh trả 409 `erased` và không dòng nào đổi; câu sửa thẳng
-  bị trigger từ chối (42501); một bước hỏng giữa chừng thì không dòng nào đổi.
+  đổi 0 dòng dưới vai API (luật dòng không cho thấy dòng đã xoá) và bị trigger từ chối (42501) dưới vai chủ bảng; một bước hỏng giữa chừng thì không dòng nào đổi.
 - **AC-4 — Ai xoá được tên và số.** (cross-layer) Given L, và liên hệ N do K phụ trách · When P, Q, K, S, T mở «…» của L và
   N, gọi thẳng `…/erase`, và đặt `erased_at` dưới vai API · Then chỉ T thấy «Xoá tên và số» và làm được; bốn người còn lại
-  không có mục, API trả 403, câu dưới vai API bị từ chối, không dòng nào đổi — ma trận 5 người × 2 liên hệ × 3 lớp viết
+  không có mục, API trả 403, câu dưới vai API không đổi được dòng nào — ma trận 5 người × 2 liên hệ × 3 lớp viết
   trước; B (sàn khác) gọi `…/erase` với mã L nhận 404 và đọc `contacts` không thấy L; `eraseContactPersonalData` thành
   `live` trong `ontology/actions.yaml` với cửa API và cửa cơ sở dữ liệu, bản chép `app.permissions` khớp từng ô.
 - **AC-5 — Dấu vết của lần xoá không mang dữ liệu đã xoá.** (cross-layer) Given lần xoá của AC-1 · When đọc dòng L, câu trả
@@ -73,12 +73,13 @@ trước khi dựng.
 - **AC-8 — Căn đã xoá không còn ở đâu trong sản phẩm.** (cross-layer) Given X2 đã xoá, có ảnh, một việc lịch sử, một chủ nhà
   là liên hệ R chỉ làm chủ X2 · When mọi vai đọc Bảng hàng, Hôm nay, tìm căn theo mã, chọn căn để gửi, hồ sơ, ảnh, lịch sử,
   chủ nhà của X2, và đọc `listings` dưới vai API · Then không lối nào trả X2: danh sách không có dòng, lệnh theo mã trả 404,
-  câu dưới vai API trả 0 dòng (ẩn ở luật đọc, theo Hỏi-9); R thôi là «chủ nhà của căn đang dùng» nên «Xoá liên hệ» R được; dòng ảnh, lịch sử, chủ nhà
-  của X2 còn nguyên trong bảng.
+  câu dưới vai API trả 0 dòng (ẩn ở luật đọc, theo Hỏi-9); R thôi là «chủ nhà của căn đang dùng» nên «Xoá liên hệ» R được;
+  người từng giữ X2 không còn đọc được số của R, còn Trưởng nhóm và người phụ trách R đọc được số ấy theo quyền Liên hệ;
+  dòng ảnh, lịch sử, chủ nhà của X2 còn nguyên trong bảng.
 - **AC-9 — Ai xoá được căn, căn nào xoá được.** (cross-layer) Given căn của P, của Q, căn chưa ai giữ, căn Đã bán, căn đã
   nằm trong link đã gửi · When P, Q, K, S, T mở «…» của từng căn, gọi thẳng DELETE, và đặt `removed_at` dưới vai API ·
-  Then P xoá được căn mình giữ, T xoá được mọi căn được phép xoá; Q, K, S không có mục, API 403, câu dưới vai API bị từ
-  chối; căn bị chặn theo Hỏi-5 không có mục, DELETE trả 409 kèm lý do — ma trận viết trước; B (sàn khác) nhận 404;
+  Then P và Q mỗi người xoá được căn mình giữ, T xoá được mọi căn được phép xoá; ngoài ra (căn người khác giữ hay chưa ai
+  giữ với P, Q; mọi căn với K, S) không có mục, API 403; câu dưới vai API không đổi được dòng nào; căn bị chặn theo Hỏi-5 không có mục, DELETE trả 409 kèm lý do — ma trận viết trước; B (sàn khác) nhận 404;
   `removeListing` thành `live` với cửa API và cửa cơ sở dữ liệu, bản chép khớp; ô `go` của `Listing` và `xoa_du_lieu_ca_nhan`
   của `Contact` thôi trỏ hàng 18b.
 - **AC-10 — Màn ở bốn khổ, sáng và tối.** Given sàn mẫu · When mở các trạng thái `ST-contacts-erase-confirm`,
@@ -123,7 +124,7 @@ Ngưỡng của ô cơ hội do máy đề xuất, chờ chủ kho ở Cổng Đ
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
 | contacts | chặn — không «Xoá tên và số» (AC-4) | chặn — không «Xoá tên và số» (AC-4) | được — «Xoá tên và số» mọi liên hệ (AC-1–AC-5) | chặn — «Không đủ quyền» (không đổi) |
-| inventory | được — «Xoá căn» căn mình giữ (AC-7, AC-9); «Sửa» chủ nhà theo Hỏi-6 (AC-6) | chặn — không «Xoá căn» (AC-9) | được — «Xoá căn» mọi căn được phép xoá; «Sửa» chủ nhà (AC-6, AC-9) | chặn — không có hồ sơ căn (không đổi) |
+| inventory | được — «Xoá căn» căn mình giữ (AC-7, AC-9); «Sửa» chủ nhà theo Hỏi-6 (AC-6) | chặn — không «Xoá căn» (AC-9) | được — «Xoá căn» mọi căn được phép xoá; «Sửa» chủ nhà (AC-6, AC-9) | chặn — xem được hồ sơ căn, không «Xoá căn» (AC-9) |
 
 ## Out of scope
 
