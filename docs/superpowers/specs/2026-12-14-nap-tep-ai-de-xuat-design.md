@@ -110,6 +110,30 @@ Không đổi cách học: lựa chọn của người (kể cả lựa chọn �
 - Vùng tệp trùng PR #310 (`column-mapping.tsx`, `import-wizard.tsx`, `copy.ts`, `mark.ts`): mã bắt đầu sau khi #310 vào
   `main`.
 
+### Mô hình đe doạ của luật che số
+
+Thêm sau lượt chấm thứ tư (S4-r4): cùng lớp «số lọt qua luật che» xuất hiện bốn vòng, mỗi vòng một biến thể. Mục này nói
+luật che bắt «số» nào, để vòng sau biết một biến thể mới là lỗi hay là câu hỏi cho chủ kho.
+
+**Trong phạm vi.** Luật che (`src/modules/imports/redact.ts`) bắt:
+
+- mọi ký tự có giá trị một chữ số 0–9 theo Unicode: chữ số ASCII, toàn khổ, chữ số mũ và chữ số dưới, chữ số toán học
+  (in đậm, gạch đôi…), chữ số trong vòng tròn, chữ số thập phân của mọi hệ chữ (`\p{Nd}`), và mọi dạng NFKC đưa về một
+  chữ số;
+- mọi chuỗi ký tự không phải chữ cái hay chữ số nằm giữa các chữ số, dài bao nhiêu cũng được: khoảng trắng, xuống dòng
+  trong một ô, dấu chấm, gạch, ngoặc, emoji, ký tự vô hình.
+
+Luật đọc trọn dãy từ chữ số đầu tới chữ số cuối, bỏ mọi thứ ở giữa, rồi mới xếp loại điện thoại hay số tài khoản. Bài
+sinh có hạt cố định trong `tests/nap-tep-ai-de-xuat.test.ts` chứng đúng phần này, và chỉ phần này.
+
+**Ngoài phạm vi.** Luật che không bắt, và bài sinh không thử:
+
+- chữ cái giả số: «O» thay «0», «l» hay «I» thay «1»;
+- số đánh vần bằng chữ, như «không chín không không…», cách người Việt hay dùng để lách bộ lọc;
+- một số tách qua nhiều ô hay nhiều dòng của tệp.
+
+Một biến thể ngoài phạm vi không làm trượt lượt chấm; nó là câu hỏi cho chủ kho ở Cổng Bằng chứng.
+
 ## Đặc tả UX
 
 <!-- <<<UX-SPEC-TEMPLATE -->
