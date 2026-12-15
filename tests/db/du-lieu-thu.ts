@@ -15,6 +15,7 @@ import { sampleInventoryData } from "@/app/(app)/inventory-sample-data";
 import type { OwnerCallOutcome } from "@/generated/ontology";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { label } from "@/modules/company-config";
 import { addLabel, addPendingUnit, type RunAs } from "@/modules/company-config/store";
 import { buildSampleContacts, contactTypesOf, phoneList } from "@/modules/contacts";
 import { withCompany, type DbPool } from "@/modules/identity/with-company";
@@ -302,24 +303,43 @@ async function trialCompany(owner: Queryable): Promise<string> {
 }
 
 /**
- * Refuses, before any write, when a person the load writes as is locked in the trial company (row 18a: a locked
- * member's session sees no company, so row level security would stop the load halfway). The guide's section 13 locks
- * «[Tên] Đầu chủ thử»; unlocking them on the members screen makes the load run again.
+ * Refuses, before any write, when a person the load writes as is no longer as the load made them: locked in the trial
+ * company (row 18a: a locked member's session sees no company), or without a role the load writes with (the guide's
+ * section 11 changes a role). Row level security would otherwise stop the load halfway with a raw error. The load never
+ * undoes what the owner did while trying: it names the person and the screen that gives it back.
  */
-async function refuseLockedPeople(owner: Queryable, companyId: string): Promise<void> {
-  const emails = [
-    ...Object.values(TRIAL_PEOPLE).map((p) => p.email),
-    ...sampleKeepers(companyId).map((k) => k.email),
-  ];
-  const locked = await owner.query<{ name: string }>(
-    `select m.name from company_members m join identity.users u on u.id = m.user_id
-      where m.company_id = $1 and m.locked_at is not null and u.email = any($2::text[]) order by m.name`,
-    [companyId, emails],
+async function refuseChangedPeople(owner: Queryable, companyId: string): Promise<void> {
+  const needs = new Map<string, readonly Role[]>([
+    ...Object.values(TRIAL_PEOPLE).map((p) => [p.email, p.roles] as const),
+    ...sampleKeepers(companyId).map((k) => [k.email, ["ListAgent"] as const] as const),
+  ]);
+  const { rows } = await owner.query<{
+    email: string;
+    name: string;
+    roles: string[];
+    locked: boolean;
+  }>(
+    `select u.email, m.name, m.roles, m.locked_at is not null as locked
+       from company_members m join identity.users u on u.id = m.user_id
+      where m.company_id = $1 and u.email = any($2::text[]) order by m.name`,
+    [companyId, [...needs.keys()]],
   );
-  if (locked.rows.length)
+  const locked = rows.filter((r) => r.locked).map((r) => `«${r.name}»`);
+  if (locked.length)
     throw new Error(
-      `${locked.rows.map((r) => `«${r.name}»`).join(", ")} đang bị khoá ở ${TRIAL_COMPANY} — lệnh chưa ghi gì; ` +
+      `${locked.join(", ")} đang bị khoá ở ${TRIAL_COMPANY} — lệnh chưa ghi gì; ` +
         "mở khoá ở Cài đặt › Thành viên rồi chạy lại",
+    );
+  const lacking = rows.flatMap((r) => {
+    const missing = (needs.get(r.email) ?? []).filter((role) => !r.roles.includes(role));
+    return missing.length
+      ? [`«${r.name}» không còn vai ${missing.map((m) => label(m)).join(", ")}`]
+      : [];
+  });
+  if (lacking.length)
+    throw new Error(
+      `${lacking.join("; ")} ở ${TRIAL_COMPANY} — lệnh chưa ghi gì; ` +
+        "trả lại vai ở Cài đặt › Thành viên rồi chạy lại",
     );
 }
 
@@ -405,7 +425,7 @@ export async function loadTrialData(
   const keepers = new Map<string, string>();
   try {
     companyId = await trialCompany(owner);
-    await refuseLockedPeople(owner, companyId);
+    await refuseChangedPeople(owner, companyId);
     for (const [key, p] of Object.entries(TRIAL_PEOPLE) as [
       PersonKey,
       (typeof TRIAL_PEOPLE)[PersonKey],
@@ -455,10 +475,40 @@ export async function loadTrialData(
     }
   });
 
+  // What is already there, read by the team lead, who reads the whole company: the load writes only what is missing, and
+  // never leans on «on conflict» under row level security, which checks the new row before it looks for the old one
+  // (round 4: after the owner changed a person, a row that was already there still failed the check).
+  const have = await as("teamLead")(async (c) => {
+    const ids = async (sql: string, values: unknown[]) =>
+      new Set((await c.query(sql, [values])).rows.map((r) => String((r as { id: string }).id)));
+    return {
+      contacts: await ids(
+        "select id from contacts where id = any($1::uuid[])",
+        [...plan.sellers, ...plan.buyers].map((x) => x.id),
+      ),
+      owners: await ids(
+        "select id from listing_owners where id = any($1::uuid[])",
+        plan.owners.map((o) => o.id),
+      ),
+      called: await ids(
+        "select distinct listing_id as id from owner_calls where listing_id = any($1::uuid[])",
+        plan.calls.map((x) => x.listingId),
+      ),
+      links: await ids(
+        "select id from share_link where id = any($1::uuid[])",
+        plan.links.map((l) => l.id),
+      ),
+    };
+  });
+
   // Contacts, each written by the person it belongs to: sellers by the list agent, buyers by the buyer agent.
   const writeContacts = (key: PersonKey, rows: TrialContact[]) =>
     as(key)(async (c) => {
       for (const r of rows) {
+        if (have.contacts.has(r.id)) {
+          count("contacts", false);
+          continue;
+        }
         const res = await c.query(
           `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
            values ($1, $2, $3, $4, $5, $6, $7, $7) on conflict (id) do nothing returning id`,
@@ -473,6 +523,10 @@ export async function loadTrialData(
   // Owner links, as the team lead (addListingOwner over the whole company).
   await as("teamLead")(async (c) => {
     for (const o of plan.owners) {
+      if (have.owners.has(o.id)) {
+        count("owners", false);
+        continue;
+      }
       const res = await c.query(
         `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by)
          values ($1, $2, $3, $4, $5, $6) on conflict (id) do nothing returning id`,
@@ -484,16 +538,8 @@ export async function loadTrialData(
 
   // Calls, by the list agent who keeps each listing, through the one writer of calls (row 14a).
   await as("listAgent")(async (c) => {
-    const called = new Set(
-      (
-        await c.query(
-          "select distinct listing_id from owner_calls where listing_id = any($1::uuid[])",
-          [plan.calls.map((x) => x.listingId)],
-        )
-      ).rows.map((r) => (r as { listing_id: string }).listing_id),
-    );
     for (const [i, call] of plan.calls.entries()) {
-      if (called.has(call.listingId)) {
+      if (have.called.has(call.listingId)) {
         count("calls", false);
         continue;
       }
@@ -508,6 +554,10 @@ export async function loadTrialData(
   // Sent links, by the buyer agent who sent them.
   await as("buyerAgent")(async (c) => {
     for (const l of plan.links) {
+      if (have.links.has(l.id)) {
+        count("links", false);
+        continue;
+      }
       const res = await c.query(
         `insert into share_link (id, company_id, sender_id, recipient_name, code, sent_at, open_count, interest_count,
                                  last_opened_at)

@@ -19,6 +19,8 @@ import {
   type TrialPlan,
 } from "./db/du-lieu-thu";
 import { sampleKeepers } from "./db/can-mau";
+import { GUIDE_STEPS, STEPS_WAITING, writingLines } from "./db/du-lieu-thu-buoc";
+import { emailsIn, personalDataProblems, phonesIn } from "./db/du-lieu-thu-ca-nhan";
 import { writeTarget } from "../db/scripts/dich-ghi";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -52,22 +54,8 @@ const textsOf = (v: unknown): string[] =>
         ? Object.values(v).flatMap(textsOf)
         : [];
 
-const emailsIn = (s: string): string[] => s.match(/[^\s@,;()"']+@[^\s@,;()"']+/g) ?? [];
-
-/** Digit runs of a phone number's length, spaces and dots allowed between groups, never part of an id. */
-const phonesIn = (s: string): string[] =>
-  (s.match(/(?<![\w-])0[\d .]{8,13}\d(?![\w-])/g) ?? [])
-    .map((run) => run.replace(/\D/g, ""))
-    .filter((digits) => digits.length >= 10);
-
-/** What breaks the placeholder rule: an address off example.test, a number off 0900 000 0xx, a name without [Tên]. */
-const personalDataProblems = (texts: readonly string[], names: readonly string[]): string[] => [
-  ...texts.flatMap(emailsIn).filter((e) => !/@example\.test$/.test(e)),
-  ...texts.flatMap(phonesIn).filter((n) => !/^09000000\d\d$/.test(n)),
-  ...names.filter((n) => !/^\[Tên\]/.test(n)),
-];
-
-/** Every string the load writes or prints for a plan: its rows, the trial people and the sample keepers. */
+/** Every string the plan holds: its rows, the trial people and the sample keepers. What the load writes besides is read
+ * back from the database (tests/db/du-lieu-thu.db.test.ts, «every text the load wrote»). */
 const everythingOf = (p: TrialPlan): string[] => [
   ...textsOf(p),
   ...textsOf(TRIAL_PEOPLE),
@@ -361,5 +349,32 @@ describe("the guide's table of counts", () => {
   it("reads a changed number, so a guide that drifts from the plan fails", () => {
     const guide = readFileSync(GUIDE_PATH, "utf8").replace(/^(\| Hàng\s+\| )90 /m, "$191 ");
     expect(guideCounts(guide).listings).toBe(91);
+  });
+});
+
+describe("the guide's writing steps", () => {
+  const lines = writingLines(readFileSync(GUIDE_PATH, "utf8"));
+
+  it("gives every step of the guide that writes a case of its own, or names the pull request it waits for", () => {
+    // Arrange, Act
+    const missing = lines.filter(
+      (l) =>
+        !STEPS_WAITING[l.section] &&
+        !GUIDE_STEPS.some((s) => s.section === l.section && l.line.includes(s.line)),
+    );
+
+    // Assert
+    expect(lines.length, "the guide's writing lines are read").toBeGreaterThanOrEqual(
+      GUIDE_STEPS.length,
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps no step the guide no longer has", () => {
+    const stale = GUIDE_STEPS.filter(
+      (s) => !lines.some((l) => l.section === s.section && l.line.includes(s.line)),
+    );
+
+    expect(stale).toEqual([]);
   });
 });

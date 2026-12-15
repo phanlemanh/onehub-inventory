@@ -20,6 +20,8 @@ import {
   planCounts,
   type Queryable,
 } from "./du-lieu-thu";
+import { personalDataProblems } from "./du-lieu-thu-ca-nhan";
+import { countsOf, schemaTablesOf, snapshotOf, writtenTextsOf } from "./du-lieu-thu-doc";
 import { scratchDb, type ScratchDb } from "./helpers";
 
 const OWNER_EMAIL = "chu-kho+thu@example.test";
@@ -54,26 +56,6 @@ const FORCED_NOT_COMPANY: Readonly<Record<string, string>> = {
   permissions: "app.permissions, the role permission table: shared, no company_id (migration 006)",
 };
 
-interface SchemaTable {
-  s: string;
-  t: string;
-  forced: boolean;
-  company: boolean;
-}
-
-/** The tables of the migrated schema, outside identity: forced row level security, and whether they have company_id. */
-async function schemaTablesOf(db: ScratchDb): Promise<SchemaTable[]> {
-  const { rows } = await db.owner.query<SchemaTable>(
-    `select n.nspname as s, c.relname as t, c.relforcerowsecurity as forced,
-            exists (select 1 from pg_attribute a
-                     where a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped) as company
-       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where c.relkind in ('r', 'p') and n.nspname not in ('pg_catalog', 'information_schema', 'identity')
-      order by 2`,
-  );
-  return rows;
-}
-
 // A write anywhere in a statement — after a with clause, behind a schema, in quotes — names its table here.
 const WRITE = /\b(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?(?:"?\w+"?\.)?"?(\w+)"?/gi;
 
@@ -96,34 +78,6 @@ async function fresh(suffix: string) {
   open.push({ db, pool });
   return { db, pool };
 }
-
-/** One table's rows of a company: how many, and a hash of every row's whole text, so an edited cell shows. */
-interface TableShot {
-  n: number;
-  h: string;
-}
-
-/**
- * What a company holds, read by the owner: its own row in companies, and every table of the schema that has
- * company_id (read from the catalog, not a list by hand), each as a count and a hash of the rows' contents.
- */
-async function snapshotOf(db: ScratchDb, companyId: string): Promise<Record<string, TableShot>> {
-  const shot = async (from: string, where: string): Promise<TableShot> => {
-    const r = await db.owner.query<{ n: string; h: string | null }>(
-      `select count(*) as n, md5(string_agg(x::text, E'\\n' order by x::text)) as h from ${from} x where ${where}`,
-      [companyId],
-    );
-    return { n: Number(r.rows[0]!.n), h: r.rows[0]!.h ?? "" };
-  };
-  const out: Record<string, TableShot> = { companies: await shot("public.companies", "x.id = $1") };
-  for (const { s: schema, t } of (await schemaTablesOf(db)).filter((x) => x.company))
-    out[`${schema}.${t}`] = await shot(`"${schema}"."${t}"`, "x.company_id = $1");
-  return out;
-}
-
-/** The row counts of a snapshot, table by table. */
-const countsOf = (shot: Record<string, TableShot>): Record<string, number> =>
-  Object.fromEntries(Object.entries(shot).map(([t, v]) => [t, v.n]));
 
 describe("loadTrialData", () => {
   it("loads every planned row once, through the door, and a second run adds nothing", async () => {
@@ -182,6 +136,51 @@ describe("loadTrialData", () => {
     await lockListAgent(null);
     const again = await loadTrialData(db.owner, pool, { ownerEmail: null });
     for (const k of TRIAL_KINDS) expect(again.added[k], k).toBe(0);
+  });
+
+  it("writes only placeholder names, numbers and addresses in every text it leaves in the database", async () => {
+    // Arrange
+    const { db, pool } = await fresh("ca_nhan");
+    const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: OWNER_EMAIL });
+
+    // Act: what the load wrote, read back from every company table — not the plan (round 4: the loader writes call
+    // notes, «[Tên] Chủ kho», labels and pending codes the plan never holds)
+    const written = await writtenTextsOf(db, companyId);
+
+    // Assert
+    expect(
+      personalDataProblems(
+        written.rows,
+        written.names.map((n) => n.value),
+        [OWNER_EMAIL],
+      ),
+    ).toEqual([]);
+    expect(written.tables, "every company table of the catalog is read").toBeGreaterThanOrEqual(10);
+    expect(
+      written.rows.filter(
+        (r) => r.startsWith("public.owner_calls: ") && r.includes("[Tên] chủ nhà"),
+      ),
+      "the call notes the loader builds are read",
+    ).not.toEqual([]);
+    expect(
+      written.names.map((n) => n.value),
+      "name columns are read",
+    ).toContain("[Tên] Chủ kho");
+
+    // Positive control: a name, a number and an address off the rule, put in one call note, are all caught
+    await db.owner.query(
+      `update owner_calls set note = 'Nguyễn Văn Mẫu dặn gọi 0911 222 333 hoặc mau@that.vn'
+        where ctid = (select ctid from owner_calls where company_id = $1 limit 1)`,
+      [companyId],
+    );
+    const planted = await writtenTextsOf(db, companyId);
+    expect(
+      personalDataProblems(
+        planted.rows,
+        planted.names.map((n) => n.value),
+        [OWNER_EMAIL],
+      ),
+    ).toEqual(["mau@that.vn", "0911222333", "Nguyễn Văn Mẫu"]);
   });
 
   it("leaves another company of the database exactly as it was", async () => {

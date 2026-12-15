@@ -10,9 +10,24 @@ echo "repo root $(pwd)"
 NHOM="kho nap cach-ly moi-vao ke-hoach ca-nhan chu-kho mau-cu cach-dung chi-ban-thu huong-dan ma-ngau-nhien"
 GUIDE=docs/van-hanh/du-lieu-thu.md
 lane() { DB_LANE="${DB_LANE:-dlt}" DB_PORT="${DB_PORT:-5620}" "$@"; }
-vdb() { lane npx vitest run -c vitest.db.config.ts tests/db/du-lieu-thu.db.test.ts -t "$1" --reporter=verbose; }
-vunit() { npx vitest run tests/du-lieu-thu.test.ts -t "$1" --coverage.enabled=false --reporter=verbose; }
 do_() { echo "DO $*" >&2; exit 1; }
+# Every test run of this file goes through counted: it prints the output, fails on a failed case, and fails unless exactly
+# <n> cases passed — a name filter that matches nothing passes with zero cases, so a bare exit code proves nothing (round 4).
+counted() {
+  local n="$1" what="$2"; shift 2
+  local out
+  out="$("$@" 2>&1)" || { echo "$out"; do_ "$what: a case failed"; }
+  echo "$out"
+  [ "$n" -gt 0 ] || do_ "$what: a run must expect at least one case"
+  echo "$out" | grep -Eq "Tests +$n passed" || do_ "$what: expected $n passing cases, the run says: $(echo "$out" | grep -E 'Tests ' | tail -1)"
+}
+vdb() { counted "$1" "$2" lane npx vitest run -c vitest.db.config.ts "$3" -t "$4" --reporter=verbose; }
+vunit() { counted "$1" "$2" npx vitest run tests/du-lieu-thu.test.ts -t "$3" --coverage.enabled=false --reporter=verbose; }
+DBT=tests/db/du-lieu-thu.db.test.ts
+STEPS=tests/db/du-lieu-thu-buoc.db.test.ts
+# No test run in this file goes around counted: every vitest call sits in the three helpers above (round 4, L3 sweep).
+stray="$(grep -n 'vitest run' "$0" | grep -v 'counted ' | grep -v 'grep -n' || true)"
+[ -z "$stray" ] || do_ "a test run skips the case count: $stray"
 
 # The eight lines a dry run prints, in order.
 EXPECTED_COUNTS='  thành viên: 11
@@ -52,44 +67,41 @@ case "${1:-}" in
   # AC-2: two loads into a migrated database.
   nap)
     # Read back from the database, not the loader's counters; a locked trial person is refused before any write (round 3).
-    out="$(vdb "loads every planned row once|trial person is locked" 2>&1)" || { echo "$out"; do_ "nap: a case failed"; }
-    echo "$out"
-    echo "$out" | grep -q "Tests  2 passed" || do_ "nap: not both cases ran"
+    vdb 2 nap "$DBT" "loads every planned row once|trial person is locked"
+    # After every step of the guide that writes, the load runs again or refuses before any write, saying how to undo the
+    # step (round 4: a changed role ended in a raw row level security error). The list of steps is held to the guide.
+    vdb 24 nap "$STEPS" "running the load again after each writing step"
+    vunit 2 nap "guide's writing steps"
+    echo "nap: read back from the database; every writing step of the guide, then a load that runs or refuses before writing"
     ;;
   # AC-3 (SP-1): another company untouched; each role reads its rows under row level security.
   # The table owner's connection is watched: it never writes a company table.
   cach-ly)
-    out="$(vdb "leaves another company|row level security|never writes a company table|with clause" 2>&1)" ||
-      { echo "$out"; do_ "cach-ly: a case failed"; }
-    echo "$out"
-    echo "$out" | grep -q "Tests  4 passed" || do_ "cach-ly: not all four cases ran"
+    vdb 4 cach-ly "$DBT" "leaves another company|row level security|never writes a company table|with clause"
     ;;
   # AC-5: a member newly invited to each role reads what the guide promises.
   moi-vao)
     # The counts come from the guide's own table, and that table matches the plan kind by kind (round 3).
-    out="$(vdb "newly invited to each role" 2>&1)" || { echo "$out"; do_ "moi-vao: the database case failed"; }
-    echo "$out"
-    echo "$out" | grep -q "Tests  1 passed" || do_ "moi-vao: the database case did not run"
-    out="$(vunit "guide's table of counts" 2>&1)" || { echo "$out"; do_ "moi-vao: the guide and the plan disagree"; }
-    echo "$out"
-    echo "$out" | grep -q "Tests  2 passed" || do_ "moi-vao: not both guide cases ran"
+    vdb 1 moi-vao "$DBT" "newly invited to each role"
+    vunit 2 moi-vao "guide's table of counts"
     echo "moi-vao: newly invited members read the guide's numbers, and the guide's numbers are the plan's"
     ;;
   # AC-4: the plan is deterministic, kept to one company, and covers every state, side, outcome and link.
-  ke-hoach) vunit "same on every run|another company none|into the one company|every listing state|counts every kind|link codes" ;;
-  # AC-5: placeholder names, numbers and addresses only.
+  ke-hoach) vunit 6 ke-hoach "same on every run|another company none|into the one company|every listing state|counts every kind|link codes" ;;
+  # AC-4: placeholder names, numbers and addresses only, in the plan and in what the load wrote.
   ca-nhan)
-    out="$(vunit "placeholder" 2>&1)" || { echo "$out"; do_ "ca-nhan: a case failed"; }
-    echo "$out"
-    echo "$out" | grep -q "Tests  2 passed" || do_ "ca-nhan: not both cases ran"
+    vunit 2 ca-nhan "placeholder"
+    # What the load wrote, read back from every company table: the plan alone misses the text the loader builds (round 4).
+    vdb 1 ca-nhan "$DBT" "every text it leaves in the database"
+    echo "ca-nhan: the plan and every text the load left in the database keep to the placeholders"
     ;;
   # AC-6: the owner's address — the database case, then reading and masking it.
   chu-kho)
-    vdb "owner's address"
-    vunit "the owner's address"
+    vdb 2 chu-kho "$DBT" "owner's address"
+    vunit 2 chu-kho "the owner's address"
     ;;
   # AC-7: the dev sample loader after sampleKeepers was split out of tests/db/can-mau.ts.
-  mau-cu) lane npx vitest run -c vitest.db.config.ts tests/db/nap-mau-dev.db.test.ts --reporter=verbose ;;
+  mau-cu) counted 3 mau-cu lane npx vitest run -c vitest.db.config.ts tests/db/nap-mau-dev.db.test.ts --reporter=verbose ;;
 
   # AC-8: no mode refuses with the usage line; so does a database name of the wrong shape; an owner's address that is not
   # an address is refused too; so is a run that names both DB and MIGRATE_DATABASE_URL (two places to write), by the
@@ -149,7 +161,7 @@ case "${1:-}" in
     if printf '%s' "$out" | grep -qE 'ECONNREFUSED|ENOTFOUND|getaddrinfo|timeout'; then
       do_ "chi-ban-thu: the refused run tried to connect"
     fi
-    vunit "a hosted run"
+    vunit 3 chi-ban-thu "a hosted run"
     echo "chi-ban-thu: another project refused before connecting"
     ;;
 
@@ -165,9 +177,10 @@ case "${1:-}" in
     missing="$(printf '%s\n' "$report" | awk -F'\t' '$2 < 1 || $3 < 1 || $4 < 1 || $5 < 1 { print $1 }')"
     [ -z "$missing" ] || do_ "huong-dan: a section lacks role, screen, try or expect: $missing"
     sec() { awk -v h="$1" 'index($0, h) == 1 { on = 1; print; next } /^##/ { on = 0 } on' "$GUIDE"; }
-    # 14b (#306) and 18a (#315) are on main: their sections name the real screen and wait for nothing; 18b still waits.
-    if sec '### 7. ' | grep -q 'chờ PR'; then do_ "huong-dan: 14b still waits for a PR that is merged"; fi
-    if sec '### 13. ' | grep -q 'chờ PR'; then do_ "huong-dan: 18a still waits for a PR that is merged"; fi
+    # 14b (#306) and 18a (#315) are on main; only 18b (#316) still waits. The whole page is read, not two sections
+    # (round 4: a stale «Khi 18a gộp» sat in the sign-in part): every line that waits on a merge must name 18b or #316.
+    waiting="$(grep -nE '[Cc]hờ PR #[0-9]+|([Kk]hi|[Cc]hưa|[Ss]ẽ|[Đđ]ợi|[Cc]hờ)[^.]*gộp' "$GUIDE" | grep -vE '#316|18b' || true)"
+    [ -z "$waiting" ] || do_ "huong-dan: the guide still waits for a merged row: $waiting"
     sec '### 7. ' | grep -q '«So giá»' || do_ "huong-dan: 14b does not name the So giá tab"
     sec '### 13. ' | grep -q 'Trưởng nhóm bàn giao' || do_ "huong-dan: 18a does not give the handover to the team lead"
     sec '### 13. ' | grep -q 'mở khoá «\[Tên\] Đầu chủ thử»' || do_ "huong-dan: 18a does not unlock before a load again"
@@ -183,8 +196,7 @@ case "${1:-}" in
   # AC-11: every link code of the trial company is random, never worked out from an id (rule code-is-random), and the
   # count line proves the case ran: a name filter that matches nothing would pass with zero cases.
   ma-ngau-nhien)
-    out="$(vunit "link code random" 2>&1)" || { echo "$out"; do_ "ma-ngau-nhien: the random-code case failed"; }
-    echo "$out" | grep -q "Tests  1 passed" || { echo "$out"; do_ "ma-ngau-nhien: the random-code case did not run"; }
+    vunit 1 ma-ngau-nhien "link code random"
     echo "ma-ngau-nhien: every link code random"
     ;;
 

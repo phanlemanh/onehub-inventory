@@ -70,8 +70,8 @@ Bốn người mẫu `@example.test` không nhận được mã nên không đă
 - «[Tên] Trưởng nhóm thử» thêm hàng và gắn chủ nhà.
 - «[Tên] Quản trị thử» thêm phần tuỳ chỉnh của sàn.
 
-Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Khi 18a gộp, việc bàn giao hàng ở mục 13 sẽ chuyển hàng sang
-cho người ấy.
+Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Trưởng nhóm chuyển hàng sang cho người ấy bằng bàn giao ở
+mục 13.
 
 ## Các tính năng
 

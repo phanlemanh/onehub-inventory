@@ -71,10 +71,10 @@ Ba lối đã loại:
 Tên người là `[Tên] …`, số điện thoại `0900 000 0xx`, e-mail `@example.test`. Ảnh không nạp: ảnh trên bản thử nằm ở kho
 riêng của Supabase, chủ kho tải ảnh qua app (mục 3 của trang hướng dẫn).
 
-## Phần chờ PR khác
+## Ba phần mới của trang
 
-Trang hướng dẫn mô tả cả ba phần chưa có trên main, mỗi phần ghi rõ PR nó chờ: 14b căn cứ trả giá (#306), 18a khoá người và
-bàn giao (#315), 18b sửa, gỡ, xoá dữ liệu (#316, gộp sau #315). Dữ liệu nạp không cần gì riêng cho ba phần ấy: chúng chạy
+Trang hướng dẫn mô tả ba phần mới. 14b căn cứ trả giá (#306) và 18a khoá người và bàn giao (#315) đã gộp, nên trang
+nói theo màn thật của chúng. 18b sửa, gỡ, xoá dữ liệu còn chờ PR #316, và mục của nó ghi rõ số PR ấy. Dữ liệu nạp không cần gì riêng cho ba phần ấy: chúng chạy
 trên tin rao, liên hệ và thành viên đã có. Trang khách bị bỏ (quyết định 0078), «Chép cho khách» thay nó.
 
 ## Người được mời thấy gì
@@ -109,7 +109,7 @@ Mỗi lần phá chạy trên bản tạm của tệp, rồi trả lại từ HE
 | E8 | `sampleKeepers` đảo thứ tự | vẫn xanh — bài nạp mẫu dev không đo thứ tự |
 | E9 | bỏ phép kiểm khuôn tên cơ sở dữ liệu | «connect ECONNREFUSED 127.0.0.1:1» rồi «DO cach-dung: a bad database name» |
 | E10 | `assertStaging` không kiểm gì | «DO chi-ban-thu: another project was not refused» |
-| E11 | bỏ «chờ PR #315» ở mục 18a | «DO huong-dan: 18a does not name #315» |
+| E11 | trang của vòng 4, dòng 73 còn «Khi 18a gộp» | «DO huong-dan: the guide still waits for a merged row: …Khi 18a gộp…» |
 
 Đối chứng dương: nhóm `kho` và `cach-dung` chạy cùng lệnh đúng khuôn ở cổng 1 và đòi thấy ECONNREFUSED, nên phép «không nối»
 không xanh vì lệnh câm. Chốt chỉ-bản-thử có đối chứng dương ở mức hàm (hai chuỗi cùng dự án thì đi tiếp); ở mức lệnh, chuỗi
