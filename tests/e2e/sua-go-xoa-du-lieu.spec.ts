@@ -13,7 +13,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 
 import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
@@ -186,6 +186,12 @@ async function answerRemovals(
     return route.fulfill({ status: 204, body: "" });
   });
   return seen;
+}
+
+/** Closes the dialog in view with Escape, as a person does, and waits until it is gone. */
+async function closeOpen(page: Page, box: Locator): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
 }
 
 const ownerPart = (page: Page) => page.locator('[data-slot="record-owner"]');
@@ -601,6 +607,9 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await openContacts(page);
     await openErase(page);
     await save("hop-xoa-ten-so-toi");
+    // Close what is open before the next page, as «bốn khổ» does: going to a page with a dialog still open let a late
+    // navigation destroy the context in regionReady (S4-r1 of row 18b, E10U).
+    await closeOpen(page, eraseBox(page));
     await page.emulateMedia({ colorScheme: "light" });
     await openContacts(page);
     await openErase(page);
@@ -609,6 +618,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await eraseBox(page).getByRole("button", { name: W.erase }).click();
     await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
     await save("loi-ngay");
+    await closeOpen(page, eraseBox(page));
     await openRecord(page, KEPT.id);
     await recordMore(page, KEPT.unit).click();
     await expect(page.getByRole("menu")).toBeVisible();
@@ -616,6 +626,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await page.getByRole("menuitem", { name: W.removeListing }).click();
     await expect(confirmBox(page)).toBeVisible();
     await save("hop-xoa-can");
+    await closeOpen(page, confirmBox(page));
     await openRecord(page, WITH_OWNERS.id);
     await openOwnerEdit(page);
     await save("hop-sua-chu-nha");
