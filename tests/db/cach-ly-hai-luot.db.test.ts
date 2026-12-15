@@ -4,6 +4,8 @@
 //   E2 ten-co-so-nhap           the scratch database names: own label per run, a name over 63 characters refused
 //   E3 don-khi-bi-ngat          a run stopped by SIGTERM leaves no scratch database and no session behind
 //   E4 tu-choi-co-so-dang-dung  a scratch database another session uses is refused, not cut
+// Row cach-ly-don-nhan-dai (_acceptance/cach-ly-don-nhan-dai/evals.yaml E1–E4): the file drops every scratch database
+// it made and none it did not — long tags carry this process's mark, and isOwn decides what is ours.
 // Every case collects its faults as words; HUONG=do (set by _acceptance/migrate-doc-so-duoi-tai/rang/chay.sh, with
 // CACH_LY_SH pointing at the base commit's runner) asserts the pinned fault instead, so the red direction is measured
 // by the same code. Waits are on events (pg_database, pg_stat_activity, the run exiting), each with a deadline.
@@ -29,8 +31,10 @@ const ADMIN_URL =
 /** A whole run takes about a minute alone, two at once on a loaded machine several. */
 const RUN_DEADLINE = 480_000;
 const CASE_TIMEOUT = 900_000;
-/** Names this file may leave behind and drops at the end. */
+/** The mark of this process: every tag of this file starts with it, so its databases are told apart from another's. */
 const OWN = `t${process.pid}`;
+/** Pids of the untagged runs this file started: their scratch databases are named cach_ly_p<pid>_*. */
+const untagged: number[] = [];
 
 async function admin<T>(fn: (c: pg.Client) => Promise<T>, url = ADMIN_URL): Promise<T> {
   const c = new pg.Client({ connectionString: url });
@@ -47,17 +51,24 @@ const exists = (db: string) =>
     async (c) =>
       (await c.query("select 1 from pg_database where datname = $1", [db])).rowCount === 1,
   );
+/** A LIKE pattern for names that start with `prefix`: `_`, `%` and `\` in the prefix match only themselves. */
+const likePrefix = (prefix: string): string => `${prefix.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
 const namesLike = (prefix: string) =>
   admin(async (c) =>
     (
-      await c.query("select datname from pg_database where datname like $1", [`${prefix}%`])
+      await c.query("select datname from pg_database where datname like $1 escape '\\'", [
+        likePrefix(prefix),
+      ])
     ).rows.map((r) => r.datname as string),
   );
 const sessionsLike = (prefix: string) =>
   admin(async (c) =>
     Number(
-      (await c.query("select count(*) from pg_stat_activity where datname like $1", [`${prefix}%`]))
-        .rows[0].count,
+      (
+        await c.query("select count(*) from pg_stat_activity where datname like $1 escape '\\'", [
+          likePrefix(prefix),
+        ])
+      ).rows[0].count,
     ),
   );
 const oidOf = (db: string) =>
@@ -68,6 +79,33 @@ const oidOf = (db: string) =>
   );
 const dropForce = (db: string) =>
   admin((c) => c.query(`drop database if exists ${db} with (force)`));
+
+/**
+ * Whether a database name is one this file made: it starts with `cach_ly_` + the mark and the next character is not a
+ * digit (t123 must not take t1234's names), or it starts with `cach_ly_p<pid>_` of an untagged run this file started.
+ * Plain string comparison: in LIKE, `_` matches any character.
+ */
+function isOwn(name: string, mark: string, pids: readonly number[]): boolean {
+  const own = `cach_ly_${mark}`;
+  if (name.startsWith(own) && !/[0-9]/.test(name.charAt(own.length))) return true;
+  return pids.some((pid) => name.startsWith(`cach_ly_p${pid}_`));
+}
+
+/** The names among `names` that start with `prefix` and that this file made: exactly what dropOwn drops. */
+function ownNames(
+  names: readonly string[],
+  prefix: string,
+  mark: string,
+  pids: readonly number[],
+): string[] {
+  return names.filter((n) => n.startsWith(prefix) && isOwn(n, mark, pids));
+}
+
+/** Drops the scratch databases of this file that start with `prefix`; never one another run made. */
+async function dropOwn(prefix = "cach_ly_"): Promise<void> {
+  for (const db of ownNames(await namesLike("cach_ly_"), prefix, OWN, untagged))
+    await dropForce(db);
+}
 
 /** Polls `ok` every 100 ms until it is true or the deadline passes; returns whether it became true. */
 async function waitFor(ok: () => Promise<boolean>, ms: number): Promise<boolean> {
@@ -92,6 +130,7 @@ function run(env: Record<string, string> = {}, runner = RUNNER): Run {
     env: { ...process.env, DB_LANE: LANE, ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  if (env["CACH_LY_NHAN"] === undefined) untagged.push(child.pid!);
   let text = "";
   child.stdout!.on("data", (d) => (text += d));
   child.stderr!.on("data", (d) => (text += d));
@@ -129,7 +168,7 @@ function expectFaults(faults: string[], pinned: string): void {
 }
 
 afterAll(async () => {
-  for (const db of await namesLike(`cach_ly_${OWN}`)) await dropForce(db);
+  await dropOwn();
 });
 
 describe("hai-luot-khong-nhan (E1)", () => {
@@ -200,26 +239,29 @@ describe("ten-co-so-nhap (E2)", () => {
       await stop(tagged);
       rows++;
 
-      // 3. A tag that makes the name longer than 63 characters.
-      const tag = "a".repeat(60);
-      const long = run({ CACH_LY_NHAN: tag });
-      const code = await Promise.race([
-        long.done,
-        waitFor(
-          async () => (await namesLike(`cach_ly_${tag.slice(0, 20)}`)).length > 0,
-          60_000,
-        ).then(() => -1),
-      ]);
-      if (code === -1) {
-        faults.push("ten-co-so-nhap: tên quá 63 ký tự không bị từ chối");
-        await stop(long);
-      } else {
-        if (code !== 2) faults.push(`ten-co-so-nhap: nhãn dài thoát ${code}, không phải 2`);
-        if (!long.out().includes("từ chối: tên cơ sở nháp quá 63 ký tự"))
-          faults.push("ten-co-so-nhap: thiếu lời từ chối tên quá 63 ký tự");
+      // 3. A tag that makes the name longer than 63 characters; it carries the mark, so a database another run left
+      // under a long name is neither counted here nor dropped.
+      const tag = OWN + "a".repeat(60 - OWN.length);
+      const mark = `cach_ly_${tag.slice(0, 20)}`;
+      try {
+        const long = run({ CACH_LY_NHAN: tag });
+        const code = await Promise.race([
+          long.done,
+          waitFor(async () => (await namesLike(mark)).length > 0, 60_000).then(() => -1),
+        ]);
+        if (code === -1) {
+          faults.push("ten-co-so-nhap: tên quá 63 ký tự không bị từ chối");
+          await stop(long);
+        } else {
+          if (code !== 2) faults.push(`ten-co-so-nhap: nhãn dài thoát ${code}, không phải 2`);
+          if (!long.out().includes("từ chối: tên cơ sở nháp quá 63 ký tự"))
+            faults.push("ten-co-so-nhap: thiếu lời từ chối tên quá 63 ký tự");
+        }
+        if ((await namesLike(mark)).length > 0)
+          faults.push("ten-co-so-nhap: còn cơ sở mang nhãn dài");
+      } finally {
+        await dropOwn(mark);
       }
-      if ((await namesLike(`cach_ly_${tag.slice(0, 20)}`)).length > 0)
-        faults.push("ten-co-so-nhap: còn cơ sở mang nhãn dài");
       rows++;
 
       expect(rows).toBe(3);
@@ -251,7 +293,7 @@ describe("don-khi-bi-ngat (E3)", () => {
         const prefix = await stopMidway();
         const left = await namesLike(prefix);
         const sessions = await sessionsLike(prefix);
-        for (const db of left) await dropForce(db);
+        await dropOwn(prefix);
         expect(left, `don-khi-bi-ngat: còn sót ${left.join(", ")}`).toEqual([]);
         expect(sessions, "don-khi-bi-ngat: còn phiên").toBe(0);
         passed++;
@@ -276,7 +318,7 @@ describe("don-khi-bi-ngat (E3)", () => {
           async () => (await namesLike(prefix)).includes(`${prefix}lanh`),
           30_000,
         );
-        for (const db of await namesLike(prefix)) await dropForce(db);
+        await dropOwn(prefix);
         expect(
           left,
           "don-khi-bi-ngat: bản sao bỏ trap không để sót — phép thử không phân biệt",
@@ -350,12 +392,16 @@ describe.skipIf(RED)("fresh_db edge cases", () => {
   it(
     "nhan-vua-dai: a tag short enough for the first database but too long for a break database is refused there",
     async () => {
-      const tag = "b".repeat(25);
-      const r = run({ CACH_LY_NHAN: tag });
-      const code = await finish(r);
-      expect(code, r.out()).toBe(2);
-      expect(r.out()).toContain("từ chối: tên cơ sở nháp quá 63 ký tự");
-      expect(await namesLike(`cach_ly_${tag}_`)).toEqual([]);
+      const tag = OWN + "b".repeat(25 - OWN.length);
+      try {
+        const r = run({ CACH_LY_NHAN: tag });
+        const code = await finish(r);
+        expect(code, r.out()).toBe(2);
+        expect(r.out()).toContain("từ chối: tên cơ sở nháp quá 63 ký tự");
+        expect(await namesLike(`cach_ly_${tag}_`)).toEqual([]);
+      } finally {
+        await dropOwn(`cach_ly_${tag}`);
+      }
     },
     CASE_TIMEOUT,
   );
@@ -404,4 +450,69 @@ describe.skipIf(RED)("fresh_db edge cases", () => {
     },
     CASE_TIMEOUT,
   );
+});
+
+describe("ten-cua-minh (cach-ly-don-nhan-dai E3)", () => {
+  it("ownNames, the choice dropOwn drops by, takes this file's names and only them: 11 names written first", () => {
+    const pids = [456];
+    const matrix: ReadonlyArray<readonly [string, boolean]> = [
+      ["cach_ly_t123_lanh", true],
+      [`cach_ly_t123${"a".repeat(63 - "cach_ly_t123".length)}`, true],
+      ["cach_ly_t123d_lanh", true],
+      ["cach_ly_p456_lanh", true],
+      ["cach_ly_t1234_lanh", false],
+      ["cach_ly_t12_lanh", false],
+      ["cach_ly_p4567_lanh", false],
+      ["cach_ly_p45_lanh", false],
+      ["cach_ly_lanh", false],
+      [`cach_ly_${"a".repeat(55)}`, false],
+      ["cachxlyxt123_lanh", false],
+    ];
+    // The size is part of the promise (AC-3): a row taken out turns this red, not a quieter green.
+    expect(matrix).toHaveLength(11);
+    const chosen = ownNames(
+      matrix.map(([name]) => name),
+      "cach_ly_",
+      "t123",
+      pids,
+    );
+    const faults: string[] = [];
+    for (const [name, ours] of matrix) {
+      const got = chosen.includes(name);
+      if (got && !ours) faults.push(`ten-cua-minh: nhận nhầm ${name}`);
+      if (!got && ours) faults.push(`ten-cua-minh: bỏ sót ${name}`);
+    }
+    // The queries that list and count by prefix escape `_`: cach_ly_p123_ never takes cach_ly_p1234_.
+    const pattern = likePrefix("cach_ly_p123_");
+    if (pattern !== "cach\\_ly\\_p123\\_%")
+      faults.push(`ten-cua-minh: mẫu LIKE không thoát gạch dưới: ${pattern}`);
+    expect(faults).toEqual([]);
+  });
+
+  it("namesLike and sessionsLike take a prefix literally on Postgres: cach_ly_p<pid>_ never lists or counts cach_ly_p<pid>1_", async () => {
+    // The decoy carries a longer pid made from this process's own, so no other run's name is touched.
+    const decoy = `cach_ly_p${process.pid}1_x`;
+    const prefix = `cach_ly_p${process.pid}_`;
+    await admin((c) => c.query(`create database ${decoy}`));
+    const url = new URL(ADMIN_URL);
+    url.pathname = `/${decoy}`;
+    const held = new pg.Client({ connectionString: url.toString() });
+    const faults: string[] = [];
+    try {
+      await held.connect();
+      // Control: the decoy and its session are there and seen under their own name.
+      if (!(await namesLike(decoy)).includes(decoy))
+        faults.push(`ten-cua-minh: không thấy ${decoy} — phép thử không phân biệt`);
+      if ((await sessionsLike(decoy)) < 1)
+        faults.push(`ten-cua-minh: không thấy phiên trên ${decoy} — phép thử không phân biệt`);
+      if ((await namesLike(prefix)).includes(decoy))
+        faults.push(`ten-cua-minh: namesLike bắt nhầm ${decoy}`);
+      if ((await sessionsLike(prefix)) !== 0)
+        faults.push(`ten-cua-minh: sessionsLike đếm nhầm phiên trên ${decoy}`);
+    } finally {
+      await held.end();
+      await dropForce(decoy);
+    }
+    expect(faults).toEqual([]);
+  });
 });

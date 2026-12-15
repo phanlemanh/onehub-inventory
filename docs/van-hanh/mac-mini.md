@@ -19,12 +19,12 @@ Hai vai:
 | Mục        | Giá trị                                                                                      |
 | ---------- | -------------------------------------------------------------------------------------------- |
 | Phần cứng  | Mac mini M6, 16 GB, bật suốt ngày đêm, tự bật lại sau mất điện, không ngủ                    |
-| Đường nối  | Mạng nội bộ, và cáp Thunderbolt thẳng tới Mac Studio                                         |
+| Đường nối  | Cáp Thunderbolt thẳng tới Mac Studio, địa chỉ đặt tay ở hai đầu; mạng nội bộ làm dự phòng    |
 | Kho        | `~/dev/onehub-inventory`                                                                     |
 | Worktree   | `~/dev/worktrees.noindex`, có symlink `~/dev/worktrees` trỏ vào                              |
 | Công cụ    | Node 24, git, Docker Desktop, Python 3.15 và bash 5 của Homebrew, PyYAML 6.0.4, Chromium     |
 | Không có   | phiên `gh` đăng nhập, và mọi khoá GitHub; mini chỉ đọc kho công khai bằng `git fetch origin` |
-| Mã hoá đĩa | FileVault bật                                                                                |
+| Mã hoá đĩa | FileVault tắt, người dùng giao diện tự đăng nhập sau khi khởi động lại                       |
 | Chủ máy    | Máy cá nhân của chủ kho, như Mac Studio; không có quản lý thiết bị của công ty               |
 
 ## Kết nối
@@ -34,7 +34,10 @@ Hai vai:
    - **Đạt khi:** phiên mới chạy được `make --version` và `git status` trong kho của mini.
    - **Đỏ thì:** thử `ssh mini true` từ Terminal của Mac Studio. Lệnh ấy cũng đỏ thì xem mục «Đỏ thì làm gì».
 2. **Lệnh tay.** Trên Mac Studio, `ssh mini` vào mini qua cáp Thunderbolt. Tên `mini` là bí danh trong `~/.ssh/config` của
-   Mac Studio; khoá SSH do chủ kho tạo và giữ, sổ tay không ghi.
+   Mac Studio, trỏ vào địa chỉ đặt tay của cầu Thunderbolt («Thunderbolt Bridge») ở mini; khoá máy của mini giữ theo tên
+   cũ, nên kit không bị hỏi lại. Bí danh `mini-lan` đi qua mạng nội bộ bằng tên của mini, làm dự phòng khi cáp hỏng.
+   Khoá SSH do chủ kho tạo và giữ; sổ tay không ghi khoá hay địa chỉ.
+   - **Đạt khi:** `ssh mini 'echo $SSH_CONNECTION'` in hai địa chỉ của cầu Thunderbolt, không phải địa chỉ mạng nội bộ.
 3. **Phiên SSH không có ô trình duyệt.** Eval `ui-check` và mọi việc cần trình duyệt của app chạy trên Mac Studio.
 
 ## Chia việc và khe máy phụ
@@ -159,32 +162,33 @@ Một commit, mini rảnh, khe máy phụ trống trong lúc đo.
 
 - **Người dùng giao diện của mini phải luôn đăng nhập.** Qua SSH, keychain của mini bị khoá, và Docker Desktop chỉ chạy
   trong phiên giao diện. Đăng xuất thì lượt chấm có Postgres đỏ.
-- **Khởi động lại cần chủ kho.** FileVault bật, nên sau khi khởi động lại mini dừng ở màn hình mở khoá đĩa. Chủ kho gõ
-  mật khẩu trên màn hình của mini qua GLKVM, rồi đăng nhập người dùng giao diện. Không ghi mật khẩu ấy vào kho, ghi chú
-  hay lệnh nào.
+- **Khởi động lại tự lên.** FileVault tắt và người dùng giao diện tự đăng nhập, nên sau khi mất điện hay khởi động lại
+  mini tự về phiên giao diện, Docker Desktop tự mở. Đổi lại: ai cầm được mini là đọc được đĩa, nên mini ở chỗ chỉ chủ
+  kho tới được. Nếu sau này bật lại FileVault, mini sẽ dừng ở màn hình mở khoá đĩa sau mỗi lần khởi động lại, và chủ kho
+  gõ mật khẩu qua GLKVM.
 - Sau khi mở lại: kiểm `ssh mini true`, `docker info`, rồi mở một phiên mới qua `Mini M6`.
 
 ## Ai làm gì
 
-| Việc                                                                    | Ai      |
-| ----------------------------------------------------------------------- | ------- |
-| Gõ mật khẩu FileVault, đăng nhập người dùng giao diện, đăng nhập Claude | Chủ kho |
-| Tạo hay đổi khoá SSH, đổi cài đặt hệ thống (FileVault, năng lượng)      | Chủ kho |
-| Mở Docker Desktop khi nó không tự mở                                    | Chủ kho |
-| Mở phiên Claude qua `Mini M6`, chạy lệnh qua `ssh mini`                 | Máy     |
-| Đẩy commit sang mini, chấm, lấy kết quả về, đẩy lên GitHub              | Máy     |
-| Đăng xuất `gh` trên mini nếu còn phiên đăng nhập                        | Chủ kho |
-| Cài lại kit, Python, PyYAML theo các mục kiểm ở trên                    | Máy     |
-| Dọn worktree đã gộp trên mini                                           | Máy     |
+| Việc                                                                     | Ai      |
+| ------------------------------------------------------------------------ | ------- |
+| Đăng nhập người dùng giao diện khi tự đăng nhập hỏng, đăng nhập Claude   | Chủ kho |
+| Tạo hay đổi khoá SSH, đổi cài đặt hệ thống (FileVault, năng lượng, mạng) | Chủ kho |
+| Mở Docker Desktop khi nó không tự mở                                     | Chủ kho |
+| Mở phiên Claude qua `Mini M6`, chạy lệnh qua `ssh mini`                  | Máy     |
+| Đẩy commit sang mini, chấm, lấy kết quả về, đẩy lên GitHub               | Máy     |
+| Đăng xuất `gh` trên mini nếu còn phiên đăng nhập                         | Chủ kho |
+| Cài lại kit, Python, PyYAML theo các mục kiểm ở trên                     | Máy     |
+| Dọn worktree đã gộp trên mini                                            | Máy     |
 
 ## Đỏ thì làm gì
 
-| Thấy gì                                              | Làm gì                                                                                 |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ssh mini` treo hay từ chối                          | Mini đang ở màn hình mở khoá FileVault hay đã tắt: báo chủ kho xem màn hình qua GLKVM. |
-| `docker` không nối được                              | Phiên giao diện chưa đăng nhập hay Docker Desktop chưa mở: báo chủ kho.                |
-| `make check` đỏ ở `tools/` với lỗi cú pháp hay `zip` | `python3` không phải 3.15: xem mục Python.                                             |
-| Phiên qua `Mini M6` không có lệnh của kit            | Kit chưa cài ở phạm vi người dùng: xem mục Kit.                                        |
-| Lượt chấm cần `ui-check`                             | Chạy eval ấy trên Mac Studio, không chạy trên mini.                                    |
-| Bộ nhớ đầy, swap lớn khi `make e2e`                  | Chỉ chạy một việc nặng một lúc trên mini; không mở dãy viết mã trên mini.              |
-| Sự kiện `may-phu-hong` trong sổ của đợt              | Lượt đã về Mac Studio. Đọc lý do trong sự kiện; lỗi của kit thì ghi cho kho kit.       |
+| Thấy gì                                              | Làm gì                                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ssh mini` treo hay từ chối                          | Thử `ssh mini-lan true`. Thông thì cáp hay địa chỉ cầu Thunderbolt hỏng: báo chủ kho. Cũng đỏ thì mini tắt hay treo: báo chủ kho xem qua GLKVM. |
+| `docker` không nối được                              | Phiên giao diện chưa đăng nhập hay Docker Desktop chưa mở: báo chủ kho.                                                                         |
+| `make check` đỏ ở `tools/` với lỗi cú pháp hay `zip` | `python3` không phải 3.15: xem mục Python.                                                                                                      |
+| Phiên qua `Mini M6` không có lệnh của kit            | Kit chưa cài ở phạm vi người dùng: xem mục Kit.                                                                                                 |
+| Lượt chấm cần `ui-check`                             | Chạy eval ấy trên Mac Studio, không chạy trên mini.                                                                                             |
+| Bộ nhớ đầy, swap lớn khi `make e2e`                  | Chỉ chạy một việc nặng một lúc trên mini; không mở dãy viết mã trên mini.                                                                       |
+| Sự kiện `may-phu-hong` trong sổ của đợt              | Lượt đã về Mac Studio. Đọc lý do trong sự kiện; lỗi của kit thì ghi cho kho kit.                                                                |
