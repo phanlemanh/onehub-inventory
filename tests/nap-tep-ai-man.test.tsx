@@ -19,6 +19,8 @@ import {
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C, MAPPING_COPY as M } from "@/modules/imports/ui/copy";
 
+import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
+
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 // 0 unit code, 1 price, 2 a header hint (one candidate), 3 a new number field, 4 a header hint, 5 a new text field.
 const CSV = [
@@ -83,6 +85,7 @@ type Reply = (body: Body) => Promise<Response>;
 function server(reply: Reply = async () => Response.json({ suggestions: ALL })) {
   const previews: Body[] = [];
   const asks: Body[] = [];
+  const opens: Body[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -102,10 +105,16 @@ function server(reply: Reply = async () => Response.json({ suggestions: ALL })) 
         asks.push(body);
         return reply(body);
       }
+      if (url === "/api/v1/imports") {
+        opens.push(body);
+        return Response.json({ id: "run-1" }, { status: 201 });
+      }
+      if (url.endsWith("/batches"))
+        return Response.json({ created: body.rows.length, done: true, learned: [] });
       return Response.json({}, { status: 404 });
     }),
   );
-  return { previews, asks };
+  return { previews, asks, opens };
 }
 
 const mount = () =>
@@ -115,7 +124,7 @@ const mount = () =>
     </SessionRoles>,
   );
 
-async function pickFile(name: string, text: string) {
+async function pickFile(name: string, text: BlobPart) {
   const input = screen.getByLabelText(C.drop) as HTMLInputElement;
   await act(async () => {
     fireEvent.change(input, { target: { files: [new File([text], name)] } });
@@ -129,7 +138,7 @@ const stepTwo = () =>
     return s as HTMLElement;
   });
 
-async function openStep(s: ReturnType<typeof server>, text = CSV, name = "hang.csv") {
+async function openStep(s: ReturnType<typeof server>, text: BlobPart = CSV, name = "hang.csv") {
   await pickFile(name, text);
   await waitFor(() => expect(s.previews.length).toBeGreaterThan(0));
   fireEvent.click(nextButton());
@@ -276,6 +285,33 @@ describe("nap-tep-ai-man (E3)", () => {
     expect([marks().length, s.asks.length]).toEqual([0, 1]);
   });
 
+  it("(6) another sheet of the same file drops the guesses and asks nothing more", async () => {
+    const rows = CSV.split("\n").map((l) =>
+      l.replaceAll(/"([^"]*)"/g, (_m, v) => v.replace(",", ".")).split(","),
+    );
+    const other = [
+      ["Mã căn", "Hướng BC", "Phí QL", "Sổ"],
+      ["B1-01", "Nam", "9000", "Đã có"],
+    ];
+    const book = xlsxOf([
+      { name: "Trang A", rows },
+      { name: "Trang B", rows: other },
+    ]);
+    const s = server();
+    mount();
+    await openStep(s, book as BlobPart, "hai-trang.xlsx");
+    await waitFor(() => expect(marks()).toHaveLength(ALL.length));
+    fireEvent.click(screen.getByRole("button", { name: C.back }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: C.sheetButton("Trang B", 1) })),
+    );
+    await waitFor(() => expect(s.previews.at(-1)!.headers).toEqual(other[0]));
+    fireEvent.click(nextButton());
+    await stepTwo();
+    await flush();
+    expect([marks().length, s.asks.length]).toEqual([0, 1]);
+  });
+
   it("(7) on a tie row the tier's words stay and the press of the guessed field stands first", async () => {
     const other: Suggestion = {
       index: 2,
@@ -308,6 +344,34 @@ describe("nap-tep-ai-man (E3)", () => {
     ).toEqual([M.yes, M.notThis]);
   });
 
+  it("(7) on a value tie the value tier's question stays and the press of the guessed field stands first", async () => {
+    // Decimals from 20 to 60 read as a price in billions and as an area alike; the tier names the price first.
+    const tie = ["Mã căn,Cột 2", 'A1-01,"45,5"', 'A1-02,"52,3"', 'B2-05,"38,7"'].join("\n");
+    const area: Suggestion = {
+      index: 1,
+      meaning: { standard: "Unit.livingArea" },
+      reason: "Số từ 38 đến 52.",
+    };
+    const s = server(async () => Response.json({ suggestions: [area] }));
+    mount();
+    const step = await openStep(s, tie);
+    await waitFor(() => expect(markOf(1)).not.toBeNull());
+    const [price, living] = [
+      label(TARGET_CONCEPT["Listing.listPrice"]),
+      label(TARGET_CONCEPT["Unit.livingArea"]),
+    ];
+    const row = rowOf(1);
+    expect(row.textContent).toContain(M.why["value-tie"](price, living));
+    expect(markOf(1)!.textContent).toContain(area.reason);
+    expect(within(row).getAllByRole("button")[0]!.textContent).toBe(M.otherIs(living));
+    const before = asksLeft(step);
+    await act(async () => fireEvent.click(within(row).getAllByRole("button")[0]!));
+    await waitFor(() => expect(asksLeft(step)).toBe(before - 1));
+    expect(s.previews.at(-1)!.choices.columns[1]).toEqual({
+      target: { standard: "Unit.livingArea" },
+    });
+  });
+
   it("(8) a standard guess on a column kept as a custom field asks nothing more and sends nothing unless pressed", async () => {
     const base = server(async () => Response.json({ suggestions: [] }));
     mount();
@@ -336,10 +400,15 @@ describe("nap-tep-ai-man (E3)", () => {
   it("(9) the custom fold opens by itself when it holds a guess; the other folds stay closed", async () => {
     const s = server(async () => Response.json({ suggestions: [FEE] }));
     mount();
-    await openStep(s);
+    // A seventh column with a header and no value, so the fold of the empty columns is on the step too.
+    const withEmpty = CSV.split("\n")
+      .map((line, i) => `${line},${i === 0 ? "Cột dự phòng" : ""}`)
+      .join("\n");
+    await openStep(s, withEmpty);
     await waitFor(() => expect(markOf(3)).not.toBeNull());
     const custom = fold(M.customHint);
     expect(custom.getAttribute("aria-expanded")).toBe("true");
+    expect(fold(M.ownerHead(0, 1))).toBeTruthy();
     for (const other of folds().filter((b) => b !== custom))
       expect(other.getAttribute("aria-expanded")).toBe("false");
     // Control: with no guess the custom fold stays closed.
@@ -351,6 +420,27 @@ describe("nap-tep-ai-man (E3)", () => {
     await waitFor(() => expect(t.asks).toHaveLength(1));
     await flush();
     expect(fold(M.customHint).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("(10) the person reaches Áp without a press, and the import carries no guess, whether the guess came or the door failed", async () => {
+    const replies: [Reply, number][] = [
+      [async () => Response.json({ suggestions: ALL }), ALL.length],
+      [async () => Response.json({ error: "server-error" }, { status: 500 }), 0],
+    ];
+    for (const [reply, shown] of replies) {
+      const s = server(reply);
+      mount();
+      await openStep(s);
+      await waitFor(() => expect(s.asks).toHaveLength(1));
+      await waitFor(() => expect(marks()).toHaveLength(shown));
+      for (let i = 0; i < 2; i += 1) fireEvent.click(nextButton());
+      const apply = screen.getByRole("button", { name: /^Áp/ });
+      await act(async () => fireEvent.click(apply));
+      await waitFor(() => expect(s.opens).toHaveLength(1));
+      expect(s.opens[0]!.choices.columns).toEqual({});
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("an answer for the first file that comes after a second file was chosen is never drawn on the second", async () => {
