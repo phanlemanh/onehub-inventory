@@ -220,14 +220,17 @@ describe("httpContactsDoor · erase (row 18b)", () => {
     ];
     const { f } = fakeFetch(() => answers.shift()!);
     const door = httpContactsDoor([item("a")], units, { fetch: f });
+    const before = door.rows().find((r) => r.id === "a");
+    expect(before?.version).toBe(1);
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({
       kind: "refused",
       why: "conflict",
       by: "[Tên] Đồng nghiệp 02",
       latest: 4,
     });
-    // S4-r1 t4: the grid's row takes the newer version, so the next erase does not send the stale one again.
-    expect(door.rows().find((r) => r.id === "a")?.version).toBe(4);
+    // S4-r2 t1: the newer version lives only in the erase dialog. The cached row keeps the fields and the version it
+    // was read with, so an edit begun from it still meets the conflict instead of overwriting the colleague's save.
+    expect(door.rows().find((r) => r.id === "a")).toEqual(before);
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });

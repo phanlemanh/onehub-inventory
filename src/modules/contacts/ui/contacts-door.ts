@@ -366,12 +366,10 @@ export function httpContactsDoor(
         return { kind: "erased" };
       }
       if (r.why === "conflict") {
-        // The server names the version it holds now: the grid's row takes it, so the next erase does not send the
-        // stale one again and conflict for ever (S4-r1 of row 18b, t4).
+        // The server names the version it holds now. Only the erase dialog takes it (S4-r1 t4): the cached row keeps
+        // the fields and version it was read with, so an edit begun from it still meets the conflict (S4-r2 t1).
         const held = (r.body.latest as { version?: unknown } | undefined)?.version;
         const latest = typeof held === "number" ? held : null;
-        const row = rows.get(id);
-        if (row && latest !== null) rows.set(id, { ...row, version: latest });
         return {
           kind: "refused",
           why: "conflict",
