@@ -574,7 +574,11 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openRecord(page, w.x);
     await expect(ownerLines(page)).toHaveCount(1);
     expect((await page.locator("body").textContent()) ?? "").toContain(L.name);
-    await ownerLines(page).first().getByRole("button", { name: W.reveal }).click();
+    // «Hiện số» is an item of the owner line's «…» (row 13a).
+    await ownerPart(page)
+      .getByRole("button", { name: OWNER_COPY.moreOn(L.name) })
+      .click();
+    await page.getByRole("menuitem", { name: W.reveal }).click();
     await expect
       .poll(async () => carries((await page.locator("body").textContent()) ?? "", L.phones[0]!))
       .toBe(true);
