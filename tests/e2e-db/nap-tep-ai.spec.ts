@@ -4,8 +4,9 @@
 // The dev server reads the guess from the file NAP_TEP_AI_GIA names (src/modules/imports/suggest.ts, never in
 // production), so no call leaves the machine. Without the variable every case is skipped: the server would have no
 // guess to give. People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
-//   may doan       — the «Máy đoán» line on a tie row and on a custom-field row, light and dark, axe clean; «Đúng»
-//                    lowers «Còn N câu»; with NAP_TEP_AI_ANH=1 the pictures go to
+//   may doan       — the «Máy đoán» line on a value tie, on a header-hint question row and on a custom-field row, light
+//                    and dark, axe clean; the rows already drawn keep their place when the guess comes in; the guessed
+//                    press lowers «Còn N câu»; with NAP_TEP_AI_ANH=1 the pictures go to
 //                    _acceptance/nap-tep-ai-de-xuat/evidence/E7-*.png.
 //   cua loi        — the guess door answers with an error: the step is the one the three tiers draw, no notice.
 import { mkdirSync } from "node:fs";
@@ -30,6 +31,7 @@ import { signInWithCode } from "./dang-nhap-vai";
 const C = copy.IMPORT_COPY;
 const M = copy.MAPPING_COPY;
 const AREA = label(TARGET_CONCEPT["Unit.livingArea"]);
+const LEGAL = label(TARGET_CONCEPT["Listing.legalStatus"]);
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
@@ -46,13 +48,14 @@ const SHOTS = join(
 );
 
 // The file of the case, made up: 0 unit code, 1 decimal numbers from 20 to 60 that read as a price and as an area alike
-// (the value tier's tie), 2 a direction under a short header, 3 a monthly fee, 4 a free note. Its column numbers match
+// (the value tier's tie), 2 a direction under a short header, 3 a monthly fee, 4 a free note, 5 a header the name tier
+// only half knows (its question «cột này là Pháp lý?», as in the approved design picture). Its column numbers match
 // evals/nap-tep-ai/gia-man.json.
 export const FILE = [
-  "Mã căn,Cột 2,Hg,Phí QL,Ghi chú",
-  'A1-01,"45,5",Đông,15000,gọi trước',
-  'A1-02,"52,3",Tây,12000,',
-  'B2-05,"38,7",Nam,18000,đang ở',
+  "Mã căn,Cột 2,Hg,Phí QL,Ghi chú,Số liệu",
+  'A1-01,"45,5",Đông,15000,gọi trước,Chờ sổ',
+  'A1-02,"52,3",Tây,12000,,Đã có sổ',
+  'B2-05,"38,7",Nam,18000,đang ở,Chờ sổ',
 ].join("\n");
 
 let made: Promise<void> | null = null;
@@ -129,6 +132,12 @@ async function seriousAxe(page: Page): Promise<string[]> {
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
+/** The top of every row of the step and of every cell in it, rounded to the pixel. */
+const places = (step: Locator) =>
+  step
+    .locator('[role="row"], [role="row"] > [role="cell"]')
+    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+
 const asks = async (step: Locator) =>
   Number(/\d+/.exec((await step.locator('[data-slot="con-cau"]').textContent()) ?? "")?.[0] ?? 0);
 
@@ -149,15 +158,35 @@ test("may doan: the guess line on a tie row and a custom row, light and dark, th
   const width = test.info().project.name;
   // Each width takes its own picture scheme: 1440 light, 1024 dark (the scope gate's pair); axe runs on both at both.
   const scheme = width === "1440" ? "light" : "dark";
+  // The guess is held at the door until the step is drawn and measured, so it comes in late, as a slow answer would.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/api/v1/imports/suggest", async (route) => {
+    await held;
+    await route.continue();
+  });
   const step = await columnStep(page);
   const marks = step.locator('[data-source="may-doan"]');
+  const tie = step.locator('[data-col="1"]');
+  await expect(tie).toBeVisible();
+  await expect(marks).toHaveCount(0);
+  // Every row down to the tie row, and every cell in them, keeps its place: the guess only adds to the bottom of its
+  // row (design §4, «dòng không nhảy chỗ»).
+  const tieTop = Math.round((await tie.boundingBox())!.y);
+  const drawn = (await places(step)).filter((y) => y <= tieTop + 40);
+  release();
   await expect(marks.first()).toBeVisible({ timeout: 25_000 });
+  expect((await places(step)).slice(0, drawn.length), `rows moved at ${width}`).toEqual(drawn);
   // The tie row: the tier's question stays, the mark names the guessed field and its reason, and the press of the
   // guessed field stands first (Hỏi-3).
-  const tie = step.locator('[data-col="1"]');
   await expect(tie.locator('[data-source="may-doan"]')).toContainText(M.guessTag);
   await expect(tie.locator('[data-source="may-doan"]')).toContainText(AREA);
   await expect(tie.getByRole("button").first()).toHaveText(M.otherIs(AREA));
+  // The header-hint row: the guess agrees with the tier's question, so its presses stay «Đúng» and «Không phải», as in
+  // the approved design picture (dung-canh).
+  const hint = step.locator('[data-col="5"]');
+  await expect(hint.locator('[data-source="may-doan"]')).toContainText(LEGAL);
+  await expect(hint.getByRole("button")).toHaveText([M.yes, M.notThis]);
   // The custom row: the guess names the field and its kind, with its two presses.
   const fee = marks.filter({ hasText: "Phí quản lý" });
   await expect(fee).toContainText(M.kinds.number);

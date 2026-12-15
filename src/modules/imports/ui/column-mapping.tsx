@@ -332,6 +332,9 @@ export function ColumnMapping({
   // Six columns, the «Lấy từ cột» picker in two of them: at 1024 a column name like «Tình trạng căn» fits whole in its
   // picker (E8, S4-r1). The picker never restyles itself (the component owns its look), so the room comes from here.
   const grid = "grid grid-cols-6 items-center gap-3";
+  // Row NT-E: a row that waits on a person grows when the machine's guess comes in, so its cells sit at the top: a
+  // guess that comes late adds to the row and never moves what the person already reads (design §4, E7).
+  const askGrid = "grid grid-cols-6 items-start gap-3";
   /** The guess of a column on a row of its own, with its two presses. */
   const guessOf = (c: ColumnMatch, className?: string) => {
     const g = guessAt(c.index);
@@ -408,9 +411,10 @@ export function ColumnMapping({
               key={t}
               data-col={at?.index}
               data-state={ask ? "can-nguoi" : undefined}
-              className={`${grid} border-b px-3 py-2 last:border-0 ${ask ? "bg-warning/10" : ""}`}
+              className={`${ask ? askGrid : grid} border-b px-3 py-2 last:border-0 ${ask ? "bg-warning/10" : ""}`}
             >
-              <span role="cell" className="font-medium">
+              {/* At the top of an asking row the text cells drop by half the picker's extra height to read on its line. */}
+              <span role="cell" className={`font-medium ${ask ? "pt-1.5" : ""}`}>
                 {label(TARGET_CONCEPT[t])}
               </span>
               <span role="cell" className="col-span-2 min-w-0 *:max-w-full">
@@ -418,13 +422,13 @@ export function ColumnMapping({
               </span>
               <span
                 role="cell"
-                className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
+                className={`min-w-0 font-mono text-xs text-muted-foreground wrap-break-word ${ask ? "pt-2" : ""}`}
               >
                 {at ? exampleCell(at.index) : "—"}
               </span>
               <span
                 role="cell"
-                className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+                className={`col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 ${ask ? "pt-1.5" : ""}`}
               >
                 <Badge variant={TAG_VARIANT[how.tag]}>{TAG_WORD[how.tag]}</Badge>
                 {how.source ? (
@@ -512,7 +516,7 @@ export function ColumnMapping({
               data-slot="cot-chua-ro"
               // Every row that waits on a person is tinted, so «Còn N câu» matches the tinted rows. In dark mode a
               // blocked row's tint is halved: the red «Chặn» badge reads 4.3:1 on the full tint, 4.7:1 on half.
-              className={`${grid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
+              className={`${askGrid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
             >
               <span role="cell" className="font-medium">
                 {c.header || `Cột ${c.index + 1}`}
