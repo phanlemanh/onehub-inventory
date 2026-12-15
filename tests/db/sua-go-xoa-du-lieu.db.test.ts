@@ -12,9 +12,17 @@ import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { withCompany } from "@/modules/identity/with-company";
+import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
+import { createEventsHandlers } from "@/modules/listings/events-http";
+import { createPhotoHandlers } from "@/modules/listings/photos-http";
+import { checkSendable } from "@/modules/listings/send-check";
+import { readToday } from "@/modules/listings/today-read";
+import { listingUnitCodes } from "@/modules/listings/unit-codes";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import { openListingOnPlace } from "@/modules/listings/unit-search-place";
+import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { readSentListingIds } from "@/modules/sharing/sent-listings";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -320,6 +328,60 @@ describe("ai xoá được tên và số (lớp db)", () => {
     expect(await erase("TL", C, L, await version(L))).toMatchObject({ code: "ok" });
   });
 
+  // E4: the matrix written before the code — five people (P = LA, Q = X, the second list agent, K = BA, S = CA,
+  // T = TL) × two contacts (L of P, N of K) × two layers (the API over the real handler, and a direct update of
+  // erased_at under the API role). One assert per cell: 20 cells.
+  it("ma trận 5 người × 2 liên hệ × 2 lớp: chỉ T xoá được qua API; câu sửa thẳng bị từ chối với cả năm", async () => {
+    const C = await freshCompany();
+    const ids = {
+      L: await contact(C, "[Tên] Chủ 21", ["0900000021"], { owner: "LA" }),
+      N: await contact(C, "[Tên] Chủ 22", ["0900000022"], { owner: "BA" }),
+    };
+    const PEOPLE5 = ["LA", "X", "BA", "CA", "TL"] as const;
+    type Cell = [Person, keyof typeof ids, "api" | "sql", 200 | 403 | "refused"];
+    const MATRIX: Cell[] = [
+      ...PEOPLE5.flatMap((who) =>
+        (["L", "N"] as const).map((c): Cell => [who, c, "sql", "refused"]),
+      ),
+      ...PEOPLE5.flatMap((who) =>
+        (["L", "N"] as const).map((c): Cell => [who, c, "api", who === "TL" ? 200 : 403]),
+      ),
+    ];
+    expect(MATRIX).toHaveLength(20);
+    let asserted = 0;
+    for (const [who, c, layer, want] of MATRIX) {
+      const id = ids[c];
+      const before = await digest(C);
+      const cell = `${who} ${c} ${layer}`;
+      if (layer === "sql") {
+        const r = await as(
+          who,
+          C,
+          "update contacts set erased_at = now(), erased_by = $2, erase_requested_on = current_date, full_name = null, phones = null, phone_key = null, version = version + 1 where id = $1",
+          [id, w.id[who]],
+        );
+        // Refused: the trigger answers 42501, or the update rule hides the row (0 rows). Nothing changes either way.
+        expect(typeof r === "string" ? r === "42501" : r.rowCount === 0, cell).toBe(true);
+        expect(await digest(C), cell).toBe(before);
+      } else {
+        const res = await contactsAs(who, C).erase(
+          eraseReq(id, { version: await version(id), requestedOn: vnDay(-1) }),
+          id,
+        );
+        expect(res.status, cell).toBe(want);
+        if (want === 403) expect(await digest(C), cell).toBe(before);
+        else
+          expect(
+            (await w.db.owner.query("select full_name, phones from contacts where id = $1", [id]))
+              .rows[0],
+            cell,
+          ).toEqual({ full_name: null, phones: null });
+      }
+      asserted += 1;
+    }
+    expect(asserted).toBe(MATRIX.length);
+  });
+
   it("lần sửa lệch, ngày sau hôm nay, mã không có", async () => {
     const C = await freshCompany();
     const L = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
@@ -476,6 +538,18 @@ describe("căn đã xoá", () => {
        values ($1, $2, $3, 'Seller', $4)`,
       [C, R, X2, w.id.LA],
     );
+    // X2 has a photo and a history line: what the removal keeps (Hỏi-9) and what no reader may show again.
+    await w.db.owner.query(
+      `insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
+                                   thumb_height, full_bytes, thumb_bytes, added_by)
+       values ($1, $2, $3, 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3, $4)`,
+      [crypto.randomUUID(), C, X2, w.id.LA],
+    );
+    await w.db.owner.query(
+      `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
+       values ($1, $2, 'Created', $3, '{ListAgent}')`,
+      [C, X2, w.id.LA],
+    );
   });
 
   it("R hết là chủ nhà căn đang dùng: trước khi xoá căn, người phụ trách R không thấy số", async () => {
@@ -510,6 +584,158 @@ describe("căn đã xoá", () => {
         ])
       ).rowCount,
     ).toBe(1);
+    for (const table of ["listing_photos", "listing_events"])
+      expect(
+        (await o.query(`select 1 from ${table} where listing_id = $1`, [X2])).rowCount,
+        table,
+      ).toBe(1);
+  });
+
+  // E8: the table written before the code — twelve readers of a listing, each one assert that X2 is gone from it, read
+  // as LA, who kept X2. Where the reader also lists X1 (kept, in use), the same read shows X1: the control.
+  it("bảng 12 bên đọc: không bên nào còn trả X2", async () => {
+    const asLA = <T>(fn: (c: DbClient) => Promise<T>) =>
+      withCompany(w.pool, { userId: w.id.LA, companyId: C }, fn);
+    const door = doorAs("LA", C);
+    const get = (path: string) => new Request(`http://x${path}`);
+    const unitOf = async (id: string) =>
+      (
+        await w.db.owner.query<{ upi: string; code: string }>(
+          `select lu.upi, cu.building_name || ' ' || cu.unit_number as code
+             from listing_units lu join catalog_units cu on cu.upi = lu.upi where lu.listing_id = $1`,
+          [id],
+        )
+      ).rows[0]!;
+    const [u1, u2] = [await unitOf(X1), await unitOf(X2)];
+    const search = createUnitSearchHandlers({ door, withCompany });
+    const searchText = async (code: string) =>
+      JSON.stringify(
+        await (
+          await search.search(get(`/api/v1/catalog/units?code=${encodeURIComponent(code)}`))
+        ).json(),
+      );
+    const READERS: [string, () => Promise<void>][] = [
+      [
+        "Bảng hàng",
+        async () => {
+          const ids = (await asLA((c) => readInventory(c, w.id.LA))).current.map((l) => l.id);
+          expect(ids).toContain(X1);
+          expect(ids).not.toContain(X2);
+        },
+      ],
+      [
+        "Hôm nay",
+        async () => {
+          expect(
+            JSON.stringify(await asLA((c) => readToday(c, w.id.LA, new Date()))),
+          ).not.toContain(X2);
+        },
+      ],
+      [
+        "tìm theo mã",
+        async () => {
+          expect(await searchText(u1.code)).toContain(X1);
+          expect(await searchText(u2.code)).not.toContain(X2);
+        },
+      ],
+      [
+        "tìm theo nơi",
+        async () => {
+          expect(await asLA((c) => openListingOnPlace(c, { upi: u1.upi }))).toBe(X1);
+          expect(await asLA((c) => openListingOnPlace(c, { upi: u2.upi }))).toBeUndefined();
+        },
+      ],
+      [
+        "chọn gửi",
+        async () => {
+          expect(await asLA((c) => checkSendable(c, [X2]))).toEqual([{ id: X2, found: false }]);
+        },
+      ],
+      [
+        "hồ sơ",
+        async () => {
+          const all = JSON.stringify(await asLA((c) => readInventory(c, w.id.LA)));
+          expect(all).toContain(X1);
+          expect(all).not.toContain(X2);
+        },
+      ],
+      [
+        "ảnh",
+        async () => {
+          const photos = createPhotoHandlers({ door, withCompany, store: () => ({}) as never });
+          expect((await photos.list(get(`/api/v1/listings/${X2}/photos`), X2)).status).toBe(404);
+        },
+      ],
+      [
+        "lịch sử",
+        async () => {
+          const events = createEventsHandlers({ door, withCompany });
+          expect((await events.read(get(`/api/v1/listings/${X2}/events`), X2)).status).toBe(404);
+        },
+      ],
+      [
+        "chủ nhà",
+        async () => {
+          const owners = createOwnersHandlers({ door, withCompany });
+          expect((await owners.list(get(`/api/v1/listings/${X2}/owners`), X2)).status).toBe(404);
+        },
+      ],
+      [
+        "mã căn",
+        async () => {
+          const codes = await asLA((c) => listingUnitCodes(c, [X1, X2]));
+          expect(codes.map((r) => r.id)).toEqual([X1]);
+        },
+      ],
+      [
+        "link đã gửi",
+        async () => {
+          const links = createShareLinksHandlers({
+            door: door as never,
+            withCompany,
+            checkSendable,
+            newCode: () => `x${crypto.randomUUID().replace(/-/g, "").slice(0, 21)}`,
+          });
+          const res = await links.create(
+            new Request("http://x/api/v1/share-links", {
+              method: "POST",
+              body: JSON.stringify({ listingIds: [X2] }),
+            }),
+          );
+          expect(res.status).toBeGreaterThanOrEqual(400);
+          expect(
+            (await w.db.owner.query("select 1 from share_link_listing where listing_id = $1", [X2]))
+              .rowCount,
+          ).toBe(0);
+        },
+      ],
+      [
+        "chủ nhà còn dùng của liên hệ",
+        async () => {
+          const list = (await (await contactsAs("TL", C).list(get("/api/v1/contacts"))).json()) as {
+            contacts: { id: string; ownerListings: string[] }[];
+          };
+          expect(list.contacts.find((c) => c.id === R)?.ownerListings).toEqual([]);
+        },
+      ],
+    ];
+    expect(READERS).toHaveLength(12);
+    for (const [name, check] of READERS) {
+      try {
+        await check();
+      } catch (err) {
+        throw new Error(`bên đọc «${name}»: ${String(err)}`, { cause: err });
+      }
+    }
+  });
+
+  it("dưới vai API của cả năm vai: listings và app.listing_kept_by_me theo X2 không trả gì", async () => {
+    for (const who of ["LA", "X", "BA", "CA", "TL"] as const) {
+      const seen = await as(who, C, "select id from listings where id = $1", [X2]);
+      expect(seen, who).toMatchObject({ rowCount: 0 });
+      const kept = await as(who, C, "select app.listing_kept_by_me($1) as k", [X2]);
+      expect(typeof kept === "string" ? kept : (kept.rows[0]?.["k"] ?? null), who).not.toBe(true);
+    }
   });
 
   it("R hết là chủ nhà căn đang dùng: người phụ trách R thấy và sửa được số", async () => {
@@ -572,6 +798,56 @@ describe("ai xoá được căn", () => {
     const before = await listingDigest(C);
     expect(await removeListing(who, C, X)).toMatchObject({ code });
     if (code !== "ok") expect(await listingDigest(C)).toBe(before);
+  });
+
+  // E9: the matrix written before the code — five people (P = LA, Q = X, K = BA, S = CA, T = TL) × three units (kept
+  // by P, kept by Q, kept by no one) × two layers (DELETE over the real handler, and a direct update of removed_at under
+  // the API role). A list agent removes the unit they keep, the team lead any; one assert per cell: 30 cells.
+  it("ma trận 5 người × 3 căn × 2 lớp: P và Q xoá căn mình giữ, T xoá cả ba, K và S nhận 403; câu sửa thẳng bị từ chối", async () => {
+    const C = await freshCompany();
+    const PEOPLE5 = ["LA", "X", "BA", "CA", "TL"] as const;
+    const KEEPERS = ["LA", "X", null] as const;
+    type Cell = [Person, Person | null, "api" | "sql", 204 | 403 | "refused"];
+    const allowed = (who: Person, keeper: Person | null) =>
+      who === "TL" || ((who === "LA" || who === "X") && keeper === who);
+    const MATRIX: Cell[] = (["sql", "api"] as const).flatMap((layer) =>
+      PEOPLE5.flatMap((who) =>
+        KEEPERS.map((keeper): Cell => [
+          who,
+          keeper,
+          layer,
+          layer === "sql" ? "refused" : allowed(who, keeper) ? 204 : 403,
+        ]),
+      ),
+    );
+    expect(MATRIX).toHaveLength(30);
+    let asserted = 0;
+    for (const [who, keeper, layer, want] of MATRIX) {
+      const X = await listing(C, "Active", keeper);
+      const before = await listingDigest(C);
+      const cell = `${who} on ${keeper ?? "none"} ${layer}`;
+      if (layer === "sql") {
+        const r = await as(
+          who,
+          C,
+          "update listings set removed_at = now(), removed_by = $2, version = version + 1 where id = $1",
+          [X, w.id[who]],
+        );
+        expect(typeof r === "string" ? r === "42501" : r.rowCount === 0, cell).toBe(true);
+        expect(await listingDigest(C), cell).toBe(before);
+      } else {
+        const res = await removerAs(who, C)(deleteReq(X, await listingVersion(X)), X);
+        expect(res.status, cell).toBe(want);
+        if (want === 403) expect(await listingDigest(C), cell).toBe(before);
+        else
+          expect(
+            (await w.db.owner.query("select removed_by from listings where id = $1", [X])).rows[0],
+            cell,
+          ).toEqual({ removed_by: w.id[who] });
+      }
+      asserted += 1;
+    }
+    expect(asserted).toBe(MATRIX.length);
   });
 
   it("lần sửa lệch → conflict, không đổi gì", async () => {
