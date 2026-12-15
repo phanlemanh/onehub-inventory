@@ -117,6 +117,9 @@ DD 2.1]` (`SubdivisionName`, `ComplexName`, `BuildingName`, `PropertySubType`).
   duyệt.
 - Migration 046 (giám sát đợt cấp 14/12, đổi từ 045 vì 18a giữ 043 và 18b giữ 044/045), với điều kiện hàng gộp sau 18b (#316); 18b chưa vào main lúc gộp
   thì báo giám sát để giữ hàng lại hoặc lấy số mới.
+- Migration 047 (giám sát đợt cấp 15/12) đi sau 046: khoá dự án của căn chờ thành khoá ngoại đơn và bỏ cột tính
+  `subdivision_type` của 046; lệnh `assignPendingUnitProject` giữ luật «chỉ nút loại dự án». Chủ kho nhận ngày 15/12 (sổ
+  quyết định, dòng 50).
 - Vùng mã (giám sát đợt cho phép 14/12, khai bằng `hang vung` khi hàng vào dãy): `src/modules/catalog/**`,
   `src/modules/listings/**`, `src/modules/company-config/**`, `src/app/(app)/inventory/**`,
   `src/app/(app)/settings/company-layer/**`, `src/app/api/v1/company-layer/**`, `ontology/**`, `src/generated/**`,

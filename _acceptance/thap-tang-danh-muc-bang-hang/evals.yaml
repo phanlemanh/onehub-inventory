@@ -84,7 +84,7 @@ evals:
     executor: script
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E9
     paths: [ontology/**, src/generated/**, wiki/**]
-    expected: "exit 0; make gen không đổi byte nào của src/generated (git diff --exit-code) và make ontology xanh; ontology/entities/PendingUnit.yaml có subdivisionKey (ref Subdivision, required false), ontology/actions.yaml có assignPendingUnitProject với roles đúng bằng roles của matchPendingUnits, Listing.yaml có complexName (reso ComplexName), luật pending-unit-matches-once nói căn thấp tầng chỉ khớp trong dự án đã biết; wiki/entities/pending-unit.md và building.md nhắc điều ấy. Chiều đỏ: thiếu một trong hai thuộc tính → make ontology đỏ (thông điệp ghim của tools/ontology); nhật ký evidence/do-truoc-khi-sua.txt."
+    expected: "exit 0; make gen không đổi byte nào của src/generated (git diff --exit-code) và make ontology xanh; ontology/entities/PendingUnit.yaml có subdivisionKey (ref Subdivision, required false), ontology/actions.yaml có assignPendingUnitProject với vai (khoá scope) đúng bằng vai của matchPendingUnits, Listing.yaml có complexName (reso ComplexName), luật pending-unit-matches-once nói căn thấp tầng chỉ khớp trong dự án đã biết; wiki/entities/pending-unit.md và building.md nhắc điều ấy. Chiều đỏ: thiếu một trong hai thuộc tính → make ontology đỏ (thông điệp ghim của tools/ontology); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
