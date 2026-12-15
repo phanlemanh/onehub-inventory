@@ -1212,7 +1212,15 @@ describe("xoá tên và số", () => {
 
   it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
     const C = await freshCompany();
-    const L = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    // S4-r3 t1: BA writes the contact, LA is in charge of it and saves last, TL erases — three different names, so the
+    // answer can only pass by naming the member who saved last (updated_by), never the writer or the one erasing.
+    for (const k of ["LA", "BA", "TL"] as const)
+      await w.db.owner.query(
+        "update company_members set name = $3 where company_id = $1 and user_id = $2",
+        [C, w.id[k], `[Tên] ${k}`],
+      );
+    const L = await contact(C, "[Tên] Chủ 01", ["0900000011"], { owner: "BA" });
+    await w.db.owner.query("update contacts set owner_member = $2 where id = $1", [L, w.id.LA]);
     const seen = await version(L);
     // S4-r2 t1 (AC-6): a colleague saves new notes after the team lead read the contact. The erase answer names only
     // the version (no name, number or note, AC-5); the list the screen reads again after the conflict carries the
@@ -1247,8 +1255,8 @@ describe("xoá tên và số", () => {
       fullName: "[Tên] Chủ 01",
       notes: "Chủ hẹn gọi lại sau Tết",
     });
-    // The contact was written by LA: the dialog names that member, never an empty «» vừa sửa.
-    expect(body.by.length).toBeGreaterThan(0);
+    // LA saved last: the dialog names LA, not BA who wrote the contact nor TL who is erasing it.
+    expect(body.by).toBe("[Tên] LA");
     const row = (
       await w.db.owner.query("select full_name, erased_at from contacts where id = $1", [L])
     ).rows[0];
