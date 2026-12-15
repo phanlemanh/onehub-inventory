@@ -1,1 +1,1 @@
-driver: playwright test via chay.sh E7 (no network reader); suggest door 500 in cua-loi test was injected by the spec on purpose (expected). n-a (driver)
+driver: playwright test (no browser-tool network); see E7-run.log

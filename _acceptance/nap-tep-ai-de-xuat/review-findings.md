@@ -1,22 +1,27 @@
-# Review findings: nap-tep-ai-de-xuat (round 3)
-
 ## Trong hợp đồng
 
-- **A run of four or more separator signs between digit groups still leaves a phone number unmasked** — `src/modules/imports/redact.ts:67` · high · AC: AC-2
-  The round-2 fix limits the separator run between two digit groups to `{0,3}` signs: `const GAP = "\\s*(?:[^\\p{L}\\p{N}\\s]\\s*){0,3}"`. When the gap has four or more signs, the number is split into groups that are each too short to be called a phone or an account, so every group goes out unmasked. I checked this with redactCell in vitest: `"0900....000....012"` came back as `"0900....000....012"` and `"0900 - - - - 000 012"` came back unchanged. A three-dot gap (`"0900...000...012"`) is masked, so the leak starts at four signs. This is the same separator class that S4-r1 and S4-r2 fixed. The cap is arbitrary and nothing in the comment explains it. A whole phone number reaching the column-guess call (suggest.ts examplesOf → redactCell) is a personal-data leak, and decision 0056 makes that a round-blocking finding. The new test in tests/nap-tep-ai-de-xuat.test.ts (lines ~79-103) only builds gaps of one sign, bare or with one space on each side, so it cannot catch this. Fix: drop the upper bound, e.g. `\\s*(?:[^\\p{L}\\p{N}\\s]\\s*)*`. The sign class excludes whitespace, so the run is still unambiguous. Also add matrix cells that repeat the separator (e.g. 4 and 8 times).
+- **Phone numbers in non-ASCII digit forms (stylised, superscript, Arabic-Indic) are not counted as digits and go to the model unmasked** — `src/modules/imports/redact.ts:68` · high · AC: AC-2
+  The new rule converts only full-width digits (FULL_WIDTH_DIGIT, U+FF10-FF19) to 0-9. Then DIGIT_RUN and digitRunMark count only ASCII [0-9]. NOT_LETTER_OR_DIGIT = "[^\\p{L}0-9]" also treats every other digit form as a separator that gets dropped. When a run is too short to mask, digitRunMark returns it unchanged, so those characters still go out as written. Probed with vitest against HEAD: - "𝟎𝟗𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕" => "𝟎𝟗𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕" (mathematical bold digits, common in phone numbers copied from social-media posts) - "0901 𝟐𝟑𝟒 567" => unchanged (counted as 7 digits, so not a phone) - "0901²³⁴567" => unchanged - "⁰⁹⁰¹²³⁴⁵⁶⁷" => unchanged - "٠٩٠١٢٣٤٥٦٧" => unchanged The comment on lines 63-67 says «²» is dropped as a separator, so the rule wrongly treats a superscript digit as a sign instead of a digit. This is the same class the row has leaked through three rounds in a row: a number that is split up or written in another form gets past the mask. Full-width digits were fixed one form at a time, and the other Unicode digit forms were left out. The new generated test cannot catch this because it only checks /[0-9０-９]/ (tests/nap-tep-ai-de-xuat.test.ts:194). Fix: map every digit form to ASCII before reading the number, for example NFKC, which covers mathematical, superscript and full-width digits, together with \p{Nd} mapped to its numeric value. Then count \p{Nd}/\p{No} digits, or every character that normalises to a digit, instead of only 0-9. Add these forms to the leak test.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Assertion âm-tính-một-mình (hình dạng 4): ma trận quét lớp separator chỉ assert not.toMatch(/\d/), không có đối chứng dương cho cái GAP vừa nới**
+- **Negative-only assertion (shape 4): the new mixed-gap matrix and the generated sweep check only that no digit is left, with no mark check and no pinned 'leaked: <form>' message**
+  Người dùng thấy gì: The masking checks for phone numbers are looser than they could be. If a later change wrote the wrong mark or deleted the text around a number, these checks would still pass. Users see nothing wrong today.
+  Căn cứ: There is no effect on users now and no data is lost or exposed; the gap only makes a future mistake harder to catch, and the checks can be tightened cheaply later.
+  file: `tests/nap-tep-ai-de-xuat.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Assertion âm-tính-một-mình (hình dạng 4): ma trận quét lớp separator chỉ assert not.toMatch(/\d/), không có đối chứng dương cho cái GAP vừa nới (r3 · tệp đã đổi)**
   Người dùng thấy gì: Khoảng giá hoặc khoảng ngày trong ô có thể bị che nhầm thành số tài khoản trước khi gửi cho máy đoán, nên máy có ít thông tin hơn để đoán cột. Dữ liệu người dùng không bị lộ và không bị sửa.
   Căn cứ: Hậu quả nhẹ: chỉ làm máy đoán kém chính xác hơn ở vài cột, không lộ dữ liệu, và người dùng vẫn tự chọn được nghĩa của cột.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Tuyên quét LỚP nhưng chỉ có điểm-case (hình dạng 5): luật nhận tới 3 dấu giữa hai nhóm số, ma trận chỉ dựng mỗi khe một dấu**
+- **Tuyên quét LỚP nhưng chỉ có điểm-case (hình dạng 5): luật nhận tới 3 dấu giữa hai nhóm số, ma trận chỉ dựng mỗi khe một dấu (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bộ kiểm tra chưa thử hết các kiểu dấu ngăn nhiều ký tự liên tiếp giữa các nhóm số. Người dùng không thấy khác biệt, nhưng một lỗi che số điện thoại có thể lọt qua mà không bị phát hiện.
   Căn cứ: Hậu quả gián tiếp, không ảnh hưởng người dùng ngay; chi phí bổ sung ca kiểm tra thấp và có thể làm sau, nhất là khi lỗi che số điện thoại đã được xử lý riêng.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
