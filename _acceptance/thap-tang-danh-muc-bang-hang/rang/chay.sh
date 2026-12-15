@@ -16,12 +16,21 @@ case "${1:-}" in
   E1) vt tests/danh-muc-thap-tang.test.ts ;;
   E2) vt src/modules/catalog/unit-code.test.ts src/modules/catalog/resolve.test.ts tests/ma-can-thap-tang.test.ts ;;
   E3) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "nap danh muc" ;;
-  E4) vdb tests/db/danh-muc-thap-tang.db.test.ts tests/db/nap-mau-dev.db.test.ts tests/db/danh-muc.db.test.ts -t "mau" ;;
+  # The old suites run whole: no case of nap-mau-dev has «mau» in its name, so the filter would skip the file.
+  E4)
+    vdb tests/db/danh-muc-thap-tang.db.test.ts -t "mau"
+    vdb tests/db/nap-mau-dev.db.test.ts tests/db/danh-muc.db.test.ts
+    ;;
   E5) vt tests/bang-hang-phan-khu.test.tsx src/modules/listings/ui/geo-tree.test.ts tests/inventory.test.tsx ;;
   E6) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "gan du an" ;;
   E7) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "tu khop" ;;
   E8) vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts ;;
-  E9) make gen && git diff --exit-code src/generated && make ontology ;;
+  E9)
+    make gen
+    git diff --exit-code src/generated
+    make ontology
+    python3 _acceptance/thap-tang-danh-muc-bang-hang/rang/ontology-noi-dung.py .
+    ;;
   E10) pwdb --project=360 --project=414 --project=1024 --project=1440 ;;
   anh) THAP_TANG_ANH=1 pwdb --project=360 --project=1440 ;;
   chung-minh) THAP_TANG_ANH=1 pwdb --project=360 --project=414 --project=1024 --project=1440 -g "proof frames" ;;
