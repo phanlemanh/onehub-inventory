@@ -4,9 +4,15 @@
 import { readFileSync } from "node:fs";
 
 import pg from "pg";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// The load asks the sharing module's send door which listings may go into a link; that door reads through server-only
+// code, mocked the same way as the other database tests of server modules.
+vi.mock("server-only", () => ({}));
 
 import { withCompany } from "@/modules/identity/with-company";
+import { checkSendable } from "@/modules/listings/server";
+import { pickRefusal, refusedListings } from "@/modules/sharing/create-share-link";
 
 import { seedSampleInventory } from "./can-mau";
 import {
@@ -111,6 +117,40 @@ describe("loadTrialData", () => {
     expect(companies.rows).toHaveLength(1);
   });
 
+  it("loads only links the sharing module's send door would send, every planned link of them", async () => {
+    // Arrange
+    const { db, pool } = await fresh("gui_link");
+    const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    const buyer = (
+      await db.owner.query<{ id: string }>("select id from identity.users where email = $1", [
+        TRIAL_PEOPLE.buyerAgent.email,
+      ])
+    ).rows[0]!.id;
+    const carried = await db.owner.query<{ link: string; ids: string[] }>(
+      `select share_link_id as link, array_agg(listing_id order by position) as ids
+         from share_link_listing where company_id = $1 group by share_link_id`,
+      [companyId],
+    );
+
+    // Act: the door's own two checks, as the sender, on what the database holds
+    const refused = await withCompany(pool, { userId: buyer, companyId }, async (c) => {
+      const out: string[] = [];
+      for (const { link, ids } of carried.rows) {
+        const pick = pickRefusal(ids);
+        if (pick) out.push(`${link}: ${pick.error}`);
+        for (const r of refusedListings(await checkSendable(c, ids)))
+          out.push(`${link}: ${r.id} ${r.why}`);
+      }
+      return out;
+    });
+
+    // Assert
+    expect(refused, "every loaded link is one the send door accepts").toEqual([]);
+    expect(carried.rows.length, "every planned link is loaded").toBe(
+      planCounts(buildTrialPlan("x", { listAgent: "x", keeperId: () => "x" })).links,
+    );
+  });
+
   it("refuses before any write when a trial person is locked, and runs again once they are unlocked", async () => {
     // Arrange: the guide's section 13 locks «[Tên] Đầu chủ thử» (row 18a)
     const { db, pool } = await fresh("khoa_roi_nap");
@@ -132,9 +172,13 @@ describe("loadTrialData", () => {
     );
     expect(await snapshotOf(db, companyId)).toEqual(before);
 
-    // Unlocked, the load runs again and adds nothing
+    // Unlocked, the load runs again and the database holds what it held, read back and not only counted
     await lockListAgent(null);
+    const unlocked = await snapshotOf(db, companyId);
     const again = await loadTrialData(db.owner, pool, { ownerEmail: null });
+    expect(await snapshotOf(db, companyId), "the run after unlocking writes nothing").toEqual(
+      unlocked,
+    );
     for (const k of TRIAL_KINDS) expect(again.added[k], k).toBe(0);
   });
 
@@ -214,7 +258,7 @@ describe("loadTrialData", () => {
     expect(edited, "the snapshot sees the edited cell").not.toEqual(before);
   });
 
-  it("gives the trial company's people what row level security lets each one read", async () => {
+  it("gives each trial person exactly the rows their role's row level security rule promises, not only some rows", async () => {
     const { db, pool } = await fresh("doc_qua_cua");
     const { companyId } = await loadTrialData(db.owner, pool, { ownerEmail: null });
     const idOf = async (email: string) =>
@@ -223,20 +267,73 @@ describe("loadTrialData", () => {
           email,
         ])
       ).rows[0]!.id;
-    const read = async (email: string, sql: string) =>
-      withCompany(
-        pool,
-        { userId: await idOf(email), companyId },
-        async (c) => (await c.query(sql)).rows.length,
+    const ids = (rows: unknown[]) => rows.map((r) => (r as { id: string }).id).sort();
+    const reads = async (userId: string, table: string) =>
+      withCompany(pool, { userId, companyId }, async (c) =>
+        ids((await c.query(`select id from ${table}`)).rows),
       );
+    const owns = async (sql: string, args: unknown[] = []) =>
+      ids((await db.owner.query(sql, [companyId, ...args])).rows);
+    const lead = await idOf(TRIAL_PEOPLE.teamLead.email);
+    const list = await idOf(TRIAL_PEOPLE.listAgent.email);
+    const buyer = await idOf(TRIAL_PEOPLE.buyerAgent.email);
 
-    expect(await read(TRIAL_PEOPLE.teamLead.email, "select id from listings")).toBeGreaterThan(0);
-    expect(await read(TRIAL_PEOPLE.buyerAgent.email, "select id from share_link")).toBeGreaterThan(
-      0,
-    );
-    expect(await read(TRIAL_PEOPLE.listAgent.email, "select id from owner_calls")).toBeGreaterThan(
-      0,
-    );
+    // Each read rule as the relation it promises, written as the table owner's query: listings by viewListings
+    // (migration 006), links by listShareLinks «own» = the sender (029), owners by viewOwnerPhone «own» = the listings
+    // one keeps (022), calls by viewListings (034).
+    const all = {
+      listings: await owns("select id from listings where company_id = $1"),
+      links: await owns("select id from share_link where company_id = $1"),
+      owners: await owns("select id from listing_owners where company_id = $1"),
+      calls: await owns("select id from owner_calls where company_id = $1"),
+    };
+    const promised: [string, string, string, string[]][] = [
+      ["Trưởng nhóm reads every listing", lead, "listings", all.listings],
+      ["Trưởng nhóm reads every owner", lead, "listing_owners", all.owners],
+      [
+        "Đầu khách reads the links he sent",
+        buyer,
+        "share_link",
+        await owns("select id from share_link where company_id = $1 and sender_id = $2", [buyer]),
+      ],
+      [
+        "Đầu chủ reads only the links he sent: none",
+        list,
+        "share_link",
+        await owns("select id from share_link where company_id = $1 and sender_id = $2", [list]),
+      ],
+      ["Đầu chủ reads every call", list, "owner_calls", all.calls],
+      [
+        "Đầu chủ reads the owners of the listings he keeps, and only those",
+        list,
+        "listing_owners",
+        await owns(
+          `select o.id from listing_owners o join listings l on l.id = o.listing_id
+            where o.company_id = $1 and l.list_agent_user_id = $2`,
+          [list],
+        ),
+      ],
+      ["Đầu khách reads no owner", buyer, "listing_owners", []],
+    ];
+
+    for (const [what, userId, table, rows] of promised)
+      expect(await reads(userId, table), what).toEqual(rows);
+
+    // The relations are not trivial: every table holds rows, and the narrowed reads leave some of them out
+    for (const [k, v] of Object.entries(all))
+      expect(v.length, `${k} holds rows`).toBeGreaterThan(0);
+    const whole: Record<string, string[]> = {
+      listings: all.listings,
+      share_link: all.links,
+      listing_owners: all.owners,
+      owner_calls: all.calls,
+    };
+    const narrowed = promised.filter(([, , t, rows]) => rows.length < whole[t]!.length);
+    expect(narrowed.map(([what]) => what)).toEqual([
+      "Đầu chủ reads only the links he sent: none",
+      "Đầu chủ reads the owners of the listings he keeps, and only those",
+      "Đầu khách reads no owner",
+    ]);
   });
 
   it("makes the owner's address a company admin of the trial company, and keeps a name it already has", async () => {

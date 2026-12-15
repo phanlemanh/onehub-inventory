@@ -21,6 +21,7 @@ import { buildSampleContacts, contactTypesOf, phoneList } from "@/modules/contac
 import { withCompany, type DbPool } from "@/modules/identity/with-company";
 import { listingLoadStatements, type Statement } from "@/modules/listings/load-sql";
 import { recordOwnerCall } from "@/modules/listings/owner-calls";
+import { pickRefusal, refusedListings } from "@/modules/sharing/create-share-link";
 import { buildSampleShareLinks } from "@/modules/sharing/sample";
 
 import { newShareCode } from "@/modules/sharing/code";
@@ -154,22 +155,7 @@ export function buildTrialPlan(
     contactType: o.contactType,
   }));
 
-  const sent = buildSampleShareLinks({ companyId, listingIds });
-  const links = sent.links.map((l): TrialLink => {
-    const id = trialId(companyId, "link", l.id);
-    return {
-      id,
-      // Rule code-is-random (ontology/entities/ShareLink.yaml): the same writer as the app's send door. A second
-      // load finds the link by its id and keeps the code it already has.
-      code: newShareCode(),
-      recipientName: l.recipientName ?? null,
-      sentAt: l.sentAt,
-      openCount: l.openCount,
-      interestCount: l.interestCount,
-      lastOpenedAt: l.lastOpenedAt ?? null,
-      listingIds: [...(sent.includes.get(l.id) ?? [])],
-    };
-  });
+  const links = trialLinks(companyId, listingIds);
 
   return {
     listings,
@@ -180,6 +166,26 @@ export function buildTrialPlan(
     owners,
     links,
   };
+}
+
+/**
+ * The sample sent links of the trial company, carrying `listingIds` in turn. The plan builds them on every current
+ * listing so a dry run can count them; the load builds them again on the listings the send door accepts.
+ */
+export function trialLinks(companyId: string, listingIds: readonly string[]): TrialLink[] {
+  const sent = buildSampleShareLinks({ companyId, listingIds });
+  return sent.links.map((l): TrialLink => ({
+    id: trialId(companyId, "link", l.id),
+    // Rule code-is-random (ontology/entities/ShareLink.yaml): the same writer as the app's send door. A second load
+    // finds the link by its id and keeps the code it already has.
+    code: newShareCode(),
+    recipientName: l.recipientName ?? null,
+    sentAt: l.sentAt,
+    openCount: l.openCount,
+    interestCount: l.interestCount,
+    lastOpenedAt: l.lastOpenedAt ?? null,
+    listingIds: [...(sent.includes.get(l.id) ?? [])],
+  }));
 }
 
 /** How many rows of each kind the plan holds: what a dry run prints. */
@@ -551,13 +557,32 @@ export async function loadTrialData(
     }
   });
 
-  // Sent links, by the buyer agent who sent them.
+  // Sent links, by the buyer agent who sent them. Which listings may go into a link is the answer of the sharing
+  // module's send door, never a rule of this file: the same two checks it runs (pickRefusal, then refusedListings over
+  // the listings module's checkSendable). The links are built on the listings it accepts, and each link is checked
+  // again before it is written, so a link the app could not send is never loaded (rule up-to-30-ready-units).
   await as("buyerAgent")(async (c) => {
-    for (const l of plan.links) {
+    // Server code of the listings module, loaded only on the writing path: a dry run and a refusal never reach it.
+    const { checkSendable } = await import("@/modules/listings/server");
+    const refusedIds = new Set(
+      refusedListings(await checkSendable(c, plan.listingIds)).map((r) => r.id),
+    );
+    const links = trialLinks(
+      companyId,
+      plan.listingIds.filter((id) => !refusedIds.has(id)),
+    );
+    for (const l of links) {
       if (have.links.has(l.id)) {
         count("links", false);
         continue;
       }
+      const why =
+        pickRefusal(l.listingIds)?.error ??
+        refusedListings(await checkSendable(c, l.listingIds))[0]?.why;
+      if (why)
+        throw new Error(
+          `${l.recipientName ?? l.id}: cửa gửi link từ chối (${why}) — link này chưa ghi; báo người viết lệnh`,
+        );
       const res = await c.query(
         `insert into share_link (id, company_id, sender_id, recipient_name, code, sent_at, open_count, interest_count,
                                  last_opened_at)

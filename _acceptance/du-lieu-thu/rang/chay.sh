@@ -86,8 +86,13 @@ case "${1:-}" in
     vunit 2 moi-vao "guide's table of counts"
     echo "moi-vao: newly invited members read the guide's numbers, and the guide's numbers are the plan's"
     ;;
-  # AC-4: the plan is deterministic, kept to one company, and covers every state, side, outcome and link.
-  ke-hoach) vunit 6 ke-hoach "same on every run|another company none|into the one company|every listing state|counts every kind|link codes" ;;
+  # AC-4: the plan is deterministic, kept to one company, and covers every state, side, outcome and link; the links
+  # loaded carry only listings the app's send door accepts (round 5).
+  ke-hoach)
+    vunit 6 ke-hoach "same on every run|another company none|into the one company|every listing state|counts every kind|link codes"
+    vdb 1 ke-hoach "$DBT" "send door would send"
+    echo "ke-hoach: the plan holds together, and every link loaded is one the send door accepts"
+    ;;
   # AC-4: placeholder names, numbers and addresses only, in the plan and in what the load wrote.
   ca-nhan)
     vunit 2 ca-nhan "placeholder"

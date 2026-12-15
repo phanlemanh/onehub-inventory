@@ -307,9 +307,12 @@ describe("running the load again after each writing step of the guide", () => {
     // Act
     const again = loadTrialData(ctx.db.owner, ctx.pool, { ownerEmail: OWNER_EMAIL });
 
-    // Assert
+    // Assert: what the database holds, read back after the run, is what it held before it — on every step, so a load
+    // that writes a row without counting it, or writes over a value the step changed, is caught; not only the counters
     if (step.after === "runs-again") {
-      expect(nothingAdded(await again)).toEqual(zeros);
+      const result = await again;
+      expect(await snapshotOf(ctx.db, ctx.companyId), "the run writes nothing").toEqual(before);
+      expect(nothingAdded(result)).toEqual(zeros);
       return;
     }
     await expect(again).rejects.toThrow(
@@ -341,8 +344,12 @@ describe("running the load again after each writing step of the guide", () => {
       expect(await snapshotOf(ctx.db, ctx.companyId), `nothing written for ${key}`).toEqual(before);
       expect((await set(p.roles))["s"]).toBe("ok");
     }
+    const back = await snapshotOf(ctx.db, ctx.companyId);
+    const result = await loadTrialData(ctx.db.owner, ctx.pool, { ownerEmail: OWNER_EMAIL });
     expect(
-      nothingAdded(await loadTrialData(ctx.db.owner, ctx.pool, { ownerEmail: OWNER_EMAIL })),
-    ).toEqual(zeros);
+      await snapshotOf(ctx.db, ctx.companyId),
+      "the run after the roles are back writes nothing",
+    ).toEqual(back);
+    expect(nothingAdded(result)).toEqual(zeros);
   });
 });
