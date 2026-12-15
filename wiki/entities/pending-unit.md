@@ -56,4 +56,5 @@ Hàng can-cho-khop-muon-du-an, 10/12/2026: căn chờ đã khớp mượn tên d
 chọn giữ chữ toà của sàn (`_acceptance/can-cho-khop-muon-du-an/contract.md`).
 
 Hàng NT-G (thap-tang-danh-muc-bang-hang), 15/12/2026: căn chờ mang dự án và tự khớp trong dự án ấy; migration
-`046_can_cho_khop_du_an.sql`.
+`046_can_cho_khop_du_an.sql`, rồi `047_can_cho_khop_khoa_du_an_don.sql` đổi khoá dự án thành khoá ngoại đơn trỏ
+`catalog_nodes.slug` (bảng lớp riêng không có cột tính); lệnh `assignPendingUnitProject` từ chối khoá không phải dự án.

@@ -615,6 +615,11 @@ describe("gan du an (E6)", () => {
     const unknown = await assign("LA", w.A, { ids: [other], subdivisionKey: "khu-khong-co" });
     expect(unknown.status).toBe(422);
     expect((await pendingRow(w, other)).subdivision_key).toBeNull();
+
+    // A complex is a real catalog node but not a project: since migration 047 the door, not a column, refuses it.
+    const complex = await assign("LA", w.A, { ids: [other], subdivisionKey: "khu-p-pk" });
+    expect(complex.status).toBe(422);
+    expect((await pendingRow(w, other)).subdivision_key).toBeNull();
   });
 
   it("gan du an: company B neither assigns nor reads the project of company A's pending units", async () => {
