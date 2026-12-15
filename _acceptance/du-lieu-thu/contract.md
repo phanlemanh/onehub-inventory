@@ -5,7 +5,7 @@ slug: du-lieu-thu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: implemented
+status: draft
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
 design_doc: _acceptance/du-lieu-thu/design.md
@@ -38,13 +38,18 @@ phiên phát hành, sau khi PR gộp và chủ kho đồng ý.
   nạp, gửi link, nhãn, trường, khớp căn chờ, mời, đổi vai, khoá, bàn giao, hoàn tác, mở khoá; mục 18b chờ #316), lệnh nạp
   chạy lại thì hoặc không thêm gì, hoặc từ chối trước khi ghi kèm câu chỉ cách gỡ — không bao giờ là lỗi luật theo dòng
   thô; người mẫu mất vai thì lệnh nêu tên người và vai; danh sách bước khớp trang hướng dẫn theo cả hai chiều (vòng 4).
+  Mọi lần chạy lại — sau mỗi bước, sau khi mở khoá, sau khi trả vai — được đo bằng ảnh chụp mọi bảng của sàn mẫu đọc lại
+  từ cơ sở dữ liệu, không chỉ bộ đếm lệnh tự báo: một lần chạy báo «0 thêm» mà ghi thêm một dòng thì phép đo thấy (vòng 5).
 - AC-3 (SP-1): Given một sàn khác đã có bộ mẫu trong cùng cơ sở dữ liệu, When nạp sàn mẫu, Then mọi bảng có `company_id`
   (rút từ cơ sở dữ liệu, không chép tay) và dòng sàn của sàn khác giữ nguyên nội dung từng dòng, không chỉ số dòng — một ô
   bị đổi mà số dòng giữ nguyên thì phép đo thấy (Cổng Bằng chứng vòng 3); kết nối chủ bảng không ghi bảng nào của sàn (chỉ người, thành viên, danh mục chung); đọc lại dưới
-  luật theo dòng thì Trưởng nhóm thấy tin rao, Đầu khách thấy link đã gửi, Đầu chủ thấy cuộc gọi chủ nhà.
+  luật theo dòng thì mỗi người mẫu đọc ĐÚNG tập dòng luật của vai hứa, không chỉ «có dòng»: Trưởng nhóm mọi tin rao và mọi chủ
+  nhà; Đầu khách đúng các link mình gửi và không chủ nhà nào; Đầu chủ mọi cuộc gọi, chủ nhà của đúng các căn mình giữ và
+  không link nào; một vai bị nới quyền thì phép đo thấy (vòng 5).
 - AC-4: Given kế hoạch nạp, When dựng nó hai lần cho cùng một sàn và một lần cho sàn khác, Then hai lần cho cùng sàn giống
   hệt nhau; hai sàn không chung mã định danh hay mã link nào; mọi tin rao thuộc đúng sàn ấy và chủ nhà, link, cuộc gọi chỉ
-  trỏ tin rao của nó; dữ liệu có đủ sáu trạng thái hàng, liên hệ bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và
+  trỏ tin rao của nó; link đã nạp chỉ mang căn mà cửa gửi link của app nhận (đang bán, đủ điều kiện) — chính cửa ấy quyết,
+  lệnh nạp không viết luật thứ hai, và đủ 14 link (vòng 5); dữ liệu có đủ sáu trạng thái hàng, liên hệ bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và
   chưa mở; mã link đúng khuôn cơ sở dữ liệu kiểm; tên bắt đầu bằng `[Tên]`, số điện thoại có dạng `0900 000 0xx`, e-mail
   người thử thuộc `@example.test`. Phép kiểm dữ liệu cá nhân có đối chứng dương: nó đếm đúng số e-mail và số điện thoại
   của người mẫu, đọc tới cột tên của tin rao, và bắt được một tên, một số và một e-mail không theo khuôn giả cài vào kế
@@ -86,11 +91,11 @@ Quét bằng morphological-scan, preset entity-feature (một lệnh nạp × d�
 
 | Trục | Phần tử | AC |
 |---|---|---|
-| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai · có cả DB lẫn chuỗi bản thử (vòng 2, L2) · chạy lại khi người mẫu bị khoá (vòng 3) · chạy lại sau mỗi bước ghi của hướng dẫn, kể cả đổi vai (vòng 4, L3) | AC-1, AC-2, AC-8 |
+| Chế độ chạy | chạy khô · nạp lần đầu · nạp lần hai · thiếu đối số · tên sai khuôn · địa chỉ sai · có cả DB lẫn chuỗi bản thử (vòng 2, L2) · chạy lại khi người mẫu bị khoá (vòng 3) · chạy lại sau mỗi bước ghi của hướng dẫn, kể cả đổi vai (vòng 4, L3) · mọi lần chạy lại đo bằng ảnh chụp đọc lại, không bằng bộ đếm (vòng 5, L3) | AC-1, AC-2, AC-8 |
 | Đích ghi | sàn mẫu · sàn khác cùng cơ sở dữ liệu · phần danh tính được miễn · cửa `withCompany` · máy dãy · bản thử · bản thật · nội dung từng dòng của sàn khác (vòng 3, L2) | AC-2, AC-3, AC-9 |
-| Vai | người mẫu của từng vai · người mới được mời của từng vai · địa chỉ của chủ kho | AC-3, AC-5, AC-6 |
+| Vai | người mẫu của từng vai, đúng tập dòng luật hứa (vòng 5, L2) · người mới được mời của từng vai · địa chỉ của chủ kho | AC-3, AC-5, AC-6 |
 | Loại dữ liệu | tám loại của bảng «Dữ liệu ra» ở design.md | AC-1, AC-2, AC-4 |
-| Độ phủ tính năng | sáu trạng thái · bên bán/bên mua · sáu kết quả cuộc gọi · link đã mở/chưa mở · nhãn · căn chờ | AC-4 |
+| Độ phủ tính năng | sáu trạng thái · bên bán/bên mua · sáu kết quả cuộc gọi · link đã mở/chưa mở, chỉ mang căn cửa gửi nhận (vòng 5) · nhãn · căn chờ | AC-4 |
 | Dữ liệu cá nhân | tên · số điện thoại · e-mail · địa chỉ chủ kho in ra · đối chứng dương của phép kiểm (vòng 2, L2) · cột tên của tin rao (vòng 3) · mọi chữ lệnh nạp để lại trong cơ sở dữ liệu, kể cả ghi chú cuộc gọi (vòng 4, L2) | AC-1, AC-4, AC-6, AC-10 |
 | Đường cũ | `seedSampleInventory` · `nap-mau-dev` | AC-7 |
 | Quyền mở link | mã link ngẫu nhiên · không suy từ mã sàn hay mã link · chạy lại giữ mã (lượt chấm 1, luật L2) | AC-11 |

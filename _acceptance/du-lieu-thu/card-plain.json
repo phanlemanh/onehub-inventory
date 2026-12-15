@@ -3,15 +3,15 @@
   "will_do": [
     {
       "id": "AC-2",
-      "p": "Sẽ nạp đúng số dữ liệu đã định vào một sàn mẫu duy nhất; chạy lần hai không đổi dòng nào. Sau MỖI bước ghi của trang hướng dẫn (24 bước, từ sửa giá tới khoá, bàn giao, đổi vai), chạy lại lệnh thì hoặc không thêm gì, hoặc từ chối trước khi ghi và nói cách gỡ — không bao giờ là lỗi quyền thô."
+      "p": "Sẽ nạp đúng số dữ liệu đã định vào một sàn mẫu duy nhất; chạy lần hai không đổi dòng nào. Sau MỖI bước ghi của trang hướng dẫn (24 bước, từ sửa giá tới khoá, bàn giao, đổi vai), chạy lại lệnh thì hoặc không thêm gì, hoặc từ chối trước khi ghi và nói cách gỡ — không bao giờ là lỗi quyền thô. Mọi lần chạy lại được đo bằng cách đọc lại cơ sở dữ liệu, không tin số lệnh tự báo: lệnh báo «0 thêm» mà ghi thêm một dòng thì bị bắt."
     },
     {
       "id": "AC-3",
-      "p": "Sẽ ghi dữ liệu của sàn mẫu qua cửa cách ly theo sàn (luật SP-1), dưới đúng vai. Phép đo so nội dung từng dòng của mọi bảng thuộc sàn khác, danh sách bảng đọc từ cơ sở dữ liệu; đổi một ô mà số dòng giữ nguyên vẫn bị bắt."
+      "p": "Sẽ ghi dữ liệu của sàn mẫu qua cửa cách ly theo sàn (luật SP-1), dưới đúng vai. Phép đo so nội dung từng dòng của mọi bảng thuộc sàn khác; đổi một ô mà số dòng giữ nguyên vẫn bị bắt. Mỗi người mẫu đọc ĐÚNG những dòng vai mình được thấy — Đầu khách chỉ link mình gửi, Đầu chủ chỉ chủ nhà của căn mình giữ — không chỉ «có thấy dòng»; nới quyền một vai thì bị bắt."
     },
     {
       "id": "AC-4",
-      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều giả. Phép kiểm đọc chính những gì lệnh đã ghi vào cơ sở dữ liệu (mọi bảng, mọi cột, kể cả ghi chú cuộc gọi), và bắt được một tên, một số, một e-mail thật cài vào thử."
+      "p": "Sẽ có đủ sáu trạng thái hàng, bên bán và bên mua, sáu kết quả cuộc gọi, link đã mở và chưa mở — tên, số, e-mail đều giả. Link mẫu chỉ mang căn mà nút gửi link của app cho gửi (đang bán, đủ thông tin): chính cửa gửi link quyết, lệnh nạp không tự viết luật riêng. Phép kiểm dữ liệu cá nhân đọc chính những gì lệnh đã ghi vào cơ sở dữ liệu."
     },
     {
       "id": "AC-5",
@@ -80,7 +80,7 @@
     },
     {
       "i": 2,
-      "p": "Mọi cách chạy lệnh — chạy khô, lần đầu, lần hai, sai đối số, gõ cả hai nơi ghi, và chạy lại sau từng bước ghi của trang hướng dẫn, kể cả khoá và đổi vai — có tiêu chí (AC-1, AC-2, AC-8)."
+      "p": "Mọi cách chạy lệnh — chạy khô, lần đầu, lần hai, sai đối số, gõ cả hai nơi ghi, và chạy lại sau từng bước ghi của trang hướng dẫn, kể cả khoá và đổi vai — có tiêu chí, và mọi lần chạy lại được đo bằng đọc lại cơ sở dữ liệu (AC-1, AC-2, AC-8)."
     },
     {
       "i": 3,
@@ -88,7 +88,7 @@
     },
     {
       "i": 4,
-      "p": "Người mẫu, người mới mời ở từng vai và e-mail của chủ kho đều được đo (AC-3, AC-5 người được mời, AC-6 e-mail chủ kho)."
+      "p": "Người mẫu (đúng tập dòng vai mình được thấy), người mới mời ở từng vai và e-mail của chủ kho đều được đo (AC-3, AC-5 người được mời, AC-6 e-mail chủ kho)."
     },
     {
       "i": 5,
