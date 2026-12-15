@@ -93,6 +93,7 @@ evals:
   - id: E10U
     criterion: AC-10
     executor: ui-check
+    ref: config:executors.ui-check
     layer: ui-observed
     paths: ["src/app/(app)/contacts/**", "src/app/(app)/inventory/**", src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/**]
     steps:
@@ -142,7 +143,7 @@ evals:
   - id: E15
     criterion: AC-10
     executor: script
-    cmd: DATABASE_URL= make e2e
+    cmd: config:executors.script.e2e
     long_running: 50
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm màn Liên hệ với hộp «Xoá tên và số» và hồ sơ căn với mục «Xoá căn»; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
