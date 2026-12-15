@@ -32,6 +32,7 @@ case "${1:-}" in
       && $V tests/so-chu-nha-ra-ngoai.test.ts tests/product-invariants.test.ts ;;
   E13) make ontology && $V tests/$T-mo-hinh.test.ts src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts \
       tests/vong-doi-thao-tac.test.ts tests/boundaries.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
-      tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts ;;
+      tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts \
+      tests/db/dang-nhap.db.test.ts tests/db/lich-su-muc-thue-phi.db.test.ts ;;
   *) echo "usage: chay.sh E1..E10 | E12 | E13" >&2; exit 2 ;;
 esac
