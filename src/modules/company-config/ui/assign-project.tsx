@@ -15,32 +15,23 @@ import { PermittedAction } from "@/modules/identity/ui";
 import type { LayerProject } from "../store";
 
 import { LAYER_COPY as C } from "./copy";
-import { Choice, LAYER_API, LayerForm, Row } from "./layer-dialogs";
-
-/** The one write of the picker. */
-export const ASSIGN_API = `${LAYER_API}/pending-units/assign`;
+import { Choice, LayerForm, Row } from "./layer-dialogs";
 
 /** What the server answered: the counts after the match it ran, or the sentence to show and whether it refused. */
 export type Assigned =
   { ok: true; matched: number; waiting: number } | { ok: false; error: string; refused: boolean };
 
-/** Sends the ticked ids and the chosen project; never throws. */
-export async function sendAssign(
-  ids: readonly string[],
-  subdivisionKey: string,
-): Promise<Assigned> {
+const FAILED: Assigned = { ok: false, error: C.assignFailed, refused: false };
+
+/** Reads the server's answer to the assign press; never throws. */
+async function assignedFrom(res: Response): Promise<Assigned> {
+  if (res.status === 403) return { ok: false, error: FRAME_COPY.refusedAction, refused: true };
+  if (!res.ok) return FAILED;
   try {
-    const res = await fetch(ASSIGN_API, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ids, subdivisionKey }),
-    });
-    if (res.status === 403) return { ok: false, error: FRAME_COPY.refusedAction, refused: true };
-    if (!res.ok) return { ok: false, error: C.assignFailed, refused: false };
     const r = (await res.json()) as { matched: number; waiting: number };
     return { ok: true, matched: r.matched, waiting: r.waiting };
   } catch {
-    return { ok: false, error: C.assignFailed, refused: false };
+    return FAILED;
   }
 }
 
@@ -174,7 +165,12 @@ function AssignDialog({
       return;
     }
     setBusy(true);
-    const r = await sendAssign(ids, project);
+    // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e).
+    const r = await fetch("/api/v1/company-layer/pending-units/assign", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ids, subdivisionKey: project }),
+    }).then(assignedFrom, () => FAILED);
     setBusy(false);
     if (r.ok) {
       setOpen(false);

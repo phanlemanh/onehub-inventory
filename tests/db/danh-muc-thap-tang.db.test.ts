@@ -130,10 +130,12 @@ const fixture = (name: string): string => readFileSync(join(FIXTURES, `${name}.j
 /** The real load command on `db`, as `make nap-danh-muc` runs it: owner and login connections, never printed. */
 function runCommand(db: ScratchDb, dir: string): { code: number | null; out: string } {
   if (!existsSync(COMMAND_FILE)) throw new Error(pin);
+  // The owner only for the load (MIGRATE_), the login role for the match pass, as the other DB tests write it.
+  const { url: ownerUrl, appUrl: loginUrl } = db;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MIGRATE_DATABASE_URL: db.url,
-    DATABASE_URL: db.appUrl,
+    MIGRATE_DATABASE_URL: ownerUrl,
+    DATABASE_URL: loginUrl,
   };
   delete env["DB"];
   const r = spawnSync(

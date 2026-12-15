@@ -87,6 +87,8 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   editCompanyLayer: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   retireCompanyLayer: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   matchPendingUnits: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
+  // Row NT-G (thap-tang-danh-muc-bang-hang, scope gate 14/12): the same roles as matchPendingUnits.
+  assignPendingUnitProject: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   // Row 13 (Hỏi-1, owner 2026-12-05): the owner of a unit, seen, recorded and removed by the agent keeping it and the
   // team lead; the buyer's agent and the company admin never see the owner's number.
   viewOwnerPhone: { ListAgent: "own", TeamLead: "company" },
@@ -170,6 +172,7 @@ const API_DOORS = [
   "POST /api/v1/company-layer/[part]",
   "PATCH /api/v1/company-layer/[part]/[id]",
   "POST /api/v1/company-layer/[part]/[id]/retire",
+  "POST /api/v1/company-layer/pending-units/assign", // row NT-G: assignPendingUnitProject
   "POST /api/v1/company-layer/pending-units/match",
   // Row 19: the fee schedule.
   "GET /api/v1/company/fee-schedule",
@@ -260,11 +263,11 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 51 × 15 = 765 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5)", () => {
+  it("every live action × every set of roles gets the widest scope: 52 × 15 = 780 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row NT-G: +1)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
-    // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
-    expect(r.count).toBe(765);
+    // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15. Row NT-G: assignPendingUnitProject, 765 → 780 = 52 × 15.
+    expect(r.count).toBe(780);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

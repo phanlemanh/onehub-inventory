@@ -41,4 +41,3 @@ vong_doi:
   go: { co: retireCompanyLayer }
   rieng:
     khop: { co: matchPendingUnits }
-    gan-du-an: { co: assignPendingUnitProject }

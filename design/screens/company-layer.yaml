@@ -21,15 +21,9 @@ vao: readCompanyLayer
 # read with readFeeSchedule, the action of FeeItem, so the lifecycle check sees the part through FeeItem.
 # Row NT-G: on «pending-units» a person who may (assignPendingUnitProject) ticks rows and gives them a project from the
 # strip; the same roles as matchPendingUnits.
-nut:
-  [
-    addCompanyLayer,
-    editCompanyLayer,
-    retireCompanyLayer,
-    matchPendingUnits,
-    assignPendingUnitProject,
-    setFeeSchedule,
-  ]
+# One line on purpose: the lifecycle guard's break cases take setFeeSchedule out of this list by its text.
+# prettier-ignore
+nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, assignPendingUnitProject, matchPendingUnits, setFeeSchedule]
 mo_san: [addCompanyLayer]
 nut_chung: [Lọc, Cột, Toàn màn hình]
 hien:
