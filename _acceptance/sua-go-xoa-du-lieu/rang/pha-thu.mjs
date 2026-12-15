@@ -21,16 +21,29 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
 const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
-/** Seven pairs of plan task 11 and six of S4 round 4 (t1, t2, t5, t6, t7); red when the list holds another number. */
-export const PAIR_COUNT = 13;
+/** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7) and ten of the sweep of `expected` on 15/12
+ *  (A1, A21); red when the list holds another number. */
+export const PAIR_COUNT = 23;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const ERASE = "src/modules/contacts/erase.ts";
 const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
 const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
 const REMOVE = "src/modules/listings/remove.ts";
+const ACTIONS = "ontology/actions.yaml";
+const MORE = "src/modules/listings/ui/record-parts/more.tsx";
+const MODEL_TEST =
+  "npx vitest run --coverage.enabled=false --reporter=verbose tests/sua-go-xoa-du-lieu-mo-hinh.test.ts";
+/** The command of E11 and E14 (config:executors.design.khuon), on the base the pull request is compared with. */
+const TEMPLATE_CHECK =
+  'R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .';
 
-/** One pair: file, exact snippet (must occur once), its replacement, the group of chay.sh to run, the pinned name. */
+/**
+ * One pair: file, exact snippet (must occur once), its replacement, the group of chay.sh to run, the pinned name.
+ * `lenh` runs one command in place of the group: the eval's own command when it is not in chay.sh (E11, E14), or the one
+ * test of a group whose earlier step would go red first and hide the pinned name (E13: the generated code no longer
+ * matches). `dau` is the failure mark to look for beside the pinned name, when it is not a test reporter's.
+ */
 export const PAIRS = [
   // E3: the merge chain is not walked, so M (merged into L) keeps its name and number.
   {
@@ -186,10 +199,129 @@ export const PAIRS = [
     nhom: "E1",
     ghim: "bản cũ: 409 conflict nêu người lưu",
   },
+  // E8 (sweep A1): the number of a removed unit's owner stays readable for the person who kept the unit.
+  {
+    ten: "pha-thu-nguoi-giu-cu-con-thay-so",
+    tep: MIGRATION,
+    tu: "          and l.removed_at is null and (v_view = 'company' or l.list_agent_user_id = v_user)) then",
+    thanh: "          and (v_view = 'company' or l.list_agent_user_id = v_user)) then",
+    nhom: "E8",
+    ghim: "người từng giữ căn không còn đọc được số chủ nhà",
+  },
+  // E2 «owner row lost on erase»: the erase takes the person's owner rows with it.
+  {
+    ten: "pha-thu-xoa-dong-chu-nha",
+    tep: MIGRATION,
+    tu: "  return query select 'ok'::text, v_version + 1;\nend $$;\n",
+    thanh:
+      "  delete from public.listing_owners o where o.contact_id = p_id and o.company_id = v_company;\n" +
+      "  return query select 'ok'::text, v_version + 1;\nend $$;\n" +
+      "grant delete on listing_owners to quy_hang_identity;\n" +
+      "create policy pha_thu_owners on listing_owners for delete using (true);\n",
+    nhom: "E2",
+    ghim: "mọi dòng lịch sử của X và L giữ người và lúc",
+  },
+  // E6 «stale owner edit overwrote»: the owner edit saves without saying which version the person saw.
+  {
+    ten: "pha-thu-sua-chu-nha-khong-lan-sua",
+    tep: "src/modules/contacts/ui/owner-door.tsx",
+    tu: 'json("PATCH", { ...input, version })',
+    thanh: 'json("PATCH", { ...input })',
+    nhom: "E6",
+    ghim: "sửa chủ nhà: P edits L from X's record",
+  },
+  // E7 «listing row deleted»: the unit is deleted outright.
+  {
+    ten: "pha-thu-xoa-han-can",
+    tep: MIGRATION,
+    tu:
+      "  update public.listings l\n" +
+      "     set removed_at = now(), removed_by = v_user, version = l.version + 1, updated_at = now()\n" +
+      "   where l.id = p_id and l.company_id = v_company;\n",
+    thanh:
+      "  delete from public.listing_units u where u.listing_id = p_id;\n" +
+      "  delete from public.listings l where l.id = p_id and l.company_id = v_company;\n",
+    them: {
+      tu: "grant update (removed_at, removed_by, version, updated_at) on listings to quy_hang_identity;\n",
+      thanh:
+        "grant update (removed_at, removed_by, version, updated_at) on listings to quy_hang_identity;\n" +
+        "grant delete on listings, listing_units to quy_hang_identity;\n",
+    },
+    nhom: "E7",
+    ghim: "qua lệnh thật: 204, dòng ở lại",
+  },
+  // E7 «removed listing keeps the unit slot»: the place of the unit stays taken.
+  {
+    ten: "pha-thu-quen-dong-cho-can",
+    tep: MIGRATION,
+    tu: "  update public.listing_units u set open = false where u.listing_id = p_id and u.company_id = v_company and u.open;\n",
+    thanh: "",
+    nhom: "E7",
+    ghim: "qua lệnh thật: 204, dòng ở lại",
+  },
+  // E9 «BuyerAgent removes a listing».
+  {
+    ten: "pha-thu-dau-khach-xoa-can",
+    tep: MIGRATION,
+    tu: "  ('removeListing', 'TeamLead', 'company'),\n",
+    thanh:
+      "  ('removeListing', 'TeamLead', 'company'),\n" +
+      "  ('removeListing', 'BuyerAgent', 'company'),\n",
+    nhom: "E9",
+    ghim: "ma trận 5 người × 3 căn × 2 lớp",
+  },
+  // E9 «shared listing removed»: a unit in a sent link can be removed.
+  {
+    ten: "pha-thu-xoa-can-da-gui",
+    tep: MIGRATION,
+    tu: "  if exists (select from public.share_link_listing s where s.listing_id = p_id and s.company_id = v_company) then",
+    thanh: "  if false then",
+    nhom: "E9",
+    ghim: "bảng 8 trạng thái qua lệnh thật",
+  },
+  // E13 «removeListing not live».
+  {
+    ten: "pha-thu-xoa-can-con-du-kien",
+    tep: ACTIONS,
+    tu:
+      "    description: Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps).\n" +
+      "    entity: Listing\n    kind: delete\n    status: live\n",
+    thanh:
+      "    description: Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps).\n" +
+      "    entity: Listing\n    kind: delete\n    status: planned\n",
+    nhom: "E13",
+    lenh: MODEL_TEST,
+    ghim: "removeListing is live with its two doors",
+  },
+  // E11: a part of the unit record opens a Dialog of its own, which the record's template forbids.
+  {
+    ten: "pha-thu-khuon-ho-so-can",
+    tep: MORE,
+    tu: "\nexport ",
+    lanDau: true,
+    thanh: '\nimport { Dialog } from "@/components/ui/dialog";\nexport const PhaThu = () => <Dialog />;\nexport ',
+    nhom: "E11",
+    lenh: TEMPLATE_CHECK,
+    ghim: "record-parts/more.tsx · Dialog · nhóm ho-so-can",
+    dau: "lệch:",
+  },
+  // E14: the contacts grid draws a bare table, which the grid's template forbids.
+  {
+    ten: "pha-thu-khuon-luoi",
+    tep: "src/modules/contacts/ui/contacts-grid.tsx",
+    tu: "\nexport ",
+    lanDau: true,
+    thanh: '\nimport { Table } from "@/components/ui/table";\nexport const PhaThu = () => <Table />;\nexport ',
+    nhom: "E14",
+    lenh: TEMPLATE_CHECK,
+    ghim: "contacts-grid.tsx · Table · nhóm luoi",
+    dau: "lệch:",
+  },
 ];
-/** The text with `tu` replaced by `thanh`; `tu` must occur exactly once. */
-function broken(text, { tu, thanh }) {
+/** The text with `tu` replaced by `thanh`; `tu` must occur exactly once (`lanDau`: at least once, the first is taken). */
+function broken(text, { tu, thanh, lanDau }) {
   const first = text.indexOf(tu);
+  if (lanDau && first !== -1) return text.slice(0, first) + thanh + text.slice(first + tu.length);
   const count = first === -1 ? 0 : text.split(tu).length - 1;
   if (count !== 1) throw new Error(`đoạn ghim gặp ${count} lần, cần đúng 1`);
   return text.slice(0, first) + thanh + text.slice(first + tu.length);
@@ -242,11 +374,11 @@ function stop(signal) {
   process.exit(130);
 }
 
-/** Runs one group of chay.sh inside the temporary worktree. */
-function chay(nhom) {
+/** Runs one group of chay.sh, or the pair's own command, inside the temporary worktree. */
+function chay({ nhom, lenh }) {
   return new Promise((done) => {
     let out = "";
-    child = spawn("bash", [CHAY, nhom], { cwd: tree, detached: true, env: process.env });
+    child = spawn("bash", lenh ? ["-c", lenh] : [CHAY, nhom], { cwd: tree, detached: true, env: process.env });
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (out += d));
     child.on("close", (status) => {
@@ -257,8 +389,10 @@ function chay(nhom) {
 }
 
 /** Whether a failing line of the output names the pinned test: the name and a failure mark on one line. */
-function failedOn(out, ghim) {
-  return out.split("\n").some((line) => line.includes(ghim) && /FAIL|×|✘/.test(line));
+function failedOn(out, { ghim, dau }) {
+  return out
+    .split("\n")
+    .some((line) => line.includes(ghim) && (dau ? line.includes(dau) : /FAIL|×|✘/.test(line)));
 }
 
 async function run(pair) {
@@ -267,9 +401,9 @@ async function run(pair) {
   try {
     const once = broken(original, pair);
     writeFileSync(path, pair.them ? broken(once, pair.them) : once);
-    const r = await chay(pair.nhom);
+    const r = await chay(pair);
     if (r.status === 0) return { ok: false, why: "nhóm vẫn xanh trên bản phá" };
-    if (!failedOn(r.out, pair.ghim)) return { ok: false, why: `đỏ nhưng không có dòng hỏng mang «${pair.ghim}»` };
+    if (!failedOn(r.out, pair)) return { ok: false, why: `đỏ nhưng không có dòng hỏng mang «${pair.ghim}»` };
     return { ok: true };
   } catch (e) {
     return { ok: false, why: e instanceof Error ? e.message : String(e) };
