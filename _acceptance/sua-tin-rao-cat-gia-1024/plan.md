@@ -14,6 +14,6 @@ Mã và bài đã dựng làm bản nháp trước Cổng Phạm vi để đo tr
 - [x] Việc 2 (AC-1…4) — `src/modules/listings/ui/listing-record-full.tsx`: danh sách thành khung đo, mốc theo lòng hồ sơ, bỏ
       cắt «…», hết chỗ thì xuống dòng; xanh ở cả hai máy (`evidence/linux-sau.txt`).
 - [x] Việc 3 (AC-1, AC-2) — câu luật ở `design/behaviors.md`, mục «Thân hồ sơ căn».
-- [ ] Việc 4 (AC-5) — `make check`, `npm run build`; trọn bộ bài trình duyệt đã chạy trên Mac mini với đúng mã này
+- [x] Việc 4 (AC-5) — `make check`, `npm run build`; trọn bộ bài trình duyệt đã chạy trên Mac mini với đúng mã này
       (`evidence/e2e-tron-bo.txt`).
-- [ ] Việc 5 — một dòng nhật ký wiki, commit mã, chuyển hồ sơ sang `implemented`.
+- [x] Việc 5 — một dòng nhật ký wiki, commit mã, chuyển hồ sơ sang `implemented`.
