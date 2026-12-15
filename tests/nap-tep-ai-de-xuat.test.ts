@@ -8,7 +8,7 @@ import { FIELD_KINDS } from "@/modules/company-config";
 import { LLMRefusedError, modelName, type LLMClient } from "@/ai/llm";
 import type { ColumnMatch, ColumnWhy, LayerView } from "@/modules/imports";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
-import { tableDigit } from "@/modules/imports/unicode-digits";
+import { numeralValue } from "@/modules/imports/unicode-numerals";
 import {
   columnsToAsk,
   EXAMPLE_LENGTH,
@@ -123,50 +123,63 @@ describe("redaction", () => {
   for (const raw of ["(090) 000 0012", "(0071) 0001 23456", "[0071] 0001 23456", "0900 (000) 012"])
     it(`masks every group of «${raw}»`, () => expect(redactCell(raw)).not.toMatch(/\d/));
 
-  // S4-r5: every character the engine's Unicode (17.0) calls a number, read one by one. Those whose value is one digit
-  // 0-9 must come out as that ASCII digit: 770 decimal digits of the scripts, 30 forms NFKC brings to a digit
-  // (full-width, superscript, ①), 481 more (❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 〇 Ⅸ and the numerals of old scripts). The other 643
-  // (½, ⑩, Ⅻ…) are not one digit and stay as written, as signs between groups. A new Unicode, or a form the rule
-  // stops reading, changes a count and fails here.
+  // S4-r5: every character the engine's Unicode (17.0) calls a number. None of them is a sign between groups, ever:
+  // a value of one digit 0-9 is that ASCII digit (760 decimal digits of the scripts, 30 forms NFKC brings to a digit
+  // such as full-width, superscript and ①, 481 more such as ❶ ➀ ➊ ⓵ ⓿ ⑴ ⒈ 🄁 〇 Ⅸ); a whole value of more digits is
+  // written as that number (519, such as ⑩ ⑳ ⒛ Ⅻ ௱); a value that is not whole (124: ½, ¾, the Tibetan half digits)
+  // is read as the digit 0. A new Unicode, or a numeral the rule stops reading, changes a count and fails here.
   const numerals: string[] = [];
   for (let code = 0; code < 0x110000; code += 1) {
     if (code >= 0xd800 && code <= 0xdfff) continue;
     const ch = String.fromCodePoint(code);
     if (/^\p{N}$/u.test(ch) && !/^[0-9]$/.test(ch)) numerals.push(ch);
   }
-  // The value of a numeral, worked out here and not by the rule under test: NFKC, the run of ten decimal digits of its
-  // script, or the Unicode table.
+  // The whole value of a numeral, worked out here and not by the rule under test: NFKC, the run of ten decimal digits
+  // of its script, or the Unicode table. Undefined when the value is not whole.
   const valueOf = (ch: string): number | undefined => {
     const compatible = ch.normalize("NFKC");
     if (/^[0-9]$/.test(compatible)) return Number(compatible);
     const code = ch.codePointAt(0)!;
-    if (!/^\p{Nd}$/u.test(ch)) return tableDigit(code);
+    if (!/^\p{Nd}$/u.test(ch)) return numeralValue(code);
     let zero = code;
     while (/^\p{Nd}$/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
     return (code - zero) % 10;
   };
+  // What each numeral is written as before a number is read.
+  const writtenAs = (ch: string) => String(valueOf(ch) ?? 0);
   const digitForms: string[][] = Array.from({ length: 10 }, () => []);
-  const notOneDigit: string[] = [];
+  const longForms = new Map<string, string[]>();
+  const notWhole: string[] = [];
   for (const ch of numerals) {
     const value = valueOf(ch);
-    if (value === undefined) notOneDigit.push(ch);
-    else digitForms[value]!.push(ch);
+    if (value === undefined) notWhole.push(ch);
+    else if (value <= 9) digitForms[value]!.push(ch);
+    else longForms.set(String(value), [...(longForms.get(String(value)) ?? []), ch]);
   }
-  it("reads every Unicode character whose value is one digit as that ASCII digit", () => {
-    expect(numerals.length, "the engine's Unicode changed: rebuild unicode-digits.ts").toBe(1914);
-    expect(notOneDigit.length).toBe(643);
+  const longCount = [...longForms.values()].reduce((sum, forms) => sum + forms.length, 0);
+  it("counts every numeral of the engine's Unicode, so a missing table cannot pass in silence", () => {
+    expect(numerals.length, "the engine's Unicode changed: rebuild unicode-numerals.ts").toBe(1914);
     expect(digitForms.map((forms) => forms.length)).toEqual([
       93, 147, 142, 140, 137, 136, 119, 119, 118, 120,
     ]);
+    expect(longCount).toBe(519);
+    expect(notWhole.length).toBe(124);
+  });
+  it("reads every numeral as its value, written in ASCII digits", () => {
     const misread = numerals.filter((ch) => {
-      const value = valueOf(ch);
-      const read = redactCell(ch);
-      return value === undefined ? /^[0-9]$/.test(read) : read !== String(value);
+      const want = writtenAs(ch);
+      const read = redactCell(`a${ch}b`);
+      return read !== (want.length >= 9 ? "a[STK]b" : `a${want}b`);
     });
     expect(
       misread.slice(0, 10),
-      `leaked: ${misread.length} numeral(s) not read as their digit`,
+      `leaked: ${misread.length} numeral(s) not read as their value`,
     ).toEqual([]);
+  });
+  // Between 12345 and 678 a sign leaves eight digits, which are not masked; any numeral makes nine or more.
+  it("never reads a numeral as a sign between the groups of a number", () => {
+    const signs = numerals.filter((ch) => redactCell(`12345${ch}678`) !== "[STK]");
+    expect(signs.slice(0, 10), `leaked: ${signs.length} numeral(s) read as a sign`).toEqual([]);
   });
   for (const [raw, mark] of [
     ["⓿❾⓿⓿⓿⓿⓿⓿❶❷", "[SĐT]"],
@@ -177,6 +190,13 @@ describe("redaction", () => {
     ["⓵⓶⓷⓸⓹⓺⓻⓼⓽", "[STK]"],
     ["⑴⑵⑶⑷⑸⑹⑺⑻⑼", "[STK]"],
     ["⒈⒉⒊⒋⒌⒍⒎⒏⒐", "[STK]"],
+    ["0900 ⑩ 0012", "[SĐT]"],
+    ["12345⑩678", "[STK]"],
+    ["12345⒛678", "[STK]"],
+    ["12345Ⅻ678", "[STK]"],
+    ["12345½678", "[STK]"],
+    ["STK 1071 ¾ 0001", "STK [STK]"],
+    ["Tầng ⑫", "Tầng 12"],
   ] as const)
     it(`masks «${raw}» as ${mark}`, () =>
       expect(redactCell(raw), `leaked: ${JSON.stringify(raw)}`).toBe(mark));
@@ -208,7 +228,6 @@ describe("redaction", () => {
       "\u2060",
       "\u0301",
       "→",
-      "½",
       "📞",
       "★",
       "…",
@@ -217,9 +236,16 @@ describe("redaction", () => {
       "、",
       "。",
     ];
-    // A digit is written in ASCII half the time, otherwise as any character of the engine's Unicode with that value
-    // (S4-r5: a hand-made list of forms missed ❶ ➊ ⓵ ⑴ ⒈ and the rest; the forms now come from the whole table).
-    const writeDigit = (d: number) => (random() < 0.5 ? String(d) : pick(digitForms[d]!));
+    // The forms come from the whole table above, never from a hand-made list (S4-r5: one missed ❶ ➊ ⓵ ⑴ ⒈). A digit
+    // is written in ASCII half the time, otherwise as any numeral of that value; a 0 may be a numeral that is not whole;
+    // two to four digits that make a number of the table may be written as one numeral of that value (⑩, ⒛, Ⅻ).
+    const zeroForms = [...digitForms[0]!, ...notWhole];
+    expect(zeroForms.length + longCount, "the table of numerals is empty").toBeGreaterThanOrEqual(
+      700,
+    );
+    expect(signs.filter((sign) => /\p{N}/u.test(sign))).toEqual([]);
+    const writeDigit = (d: number) =>
+      random() < 0.5 ? String(d) : pick(d === 0 ? zeroForms : digitForms[d]!);
     const number = (): { kind: "phone" | "account"; digits: string } => {
       const tail = String(between(0, 99)).padStart(2, "0");
       switch (between(0, 2)) {
@@ -238,7 +264,13 @@ describe("redaction", () => {
       }
     };
     const cut = (digits: string): string => {
-      const written = [...digits].map((d) => writeDigit(Number(d)));
+      const written: string[] = [];
+      for (let at = 0; at < digits.length;) {
+        const size = between(2, 4);
+        const long = random() < 0.2 ? longForms.get(digits.slice(at, at + size)) : undefined;
+        written.push(long ? pick(long) : writeDigit(Number(digits[at])));
+        at += long ? size : 1;
+      }
       const groups: string[] = [];
       for (let at = 0; at < written.length;) {
         const size = between(1, 5);
