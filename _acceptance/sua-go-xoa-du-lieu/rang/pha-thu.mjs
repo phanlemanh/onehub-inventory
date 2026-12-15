@@ -13,7 +13,7 @@
 //
 // Usage: node pha-thu.mjs [pair name …]   ·   --doan checks only that every snippet occurs once in HEAD, runs nothing.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -412,14 +412,21 @@ async function run(pair) {
   }
 }
 
-/** A worktree of HEAD under .acceptance-runs/, with the main checkout's node_modules and the drawn glossary. */
+/** A worktree of HEAD under .acceptance-runs/, with a copy of the main checkout's node_modules and the drawn glossary. */
 function buildTree() {
   const at = resolve(ROOT, RUNS, `pha-thu-${Date.now()}`);
   mkdirSync(dirname(at), { recursive: true });
   const made = git(ROOT, "worktree", "add", "--detach", at, "HEAD");
   if (made.status !== 0) throw new Error(`không dựng được worktree tạm: ${made.stderr.trim()}`);
   tree = at;
-  symlinkSync(join(ROOT, "node_modules"), join(at, "node_modules"), "dir");
+  // A copy, not a link: Turbopack refuses a linked node_modules, so a browser pair went red because no server started
+  // and not because of the break. On macOS the copy is a clone, which takes no space.
+  const copied = spawnSync(
+    "cp",
+    [process.platform === "darwin" ? "-cR" : "-R", realpathSync(join(ROOT, "node_modules")), join(at, "node_modules")],
+    { encoding: "utf8" },
+  );
+  if (copied.status !== 0) throw new Error(`không sao được node_modules: ${copied.stderr.trim()}`);
   // Drawn files (make derived) are not in git; the model and ontology tests read the glossary.
   for (const drawn of ["ontology/glossary.md", "wiki/log.md", "wiki/index.md"])
     if (existsSync(join(ROOT, drawn)) && !existsSync(join(at, drawn)))
