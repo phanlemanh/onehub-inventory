@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: da5edd77cfae25574561ae0272c81c32597d7729
+verified_commit: b7a731bfca155db02c04c3d3c144fa32694f9339
 human_signoff:
 ---
 
@@ -26,150 +26,167 @@ human_signoff:
 | E9 | AC-8 | script | PASS |
 | E10 | AC-9 | script | PASS |
 | E11 | AC-10 | script | PASS |
-| E12 | AC-10 | judgment | PASS (đề xuất của hội đồng, chờ người chốt) |
+| E12 | AC-10 | judgment | PENDING-JUDGMENT |
 | E13 | AC-11 | script | PASS |
 | E14 | AC-7 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-du-lieu-thu-E1-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh kho
+  run_id: minted-du-lieu-thu-E1-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     kho: eight counts twice, address masked, no database
 
 - eval: E2
-  run_id: minted-du-lieu-thu-E2-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh nap
+  run_id: minted-du-lieu-thu-E2-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    Duration  10.34s (tests 98%, transform 2%, import 1%)
+    nap: read back from the database; every writing step of the guide, then a load that runs or refuses before writing
 
 - eval: E3
-  run_id: minted-du-lieu-thu-E3-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh cach-ly
+  run_id: minted-du-lieu-thu-E3-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    Duration  13.87s (tests 98%, transform 1%, import 1%)
+    Duration  13.78s (tests 99%, transform 1%, import 1%)
 
 - eval: E4
-  run_id: minted-du-lieu-thu-E4-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ke-hoach
+  run_id: minted-du-lieu-thu-E4-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    (không có dòng tóm tắt riêng; lệnh kết thúc thành công)
+    Duration  290ms (transform 45%, import 40%, tests 13%, worker 1%)
 
 - eval: E5
-  run_id: minted-du-lieu-thu-E5-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ca-nhan
+  run_id: minted-du-lieu-thu-E5-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    Duration  338ms (import 39%, transform 36%, tests 24%, worker 1%)
+    ca-nhan: the plan and every text the load left in the database keep to the placeholders
 
 - eval: E6
-  run_id: minted-du-lieu-thu-E6-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh moi-vao
+  run_id: minted-du-lieu-thu-E6-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     moi-vao: newly invited members read the guide's numbers, and the guide's numbers are the plan's
 
 - eval: E7
-  run_id: minted-du-lieu-thu-E7-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh chu-kho
+  run_id: minted-du-lieu-thu-E7-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    (không có dòng tóm tắt riêng; lệnh kết thúc thành công)
+    Duration  298ms (import 59%, transform 38%, tests 2%, worker 2%)
 
 - eval: E8
-  run_id: minted-du-lieu-thu-E8-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh mau-cu
+  run_id: minted-du-lieu-thu-E8-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
-    (không có dòng tóm tắt riêng; lệnh kết thúc thành công)
+    Duration  11.37s (tests 99%, transform 1%, import 1%)
 
 - eval: E9
-  run_id: minted-du-lieu-thu-E9-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh cach-dung
+  run_id: minted-du-lieu-thu-E9-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     cach-dung: all four refused before connecting, by script and make; so did tin-rao-doc-lai naming both; the control run connected
 
 - eval: E10
-  run_id: minted-du-lieu-thu-E10-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh chi-ban-thu
+  run_id: minted-du-lieu-thu-E10-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     chi-ban-thu: another project refused before connecting
 
 - eval: E11
-  run_id: minted-du-lieu-thu-E11-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh huong-dan
+  run_id: minted-du-lieu-thu-E11-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     huong-dan: fifteen sections whole, 14b and 18a on their real screens, 18b waits for #316, sign-in as chosen
 
-- eval: E12
-  judged_by: hội đồng ba lăng kính (fresh context)
-  verdict: PASS
-  rationale: Cả ba vế đạt; ba lăng kính cùng đề xuất PASS. Mục này là judgment nên người chốt ở Cổng 2.
-  votes:
-    - domain-correctness: PASS — Ba vế đều đạt. (1) Tên vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn), sáu trạng thái hàng và sáu kết quả cuộc gọi (Hạ giá, Giữ giá, Đã cọc, Không nghe máy, Sàn mình bán, Chủ bán nơi khác) đều khớp `pref` trong labels.yaml. (2) Các số khớp bảng «Dữ liệu ra» của design.md và AC-5: 14 link cho Trưởng nhóm, «Đã gửi» rỗng cho Đầu khách mới, 6 cuộc gọi, 50 liên hệ, Quản trị sàn không thấy Liên hệ, trạng thái 24/8/7/7/7/7 cộng đủ 60. (3) Trang chỉ dùng `[Tên]`, `0900 000 0xx`, `@example.test`, `ten+…@…` và dạng che `c***@ten-mien`, không có dữ liệu cá nhân thật. Một số chữ nút hay tab (So giá, Gửi cho khách, Chép tất cả, Gọi) không có trong labels.yaml. Câu hỏi không hỏi các chữ đó, và chúng có thể nằm ở nguồn khác.
-    - operational-feasibility: PASS — Ba vế đạt. (1) Bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn), sáu trạng thái hàng và sáu kết quả cuộc gọi trên trang khớp từng chữ với `pref` trong labels.yaml. Kết quả «Chủ bán nơi khác» mượn nhãn WithdrawnSoldElsewhere, vì OwnerCall không có giá trị riêng cho nó. (2) Các số «Kỳ vọng» khớp «Dữ liệu ra» của design.md và AC-5: 11, 90, 50, 60, 6, 14, 3, 3. Trưởng nhóm thấy 14 link, Đầu khách mới thấy Đã gửi rỗng, Đầu khách thấy Liên hệ nhưng không mở được số chủ nhà. 24+8+7+7+7+7 cộng đúng 60. (3) Trang chỉ dùng `[Tên]`, `0900 000 0xx`, `@example.test`, `ten+…@…` và `c***@ten-mien`, không có dữ liệu cá nhân thật.
-    - spec-alignment: PASS — Cả ba vế đạt. (1) Vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn), sáu trạng thái hàng (Đang bán, Chưa đủ để rao, Đang giao dịch, Tạm ngừng, Đã bán, Ngừng hẳn) và sáu kết quả cuộc gọi (Hạ giá, Giữ giá, Đã cọc, Không nghe máy, Sàn mình bán, Chủ bán nơi khác) đúng `pref` trong labels.yaml. Kết quả thứ sáu lấy từ nhãn `WithdrawnSoldElsewhere`, vì labels.yaml không có giá trị riêng cho cuộc gọi. (2) Các «Kỳ vọng» khớp bảng «Dữ liệu ra» của design.md và các số ở AC-5: 14 link cho Trưởng nhóm, «Đã gửi» rỗng cho Đầu khách mới, 6 cuộc gọi, 50 liên hệ, 60 chủ nhà, 11 thành viên, 3 nhãn riêng, 3 căn chờ, 24/8/7/7/7/7 hàng. Không có số nào lệch. (3) Trang chỉ có `[Tên]`, `0900 000 0xx`, `@example.test`, `ten+…@…` và `c***@ten-mien`, không có tên, số hay e-mail trông như của người thật.
-  human_override:  # chi nguoi ghi
-
 - eval: E13
-  run_id: minted-du-lieu-thu-E13-r4
+  cmd: bash _acceptance/du-lieu-thu/rang/chay.sh ma-ngau-nhien
+  run_id: minted-du-lieu-thu-E13-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-lieu-thu/rang/chay.sh
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     ma-ngau-nhien: every link code random
 
 - eval: E14
-  run_id: minted-du-lieu-thu-E14-r4
+  cmd: DATABASE_URL= make e2e
+  run_id: minted-du-lieu-thu-E14-r5
   exit_code: 0
   baseline: red
   verifier: không có nguồn
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+
+### Judgment
+
+- eval: E12
+  judged_by: judge panel (fresh context), đề xuất PASS
+  verdict: PASS
+  rationale: |
+    Panel đề xuất PASS, ba lens; người quyết ở Cổng 2.
+    - domain-correctness: PASS — bốn vai, sáu trạng thái hàng, sáu kết quả cuộc gọi khớp `pref` trong labels.yaml; bảng «Số đếm của một lần nạp» (11/90/50/60/6/14/3/3) khớp bảng «Dữ liệu ra» của design.md; các «Kỳ vọng» khớp AC-5; trang chỉ dùng `[Tên]`, `0900 000 0xx`, `@example.test`, `ten+dau-chu@…` và `c***@ten-mien`.
+    - operational-feasibility: PASS — nhãn và số khớp như trên, không có dữ liệu cá nhân thật. Lưu ý nhỏ ngoài ba vế đã hỏi: «Gửi cho khách», «Chép tất cả», «So giá» và «Đã gỡ» không có `pref:` trong labels.yaml theo grep của lens này.
+    - spec-alignment: PASS — bốn vai, sáu trạng thái, sáu kết quả cuộc gọi đúng `pref`; số đếm (60 hàng hiện tại chia 24+8+7+7+7+7) khớp design.md; «Kỳ vọng» khớp AC-5; không có dữ liệu cá nhân thật.
+  required_evidence:
+    - (judge không nêu bằng-chứng-thiếu)
+  human_override:  # chi nguoi ghi
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-du-lieu-thu-SUITE-make_check-r4
+  run_id: minted-du-lieu-thu-SUITE-make_check-r5
   exit_code: 0
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
 
 - cmd: npm run build
-  run_id: minted-du-lieu-thu-SUITE-build-r4
+  run_id: minted-du-lieu-thu-SUITE-build-r5
   exit_code: 0
-  verified_at: 2026-12-15T03:18:12Z
+  verified_at: 2026-12-15T05:49:42Z
 
 ## Known limits
 
@@ -177,7 +194,7 @@ human_signoff:
 
 ## Analyst
 
-none — moi eval feature deu red tren baseline (co phan biet)
+none — mọi eval feature đều red trên baseline (có phân biệt) không áp dụng cho các eval mới: không có eval nào xanh ở cả hai phía. Chỉ E14 đo được baseline (red, có phân biệt); các eval còn lại không đo baseline vì là eval mới.
 
 Baseline khong do:
 - bash _acceptance/du-lieu-thu/rang/chay.sh kho: bo qua baseline: tep _acceptance/du-lieu-thu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d6a708b56d43861a27a90c2d321ffb881efcb660 — eval moi, chay tren code cu khong phan biet gi
@@ -195,9 +212,8 @@ Baseline khong do:
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval nhiều lần chạy đều đồng đều (không có eval nào chạy hơn một lần).
 
 ## Iterations
 
-Round 3: BLOCKED — bộ e2e chờ quá 30 phút (commit b2179c6a4); vòng 4 sửa theo thẻ Cổng 1 đã duyệt lại.
-Round 4: mọi eval máy xanh trên commit da5edd77cfae25574561ae0272c81c32597d7729; E12 là judgment, chờ người chốt ở Cổng 2 nên verdict là PENDING-JUDGMENT.
+Round 5: mọi eval máy xanh, hai lệnh suite xanh; E12 (judgment, panel đề xuất PASS) chờ người quyết ở Cổng 2 nên verdict là PENDING-JUDGMENT. Lịch sử các vòng 2-4 nằm trong phần «Chiều đỏ đã chạy» của từng eval.
