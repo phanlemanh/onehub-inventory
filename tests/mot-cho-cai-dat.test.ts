@@ -189,6 +189,7 @@ describe("mot-cho-cai-dat", () => {
       "/settings/appearance",
       "/settings/companies",
       "/settings/members",
+      "/settings/handover",
       "/settings/roles",
       "/settings/admin-log",
       "/settings/labels",
