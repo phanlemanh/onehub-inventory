@@ -37,6 +37,19 @@ describe("redaction", () => {
     ["landline", "028 0000 0012", "[SĐT]"],
     ["account in one run", "123456789012", "[STK]"],
     ["account in groups", "1234 5678 9012", "[STK]"],
+    // S4-r1 sweep of the leak class «a digit run the separators split»: every way a person writes an account between
+    // its groups, and a phone-shaped head that used to cut an account in two and leave its first group in clear.
+    ["account in groups starting with zero", "0071 0001 23456", "[STK]"],
+    ["account in dotted groups", "0071.000.123.456", "[STK]"],
+    ["account with spaced dashes", "0071 - 0001 - 23456", "[STK]"],
+    ["account with slashes", "0071/0001/23456", "[STK]"],
+    ["account with underscores", "0071_0001_23456", "[STK]"],
+    ["account with commas", "0071,0001,23456", "[STK]"],
+    ["account with two spaces between groups", "0071  000123456", "[STK]"],
+    ["account with a tab between groups", "0071\t000123456", "[STK]"],
+    ["short account after its label", "STK 12345678", "STK [STK]"],
+    ["short account after a spelled-out label", "số tài khoản: 1234 5678", "số tài khoản: [STK]"],
+    ["mobile with two spaces", "0900  000 012", "[SĐT]"],
     ["mail", "[ten]@vi-du.test", "[email]"],
     ["name after a full honorific", "anh Mẫu", "anh [Tên]"],
     ["name after another honorific", "chị Thử Nghiệm", "chị [Tên]"],
@@ -53,6 +66,9 @@ describe("redaction", () => {
       for (const digits of raw.match(/\d{3,}/g) ?? []) expect(out).not.toContain(digits);
     });
 
+  it("masks an account written in full-width digits", () =>
+    expect(redactCell("１２３４５６７８９０")).toBe("[STK]"));
+
   // Declared limit of AC-2 (Hỏi-6): these forms are NOT masked. The cases pin the declared outcome, so a change of the
   // rule shows here.
   const declared: [string, string][] = [
@@ -68,6 +84,9 @@ describe("redaction", () => {
     "Tầng 12",
     "A12-05",
     "2024-12-14",
+    "15/12/2026",
+    "Tầng 12, căn 05",
+    "45,5",
     "3000",
     "ĐÔNG NAM",
     "VIEW HỒ",

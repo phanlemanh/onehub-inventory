@@ -59,12 +59,31 @@ const SURNAMES = [...VIET_SURNAMES, ...BARE_SURNAMES].flatMap((w) => [
 const HONORIFICS = ["anh", "chị", "cô", "chú", "ông", "bà", "em", "mr", "ms", "mrs"];
 const SHORT_HONORIFICS = ["a.", "c.", "mr.", "ms.", "mrs."];
 
-const SEP = "[\\s.\\-]?";
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
-// A Vietnamese phone: +84 or 0, then nine or ten more digits, groups split by a space, a dot or a dash.
-const PHONE = new RegExp(`(?<![\\d])(?:\\+84|0)(?:${SEP}\\d){8,10}(?![\\d])`, "gu");
-// Any other run of nine or more digits, groups split the same way: an account number.
-const ACCOUNT = new RegExp(`(?<![\\d])\\d(?:${SEP}\\d){8,}(?![\\d])`, "gu");
+// Between two groups of digits a person writes spaces or a tab, a dot, a dash, a slash or an underscore (spaces around
+// it or not), or a bare comma. The whole run is read first and only then called a phone or an account, so a phone-like
+// head can never cut an account in two and leave its first group in clear (S4-r1 of row NT-E).
+const GAP = "(?:\\s*[.\\-/_]\\s*|,|\\s+)";
+const DIGIT_RUN = new RegExp(`(?<![\\d])(?:\\+\\s*)?\\d(?:${GAP}?\\d)*(?![\\d])`, "gu");
+// A run from nine digits is an account; after a word that names an account, from six.
+const ACCOUNT_DIGITS = 9;
+const LABELLED_ACCOUNT_DIGITS = 6;
+const ACCOUNT_LABEL = /(?:^|[^a-z])(?:stk|tk|tai khoan|account|acct|acc)(?: no| so)?\s*[:#.-]?$/u;
+const FULL_WIDTH_DIGIT = /[\uFF10-\uFF19]/gu;
+
+/** What a run of digits is: a Vietnamese phone (+84 or 0, nine to eleven digits in all), an account, or neither. */
+function digitRunMark(run: string, before: string): string {
+  const digits = run.replace(/\D/g, "");
+  const phone = run.startsWith("+")
+    ? digits.startsWith("84") && digits.length >= 10 && digits.length <= 12
+    : digits.startsWith("0") && digits.length >= 9 && digits.length <= 11;
+  if (phone) return REDACT_MARKS.phone;
+  if (digits.length >= ACCOUNT_DIGITS) return REDACT_MARKS.account;
+  if (digits.length >= LABELLED_ACCOUNT_DIGITS && ACCOUNT_LABEL.test(fold(before)))
+    return REDACT_MARKS.account;
+  return run;
+}
+
 // A capitalised word, in title case or in capitals.
 const WORD = "\\p{Lu}[\\p{L}\\p{M}]*";
 const cased = (w: string) => [w, w[0]!.toUpperCase() + w.slice(1)];
@@ -84,9 +103,11 @@ const FROM_SURNAME = new RegExp(
 export function redactCell(raw: string): string {
   return raw
     .normalize("NFC")
+    .replace(FULL_WIDTH_DIGIT, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0))
     .replace(EMAIL, REDACT_MARKS.email)
-    .replace(PHONE, REDACT_MARKS.phone)
-    .replace(ACCOUNT, REDACT_MARKS.account)
+    .replace(DIGIT_RUN, (run: string, at: number, text: string) =>
+      digitRunMark(run, text.slice(0, at)),
+    )
     .replace(AFTER_HONORIFIC, (_m, honorific: string) => `${honorific}${REDACT_MARKS.name}`)
     .replace(FROM_SURNAME, REDACT_MARKS.name);
 }
