@@ -491,14 +491,20 @@ export async function lookupManyInCompany(
           order by w.code`,
         [rest],
       );
-      for (const r of rows as ({ code: string } & (WaitingUnit | { id: null }))[]) {
-        const unitKey =
-          r.id === null
-            ? null
-            : (r.unit_key ?? (r.subdivision_key ? await matchInCatalog(c, r) : null));
+      const read = rows as ({ code: string } & (WaitingUnit | { id: null }))[];
+      const waiting = read.filter(
+        (r): r is { code: string } & WaitingUnit =>
+          r.id !== null && r.unit_key === null && r.subdivision_key !== null,
+      );
+      const matched = await matchInCatalog(c, waiting);
+      for (const r of read)
         if (!out.has(r.code))
-          out.set(r.code, r.id === null ? null : pendingFound({ id: r.id, unit_key: unitKey }));
-      }
+          out.set(
+            r.code,
+            r.id === null
+              ? null
+              : pendingFound({ id: r.id, unit_key: r.unit_key ?? matched.get(r.id) ?? null }),
+          );
     }
     return out;
   });
@@ -604,26 +610,36 @@ interface WaitingUnit {
 }
 
 /**
- * Matches one waiting unit when the catalog resolves its code to exactly one unit, inside its project when it has one.
- * Returns the catalog unit, or null when nothing changed: no unit, several, or a row the row rules do not let change.
- * The write names the row by its key: comparing id::text reads every pending unit, with the row rules run on each.
+ * Matches the waiting units whose code the catalog resolves to exactly one unit, inside its project when the unit has
+ * one, and returns the catalog unit of each row it changed, by id: a unit with no match, with several, or on a row the
+ * row rules do not let change is not there. One write for all of them, naming each row by its key: a write a unit, or
+ * one that compares id::text, makes the first preview of a large file wait for minutes.
  */
 async function matchInCatalog(
   c: DbClient,
-  p: Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">,
-): Promise<string | null> {
-  const found = await resolveUnitCode(
-    c,
-    p.raw_code,
-    p.subdivision_key ? { project: p.subdivision_key } : undefined,
+  units: readonly Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">[],
+): Promise<Map<string, string>> {
+  const ids: string[] = [];
+  const unitKeys: string[] = [];
+  for (const p of units) {
+    const found = await resolveUnitCode(
+      c,
+      p.raw_code,
+      p.subdivision_key ? { project: p.subdivision_key } : undefined,
+    );
+    if (!found.source || found.unitKeys.length !== 1) continue;
+    ids.push(p.id);
+    unitKeys.push(found.unitKeys[0]!);
+  }
+  if (!ids.length) return new Map();
+  const { rows } = await c.query(
+    `update company_pending_units p set unit_key = m.unit_key, matched_at = now()
+       from unnest($1::uuid[], $2::text[]) as m (id, unit_key)
+      where p.id = m.id and p.unit_key is null and p.retired_at is null
+      returning p.id::text as id, p.unit_key`,
+    [ids, unitKeys],
   );
-  if (!found.source || found.unitKeys.length !== 1) return null;
-  const res = await c.query(
-    `update company_pending_units set unit_key = $2, matched_at = now()
-      where id = $1::uuid and unit_key is null and retired_at is null`,
-    [p.id, found.unitKeys[0]],
-  );
-  return res.rowCount ? found.unitKeys[0]! : null;
+  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));
 }
 
 /**
@@ -653,9 +669,7 @@ async function matchPendingIn(
     `select id::text, raw_code, subdivision_key from company_pending_units where ${where.join(" and ")}`,
     args,
   );
-  let matched = 0;
-  for (const p of rows as Omit<WaitingUnit, "unit_key">[])
-    if ((await matchInCatalog(c, p)) !== null) matched += 1;
+  const matched = (await matchInCatalog(c, rows as Omit<WaitingUnit, "unit_key">[])).size;
   return { matched, waiting: rows.length - matched };
 }
 

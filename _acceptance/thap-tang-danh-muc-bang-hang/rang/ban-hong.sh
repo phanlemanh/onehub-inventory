@@ -55,7 +55,7 @@ for e in "$@"; do
       pin="pending apartment matched at import"
       chay=E7
       break_one src/modules/company-config/store.ts \
-        "r.subdivision_key ? await matchInCatalog(c, r) : null" "await matchInCatalog(c, r)" || exit 2
+        "r.unit_key === null && r.subdivision_key !== null," "r.unit_key === null," || exit 2
       ;;
     E8-truoc)
       what="store.ts của fae7078e7, trước bản sửa ngày 16/12"
@@ -68,7 +68,7 @@ for e in "$@"; do
       pin="match write does not use the primary key"
       chay=E7
       break_one src/modules/company-config/store.ts \
-        "where id = \$1::uuid and unit_key is null" "where id::text = \$1 and unit_key is null" || exit 2
+        "where p.id = m.id and" "where p.id::text = m.id::text and" || exit 2
       ;;
     *) echo "ban-hong: unknown eval $e" >&2; exit 2 ;;
   esac

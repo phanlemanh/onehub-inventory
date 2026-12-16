@@ -952,10 +952,17 @@ describe("tu khop (E7)", () => {
     expect((await pendingRow(w, waiting[1]!)).unit_key).toBe(short.object_key);
   });
 
-  it("tu khop (b): the write of a match finds its unit by the primary key under the row rules, at an import and at the button", async () => {
-    const { w } = await matchWorld("khoa_chinh");
-    // The plan of the product's own statement, as the API role. A small table would be read whole either way, so that is
-    // switched off; a statement that cannot use the key then reads another index, which is as slow on a large table.
+  it("tu khop (b): the units of one match are written at once, each found by the primary key under the row rules, at an import and at the button", async () => {
+    const { w, growP } = await matchWorld("khoa_chinh");
+    await growP({ LK06: [unit("01"), unit("02")] });
+    // Many units of the company wait in the same project, so reading them all costs more than finding two by key.
+    await w.db.owner.query(
+      `insert into company_pending_units (company_id, raw_code, subdivision_key)
+       select $1, 'CHO-' || i, 'khu-p' from generate_series(1, 3000) i`,
+      [w.A],
+    );
+    await w.db.owner.query("analyze company_pending_units");
+    // The plan of the product's own statement, as the API role.
     const plans: string[] = [];
     const watched: Parameters<typeof matchPendingUnits>[0] = (fn) =>
       runAs(
@@ -972,17 +979,36 @@ describe("tu khop (E7)", () => {
         };
         return fn({ query } as never);
       });
-    const atImport = await pending(w, "LK05-12", { project: "khu-p" });
-    const atButton = await pending(w, "LK05-14", { project: "khu-p" });
-    await lookupManyInCompany(watched, ["LK05-12"]);
-    expect((await pendingRow(w, atImport)).unit_key).not.toBeNull();
-    expect(await matchPendingUnits(watched)).toEqual({ matched: 1, waiting: 0 });
-    expect((await pendingRow(w, atButton)).unit_key).not.toBeNull();
-    expect(plans).toHaveLength(2);
-    for (const plan of plans)
-      expect(plan, "match write does not use the primary key").toContain(
-        '"Index Name":"company_pending_units_pkey"',
+    const byKey = (plan: string) =>
+      expect(plan, "match write does not use the primary key").toMatch(
+        /"Index Name":"company_pending_units_pkey"[^}]*"Index Cond":"\(id = /,
       );
+
+    const atImport = [
+      await pending(w, "LK05-12", { project: "khu-p" }),
+      await pending(w, "LK05-14", { project: "khu-p" }),
+    ];
+    const found = await lookupManyInCompany(watched, ["LK05-12", "LK05-14"]);
+    for (const [i, code] of ["LK05-12", "LK05-14"].entries()) {
+      const key = await unitKeyOf(w.db.owner, "khu-p", code);
+      expect((await pendingRow(w, atImport[i]!)).unit_key, code).toBe(key);
+      expect(found.get(code)).toEqual({ source: "pending", pendingId: atImport[i], unitKey: key });
+    }
+    expect(plans, "writes of one import lookup").toHaveLength(1);
+    byKey(plans[0]!);
+
+    const atButton = [
+      await pending(w, "LK06-01", { project: "khu-p" }),
+      await pending(w, "LK06-02", { project: "khu-p" }),
+    ];
+    const some = { ids: atButton };
+    expect(await matchPendingUnits(watched, some)).toEqual({ matched: 2, waiting: 0 });
+    for (const [i, code] of ["LK06-01", "LK06-02"].entries())
+      expect((await pendingRow(w, atButton[i]!)).unit_key, code).toBe(
+        await unitKeyOf(w.db.owner, "khu-p", code),
+      );
+    expect(plans, "writes of one match").toHaveLength(2);
+    byKey(plans[1]!);
   });
 
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {
