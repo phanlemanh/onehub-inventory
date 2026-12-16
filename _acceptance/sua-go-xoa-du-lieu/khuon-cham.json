@@ -1,23 +1,45 @@
 {
   "schema": 1,
-  "den": "925ccb1ae648d881aeced228bc7364ebd4734b68",
-  "base": "088f0cd3690979a5cafdda346fee4d5fc553f604",
+  "den": "eb93d48780ae02d3d0af22c2034cc3cc3bb6fbe7",
+  "base": "7ad2d34b6ceea0df8238e621d59a3bda66471138",
   "ghim": {
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
     "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
-    "ho-so-can": "c598b4f60834d6897f64b317c33732810270de0c",
+    "ho-so-can": "8618a9945adb4bb6072a7ff8798d6d73acf10530",
     "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
     "luong-nhieu-buoc": "0c4b231c536d7b0eba099e3af8c05b89edc3a092",
     "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
     "trang-chu": "19bc6b20dc2c7fa37ca7f7bac9a1cb5974a8bb66"
   },
   "theo_khuon": [
-    "src/modules/contacts/ui/contacts-grid.tsx"
+    "src/modules/contacts/ui/contacts-grid.tsx",
+    "src/modules/listings/ui/inventory-grid.tsx"
   ],
   "lech_moi": [],
   "no_cu": [
     {
+      "tep": "src/modules/listings/ui/listing-record-full.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
       "tep": "src/modules/listings/ui/listing-record.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/more.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/stand-ins.tsx",
       "khoi": "RecordPanel",
       "loai": "khuon",
       "so": 1,
@@ -27,7 +49,7 @@
   "khong_do": [
     "src/app/(app)/inventory/page.tsx — nhập động"
   ],
-  "ngoai_ban_do": 28,
+  "ngoai_ban_do": 33,
   "nhom": [
     "dang-nhap",
     "danh-sach-khung",
