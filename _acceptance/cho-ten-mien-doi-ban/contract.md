@@ -5,7 +5,7 @@ slug: cho-ten-mien-doi-ban
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-16
 design_doc: docs/superpowers/specs/2026-12-16-cho-ten-mien-doi-ban-design.md
@@ -113,3 +113,8 @@ Không quét bằng `morphological-scan` (dòng `descope` trong sổ quyết đ�
 - Cùng sửa `tools/deploy/` với hàng NT-G (bước `danh-muc`): vòng này chỉ sửa phần sau khi gắn tên miền và gộp trước.
 - Hồ sơ `vai-dang-nhap-khong-dat-lai` từng để việc đọc lại ở bước này ngoài phạm vi (OOS-3); ba lượt đỏ 14/12, 15/12 và 16/12 là
   lý do mở lại.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-16:
+  - Ngoài-1: hai biến chỉnh thời gian chờ (`TEN_MIEN_LAN`, `TEN_MIEN_CHO_MS`) chưa có trong danh sách biến ở đầu lệnh và trong `.env.example`.
+  - Ngoài-3: đưa lại đúng commit đang chạy mà bản mới mất kết nối cơ sở dữ liệu thì dòng đỏ nói sai là tên miền chưa sang bản mới; lệnh vẫn đỏ và lùi đúng.
+  - Ngoài-4: ca kiểm chưa so số giây ở dòng đỏ hết trần với giờ thật.
+  - Ngoài-5: ca kiểm chưa chốt đủ 12 ca của nhóm E5.

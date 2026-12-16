@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 3b1ad4ea17f0fb5518fdd4ef5dd03584ace1d136
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-16
 ---
 
 # Evidence Report: cho-ten-mien-doi-ban
