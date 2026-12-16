@@ -256,8 +256,8 @@ export function PhoneList<Row extends PhoneRow>({
   sort?: PhoneSort;
   onOpen?: (id: string) => void;
   noMatch: ReactNode;
-  /** TRIAL: place and type first, sorting last, 44 px boxes, and a foot that says how many rows are left. */
-  arrangement?: { sheet?: ReactNode; shown: number; onClear: () => void };
+  /** TRIAL: the quick filter in place of the count (the chosen tab says it), place and type first, sorting last, 44 px boxes, and a foot that says how many rows are left. */
+  arrangement?: { sheet?: ReactNode; filter?: ReactNode; shown: number; onClear: () => void };
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
   const [toolbarRow, setToolbarRow] = useState<HTMLDivElement | null>(null);
@@ -298,9 +298,19 @@ export function PhoneList<Row extends PhoneRow>({
         data-slot="phone-toolbar"
         className="sticky top-12 z-10 flex items-center justify-between gap-2 border-b bg-background px-4"
       >
-        <span data-slot="region-footer-count" className="text-sm text-muted-foreground">
+        <span
+          data-slot="region-footer-count"
+          className={cn("text-sm text-muted-foreground", arrangement?.filter && "sr-only")}
+        >
           {count}
         </span>
+        {arrangement?.filter ? (
+          <div className="-ml-2.5 flex min-w-0 [&_button]:h-11 [&_button]:min-w-0 [&_button]:shrink">
+            <PhoneToolbarContext.Provider value={true}>
+              {arrangement.filter}
+            </PhoneToolbarContext.Provider>
+          </div>
+        ) : null}
         <div className="-mr-1.5 flex items-center">
           {/* «Lọc» says its name and how many columns are filtered (L5; row 2b's «Lọc (kèm số ô đang lọc)»). */}
           <IconButton

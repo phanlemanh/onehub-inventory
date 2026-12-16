@@ -104,6 +104,7 @@ export const GRID_COPY = {
   // TRIAL of the inventory layout.
   trial: {
     display: "Hiển thị",
+    look: "Cách xem bảng",
     clearAll: "Xoá tất cả",
     showRows: (count: number) => `Xem ${count} căn`,
   },

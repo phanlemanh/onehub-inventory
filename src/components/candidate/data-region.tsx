@@ -49,6 +49,7 @@ import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-tabl
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -983,11 +984,18 @@ export function DataRegion({
    */
   lockFirstColumn?: boolean;
   /**
-   * TRIAL (layout of the inventory): the toolbar opens with the screen's own tabs (`start`), `lead` goes under it, and
-   * grouping and columns share one «Hiển thị» menu at the right. Columns turned off take no width, so a screen may offer
+   * TRIAL (layout of the inventory): one toolbar line. Which rows: the screen's own tabs (`start`) and its quick filter
+   * (`filter`). How they look: the region's action and one «Hiển thị» menu, joined at the right. A column in `told` has
+   * its filter said by the toolbar, so the line of running filters leaves it out. Columns turned off take no width, so a screen may offer
    * many. On a phone, `sheet` opens the filter sheet, sorting goes last and the sheet's foot says how many rows are left.
    */
-  arrangement?: { start: ReactNode; sheet?: ReactNode; onClear?: () => void };
+  arrangement?: {
+    start: ReactNode;
+    filter?: ReactNode;
+    told?: FieldKey;
+    sheet?: ReactNode;
+    onClear?: () => void;
+  };
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -2057,10 +2065,11 @@ export function DataRegion({
         }
       : undefined;
   // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
+  const untold = chips.filter((chip) => chip.field !== arrangement?.told);
   const strip =
-    chips.length > 0 || note ? (
+    untold.length > 0 || note ? (
       <FilterStrip
-        chips={chips}
+        chips={untold}
         note={note}
         onClearAll={hasClearable && shown.length > 0 ? clearAll : undefined}
         onEmptied={focusFilterOf}
@@ -2178,10 +2187,9 @@ export function DataRegion({
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
-      {lead ? (
-        <div data-slot="region-lead" className="flex min-w-0 flex-col gap-2 px-4 pb-2">
-          {arrangement ? <div className="min-w-0 overflow-x-auto">{arrangement.start}</div> : null}
-          {lead}
+      {lead || arrangement ? (
+        <div data-slot="region-lead" className="min-w-0 overflow-x-auto px-4 pb-2">
+          {arrangement ? arrangement.start : lead}
         </div>
       ) : null}
       <PhoneList
@@ -2191,7 +2199,7 @@ export function DataRegion({
         column={(field) => table.getColumn(field)}
         options={options}
         strip={strip}
-        filterCount={chips.length}
+        filterCount={arrangement ? untold.length : chips.length}
         count={
           narrowed
             ? GRID_COPY.filteredCount(shown.length, rows.length)
@@ -2236,6 +2244,7 @@ export function DataRegion({
           arrangement
             ? {
                 sheet: arrangement.sheet,
+                filter: arrangement.filter,
                 shown: shown.length,
                 onClear: () => {
                   clearAll();
@@ -2363,7 +2372,7 @@ export function DataRegion({
             })()
           : null}
         <div className="flex flex-col gap-2 p-3 empty:hidden">
-          {lead && !arrangement ? (
+          {lead ? (
             <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
               {lead}
             </div>
@@ -2376,22 +2385,20 @@ export function DataRegion({
           >
             {arrangement ? (
               <div data-slot="region-toolbar" className="flex flex-wrap items-center gap-2">
-                <div className="mr-auto max-w-full overflow-x-auto overflow-y-hidden">
+                <div className="max-w-full overflow-x-auto overflow-y-hidden">
                   {arrangement.start}
                 </div>
-                {toolbarAction}
-                {displayMenu}
+                <div className="mr-auto">{arrangement.filter}</div>
+                <ButtonGroup aria-label={GRID_COPY.trial.look}>
+                  {toolbarAction}
+                  {displayMenu}
+                </ButtonGroup>
                 {fullScreenTool}
               </div>
             ) : (
               toolbar(sheetTools, fullScreenTool)
             )}
           </div>
-          {lead && arrangement ? (
-            <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
-              {lead}
-            </div>
-          ) : null}
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
           </div>

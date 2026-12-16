@@ -1,13 +1,12 @@
 "use client";
 
-// TRIAL of the inventory layout (2026-12-16): the kinds of home as tabs, the statuses with the three rare ones behind
-// «Khác», the saved views in one menu, and the place picker of the phone's filter sheet.
+// TRIAL of the inventory layout (2026-12-16): the kinds of home as tabs, the statuses and the saved views in one
+// button each, and the place picker of the phone's filter sheet.
 import { BookmarkPlusIcon, CheckIcon, ChevronDownIcon, LayersIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { sameView, STATUS_ORDER, type GridView } from "@/components/candidate/grid-view";
 import { useInPhoneToolbar } from "@/components/candidate/phone-list";
-import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +31,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ListingPropertySubType, ListingStandardStatus } from "@/generated/ontology";
 import { statusLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { label } from "@/modules/company-config";
 
 import type { GeoNode } from "./geo-tree";
@@ -46,7 +46,7 @@ import { TOOLBAR_LABEL } from "./views-button";
 const COPY = {
   all: "Tất cả",
   everyStatus: "Mọi trạng thái",
-  other: "Khác",
+  severalStatuses: (concept: string) => `Nhiều ${concept.toLocaleLowerCase("vi")}`,
   standard: "Mặc định",
   trialOnly: "Bản thử: góc nhìn mất khi tải lại trang.",
 } as const;
@@ -82,9 +82,12 @@ export function TypeTabs({
         {tabs.map((t) => (
           <TabsTrigger key={t ?? ALL} value={t ?? ALL} data-type-tab={t ?? ALL}>
             <span className="px-1">{t ? typeLabel(t) : COPY.all}</span>
-            <Badge variant="secondary" size="sm">
-              <span className="tabular-nums">{counts.get(t) ?? 0}</span>
-            </Badge>
+            {/* On a narrow toolbar only the chosen kind keeps its count, so the bar stays one line. */}
+            <span className={cn("inline-flex", t !== type && "@max-2xl/toolbar:hidden")}>
+              <Badge variant="secondary" size="sm">
+                <span className="tabular-nums">{counts.get(t) ?? 0}</span>
+              </Badge>
+            </span>
           </TabsTrigger>
         ))}
       </TabsList>
@@ -92,78 +95,54 @@ export function TypeTabs({
   );
 }
 
-const EVERYDAY: readonly ListingStandardStatus[] = ["Active", "Pending", "Incomplete"];
-
-/** The chip a status is picked from: its own, or «Khác» for the rare ones. */
-export function chipOf(status: ListingStandardStatus | null): string {
-  return status === null ? ALL : EVERYDAY.includes(status) ? status : "other";
-}
-
-/** The status chips: the three a day's work needs, the others behind «Khác». */
-export function TrialStatusStrip({
+/**
+ * The statuses in one button, so they share a line with the kinds of home and the views. The button says the status
+ * that is on; the list says how many units each one holds under the other filters.
+ */
+export function StatusMenu({
   lit,
+  counts,
   onPick,
 }: {
   lit: LitStatus;
+  counts: ReadonlyMap<ListingStandardStatus | null, number>;
   onPick: (status: ListingStandardStatus | null) => void;
 }) {
-  const others = STATUS_ORDER.filter((s) => !EVERYDAY.includes(s));
-  const other = others.find((s) => s === lit);
-  const chips: { status: ListingStandardStatus | null; words: string }[] = [
-    { status: null, words: COPY.everyStatus },
-    ...EVERYDAY.map((status) => ({ status, words: statusLabel(status) })),
-  ];
+  const inToolbar = useInPhoneToolbar();
+  const concept = label("StandardStatus");
+  const words =
+    lit === null ? concept : lit === "several" ? COPY.severalStatuses(concept) : statusLabel(lit);
   return (
-    <div
-      role="group"
-      aria-label={label("StandardStatus")}
-      data-slot="status-strip"
-      className="flex items-center gap-1 overflow-x-auto max-md:-my-2 max-md:py-2"
-    >
-      {chips.map(({ status, words }) => (
-        <TouchTarget key={status ?? ALL} spill>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
           <Button
-            variant={lit === status ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={lit === status}
-            data-status={status ?? ALL}
-            onClick={() => onPick(status)}
-          >
-            {words}
-          </Button>
-        </TouchTarget>
-      ))}
-      <DropdownMenu>
-        <TouchTarget spill>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant={other ? "secondary" : "ghost"}
-                size="sm"
-                data-status="other"
-                data-chosen={other !== undefined}
-                aria-label={other ? `${COPY.other}: ${statusLabel(other)}` : COPY.other}
-              />
-            }
-          >
-            {other ? statusLabel(other) : COPY.other}
-            <ChevronDownIcon aria-hidden="true" />
-          </DropdownMenuTrigger>
-        </TouchTarget>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup
-            value={other ?? ""}
-            onValueChange={(value) => onPick(value as ListingStandardStatus)}
-          >
-            {others.map((status) => (
-              <DropdownMenuRadioItem key={status} value={status}>
-                {statusLabel(status)}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+            variant={lit !== null ? "secondary" : inToolbar ? "ghost" : "outline"}
+            size={inToolbar ? "default" : "sm"}
+            data-slot="status-menu"
+            data-lit={lit ?? ALL}
+            data-chosen="true"
+            aria-label={lit === null ? concept : `${concept}: ${words}`}
+          />
+        }
+      >
+        <span className="min-w-0 truncate">{words}</span>
+        <ChevronDownIcon aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52">
+        <DropdownMenuRadioGroup
+          value={lit ?? ALL}
+          onValueChange={(value) => onPick(value === ALL ? null : (value as ListingStandardStatus))}
+        >
+          {[null, ...STATUS_ORDER].map((status) => (
+            <DropdownMenuRadioItem key={status ?? ALL} value={status ?? ALL} closeOnClick>
+              <span className="flex-1">{status ? statusLabel(status) : COPY.everyStatus}</span>
+              <span className="text-muted-foreground tabular-nums">{counts.get(status) ?? 0}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -255,8 +234,8 @@ export function TrialViews({
             <LayersIcon aria-hidden="true" />
             {inToolbar ? null : (
               <>
-                <span className={TOOLBAR_LABEL}>
-                  {labels.view}: {name}
+                <span className={`max-w-48 truncate ${TOOLBAR_LABEL}`}>
+                  {opened ? name : labels.view}
                   {changed ? ` (${copy.changed})` : ""}
                 </span>
                 <ChevronDownIcon aria-hidden="true" />

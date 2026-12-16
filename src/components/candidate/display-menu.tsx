@@ -39,7 +39,9 @@ export function DisplayMenu<TData extends object>({
         }
       >
         <SlidersHorizontalIcon aria-hidden="true" />
-        <span className="in-data-record-beside:sr-only">{GRID_COPY.trial.display}</span>
+        <span className="in-data-record-beside:sr-only @max-2xl/toolbar:sr-only">
+          {GRID_COPY.trial.display}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         {group ? (

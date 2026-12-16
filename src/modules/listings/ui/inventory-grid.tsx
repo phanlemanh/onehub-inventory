@@ -19,11 +19,16 @@ import {
 } from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import { useRowPick } from "@/components/candidate/row-pick";
-import { filterRows, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
+import {
+  filterRows,
+  STATUS_ORDER,
+  type ColumnFilters,
+  type GridView,
+} from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
-import type { Listing, ListingPropertySubType } from "@/generated/ontology";
+import type { Listing, ListingPropertySubType, ListingStandardStatus } from "@/generated/ontology";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
@@ -70,14 +75,7 @@ import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import type { GeoNode } from "./geo-tree";
 import { StatusStrip, filtersWithStatus, focusChip, litStatus } from "./status-strip";
 import { trialCells, trialColumns } from "./trial-columns";
-import {
-  PhoneScope,
-  chipOf,
-  TrialStatusStrip,
-  TrialViews,
-  TypeTabs,
-  firstTrialState,
-} from "./trial-layout";
+import { PhoneScope, StatusMenu, TrialViews, TypeTabs, firstTrialState } from "./trial-layout";
 import { focusAgain, targetOf, useTrialScope, useTrialView } from "./use-trial-scope";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
@@ -558,6 +556,24 @@ export function InventoryGrid({
     }
     return counts;
   }, [onTrial, edit.rows, scope, baseColumns, view, initialFilters]);
+  // TRIAL: how many units each status holds here under the other filters.
+  const statusCounts = useMemo(() => {
+    if (!onTrial) return new Map<ListingStandardStatus | null, number>();
+    const others = filtersWithStatus(view?.filters ?? initialFilters ?? {}, null);
+    const rowsHere = filterRows(placed, columns, others);
+    return new Map<ListingStandardStatus | null, number>([
+      [null, rowsHere.length],
+      ...STATUS_ORDER.map(
+        (status) =>
+          [status, rowsHere.filter((r) => r["Listing.standardStatus"] === status).length] as const,
+      ),
+    ]);
+  }, [onTrial, placed, columns, view, initialFilters]);
+  const pickStatus = (status: ListingStandardStatus | null) => {
+    const now = view ?? trialView.view;
+    trialView.ask({ ...now, filters: filtersWithStatus(now.filters, status) });
+    focusAgain(`[data-slot="status-menu"][data-lit="${status ?? "all"}"]`);
+  };
   const pickType = (type: ListingPropertySubType | null) => {
     scope.move({ type });
     focusAgain(`[data-type-tab="${type ?? "all"}"]`);
@@ -594,6 +610,18 @@ export function InventoryGrid({
                         onPick={pickType}
                       />
                     ),
+                    // Several statuses, ticked in the column itself, are named one by one in the line of running filters.
+                    told:
+                      litStatus(view?.filters ?? initialFilters ?? {}) === "several"
+                        ? undefined
+                        : "Listing.standardStatus",
+                    filter: (
+                      <StatusMenu
+                        lit={litStatus(view?.filters ?? initialFilters ?? {})}
+                        counts={statusCounts}
+                        onPick={pickStatus}
+                      />
+                    ),
                     sheet: (
                       <PhoneScope
                         tree={geoTree ?? NO_PLACES}
@@ -610,16 +638,7 @@ export function InventoryGrid({
             }
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
             lead={
-              onTrial ? (
-                <TrialStatusStrip
-                  lit={litStatus(view?.filters ?? initialFilters ?? {})}
-                  onPick={(status) => {
-                    const now = view ?? trialView.view;
-                    trialView.ask({ ...now, filters: filtersWithStatus(now.filters, status) });
-                    focusAgain(`[data-slot="status-strip"] [data-status="${chipOf(status)}"]`);
-                  }}
-                />
-              ) : (
+              onTrial ? undefined : (
                 <StatusStrip
                   lit={litStatus(view?.filters ?? initialFilters ?? {})}
                   onPick={(status) => {
