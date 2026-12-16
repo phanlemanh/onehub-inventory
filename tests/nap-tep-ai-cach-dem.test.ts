@@ -164,6 +164,21 @@ describe("the counting of E6 (b9)", () => {
     expect(limited({ questions: 0 })).toEqual([`below threshold: câu còn ${left} > 0 mỗi tệp`]);
   });
 
+  it("the signed limits are 80% right, 5% wrong and one question a file, each at its own edge", () => {
+    expect(THRESHOLD).toEqual({ right: 0.8, wrong: 0.05, questions: 1 });
+    const set = (questions: number): Score[] =>
+      [0, 1, 2, 3].map((i) => ({
+        ...scoreAnswer("", {}, asPersonMeetsIt([], [], {}), [], []).score,
+        file: `${i}.csv`,
+        sent: 10,
+        right: 10,
+        columnsRight: 10,
+        questions: i === 0 ? questions : 1,
+      }));
+    expect(missesOf(set(1))).toEqual([]);
+    expect(missesOf(set(2))).toEqual(["below threshold: câu còn 1.25 > 1 mỗi tệp"]);
+  });
+
   it("an answer that only repeats the three tiers brings nothing, even with the reading threshold at 0", () => {
     const misses = missesOf(scoresOf(sameAsTiers), { ...THRESHOLD, right: 0, questions: 99 });
     expect(misses).toHaveLength(1);

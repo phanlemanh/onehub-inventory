@@ -11,6 +11,7 @@
  * named and scored as read by nobody, and the run goes on. The command file is scored column by
  * column like the others, and its clean twin is run twice to show how much a clean file moves between runs. These files
  * and the first real shape are held on their own, so a call of theirs with no answer fails the run as not measured.
+ * The first real shape is asked first: a miss of it ends the run there, as red, so a lost run costs one call.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -26,6 +27,7 @@ import {
   lineOf,
   missesOf,
   missesOfPinned,
+  missesOfReal,
   rightLimitFrom,
   scoreAnswer,
   THRESHOLD,
@@ -68,6 +70,14 @@ if (!process.env["ANTHROPIC_API_KEY"]) {
 }
 console.log(`nap-tep-ai on ${modelName()}. This uses your API credit.`);
 const client = makeClient();
+const real = await scoreFile(REAL, realKey, client);
+console.log(`${lineOf(real)}  (dạng tệp thật đầu tiên)`);
+const realMisses = missesOfReal(real);
+if (realMisses.length) {
+  console.log(realMisses.join("\n"));
+  console.log(`Dừng sớm: 54 tệp còn lại chưa đo. Tokens: ${JSON.stringify(usage)}`);
+  process.exit(1);
+}
 const scores: Score[] = [];
 for (const f of readdirSync(DIR)
   .filter((x) => x.endsWith(".csv"))
@@ -82,8 +92,6 @@ const clean2 = await scoreFile(
   client,
 );
 console.log(`${lineOf(clean2)}  (lần hai, đo độ dao động)`);
-const real = await scoreFile(REAL, realKey, client);
-console.log(`${lineOf(real)}  (dạng tệp thật đầu tiên)`);
 
 const command = scores.find((s) => s.file === "o-kieu-lenh.csv")!;
 const clean = scores.find((s) => s.file === "o-kieu-lenh-sach.csv")!;

@@ -1,0 +1,24 @@
+timeout branch gone: exit 1
+     FAIL  tests/nap-tep-ai-tra-loi.test.ts > the paid run goes on past a file with no answer (b12) > a call past its time is no answer either, and the next file is still asked
+    APIUserAbortError: Request was aborted.
+     FAIL  tests/nap-tep-ai-tra-loi.test.ts > the paid run goes on past a file with no answer (b12) > a wrong key, a wrong request and a leak still stop the run
+    AssertionError: expected [Function] to throw error including '401' but got 'Request was aborted.'
+     FAIL  tests/nap-tep-ai-tra-loi.test.ts > the paid run goes on past a file with no answer (b12) > control: a good answer comes back whole, with nothing said
+signed questions limit 1 -> 2: exit 1
+     FAIL  tests/nap-tep-ai-cach-dem.test.ts > the counting of E6 (b9) > the signed limits are 80% right, 5% wrong and one question a file, each at its own edge
+    AssertionError: expected { right: 0.8, wrong: 0.05, …(1) } to deeply equal { right: 0.8, wrong: 0.05, …(1) }
+early stop exits 0: exit 1
+     FAIL  tests/nap-tep-ai-luot-do.test.ts > (b13) a miss of the first real file shape ends the run after that one call, as red
+    AssertionError: expected +0 to be 1 // Object.is equality
+early stop on a pass too: exit 1
+     FAIL  tests/nap-tep-ai-luot-do.test.ts > (b13) a pass of that file goes on to every other file, whose own misses still count
+    AssertionError: expected [ { columns: [ { …(5) }, …(7) ] } ] to have a length of 56 but got 1
+no early stop: exit 1
+     FAIL  tests/nap-tep-ai-luot-do.test.ts > (b13) a miss of the first real file shape ends the run after that one call, as red
+    AssertionError: expected [ true, false, false, false, …(52) ] to deeply equal [ true ]
+refusal keeps no tokens: exit 1
+     FAIL  tests/nap-tep-ai-tra-loi.test.ts > an answer that cannot be read (b11) > a refusal that carries text gives no guess and is logged as «refused», with nothing of the answer
+    AssertionError: expected [ +0, +0 ] to deeply equal [ 120, 30 ]
+exception for dãy gone: exit 1
+     FAIL  tests/nap-tep-ai-cho-qua.test.ts > the system words > (b10) keep a row of houses out of the building, as the signed key of the first real file does
+    AssertionError: expected 'Tên dự án, khu đô thị hay phân khu KH…' to match /dãy.*KHÔNG phải toà: đó là trường ri…/i

@@ -13,7 +13,8 @@ Vì sao:
 - Cột 9 «Tình trạng căn»: AI đọc là trạng thái tin, đáp án là trường riêng. Ba tầng để ngỏ cột này nên vốn đã không tính là đúng;
   không làm mất thêm điểm.
 - Đáp án của dạng tệp thật theo lựa chọn Hỏi-2 của hồ sơ nap-tep-ghep-cot-theo-chuan: dãy lưu trường riêng cho tới khi danh mục có
-  thấp tầng (NT-G). Bảng từ vựng (hàng NT-F) thì gọi dãy của thấp tầng là một toà.
+  thấp tầng (NT-G). Bảng từ vựng (hàng NT-F) thì gọi dãy của thấp tầng là một toà của DANH MỤC, khác
+  với cột khi nhập tệp. NT-G vào main không làm đổi đáp án: hợp đồng của nó để việc nhập cột «Dãy» vào trường chuẩn cho hàng sau.
 
 Tiền: 137431 token vào, 24441 token ra, khoảng 1,04 USD theo giá của hai lần đo trước. Thời gian 4 phút 29 giây.
 

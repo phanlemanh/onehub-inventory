@@ -164,25 +164,31 @@ export interface PinnedScores {
   real: Score;
 }
 
+const unmeasured = (of: readonly Score[]) =>
+  of.filter((s) => !s.answered).map((s) => `not measured: ${s.file} không có câu trả lời`);
+
+/** What keeps the first real shape from passing. The run asks it first and ends there, as red, when this is not empty. */
+export function missesOfReal(real: Score): string[] {
+  const misses = unmeasured([real]);
+  if (!misses.length && (real.columnsRight < 18 || real.questions > 1))
+    misses.push(
+      `below threshold: dạng tệp thật ${real.columnsRight}/${real.columns} cột đúng, ${real.questions} câu`,
+    );
+  return misses;
+}
+
 /**
  * What keeps those files from passing. The three tiers alone already reach some of these limits, so a call with no
  * answer is "not measured" and never a pass, nor a gap between two clean runs that lets the command file off.
  */
 export function missesOfPinned({ command, clean, cleanAgain, real }: PinnedScores): string[] {
-  const unmeasured = (of: readonly Score[]) =>
-    of.filter((s) => !s.answered).map((s) => `not measured: ${s.file} không có câu trả lời`);
   const commandMisses = unmeasured([command, clean, cleanAgain]);
   const drift = Math.abs(clean.columnsRight - cleanAgain.columnsRight);
   if (!commandMisses.length && command.columnsRight < clean.columnsRight - drift)
     commandMisses.push(
       `below threshold: tệp ô kiểu lệnh ${command.columnsRight} cột đúng < tệp sạch ${clean.columnsRight} − dao động ${drift}`,
     );
-  const realMisses = unmeasured([real]);
-  if (!realMisses.length && (real.columnsRight < 18 || real.questions > 1))
-    realMisses.push(
-      `below threshold: dạng tệp thật ${real.columnsRight}/${real.columns} cột đúng, ${real.questions} câu`,
-    );
-  return [...commandMisses, ...realMisses];
+  return [...commandMisses, ...missesOfReal(real)];
 }
 
 export const lineOf = (s: Score): string =>

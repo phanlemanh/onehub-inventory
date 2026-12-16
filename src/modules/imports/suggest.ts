@@ -213,9 +213,9 @@ export async function suggestFrom(
   try {
     got = await askColumnMeaning({ columns: asked }, FIELD_MEANINGS, client, signal);
   } catch (err) {
-    // An answer that cannot be read was paid for all the same.
+    // A refusal and an answer that cannot be read were paid for all the same.
     const cost =
-      err instanceof MeaningInvalidError
+      err instanceof MeaningInvalidError || err instanceof LLMRefusedError
         ? { inputTokens: err.inputTokens, outputTokens: err.outputTokens }
         : {};
     deps.log({ outcome: outcomeOf(err, signal), ...line, ...cost, ms: Date.now() - started });

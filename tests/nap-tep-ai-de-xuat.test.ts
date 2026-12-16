@@ -774,12 +774,12 @@ describe("one call and its log line", () => {
       expect(await run(parse, open, outcome === "timeout" ? 20 : 1000)).toEqual({
         out: [],
         calls: 1,
-        // An answer that cannot be read was paid for: its line says what it cost.
+        // A refusal and an answer that cannot be read were paid for: their lines say what they cost.
         log: [
           {
             outcome,
             ...none,
-            ...(outcome === "invalid" && { inputTokens: 120, outputTokens: 30 }),
+            ...(["refused", "invalid"].includes(outcome) && { inputTokens: 120, outputTokens: 30 }),
           },
         ],
       }));

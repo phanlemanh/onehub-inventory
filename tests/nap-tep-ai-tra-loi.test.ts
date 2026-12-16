@@ -9,7 +9,12 @@ vi.mock("server-only", () => ({}));
 
 import { maxTokensFor } from "@/ai/column-meaning";
 import { matchColumns, NO_CHOICES } from "@/modules/imports";
-import { suggestFrom, type AskColumn, type AskLog } from "@/modules/imports/suggest";
+import {
+  ASK_TIMEOUT_MS,
+  suggestFrom,
+  type AskColumn,
+  type AskLog,
+} from "@/modules/imports/suggest";
 
 import { EMPTY_LAYER } from "../evals/nap-tep-ai/ban-lam";
 import { askFile, rightLimitFrom, THRESHOLD } from "../evals/nap-tep-ai/cham";
@@ -105,9 +110,8 @@ describe("an answer that cannot be read (b11)", () => {
       // A reply with text holds the string looked for, or its absence from the line would prove nothing.
       if (reply.text !== undefined) expect(reply.text).toContain(SECRET);
       expect(JSON.stringify(lines)).not.toContain("0900");
-      // The call was paid for, so the line says what it cost; a refusal is counted by the layer around the SDK.
-      if (outcome !== "refused")
-        expect([lines[0]!.inputTokens, lines[0]!.outputTokens]).toEqual([120, 30]);
+      // The call was paid for, so the line says what it cost.
+      expect([lines[0]!.inputTokens, lines[0]!.outputTokens]).toEqual([120, 30]);
     });
 
   it("a fault of the network or the server, and a call past its time, keep their own names", async () => {
@@ -188,6 +192,16 @@ describe("the paid run goes on past a file with no answer (b12)", () => {
   it("a dropped connection is no answer either, and the next file is still asked", async () => {
     const down = await run(() => Promise.reject(new Error("network down")));
     expect(down).toEqual({ answer: null, said: ["  no answer: a.csv connection"] });
+    expect((await run(() => ({ text: GOOD }))).answer).toHaveLength(1);
+  });
+  it("a call past its time is no answer either, and the next file is still asked", async () => {
+    const limit = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation(() => AbortSignal.abort(new DOMException("late", "TimeoutError")));
+    const late = await run(() => new Promise<Reply>(() => {}));
+    expect(limit.mock.calls).toEqual([[ASK_TIMEOUT_MS]]);
+    limit.mockRestore();
+    expect(late).toEqual({ answer: null, said: ["  no answer: a.csv timeout"] });
     expect((await run(() => ({ text: GOOD }))).answer).toHaveLength(1);
   });
   it("a wrong key, a wrong request and a leak still stop the run", async () => {
