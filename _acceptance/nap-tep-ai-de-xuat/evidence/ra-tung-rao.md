@@ -23,8 +23,22 @@ một bài của hàng đỏ. Phép phá áp trong bộ nhớ lúc Vitest nạp 
 | AC-6 danh sách đóng | khuôn trả lời mở cho chữ bất kỳ, kiểu bất kỳ; cho máy chọn mã căn | E1 «model call» |
 | AC-8 | bỏ kiểm từ chối, kiểm khuôn, tín hiệu dừng; đọc tệp giả ở bản thật | E1 |
 
-Cửa `/suggest` trên Postgres (quyền, thân lạ, máy chủ tự tính, lớp riêng thật, nhật ký) có 11 phép phá riêng, chạy với E4
-trên máy có Postgres; kết quả ghi thêm dưới đây khi chạy.
+## Cửa `/suggest` trên Postgres
+
+Chạy ngày 16/12 trên máy phụ, mã 8021c7252, cùng bài E4: nền 7/7 xanh, 11 phép phá, 11 đỏ.
+
+| Lời hứa | Phép phá | Ca đỏ của E4 |
+| --- | --- | --- |
+| AC-1 quyền | mở cửa bằng một quyền khác; bỏ qua câu trả lời của cửa | (a) |
+| AC-1 máy chủ tự tính | nhận khoá lạ trong thân; bỏ qua lựa chọn của người; gửi mọi cột | (b), (d) |
+| AC-2 thân lời gọi | thêm một khoá ngoài `{ columns }` | (b) |
+| AC-4 lớp riêng thật | không đưa trường riêng của sàn cho rào | (f) |
+| AC-4 chỉ số không gửi | nhận đề xuất cho cột không hỏi | (b) |
+| AC-5 | hết giờ ghi sai kết cục; lỗi bị ném ra ngoài | (c) |
+| AC-8 | lý do lọt vào nhật ký | (d) |
+
+Lượt ấy còn lộ một chỗ hở của phép đo: bảng quyền của mọi cửa API (`tests/db/bang-quyen-api.db.test.ts`) chưa biết cửa
+`/suggest` nên đỏ hai ca. Nay bài đo cả cửa ấy ở bốn vai, có ca phá lật riêng bốn ô, và E4 chạy luôn tệp này.
 
 ## Lỗi thật phép rà tìm ra
 

@@ -34,8 +34,8 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
-    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
-    expected: "exit 0; tests/db/nap-tep-ai-de-xuat.db.test.ts trên Postgres của dãy (DB_LANE nte) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng, khách LLM giả tiêm qua deps: (a) Đầu chủ và Trưởng nhóm POST /suggest → 200; Đầu khách và Quản trị sàn → 403, khách giả không được gọi; (b) thân có danh sách cột tự chế của màn → cửa từ chối 400 và khách giả không được gọi; thân đúng → lời gọi chỉ mang cột máy chủ tự tính, cột người đã chọn không còn trong lời gọi sau; (c) khách giả ném LLMRefusedError, lỗi mạng, treo quá hạn (bài đặt hạn ngắn 50 ms; hạn thật 20 giây đọc ở defaultAskDeps), trả sai khuôn; khoá API vắng → 200 {suggestions: []}; (d) nhật ký bắt được trong ca có đúng một dòng mỗi lời gọi với kết cục, số cột, số đề xuất, token, mili giây và KHÔNG chứa tên cột hay giá trị nào của tệp (so với danh sách chữ của tệp); (e) Áp với lựa chọn đến từ đề xuất (một trường chuẩn, một trường riêng «Chọn một» ba lựa chọn) → đọc bằng SQL: mẫu nhập của sàn ghi hai cột ấy đúng đích, trường riêng mang tên và kiểu đã đề xuất; xem trước lần hai cùng dạng → hai cột why template, /suggest tính 0 cột chờ và khách giả không được gọi. (f) rào trên lớp riêng thật của sàn: sàn gieo 20 trường riêng và một trường tên «Hướng phụ», khách giả trả lần lượt trường riêng thứ 21, trường riêng tên «Hướng phụ», trường chuẩn mà cột khác đã giữ → /suggest trả không đề xuất nào cho ba cột ấy; đối chứng dương: cùng sàn còn 19 trường thì đề xuất trường riêng hợp lệ được giữ. Chiều đỏ: chính các ca ấy trên mã trước khi sửa (chưa có cửa suggest → mọi ca đỏ; nhật ký evidence/do-truoc-khi-sua.txt)."
+    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, ontology/actions.yaml]
+    expected: "exit 0; tests/db/nap-tep-ai-de-xuat.db.test.ts trên Postgres của dãy (DB_LANE nte) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng, khách LLM giả tiêm qua deps: (a) Đầu chủ và Trưởng nhóm POST /suggest → 200; Đầu khách và Quản trị sàn → 403, khách giả không được gọi; (b) thân có danh sách cột tự chế của màn → cửa từ chối 400 và khách giả không được gọi; thân đúng → lời gọi chỉ mang cột máy chủ tự tính, cột người đã chọn không còn trong lời gọi sau; (c) khách giả ném LLMRefusedError, lỗi mạng, treo quá hạn (bài đặt hạn ngắn 50 ms; hạn thật 20 giây đọc ở defaultAskDeps), trả sai khuôn; khoá API vắng → 200 {suggestions: []}; (d) nhật ký bắt được trong ca có đúng một dòng mỗi lời gọi với kết cục, số cột, số đề xuất, token, mili giây và KHÔNG chứa tên cột hay giá trị nào của tệp (so với danh sách chữ của tệp); (e) Áp với lựa chọn đến từ đề xuất (một trường chuẩn, một trường riêng «Chọn một» ba lựa chọn) → đọc bằng SQL: mẫu nhập của sàn ghi hai cột ấy đúng đích, trường riêng mang tên và kiểu đã đề xuất; xem trước lần hai cùng dạng → hai cột why template, /suggest tính 0 cột chờ và khách giả không được gọi. (f) rào trên lớp riêng thật của sàn: sàn gieo 20 trường riêng và một trường tên «Hướng phụ», khách giả trả lần lượt trường riêng thứ 21, trường riêng tên «Hướng phụ», trường chuẩn mà cột khác đã giữ → /suggest trả không đề xuất nào cho ba cột ấy; đối chứng dương: cùng sàn còn 19 trường thì đề xuất trường riêng hợp lệ được giữ. (g) tests/db/bang-quyen-api.db.test.ts cùng lệnh: mọi cửa API trong bảng quyền trả lời đúng ô của nó ở bốn vai (224 ô), cửa POST /api/v1/imports/suggest nằm trong đó với bốn ô của importListings (ontology/actions.yaml); ca phá pha-thu-cua-suggest lật riêng bốn ô ấy → bài gọi tên đủ bốn. Chiều đỏ: chính các ca ấy trên mã trước khi sửa (chưa có cửa suggest → mọi ca đỏ; nhật ký evidence/do-truoc-khi-sua.txt)."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -98,7 +98,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
-    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, ontology/actions.yaml]
     expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-1: cột ba tầng để ngỏ mới được gửi, đọc từ cột thật của Postgres qua cửa thật (khối b của tests/db/nap-tep-ai-de-xuat.db.test.ts). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-1; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -107,7 +107,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
-    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, ontology/actions.yaml]
     expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-4: rào đọc lớp riêng thật của sàn: trường riêng thứ 21 bị bỏ, thứ 20 giữ (khối f). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-4; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -116,7 +116,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-ai-de-xuat/rang/chay.sh E4
-    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts]
+    paths: [src/modules/imports/**, src/app/api/v1/imports/**, src/modules/company-config/**, src/ai/**, tests/db/nap-tep-ai-de-xuat.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-quyen-world.ts, ontology/actions.yaml]
     expected: "exit 0; cùng lần chạy của E4, nhìn từ AC-5: từ chối, lỗi, quá giờ, sai khuôn và không có khoá đều trả 200 với danh sách rỗng; mỗi lời gọi ghi đúng một dòng nhật ký không mang chữ của tệp, còn khi không có khoá thì không có lời gọi nên không có dòng nào (khối c, d). Eval này là cặp phía máy chủ mà luật xuyên lớp đòi cho AC-5; nó không thêm lệnh nào, lệnh trùng E4 chạy một lần."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

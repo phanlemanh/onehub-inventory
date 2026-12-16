@@ -33,7 +33,8 @@ case "${1:-}" in
   E1) vt tests/nap-tep-ai-de-xuat.test.ts ;;
   E2) vt tests/nap-tep-ai-ro-ri.test.ts ;;
   E3) vt tests/nap-tep-ai-man.test.tsx tests/nhap-tep-ghep-cot-man.test.tsx tests/nhap-excel-man.test.tsx ;;
-  E4) vtdb tests/db/nap-tep-ai-de-xuat.db.test.ts ;;
+  # E4 also runs the permission table of every API door: the guess's four cells are in it (found before round 8).
+  E4) vtdb tests/db/nap-tep-ai-de-xuat.db.test.ts tests/db/bang-quyen-api.db.test.ts ;;
   E5) vt tests/nap-tep-ai-mot-cua.test.ts && vtdb tests/db/nhap-excel.db.test.ts -t "one door" ;;
   E6) make eval ;;
   # E7: the screen pictures for the ui-check grader. The dev server answers the guess from the fake file (never in

@@ -140,3 +140,18 @@ red  | redact.ts | person phrase phone | 1 | 'reads a header about a person or a
 red  | redact.ts | person phrase name | 1 | 'reads a header about a person or a contact'
 red  | redact.ts | unknown numeral | 7 | 'reads every numeral as its value, written in ASCII digits', 'never reads a numeral as a sign between the groups of a number'
 # 138 changes, 4 stay green (each explained in ra-tung-rao.md). The same list on the tests of round 7 plus the five repairs: 61 stayed green.
+
+Door of /suggest on Postgres, E4 at 8021c7252 (nte-cua.py):
+BASE 0 ['Tests  7 passed (7)']
+red  imports-http.ts | AC-1 quyền | door opened by another right | 1 ['(a) a role that imports asks; a role that does not gets 403 ']
+red  imports-http.ts | AC-1 quyền | door answer ignored | 1 ['(a) a role that imports asks; a role that does not gets 403 ']
+red  imports-http.ts | AC-1 danh sách từ màn | unknown keys accepted | 1 ['(b) the server picks the columns: a client list is refused, ']
+red  imports-http.ts | AC-1 máy chủ tự tính | the person's choices ignored | 2 ['(b) the server picks the columns: a client list is refused, ', '(d) one log line per call, with counts and timing and nothin']
+red  imports-http.ts | AC-4 lớp riêng thật | company fields not given to the guard | 1 ['(f) on the real company layer the guard drops the 21st custo']
+red  suggest.ts | AC-4 chỉ số không gửi | not asked | 1 ['(b) the server picks the columns: a client list is refused, ']
+red  suggest.ts | AC-2 { columns } | extra key | 1 ['(b) the server picks the columns: a client list is refused, ']
+red  suggest.ts | AC-1 cột để ngỏ | every column sent | 3 ['(b) the server picks the columns: a client list is refused, ', '(d) one log line per call, with counts and timing and nothin']
+red  suggest.ts | AC-5 hết giờ | timeout outcome | 1 ['(c) a refusal, a network error, a hang, a bad shape and no k']
+red  suggest.ts | AC-5 lỗi | failure thrown | 1 ['(c) a refusal, a network error, a hang, a bad shape and no k']
+red  suggest.ts | AC-8 nhật ký | reason in the log | 1 ['(d) one log line per call, with counts and timing and nothin']
+NOT RED 0
