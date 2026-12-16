@@ -7,7 +7,7 @@
   },
   {
    "id": "AC-2",
-   "p": "Sẽ chỉ gửi tên cột, kiểu dữ liệu máy đã đoán và những ô máy nhận ra chắc chắn: số, ngày, mã, và từ có trong từ điển của sản phẩm. Mọi chữ khác, gồm tên người trong ô, gửi thành «[chữ]». Tên người gõ ngay trong tên cột thì chỉ che được một phần: «anh Mẫu» được che, còn «Sale Mẫu», «anh mẫu», «Nguyễn - Văn - Mẫu» vẫn gửi đi. Đây là giới hạn anh nhận khi duyệt: vòng 8 đã trả lại đúng các dạng ấy khi chúng nằm trong ô."
+   "p": "Sẽ chỉ gửi tên cột, kiểu dữ liệu máy đã đoán và những ô máy nhận ra chắc chắn: số, ngày, mã, và từ có trong từ điển của sản phẩm. Mọi chữ khác, gồm tên người trong ô, gửi thành «[chữ]». Tên người gõ ngay trong tên cột thì chỉ che được một phần: «anh Mẫu» được che, còn «Sale Mẫu», «anh mẫu», «Nguyễn - Văn - Mẫu» vẫn gửi đi. Ô chỉ gồm từ trùng từ điển cũng vẫn gửi: cột toàn «Nam», «Đông», hay tên gõ không dấu như «Dong Nam», «Can Ho». Đây là giới hạn anh nhận khi duyệt: vòng 8 đã trả lại đúng các dạng ấy khi chúng nằm trong ô."
   },
   {
    "id": "AC-3",
@@ -31,7 +31,7 @@
   },
   {
    "id": "AC-9",
-   "p": "Sẽ đo trên bộ tệp thử với AI thật, gồm ba tệp tiếng Anh viết sau khi từ điển đã khoá: tỉ lệ cột đọc đúng và số câu còn lại phải đạt ngưỡng anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý với máy nay được tính là đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết và giữ tên trường, tức dưới ngưỡng 80%. Đã đo thử bằng khoá của anh trên 44 tệp giả mới: đọc đúng 85%, đoán sai 3%, còn 0,73 câu mỗi tệp; riêng tệp tiếng Anh hay lẫn chỉ đúng 78% và còn 1,08 câu. Bộ tệp của lượt chấm khác bộ này nên kết quả có thể khác; không chuỗi dữ liệu người nào đã gieo lọt ra."
+   "p": "Sẽ đo với AI thật trên 54 tệp giả, 20 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
   }
  ],
  "wont_do": [
