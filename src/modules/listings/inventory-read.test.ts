@@ -103,6 +103,38 @@ function client(): DbClient {
   } as unknown as DbClient;
 }
 
+describe("readInventory · who keeps each listing", () => {
+  // S4-r6 t6 (row 18b, AC-9): a record turns to an earlier listing, whose holder may be someone else.
+  it("ai xoá được căn: says the holder of an earlier listing too, not only of the current one", async () => {
+    const two = {
+      query: async (text: string) =>
+        text.includes("union all")
+          ? {
+              rows: [
+                listingRow({ id: "now", upi: "upi-1", standard_status: "Active" }),
+                listingRow({
+                  id: "before",
+                  upi: "upi-1",
+                  standard_status: "Withdrawn",
+                  list_agent_user_id: "someone",
+                  list_agent_full_name: "[Tên] 02",
+                  original_entry_timestamp: new Date("2026-10-01T00:00:00.000Z"),
+                }),
+              ],
+              rowCount: 2,
+            }
+          : { rows: [unitRow("upi-1", "unt_1", "68")], rowCount: 1 },
+      release: () => {},
+    } as unknown as DbClient;
+    const data = await readInventory(two, "me");
+    expect(data.earlier.map((l) => l.id)).toEqual(["before"]);
+    expect(data.keepers).toEqual({
+      now: { kind: "viewer" },
+      before: { kind: "other", name: "[Tên] 02" },
+    });
+  });
+});
+
 describe("readInventory", () => {
   it("a pending unit shows the company's code; matched, it lends the catalog unit's attributes, never its name", async () => {
     const data = await readInventory(client(), "me");

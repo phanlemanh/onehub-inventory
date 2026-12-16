@@ -28,10 +28,21 @@ Liên hệ đang là chủ nhà một căn mà người phụ trách không đư
 (Hỏi-2 lối R1). Gỡ giữ dòng; liên hệ còn là chủ nhà một căn thì không gỡ được. Gộp B vào A giữ A, B trỏ về A (`mergedInto`).
 Một số thuộc một liên hệ đang dùng.
 
+Từ hàng 18b: Trưởng nhóm xoá tên và số của một người theo yêu cầu của chính người đó (`eraseContactPersonalData`, ô cả
+sàn, không hoàn tác). Dòng liên hệ còn, tên và số thành rỗng, kèm ai xoá, lúc nào và ngày nhận yêu cầu; căn và lịch sử
+trỏ dòng ấy vẫn đúng, màn hiện «Xoá theo yêu cầu» thay tên. Dòng đã xoá không sửa, gộp hay xoá lại được; chuỗi gộp trỏ về
+nó cũng mất tên và số. Liên hệ đã gỡ không còn trên lưới: Trưởng nhóm gõ số đủ vào ô lọc số thì thấy nó, dòng mờ, chỉ có
+mục xoá (Hỏi-12). Số chỉ là duy nhất giữa các liên hệ đang dùng, nên xoá một người có thể còn liên hệ đã gỡ mang cùng số:
+lệnh xoá trả lại tối đa 50 người ấy mỗi lần, màn mở lần lượt để xoá nốt và chỉ báo xong khi không còn ai; quá 50 người mà
+trình duyệt không biết số thì màn nói vẫn còn và bảo gõ lại số. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
+
 ## Where in the code
 
 `src/modules/contacts/` — dữ liệu mẫu (`sample.ts`), luật nhập (`contacts.ts`, `phone.ts`), các lệnh `/api/v1/contacts`
 (`contacts-http.ts`); lớp dữ liệu ở `db/migrations/022_chu_nha_cua_can.sql` và `db/migrations/028_lien_he_tren_luoi.sql`.
+Hàng 18b: lệnh xoá tên và số ở `erase.ts` (`POST /api/v1/contacts/[id]/erase`), hộp ở `ui/erase-dialog.tsx`, tra liên hệ đã
+gỡ bằng số ở `contacts-http.ts`; hàm `app.erase_contact` ở `db/migrations/044_sua_go_xoa_du_lieu.sql`, hàm
+`app.removed_contact_for_phone` và trigger chặn dấu xoá khi thêm ở `db/migrations/045_tra_lien_he_da_go.sql`.
 
 ## History
 
@@ -43,3 +54,6 @@ Hàng 9e, 12/11/2026: bảng quyền có sáu dòng nháp cho liên hệ (xem, t
 
 Hàng 13a `lien-he-tren-luoi`, 07/12/2026: màn Liên hệ — người phụ trách, email, nguồn liên hệ, ghi chú, lần sửa đánh số,
 gỡ, gộp; năm thao tác liên hệ chạy thật; vai API thôi đọc thẳng số (`_acceptance/lien-he-tren-luoi/`).
+
+Hàng 18b `sua-go-xoa-du-lieu`, 14/12/2026: xoá tên và số theo yêu cầu chạy thật, lịch sử căn vẫn đúng; Trưởng nhóm tra liên
+hệ đã gỡ bằng số đủ (Hỏi-12) (`_acceptance/sua-go-xoa-du-lieu/`).

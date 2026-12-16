@@ -60,7 +60,10 @@ type Seen = "company" | "own" | null;
 // roles — 8.
 // Row 18a (migration 038): lock and unlock (lockMember, unlockMember) and the four handover functions (handOverMember,
 // undoHandover), 6 doors × 4 roles — 24.
-const DB_CELLS = 508; // row NT-G: + 4 (assignPendingUnitProject updates company_pending_units); row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 18b (migration 044): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
+// 2 doors × 4 roles — 8; (migration 045) app.removed_contact_for_phone × 4 roles — 4. Counted on the tree with #306
+// and #315 merged: 504 + 12.
+const DB_CELLS = 520; // row NT-G: + 4 (assignPendingUnitProject updates company_pending_units); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1466,6 +1469,43 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, _ownerId, viewId) =>
           (await c.query("delete from saved_view where id = $1", [viewId])).rowCount ?? 0,
       );
+    // Row 18b (migration 044): the two privileged functions, tried on what one is in charge of and on someone else's.
+    // Each try is rolled back, so the fixture stays at version 1.
+    case "function app.erase_contact(uuid, integer, date)": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(w, who, async (c, target) => {
+        const { rows } = await c.query(
+          "select code from app.erase_contact($1, 1, current_date - 1)",
+          [f.mine[target]],
+        );
+        return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
+      });
+    }
+    // Row 18b (migration 045): a removed contact of A found by its whole number; the team lead's cell only.
+    case "function app.removed_contact_for_phone(text)": {
+      await w.db.owner.query(
+        `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                               removed_at, removed_by)
+         values ('00000000-0000-4000-8000-0000000c0068', $1, '[Tên] Chủ 68', '{Seller}', '0900000068', '0900000068',
+                 $2, $2, now(), $2)
+         on conflict (id) do nothing`,
+        [w.A, w.id.LA],
+      );
+      return ownerFree(w, who, door, async (c) => {
+        const { rows } = await c.query("select app.removed_contact_for_phone('0900000068') as id");
+        if ((rows[0] as { id: string | null }).id !== "00000000-0000-4000-8000-0000000c0068")
+          throw new Error("removed_contact_for_phone: không tìm ra liên hệ đã gỡ");
+      });
+    }
+    case "function app.remove_listing(uuid, integer)": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(w, who, async (c, target) => {
+        const { rows } = await c.query("select code from app.remove_listing($1, 1)", [
+          f.listing[target],
+        ]);
+        return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
+      });
+    }
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -1774,8 +1814,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
     // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
     // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18a's lock,
-    // unlock and four handover functions (privileged, REVIEWED_DEFINERS; migration 038): twenty-five.
-    expect(r.scanned).toBe(25);
+    // unlock and four handover functions (privileged, REVIEWED_DEFINERS; migration 038): twenty-five; plus
+    // row 18b's app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 044): twenty-seven;
+    // plus row 18b's app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 045): twenty-eight.
+    expect(r.scanned).toBe(28);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1915,7 +1957,12 @@ describe("thoa-thuan-chi-quan-tri", () => {
  * log and the names of the people in it for a reader of the log — Hỏi-8, the owner's word at Gate 1.5
  * (_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38); isolation case 19 names both. Row 14
  * (migration 031): the caller's own reveal marks of today, as listing and time — in the plan the owner approved at
- * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it.
+ * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it. Row 18b
+ * (migration 044): erasing a contact's name and number with its merge chain, and removing a listing created by mistake —
+ * Hỏi-1, Hỏi-5, Hỏi-8, the owner's word at the scope gate and Gate 1.5 (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl
+ * d-20261213T205504Z-37, -42) and the supervisor's five rules (G 14/12); isolation cases 19, 43 and 44 name them.
+ * Row 18b (migration 045): the id of a removed contact for a team lead's whole number — Hỏi-10 and Hỏi-12, the owner's
+ * word of 2026-12-14 (d-20261214T012149Z-69); isolation cases 19 and 45 name it.
  */
 const REVIEWED_DEFINERS = [
   "app.import_list_agents",
@@ -1935,6 +1982,12 @@ const REVIEWED_DEFINERS = [
   "app.handover_recipients",
   "app.member_hand_over",
   "app.member_hand_over_undo",
+  // Row 18b (migrations 044 and 045): erasing a contact's name and number, removing a listing, and finding a removed
+  // contact by its whole number — in the plan the owner approved at Gate 1.5
+  // (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl d-20261213T220258Z-42, Hỏi-12 at d-20261214T012149Z-69).
+  "app.erase_contact",
+  "app.remove_listing",
+  "app.removed_contact_for_phone",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

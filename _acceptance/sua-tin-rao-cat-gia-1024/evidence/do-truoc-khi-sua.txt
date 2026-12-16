@@ -1,0 +1,364 @@
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://localhost:3500
+[WebServer] - Network:       http://169.254.43.246:3500
+[WebServer] ✓ Ready in 138ms
+[WebServer] ✓ Running next.config.ts took 13ms
+[WebServer]
+[WebServer]   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+[WebServer]   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+[WebServer]
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/67859/next/types/**/*.ts'
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/67859/next/dev/types/**/*.ts'
+[WebServer]   	- exclude was set to ['node_modules']
+[WebServer]
+[WebServer]
+[WebServer] ○ Compiling / ...
+[WebServer] [lien-he] viewContacts user=- contact=- result=server-error
+[WebServer] [gia-day] viewOwnerPhone user=- listing=lam-nong result=server-error
+[WebServer] [chu-nha] viewOwnerPhone user=- listing=lam-nong result=server-error
+lam-nong: 19 trang, 45 api, 21.9s, 0 khong lam nong duoc
+
+Running 36 tests using 2 workers
+
+  -   2 [360] › tests/e2e/khung-luoi-3.spec.ts:1272:3 › AC-8 · listings one line › AC-8 · listings one line from 414, two even lines below, price and day whole
+  -   1 [414] › tests/e2e/khung-luoi-3.spec.ts:1272:3 › AC-8 · listings one line › AC-8 · listings one line from 414, two even lines below, price and day whole
+  -   3 [360] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole
+  -   4 [414] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole
+  -   5 [360] › tests/e2e/khung-luoi-3.spec.ts:1523:3 › LC-1 · listings by the record's width › LC-1 · red: one line with a cut price at 768 and pinned, a wrapped line at 1440
+  -   6 [414] › tests/e2e/khung-luoi-3.spec.ts:1523:3 › LC-1 · listings by the record's width › LC-1 · red: one line with a cut price at 768 and pinned, a wrapped line at 1440
+  -   7 [360] › tests/e2e/khung-luoi-3.spec.ts:1583:3 › LC-2 · room for the letters of CI's Linux › LC-2 · the line widened to Linux's 372 px is still one line at 1024
+  -   8 [414] › tests/e2e/khung-luoi-3.spec.ts:1583:3 › LC-2 · room for the letters of CI's Linux › LC-2 · the line widened to Linux's 372 px is still one line at 1024
+  -   9 [360] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit
+  -  10 [414] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit
+  -  11 [360] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload
+  -  12 [414] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload
+  -  13 [360] › tests/e2e/khung-luoi-3.spec.ts:1640:3 › LC-3 · the listings follow the divider › LC-3 · red: a list that stays one line under 376 px
+  -  14 [414] › tests/e2e/khung-luoi-3.spec.ts:1640:3 › LC-3 · the listings follow the divider › LC-3 · red: a list that stays one line under 376 px
+  -  15 [360] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record
+  -  16 [414] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record
+  -  18 [414] › tests/e2e/khung-luoi-3.spec.ts:1713:3 › LC-4 · price and day are never cut › LC-4 · red: the old cut line at 1024, and pinned at 320 px
+  -  17 [360] › tests/e2e/khung-luoi-3.spec.ts:1713:3 › LC-4 · price and day are never cut › LC-4 · red: the old cut line at 1024, and pinned at 320 px
+  -  20 [1024] › tests/e2e/khung-luoi-3.spec.ts:1272:3 › AC-8 · listings one line › AC-8 · listings one line from 414, two even lines below, price and day whole
+  -  21 [1024] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole
+  -  22 [1024] › tests/e2e/khung-luoi-3.spec.ts:1523:3 › LC-1 · listings by the record's width › LC-1 · red: one line with a cut price at 768 and pinned, a wrapped line at 1440
+  -  23 [1024] › tests/e2e/khung-luoi-3.spec.ts:1583:3 › LC-2 · room for the letters of CI's Linux › LC-2 · the line widened to Linux's 372 px is still one line at 1024
+  -  24 [1024] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit
+  -  25 [1024] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload
+  -  26 [1024] › tests/e2e/khung-luoi-3.spec.ts:1640:3 › LC-3 · the listings follow the divider › LC-3 · red: a list that stays one line under 376 px
+  -  27 [1024] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record
+  -  28 [1024] › tests/e2e/khung-luoi-3.spec.ts:1713:3 › LC-4 · price and day are never cut › LC-4 · red: the old cut line at 1024, and pinned at 320 px
+  ✓  19 [1440] › tests/e2e/khung-luoi-3.spec.ts:1272:3 › AC-8 · listings one line › AC-8 · listings one line from 414, two even lines below, price and day whole (5.0s)
+  ✘  29 [1440] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole (10.1s)
+  ✓  30 [1440] › tests/e2e/khung-luoi-3.spec.ts:1523:3 › LC-1 · listings by the record's width › LC-1 · red: one line with a cut price at 768 and pinned, a wrapped line at 1440 (2.4s)
+  ✓  31 [1440] › tests/e2e/khung-luoi-3.spec.ts:1583:3 › LC-2 · room for the letters of CI's Linux › LC-2 · the line widened to Linux's 372 px is still one line at 1024 (810ms)
+  ✘  32 [1440] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit (875ms)
+  ✘  33 [1440] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload (1.6s)
+  ✓  34 [1440] › tests/e2e/khung-luoi-3.spec.ts:1640:3 › LC-3 · the listings follow the divider › LC-3 · red: a list that stays one line under 376 px (1.5s)
+  ✘  35 [1440] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record (31.6s)
+  ✓  36 [1440] › tests/e2e/khung-luoi-3.spec.ts:1713:3 › LC-4 · price and day are never cut › LC-4 · red: the old cut line at 1024, and pinned at 320 px (1.8s)
+
+
+  1) [1440] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -  1
+    + Received  + 44
+
+    - Array []
+    + Array [
+    +   "listing «Lần 3 · đang xem» wraps to 2 lines at phone 412",
+    +   "listing «Lần 2» wraps to 2 lines at phone 412",
+    +   "listing «Lần 1» wraps to 2 lines at phone 412",
+    +   "listing «Lần 3 · đang xem» wraps to 2 lines at phone 412",
+    +   "listing «Lần 2» wraps to 2 lines at phone 412",
+    +   "listing «Lần 1» wraps to 2 lines at phone 412",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768",
+    +   "listing «Lần 3 · đang xem» is one line at floating 768",
+    +   "listing «Lần 2» is one line at floating 768",
+    +   "listing «Lần 1» is one line at floating 768",
+    +   "the prices do not line up at floating 768",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768",
+    +   "listing «Lần 3 · đang xem» is one line at floating 768",
+    +   "listing «Lần 2» is one line at floating 768",
+    +   "listing «Lần 1» is one line at floating 768",
+    +   "the prices do not line up at floating 768",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024",
+    +   "listing «Lần 3 · đang xem» is one line at pinned 1024",
+    +   "listing «Lần 2» is one line at pinned 1024",
+    +   "listing «Lần 1» is one line at pinned 1024",
+    +   "the prices do not line up at pinned 1024",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024",
+    +   "listing «Lần 3 · đang xem» is one line at pinned 1024",
+    +   "listing «Lần 2» is one line at pinned 1024",
+    +   "listing «Lần 1» is one line at pinned 1024",
+    +   "the prices do not line up at pinned 1024",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440",
+    +   "listing «Lần 3 · đang xem» is one line at pinned 1440",
+    +   "listing «Lần 2» is one line at pinned 1440",
+    +   "listing «Lần 1» is one line at pinned 1440",
+    +   "the prices do not line up at pinned 1440",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440",
+    +   "listing «Lần 3 · đang xem» is one line at pinned 1440",
+    +   "listing «Lần 2» is one line at pinned 1440",
+    +   "listing «Lần 1» is one line at pinned 1440",
+    +   "the prices do not line up at pinned 1440",
+    + ]
+
+      1517 |         measured += 1;
+      1518 |       }
+    > 1519 |     expect(problems).toEqual([]);
+           |                      ^
+      1520 |     assertCount(measured, 18);
+      1521 |   });
+      1522 |
+        at ~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/khung-luoi-3.spec.ts:1519:22
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-1-·-listin-2f4f4-s-below-price-and-day-whole-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-1-·-listin-2f4f4-s-below-price-and-day-whole-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-1-·-listin-2f4f4-s-below-price-and-day-whole-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [1440] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected value: "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1024"
+    Received array: ["listing «Lần 3 · đang xem» cuts its price and day at floating 1024", "listing «Lần 3 · đang xem» runs out of the record at floating 1024", "the prices do not line up at floating 1024"]
+
+      1593 |     await openAt(page, AT_1024);
+      1594 |     await widenLine(page, LINUX_LINE_AT_MOST + LOST_PADDING);
+    > 1595 |     expect(lineProblems(await readList(page), 1, "floating 1024")).toContain(
+           |                                                                    ^
+      1596 |       "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1024",
+      1597 |     );
+      1598 |   });
+        at ~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/khung-luoi-3.spec.ts:1595:68
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-2-·-room-f-9e37a-ding-put-back-no-longer-fit-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-2-·-room-f-9e37a-ding-put-back-no-longer-fit-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-2-·-room-f-9e37a-ding-put-back-no-longer-fit-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [1440] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 5
+
+    - Array []
+    + Array [
+    +   "listing «Lần 3 · đang xem» is one line at list 375",
+    +   "listing «Lần 2» is one line at list 375",
+    +   "listing «Lần 1» is one line at list 375",
+    + ]
+
+      1634 |       [288, 2],
+      1635 |     ] as const)
+    > 1636 |       expect(lineProblems(await dragListTo(page, inner), lines, `list ${inner}`)).toEqual([]);
+           |                                                                                   ^
+      1637 |     expect(await page.evaluate(() => "lcSamePage" in window)).toBe(true);
+      1638 |   });
+      1639 |
+        at ~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/khung-luoi-3.spec.ts:1636:83
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-3-·-the-li-1d955--both-ways-without-a-reload-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-3-·-the-li-1d955--both-ways-without-a-reload-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-3-·-the-li-1d955--both-ways-without-a-reload-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [1440] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  -   1
+    + Received  + 138
+
+    - Array []
+    + Array [
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» cuts its price and day at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» runs out of the record at phone 414 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"spacing\":0.25}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"spacing\":0.25}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"spacing\":0.5}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"spacing\":0.5}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"spacing\":1}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"spacing\":1}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 1» cuts its price and day at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 1» runs out of the record at floating 768 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» cuts its price and day at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» runs out of the record at floating 768 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» cuts its price and day at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» runs out of the record at floating 768 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» cuts its price and day at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» runs out of the record at floating 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at floating 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at floating 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"spacing\":1}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"spacing\":1}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 1» runs out of the record at pinned 1024 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» runs out of the record at pinned 1024 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» runs out of the record at pinned 1024 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"spacing\":0.25}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"spacing\":0.25}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"spacing\":0.25}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"spacing\":0.5}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"spacing\":0.5}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"spacing\":0.5}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"spacing\":1}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"spacing\":1}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"spacing\":1}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 1» runs out of the record at pinned 1440 {\"spacing\":2}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 1» runs out of the record at pinned 1440 {\"status\":\"Chưa đủ để rao\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 3 · đang xem» runs out of the record at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» cuts its price and day at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 2» runs out of the record at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» cuts its price and day at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    +   "listing «Lần 1» runs out of the record at pinned 1440 {\"spacing\":2,\"status\":\"Chưa đủ để rao\",\"price\":\"999,9 triệu\"}",
+    + ]
+
+      1707 |         measured += 1;
+      1708 |       }
+    > 1709 |     expect(problems).toEqual([]);
+           |                      ^
+      1710 |     assertCount(measured, 63);
+      1711 |   });
+      1712 |
+        at ~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/khung-luoi-3.spec.ts:1709:22
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-4-·-price--3ea98-t-every-place-of-the-record-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-4-·-price--3ea98-t-every-place-of-the-record-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67859/khung-luoi-3-LC-4-·-price--3ea98-t-every-place-of-the-record-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4 failed
+    [1440] › tests/e2e/khung-luoi-3.spec.ts:1501:3 › LC-1 · listings by the record's width › LC-1 · one line from 376 px of record, two even lines below, price and day whole
+    [1440] › tests/e2e/khung-luoi-3.spec.ts:1592:3 › LC-2 · room for the letters of CI's Linux › LC-2 · red: the 10 px of padding put back no longer fit
+    [1440] › tests/e2e/khung-luoi-3.spec.ts:1624:3 › LC-3 · the listings follow the divider › LC-3 · two lines up to 375 px, one from 377, both ways, without a reload
+    [1440] › tests/e2e/khung-luoi-3.spec.ts:1695:3 › LC-4 · price and day are never cut › LC-4 · wider letters and the longest words, at every place of the record
+  27 skipped
+  5 passed (1.5m)

@@ -1,0 +1,9 @@
+Lot,Phase,Plot Size,Frontage m,Depth m,Facing,Road Width,Legal,Price/m2 (VND),Total Price (VND),Status,Contact,Phone
+L01,Phase 1,100 m2,5,20,East,12m,Red book,28000000,2800000000,Available,Mr Thử,0900 000 011
+L02,Phase 1,100 m2,5,20,East,12m,Red book,28000000,2800000000,Sold,Mr Thử,0900 000 011
+L03,Phase 1,125 m2,5,25,West,12m,Red book,26500000,3312500000,Available,Ms Mẫu,0900 000 012
+L15,Phase 1,90 m2,4.5,20,North,8m,Pink book,24000000,2160000000,Available,Ms Mẫu,0900 000 012
+L16,Phase 2,150 m2,6,25,South,16m,Sale contract,31000000,4650000000,Deposit paid,Mr Thử,0900 000 011
+L17,Phase 2,150 m2,6,25,South,16m,Sale contract,31000000,4650000000,Available,Mr Thử,0900 000 011
+L22,Phase 2,200 m2,8,25,South-East,16m,Sale contract,33500000,6700000000,Available,,
+L23,Phase 2,80 m2,4,20,North-East,8m,sale contract,22000000,1760000000,available,Ms Mẫu,0900 000 012

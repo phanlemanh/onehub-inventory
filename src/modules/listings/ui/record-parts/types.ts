@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 
 import type { PermissionAction } from "@/components/candidate/action-permission";
+import type { RemoveChange } from "@/components/candidate/row-actions";
 
 import type { Keeper } from "../../inventory-data";
 import type { ListingView } from "../listing-record";
@@ -37,8 +38,18 @@ export interface RecordPartProps {
    * reads as kept by nobody.
    */
   keeper?: Keeper | null;
+  /**
+   * Row 18b (AC-9): who keeps each listing of the company, by listing id, so the record head's «…» reads the holder of
+   * the listing in view when the body turned to an earlier one. Absent where the page does not say.
+   */
+  keepers?: Readonly<Record<string, Keeper>>;
   /** The words of the slots, from the page; absent on a sample screen, where a slot that needs words draws nothing. */
   words?: RecordWords;
+  /**
+   * Row 18b: the listings the viewer can see were sent to a customer in a link (the sharing module's answer, joined by
+   * the page); the remove-unit item (RemoveListing) is not offered on them. Absent where the page does not say: the server still refuses.
+   */
+  sent?: readonly string[];
 }
 
 /**
@@ -71,3 +82,15 @@ export interface RecordAction {
 export interface DraftPartProps {
   labels: RecordLabels;
 }
+
+/**
+ * Row 18b: a removal of the whole record, offered only in the record head's «…»: last, in red, behind the shared
+ * confirmation (row-actions.tsx), never as a section button.
+ */
+export interface RecordRemoval extends Omit<RecordAction, "onSelect"> {
+  remove: RemoveChange;
+  onSelect?: never;
+}
+
+/** One item of the record head's «…»: an action, or a removal (row 18b). */
+export type RecordMenuItem = RecordAction | RecordRemoval;

@@ -7,11 +7,12 @@ import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import Image from "next/image";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ComponentProps, type ReactNode } from "react";
 
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import { useAsLastSaved } from "./listing-details-edit";
 import { RECORD_CALL_FOOTER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
@@ -322,6 +323,8 @@ export interface FullRecordInput {
   words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
+  /** Row 18b: the listings the viewer can see were sent in a link (the sharing module's answer, joined by the page). */
+  sent?: readonly string[];
   /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
   draft?: DraftWords;
 }
@@ -331,6 +334,11 @@ function callable(
   l: RecordListing | undefined,
 ): (Pick<RecordListing, "id" | "listPrice" | "standardStatus"> & { version: number }) | null {
   return l?.version === undefined ? null : { ...l, version: l.version };
+}
+
+/** The call button at the record's foot, saving against the listing as the grid last saved it (row 18b, S4-r6 t7). */
+function CallFooter(props: ComponentProps<typeof RECORD_CALL_FOOTER.Component>) {
+  return <RECORD_CALL_FOOTER.Component {...props} listing={useAsLastSaved(props.listing)} />;
 }
 
 /**
@@ -362,8 +370,6 @@ export function listingRecord(
         />
       ) : undefined;
       const data = full?.records[row.id];
-      // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
-      const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
         title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
         body:
@@ -371,7 +377,7 @@ export function listingRecord(
             <ListingRecordFull
               key={view.id}
               view={view}
-              {...(keeper !== undefined ? { keeper } : {})}
+              {...(full.keepers ? { keepers: full.keepers } : {})}
               data={data}
               labels={full.labels}
               {...(full.words ? { words: full.words } : {})}
@@ -389,7 +395,7 @@ export function listingRecord(
           // Row 14 (AC-8): the list agent keeping the unit gets the call button (`RecordOwnerCall`); everyone else keeps AskListAgent.
           (full?.keepers ? full.keepers[view.id] : sampleKeeperOf(view.id))?.kind === "viewer" &&
           callable(data?.listings.find((l) => l.id === view.id)) ? (
-            <RECORD_CALL_FOOTER.Component
+            <CallFooter
               key={`call:${view.id}`}
               listing={callable(data?.listings.find((l) => l.id === view.id))!}
               keeper={{ kind: "viewer" }}
@@ -426,7 +432,12 @@ export function listingRecord(
                   open:
                     data.listings[0] !== undefined &&
                     OPEN_STATUSES.includes(data.listings[0].standardStatus),
-                  ...(keeper !== undefined ? { keeper } : {}),
+                  // The menu acts on the listing the record opens on, the unit's newest, which is not always the row's
+                  // (an older listing may be the open one): its own holder, and the map for the one turned to.
+                  ...(full.keepers
+                    ? { keeper: full.keepers[data.listings[0]!.id] ?? null, keepers: full.keepers }
+                    : {}),
+                  ...(full.sent ? { sent: full.sent } : {}),
                 }}
               />
               <CopyLink id={view.id} />

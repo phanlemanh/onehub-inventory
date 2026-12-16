@@ -32,6 +32,7 @@ import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
@@ -68,11 +69,14 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
 // Row 14b: GET /api/v1/listings/[id]/comparables (viewListings) and GET /api/v1/listings/[id]/floor-prices
 // (viewOwnerPhone), 2 doors × 4 roles — 8.
-
 // Row 18a: lock and unlock (lockMember, unlockMember), the handovers' list and create (handOverMember) and its undo
 // (undoHandover), 5 doors × 4 roles — 20.
+// Row 18b: + 2 doors (POST /api/v1/contacts/[id]/erase and DELETE /api/v1/listings/[id]) × 4 roles — 8; counted
+// again on the tree with #306 and #315 merged: 220 + 8.
+// Row NT-E: the column guess, POST /api/v1/imports/suggest, 1 door × 4 roles — 4. Its cells are those of
+// importListings in ontology/actions.yaml (ListAgent own, TeamLead company, the two other roles none).
 // Row NT-G: assignPendingUnitProject, one door (POST /api/v1/company-layer/pending-units/assign) × 4 roles — 4.
-const API_CELLS = 224;
+const API_CELLS = 236;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -156,6 +160,11 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
+  // Row 18b: removing a listing created by mistake (its own handler, not listings-http).
+  const removeListing = createRemoveListingHandler({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 14b: the comparable units of a listing (viewListings) and the owner's floors (viewOwnerPhone), on a listing
@@ -391,6 +400,8 @@ async function apiWorld(suffix: string) {
         );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
+      case "POST /api/v1/imports/suggest":
+        return imports.suggest(req(`${ORIGIN}/api/v1/imports/suggest`, "POST", {}, cookie));
       case "POST /api/v1/imports":
         return imports.open(req(`${ORIGIN}/api/v1/imports`, "POST", {}, cookie));
       case "GET /api/v1/imports/list-agents":
@@ -465,6 +476,22 @@ async function apiWorld(suffix: string) {
         return contacts.remove(
           req(`${contactsAt}/${NO_CONTACT}`, "DELETE", undefined, cookie),
           NO_CONTACT,
+        );
+      // Row 18b: a contact and a listing nobody has — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/contacts/[id]/erase":
+        return contacts.erase(
+          req(
+            `${contactsAt}/${NO_CONTACT}/erase`,
+            "POST",
+            { version: 1, requestedOn: "2026-12-01" },
+            cookie,
+          ),
+          NO_CONTACT,
+        );
+      case "DELETE /api/v1/listings/[id]":
+        return removeListing(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 1 }, cookie),
+          NO_LISTING,
         );
       case "POST /api/v1/contacts/[id]/merge":
         return contacts.merge(
@@ -548,6 +575,33 @@ describe("api-theo-bang", () => {
     );
     expect((await checkApiCells(changed)).failures).toEqual([
       "api-theo-bang: inviteMember × TeamLead",
+    ]);
+  });
+
+  // Row NT-E: the break turns over the four cells of the column guess alone; the other doors of importListings keep
+  // theirs, so a red here can only come from POST /api/v1/imports/suggest. X works as a ListAgent of A.
+  it("break pha-thu-cua-suggest: each of the four cells of the column guess, turned over, is named", async () => {
+    const door = "POST /api/v1/imports/suggest";
+    const turned = ACTIONS.flatMap((a) =>
+      a.name === "importListings"
+        ? [
+            { ...a, doors: { ...a.doors, api: a.doors.api.filter((d) => d !== door) } },
+            {
+              ...a,
+              scope: { BuyerAgent: "company" as const, CompanyAdmin: "company" as const },
+              doors: { ...a.doors, api: [door] },
+            },
+          ]
+        : [a],
+    );
+    const r = await checkApiCells(turned);
+    expect(r.total).toBe(API_CELLS);
+    expect(r.failures).toEqual([
+      "api-theo-bang: importListings × ListAgent",
+      "api-theo-bang: importListings × BuyerAgent",
+      "api-theo-bang: importListings × TeamLead",
+      "api-theo-bang: importListings × CompanyAdmin",
+      "api-theo-bang: X × importListings",
     ]);
   });
 });

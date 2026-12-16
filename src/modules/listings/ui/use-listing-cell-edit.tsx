@@ -134,6 +134,7 @@ export function useListingCellEdit({
   noActivate,
   feeEditable = false,
   onServerWork,
+  versionOf,
   customFields,
   detailWords,
   onSaved,
@@ -155,6 +156,11 @@ export function useListingCellEdit({
   feeEditable?: boolean;
   /** Called after a saved change whose other cells the server works out (the net to seller): the page reads again. */
   onServerWork?: () => void;
+  /**
+   * The version the page read a listing at when the grid shows no row for it: the record also writes the unit's other
+   * listings (row 18b, S4-r6 t7). Without it such a write starts from version 1 and is refused as someone else's edit.
+   */
+  versionOf?: (id: string) => number | undefined;
   /** The company's own fields whose cells edit by their kind (row 3g). */
   customFields?: readonly CustomCellField[];
   /** Words of the four detail columns (row 3g, «lối C»): with them those cells edit one part at a time. */
@@ -216,11 +222,22 @@ export function useListingCellEdit({
   );
   const [versions] = useState(() => new Map((listings ?? []).map((l) => [l.id, l.version])));
   const [saved] = useState(() => new Map<string, Listing>());
-  const [read] = useState(() => new Map((listings ?? []).map((l) => [l.id, l])));
+  const read = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
+  // The listing as this door last saved it, until the page is read again with a newer version: that one stands before
+  // what the grid saved earlier (row 18b, S4-r6 t7).
+  const savedListing = useCallback(
+    (id: string) => {
+      const kept = saved.get(id);
+      return kept && kept.version >= (read.get(id)?.version ?? versionOf?.(id) ?? 0)
+        ? kept
+        : undefined;
+    },
+    [saved, read, versionOf],
+  );
   /** The listing as the door last saved it, else as the page read it: its own attribute values (row 3h). */
   const currentOf = useCallback(
-    (id: string): OwnAttributes => saved.get(id) ?? read.get(id) ?? {},
-    [saved, read],
+    (id: string): OwnAttributes => savedListing(id) ?? read.get(id) ?? {},
+    [savedListing, read],
   );
   /** What the attribute cells of a listing show (row 3h). */
   const attributeCellsOf = useCallback(
@@ -287,7 +304,7 @@ export function useListingCellEdit({
     ): Promise<WriteOutcome> => {
       const outcome = await door.save({
         id,
-        version: versions.get(id) ?? 1,
+        version: Math.max(versions.get(id) ?? 1, versionOf?.(id) ?? 1),
         change,
         at,
         ...(via ? { via } : {}),
@@ -333,7 +350,18 @@ export function useListingCellEdit({
       // The cell never sends a change the rules refuse; if one slips through, the door refused it (row 4).
       return outcome.kind === "invalid" ? "refused" : outcome.kind;
     },
-    [door, versions, labels, saved, lock, onSaved, detailWords, customKeys, attributeCellsOf],
+    [
+      door,
+      versions,
+      versionOf,
+      labels,
+      saved,
+      lock,
+      onSaved,
+      detailWords,
+      customKeys,
+      attributeCellsOf,
+    ],
   );
 
   const save = useCallback(
@@ -728,7 +756,6 @@ export function useListingCellEdit({
       />
     </>
   ) : null;
-  const savedListing = useCallback((id: string) => saved.get(id), [saved]);
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
     async (id: string, change: ListingChange, at: string, via?: "record-ready") => {

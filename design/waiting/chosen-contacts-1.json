@@ -1,0 +1,15 @@
+{
+  "id": "chosen-contacts-1",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "shows",
+      "what": "Liên hệ đã gỡ mà trưởng nhóm tra ra bằng số đủ hiện như một dòng của lưới, chữ màu token text-muted-foreground của hệ thống, không làm mờ bằng độ trong suốt; chỉ có một mục «Xoá tên và số».",
+      "where": "src/components/candidate/data-region.tsx:533",
+      "basis": "Lời chủ kho ở Hỏi-12 (dòng mờ), sổ sua-go-xoa-du-lieu dòng 69; luật của giám sát: giữ độ tương phản tối thiểu, dùng token hệ thống."
+    }
+  ],
+  "chosen_on": "2026-12-14",
+  "filed": "89b6f492e680b3c5"
+}

@@ -2,6 +2,8 @@
 // (design/language.md). Names of things come from the label table; the sentences around them live here.
 import { LABELS } from "@/generated/labels";
 
+import type { Unfinished } from "./erase-steps";
+
 const contact = LABELS.Contact.pref.toLocaleLowerCase("vi");
 const company = LABELS.Company.pref.toLocaleLowerCase("vi");
 
@@ -37,6 +39,93 @@ export const CONTACTS_COPY = {
   openTaken: (name: string) => `Mở ${name}`,
   saving: "Đang lưu…",
   saved: (name: string) => `Đã lưu ${name}.`,
+  /**
+   * Row 18b (AC-1): the dialog that erases a person's name and numbers at their request. `verb` is the page's label of
+   * EraseContactPersonalData; the field's label and the unit word come from the label table.
+   */
+  erase: {
+    title: (verb: string) => `${verb} theo yêu cầu?`,
+    what: (name: string, tail: string) =>
+      `Tên và mọi số ghi ở ${contact} ${name} (${tail}) bị xoá; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
+    /**
+     * S4-r7 t7: the next removed contact with the same number, opened in turn; `n` counts it and those after it, `more`
+     * says that others stay beside them which the server did not name.
+     */
+    sameNumber: (n: number, more = false) =>
+      `Còn ${more ? "hơn " : ""}${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
+    /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
+    thisOne: `Đã xoá ${contact} này.`,
+    /**
+     * What is left of the request when no dialog is open any more: contacts with the same number, which the grid draws
+     * above its list, and numbers the server could not look up, because a removed contact's numbers are never read.
+     * `again`: the screen is looking up the number the filter holds, so the line never asks to type that one.
+     */
+    unfinished: ({ left, more, unchecked, owed }: Unfinished, again = false) => {
+      const filter = `ô lọc ${LABELS.ContactPhones.pref}`;
+      if (owed)
+        return `Lần xoá trước có số chưa tra được: gõ đủ các số của người ấy vào ${filter} mới chắc là hết.`;
+      return [
+        ...(left > 0
+          ? [
+              `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số, chưa xoá.`,
+              `${left > 1 ? "Các dòng ấy" : "Dòng ấy"} ở đầu danh sách; mở «…» để xoá tiếp.`,
+              ...(more ? [`Xoá xong, gõ lại số ấy vào ${filter} để tìm người còn lại.`] : []),
+            ]
+          : more
+            ? [
+                `Vẫn còn ${contact} đã gỡ mang cùng số.`,
+                ...(again ? [] : [`Gõ số ấy vào ${filter} để xoá nốt.`]),
+              ]
+            : []),
+        ...(unchecked > 0 ? [`Còn ${unchecked} số của người này chưa tra.`] : []),
+        ...(again ? [`Màn đang tra lại số ở ${filter}.`] : []),
+        ...(unchecked > 0
+          ? [
+              again
+                ? "Người này có số khác thì gõ từng số để kiểm."
+                : `Gõ từng số vào ${filter} để kiểm.`,
+            ]
+          : []),
+      ].join(" ");
+    },
+    /** S4-r8: the box now shows the record as it was saved meanwhile; what the next press erases is read first. */
+    changed: (who: string) =>
+      `${who} vừa sửa ${contact} này. Tên và số ở trên là bản mới; kiểm lại rồi bấm lần nữa.`,
+    /** S4-r8: the save meanwhile could not be read; the next press reads it again and erases nothing. */
+    unread: (who: string) =>
+      `${who} vừa sửa ${contact} này. Chưa đọc được bản mới nên chưa xoá gì; bấm «Thử lại» để đọc lại.`,
+    /** S4-r7 t6: a colleague took the contact off the list while the dialog was open. */
+    gone: {
+      removed: (who: string) =>
+        `${who} vừa gỡ ${contact} này; tên và số vẫn còn. Bấm lần nữa để xoá.`,
+      /** S4-r8: a removed contact is in no list, so the box cannot show what was saved before the removal. */
+      editedThenRemoved: (who: string) =>
+        `${LABELS.Contact.pref} này vừa được sửa, rồi ${who} gỡ khỏi danh sách. Đóng hộp này, gõ số của người này vào ô lọc ${LABELS.ContactPhones.pref} và kiểm tên trước khi xoá.`,
+      merged: (who: string) =>
+        `${who} vừa gộp ${contact} này vào một ${contact} khác. Đóng hộp này rồi xoá ở ${contact} giữ lại.`,
+    },
+    /** S4-r11 t5: the box was closed on a contact a colleague removed or merged meanwhile, and no number is in the filter. */
+    leftList: `Chưa xoá: ${contact} này vừa rời danh sách. Gõ số của người này vào ô lọc ${LABELS.ContactPhones.pref} để tìm lại.`,
+    /** S4-r7 t8: the record of a removed contact, reached by its whole number, holds nothing to read or edit. */
+    removedRecord: `Đã gỡ khỏi danh sách ${LABELS.Contact.pref}. Ở đây chỉ còn việc xoá tên và số theo yêu cầu.`,
+    /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
+    notesReminder: `Ghi chú cuộc gọi ở các ${LABELS.Unit.pref.toLocaleLowerCase("vi")} người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.`,
+    dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
+    dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
+    busy: "Đang gửi…",
+    done: (verb: string) => `Đã ${verb.toLocaleLowerCase("vi")} theo yêu cầu.`,
+    offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
+    already: (verb: string = LABELS.EraseContactPersonalData.pref) =>
+      `${LABELS.Contact.pref} này đã được ${verb.toLocaleLowerCase("vi")} từ trước.`,
+    expired: "Chưa xoá được — phiên đăng nhập đã hết; bạn đăng nhập lại rồi bấm lần nữa.",
+    failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
+  },
+  /** S4-r8 t6: a whole number that could not be looked up; the grid beside it shows no row, which is not «nobody». */
+  lookupFailed: {
+    offline: "Chưa tra được số này — kiểm tra mạng rồi bấm «Thử lại».",
+    expired: "Chưa tra được số này — phiên đăng nhập đã hết; bạn đăng nhập lại rồi tra lần nữa.",
+    failed: "Chưa tra được số này. Bấm «Thử lại» sau ít phút.",
+  },
   added: (name: string) => `Đã thêm ${name}.`,
   removed: (name: string) => `Đã xoá ${name}.`,
   removeFailed: (name: string) => `Chưa xoá được ${name}. Tải lại trang rồi thử lại.`,

@@ -1,0 +1,56 @@
+The equal-height check of AC-2 shown to go red, Mac mini, 2026-12-16 08:43 to 08:44, on 73ff93d77.
+One-off test added in a throwaway worktree only: it is not in the test suite. No file of the branch changed.
+
+What is checked: lineProblems() in tests/e2e/khung-luoi-3.spec.ts, line 1471, «listing heights differ at …».
+What is broken: the second listing gets 8 px more bottom padding in the real page, then the 8 px are taken back.
+Command: DATABASE_URL=" " npx playwright test tests/e2e/khung-luoi-3.spec.ts -g "HEIGHTS" --workers=2 --reporter=list
+
+== result
+[WebServer] ✓ Ready in 138ms
+[WebServer] ✓ Running next.config.ts took 735ms
+HEIGHTS-READ floating 768 before: []
+HEIGHTS-READ floating 768 after: ["listing heights differ at floating 768: 50, 58, 50"]
+HEIGHTS-READ floating 768 taken back: []
+  ✓  6 [1440] › tests/e2e/khung-luoi-3.spec.ts:1502:5 › LC-1 · listings by the record's width › HEIGHTS · one listing 8 px taller at floating 768 (847ms)
+HEIGHTS-READ pinned 1440 before: []
+HEIGHTS-READ pinned 1440 after: ["listing heights differ at pinned 1440: 50, 58, 50"]
+HEIGHTS-READ pinned 1440 taken back: []
+  ✓  8 [1440] › tests/e2e/khung-luoi-3.spec.ts:1502:5 › LC-1 · listings by the record's width › HEIGHTS · one listing 8 px taller at pinned 1440 (861ms)
+  6 skipped
+  2 passed (30.2s)
+
+== the test added
++++ b/tests/e2e/khung-luoi-3.spec.ts
++  for (const [layout, width] of [["floating", 768], ["pinned", 1440]] as const)
++    test(`HEIGHTS · one listing 8 px taller at ${layout} ${width}`, async ({ page }) => {
++      const place = PLACES.find((p) => p.layout === layout && p.width === width)!;
++      const name = placeName(place);
++      await openAt(page, place);
++      const before = await readList(page);
++      const healthy = lineProblems(before, 2, name);
++      console.log(`HEIGHTS-READ ${name} before: ${JSON.stringify(healthy)}`);
++      expect(healthy).toEqual([]);
++      await suaTrang(
++        page,
++        (scope) => {
++          const li = document.querySelectorAll<HTMLElement>(`${scope} li`)[1];
++          li.style.paddingBottom = `${parseFloat(getComputedStyle(li).paddingBottom) + 8}px`;
++        },
++        LISTINGS,
++      );
++      const broken = lineProblems(await readList(page), 2, name);
++      console.log(`HEIGHTS-READ ${name} after: ${JSON.stringify(broken)}`);
++      const h = before.items.map((l) => Math.round(l.height));
++      expect(broken).toEqual([`listing heights differ at ${name}: ${h[0]}, ${h[1] + 8}, ${h[2]}`]);
++      await suaTrang(
++        page,
++        (scope) => {
++          document.querySelectorAll<HTMLElement>(`${scope} li`)[1].style.paddingBottom = "";
++        },
++        LISTINGS,
++      );
++      const back = lineProblems(await readList(page), 2, name);
++      console.log(`HEIGHTS-READ ${name} taken back: ${JSON.stringify(back)}`);
++      expect(back).toEqual([]);
++    });
++

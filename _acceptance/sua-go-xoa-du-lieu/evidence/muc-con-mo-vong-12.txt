@@ -1,0 +1,31 @@
+Mục còn mở trước Cổng Bằng chứng (17/12/2026, sau vòng 12)
+
+Bổ sung cho muc-con-mo-vong-9.txt, là bản soát chín vòng đầu. Vòng 10, 11 và 12 cũng chấm trọn lại với cờ --no-carry, nên review-findings.md
+của mỗi vòng chỉ mang phát hiện của chính nó: 9, 11 và 11 mục. Vòng 10 và 11 đọc ở kết quả của lượt chấm và ở 75b0cc9e2, 4f68515fa.
+Mọi mục còn mở của bản trước vẫn còn mở, trừ chỗ nói khác ở dưới.
+
+A. Còn mở, người dùng có thể gặp
+1. Máy chủ đã xoá xong mà câu trả lời mất trên đường về, Trưởng nhóm bấm «Thôi» thay vì bấm lại: màn không nhắc còn người cùng số. Màn không
+   nói đã xong, và dòng của người vừa xoá vẫn nằm trên bảng để bấm lại. Mới nêu ở vòng 12 (t6); tác tử tìm lỗi đã chạy thử, 6 ô. Sổ 208.
+   Là mục dữ liệu cá nhân: nêu thành dòng quyết riêng trên thẻ.
+2. Đang sửa chủ nhà mà đóng hồ sơ hay chuyển căn thì chữ vừa gõ mất, không hỏi lại. Nêu lại ở vòng 10, 11, 12. Vòng 12 thêm một lối: bấm «Sửa»
+   ở chủ nhà khác. Bản đã lưu không mất. Sổ 149.
+3. Sửa chủ nhà: gõ số thứ sáu, hay gõ một số hai lần, thì màn chỉ báo chung là kiểm lại tên và số. Không lưu sai. Vòng 12 (t1). Sổ 209.
+4. Ô tên của dòng liên hệ đã gỡ mở ra một khung trống khi bấm Enter hay gõ chữ. Không đổi dữ liệu nào. Vòng 12 (t5). Sổ 209.
+5. Sau một lần xoá còn số chưa tra, lời nhắc gõ đủ các số ở lại tới khi tải lại trang, cả khi đã gõ đủ. Màn nhắc thừa, không báo xong nhầm.
+   Sổ 206. Tải lại trang giữa chừng thì lời nhắc và các dòng ở đầu danh sách mất: giới hạn đã chốt.
+
+B. Còn mở, chỉ là cách đo. Không thấy sản phẩm sai. Sổ 210.
+1. Phép cố ý làm hỏng không đòi đúng lý do đỏ. Vòng 10, 11, 12.
+2. Công cụ đếm ca chỉ đếm theo tệp, không thấy một vế của bộ lọc tên bị rỗng. Đã đếm ở vòng 12: hiện chưa vế nào rỗng. Vòng 10, 11, 12.
+3. Bài mô hình kiểm 4 trên 5 trường không phải dữ liệu cá nhân. Vòng 10, 11, 12.
+4. Một bài đọc mã nguồn của trang Hôm nay thay vì chữ vẽ ra. Vòng 10, 11.
+5. Hai bài mới của vòng 12 có tên hứa nhiều hơn điều chúng đo: một bài không đọc thứ tự các dòng, một bài không thử kiểu sắp xếp nào.
+
+C. Còn mở, chỉ là cách xếp mã
+1. Phần Liên hệ đọc thẳng bảng của phần Căn ở hai câu truy vấn. Vòng 10, 11, 12. Sổ 192.
+2. Cách tính ngày ở Việt Nam viết ở hai chỗ. Vòng 10, 11, 12. Sổ 161.
+
+Đã sửa
+  Vòng 10: 196 (ngày nhận yêu cầu), 197 (bài kiểm nhật ký).
+  Vòng 11: 200 tới 205.   Lượt rà bản sửa ấy bằng tác tử mới: 206, 207.

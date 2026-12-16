@@ -1,5 +1,5 @@
 // Row 13a (lien-he-tren-luoi, E10): the business model of the company's contacts. The five contact actions are live with
-// their api and db doors and the cells of row 9e's draft (Hỏi-6), erasing personal data stays planned for row 18b;
+// their api and db doors and the cells of row 9e's draft (Hỏi-6); row 18b turned erasing personal data live too;
 // Contact carries the fields of the Contacts screen; ContactPhoneReveal is a concept of the model, owned by contacts.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -35,7 +35,7 @@ const actions = () => (parse("ontology/actions.yaml") as { actions: Action[] }).
 const action = (name: string) => actions().find((a) => a.name === name)!;
 
 describe("lien-he-mo-hinh", () => {
-  it("the five contact actions are live with api and db doors; erasing personal data stays planned", () => {
+  it("the five contact actions are live with api and db doors; row 18b turned erasing personal data live", () => {
     for (const name of [
       "viewContacts",
       "createContact",
@@ -48,7 +48,7 @@ describe("lien-he-mo-hinh", () => {
       expect(a.doors?.api?.length, name).toBeGreaterThan(0);
       expect(a.doors?.db?.length, name).toBeGreaterThan(0);
     }
-    expect(action("eraseContactPersonalData").status).toBe("planned");
+    expect(action("eraseContactPersonalData").status).toBe("live");
     expect(action("viewContacts").scope).toEqual({
       ListAgent: "company",
       BuyerAgent: "company",
@@ -68,7 +68,7 @@ describe("lien-he-mo-hinh", () => {
     expect(Object.fromEntries(Object.keys(HOI_6).map((n) => [n, action(n).scope]))).toEqual(HOI_6);
   });
 
-  it("the design ledgers: the Contacts screen is built, and structure.yaml has the five rows Contact × view, create, edit, remove, merge", () => {
+  it("the design ledgers: the Contacts screen is built, and structure.yaml has the six rows Contact × view, create, edit, remove, merge, erase", () => {
     const screens = parse("design/screens.yaml") as { screens: { id: string; status: string }[] };
     expect(screens.screens.find((x) => x.id === "contacts")?.status).toBe("built");
     const rows = (
@@ -82,6 +82,7 @@ describe("lien-he-mo-hinh", () => {
       "edit updateContact contacts",
       "remove removeContact contacts",
       "merge mergeContacts contacts",
+      "eraseContactPersonalData eraseContactPersonalData contacts",
     ]);
   });
 

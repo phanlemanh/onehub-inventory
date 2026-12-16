@@ -90,6 +90,35 @@ export function useListingPrice(id: string, read: number | undefined): number | 
   return saved?.listPrice ?? read;
 }
 
+/**
+ * A listing of the record as the grid last saved it: the version a write is checked against, the status and the price
+ * (row 18b, S4-r6 t7). The page is not read again after most saves, so what it read is behind by one or more versions and
+ * a write that carried it would be refused as someone else's edit. A page read again since holds a newer version and
+ * stands. Every part of the record that writes through a door of its own reads its listing through this.
+ */
+export function asLastSaved<
+  L extends {
+    version?: number | undefined;
+    standardStatus: string;
+    listPrice?: number | undefined;
+  },
+>(listing: L, saved: Listing | undefined): L {
+  if (!saved || listing.version === undefined || saved.version <= listing.version) return listing;
+  return {
+    ...listing,
+    version: saved.version,
+    standardStatus: saved.standardStatus,
+    listPrice: saved.listPrice ?? listing.listPrice,
+  };
+}
+
+/** `asLastSaved` from the grid that opened the record; outside one, the listing as it was read. */
+export function useAsLastSaved<L extends Parameters<typeof asLastSaved>[0] & { id: string }>(
+  listing: L,
+): L {
+  return asLastSaved(listing, useContext(DetailsEditContext)?.saved(listing.id));
+}
+
 /** The four details by their field (row 3h: «Còn thiếu» names them). */
 export type DetailKey = "legalStatus" | "furnished" | "financing" | "occupantType";
 

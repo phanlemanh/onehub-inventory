@@ -937,6 +937,16 @@ concepts:
     own: true
     pref: Xoá tên và số
     en: Erase name and number
+  ErasedOnRequest:
+    kind: value
+    own: true
+    pref: Xoá theo yêu cầu
+    en: Erased on request
+  EraseRequestedOn:
+    kind: field
+    own: true
+    pref: Ngày nhận yêu cầu
+    en: Request received on
   AskListAgent:
     kind: action
     own: true

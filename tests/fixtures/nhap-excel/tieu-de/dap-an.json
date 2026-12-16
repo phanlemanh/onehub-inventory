@@ -1,0 +1,411 @@
+{
+  "_doc": "Dòng tiêu đề (E1 (b6)). `header`: tệp có dòng tiêu đề, đọc bằng mắt trước khi thử luật. `sure`, `call`: luật có chắc không và có gọi AI không, đo trên luật đã khoá ngày 16/12/2026; dot-1-co-08 chắc mà không gọi vì ba tầng đã đọc hết cột. `unitCode`: cột mã căn. «khong-12» của đợt một có dòng tiêu đề thật nên mang tên co-17.",
+  "dot-1-co-01.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-02.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-03.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-04.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-05.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-06.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-07.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-08.csv": {
+    "header": true,
+    "sure": true,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-co-09.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-10.csv": {
+    "header": true,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-co-11.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-12.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-13.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-14.csv": {
+    "header": true,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-co-15.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-co-16.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-khong-01.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-02.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-03.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-04.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-05.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-06.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-07.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-08.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-09.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-10.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-11.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-co-17.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-1-khong-13.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-14.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-15.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-1-khong-16.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-co-01.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-02.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 1
+  },
+  "dot-2-co-03.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-04.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-05.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-06.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 1
+  },
+  "dot-2-co-07.csv": {
+    "header": true,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-co-08.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-09.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-10.csv": {
+    "header": true,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-co-11.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-co-12.csv": {
+    "header": true,
+    "sure": true,
+    "call": true,
+    "unitCode": 0
+  },
+  "dot-2-khong-01.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-02.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 1
+  },
+  "dot-2-khong-03.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-04.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-05.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-06.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-07.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-08.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-09.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-10.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-11.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-12.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-13.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-14.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-15.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-16.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-17.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-18.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-19.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 1
+  },
+  "dot-2-khong-20.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-21.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-22.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-23.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  },
+  "dot-2-khong-24.csv": {
+    "header": false,
+    "sure": false,
+    "call": false,
+    "unitCode": 0
+  }
+}

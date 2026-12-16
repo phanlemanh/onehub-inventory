@@ -76,6 +76,9 @@ export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   purchaseContractPrice: "value",
   // Per field, by the kind of the company's field (see CUSTOM_VALUE_KINDS).
   customFields: "value",
+  // Row 18b (Hỏi-9): a removed listing leaves every reader, its history included, so the removal is no history entry.
+  removedAt: "not-an-event",
+  removedBy: "not-an-event",
 };
 
 /** The kinds of the company's own fields whose old → new is kept; text (and an unknown kind) is kept by name. */

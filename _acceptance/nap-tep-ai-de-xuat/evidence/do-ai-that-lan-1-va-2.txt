@@ -1,0 +1,138 @@
+Lần đo thứ hai với API thật, chủ kho chạy bằng khoá của mình, 09:48 ngày 16/12/2026, 44 tệp giả, 309 cột chờ AI.
+Đo để chọn lối, không phải bằng chứng của E6 (E6 chạy bộ tệp khác). Ngưỡng, đáp án, lời dặn và luật đều khoá sha trước lượt chạy.
+
+== khoá trước lượt chạy
+khoá lúc 09:38:11 16/12/2026, trước lần chạy thật; chưa có lời gọi nào ra ngoài
+nguong.md đổi sau bản dc96d071: chỉ số tệp 36 -> 44; ngưỡng y nguyên
+8dd472baf35af9e7b54e079a5b6a4e3da72667231a86acfd298646bd6733540e  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/loi-dan.ts
+db47eb1e3db45072160c3f71d9374a79e6e2c274f67445bd0404206fe676acdd  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/nguong.md
+a34d1e65c7e8138fc9ad4fcc9316dfcec35811b834c38c74e9864b57ac43969a  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/tep/dap-an.json
+532ece613448a1f82843feb63e20f2a2ecda691526e5fd96391c0466b13ec7f0  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/tep.khoa
+d3fd8ba2c1ad4aff03e87da9171181d6f81b5f0a6823ed3d5239ae4b3fa5ff1c  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/do.ts
+daf773e7c463fe306a028db235ea19566ee250d40268f5852e34dcac7a00eef9  .acceptance-runs/nap-tep-ai-de-xuat/do-ai-that-2/do-lan-2.sh
+3e54a99a38cb833ddccf845820a02c87c453b54f77d8810cc5a530aae4773dd6  .acceptance-runs/nap-tep-ai-de-xuat/nhap-ba-loi/luat.ts
+f8e23645684eb37292773f25a6882f4fe664008ffe6fce69adf8722694f85a28  .acceptance-runs/nap-tep-ai-de-xuat/nhap-ba-loi/tencot.ts
+78e85dfaa0849423a1581579745180d77688a40ba3286b76df17de71ccfd182f  .acceptance-runs/nap-tep-ai-de-xuat/nhap-ba-loi/tu-dien.json
+ghi chú trước khi có số: nguong.md ghi 21 tệp có cột dự án, đếm lại bằng lệnh là 20; không sửa tệp đã khoá
+
+== ngưỡng
+Lần đo thứ hai, chốt lúc 09:33 ngày 16/12/2026, TRƯỚC khi có tệp mới và trước khi có số.
+Chủ kho: «Giữ mốc 18/12».
+Đo một lối: lối D (từ điển, luật ô, luật tên cột, luật dòng tiêu đề y như lần một) với lời dặn mới loi-dan.ts.
+Bộ tệp: 44 tệp mới, 21 tệp có cột dự án (ít nhất 30 tệp, 150 cột chờ AI); chỉ tệp mới, người viết và người viết đáp án không biết luật. Không dùng lại 34 tệp của lần một. Không sửa đáp án sau khi có số.
+Mỗi tệp gọi hai lượt; mọi tỉ lệ tính trên tổng hai lượt, không lấy lượt tốt hơn. In cả từng lượt.
+Đạt khi: AI đọc đúng >= 80%; AI đoán sai <= 5%; câu còn lại mỗi tệp <= 1; cột đúng sau AI hơn dòng Không có AI ít nhất 10 điểm phần trăm.
+Trượt một điều là trượt. Không có lần ba cùng hướng mà không hỏi lại chủ kho.
+Mốc so: luật hôm nay với cùng lời dặn mới, một lượt; không dùng để xét đạt. Trần 6 USD.
+Sửa lúc giám sát siết, khi chưa ai đọc tệp mới và chưa có số.
+
+== kết quả
+
+MỌI TỆP: 44 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             157/309 (51%)    -                1.57     -            -         -
+  AI đúng hết             297/309 (96%)    297/309 (96%)    0.68     0 (0%)       0         140 (45%)
+  Lối D, lượt 1           274/309 (89%)    265/309 (86%)    0.73     9 (3%)       5         141 (46%)
+  Lối D, lượt 2           275/309 (89%)    263/309 (85%)    0.73     9 (3%)       6         141 (46%)
+  Luật hôm nay (mốc)      281/309 (91%)    262/309 (85%)    0.68     12 (4%)      5         167 (54%)
+  LỐI D, GỘP HAI LƯỢT     549/618 (89%)    528/618 (85%)    0.73     18 (3%)      11        282 (46%)
+
+Tiếng Việt: 12 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             44/80 (55%)      -                1.75     -            -         -
+  AI đúng hết             78/80 (98%)      78/80 (98%)      0.58     0 (0%)       0         34 (43%)
+  Lối D, lượt 1           70/80 (88%)      69/80 (86%)      0.58     3 (4%)       1         35 (44%)
+  Lối D, lượt 2           71/80 (89%)      67/80 (84%)      0.58     3 (4%)       2         36 (45%)
+  Luật hôm nay (mốc)      73/80 (91%)      67/80 (84%)      0.58     4 (5%)       1         40 (50%)
+  LỐI D, GỘP HAI LƯỢT     141/160 (88%)    136/160 (85%)    0.58     6 (4%)       3         71 (44%)
+
+Tiếng Anh hay lẫn: 12 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             53/110 (48%)     -                1.33     -            -         -
+  AI đúng hết             104/110 (95%)    104/110 (95%)    0.83     0 (0%)       0         51 (46%)
+  Lối D, lượt 1           93/110 (85%)     85/110 (77%)     1.08     2 (2%)       1         47 (43%)
+  Lối D, lượt 2           94/110 (85%)     87/110 (79%)     1.08     1 (1%)       1         46 (42%)
+  Luật hôm nay (mốc)      96/110 (87%)     87/110 (79%)     0.83     4 (4%)       2         58 (53%)
+  LỐI D, GỘP HAI LƯỢT     187/220 (85%)    172/220 (78%)    1.08     3 (1%)       2         93 (42%)
+
+Viết hoa và khác: 12 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             37/71 (52%)      -                1.75     -            -         -
+  AI đúng hết             69/71 (97%)      69/71 (97%)      0.75     0 (0%)       0         32 (45%)
+  Lối D, lượt 1           65/71 (92%)      65/71 (92%)      0.67     4 (6%)       3         34 (48%)
+  Lối D, lượt 2           64/71 (90%)      63/71 (89%)      0.67     5 (7%)       3         34 (48%)
+  Luật hôm nay (mốc)      68/71 (96%)      66/71 (93%)      0.67     3 (4%)       2         43 (61%)
+  LỐI D, GỘP HAI LƯỢT     129/142 (91%)    128/142 (90%)    0.67     9 (6%)       6         68 (48%)
+
+Nhiều dự án: 8 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             23/48 (48%)      -                1.38     -            -         -
+  AI đúng hết             46/48 (96%)      46/48 (96%)      0.50     0 (0%)       0         23 (48%)
+  Lối D, lượt 1           46/48 (96%)      46/48 (96%)      0.50     0 (0%)       0         25 (52%)
+  Lối D, lượt 2           46/48 (96%)      46/48 (96%)      0.50     0 (0%)       0         25 (52%)
+  Luật hôm nay (mốc)      44/48 (92%)      42/48 (88%)      0.63     1 (2%)       0         26 (54%)
+  LỐI D, GỘP HAI LƯỢT     92/96 (96%)      92/96 (96%)      0.50     0 (0%)       0         50 (52%)
+
+NGƯỠNG, chốt trước khi đo, tính trên hai lượt gộp:
+  đạt    AI đọc đúng ≥ 80%: 85%
+  đạt    AI đoán sai ≤ 5%: 3%
+  đạt    Câu/tệp ≤ 1: 0.73
+  đạt    Cột đúng sau AI hơn không có AI ≥ 10 điểm: 89% so với 51%
+  => ĐẠT CẢ BỐN
+
+132 lời gọi · 327050 token vào, 61002 token ra · khoảng 2.53 USD · 238 giây
+
+Một tệp (b-09) AI chỉ trả lời 1 trong 11 cột ở cả hai lượt của lối D; luật hôm nay thì trả lời đủ.
+Cột dự án: 20/20 đúng ở cả hai lượt.
+
+== lần đo thứ nhất, cùng ngày, 34 tệp khác, lời dặn cũ
+
+MỌI TỆP: 34 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             78/160 (49%)     -                0.76     -            -         -
+  AI đúng hết             153/160 (96%)    153/160 (96%)    0.44     0 (0%)       0         75 (47%)
+  Luật hôm nay            142/160 (89%)    133/160 (83%)    0.41     13 (8%)      12        115 (72%)
+  Lối D                   136/160 (85%)    121/160 (76%)    0.41     17 (11%)     12        96 (60%)
+  D, chỉ tên cột + kiểu   128/160 (80%)    116/160 (73%)    0.41     16 (10%)     12        93 (58%)
+
+Bộ evals cũ: 7 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             13/28 (46%)      -                0.57     -            -         -
+  AI đúng hết             28/28 (100%)     28/28 (100%)     0.29     0 (0%)       0         15 (54%)
+  Luật hôm nay            27/28 (96%)      25/28 (89%)      0.29     0 (0%)       0         23 (82%)
+  Lối D                   27/28 (96%)      22/28 (79%)      0.29     0 (0%)       0         19 (68%)
+  D, chỉ tên cột + kiểu   27/28 (96%)      25/28 (89%)      0.29     0 (0%)       0         23 (82%)
+
+Dạng thật đầu tiên: 1 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             7/8 (88%)        -                1.00     -            -         -
+  AI đúng hết             8/8 (100%)       8/8 (100%)       0.00     0 (0%)       0         1 (13%)
+  Luật hôm nay            5/8 (63%)        4/8 (50%)        0.00     3 (38%)      2         1 (13%)
+  Lối D                   7/8 (88%)        6/8 (75%)        0.00     1 (13%)      0         2 (25%)
+  D, chỉ tên cột + kiểu   7/8 (88%)        6/8 (75%)        0.00     1 (13%)      0         2 (25%)
+
+Việt hay lẫn mới: 23 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             48/96 (50%)      -                0.78     -            -         -
+  AI đúng hết             91/96 (95%)      91/96 (95%)      0.43     0 (0%)       0         43 (45%)
+  Luật hôm nay            86/96 (90%)      80/96 (83%)      0.39     8 (8%)       8         67 (70%)
+  Lối D                   78/96 (81%)      71/96 (74%)      0.39     14 (15%)     10        55 (57%)
+  D, chỉ tên cột + kiểu   71/96 (74%)      63/96 (66%)      0.39     12 (13%)     10        47 (49%)
+
+Tiếng Anh mới: 3 tệp
+                          Cột đúng sau AI  AI đọc đúng      Câu/tệp  AI đoán sai  Làm hỏng  Đúng kiểu E6
+  Không có AI             10/28 (36%)      -                1.00     -            -         -
+  AI đúng hết             26/28 (93%)      26/28 (93%)      1.00     0 (0%)       0         16 (57%)
+  Luật hôm nay            24/28 (86%)      24/28 (86%)      1.00     2 (7%)       2         24 (86%)
+  Lối D                   24/28 (86%)      22/28 (79%)      1.00     2 (7%)       2         20 (71%)
+  D, chỉ tên cột + kiểu   23/28 (82%)      22/28 (79%)      1.00     3 (11%)      2         21 (75%)
+
+Cách đọc bảng:
+  Cột đúng sau AI: cột mang đúng nghĩa khi người bấm nhận mọi đề xuất. Mốc so là dòng «Không có AI».
+  AI đọc đúng: AI trả lời đúng, kể cả khi chỉ đồng ý với máy. Ngưỡng đã chọn: ít nhất 80%.
+  Câu/tệp: số câu hỏi về cột còn lại. Ngưỡng: nhiều nhất 1.
+  AI đoán sai: đề xuất sai hiện ra màn, kèm lý do như đề xuất đúng. Ngưỡng: nhiều nhất 5%. Làm hỏng: trong số đó, cột máy vốn đã đúng.
+  Đúng kiểu E6: cách đếm của bài E6 hiện nay, bỏ qua chỗ AI đồng ý với máy, nên AI đúng hết cũng không tới 80%.
+  AI đúng hết: điểm của một AI trả lời đúng mọi cột, để so.
+
+102 lời gọi · 162352 token vào, 33979 token ra · khoảng 1.33 USD · 164 giây

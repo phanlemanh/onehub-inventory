@@ -37,6 +37,7 @@ import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
+import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -85,7 +86,21 @@ import { maskedPhone, readPhone, showPhone } from "../phone";
 import { SAMPLE_ID_PREFIX, buildSampleContacts } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
+import { EraseDialog } from "./erase-dialog";
 import {
+  apartAfter,
+  apartFound,
+  firstStep,
+  leftAt,
+  heardAlready,
+  nextStep,
+  unfinishedAfter,
+  type EraseStep,
+  type RemovedRows,
+  type Unfinished,
+} from "./erase-steps";
+import {
+  hearingErased,
   httpContactsDoor,
   nameProblems,
   sampleContactsDoor,
@@ -119,6 +134,12 @@ export interface ContactsWords {
   notes: string;
   types: Record<ContactType, string>;
   leadSources: Record<LeadSource, string>;
+  /**
+   * Row 18b: EraseContactPersonalData and EraseRequestedOn, the last item of a contact's «…» and the field of its
+   * dialog. A page that lends neither draws no such item.
+   */
+  erase?: string;
+  requestedOn?: string;
 }
 
 /** The screen's states a development address may open (`?state=`), as the other grids do. */
@@ -664,6 +685,8 @@ function ContactRecordBody({
     if (!numbers && row.phoneCount > 0) {
       const result = await door.reveal(row.id);
       if (result.kind !== "shown") {
+        // Erased meanwhile: the screen said so and closed this record (hearingErased).
+        if (result.why === "erased") return;
         notifyResult({
           message:
             result.why === "offline"
@@ -693,7 +716,7 @@ function ContactRecordBody({
     const result = await door.reveal(row.id);
     setRevealing(false);
     if (result.kind === "shown") setShown(result.phones);
-    else
+    else if (result.why !== "erased")
       notifyResult({
         message:
           result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
@@ -1035,7 +1058,7 @@ function ContactNameEditor({
         undo: () =>
           void door.rename(saved.id, saved.version, was).then((back) => {
             if (back.kind === "saved") onSaved();
-            else notifyResult({ message: FRAME_COPY.refusedAction });
+            else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
           }),
       });
       return;
@@ -1045,7 +1068,8 @@ function ContactNameEditor({
       onSaved();
       session.close();
       notifyResult({ message: C.conflict.why(result.by ?? "") });
-    } else
+    } else if (result.why === "erased") session.close();
+    else
       setWhy(
         result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
       );
@@ -1084,7 +1108,7 @@ function ContactNameEditor({
 
 export function ContactsGrid({
   words: w,
-  door,
+  door: lent,
   state,
   title,
   pageTitle,
@@ -1104,34 +1128,108 @@ export function ContactsGrid({
   /** The second column's «Theo loại» entry: the list opens filtered to this type. */
   contactType?: ContactType;
 }) {
-  const [contacts, setContacts] = useState<ContactRow[]>(() => door.rows());
+  const [contacts, setContacts] = useState<ContactRow[]>(() => lent.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
+  const [erasing, setErasing] = useState<EraseStep | null>(null);
+  const [removed, setRemoved] = useState<readonly RemovedRows[]>([]);
+  // Row 18b: a person someone else erased meanwhile leaves the whole screen, whichever command heard it: every state
+  // that holds a copy of a contact is let go, and one line says what happened, without the name (S4-r6 t3).
+  const door = useMemo(
+    () =>
+      hearingErased(lent, (ids) => {
+        setMerging(null);
+        // Others of the same request still wait: the next one opens, as it does after one's own erase. An erase open on
+        // another contact stays open, and so do the rows an erase left to do: nothing was erased there.
+        setErasing((step) =>
+          step && ids.includes(step.row.id) ? nextStep(heardAlready(step)) : step,
+        );
+        setContacts(lent.rows());
+        notifyResult({ message: C.erase.already(w.erase) });
+      }),
+    [lent, w.erase],
+  );
+  // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
+  const eraseWords =
+    w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
   const refresh = () => setContacts(door.rows());
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
+  // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows that one row with its
+  // erase alone; the grid draws it only for someone the permission table lets erase.
+  const permitted = useActionPermission();
+  const [lookupFailed, setLookupFailed] = useState<{
+    digits: string;
+    typed: string;
+    words: string;
+  } | null>(null);
   const asked = useRef("");
+  /** The lookup now waited for: an older answer, of another number or of before an erase, is dropped. */
+  const turn = useRef(0);
+  /** A request on this screen ended with numbers nobody looked up (EraseStep.owed). */
+  const owed = useRef(false);
+  const ask = (typed: string, digits: string) => {
+    turn.current += 1;
+    const mine = turn.current;
+    void door.lookup(digits).then((found) => {
+      if (turn.current !== mine) return;
+      setLookupFailed(
+        found.kind === "refused"
+          ? {
+              digits,
+              typed,
+              words:
+                found.why === "offline" || found.why === "expired"
+                  ? C.lookupFailed[found.why]
+                  : C.lookupFailed.failed,
+            }
+          : null,
+      );
+      setMatch(found.kind === "found" ? { typed, id: found.id } : null);
+      const shown =
+        found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
+          ? { typed, row: found.row }
+          : null;
+      setRemoved((r) => apartFound(r, shown));
+    });
+  };
+  /**
+   * Looks up again the whole number the filter still holds, after an erase changed who keeps it: nobody types what is
+   * already in the box, and an empty grid beside it would read as «nobody» (S4-r11 t5). False when there is no such number.
+   */
+  const askAgain = (): boolean => {
+    const read = readPhone(asked.current);
+    if (read.ok) ask(asked.current, read.digits);
+    return read.ok;
+  };
+  /** A request ended with something left that no row on the grid stands for: the line to say, kept in mind after it. */
+  const endUnfinished = (said: string, unfinished: Unfinished | null): string => {
+    if (!unfinished) return said;
+    if (unfinished.owed) return `${said} ${C.erase.unfinished(unfinished)}`;
+    owed.current = true;
+    return `${said} ${C.erase.unfinished(unfinished, askAgain())}`;
+  };
   const onViewChange = (view: GridView) => {
     const typed = view.filters[PHONE_FIELD];
     const text = typeof typed === "string" ? typed.trim() : "";
-    const read = readPhone(text);
-    if (!read.ok) {
-      asked.current = "";
-      if (match) setMatch(null);
-      return;
-    }
+    // Any other change of the view leaves what the number found, and the rows an erase left to do, where they are.
     if (asked.current === text) return;
     asked.current = text;
-    void door.lookup(read.digits).then((found) => {
-      if (asked.current !== text) return;
-      setMatch(found.kind === "found" ? { typed: text, id: found.id } : null);
-    });
+    turn.current += 1;
+    const read = readPhone(text);
+    if (lookupFailed) setLookupFailed(null);
+    if (match) setMatch(null);
+    setRemoved((r) => apartFound(r, null));
+    if (read.ok) ask(text, read.digits);
   };
   const rows = useMemo(
-    () => contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
-    [contacts, w, match],
+    () => [
+      ...contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
+      ...removed.flatMap((g) => g.rows.map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true }))),
+    ],
+    [contacts, w, match, removed],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1146,6 +1244,19 @@ export function ContactsGrid({
         : rows;
 
   // Editing goes with the numbers' right (Hỏi-2): one's own contact that owns a unit someone else keeps is read only.
+  // The removed contact's «…» holds its erase alone (Hỏi-10).
+  const removedOf = (id: string) => removed.flatMap((g) => g.rows).find((c) => c.id === id);
+  const removedActions = (c: ContactRow): RecordAction[] =>
+    eraseWords
+      ? [
+          {
+            action: "eraseContactPersonalData",
+            label: eraseWords.erase,
+            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
+            danger: true,
+          },
+        ]
+      : [];
   const actionsOf = (c: ContactRow): RecordAction[] => [
     ...(c.canReveal
       ? ([
@@ -1182,7 +1293,7 @@ export function ContactsGrid({
               // A remove the server did not take is said here, and the shared door hears it failed: no «Đã xoá», and
               // focus stays on this «…» (ledger row 13a, round 7 finding).
               if (result.why === "still-owner") refuseStillOwner(c, result.units);
-              else {
+              else if (result.why !== "erased") {
                 notifyResult({
                   message:
                     result.why === "forbidden"
@@ -1196,6 +1307,16 @@ export function ContactsGrid({
             },
           },
         },
+    ...(eraseWords
+      ? ([
+          {
+            action: "eraseContactPersonalData",
+            label: eraseWords.erase,
+            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
+            danger: true,
+          },
+        ] satisfies RecordAction[])
+      : []),
   ];
 
   const cellEdit: RegionCellEdit = {
@@ -1224,6 +1345,15 @@ export function ContactsGrid({
   const record: RegionRecord = {
     render: (gridRow) => {
       const c = byId.get(gridRow.id);
+      const removed = c ? undefined : removedOf(gridRow.id);
+      if (removed)
+        return {
+          title: removed.fullName,
+          body: <p className="text-sm text-muted-foreground">{C.erase.removedRecord}</p>,
+          actions: (
+            <RowActions actions={removedActions(removed)} mine={false} title={removed.fullName} />
+          ),
+        };
       if (!c) return { title: "", body: null };
       const editAtOpen = editNext.current === c.id;
       if (editAtOpen) editNext.current = null;
@@ -1273,6 +1403,25 @@ export function ContactsGrid({
         action={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
       />
       {headNote}
+      {lookupFailed ? (
+        <div
+          role="alert"
+          data-slot="contact-lookup-failed"
+          className="flex flex-wrap items-center justify-between gap-2 text-sm"
+        >
+          <p className="text-destructive">{lookupFailed.words}</p>
+          <TouchTarget phoneOnly>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => ask(lookupFailed.typed, lookupFailed.digits)}
+            >
+              {FRAME_COPY.retry}
+            </Button>
+          </TouchTarget>
+        </div>
+      ) : null}
       <DataRegion
         title={title}
         columns={columnsOf(w)}
@@ -1283,6 +1432,8 @@ export function ContactsGrid({
         emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
+          const removed = removedOf(gridRow.id);
+          if (removed) return { actions: removedActions(removed), mine: false };
           const c = byId.get(gridRow.id);
           return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
         }}
@@ -1300,6 +1451,56 @@ export function ContactsGrid({
           onClose={() => setMerging(null)}
           onMerged={() => {
             setMerging(null);
+            refresh();
+          }}
+        />
+      ) : null}
+      {erasing && eraseWords ? (
+        <EraseDialog
+          // A dialog of its own for each contact: its version, its day and its focus on «Thôi» start anew.
+          key={erasing.row.id}
+          words={eraseWords}
+          row={erasing.row}
+          // Not the screen's door: the dialog tells by itself that the person was erased before, with the day it sent, and
+          // the line also says what its request leaves, which only this step knows.
+          door={lent}
+          onAlready={(requestedOn) => {
+            const heard = heardAlready(erasing, requestedOn);
+            const next = nextStep(heard);
+            setErasing(next);
+            setRemoved((r) => apartAfter(r, erasing, next));
+            refresh();
+            const already = C.erase.already(w.erase);
+            notifyResult({
+              message: next ? already : endUnfinished(already, unfinishedAfter(heard)),
+            });
+          }}
+          step={erasing}
+          onMore={(rest) => {
+            const next = nextStep(erasing, rest);
+            setErasing(next);
+            setRemoved((r) => apartAfter(r, erasing, next));
+            refresh();
+            if (!next)
+              notifyResult({
+                message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
+              });
+          }}
+          onClose={() => {
+            setErasing(null);
+            if (erasing.follows) notifyResult({ message: C.erase.unfinished(leftAt(erasing)) });
+            // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
+            refresh();
+            // A colleague took the contact off the list while the box was open: the number in the filter finds it again, or
+            // the line asks for it.
+            const { id } = erasing.row;
+            const drawn = removedOf(id) !== undefined || door.rows().some((c) => c.id === id);
+            if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });
+          }}
+          onErased={() => {
+            setErasing(null);
+            setRemoved((r) => apartAfter(r, erasing, null));
+            // The door dropped the contact: it leaves the grid (Hỏi-4).
             refresh();
           }}
         />

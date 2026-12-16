@@ -243,6 +243,22 @@ export function closeSendAddress(): void {
   window.dispatchEvent(new Event(ADDRESS_EVENT));
 }
 
+/**
+ * Row 18b: closes the open record in place, once what it showed is gone (a listing removed from its own «…»): the entry
+ * becomes the page without the record, so the browser's back does not open a record that no longer exists.
+ */
+export function closeRecordAddress(param: string = RECORD_PARAM): void {
+  const next = new URLSearchParams(window.location.search);
+  next.delete(param);
+  const query = next.toString();
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+  );
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
 const sendOpenNow = () => sendOpenIn(window.location.search);
 const sendClosedOnServer = () => false;
 

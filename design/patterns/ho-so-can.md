@@ -7,7 +7,7 @@ khuon:
 nhan_dien:
   - "src/modules/listings/ui/listing-record.tsx"
   - "src/modules/listings/ui/listing-record-full.tsx"
-  - "src/modules/listings/ui/record-parts/"
+  - "src/modules/listings/ui/record-parts/**/*.tsx"
 mau_dang_chay:
   tep: "src/modules/listings/ui/listing-record-full.tsx"
 khe_bat_buoc: [title, body]

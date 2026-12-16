@@ -1,0 +1,71 @@
+Đề xuất «Chọn một» mà cửa nạp tệp từ chối (t1 và t2 vòng 12 là một lỗi), sửa 16/12/2026. Chạy tay, không gọi AI.
+
+Lỗi: danh sách lấy từ tệp có thể có giá trị dài quá 40 ký tự. Cửa HTTP (xem trước, mở lần nạp, lô) từ chối lựa chọn quá 40, nên bấm «Đúng»
+xong mọi lần xem trước trả 400. Không mất dữ liệu, không lộ gì.
+
+Đổi gì
+- Khuôn của cửa dời nguyên văn sang src/modules/imports/target-schema.ts. Cửa và bước đề xuất cùng đọc khuôn ấy: lựa chọn nào cửa sẽ từ chối thì
+  đề xuất bị bỏ. Đóng cả lớp, không chỉ độ dài 40.
+- Lời gọi AI, guardSuggestions và evals/ không đổi một dòng.
+
+Đỏ trước khi sửa: 1 đỏ, 22 xanh. «the door refuses the pressed choice: expected 400 to be 200».
+Sau khi sửa: 23 xanh. Bài Postgres (i) đi qua bốn cửa thật, đọc lại trường và giá trị của từng căn: 15 xanh.
+
+Phá từng chốt trong tests/nap-tep-ai-lua-chon.test.ts
+  bỏ kiểm theo khuôn cửa            → 1 đỏ
+  bỏ vế «không có giá trị nào» (t3) → 1 đỏ
+  khuôn cửa nới lên 41              → 2 đỏ
+  khuôn cửa siết xuống 39           → 3 đỏ
+
+Luật đứng sau cửa có từ chối danh sách nào cửa đã nhận không: 52.059 danh sách ghép từ 35 cách viết (hoa thường, dấu rời, khoảng trắng, xuống
+dòng, ký hiệu, số, hình) → 4.071 danh sách cửa từ chối, 47.988 danh sách cửa nhận; luật trường riêng từ chối thêm 0.
+
+Lượt đo AI đã đạt còn giá trị: 27 cột có thể mất điểm khi mất đề xuất «Chọn một» có giá trị dài nhất từ 1 đến 24 ký tự, nên không đề xuất nào
+của chúng bị bỏ thêm vì giới hạn 40. Ba cột đang là câu hỏi thì đáp án không phải «Chọn một» (evidence/lua-chon-tu-tep-r12.txt).
+
+== Quét mọi điều kiện từ «đề xuất hiện trên màn» tới «trường được ghi vào Postgres» (giám sát giao, 16/12/2026, 20:45)
+điều kiện                        chỗ từ chối                                        bước đề xuất chặn bằng            bài canh
+tên trường 1–40 ký tự            cửa HTTP, checkFieldDraft, company_fields.name     guardSuggestions (cắt đầu cuối)   (b15)
+khoảng trắng đầu cuối của tên    company_fields.name = btrim(name)                  cắt trước khi đưa lên             (b15)
+ký tự NUL, nửa ký tự trong tên   Postgres (text, jsonb), chỉ lộ ở lúc mở lần nạp    MỚI: bỏ tên có ký tự điều khiển   (b15)
+tên trùng sau fold               checkFieldDraft (trường, nhãn, trường chuẩn)       guardSuggestions, kể cả cột khác  (b15), E4 (f)
+lựa chọn dài quá 40              cửa HTTP                                           khuôn chung target-schema.ts      (b14), (b15), E4 (i)
+lựa chọn trùng sau fold hay trim checkFieldDraft                                    choicesOf gộp theo fold, cắt      (b14), (b15)
+lựa chọn rỗng                    checkFieldDraft (trùng), không giá trị nào khớp    ô trống bị bỏ trước khi lấy       (b14), (b15)
+1 đến 30 lựa chọn                cửa (30), checkFieldDraft, ràng buộc của bảng      fromFile                          (b14), (b15)
+kiểu khác không được có lựa chọn checkFieldDraft, ràng buộc của bảng                guardSuggestions                  (b15)
+năm kiểu trường                  cửa, checkFieldDraft, ràng buộc của bảng           guardSuggestions                  (b15), E1
+trần 20 trường đang dùng         checkFieldDraft, trigger company_fields_guard      guardSuggestions, đếm cả cột khác (b15), E4 (f)
+mã trường hợp khuôn              company_fields.code                                freshCode tự sinh, không từ AI    bài của hàng 7e
+hai cột một trường chuẩn         bảng đánh dấu (same-target)                        guardSuggestions                  (b15), E4 (f)
+cột về chủ nhà                   mở lần nạp trả 422                                 cột ấy không bao giờ được hỏi     (b15)
+ô của cột không khớp lựa chọn    thành câu hỏi                                      lựa chọn lấy từ mọi ô             (b14), (b15)
+kích thước thân yêu cầu          không có giới hạn trong mã; Vercel 4,5 MB          KHÔNG chặn                        không có bài
+Dòng cuối là giới hạn có sẵn của màn nạp: thân yêu cầu vốn mang cả tệp. Bấm «Đúng» thêm nhiều nhất 20 × 30 × 40 ký tự, dưới 0,1 MB.
+
+Lớp hở thứ hai tìm thấy nhờ bài sinh: tên do AI đặt mang NUL hay nửa ký tự qua được cửa và luật trường riêng, nhưng Postgres từ chối. 754 tên AI đã
+trả ở hai lượt đo sáng 16/12: 0 tên như vậy. Đã bỏ đề xuất ấy.
+(b15) trên cây này: 1 xanh. Tám lượt phá, mỗi lượt gỡ một điều kiện, đều đỏ: khuôn cửa; ký tự cấm trong tên; không giá trị nào; dùng lại danh sách
+của AI; trường mới của cột khác; tên vừa đề xuất; luật trường riêng; hai cột một trường chuẩn. Gỡ riêng trần 30 thì vẫn xanh, vì khuôn cửa giữ cùng
+trần ấy; gỡ khuôn cửa thì đỏ.
+Lượt đo AI: đưa một đề xuất «Chọn một» cho từng cột trong 27 cột qua đúng suggestFrom của cây 24b3a4099 → không cột nào bị bỏ. Số này đổi ở mục dưới.
+
+== Ghi chú tự do thành danh sách cả sàn đọc được (một tác tử con chưa đọc gì rà riêng, 16/12/2026, 21:00)
+Lỗi do bản sửa 4f5b4e4a1 tạo ra: bước lấy danh sách từ tệp không đòi giá trị lặp lại. Cột «Ghi chú» mỗi dòng một câu, dưới 30 dòng, AI đoán «Chọn
+một» thì cả các câu ghi chú thành lựa chọn của trường. Luật che không thấy tên viết thường («bác mẫu ở tầng 5» đi qua). Không ra ngoài sàn, chỉ khi
+người bấm «Đúng».
+Sửa: đề xuất chỉ giữ khi giá trị lặp trung bình từ hai lần, đúng hàm ba tầng dùng khi không có AI (isList, guess.ts).
+Đỏ trước khi sửa: 1 đỏ, 23 xanh. Sau: 24 xanh. Phá: bỏ điều kiện lặp → 1 đỏ; chỉ cần một giá trị lặp → 1 đỏ; bỏ khuôn cửa → 2 đỏ.
+
+Giá, tính từ nhật ký lượt đo đã đạt và tệp thử, KHÔNG phải đo lại với AI
+- Sáu cột trong 27 cột không còn đề xuất «Chọn một» vì giá trị chưa lặp đủ: a-09.csv «Đg» (8 ô, 5 giá trị), b-05.csv «Parking» (5, 4) và «Lease Term»
+  (6, 4), b-10.csv «Chỗ đậu xe» (5, 4), d-06.csv «View» (8, 5), en-1.csv «View» (11, 9).
+- Cả sáu giữ kết cục ba tầng là trường chữ, và đáp án nhận trường chữ. Cột đúng của sản phẩm vẫn 602, câu còn vẫn 0,67 mỗi tệp.
+- Đề xuất đúng: E6 đo 322/376 = 85,6 %. Trên màn, ca xấu nhất (cả sáu cột từng được tính đúng nhờ «Chọn một»): 316/376 = 84,0 %. Ngưỡng 80 %.
+- dang-that.xlsx: không cột nào của tệp này có đề xuất bị bỏ thêm vì điều kiện lặp → vẫn 18/19. Hai tệp kiểu lệnh vẫn 7 và 7. Không hụt ngưỡng nào.
+- Lời gọi AI, guardSuggestions, đáp án và ngưỡng không đổi một dòng.
+
+Ghi lại, không sửa ở bản này
+- AI đặt cùng một tên cho hai cột, cột đầu bị bước này bỏ thì cột sau cũng mất đề xuất. Chỉ mất một đề xuất.
+- Ô của tệp mang ký tự NUL thì Postgres từ chối, có hay không có AI đều vậy.
+- Cột tên đường, quận, thành phố trùng họ người bị luật che coi là tên người nên không có đề xuất «Chọn một».

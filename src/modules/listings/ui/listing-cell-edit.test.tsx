@@ -412,6 +412,68 @@ describe("cell edit of the grid", () => {
     expect(hook.result.current.rows[0]!["Listing.standardStatus"]).toBe("Hold");
   });
 
+  // Row 18b (S4-r6 t7), the other way round: a write outside this door (the record's call result, a colleague's save) and
+  // the page read again. What the grid kept from its own older save must not stand in front of it.
+  it("bản vừa lưu: the grid's own saved listing gives way once the page is read again with a newer version", async () => {
+    const save = vi.fn(async (): Promise<SaveOutcome> => ({
+      kind: "saved",
+      listing: { ...LISTING, listPrice: 2_800_000_000, version: 2 },
+    }));
+    const door = { save };
+    const onServerWork = () => {};
+    const rows = [row()]; // Stable between renders, as the page hands them in.
+    const hook = renderHook(
+      ({ listings }) =>
+        useListingCellEdit({
+          rows,
+          listings,
+          headers: HEADERS,
+          labels,
+          door,
+          onServerWork,
+        }),
+      { initialProps: { listings: [LISTING] } },
+    );
+    await editPrice(hook as never, "2,8 tỷ");
+    expect(hook.result.current.savedListing(LISTING.id)?.version).toBe(2);
+    hook.rerender({ listings: [{ ...LISTING, listPrice: 2_800_000_000, version: 2 }] });
+    expect(hook.result.current.savedListing(LISTING.id)?.version).toBe(2);
+    hook.rerender({ listings: [{ ...LISTING, listPrice: 3_000_000_000, version: 3 }] });
+    expect(hook.result.current.savedListing(LISTING.id)).toBeUndefined();
+  });
+
+  it("bản vừa lưu: a listing the grid shows no row for is written with the version its record was read at", async () => {
+    const save = vi.fn(async (): Promise<SaveOutcome> => ({
+      kind: "saved",
+      listing: { ...LISTING, id: "other", version: 8 },
+    }));
+    const door = { save };
+    let read = 7;
+    const hook = renderHook(() =>
+      useListingCellEdit({
+        rows: [row()],
+        listings: [LISTING],
+        headers: HEADERS,
+        labels,
+        door,
+        versionOf: (id) => (id === "other" ? read : undefined),
+      }),
+    );
+    await act(async () => {
+      await hook.result.current.writeListing("other", { field: "listPrice", listPrice: 1 }, "");
+    });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "other", version: 7 }));
+    // The page read again after a write outside this door: the next write carries what the record shows now.
+    expect(hook.result.current.savedListing("other")?.version).toBe(8);
+    read = 9;
+    hook.rerender();
+    expect(hook.result.current.savedListing("other")).toBeUndefined();
+    await act(async () => {
+      await hook.result.current.writeListing("other", { field: "listPrice", listPrice: 2 }, "");
+    });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ id: "other", version: 9 }));
+  });
+
   it("without listings the grid stays read-only", () => {
     const hook = renderHook(() =>
       useListingCellEdit({ rows: [row()], listings: undefined, headers: HEADERS, labels }),

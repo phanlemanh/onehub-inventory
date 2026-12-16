@@ -1,0 +1,1 @@
+18b after round 9: the removal test waits for the grid, an erase heard as done before and a merged contact say which numbers were not checked, and the erase box says how many numbers it erases — https://github.com/phanlemanh/onehub-inventory/pull/316

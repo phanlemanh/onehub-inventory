@@ -35,6 +35,22 @@ export function companyListingId(companyId: string, sampleId: string): string {
 }
 
 /**
+ * The sample's own keepers («[Tên] 0x») as people of `companyId`: one per name, with an address and an id worked out
+ * from the company, so two companies never share one and a second load finds the same person.
+ */
+export function sampleKeepers(companyId: string): { id: string; email: string; name: string }[] {
+  const names = new Set<string>();
+  for (const k of Object.values(sampleInventoryData().keepers))
+    if (k?.kind === "other") names.add(k.name);
+  return [...names].map((name, i) => {
+    const email = `giu-${i + 1}-${companyId}@example.test`;
+    const h = createHash("sha1").update(email).digest("hex");
+    const id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    return { id, email, name };
+  });
+}
+
+/**
  * Loads the sample inventory into `companyId`. `viewer` keeps the listings the sample gives «the person viewing»
  * (row 3e); without one they stay unkept. Returns how to find a sample listing's id in this company.
  */
@@ -46,21 +62,17 @@ export async function seedSampleInventory(
   for (const s of catalogLoadStatements(sampleCatalog())) await owner.query(s.text, s.values);
   const data = sampleInventoryData();
   const others = new Map<string, string>();
-  for (const k of Object.values(data.keepers))
-    if (k?.kind === "other" && !others.has(k.name)) {
-      const email = `giu-${others.size + 1}-${companyId}@example.test`;
-      const id = createHash("sha1").update(email).digest("hex");
-      const userId = `${id.slice(0, 8)}-${id.slice(8, 12)}-4${id.slice(13, 16)}-8${id.slice(17, 20)}-${id.slice(20, 32)}`;
-      await owner.query(
-        "insert into identity.users (id, email, name) values ($1, $2, $3) on conflict do nothing",
-        [userId, email, k.name],
-      );
-      await owner.query(
-        "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent}') on conflict do nothing",
-        [companyId, userId, k.name],
-      );
-      others.set(k.name, userId);
-    }
+  for (const k of sampleKeepers(companyId)) {
+    await owner.query(
+      "insert into identity.users (id, email, name) values ($1, $2, $3) on conflict do nothing",
+      [k.id, k.email, k.name],
+    );
+    await owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent}') on conflict do nothing",
+      [companyId, k.id, k.name],
+    );
+    others.set(k.name, k.id);
+  }
   const idOf = (sampleId: string) => companyListingId(companyId, sampleId);
   const statements = listingLoadStatements(data, companyId, idOf, (l) => {
     const k = data.keepers[l.id];

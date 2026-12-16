@@ -1,0 +1,91 @@
+Sửa nguồn danh sách lựa chọn của đề xuất «Chọn một» (t4 vòng 11, giám sát chọn lối C, 16/12/2026). Chạy tay, không gọi AI.
+
+Đổi gì
+- Rào guardSuggestions giữ y nguyên. Sau rào, trước khi trả về màn, máy thay danh sách của AI bằng mọi giá trị khác nhau của cả cột trong tệp.
+- Bỏ đề xuất khi cột không có giá trị nào, có quá 30 giá trị, nói về người, hay có giá trị mà luật che phải che (số điện thoại, số tài
+  khoản, thư, tên sau xưng hô hay họ). Bỏ cả đề xuất có tên trường mang dấu che. Cột khi ấy giữ kết cục ba tầng.
+
+Vì sao lượt đo AI đã đạt (E6 lần 2, ở 78bcdd5d1) còn giá trị, không đo lần ba
+- 55 lời gọi giống từng chữ bản đã đo (kết quả so ở cuối tệp).
+- E6 chấm KIỂU trường, không chấm danh sách, bằng chính guardSuggestions; hàm ấy và evals/ không đổi một dòng.
+- Trong sản phẩm, bước mới chỉ có thể bỏ thêm một đề xuất «Chọn một» ở cột có 0 hay quá 30 giá trị, cột về người, cột dính dấu che. Những cột
+  mà mất đề xuất «Chọn một» là mất điểm có 27 trên 376 cột đã gửi (đáp án nhận «Chọn một», ba tầng đọc khác). Cả 27 cột có từ 1 đến 9 giá trị,
+  không cột nào về người, không cột nào dính dấu che. Trong mọi cột đã gửi của 55 tệp, không cột nào quá 30 giá trị.
+  → số đúng không đổi, số sai không tăng.
+- Câu còn: bỏ một đề xuất ở cột đang là câu hỏi thì câu ấy còn lại. Trong 376 cột chỉ có 3 cột như vậy: «Giá (VNĐ)» của a-02.csv và d-02.csv,
+  «Giá (VND)» của b-09.csv. Đáp án cả ba là giá chào, nên một đề xuất «Chọn một» ở đó phải bị đếm là sai, mà nhật ký lượt đã đạt ghi sai 0 ở cả
+  ba tệp. → câu còn của lượt ấy không đổi.
+- Tên trường mang dấu che: hai tên cột gửi đi có dấu «[Tên]» (en-2.csv cột 4, d-08.csv cột 8). Đáp án của hai cột là giá chào và chữ tự do, nên
+  không cột nào nằm trong 27 cột trên. 754 tên trường AI đã trả ở hai lượt đo sáng 16/12: 0 tên mang dấu che.
+Giới hạn: lượt E6 đã đạt không lưu từng câu trả lời, nên không thể liệt kê đề xuất nào của lượt ấy được thay danh sách. Nếu AI đặt tên trường
+mang dấu «[chữ]» ở một trong 27 cột thì đề xuất ấy nay bị bỏ; chưa thấy lần nào.
+
+Quét cả lớp: mọi thứ AI trả về có thể được GHI
+  thứ AI trả        đi tới đâu khi bấm «Đúng»               trước             nay
+  trường chuẩn      lựa chọn của cột, mẫu nhập              danh sách đóng    không đổi
+  kiểu trường       company_fields.kind                     danh sách đóng    không đổi
+  danh sách chọn    company_fields.options                  chữ của AI        chữ của tệp, qua luật che
+  tên trường        company_fields.name, mẫu nhập           chữ của AI        bỏ khi mang dấu che
+  lý do             chỉ vẽ trên màn, không ghi              che, cắt 160      không đổi
+  chỉ số cột        chọn cột của tệp                        cột đã hỏi        không đổi
+
+Phá từng vế (tests/nap-tep-ai-lua-chon.test.ts, 19 bài): trước khi sửa 17 bài đỏ. Sau khi sửa: lấy lại danh sách của AI 4 đỏ · bỏ cả bước 17 đỏ ·
+bỏ trần 30 1 đỏ · bỏ vế cột về người 1 đỏ · bỏ vế luật che 5 đỏ · chỉ soi cách viết đầu 1 đỏ · bỏ vế tên trường 6 đỏ · giữ ô lỗi công thức 1 đỏ ·
+so dấu che phân biệt hoa thường 1 đỏ. Bài siết kèm: bỏ luật «dãy» → a-05.csv nay đỏ; đổi mép ngưỡng đúng hay sai của E6 → bài ngưỡng đỏ.
+
+== 55 lời gọi
+GIỐNG từng chữ ở 382cd5bc6: E6 lần 2 còn giá trị
+
+== 27 cột và ca xấu nhất của lối bỏ hẳn (không chọn)
+a-01.csv: «Dự án» ba tầng: new:text/new-field
+a-03.csv: «Dự án» ba tầng: new:text/new-field
+a-05.csv: «Dự án» ba tầng: new:text/new-field · «Hợp đồng» ba tầng: new:boolean/new-field
+a-07.csv: «DA» ba tầng: new:text/new-field
+a-08.csv: «PQL» ba tầng: new:boolean/new-field
+a-09.csv: «Đg» ba tầng: new:text/new-field
+a-10.csv: «Du an» ba tầng: new:text/new-field
+a-11.csv: «Du an» ba tầng: new:text/new-field
+b-01.csv: «Project» ba tầng: new:text/new-field
+b-02.csv: «Currency» ba tầng: new:text/new-field
+b-05.csv: «Parking» ba tầng: new:text/new-field · «Lease Term» ba tầng: new:text/new-field
+b-06.csv: «Pets» ba tầng: new:boolean/new-field
+b-07.csv: «Dự án» ba tầng: new:text/new-field
+b-10.csv: «Chỗ đậu xe» ba tầng: new:text/new-field
+b-11.csv: «Cho nuôi pet» ba tầng: new:boolean/new-field
+b-12.csv: «Dự án / Project» ba tầng: new:text/new-field
+c-01.csv: «DỰ ÁN» ba tầng: new:text/new-field
+c-05.csv: «DU AN» ba tầng: new:text/new-field
+c-06.csv: «KHU» ba tầng: new:text/new-field
+c-08.csv: «Dự án» ba tầng: new:text/new-field
+c-10.csv: «Đã đi xem chưa» ba tầng: new:boolean/new-field
+c-11.csv: «Project» ba tầng: new:text/new-field
+d-06.csv: «View» ba tầng: new:text/new-field
+en-1.csv: «View» ba tầng: new:text/new-field
+en-2.csv: «Occupied» ba tầng: new:boolean/new-field
+
+cột có thể mất điểm: 27 · trong đó mất cả cột đúng: 2 · thêm câu: 0
+
+Lượt đo đã đạt: 55 tệp · đúng 322/376 = 85.6% · sai 1.9% · câu 0.67/tệp · cột đúng 602, ba tầng 455
+  dang-that 18/19, câu 0 · tệp lệnh 7 · tệp sạch 7
+  hụt ngưỡng: []
+
+Ca xấu nhất: 55 tệp · đúng 295/376 = 78.5% · sai 1.9% · câu 0.67/tệp · cột đúng 600, ba tầng 455
+  dang-that 18/19, câu 0 · tệp lệnh 7 · tệp sạch 7
+  hụt ngưỡng: [ 'below threshold: đúng 78% < 80%' ]
+
+số giá trị khác nhau của các cột có thể mất điểm: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 3 3 4 4 4 5 5 9
+quá 30 hay rỗng: không cột nào
+mọi cột đã gửi có quá 30 giá trị:
+ không cột nào
+cột có thể mất điểm mà dính dấu che hay là cột về người:
+ không cột nào
+== tên cột, tên trường
+tên cột gửi có dấu che: en-2.csv 4 Rent/mo ([Tên]) "Listing.listPrice"
+tên cột gửi có dấu che: d-08.csv 8 Ghi chú / [Tên] "new:text"
+cột đã gửi: 376
+tên trường AI đã trả: 754 · có dấu che: 0
+== cột mà bước mới có thể bỏ đề xuất
+cột đã gửi 376 · cột mà bước mới bỏ mọi đề xuất «Chọn một»: 35 · trong đó đang là câu hỏi: 3
+a-02.csv cột 8 «Giá (VNĐ)» header-hint, đáp án "Listing.listPrice"
+b-09.csv cột 8 «Giá (VND)» header-hint, đáp án "Listing.listPrice"
+d-02.csv cột 5 «Giá (VNĐ)» header-hint, đáp án "Listing.listPrice"

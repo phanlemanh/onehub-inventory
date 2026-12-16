@@ -1,0 +1,141 @@
+schema_version: 1
+feature_slug: cho-ten-mien-doi-ban
+# Kế hoạch đo.
+#
+# Mọi ca mới nằm trong khối «cho-ten-mien-doi-ban · …» của tools/deploy/deploy.test.ts, tên ca mang tiền tố mã eval. Máy giả có sẵn: vercel
+# giả giữ tên miền trỏ bản nào (tệp ten-mien), máy chủ giả trả sức khoẻ theo bản ấy, và ctx.domainSeq trả trước từng câu
+# cho các lần đọc tên miền kế tiếp. Câu của «bản cũ» và «bản mới» trong domainSeq lấy từ ctx.health của đúng bản trong danh
+# sách giả, và câu mất kết nối lấy từ healthOf thật của src/modules/identity/health.ts với một pool hỏng — không gõ tay.
+# TEN_MIEN_CHO_MS=0 trong mọi ca, trừ ca đo khoảng nghỉ. Số lần đọc đếm từ nhật ký yêu cầu của máy chủ giả
+# (GET /ten-mien/api/v1/health), không đếm từ chữ in ra.
+#
+# Ma trận ô (mỗi ca ghi đủ số lần đọc, dòng đỏ hay xanh, số lệnh vercel rollback):
+#   E1  staging · production × (cũ, cũ, mới) → xanh, 3 lần đọc, 0 rollback, dòng stderr; một ca máy chủ giả trả lời chậm 120 ms mỗi lần → số giây in ra ≥ 0,3; + lượt mới ngay (expectGreen có sẵn: danh sách
+#       lệnh vercel nguyên văn) không in dòng stderr ấy.
+#   E2  staging · production × cũ mãi, TEN_MIEN_LAN=3 → đỏ nguyên dòng, 3 lần đọc, 1 rollback dpl_cu, «đã lùi về bản trước».
+#   E3  staging · production × 14 lỗi ở lần đọc đầu (đủ danh sách AC-3) → 1 lần đọc; + (cũ, mới với vai chưa đạt) → 2 lần đọc. Số ca = 2 × 15 = 30,
+#       khẳng định bằng độ dài bảng ca.
+#   E4  staging · production × (bản cũ cùng commit · khác commit) × (mất kết nối hai lần rồi mới · mất kết nối mãi) = 8 ca.
+#   E5  staging · production × (tên miền chưa từng gắn · inspect tên miền lỗi · list lỗi) × (commit khác · mất kết nối cùng commit) = 12 ca → 1 lần đọc, 0 đọc lại;
+#       khẳng định bằng độ dài bảng ca.
+#   E6  trần mặc định đọc từ hàm xuất của mã; giá trị hỏng («abc», «-5», «0», rỗng); ca nghỉ thật 60 ms đo trên nhật ký yêu cầu.
+#   E7  make smoke · make rollback · kiểm sau khi tự lùi, tên miền trả commit cũ/lạ → mỗi lệnh đúng 1 lần đọc.
+#   E8  dòng đỏ thật của hai loại hết trần (commit cũ · mất kết nối) → mỗi dòng khớp đúng 1 hàng sổ tay, hai hàng khác nhau; số giây trong hàng = trần mặc định; việc của từng hàng đúng ca.
+#   E9  hai chiều: rang/hai-chieu.mjs phá mười chỗ trên bản sao, ca ghim phải đỏ. Chưa có tính năng thì nó đỏ, gọi tên chỗ chưa có.
+#   E10 make check.
+#   E11 thời hạn 50 phút cho bộ e2e chung của kho, lệnh vốn đã chạy trong mọi lượt chấm (luật 44b của đợt).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Hai ca «E1 · staging/production: tên miền trả bản cũ hai lần rồi bản mới» xanh: mã thoát 0, «kiem-nhanh-ten-mien đạt», dòng cuối
+      «xong <commit>», không dòng « ĐỎ — », 0 «vercel rollback», đúng 3 lần đọc sức khoẻ tên miền, stderr có đúng một dòng
+      «deploy <ENV>: kiem-nhanh-ten-mien đọc lại: tên miền sang bản mới sau 3 lần đọc, <số> giây». Ca «E1 · <ENV>: bản mới ngay lần đầu» xanh: 1 lần đọc, không
+      có dòng ấy, danh sách lệnh vercel nguyên như expectGreen. Ca «E1 · số giây là giờ thật»: ba lần đọc, mỗi lần máy chủ giả chậm 120 ms, TEN_MIEN_CHO_MS=0 → số in ra ≥ 0,3 (số danh nghĩa 0 là đỏ). Chiều đỏ: mã hôm nay đọc một lần → «kiem-nhanh-ten-mien ĐỎ —
+      chạy commit …» và một lần lùi → hai ca đỏ.
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Hai ca «E2 · <ENV>: tên miền ở bản cũ mãi» xanh: mã thoát khác 0, đúng 3 lần đọc trước lệnh lùi, dòng đỏ khớp trọn dòng
+      «deploy <ENV>: kiem-nhanh-ten-mien ĐỎ — chạy commit 0123456, cần <mới> — tên miền chưa sang bản mới sau 3 lần đọc, <số> giây» với <số> là một số có một chữ số lẻ, rồi
+      «đã lùi về bản trước», đúng một «vercel rollback dpl_cu --yes». Chiều đỏ: mã hôm nay đọc 1 lần và không có đuôi → ca đỏ.
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Đủ 30 ca «E3 · <ENV> · <lỗi>» xanh (14 lỗi ở lần đọc đầu và một ca cũ rồi lỗi, hai môi trường): dòng đỏ đúng lý do ghim của từng lỗi, không có đuôi «tên
+      miền chưa sang bản mới», đúng 1 lần đọc trước lệnh lùi (ca cũ rồi lỗi: 2), một lần lùi. Các ca này xanh cả trên mã hôm nay trừ ca cũ rồi lỗi; chiều đỏ của chúng nằm ở E9 (nới điều kiện đọc lại).
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Đủ 8 ca «E4 · <ENV> · bản cũ <cùng|khác> commit mất kết nối …» xanh: hai lần rồi bản mới → mã thoát 0, 3 lần đọc, 0 lần lùi; mãi với
+      TEN_MIEN_LAN=3 → đỏ «sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu) — tên miền chưa sang bản mới sau 3 lần đọc, <số> giây», 3
+      lần đọc, một lần lùi, dòng sau lùi bằng nguyên văn «lùi bản ĐỎ — tên miền đã về bản dpl_cu nhưng kiểm nhanh đỏ: sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)», không có «đã lùi về bản trước», mã thoát khác 0. Chiều đỏ: mã hôm nay đỏ ở lần đọc đầu → cả 8 ca đỏ.
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Đủ 12 ca «E5 · <ENV> · <không biết bản cũ vì …> · <câu trả lời>» xanh: tên miền trả commit cũ → đỏ «chạy commit 0123456, cần <mới>»; trả mất kết nối với đúng commit mới → đỏ «sức khoẻ ok khác true (vai: không nối được cơ sở dữ liệu)»; cả hai không đuôi, đúng 1 lần đọc trước khi lùi hay dừng. Chiều đỏ ở E9 (coi «không biết» như «là bản cũ»).
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Ca «E6 · trần mặc định» xanh: 16 lần, 2000 ms, 30 giây khi môi trường rỗng; bảng giá trị hỏng cho số lần ≥ 1 hữu hạn và khoảng nghỉ ≥ 0 hữu hạn. Ca
+      «E6 · khoảng nghỉ» xanh: TEN_MIEN_CHO_MS=60, TEN_MIEN_LAN=3, hiệu giờ giữa hai lần đọc liền nhau trong nhật ký máy chủ giả ≥ 60 ms. Chiều đỏ ở E9 (bỏ khoảng nghỉ).
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["tools/deploy/kiem-nhanh.mjs", "tools/deploy/lui-ban.mjs", "tools/deploy/len-ban.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Ba ca «E7 · …» xanh: make smoke trên tên miền ở bản cũ → đỏ, 1 lần đọc; make rollback mà tên miền trả commit khác → đỏ, 1 lần đọc; lần kiểm sau khi
+      tự lùi mà tên miền còn trả bản mới → «lùi bản ĐỎ», 1 lần đọc sau lệnh lùi. Chiều đỏ ở E9 (đặt vòng đọc lại vào kiemNhanh dùng chung).
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: config:executors.test.deploy_kiem
+    layer: backend-effect
+    long_running: 15
+    paths: ["docs/van-hanh/dua-ban-len.md", "tools/deploy/len-ban.mjs", "tools/deploy/so-tay.mjs", "tools/deploy/deploy.test.ts"]
+    expected: >-
+      exit 0. Ca «E8 · dòng đỏ hết trần khớp đúng một hàng sổ tay» xanh cho cả hai loại dòng đỏ lấy từ lượt chạy make deploy với máy giả: hangKhop trả đúng 1 hàng mỗi dòng, hai hàng khác nhau, số giây trong
+      mỗi hàng bằng trần mặc định của mã; hàng commit cũ dẫn chạy lại; hàng mất kết nối có «sự cố», «đừng lùi», «chạy lại» và trỏ mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập». Chiều đỏ: sổ tay hôm nay không có hàng → 0 ≠ 1 → ca đỏ.
+  - id: E9
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/cho-ten-mien-doi-ban/rang/hai-chieu.mjs
+    layer: backend-effect
+    long_running: 30
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "_acceptance/cho-ten-mien-doi-ban/rang/hai-chieu.mjs"]
+    expected: >-
+      exit 0, dòng cuối «hai-chieu: 10/10 chỗ phá đều đỏ đúng ca». Bản sao nguyên: khối «cho-ten-mien-doi-ban» xanh, số ca > 0. Trên bản
+      sao phá từng chỗ: bỏ đọc lại → ca E1 đỏ · in số giây danh nghĩa → ca «E1 · số giây là giờ thật» đỏ · đọc lại mọi lỗi → ca E3 «bản
+      mới, vai chưa đạt» đỏ · bỏ điều kiện env → ca E3 «bản cũ, env sai» đỏ · chờ mất kết nối mà không hỏi là bản nào → ca E3 «bản mới,
+      không nối được cơ sở dữ liệu» đỏ · bỏ nhánh mất kết nối → ca E4 đỏ · coi «không biết bản cũ» là bản cũ → ca E5 «mất kết nối cùng
+      commit» đỏ · bỏ khoảng nghỉ → ca E6 đỏ · đặt vòng đọc lại vào kiemNhanh dùng chung → ca E7 đỏ · bỏ hai hàng sổ tay → ca E8 đỏ. Một
+      chỗ phá mà ca ghim không đỏ, hay không tìm thấy đúng một chỗ để phá → thoát 1, gọi tên chỗ ấy. Ngày soạn hồ sơ: thoát 1, 0/10, vì mã chưa có.
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.check
+    layer: backend-effect
+    long_running: 50
+    paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "_acceptance/cho-ten-mien-doi-ban/rang/hai-chieu.mjs"]
+    expected: "make check thoát 0."
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    layer: backend-effect
+    long_running: 50
+    paths: ["tools/e2e_templates/**", "tests/e2e/**", "playwright.config.ts", "src/**"]
+    expected: "exit 0; trọn bộ bài trình duyệt của kho không ca nào đỏ. Đây là lưới chung của kho, khai thành eval riêng vì bộ mất 29 phút trên Mac mini (16/12), sát trần 30 phút của một bộ trong lượt chấm."

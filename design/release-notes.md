@@ -10,6 +10,14 @@ What changed in this repository's design system, newest first.
 - why: «Giữ khuyến nghị — hàng chờ screens-layout-pendingunit-assignpendingunitproj»
 - screens to bring over: company-layer
 
+## 2026-12-14: rule written: `structure:Contact/eraseContactPersonalData`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Contact/eraseContactPersonalData` written: surface dialog, mode edit
+- why: «Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị»
+- screens to bring over: contacts
+
 ## 2026-12-14: rule written: `structure:MemberHandover/view`
 
 <!-- design-assembly: rule -->

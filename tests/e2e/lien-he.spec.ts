@@ -198,6 +198,7 @@ const SHARED_SHORT: Record<string, readonly string[]> = {
     "dropdown-menu-item «Gộp với…» 28px",
     "dropdown-menu-item «Sửa» 28px",
     "dropdown-menu-item «Xoá liên hệ» 28px",
+    "dropdown-menu-item «Xoá tên và số» 28px",
     ...SHARED_GRID_HEAD,
     ...SHARED_GRID_ROWS,
   ],

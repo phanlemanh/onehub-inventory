@@ -9,6 +9,7 @@ import { checkSendable } from "@/modules/listings/server";
 import { newShareCode } from "./code";
 import { createShareLinksHandlers, type ShareLinksHandlers } from "./create-share-link";
 import { createListShareLinksHandler, readSentLinks, type SentLinks } from "./list-share-links";
+import { readSentListingIds } from "./sent-listings";
 
 export {
   createShareLinksHandlers,
@@ -55,5 +56,25 @@ export async function mySentLinks(): Promise<MySentLinks> {
       (err as { code?: string }).code ?? "không rõ",
     );
     return { status: "error" };
+  }
+}
+
+/**
+ * Row 18b: which of these listings the signed-in person can see were sent in a link, so the unit record hides
+ * the remove-unit item (RemoveListing) on them. A role without listShareLinks, or a read that fails, answers none: the server still refuses
+ * removing a sent listing (409 blocked shared), so the answer only spares a click.
+ */
+export async function sentListingIds(ids: readonly string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  try {
+    const door = await sessionDoor("listShareLinks");
+    if (typeof door === "string") return [];
+    return await withCompany(door.pool, door.ctx, (c) => readSentListingIds(c, ids));
+  } catch (err) {
+    console.error(
+      "[gui-link] không đọc được căn đã gửi:",
+      (err as { code?: string }).code ?? "không rõ",
+    );
+    return [];
   }
 }
