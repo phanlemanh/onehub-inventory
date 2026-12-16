@@ -1,0 +1,1 @@
+18b after round 11: what an erase left stays at the top of the Contacts list until each contact is erased, past every filter; the screen looks the typed number up again; leaving the erase box with a changed day asks first; 69 break pairs - https://github.com/phanlemanh/onehub-inventory/pull/316

@@ -10,9 +10,17 @@ export interface OwnerRow {
   /** The owner link's id (ListingOwner), the one a reveal and a removal name. */
   id: string;
   contactId: string;
+  /** Empty for an erased owner: the page shows the ErasedOnRequest label in its place. */
   fullName: string;
   contactType: ListingOwnerContactType;
-  phoneTail: string;
+  /** Null for an erased owner: no number is left, not even its last three digits. */
+  phoneTail: string | null;
+  /** Row 18b: the person's name and number were erased at their request; the link and the history stay. */
+  erased?: true;
+  /** Row 18b (AC-6): the contact's version, sent back by an edit of the owner (updateContact of row 13a). */
+  contactVersion?: number;
+  /** Row 18b: the person reading is the member in charge of the contact, the own scope of updateContact. */
+  inCharge?: boolean;
 }
 
 /** The owners of one listing, and whether the person reading keeps it (own scope of the three owner actions). */
@@ -61,3 +69,18 @@ export type OwnerRemoved = { kind: "removed" } | { kind: "refused"; why: OwnerRe
 
 /** The roles an owner link takes, in the order the input offers them (Seller first). */
 export const OWNER_CONTACT_TYPES: readonly ListingOwnerContactType[] = ["Seller", "Landlord"];
+
+/** What editing an owner's name and numbers sends: the contact's fields of row 13a that the owner part shows. */
+export interface OwnerEdit {
+  fullName: string;
+  phones: string[];
+}
+
+/**
+ * The answer to an owner's edit (row 18b, AC-6): the saved name and version; a conflict names who saved meanwhile and
+ * the version now; a number another contact keeps is `number-taken`.
+ */
+export type OwnerEdited =
+  | { kind: "saved"; fullName: string; version: number }
+  | { kind: "refused"; why: "conflict"; by: string; version: number }
+  | { kind: "refused"; why: OwnerRefusal | "number-taken" };

@@ -360,6 +360,14 @@ export function InventoryGrid({
         : undefined,
     [unitAttributes, listings, more],
   );
+  // The record also writes the unit's other listings, which the grid shows no row for (row 18b, S4-r6 t7).
+  const versionOf = useCallback(
+    (id: string) =>
+      Object.values(fullRecord?.records ?? {})
+        .flatMap((r) => r.listings)
+        .find((l) => l.id === id)?.version,
+    [fullRecord],
+  );
   const [detailsTick, setDetailsTick] = useState(0);
   const edit = useListingCellEdit({
     rows: shownRows,
@@ -371,6 +379,7 @@ export function InventoryGrid({
     noActivate,
     feeEditable: feeHeaders !== undefined && live,
     onServerWork: live ? () => router.refresh() : undefined,
+    versionOf,
     customFields,
     detailWords,
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).

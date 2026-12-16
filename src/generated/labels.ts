@@ -176,6 +176,8 @@ export const LABELS = {
   OwnerName: {"pref": "Tên chủ nhà"},
   MergeContacts: {"pref": "Gộp liên hệ"},
   EraseContactPersonalData: {"pref": "Xoá tên và số"},
+  ErasedOnRequest: {"pref": "Xoá theo yêu cầu"},
+  EraseRequestedOn: {"pref": "Ngày nhận yêu cầu"},
   AskListAgent: {"pref": "Hỏi đầu chủ"},
   ReportUnitError: {"pref": "Báo sai thông tin"},
   ShareLink: {"pref": "Link đã gửi"},

@@ -30,6 +30,45 @@ export type ContactWrite =
 
 export type ContactRevealed =
   { kind: "shown"; phones: string[] } | { kind: "refused"; why: ContactRefusal };
+/**
+ * The answer to erasing a contact's name and numbers at that person's request (row 18b, AC-1): erased, the contact left
+ * the grid; a save meanwhile names who saved; `erased` when it was erased already.
+ */
+export type ContactErased =
+  | {
+      kind: "erased";
+      /** The removed contacts that still keep one of this contact's numbers: not done while there is one (S4-r7 t7). */
+      left?: ContactRow[];
+      /** The server named as many as one answer holds; others with the number stay. */
+      more?: boolean;
+      /** How many of its numbers the server could not look up. */
+      unchecked?: number;
+      /** The answer could not be read: whatever it left is unknown, so none of its numbers counts as looked up. */
+      unread?: true;
+    }
+  | {
+      kind: "refused";
+      why: "conflict";
+      by: string;
+      latest?: number | null;
+      /** The record as saved meanwhile, when it could be read: what the next press would erase (S4-r8). */
+      row?: ContactRow;
+      /** The contact left the list meanwhile: removed, or merged into another (S4-r7 t6). */
+      gone?: "removed" | "merged";
+    }
+  | { kind: "refused"; why: ContactRefusal };
+
+/**
+ * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — a removed
+ * contact, given whole because the grid does not hold it, so its erase can be reached; or nothing. A lookup that failed
+ * is none of these: whoever checks that nobody keeps a number must not read a failure as «nobody» (S4-r8 t6).
+ */
+export type ContactLookup =
+  | { kind: "found"; id: string }
+  | { kind: "removed"; row: ContactRow }
+  | { kind: "none" }
+  | { kind: "refused"; why: ContactRefusal };
+
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
 
@@ -48,7 +87,13 @@ export interface ContactsDoor {
    * with an id only, never a number: the viewer already holds the number they typed. Over /api/v1 it is a POST, so the
    * number never reaches an address or a log.
    */
-  lookup(digits: string): Promise<{ kind: "found"; id: string } | { kind: "none" }>;
+  lookup(digits: string): Promise<ContactLookup>;
+  /**
+   * Row 18b: erases the name and numbers at the person's request, with the version the grid holds and the day the
+   * request came (YYYY-MM-DD). `phone` is the number the team lead typed to reach a removed contact, sent so the server
+   * can look for others with it. Optional: a door without it (a stand-in of an older test) draws no erase item.
+   */
+  erase?(id: string, version: number, requestedOn: string, phone?: string): Promise<ContactErased>;
 }
 
 /** What is wrong with a typed name alone: the check of the whole contact, its name part. */
@@ -63,7 +108,10 @@ export function nameProblems(fullName: string): ContactInputProblem[] {
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 /** The sample company's door, in memory; `newId` makes the id of an added contact. */
-export function sampleContactsDoor(seed: SampleContactRows, newId: () => string): ContactsDoor {
+export function sampleContactsDoor(
+  seed: SampleContactRows,
+  newId: () => string,
+): Required<ContactsDoor> {
   // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
   // path only, never what was typed (window.__sampleContactCalls, sample page only).
   const asked = (method: string, path: string) => {
@@ -184,6 +232,18 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
       rows.delete(id);
       return { kind: "removed" };
     },
+    async erase(id, version) {
+      if (offline()) return { kind: "refused", why: "offline" };
+      asked("POST", `/${id}/erase`);
+      const current = rows.get(id);
+      if (!current) return { kind: "refused", why: "not-found" };
+      if (current.version !== version)
+        return { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02", row: current };
+      // The sample keeps no history of its own: the erased contact leaves the list with its numbers.
+      rows.delete(id);
+      phones.delete(id);
+      return { kind: "erased" };
+    },
     async reveal(id) {
       if (offline()) return { kind: "refused", why: "offline" };
       asked("POST", `/${id}/reveal`);
@@ -223,6 +283,35 @@ export function sampleContactsDoor(seed: SampleContactRows, newId: () => string)
   };
 }
 
+/**
+ * `door`, telling `onErased` whenever a command hears that the person was erased by someone else (row 18b, S4-r6 t3):
+ * one place for every command, so no dialog, cell or record has to take that person off the screen by itself. `ids` are the
+ * contacts the command named.
+ */
+export function hearingErased(
+  door: ContactsDoor,
+  onErased: (ids: readonly string[]) => void,
+): ContactsDoor {
+  const heard = async <T extends ContactWrite | ContactRevealed | ContactErased | ContactRemoved>(
+    answer: Promise<T>,
+    ids: readonly string[],
+  ): Promise<T> => {
+    const got = await answer;
+    if (got.kind === "refused" && got.why === "erased") onErased(ids);
+    return got;
+  };
+  const { erase } = door;
+  return {
+    ...door,
+    update: (...a) => heard(door.update(...a), [a[0]]),
+    rename: (...a) => heard(door.rename(...a), [a[0]]),
+    remove: (...a) => heard(door.remove(...a), a),
+    reveal: (...a) => heard(door.reveal(...a), a),
+    merge: (...a) => heard(door.merge(...a), a),
+    ...(erase ? { erase: (id, ...rest) => heard(erase(id, ...rest), [id]) } : {}),
+  };
+}
+
 /** An answer of /api/v1/contacts that refused: the screen's refusal, from the status and the error code. */
 function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 400) return "invalid";
@@ -232,6 +321,7 @@ function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 409 && body.error === "number-taken") return "number-taken";
   if (status === 409 && body.error === "conflict") return "conflict";
   if (status === 409 && body.error === "still-owner") return "still-owner";
+  if (status === 409 && body.error === "erased") return "erased";
   return "fault";
 }
 
@@ -244,7 +334,7 @@ export function httpContactsDoor(
   initial: readonly ContactListItem[],
   unitOf: (listingId: string) => string,
   deps: { fetch?: typeof fetch; online?: () => boolean } = {},
-): ContactsDoor {
+): Required<ContactsDoor> {
   const call = deps.fetch ?? ((input, init) => fetch(input, init));
   const online =
     deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine !== false);
@@ -278,6 +368,23 @@ export function httpContactsDoor(
       return { ok: false, why: "fault", body: {} };
     }
   };
+  /**
+   * A command on contacts this door holds. Answered 409 erased, someone else erased one of them meanwhile: that person's
+   * name and number tail leave the rows here, whichever command heard it, so no screen draws them again (row 18b, S4-r6
+   * t3). A merge names two and the answer does not say which, so the list is read: the one no longer on it leaves. If
+   * it cannot be read both do, and a reload brings back the one still there.
+   */
+  const command = async (ids: readonly string[], url: string, init: RequestInit) => {
+    const r = await send(url, init);
+    if (r.ok || r.why !== "erased") return r;
+    const list = ids.length > 1 ? await send(BASE, { method: "GET", cache: "no-store" }) : null;
+    const left =
+      list?.ok && Array.isArray(list.body.contacts)
+        ? new Set((list.body.contacts as ContactListItem[]).map((c) => c.id))
+        : new Set<string>();
+    for (const id of ids) if (!left.has(id)) rows.delete(id);
+    return r;
+  };
   const refusedWrite = (why: ContactRefusal, body: Record<string, unknown>): ContactWrite => ({
     kind: "refused",
     why,
@@ -305,15 +412,15 @@ export function httpContactsDoor(
       return r.ok ? saved(r.body as unknown as ContactListItem, true) : refusedWrite(r.why, r.body);
     },
     async update(id, version, input) {
-      const r = await send(at(id), json("PATCH", { ...input, version }));
+      const r = await command([id], at(id), json("PATCH", { ...input, version }));
       return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
     },
     async rename(id, version, fullName) {
-      const r = await send(at(id), json("PATCH", { fullName, version }));
+      const r = await command([id], at(id), json("PATCH", { fullName, version }));
       return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
     },
     async remove(id) {
-      const r = await send(at(id), json("DELETE"));
+      const r = await command([id], at(id), json("DELETE"));
       if (!r.ok)
         return {
           kind: "refused",
@@ -323,23 +430,82 @@ export function httpContactsDoor(
       rows.delete(id);
       return { kind: "removed" };
     },
+    async erase(id, version, requestedOn, phone) {
+      const r = await command(
+        [id],
+        at(id, "/erase"),
+        json("POST", { version, requestedOn, ...(phone === undefined ? {} : { phone }) }),
+      );
+      if (r.ok) {
+        rows.delete(id);
+        // The erase went through, and what it leaves is in an answer nobody could read: not «nobody is left» (S4-r8).
+        if (typeof r.body.version !== "number") return { kind: "erased", unread: true };
+        return {
+          kind: "erased",
+          ...(Array.isArray(r.body.left)
+            ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
+            : {}),
+          ...(r.body.more === true ? { more: true } : {}),
+          ...(typeof r.body.unchecked === "number" ? { unchecked: r.body.unchecked } : {}),
+        };
+      }
+      if (r.why === "conflict") {
+        // A save meanwhile. The erase answer names only the version (it carries no name or number, AC-5), so the
+        // whole record is read again through the list the screen reads, and the cached row is replaced by it — fields
+        // and version together. Stamping the newer version on the old fields would let the next edit overwrite the
+        // colleague's save (S4-r1 t4, S4-r2 t1). A failed read leaves the row as it was read: an edit from it still
+        // meets the conflict; a contact gone from the list leaves the grid.
+        const held = (r.body.latest as { version?: unknown } | undefined)?.version;
+        let latest = typeof held === "number" ? held : null;
+        let row: ContactRow | undefined;
+        const list = await send(BASE, { method: "GET", cache: "no-store" });
+        if (list.ok && Array.isArray(list.body.contacts)) {
+          const fresh = (list.body.contacts as ContactListItem[]).find((c) => c.id === id);
+          if (fresh) {
+            row = rowOf(fresh);
+            rows.set(id, row);
+            latest = fresh.version;
+          } else rows.delete(id);
+        }
+        return {
+          kind: "refused",
+          why: "conflict",
+          by: typeof r.body.by === "string" ? r.body.by : "",
+          latest,
+          ...(row ? { row } : {}),
+          ...(r.body.gone === "removed" || r.body.gone === "merged" ? { gone: r.body.gone } : {}),
+        };
+      }
+      return { kind: "refused", why: r.why };
+    },
     async reveal(id) {
-      const r = await send(at(id, "/reveal"), json("POST"));
-      return r.ok
-        ? { kind: "shown", phones: (r.body.phones as string[]) ?? [] }
-        : { kind: "refused", why: r.why };
+      const r = await command([id], at(id, "/reveal"), json("POST"));
+      if (!r.ok) return { kind: "refused", why: r.why };
+      // The edit form opens on these numbers: an answer without them is a fault, not a person without numbers (S4-r8).
+      return Array.isArray(r.body.phones)
+        ? { kind: "shown", phones: r.body.phones as string[] }
+        : { kind: "refused", why: "fault" };
     },
     async merge(keepId, goneId) {
       const version = rows.get(keepId)?.version ?? 1;
-      const r = await send(at(keepId, "/merge"), json("POST", { from: goneId, version }));
+      const r = await command(
+        [keepId, goneId],
+        at(keepId, "/merge"),
+        json("POST", { from: goneId, version }),
+      );
       if (!r.ok) return refusedWrite(r.why, r.body);
       rows.delete(goneId);
       return saved(r.body as unknown as ContactListItem);
     },
     async lookup(digits) {
       const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));
-      const id = r.ok ? r.body.id : null;
-      return typeof id === "string" ? { kind: "found", id } : { kind: "none" };
+      if (!r.ok) return { kind: "refused", why: r.why };
+      const { id, removed } = r.body;
+      if (typeof id === "string") return { kind: "found", id };
+      if (removed && typeof removed === "object")
+        return { kind: "removed", row: rowOf(removed as ContactListItem) };
+      // «Nobody» is said by the server, with a null id; an answer that could not be read says nothing.
+      return id === null ? { kind: "none" } : { kind: "refused", why: "fault" };
     },
   };
 }

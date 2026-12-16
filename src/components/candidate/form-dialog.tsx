@@ -93,6 +93,7 @@ export function FormDialog({
   badge,
   missing,
   focusSubmit = false,
+  focusCancel = false,
   askBeforeDiscard = true,
   children,
 }: {
@@ -124,6 +125,11 @@ export function FormDialog({
   /** Focus starts on the submit button instead of the first field (a paste preview: the fields are its tick boxes). */
   focusSubmit?: boolean;
   /**
+   * Focus starts on «Thôi» instead of the first field: a dialog whose send cannot be undone (row 18b, erasing a
+   * person's name and numbers), so Enter on opening sends nothing. Wins over `focusSubmit`.
+   */
+  focusCancel?: boolean;
+  /**
    * Closing with input that differs from when the dialog opened asks whether to discard the changes first (ledger row
    * leave-unsaved-asks). False where nothing is typed (a paste preview: its fields are tick boxes of one paste). After a
    * refusal it does not ask: what was typed can no longer be sent, so there is nothing to keep (row 9e).
@@ -132,6 +138,7 @@ export function FormDialog({
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   // Opened from inside another dialog (the full-screen record on a phone), this dialog is nested and would draw no
   // backdrop: draw it, so what is behind dims and takes no click, as everywhere else (row 3g).
   const nested = useContext(InDialogContext);
@@ -200,7 +207,11 @@ export function FormDialog({
       <DialogContent
         showCloseButton={false}
         data-slot={slot ?? "form-dialog"}
-        {...(focusSubmit ? { initialFocus: submitRef } : {})}
+        {...(focusCancel
+          ? { initialFocus: cancelRef }
+          : focusSubmit
+            ? { initialFocus: submitRef }
+            : {})}
       >
         <form ref={watchForm} onSubmit={submit} noValidate className="flex flex-col gap-4">
           <DialogHeader>
@@ -233,7 +244,7 @@ export function FormDialog({
             </p>
           ) : null}
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
+            <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
               {FRAME_COPY.confirm.cancel}
             </DialogClose>
             {refused ? null : (

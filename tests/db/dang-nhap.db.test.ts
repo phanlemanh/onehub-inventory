@@ -593,8 +593,12 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // d-20261209T014624Z-45), and row 19a's two log functions (migration 032: app.admin_event_record,
     // app.admin_log_people; Hỏi-8, _acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38), and row
     // 18a's company of the session, lock, unlock and four handover functions (migration 038, in the plan the owner
-    // approved at Gate 1.5, _acceptance/khoa-nguoi-ban-giao/decisions.jsonl d-20261213T220250Z-25).
-    expect(await checkIdentityRoleNarrow(w)).toBe(24);
+    // approved at Gate 1.5, _acceptance/khoa-nguoi-ban-giao/decisions.jsonl d-20261213T220250Z-25), and row 18b's
+    // erasure of a contact and removal of a listing (migration 044: app.erase_contact, app.remove_listing, in the plan
+    // the owner approved at Gate 1.5, _acceptance/sua-go-xoa-du-lieu/decisions.jsonl d-20261213T220258Z-42) and its
+    // removed contact of a number (migration 045: app.removed_contact_for_phone; owner's choice at Hỏi-12, same
+    // ledger d-20261214T012149Z-69).
+    expect(await checkIdentityRoleNarrow(w)).toBe(27);
   });
 });
 

@@ -118,6 +118,12 @@ import { useChange } from "./use-change";
 export type GridRow = {
   id: string;
   transaction?: "sale" | "lease";
+  /**
+   * Row 18b (Hỏi-10): a row drawn in the muted text token — a record shown apart from the list, such as a removed
+   * contact found by its whole number. It stands above the list, whatever the filters and the sort say: it is not of the
+   * list they narrow (S4-r11 t5). Its row actions stay; absent, the row draws as before.
+   */
+  muted?: boolean;
   locked?: Partial<Record<FieldKey, string>>;
 } & Partial<Record<FieldKey, unknown>>;
 
@@ -520,6 +526,12 @@ const TICK_BOX_CH = 2;
 // A row both open and ticked keeps the open row's tint: the open record is the one thing on screen to find.
 const TICKED_ROW_TINT =
   "[&_tr:has([data-row-ticked]):not(:has([data-record-open-row]))>td]:bg-muted";
+
+/**
+ * Row 18b: a muted row's text, in the system's muted text token — never an opacity on the text, so it keeps the token's
+ * contrast. The row is marked in its number cell, since the grid takes no attribute per row.
+ */
+const MUTED_ROW_TEXT = "[&_tr:has([data-row-muted])>td]:text-muted-foreground";
 
 /** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
 interface RowTicks {
@@ -1109,7 +1121,18 @@ export function DataRegion({
 
   // Filter, then sort, then group: a sort orders rows inside each group, numbers run on through the groups.
   const shown = useMemo(
-    () => sortRows(filterRows(rows, columns, filters), columns, sortBy),
+    () => [
+      ...rows.filter((row) => row.muted),
+      ...sortRows(
+        filterRows(
+          rows.filter((row) => !row.muted),
+          columns,
+          filters,
+        ),
+        columns,
+        sortBy,
+      ),
+    ],
     [rows, columns, filters, sortBy?.field, sortBy?.direction], // eslint-disable-line react-hooks/exhaustive-deps -- sortBy is a new object each render: keyed on its field and direction so the memo holds
   );
   const data = useMemo((): TableRow[] => {
@@ -1454,6 +1477,9 @@ export function DataRegion({
               {tick}
               {/* Placed against the cell, not the number, so it draws the row's left edge. */}
               {opensRecord ? <OpenRowMark id={info.row.original.id} /> : null}
+              {info.row.original.muted ? (
+                <span data-row-muted="" aria-hidden="true" hidden />
+              ) : null}
               {number}
             </>
           );
@@ -2475,7 +2501,12 @@ export function DataRegion({
                 ref={boxRef}
                 data-slot="data-region-body"
                 data-density={density}
-                className={cn("w-0 min-w-full", OPEN_ROW_TINT, selectable && TICKED_ROW_TINT)}
+                className={cn(
+                  "w-0 min-w-full",
+                  OPEN_ROW_TINT,
+                  selectable && TICKED_ROW_TINT,
+                  MUTED_ROW_TEXT,
+                )}
               >
                 <OpenRowContext.Provider value={openRow}>
                   {rowSelection ? (
@@ -2502,6 +2533,7 @@ export {
   RecordFoot,
   DRAFT_SEED_PARAM,
   draftHref,
+  closeRecordAddress,
   openDraftAddress,
   openRecordAddress,
   openSeededDraftAddress,

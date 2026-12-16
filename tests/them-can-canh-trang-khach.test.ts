@@ -48,7 +48,36 @@ const PINNED: readonly string[] = [
   "customerCopies",
   "publicUnit",
   "publicUnitText",
+  // Row 18b (sua-go-xoa-du-lieu): which listings the viewer can see were sent, for hiding «…» removal on the internal
+  // unit record only. It answers listing ids, never customer-page data; «customer builders never read it» below holds it.
+  "sentListingIds",
 ];
+
+/** The files that build what a customer reads (customerCopies, publicUnit, publicUnitText): the customer page's data. */
+const CUSTOMER_BUILDERS: readonly string[] = ["customer-copy.ts", "public-unit.ts"];
+
+/** The sharing file that reads which listings were sent (row 18b). */
+const SENT_READ = "sent-listings.ts";
+
+/** Internal-only reads the customer builders may never reach (invariant 3: internal data never reaches the customer page). */
+const INTERNAL_ONLY = /\bsentListingIds\b|\breadSentListingIds\b|["']\.\/sent-listings["']/;
+
+/** The customer builders, and every sharing file they import, that read an internal-only door. */
+function customerReadsInternal(dir: string): string[] {
+  const seen = new Set<string>();
+  const hits: string[] = [];
+  const visit = (name: string) => {
+    const file = join(dir, name);
+    // The read's own file is where the internal ids live: a builder that imports it is named, not the file itself.
+    if (name === SENT_READ || seen.has(file) || !existsSync(file)) return;
+    seen.add(file);
+    const text = readFileSync(file, "utf8");
+    if (INTERNAL_ONLY.test(text)) hits.push(name);
+    for (const m of text.matchAll(/from\s+["']\.\/([\w-]+)["']/g)) visit(`${m[1]}.ts`);
+  };
+  for (const name of CUSTOMER_BUILDERS) visit(name);
+  return hits.sort();
+}
 
 const WATCH_MESSAGE =
   "thêm phép đo ý trang khách của them-can E1 (AC-1): dữ liệu trang khách không có lần chào mới «Chưa đủ để rao»";
@@ -121,5 +150,20 @@ describe("canh trang khach (them-can E1)", () => {
 
   it("green today: the sharing module exports nothing that builds customer-page data", () => {
     expect(watchSharing(SHARING)).toEqual([]);
+  });
+
+  it("customer builders never read sentListingIds, directly or through a file they import (invariant 3)", () => {
+    expect(customerReadsInternal(SHARING)).toEqual([]);
+  });
+
+  it("red on a copy: a customer builder that imports the sent read is named", () => {
+    const dir = tempDir("canh-trang-khach-");
+    cpSync(SHARING, dir, { recursive: true });
+    const pick = join(dir, "pick.ts");
+    writeFileSync(
+      pick,
+      `import { readSentListingIds } from "./sent-listings";\n${readFileSync(pick, "utf8")}`,
+    );
+    expect(customerReadsInternal(dir)).toEqual(["pick.ts"]);
   });
 });

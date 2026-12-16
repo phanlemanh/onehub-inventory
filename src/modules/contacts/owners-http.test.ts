@@ -19,7 +19,16 @@ const DIGITS = "0900000012";
 
 type Scope = "own" | "company";
 interface World {
-  contacts: { id: string; full_name: string; phones: string; phone_key: string }[];
+  // Row 18b: an erased contact keeps its row with the name and number emptied (null).
+  contacts: {
+    id: string;
+    full_name: string | null;
+    phones: string | null;
+    phone_key: string | null;
+    /** Row 18b: what an edit of the owner reads; absent on contacts the cases push by hand (version 1, nobody). */
+    version?: number;
+    owner_member?: string;
+  }[];
   owners: {
     id: string;
     contact_id: string;
@@ -54,7 +63,9 @@ function client(user: string): DbClient {
             contact_id: c.id,
             full_name: c.full_name,
             contact_type: o.contact_type,
-            phone_tail: c.phone_key.slice(-3),
+            phone_tail: c.phone_key === null ? null : c.phone_key.slice(-3),
+            version: c.version ?? 1,
+            owner_member: c.owner_member ?? "",
           };
         });
       return { rows, rowCount: rows.length };
@@ -89,7 +100,14 @@ function client(user: string): DbClient {
           code: "23505",
           constraint: "contacts_one_number_one_contact",
         });
-      world.contacts.push({ id: p[0]!, full_name: p[2]!, phones: p[4]!, phone_key: p[4]! });
+      world.contacts.push({
+        id: p[0]!,
+        full_name: p[2]!,
+        phones: p[4]!,
+        phone_key: p[4]!,
+        version: 1,
+        owner_member: p[5]!,
+      });
       return { rows: [], rowCount: 1 };
     }
     if (t.startsWith("insert into listing_owners")) {
@@ -109,7 +127,7 @@ function client(user: string): DbClient {
     if (t.startsWith("select full_name, phone_tail from contacts")) {
       const c = world.contacts.find((x) => x.id === p[0]);
       return {
-        rows: c ? [{ full_name: c.full_name, phone_tail: c.phone_key.slice(-3) }] : [],
+        rows: c ? [{ full_name: c.full_name, phone_tail: c.phone_key?.slice(-3) ?? null }] : [],
         rowCount: c ? 1 : 0,
       };
     }
@@ -119,7 +137,8 @@ function client(user: string): DbClient {
     }
     if (t.startsWith("select app.contact_phones")) {
       const c = world.contacts.find((x) => x.id === p[0]);
-      return { rows: [{ phones: c ? c.phones.split(", ") : [] }], rowCount: 1 };
+      // app.contact_phones gives nothing for an erased contact (migration 044).
+      return { rows: [{ phones: c?.phones ? c.phones.split(", ") : [] }], rowCount: 1 };
     }
     if (t.startsWith("insert into owner_phone_reveals")) {
       if (world.failMark) throw Object.assign(new Error("mark refused"), { code: "XX000" });
@@ -297,6 +316,44 @@ describe("mở số", () => {
     expect(world.reveals).toEqual([
       { listing_id: X, contact_id: world.contacts[0]!.id, user_id: P },
     ]);
+  });
+
+  it("sửa chủ nhà: the list gives each owner's contact version, and whether the reader is in charge of it", async () => {
+    const id = await recorded();
+    const first = await (await handlers().list(req(), X)).json();
+    expect(first.owners).toEqual([
+      expect.objectContaining({ id, contactVersion: 1, inCharge: true }),
+    ]);
+    world.contacts[0] = { ...world.contacts[0]!, version: 4, owner_member: "someone-else" };
+    const later = await (await handlers().list(req(), X)).json();
+    expect(later.owners).toEqual([
+      expect.objectContaining({ id, contactVersion: 4, inCharge: false }),
+    ]);
+  });
+
+  it("chủ nhà đã xoá đọc nhãn, không số: erased, no name, no last digits", async () => {
+    const id = await recorded();
+    // The contact's id holds the last three digits, as one random id in a hundred or so does.
+    const c = { ...world.contacts[0]!, id: "15d623f4-6012-4778-a589-bb77effbbf92" };
+    world.contacts[0] = { ...c, full_name: null, phones: null, phone_key: null };
+    world.owners[0] = { ...world.owners[0]!, contact_id: c.id };
+    const list = await handlers().list(req(), X);
+    expect(list.status).toBe(200);
+    const text = await list.text();
+    expect(text).not.toContain(NAME);
+    // Only the two ids are taken out: the last three digits anywhere else in the answer are still a leak.
+    expect(text.replaceAll(id, "").replaceAll(c.id, "")).not.toContain("012");
+    expect(JSON.parse(text)).toEqual({
+      mine: true,
+      owners: [
+        { id, contactId: c.id, fullName: "", contactType: "Seller", phoneTail: null, erased: true },
+      ],
+    });
+    // No number is left to show, and no reveal mark is written.
+    const shown = await handlers().reveal(req("POST"), X, id);
+    expect(shown.status).toBe(403);
+    expect(await shown.text()).not.toContain(DIGITS);
+    expect(world.reveals).toEqual([]);
   });
 
   it("mở số: when the mark cannot be written, no number is given", async () => {
