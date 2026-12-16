@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and two of S4 round 8 (t1, t6); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and four of S4 round 8 (t1, t6, t8, t9); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 45;
+export const PAIR_COUNT = 47;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -79,6 +79,15 @@ export const PAIRS = [
     thanh: "create policy listings_read_not_removed on listings as restrictive for select\n  using (true);",
     nhom: "E8",
     ghim: "vai API đọc listings không thấy X2",
+  },
+  // E8 (S4-r8 t9): the same break, seen by the two doors by listing id that the table of twelve does not read.
+  {
+    ten: "pha-thu-can-da-xoa-o-gia-day-va-can-so-sanh",
+    tep: MIGRATION,
+    tu: "create policy listings_read_not_removed on listings as restrictive for select\n  using (removed_at is null);",
+    thanh: "create policy listings_read_not_removed on listings as restrictive for select\n  using (true);",
+    nhom: "E8",
+    ghim: "hai cửa theo mã căn ngoài bảng 12",
   },
   // E8: the handover tries to move the removed listing again, so the guard of 044 fails the whole handover (round 5).
   {
@@ -494,6 +503,15 @@ export const PAIRS = [
       "  ('removeListing', 'BuyerAgent', 'company'),\n",
     nhom: "E9",
     ghim: "ma trận 5 người × 3 căn × 2 lớp",
+  },
+  // E9 (S4-r8 t8): the trigger no longer names the unit, so the sender hears a server error.
+  {
+    ten: "pha-thu-link-khong-neu-can-vua-xoa",
+    tep: "db/migrations/045_tra_lien_he_da_go.sql",
+    tu: "using errcode = '23503', detail = new.listing_id::text;",
+    thanh: "using errcode = '23503', detail = 'listing ' || new.listing_id::text;",
+    nhom: "E9",
+    ghim: "gửi và xoá cùng lúc qua lệnh gửi thật",
   },
   // E9 «shared listing removed»: a unit in a sent link can be removed.
   {

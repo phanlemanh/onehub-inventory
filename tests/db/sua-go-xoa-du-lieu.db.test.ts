@@ -21,6 +21,8 @@ import {
 import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
+import { createFloorPricesHandlers } from "@/modules/contacts/floor-prices-http";
+import { createComparablesHandlers } from "@/modules/listings/comparables-read";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { createEventsHandlers } from "@/modules/listings/events-http";
@@ -961,6 +963,46 @@ describe("căn đã xoá", () => {
     }
   });
 
+  // S4-r8 t9: the two doors by listing id the table above does not read (row 14b). The comparables also list other
+  // units of the building, so a removed one must leave the answer about its neighbour too.
+  it("hai cửa theo mã căn ngoài bảng 12: giá đáy và căn so sánh trả 404, căn bên cạnh thôi kể căn đã xoá", async () => {
+    const D = await freshCompany();
+    const floor = createFloorPricesHandlers({ door: doorAs("LA", D), withCompany });
+    const near = createComparablesHandlers({ door: doorAs("LA", D), withCompany });
+    const get = (id: string, what: string) => new Request(`http://x/api/v1/listings/${id}/${what}`);
+    const [kept, gone] = [await listing(D), await listing(D)];
+    // Two units of one building with as many bedrooms: each is a comparable of the other.
+    const pair = units().flatMap((a) =>
+      units()
+        .filter(
+          (b) =>
+            b.upi !== a.upi &&
+            b.buildingKey === a.buildingKey &&
+            b.bedroomsTotal === a.bedroomsTotal,
+        )
+        .map((b) => [a.upi, b.upi] as const),
+    )[0]!;
+    for (const [id, upi] of [
+      [kept, pair[0]],
+      [gone, pair[1]],
+    ] as const)
+      await w.db.owner.query("update listing_units set upi = $2 where listing_id = $1", [id, upi]);
+    const neighbours = async () =>
+      (
+        (await (await near.read(get(kept, "comparables"), kept)).json()) as {
+          items: { listingId: string }[];
+        }
+      ).items.map((i) => i.listingId);
+    expect(await neighbours(), "đối chứng: trước khi xoá").toEqual([gone]);
+    expect((await floor.read(get(gone, "floor-prices"), gone)).status).toBe(200);
+    expect((await near.read(get(gone, "comparables"), gone)).status).toBe(200);
+    expect(await removeListing("TL", D, gone)).toMatchObject({ code: "ok" });
+    expect(await neighbours()).toEqual([]);
+    expect((await floor.read(get(gone, "floor-prices"), gone)).status).toBe(404);
+    expect((await near.read(get(gone, "comparables"), gone)).status).toBe(404);
+    expect((await floor.read(get(kept, "floor-prices"), kept)).status).toBe(200);
+  });
+
   it("dưới vai API của cả năm vai: listings và app.listing_kept_by_me theo X2 không trả gì", async () => {
     for (const who of ["LA", "X", "BA", "CA", "TL"] as const) {
       const seen = await as(who, C, "select id from listings where id = $1", [X2]);
@@ -1343,6 +1385,59 @@ describe("căn nào xoá được", () => {
     expect(await removal).toBe("ok");
     expect(await send).toBe("23503");
     expect(await linksOf(X)).toBe(0);
+  });
+
+  // S4-r8 t8: the same moment through the real send command, so what the trigger of migration 045 says is read by the
+  // code that reads it: the sender hears which unit is gone, not a server error.
+  it("gửi và xoá cùng lúc qua lệnh gửi thật: 422 nêu đúng căn vừa bị xoá, không link nào được ghi", async () => {
+    const C = await freshCompany();
+    const X = await listing(C);
+    await w.db.owner.query("update listings set legal_status = 'Sổ hồng' where id = $1", [X]);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let removed!: () => void;
+    const didRemove = new Promise<void>((r) => (removed = r));
+    const version = await listingVersion(X);
+    const removal = withCompany(w.pool, { userId: w.id.TL, companyId: C }, async (c) => {
+      const r = await c.query("select code from app.remove_listing($1, $2)", [X, version]);
+      removed();
+      await held;
+      return (r.rows[0] as { code: string }).code;
+    });
+    await didRemove;
+    const send = createShareLinksHandlers({
+      door: doorAs("LA", C) as never,
+      withCompany,
+      checkSendable,
+      newCode: () => newShareCode(),
+    }).create(
+      new Request("http://x/api/v1/share-links", {
+        method: "POST",
+        body: JSON.stringify({ listingIds: [X] }),
+      }),
+    );
+    let waited = false;
+    for (let i = 0; i < 100 && !waited; i += 1) {
+      const waiting = await w.db.owner.query<{ n: number }>(
+        `select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock' and query like '%share_link_listing%'`,
+      );
+      waited = waiting.rows[0]!.n > 0;
+      if (!waited) await new Promise((r) => setTimeout(r, 50));
+    }
+    release();
+    expect(waited, "lệnh gửi đã đứng đợi khoá của lần xoá").toBe(true);
+    expect(await removal).toBe("ok");
+    const res = await send;
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      error: "listing_not_found",
+      listingIds: [X],
+      refused: [{ id: X, why: "listing_not_found" }],
+    });
+    expect(await linksOf(X)).toBe(0);
+    const links = await w.db.owner.query("select 1 from share_link where company_id = $1", [C]);
+    expect(links.rowCount).toBe(0);
   });
 
   it("đặt removed_at dưới vai API bị từ chối, kể cả sau cờ phiên", async () => {
