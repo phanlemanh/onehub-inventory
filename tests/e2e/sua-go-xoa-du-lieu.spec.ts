@@ -29,6 +29,7 @@ const PHONE_PLACEHOLDER = "0900 000 000";
 const W = {
   erase: label("EraseContactPersonalData"),
   requestedOn: label("EraseRequestedOn"),
+  discard: label("DiscardChanges"),
   fullName: label("ContactFullName"),
   buyer: label("Buyer"),
   seller: label("Seller"),
@@ -192,6 +193,13 @@ async function answerRemovals(
 async function closeOpen(page: Page, box: Locator): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(box).toBeHidden();
+}
+
+/** The same for the erase dialog once its day was changed: typed input is asked about before it is dropped. */
+async function closeChanged(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByRole("button", { name: W.discard }).click();
+  await expect(eraseBox(page)).toBeHidden();
 }
 
 /** The date error's place: right under its field, however wide the screen. */
@@ -550,8 +558,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
         await spills(page, '[data-slot="contact-erase"]'),
         `erase-date-error ${scheme}`,
       ).toEqual([]);
-      await page.keyboard.press("Escape");
-      await expect(box).toBeHidden();
+      await closeChanged(page);
       expect(await contactCalls(page)).toEqual([]);
 
       // ST-inventory-xoa-can-confirm.
@@ -656,7 +663,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await save("loi-ngay-toi");
     // Close what is open before the next page, as «bốn khổ» does: going to a page with a dialog still open let a late
     // navigation destroy the context in regionReady (S4-r1 of row 18b, E10U).
-    await closeOpen(page, eraseBox(page));
+    await closeChanged(page);
     await openRecord(page, KEPT.id);
     await recordMore(page, KEPT.unit).click();
     await expect(page.getByRole("menu")).toBeVisible();
@@ -678,7 +685,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await eraseBox(page).getByRole("button", { name: W.erase }).click();
     await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
     await save("loi-ngay");
-    await closeOpen(page, eraseBox(page));
+    await closeChanged(page);
     await openRecord(page, KEPT.id);
     await recordMore(page, KEPT.unit).click();
     await expect(page.getByRole("menu")).toBeVisible();

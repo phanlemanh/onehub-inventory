@@ -120,7 +120,8 @@ export type GridRow = {
   transaction?: "sale" | "lease";
   /**
    * Row 18b (Hỏi-10): a row drawn in the muted text token — a record shown apart from the list, such as a removed
-   * contact found by its whole number. Its row actions stay; absent, the row draws as before.
+   * contact found by its whole number. It stands above the list, whatever the filters and the sort say: it is not of the
+   * list they narrow (S4-r11 t5). Its row actions stay; absent, the row draws as before.
    */
   muted?: boolean;
   locked?: Partial<Record<FieldKey, string>>;
@@ -1120,7 +1121,18 @@ export function DataRegion({
 
   // Filter, then sort, then group: a sort orders rows inside each group, numbers run on through the groups.
   const shown = useMemo(
-    () => sortRows(filterRows(rows, columns, filters), columns, sortBy),
+    () => [
+      ...rows.filter((row) => row.muted),
+      ...sortRows(
+        filterRows(
+          rows.filter((row) => !row.muted),
+          columns,
+          filters,
+        ),
+        columns,
+        sortBy,
+      ),
+    ],
     [rows, columns, filters, sortBy?.field, sortBy?.direction], // eslint-disable-line react-hooks/exhaustive-deps -- sortBy is a new object each render: keyed on its field and direction so the memo holds
   );
   const data = useMemo((): TableRow[] => {

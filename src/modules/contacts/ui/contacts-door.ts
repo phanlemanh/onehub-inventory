@@ -285,32 +285,30 @@ export function sampleContactsDoor(
 
 /**
  * `door`, telling `onErased` whenever a command hears that the person was erased by someone else (row 18b, S4-r6 t3):
- * one place for every command, so no dialog, cell or record has to take that person off the screen by itself. When the
- * command was itself an erase, `onErased` gets the day it sent, for the contacts of the same request that wait.
+ * one place for every command, so no dialog, cell or record has to take that person off the screen by itself. `ids` are the
+ * contacts the command named.
  */
 export function hearingErased(
   door: ContactsDoor,
-  onErased: (requestedOn?: string) => void,
+  onErased: (ids: readonly string[]) => void,
 ): ContactsDoor {
   const heard = async <T extends ContactWrite | ContactRevealed | ContactErased | ContactRemoved>(
     answer: Promise<T>,
-    requestedOn?: string,
+    ids: readonly string[],
   ): Promise<T> => {
     const got = await answer;
-    if (got.kind === "refused" && got.why === "erased") onErased(requestedOn);
+    if (got.kind === "refused" && got.why === "erased") onErased(ids);
     return got;
   };
   const { erase } = door;
   return {
     ...door,
-    update: (...a) => heard(door.update(...a)),
-    rename: (...a) => heard(door.rename(...a)),
-    remove: (...a) => heard(door.remove(...a)),
-    reveal: (...a) => heard(door.reveal(...a)),
-    merge: (...a) => heard(door.merge(...a)),
-    ...(erase
-      ? { erase: (id, version, day, ...typed) => heard(erase(id, version, day, ...typed), day) }
-      : {}),
+    update: (...a) => heard(door.update(...a), [a[0]]),
+    rename: (...a) => heard(door.rename(...a), [a[0]]),
+    remove: (...a) => heard(door.remove(...a), a),
+    reveal: (...a) => heard(door.reveal(...a), a),
+    merge: (...a) => heard(door.merge(...a), a),
+    ...(erase ? { erase: (id, ...rest) => heard(erase(id, ...rest), [id]) } : {}),
   };
 }
 

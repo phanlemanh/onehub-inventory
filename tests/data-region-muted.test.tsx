@@ -57,6 +57,25 @@ describe("a muted row (row 18b)", () => {
     expect(String(body?.className)).not.toMatch(/opacity/);
   });
 
+  // S4-r11 t5: the filter that led to a row kept apart must not hide it, nor the sort bury it; the list obeys both.
+  it("a muted row stands above the list, past every filter and sort", () => {
+    const { container } = render(
+      <DataRegion
+        title="Vùng"
+        columns={columns}
+        rows={[
+          { id: "a", "Listing.unitNumber": "S1.01" },
+          { id: "b", "Listing.unitNumber": "S1.02" },
+          { id: "c", "Listing.unitNumber": "S2.09", muted: true },
+        ]}
+        emptyWhy="x"
+        initialFilters={{ "Listing.unitNumber": "S1.02" }}
+      />,
+    );
+    const drawn = [...container.querySelectorAll("tbody tr[data-row-id]")];
+    expect(drawn.map((tr) => tr.getAttribute("data-row-id"))).toEqual(["c", "b"]);
+  });
+
   it("without the flag no row holds the mark", () => {
     const { row } = draw([
       { id: "a", "Listing.unitNumber": "S1.01" },

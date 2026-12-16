@@ -32,10 +32,11 @@ export function EraseDialog({
   row,
   door,
   today = vnToday(new Date()),
-  step = firstStep(row, null),
+  step = firstStep(row),
   onClose,
   onErased,
   onMore,
+  onAlready,
 }: {
   words: EraseWords;
   row: ContactRow;
@@ -49,6 +50,8 @@ export function EraseDialog({
   onErased: (id: string) => void;
   /** The contact was erased and something is left to do. */
   onMore?: (rest: EraseRest) => void;
+  /** The contact had been erased before: by someone else, or by a send whose answer was lost. `requestedOn`: the day sent. */
+  onAlready?: (requestedOn: string) => void;
 }) {
   const dayId = useId();
   const [day, setDay] = useState(step.requestedOn ?? today);
@@ -83,6 +86,10 @@ export function EraseDialog({
       }
       onErased(row.id);
       notifyResult({ message: C.erase.done(w.erase) });
+      return;
+    }
+    if (result.why === "erased" && onAlready) {
+      onAlready(day);
       return;
     }
     if (result.why === "conflict" && "by" in result) {
@@ -128,7 +135,6 @@ export function EraseDialog({
       formError={error}
       refused={refused}
       slot="contact-erase"
-      askBeforeDiscard={false}
       focusCancel
       missing={missing}
     >

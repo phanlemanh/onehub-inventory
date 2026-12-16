@@ -56,21 +56,34 @@ export const CONTACTS_COPY = {
     /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
     thisOne: `Đã xoá ${contact} này.`,
     /**
-     * What is left of the request when no dialog is open any more: contacts with the same number, and numbers the server
-     * could not look up, because a removed contact's numbers are never read.
+     * What is left of the request when no dialog is open any more: contacts with the same number, which the grid draws
+     * above its list, and numbers the server could not look up, because a removed contact's numbers are never read.
+     * `again`: the screen is looking up the number the filter holds, so the line never asks to type that one.
      */
-    unfinished: ({ left, more, unchecked }: Unfinished) => {
+    unfinished: ({ left, more, unchecked }: Unfinished, again = false) => {
       const filter = `ô lọc ${LABELS.ContactPhones.pref}`;
-      const others =
-        left > 0
-          ? `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số, chưa xoá.`
-          : more
-            ? `Vẫn còn ${contact} đã gỡ mang cùng số.`
-            : null;
-      const numbers = unchecked > 0 ? `Còn ${unchecked} số của người này chưa tra.` : null;
       return [
-        ...(others ? [others, `Gõ số ấy vào ${filter} để xoá nốt.`] : []),
-        ...(numbers ? [numbers, `Gõ từng số vào ${filter} để kiểm.`] : []),
+        ...(left > 0
+          ? [
+              `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số, chưa xoá.`,
+              `${left > 1 ? "Các dòng ấy" : "Dòng ấy"} ở đầu danh sách; mở «…» để xoá tiếp.`,
+              ...(more ? [`Xoá xong, gõ lại số ấy vào ${filter} để tìm người còn lại.`] : []),
+            ]
+          : more
+            ? [
+                `Vẫn còn ${contact} đã gỡ mang cùng số.`,
+                ...(again ? [] : [`Gõ số ấy vào ${filter} để xoá nốt.`]),
+              ]
+            : []),
+        ...(unchecked > 0 ? [`Còn ${unchecked} số của người này chưa tra.`] : []),
+        ...(again ? [`Màn đang tra lại số ở ${filter}.`] : []),
+        ...(unchecked > 0
+          ? [
+              again
+                ? "Người này có số khác thì gõ từng số để kiểm."
+                : `Gõ từng số vào ${filter} để kiểm.`,
+            ]
+          : []),
       ].join(" ");
     },
     /** S4-r8: the box now shows the record as it was saved meanwhile; what the next press erases is read first. */
@@ -89,6 +102,8 @@ export const CONTACTS_COPY = {
       merged: (who: string) =>
         `${who} vừa gộp ${contact} này vào một ${contact} khác. Đóng hộp này rồi xoá ở ${contact} giữ lại.`,
     },
+    /** S4-r11 t5: the box was closed on a contact a colleague removed or merged meanwhile, and no number is in the filter. */
+    leftList: `Chưa xoá: ${contact} này vừa rời danh sách. Gõ số của người này vào ô lọc ${LABELS.ContactPhones.pref} để tìm lại.`,
     /** S4-r7 t8: the record of a removed contact, reached by its whole number, holds nothing to read or edit. */
     removedRecord: `Đã gỡ khỏi danh sách ${LABELS.Contact.pref}. Ở đây chỉ còn việc xoá tên và số theo yêu cầu.`,
     /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */

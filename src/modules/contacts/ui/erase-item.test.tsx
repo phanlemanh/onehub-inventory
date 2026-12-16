@@ -294,9 +294,11 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
   it("a removed contact someone else erased meanwhile leaves the screen with the dialog, and one line says why", async () => {
     const { first, door } = sample("company");
     const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01", version: 7 };
+    let lookups = 0;
     draw("TeamLead", {
       ...door,
-      lookup: async () => ({ kind: "removed", row: removed }),
+      // Asked again once the person is gone (S4-r11 t5), the server names nobody.
+      lookup: async () => (lookups++ === 0 ? { kind: "removed", row: removed } : { kind: "none" }),
       erase: async () => ({ kind: "refused", why: "erased" }),
     });
     const filter = (await screen.findByRole("textbox", {
@@ -313,7 +315,7 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     // S4-r9 t5: and what that erase left was told to someone else, so the line never sounds done.
     await waitFor(() =>
       expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: first.phoneCount })}`,
+        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: first.phoneCount }, true)}`,
       ]),
     );
     expect(document.body.textContent).not.toContain(removed.fullName);
@@ -749,7 +751,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
 
   // S4-r10 t4 (0056 L2): the day a request came in is kept for good with the erase, so a day the team lead changed must
   // not fall back to today because the answer was «erased already» and not a success.
-  it("the day changed in a box answered «erased already» goes on to the next contact, on the screen and in its erase", async () => {
+  it("the day changed in a box whose person was gone already goes on to the next contact, on the screen and in its request", async () => {
     const [b, c] = [item("old-1"), item("old-2", { version: 6 })];
     const sent = world([item("a")], [b, c], {
       a: () => [200, { version: 2, left: [b, c] }],
@@ -776,8 +778,8 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     ]);
   });
 
-  // Typed, erased, the answer lost: the number to look up again is the very one just typed, so the line says «số» and
-  // never «số khác».
+  // Typed, erased, the answer lost: the number to look up again is the very one just typed, so the count says «số» and
+  // never «số khác», and the screen looks it up by itself (S4-r11 t5).
   it("a person with one number, erased by someone else: the line does not call that number another one", async () => {
     world([item("khac", { phoneTail: "022" })], [item("old-1")], {
       "old-1": () => [409, { error: "erased" }],
@@ -786,7 +788,96 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() => expect(said()).toHaveLength(1));
-    expect(said()[0]).toContain("Còn 1 số của người này chưa tra.");
+    expect(said()[0]).toContain("Còn 1 số của người này chưa tra. Màn đang tra lại số ở ô lọc");
+  });
+
+  // S4-r11 t4 (the ledger row leave-unsaved-asks): the day is typed input, so leaving the box with another one asks.
+  it.each(["Thôi", "Esc"] as const)(
+    "a day changed and not sent: «%s» asks before it is dropped, staying keeps it, and dropping it sends nothing",
+    async (way) => {
+      const sent = world([item("a")], [], {});
+      await choose("[Tên] a");
+      const box = await boxOf("[Tên] a");
+      const day = () => within(box).getByLabelText(WORDS.requestedOn!) as HTMLInputElement;
+      const leave = () =>
+        act(async () => {
+          if (way === "Esc") fireEvent.keyDown(day(), { key: "Escape" });
+          else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+        });
+      const question = () => document.querySelector<HTMLElement>('[data-slot="discard-changes"]');
+      const answer = async (word: string) => {
+        await waitFor(() => expect(question()).not.toBeNull());
+        await act(async () => {
+          fireEvent.click(within(question()!).getByRole("button", { name: word }));
+        });
+      };
+      fireEvent.change(day(), { target: { value: "2026-12-01" } });
+      await leave();
+      await answer(FRAME_COPY.discard.stay);
+      await waitFor(() => expect(question()).toBeNull());
+      expect(day().value).toBe("2026-12-01");
+      await leave();
+      await answer(FRAME_COPY.discard.discard);
+      await waitFor(() => expect(box.isConnected).toBe(false));
+      expect(erases(sent)).toEqual([]);
+      expect(said()).toEqual([]);
+    },
+  );
+
+  it("what an erase left stays when another number is typed, and comes first", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world([item("a")], [b, c], { a: () => [200, { version: 2, left: [c] }] });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-2", "Thôi");
+    const filter = await screen.findByRole("textbox", { name: `Lọc cột ${WORDS.phones}` });
+    await act(async () => {
+      fireEvent.change(filter, { target: { value: NUMBER } });
+    });
+    // The lookup finds «old-1», which no answer named; «old-2» stays beside it.
+    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2));
+    const drawn = [...document.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
+    expect(drawn.some((t) => t.includes("[Tên] old-1"))).toBe(true);
+    expect(drawn.some((t) => t.includes("[Tên] old-2"))).toBe(true);
+  });
+
+  it("stopped and opened again, the numbers nobody looked up are still said", async () => {
+    const [b, c] = [item("old-1", { phoneCount: 3 }), item("old-2")];
+    world([item("a")], [b, c], {
+      a: () => [200, { version: 2, left: [b, c] }],
+      "old-1": () => [200, { version: 2, unchecked: 3 }],
+      "old-2": () => [200, { version: 2 }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await pressIn("[Tên] old-2", "Thôi");
+    await choose("[Tên] old-2");
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    // Of the three, one led to «old-1» and was looked up with «a».
+    await waitFor(() =>
+      expect(said().at(-1)).toBe(
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+      ),
+    );
+    expect(said()).not.toContain(DONE);
+  });
+
+  // S4-r11 t5: an erase left two contacts to do; a command on someone else, who was gone already, is not about them.
+  it("rows an erase left to do stay when another command hears that its own person was gone already", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world([item("a"), item("x")], [b, c], {
+      a: () => [200, { version: 2, left: [b, c] }],
+      x: () => [409, { error: "erased" }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", "Thôi");
+    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2));
+    await choose("[Tên] x");
+    await pressIn("[Tên] x", WORDS.erase!);
+    await waitFor(() => expect(said()).toHaveLength(2));
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
   });
 
   it("a lost answer half way: the ones still waiting are opened, and at the end the unread numbers are said", async () => {
@@ -819,7 +910,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() =>
       expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 }, true)}`,
       ]),
     );
   });

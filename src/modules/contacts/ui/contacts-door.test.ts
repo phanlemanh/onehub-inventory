@@ -1,7 +1,7 @@
 // Row 13a (lien-he-tren-luoi): the browser door over /api/v1/contacts with a stand-in fetch. It keeps the list the
 // page read and every answer of a write; refusals become the screen's refusals; a typed number travels in a POST body
 // only, never in an address or the browser's storage; offline nothing is sent.
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContactListItem } from "../contacts";
 
@@ -47,7 +47,36 @@ function fakeFetch(answer: (s: Sent) => { status: number; body?: unknown }) {
 
 const units = (id: string) => `unit-${id}`;
 
+/** A browser store of the test's own: this file runs without a page, which has none (S4-r11 t7). */
+function emptyStore() {
+  const held = new Map<string, string>();
+  return {
+    setItem: (k: string, v: string) => void held.set(k, String(v)),
+    getItem: (k: string) => held.get(k) ?? null,
+    removeItem: (k: string) => void held.delete(k),
+    text: () => [...held].flat().join(" "),
+  };
+}
+beforeEach(() => {
+  vi.stubGlobal("localStorage", emptyStore());
+  vi.stubGlobal("sessionStorage", emptyStore());
+  return () => vi.unstubAllGlobals();
+});
+/** Everything the browser's two stores hold, keys and values. */
+const stored = () =>
+  [globalThis.localStorage, globalThis.sessionStorage]
+    .map((s) => (s as unknown as ReturnType<typeof emptyStore>).text())
+    .join("");
+
 describe("httpContactsDoor", () => {
+  it("control: a number kept in either browser store is seen by the two checks on storage below", () => {
+    globalThis.localStorage.setItem("k", "0900000012");
+    expect(stored()).toContain("0900000012");
+    globalThis.localStorage.removeItem("k");
+    globalThis.sessionStorage.setItem("0900000012", "");
+    expect(stored()).toContain("0900000012");
+  });
+
   it("starts from the page's list, names the units of the listings a contact owns", () => {
     const door = httpContactsDoor([item("a", { ownerListings: ["l1", "l2"] })], units, {
       fetch: fakeFetch(() => ({ status: 200 })).f,
@@ -63,9 +92,7 @@ describe("httpContactsDoor", () => {
       { url: "/api/v1/contacts/lookup", method: "POST", body: { phone: "0900000012" } },
     ]);
     expect(globalThis.location?.href ?? "").not.toContain("900000012");
-    for (const store of [globalThis.localStorage, globalThis.sessionStorage].filter(Boolean))
-      for (let i = 0; i < store.length; i += 1)
-        expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
+    expect(stored()).toBe("");
   });
 
   it("whole number: an unknown number is no match; a lookup that failed says why, never no match (S4-r8 t6)", async () => {
@@ -245,9 +272,7 @@ describe("httpContactsDoor · erase (row 18b)", () => {
         body: { version: 1, requestedOn: "2026-12-13", phone: "0900000012" },
       },
     ]);
-    for (const store of [globalThis.localStorage, globalThis.sessionStorage].filter(Boolean))
-      for (let i = 0; i < store.length; i += 1)
-        expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
+    expect(stored()).toBe("");
   });
 
   it("refusals: a save meanwhile names who saved, an erased contact, a refusal; offline sends nothing", async () => {

@@ -1934,7 +1934,7 @@ describe("xoá tên và số", () => {
     const rowOf = (id: string) => ({ id }) as unknown as ContactRow;
     let step: EraseStep = firstStep(
       rowOf(first),
-      typed === undefined ? null : { typed, rows: [rowOf(first)] },
+      typed === undefined ? [] : [{ typed, rows: [rowOf(first)], found: true }],
     );
     for (let erased = 1; ; erased += 1) {
       const answer = await eraseOk(
