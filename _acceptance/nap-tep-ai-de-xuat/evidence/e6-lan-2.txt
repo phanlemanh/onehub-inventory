@@ -20,7 +20,8 @@ So với lần 1 (586/617 cột, 89%, 9 sai): sai còn 6, nhưng đúng ít hơn
 
 Tiền: 139055 token vào, 23075 token ra, khoảng 1.02 USD theo cùng giá của lần 1.
 
-Còn phải làm: sau khi gộp main, so 55 lời gọi với bản gốc của mã này (sha256 1afa024339ace945…). Khác một chữ thì kết quả này không dùng được.
+Bản được chấm ở vòng 11 chính là bản đã đo: từ 78bcdd5d1 chỉ hồ sơ đổi, nhánh không thiếu commit nào của main 83c534241 (sổ dòng 116).
+Nếu sau này phải gộp main thì so 55 lời gọi với bản gốc của mã này (sha256 1afa024339ace945…); khác một chữ thì kết quả này không dùng được.
 
 == nhật ký nguyên văn
 commit 49aaa141c9ff0d897491659100d9153fbb0d48a5 · 2026-12-16T10:44:58Z
