@@ -736,22 +736,23 @@ export function ListingRecordFull({
       slot="listings-of-unit"
       title={RECORD_COPY.listingsOfUnit(labels.listingsOfUnit, labels.unit, data.listings.length)}
     >
-      <ul className="flex flex-col gap-1">
+      <ul className="@container/listings flex flex-col gap-1">
         {data.listings.map((l) => (
-          // (D) The listing in view says so, with no ground; the others read as links. From 414 px each listing is one
-          // line, its price and day whole (row VP10-3, h-103: at 360 the three parts need 374 px of 328); under 414 px
-          // it takes two even lines: its number and status, then its price and day.
+          // (D) The listing in view says so, with no ground; the others read as links. The line count follows the list's
+          // own width, never the screen's: the record is narrower floating at 1024 than whole on a 414 px phone. From
+          // 376 px each listing is one line; under it two even lines, its number and status, then its price and day.
+          // Letters wider than planned move the price and day, in one piece, to the line below: they are never cut.
           <li
             key={l.id}
             data-listing-id={l.id}
-            className="flex items-center gap-x-2 gap-y-0.5 max-[414px]:flex-wrap"
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
           >
-            <span className="flex shrink-0 items-center gap-2 max-[414px]:w-full max-[414px]:justify-between">
+            <span className="flex shrink-0 items-center gap-2 @max-[376px]/listings:w-full @max-[376px]/listings:justify-between">
               {l.id === picked.id ? (
                 <span
                   aria-current="true"
                   data-slot="listing-in-view"
-                  className="inline-flex h-7 items-center px-2.5 text-sm font-medium"
+                  className="inline-flex h-7 items-center pl-2.5 text-sm font-medium"
                 >
                   {RECORD_COPY.listingInView(l.number)}
                 </span>
@@ -768,11 +769,11 @@ export function ListingRecordFull({
               )}
               <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
             </span>
-            {/* The day reads dd/mm/yy; its hint keeps the whole day. Still cut short on a line narrower than planned. */}
+            {/* The day reads dd/mm/yy; its hint keeps the whole day. */}
             <span
               data-slot="listing-price-day"
               title={`${formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · ${l.createdOn}`}
-              className="ml-auto min-w-0 truncate text-sm text-muted-foreground tabular-nums max-[414px]:ml-0 max-[414px]:px-2.5"
+              className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-[376px]/listings:ml-0 @max-[376px]/listings:px-2.5"
             >
               {formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} ·{" "}
               {shortDay(l.createdOn)}

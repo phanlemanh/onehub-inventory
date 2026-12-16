@@ -1,0 +1,159 @@
+make e2e on the change, Mac mini, 2026-12-15 18:41 to 19:10. Passed and skipped lines and server output left out.
+derived files: wrote design/component-registry.json from the source
+derived files: wrote design/screens.yaml from design/screens
+derived files: wrote design/intake.yaml from design/intake
+npm run test:e2e
+> onehub-inventory@0.1.0 test:e2e
+> playwright test
+lam-nong: 19 trang, 45 api, 22.2s, 0 khong lam nong duoc
+bo qua: proto — dev
+bo qua: proto-can-cu-tra-gia — dev
+bo qua: proto-ghi-cuoc-goi — dev
+bo qua: proto-permitted-actions — dev
+Vai × Màn: | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+Vai × Màn: | admin-log | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | appearance | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | company-layer | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | contacts | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | handover | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | inventory | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | members | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | my-companies | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | nhap-tep | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | not-found | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | profile | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | roles | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sent | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sign-in | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | today | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+ham cpu: 4 (ban cham, kho 1440)
+Running 4900 tests using 6 workers
+inventory 360: listing cards, no columns
+bo qua: proto — dev
+bo qua: proto-can-cu-tra-gia — dev
+bo qua: proto-ghi-cuoc-goi — dev
+bo qua: proto-permitted-actions — dev
+Vai × Màn: | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+Vai × Màn: | admin-log | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | appearance | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | company-layer | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | contacts | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | handover | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | inventory | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | members | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | my-companies | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | nhap-tep | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | not-found | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | profile | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | roles | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sent | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sign-in | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | today | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+ham cpu: 4 (ban cham, kho 1440)
+  ✘   847 [414] › tests/e2e/anh-can.spec.ts:158:3 › E12 · sizes and hit areas › unit 1202 on /inventory: the cover first, three columns, «…» and the head button big enough, «Bìa» apart (3.0s)
+inventory 414: listing cards, no columns
+bo qua: proto — dev
+bo qua: proto-can-cu-tra-gia — dev
+bo qua: proto-ghi-cuoc-goi — dev
+bo qua: proto-permitted-actions — dev
+Vai × Màn: | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+Vai × Màn: | admin-log | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | appearance | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | company-layer | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | contacts | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | handover | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | inventory | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | members | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | my-companies | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | nhap-tep | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | not-found | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | profile | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | roles | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sent | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sign-in | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | today | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+ham cpu: 4 (ban cham, kho 1440)
+visible columns 1024 closed=4 open=2
+inventory 1024: 4/13 data columns in view
+bo qua: proto — dev
+bo qua: proto-can-cu-tra-gia — dev
+bo qua: proto-ghi-cuoc-goi — dev
+bo qua: proto-permitted-actions — dev
+Vai × Màn: | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+Vai × Màn: | admin-log | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | appearance | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | company-layer | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | contacts | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | handover | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | inventory | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | members | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | my-companies | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | nhap-tep | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | not-found | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | profile | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | roles | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sent | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sign-in | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | today | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+ham cpu: 4 (ban cham, kho 1440)
+AC-2 colour comparisons made: 32 of 32 (16 surfaces × 2 themes, each against the grid)
+visible columns 1440 closed=8 open=4
+inventory 1440, second column folded: 9/13 data columns in view
+inventory 1440, second column open: 8/13 data columns in view
+inventory 1440: 8/13 data columns in view
+bo qua: proto — dev
+bo qua: proto-can-cu-tra-gia — dev
+bo qua: proto-ghi-cuoc-goi — dev
+bo qua: proto-permitted-actions — dev
+Vai × Màn: | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+Vai × Màn: | admin-log | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | appearance | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | company-layer | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | contacts | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | handover | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | inventory | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | members | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | my-companies | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | nhap-tep | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | not-found | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | profile | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | roles | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sent | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | sign-in | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+Vai × Màn: | today | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền | chờ bảng quyền |
+ham cpu: 4 (ban cham, kho 1440)
+  1) [414] › tests/e2e/anh-can.spec.ts:158:3 › E12 · sizes and hit areas › unit 1202 on /inventory: the cover first, three columns, «…» and the head button big enough, «Bìa» apart
+    Error: expect(locator).toBeEnabled() failed
+    Locator: locator('[data-slot="phone-filter-button"]')
+    Expected: enabled
+    Error: strict mode violation: locator('[data-slot="phone-filter-button"]') resolved to 2 elements:
+        1) <button tabindex="0" type="button" aria-label="Lọc" id="base-ui-_r_7_" aria-pressed="false" data-slot="phone-filter-button" data-base-ui-tooltip-trigger="" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disab…>…</button> aka getByRole('button', { name: 'Lọc' })
+        2) <button tabindex="0" type="button" aria-label="Lọc" aria-pressed="false" data-slot="phone-filter-button" data-base-ui-tooltip-trigger="" id="base-ui-_R_1thnfrb5esndqeitmlb_" class="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer…>…</button> aka locator('#base-ui-_R_1thnfrb5esndqeitmlb_')
+    Call log:
+       at phone-list.ts:57
+      55 | export async function regionHydrated(page: Page): Promise<void> {
+      56 |   if (isPhone(page)) {
+    > 57 |     await expect(page.locator('[data-slot="phone-filter-button"]')).toBeEnabled();
+         |                                                                     ^
+      58 |     await page.waitForLoadState("networkidle");
+      59 |     return;
+      60 |   }
+        at regionHydrated (~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/phone-list.ts:57:69)
+        at openRecord (~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/anh-can.spec.ts:44:9)
+        at ~/dev/worktrees.noindex/sua-tin-rao-1024/tests/e2e/anh-can.spec.ts:193:5
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-59826/anh-can-E12-·-sizes-and-hi-de955-tton-big-enough-«Bìa»-apart-414/error-context.md
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-59826/anh-can-E12-·-sizes-and-hi-de955-tton-big-enough-«Bìa»-apart-414/trace.zip
+    Usage:
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-59826/anh-can-E12-·-sizes-and-hi-de955-tton-big-enough-«Bìa»-apart-414/trace.zip
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+  Slow test file: [1440] › tools/e2e_templates/suite.ts (13.2m)
+  Slow test file: [1024] › tools/e2e_templates/suite.ts (5.3m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [414] › tests/e2e/anh-can.spec.ts:158:3 › E12 · sizes and hit areas › unit 1202 on /inventory: the cover first, three columns, «…» and the head button big enough, «Bìa» apart
+  2568 skipped
+  2331 passed (29.3m)
+gac-hydration: 0 canh bao
+gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+make: *** [e2e] Error 1
