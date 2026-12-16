@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-16
 design_doc: docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md
@@ -84,3 +84,10 @@ hôm nay; cửa `suggest` dùng chính hành động ấy.
 - Vùng mã của hàng (G cho phép 14/12): `src/modules/imports/**`, `src/app/(app)/nhap-tep/**`, `src/app/api/v1/imports/**`, `src/ai/**`, `evals/**`, `tests/db/nhap-excel.db.test.ts`, thêm `design/screens/` của màn nhap-tep, `wiki/entities/import-template.md`, `wiki/decisions/0082-*`, `ontology/labels.yaml` (chỉ thêm mục), `architecture/modules.yaml` (chỉ mô tả `imports`, gộp sau #306 và #315). Không chạm `_acceptance/nhap-excel/` — hồ sơ đã ký.
 - Trùng tệp: PR #310 (`column-mapping.tsx`, `import-wizard.tsx`, `copy.ts`, `mark.ts`) — mã của hàng bắt đầu sau khi #310 vào `main`.
 - Hỏi chờ chủ kho ở Cổng Phạm vi: Hỏi-1 ngưỡng; Hỏi-2 «hỗ trợ người dùng» ở lát này; Hỏi-3 cột hoà; Hỏi-4 đề xuất trường chuẩn cho cột sắp thành trường riêng; Hỏi-5 nguồn đường nền (CI của main ở fbc8067d, hay hoãn tới lượt khe phụ); Hỏi-6 (khó đảo) đúng những gì gửi cho Claude theo AC-2.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-17:
+  - Trần 20 trường (AC-4): máy đếm một cột hai lần vào trần 20 trường riêng nên bỏ cả vài đề xuất đúng khi chưa tới trần; giá trị vẫn vào đủ; sửa trong hàng NT-K trước khi bật AI.
+  - Ngoài-2: Đường triển khai chưa đưa khoá AI vào máy chủ, nên lên bản thử và bản chính thức xong thì AI vẫn chưa chạy; người dùng nạp tệp bằng ba tầng như cũ.
+  - Ngoài-3: Một bài kiểm về tên trường trùng xanh nhờ trần 20 trường chứ không nhờ luật tên trùng; luật ấy được kiểm ở bài khác.
+  - Ngoài-5: Bài thử tên trường ngẫu nhiên so với bản chép tay của ràng buộc cơ sở dữ liệu, nên hai bên lệch nhau thì bài vẫn xanh.
+  - Ngoài-7: Bài trình duyệt về lúc AI lỗi có thể xanh dù một dải báo hiện trễ một nhịp.
+  - Ngoài-8: Một bài kiểm nhìn thứ tự chữ trong mã thay vì chạy thật; hành vi ấy được kiểm ở bài khác.
