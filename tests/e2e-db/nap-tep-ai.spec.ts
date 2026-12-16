@@ -2,14 +2,15 @@
 //   NAP_TEP_AI_GIA=evals/nap-tep-ai/gia-man.json DB_LANE=nte DB_PORT=5630 \
 //     npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-ai.spec.ts
 // The dev server reads the guess from the file NAP_TEP_AI_GIA names (src/modules/imports/suggest.ts, never in
-// production), so no call leaves the machine. Without the variable every case is skipped: the server would have no
-// guess to give. People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
+// production), so no call leaves the machine: that is the grading run (E7). Without the variable, as in `make ci-db`,
+// the browser answers the door itself with the same file, so both cases still run and no call reaches the server.
+// People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
 //   may doan       — the «Máy đoán» line on a value tie, on a header-hint question row and on a custom-field row, light
 //                    and dark, axe clean; the rows already drawn keep their place when the guess comes in; the guessed
 //                    press lowers «Còn N câu»; with NAP_TEP_AI_ANH=1 the pictures go to
 //                    _acceptance/nap-tep-ai-de-xuat/evidence/E7-*.png.
 //   cua loi        — the guess door answers with an error: the step is the one the three tiers draw, no notice.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -57,6 +58,9 @@ export const FILE = [
   'A1-02,"52,3",Tây,12000,,Đã có sổ',
   'B2-05,"38,7",Nam,18000,đang ở,Chờ sổ',
 ].join("\n");
+
+/** The guesses for that file, read by the server when NAP_TEP_AI_GIA names it and by this file otherwise. */
+const GUESSES = join(process.cwd(), "evals", "nap-tep-ai", "gia-man.json");
 
 let made: Promise<void> | null = null;
 /** The company of this file with one importer and the shared catalog; made once per run. */
@@ -144,7 +148,6 @@ const asks = async (step: Locator) =>
 test.describe.configure({ mode: "serial" });
 
 test.beforeEach(() => {
-  test.skip(!process.env["NAP_TEP_AI_GIA"], "the dev server needs NAP_TEP_AI_GIA to give a guess");
   const width = test.info().project.name;
   test.skip(
     !["1024", "1440"].includes(width),
@@ -163,7 +166,8 @@ test("may doan: the guess line on a tie row and a custom row, light and dark, th
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/api/v1/imports/suggest", async (route) => {
     await held;
-    await route.continue();
+    if (process.env["NAP_TEP_AI_GIA"]) return route.continue();
+    await route.fulfill({ json: { suggestions: JSON.parse(readFileSync(GUESSES, "utf8")) } });
   });
   const step = await columnStep(page);
   const marks = step.locator('[data-source="may-doan"]');
