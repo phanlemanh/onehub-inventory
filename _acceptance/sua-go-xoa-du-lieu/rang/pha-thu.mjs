@@ -17,6 +17,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
@@ -160,7 +161,7 @@ export const PAIRS = [
       "      </p>\n",
     thanh: "",
     nhom: "E1",
-    ghim: "xoá tên và số: last and red in a team lead's «…»",
+    ghim: "that it cannot be undone, and the call-notes reminder",
   },
   // E1 (S4-r6 t11): the contact's row is deleted instead of emptied. The grant lets the delete run, so what goes red is
   // the row that is gone and not a refused command.
@@ -288,7 +289,7 @@ export const PAIRS = [
     tu: "step.more || (rest?.more ?? false)",
     thanh: "(rest?.more ?? false)",
     nhom: "E1",
-    ghim: "a server that stopped at its limit",
+    ghim: "a server that stopped at its limit: the last one named goes",
   },
   // E1 (S4-r7 t6): a contact removed while the dialog was open is said to be saved, not removed.
   {
@@ -589,7 +590,8 @@ function chay({ nhom, lenh }) {
     child.stderr.on("data", (d) => (out += d));
     child.on("close", (status) => {
       child = null;
-      done({ status, out });
+      // A reporter that prints in colour puts codes inside a test's name, and no pin with « > » matches then.
+      done({ status, out: stripVTControlCharacters(out) });
     });
   });
 }

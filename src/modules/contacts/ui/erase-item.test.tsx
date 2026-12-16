@@ -608,7 +608,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
 
   // The supervisor's reading of 16/12: the browser never holds the number of a contact in use, so the erases after the
   // first cannot look again, and a server that stopped at its limit must be believed to the end.
-  it("a server that stopped at its limit: the last one named is erased and the screen still does not say «done»", async () => {
+  it("a server that stopped at its limit: the last one named goes and the screen still does not say «done»", async () => {
     const b = item("old-1");
     const sent = world([item("a")], [b], {
       a: () => [200, { version: 2, left: [b], more: true }],
