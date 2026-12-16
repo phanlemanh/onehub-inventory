@@ -31,7 +31,7 @@ nha_khoa_vdb() {
 
 case "${1:-}" in
   E1) vt tests/nap-tep-ai-de-xuat.test.ts tests/nap-tep-ai-cho-qua.test.ts tests/nap-tep-ai-cach-dem.test.ts \
-    tests/nap-tep-ai-tra-loi.test.ts tests/nap-tep-ai-luot-do.test.ts ;;
+    tests/nap-tep-ai-tra-loi.test.ts tests/nap-tep-ai-luot-do.test.ts tests/nap-tep-ai-cot-day.test.ts ;;
   E14) vt tests/nap-tep-doan-theo-so.test.ts tests/nhap-tep-ghep-cot.test.ts tests/nhap-tep-ghep-cot-dap-an.test.ts ;;
   E2) vt tests/nap-tep-ai-ro-ri.test.ts ;;
   E3) vt tests/nap-tep-ai-man.test.tsx tests/nhap-tep-ghep-cot-man.test.tsx tests/nhap-excel-man.test.tsx ;;

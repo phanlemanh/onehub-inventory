@@ -17,6 +17,7 @@ import {
 
 import { type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
 import { FIELD_MEANINGS } from "./field-meanings";
+import { wordsIn } from "./guess";
 import { isPersonHeader, redactCell } from "./redact";
 import { headerToSend, isHeaderRowSure, valuesToSend } from "./send-rule";
 import { ASK_WHYS, type SuggestedMeaning, type Suggestion } from "./suggestion";
@@ -88,15 +89,30 @@ function sameAsOutcome(meaning: SuggestedMeaning, column: ColumnMatch): boolean 
   );
 }
 
+/** Words that name the building itself, folded: a header that holds one may be the building, whatever else it says. */
+const BUILDING_WORDS = ["toa", "block", "tower", "building"] as const;
+
+/**
+ * Whether a header names a row of houses («dãy») and no building. The catalog keeps such a row at the building level, so
+ * Claude, told so, offers it; but the owner keeps that column of a file a field of the company's own (Hỏi-2 of
+ * _acceptance/nap-tep-ghep-cot-theo-chuan, ledger line d-20261211T124623Z-21) until a row of the roadmap moves it.
+ */
+function isHouseRowHeader(header: string): boolean {
+  const words = wordsIn(header);
+  return words.includes(" day ") && !BUILDING_WORDS.some((w) => words.includes(` ${w} `));
+}
+
 function standardOf(
   raw: string,
-  index: number,
+  column: ColumnMatch,
   columns: readonly ColumnMatch[],
   keptStandards: readonly string[],
 ): SuggestedMeaning | null {
   if (!isSuggestable(raw) || keptStandards.includes(raw)) return null;
+  if (raw === "Unit.buildingName" && isHouseRowHeader(column.header)) return null;
   const held = columns.some(
-    (c) => c.index !== index && c.target && "standard" in c.target && c.target.standard === raw,
+    (c) =>
+      c.index !== column.index && c.target && "standard" in c.target && c.target.standard === raw,
   );
   return held ? null : { standard: raw };
 }
@@ -128,7 +144,7 @@ function customOf(
 
 /**
  * Only the suggestions inside the closed list and the custom field rules survive (AC-4): an index that was asked, a
- * standard field no other column holds and no earlier guess took, a custom field the company layer would accept, a
+ * standard field no other column holds and no earlier guess took (never the building for a row of houses), a custom field the company layer would accept, a
  * reason that says something (masked by the redaction rule and cut to REASON_LENGTH, since the screen draws it), and
  * never a guess that only repeats what the three tiers reached.
  */
@@ -144,7 +160,7 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
       continue;
     const meaning =
       "standard" in r.meaning
-        ? standardOf(r.meaning.standard, r.index, ctx.columns, keptStandards)
+        ? standardOf(r.meaning.standard, column, ctx.columns, keptStandards)
         : "custom" in r.meaning
           ? customOf(r.meaning.custom, r.index, ctx, keptNames)
           : null;

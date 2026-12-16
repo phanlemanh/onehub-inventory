@@ -56,7 +56,7 @@ const isReal = (a: Asked) => a.columns.some((c) => c.header === "mã dãy");
 
 it("(b13) a miss of the first real file shape ends the run after that one call, as red", async () => {
   const { asked, said, status } = await paidRun(() => [
-    { index: 2, meaning: { standard: "Unit.buildingName" }, reason: "Là toà." },
+    { index: 17, meaning: { standard: "Listing.financing" }, reason: "Là khoản vay." },
   ]);
   expect(asked.map(isReal)).toEqual([true]);
   expect(said).toContain("below threshold: dạng tệp thật 17/19 cột đúng, 1 câu");

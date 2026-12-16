@@ -428,20 +428,6 @@ describe("the system words", () => {
     const { "Unit.floor": _gone, ...rest } = FIELD_MEANINGS;
     expect(withoutMeaning(meaningSystem(rest))).toEqual(["field without a meaning: Unit.floor"]);
   });
-  it("(b10) keep a row of houses out of the building, as the signed key of the first real file does", () => {
-    // Hỏi-2 of nap-tep-ghep-cot-theo-chuan: a «dãy» column of an import is a field of the company's own.
-    const real = JSON.parse(
-      readFileSync(
-        join(ROOT, "tests", "fixtures", "nhap-excel", "ghep-cot", "dap-an.json"),
-        "utf8",
-      ),
-    ) as Record<string, { columns: FileKey }>;
-    expect(real["dang-that.xlsx"]!.columns["2"]).toBe("new:single_select");
-    const [is, isNot, ...more] = FIELD_MEANINGS["Unit.buildingName"].split(". ");
-    expect(is).not.toMatch(/dãy/i);
-    expect(isNot).toMatch(/dãy.*KHÔNG phải toà: đó là trường riêng$/i);
-    expect(more).toEqual([]);
-  });
   it("(b10) are the same for two different files", async () => {
     const systems: string[] = [];
     for (const file of ["cot-ghi-chu.csv", "o-kieu-lenh.csv"]) {

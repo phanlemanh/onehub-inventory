@@ -19,6 +19,56 @@ no early stop: exit 1
 refusal keeps no tokens: exit 1
      FAIL  tests/nap-tep-ai-tra-loi.test.ts > an answer that cannot be read (b11) > a refusal that carries text gives no guess and is logged as «refused», with nothing of the answer
     AssertionError: expected [ +0, +0 ] to deeply equal [ 120, 30 ]
-exception for dãy gone: exit 1
-     FAIL  tests/nap-tep-ai-cho-qua.test.ts > the system words > (b10) keep a row of houses out of the building, as the signed key of the first real file does
-    AssertionError: expected 'Tên dự án, khu đô thị hay phân khu KH…' to match /dãy.*KHÔNG phải toà: đó là trường ri…/i
+rule for the dãy column gone: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «DÃY» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Day» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «mã dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Mã Dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «MA DAY» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «tên dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy nhà» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy số» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «ma_day» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Khu/Dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy thấp tầng» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > « Dãy  » is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy» is not offered as the building
+    AssertionError: expected [ [ +0, …(1) ] ] to deeply equal []
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > leaves the building free for the column that is one
+    AssertionError: expected [ [ +0, …(1) ] ] to deeply equal [ [ 1, …(1) ] ]
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > the files of E6 with such a column, when the model calls it a building > a-11.csv: the column stays as the three tiers left it, which its key takes
+    AssertionError: expected [ 1, 7, …(1) ] to deeply equal [ +0, 8, [] ]
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > the files of E6 with such a column, when the model calls it a building > c-04.csv: the column stays as the three tiers left it, which its key takes
+    AssertionError: expected [ 1, 6, …(1) ] to deeply equal [ +0, 7, [] ]
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > the files of E6 with such a column, when the model calls it a building > dang-that.xlsx: the two wrong answers of the first paid run leave 18 of 19 columns right
+    AssertionError: expected [ 17, +0, …(1) ] to deeply equal [ 18, +0, [] ]
+rule widened to a building column: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Toà/Dãy» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Dãy / Tòa» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «TOA - DAY» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Block (dãy)» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Dãy/Tower» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Building or day» is still offered as the building
+    AssertionError: expected [] to deeply equal [ [ +0, …(1) ] ]
+rule widened to every building guess: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Khu» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Ngày» is still offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Holiday» is still offered as the building
+    AssertionError: expected [] to deeply equal [ [ +0, …(1) ] ]
+rule drops every standard field of the column: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > keeps every other guess of that column
+    AssertionError: Unit.livingArea: expected [] to deeply equal [ [ +0, …(1) ] ]
+name read without whole words: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > control: «Holiday» is still offered as the building
+    AssertionError: expected [] to deeply equal [ [ +0, …(1) ] ]
+name read with its marks: exit 1
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Day» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «MA DAY» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «ma_day» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Khu/Dãy» is not offered as the building
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > a column named for a row of houses > «Dãy» is not offered as the building
+    AssertionError: expected [ [ +0, …(1) ] ] to deeply equal []
+     FAIL  tests/nap-tep-ai-cot-day.test.ts > the files of E6 with such a column, when the model calls it a building > a-11.csv: the column stays as the three tiers left it, which its key takes
+    AssertionError: expected [ 1, 7, …(1) ] to deeply equal [ +0, 8, [] ]

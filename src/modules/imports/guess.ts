@@ -106,7 +106,7 @@ export const HEADER_HINTS: readonly { words: string; target: StandardTarget }[] 
 ];
 
 /** A header's folded words with a space at both ends, so a word is looked up whole («m²» reads «m2»). */
-const wordsIn = (header: string): string =>
+export const wordsIn = (header: string): string =>
   ` ${fold(header.replaceAll("²", "2"))
     .replace(/[^a-z0-9]+/g, " ")
     .trim()} `;

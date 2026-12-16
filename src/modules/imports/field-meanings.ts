@@ -4,11 +4,8 @@
 import type { StandardTarget } from "./targets";
 
 export const FIELD_MEANINGS: Record<Exclude<StandardTarget, "unitCode">, string> = {
-  // The glossary puts a low-rise row (dãy) at the building level of the shared CATALOG. A «dãy» column of an imported
-  // file is another matter: the owner keeps it a field of the company's own (Hỏi-2 of nap-tep-ghep-cot-theo-chuan), and
-  // row NT-G leaves moving it to the standard field for later. The row that does so changes these words with it.
   "Unit.buildingName":
-    "toà hay block nằm trong một dự án. Tên dự án, khu đô thị, phân khu, dãy hay mã dãy KHÔNG phải toà: đó là trường riêng",
+    "toà, dãy hay block nằm trong một dự án. Tên dự án, khu đô thị hay phân khu KHÔNG phải toà: đó là trường riêng",
   "Unit.livingArea": "diện tích của căn hay lô, m2",
   "Unit.bedroomsTotal": "số phòng ngủ",
   "Unit.directionFaces": "hướng của căn: Đông, Tây, Nam, Bắc",
