@@ -105,6 +105,7 @@ export const GRID_COPY = {
   trial: {
     display: "Hiển thị",
     look: "Cách xem bảng",
+    resetWidths: "Trả bề rộng cột về mặc định",
     clearAll: "Xoá tất cả",
     showRows: (count: number) => `Xem ${count} căn`,
   },

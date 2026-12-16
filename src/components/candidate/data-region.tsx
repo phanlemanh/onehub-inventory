@@ -89,6 +89,8 @@ import {
   type GridView,
   type SortBy,
 } from "./grid-view";
+import { ColumnResizeHandle, RESIZE_LINE_SLOT } from "./column-resize-handle";
+import { useColumnSizes } from "./column-sizes";
 import { emptyMissingCells } from "./paste-block";
 import { PhoneList, type RegionPhoneList } from "./phone-list";
 import { usePhoneLayout } from "./use-phone-layout";
@@ -222,6 +224,13 @@ const GRID_EDGE_CLASS =
 const GRID_EDGE_STYLE = { "--data-grid-scrollbar-size": "0.75rem" } as CSSProperties;
 /** TRIAL: what the code's link takes beside its words, in characters. */
 const CODE_ROOM_CH = 2;
+/** TRIAL: the widest a person may drag a column, so one column never takes the whole grid. */
+const COLUMN_MAX_PX = 640;
+/**
+ * TRIAL: how much of the grid one frozen column may be dragged to. A frozen column does not scroll, so one wider than
+ * the grid would cover every other column and take its own edge, the only way back, out of reach.
+ */
+const FROZEN_COLUMN_SHARE = 0.35;
 const REGION_HEIGHTS = {
   // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
   // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
@@ -1287,10 +1296,30 @@ export function DataRegion({
     groupColumn,
   ]);
 
+  // TRIAL (owner, 2026-12-16): a person drags a column's edge, as on a sheet; a double click gives its own width back.
+  const resizable = arrangement !== undefined;
+  const [columnSizes, setColumnSizes] = useColumnSizes();
+  const dragged = resizable ? columnSizes : undefined;
+  const columnMaxPx = useCallback(
+    (i: number): number =>
+      i < FROZEN_COLUMNS && widthCh !== null
+        ? Math.min(
+            COLUMN_MAX_PX,
+            Math.max((widths[i] ?? 0) * chPx, widthCh * baseChPx * FROZEN_COLUMN_SHARE),
+          )
+        : COLUMN_MAX_PX,
+    [widths, widthCh, baseChPx, chPx],
+  );
+
   // On a narrow region with row actions the two pinned sides would cover each other (a phone): only the row numbers and
   // the first column stay frozen there (below), and that first column is held to the rest of the frozen share.
   const pinnedCh =
-    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
+    rowNumberCh +
+    widths.slice(0, FROZEN_COLUMNS).reduce((sum, w, i) => {
+      const px = dragged?.[columns[i]?.field ?? ""];
+      return sum + (px === undefined ? w : Math.min(px, columnMaxPx(i)) / chPx);
+    }, 0) +
+    ROW_ACTIONS_CH;
   const pinnedTooWide =
     rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
   const firstCapCh =
@@ -1329,11 +1358,12 @@ export function DataRegion({
                   column={tableColumn}
                   options={options.get(column.field) ?? []}
                 />
+                {resizable ? <ColumnResizeHandle columnId={column.field} /> : null}
               </div>
             ),
           }).header,
       ),
-    [columns, options, lockFirstColumn],
+    [columns, options, lockFirstColumn, resizable],
   );
 
   const recordAddress = record?.address;
@@ -1520,6 +1550,12 @@ export function DataRegion({
               ? Math.min(widths[index] ?? column.widthCh, firstCapCh)
               : (widths[index] ?? column.widthCh)) * chPx,
           ),
+          ...(resizable
+            ? {
+                minSize: Math.floor(floorCh(index, chPx) * chPx),
+                maxSize: Math.floor(columnMaxPx(index)),
+              }
+            : {}),
           // The first column names the row (the unit code) and always stays; any other may be hidden.
           enableHiding: index !== 0,
           // Filters are the region's own rules (grid-view.ts); the table runs none of its own.
@@ -1598,6 +1634,8 @@ export function DataRegion({
             headerTitle: column.header,
             headerClassName: cn(
               column.align === "right" ? "text-right" : "text-left",
+              // The edge a person drags is placed against the header cell.
+              resizable && "relative",
               NO_UNPIN_CLASS,
             ),
             cellClassName: column.align === "right" ? "text-right" : "text-left",
@@ -1669,6 +1707,9 @@ export function DataRegion({
       widths,
       firstCapCh,
       rowNumberCh,
+      resizable,
+      floorCh,
+      columnMaxPx,
       headers,
       groupLabelField,
       groupCountField,
@@ -1712,7 +1753,15 @@ export function DataRegion({
     manualSorting: true,
     manualFiltering: true,
     autoResetExpanded: false,
-    state: { sorting, columnFilters, columnVisibility, expanded, columnPinning: shownPinning },
+    state: {
+      sorting,
+      columnFilters,
+      columnVisibility,
+      expanded,
+      columnPinning: shownPinning,
+      ...(dragged ? { columnSizing: dragged } : {}),
+    },
+    ...(dragged ? { onColumnSizingChange: setColumnSizes } : {}),
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
@@ -2101,6 +2150,9 @@ export function DataRegion({
     arrangement && showsRows && rows.length > 0 ? (
       <DisplayMenu
         table={table}
+        resetWidths={
+          dragged && Object.keys(dragged).length > 0 ? () => setColumnSizes({}) : undefined
+        }
         group={
           groupColumn
             ? {
@@ -2433,6 +2485,14 @@ export function DataRegion({
               </div>
             </DataGridScrollArea>
           </DataGridContainer>
+          {resizable ? (
+            <span
+              aria-hidden="true"
+              hidden
+              data-slot={RESIZE_LINE_SLOT}
+              className="pointer-events-none absolute inset-y-0 z-40 w-0.5 bg-primary"
+            />
+          ) : null}
           {edge.fade ? (
             <span
               aria-hidden="true"
