@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import * as layerStore from "@/modules/company-config/store";
 import {
@@ -883,6 +885,39 @@ describe("tu khop (E7)", () => {
       subdivision_key: null,
     });
     expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
+  });
+
+  it("tu khop (b): an import lookup matches only a unit that has a project: a pending apartment stays as before, a low-rise one matches even when an apartment has its code", async () => {
+    const { w } = await matchWorld("chi_co_du_an");
+    const o = w.db.owner;
+    for (const s of catalogLoadStatements(sampleCatalog())) await o.query(s.text, s.values);
+    const { rows } = await o.query<{ object_key: string; value: string }>(
+      `select object_key, value from catalog_aliases
+        where kind = 'ma_goc' and object_key like 'unt\\_%' and value not like '%/%' order by value limit 1`,
+    );
+    const apartment = rows[0]!;
+    const waiting = await pending(w, apartment.value);
+    // An apartment of the catalog that carries the low-rise code too: the lookup answers with it, as before.
+    await o.query(
+      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+       values ($1, 'ma_goc', 'khu-ch/LK05-14', 'danh-muc/thu.json', now())`,
+      [apartment.object_key],
+    );
+    const lowRise = await pending(w, "LK05-14", { project: "khu-p" });
+
+    const found = await lookupManyInCompany(runAs(w, "LA"), [apartment.value, "LK05-14"]);
+    expect(found.get(apartment.value)).toMatchObject({ unitKeys: [apartment.object_key] });
+    expect(found.get("LK05-14")).toMatchObject({ unitKeys: [apartment.object_key] });
+    expect(
+      (await pendingRow(w, waiting)).unit_key,
+      "pending apartment matched at import",
+    ).toBeNull();
+    expect((await pendingRow(w, lowRise)).unit_key, "low-rise pending not matched").toBe(
+      await unitKeyOf(o, "khu-p", "LK05-14"),
+    );
+    // The button still matches the apartment, as before.
+    expect(await matchPendingUnits(runAs(w, "LA"))).toMatchObject({ matched: 1 });
+    expect((await pendingRow(w, waiting)).unit_key).toBe(apartment.object_key);
   });
 
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {

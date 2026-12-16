@@ -321,7 +321,7 @@ describe("low-rise sub-type rule (low-rise-type-sub-type)", () => {
 });
 
 describe("catalog load statements write the four low-rise columns", () => {
-  it("fills them for a low-rise unit and leaves them null for a sample apartment", async () => {
+  it("fills them for a low-rise unit and does not name them for a sample apartment, whose insert is the one of migration 007", async () => {
     const { sampleCatalog } = await catalog();
     const { catalogLoadStatements } = await import("@/modules/catalog/server");
     const read = await readGood();
@@ -352,6 +352,10 @@ describe("catalog load statements write the four low-rise columns", () => {
       "Attached",
     ]);
     const apartments = catalogLoadStatements(sampleCatalog()).filter(unitInsert);
-    for (const s of apartments) expect(s.values.slice(15)).toEqual([null, null, null, null]);
+    expect(apartments.length).toBeGreaterThan(0);
+    for (const s of apartments) {
+      expect(s.text).not.toMatch(/stories|finish_level|lot_position|low_rise_type/);
+      expect(s.values).toHaveLength(15);
+    }
   });
 });

@@ -1,6 +1,7 @@
 // Statements that load a catalog (the sample one, row 7d; a catalog file, row NT-G) into the shared catalog tables of
-// migrations 007 and 033. Run by the table owner, never by the API role: the API role only reads the shared catalog.
-// Running them twice adds nothing.
+// migrations 007 and 033; the insert of a unit names the columns of 033 only when the unit has one of them, so an
+// apartment's stays the one of 007. Run by the table owner, never by the API role: the API role only reads the shared
+// catalog. Running them twice adds nothing.
 import type { SampleCatalog } from "./sample";
 
 export interface Statement {
@@ -36,13 +37,17 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
         "on conflict (stack_key) do nothing",
       values: [s.stackKey, s.buildingKey, s.stackCode],
     });
-  for (const u of c.units)
+  for (const u of c.units) {
+    // Row NT-G: the four low-rise columns of migration 033.
+    const low = [u.stories, u.finishLevel, u.lotPosition, u.lowRiseType].map((v) => v ?? null);
+    const isLowRise = low.some((v) => v !== null);
     out.push({
       text:
         "insert into catalog_units (unit_key, upi, subdivision_key, complex_key, building_key, building_name, " +
         "stack_key, stack, unit_number, floor, living_area, bedrooms_total, direction_faces, property_type, " +
-        "property_sub_type, stories, finish_level, lot_position, low_rise_type) values ($1, $2, $3, $4, $5, $6, " +
-        "$7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) on conflict (unit_key) do nothing",
+        `property_sub_type${isLowRise ? ", stories, finish_level, lot_position, low_rise_type" : ""}) values ($1, ` +
+        "$2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15" +
+        `${isLowRise ? ", $16, $17, $18, $19" : ""}) on conflict (unit_key) do nothing`,
       values: [
         u.unitKey,
         u.upi,
@@ -59,13 +64,10 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
         u.directionFaces ?? null,
         u.propertyType,
         u.propertySubType,
-        // Row NT-G: the four low-rise columns of migration 033, null for an apartment.
-        u.stories ?? null,
-        u.finishLevel ?? null,
-        u.lotPosition ?? null,
-        u.lowRiseType ?? null,
+        ...(isLowRise ? low : []),
       ],
     });
+  }
   for (const a of c.aliases)
     out.push({
       text:

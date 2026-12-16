@@ -4,7 +4,13 @@
 // under the API role: migration 010's row rules keep each company to its own rows and the permission table to its
 // actions. Nothing is deleted — retiring sets retired_at. The shared catalog is only read.
 import { FIELD_DISPLAY } from "@/generated/display";
-import { foldCode, NEAR_LIMIT, nearCodes, resolveUnitCode } from "@/modules/catalog";
+import {
+  foldCode,
+  NEAR_LIMIT,
+  nearCodes,
+  readLowRiseCode,
+  resolveUnitCode,
+} from "@/modules/catalog";
 import type { DbClient } from "@/modules/identity/server";
 
 import {
@@ -460,6 +466,10 @@ const pendingFound = (row: unknown): CodeLookupResult => {
  * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for every
  * code the first three steps left: the row level rules of the company layer run once for the codes, not once for each
  * code, and a file of a few thousand codes no longer reads every pending unit of the company a few thousand times.
+ * The same read matches what can be matched by now (row NT-G, AC-7 b): a waiting unit that has a project is looked up
+ * inside it and answers with its catalog unit. A two-part code is asked for even when an apartment has it, since a
+ * low-rise unit of a project may wait under the same code. Without the permission the row rules change no row and
+ * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  */
 export async function lookupManyInCompany(
   run: RunAs,
@@ -468,24 +478,27 @@ export async function lookupManyInCompany(
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
     const rest: string[] = [];
-    // A pending unit that has a project may be matched by now (row NT-G, AC-7 b): try it first, so the lookup below
-    // answers with the catalog unit. Without the permission the row rules change no row and nothing is refused.
-    await matchPendingIn(c, { codes });
     for (const code of new Set(codes)) {
       const found = await resolveUnitCode(c, code);
       if (found.source) out.set(code, found);
-      else rest.push(code);
+      if (!found.source || readLowRiseCode(code)) rest.push(code);
     }
     if (rest.length) {
       const { rows } = await c.query(
-        `select distinct on (w.code) w.code, p.id::text as id, p.unit_key
+        `select distinct on (w.code) w.code, p.id::text as id, p.raw_code, p.unit_key, p.subdivision_key
            from unnest($1::text[]) as w (code)
            left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
           order by w.code`,
         [rest],
       );
-      for (const r of rows as { code: string; id: string | null; unit_key: string | null }[])
-        out.set(r.code, r.id === null ? null : pendingFound(r));
+      for (const r of rows as ({ code: string } & (WaitingUnit | { id: null }))[]) {
+        const unitKey =
+          r.id === null
+            ? null
+            : (r.unit_key ?? (r.subdivision_key ? await matchInCatalog(c, r) : null));
+        if (!out.has(r.code))
+          out.set(r.code, r.id === null ? null : pendingFound({ id: r.id, unit_key: unitKey }));
+      }
     }
     return out;
   });
@@ -577,10 +590,39 @@ export async function nearInCompany(run: RunAs, code: string): Promise<NearCode[
   });
 }
 
-/** Which pending units one matching pass looks at: all the waiting ones, or only these ids or these codes. */
+/** Which pending units one matching pass looks at: all the waiting ones, or only these ids. */
 export interface MatchScope {
   ids?: readonly string[];
-  codes?: readonly string[];
+}
+
+/** A live pending unit as the matching rule reads it. */
+interface WaitingUnit {
+  id: string;
+  raw_code: string;
+  unit_key: string | null;
+  subdivision_key: string | null;
+}
+
+/**
+ * Matches one waiting unit when the catalog resolves its code to exactly one unit, inside its project when it has one.
+ * Returns the catalog unit, or null when nothing changed: no unit, several, or a row the row rules do not let change.
+ */
+async function matchInCatalog(
+  c: DbClient,
+  p: Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">,
+): Promise<string | null> {
+  const found = await resolveUnitCode(
+    c,
+    p.raw_code,
+    p.subdivision_key ? { project: p.subdivision_key } : undefined,
+  );
+  if (!found.source || found.unitKeys.length !== 1) return null;
+  const res = await c.query(
+    `update company_pending_units set unit_key = $2, matched_at = now()
+      where id::text = $1 and unit_key is null and retired_at is null`,
+    [p.id, found.unitKeys[0]],
+  );
+  return res.rowCount ? found.unitKeys[0]! : null;
 }
 
 /**
@@ -606,32 +648,13 @@ async function matchPendingIn(
     args.push([...only.ids]);
     where.push(`id::text = any($${args.length}::text[])`);
   }
-  if (only?.codes) {
-    args.push([...only.codes]);
-    where.push(
-      `upper(raw_code) = any(select upper(btrim(x)) from unnest($${args.length}::text[]) as x)`,
-    );
-  }
   const { rows } = await c.query(
     `select id::text, raw_code, subdivision_key from company_pending_units where ${where.join(" and ")}`,
     args,
   );
   let matched = 0;
-  for (const p of rows as { id: string; raw_code: string; subdivision_key: string | null }[]) {
-    const found = await resolveUnitCode(
-      c,
-      p.raw_code,
-      p.subdivision_key ? { project: p.subdivision_key } : undefined,
-    );
-    if (found.source && found.unitKeys.length === 1) {
-      const res = await c.query(
-        `update company_pending_units set unit_key = $2, matched_at = now()
-          where id::text = $1 and unit_key is null and retired_at is null`,
-        [p.id, found.unitKeys[0]],
-      );
-      matched += res.rowCount ?? 0;
-    }
-  }
+  for (const p of rows as Omit<WaitingUnit, "unit_key">[])
+    if ((await matchInCatalog(c, p)) !== null) matched += 1;
   return { matched, waiting: rows.length - matched };
 }
 
