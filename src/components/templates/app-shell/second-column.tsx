@@ -1,7 +1,7 @@
 "use client";
 
 import { Building2Icon, ChevronRightIcon, LayoutListIcon } from "lucide-react";
-import type { CSSProperties, ReactElement, ReactNode } from "react";
+import type { CSSProperties, PointerEvent, ReactElement, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -457,6 +457,42 @@ function FoldStrokes({ open }: { open: boolean }) {
   );
 }
 
+/** A new width while dragging (`done` false) and once the drag or key ends (`done` true). */
+type OnWidth = (width: number, done: boolean) => void;
+
+/**
+ * Dragging the column's edge: the pointer handlers that the edge and the fold handle on it share, so both measure a
+ * drag alike. A press that moved less than the threshold is no drag: `onPress` is told, where given.
+ */
+function useWidthDrag(width: number, onWidth: OnWidth, onPress?: () => void) {
+  const drag = useRef<{ x: number; width: number; moved: boolean } | null>(null);
+  return {
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { x: event.clientX, width, moved: false };
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      const start = drag.current;
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      if (!start.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+      drag.current = { ...start, moved: true };
+      onWidth(clampColumnWidth(start.width + dx), false);
+    },
+    onPointerUp: (event: PointerEvent<HTMLElement>) => {
+      const start = drag.current;
+      drag.current = null;
+      if (!start) return;
+      if (start.moved) onWidth(clampColumnWidth(start.width + event.clientX - start.x), true);
+      else onPress?.();
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+    },
+  };
+}
+
 /**
  * The column's edge as one control (row IA-3, the Verve template): a press anywhere on it folds the column, a drag
  * changes its width, the arrow keys change it by one step. Shown while the column is open.
@@ -467,11 +503,10 @@ function ColumnEdge({
   onFold,
 }: {
   width: number;
-  /** A new width while dragging (`done` false) and once the drag or key ends (`done` true). */
-  onWidth: (width: number, done: boolean) => void;
+  onWidth: OnWidth;
   onFold: () => void;
 }) {
-  const drag = useRef<{ x: number; width: number; moved: boolean } | null>(null);
+  const dragging = useWidthDrag(width, onWidth, onFold);
   return (
     <div
       role="separator"
@@ -483,29 +518,7 @@ function ColumnEdge({
       tabIndex={0}
       data-slot="second-column-edge-hover"
       className="group/resize absolute inset-y-0 -left-1.5 w-3 cursor-col-resize touch-none outline-none focus-visible:bg-ring/50"
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { x: event.clientX, width, moved: false };
-      }}
-      onPointerMove={(event) => {
-        const start = drag.current;
-        if (!start) return;
-        const dx = event.clientX - start.x;
-        if (!start.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
-        start.moved = true;
-        onWidth(clampColumnWidth(start.width + dx), false);
-      }}
-      onPointerUp={(event) => {
-        const start = drag.current;
-        drag.current = null;
-        if (!start) return;
-        if (start.moved) onWidth(clampColumnWidth(start.width + event.clientX - start.x), true);
-        else onFold();
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-      }}
+      {...dragging}
       onKeyDown={(event) => {
         const next =
           event.key === "ArrowLeft"
@@ -555,6 +568,17 @@ export function SecondColumn({
   const [width, setWidth] = useColumnWidth(initialWidth);
   // The width while a drag runs, written to the cookie only when it ends.
   const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const changeWidth: OnWidth = (next, done) => {
+    if (done) setWidth(next);
+    setDragWidth(done ? null : next);
+  };
+  // TRIAL (owner, 2026-12-16: «Cho kéo luôn»): the fold handle stands on the edge, so it drags the width as the edge
+  // does; a press that did not move still folds. The click that ends a drag is not a press.
+  const handleDragged = useRef(false);
+  const handleDrag = useWidthDrag(dragWidth ?? width, (next, done) => {
+    handleDragged.current = true;
+    changeWidth(next, done);
+  });
   const pathname = usePathname();
   const permitted = useActionPermission();
   const entry = currentEntry(items, roles, pathname, permitted);
@@ -590,15 +614,7 @@ export function SecondColumn({
       {/* Zero-width block after the column: the edge control and the fold stand on the column's edge. */}
       <div className="relative w-0 self-stretch">
         {open ? (
-          <ColumnEdge
-            width={shownWidth}
-            onFold={() => setOpen(false)}
-            onWidth={(next, done) => {
-              if (!done) return setDragWidth(next);
-              setDragWidth(null);
-              setWidth(next);
-            }}
-          />
+          <ColumnEdge width={shownWidth} onFold={() => setOpen(false)} onWidth={changeWidth} />
         ) : null}
         {/* The fold, done the way the Verve template does it (owner, 2026-12-09: «kiểm tra nút của verve và dùng đúng cách
             của nó»): a 28 × 48 target whose left side stands on the column's edge at the column's middle, no fill, no
@@ -609,7 +625,21 @@ export function SecondColumn({
             name it (AC-8 L2, VP10 L6). */}
         <div
           data-slot="second-column-rail-target"
-          className="group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer items-center"
+          className={cn(
+            "group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 items-center",
+            open
+              ? "cursor-col-resize touch-none select-none [&_button]:cursor-col-resize"
+              : "cursor-pointer",
+          )}
+          {...(open ? handleDrag : {})}
+          onPointerDownCapture={() => {
+            handleDragged.current = false;
+          }}
+          onClickCapture={(event) => {
+            if (!handleDragged.current) return;
+            handleDragged.current = false;
+            event.stopPropagation();
+          }}
           onClick={(event) => {
             // Only a press on the target's own empty part is handed on. The hint renders through a portal, so its
             // click bubbles here in React although it is outside this box in the page.
