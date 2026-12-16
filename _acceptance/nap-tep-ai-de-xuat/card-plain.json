@@ -1,110 +1,118 @@
 {
- "feature_plain": "Khi Đầu chủ nạp một tệp lạ, cột mà ba tầng đoán sẵn chưa ra được có thêm một đề xuất của AI — trường chuẩn hay trường riêng kèm kiểu, dấu «Máy đoán» và một câu lý do — và người bấm «Đúng» thì mới áp; lần nạp sau cùng dạng không cần AI nữa.",
- "will_do": [
-  {
-   "id": "AC-1",
-   "p": "Sẽ gọi AI đúng một lần mỗi tệp, chỉ khi còn cột ba tầng để lại câu hỏi; không chắc tệp có dòng tiêu đề thì không gọi; chỉ vai được nạp tệp mới gọi được."
-  },
-  {
-   "id": "AC-2",
-   "p": "Sẽ chỉ gửi tên cột, kiểu dữ liệu máy đã đoán và những ô máy nhận ra chắc chắn: số, ngày, mã, và từ có trong từ điển của sản phẩm. Mọi chữ khác, gồm tên người trong ô, gửi thành «[chữ]». Tên người gõ ngay trong tên cột thì chỉ che được một phần: «anh Mẫu» được che, còn «Sale Mẫu», «anh mẫu», «Nguyễn - Văn - Mẫu» vẫn gửi đi. Ô chỉ gồm từ trùng từ điển cũng vẫn gửi: cột toàn «Nam», «Đông», hay tên gõ không dấu như «Dong Nam», «Can Ho». Đây là giới hạn anh nhận khi duyệt: vòng 8 đã trả lại đúng các dạng ấy khi chúng nằm trong ô."
-  },
-  {
-   "id": "AC-3",
-   "p": "Sẽ hiện đề xuất trên dòng của cột với dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải»; nếu máy đoán khác trường màn đang hỏi thì nút nêu tên trường, nút máy đoán đứng đầu — chưa bấm thì cột giữ như ba tầng đã đoán."
-  },
-  {
-   "id": "AC-5",
-   "p": "Sẽ để màn chạy y như hôm nay khi AI từ chối, lỗi hay chậm quá 20 giây — không dải báo, không cảnh báo."
-  },
-  {
-   "id": "AC-6",
-   "p": "Sẽ nói cho AI nghĩa của từng trường, lấy từ ontology hay nhãn. Sẽ không gửi ô viết kiểu lệnh; tên cột viết kiểu lệnh chỉ là dữ liệu, không đổi được đề xuất và không áp được gì."
-  },
-  {
-   "id": "AC-7",
-   "p": "Sẽ nhớ cột đã bấm «Đúng» vào mẫu nhập của sàn, nên lần nạp tệp cùng dạng không gọi AI và không hỏi lại cột ấy."
-  },
-  {
-   "id": "AC-8",
-   "p": "Sẽ gọi AI qua đúng một cửa của kho, ghi mỗi lần gọi một dòng số liệu không có nội dung tệp; bộ kiểm hằng ngày không gọi AI thật."
-  },
-  {
-   "id": "AC-9",
-   "p": "Sẽ đo với AI thật trên 54 tệp giả, 22 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Hai lần ấy đo trên bản luật trước, không phải bằng chứng của mã sẽ chấm. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
-  },
-  {
-   "id": "AC-10",
-   "p": "MỚI so với bản anh duyệt sáng 16/12, theo câu anh trả lời «Sửa ba tầng trước»; chín tiêu chí kia giữ nguyên chữ. Sẽ chỉ tự nhận một cột số là giá chào hay diện tích khi mọi từ trong tên cột đều đã biết, như «Giá bán (tỷ)», «DT (m²)». Trước đây máy chỉ nhìn độ lớn của số, nên mặt tiền 5 m bị nhận là giá 5 tỷ. Tên có từ lạ như «Giá cọc», «Giá gốc» thì máy hỏi; «Giá/m2» là đơn giá nên thành trường riêng; cột không có tên vẫn đoán theo số như cũ. Năm cột em đã hỏi anh: «Tổng giá (tỷ)» và «Price (bn)» nay tự nhận đúng; «Total Price (VND)», «Thành tiền», «Size m2» nay để ngỏ và đề xuất đúng của AI không còn bị bỏ. Đo trên 54 tệp thử, 617 cột, chưa tính AI: cột bị trao nhầm từ 6 còn 0, cột đúng từ 426 lên 437, câu hỏi từ 42 còn 38. Dòng «Không có AI» của lần đo 44 tệp: 51% lên 53%. Có 15 cột đổi kết cục: 14 cột tốt lên hay hết bị nhận nhầm, 1 cột xấu đi («Giá A» trước tự nhận đúng, nay thành một câu hỏi). Mọi bài của các hồ sơ nạp tệp đã ký vẫn xanh, không sửa bài nào. Tệp có cả cột «tim tường» lẫn «thông thuỷ» thì cột đứng trước nhận trường diện tích, như hôm nay; việc chọn loại diện tích nào em ghi lại cho sau đợt."
-  }
- ],
- "wont_do": [
-  {
-   "id": "AC-4",
-   "p": "Chặn mọi đề xuất ngoài danh sách cho phép: trường lạ, mã căn, trường đã có cột giữ, trường riêng quá rào của sàn hay thiếu lý do đều bị bỏ, không lên màn."
-  },
-  {
-   "id": "OOS-1",
-   "p": "KHÔNG đoán nghĩa nhóm giá trị và bối cảnh tệp — hàng NT-J thêm vào chính lời gọi này sau."
-  },
-  {
-   "id": "OOS-2",
-   "p": "KHÔNG gộp cách viết, tách ô nhiều nghĩa hay khối «Tệp này nói về đâu?» — hàng NT-C và NT-D."
-  },
-  {
-   "id": "OOS-3",
-   "p": "KHÔNG thêm bước xin đồng ý hay cảnh báo dữ liệu — anh đã bỏ ngày 09/12."
-  },
-  {
-   "id": "OOS-4",
-   "p": "KHÔNG dùng AI khi dán khối vào lưới hay ở bước Giá trị và mã."
-  },
-  {
-   "id": "OOS-5",
-   "p": "KHÔNG đặt hạn mức số lần gọi theo sàn hay theo ngày — chờ số đo thật."
-  },
-  {
-   "id": "OOS-6",
-   "p": "KHÔNG cập nhật bảng ký tự số quá bản Unicode 17 ở lát này. Ký tự số mới hơn vẫn bị che cùng cả dãy, có thể mang nhãn «[STK]» thay vì «[SĐT]»; nếu một bản sau thêm ký tự có giá trị từ 10 trở lên thì dãy có thể bị đọc ngắn hơn thật và lọt ngưỡng che. Unicode 18 không có ký tự nào như vậy."
-  }
- ],
- "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau. Vùng mã (G cho phép 14/12): mô-đun nạp tệp, màn Nạp tệp, cửa nạp tệp của API, lớp AI, bộ đo AI, bài dò một cửa; thêm sổ màn của Nạp tệp, trang mẫu nhập, trang quyết định 0082, nhãn chữ (chỉ thêm) và mô tả mô-đun nạp tệp (gộp sau #306, #315); không chạm hồ sơ nhập Excel đã ký.",
- "coverage_plain": [
-  {
-   "i": 0,
-   "p": "Mọi kết cục của ba tầng đã xét: cột nào được gửi cho AI, cột nào không bao giờ — đủ khi ma trận chọn cột của E1 xanh (AC-1 gọi một lần, AC-2 gửi gì)."
-  },
-  {
-   "i": 1,
-   "p": "Mọi dạng dữ liệu người trong ô: số điện thoại, số tài khoản, thư, tên mọi cách viết, tên trùng từ điển. Đủ khi ma trận ô E1 và bộ đọc độc lập E2 xanh (AC-2, AC-9)."
-  },
-  {
-   "i": 2,
-   "p": "Mọi kiểu trả lời của AI, cả đúng, sai rào và chữ kiểu lệnh, đều được rào lại — đủ khi ma trận rào của E1 xanh (AC-3, AC-4, AC-6)."
-  },
-  {
-   "i": 3,
-   "p": "Dòng tiêu đề: có, không có, và khó nhận. Đủ khi cả hai chiều của bài tiêu đề trong E1 xanh (AC-1, AC-2)."
-  },
-  {
-   "i": 4,
-   "p": "Mọi cách AI hỏng — từ chối, lỗi, hết giờ, sai khuôn, thiếu khoá — màn vẫn đi hết — đủ khi E3 trên màn và E4 qua máy chủ xanh (AC-5)."
-  },
-  {
-   "i": 5,
-   "p": "Lần nạp đầu, đổi lựa chọn, đổi trang, tệp không cột nào chờ và lần nạp hai cùng dạng — đủ khi E3, E4 đếm đúng số lời gọi (AC-1, AC-7)."
-  },
-  {
-   "i": 6,
-   "p": "Mỗi lớp đều có phép đo: hàm thuần, màn, cửa máy chủ trên cơ sở dữ liệu, trình duyệt thật 1024 và 1440 sáng tối, và AI thật — đủ khi E1 tới E8 xanh."
-  },
-  {
-   "i": 7,
-   "p": "Bốn vai: Đầu chủ và Trưởng nhóm gọi được, Đầu khách và Quản trị sàn bị chặn — đủ khi E4 xanh (AC-1)."
-  },
-  {
-   "i": 8,
-   "p": "Cột số: tên chắc là giá hay diện tích, tên nói cả hai, tên có từ lạ, tên nói thứ khác, số hợp cả hai trường, tên hỏng, hai cột diện tích. Đủ khi E14 xanh trên ma trận và trên 54 tệp có đáp án, và E2 không thấy dữ liệu người ở các cột nay được gửi (AC-10, AC-2)."
-  }
- ]
+  "feature_plain": "Khi Đầu chủ nạp một tệp lạ, cột mà ba tầng đoán sẵn chưa ra được có thêm một đề xuất của AI — trường chuẩn hay trường riêng kèm kiểu, dấu «Máy đoán» và một câu lý do — và người bấm «Đúng» thì mới áp; lần nạp sau cùng dạng không cần AI nữa.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ gọi AI đúng một lần mỗi tệp, chỉ khi còn cột ba tầng để lại câu hỏi; không chắc tệp có dòng tiêu đề thì không gọi; chỉ vai được nạp tệp mới gọi được."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ gửi tên cột, kiểu dữ liệu máy đã đoán và những ô máy nhận ra chắc chắn: số, ngày, mã, và từ có trong từ điển của sản phẩm. Mọi chữ khác, gồm tên người trong ô, gửi thành «[chữ]». Tên người gõ ngay trong tên cột thì chỉ che được một phần: «anh Mẫu» được che, còn «Sale Mẫu», «anh mẫu», «Nguyễn - Văn - Mẫu» vẫn gửi đi. Ô chỉ gồm từ trùng từ điển cũng vẫn gửi: cột toàn «Nam», «Đông», hay tên gõ không dấu như «Dong Nam», «Can Ho». Đây là giới hạn anh nhận khi duyệt: vòng 8 đã trả lại đúng các dạng ấy khi chúng nằm trong ô."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hiện đề xuất trên dòng của cột với dấu «Máy đoán», một câu lý do, nút «Đúng» và «Không phải»; nếu máy đoán khác trường màn đang hỏi thì nút nêu tên trường, nút máy đoán đứng đầu — chưa bấm thì cột giữ như ba tầng đã đoán."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ để màn chạy y như hôm nay khi AI từ chối, lỗi hay chậm quá 20 giây — không dải báo, không cảnh báo."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ nói cho AI nghĩa của từng trường, lấy từ ontology hay nhãn. Sẽ không gửi ô viết kiểu lệnh; tên cột viết kiểu lệnh chỉ là dữ liệu, không đổi được đề xuất và không áp được gì."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ nhớ cột đã bấm «Đúng» vào mẫu nhập của sàn, nên lần nạp tệp cùng dạng không gọi AI và không hỏi lại cột ấy."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ gọi AI qua đúng một cửa của kho, ghi mỗi lần gọi một dòng số liệu không có nội dung tệp; bộ kiểm hằng ngày không gọi AI thật."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ đo với AI thật trên 54 tệp giả, 22 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Hai lần ấy đo trên bản luật trước, không phải bằng chứng của mã sẽ chấm. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
+    },
+    {
+      "id": "AC-10",
+      "p": "MỚI so với bản anh duyệt sáng 16/12, theo câu anh trả lời «Sửa ba tầng trước»; chín tiêu chí kia giữ nguyên chữ. Sẽ chỉ tự nhận một cột số là giá chào hay diện tích khi mọi từ trong tên cột đều đã biết, như «Giá bán (tỷ)», «DT (m²)». Trước đây máy chỉ nhìn độ lớn của số, nên mặt tiền 5 m bị nhận là giá 5 tỷ. Tên có từ lạ như «Giá cọc», «Giá gốc» thì máy hỏi; «Giá/m2» là đơn giá nên thành trường riêng; cột không có tên vẫn đoán theo số như cũ. Năm cột em đã hỏi anh: «Tổng giá (tỷ)» và «Price (bn)» nay tự nhận đúng; «Total Price (VND)», «Thành tiền», «Size m2» nay để ngỏ và đề xuất đúng của AI không còn bị bỏ. Đo trên 54 tệp thử, 617 cột, chưa tính AI: cột bị trao nhầm từ 6 còn 0, cột đúng từ 426 lên 437, câu hỏi từ 42 còn 38. Dòng «Không có AI» của lần đo 44 tệp: 51% lên 53%. Có 15 cột đổi kết cục: 14 cột tốt lên hay hết bị nhận nhầm, 1 cột xấu đi («Giá A» trước tự nhận đúng, nay thành một câu hỏi). Mọi bài của các hồ sơ nạp tệp đã ký vẫn xanh, không sửa bài nào. Tệp có cả cột «tim tường» lẫn «thông thuỷ» thì cột đứng trước nhận trường diện tích, như hôm nay; việc chọn loại diện tích nào em ghi lại cho sau đợt."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-4",
+      "p": "Chặn mọi đề xuất ngoài danh sách cho phép: trường lạ, mã căn, trường đã có cột giữ, trường riêng quá rào của sàn hay thiếu lý do đều bị bỏ, không lên màn."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG đoán nghĩa nhóm giá trị và bối cảnh tệp — hàng NT-J thêm vào chính lời gọi này sau."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG gộp cách viết, tách ô nhiều nghĩa hay khối «Tệp này nói về đâu?» — hàng NT-C và NT-D."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG thêm bước xin đồng ý hay cảnh báo dữ liệu — anh đã bỏ ngày 09/12."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG dùng AI khi dán khối vào lưới hay ở bước Giá trị và mã."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG đặt hạn mức số lần gọi theo sàn hay theo ngày — chờ số đo thật."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG cập nhật bảng ký tự số quá bản Unicode 17 ở lát này. Ký tự số mới hơn vẫn bị che cùng cả dãy, có thể mang nhãn «[STK]» thay vì «[SĐT]»; nếu một bản sau thêm ký tự có giá trị từ 10 trở lên thì dãy có thể bị đọc ngắn hơn thật và lọt ngưỡng che. Unicode 18 không có ký tự nào như vậy."
+    }
+  ],
+  "scope_plain": "Lát này chỉ là AI đoán nghĩa cột ở bước Ghép cột; phần còn lại của nạp tệp và AI cho giá trị để các hàng sau. Vùng mã (G cho phép 14/12): mô-đun nạp tệp, màn Nạp tệp, cửa nạp tệp của API, lớp AI, bộ đo AI, bài dò một cửa; thêm sổ màn của Nạp tệp, trang mẫu nhập, trang quyết định 0082, nhãn chữ (chỉ thêm) và mô tả mô-đun nạp tệp (gộp sau #306, #315); không chạm hồ sơ nhập Excel đã ký.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi kết cục của ba tầng đã xét: cột nào được gửi cho AI, cột nào không bao giờ — đủ khi ma trận chọn cột của E1 xanh (AC-1 gọi một lần, AC-2 gửi gì)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi dạng dữ liệu người trong ô: số điện thoại, số tài khoản, thư, tên mọi cách viết, tên trùng từ điển. Đủ khi ma trận ô E1 và bộ đọc độc lập E2 xanh (AC-2, AC-9)."
+    },
+    {
+      "i": 2,
+      "p": "Mọi kiểu trả lời của AI, cả đúng, sai rào và chữ kiểu lệnh, đều được rào lại — đủ khi ma trận rào của E1 xanh (AC-3, AC-4, AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Dòng tiêu đề: có, không có, và khó nhận. Đủ khi cả hai chiều của bài tiêu đề trong E1 xanh (AC-1, AC-2)."
+    },
+    {
+      "i": 4,
+      "p": "Mọi cách AI hỏng — từ chối, lỗi, hết giờ, sai khuôn, thiếu khoá — màn vẫn đi hết — đủ khi E3 trên màn và E4 qua máy chủ xanh (AC-5)."
+    },
+    {
+      "i": 5,
+      "p": "Lần nạp đầu, đổi lựa chọn, đổi trang, tệp không cột nào chờ và lần nạp hai cùng dạng — đủ khi E3, E4 đếm đúng số lời gọi (AC-1, AC-7)."
+    },
+    {
+      "i": 6,
+      "p": "Mỗi lớp đều có phép đo: hàm thuần, màn, cửa máy chủ trên cơ sở dữ liệu, trình duyệt thật 1024 và 1440 sáng tối, và AI thật — đủ khi E1 tới E8 xanh."
+    },
+    {
+      "i": 7,
+      "p": "Bốn vai: Đầu chủ và Trưởng nhóm gọi được, Đầu khách và Quản trị sàn bị chặn — đủ khi E4 xanh (AC-1)."
+    },
+    {
+      "i": 8,
+      "p": "Cột số: tên chắc là giá hay diện tích, tên nói cả hai, tên có từ lạ, tên nói thứ khác, số hợp cả hai trường, tên hỏng, hai cột diện tích. Đủ khi E14 xanh trên ma trận và trên 54 tệp có đáp án, và E2 không thấy dữ liệu người ở các cột nay được gửi (AC-10, AC-2)."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "E8",
+      "q": "Mọi lời gọi AI đi qua một cửa, anh nhận chứ?",
+      "why": "Ba giám khảo máy đều đề xuất đạt: các trang nói «nạp tệp không dùng AI» đều đã trỏ về quyết định mới 0082."
+    }
+  ],
+  "analyst_plain": "Phép chấm khuôn giao diện xanh cả trên mã cũ lẫn mã mới, nên nó chỉ chứng màn không hỏng khuôn. Phần màn mới do phép chụp màn E7 chứng."
 }
