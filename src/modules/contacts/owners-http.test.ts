@@ -333,13 +333,16 @@ describe("mở số", () => {
 
   it("chủ nhà đã xoá đọc nhãn, không số: erased, no name, no last digits", async () => {
     const id = await recorded();
-    const c = world.contacts[0]!;
+    // The contact's id holds the last three digits, as one random id in a hundred or so does.
+    const c = { ...world.contacts[0]!, id: "15d623f4-6012-4778-a589-bb77effbbf92" };
     world.contacts[0] = { ...c, full_name: null, phones: null, phone_key: null };
+    world.owners[0] = { ...world.owners[0]!, contact_id: c.id };
     const list = await handlers().list(req(), X);
     expect(list.status).toBe(200);
     const text = await list.text();
     expect(text).not.toContain(NAME);
-    expect(text).not.toContain("012");
+    // Only the two ids are taken out: the last three digits anywhere else in the answer are still a leak.
+    expect(text.replaceAll(id, "").replaceAll(c.id, "")).not.toContain("012");
     expect(JSON.parse(text)).toEqual({
       mine: true,
       owners: [
