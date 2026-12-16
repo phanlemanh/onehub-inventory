@@ -70,7 +70,7 @@ case "${1:-}" in
   E5)
     old_tests_kept
     pw 2 "$SPEC" -g "AC-8 · "
-    pw 5 "$OLD_E2E"
+    pw 17 "$OLD_E2E"
     must_run 12 npx vitest run "$OLD_UNIT" --coverage.enabled=false --reporter=verbose
     must_run 7 npx vitest run "$KEPT_UNIT" --coverage.enabled=false --reporter=verbose
     ;;
