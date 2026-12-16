@@ -32,6 +32,8 @@ case "${1:-}" in
   E8)
     only_added 'tests/db/*.test.ts' 'db/tests/*.sql'
     vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts
+    # The permission suites walk every live action, so a new one they do not know turns them red.
+    vdb tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts tests/db/khoa-ban-giao.db.test.ts
     ;;
   E9)
     make gen
@@ -39,7 +41,12 @@ case "${1:-}" in
     make ontology
     python3 _acceptance/thap-tang-danh-muc-bang-hang/rang/ontology-noi-dung.py .
     ;;
-  E10) pwdb --project=360 --project=414 --project=1024 --project=1440 ;;
+  # The company layer needs a session, so `make e2e` (E13) hands it over: the same shared checks of a screen (title, no
+  # sideways scroll, no browser error, axe light and dark, the grid region's states) run here signed in.
+  E10)
+    pwdb --project=360 --project=414 --project=1024 --project=1440
+    lane npx playwright test -c playwright.db.config.ts tests/e2e-db/screens.spec.ts -g "man company-layer"
+    ;;
   anh) THAP_TANG_ANH=1 pwdb --project=360 --project=1440 ;;
   chung-minh) THAP_TANG_ANH=1 pwdb --project=360 --project=414 --project=1024 --project=1440 -g "proof frames" ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
