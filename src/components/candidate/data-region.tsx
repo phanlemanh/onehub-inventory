@@ -65,6 +65,7 @@ import {
 } from "./column-kind";
 import { useActionPermission, type PermissionAction } from "./action-permission";
 import { CellEditor } from "./cell-editor";
+import { DisplayMenu } from "./display-menu";
 import { useScrollEdge } from "./scroll-edge";
 import { ColumnFilterCell, type FilterOption } from "./column-filter-cell";
 import { FilterMark, FilterStrip, stripChips, type StripNote } from "./filter-strip";
@@ -861,6 +862,9 @@ function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOpt
   return options;
 }
 
+/** TRIAL: choices read in the order a person looks for them, numbers as numbers. */
+const optionOrder = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
+
 function filtersFrom(state: ColumnFiltersState): ColumnFilters {
   const filters: ColumnFilters = {};
   for (const entry of state) filters[entry.id as FieldKey] = entry.value as ColumnFilter;
@@ -900,6 +904,7 @@ export function DataRegion({
   rowSelection,
   addRow,
   lockFirstColumn = false,
+  arrangement,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -977,6 +982,12 @@ export function DataRegion({
    * Only the inventory's unit code (AC-6); every other grid keeps the menu that pins and unpins its first column.
    */
   lockFirstColumn?: boolean;
+  /**
+   * TRIAL (layout of the inventory): the toolbar opens with the screen's own tabs (`start`), `lead` goes under it, and
+   * grouping and columns share one «Hiển thị» menu at the right. Columns turned off take no width, so a screen may offer
+   * many. On a phone, `sheet` opens the filter sheet, sorting goes last and the sheet's foot says how many rows are left.
+   */
+  arrangement?: { start: ReactNode; sheet?: ReactNode; onClear?: () => void };
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -1152,10 +1163,28 @@ export function DataRegion({
       ),
     [columns, rows],
   );
+  const sortedOptions = arrangement !== undefined;
   const options = useMemo(
-    () => new Map(columns.map((column) => [column.field, filterOptions(column, rows)])),
-    [columns, rows],
+    () =>
+      new Map(
+        columns.map((column) => {
+          const found = filterOptions(column, rows);
+          return [
+            column.field,
+            sortedOptions && column.kind === "select"
+              ? [...found].sort((a, b) => optionOrder.compare(a.label, b.label))
+              : found,
+          ];
+        }),
+      ),
+    [columns, rows, sortedOptions],
   );
+  // TRIAL: which columns count for the width; a column turned off takes none where the screen gives an arrangement.
+  const offKey = arrangement === undefined ? "" : hiddenKey;
+  const isOff = useMemo(() => {
+    const off = new Set(offKey.split("|"));
+    return (i: number) => off.has(columns[i]?.field ?? "");
+  }, [offKey, columns]);
   // The row-number column counts too: digits of the last row number, or a tick box where it is wider, plus padding.
   const rowNumberCh = Math.max(String(rows.length).length, rowSelection ? TICK_BOX_CH : 0) + 3;
   /**
@@ -1179,7 +1208,7 @@ export function DataRegion({
   const hasRowActions = rowActions !== undefined;
   const totalMinCh = minimumGridCh(
     rowNumberCh,
-    fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0),
+    fitted.reduce((sum, w, i) => (isOff(i) ? sum : sum + Math.max(w, floorCh(i, baseChPx))), 0),
     hasRowActions,
   );
   // Full screen is for seeing the most rows, as on a sheet: rows stay dense there whatever the width.
@@ -1194,7 +1223,7 @@ export function DataRegion({
   // Spare room on a wide screen goes to columns that cut their text (a long project name), never below the fit.
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
   const widths = useMemo(() => {
-    const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
+    const floored = fitted.map((w, i) => (isOff(i) ? 0 : Math.max(w, floorCh(i, chPx))));
     const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
     // When the floors push the columns past the room (dense text still too wide, as on a font a little wider than
     // here), the columns that already cut their text — a long project name — give the difference back first, never
@@ -1203,7 +1232,7 @@ export function DataRegion({
     // nobody.
     const cutting = floored
       .map((w, i) => ({ i, cut: (full[i] ?? w) - w }))
-      .filter((c) => c.cut > 0)
+      .filter((c) => c.cut > 0 && !isOff(c.i))
       .sort((a, b) => b.cut - a.cut);
     const canGive = cutting.reduce(
       (sum, { i }) => sum + Math.max(0, (floored[i] ?? 0) - floorCh(i, chPx)),
@@ -1222,7 +1251,7 @@ export function DataRegion({
     }
     const spread = spreadSpareCh(
       floored,
-      full.map((w, i) => Math.max(w, floored[i] ?? 0)),
+      full.map((w, i) => (isOff(i) ? 0 : Math.max(w, floored[i] ?? 0))),
       room,
     );
     // While grouped, the grouping column also holds the group's open-close button in front of its label.
@@ -1238,6 +1267,7 @@ export function DataRegion({
     rowNumberCh,
     hasRowActions,
     floorCh,
+    isOff,
     isGrouped,
     columns,
     groupColumn,
@@ -2052,6 +2082,24 @@ export function DataRegion({
     );
   // The toolbar sits inside the grid when the grid shows, so its sheet tools reach the grid's table.
   // D1 (owner, BH session 2026-11-27): the count shows once, in the footer; full screen is the toolbar's last button.
+  const displayMenu =
+    arrangement && showsRows && rows.length > 0 ? (
+      <DisplayMenu
+        table={table}
+        group={
+          groupColumn
+            ? {
+                label: GRID_COPY.sheet.groupBy(groupColumn.header),
+                on: isGrouped,
+                set: (on) => {
+                  setGrouped(on);
+                  setExpanded(true);
+                },
+              }
+            : undefined
+        }
+      />
+    ) : null;
   const toolbar = (tools: ReactNode, trailing?: ReactNode) => (
     <RegionToolbar
       total={showsRows ? rows.length : undefined}
@@ -2131,7 +2179,8 @@ export function DataRegion({
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
       {lead ? (
-        <div data-slot="region-lead" className="min-w-0 px-4 pb-2">
+        <div data-slot="region-lead" className="flex min-w-0 flex-col gap-2 px-4 pb-2">
+          {arrangement ? <div className="min-w-0 overflow-x-auto">{arrangement.start}</div> : null}
           {lead}
         </div>
       ) : null}
@@ -2183,6 +2232,18 @@ export function DataRegion({
         }}
         onOpen={openRecord}
         noMatch={<RegionNoMatch onClear={clearAll} filters={chipWords} />}
+        arrangement={
+          arrangement
+            ? {
+                sheet: arrangement.sheet,
+                shown: shown.length,
+                onClear: () => {
+                  clearAll();
+                  arrangement.onClear?.();
+                },
+              }
+            : undefined
+        }
       />
     </DataGrid>
   );
@@ -2302,7 +2363,7 @@ export function DataRegion({
             })()
           : null}
         <div className="flex flex-col gap-2 p-3 empty:hidden">
-          {lead ? (
+          {lead && !arrangement ? (
             <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
               {lead}
             </div>
@@ -2313,8 +2374,22 @@ export function DataRegion({
             data-slot="toolbar-box"
             className="@container/toolbar empty:hidden"
           >
-            {toolbar(sheetTools, fullScreenTool)}
+            {arrangement ? (
+              <div data-slot="region-toolbar" className="flex flex-wrap items-center gap-2">
+                <div className="mr-auto max-w-full overflow-x-auto">{arrangement.start}</div>
+                {toolbarAction}
+                {displayMenu}
+                {fullScreenTool}
+              </div>
+            ) : (
+              toolbar(sheetTools, fullScreenTool)
+            )}
           </div>
+          {lead && arrangement ? (
+            <div ref={stripBoxRef} data-slot="region-lead" className="min-w-0">
+              {lead}
+            </div>
+          ) : null}
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
           </div>

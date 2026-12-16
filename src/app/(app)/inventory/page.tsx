@@ -17,7 +17,8 @@ import { InventorySend } from "@/modules/sharing/ui";
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
-import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
+import { TRIAL_FEES } from "../inventory-trial-data";
+import { catalogAttributesOf, complexesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
 import { savedViewLabels } from "../saved-view-labels";
 import {
@@ -220,7 +221,7 @@ export default async function Page({ searchParams }: Props) {
       ...(live ? [] : inventoryEdgeRowsFrom(first(query[QUERY_WORD.sample]), process.env.NODE_ENV)),
     ],
     listings,
-    fees?.items ?? null,
+    fees?.items ?? (live ? null : TRIAL_FEES),
     fees?.versions,
   );
   // The top-bar search (row 3f) opens the grid with its text in a column filter; one unit found opens its record
@@ -245,7 +246,8 @@ export default async function Page({ searchParams }: Props) {
   const filters =
     openView || missing
       ? undefined
-      : { ...inventoryFiltersFrom(status), ...opening.filters, ...geo };
+      : // TRIAL: on the made-up company the place is read from the address by the grid, not as two column filters.
+        { ...inventoryFiltersFrom(status), ...opening.filters, ...(live ? geo : {}) };
   // A shared link (row 3f) to a listing no longer on the inventory: the grid opens as usual and says why.
   const asked = first(query[QUERY_WORD.record]);
   const stale = asked !== undefined && !rows.some((row) => row.id === asked);
@@ -331,6 +333,7 @@ export default async function Page({ searchParams }: Props) {
           openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
         }
         geoTree={tree}
+        trial={live || !data ? undefined : { complexOf: complexesOf(data) }}
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
           words: ATTRIBUTE_WORDS,

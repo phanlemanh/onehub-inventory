@@ -117,3 +117,14 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
   }
   return records;
 }
+
+/** TRIAL of the inventory layout: the complex of each current listing's unit, by listing. */
+export function complexesOf(data: InventoryData): Record<string, string> {
+  const complexOf = new Map(data.units.map((u) => [u.upi, u.complexName]));
+  return Object.fromEntries(
+    data.listingUnits.flatMap((x) => {
+      const complex = complexOf.get(x.upi);
+      return complex ? [[x.listingId, complex] as const] : [];
+    }),
+  );
+}

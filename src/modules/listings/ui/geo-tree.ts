@@ -140,6 +140,31 @@ export function geoFiltersFor(tree: readonly GeoNode[], keys: readonly string[])
   return filters;
 }
 
+/**
+ * TRIAL: the rows of one place, read from the address, for a grid whose place is not a column filter. No place, or one
+ * the tree does not hold, is every row.
+ */
+export function rowsOfPlace<R extends GridRow>(
+  rows: readonly R[],
+  tree: readonly GeoNode[],
+  key: string | null,
+): readonly R[] {
+  const node = key === null ? null : findNode(tree, key);
+  if (!node || key === null) return rows;
+  const project = key.split(SEP)[0]!;
+  const buildings = node.kind === "project" ? null : new Set(buildingsUnder(node));
+  return rows.filter(
+    (r) =>
+      wholeName(String(r[PROJECT] ?? "")) === project &&
+      (buildings === null || buildings.has(wholeName(String(r[BUILDING] ?? "")))),
+  );
+}
+
+/** TRIAL: which level of the tree a place stands at, or null for every unit. */
+export function placeKind(tree: readonly GeoNode[], key: string | null): GeoKind | null {
+  return key === null ? null : (findNode(tree, key)?.kind ?? null);
+}
+
 /** The inventory address that opens one place. */
 export function geoHref(key: string): string {
   return `/inventory?${new URLSearchParams({ [GEO_PARAM]: key })}`;
@@ -224,11 +249,16 @@ export function geoSections(
   words: { all: string; emptyTitle: string; empty: string },
 ): NavSection[] {
   if (tree.length === 0) return [{ title: words.emptyTitle, items: [], empty: words.empty }];
+  // TRIAL (owner's question of 2026-12-16): the column stops at the complex; buildings are picked in the grid's own
+  // building column, where a project with sixty of them can be searched and several ticked at once.
   return tree.map((project) => ({
     title: project.name,
+    foldable: true,
     items: [
-      { href: geoHref(project.key), title: words.all, keepAddress: PLACE_KEEPS },
-      ...project.children.map(linkOf),
+      { href: geoHref(project.key), title: project.name, keepAddress: PLACE_KEEPS },
+      ...project.children
+        .filter((place) => place.kind === "complex")
+        .map((place) => linkOf({ ...place, children: [] })),
     ],
   }));
 }

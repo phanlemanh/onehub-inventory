@@ -101,6 +101,12 @@ export const GRID_COPY = {
     copyHint: "Ctrl+C để chép",
     copied: (count: number) => `Đã chép ${count} ô`,
   },
+  // TRIAL of the inventory layout.
+  trial: {
+    display: "Hiển thị",
+    clearAll: "Xoá tất cả",
+    showRows: (count: number) => `Xem ${count} căn`,
+  },
   error: {
     title: "Vùng này chưa tải được",
     why: "Đã có lỗi khi lấy dữ liệu, phần còn lại của màn vẫn dùng được.",

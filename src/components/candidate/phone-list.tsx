@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { TypedColumn } from "./column-kind";
@@ -229,6 +229,7 @@ export function PhoneList<Row extends PhoneRow>({
   sort,
   onOpen,
   noMatch,
+  arrangement,
 }: {
   list: RegionPhoneList<Row>;
   data: readonly Row[];
@@ -255,6 +256,8 @@ export function PhoneList<Row extends PhoneRow>({
   sort?: PhoneSort;
   onOpen?: (id: string) => void;
   noMatch: ReactNode;
+  /** TRIAL: place and type first, sorting last, 44 px boxes, and a foot that says how many rows are left. */
+  arrangement?: { sheet?: ReactNode; shown: number; onClear: () => void };
 }) {
   const [sheet, setSheet] = useState<"filters" | null>(null);
   const [toolbarRow, setToolbarRow] = useState<HTMLDivElement | null>(null);
@@ -357,13 +360,19 @@ export function PhoneList<Row extends PhoneRow>({
           <SheetHeader>
             <SheetTitle>{GRID_COPY.sheet.filter}</SheetTitle>
           </SheetHeader>
-          <div className="max-h-96 overflow-y-auto px-4 pb-6">
+          <div
+            className={cn(
+              "max-h-96 overflow-y-auto px-4 pb-6",
+              arrangement &&
+                "[&_[data-slot=column-filter]_button]:h-11! [&_[data-slot=column-filter]_input]:h-11!",
+            )}
+          >
             <div className="flex flex-col gap-4">
-              {sort ? <SortBlock sort={sort} /> : null}
+              {arrangement ? arrangement.sheet : sort ? <SortBlock sort={sort} /> : null}
               <div data-slot="phone-filters" className="flex flex-col gap-3">
                 {columns.map((spec) => {
                   const tableColumn = column(spec.field);
-                  if (!tableColumn) return null;
+                  if (!tableColumn || (arrangement && !tableColumn.getIsVisible())) return null;
                   return (
                     <div key={spec.field} data-field={spec.field} className="flex flex-col gap-1">
                       <span className="text-xs text-muted-foreground">{spec.header}</span>
@@ -376,8 +385,23 @@ export function PhoneList<Row extends PhoneRow>({
                   );
                 })}
               </div>
+              {arrangement && sort ? <SortBlock sort={sort} /> : null}
             </div>
           </div>
+          {arrangement ? (
+            <SheetFooter>
+              <div className="flex gap-2 [&>button]:h-11">
+                <Button variant="outline" onClick={arrangement.onClear}>
+                  {GRID_COPY.trial.clearAll}
+                </Button>
+                <span className="flex flex-1 [&>button]:h-11 [&>button]:flex-1">
+                  <Button onClick={() => setSheet(null)}>
+                    {GRID_COPY.trial.showRows(arrangement.shown)}
+                  </Button>
+                </span>
+              </div>
+            </SheetFooter>
+          ) : null}
           <CornerClose of="sheet" />
         </SheetContent>
       </Sheet>

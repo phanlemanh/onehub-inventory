@@ -1,13 +1,16 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { ChevronRightIcon } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
+import { foldText } from "@/components/candidate/grid-view";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   SidebarGroup,
@@ -39,6 +42,7 @@ import {
   linkHref,
   type NavItem,
   type NavLink,
+  type NavSection,
 } from "../nav-menu";
 import { usePlaceChange } from "./place-change";
 
@@ -52,6 +56,9 @@ const COLUMN_HEIGHT = {
   // AC-6). The column sticks at that same 3.5rem, so the middle holds when the page scrolls.
   "--second-column-middle": "calc(3.5rem + (100svh - 4rem) / 2)",
 } as CSSProperties;
+
+/** TRIAL: a place name longer than this may be cut by the column, so it is also given as the entry's tooltip. */
+const LONG_PLACE_NAME = 20;
 
 const COPY = FRAME_COPY.secondColumn;
 
@@ -129,6 +136,115 @@ export function groupedSearch(params: Pick<URLSearchParams, "keys" | "getAll">):
   return gathered.toString();
 }
 
+/**
+ * TRIAL (layout of the inventory): the places as a short list — a search box, the entries outside any project, then one
+ * line per project. Pressing a project shows all of it and opens it; the arrow opens it without leaving the place. One
+ * project is open at a time, so the column stays about a screen long however many projects the company sells.
+ */
+function FoldedPlaces({
+  title,
+  sections,
+  active,
+  entryOf,
+}: {
+  title: string;
+  sections: readonly NavSection[];
+  active: NavLink | undefined;
+  entryOf: (link: NavLink) => ReactNode;
+}) {
+  const [typed, setTyped] = useState("");
+  const activeAt = sections.findIndex(
+    (s) => s.foldable && active !== undefined && s.items.includes(active),
+  );
+  // The person's own opening holds until they go to another project; then the column follows the open place again.
+  const [fold, setFold] = useState<{ at: number; open: number } | null>(null);
+  const openAt = fold !== null && fold.at === activeAt ? fold.open : activeAt;
+  const key = foldText(typed.trim());
+  const plain = sections.filter((s) => !s.foldable);
+  const projects = sections.flatMap((section, at) => {
+    if (!section.foldable || section.title === undefined) return [];
+    const [whole, ...places] = section.items;
+    if (!whole) return [];
+    const named = foldText(section.title).includes(key);
+    const found = places.filter((p) => foldText(p.title).includes(key));
+    if (key !== "" && !named && found.length === 0) return [];
+    return [
+      {
+        at,
+        name: section.title,
+        whole,
+        places: key !== "" && !named ? found : places,
+        open: key !== "" && !named ? true : at === openAt,
+      },
+    ];
+  });
+  return (
+    <nav aria-label={title} className="flex flex-col">
+      <div className="px-2 pt-2">
+        <Input
+          type="search"
+          data-slot="place-search"
+          aria-label={COPY.searchPlaces}
+          placeholder={COPY.searchPlaces}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+      </div>
+      {plain.map((section, i) => (
+        <SidebarGroup key={section.title ?? i}>
+          <SidebarGroupContent>
+            <SidebarMenuSub>{section.items.map((item) => entryOf(item))}</SidebarMenuSub>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+      <SidebarGroup>
+        <SidebarGroupLabel>{COPY.projects}</SidebarGroupLabel>
+        <SidebarGroupContent>
+          {projects.length === 0 ? (
+            <p role="status" className="px-2 text-xs text-muted-foreground">
+              {COPY.noPlace}
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-0.5">
+            {projects.map((project) => (
+              <li key={project.name} data-slot="place-project">
+                <div className="flex min-w-0 items-start gap-0.5">
+                  {project.places.length > 0 ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={
+                        project.open ? COPY.closePlace(project.name) : COPY.openPlace(project.name)
+                      }
+                      aria-expanded={project.open}
+                      onClick={() =>
+                        setFold({ at: activeAt, open: project.open ? -1 : project.at })
+                      }
+                    >
+                      <ChevronRightIcon
+                        aria-hidden="true"
+                        className={cn("transition-transform", project.open && "rotate-90")}
+                      />
+                    </Button>
+                  ) : (
+                    <span aria-hidden="true" className="w-7 shrink-0" />
+                  )}
+                  <ul className="min-w-0 flex-1">{entryOf(project.whole)}</ul>
+                </div>
+                {project.open && project.places.length > 0 ? (
+                  <div className="pl-5">
+                    <SidebarMenuSub>{project.places.map((place) => entryOf(place))}</SidebarMenuSub>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </nav>
+  );
+}
+
 /** The places inside the open screen, or a sentence when it has none. */
 export function SecondColumnNav({
   items,
@@ -163,7 +279,7 @@ export function SecondColumnNav({
             // comes alive opens the same place as one after it.
             href={linkHref(link, pathname, search)}
             aria-current={active ? "true" : undefined}
-            title={link.trailing ? link.title : undefined}
+            title={link.trailing || link.title.length > LONG_PLACE_NAME ? link.title : undefined}
             onClick={(event) => {
               // A modified or non-primary click opens the entry elsewhere (new tab, window): this screen stays as it is.
               if (
@@ -212,11 +328,15 @@ export function SecondColumnNav({
         )}
         {link.children?.length ? (
           // The places inside this one (row 2d): one nested list of the same entries.
-          <SidebarMenuSub>{link.children.map(entryOf)}</SidebarMenuSub>
+          <SidebarMenuSub>{link.children.map((child) => entryOf(child))}</SidebarMenuSub>
         ) : null}
       </SidebarMenuSubItem>
     );
   };
+  if (sections.some((s) => s.foldable))
+    return (
+      <FoldedPlaces title={entry.title} sections={sections} active={activeLink} entryOf={entryOf} />
+    );
   return (
     <nav aria-label={entry.title} className="flex flex-col">
       {sections.map((section, i) => (
@@ -228,7 +348,7 @@ export function SecondColumnNav({
                 {section.empty}
               </p>
             ) : null}
-            <SidebarMenuSub>{section.items.map(entryOf)}</SidebarMenuSub>
+            <SidebarMenuSub>{section.items.map((item) => entryOf(item))}</SidebarMenuSub>
           </SidebarGroupContent>
         </SidebarGroup>
       ))}

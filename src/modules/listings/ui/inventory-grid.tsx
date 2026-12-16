@@ -19,11 +19,11 @@ import {
 } from "@/components/candidate/data-region";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import { useRowPick } from "@/components/candidate/row-pick";
-import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
+import { filterRows, type ColumnFilters, type GridView } from "@/components/candidate/grid-view";
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
-import type { Listing } from "@/generated/ontology";
+import type { Listing, ListingPropertySubType } from "@/generated/ontology";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
@@ -68,13 +68,25 @@ import { useListingCellEdit } from "./use-listing-cell-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import type { GeoNode } from "./geo-tree";
-import { StatusStrip, focusChip, litStatus } from "./status-strip";
+import { StatusStrip, filtersWithStatus, focusChip, litStatus } from "./status-strip";
+import { trialCells, trialColumns } from "./trial-columns";
+import {
+  PhoneScope,
+  chipOf,
+  TrialStatusStrip,
+  TrialViews,
+  TypeTabs,
+  firstTrialState,
+} from "./trial-layout";
+import { focusAgain, targetOf, useTrialScope, useTrialView } from "./use-trial-scope";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
 import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
+/** TRIAL: one empty tree for every render without places. */
+const NO_PLACES: readonly GeoNode[] = [];
 /** The fee inclusion column is in the Cột menu, off until the person turns it on (row 19, Hỏi-3). */
 const HIDDEN_AT_FIRST = [FEE_INCLUSION_FIELD] as const;
 
@@ -126,6 +138,7 @@ export function InventoryGrid({
   detailWords,
   unitAttributes,
   addRow = false,
+  trial,
 }: {
   title: string;
   headers: Readonly<Record<InventoryField, string>>;
@@ -193,6 +206,11 @@ export function InventoryGrid({
    * with createListing; a block pasted into it opens the paste preview the screen's provider gives (`PasteAddOpener`).
    */
   addRow?: boolean;
+  /**
+   * TRIAL (2026-12-16): the proposed layout, on made-up units only. The complex of each listing, which the grid's own
+   * rows do not carry yet.
+   */
+  trial?: { complexOf: Readonly<Record<string, string>> };
 }) {
   const router = useRouter();
   const permitted = usePermitted();
@@ -249,9 +267,11 @@ export function InventoryGrid({
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
   // new columns would draw the header cells, with the filter box being typed in, again.
   const attrWords = unitAttributes?.words;
-  const more = unitAttributes?.more === true;
+  const onTrial = trial !== undefined;
+  const more = onTrial || unitAttributes?.more === true;
   const look = unitAttributes?.look ?? "dot";
-  const columns = useMemo(
+  const scope = useTrialScope({ on: onTrial, tree: geoTree ?? NO_PLACES, rows });
+  const baseColumns = useMemo(
     () =>
       // Row 3h: a column of a fixed kind (area, count, choice) keeps room for the mark after its value, so the mark
       // never covers the value; a text column (floor, direction) cuts a long value with an ellipsis instead.
@@ -273,13 +293,17 @@ export function InventoryGrid({
       ),
     [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
   );
+  const columns = useMemo(
+    () => (onTrial ? trialColumns(baseColumns, scope.type) : baseColumns),
+    [onTrial, baseColumns, scope.type],
+  );
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
     [columns],
   );
   // 2d: a place picked in the second column changes the project and building filters only; the address follows.
   const geo = useGeoPlace({
-    tree: geoTree,
+    tree: onTrial ? undefined : geoTree,
     rows,
     columns,
     view,
@@ -292,7 +316,11 @@ export function InventoryGrid({
   const [unapplied, setUnapplied] = useState(fromAddress.dropped);
   const [openedAt] = useState(place.reopened);
   const [fromAddressFilters] = useState(() =>
-    openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
+    openingFilters(filters, fromAddress, {
+      tree: onTrial ? undefined : geoTree,
+      rows,
+      columns,
+    }),
   );
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const writeAddress = useFilterAddress({
@@ -303,6 +331,8 @@ export function InventoryGrid({
     active: !openView,
     held: geo.held,
   });
+  const [trialViews, setTrialViews] = useState(firstTrialState);
+  const trialView = useTrialView({ scope, columns, opening: initialFilters ?? {} });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
   // With the fee columns (row 19) a card whose price includes the fees also shows what the seller nets; a card without
   // fees included, without a price or without a fee condition stays as row 2b drew it.
@@ -341,10 +371,11 @@ export function InventoryGrid({
             ...(unitAttributes
               ? attributeCells(l, unitAttributes.catalog[l.id], unitAttributes.words)
               : {}),
+            ...(trial ? trialCells(l, trial.complexOf[l.id]) : {}),
           } as GridRow)
         : row;
     });
-  }, [rows, listings, detailWords, unitAttributes]);
+  }, [rows, listings, detailWords, unitAttributes, trial]);
   // Row 3h: the attribute cells edited on the grid (area and bedrooms; with variant B the three more).
   const attributeEdit = useMemo(
     () =>
@@ -499,8 +530,38 @@ export function InventoryGrid({
     [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
+  const placed = useMemo(
+    () =>
+      onTrial
+        ? edit.rows.filter(
+            (row) =>
+              scope.inPlace.has(row.id) &&
+              (scope.type === null || scope.typeOf.get(row.id) === scope.type),
+          )
+        : edit.rows,
+    [onTrial, edit.rows, scope.inPlace, scope.type, scope.typeOf],
+  );
   const shown =
-    current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
+    current === "empty" ? [] : current === "partial" ? placed.slice(0, PARTIAL_ROWS) : placed;
+  // TRIAL: how many units each tab would show under the filters on now.
+  const typeCounts = useMemo(() => {
+    const counts = new Map<ListingPropertySubType | null, number>();
+    if (!onTrial) return counts;
+    const here = edit.rows.filter((row) => scope.inPlace.has(row.id));
+    for (const type of [null, ...scope.types]) {
+      const of = type === null ? here : here.filter((row) => scope.typeOf.get(row.id) === type);
+      counts.set(
+        type,
+        filterRows(of, trialColumns(baseColumns, type), view?.filters ?? initialFilters ?? {})
+          .length,
+      );
+    }
+    return counts;
+  }, [onTrial, edit.rows, scope, baseColumns, view, initialFilters]);
+  const pickType = (type: ListingPropertySubType | null) => {
+    scope.move({ type });
+    focusAgain(`[data-type-tab="${type ?? "all"}"]`);
+  };
   return (
     <MarkLookProvider value={look}>
       <PhotoSourceProvider source={photoSource}>
@@ -508,7 +569,9 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+            key={
+              onTrial ? trialView.openKey : `${openView?.id ?? ""}:${place.reopened}:${geo.picked}`
+            }
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
@@ -519,19 +582,58 @@ export function InventoryGrid({
             record={record}
             emptyWhy={emptyWhy}
             initialFilters={initialFilters}
-            initialView={geo.view ?? saved}
+            initialView={onTrial ? trialView.view : (geo.view ?? saved)}
+            arrangement={
+              onTrial
+                ? {
+                    start: (
+                      <TypeTabs
+                        types={scope.types}
+                        type={scope.type}
+                        counts={typeCounts}
+                        onPick={pickType}
+                      />
+                    ),
+                    sheet: (
+                      <PhoneScope
+                        tree={geoTree ?? NO_PLACES}
+                        place={scope.place}
+                        types={scope.types}
+                        type={scope.type}
+                        counts={typeCounts}
+                        onPlace={(next) => scope.move({ place: next })}
+                        onType={(type) => scope.move({ type })}
+                      />
+                    ),
+                  }
+                : undefined
+            }
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
             lead={
-              <StatusStrip
-                lit={litStatus(view?.filters ?? initialFilters ?? {})}
-                onPick={(status) => {
-                  geo.pickStatus(status);
-                  focusChip(status);
-                }}
-              />
+              onTrial ? (
+                <TrialStatusStrip
+                  lit={litStatus(view?.filters ?? initialFilters ?? {})}
+                  onPick={(status) => {
+                    const now = view ?? trialView.view;
+                    trialView.ask({ ...now, filters: filtersWithStatus(now.filters, status) });
+                    focusAgain(`[data-slot="status-strip"] [data-status="${chipOf(status)}"]`);
+                  }}
+                />
+              ) : (
+                <StatusStrip
+                  lit={litStatus(view?.filters ?? initialFilters ?? {})}
+                  onPick={(status) => {
+                    geo.pickStatus(status);
+                    focusChip(status);
+                  }}
+                />
+              )
             }
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
-            onViewChange={setView}
+            onViewChange={(next) => {
+              setView(next);
+              if (onTrial) trialView.report(next);
+            }}
             unappliedFromAddress={
               unapplied > 0
                 ? {
@@ -544,29 +646,45 @@ export function InventoryGrid({
                 : undefined
             }
             action={
-              savedViews && copy
+              onTrial && viewLabels
                 ? {
                     allowed: true,
                     node: (
-                      <>
-                        {/* Row IA-3: the saved views left the second column for this button. */}
-                        <ViewsButton
-                          views={savedViews}
-                          open={openView ?? null}
-                          changed={changed}
-                          labels={copy.labels}
-                        />
-                        <SaveViewButtons
-                          current={view}
-                          open={openView ?? null}
-                          changed={changed}
-                          taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
-                          copy={copy}
-                        />
-                      </>
+                      <TrialViews
+                        labels={viewLabels}
+                        current={view}
+                        target={targetOf(scope)}
+                        state={trialViews}
+                        onState={setTrialViews}
+                        onOpen={(v) =>
+                          trialView.ask(v?.view ?? null, v?.target ?? { place: null, type: null })
+                        }
+                      />
                     ),
                   }
-                : undefined
+                : savedViews && copy
+                  ? {
+                      allowed: true,
+                      node: (
+                        <>
+                          {/* Row IA-3: the saved views left the second column for this button. */}
+                          <ViewsButton
+                            views={savedViews}
+                            open={openView ?? null}
+                            changed={changed}
+                            labels={copy.labels}
+                          />
+                          <SaveViewButtons
+                            current={view}
+                            open={openView ?? null}
+                            changed={changed}
+                            taken={savedViews === "unreadable" ? [] : savedViews.map((v) => v.name)}
+                            copy={copy}
+                          />
+                        </>
+                      ),
+                    }
+                  : undefined
             }
             groupBy={INVENTORY_GROUP_BY}
             emptyAction={

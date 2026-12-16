@@ -12,7 +12,7 @@ import { databaseConfigured } from "@/modules/identity/server";
 import type { InventoryData } from "@/modules/listings";
 import { myInventory } from "@/modules/listings/server";
 
-import { sampleInventoryData } from "./inventory-sample-data";
+import { trialInventoryData } from "./inventory-trial-data";
 
 export type InventorySource =
   | { kind: "ready"; data: InventoryData; live: boolean }
@@ -35,7 +35,7 @@ export const inventorySource = cache(async (): Promise<InventorySource> => {
     database: databaseConfigured(),
     production: process.env.NODE_ENV === "production",
   });
-  if (kind === "sample") return { kind: "ready", data: sampleInventoryData(), live: false };
+  if (kind === "sample") return { kind: "ready", data: trialInventoryData(), live: false };
   if (kind === "none") return { kind: "unreadable" };
   const read = await myInventory();
   return read.kind === "ready" ? { kind: "ready", data: read.data, live: true } : read;
