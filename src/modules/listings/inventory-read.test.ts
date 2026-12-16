@@ -112,7 +112,7 @@ describe("readInventory · who keeps each listing", () => {
                   upi: "upi-1",
                   standard_status: "Withdrawn",
                   list_agent_user_id: "someone",
-                  list_agent_full_name: "[Tên] Đầu chủ 02",
+                  list_agent_full_name: "[Tên] 02",
                   original_entry_timestamp: new Date("2026-10-01T00:00:00.000Z"),
                 }),
               ],
@@ -125,7 +125,7 @@ describe("readInventory · who keeps each listing", () => {
     expect(data.earlier.map((l) => l.id)).toEqual(["before"]);
     expect(data.keepers).toEqual({
       now: { kind: "viewer" },
-      before: { kind: "other", name: "[Tên] Đầu chủ 02" },
+      before: { kind: "other", name: "[Tên] 02" },
     });
   });
 });

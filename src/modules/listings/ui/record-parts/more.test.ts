@@ -152,7 +152,7 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
   it("ai xoá được căn: turned to an earlier listing, the removal reads that listing's holder and links", () => {
     const [newest, earlier] = [kept("newest"), kept("earlier", "Withdrawn")];
     const viewer = { kind: "viewer" } as const;
-    const other = { kind: "other", name: "[Tên] Đầu chủ 02" } as const;
+    const other = { kind: "other", name: "[Tên] 02" } as const;
     const frame = (over: Partial<RecordPartProps>) =>
       props({ data: { listings: [newest, earlier] } as never, listing: newest, ...over });
     const removal = (p: RecordPartProps) => {

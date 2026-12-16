@@ -38,7 +38,7 @@ describe("more-in-view", () => {
   // S4-r6 t6 (row 18b, AC-9): each listing has its own holder; the head's removal is judged by the one in view.
   it("turns the holder with the listing: another person's, nobody's, and unknown where the page does not say", () => {
     const viewer = { kind: "viewer" } as const;
-    const other = { kind: "other", name: "[Tên] Đầu chủ 02" } as const;
+    const other = { kind: "other", name: "[Tên] 02" } as const;
     const held = { ...frame, keeper: viewer, keepers: { newest: viewer, earlier: other } };
     expect(inViewProps(held, "earlier").keeper).toEqual(other);
     expect(inViewProps(held, "newest").keeper).toEqual(viewer);
