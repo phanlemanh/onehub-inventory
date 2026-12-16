@@ -167,7 +167,7 @@ export function requestOf(
 
 /** One log line per call to Claude (design 2.6): counts and timing only, never a header, a value or a reason. */
 export interface AskLog {
-  outcome: "ok" | "refused" | "timeout" | "error" | "invalid";
+  outcome: "ok" | "refused" | "timeout" | "error" | "invalid" | "cut";
   sent: number;
   kept: number;
   inputTokens: number;
@@ -188,7 +188,7 @@ export const ASK_TIMEOUT_MS = 20_000;
 function outcomeOf(err: unknown, signal: AbortSignal): AskLog["outcome"] {
   if (err instanceof LLMRefusedError) return "refused";
   if (signal.aborted) return "timeout";
-  if (err instanceof MeaningInvalidError) return "invalid";
+  if (err instanceof MeaningInvalidError) return err.outcome;
   return "error";
 }
 
@@ -213,7 +213,12 @@ export async function suggestFrom(
   try {
     got = await askColumnMeaning({ columns: asked }, FIELD_MEANINGS, client, signal);
   } catch (err) {
-    deps.log({ outcome: outcomeOf(err, signal), ...line, ms: Date.now() - started });
+    // An answer that cannot be read was paid for all the same.
+    const cost =
+      err instanceof MeaningInvalidError
+        ? { inputTokens: err.inputTokens, outputTokens: err.outputTokens }
+        : {};
+    deps.log({ outcome: outcomeOf(err, signal), ...line, ...cost, ms: Date.now() - started });
     return [];
   }
   // Outside the try: a fault of the guard is a fault of this code, not of the call, and must not pass as an outage.

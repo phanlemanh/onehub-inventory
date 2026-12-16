@@ -141,8 +141,25 @@ describe("the counting of E6 (b9)", () => {
     expect(missesOf(scores)).toEqual([]);
   });
 
-  it("an answer wrong everywhere is below the threshold", () =>
-    expect(missesOf(scoresOf(allWrong)).join("\n")).toContain("below threshold"));
+  it("an answer wrong everywhere is below the threshold, for what it gets wrong and not only for what it misses", () => {
+    const scores = scoresOf(allWrong);
+    const total = totalOf("tổng", scores);
+    expect([total.right, total.wrong > 0]).toEqual([0, true]);
+    expect(total.wrong + total.none).toBe(total.sent);
+    const wrong = `below threshold: sai ${((total.wrong / total.sent) * 100).toFixed(0)}% > 5%`;
+    expect(missesOf(scores)).toEqual(
+      expect.arrayContaining(["below threshold: đúng 0% < 80%", wrong]),
+    );
+    // Each limit on its own: the others set out of reach, so no message can stand in for another.
+    const only = { right: 0, wrong: 1, questions: 99 };
+    const limited = (limit: Partial<typeof only>) =>
+      missesOf(scores, { ...only, ...limit }).filter((m) => m.startsWith("below threshold"));
+    expect(limited({})).toEqual([]);
+    expect(limited({ wrong: THRESHOLD.wrong })).toEqual([wrong]);
+    expect(limited({ right: THRESHOLD.right })).toEqual(["below threshold: đúng 0% < 80%"]);
+    const left = (total.questions / scores.length).toFixed(2);
+    expect(limited({ questions: 0 })).toEqual([`below threshold: câu còn ${left} > 0 mỗi tệp`]);
+  });
 
   it("an answer that only repeats the three tiers brings nothing, even with the reading threshold at 0", () => {
     const misses = missesOf(scoresOf(sameAsTiers), { ...THRESHOLD, right: 0, questions: 99 });

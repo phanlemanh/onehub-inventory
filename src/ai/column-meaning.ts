@@ -37,10 +37,28 @@ export function meaningSystem(fields: Readonly<Record<string, string>>): string 
   ].join(" ");
 }
 
-const MAX_TOKENS = 2048;
+// Room for the answer, read from the 234 paid calls of 2026-12-16: 69 tokens a column on average, 135 in the widest
+// file, 13 columns at most. The floor is what those calls had, so a file of that size is asked exactly as measured. Past
+// the ceiling (54 columns) more room buys nothing: a call takes about 0.4 s a column and the import waits 20 s.
+const MIN_TOKENS = 2048;
+const TOKENS_PER_COLUMN = 150;
+const MAX_TOKENS = 8192;
+export const maxTokensFor = (columns: number): number =>
+  Math.min(MAX_TOKENS, Math.max(MIN_TOKENS, columns * TOKENS_PER_COLUMN));
 
-/** The answer did not parse into the expected shape. */
-export class MeaningInvalidError extends Error {}
+/**
+ * The answer cannot be read: not the expected shape ("invalid"), or stopped by the token limit ("cut"). It says what the
+ * call cost and nothing of the answer, which may repeat words of the file.
+ */
+export class MeaningInvalidError extends Error {
+  constructor(
+    readonly outcome: "invalid" | "cut",
+    readonly inputTokens: number,
+    readonly outputTokens: number,
+  ) {
+    super(`Claude did not return a valid column meaning (${outcome})`);
+  }
+}
 
 function answerSchema(standardTargets: readonly string[]) {
   const [first, ...rest] = standardTargets;
@@ -61,6 +79,22 @@ function answerSchema(standardTargets: readonly string[]) {
   });
 }
 
+/**
+ * The SDK throws a plain error from inside `parse` when the text does not fit, before anyone can see the stop reason or
+ * the tokens, and its message quotes the answer. Reading such a text as null lets the response come back whole.
+ */
+function readableFormat(standardTargets: readonly string[]) {
+  const format = zodOutputFormat(answerSchema(standardTargets));
+  const parse = (content: string) => {
+    try {
+      return format.parse(content);
+    } catch {
+      return null;
+    }
+  };
+  return { ...format, parse };
+}
+
 export type RawMeaning = z.infer<ReturnType<typeof answerSchema>>["columns"][number];
 
 export interface MeaningAnswer {
@@ -69,7 +103,10 @@ export interface MeaningAnswer {
   outputTokens: number;
 }
 
-/** One call: the request goes as data in the user turn; a refusal throws LLMRefusedError, an unparsed answer throws. */
+/**
+ * One call: the request goes as data in the user turn. A refusal throws LLMRefusedError, an answer that cannot be read
+ * throws MeaningInvalidError, and a fault of the network or the API keeps the SDK's own error.
+ */
 export async function askColumnMeaning(
   request: { columns: readonly unknown[] },
   fields: Readonly<Record<string, string>>,
@@ -80,22 +117,24 @@ export async function askColumnMeaning(
     await client.messages.parse(
       {
         model: modelName(),
-        max_tokens: MAX_TOKENS,
+        max_tokens: maxTokensFor(request.columns.length),
         system: meaningSystem(fields),
         output_config: {
           effort: "low",
-          format: zodOutputFormat(answerSchema(Object.keys(fields))),
+          format: readableFormat(Object.keys(fields)),
         },
         messages: [{ role: "user", content: JSON.stringify(request) }],
       },
       { signal },
     ),
   );
+  const inputTokens = response.usage?.input_tokens ?? 0;
+  const outputTokens = response.usage?.output_tokens ?? 0;
   if (!response.parsed_output)
-    throw new MeaningInvalidError("Claude did not return a valid column meaning");
-  return {
-    answer: response.parsed_output.columns,
-    inputTokens: response.usage?.input_tokens ?? 0,
-    outputTokens: response.usage?.output_tokens ?? 0,
-  };
+    throw new MeaningInvalidError(
+      response.stop_reason === "max_tokens" ? "cut" : "invalid",
+      inputTokens,
+      outputTokens,
+    );
+  return { answer: response.parsed_output.columns, inputTokens, outputTokens };
 }

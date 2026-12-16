@@ -284,19 +284,23 @@ const SHEETS = JSON.parse(readFileSync(join(FIXTURES, "tieu-de", "dap-an.json"),
   HeaderCase
 >;
 
+/** The one file the reader itself turns away: it never meets the header rule, so it proves nothing about it. */
+const UNREAD: Record<string, string> = { "dot-2-khong-15.csv": "header-only" };
+
 describe("the header row", () => {
   const files = Object.entries(SHEETS).filter(([f]) => f.endsWith(".csv"));
   const read = async (file: string, unitCode: number) => {
     const bytes = readFileSync(join(FIXTURES, "tieu-de", file));
     const t = await readTable(new File([bytes], file), file);
-    if (!t.ok) return { sure: false, call: false };
+    if (!t.ok) return { unread: t.problem };
     const key: FileKey = { [String(unitCode)]: "unitCode" };
     const calls = await callsFor(asPersonMeetsIt(t.headers, t.rows, key).columns, t.rows);
     expect(calls.length).toBeLessThanOrEqual(1);
     return { sure: isHeaderRowSure(t.headers, t.rows), call: calls.length === 1 };
   };
 
-  it("(b6) the fixtures hold 39 files without a header row and 29 with one, 4 of them unsure, 1 with nothing to ask", () => {
+  it("(b6) the fixtures hold 39 files without a header row, 1 of them unread, and 29 with one, 4 of them unsure, 1 with nothing to ask", () => {
+    expect(files.filter(([f, c]) => f in UNREAD && !c.header)).toHaveLength(1);
     const count = (header: boolean, sure: boolean, call: boolean) =>
       files.filter(([, c]) => c.header === header && c.sure === sure && c.call === call).length;
     expect([
@@ -329,7 +333,9 @@ describe("the header row", () => {
   });
   for (const [file, { header, sure, call, unitCode }] of files)
     it(`(b6) ${file}: ${header ? "a header row" : "no header row"}, ${call ? "one call" : "no call"}`, async () =>
-      expect(await read(file, unitCode)).toEqual({ sure, call }));
+      expect(await read(file, unitCode)).toEqual(
+        file in UNREAD ? { unread: UNREAD[file] } : { sure, call },
+      ));
 });
 
 const YAML = [

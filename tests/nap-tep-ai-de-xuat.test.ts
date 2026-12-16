@@ -612,14 +612,9 @@ describe("model call", () => {
     const { format } = calls[0]!.params["output_config"] as {
       format: { parse: (text: string) => unknown };
     };
-    const reads = (meaning: unknown) => {
-      try {
-        format.parse(JSON.stringify({ columns: [{ index: 3, meaning, reason: "x" }] }));
-        return true;
-      } catch {
-        return false;
-      }
-    };
+    // A text outside the shape reads as null: the SDK never throws from here, so the stop reason is still seen.
+    const reads = (meaning: unknown) =>
+      format.parse(JSON.stringify({ columns: [{ index: 3, meaning, reason: "x" }] })) !== null;
     expect(Object.keys(FIELDS).map((standard) => reads({ standard }))).toEqual([true, true, true]);
     expect(reads({ standard: "Listing.owner" })).toBe(false);
     expect(FIELD_KINDS.map((kind) => reads({ custom: { name: "Hạng", kind } }))).toEqual(
@@ -779,7 +774,14 @@ describe("one call and its log line", () => {
       expect(await run(parse, open, outcome === "timeout" ? 20 : 1000)).toEqual({
         out: [],
         calls: 1,
-        log: [{ outcome, ...none }],
+        // An answer that cannot be read was paid for: its line says what it cost.
+        log: [
+          {
+            outcome,
+            ...none,
+            ...(outcome === "invalid" && { inputTokens: 120, outputTokens: 30 }),
+          },
+        ],
       }));
 
   it("logs the counts of a good answer, never a header, a value or a reason", async () => {

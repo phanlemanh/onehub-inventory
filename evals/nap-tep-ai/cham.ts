@@ -1,9 +1,10 @@
 // How E6 of row NT-E scores an answer, apart from the run that pays for it: evals/nap-tep-ai/run.ts scores the real API
 // with these functions and E1 (b9) scores fake clients with the same ones, so every round proves the counting.
-import type { RawMeaning } from "@/ai/column-meaning";
-import type { LLMClient } from "@/ai/llm";
+import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/column-meaning";
+import { LLMRefusedError, type LLMClient } from "@/ai/llm";
 import type { ColumnMatch } from "@/modules/imports";
-import { guardSuggestions, type AskColumn } from "@/modules/imports/suggest";
+import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
+import { ASK_TIMEOUT_MS, guardSuggestions, type AskColumn } from "@/modules/imports/suggest";
 
 import { asPersonMeetsIt, EMPTY_LAYER, type FileKey, type KeyEntry } from "./ban-lam";
 
@@ -13,6 +14,15 @@ export interface Threshold {
   questions: number;
 }
 export const THRESHOLD: Threshold = { right: 0.8, wrong: 0.05, questions: 1 };
+
+/**
+ * The reading limit of a run: the signed one, or a stricter one from NAP_TEP_AI_DUNG, which is there to see the run
+ * fail. Absent, blank, malformed or looser, the variable changes nothing: it can never let a worse result pass.
+ */
+export function rightLimitFrom(value: string | undefined): number {
+  const asked = Number(value);
+  return Number.isFinite(asked) && asked > THRESHOLD.right ? asked : THRESHOLD.right;
+}
 
 export interface Score {
   file: string;
@@ -158,4 +168,36 @@ export function leakGuard(client: LLMClient, file: string, seeds: readonly strin
     return client.messages.parse(...args);
   };
   return { messages: { parse } } as unknown as LLMClient;
+}
+
+/** Why a call gave no answer, in words that hold nothing of the answer; null when the fault must stop the run. */
+function noAnswerReason(err: unknown, signal: AbortSignal): string | null {
+  if (err instanceof LLMRefusedError) return "refused";
+  if (signal.aborted) return "timeout";
+  if (err instanceof MeaningInvalidError) return err.outcome;
+  const status = (err as { status?: unknown }).status;
+  return typeof status === "number" && (status === 429 || status >= 500) ? `HTTP ${status}` : null;
+}
+
+/**
+ * One file's call, through the leak guard. A call with no answer is said by name and gives null: its columns count as
+ * not read, as in the product, and the run goes on. A wrong key, a wrong request or a leak stops the run.
+ */
+export async function askFile(
+  name: string,
+  asked: readonly AskColumn[],
+  client: LLMClient,
+  seeds: readonly string[],
+  say: (line: string) => void,
+): Promise<RawMeaning[] | null> {
+  const signal = AbortSignal.timeout(ASK_TIMEOUT_MS);
+  try {
+    const guard = leakGuard(client, name, seeds);
+    return (await askColumnMeaning({ columns: asked }, FIELD_MEANINGS, guard, signal)).answer;
+  } catch (err) {
+    const reason = noAnswerReason(err, signal);
+    if (reason === null) throw err;
+    say(`  no answer: ${name} ${reason}`);
+    return null;
+  }
 }

@@ -88,22 +88,32 @@ const isStrange = (v: string) =>
   !WORDS.has(plainOf(v)) &&
   !SAFE_FOLDED.some((x) => x.test(plainOf(v)));
 
-/** (b) One cell in the open note column of a sheet whose header row is sure. */
+/** (b) One cell in the open note column of a sheet whose header row is sure: the column holds that cell and no other. */
 const sheetWith = (cell: string): Read => ({
   name: "seed.csv",
   headers: ["Mã căn", "Giá chào", "Diện tích", "Phí QL", "Ghi chú"],
   rows: [
     ["A-0101", "2,5 tỷ", "68", "12000", cell],
-    ["A-0102", "3,1 tỷ", "75", "15000", "gấp"],
+    ["A-0102", "3,1 tỷ", "75", "15000", ""],
     ["A-0103", "2,9 tỷ", "70", "12000", ""],
   ],
 });
-/** The call of a sheet holding the seed, once the note column really sent a value for it. */
-async function callWithSeed(sheet: Read, seed: string): Promise<SentCall> {
+const MARK = /^\[(?:SĐT|STK|email|chữ)\]$/;
+/**
+ * The call of a sheet whose column `at` holds the seed in its first filled cell, with the mark the rule left there. The
+ * values keep the order of the file, so the first one is the seed's: none, or a value that is no mark, means the rule
+ * never read the seed, and an absence of leaks would prove nothing.
+ */
+async function callWithSeed(
+  sheet: Read,
+  at: number,
+  seed: string,
+): Promise<{ call: SentCall; mark: string }> {
   const call = await callOf(sheet);
-  if (!call?.columns.find((c) => c.header === "Ghi chú")?.values.length)
-    throw new Error(`seed never reached the rule: ${seed}`);
-  return call;
+  const first = call?.columns.find((c) => c.index === at)?.values[0];
+  if (!call || first === undefined || !(MARK.test(first) || first.includes(seed)))
+    throw new Error(`seed never reached the rule: ${sheet.name} ${at} ${seed}`);
+  return { call, mark: first };
 }
 
 describe("nap-tep-ai-ro-ri (E2)", () => {
@@ -138,14 +148,16 @@ describe("nap-tep-ai-ro-ri (E2)", () => {
 
   it("(b) no seed leaves from a column that is sent, alone or inside a sentence, and each one reaches the rule", async () => {
     const leaks: string[] = [];
-    let reached = 0;
+    const marks: Record<string, number> = {};
     for (const s of SEEDS)
       for (const cell of [s, `gọi ${s} trước 9h`, `khách (${s}), hẹn lại`]) {
-        leaks.push(...leaksOf("seed.csv", (await callWithSeed(sheetWith(cell), s)).text, [s]));
-        reached += 1;
+        const { call, mark } = await callWithSeed(sheetWith(cell), 4, s);
+        leaks.push(...leaksOf("seed.csv", call.text, [s]));
+        marks[mark] = (marks[mark] ?? 0) + 1;
       }
     expect(leaks).toEqual([]);
-    expect(reached).toBe(SEEDS.length * 3);
+    // Counted from what came out, not from the loop: 40 seeds, three ways each, every one hidden by the rule.
+    expect(marks).toEqual({ "[SĐT]": 28, "[STK]": 3, "[email]": 7, "[chữ]": 82 });
   });
 
   it("(e) the number columns AC-10 no longer takes as a price or an area are sent, and no seed leaves from them", async () => {
@@ -165,9 +177,7 @@ describe("nap-tep-ai-ro-ri (E2)", () => {
       for (const seed of SEEDS) {
         // The seed is the first cell of the column, the rest are the file's own numbers.
         const rows = t.rows.map((r, i) => (i === 0 ? r.map((c, k) => (k === at ? seed : c)) : r));
-        const call = await callOf({ name, headers: t.headers, rows });
-        if (!call?.columns.find((c) => c.index === at)?.values.length)
-          throw new Error(`column not sent: ${name} ${at}`);
+        const { call } = await callWithSeed({ name, headers: t.headers, rows }, at, seed);
         // Only this column's values: the same words may stand in another one, which (a) reads.
         const values = call.columns.find((c) => c.index === at)!.values;
         leaks.push(...leaksOf(`${name} ${at}`, JSON.stringify(values), [seed]));
@@ -203,10 +213,17 @@ describe("nap-tep-ai-ro-ri (E2)", () => {
       expect(isStrange(v), v).toBe(true);
   });
 
-  it("break: a seed whose column sends nothing never counts as checked", async () => {
-    const empty = { ...sheetWith(""), rows: sheetWith("").rows.map((r) => [...r.slice(0, 4), ""]) };
-    await expect(callWithSeed(empty, "0900 000 012")).rejects.toThrow(
-      "seed never reached the rule: 0900 000 012",
+  it("break: a seed the rule never read is named, in the sheet of (b) and beside the numbers of (e)", async () => {
+    const seed = "0900 000 012";
+    // A formula error and an empty cell are dropped before the rule.
+    for (const cell of ["", "#N/A"])
+      await expect(callWithSeed(sheetWith(cell), 4, seed)).rejects.toThrow(
+        `seed never reached the rule: seed.csv 4 ${seed}`,
+      );
+    const beside = sheetWith("");
+    const numbers = { ...beside, rows: beside.rows.map((r, i) => [...r.slice(0, 4), `${i + 5}`]) };
+    await expect(callWithSeed(numbers, 4, seed)).rejects.toThrow(
+      `seed never reached the rule: seed.csv 4 ${seed}`,
     );
   });
 

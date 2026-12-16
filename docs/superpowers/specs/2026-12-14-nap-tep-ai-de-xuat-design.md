@@ -87,9 +87,14 @@ trùng); lý do rỗng. Đề xuất trùng kết cục ba tầng (cùng trườ
 Lời gọi có hạn 20 giây. Từ chối, lỗi mạng, lỗi API, hết giờ, đầu ra sai khuôn, thiếu khoá API: cửa trả 200 với danh sách
 rỗng; màn không hiện gì thêm — không dải báo, không bước xin đồng ý, không cảnh báo. Áp đi như ba tầng.
 
+Chỗ cho câu trả lời tăng theo số cột được hỏi: 150 token mỗi cột, không dưới 2048, không quá 8192. Số lấy từ 234 lời gọi
+thật ngày 16/12/2026: trung bình 69 token mỗi cột, tệp nhiều nhất 135, không tệp nào quá 13 cột. Một lời gọi mất khoảng 2,3 giây cộng
+0,4 giây mỗi cột, nên từ khoảng 46 cột để ngỏ thì hạn 20 giây chặn trước: tệp ấy không có đề xuất và màn chạy bằng ba tầng.
+
 ### 2.6 Nhật ký
 
-Một dòng mỗi lời gọi: kết cục (`ok`, `refused`, `timeout`, `error`, `invalid`), số cột gửi, số đề xuất giữ lại, token vào
+Một dòng mỗi lời gọi: kết cục (`ok`, `refused`, `timeout`, `error`, `invalid` khi câu trả lời
+sai khuôn, `cut` khi câu trả lời bị cắt vì hết token), số cột gửi, số đề xuất giữ lại, token vào
 và ra, mili giây. Không tên cột, không giá trị, không lý do.
 
 ### 2.7 Chữ trong tệp là dữ liệu

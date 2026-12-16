@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { LLMClient } from "@/ai/llm";
 import { NO_CHOICES, matchColumns } from "@/modules/imports";
 import { defaultAskDeps, suggestFrom } from "@/modules/imports/suggest";
 
@@ -58,8 +59,13 @@ describe("one door to Claude", () => {
       calls.push(String(input));
       throw new Error("no network in make check");
     });
-    const headers = ["Mã căn", "Hướng BC", "Phí QL"];
-    const rows = [["A1-01", "Đông", "15000"]];
+    // Three rows under two columns of figures make the header row sure, so the only thing missing is the key.
+    const headers = ["Mã căn", "Giá chào", "Diện tích", "Phí QL"];
+    const rows = [
+      ["A1-01", "2,5 tỷ", "68", "15000"],
+      ["A1-02", "3,1 tỷ", "75", "12000"],
+      ["A1-03", "2,9 tỷ", "70", "15000"],
+    ];
     const layer = { labels: [], fields: [], aliases: [], templates: [] };
     const columns = matchColumns(headers, layer, NO_CHOICES, rows);
     const lines: unknown[] = [];
@@ -69,5 +75,14 @@ describe("one door to Claude", () => {
     };
     expect(await suggestFrom({ columns, layer }, rows, deps)).toEqual([]);
     expect([calls, lines]).toEqual([[], []]);
+    // Control: the same table with a client makes its one call.
+    let asked = 0;
+    const parse = async () => {
+      asked += 1;
+      return { stop_reason: "end_turn", parsed_output: { columns: [] }, usage: {} };
+    };
+    const client = () => ({ messages: { parse } }) as unknown as LLMClient;
+    await suggestFrom({ columns, layer }, rows, { ...deps, client });
+    expect([asked, lines.length]).toEqual([1, 1]);
   });
 });
