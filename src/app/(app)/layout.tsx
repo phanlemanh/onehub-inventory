@@ -9,6 +9,7 @@ import {
   columnWidthFromCookie,
 } from "@/components/templates/app-shell/column-cookie";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import type { Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -53,7 +54,10 @@ export default async function FrameLayout({ children }: { children: React.ReactN
         companies: session.companies,
       }
     : null;
-  const roles = session?.roles ?? [];
+  // TRIAL: on the sample company of a development machine the menu shows every screen, so each left column can be seen.
+  const sample = process.env.NODE_ENV !== "production" && source.kind === "ready" && !source.live;
+  const sampleRoles: readonly Role[] = sample ? ["ListAgent", "CompanyAdmin"] : [];
+  const roles = session?.roles ?? sampleRoles;
   const settingsShortcut = account ? { title: label("Settings"), href: PROFILE_HREF } : undefined;
   const canSearch = searchShownFor(nav, roles);
   // Every action button and the App Shell's entries read the session's roles from here (PermittedAction, row 9e).

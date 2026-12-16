@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2Icon, ChevronRightIcon, LayoutListIcon } from "lucide-react";
+import { Building2Icon, ChevronRightIcon } from "lucide-react";
 import type { CSSProperties, PointerEvent, ReactElement, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -137,6 +137,22 @@ export function groupedSearch(params: Pick<URLSearchParams, "keys" | "getAll">):
   return gathered.toString();
 }
 
+/**
+ * TRIAL (owner, 2026-12-16: one look for every left column): a group of the column. Its head is in capitals as in the
+ * Verve template, by style only, so the label keeps its own writing; its entries stand in one line at every screen.
+ */
+function ColumnGroup({ head, children }: { head: string; children: ReactNode }) {
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>
+        {/* The vendor label owns its typography (shadcn/no-restyle): real work records this departure in the ledger. */}
+        <span className="uppercase">{head}</span>
+      </SidebarGroupLabel>
+      <SidebarGroupContent>{children}</SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 /** TRIAL: a place and, when it holds others, the arrow that opens them without leaving the open place. */
 function FoldRow({
   name,
@@ -205,63 +221,57 @@ function FoldedPlaces({
   const projects = sections.filter((s) => s.foldable);
   return (
     <nav ref={nav} aria-label={title} className="flex flex-col">
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {plain.map((link) => (
-              <SidebarMenuItem key={link.href}>
-                <SidebarMenuButton isActive={link === active} render={anchorOf(link)}>
-                  <LayoutListIcon aria-hidden="true" />
-                  <span>{link.title}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarGroup>
-        <SidebarGroupLabel>{COPY.projects}</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {projects.map(({ title: name = "", items: [whole, ...places] }) => {
-              const opened = open.project === name;
-              return whole ? (
-                <SidebarMenuItem key={name} data-slot="place-project">
-                  <FoldRow
-                    name={name}
-                    open={opened}
-                    onPress={
-                      places.length > 0
-                        ? () =>
-                            setOwn({ here, at: { project: opened ? null : name, complex: null } })
-                        : null
-                    }
+      <ColumnGroup head={title}>
+        <SidebarMenu>
+          {plain.map((link) => (
+            <SidebarMenuItem key={link.href}>
+              <SidebarMenuButton isActive={link === active} render={anchorOf(link)}>
+                {link.icon}
+                <span>{link.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </ColumnGroup>
+      <ColumnGroup head={COPY.projects}>
+        <SidebarMenu>
+          {projects.map(({ title: name = "", items: [whole, ...places] }) => {
+            const opened = open.project === name;
+            return whole ? (
+              <SidebarMenuItem key={name} data-slot="place-project">
+                <FoldRow
+                  name={name}
+                  open={opened}
+                  onPress={
+                    places.length > 0
+                      ? () => setOwn({ here, at: { project: opened ? null : name, complex: null } })
+                      : null
+                  }
+                >
+                  <SidebarMenuButton
+                    isActive={whole === active}
+                    render={anchorOf(whole)}
+                    // Pressing the open project again unfolds it, when its arrow had folded it.
+                    onClick={() => setOwn(null)}
                   >
-                    <SidebarMenuButton
-                      isActive={whole === active}
-                      render={anchorOf(whole)}
-                      // Pressing the open project again unfolds it, when its arrow had folded it.
-                      onClick={() => setOwn(null)}
-                    >
-                      <Building2Icon aria-hidden="true" />
-                      <span>{name}</span>
-                    </SidebarMenuButton>
-                  </FoldRow>
-                  {opened && places.length > 0 ? (
-                    <PlaceList
-                      places={places}
-                      active={active}
-                      open={open.complex}
-                      anchorOf={anchorOf}
-                      onOpen={(complex) => setOwn({ here, at: { project: name, complex } })}
-                    />
-                  ) : null}
-                </SidebarMenuItem>
-              ) : null;
-            })}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+                    <Building2Icon aria-hidden="true" />
+                    <span>{name}</span>
+                  </SidebarMenuButton>
+                </FoldRow>
+                {opened && places.length > 0 ? (
+                  <PlaceList
+                    places={places}
+                    active={active}
+                    open={open.complex}
+                    anchorOf={anchorOf}
+                    onOpen={(complex) => setOwn({ here, at: { project: name, complex } })}
+                  />
+                ) : null}
+              </SidebarMenuItem>
+            ) : null;
+          })}
+        </SidebarMenu>
+      </ColumnGroup>
     </nav>
   );
 }
@@ -357,21 +367,25 @@ export function SecondColumnNav({
       }}
     />
   );
-  const entryOf = (link: NavLink) => {
+  const entryOf = (link: NavLink, nested = false) => {
     const active = link === activeLink;
     const changed = place.changed?.href === link.href ? place.changed.mark : null;
+    // A first-level entry is drawn as the inventory's: an icon or dot, then the name; those inside it keep the sub list.
+    const Row = nested ? SidebarMenuSubItem : SidebarMenuItem;
+    const RowButton = nested ? SidebarMenuSubButton : SidebarMenuButton;
     const button = (
-      <SidebarMenuSubButton isActive={active} render={anchorOf(link)}>
+      <RowButton isActive={active} render={anchorOf(link)}>
+        {nested ? null : link.icon}
         <span className="truncate">{link.title}</span>
         {changed ? (
           <Badge data-slot="place-changed" variant="warning-light" className="ml-auto shrink-0">
             {changed}
           </Badge>
         ) : null}
-      </SidebarMenuSubButton>
+      </RowButton>
     );
     return (
-      <SidebarMenuSubItem key={`${link.href}-${link.title}`}>
+      <Row key={`${link.href}-${link.title}`}>
         {link.trailing ? (
           // The «…» stands beside the entry, shown on hover, keyboard focus, touch and the open entry.
           <div className="group/place flex min-w-0 items-center gap-0.5">
@@ -391,9 +405,9 @@ export function SecondColumnNav({
         )}
         {link.children?.length ? (
           // The places inside this one (row 2d): one nested list of the same entries.
-          <SidebarMenuSub>{link.children.map((child) => entryOf(child))}</SidebarMenuSub>
+          <SidebarMenuSub>{link.children.map((child) => entryOf(child, true))}</SidebarMenuSub>
         ) : null}
-      </SidebarMenuSubItem>
+      </Row>
     );
   };
   if (sections.some((s) => s.foldable))
@@ -408,17 +422,14 @@ export function SecondColumnNav({
   return (
     <nav aria-label={entry.title} className="flex flex-col">
       {sections.map((section, i) => (
-        <SidebarGroup key={section.title ?? i}>
-          <SidebarGroupLabel>{section.title ?? entry.title}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            {section.items.length === 0 && section.empty ? (
-              <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
-                {section.empty}
-              </p>
-            ) : null}
-            <SidebarMenuSub>{section.items.map((item) => entryOf(item))}</SidebarMenuSub>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <ColumnGroup key={section.title ?? i} head={section.title ?? entry.title}>
+          {section.items.length === 0 && section.empty ? (
+            <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
+              {section.empty}
+            </p>
+          ) : null}
+          <SidebarMenu>{section.items.map((item) => entryOf(item))}</SidebarMenu>
+        </ColumnGroup>
       ))}
     </nav>
   );

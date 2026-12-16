@@ -9,6 +9,8 @@ import type { Role } from "@/generated/ontology";
 export interface NavLink {
   href: string;
   title: string;
+  /** TRIAL (one look for every left column): the icon or dot before the name of a first-level entry. */
+  icon?: ReactNode;
   /**
    * What sits at the end of the entry (row 2c): the «…» of a saved view, already gated by the permission table. It shows
    * on hover, on keyboard focus and on the open entry. Absent, the entry is drawn as before.
