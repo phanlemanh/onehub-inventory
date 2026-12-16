@@ -213,7 +213,7 @@ export const PAIRS = [
   {
     ten: "pha-thu-man-giu-nguoi-da-xoa",
     tep: CONTACTS_DOOR,
-    tu: 'if (got.kind === "refused" && got.why === "erased") onErased();',
+    tu: 'if (got.kind === "refused" && got.why === "erased") onErased(requestedOn);',
     thanh: "void onErased;",
     nhom: "E1",
     ghim: "takes them off the screen > rename in the cell",
