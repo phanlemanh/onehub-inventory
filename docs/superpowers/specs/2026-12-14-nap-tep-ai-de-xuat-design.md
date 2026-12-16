@@ -103,6 +103,17 @@ sai — và đề xuất ấy vẫn chờ người bấm.
 Không đổi cách học: lựa chọn của người (kể cả lựa chọn đến từ đề xuất) đã đi vào `ImportTemplate` khi Áp xong (store.ts,
 `learnFromImport`). Bài mới chứng: cột đã bấm «Đúng» có trong mẫu nhập, lần nạp lại cùng dạng 0 lời gọi, 0 câu cho cột ấy.
 
+### 2.9 Cột số: cả tên phải nói (AC-10)
+
+Tầng đọc giá trị từng gọi một cột số là giá hay diện tích chỉ vì độ lớn của số: mặt tiền 5 m trông như giá 5 tỷ. Trường giá
+bị giữ nhầm thì rào AC-4 bỏ luôn đề xuất đúng của AI cho cột giá thật.
+
+Nay cột có tên chỉ tự nhận khi mọi từ của tên nằm trong danh sách đóng của trường ấy (`guess.ts`, `MEASURE_WORDS`). Từ thiếu
+trong danh sách tốn một câu hỏi, không tạo một trường sai; làm ngược lại (cấm từng từ như «cọc», «gốc») thì mỗi từ sót là
+một trường sai lặng lẽ. Tên nói cả giá lẫn mét vuông là đơn giá. Đơn vị tiền trong ô không đủ, vì tiền cọc và phí cũng ghi
+«tỷ», «triệu». Cột có tên chắc đầu tiên của mỗi trường đi trước các câu hỏi (`mark.ts`, `guessUnknown`). Cột tên hỏng chỉ có
+số để dựa vào nên giữ luật của NT-B.
+
 ## 3. Lựa chọn bị loại
 
 - Gọi AI bên trong lời xem trước: xem trước chạy lại sau mỗi lựa chọn và máy chủ không giữ bản sao tệp, nên «một lần mỗi

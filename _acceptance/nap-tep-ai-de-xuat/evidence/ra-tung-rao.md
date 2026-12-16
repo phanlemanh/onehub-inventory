@@ -63,3 +63,55 @@ Luật gửi đổi sang «chỉ gửi thứ đã biết», nên các rào mới
 - Phép còn xanh là rào kép: mẫu nhận mã căn viết kiểu cũ đọc một dãy chữ số theo nhiều cách nên treo máy trên ô dài. Rào
   còn giữ khi bỏ mẫu mới là trần tám chữ số mỗi ô (`MOST_DIGITS`). Gỡ cả hai thì ca «reads runs of eight digits between
   letters in no time» đỏ: 5,6 giây, trần của ca là 0,5 giây.
+
+# Rà luật cột số (AC-10)
+
+Chín phép phá, chín đỏ; nhật ký ở cuối `ra-tung-rao.txt`. Đo trước và sau trên 54 tệp của E6 (617 cột), riêng ba
+tầng, không AI:
+
+| Số đo | Trước | Sau |
+| --- | --- | --- |
+| Cột bị trao nhầm trường chuẩn | 6 | 0 |
+| Cột đúng | 426 | 437 |
+| Câu hỏi còn cho người | 42 | 38 |
+| Cột gửi hỏi AI | 365 | 368 |
+| «Không có AI» theo cách đếm của lần đo thật (44 tệp, cột được gửi) | 157/309 (51%) | 165/311 (53%) |
+
+## Mọi cột đổi kết cục trên 54 tệp
+
+| Tệp | Cột | Trước | Sau |
+| --- | --- | --- | --- |
+| a-04.csv | Mặt tiền | giá chào (sai) | trường riêng, số (đúng) |
+| a-04.csv | Tổng giá (tỷ) | trường riêng, số (để ngỏ cho AI) | giá chào (đúng) |
+| a-09.csv | Giá/m2 | câu hỏi (chưa trả lời) | trường riêng, số (đúng) |
+| b-03.csv | Frontage m | giá chào (sai) | trường riêng, số (đúng) |
+| b-04.csv | Frontage (m) | giá chào (sai) | trường riêng, số (đúng) |
+| b-08.csv | Mặt tiền | giá chào (sai) | trường riêng, số (đúng) |
+| c-02.csv | GIÁ CHÀO (TRIỆU/M2) | câu hỏi (chưa trả lời) | trường riêng, số (đúng) |
+| c-07.csv | DT TIM TUONG | câu hỏi (chưa trả lời) | diện tích (đúng) |
+| c-07.csv | DT THONG THUY | câu hỏi (chưa trả lời) | trường riêng, số (đúng) |
+| cot-hoa.csv | Giá A | giá chào (đúng) | câu hỏi (chưa trả lời) |
+| d-03.csv | Đơn giá | câu hỏi (chưa trả lời) | trường riêng, chữ (đúng) |
+| d-03.csv | Tổng giá | trường riêng, số (để ngỏ cho AI) | giá chào (đúng) |
+| d-07.csv | Asking Price USD | diện tích (sai) | trường riêng, số (để ngỏ cho AI) |
+| en-1.csv | Floor | giá chào (sai) | trường riêng, số (để ngỏ cho AI) |
+| en-1.csv | Price (bn) | trường riêng, số (để ngỏ cho AI) | giá chào (đúng) |
+
+## Cột đổi kết cục trên các tệp thử khác (không có đáp án theo cột)
+
+Tệp `khong-…` cố ý bỏ dòng tiêu đề: dòng dữ liệu đầu đang đứng làm tên cột.
+
+| Tệp | Cột | Trước | Sau |
+| --- | --- | --- | --- |
+| doi-ten-hai-cot.xlsx | Giá gốc (HDMB) | giá chào | câu hỏi |
+| dot-1-co-06.csv | Gb | giá chào | trường riêng, số |
+| dot-1-co-13.csv | Giá 2023 | giá chào | câu hỏi |
+| dot-1-co-14.csv | 02/2026 | giá chào | trường riêng, số |
+| dot-1-khong-01.csv | 3.2 tỷ | giá chào | trường riêng, số |
+| dot-1-khong-04.csv | 5,5 tỷ | giá chào | trường riêng, số |
+| dot-1-khong-07.csv | Gia 2.5 ty | giá chào | câu hỏi |
+| dot-2-khong-01.csv | 3 tỷ 2 | giá chào | trường riêng, số |
+| dot-2-khong-02.csv | B2-1001 | giá chào | trường riêng, số |
+| dot-2-khong-05.csv | 28 tỷ | giá chào | trường riêng, số |
+| dot-2-khong-13.csv | 1 tỷ 250 | giá chào | trường riêng, có/không |
+| dot-2-khong-20.csv | 3.2 tỷ | giá chào | trường riêng, số |

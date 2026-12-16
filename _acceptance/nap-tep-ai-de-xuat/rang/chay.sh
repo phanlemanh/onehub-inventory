@@ -31,6 +31,7 @@ nha_khoa_vdb() {
 
 case "${1:-}" in
   E1) vt tests/nap-tep-ai-de-xuat.test.ts tests/nap-tep-ai-cho-qua.test.ts tests/nap-tep-ai-cach-dem.test.ts ;;
+  E14) vt tests/nap-tep-doan-theo-so.test.ts tests/nhap-tep-ghep-cot.test.ts tests/nhap-tep-ghep-cot-dap-an.test.ts ;;
   E2) vt tests/nap-tep-ai-ro-ri.test.ts ;;
   E3) vt tests/nap-tep-ai-man.test.tsx tests/nhap-tep-ghep-cot-man.test.tsx tests/nhap-excel-man.test.tsx ;;
   # E4 also runs the permission table of every API door: the guess's four cells are in it (found before round 8).

@@ -61,14 +61,19 @@ const say = (index: number, meant: string, tier?: ColumnMatch): RawMeaning => {
 };
 
 type Answerer = (s: Sheet, c: ColumnMatch) => RawMeaning | null;
-/** The standard fields other columns hold already, or that an earlier answer of the same file took. */
+/**
+ * The standard fields other columns hold already, or that an earlier answer of the same file took. A field of the
+ * company's own is never taken: two columns may both be a number of their own.
+ */
 const takenIn = (s: Sheet, index: number): Set<string> =>
   new Set(
-    s.met.columns.flatMap((c) => {
-      if (c.index === index) return [];
-      if (!s.asked.some((a) => a.index === c.index)) return [tierEnd(c)];
-      return c.index < index ? wantOf(s, c.index).slice(0, 1) : [];
-    }),
+    s.met.columns
+      .flatMap((c) => {
+        if (c.index === index) return [];
+        if (!s.asked.some((a) => a.index === c.index)) return [tierEnd(c)];
+        return c.index < index ? wantOf(s, c.index).slice(0, 1) : [];
+      })
+      .filter((m) => !m.startsWith("new:")),
   );
 /** Right everywhere; where the tiers are already right it says the same thing with the same name, as the API does. */
 const allRight: Answerer = (s, c) => {
@@ -115,13 +120,7 @@ describe("the counting of E6 (b9)", () => {
     ]);
   });
 
-  // The three tiers gave this field, by its values, to another column that is wrong and not asked, so the guard
-  // drops the right answer (AC-4: one column a field). They are named here so a sixth one is seen.
-  const HELD_BY_A_WRONG_TIER = [
-    ...["a-04.csv 6", "b-03.csv 9", "b-08.csv 9", "d-07.csv 3", "en-1.csv 7"],
-  ];
-
-  it("an answer right everywhere reads every column right, the owner's and the held ones apart, and passes", () => {
+  it("an answer right everywhere reads every column right, the owner's apart, and passes", () => {
     const left: string[] = [];
     for (const s of sheets)
       for (const a of s.asked) {
@@ -134,7 +133,8 @@ describe("the counting of E6 (b9)", () => {
         if (score(said) === score(without))
           left.push(`${s.file} ${a.index}${wantOf(s, c.index).includes("owner") ? " owner" : ""}`);
       }
-    expect(left.filter((x) => !x.endsWith(" owner"))).toEqual(HELD_BY_A_WRONG_TIER);
+    // None: before AC-10 the tiers gave five of these fields to a column beside, and the right answer was dropped.
+    expect(left.filter((x) => !x.endsWith(" owner"))).toEqual([]);
     const scores = scoresOf(allRight);
     const total = totalOf("tổng", scores);
     expect([total.right, total.wrong]).toEqual([total.sent - left.length, 0]);

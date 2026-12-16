@@ -3,7 +3,7 @@
 // into the call suggestFrom makes, read from a fake client. (a) no string of personal data seeded into those files is in
 // it; (b) each seed is also put into a column that is sent, alone and inside a sentence; (c) whatever leaves is a number,
 // a date, a code, a mark or a sourced word, by a reader of this file's own; (d) a file without its header row makes no
-// call. Each check carries its break.
+// call; (e) the columns of numbers that AC-10 leaves open are in the call, and no seed put into them is. Each check carries its break.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
@@ -146,6 +146,36 @@ describe("nap-tep-ai-ro-ri (E2)", () => {
       }
     expect(leaks).toEqual([]);
     expect(reached).toBe(SEEDS.length * 3);
+  });
+
+  it("(e) the number columns AC-10 no longer takes as a price or an area are sent, and no seed leaves from them", async () => {
+    const OPEN: [string, number][] = [
+      ["a-04.csv", 3],
+      ["b-03.csv", 3],
+      ["b-04.csv", 2],
+      ["b-08.csv", 4],
+      ["d-07.csv", 5],
+      ["en-1.csv", 5],
+    ];
+    const leaks: string[] = [];
+    let reached = 0;
+    for (const [name, at] of OPEN) {
+      const t = await readTable(new File([readFileSync(join(DIRTY, name))], name), name);
+      if (!t.ok) throw new Error(`cannot read ${name}`);
+      for (const seed of SEEDS) {
+        // The seed is the first cell of the column, the rest are the file's own numbers.
+        const rows = t.rows.map((r, i) => (i === 0 ? r.map((c, k) => (k === at ? seed : c)) : r));
+        const call = await callOf({ name, headers: t.headers, rows });
+        if (!call?.columns.find((c) => c.index === at)?.values.length)
+          throw new Error(`column not sent: ${name} ${at}`);
+        // Only this column's values: the same words may stand in another one, which (a) reads.
+        const values = call.columns.find((c) => c.index === at)!.values;
+        leaks.push(...leaksOf(`${name} ${at}`, JSON.stringify(values), [seed]));
+        reached += 1;
+      }
+    }
+    expect(leaks).toEqual([]);
+    expect(reached).toBe(SEEDS.length * OPEN.length);
   });
 
   it("(d) a file without its header row makes no call, and the same file with it makes one", async () => {

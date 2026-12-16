@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: implemented
-approved_by: Phan Le Manh
-approved_at: 2026-12-16
+status: draft
+approved_by:
+approved_at:
 design_doc: docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md
 ---
 
@@ -37,6 +37,7 @@ Source input: `_acceptance/nap-tep-ai-de-xuat/opportunity.md` (hàng NT-E của 
 - AC-7 (cross-layer): Given Đầu chủ đã bấm «Đúng» ở một đề xuất rồi Áp xong, When đọc mẫu nhập và nạp lại tệp cùng dạng, Then mẫu nhập của sàn ghi cột ấy đúng trường đã chọn (trường riêng tạo lúc Áp mang tên và kiểu đã đề xuất), và lần nạp lại có 0 lời gọi AI và 0 câu cho cột ấy.
 - AC-8: Given mã của hàng, When `make check` chạy, Then mọi lời gọi Claude đi qua `src/ai/llm.ts` (`checked`, `modelName` đọc `CLAUDE_MODEL`), không gửi `temperature`, không ép `tool_choice`; `make check` không gọi API (khách giả); `imports` chạm `src/ai` qua đúng một tệp `src/modules/imports/suggest.ts` — bài dò mã của hàng 11 đổi thành bài «một cửa» và đỏ khi tệp thứ hai của `imports` hay một đường `api/v1/imports` nhập `src/ai`; mỗi lời gọi ghi một dòng nhật ký với kết cục, số cột, số đề xuất, token và thời gian, không tên cột, không giá trị, không lý do.
 - AC-9: Given bộ tệp thử bẩn có đáp án (giả theo dạng tệp thật đầu tiên, không người thật), When `make eval` chạy với API thật, Then tỉ lệ cột AI đọc đúng và số câu hỏi cột còn lại đạt ngưỡng ký ở Cổng Phạm vi (Hỏi-1), trong đó AI đồng ý đúng với ba tầng được đếm là đọc đúng; số cột đúng sau khi nhận mọi đề xuất lớn hơn số cột đúng của riêng ba tầng; bộ kiểm rò rỉ trên chính lời gọi thật không thấy số điện thoại, tên người, số tài khoản nào của bộ tệp, và tệp dạng thật đầu tiên ghép không kém hôm nay (18/19 cột, ≤ 1 câu).
+- AC-10: Given một cột có tên mà ba tầng đọc theo giá trị và phần lớn ô là số, When máy đoán nghĩa, Then máy chỉ tự cho cột là giá chào hay diện tích khi MỌI từ trong tên đều thuộc danh sách đóng của đúng trường ấy («Giá bán (tỷ)», «Price (VND bn)»; «DT (m²)», «Net Area (sqm)»); tên có từ «giá» kèm từ lạ («Giá cọc», «Giá gốc», «Hoa hồng/giá») không tự nhận: thành một câu hỏi khi chưa cột nào giữ trường giá, thành trường riêng khi đã có; tên nói cả giá lẫn mét vuông là đơn giá nên không là giá, không là diện tích, và không bị hỏi có phải giá không; độ lớn của số hay đơn vị ghi trong ô không đủ để tự nhận; số hợp cả hai trường dưới một tên nói một trong hai thì vẫn là một câu hỏi như hôm nay. Cột có tên chắc đầu tiên của mỗi trường được xét trước câu hỏi của cột khác, nên «Giá cọc» không giữ mất trường của «Giá bán (tỷ)». Cột không rơi vào đâu thì thành trường riêng như mọi cột lạ và được hỏi AI theo AC-2. Cột tên hỏng (trống, chỉ là số, tên máy đặt) vẫn đoán theo số như AC-2 của `nap-tep-ghep-cot-theo-chuan`. Trên 54 tệp của E6, ba tầng trao nhầm giá hay diện tích cho 0 cột (trước khi sửa: 6).
 
 ## Vai × Màn
 
@@ -57,6 +58,7 @@ hôm nay; cửa `suggest` dùng chính hành động ấy.
 - Trục lần nạp: lần đầu · đổi lựa chọn · đổi trang cùng tệp · tệp không cột nào chờ · lần hai cùng dạng sau Áp [thước CE: E3, E4] → AC-1, AC-7.
 - Trục lớp: hàm thuần · màn (jsdom) · cửa máy chủ trên Postgres của dãy · trình duyệt thật 1024 và 1440 sáng tối · API thật [thước CE: E1–E8] → mọi AC.
 - Trục vai: Đầu chủ · Trưởng nhóm · Đầu khách · Quản trị sàn [thước CE: E4] → AC-1.
+- Trục cột số: tên chắc là giá · tên chắc là diện tích · tên nói cả hai · tên có từ giá kèm từ lạ · tên nói thứ khác, ô có hay không có đơn vị tiền · số hợp cả hai trường · tên hỏng · đứng trước cột giá thật · hai cột diện tích [thước CE: ma trận của E14 + 54 tệp có đáp án] → AC-10, AC-2.
 
 ## Đường đo
 
@@ -75,6 +77,8 @@ hôm nay; cửa `suggest` dùng chính hành động ấy.
 
 ## Notes
 
+- AC-10 thêm ngày 16/12 theo lời chủ kho «Sửa ba tầng trước»: luật đoán theo giá trị của hồ sơ đã ký `nap-tep-ghep-cot-theo-chuan` (AC-2, chữ «giá») nay hẹp hơn với cột có tên; hồ sơ ấy không sửa, bài của nó vẫn xanh nguyên văn.
+- Ghi lại cho sau đợt, không làm ở hàng này: tệp có cả «thông thuỷ» và «tim tường» thì cột đứng trước nhận trường diện tích, như hôm nay; cột số có tên khớp gợi ý «sổ» («Số tầng», «Hệ số») bị hỏi có phải pháp lý không.
 - Ontology: không thực thể, quan hệ hay luật mới; chữ mới («Máy đoán») vào `ontology/labels.yaml` theo khái niệm và chữ của màn ở `src/modules/imports/ui/copy.ts`.
 - Đổi kèm: bài dò mã `tests/db/nhap-excel.db.test.ts` (một cửa), mô tả `imports` trong `architecture/modules.yaml`, trang quyết định mới `wiki/decisions/0082-nap-tep-goi-ai-qua-mot-cua.md` thay dòng «không AI» của 0055 và nói rõ luật «không AI» của hồ sơ nhap-excel (đã ký, không sửa) nay được thay bởi hàng này, `wiki/entities/import-template.md`.
 - Vùng mã của hàng (G cho phép 14/12): `src/modules/imports/**`, `src/app/(app)/nhap-tep/**`, `src/app/api/v1/imports/**`, `src/ai/**`, `evals/**`, `tests/db/nhap-excel.db.test.ts`, thêm `design/screens/` của màn nhap-tep, `wiki/entities/import-template.md`, `wiki/decisions/0082-*`, `ontology/labels.yaml` (chỉ thêm mục), `architecture/modules.yaml` (chỉ mô tả `imports`, gộp sau #306 và #315). Không chạm `_acceptance/nhap-excel/` — hồ sơ đã ký.

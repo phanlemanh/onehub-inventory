@@ -31,7 +31,11 @@
   },
   {
    "id": "AC-9",
-   "p": "Sẽ đo với AI thật trên 54 tệp giả, 22 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
+   "p": "Sẽ đo với AI thật trên 54 tệp giả, 22 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Hai lần ấy đo trên bản luật trước, không phải bằng chứng của mã sẽ chấm. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
+  },
+  {
+   "id": "AC-10",
+   "p": "MỚI so với bản anh duyệt sáng 16/12, theo câu anh trả lời «Sửa ba tầng trước»; chín tiêu chí kia giữ nguyên chữ. Sẽ chỉ tự nhận một cột số là giá chào hay diện tích khi mọi từ trong tên cột đều đã biết, như «Giá bán (tỷ)», «DT (m²)». Trước đây máy chỉ nhìn độ lớn của số, nên mặt tiền 5 m bị nhận là giá 5 tỷ. Tên có từ lạ như «Giá cọc», «Giá gốc» thì máy hỏi; «Giá/m2» là đơn giá nên thành trường riêng; cột không có tên vẫn đoán theo số như cũ. Năm cột em đã hỏi anh: «Tổng giá (tỷ)» và «Price (bn)» nay tự nhận đúng; «Total Price (VND)», «Thành tiền», «Size m2» nay để ngỏ và đề xuất đúng của AI không còn bị bỏ. Đo trên 54 tệp thử, 617 cột, chưa tính AI: cột bị trao nhầm từ 6 còn 0, cột đúng từ 426 lên 437, câu hỏi từ 42 còn 38. Dòng «Không có AI» của lần đo 44 tệp: 51% lên 53%. Có 15 cột đổi kết cục: 14 cột tốt lên hay hết bị nhận nhầm, 1 cột xấu đi («Giá A» trước tự nhận đúng, nay thành một câu hỏi). Mọi bài của các hồ sơ nạp tệp đã ký vẫn xanh, không sửa bài nào. Tệp có cả cột «tim tường» lẫn «thông thuỷ» thì cột đứng trước nhận trường diện tích, như hôm nay; việc chọn loại diện tích nào em ghi lại cho sau đợt."
   }
  ],
  "wont_do": [
@@ -97,6 +101,10 @@
   {
    "i": 7,
    "p": "Bốn vai: Đầu chủ và Trưởng nhóm gọi được, Đầu khách và Quản trị sàn bị chặn — đủ khi E4 xanh (AC-1)."
+  },
+  {
+   "i": 8,
+   "p": "Cột số: tên chắc là giá hay diện tích, tên nói cả hai, tên có từ lạ, tên nói thứ khác, số hợp cả hai trường, tên hỏng, hai cột diện tích. Đủ khi E14 xanh trên ma trận và trên 54 tệp có đáp án, và E2 không thấy dữ liệu người ở các cột nay được gửi (AC-10, AC-2)."
   }
  ]
 }

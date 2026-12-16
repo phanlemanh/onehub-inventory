@@ -190,3 +190,14 @@ red   dem-dong-y-sai | "else if (agreed && right(c))", "else if (agreed)"]] | 1 
 red   hon-ba-tang | "t.columnsRight <= t.tiersRight", "false"]] | 1 an answer that only repeats the three tiers brings nothing, even with the readin
 red   cot-ve-nguoi | "isPersonHeader(c.header) ? [] :", ""]] | 2 sends the header and no value for a column about a person
 red   ma-hai-cach + bo-tran-chu-so together | both fences of the code pattern | 1 reads runs of eight digits between letters in no time (5589 ms, limit 500)
+
+# 2026-12-16, AC-10 (src/modules/imports/guess.ts, mark.ts): each part of the rule removed on its own
+red   so-khong-can-ten | 17 red: (b11) on the 54 files the tiers give no column of numbers a price or an area it is not 63ms;«Mặt tiền» over small numbers is a number of its own 1ms;
+red   mot-tu-la-du | 7 red: «Giá cọc» holds a word that is not known to keep the price: one question, no silent price 3ms;«Giá vốn» holds a word that is not known to keep the price: one question, no silent price 1ms;
+red   bo-don-gia | 1 red: a name that says both, a price per square metre, is neither, and is not asked as the price 3ms;
+red   don-gia-van-bi-hoi | 1 red: a name that says both, a price per square metre, is neither, and is not asked as the price 3ms;
+red   bo-ten-hong | 4 red: (2) a column named «11.5» with values 7–30 is the asking price, read from the values 3ms;(9) two standard fields level on the values are one question with the machine's pick first 1ms;
+red   m-mu-hai | 2 red: «DT (m²)» says what it is: Unit.livingArea 3ms;a name that says both, a price per square metre, is neither, and is not asked as the price 1ms;
+red   hop-ca-hai-khong-hoi | 2 red: (9) two standard fields level on the values are one question with the machine's pick first 3ms;numbers that fit both under a name that says one are still one question, as before 3ms;
+red   ten-chac-khong-di-truoc | 1 red: a question about another price does not hold the field of the column that is the price 3ms;
+red   cot-sau-vuot-cot-dau | 1 red: the first area column keeps its question; the second does not take the field and leave it dropped 5ms;

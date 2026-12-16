@@ -105,17 +105,78 @@ export const HEADER_HINTS: readonly { words: string; target: StandardTarget }[] 
   { words: "noi that", target: "Listing.furnished" },
 ];
 
+/** A header's folded words with a space at both ends, so a word is looked up whole («m²» reads «m2»). */
+const wordsIn = (header: string): string =>
+  ` ${fold(header.replaceAll("²", "2"))
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+
+type Measure = "Listing.listPrice" | "Unit.livingArea";
+
+/**
+ * When the name of a column of numbers says they are the price or the area of the unit (row NT-E, AC-10). The size of a
+ * number says neither: a frontage of 5 m reads like a price of 5 billion. The name must hold a word of the measure, and
+ * every other word of it must be one that keeps that meaning: «Giá bán (tỷ)» is the price, while «Giá cọc» holds a word
+ * that is not here, so it is asked or left to the guess of Claude. A word missing here costs a question, not a wrong field.
+ */
+const MEASURE_WORDS: Record<Measure, { says: readonly string[]; keeps: readonly string[] }> = {
+  "Listing.listPrice": {
+    says: ["gia", "price", "asking", "rent"],
+    keeps: [
+      ...["ban", "thue", "chao", "rao", "tong", "thang", "th", "ty", "trieu", "tr", "dong", "vnd"],
+      ...["sale", "resale", "list", "total", "month", "monthly", "per", "bn", "usd"],
+    ],
+  },
+  "Unit.livingArea": {
+    says: ["dt", "dtsd", "dttt", "dtxd", "dien tich", "thong thuy", "tim tuong", "area", "gfa"],
+    keeps: [
+      ...["m2", "sqm", "can", "ho", "nha", "dat", "su", "dung", "xay", "tong"],
+      ...["net", "gross", "living", "floor", "land", "usable", "total"],
+    ],
+  },
+};
+/** Units of an area: alone they name it («Sqm»), and beside a price they make it one per square metre. */
+const AREA_UNITS = ["m2", "sqm"];
+
+/** The measure a header names, «both» when it names the two, and whether every word of it is known to keep that. */
+function measureNamed(header: string): { measure: Measure | "both" | null; sure: boolean } {
+  const words = wordsIn(header);
+  const has = (w: string) => words.includes(` ${w} `);
+  const { "Listing.listPrice": price, "Unit.livingArea": area } = MEASURE_WORDS;
+  const saysPrice = price.says.some(has);
+  const saysArea = [...area.says, ...AREA_UNITS].some(has);
+  if (saysPrice && saysArea) return { measure: "both", sure: false };
+  if (!saysPrice && !saysArea) return { measure: null, sure: false };
+  const measure: Measure = saysPrice ? "Listing.listPrice" : "Unit.livingArea";
+  const known = new Set(
+    [...MEASURE_WORDS[measure].says, ...MEASURE_WORDS[measure].keeps].flatMap((w) => w.split(" ")),
+  );
+  return {
+    measure,
+    sure: words
+      .trim()
+      .split(" ")
+      .every((w) => known.has(w)),
+  };
+}
+
+/** The price or the area, when every word of the header says it: such a column takes the field before a hint does. */
+export function sureMeasure(header: string): Measure | null {
+  const { measure, sure } = measureNamed(header);
+  return sure && measure !== "both" ? measure : null;
+}
+
 /** The standard field a header hints at, if any value agrees where the field is a closed set (see HEADER_HINTS). */
 export function hintOf(
   header: string,
   cells: readonly string[],
   taken: ReadonlySet<StandardTarget>,
 ): StandardTarget | null {
-  const padded = ` ${fold(header)
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()} `;
+  const padded = wordsIn(header);
+  const perArea = measureNamed(header).measure === "both";
   for (const h of HEADER_HINTS) {
     if (taken.has(h.target) || !padded.includes(` ${h.words} `)) continue;
+    if (perArea && (h.target === "Listing.listPrice" || h.target === "Unit.livingArea")) continue;
     if (!CLOSED_TARGETS.includes(h.target)) return h.target;
     const words = wordsOf(h.target);
     if (cells.some((c) => words.has(fold(c)))) return h.target;
@@ -123,7 +184,16 @@ export function hintOf(
   return null;
 }
 
+/** Whether the numbers of a column may be read as this measure. */
+function saysMeasure(target: Measure, header: string): boolean {
+  // A column without a name of its own has only its numbers to go by (AC-2 of nap-tep-ghep-cot-theo-chuan).
+  if (isBrokenHeader(header)) return true;
+  return sureMeasure(header) === target;
+}
+
 export interface GuessContext {
+  /** The column's header as written; left out, the column is read as one without a name. */
+  header?: string;
   /** The unit code of each row, aligned with the column's cells (empty when the row has none). */
   unitCodes?: readonly string[];
   /** Standard targets another column already holds by its header: a guess never takes them. */
@@ -132,8 +202,9 @@ export interface GuessContext {
 
 /**
  * What the column's values say it is, by rules in this order: empty · a running number · the start of the unit code ·
- * a closed standard field most cells spell · price or living area · a date · yes or no · a single choice of at most 30
- * values that repeat · a number · text. Two standard fields that read equally well are a tie, for a person to settle.
+ * a closed standard field most cells spell · price or living area, when the name says so · a date · yes or
+ * no · a single choice of at most 30 values that repeat · a number · text. Two standard fields that read equally well
+ * are a tie, for a person to settle.
  */
 export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess {
   const rows: { text: string; code: string }[] = [];
@@ -202,11 +273,13 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     const fewWhole = numeric.every(Number.isInteger) && new Set(numeric).size <= 10;
     const priceLike = !fewWhole && ((median >= 0.5 && median <= 60) || median >= 1e8);
     const areaLike = !fewWhole && median >= 20 && median <= 500;
-    const candidates: StandardTarget[] = [];
+    const candidates: Measure[] = [];
     if (priceLike && !ctx.taken.has("Listing.listPrice")) candidates.push("Listing.listPrice");
     if (areaLike && !ctx.taken.has("Unit.livingArea")) candidates.push("Unit.livingArea");
-    if (candidates.length === 1) return { kind: "standard", target: candidates[0]! };
-    if (candidates.length > 1) return { kind: "tie", targets: candidates };
+    // The name must say one of them; where the numbers fit both it stays the question it was.
+    const said = candidates.some((t) => saysMeasure(t, ctx.header ?? ""));
+    if (said && candidates.length === 1) return { kind: "standard", target: candidates[0]! };
+    if (said && candidates.length > 1) return { kind: "tie", targets: candidates };
   }
 
   if (share(sample, (c) => DATE_LIKE.test(c)) >= MOST)

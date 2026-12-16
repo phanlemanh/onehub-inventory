@@ -6,6 +6,7 @@ links:
     wiki/decisions/0055-mo-dun-nhap-tep-dua-vao-bon-mo-dun.md,
     wiki/entities/import-template.md,
     src/modules/imports/suggest.ts,
+    src/modules/imports/guess.ts,
     src/modules/imports/redact.ts,
     src/modules/imports/send-rule.ts,
     src/ai/column-meaning.ts,
@@ -19,6 +20,7 @@ sources:
     "_acceptance/nap-tep-ai-de-xuat/decisions.jsonl",
     "user, 2026-12-14 (Cổng Phạm vi của hàng NT-E «sửa» rồi «duyệt»; Gate 1.5 «Duyệt kế hoạch»)",
     "user, 2026-12-16 (Cổng Phạm vi trình lại với lối «chỉ gửi thứ đã biết»: «Duyệt»)",
+    "user, 2026-12-16 (câu hỏi về năm cột ba tầng trao nhầm: «Sửa ba tầng trước»)",
   ]
 ---
 
@@ -57,6 +59,9 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
   nhận sau khi đề xuất tới thì ẩn.
 - Từ chối, lỗi, quá 20 giây, sai khuôn hay máy chủ không có khoá: cửa trả danh sách rỗng, màn không báo gì. Mỗi lời gọi
   ghi đúng một dòng nhật ký gồm kết cục, số cột, số token và thời gian, không chữ nào của tệp.
+- Tầng đọc giá trị chỉ tự gọi một cột số có tên là giá hay diện tích khi mọi từ của tên đều đã biết
+  (`src/modules/imports/guess.ts`); còn lại là câu hỏi hay trường riêng. Trường bị giữ nhầm làm rào bỏ mất đề xuất đúng của
+  AI.
 - Người bấm «Đúng» thì đề xuất thành lựa chọn của người, và mẫu nhập học nó như mọi lựa chọn.
 
 Lối đã bỏ: đoán trong ô chữ nào là tên người rồi che (tám lượt chấm, lượt nào cũng sót một dạng mới; chủ kho duyệt lối
