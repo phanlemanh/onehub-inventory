@@ -81,10 +81,11 @@ export function restOf(
 /**
  * `step` when its erase was answered «erased already»: a colleague's, or one's own whose answer was lost. What that erase
  * left was told in an answer this screen never read, so its numbers count as not looked up (S4-r9 t5) — but for the one
- * that led here, looked up with the contact before it.
+ * that led here, looked up with the contact before it. `requestedOn` is the day that erase sent: it goes on to the
+ * contacts that wait, as it does after an erase that answered (S4-r10 t4).
  */
-export function heardAlready(step: EraseStep): EraseStep {
-  return { ...step, unchecked: step.unchecked + unreadOf(step) };
+export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): EraseStep {
+  return { ...step, requestedOn, unchecked: step.unchecked + unreadOf(step) };
 }
 
 /** After `step.row` left: the next contact to open, or null when none waits. */

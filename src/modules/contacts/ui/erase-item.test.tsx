@@ -747,6 +747,35 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     );
   });
 
+  // S4-r10 t4 (0056 L2): the day a request came in is kept for good with the erase, so a day the team lead changed must
+  // not fall back to today because the answer was «erased already» and not a success.
+  it("the day changed in a box answered «erased already» goes on to the next contact, on the screen and in its erase", async () => {
+    const [b, c] = [item("old-1"), item("old-2", { version: 6 })];
+    const sent = world([item("a")], [b, c], {
+      a: () => [200, { version: 2, left: [b, c] }],
+      "old-1": () => [409, { error: "erased" }],
+      "old-2": () => [200, { version: 7 }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", "Thôi");
+    await choose("[Tên] old-1");
+    const dayIn = async (name: string) =>
+      within(await boxOf(name)).getByLabelText(WORDS.requestedOn!) as HTMLInputElement;
+    const first = await dayIn("[Tên] old-1");
+    // The control: this box opened with another day, so the next one cannot show the right day by itself.
+    expect(first.value).not.toBe("2026-12-01");
+    fireEvent.change(first, { target: { value: "2026-12-01" } });
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    expect((await dayIn("[Tên] old-2")).value).toBe("2026-12-01");
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    await waitFor(() => expect(erases(sent)).toHaveLength(3));
+    expect(erases(sent).slice(1)).toEqual([
+      { what: "POST /old-1/erase", body: { version: 1, requestedOn: "2026-12-01" } },
+      { what: "POST /old-2/erase", body: { version: 6, requestedOn: "2026-12-01" } },
+    ]);
+  });
+
   // Typed, erased, the answer lost: the number to look up again is the very one just typed, so the line says «số» and
   // never «số khác».
   it("a person with one number, erased by someone else: the line does not call that number another one", async () => {

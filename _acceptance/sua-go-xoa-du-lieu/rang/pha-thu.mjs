@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it) and two of S4 round 10 (t4, t5); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 57;
+export const PAIR_COUNT = 59;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -604,13 +604,33 @@ export const PAIRS = [
   {
     ten: "pha-thu-da-xoa-tu-truoc-khong-nhac",
     tep: "src/modules/contacts/ui/contacts-grid.tsx",
-    tu: "            const heard = heardAlready(erasing);\n",
-    thanh: "            const heard = erasing;\n",
+    tu: "            const heard = heardAlready(erasing, requestedOn);\n",
+    thanh: "            const heard = { ...erasing, requestedOn };\n",
     nhom: "E1",
     lenh:
       "npx vitest run --coverage.enabled=false --reporter=verbose src/modules/contacts/ui/erase-item.test.tsx " +
       '-t "còn liên hệ cùng số"',
     ghim: "an erase whose answer was lost, pressed again",
+  },
+  // E1 (S4-r10 t4): the day sent with an erase answered «erased already» is not handed on, so the next box opens today.
+  {
+    ten: "pha-thu-ngay-nhan-mat-khi-da-xoa-tu-truoc",
+    tep: CONTACTS_DOOR,
+    tu: 'got.why === "erased") onErased(requestedOn);',
+    thanh: 'got.why === "erased") onErased();',
+    nhom: "E1",
+    ghim: "the day changed in a box answered «erased already» goes on to the next contact",
+  },
+  // E5 (S4-r10 t5): the command writes the whole numbers it just read to the server's log.
+  {
+    ten: "pha-thu-log-so-day-du",
+    tep: CONTACTS_HTTP,
+    tu: "          const merged = await mergedInto(client, id);\n",
+    thanh:
+      '          console.info("[lien-he] erase", JSON.stringify(numbers));\n' +
+      "          const merged = await mergedInto(client, id);\n",
+    nhom: "E5",
+    ghim: "dấu vết: câu trả lời và nhật ký không mang tên, số",
   },
   // E1 (review after S4-r9): a contact merged into the one in the box adds numbers the box does not tell of.
   {

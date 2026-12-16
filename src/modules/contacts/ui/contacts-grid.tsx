@@ -1440,8 +1440,8 @@ export function ContactsGrid({
           words={eraseWords}
           row={erasing.row}
           // The same, from the dialog itself: the line also says what its request leaves, which only this step knows.
-          door={hearingErased(lent, () => {
-            const heard = heardAlready(erasing);
+          door={hearingErased(lent, (requestedOn) => {
+            const heard = heardAlready(erasing, requestedOn);
             const next = nextStep(heard);
             const unfinished = next ? null : unfinishedAfter(heard);
             setErasing(next);

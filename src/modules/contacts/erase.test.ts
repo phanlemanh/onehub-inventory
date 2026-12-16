@@ -153,7 +153,8 @@ describe("xoá tên và số", () => {
   });
 
   // S4-r1 t15: the stand-in database holds the person's name and numbers on every read of their row, so a log or an
-  // answer that carried them would be seen; the control shows the same scan sees a planted line.
+  // answer that carried them would be seen; the control shows the same scan sees a planted line. S4-r10 t5: the whole
+  // numbers come from app.contact_phones alone, so that read answers them too, and the count below proves the command had them.
   it("dấu vết: câu trả lời và nhật ký không mang tên, số — kể cả khi mọi lần đọc dòng của người ấy trả tên, số", async () => {
     const PERSON = {
       id: L,
@@ -167,9 +168,15 @@ describe("xoá tên và số", () => {
       updated_by: M,
       created_by: T,
     };
+    const NUMBERS = ["0900000011", "0900000012"];
+    let numbersRead = 0;
     const holding = {
       query: async (text: string, params: unknown[] = []) => {
         if (/app\.erase_contact/.test(text)) return { rows: [answer], rowCount: 1 };
+        if (/select app\.contact_phones\(\$1\)/.test(text) && params[0] === L) {
+          numbersRead += 1;
+          return { rows: [{ phones: NUMBERS }], rowCount: 1 };
+        }
         if (/app\.contact_members/.test(text))
           return { rows: [{ user_id: M, name: "[Tên] Đồng nghiệp 02" }], rowCount: 1 };
         if (/from contacts/.test(text) && params.includes(L))
@@ -184,7 +191,8 @@ describe("xoá tên và số", () => {
       now: () => NOW,
     });
     const carries = (s: string) =>
-      /\[Tên\] Chủ 01|chu01@/.test(s) || s.replace(/\D/g, "").includes("0900000011");
+      /\[Tên\] Chủ 01|chu01@/.test(s) ||
+      NUMBERS.some((number) => s.replace(/\D/g, "").includes(number));
     const texts: string[] = [];
     for (const given of [
       { code: "ok", version: 6 },
@@ -200,11 +208,15 @@ describe("xoá tên và số", () => {
       );
       texts.push(await res.text());
     }
+    expect(numbersRead, "lệnh xoá đã cầm số đầy đủ ở cả hai lượt").toBe(2);
     expect(logs.join("\n")).toMatch(/eraseContactPersonalData/);
     for (const s of [...texts, logs.join("\n")]) expect(carries(s), s).toBe(false);
-    // The control: a line that carries the number, written the way a log would, is seen by the same scan.
-    console.info("[lien-he] erase", JSON.stringify({ phones: "0900 000 011" }));
-    expect(carries(logs.join("\n"))).toBe(true);
+    // The control: a line that carries either number, written the way a log would, is seen by the same scan.
+    for (const phones of ["0900 000 011", "0900 000 012"]) {
+      logs = [];
+      console.info("[lien-he] erase", JSON.stringify({ phones }));
+      expect(carries(logs.join("\n")), phones).toBe(true);
+    }
   });
 });
 
