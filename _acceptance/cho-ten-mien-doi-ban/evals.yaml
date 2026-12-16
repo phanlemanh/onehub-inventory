@@ -23,6 +23,7 @@ feature_slug: cho-ten-mien-doi-ban
 #   E8  dòng đỏ thật của hai loại hết trần (commit cũ · mất kết nối) → mỗi dòng khớp đúng 1 hàng sổ tay, hai hàng khác nhau; số giây trong hàng = trần mặc định; việc của từng hàng đúng ca.
 #   E9  hai chiều: rang/hai-chieu.mjs phá mười chỗ trên bản sao, ca ghim phải đỏ. Chưa có tính năng thì nó đỏ, gọi tên chỗ chưa có.
 #   E10 make check.
+#   E11 thời hạn 50 phút cho bộ e2e chung của kho, lệnh vốn đã chạy trong mọi lượt chấm (luật 44b của đợt).
 evals:
   - id: E1
     criterion: AC-1
@@ -130,3 +131,11 @@ evals:
     long_running: 50
     paths: ["tools/deploy/len-ban.mjs", "tools/deploy/kiem-nhanh.mjs", "tools/deploy/deploy.test.ts", "docs/van-hanh/dua-ban-len.md", "_acceptance/cho-ten-mien-doi-ban/rang/hai-chieu.mjs"]
     expected: "make check thoát 0."
+  - id: E11
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.e2e
+    layer: backend-effect
+    long_running: 50
+    paths: ["tools/e2e_templates/**", "tests/e2e/**", "playwright.config.ts", "src/**"]
+    expected: "exit 0; trọn bộ bài trình duyệt của kho không ca nào đỏ. Đây là lưới chung của kho, khai thành eval riêng vì bộ mất 29 phút trên Mac mini (16/12), sát trần 30 phút của một bộ trong lượt chấm."
