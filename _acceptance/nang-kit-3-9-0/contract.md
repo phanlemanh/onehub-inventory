@@ -5,7 +5,7 @@ slug: nang-kit-3-9-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-16
 design_doc: docs/superpowers/specs/2026-12-16-nang-kit-3-9-0-design.md
@@ -117,3 +117,7 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   lớp «đã ký, chờ ghim lại», luật cross-layer đọc mọi mã, cảnh báo `paths`, cờ điểm rẽ nhánh đọc lời gọi, cảnh báo `.env`) không
   có tiêu chí riêng; AC-6 và AC-7 đo phần chúng chạm hồ sơ cũ; đợt đầu sau khi máy cài 3.9.0 là phép thử thật.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-17:
+  - Ngoài-1: Khi nhiều phép đo của vòng chạy cùng lúc trên bộ nhớ đệm kit đã cũ, một phép đo có thể xoá thư mục phép đo khác đang dùng, nên lượt chấm thỉnh thoảng kẹt vì hạ tầng; chạy lại là qua.
+  - Ngoài-2: Cũng khe ấy theo một đường khác: mạng chập chờn một lần có thể khiến một phép đo coi bộ nhớ đệm còn tốt là cũ và xoá nó khi phép đo khác đang dùng; chạy lại là qua.
+  - Ngoài-3: Phép kiểm cấu hình chợ (E1) luôn so với bản kho của máy đang chạy, kể cả khi được trỏ sang một bản sao khác; lượt chấm này chạy trên đúng kho nên kết quả đúng.
