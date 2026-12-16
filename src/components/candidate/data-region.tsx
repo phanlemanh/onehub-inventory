@@ -2376,7 +2376,9 @@ export function DataRegion({
           >
             {arrangement ? (
               <div data-slot="region-toolbar" className="flex flex-wrap items-center gap-2">
-                <div className="mr-auto max-w-full overflow-x-auto">{arrangement.start}</div>
+                <div className="mr-auto max-w-full overflow-x-auto overflow-y-hidden">
+                  {arrangement.start}
+                </div>
                 {toolbarAction}
                 {displayMenu}
                 {fullScreenTool}
