@@ -59,10 +59,14 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
   toà: cột ấy vẫn là trường riêng của sàn, theo câu trả lời Hỏi-2 của chủ kho ở `nap-tep-ghep-cot-theo-chuan`. Trên màn, đề xuất trỏ trường mà cột khác đã
   nhận sau khi đề xuất tới thì ẩn.
 - Lựa chọn của một trường «Chọn một» lấy từ mọi giá trị khác nhau của cả cột trong tệp, không lấy từ câu trả lời của AI,
-  vì AI chỉ thấy tối đa tám ví dụ đã che. Cột không có giá trị nào, có quá 30 giá trị, nói về người, hay có giá trị mà
-  luật che phải che thì bỏ đề xuất; tên trường mang dấu che hay ký tự điều khiển cũng vậy. Đề xuất mà cửa nạp tệp sẽ từ chối khi người bấm
-  «Đúng», như cột có giá trị dài quá 40 ký tự, cũng bị bỏ: rào và cửa đọc cùng một khuôn
-  (`src/modules/imports/target-schema.ts`). Cột khi ấy giữ kết cục của ba tầng.
+  vì AI chỉ thấy tối đa tám ví dụ đã che. Đề xuất bị bỏ, cột giữ kết cục của ba tầng, khi: cột không có giá trị nào hay
+  có quá 30 giá trị; giá trị không lặp lại trung bình từ hai lần, đúng điều kiện ba tầng dùng khi không có AI; tên cột về
+  người; luật che phải che một giá trị; tên trường mang dấu che hay ký tự điều khiển; hoặc cửa nạp tệp sẽ từ chối khi
+  người bấm «Đúng», như giá trị dài quá 40 ký tự (rào và cửa đọc cùng một khuôn, `src/modules/imports/target-schema.ts`).
+  Điều kiện lặp lại giữ cho ghi chú tự do, có thể nhắc tên người viết thường mà luật che không thấy, không thành danh sách
+  cả sàn đọc được.
+- Giới hạn của điều trên: cột tên đường, quận hay thành phố trùng họ người («Lê Lợi», «Hoàng Mai») bị luật che coi là
+  tên người, nên không có đề xuất «Chọn một»; tệp ít dòng, giá trị chưa kịp lặp, cũng vậy. Cột vẫn vào đủ giá trị.
 - Từ chối, lỗi, quá 20 giây, sai khuôn hay máy chủ không có khoá: cửa trả danh sách rỗng, màn không báo gì. Mỗi lời gọi
   ghi đúng một dòng nhật ký gồm kết cục, số cột, số token và thời gian, không chữ nào của tệp.
 - Tầng đọc giá trị chỉ tự gọi một cột số có tên là giá hay diện tích khi mọi từ của tên đều đã biết

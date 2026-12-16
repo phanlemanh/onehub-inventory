@@ -85,7 +85,7 @@ async function suggestWorld(suffix: string, answer: Answer, client: "fake" | "no
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
   const codes = (
     await w.db.owner.query<{ value: string }>(
-      "select value from catalog_aliases where kind = 'ma_goc' and left(object_key, 4) = 'unt_' order by value limit 3",
+      "select value from catalog_aliases where kind = 'ma_goc' and left(object_key, 4) = 'unt_' order by value limit 6",
     )
   ).rows.map((r) => r.value);
   const sent = captureSender();
@@ -128,9 +128,12 @@ type Env = Awaited<ReturnType<typeof suggestWorld>>;
 
 // Column 3 is left as a header hint, 4 and 5 as new fields; 0–2 the tiers settle (2 by the company's own choice).
 const HEADERS = ["Mã căn", "Block", "Giá chào", "Hướng BC", "Phí QL", "View"];
+// Each view twice: a list is offered only when its values repeat.
 const rowsOf = (codes: string[]) => [
   [codes[0]!, "[MAU] Toà", "4,65 tỷ", "Đông", "15000", "Hồ"],
   [codes[1]!, "[MAU] Toà", "3900000000", "Tây", "12000", "Phố"],
+  [codes[2]!, "[MAU] Toà", "4,2 tỷ", "Đông", "18000", "Hồ"],
+  [codes[3]!, "[MAU] Toà", "4,9 tỷ", "Tây", "14000", "Phố"],
 ];
 const BASE: Choices = {
   ...NO_CHOICES,
@@ -391,7 +394,7 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     ]);
   });
 
-  it("(i) a pressed single choice goes through every door of the import, whatever the file writes; one too long is never offered", async () => {
+  it("(i) a pressed single choice goes through every door of the import, with spaces, a line break and marks written apart; one too long is never offered", async () => {
     const headers = HEADERS.slice(0, 5).concat("Loại x");
     const long = "nhìn ra hồ điều hoà và công viên phía tây";
     const answer = () =>
@@ -402,8 +405,16 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
           reason: "Cảnh nhìn ra.",
         },
       ]);
+    // Two units of each view, as a list asks.
     const tableOf = (e: Env, values: string[]) =>
-      values.map((v, i) => [e.codes[i]!, "[MAU] Toà", `${4 + i},5 tỷ`, "Đông", `${12 + i}000`, v]);
+      [...values, ...values].map((v, i) => [
+        e.codes[i]!,
+        "[MAU] Toà",
+        `${4 + i},5 tỷ`,
+        "Đông",
+        `${12 + i}000`,
+        v,
+      ]);
     const e = await suggestWorld("lua_chon", answer);
     // 40 characters, letters written apart from their marks, spaces at both ends, a break inside.
     const values = [long.slice(0, 40), "  Phố  ", "Sân\nvườn".normalize("NFD")];
@@ -455,7 +466,7 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
         [e.w.A, field[0]!.code],
       )
     ).rows.map((r) => r.v);
-    expect(kept.toSorted()).toEqual(want.toSorted());
+    expect(kept.toSorted()).toEqual([...want, ...want].toSorted());
 
     const tooLong = await suggest(e, "LA", {
       headers,
@@ -467,7 +478,7 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
 
   it("(h) a sheet without its header row answers 200 with an empty list and Claude is never called; with it, one call", async () => {
     const e = await suggestWorld("tieu_de", () => parsed(ANSWER));
-    const rows = [...rowsOf(e.codes), [e.codes[2]!, "[MAU] Toà", "5 tỷ", "Nam", "18000", "Hồ"]];
+    const rows = [...rowsOf(e.codes), [e.codes[4]!, "[MAU] Toà", "5 tỷ", "Nam", "21000", "Hồ"]];
     const [first, ...rest] = rows;
     // Without the header rule this table has columns to ask about: the empty answer is the rule's, not an empty table's.
     // The person says which column is the unit code, as the screen asks when no header names it.

@@ -9,7 +9,6 @@ import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/col
 import { LLMRefusedError, makeClient, type LLMClient } from "@/ai/llm";
 import {
   FIELD_KINDS,
-  OPTION_LIMIT,
   checkFieldDraft,
   fold,
   label,
@@ -18,7 +17,7 @@ import {
 
 import { isFormulaError, type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
 import { FIELD_MEANINGS } from "./field-meanings";
-import { choicesOf, wordsIn } from "./guess";
+import { choicesOf, isList, wordsIn } from "./guess";
 import { isPersonHeader, REDACT_MARKS, redactCell } from "./redact";
 import { headerToSend, isHeaderRowSure, TEXT_MARK, valuesToSend } from "./send-rule";
 import { ASK_WHYS, targetOf, type SuggestedMeaning, type Suggestion } from "./suggestion";
@@ -184,10 +183,13 @@ const UNWRITABLE = /[\p{Cc}\p{Cs}]/u;
 /**
  * What a press of «Đúng» would write into the company's layer, read from the file and never from the answer: Claude saw
  * at most eight masked examples, so its list of choices may be short or hold a mark. A single choice gets every value
- * of the whole column; with none, with more than a field may hold, in a column about a person, or with a value the
- * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a
- * mark or a character no name holds, and any guess whose press the import's own door would refuse (an option longer
- * than it takes).
+ * of the whole column. The guess is dropped, and the column stays as the three tiers left it, when
+ * - the column has no value, or more than a field may hold;
+ * - its values do not repeat as the three tiers ask of a list (isList): free text, which may name people in a way the
+ *   redaction rule does not see, would become a list every member of the company reads;
+ * - its header is about a person, or the redaction rule masks one of its values;
+ * - the name of the field holds a mark, or a character no name holds;
+ * - the import's own door would refuse the press (an option longer than it takes).
  * The guard has run before, unchanged: a guess it dropped (a single choice without a list) is not brought back here.
  */
 function fromFile(
@@ -195,21 +197,23 @@ function fromFile(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
 ): Suggestion[] {
-  const read = kept.flatMap((s): Suggestion[] => {
+  return kept.flatMap((s): Suggestion[] => {
     if ("standard" in s.meaning) return [s];
     const { custom } = s.meaning;
     if (hasHiddenMark(custom.name) || UNWRITABLE.test(custom.name)) return [];
-    if (custom.kind !== "single_select") return [s];
+    const taken = (x: Suggestion) => TargetSchema.safeParse(targetOf(x.meaning)).success;
+    if (custom.kind !== "single_select") return taken(s) ? [s] : [];
     const header = columns.find((c) => c.index === s.index)?.header ?? "";
     const cells = rows
       .map((r) => r[s.index] ?? "")
       .filter((c) => c.trim() !== "" && !isFormulaError(c));
     const options = choicesOf(cells);
-    if (isPersonHeader(header) || options.length < 1 || options.length > OPTION_LIMIT) return [];
-    if ([...new Set(cells)].some((c) => hasHiddenMark(redactCell(c)))) return [];
-    return [{ ...s, meaning: { custom: { ...custom, options } } }];
+    const read: Suggestion = { ...s, meaning: { custom: { ...custom, options } } };
+    if (isPersonHeader(header) || options.length < 1 || !isList(options, cells) || !taken(read))
+      return [];
+    // Last, for it reads every spelling of the column: the door has already kept each of them short.
+    return [...new Set(cells)].some((c) => hasHiddenMark(redactCell(c))) ? [] : [read];
   });
-  return read.filter((s) => TargetSchema.safeParse(targetOf(s.meaning)).success);
 }
 
 /** The columns of one call: none when the file may have no header row, for its first row of data would go as names. */

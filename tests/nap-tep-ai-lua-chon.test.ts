@@ -157,6 +157,27 @@ describe("a single choice that cannot be read from the file is dropped, so the t
       await pressed("Loại x", cycle(["L1", "anh mẫu", "anh Mẫu"], 12), single("Hạng", ["L1"])),
     ).toBeNull());
 
+  // Names written without a capital are past the redaction rule, so notes must never become a list every member reads.
+  it("a column of notes, where the values do not repeat as the three tiers ask of a list", async () => {
+    const notes = [
+      "hỏi chị mẫu sau",
+      "bác mẫu ở tầng 5",
+      "vợ anh mẫu bận",
+      "gọi lại chiều",
+      "giữ sổ",
+      "đã xem",
+    ];
+    const meaning = single("Trạng thái xem", ["[chữ]"]);
+    expect(await pressed("Ghi chú", notes, meaning)).toBeNull();
+    expect(await pressed("Ghi chú", cycle(notes, 2 * notes.length - 1), meaning)).toBeNull();
+    const words = ["đã xem", "chưa xem", "giữ chỗ"];
+    expect(await pressed("Ghi chú", cycle(words, 5), meaning)).toBeNull();
+    expect(await pressed("Ghi chú", cycle(words, 6), meaning)).toEqual({
+      options: words,
+      asked: 0,
+    });
+  });
+
   it("a column with no value, or nothing but formula errors", async () => {
     expect(await pressed("Hướng BC", cycle(["", " "], 12), single("Hạng", ["L1"]))).toBeNull();
     expect(await pressed("Loại x", cycle(["#REF!"], 12), single("Hạng", ["L1"]))).toBeNull();

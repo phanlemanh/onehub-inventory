@@ -66,10 +66,12 @@ rules:
   - id: suggested-choices-from-file
     description: >-
       The choices of a suggested single choice field are every distinct value of the whole column of the file, never the
-      list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, a
-      value the redaction rule masks, or a name about a person; so is a suggested field whose name holds a redaction
-      mark or a control character, and any suggestion whose choice the import itself would refuse, such as a value longer than an option may
-      be. The column then stays as the three tiers left it.
+      list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, values
+      that do not repeat twice on average (the same rule the import uses without the model, so that free notes never
+      become a list the whole company reads), a value the redaction rule masks, or a header about a person; so is a
+      suggested field whose name holds a redaction mark or a control character, and any suggestion whose choice the
+      import itself would refuse, such as a value longer than an option may be. The column then stays as the three tiers
+      left it.
     implemented_in: src/modules/imports/suggest.ts
   - id: learn-on-success
     description: The person's choices go into the company layer once, after the last batch is written.

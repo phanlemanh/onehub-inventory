@@ -96,6 +96,10 @@ export function choicesOf(cells: readonly string[]): string[] {
     : options;
 }
 
+/** Whether a column reads as a list: no more choices than a field holds, and each used twice on average at least. */
+export const isList = (options: readonly string[], cells: readonly string[]): boolean =>
+  options.length <= OPTION_LIMIT && cells.length >= options.length * 2;
+
 /**
  * Words inside a header that point at a standard field without naming it («Phí CN», «Làm sổ chưa»): a hint only, so
  * the column becomes one question, never a silent choice. A closed field is hinted only when some values spell it.
@@ -308,7 +312,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     return { kind: "field", fieldKind: "number", options: [] };
 
   const options = choicesOf(all);
-  if (options.length >= 2 && options.length <= OPTION_LIMIT && all.length >= options.length * 2)
+  if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 
   if (numeric.length / sample.length >= MOST)
