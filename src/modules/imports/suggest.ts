@@ -178,12 +178,16 @@ const HIDDEN_MARKS = [...Object.values(REDACT_MARKS), TEXT_MARK].map(fold);
 /** Whether a text holds a mark that stands for something hidden from Claude: such a text is never a word of the file. */
 const hasHiddenMark = (text: string) => HIDDEN_MARKS.some((m) => fold(text).includes(m));
 
+/** A control character or half of a character: no name of a field holds one, and the database refuses some of them. */
+const UNWRITABLE = /[\p{Cc}\p{Cs}]/u;
+
 /**
  * What a press of «Đúng» would write into the company's layer, read from the file and never from the answer: Claude saw
  * at most eight masked examples, so its list of choices may be short or hold a mark. A single choice gets every value
  * of the whole column; with none, with more than a field may hold, in a column about a person, or with a value the
- * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a mark,
- * and any guess whose press the import's own door would refuse (an option longer than it takes).
+ * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a
+ * mark or a character no name holds, and any guess whose press the import's own door would refuse (an option longer
+ * than it takes).
  * The guard has run before, unchanged: a guess it dropped (a single choice without a list) is not brought back here.
  */
 function fromFile(
@@ -194,7 +198,7 @@ function fromFile(
   const read = kept.flatMap((s): Suggestion[] => {
     if ("standard" in s.meaning) return [s];
     const { custom } = s.meaning;
-    if (hasHiddenMark(custom.name)) return [];
+    if (hasHiddenMark(custom.name) || UNWRITABLE.test(custom.name)) return [];
     if (custom.kind !== "single_select") return [s];
     const header = columns.find((c) => c.index === s.index)?.header ?? "";
     const cells = rows

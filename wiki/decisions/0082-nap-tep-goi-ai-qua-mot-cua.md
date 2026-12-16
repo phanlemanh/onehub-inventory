@@ -60,7 +60,7 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
   nhận sau khi đề xuất tới thì ẩn.
 - Lựa chọn của một trường «Chọn một» lấy từ mọi giá trị khác nhau của cả cột trong tệp, không lấy từ câu trả lời của AI,
   vì AI chỉ thấy tối đa tám ví dụ đã che. Cột không có giá trị nào, có quá 30 giá trị, nói về người, hay có giá trị mà
-  luật che phải che thì bỏ đề xuất; tên trường mang dấu che cũng vậy. Đề xuất mà cửa nạp tệp sẽ từ chối khi người bấm
+  luật che phải che thì bỏ đề xuất; tên trường mang dấu che hay ký tự điều khiển cũng vậy. Đề xuất mà cửa nạp tệp sẽ từ chối khi người bấm
   «Đúng», như cột có giá trị dài quá 40 ký tự, cũng bị bỏ: rào và cửa đọc cùng một khuôn
   (`src/modules/imports/target-schema.ts`). Cột khi ấy giữ kết cục của ba tầng.
 - Từ chối, lỗi, quá 20 giây, sai khuôn hay máy chủ không có khoá: cửa trả danh sách rỗng, màn không báo gì. Mỗi lời gọi
