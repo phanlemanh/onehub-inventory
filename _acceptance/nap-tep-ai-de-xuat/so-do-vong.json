@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-ai-de-xuat",
-  "ghi_luc": "2026-12-16T13:41:09Z",
-  "vong_cham": 12,
+  "ghi_luc": "2026-12-16T15:05:42Z",
+  "vong_cham": 13,
   "luot": [
     {
       "vong": 1,
@@ -81,6 +81,11 @@
       "tang": [
         "du-lieu-api"
       ]
+    },
+    {
+      "vong": 13,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -149,18 +154,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      9299,
-      349
+      9829,
+      369
     ],
     "thuoc": [
-      69,
+      70,
       21
     ],
     "nhat": 10
   },
   "gio_may": {
-    "gio_may": 40.6,
+    "gio_may": 42.04,
     "gio_cho": 11.74,
-    "phan_tram_tuan": 58.25
+    "phan_tram_tuan": 60.03
   }
 }
