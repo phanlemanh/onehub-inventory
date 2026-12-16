@@ -64,7 +64,8 @@ và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nú
 Xoá căn (hàng 18b, `removeListing`): người giữ căn hay Trưởng nhóm xoá một căn tạo nhầm. Dòng còn, kèm ai xoá và lúc
 nào; luật đọc giấu nó khỏi mọi màn. Căn Đã bán, Đã cho thuê hay đã gửi trong một link không xoá được. Một link gửi khách
 không nhận căn đã xoá, kể cả khi lần gửi và lần xoá chạy cùng lúc. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm
-`app.remove_listing` đặt dấu ấy.
+`app.remove_listing` đặt dấu ấy. Căn đã xoá ở lại với người giữ nó lúc xoá: bàn giao và hoàn tác bàn giao của hàng 18a
+bỏ qua nó, danh sách bàn giao không đếm nó (migration 048).
 
 ## Where in the code
 

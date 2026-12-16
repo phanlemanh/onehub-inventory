@@ -75,7 +75,8 @@ trước khi dựng.
   chủ nhà của X2, và đọc `listings` dưới vai API · Then không lối nào trả X2: danh sách không có dòng, lệnh theo mã trả 404,
   câu dưới vai API trả 0 dòng (ẩn ở luật đọc, theo Hỏi-9); R thôi là «chủ nhà của căn đang dùng» nên «Xoá liên hệ» R được;
   người từng giữ X2 không còn đọc được số của R, còn Trưởng nhóm và người phụ trách R đọc được số ấy theo quyền Liên hệ;
-  dòng ảnh, lịch sử, chủ nhà của X2 còn nguyên trong bảng.
+  dòng ảnh, lịch sử, chủ nhà của X2 còn nguyên trong bảng. Căn đã xoá ở lại với người giữ nó lúc xoá: bàn giao và hoàn
+  tác bàn giao (hàng 18a) bỏ qua nó, danh sách bàn giao không đếm nó, mọi căn và khách còn lại vẫn chuyển.
 - **AC-9 — Ai xoá được căn, căn nào xoá được.** (cross-layer) Given căn của P, của Q, căn chưa ai giữ, căn Đã bán, căn đã
   nằm trong link đã gửi · When P, Q, K, S, T mở «…» của từng căn, gọi thẳng DELETE, và đặt `removed_at` dưới vai API ·
   Then P và Q mỗi người xoá được căn mình giữ, T xoá được mọi căn được phép xoá; ngoài ra (căn người khác giữ hay chưa ai
@@ -134,7 +135,7 @@ Ngưỡng của ô cơ hội do máy đề xuất, chờ chủ kho ở Cổng Đ
 - Xoá hàng loạt nhiều người một lần.
 - Xuất dữ liệu của một người cho chính người ấy, và chặn nhập lại số đã xoá — theo Hỏi-11.
 - Đọc dấu vết xoá trên màn Nhật ký quản trị (màn của hàng 19a, vùng `src/modules/identity/**` của 18a) — theo Hỏi-3.
-- Khoá người, bàn giao, nhận căn, đổi người giữ căn (hàng 18a).
+- Khoá người, bàn giao, nhận căn, đổi người giữ căn (hàng 18a), trừ cách bàn giao gặp căn đã xoá (AC-8).
 
 > Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
 
