@@ -153,12 +153,25 @@ function serverStub() {
   return writes;
 }
 
-function draw(id: string, input: { keepers: Record<string, Keeper>; saved?: Partial<Listing> }) {
-  // Every listing of the page is read at version 3.
+interface Page {
+  keepers: Record<string, Keeper>;
+  saved?: Partial<Listing>;
+  /** What a page read again brings for the row's listing; without it every listing is read at version 3. */
+  again?: { version: number; listPrice: number };
+}
+
+function record(id: string, input: Page) {
   const versioned = Object.fromEntries(
     Object.entries(records).map(([key, r]) => [
       key,
-      { ...r, listings: r.listings.map((l) => ({ ...l, version: 3 })) },
+      {
+        ...r,
+        listings: r.listings.map((l) => ({
+          ...l,
+          version: 3,
+          ...(l.id === id ? input.again : {}),
+        })),
+      },
     ]),
   );
   const view = listingRecord(
@@ -173,16 +186,18 @@ function draw(id: string, input: { keepers: Record<string, Keeper>; saved?: Part
     changed: () => {},
     tick: 0,
   } as DetailsEditApi;
-  render(
+  return (
     <SessionRoles roles={["ListAgent"]}>
       <DetailsEditProvider api={api}>
         {view.actions}
         {view.body}
         {view.footer}
       </DetailsEditProvider>
-    </SessionRoles>,
+    </SessionRoles>
   );
 }
+
+const draw = (id: string, input: Page) => render(record(id, input));
 
 const press = (el: Element) =>
   act(async () => {
@@ -202,6 +217,26 @@ describe("bản vừa lưu: a write from the record carries the version the grid
     expect(asLastSaved(PAGE, { version: 5, standardStatus: "Active" } as Listing).listPrice).toBe(
       1,
     );
+  });
+
+  it("a page read again with a newer version keeps what the person is typing, and shows the newer price after", async () => {
+    const id = rows.find((r) => records[r.id]?.listings[0]?.standardStatus === "Active")!.id;
+    const keepers = { [id]: viewer };
+    const page = draw(id, { keepers });
+    const price = () =>
+      document.querySelector<HTMLInputElement>('input[data-edit-field="listPrice"]');
+    await press(document.querySelector('[data-slot="record-edit"]')!);
+    await act(async () => {
+      fireEvent.change(price()!, { target: { value: "2,75 tỷ" } });
+    });
+    const again = { version: 4, listPrice: 9_870_000_000 };
+    page.rerender(record(id, { keepers, again }));
+    expect(price()!.value).toBe("2,75 tỷ");
+    // Positive control: the page read again did reach the record.
+    cleanup();
+    draw(id, { keepers, again });
+    await press(document.querySelector('[data-slot="record-edit"]')!);
+    expect(price()!.value).toContain("9,87");
   });
 
   it("the call result saved from the record's foot", async () => {

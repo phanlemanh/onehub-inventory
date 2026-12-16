@@ -26,7 +26,8 @@ case "${1:-}" in
   E1) $V src/modules/contacts/erase.test.ts -t "xoá tên và số" && $VDB tests/db/$T.db.test.ts -t "xoá tên và số|đã gỡ" \
       && $PW tests/e2e/$T.spec.ts --grep "xoá tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá tên và số|đã gỡ" \
       && $V src/modules/contacts/ui/contacts-door.test.ts src/modules/contacts/ui/erase-item.test.tsx -t "erased" \
-      && $V src/modules/contacts/ui/erase-item.test.tsx src/modules/contacts/ui/owner-part.test.tsx -t "đã xoá ở nơi khác" ;;
+      && $V src/modules/contacts/ui/erase-item.test.tsx src/modules/contacts/ui/owner-part.test.tsx -t "đã xoá ở nơi khác" \
+      && $V tests/form-dialog.test.tsx src/modules/contacts/ui/erase-dialog.test.tsx -t "Enter" ;;
   E2) $VDB tests/db/$T.db.test.ts -t "lịch sử vẫn đúng" && $PWDB tests/e2e-db/$T.spec.ts --grep "lịch sử vẫn đúng" ;;
   E3) $V src/modules/contacts/erase.test.ts src/modules/contacts/contacts-http.test.ts -t "chuỗi gộp|đã xoá" \
       && $VDB tests/db/$T.db.test.ts -t "chuỗi gộp|khoá sau khi xoá" ;;
