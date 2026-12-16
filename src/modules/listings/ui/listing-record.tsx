@@ -98,7 +98,8 @@ export function listingView(
   return {
     id: row.id,
     unitNumber: text(row["Listing.unitNumber"]),
-    place: [row["Listing.buildingName"], row["Listing.subdivisionName"]]
+    // TRIAL: a low-rise code names its row already, so its street says where it is.
+    place: [row["custom.street"] ?? row["Listing.buildingName"], row["Listing.subdivisionName"]]
       .map(text)
       .filter((part) => part !== "")
       .join(" · "),
@@ -367,7 +368,9 @@ export function listingRecord(
       // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
       const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
-        title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
+        title: [view.unitNumber, text(row["custom.street"]) || building]
+          .filter((part) => part !== "")
+          .join(" · "),
         body:
           data && full ? (
             <ListingRecordFull

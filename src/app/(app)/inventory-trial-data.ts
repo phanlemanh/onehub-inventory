@@ -112,6 +112,10 @@ const ROW_CODE: Readonly<Record<LowRise, string>> = {
 };
 const VILLAS: readonly LowRise[] = ["SemiDetached", "Quad", "Detached"];
 
+/** Owner, 2026-12-16: a street is not the unit code. Streets carry their own numbers, apart from the rows' numbers. */
+const STREETS_FROM = 11;
+const streetOf: Record<string, string> = {};
+
 const round = (vnd: number) => Math.round(vnd / 10_000_000) * 10_000_000;
 
 function buildTrial(): InventoryData {
@@ -121,24 +125,31 @@ function buildTrial(): InventoryData {
   const units: InventoryData["units"] = [];
   const keepers: InventoryData["keepers"] = {};
   let n = 0;
-  for (const project of PROJECTS)
+  for (const project of PROJECTS) {
+    const rowsSoFar: Record<string, number> = {};
     for (const [blockAt, block] of project.blocks.entries())
       for (let b = 1; b <= block.buildings; b += 1) {
         const flat = block.kind === "flat";
-        const building = flat
-          ? `${project.code}${blockAt + 1}.${two(b)}`
-          : `${ROW_CODE[block.kind as LowRise]}-${project.code}${blockAt + 1}.${two(b)}`;
+        const prefix = flat ? "" : ROW_CODE[block.kind as LowRise];
+        const row = (rowsSoFar[prefix] ?? 0) + 1;
+        rowsSoFar[prefix] = row;
+        const building = flat ? `${project.code}${blockAt + 1}.${two(b)}` : `${prefix}${two(row)}`;
+        const street =
+          prefix === "LK"
+            ? `Đường ${STREETS_FROM + Math.floor((row - 1) / 2)}`
+            : `Đường Hải Âu ${1 + Math.floor((row - 1) / 3)}`;
         const seen = new Set<string>();
         for (let i = 0; i < project.perBuilding; i += 1) {
           const floor = 3 + r.int(22);
           const unitNumber = flat
             ? `${two(floor)}${two(1 + r.int(12))}`
-            : two(i * 4 + 1 + r.int(4));
+            : `${building}-${two(i * 4 + 1 + r.int(4))}`;
           if (seen.has(unitNumber)) continue;
           seen.add(unitNumber);
           n += 1;
           const id = `4d415500-0016-4000-8000-${n.toString(16).padStart(12, "0")}`;
-          const upi = `urn:onehub:upi:mau:thu:${building.toLowerCase()}:${unitNumber}`;
+          const upi =
+            `urn:onehub:upi:mau:thu:${project.code}:${building}:${unitNumber}`.toLowerCase();
           const lowRise = flat
             ? undefined
             : VILLAS.includes(block.kind as LowRise)
@@ -175,6 +186,7 @@ function buildTrial(): InventoryData {
               : {}),
           };
           current.push(listing);
+          if (!flat) streetOf[id] = street;
           listingUnits.push({ listingId: id, upi });
           units.push({
             upi,
@@ -195,6 +207,7 @@ function buildTrial(): InventoryData {
                 : { kind: "other", name: `[Tên] ${two((n % 7) + 1)}` };
         }
       }
+  }
   return { current, earlier: [], listingUnits, units, keepers };
 }
 
@@ -203,6 +216,11 @@ const TRIAL = buildTrial();
 /** The trial company's inventory, in the shape the database read gives. */
 export function trialInventoryData(): InventoryData {
   return TRIAL;
+}
+
+/** The street each low-rise unit stands on, by listing. */
+export function trialStreets(): Readonly<Record<string, string>> {
+  return streetOf;
 }
 
 /** A made-up fee schedule, so the net-to-seller column has something to show. */

@@ -2,6 +2,7 @@
 import {
   alignFor,
   columnWidthCh,
+  customColumn,
   typedColumn,
   type FieldKey,
   type TypedColumn,
@@ -34,8 +35,13 @@ export function typeLabel(type: ListingPropertySubType): string {
 const isLowRise = (type: ListingPropertySubType | null): boolean =>
   type === "Townhouse" || type === "Single Family Residence";
 
-/** TRIAL (owner, 2026-12-16): low-rise homes are told by their street. The label table has no such word of Building yet. */
+/**
+ * TRIAL (owner, 2026-12-16): the street is a fact of its own, not the first half of the unit code («LK05-12» stands on
+ * «Đường 13»). It is a column like a company's own field; the business model has no street of a unit yet.
+ */
 const STREET = "Đường";
+const STREET_CODE = "street";
+const STREET_FIELD: FieldKey = `custom.${STREET_CODE}`;
 
 const PLACE_HEAD: readonly FieldKey[] = [
   "Listing.unitNumber",
@@ -43,6 +49,10 @@ const PLACE_HEAD: readonly FieldKey[] = [
   "Listing.subdivisionName",
   "Complex.name",
 ];
+/** A low-rise code names its row already, so the row gives its place to the street. */
+const LOW_RISE_HEAD: readonly FieldKey[] = PLACE_HEAD.map((field) =>
+  field === "Listing.buildingName" ? STREET_FIELD : field,
+);
 const MONEY: readonly FieldKey[] = [
   "Listing.standardStatus",
   "Listing.listPrice",
@@ -59,7 +69,7 @@ const LOW_RISE: readonly FieldKey[] = [
 
 /** The columns a kind of home shows at first, in order; no kind shows what every home has. */
 function shownFields(type: ListingPropertySubType | null): readonly FieldKey[] {
-  if (isLowRise(type)) return [...PLACE_HEAD, "Listing.lowRiseType", ...MONEY, ...LOW_RISE];
+  if (isLowRise(type)) return [...LOW_RISE_HEAD, "Listing.lowRiseType", ...MONEY, ...LOW_RISE];
   if (type === "Condominium") return [...PLACE_HEAD, ...MONEY, ...FLAT];
   return [...PLACE_HEAD, "Unit.propertySubType", ...MONEY];
 }
@@ -82,15 +92,14 @@ export function trialColumns(
       ["Listing.finishLevel", "FinishLevel"],
     ] as const
   ).map(([field, concept]) => typedColumn({ field, header: label(concept) }));
-  const all = [...base, ...added].map((column): TypedColumn => {
+  const street = customColumn({ code: STREET_CODE, header: STREET, kind: "select" });
+  const all = [...base, ...added, street].map((column): TypedColumn => {
     if (column.field !== "Listing.buildingName") return column;
-    const header = isLowRise(type) ? STREET : column.header;
     return {
       ...column,
-      header,
       kind: "select",
       align: alignFor("select"),
-      widthCh: columnWidthCh(header, "select"),
+      widthCh: columnWidthCh(column.header, "select"),
     };
   });
   const first = shownFields(type);
@@ -120,7 +129,11 @@ export function trialHidden(
 }
 
 /** The complex and the low-rise facts of a listing as cells, in the label table's words. */
-export function trialCells(l: Listing, complex: string | undefined): Partial<GridRow> {
+export function trialCells(
+  l: Listing,
+  complex: string | undefined,
+  street: string | undefined,
+): Partial<GridRow> {
   const lowRise = {
     Attached: label("LowRiseAttached"),
     SemiDetached: label("LowRiseSemiDetached"),
@@ -141,6 +154,7 @@ export function trialCells(l: Listing, complex: string | undefined): Partial<Gri
   } as const;
   return {
     "Complex.name": complex ?? null,
+    [STREET_FIELD]: street ?? null,
     "Listing.lowRiseType": l.lowRiseType ? lowRise[l.lowRiseType] : null,
     "Listing.stories": l.stories ?? null,
     "Listing.lotPosition": l.lotPosition ? lot[l.lotPosition] : null,

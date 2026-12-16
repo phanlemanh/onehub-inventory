@@ -205,10 +205,13 @@ export function InventoryGrid({
    */
   addRow?: boolean;
   /**
-   * TRIAL (2026-12-16): the proposed layout, on made-up units only. The complex of each listing, which the grid's own
-   * rows do not carry yet.
+   * TRIAL (2026-12-16): the proposed layout, on made-up units only. The complex and the street of each
+   * listing, which the grid's own rows do not carry yet.
    */
-  trial?: { complexOf: Readonly<Record<string, string>> };
+  trial?: {
+    complexOf: Readonly<Record<string, string>>;
+    streetOf: Readonly<Record<string, string>>;
+  };
 }) {
   const router = useRouter();
   const permitted = usePermitted();
@@ -369,7 +372,7 @@ export function InventoryGrid({
             ...(unitAttributes
               ? attributeCells(l, unitAttributes.catalog[l.id], unitAttributes.words)
               : {}),
-            ...(trial ? trialCells(l, trial.complexOf[l.id]) : {}),
+            ...(trial ? trialCells(l, trial.complexOf[l.id], trial.streetOf[l.id]) : {}),
           } as GridRow)
         : row;
     });

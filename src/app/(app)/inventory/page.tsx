@@ -17,7 +17,7 @@ import { InventorySend } from "@/modules/sharing/ui";
 import { feeHeaders, withFees } from "../inventory-fees";
 import { inventorySendInput } from "../inventory-send-input";
 import { inventorySource, standInRole } from "../inventory-source";
-import { TRIAL_FEES } from "../inventory-trial-data";
+import { TRIAL_FEES, trialStreets } from "../inventory-trial-data";
 import { catalogAttributesOf, complexesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
 import { savedViewLabels } from "../saved-view-labels";
@@ -333,7 +333,9 @@ export default async function Page({ searchParams }: Props) {
           openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
         }
         geoTree={tree}
-        trial={live || !data ? undefined : { complexOf: complexesOf(data) }}
+        trial={
+          live || !data ? undefined : { complexOf: complexesOf(data), streetOf: trialStreets() }
+        }
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
           words: ATTRIBUTE_WORDS,

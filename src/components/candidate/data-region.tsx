@@ -220,6 +220,8 @@ const GRID_EDGE_CLASS =
   "relative data-edge-overflow:[&_[data-slot=data-grid-scroll-area]]:pb-3 [&_[data-slot=data-grid-scrollbar][data-orientation=horizontal]]:bg-muted";
 /** The vendor's scrollbar size, 12 px for the track of D2 (both scrollbars, as the prototype approved). */
 const GRID_EDGE_STYLE = { "--data-grid-scrollbar-size": "0.75rem" } as CSSProperties;
+/** TRIAL: what the code's link takes beside its words, in characters. */
+const CODE_ROOM_CH = 2;
 const REGION_HEIGHTS = {
   // Below 1024 (row luoi-cao-het-man-dien-thoai): from the grid's top, read off the screen by the region
   // (`--grid-top`, which already holds the page head, a toolbar on two lines and the «Đang lọc» strip), down to the
@@ -1150,26 +1152,30 @@ export function DataRegion({
     [data],
   );
 
+  // TRIAL: the code is a link with padding of its own, so a whole low-rise code («LK05-12») needs a little more.
+  const codeRoomCh = arrangement ? CODE_ROOM_CH : 0;
   // Widths follow the rows the region holds, not the rows a filter leaves, so columns do not jump while typing.
   const fitted = useMemo(
     () =>
-      columns.map((column) =>
-        fittedWidthCh(
-          column,
-          rows.map((row) => row[column.field]),
-        ),
+      columns.map(
+        (column, at) =>
+          fittedWidthCh(
+            column,
+            rows.map((row) => row[column.field]),
+          ) + (at === 0 ? codeRoomCh : 0),
       ),
-    [columns, rows],
+    [columns, rows, codeRoomCh],
   );
   const full = useMemo(
     () =>
-      columns.map((column) =>
-        fullWidthCh(
-          column,
-          rows.map((row) => row[column.field]),
-        ),
+      columns.map(
+        (column, at) =>
+          fullWidthCh(
+            column,
+            rows.map((row) => row[column.field]),
+          ) + (at === 0 ? codeRoomCh : 0),
       ),
-    [columns, rows],
+    [columns, rows, codeRoomCh],
   );
   const sortedOptions = arrangement !== undefined;
   const options = useMemo(
