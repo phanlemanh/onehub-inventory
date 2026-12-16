@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-ai-de-xuat
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 3c883ca5ae014b5cb2fcb3a93926e70cc03d5cf8
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-17
 ---
 
 # Evidence Report: nap-tep-ai-de-xuat
@@ -156,7 +156,7 @@ Round 13 chạy trên cây có bốn ảnh evidence bị sửa (E7-cua-loi-1440-
   judged_by: judge panel đề xuất (domain-correctness, operational-feasibility, spec-alignment), fresh context
   verdict: PASS
   rationale: Panel đề xuất PASS. Câu «không AI» còn lại trong 0055 đều có chú thích «Đã được thay (hàng NT-E)» trỏ về 0082; 0082 gọi tên luật «không AI» của hồ sơ nhap-excel là đã thay; modules.yaml và import-template.md nhất quán.
-  human_override:  # chi nguoi ghi
+  human_override: Phan Le Manh 2026-12-17 — Đạt
 
 ### Panel E8
 
