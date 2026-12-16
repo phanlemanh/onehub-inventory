@@ -1,0 +1,119 @@
+{
+  "feature_plain": "Khi đưa bản lên, lệnh chờ tên miền chuyển hẳn sang bản mới rồi mới kết luận, nên không còn báo đỏ nhầm và lùi oan.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ đọc lại khi tên miền còn trả bản cũ một hai giây sau khi gắn; thấy bản mới thì báo xanh, không lùi, và ghi đã chờ bao nhiêu giây."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ vẫn báo đỏ và lùi về bản cũ như hôm nay nếu hết lượt chờ mà tên miền không chuyển."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ vẫn báo đỏ ngay ở lần đọc đầu với mọi lỗi khác, và lùi như hôm nay: 14 kiểu lỗi, cả bản thử lẫn bản thật."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chờ cả khi vừa xoay mật khẩu và tên miền còn trả bản cũ đang mất kết nối cơ sở dữ liệu, như đã xảy ra ở bản thử sáng 16/12. Hết lượt chờ thì đỏ và lùi. (Hỏi-1)"
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chờ tối đa 30 giây, hai giây đọc lại một lần; đặt sai số thì vẫn có trần."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ giữ nguyên độ nghiêm của lệnh kiểm nhanh và lệnh lùi bản: mỗi lệnh vẫn đọc đúng một lần, không chờ."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ thêm hai hàng vào sổ tay đưa bản lên: hết lượt chờ khi bản cũ còn khoẻ, và khi người dùng đang ở bản mất kết nối, phải coi như sự cố."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ qua trọn bộ kiểm của kho trước khi xin gộp."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-5",
+      "p": "Sẽ KHÔNG chờ khi lệnh không biết chắc bản cũ là bản nào: đỏ ngay như hôm nay."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không thêm chờ cho lệnh lùi bản và lần kiểm sau khi tự lùi, dù cùng kiểu rủi ro; hai lần đo đều đúng."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi nội dung trang sức khoẻ công khai."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đổi luật tự lùi: hết 30 giây vừa sau lượt xoay mật khẩu, lệnh vẫn lùi về bản mất kết nối như hôm nay. Sửa chỗ ấy là một việc riêng."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đưa bản lên thật trong việc này; lượt đưa bản kế tiếp sau khi gộp mới là bằng chứng trên bản thử."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không chờ khi chính bản cũ có lỗi khác mất kết nối: lượt đưa bản để sửa lỗi ấy còn có thể đỏ nhầm một lần."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không gian cần phủ là mọi câu trả lời tên miền có thể đưa ra ngay sau khi gắn; kê tay từ mã, không quét bằng công cụ."
+    },
+    {
+      "i": 1,
+      "p": "Năm chiều dưới đây, mỗi chiều kèm tiêu chí giữ nó."
+    },
+    {
+      "i": 2,
+      "p": "Ai trả lời: bản mới, bản cũ, bản lạ, hay không ai — AC-1 tới AC-4."
+    },
+    {
+      "i": 3,
+      "p": "Bản ấy khoẻ hay lỗi kiểu gì, từ mất kết nối tới sai khuôn — AC-1, AC-3, AC-4."
+    },
+    {
+      "i": 4,
+      "p": "Chuyển ngay, chuyển muộn, không bao giờ chuyển, hay chuyển sang bản lỗi — AC-1 tới AC-4."
+    },
+    {
+      "i": 5,
+      "p": "Lệnh có biết bản cũ là bản nào hay không — AC-1, AC-5."
+    },
+    {
+      "i": 6,
+      "p": "Lệnh đưa bản lên ở bản thử và bản thật; lệnh kiểm nhanh và lệnh lùi bản giữ nguyên — AC-1 tới AC-5, AC-7."
+    },
+    {
+      "i": 7,
+      "p": "Một ô không phân biệt được: hai bản cùng mã nguồn mà bản cũ còn khoẻ. Có từ trước; bản mới đã được kiểm riêng trước khi gắn."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Hai lựa chọn chính ghi căn cứ chưa đủ mạnh. Đã sửa: một dòng dựa vào lời giao việc, dòng kia thành câu hỏi Hỏi-2 cho chủ kho."
+    },
+    {
+      "i": 1,
+      "p": "Chưa nói rõ khi chính bản cũ đang lỗi thì sao. Đã sửa: kê đủ lỗi của từng bản, thêm phép thử, và ghi giới hạn còn lại."
+    },
+    {
+      "i": 2,
+      "p": "Sổ tay gộp hai tình huống khác nhau vào một hàng. Đã sửa: có hàng riêng cho lúc người dùng đang ở bản mất kết nối."
+    },
+    {
+      "i": 3,
+      "p": "Không rõ số giây in ra là giờ thật hay số tính sẵn. Đã sửa: luôn là giờ thật, có phép thử riêng."
+    },
+    {
+      "i": 4,
+      "p": "Câu về trần 30 giây trông như còn chờ trả lời dù máy đã đi theo khuyến nghị. Đã sửa: ghi rõ, phủ quyết được tới trước khi gộp."
+    }
+  ]
+}
