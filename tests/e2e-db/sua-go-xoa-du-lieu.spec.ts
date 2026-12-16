@@ -714,7 +714,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect(row(page, oldest)).toHaveCount(1);
     await row(page, oldest).getByRole("button", { name: "Việc với [Tên] Chủ 03 xưa" }).click();
     await page.getByRole("menuitem", { name: W.erase }).click();
-    await eraseNamed(page, "[Tên] Chủ 03 xưa", 0);
+    // Opened again, the request goes on where it stopped, so the box says how many are left (S4-r11 t5).
+    await eraseNamed(page, "[Tên] Chủ 03 xưa", 2);
     await eraseNamed(page, "[Tên] Chủ 03 cũ", 1);
     await expect(notice(page, SAID.erased)).toBeVisible();
     const after = await contactsText(w.company);

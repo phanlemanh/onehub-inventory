@@ -572,7 +572,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
         answer = answers[id]!();
         // Erased, or removed by a colleague meanwhile: off the list either way.
         if (answer[0] === 200 || (answer[1] as { gone?: string }).gone) gone.add(id);
-      }
+      } else if (what.startsWith("DELETE /")) answer = answers[what.slice("DELETE /".length)]!();
       return new Response(JSON.stringify(answer[1]), { status: answer[0] });
     }) as unknown as typeof fetch;
     draw(
@@ -874,9 +874,21 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
     await waitFor(() => expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2));
-    await choose("[Tên] x");
-    await pressIn("[Tên] x", WORDS.erase!);
-    await waitFor(() => expect(said()).toHaveLength(2));
+    // Not the erase box, which answers for itself: «x» is removed, and the screen's own door hears it.
+    expect(await itemsOf("[Tên] x")).toContain(WORDS.remove);
+    const removeItem = screen
+      .getAllByRole("menuitem")
+      .find((el) => el.textContent === WORDS.remove)!;
+    await act(async () => void fireEvent.click(removeItem));
+    const ask = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-slot="confirm-change"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await act(async () => {
+      fireEvent.click(within(ask).getByRole("button", { name: WORDS.remove }));
+    });
+    await waitFor(() => expect(said().at(-1)).toBe(CONTACTS_COPY.erase.already(WORDS.erase!)));
     expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
   });
 
