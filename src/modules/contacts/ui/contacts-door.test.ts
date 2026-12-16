@@ -68,15 +68,35 @@ describe("httpContactsDoor", () => {
         expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
   });
 
-  it("whole number: an unknown number or a refused lookup is no match", async () => {
+  it("whole number: an unknown number is no match; a lookup that failed says why, never no match (S4-r8 t6)", async () => {
     const none = httpContactsDoor([], units, {
       fetch: fakeFetch(() => ({ status: 200, body: { id: null } })).f,
     });
     expect(await none.lookup("0900000013")).toEqual({ kind: "none" });
-    const limited = httpContactsDoor([], units, {
-      fetch: fakeFetch(() => ({ status: 429, body: {} })).f,
+    for (const [status, why] of [
+      [429, "fault"],
+      [500, "fault"],
+      [401, "expired"],
+      [403, "forbidden"],
+    ] as const) {
+      const refused = httpContactsDoor([], units, {
+        fetch: fakeFetch(() => ({ status, body: {} })).f,
+      });
+      expect(await refused.lookup("0900000013"), String(status)).toEqual({ kind: "refused", why });
+    }
+    const unread = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: {} })).f,
     });
-    expect(await limited.lookup("0900000013")).toEqual({ kind: "none" });
+    expect(await unread.lookup("0900000013")).toEqual({ kind: "refused", why: "fault" });
+    const cut = httpContactsDoor([], units, {
+      fetch: () => Promise.reject(new TypeError("network")),
+    });
+    expect(await cut.lookup("0900000013")).toEqual({ kind: "refused", why: "fault" });
+    const away = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null } })).f,
+      online: () => false,
+    });
+    expect(await away.lookup("0900000013")).toEqual({ kind: "refused", why: "offline" });
   });
 
   it("whole number of a removed contact (row 18b, Hỏi-10): the team lead's answer is that contact's row, not in the list", async () => {

@@ -328,6 +328,44 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     expect(notified).toEqual([]);
   });
 
+  // S4-r8 t1 (decision 0056, L2): the colleague's save is only passed over by someone who chose to.
+  it("after a conflict «Lưu» sends the old version again until «Giữ bản của tôi» is chosen, so the colleague's save stays", async () => {
+    const door = fakeDoor({ owners: [OWNER], mine: true });
+    const sent: number[] = [];
+    door.edit = vi.fn(async (_id: string, version: number) => {
+      sent.push(version);
+      return version === 5
+        ? { kind: "saved" as const, fullName: "[Tên] Chủ 01 Mới", version: 6 }
+        : {
+            kind: "refused" as const,
+            why: "conflict" as const,
+            by: "[Tên] Đồng nghiệp 02",
+            version: 5,
+          };
+    });
+    show(["TeamLead"], door);
+    await chooseEdit(OWNER.fullName);
+    fireEvent.change(await screen.findByLabelText(WORDS.name), {
+      target: { value: "[Tên] Chủ 01 Mới" },
+    });
+    const save = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: C.save }));
+      });
+    };
+    await save();
+    await save();
+    expect(sent, "no save takes the colleague's version unasked").toEqual([3, 3]);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp 02"),
+    );
+    expect(notified).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: CONTACTS_COPY.conflict.keepMine }));
+    await save();
+    expect(sent).toEqual([3, 3, 5]);
+    expect(notified.map((n) => n.message)).toEqual([CONTACTS_COPY.saved("[Tên] Chủ 01 Mới")]);
+  });
+
   // S4-r6 t1, t5: the numbers a person revealed are the old ones once the contact was saved, by them or by a colleague.
   it.each([
     ["their own save", "save"],

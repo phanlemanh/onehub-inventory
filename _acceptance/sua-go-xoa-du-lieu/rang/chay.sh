@@ -39,7 +39,7 @@ case "${1:-}" in
   E5) $V src/modules/contacts/erase.test.ts -t "dấu vết" && $VDB tests/db/$T.db.test.ts -t "dấu vết" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "dấu vết" ;;
   E6) $V src/modules/contacts/contacts-http.test.ts -t "sửa" \
-      && $V src/modules/contacts/ui/owner-part.test.tsx -t "a revealed number is not kept" && $PW tests/e2e/$T.spec.ts --grep "sửa chủ nhà" \
+      && $V src/modules/contacts/ui/owner-part.test.tsx -t "a revealed number is not kept|after a conflict" && $PW tests/e2e/$T.spec.ts --grep "sửa chủ nhà" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "sửa chủ nhà" ;;
   E7) $V src/modules/listings/remove.test.ts -t "xoá căn" \
       && $V tests/ho-so-lan-chao-dang-xem.test.tsx src/modules/listings/ui/record-parts/more.test.ts \

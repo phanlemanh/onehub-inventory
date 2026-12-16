@@ -353,7 +353,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [editErrs, setEditErrs] = useState<EditErrors>({ phones: {} });
-  const [conflict, setConflict] = useState<string | null>(null);
+  // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
+  const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
   const [editProblem, setEditProblem] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const base = useId();
@@ -468,8 +469,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (got.why === "conflict") {
-      setConflict(CONTACTS_COPY.conflict.why(got.by));
-      setEdit({ ...edit, version: got.version });
+      setConflict({ by: got.by, version: got.version });
       return;
     }
     if (await wasErased(edit.owner, got.why)) return;
@@ -597,12 +597,15 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             edit={edit}
             setEdit={setEdit}
             errors={editErrs}
-            conflict={conflict}
+            conflict={conflict ? CONTACTS_COPY.conflict.why(conflict.by) : null}
             problem={editProblem}
             busy={busy}
             nameId={editNameId}
             // «Giữ bản của tôi»: the next «Lưu» starts from the version saved meanwhile, as on the Contacts screen.
-            onKeepMine={() => setConflict(null)}
+            onKeepMine={() => {
+              if (conflict) setEdit({ ...edit, version: conflict.version });
+              setConflict(null);
+            }}
             onUseTheirs={() => {
               closeEdit();
               setShown({});

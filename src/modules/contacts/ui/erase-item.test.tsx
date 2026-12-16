@@ -10,6 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "@/generated/ontology";
 import { LABELS, type ConceptCode } from "@/generated/labels";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../tests/virtual-viewport";
@@ -234,6 +235,58 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     await waitFor(() =>
       expect(screen.queryAllByText(removed.fullName, { exact: false })).toEqual([]),
     );
+  });
+
+  // S4-r8 t6: the number typed to see whether anyone else still holds it. A lookup that failed is not «no one».
+  it.each([
+    ["offline", CONTACTS_COPY.lookupFailed.offline],
+    ["expired", CONTACTS_COPY.lookupFailed.expired],
+    ["fault", CONTACTS_COPY.lookupFailed.failed],
+  ] as const)(
+    "còn liên hệ cùng số: a whole number the server could not look up (%s) says so beside the grid until «Thử lại» finds the removed contact",
+    async (why, words) => {
+      const { first, door } = sample("company");
+      const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01", version: 7 };
+      const asked: string[] = [];
+      draw("TeamLead", {
+        ...door,
+        lookup: async (digits) => {
+          asked.push(digits);
+          return asked.length === 1 ? { kind: "refused", why } : { kind: "removed", row: removed };
+        },
+      });
+      const filter = (await screen.findByRole("textbox", {
+        name: `Lọc cột ${WORDS.phones}`,
+      })) as HTMLInputElement;
+      await act(async () => {
+        fireEvent.change(filter, { target: { value: "0900 000 099" } });
+      });
+      const line = await screen.findByRole("alert");
+      expect(line.textContent).toContain(words);
+      expect(screen.queryAllByText(removed.fullName, { exact: false })).toEqual([]);
+      await act(async () => {
+        fireEvent.click(within(line).getByRole("button", { name: FRAME_COPY.retry }));
+      });
+      expect(asked, "the same number is asked again").toEqual(["0900000099", "0900000099"]);
+      expect(await itemsOf(removed.fullName)).toEqual([WORDS.erase]);
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("còn liên hệ cùng số: the line of a failed lookup leaves with the number it was about", async () => {
+    const { door } = sample("company");
+    draw("TeamLead", { ...door, lookup: async () => ({ kind: "refused", why: "fault" }) });
+    // Found again each time: the grid draws its heads anew when no row is left.
+    const type = async (value: string) => {
+      const filter = await screen.findByRole("textbox", { name: `Lọc cột ${WORDS.phones}` });
+      await act(async () => {
+        fireEvent.change(filter, { target: { value } });
+      });
+    };
+    await type("0900 000 099");
+    await screen.findByRole("alert");
+    await type("");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   // S4-r6 t3: two team leads erase the same person. The later one is told it was done, and the person's name leaves

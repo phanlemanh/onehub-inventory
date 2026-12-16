@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), and nine of S4 round 7 (t6, t7, and the two readings of its fix); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and two of S4 round 8 (t1, t6); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 43;
+export const PAIR_COUNT = 45;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -291,6 +291,15 @@ export const PAIRS = [
     nhom: "E1",
     ghim: "a server that stopped at its limit: the last one named goes",
   },
+  // E1 (S4-r8 t6): a lookup that failed reads as «nobody keeps this number».
+  {
+    ten: "pha-thu-tra-hong-thanh-khong-co-ai",
+    tep: "src/modules/contacts/ui/contacts-grid.tsx",
+    tu: '        found.kind === "refused"\n          ? {\n',
+    thanh: '        found.kind === "refused" && typed === ""\n          ? {\n',
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: a whole number the server could not look up (fault)",
+  },
   // E1 (S4-r7 t6): a contact removed while the dialog was open is said to be saved, not removed.
   {
     ten: "pha-thu-khong-noi-da-go",
@@ -436,6 +445,15 @@ export const PAIRS = [
     thanh: 'json("PATCH", { ...input })',
     nhom: "E6",
     ghim: "sửa chủ nhà: P edits L from X's record",
+  },
+  // E6 (S4-r8 t1): the edit takes the colleague's version unasked, so a second «Lưu» overwrites their save.
+  {
+    ten: "pha-thu-luu-lan-hai-ghi-de",
+    tep: OWNER_PART,
+    tu: "      setConflict({ by: got.by, version: got.version });\n",
+    thanh: "      setConflict({ by: got.by, version: got.version });\n      setEdit({ ...edit, version: got.version });\n",
+    nhom: "E6",
+    ghim: "after a conflict «Lưu» sends the old version again until",
   },
   // E7 «listing row deleted»: the unit is deleted outright.
   {

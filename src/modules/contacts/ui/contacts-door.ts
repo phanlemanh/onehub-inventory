@@ -56,10 +56,14 @@ export type ContactErased =
 
 /**
  * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — a removed
- * contact, given whole because the grid does not hold it, so its erase can be reached; or nothing.
+ * contact, given whole because the grid does not hold it, so its erase can be reached; or nothing. A lookup that failed
+ * is none of these: whoever checks that nobody keeps a number must not read a failure as «nobody» (S4-r8 t6).
  */
 export type ContactLookup =
-  { kind: "found"; id: string } | { kind: "removed"; row: ContactRow } | { kind: "none" };
+  | { kind: "found"; id: string }
+  | { kind: "removed"; row: ContactRow }
+  | { kind: "none" }
+  | { kind: "refused"; why: ContactRefusal };
 
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
@@ -479,12 +483,13 @@ export function httpContactsDoor(
     },
     async lookup(digits) {
       const r = await send(`${BASE}/lookup`, json("POST", { phone: digits }));
-      const id = r.ok ? r.body.id : null;
+      if (!r.ok) return { kind: "refused", why: r.why };
+      const { id, removed } = r.body;
       if (typeof id === "string") return { kind: "found", id };
-      const removed = r.ok ? r.body.removed : undefined;
       if (removed && typeof removed === "object")
         return { kind: "removed", row: rowOf(removed as ContactListItem) };
-      return { kind: "none" };
+      // «Nobody» is said by the server, with a null id; an answer that could not be read says nothing.
+      return id === null ? { kind: "none" } : { kind: "refused", why: "fault" };
     },
   };
 }

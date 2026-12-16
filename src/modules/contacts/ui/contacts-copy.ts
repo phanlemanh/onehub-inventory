@@ -94,6 +94,12 @@ export const CONTACTS_COPY = {
     expired: "Chưa xoá được — phiên đăng nhập đã hết; bạn đăng nhập lại rồi bấm lần nữa.",
     failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
   },
+  /** S4-r8 t6: a whole number that could not be looked up; the grid beside it shows no row, which is not «nobody». */
+  lookupFailed: {
+    offline: "Chưa tra được số này — kiểm tra mạng rồi bấm «Thử lại».",
+    expired: "Chưa tra được số này — phiên đăng nhập đã hết; bạn đăng nhập lại rồi tra lần nữa.",
+    failed: "Chưa tra được số này. Bấm «Thử lại» sau ít phút.",
+  },
   added: (name: string) => `Đã thêm ${name}.`,
   removed: (name: string) => `Đã xoá ${name}.`,
   removeFailed: (name: string) => `Chưa xoá được ${name}. Tải lại trang rồi thử lại.`,

@@ -1155,7 +1155,34 @@ export function ContactsGrid({
   // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows that one row with its
   // erase alone; the grid draws it only for someone the permission table lets erase.
   const permitted = useActionPermission();
+  const [lookupFailed, setLookupFailed] = useState<{
+    digits: string;
+    typed: string;
+    words: string;
+  } | null>(null);
   const asked = useRef("");
+  const ask = (typed: string, digits: string) =>
+    void door.lookup(digits).then((found) => {
+      if (asked.current !== typed) return;
+      setLookupFailed(
+        found.kind === "refused"
+          ? {
+              digits,
+              typed,
+              words:
+                found.why === "offline" || found.why === "expired"
+                  ? C.lookupFailed[found.why]
+                  : C.lookupFailed.failed,
+            }
+          : null,
+      );
+      setMatch(found.kind === "found" ? { typed, id: found.id } : null);
+      setRemovedMatch(
+        found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
+          ? { typed, rows: [found.row] }
+          : null,
+      );
+    });
   const onViewChange = (view: GridView) => {
     const typed = view.filters[PHONE_FIELD];
     const text = typeof typed === "string" ? typed.trim() : "";
@@ -1163,20 +1190,13 @@ export function ContactsGrid({
     if (asked.current === text) return;
     asked.current = text;
     const read = readPhone(text);
+    if (lookupFailed) setLookupFailed(null);
     if (!read.ok) {
       if (match) setMatch(null);
       if (removedMatch) setRemovedMatch(null);
       return;
     }
-    void door.lookup(read.digits).then((found) => {
-      if (asked.current !== text) return;
-      setMatch(found.kind === "found" ? { typed: text, id: found.id } : null);
-      setRemovedMatch(
-        found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
-          ? { typed: text, rows: [found.row] }
-          : null,
-      );
-    });
+    ask(text, read.digits);
   };
   const rows = useMemo(
     () => [
@@ -1360,6 +1380,25 @@ export function ContactsGrid({
         action={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
       />
       {headNote}
+      {lookupFailed ? (
+        <div
+          role="alert"
+          data-slot="contact-lookup-failed"
+          className="flex flex-wrap items-center justify-between gap-2 text-sm"
+        >
+          <p className="text-destructive">{lookupFailed.words}</p>
+          <TouchTarget phoneOnly>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => ask(lookupFailed.typed, lookupFailed.digits)}
+            >
+              {FRAME_COPY.retry}
+            </Button>
+          </TouchTarget>
+        </div>
+      ) : null}
       <DataRegion
         title={title}
         columns={columnsOf(w)}
