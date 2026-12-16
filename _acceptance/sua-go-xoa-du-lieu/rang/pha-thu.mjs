@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and five of S4 round 9 (E7, t1, t5, t7, t8); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 55;
+export const PAIR_COUNT = 57;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -325,8 +325,8 @@ export const PAIRS = [
   {
     ten: "pha-thu-tra-loi-xoa-khong-doc-duoc",
     tep: CONTACTS_DOOR,
-    tu: '        if (typeof r.body.version !== "number")\n',
-    thanh: '        if (typeof r.body.version !== "number" && id === "")\n',
+    tu: '        if (typeof r.body.version !== "number") return { kind: "erased", unread: true };\n',
+    thanh: "",
     nhom: "E1",
     ghim: "an answer that could not be read: the erase leaves the numbers unchecked",
   },
@@ -608,6 +608,24 @@ export const PAIRS = [
       "npx vitest run --coverage.enabled=false --reporter=verbose src/modules/contacts/ui/erase-item.test.tsx " +
       '-t "còn liên hệ cùng số"',
     ghim: "an erase whose answer was lost, pressed again",
+  },
+  // E1 (review after S4-r9): a contact merged into the one in the box adds numbers the box does not tell of.
+  {
+    ten: "pha-thu-hop-khong-noi-may-so",
+    tep: DIALOG,
+    tu: "seen.phoneCount > 1",
+    thanh: "seen.phoneCount > 9",
+    nhom: "E1",
+    ghim: "after a conflict that added numbers (a merge)",
+  },
+  // E1 (review after S4-r9): a removed contact's unread answer counts as one number, the one already looked up.
+  {
+    ten: "pha-thu-khong-doc-duoc-dem-thieu-so",
+    tep: "src/modules/contacts/ui/erase-steps.ts",
+    tu: "answer.unread ? unreadOf(step) : ",
+    thanh: "",
+    nhom: "E1",
+    ghim: "an answer that could not be read, of a removed contact with three numbers",
   },
   // E1 (S4-r9 t7): a number only a merged contact still keeps is emptied without a word.
   {

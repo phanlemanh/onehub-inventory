@@ -30,6 +30,7 @@ const ROW = {
   id: "c-1",
   fullName: "[Tên] Chủ 01",
   phoneTail: "011",
+  phoneCount: 1,
   version: 3,
   ownerOf: ["S1.05-1260"],
 } as unknown as ContactRow;
@@ -204,6 +205,20 @@ describe("erase dialog (row 18b, AC-1)", () => {
     );
     expect(box).toContain(C.erase.what("[Tên] Chủ 01 Mới", maskedPhone("014")));
     expect(box).not.toContain(C.erase.what(ROW.fullName, maskedPhone(ROW.phoneTail)));
+    expect(versions).toEqual([ROW.version, 7]);
+  });
+
+  // Review after S4-r9: a colleague merged someone into this contact. The name and the first number stay, the version and
+  // the count of numbers move, and the next press erases the merged person too: the box says how many numbers there are.
+  it("after a conflict that added numbers (a merge), the box shows how many more there are now", async () => {
+    const merged = { ...ROW, phoneCount: 3, version: 7 };
+    const { box, versions } = await pressTwice(
+      { kind: "refused", why: "conflict", by: BY, latest: 7, row: merged },
+      C.erase.changed(BY),
+    );
+    expect(box).toContain(
+      C.erase.what(ROW.fullName, `${maskedPhone(ROW.phoneTail)} ${C.morePhones(2)}`),
+    );
     expect(versions).toEqual([ROW.version, 7]);
   });
 

@@ -31,9 +31,10 @@ export async function mergedInto(client: DbClient, id: string): Promise<MergedRo
 
 /**
  * How many numbers of the merged contacts may be in none of the numbers looked up. `tails` are the last three digits of
- * those that are: a merged row with one number ending the same holds that one. The rest may be counted though they were
- * looked up (a merged contact with several numbers, its keeper edited since): a reminder too many, never one too few
- * but for two numbers with the same three last digits.
+ * those that are: a merged row with one number ending the same holds that one. It counts too many rather than too few:
+ * any later write to the keeper (an edit, a handover, another merge, its own removal) ends `covered`, so the numbers of
+ * a merged contact may count though they were looked up, or count beside the same ones of a removed keeper. It counts
+ * one too few only for two numbers with the same last three digits.
  */
 export function uncheckedOf(merged: readonly MergedRow[], tails: ReadonlySet<string>): number {
   const open = merged.filter((m) => !m.covered);

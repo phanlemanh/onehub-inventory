@@ -76,7 +76,7 @@ export function EraseDialog({
       : door.erase(row.id, seen.version, day, step.typed));
     setBusy(false);
     if (result.kind === "erased") {
-      const rest = restOf(step, result, day);
+      const rest = restOf({ ...step, row: seen }, result, day);
       if (onMore && unfinishedAfter(step, rest)) {
         onMore(rest);
         return;
@@ -106,12 +106,18 @@ export function EraseDialog({
     } else setError(C.erase.failed);
   };
 
+  // How many numbers, as the grid says it: a contact merged into this one meanwhile shows here and nowhere else.
+  const numbers = [
+    maskedPhone(seen.phoneTail),
+    ...(seen.phoneCount > 1 ? [C.morePhones(seen.phoneCount - 1)] : []),
+  ].join(" ");
+
   return (
     <FormDialog
       title={C.erase.title(w.erase)}
       description={[
         ...(step.follows ? [C.erase.sameNumber(step.waiting.length + 1, step.more)] : []),
-        C.erase.what(seen.fullName, maskedPhone(seen.phoneTail)),
+        C.erase.what(seen.fullName, numbers),
       ].join(" ")}
       submitLabel={w.erase}
       busyLabel={C.erase.busy}

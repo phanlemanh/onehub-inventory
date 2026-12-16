@@ -696,7 +696,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await waitFor(() => expect(said()).toHaveLength(1));
     // Both things left are said: the contacts with the number, and the numbers nobody looked up.
     expect(said()[0]).toContain("Còn hơn 1 liên hệ đã gỡ mang cùng số, chưa xoá.");
-    expect(said()[0]).toContain("Còn 2 số khác của người này chưa tra.");
+    expect(said()[0]).toContain("Còn 2 số của người này chưa tra.");
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() => expect(said()).toHaveLength(2));
@@ -729,6 +729,35 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
       ]),
     );
     expect(erases(sent)).toHaveLength(2);
+  });
+
+  // Review after S4-r9: the grid's rows hold no removed contact, so how many numbers one has is read off the dialog's own.
+  it("an answer that could not be read, of a removed contact with three numbers: the two nobody looked up are said", async () => {
+    world([item("a")], [item("old-1", { phoneCount: 3 })], {
+      a: () => [200, { version: 2, left: [item("old-1", { phoneCount: 3 })] }],
+      "old-1": () => [200, {}],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await waitFor(() =>
+      expect(said()).toEqual([
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+      ]),
+    );
+  });
+
+  // Typed, erased, the answer lost: the number to look up again is the very one just typed, so the line says «số» and
+  // never «số khác».
+  it("a person with one number, erased by someone else: the line does not call that number another one", async () => {
+    world([item("khac", { phoneTail: "022" })], [item("old-1")], {
+      "old-1": () => [409, { error: "erased" }],
+    });
+    await typeNumber();
+    await choose("[Tên] old-1");
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await waitFor(() => expect(said()).toHaveLength(1));
+    expect(said()[0]).toContain("Còn 1 số của người này chưa tra.");
   });
 
   it("a lost answer half way: the ones still waiting are opened, and at the end the unread numbers are said", async () => {

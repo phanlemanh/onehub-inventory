@@ -306,7 +306,7 @@ describe("httpContactsDoor · erase (row 18b)", () => {
       httpContactsDoor([item("a", { phoneCount: 2 })], units, {
         fetch: fakeFetch(() => ({ status: 200, body: {} })).f,
       });
-    expect(await unread().erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased", unchecked: 2 });
+    expect(await unread().erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased", unread: true });
     expect(await unread().reveal("a")).toEqual({ kind: "refused", why: "fault" });
   });
 

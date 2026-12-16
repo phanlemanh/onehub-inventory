@@ -57,10 +57,15 @@ export function firstStep(row: ContactRow, removed: RemovedRows | null): EraseSt
   };
 }
 
+/** The numbers of `step.row` nobody looked up when its answer was never read: all but the one that led here. */
+function unreadOf(step: Pick<EraseStep, "row" | "follows">): number {
+  return Math.max(step.row.phoneCount, 1) - (step.follows ? 1 : 0);
+}
+
 /** The server's answer to the erase of `step.row`, read as what it leaves to do. */
 export function restOf(
-  step: Pick<EraseStep, "follows" | "typed">,
-  answer: { left?: readonly ContactRow[]; unchecked?: number; more?: boolean },
+  step: Pick<EraseStep, "row" | "follows" | "typed">,
+  answer: { left?: readonly ContactRow[]; unchecked?: number; more?: boolean; unread?: true },
   requestedOn: string,
 ): EraseRest {
   // The number that led here was looked up with the contact before it, though the server was not told which it is.
@@ -68,7 +73,7 @@ export function restOf(
   return {
     requestedOn,
     left: answer.left ?? [],
-    unchecked: Math.max((answer.unchecked ?? 0) - known, 0),
+    unchecked: answer.unread ? unreadOf(step) : Math.max((answer.unchecked ?? 0) - known, 0),
     more: answer.more ?? false,
   };
 }
@@ -79,8 +84,7 @@ export function restOf(
  * that led here, looked up with the contact before it.
  */
 export function heardAlready(step: EraseStep): EraseStep {
-  const unread = Math.max(step.row.phoneCount, 1) - (step.follows ? 1 : 0);
-  return { ...step, unchecked: step.unchecked + unread };
+  return { ...step, unchecked: step.unchecked + unreadOf(step) };
 }
 
 /** After `step.row` left: the next contact to open, or null when none waits. */

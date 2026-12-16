@@ -43,6 +43,8 @@ export type ContactErased =
       more?: boolean;
       /** How many of its numbers the server could not look up. */
       unchecked?: number;
+      /** The answer could not be read: whatever it left is unknown, so none of its numbers counts as looked up. */
+      unread?: true;
     }
   | {
       kind: "refused";
@@ -430,11 +432,9 @@ export function httpContactsDoor(
         json("POST", { version, requestedOn, ...(phone === undefined ? {} : { phone }) }),
       );
       if (r.ok) {
-        const numbers = rows.get(id)?.phoneCount ?? 1;
         rows.delete(id);
         // The erase went through, and what it leaves is in an answer nobody could read: not «nobody is left» (S4-r8).
-        if (typeof r.body.version !== "number")
-          return { kind: "erased", unchecked: Math.max(numbers, 1) };
+        if (typeof r.body.version !== "number") return { kind: "erased", unread: true };
         return {
           kind: "erased",
           ...(Array.isArray(r.body.left)

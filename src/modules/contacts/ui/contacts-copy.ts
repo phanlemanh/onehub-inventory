@@ -67,7 +67,7 @@ export const CONTACTS_COPY = {
           : more
             ? `Vẫn còn ${contact} đã gỡ mang cùng số.`
             : null;
-      const numbers = unchecked > 0 ? `Còn ${unchecked} số khác của người này chưa tra.` : null;
+      const numbers = unchecked > 0 ? `Còn ${unchecked} số của người này chưa tra.` : null;
       return [
         ...(others ? [others, `Gõ số ấy vào ${filter} để xoá nốt.`] : []),
         ...(numbers ? [numbers, `Gõ từng số vào ${filter} để kiểm.`] : []),
