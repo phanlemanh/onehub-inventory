@@ -732,7 +732,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
   });
 
   // Review after S4-r9: the grid's rows hold no removed contact, so how many numbers one has is read off the dialog's own.
-  it("an answer that could not be read, of a removed contact with three numbers: the two nobody looked up are said", async () => {
+  it("an unread answer about a removed contact with three numbers: the two nobody looked up are said", async () => {
     world([item("a")], [item("old-1", { phoneCount: 3 })], {
       a: () => [200, { version: 2, left: [item("old-1", { phoneCount: 3 })] }],
       "old-1": () => [200, {}],

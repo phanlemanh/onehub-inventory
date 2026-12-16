@@ -483,6 +483,9 @@ export const PAIRS = [
     tu: 'json("PATCH", { ...input, version })',
     thanh: 'json("PATCH", { ...input })',
     nhom: "E6",
+    lenh:
+      "npx playwright test -c playwright.db.config.ts tests/e2e-db/sua-go-xoa-du-lieu.spec.ts --project=1440 " +
+      '--grep "sửa chủ nhà: P edits L"',
     ghim: "sửa chủ nhà: P edits L from X's record",
   },
   // E6 (S4-r8 t1): the edit takes the colleague's version unasked, so a second «Lưu» overwrites their save.
@@ -625,7 +628,7 @@ export const PAIRS = [
     tu: "answer.unread ? unreadOf(step) : ",
     thanh: "",
     nhom: "E1",
-    ghim: "an answer that could not be read, of a removed contact with three numbers",
+    ghim: "an unread answer about a removed contact with three numbers",
   },
   // E1 (S4-r9 t7): a number only a merged contact still keeps is emptied without a word.
   {

@@ -1,0 +1,31 @@
+Mục còn mở trước Cổng Bằng chứng (16/12/2026, sau vòng 9)
+
+Vòng 9 chấm trọn lại với cờ --no-carry của kit. Cờ ấy bỏ danh sách phát hiện của các vòng trước, nên review-findings.md của vòng 9 chỉ còn 11 mục
+của chính nó. Tệp này soát lại chín vòng để không mục nào rơi khỏi thẻ.
+Nguồn: review-findings.md ở 3db922e4f (vòng 1), 7e88a57b7 (2), 2a6f2936d (3), a8488eac7 (4), b9fcd58ed (5), cc9dae651 (6), 08d63305b (7),
+7245b2b5b (8), 0b26634db (9). Chín vòng nêu 93 lượt, nhiều mục nêu lại ở vòng sau; không kể mục kit tự mang sang.
+Cách soát: đọc từng mục, đối chiếu dòng sổ decisions.jsonl và đọc mã ở f87fc832e khi sổ chưa nói rõ. Không chạy bài nào cho việc soát này.
+
+A. Còn mở, người dùng có thể gặp
+1. Đang sửa chủ nhà trong hồ sơ căn mà đóng hồ sơ hay chuyển căn thì chữ vừa gõ mất, không có câu hỏi lại. Bản đã lưu không mất.
+   Nêu ở vòng 6, 7 (hai lần), 8 (hai lần), 9. Sổ 149: sửa cùng khối thêm chủ nhà, sau đợt.
+2. Liên hệ đã gỡ có nhiều số, hay từng được gộp: máy không tra được mọi số nên chỉ nhắc. Nêu ở vòng 7, 9. Sổ 155, 165, 187, 188, 191.
+   Ba chỗ sót: mất câu trả lời rồi tải lại trang thì không còn lời nhắc; đôi khi nhắc thừa; hai số cùng ba chữ số cuối thì đếm thiếu một.
+
+B. Còn mở, chỉ là cách đo. Không thấy sản phẩm sai.
+1. Bảng tám trạng thái của căn có hai hàng cùng là «đã đóng», vì kho chưa có loại cho thuê. Vòng 2. Sổ 120.
+2. Hai bài đọc tệp khai nhãn thay vì đọc chữ vẽ trên trang: erase-item.test.tsx và owner-part.test.tsx. Vòng 1, 6, 8, 9. Sổ 110.
+   Vế trang Hôm nay của bài thứ hai đòi một từ mà trang ấy không dùng. Việc hai mục hiện ra trên màn thật do bài trình duyệt đo.
+3. Phép cố ý làm hỏng đòi đúng tên bài trên dòng đỏ, nhưng không đòi đúng lý do đỏ. Vòng 8, 9. Sổ 192.
+
+C. Còn mở, chỉ là cách xếp mã
+1. Phần Liên hệ đọc thẳng bảng của phần Căn ở hai câu truy vấn. Vòng 8, 9. Sổ 192.
+2. Cách tính ngày ở Việt Nam viết ở hai chỗ, hiện cho cùng kết quả. Vòng 7, 8, 9. Sổ 161.
+
+Đã sửa, theo vòng nêu và dòng sổ
+  Vòng 1: 103, 104, 106, 107, 108, 109.      Vòng 2: 115, 116, 119.      Vòng 3: 125.      Vòng 4: 130, 131.
+  Vòng 5: 141, 146; E12 nay kể contacts-http.ts và listings-http.ts trong paths; lời đầu pha-thu.mjs đã viết lại.
+  Vòng 6: 144, 145, 146, 147, 148; các chú thích sai chữ ở owner-door.tsx sửa trong e0c968901.
+  Vòng 7: 154 tới 160, 163, 169, 170, 172.   Vòng 8: 178, 179, 182, 183, 184.   Vòng 9: 185 tới 189.
+
+Ngoài các vòng chấm: lượt rà diff từ fd32532cf nêu 7 điều, 3 đã sửa (sổ 190), 4 điều nhẹ để sau đợt (sổ 191).
