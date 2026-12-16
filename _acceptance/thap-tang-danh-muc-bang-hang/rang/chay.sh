@@ -39,6 +39,8 @@ case "${1:-}" in
     vdb tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts tests/db/khoa-ban-giao.db.test.ts
     # AC-8: a pending apartment is matched by the button alone, not by an import.
     vdb tests/db/danh-muc-thap-tang.db.test.ts -t "a pending apartment stays"
+    # The isolation suite names the project column when its table loses the row rule.
+    vdb tests/db/danh-muc-thap-tang.db.test.ts -t "isolation suite"
     # The trial run of 16/12 found these red: an import reads the pending units once a batch, and a database stopped at an
     # older migration still takes the apartment catalog.
     vdb tests/db/nap-tep-ap-theo-lo.db.test.ts tests/db/nhat-ky-quan-tri.db.test.ts tests/db/lich-su-muc-thue-phi.db.test.ts

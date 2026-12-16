@@ -1,10 +1,13 @@
-// Row NT-G (thap-tang-danh-muc-bang-hang), evals E3, E4, E6, E7 on this lane's Postgres. Filters of rang/chay.sh:
+// Row NT-G (thap-tang-danh-muc-bang-hang), evals E3, E4, E6, E7, E8 on this lane's Postgres. Filters of rang/chay.sh:
 //   «nap danh muc» — E3 and Review Focus 3: the load command of db/scripts/nap-danh-muc.ts as the table owner;
 //   «mau»          — E4: the MAU low-rise sample of the dev and test loaders, never on the deploy's path;
 //   «gan du an»    — E6 and Review Focus 4: «Gán dự án» through /api/v1/company-layer under the API role;
 //   «tu khop»      — E7 (a)–(e), Review Focus 1 and 2: a pending unit with a project matches by itself.
+//   «isolation suite» — E8: db/tests/cach-ly.sql, case lop-rieng-theo-san, names the project column when its table loses
+//                    the row rule.
 // Fixtures are written as the owner; everything the product does runs through the door, withCompany, on the app's login
-// role. Every red side has its pinned message. The isolation case of the new column is in db/tests/cach-ly.sql.
+// role. Every red side has its pinned message. The isolation check of the new column is part of case
+// lop-rieng-theo-san of db/tests/cach-ly.sql.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -1233,5 +1236,42 @@ describe("tu khop (E7)", () => {
     expect((await pendingRow(w, id)).unit_key).toBe(
       await unitKeyOf(w.db.owner, "khu-p", "LK05-14"),
     );
+  });
+});
+
+// ---- E8: the isolation suite holds the project column -------------------------------------------------------------
+
+/** The lines db/tests/cach-ly.sql prints for one case on a scratch database, run as db/scripts/cach-ly.sh runs it. */
+function isolationLines(db: ScratchDb, name: string): string[] {
+  const r = spawnSync(
+    "bash",
+    ["-c", 'source db/scripts/psql.sh && pg_psql -d "$0" -X -q -o /dev/null 2>&1', db.name],
+    {
+      cwd: ROOT,
+      encoding: "utf8",
+      input: readFileSync(join(ROOT, "db", "tests", "cach-ly.sql"), "utf8"),
+    },
+  );
+  if (r.status !== 0) throw new Error(`cach-ly.sql did not run: ${r.stdout}${r.stderr}`);
+  return r.stdout
+    .split("\n")
+    .map((l) => /(?:NOTICE|ERROR): {2}((?:ok|HỎNG) .*)$/.exec(l)?.[1] ?? "")
+    .filter((l) => l.split(/[ :]/)[1] === name);
+}
+
+describe("the isolation suite and the project of a pending unit", () => {
+  const CASE = "lop-rieng-theo-san";
+
+  it("isolation suite: green on the migrated database, red with the column named when the table loses its row rule", async () => {
+    const clean = await scratchDb("thap_tang_cach_ly_lanh");
+    dbs.push(clean);
+    expect(isolationLines(clean, CASE)).toEqual([expect.stringMatching(/^ok lop-rieng-theo-san/)]);
+
+    const broken = await scratchDb("thap_tang_cach_ly_pha");
+    dbs.push(broken);
+    await broken.owner.query("alter table company_pending_units disable row level security");
+    expect(isolationLines(broken, CASE)).toEqual([
+      `HỎNG ${CASE}: column readable across companies — company_pending_units.subdivision_key`,
+    ]);
   });
 });
