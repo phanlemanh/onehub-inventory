@@ -5,7 +5,7 @@
 
 | Nơi gọi | Đường vào | Căn hộ chờ khớp có đổi hành vi không | Số câu truy vấn so với main |
 | --- | --- | --- | --- |
-| `context` của `src/modules/imports/store.ts` → `lookupManyInCompany` | xem trước, mở lần nhập, từng lô áp | Không, sau bản sửa. Trước bản sửa (`fae7078e7`): có, căn hộ chờ khớp tự khớp lúc nhập | Căn chờ: nhiều nhất một lượt đọc mỗi lô, như main. Thêm: lô chỉ có mã hai phần mà căn hộ mang thì 1 lượt đọc, main là 0; mỗi căn chờ đã có dự án thêm nhiều nhất 3 câu tra và 1 câu ghi |
+| `context` của `src/modules/imports/store.ts` → `lookupManyInCompany` | xem trước, mở lần nhập, từng lô áp | Không, sau bản sửa. Trước bản sửa (`42bd4c3df`): có, căn hộ chờ khớp tự khớp lúc nhập | Căn chờ: nhiều nhất một lượt đọc mỗi lô, như main. Thêm: lô chỉ có mã hai phần mà căn hộ mang thì 1 lượt đọc, main là 0; mỗi căn chờ đã có dự án thêm nhiều nhất 3 câu tra và 1 câu ghi |
 | `matchPendingUnits` → `matchPendingIn` | nút khớp của màn Tuỳ chỉnh của sàn, `POST …/pending-units/match` | Không. Mã thấp tầng chưa có dự án không khớp (AC-7) | Như main |
 | `matchAfterCatalogLoad` của `db/scripts/nap-danh-muc.ts` → `matchPendingUnits` | sau mỗi lần nạp danh mục | Không với căn chưa có dự án: truy vấn chỉ lấy căn chờ có `subdivision_key` | Đường mới |
 | `assignPendingUnitProject` → `matchPendingIn` | lệnh gán dự án | Chỉ các căn người dùng vừa gán | Đường mới |

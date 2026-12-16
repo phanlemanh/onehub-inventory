@@ -58,10 +58,10 @@ for e in "$@"; do
         "r.unit_key === null && r.subdivision_key !== null," "r.unit_key === null," || exit 2
       ;;
     E8-truoc)
-      what="store.ts của fae7078e7, trước bản sửa ngày 16/12"
+      what="store.ts của 42bd4c3df, trước bản sửa ngày 16/12"
       pin="pending apartment matched at import"
       chay=E7
-      git -C "$root" show fae7078e7:src/modules/company-config/store.ts > src/modules/company-config/store.ts || exit 2
+      git -C "$root" show 42bd4c3df:src/modules/company-config/store.ts > src/modules/company-config/store.ts || exit 2
       ;;
     E7-khoa)
       what="câu ghi của lượt khớp so id::text, không dùng khoá chính"
