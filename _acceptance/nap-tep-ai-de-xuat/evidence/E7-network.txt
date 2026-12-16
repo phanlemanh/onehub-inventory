@@ -1,1 +1,1 @@
-driver: playwright spec (no network reader); WebServer log only showed idle-connection close notices; no failed app requests reported
+n-a (driver): playwright suite, no browser tool network
