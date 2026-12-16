@@ -2410,7 +2410,8 @@ export function DataRegion({
           data-slot="data-region-grid"
           data-edge-overflow={edge.overflow || undefined}
           data-edge-fade={edge.fade || undefined}
-          className={GRID_EDGE_CLASS}
+          // TRIAL (owner, 2026-12-16): a line over the header, the same as the one over the footer; it takes no height.
+          className={cn(GRID_EDGE_CLASS, arrangement && "-mt-px border-t")}
           style={GRID_EDGE_STYLE}
         >
           <DataGridContainer>
