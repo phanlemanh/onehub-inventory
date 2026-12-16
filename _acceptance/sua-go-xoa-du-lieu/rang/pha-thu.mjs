@@ -531,7 +531,12 @@ async function run(pair) {
     writeFileSync(path, pair.them ? broken(once, pair.them) : once);
     const r = await chay(pair);
     if (r.status === 0) return { ok: false, why: "nhóm vẫn xanh trên bản phá" };
-    if (!failedOn(r.out, pair)) return { ok: false, why: `đỏ nhưng không có dòng hỏng mang «${pair.ghim}»` };
+    if (!failedOn(r.out, pair)) {
+      // The lines that did fail, so the reader sees where the break was caught instead of guessing.
+      const red = r.out.split("\n").filter((line) => /FAIL|×|✘|Error: /.test(line));
+      const seen = (red.length > 0 ? red : r.out.trimEnd().split("\n").slice(-5)).slice(0, 8).join("\n    ");
+      return { ok: false, why: `đỏ nhưng không có dòng hỏng mang «${pair.ghim}»; đỏ ở:\n    ${seen}` };
+    }
     return { ok: true };
   } catch (e) {
     return { ok: false, why: e instanceof Error ? e.message : String(e) };
