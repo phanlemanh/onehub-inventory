@@ -27,9 +27,14 @@ def misses(root: Path) -> list[str]:
     rule = next((r["description"] for r in pending["rules"] if r["id"] == "pending-unit-matches-once"), "")
     if "only inside the pending unit's project" not in " ".join(rule.split()):
         out.append("rule pending-unit-matches-once does not keep a low-rise match inside the project")
-    for page in ("pending-unit.md", "building.md"):
+    # The sentence of the rule on each page, not two words near each other: building.md had both before row NT-G.
+    says = {
+        "pending-unit.md": "căn chờ thấp tầng chỉ khớp trong dự án của nó",
+        "building.md": "mã dãy-số chỉ tra ra căn khi đã biết dự án",
+    }
+    for page, sentence in says.items():
         text = (root / "wiki" / "entities" / page).read_text(encoding="utf-8")
-        if not any("thấp tầng" in p and "dự án" in p for p in text.split("\n\n")):
+        if sentence not in " ".join(text.split()):
             out.append(f"wiki/entities/{page} does not tie a low-rise unit to its project")
     return out
 

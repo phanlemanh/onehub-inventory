@@ -411,5 +411,77 @@ gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 exit 1
 ===== hết do-truoc-e13.txt =====
 
+===== E9 · nguồn do-truoc-e9.txt =====
+## E9 — chiều đỏ, đo ngày 16/12/2026 trên bản chép tạm của ea8763804
+
+Mỗi ca bỏ đúng một thứ rồi chạy hai phép đo của E9: make ontology và rang/ontology-noi-dung.py. Đường dẫn bản chép rút thành <bản chép>.
+
+### Đối chứng: không bỏ gì
+```
+upgrade: no conflict markers
+drew wiki/log.md
+drew wiki/index.md
+derived files: wrote design/component-registry.json from the source
+derived files: wrote design/screens.yaml from design/screens
+derived files: wrote design/intake.yaml from design/intake
+warn  ontology/glossary.md: entity 'MemberHandover' is not defined in the glossary
+wiki-lint: 34 entities, 0 errors, 1 warnings
+src/generated/ontology.ts is up to date (34 entities)
+make ontology thoát 0
+ontology content: ok
+ontology-noi-dung.py thoát 0
+```
+
+### Bỏ PendingUnit.subdivisionKey
+```
+upgrade: no conflict markers
+warn  ontology/glossary.md: entity 'MemberHandover' is not defined in the glossary
+wiki-lint: 34 entities, 0 errors, 1 warnings
+src/generated/ontology.ts is out of date with ontology/. Run: make gen
+make: *** [ontology] Error 1
+make ontology thoát 2
+RED: PendingUnit.subdivisionKey is not an optional ref to Subdivision
+ontology content: 1 miss(es)
+ontology-noi-dung.py thoát 1
+```
+
+### Bỏ Listing.complexName
+```
+upgrade: no conflict markers
+warn  ontology/glossary.md: entity 'MemberHandover' is not defined in the glossary
+wiki-lint: 34 entities, 0 errors, 1 warnings
+src/generated/ontology.ts is out of date with ontology/. Run: make gen
+make: *** [ontology] Error 1
+make ontology thoát 2
+RED: Listing.complexName does not carry the RESO name ComplexName
+ontology content: 1 miss(es)
+ontology-noi-dung.py thoát 1
+```
+
+### Trả wiki/entities/building.md về bản trước hàng NT-G
+```
+upgrade: no conflict markers
+warn  ontology/glossary.md: entity 'MemberHandover' is not defined in the glossary
+wiki-lint: 34 entities, 0 errors, 1 warnings
+src/generated/ontology.ts is up to date (34 entities)
+make ontology thoát 0
+RED: wiki/entities/building.md does not tie a low-rise unit to its project
+ontology content: 1 miss(es)
+ontology-noi-dung.py thoát 1
+```
+
+### Trả wiki/entities/pending-unit.md về bản trước hàng NT-G
+```
+upgrade: no conflict markers
+warn  ontology/glossary.md: entity 'MemberHandover' is not defined in the glossary
+wiki-lint: 34 entities, 0 errors, 1 warnings
+src/generated/ontology.ts is up to date (34 entities)
+make ontology thoát 0
+RED: wiki/entities/pending-unit.md does not tie a low-rise unit to its project
+ontology content: 1 miss(es)
+ontology-noi-dung.py thoát 1
+```
+===== hết do-truoc-e9.txt =====
+
 ===== E8 =====
 không có: ca cách ly mới của cột dự án chưa viết, làm sau khi gộp main.
