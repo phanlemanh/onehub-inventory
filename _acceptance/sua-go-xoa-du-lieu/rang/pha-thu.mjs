@@ -25,15 +25,17 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it) and two of S4 round 10 (t4, t5); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it) and two of S4 round 10 (t4, t5) and ten of S4 round 11 (t4, t5, t7); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 59;
+export const PAIR_COUNT = 69;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
 const ERASE = "src/modules/contacts/erase.ts";
 const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
+const GRID = "src/modules/contacts/ui/contacts-grid.tsx";
+const ERASE_STEPS = "src/modules/contacts/ui/erase-steps.ts";
 const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
 const REMOVE = "src/modules/listings/remove.ts";
 const ACTIONS = "ontology/actions.yaml";
@@ -44,6 +46,9 @@ const OWNER_PART = "src/modules/contacts/ui/owner-part.tsx";
 const DETAILS = "src/modules/listings/ui/listing-details-edit.tsx";
 const RECORD_FULL = "src/modules/listings/ui/listing-record-full.tsx";
 const MORE_IN_VIEW = "src/modules/listings/ui/record-parts/more-in-view.ts";
+/** The table of every way through one request (S4-r11 t5): other tests of E1 go red before it on the same breaks. */
+const PATHS =
+  "npx vitest run --coverage.enabled=false --reporter=verbose src/modules/contacts/ui/erase-paths.test.tsx";
 const MODEL_TEST =
   "npx vitest run --coverage.enabled=false --reporter=verbose tests/sua-go-xoa-du-lieu-mo-hinh.test.ts";
 /** The command of E11 and E14 (config:executors.design.khuon), on the base the pull request is compared with. */
@@ -213,7 +218,7 @@ export const PAIRS = [
   {
     ten: "pha-thu-man-giu-nguoi-da-xoa",
     tep: CONTACTS_DOOR,
-    tu: 'if (got.kind === "refused" && got.why === "erased") onErased(requestedOn);',
+    tu: 'if (got.kind === "refused" && got.why === "erased") onErased(ids);',
     thanh: "void onErased;",
     nhom: "E1",
     ghim: "takes them off the screen > rename in the cell",
@@ -379,8 +384,8 @@ export const PAIRS = [
   {
     ten: "pha-thu-tieu-diem-nut-xoa",
     tep: DIALOG,
-    tu: "      askBeforeDiscard={false}\n      focusCancel\n",
-    thanh: "      askBeforeDiscard={false}\n",
+    tu: "      focusCancel\n",
+    thanh: "",
     nhom: "E10",
     ghim: "bốn khổ: the erase dialog, its date error",
   },
@@ -615,11 +620,107 @@ export const PAIRS = [
   // E1 (S4-r10 t4): the day sent with an erase answered «erased already» is not handed on, so the next box opens today.
   {
     ten: "pha-thu-ngay-nhan-mat-khi-da-xoa-tu-truoc",
-    tep: CONTACTS_DOOR,
-    tu: 'got.why === "erased") onErased(requestedOn);',
-    thanh: 'got.why === "erased") onErased();',
+    tep: DIALOG,
+    tu: "onAlready(day);",
+    thanh: "onAlready(today);",
     nhom: "E1",
-    ghim: "the day changed in a box answered «erased already» goes on to the next contact",
+    ghim: "the day changed in a box whose person was gone already goes on to the next contact",
+  },
+  // E1 (S4-r11 t4): leaving the erase box drops a changed day without a word.
+  {
+    ten: "pha-thu-bo-ngay-khong-hoi",
+    tep: DIALOG,
+    tu: "      focusCancel\n",
+    thanh: "      focusCancel\n      askBeforeDiscard={false}\n",
+    nhom: "E1",
+    ghim: "a day changed and not sent",
+  },
+  // E1 (S4-r11 t5, the table of ways): the filter that led to a person hides those the erase left.
+  {
+    ten: "pha-thu-dong-con-lai-bi-o-loc-giau",
+    tep: "src/components/candidate/data-region.tsx",
+    tu: "      ...rows.filter((row) => row.muted),\n",
+    thanh: "      ...filterRows(rows.filter((row) => row.muted), columns, filters),\n",
+    nhom: "E1",
+    lenh: "npx vitest run --coverage.enabled=false --reporter=verbose tests/data-region-muted.test.tsx",
+    ghim: "a muted row stands above the list, past every filter and sort",
+  },
+  // E1 (S4-r11 t5): what an erase left leaves the grid with the next number typed.
+  {
+    ten: "pha-thu-dong-con-lai-roi-bang-khi-go-so",
+    tep: ERASE_STEPS,
+    tu: "  const left = removed.filter((g) => !g.found);\n",
+    thanh: "  const left = removed.filter((g) => !g.found && !found);\n",
+    nhom: "E1",
+    ghim: "what an erase left stays when another number is typed",
+  },
+  // E1 (S4-r11 t5): the number already in the box is not looked up again, so the grid beside it reads as «nobody».
+  {
+    ten: "pha-thu-khong-tra-lai-so-trong-o",
+    tep: GRID,
+    tu: "    if (read.ok) ask(asked.current, read.digits);\n    return read.ok;\n",
+    thanh: "    return read.ok;\n",
+    nhom: "E1",
+    lenh: PATHS,
+    ghim: "gõ số ra người đang dùng · không đọc được · đi tiếp",
+  },
+  // E1 (S4-r11 t5): stopping and opening again forgets the numbers nobody looked up.
+  {
+    ten: "pha-thu-mo-lai-quen-so-chua-tra",
+    tep: ERASE_STEPS,
+    tu: "    ...(step.unchecked > 0 ? { unchecked: step.unchecked } : {}),\n",
+    thanh: "",
+    nhom: "E1",
+    ghim: "stopped and opened again, the numbers nobody looked up are still said",
+  },
+  // E1 (S4-r11 t5): the first of several numbers typed one by one says «done» for all of them.
+  {
+    ten: "pha-thu-so-con-no-bi-quen",
+    tep: GRID,
+    tu: "    owed.current = owedAfter(owed.current, step, read.ok ? read.digits : null, rest);\n",
+    thanh: "",
+    nhom: "E1",
+    lenh: PATHS,
+    ghim: "chọn từ bảng không gõ · không đọc được · đi tiếp",
+  },
+  // E1 (S4-r11 t5): the box closed on a contact a colleague just removed says nothing, and the contact is nowhere.
+  {
+    ten: "pha-thu-vua-bi-go-khong-chi-cach-tim",
+    tep: GRID,
+    tu: "if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });",
+    thanh: "void drawn;",
+    nhom: "E1",
+    lenh: PATHS,
+    ghim: "đồng nghiệp vừa gỡ liên hệ khi hộp đang mở",
+  },
+  // E1 (S4-r11 t5): a command about someone else takes the open request with it.
+  {
+    ten: "pha-thu-lenh-khac-cuon-dong-con-lai",
+    tep: GRID,
+    tu: "        setContacts(lent.rows());\n        notifyResult({ message: C.erase.already(w.erase) });\n",
+    thanh:
+      "        setRemoved([]);\n        setContacts(lent.rows());\n        notifyResult({ message: C.erase.already(w.erase) });\n",
+    nhom: "E1",
+    ghim: "rows an erase left to do stay when another command hears",
+  },
+  // E1 (S4-r11 t7): the typed number is kept in the browser, by the lookup and by the erase.
+  {
+    ten: "pha-thu-tra-so-giu-lai-o-may",
+    tep: CONTACTS_DOOR,
+    tu: "    async lookup(digits) {\n      const r = await send(",
+    thanh: '    async lookup(digits) {\n      globalThis.localStorage.setItem("so", digits);\n      const r = await send(',
+    nhom: "E1",
+    ghim: "whole number: the lookup posts the number in the body",
+  },
+  {
+    ten: "pha-thu-xoa-giu-so-o-may",
+    tep: CONTACTS_DOOR,
+    tu: "    async erase(id, version, requestedOn, phone) {\n      const r = await command(",
+    thanh:
+      "    async erase(id, version, requestedOn, phone) {\n" +
+      '      if (phone) globalThis.sessionStorage.setItem("so", phone);\n      const r = await command(',
+    nhom: "E1",
+    ghim: "erased with the typed number: it is in the body alone",
   },
   // E5 (S4-r10 t5): the command writes the whole numbers it just read to the server's log.
   {

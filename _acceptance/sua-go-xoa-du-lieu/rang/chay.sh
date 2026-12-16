@@ -24,9 +24,12 @@ PW="env DATABASE_URL= npx playwright test --workers=2"
 PWDB="npx playwright test -c playwright.db.config.ts"
 case "${1:-}" in
   E1) $V src/modules/contacts/erase.test.ts -t "xoá tên và số" \
-      && $V src/modules/contacts/ui/contacts-door.test.ts src/modules/contacts/ui/erase-item.test.tsx -t "erased|could not be read" \
+      && $V src/modules/contacts/ui/contacts-door.test.ts src/modules/contacts/ui/erase-item.test.tsx \
+      -t "erased|could not be read|whole number: the lookup posts|control: a number kept" \
       && $V src/modules/contacts/ui/erase-item.test.tsx src/modules/contacts/ui/owner-part.test.tsx -t "đã xoá ở nơi khác" \
       && $V src/modules/contacts/ui/erase-item.test.tsx -t "còn liên hệ cùng số" \
+      && $V src/modules/contacts/ui/erase-paths.test.tsx \
+      && $V tests/data-region-muted.test.tsx \
       && $V src/modules/contacts/ui/erase-dialog.test.tsx -t "call-notes reminder|expired|fault|merged meanwhile|after a conflict" \
       && $V tests/form-dialog.test.tsx src/modules/contacts/ui/erase-dialog.test.tsx -t "Enter" \
       && $VDB tests/db/$T.db.test.ts -t "xoá tên và số|đã gỡ" \
