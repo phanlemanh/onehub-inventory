@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { sampleCatalog } from "@/modules/catalog";
+import { resolveUnitCode, sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import * as layerStore from "@/modules/company-config/store";
@@ -200,6 +200,11 @@ async function pending(
     [opts.company ?? w.A, code, opts.project ?? null, opts.retired ?? false, opts.unitKey ?? null],
   );
   return r.rows[0]!.id;
+}
+
+interface AliasRow {
+  object_key: string;
+  value: string;
 }
 
 interface PendingRow {
@@ -887,37 +892,62 @@ describe("tu khop (E7)", () => {
     expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
   });
 
-  it("tu khop (b): an import lookup matches only a unit that has a project: a pending apartment stays as before, a low-rise one matches even when an apartment has its code", async () => {
+  it("tu khop (b): an import matches only a unit that has a project: a pending apartment stays and the answer is the one of before, a low-rise unit matches even under an apartment's code", async () => {
     const { w } = await matchWorld("chi_co_du_an");
     const o = w.db.owner;
     for (const s of catalogLoadStatements(sampleCatalog())) await o.query(s.text, s.values);
     const { rows } = await o.query<{ object_key: string; value: string }>(
       `select object_key, value from catalog_aliases
-        where kind = 'ma_goc' and object_key like 'unt\\_%' and value not like '%/%' order by value limit 1`,
+        where kind = 'ma_goc' and object_key like 'unt\\_%' and value not like '%/%' order by value limit 3`,
     );
-    const apartment = rows[0]!;
-    const waiting = await pending(w, apartment.value);
-    // An apartment of the catalog that carries the low-rise code too: the lookup answers with it, as before.
-    await o.query(
-      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
-       values ($1, 'ma_goc', 'khu-ch/LK05-14', 'danh-muc/thu.json', now())`,
-      [apartment.object_key],
-    );
+    const [whole, short, shared] = rows as [AliasRow, AliasRow, AliasRow];
+    // Two apartments that the catalog also names by a two-part code, the form of a low-rise one.
+    for (const [unit, code] of [
+      [short, "A1-01"],
+      [shared, "LK05-14"],
+    ] as const)
+      await o.query(
+        `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+         values ($1, 'ma_goc', $2, 'danh-muc/thu.json', now())`,
+        [unit.object_key, `khu-ch/${code}`],
+      );
+    const waiting = [await pending(w, whole.value), await pending(w, "A1-01")];
     const lowRise = await pending(w, "LK05-14", { project: "khu-p" });
 
-    const found = await lookupManyInCompany(runAs(w, "LA"), [apartment.value, "LK05-14"]);
-    expect(found.get(apartment.value)).toMatchObject({ unitKeys: [apartment.object_key] });
-    expect(found.get("LK05-14")).toMatchObject({ unitKeys: [apartment.object_key] });
-    expect(
-      (await pendingRow(w, waiting)).unit_key,
-      "pending apartment matched at import",
-    ).toBeNull();
+    const codes = [whole.value, "A1-01", "LK05-14"];
+    const keys = [whole.object_key, short.object_key, shared.object_key];
+    // The whole import of each code: its listing stands on the apartment, as before this row.
+    for (const [i, code] of codes.entries())
+      expect(await unitOfListing(w, await importPending(w, code)), code).toBe(keys[i]);
+    for (const id of waiting)
+      expect(await pendingRow(w, id), "pending apartment matched at import").toMatchObject({
+        unit_key: null,
+        matched_at: null,
+      });
+    // The control, in the same imports: the low-rise unit that has a project is matched inside it.
     expect((await pendingRow(w, lowRise)).unit_key, "low-rise pending not matched").toBe(
       await unitKeyOf(o, "khu-p", "LK05-14"),
     );
-    // The button still matches the apartment, as before.
-    expect(await matchPendingUnits(runAs(w, "LA"))).toMatchObject({ matched: 1 });
-    expect((await pendingRow(w, waiting)).unit_key).toBe(apartment.object_key);
+    // Counted on the two apartment codes: what each code's own lookup asks, and one read of the pending units.
+    const asks = async (fn: (c: Parameters<typeof resolveUnitCode>[0]) => Promise<unknown>) => {
+      let n = 0;
+      await runAs(
+        w,
+        "LA",
+      )((c) => fn({ query: (text, values) => ((n += 1), c.query(text, values as unknown[])) }));
+      return n;
+    };
+    const own = await asks(async (c) => {
+      for (const code of codes.slice(0, 2)) await resolveUnitCode(c, code);
+    });
+    expect(
+      await asks((c) => lookupManyInCompany((fn) => fn(c as never), codes.slice(0, 2))),
+      "queries of one lookup",
+    ).toBe(own + 1);
+    // The button still matches both apartments, as before.
+    expect(await matchPendingUnits(runAs(w, "LA"))).toEqual({ matched: 2, waiting: 0 });
+    expect((await pendingRow(w, waiting[0]!)).unit_key).toBe(whole.object_key);
+    expect((await pendingRow(w, waiting[1]!)).unit_key).toBe(short.object_key);
   });
 
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {

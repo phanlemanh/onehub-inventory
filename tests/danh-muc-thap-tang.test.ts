@@ -354,7 +354,13 @@ describe("catalog load statements write the four low-rise columns", () => {
     const apartments = catalogLoadStatements(sampleCatalog()).filter(unitInsert);
     expect(apartments.length).toBeGreaterThan(0);
     for (const s of apartments) {
-      expect(s.text).not.toMatch(/stories|finish_level|lot_position|low_rise_type/);
+      // Word for word the statement of before this row: a database stopped before migration 033 still takes it.
+      expect(s.text).toBe(
+        "insert into catalog_units (unit_key, upi, subdivision_key, complex_key, building_key, building_name, " +
+          "stack_key, stack, unit_number, floor, living_area, bedrooms_total, direction_faces, property_type, " +
+          "property_sub_type) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) " +
+          "on conflict (unit_key) do nothing",
+      );
       expect(s.values).toHaveLength(15);
     }
   });
