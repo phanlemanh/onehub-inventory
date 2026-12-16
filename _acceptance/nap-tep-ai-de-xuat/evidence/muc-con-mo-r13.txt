@@ -31,3 +31,18 @@ số thật thấp hơn; chưa đo được bao nhiêu.
   10 trường      23
   12 trường      13
 Chỉ mất đề xuất: cột vẫn vào đủ giá trị, như khi không có AI. Sửa thì phải đổi guardSuggestions, đúng hàm E6 chấm, và có thể phải đo AI lần ba.
+
+t3 có chạm hai lượt đo AI ngày 16/12 không
+Câu trả lời thô của AI không được lưu, nên đây là chặn trên, không phải đo trực tiếp. Muốn t3 bỏ một đề xuất thì tệp phải có đủ nhiều cột sắp
+thành trường riêng VÀ đã giữ đủ nhiều đề xuất trường riêng trước đó. 55 tệp, hai lượt:
+- 50 tệp không đủ cột để chạm trần đếm hai lần. b-02, b-03, b-06, c-12: số trường riêng giữ được nhiều nhất (theo đáp án và số đề xuất sai của
+  nhật ký) vẫn dưới mức cần.
+- b-05: sát mép. Chỉ khi cả chín cột mà đáp án nhận trường riêng đều đã được giữ thì cột sau mới bị bỏ; cột bị bỏ khi ấy chỉ có thể là Building,
+  Floor hay Rent, tức là một đề xuất SAI.
+Kết luận: không đề xuất đúng nào của hai lượt đo mất vì t3. Nhiều nhất hai đề xuất sai ở b-05 không được đếm: sai 7/376 thành 9/376 = 2,4 %, vẫn dưới
+ngưỡng 5 %. Số «đọc đúng» không đổi.
+
+t2: khoá AI chưa nối vào đường triển khai
+tools/deploy, docs/van-hanh, .github/workflows không có ANTHROPIC_API_KEY hay CLAUDE_MODEL. Lên bản thử và bản chính thức xong, AI vẫn chưa chạy.
+Sổ dòng 46 và chú thích đầu rang/chay.sh nói «make dat-khoa» đặt khoá này: sai, lệnh ấy không biết khoá này. rang/chay.sh là tệp đo của vòng 13
+nên chưa sửa, sửa cùng hàng nối khoá.
