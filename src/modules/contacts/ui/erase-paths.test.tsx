@@ -93,7 +93,8 @@ const WORDS: ContactsWords = {
 };
 const DONE = CONTACTS_COPY.erase.done(WORDS.erase!);
 
-const [N1, N2] = ["0900000011", "0900000012"] as const;
+/** The numbers of the person whose data is erased, and one of somebody else. */
+const [N1, N2, N3, OTHER] = ["0900000011", "0900000012", "0900000013", "0900000022"] as const;
 const COLLEAGUE = "[Tên] Đồng nghiệp 02";
 
 type State = "active" | "removed" | "erased";
@@ -132,6 +133,7 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
   const at = (id: string) => people.find((p) => p.id === id)!;
   const erase = (p: Person) => Object.assign(p, { state: "erased", version: p.version + 1 });
   let first = true;
+  const lookups = { held: [] as (() => void)[], hold: false, refuse: false };
   const handle = (what: string, body: Record<string, unknown>): [number, unknown] => {
     if (what === "POST /lookup") {
       const digits = String(body.phone);
@@ -186,14 +188,18 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
   };
   const fetchStub = (async (url: string, init?: RequestInit) => {
     const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+    if (what === "POST /lookup" && lookups.refuse)
+      return new Response(JSON.stringify({ error: "too_many" }), { status: 429 });
     const [status, body] = handle(what, init?.body ? JSON.parse(String(init.body)) : {});
+    if (what === "POST /lookup" && lookups.hold)
+      await new Promise<void>((go) => lookups.held.push(go));
     return new Response(JSON.stringify(body), { status });
   }) as unknown as typeof fetch;
   return {
     fetch: fetchStub,
+    lookups,
     /** Those who still keep a number of the person whose data is erased. */
-    left: () =>
-      people.filter((p) => p.state !== "erased" && p.numbers.some((n) => n === N1 || n === N2)),
+    left: () => people.filter((p) => p.state !== "erased" && p.numbers.some((n) => n !== OTHER)),
     begun: () => people.some((p) => p.state === "erased"),
   };
 }
@@ -237,7 +243,7 @@ function peopleOf(way: Way, said: Said): { people: Person[]; target: string } {
     version: 1,
   });
   const people = [
-    person("khac", ["0900000022"], "active"),
+    person("khac", [OTHER], "active"),
     ...(active ? [person("dang-dung", next ? [N1] : [N1, N2], "active")] : []),
     ...(active && !next ? [] : [person("da-go", [N1, N2], "removed")]),
     ...Array.from({ length: others }, (_, i) => person(`cu-${i + 1}`, [N1], "removed")),
@@ -341,7 +347,17 @@ async function follow(s: ReturnType<typeof server>, line: string) {
     expect(line, "asks to type a number though everyone is drawn").not.toContain("Gõ số ấy");
     return;
   }
-  // The screen looks the number in the box up again by itself: nobody types what is already there.
+  // The line says the number in the box is being looked up again: whoever keeps it is then drawn, with nobody typing.
+  const inBox = (await phoneBox()).value;
+  if (line.includes("Màn đang tra lại số"))
+    for (const p of s
+      .left()
+      .filter((x) => x.numbers.includes(inBox))
+      .slice(0, 1))
+      expect(
+        s.left().some((x) => onGrid(x.id)),
+        `«${line}» but ${p.id} is not drawn`,
+      ).toBe(true);
   if (s.left().some((p) => onGrid(p.id))) return;
   expect(line, "someone is left, not drawn, and no line says what to do").toMatch(/[Gg]õ /);
   for (const n of [N1, N2]) {
@@ -437,4 +453,72 @@ describe("bảng đường đi của một yêu cầu xoá: ai còn lại thì c
       expect(notes.filter((n) => n.line === DONE && n.left > 0)).toEqual([]);
     },
   );
+
+  const three: Person[] = [
+    { id: "khac", numbers: [OTHER], state: "active", version: 1 },
+    { id: "dang-dung", numbers: [N1, N2, N3], state: "active", version: 1 },
+    { id: "so-hai", numbers: [N2], state: "removed", version: 1 },
+    { id: "so-ba", numbers: [N3], state: "removed", version: 1 },
+  ];
+  const copyOf = (people: Person[]) => people.map((p) => ({ ...p }));
+
+  // Nothing tells the screen whose number is typed, so no number typed in between may count as one of the person's.
+  it("số của người khác gõ chen giữa không làm màn báo xong khi số thứ ba còn người giữ", async () => {
+    const { s, notes } = drawCell(copyOf(three), 50, "dang-dung", "unread");
+    await waitFor(() => expect(onGrid("dang-dung")).toBe(true));
+    await pick("dang-dung");
+    await press();
+    await type(OTHER);
+    await type(N1);
+    await type(N2);
+    await waitFor(() => expect(onGrid("so-hai")).toBe(true));
+    await pick("so-hai");
+    await press();
+    expect(s.left().map((p) => p.id)).toEqual(["so-ba"]);
+    expect(notes.at(-1)!.line).toBe(
+      `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 0, owed: true })}`,
+    );
+    expect(notes.filter((n) => n.line === DONE)).toEqual([]);
+  });
+
+  // The server refuses the second look (thirty a minute, or a lost session): the grid says so, with the way to try again.
+  it("tra lại số trong ô bị từ chối: bảng nói chưa tra được và «Thử lại» đưa người còn lại ra", async () => {
+    const people = peopleOf("gõ số ra người đang dùng", "không đọc được");
+    const { s } = drawCell(people.people, 50, people.target, "unread");
+    await type(N1);
+    await waitFor(() => expect(onGrid("dang-dung")).toBe(true));
+    await pick("dang-dung");
+    s.lookups.refuse = true;
+    await press();
+    const retry = await screen.findByRole("button", { name: FRAME_COPY.retry });
+    expect(s.left().some((p) => onGrid(p.id))).toBe(false);
+    s.lookups.refuse = false;
+    await act(async () => {
+      fireEvent.click(retry);
+    });
+    await waitFor(() => expect(onGrid("cu-1")).toBe(true));
+  });
+
+  it("câu trả lời của lần tra cũ về sau lần tra mới thì bỏ: người vừa xoá không hiện lại", async () => {
+    const people: Person[] = [
+      { id: "khac", numbers: [OTHER], state: "active", version: 1 },
+      { id: "da-go", numbers: [N1, N2], state: "removed", version: 1 },
+    ];
+    const { s } = drawCell(people, 50, "da-go", "answered");
+    s.lookups.hold = true;
+    await type(N1);
+    await type(OTHER);
+    await type(N1);
+    expect(s.lookups.held).toHaveLength(3);
+    const [old, , now] = s.lookups.held;
+    await act(async () => now!());
+    await waitFor(() => expect(onGrid("da-go")).toBe(true));
+    s.lookups.hold = false;
+    await pick("da-go");
+    await press();
+    await waitFor(() => expect(onGrid("da-go")).toBe(false));
+    await act(async () => old!());
+    await settle();
+    expect(onGrid("da-go")).toBe(false);
+  });
 });

@@ -60,8 +60,10 @@ export const CONTACTS_COPY = {
      * above its list, and numbers the server could not look up, because a removed contact's numbers are never read.
      * `again`: the screen is looking up the number the filter holds, so the line never asks to type that one.
      */
-    unfinished: ({ left, more, unchecked }: Unfinished, again = false) => {
+    unfinished: ({ left, more, unchecked, owed }: Unfinished, again = false) => {
       const filter = `ô lọc ${LABELS.ContactPhones.pref}`;
+      if (owed)
+        return `Lần xoá trước có số chưa tra được: gõ đủ các số của người ấy vào ${filter} mới chắc là hết.`;
       return [
         ...(left > 0
           ? [

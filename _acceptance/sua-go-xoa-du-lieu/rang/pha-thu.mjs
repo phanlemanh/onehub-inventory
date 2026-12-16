@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it) and two of S4 round 10 (t4, t5) and ten of S4 round 11 (t4, t5, t7); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and seven of S4 round 9 (E7, t1, t5, t7, t8, and two of the review after it) and two of S4 round 10 (t4, t5) and eleven of S4 round 11 (t4, t5, t7); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 69;
+export const PAIR_COUNT = 70;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -677,11 +677,21 @@ export const PAIRS = [
   {
     ten: "pha-thu-so-con-no-bi-quen",
     tep: GRID,
-    tu: "    owed.current = owedAfter(owed.current, step, read.ok ? read.digits : null, rest);\n",
+    tu: "    owed.current = true;\n",
     thanh: "",
     nhom: "E1",
     lenh: PATHS,
-    ghim: "chọn từ bảng không gõ · không đọc được · đi tiếp",
+    ghim: "số của người khác gõ chen giữa không làm màn báo xong",
+  },
+  // E1 (S4-r11, the review of the fix): an answer of an older lookup is drawn over the newer one.
+  {
+    ten: "pha-thu-lan-tra-cu-ve-sau",
+    tep: GRID,
+    tu: "      if (turn.current !== mine) return;\n",
+    thanh: "      if (asked.current !== typed) return;\n",
+    nhom: "E1",
+    lenh: PATHS,
+    ghim: "câu trả lời của lần tra cũ về sau lần tra mới thì bỏ",
   },
   // E1 (S4-r11 t5): the box closed on a contact a colleague just removed says nothing, and the contact is nowhere.
   {

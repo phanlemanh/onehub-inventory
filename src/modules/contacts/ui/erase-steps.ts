@@ -10,8 +10,6 @@ export interface EraseRest {
   unchecked: number;
   /** The server stopped naming contacts at its limit: others with the number stay, in no answer yet. */
   more: boolean;
-  /** The erase went through and its answer could not be read. */
-  unread?: true;
 }
 
 /**
@@ -24,9 +22,8 @@ export interface RemovedRows {
   /** The whole number in the filter that led to them, if one did. */
   typed?: string;
   found?: true;
-  /** Others with the number stay beside them, which no answer named; `unwalked`: how many numbers that may be. */
+  /** Others with the number stay beside them, which no answer named. */
   more?: boolean;
-  unwalked?: number;
   /** Numbers of the contacts already erased that nobody could look up: kept, so going on later never says «done». */
   unchecked?: number;
 }
@@ -46,8 +43,11 @@ export interface EraseStep {
   unchecked: number;
   /** An answer before this one stopped at the server's limit. */
   more: boolean;
-  /** How many numbers that answer may not have gone through to the end. */
-  unwalked?: number;
+  /**
+   * A request before this one on this screen ended with numbers nobody looked up. Those are typed one at a time, each
+   * bringing a request of its own, and nothing tells whose number was typed: so no later one says «done» for them.
+   */
+  owed?: true;
 }
 
 /** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
@@ -55,17 +55,17 @@ export interface Unfinished {
   left: number;
   more: boolean;
   unchecked: number;
+  owed?: true;
 }
 
 /**
  * The team lead picked «erase» on `row`: a removed one brings the others drawn with it, which keep the same number. One
- * that an erase left to do goes on with that request, as if it had never been stopped. `owed`: for a contact in use found
- * by a typed number, the numbers still to look up of the request before it.
+ * that an erase left to do goes on with that request, as if it had never been stopped. `owed`: see EraseStep.
  */
 export function firstStep(
   row: ContactRow,
   removed: readonly RemovedRows[] = [],
-  owed = 0,
+  owed = false,
 ): EraseStep {
   const group = removed.find((g) => holds(g, row.id));
   return {
@@ -73,9 +73,9 @@ export function firstStep(
     waiting: group?.rows.filter((r) => r.id !== row.id) ?? [],
     follows: group !== undefined && !group.found,
     ...(group?.typed !== undefined ? { typed: group.typed } : {}),
-    unchecked: group?.unchecked ?? owed,
+    unchecked: group?.unchecked ?? 0,
     more: group?.more ?? false,
-    ...(group?.unwalked ? { unwalked: group.unwalked } : {}),
+    ...(owed ? { owed: true as const } : {}),
   };
 }
 
@@ -99,11 +99,11 @@ export function apartAfter(
 /** What is drawn apart once the filter's number was looked up: the one it found, beside what erases left to do. */
 export function apartFound(
   removed: readonly RemovedRows[],
-  found: { typed: string; row: ContactRow; owed: number } | null,
+  found: { typed: string; row: ContactRow } | null,
 ): readonly RemovedRows[] {
   const left = removed.filter((g) => !g.found);
   if (found && !left.some((g) => holds(g, found.row.id)))
-    return [{ typed: found.typed, rows: [found.row], found: true, unchecked: found.owed }, ...left];
+    return [{ typed: found.typed, rows: [found.row], found: true }, ...left];
   return left.length === removed.length ? removed : left;
 }
 
@@ -125,7 +125,6 @@ export function restOf(
     left: answer.left ?? [],
     unchecked: answer.unread ? unreadOf(step) : Math.max((answer.unchecked ?? 0) - known, 0),
     more: answer.more ?? false,
-    ...(answer.unread ? { unread: true } : {}),
   };
 }
 
@@ -153,7 +152,6 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
     waiting,
     follows: true,
     ...sumOf(step, rest),
-    unwalked: unwalkedOf(step, rest),
     ...(rest ? { requestedOn: rest.requestedOn } : {}),
   };
 }
@@ -162,7 +160,8 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
 export function unfinishedAfter(step: EraseStep, rest?: EraseRest): Unfinished | null {
   const left = nextStep(step, rest);
   const sum = { left: left ? left.waiting.length + 1 : 0, ...sumOf(step, rest) };
-  return sum.left > 0 || sum.more || sum.unchecked > 0 ? sum : null;
+  if (sum.left > 0 || sum.more || sum.unchecked > 0) return sum;
+  return step.owed ? { ...sum, owed: true } : null;
 }
 
 /**
@@ -176,50 +175,6 @@ function sumOf(step: EraseStep, rest?: EraseRest): { unchecked: number; more: bo
   };
 }
 
-/** How many numbers the server may not have gone through, as `sumOf` reads the limit: all those of an untyped erase. */
-function unwalkedOf(step: EraseStep, rest?: EraseRest): number {
-  const before = step.unwalked ?? 0;
-  if (!rest) return before;
-  if (step.typed !== undefined) return rest.more ? 1 : 0;
-  return before + (rest.more ? Math.max(step.row.phoneCount, 1) : 0);
-}
-
-/**
- * The numbers a request that ended still owes a look, told by the line the screen said then (S4-r11 t5). They are typed
- * one at a time, each bringing a request of its own: this is what keeps the first of those from saying «done» for all.
- * `seen` are the whole numbers looked up since, so one typed twice counts once.
- */
-export interface Owed {
-  numbers: number;
-  seen: readonly string[];
-}
-export const NOTHING_OWED: Owed = { numbers: 0, seen: [] };
-
-/**
- * What is owed once `step` ended unfinished. `box` is the whole number in the filter: it was looked up with the contact
- * it led to, unless that answer was never read or stopped at the limit.
- */
-export function owedAfter(
-  before: Owed,
-  step: EraseStep,
-  box: string | null,
-  rest: EraseRest | null,
-): Owed {
-  const unwalked = unwalkedOf(step, rest ?? undefined);
-  const unread = !rest || rest.unread === true;
-  const looked = box !== null && unwalked === 0 && (step.follows || !unread);
-  return {
-    numbers: sumOf(step, rest ?? undefined).unchecked + unwalked,
-    seen: looked ? [...before.seen, box] : [],
-  };
-}
-
-/** One of the numbers owed was looked up. It cannot know whose number was typed: it counts any new one. */
-export function lookedUp(owed: Owed, digits: string): Owed {
-  if (owed.numbers === 0 || owed.seen.includes(digits)) return owed;
-  return { numbers: owed.numbers - 1, seen: [...owed.seen, digits] };
-}
-
 /** What the team lead left when they closed `step` without erasing: its contact and those waiting. */
 export function leftAt(step: EraseStep): Unfinished {
   return { left: step.waiting.length + 1, more: step.more, unchecked: step.unchecked };
@@ -231,7 +186,6 @@ function removedAt(step: EraseStep): RemovedRows {
     rows: [step.row, ...step.waiting],
     ...(step.typed !== undefined ? { typed: step.typed } : {}),
     ...(step.more ? { more: true } : {}),
-    ...(step.unwalked ? { unwalked: step.unwalked } : {}),
     ...(step.unchecked > 0 ? { unchecked: step.unchecked } : {}),
   };
 }

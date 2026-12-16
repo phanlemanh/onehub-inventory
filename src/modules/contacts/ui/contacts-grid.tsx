@@ -93,15 +93,11 @@ import {
   firstStep,
   leftAt,
   heardAlready,
-  lookedUp,
   nextStep,
-  NOTHING_OWED,
-  owedAfter,
   unfinishedAfter,
-  type EraseRest,
   type EraseStep,
-  type Owed,
   type RemovedRows,
+  type Unfinished,
 } from "./erase-steps";
 import {
   hearingErased,
@@ -1170,10 +1166,15 @@ export function ContactsGrid({
     words: string;
   } | null>(null);
   const asked = useRef("");
-  const owed = useRef<Owed>(NOTHING_OWED);
-  const ask = (typed: string, digits: string) =>
+  /** The lookup now waited for: an older answer, of another number or of before an erase, is dropped. */
+  const turn = useRef(0);
+  /** A request on this screen ended with numbers nobody looked up (EraseStep.owed). */
+  const owed = useRef(false);
+  const ask = (typed: string, digits: string) => {
+    turn.current += 1;
+    const mine = turn.current;
     void door.lookup(digits).then((found) => {
-      if (asked.current !== typed) return;
+      if (turn.current !== mine) return;
       setLookupFailed(
         found.kind === "refused"
           ? {
@@ -1187,13 +1188,13 @@ export function ContactsGrid({
           : null,
       );
       setMatch(found.kind === "found" ? { typed, id: found.id } : null);
-      if (found.kind !== "refused") owed.current = lookedUp(owed.current, digits);
       const shown =
         found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
-          ? { typed, row: found.row, owed: owed.current.numbers }
+          ? { typed, row: found.row }
           : null;
       setRemoved((r) => apartFound(r, shown));
     });
+  };
   /**
    * Looks up again the whole number the filter still holds, after an erase changed who keeps it: nobody types what is
    * already in the box, and an empty grid beside it would read as «nobody» (S4-r11 t5). False when there is no such number.
@@ -1203,12 +1204,11 @@ export function ContactsGrid({
     if (read.ok) ask(asked.current, read.digits);
     return read.ok;
   };
-  /** A request ended with something left that no row on the grid stands for: the line to say, and what it still owes. */
-  const endUnfinished = (said: string, step: EraseStep, rest: EraseRest | null): string => {
-    const unfinished = unfinishedAfter(step, rest ?? undefined);
+  /** A request ended with something left that no row on the grid stands for: the line to say, kept in mind after it. */
+  const endUnfinished = (said: string, unfinished: Unfinished | null): string => {
     if (!unfinished) return said;
-    const read = readPhone(asked.current);
-    owed.current = owedAfter(owed.current, step, read.ok ? read.digits : null, rest);
+    if (unfinished.owed) return `${said} ${C.erase.unfinished(unfinished)}`;
+    owed.current = true;
     return `${said} ${C.erase.unfinished(unfinished, askAgain())}`;
   };
   const onViewChange = (view: GridView) => {
@@ -1217,6 +1217,7 @@ export function ContactsGrid({
     // Any other change of the view leaves what the number found, and the rows an erase left to do, where they are.
     if (asked.current === text) return;
     asked.current = text;
+    turn.current += 1;
     const read = readPhone(text);
     if (lookupFailed) setLookupFailed(null);
     if (match) setMatch(null);
@@ -1251,7 +1252,7 @@ export function ContactsGrid({
           {
             action: "eraseContactPersonalData",
             label: eraseWords.erase,
-            onSelect: () => setErasing(firstStep(c, removed)),
+            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
             danger: true,
           },
         ]
@@ -1311,8 +1312,7 @@ export function ContactsGrid({
           {
             action: "eraseContactPersonalData",
             label: eraseWords.erase,
-            onSelect: () =>
-              setErasing(firstStep(c, removed, match?.id === c.id ? owed.current.numbers : 0)),
+            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
             danger: true,
           },
         ] satisfies RecordAction[])
@@ -1471,7 +1471,9 @@ export function ContactsGrid({
             setRemoved((r) => apartAfter(r, erasing, next));
             refresh();
             const already = C.erase.already(w.erase);
-            notifyResult({ message: next ? already : endUnfinished(already, heard, null) });
+            notifyResult({
+              message: next ? already : endUnfinished(already, unfinishedAfter(heard)),
+            });
           }}
           step={erasing}
           onMore={(rest) => {
@@ -1479,7 +1481,10 @@ export function ContactsGrid({
             setErasing(next);
             setRemoved((r) => apartAfter(r, erasing, next));
             refresh();
-            if (!next) notifyResult({ message: endUnfinished(C.erase.thisOne, erasing, rest) });
+            if (!next)
+              notifyResult({
+                message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
+              });
           }}
           onClose={() => {
             setErasing(null);
