@@ -80,7 +80,8 @@ describe("the files of E6 with such a column, when the model calls it a building
     })) as RawMeaning[];
     const asked = requestOf(met.columns, t.rows);
     for (const r of raw) expect(asked.map((a) => a.index)).toContain(r.index);
-    return scoreAnswer(name, key, met, asked, raw);
+    const guesses = guardSuggestions(raw, { asked, columns: met.columns, layer: EMPTY_LAYER });
+    return { ...scoreAnswer(name, key, met, asked, raw), kept: guesses.map((g) => g.index) };
   };
 
   for (const [file, index] of [
@@ -90,7 +91,11 @@ describe("the files of E6 with such a column, when the model calls it a building
   ] as const)
     it(`${file}: the column stays as the three tiers left it, which its key takes`, async () => {
       const key = keysOf(`${EVALS}/dap-an.json`)[file] as FileKey;
-      const { score, mismatches } = await scored(`${EVALS}/${file}`, key, { [index]: BUILDING });
+      const { score, mismatches, kept } = await scored(`${EVALS}/${file}`, key, {
+        [index]: BUILDING,
+      });
+      // The key of a-05.csv takes the building too, so its score alone would stay right without the rule.
+      expect(kept).toEqual([]);
       expect([score.wrong, score.columnsRight, mismatches]).toEqual([0, score.tiersRight, []]);
     });
 

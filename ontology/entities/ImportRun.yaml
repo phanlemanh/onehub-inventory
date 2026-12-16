@@ -57,6 +57,19 @@ rules:
       Every cell of the file gets exactly one of four marks (keep, fixed, ask, block) and one target: a standard field,
       a custom field, or kept as written in this import; nothing applies while a cell is blocked.
     implemented_in: src/modules/imports/mark.ts
+  - id: house-row-column-stays-own
+    description: >-
+      A column of the file whose name says a row of houses («dãy») and no building is never suggested as the building:
+      it stays a field of the company's own until a row of the roadmap moves it. This speaks of a column of an imported
+      file only; in the catalog a row of houses is still a Building (Building.yaml), and the two do not contradict.
+    implemented_in: src/modules/imports/suggest.ts
+  - id: suggested-choices-from-file
+    description: >-
+      The choices of a suggested single choice field are every distinct value of the whole column of the file, never the
+      list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, a
+      value the redaction rule masks, or a name about a person; so is a suggested field whose name holds a redaction
+      mark. The column then stays as the three tiers left it.
+    implemented_in: src/modules/imports/suggest.ts
   - id: learn-on-success
     description: The person's choices go into the company layer once, after the last batch is written.
     implemented_in: src/modules/imports/store.ts

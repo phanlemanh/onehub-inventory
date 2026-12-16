@@ -147,7 +147,8 @@ const ANSWER = [
   {
     index: 5,
     meaning: {
-      custom: { name: "View căn", kind: "single_select", options: ["Hồ", "Phố", "Sông"] },
+      // A short list with a mark, as a model that saw only masked examples writes it: the field gets the file's words.
+      custom: { name: "View căn", kind: "single_select", options: ["Hồ", "[chữ]"] },
     },
     reason: "Cảnh nhìn ra.",
   },
@@ -334,7 +335,7 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     ).rows;
     expect(fields.map((f) => [f.name, f.kind, f.options])).toEqual([
       ["Phí quản lý", "number", []],
-      ["View căn", "single_select", ["Hồ", "Phố", "Sông"]],
+      ["View căn", "single_select", ["Hồ", "Phố"]],
     ]);
     expect([cols[4], cols[5]]).toEqual(fields.map((f) => ({ custom: f.code })));
     // The next file of the same shape: the template answers every column, so the screen has nothing to ask.

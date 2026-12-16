@@ -166,17 +166,21 @@ describe("the counting of E6 (b9)", () => {
 
   it("the signed limits are 80% right, 5% wrong and one question a file, each at its own edge", () => {
     expect(THRESHOLD).toEqual({ right: 0.8, wrong: 0.05, questions: 1 });
-    const set = (questions: number): Score[] =>
+    const set = (questions: number, first: Partial<Score> = {}): Score[] =>
       [0, 1, 2, 3].map((i) => ({
         ...scoreAnswer("", {}, asPersonMeetsIt([], [], {}), [], []).score,
         file: `${i}.csv`,
-        sent: 10,
-        right: 10,
-        columnsRight: 10,
+        sent: 25,
+        right: 20,
+        columnsRight: 20,
         questions: i === 0 ? questions : 1,
+        ...(i === 0 ? first : {}),
       }));
-    expect(missesOf(set(1))).toEqual([]);
+    // 100 columns sent. Exactly on the three limits passes; one step past any of them is that one miss.
+    expect(missesOf(set(1, { wrong: 5 }))).toEqual([]);
     expect(missesOf(set(2))).toEqual(["below threshold: câu còn 1.25 > 1 mỗi tệp"]);
+    expect(missesOf(set(1, { right: 19 }))).toEqual(["below threshold: đúng 79% < 80%"]);
+    expect(missesOf(set(1, { wrong: 6 }))).toEqual(["below threshold: sai 6% > 5%"]);
   });
 
   it("an answer that only repeats the three tiers brings nothing, even with the reading threshold at 0", () => {

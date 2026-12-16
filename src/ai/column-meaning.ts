@@ -22,7 +22,7 @@ const BASE_WORDS = [
 
 /**
  * The system words: fixed for a closed list of fields, so nothing of the file is ever in them. Chosen by the paid
- * measures of 2026-12-16 (_acceptance/nap-tep-ai-de-xuat/evidence/do-ai-that-lan-1-va-2.txt, e6-lan-1.txt); a change of
+ * measures of 2026-12-16 (_acceptance/nap-tep-ai-de-xuat/evidence/do-ai-that-lan-1-va-2.txt, e6-lan-2.txt); a change of
  * these words or of a field's meaning needs a new `make eval`.
  */
 export function meaningSystem(fields: Readonly<Record<string, string>>): string {

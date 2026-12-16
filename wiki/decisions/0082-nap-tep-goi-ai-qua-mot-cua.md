@@ -55,8 +55,12 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
   và lớp riêng trong giao dịch của sàn, đóng giao dịch rồi mới gọi Claude.
 - Đầu ra qua rào: trường chuẩn trong danh sách đóng trừ mã căn, không trùng cột khác; trường riêng qua `checkFieldDraft`
   (năm kiểu, 30 lựa chọn, trần 20 trường, tên trùng); hai đề xuất không cùng một trường; lý do phải có chữ, được che và
-  cắt ở 160 ký tự vì màn vẽ nó; đề xuất trùng kết cục ba tầng không hiện. Trên màn, đề xuất trỏ trường mà cột khác đã
+  cắt ở 160 ký tự vì màn vẽ nó; đề xuất trùng kết cục ba tầng không hiện. Cột tên «dãy» không bao giờ được đề xuất là
+  toà: cột ấy vẫn là trường riêng của sàn, theo câu trả lời Hỏi-2 của chủ kho ở `nap-tep-ghep-cot-theo-chuan`. Trên màn, đề xuất trỏ trường mà cột khác đã
   nhận sau khi đề xuất tới thì ẩn.
+- Lựa chọn của một trường «Chọn một» lấy từ mọi giá trị khác nhau của cả cột trong tệp, không lấy từ câu trả lời của AI,
+  vì AI chỉ thấy tối đa tám ví dụ đã che. Cột không có giá trị nào, có quá 30 giá trị, nói về người, hay có giá trị mà
+  luật che phải che thì bỏ đề xuất; tên trường mang dấu che cũng vậy. Cột khi ấy giữ kết cục của ba tầng.
 - Từ chối, lỗi, quá 20 giây, sai khuôn hay máy chủ không có khoá: cửa trả danh sách rỗng, màn không báo gì. Mỗi lời gọi
   ghi đúng một dòng nhật ký gồm kết cục, số cột, số token và thời gian, không chữ nào của tệp.
 - Tầng đọc giá trị chỉ tự gọi một cột số có tên là giá hay diện tích khi mọi từ của tên đều đã biết

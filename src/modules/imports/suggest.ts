@@ -9,17 +9,18 @@ import { askColumnMeaning, MeaningInvalidError, type RawMeaning } from "@/ai/col
 import { LLMRefusedError, makeClient, type LLMClient } from "@/ai/llm";
 import {
   FIELD_KINDS,
+  OPTION_LIMIT,
   checkFieldDraft,
   fold,
   label,
   type FieldKind,
 } from "@/modules/company-config";
 
-import { type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
+import { isFormulaError, type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
 import { FIELD_MEANINGS } from "./field-meanings";
-import { wordsIn } from "./guess";
-import { isPersonHeader, redactCell } from "./redact";
-import { headerToSend, isHeaderRowSure, valuesToSend } from "./send-rule";
+import { choicesOf, wordsIn } from "./guess";
+import { isPersonHeader, REDACT_MARKS, redactCell } from "./redact";
+import { headerToSend, isHeaderRowSure, TEXT_MARK, valuesToSend } from "./send-rule";
 import { ASK_WHYS, type SuggestedMeaning, type Suggestion } from "./suggestion";
 import { STANDARD_HEADER_CONCEPTS, STANDARD_TARGETS, type StandardTarget } from "./targets";
 
@@ -172,6 +173,38 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
   return out;
 }
 
+const HIDDEN_MARKS = [...Object.values(REDACT_MARKS), TEXT_MARK].map(fold);
+/** Whether a text holds a mark that stands for something hidden from Claude: such a text is never a word of the file. */
+const hasHiddenMark = (text: string) => HIDDEN_MARKS.some((m) => fold(text).includes(m));
+
+/**
+ * What a press of «Đúng» would write into the company's layer, read from the file and never from the answer: Claude saw
+ * at most eight masked examples, so its list of choices may be short or hold a mark. A single choice gets every value
+ * of the whole column; with none, with more than a field may hold, in a column about a person, or with a value the
+ * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a mark.
+ * The guard has run before, unchanged: a guess it dropped (a single choice without a list) is not brought back here.
+ */
+function fromFile(
+  kept: readonly Suggestion[],
+  columns: readonly ColumnMatch[],
+  rows: readonly (readonly string[])[],
+): Suggestion[] {
+  return kept.flatMap((s) => {
+    if ("standard" in s.meaning) return [s];
+    const { custom } = s.meaning;
+    if (hasHiddenMark(custom.name)) return [];
+    if (custom.kind !== "single_select") return [s];
+    const header = columns.find((c) => c.index === s.index)?.header ?? "";
+    const cells = rows
+      .map((r) => r[s.index] ?? "")
+      .filter((c) => c.trim() !== "" && !isFormulaError(c));
+    const options = choicesOf(cells);
+    if (isPersonHeader(header) || options.length < 1 || options.length > OPTION_LIMIT) return [];
+    if ([...new Set(cells)].some((c) => hasHiddenMark(redactCell(c)))) return [];
+    return [{ ...s, meaning: { custom: { ...custom, options } } }];
+  });
+}
+
 /** The columns of one call: none when the file may have no header row, for its first row of data would go as names. */
 export function requestOf(
   columns: readonly ColumnMatch[],
@@ -238,7 +271,7 @@ export async function suggestFrom(
     return [];
   }
   // Outside the try: a fault of the guard is a fault of this code, not of the call, and must not pass as an outage.
-  const kept = guardSuggestions(got.answer, { asked, ...read });
+  const kept = fromFile(guardSuggestions(got.answer, { asked, ...read }), read.columns, rows);
   deps.log({
     outcome: "ok",
     ...line,

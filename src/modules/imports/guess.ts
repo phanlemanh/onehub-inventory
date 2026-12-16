@@ -88,6 +88,14 @@ function distinctOf(cells: readonly string[]): string[] {
   return [...seen.values()];
 }
 
+/** The choices of a field made from these cells: every distinct value, sorted when all of them are numbers. */
+export function choicesOf(cells: readonly string[]): string[] {
+  const options = distinctOf(cells);
+  return options.every((o) => numberOf(o) !== null)
+    ? options.toSorted((a, b) => numberOf(a)! - numberOf(b)!)
+    : options;
+}
+
 /**
  * Words inside a header that point at a standard field without naming it («Phí CN», «Làm sổ chưa»): a hint only, so
  * the column becomes one question, never a silent choice. A closed field is hinted only when some values spell it.
@@ -299,12 +307,9 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  const options = distinctOf(all);
-  if (options.length >= 2 && options.length <= OPTION_LIMIT && all.length >= options.length * 2) {
-    const asNumbers = options.map(numberOf);
-    if (asNumbers.every((n) => n !== null)) options.sort((a, b) => numberOf(a)! - numberOf(b)!);
+  const options = choicesOf(all);
+  if (options.length >= 2 && options.length <= OPTION_LIMIT && all.length >= options.length * 2)
     return { kind: "field", fieldKind: "single_select", options };
-  }
 
   if (numeric.length / sample.length >= MOST)
     return { kind: "field", fieldKind: "number", options: [] };
