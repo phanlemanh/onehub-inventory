@@ -18,7 +18,7 @@ import {
   columnsForSuggest,
 } from "./store";
 import { suggestFrom, type AskDeps } from "./suggest";
-import { STANDARD_TARGETS } from "./targets";
+import { TargetSchema } from "./target-schema";
 
 export interface ImportsDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -77,26 +77,13 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
-const Target = z.union([
-  z.object({ standard: z.enum(STANDARD_TARGETS) }).strict(),
-  z.object({ custom: z.string().max(40) }).strict(),
-  z
-    .object({
-      newField: z
-        .object({
-          name: z.string().max(40),
-          kind: z.enum(["text", "number", "date", "single_select", "boolean"]),
-          options: z.array(z.string().max(40)).max(30),
-        })
-        .strict(),
-    })
-    .strict(),
-  z.object({ skip: z.literal(true) }).strict(),
-]);
 const ChoicesSchema = z
   .object({
     columns: z
-      .record(z.string(), z.object({ target: Target, learnLabel: z.boolean().optional() }).strict())
+      .record(
+        z.string(),
+        z.object({ target: TargetSchema, learnLabel: z.boolean().optional() }).strict(),
+      )
       .default({}),
     values: z
       .record(

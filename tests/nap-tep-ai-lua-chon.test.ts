@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 
 import type { LLMClient } from "@/ai/llm";
 import { matchColumns, NO_CHOICES } from "@/modules/imports";
+import { createImportsHandlers, type ImportsDeps } from "@/modules/imports/imports-http";
 import { suggestFrom } from "@/modules/imports/suggest";
 import { targetOf } from "@/modules/imports/suggestion";
 import { markTable } from "@/modules/imports/table";
@@ -45,11 +46,23 @@ async function guessOf(header: string, cells: string[], meaning: unknown) {
   return { suggestion: out[0], headers, rows };
 }
 
+/** The answer of the real door to a request that carries the pressed choice: every door of an import reads it alike. */
+async function doorAnswer(headers: string[], rows: string[][], target: unknown) {
+  const deps = {
+    door: async () => ({ pool: {}, ctx: {} }),
+    withCompany: async () => ({ columns: [], layer: EMPTY_LAYER }),
+  } as unknown as ImportsDeps;
+  const body = JSON.stringify({ headers, rows, choices: { columns: { [AT]: { target } } } });
+  const req = new Request("http://localhost/api/v1/imports/suggest", { method: "POST", body });
+  return (await createImportsHandlers(deps).suggest(req)).status;
+}
+
 /** The choices the new field gets, and how many cells of the column the person must still answer, after «Đúng». */
 async function pressed(header: string, cells: string[], meaning: unknown) {
   const { suggestion, headers, rows } = await guessOf(header, cells, meaning);
   if (!suggestion) return null;
   const target = targetOf(suggestion.meaning);
+  expect(await doorAnswer(headers, rows, target), "the door refuses the pressed choice").toBe(200);
   const table = markTable(
     { headers, rows },
     { layer: EMPTY_LAYER, today: "2026-12-16", units: new Map(), listed: new Set() },
@@ -99,6 +112,27 @@ describe("the choices of a suggested field come from the file", () => {
   });
 });
 
+describe("the door takes every choice a press can make", () => {
+  const words = (n: number) => "nhìn ra hồ lớn ".repeat(10).slice(0, n - 1) + "x";
+  it("control: the door refuses an option of 41 characters and takes one of 40", async () => {
+    const choice = (o: string) => ({
+      newField: { name: "Hạng", kind: "single_select", options: [o] },
+    });
+    const at = (o: string) => doorAnswer(["Mã căn"], [["A-1"]], choice(o));
+    expect([await at(words(41)), await at(words(40))]).toEqual([400, 200]);
+  });
+  it("a value longer than the door takes drops the guess; at the limit it is kept", async () => {
+    const of = (n: number) =>
+      pressed("Loại x", cycle([words(n), "L1"], 12), single("Hạng", ["L1"]));
+    expect(await of(41)).toBeNull();
+    expect(await of(40)).toEqual({ options: [words(40), "L1"], asked: 0 });
+  });
+  it("a value that only its spaces make longer is kept, trimmed", async () =>
+    expect(
+      await pressed("Loại x", cycle([` ${words(40)}  `, "L1"], 12), single("Hạng", ["L1"])),
+    ).toEqual({ options: [words(40), "L1"], asked: 0 }));
+});
+
 describe("a single choice that cannot be read from the file is dropped, so the three tiers keep the column", () => {
   const dropped: [string, string, string[], string[]][] = [
     ["thirty-one values", "Mã lô", cycle(lots(31), 62), cycle(lots(30), 62)],
@@ -122,6 +156,14 @@ describe("a single choice that cannot be read from the file is dropped, so the t
     expect(
       await pressed("Loại x", cycle(["L1", "anh mẫu", "anh Mẫu"], 12), single("Hạng", ["L1"])),
     ).toBeNull());
+
+  it("a column with no value, or nothing but formula errors", async () => {
+    expect(await pressed("Hướng BC", cycle(["", " "], 12), single("Hạng", ["L1"]))).toBeNull();
+    expect(await pressed("Loại x", cycle(["#REF!"], 12), single("Hạng", ["L1"]))).toBeNull();
+    expect(
+      await pressed("Loại x", cycle(["#REF!", "L1"], 12), single("Hạng", ["L1"])),
+    ).not.toBeNull();
+  });
 
   it("a column about a person, whatever it holds", async () => {
     expect(await pressed("Khách nào", cycle(["L1", "L2"], 12), single("Hạng", ["L1"]))).toBeNull();

@@ -21,7 +21,8 @@ import { FIELD_MEANINGS } from "./field-meanings";
 import { choicesOf, wordsIn } from "./guess";
 import { isPersonHeader, REDACT_MARKS, redactCell } from "./redact";
 import { headerToSend, isHeaderRowSure, TEXT_MARK, valuesToSend } from "./send-rule";
-import { ASK_WHYS, type SuggestedMeaning, type Suggestion } from "./suggestion";
+import { ASK_WHYS, targetOf, type SuggestedMeaning, type Suggestion } from "./suggestion";
+import { TargetSchema } from "./target-schema";
 import { STANDARD_HEADER_CONCEPTS, STANDARD_TARGETS, type StandardTarget } from "./targets";
 
 export interface AskColumn {
@@ -181,7 +182,8 @@ const hasHiddenMark = (text: string) => HIDDEN_MARKS.some((m) => fold(text).incl
  * What a press of «Đúng» would write into the company's layer, read from the file and never from the answer: Claude saw
  * at most eight masked examples, so its list of choices may be short or hold a mark. A single choice gets every value
  * of the whole column; with none, with more than a field may hold, in a column about a person, or with a value the
- * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a mark.
+ * redaction rule masks, the guess is dropped and the column stays as the three tiers left it. So is a name with a mark,
+ * and any guess whose press the import's own door would refuse (an option longer than it takes).
  * The guard has run before, unchanged: a guess it dropped (a single choice without a list) is not brought back here.
  */
 function fromFile(
@@ -189,7 +191,7 @@ function fromFile(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
 ): Suggestion[] {
-  return kept.flatMap((s) => {
+  const read = kept.flatMap((s): Suggestion[] => {
     if ("standard" in s.meaning) return [s];
     const { custom } = s.meaning;
     if (hasHiddenMark(custom.name)) return [];
@@ -203,6 +205,7 @@ function fromFile(
     if ([...new Set(cells)].some((c) => hasHiddenMark(redactCell(c)))) return [];
     return [{ ...s, meaning: { custom: { ...custom, options } } }];
   });
+  return read.filter((s) => TargetSchema.safeParse(targetOf(s.meaning)).success);
 }
 
 /** The columns of one call: none when the file may have no header row, for its first row of data would go as names. */

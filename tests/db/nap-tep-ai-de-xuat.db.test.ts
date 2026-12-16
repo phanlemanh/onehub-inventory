@@ -391,6 +391,80 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     ]);
   });
 
+  it("(i) a pressed single choice goes through every door of the import, whatever the file writes; one too long is never offered", async () => {
+    const headers = HEADERS.slice(0, 5).concat("Loại x");
+    const long = "nhìn ra hồ điều hoà và công viên phía tây";
+    const answer = () =>
+      parsed([
+        {
+          index: 5,
+          meaning: { custom: { name: "Hướng nhìn", kind: "single_select", options: ["[chữ]"] } },
+          reason: "Cảnh nhìn ra.",
+        },
+      ]);
+    const tableOf = (e: Env, values: string[]) =>
+      values.map((v, i) => [e.codes[i]!, "[MAU] Toà", `${4 + i},5 tỷ`, "Đông", `${12 + i}000`, v]);
+    const e = await suggestWorld("lua_chon", answer);
+    // 40 characters, letters written apart from their marks, spaces at both ends, a break inside.
+    const values = [long.slice(0, 40), "  Phố  ", "Sân\nvườn".normalize("NFD")];
+    const rows = tableOf(e, values);
+    const cookie = await e.cookie("LA");
+    const got = (await suggest(e, "LA", { headers, rows, choices: BASE })).body.suggestions!;
+    expect(got.map((s) => s.index)).toEqual([5]);
+    const choices: Choices = {
+      ...BASE,
+      columns: { ...BASE.columns, 5: { target: targetOf(got[0]!.meaning) } },
+    };
+    const table = { headers, rows, choices };
+    const preview = await e.h.preview(req(`${URL_}/preview`, "POST", table, cookie));
+    expect(preview.status).toBe(200);
+    const p = (await preview.json()) as { counts: Record<string, number>; createCount: number };
+    const open = await e.h.open(
+      req(
+        URL_,
+        "POST",
+        {
+          ...table,
+          fileName: "bang-hang.xlsx",
+          sheetName: "Sheet1",
+          expected: { ...p.counts, createCount: p.createCount },
+        },
+        cookie,
+      ),
+    );
+    expect(open.status).toBe(201);
+    const { id } = (await open.json()) as { id: string };
+    // As the screen sends it: the last batch carries the cells of the fields the import creates.
+    const allNewFieldCells = Object.fromEntries(
+      rows.flatMap((r, i) => [4, 5].map((c) => [`${i}:${c}`, r[c]!])),
+    );
+    const last = { ...table, batchNo: 0, rowOffset: 0, last: true, allNewFieldCells };
+    const batch = await e.h.batch(req(`${URL_}/${id}/batches`, "POST", last, cookie), id);
+    expect(batch.status).toBe(200);
+    const want = values.map((v) => v.trim());
+    const field = (
+      await e.w.db.owner.query<{ code: string; options: string[] }>(
+        "select code, options from company_fields where company_id = $1 and name = 'Hướng nhìn'",
+        [e.w.A],
+      )
+    ).rows;
+    expect(field.map((f) => f.options)).toEqual([want]);
+    const kept = (
+      await e.w.db.owner.query<{ v: string }>(
+        "select custom_fields->>$2 as v from listings where company_id = $1 and custom_fields ? $2",
+        [e.w.A, field[0]!.code],
+      )
+    ).rows.map((r) => r.v);
+    expect(kept.toSorted()).toEqual(want.toSorted());
+
+    const tooLong = await suggest(e, "LA", {
+      headers,
+      rows: tableOf(e, [long, "Phố", "Sân"]),
+      choices: BASE,
+    });
+    expect([long.length, tooLong.status, tooLong.body]).toEqual([41, 200, { suggestions: [] }]);
+  });
+
   it("(h) a sheet without its header row answers 200 with an empty list and Claude is never called; with it, one call", async () => {
     const e = await suggestWorld("tieu_de", () => parsed(ANSWER));
     const rows = [...rowsOf(e.codes), [e.codes[2]!, "[MAU] Toà", "5 tỷ", "Nam", "18000", "Hồ"]];

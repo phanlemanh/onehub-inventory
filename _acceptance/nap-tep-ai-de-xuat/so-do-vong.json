@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "nap-tep-ai-de-xuat",
-  "ghi_luc": "2026-12-16T13:39:14Z",
+  "ghi_luc": "2026-12-16T13:41:09Z",
   "vong_cham": 12,
   "luot": [
     {
@@ -78,7 +78,9 @@
     {
       "vong": 12,
       "verdict": "REJECT",
-      "tang": []
+      "tang": [
+        "du-lieu-api"
+      ]
     }
   ],
   "lam_lai": [
@@ -119,6 +121,10 @@
       "tang": "bai-kiem-ha-tang"
     },
     {
+      "nguon": "r12",
+      "tang": "du-lieu-api"
+    },
+    {
       "nguon": "repin-do:repin-20261215T083025Z-71042",
       "tang": "bai-kiem-ha-tang"
     },
@@ -130,7 +136,7 @@
   "theo_tang": {
     "bai-kiem-ha-tang": 6,
     "trang-thai-hanh-vi": 1,
-    "du-lieu-api": 0,
+    "du-lieu-api": 1,
     "nghiep-vu": 4,
     "thanh-phan": 0,
     "bo-cuc": 0,
@@ -140,9 +146,7 @@
     "mau-token": 0,
     "truy-cap": 0
   },
-  "chua_phan": [
-    "r12"
-  ],
+  "chua_phan": [],
   "thuoc_vat": {
     "vat": [
       9299,

@@ -1,0 +1,24 @@
+Đề xuất «Chọn một» mà cửa nạp tệp từ chối (t1 và t2 vòng 12 là một lỗi), sửa 16/12/2026. Chạy tay, không gọi AI.
+
+Lỗi: danh sách lấy từ tệp có thể có giá trị dài quá 40 ký tự. Cửa HTTP (xem trước, mở lần nạp, lô) từ chối lựa chọn quá 40, nên bấm «Đúng»
+xong mọi lần xem trước trả 400. Không mất dữ liệu, không lộ gì.
+
+Đổi gì
+- Khuôn của cửa dời nguyên văn sang src/modules/imports/target-schema.ts. Cửa và bước đề xuất cùng đọc khuôn ấy: lựa chọn nào cửa sẽ từ chối thì
+  đề xuất bị bỏ. Đóng cả lớp, không chỉ độ dài 40.
+- Lời gọi AI, guardSuggestions và evals/ không đổi một dòng.
+
+Đỏ trước khi sửa: 1 đỏ, 22 xanh. «the door refuses the pressed choice: expected 400 to be 200».
+Sau khi sửa: 23 xanh. Bài Postgres (i) đi qua bốn cửa thật, đọc lại trường và giá trị của từng căn: 15 xanh.
+
+Phá từng chốt trong tests/nap-tep-ai-lua-chon.test.ts
+  bỏ kiểm theo khuôn cửa            → 1 đỏ
+  bỏ vế «không có giá trị nào» (t3) → 1 đỏ
+  khuôn cửa nới lên 41              → 2 đỏ
+  khuôn cửa siết xuống 39           → 3 đỏ
+
+Luật đứng sau cửa có từ chối danh sách nào cửa đã nhận không: 52.059 danh sách ghép từ 35 cách viết (hoa thường, dấu rời, khoảng trắng, xuống
+dòng, ký hiệu, số, hình) → 4.071 danh sách cửa từ chối, 47.988 danh sách cửa nhận; luật trường riêng từ chối thêm 0.
+
+Lượt đo AI đã đạt còn giá trị: 27 cột có thể mất điểm khi mất đề xuất «Chọn một» có giá trị dài nhất từ 1 đến 24 ký tự, nên không đề xuất nào
+của chúng bị bỏ thêm vì giới hạn 40. Ba cột đang là câu hỏi thì đáp án không phải «Chọn một» (evidence/lua-chon-tu-tep-r12.txt).
