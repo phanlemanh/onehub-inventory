@@ -49,17 +49,27 @@ Lần nạp thứ hai cùng dạng: mẫu nhập trả lời mọi cột, không
 
 ### 2.3 Thứ rời máy
 
-Lời gọi là một đối tượng `{ columns: [...] }`; mỗi cột: chỉ số, tên cột, kết cục của ba tầng (lý do, trường ứng viên) và
-tối đa tám giá trị khác nhau đầu tiên của cột, mỗi giá trị cắt ở 60 ký tự, SAU KHI che bằng luật che của nạp tệp
-(`src/modules/imports/redact.ts`, hàm thuần, một chỗ):
+Viết lại sau lượt chấm thứ tám (chủ kho duyệt ở Cổng Phạm vi, 16/12). Tám vòng đoán «chữ nào là tên người» vòng nào
+cũng sót một dạng mới, nên ô nay đi theo chiều ngược: chỉ gửi thứ máy BIẾT, còn lại là «[chữ]».
 
-- số điện thoại (di động, bàn, +84, có chấm, cách, gạch) → «[SĐT]»;
-- dãy từ 9 chữ số trở lên không phải số điện thoại, kể cả viết tách nhóm → «[STK]»;
-- thư điện tử → «[email]»;
-- tên người: từ xưng hô (anh, chị, cô, chú, ông, bà, a., c., mr, ms…) kèm mọi từ viết hoa liền sau, hoặc từ hai từ viết
-  hoa trở lên mở đầu bằng một họ Việt thường gặp → «[Tên]»; che tới từ viết hoa cuối cùng, không đếm số từ;
-- cột mà tên cột nói về người hay liên lạc (tên, khách, người, liên hệ, zalo, stk, tài khoản…) → chỉ gửi tên cột, không
-  gửi giá trị nào.
+Lời gọi là một đối tượng `{ columns: [...] }`; mỗi cột: chỉ số, tên cột, kết cục của ba tầng (lý do, trường ứng viên,
+kiểu dữ liệu khi cột sắp thành trường riêng) và tối đa tám giá trị khác nhau đầu tiên, mỗi giá trị cắt ở 60 ký tự. Luật ở
+một chỗ, `src/modules/imports/send-rule.ts`:
+
+- **Ô** đi nguyên chữ chỉ khi CẢ ô là số kèm đơn vị, ngày, mã (tối đa hai chữ cái hoa liền nhau), trọn một cụm của từ điển
+  giá trị, hay một từ chỉ trường số kèm số («Tầng 12», «DT 75m2»). Cụm một từ («Nam», «Có») còn cần cả cột chỉ gồm từ của
+  một nhóm và có từ hai giá trị khác nhau. Ô chỉ có số điện thoại, số tài khoản hay thư → dấu che tương ứng. Mọi ô khác →
+  «[chữ]». Đơn vị đọc có dấu và chỉ ngay sau số, vì bỏ dấu thì «Thắng 2» thành «tháng», «Tý 2» thành «tỷ».
+- **Từ điển** (`known-words.ts`): mỗi từ có trong một nguồn sẵn có của kho (giá trị của ontology, nhãn, danh mục, từ mà bộ
+  đọc giá trị đã nhận); bài `tests/nap-tep-ai-cho-qua.test.ts` đối chiếu từng từ.
+- **Tên cột** trùng trọn một tên trường chuẩn → nguyên chữ; tên khác qua luật che có sẵn (`redact.ts`: số, thư, tên sau
+  xưng hô hay họ) cộng vế xưng hô gõ không dấu («chi Mau», «ONG MAU»).
+- **Cột** mà tên cột nói về người hay liên lạc (tên, khách, người, liên hệ, zalo, stk, tài khoản…) → chỉ gửi tên cột.
+- **Dòng tiêu đề**: chỉ gọi khi chắc tệp có dòng tiêu đề (từ hai cột có tên là chữ và từ 80% ô bên dưới là dữ liệu, không
+  tên cột nào trông như dữ liệu). Không chắc thì không gọi: dòng dữ liệu đầu tiên không được rời máy như tên cột.
+
+Lời dặn hệ thống là chữ cố định, nói nghĩa của 17 trường chuẩn (`field-meanings.ts`); lần đo thật đầu tiên thiếu nó, AI
+đọc tên dự án thành toà. Các giới hạn tên người vẫn rời máy nằm ở AC-2 của hợp đồng và mỗi giới hạn có một ca thử.
 
 NT-J sau này thêm khoá `valueGroups` và `context` vào chính đối tượng này; lát này không gửi khoá nào khác.
 
@@ -104,13 +114,15 @@ Không đổi cách học: lựa chọn của người (kể cả lựa chọn �
 
 ## 4. Rủi ro
 
-- Che tên người bằng luật chữ không bắt được mọi tên. Bù: cột nói về người chỉ gửi tên cột; bộ kiểm rò rỉ chạy trên mọi
-  tệp thử; tám ví dụ, cắt 60 ký tự.
+- Tên cột vẫn qua luật đoán tên người, nên vẫn có dạng sót (khai ở AC-2). Ô thì không: thứ không biết là «[chữ]». Giá của
+  lối này là AI mất ví dụ chữ tự do; hai lần đo thật ngày 16/12 cho 85% cột đọc đúng, ngang luật cũ.
 - Chi phí: một lời gọi mỗi tệp lạ, nỗ lực thấp; `make eval` mới gọi API thật, `make check` không.
 - Vùng tệp trùng PR #310 (`column-mapping.tsx`, `import-wizard.tsx`, `copy.ts`, `mark.ts`): mã bắt đầu sau khi #310 vào
   `main`.
 
 ### Mô hình đe doạ của luật che số
+
+Từ 16/12 luật này còn quyết định dấu che của ô chỉ có số, và che số trong tên cột; ô lẫn số với chữ là «[chữ]» trọn ô.
 
 Thêm sau lượt chấm thứ tư (S4-r4): cùng lớp «số lọt qua luật che» xuất hiện bốn vòng, mỗi vòng một biến thể. Mục này nói
 luật che bắt «số» nào, để vòng sau biết một biến thể mới là lỗi hay là câu hỏi cho chủ kho.

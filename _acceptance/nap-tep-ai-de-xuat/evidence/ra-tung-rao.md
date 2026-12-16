@@ -52,3 +52,12 @@ Xưng hô viết hoa cả («CHỊ THỬ MẪU»), «bác», «dì», «thầy»
 - Kiểu ngoài năm kiểu: luật trường riêng của `company-config` cũng từ chối kiểu ấy.
 - Chỉ giữ lại bảng cũ, hay chỉ giữ lại dấu cũ, khi đọc tệp mới: thiếu một trong hai thì bước Ghép cột vẫn không mở. Giữ lại cả
   hai thì bài đỏ.
+
+# Rà từng rào trước vòng chấm 9
+
+Luật gửi đổi sang «chỉ gửi thứ đã biết», nên các rào mới được phá lại theo cùng cách: 30 phép phá, 29 đỏ. Nhật ký ở cuối
+`ra-tung-rao.txt`.
+
+- Lượt đầu có hai phép còn xanh. Đọc đơn vị không kể dấu: thêm ca «2 Thắng», nay đỏ. Ngoại lệ «Ghi chu Mau» ở tên cột:
+  bỏ ngoại lệ, nay che.
+- Phép còn xanh là rào kép: mẫu nhận mã căn viết kiểu cũ treo máy trên ô dài, nhưng trần tám chữ số đã chặn ô ấy trước.

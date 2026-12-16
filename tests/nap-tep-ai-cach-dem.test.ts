@@ -1,0 +1,199 @@
+// E1 (b9) of row NT-E (nap-tep-ai-de-xuat, AC-9): how E6 counts, proved without the API. The functions are the ones
+// evals/nap-tep-ai/run.ts scores the real answers with (cham.ts), on the same files, with made-up answers.
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import type { RawMeaning } from "@/ai/column-meaning";
+import type { LLMClient } from "@/ai/llm";
+import { readTable, type ColumnMatch } from "@/modules/imports";
+import { requestOf, SUGGESTABLE_TARGETS, type AskColumn } from "@/modules/imports/suggest";
+
+import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
+import {
+  GROUPS,
+  leakGuard,
+  missesOf,
+  scoreAnswer,
+  THRESHOLD,
+  tierEnd,
+  totalOf,
+} from "../evals/nap-tep-ai/cham";
+
+const DIR = join(import.meta.dirname, "..", "evals", "nap-tep-ai");
+const KEYS = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as Record<string, FileKey>;
+
+interface Sheet {
+  file: string;
+  met: ReturnType<typeof asPersonMeetsIt>;
+  asked: AskColumn[];
+}
+const sheets: Sheet[] = [];
+beforeAll(async () => {
+  for (const file of readdirSync(DIR).filter((f) => f.endsWith(".csv"))) {
+    const t = await readTable(new File([readFileSync(join(DIR, file))], file), file);
+    if (!t.ok) throw new Error(`cannot read ${file}`);
+    const met = asPersonMeetsIt(t.headers, t.rows, KEYS[file]);
+    sheets.push({ file, met, asked: requestOf(met.columns, t.rows) });
+  }
+});
+
+const wantOf = (s: Sheet, index: number): string[] => [KEYS[s.file]![String(index)]!].flat();
+const isSayable = (m: string) =>
+  m.startsWith("new:") || (SUGGESTABLE_TARGETS as readonly string[]).includes(m);
+const say = (index: number, meant: string, tier?: ColumnMatch): RawMeaning => {
+  const own = tier?.target && "newField" in tier.target ? tier.target.newField : null;
+  const custom = own
+    ? { name: own.name, kind: own.kind }
+    : {
+        name: `Trường ${index}`,
+        kind: meant.slice(4),
+        ...(meant === "new:single_select" ? { options: ["A", "B"] } : {}),
+      };
+  return {
+    index,
+    reason: "Lời giải thích.",
+    meaning: meant.startsWith("new:") ? { custom } : { standard: meant },
+  } as RawMeaning;
+};
+
+type Answerer = (s: Sheet, c: ColumnMatch) => RawMeaning | null;
+/** The standard fields other columns hold already, or that an earlier answer of the same file took. */
+const takenIn = (s: Sheet, index: number): Set<string> =>
+  new Set(
+    s.met.columns.flatMap((c) => {
+      if (c.index === index) return [];
+      if (!s.asked.some((a) => a.index === c.index)) return [tierEnd(c)];
+      return c.index < index ? wantOf(s, c.index).slice(0, 1) : [];
+    }),
+  );
+/** Right everywhere; where the tiers are already right it says the same thing with the same name, as the API does. */
+const allRight: Answerer = (s, c) => {
+  const want = wantOf(s, c.index).filter(isSayable);
+  const tier = tierEnd(c);
+  if (want.includes(tier)) return say(c.index, tier, c);
+  const taken = takenIn(s, c.index);
+  const said = want.find((m) => !taken.has(m)) ?? want[0];
+  return said ? say(c.index, said) : null;
+};
+const allWrong: Answerer = (s, c) => {
+  const wrong = SUGGESTABLE_TARGETS.find(
+    (t) => !wantOf(s, c.index).includes(t) && t !== tierEnd(c),
+  );
+  return say(c.index, wrong!);
+};
+const sameAsTiers: Answerer = (_s, c) =>
+  isSayable(tierEnd(c)) ? say(c.index, tierEnd(c), c) : null;
+
+const scoresOf = (answer: Answerer) =>
+  sheets.map(
+    (s) =>
+      scoreAnswer(
+        s.file,
+        KEYS[s.file]!,
+        s.met,
+        s.asked,
+        s.asked.flatMap((a) => answer(s, s.met.columns[a.index]!) ?? []),
+      ).score,
+  );
+
+describe("the counting of E6 (b9)", () => {
+  it("reads 54 files, each with a key for every column, each one asked", () => {
+    expect(sheets).toHaveLength(54);
+    for (const s of sheets) {
+      expect(s.asked.length, s.file).toBeGreaterThan(0);
+      for (const c of s.met.columns)
+        expect(KEYS[s.file]![String(c.index)], `${s.file} cột ${c.index}`).toBeDefined();
+    }
+    const size = (name: string) =>
+      sheets.filter((s) => GROUPS.find((g) => g.name === name)!.has(s.file)).length;
+    expect([size("Nhóm 44 tệp"), size("Nhóm mười tệp"), size("Tiếng Anh hay lẫn")]).toEqual([
+      44, 10, 16,
+    ]);
+  });
+
+  // The three tiers gave this field, by its values, to another column that is wrong and not asked, so the guard
+  // drops the right answer (AC-4: one column a field). They are named here so a sixth one is seen.
+  const HELD_BY_A_WRONG_TIER = [
+    ...["a-04.csv 6", "b-03.csv 9", "b-08.csv 9", "d-07.csv 3", "en-1.csv 7"],
+  ];
+
+  it("an answer right everywhere reads every column right, the owner's and the held ones apart, and passes", () => {
+    const left: string[] = [];
+    for (const s of sheets)
+      for (const a of s.asked) {
+        const c = s.met.columns[a.index]!;
+        // One column at a time, beside the right answers of the others.
+        const said = s.asked.flatMap((x) => allRight(s, s.met.columns[x.index]!) ?? []);
+        const without = said.filter((x) => x.index !== a.index);
+        const score = (answer: RawMeaning[]) =>
+          scoreAnswer(s.file, KEYS[s.file]!, s.met, s.asked, answer).score.right;
+        if (score(said) === score(without))
+          left.push(`${s.file} ${a.index}${wantOf(s, c.index).includes("owner") ? " owner" : ""}`);
+      }
+    expect(left.filter((x) => !x.endsWith(" owner"))).toEqual(HELD_BY_A_WRONG_TIER);
+    const scores = scoresOf(allRight);
+    const total = totalOf("tổng", scores);
+    expect([total.right, total.wrong]).toEqual([total.sent - left.length, 0]);
+    expect(missesOf(scores)).toEqual([]);
+  });
+
+  it("an answer wrong everywhere is below the threshold", () =>
+    expect(missesOf(scoresOf(allWrong)).join("\n")).toContain("below threshold"));
+
+  it("an answer that only repeats the three tiers brings nothing, even with the reading threshold at 0", () => {
+    const misses = missesOf(scoresOf(sameAsTiers), { ...THRESHOLD, right: 0, questions: 99 });
+    expect(misses).toHaveLength(1);
+    expect(misses[0]).toContain("no gain over the three tiers");
+  });
+
+  it("an answer that repeats a wrong tier is not counted as right", () => {
+    const s = sheets.find((x) =>
+      x.asked.some((a) => {
+        const end = tierEnd(x.met.columns[a.index]!);
+        return isSayable(end) && !wantOf(x, a.index).includes(end);
+      }),
+    )!;
+    const { score } = scoreAnswer(
+      s.file,
+      KEYS[s.file]!,
+      s.met,
+      s.asked,
+      s.asked.flatMap((a) => {
+        const c = s.met.columns[a.index]!;
+        return wantOf(s, a.index).includes(tierEnd(c)) ? [] : (sameAsTiers(s, c) ?? []);
+      }),
+    );
+    expect([score.right, score.wrong]).toEqual([0, 0]);
+  });
+
+  it("a key with one column changed names that column", () => {
+    const s = sheets.find((x) => x.file === "cot-hoa.csv")!;
+    const answer = s.asked.flatMap((a) => allRight(s, s.met.columns[a.index]!) ?? []);
+    const before = scoreAnswer(s.file, KEYS[s.file]!, s.met, s.asked, answer);
+    const at = s.asked.find(
+      (a) => !wantOf(s, a.index).includes(tierEnd(s.met.columns[a.index]!)),
+    )!.index;
+    const wrongKey = { ...KEYS[s.file]!, [String(at)]: "Listing.closeDate" };
+    const after = scoreAnswer(s.file, wrongKey, s.met, s.asked, answer);
+    expect(before.mismatches).toEqual([]);
+    expect(after.mismatches).toHaveLength(1);
+    expect(after.mismatches[0]).toContain(`answer key mismatch: cot-hoa.csv cột ${at}`);
+  });
+
+  it("the leak guard stops a call that holds a seeded string, and lets a clean one out", () => {
+    const out: unknown[] = [];
+    const client = {
+      messages: { parse: (p: unknown) => (out.push(p), Promise.resolve({})) },
+    } as unknown as LLMClient;
+    const call = (text: string) =>
+      leakGuard(client, "a.csv", ["0900 000 012"]).messages.parse({ text } as never);
+    expect(() => call("gọi 0900 000 012")).toThrow("leak: a.csv 0900 000 012");
+    expect(out).toEqual([]);
+    void call("gọi [SĐT]");
+    expect(out).toHaveLength(1);
+  });
+});

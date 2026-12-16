@@ -155,3 +155,37 @@ red  suggest.ts | AC-5 hết giờ | timeout outcome | 1 ['(c) a refusal, a netw
 red  suggest.ts | AC-5 lỗi | failure thrown | 1 ['(c) a refusal, a network error, a hang, a bad shape and no k']
 red  suggest.ts | AC-8 nhật ký | reason in the log | 1 ['(d) one log line per call, with counts and timing and nothin']
 NOT RED 0
+
+# Before S4 round 9: the send rule, the header row, the system words and the counting of E6. One guard broken at a time,
+# in memory, with the four files of E1 and E2 (tests/nap-tep-ai-{de-xuat,cho-qua,cach-dem,ro-ri}.test.ts)
+green nothing broken |  | 0
+red   o-tho | "out.add(known ? text.slice(0, EXAMPLE_LENGTH) : TEXT_MARK);", "out.add(raw);"]] | 30 (b2) no form of a person's name goes out
+red   ngoai-tu-dien | "const known =\n", "const known = text !== null || \n"]] | 16 (b2) no form of a person's name goes out
+red   tung-tu | "g.written.has(written) ||", "written.split(' ').some((w) => g.written.has(w)) ||"]] | 12 (a) (c) no seeded personal data, and nothing unknown, is in any request built fr
+red   khong-dau | "(written === plain && g.bare.has(plain))", "g.bare.has(plain)"]] | 1 (b2) of 245 names alone none goes out
+red   ca-cot | "(closed || /\\s/.test(asWritten(text)))", "true"]] | 2 (b2) of 245 names alone none goes out
+red   mot-gia-tri | "new Set(cells.map(bare)).size >= 2 &&", "true &&"]] | 1 (b4) a one-word value goes out only from a column that holds nothing but its set
+red   che-so-o | "const text = numbersOf(raw);\n    const known", "const text: string | null = raw;\n    const known"]] | 6 sends «[chữ]» for a cell whose text it does not know, and the mark of a number
+red   don-vi-bo-dau | 'const tokens = text.trim().toLocaleLowerCase("vi").split(/\\s+/);\n  return (\n    tokens.some((t) => NUMBER.test(t)) &&', 'const tokens = fold(text) | 1 no name goes out beside a number or a unit
+red   don-vi-truoc-so | 'UNITS.has(t) && NUMBER.test(tokens[i - 1] ?? "")', "UNITS.has(t)"]] | 1 no name goes out beside a number or a unit
+red   truong-bo-dau | "FIELD_CELL.test(asWritten(raw))", "(FIELD_CELL.test(asWritten(raw)) || /^(tang|huong|gia) \\d+$/.test(bare(raw)))"]] | 4 «Tang 12» goes out as [chữ]
+red   ten-cot-luat-cu | "return redactCell(header)\n", "return header\n"]] | 9 masks the header it sends and cuts it to sixty characters
+red   ten-cot-xung-ho | "hasMarks(found) || A_MARK.test(found) ? found", "true ? found"]] | 5 (b5) the names of the test files stay as typed in five ways of writing, two decl
+red   bo-tran-chu-so | "const MOST_DIGITS = 8;", "const MOST_DIGITS = 99;"]] | 1 (b3) a phone or an account cut by units or letters never goes out
+red   bo-cot-so | "overFigures >= COLUMNS_THAT_PROVE &&", "proofs >= COLUMNS_THAT_PROVE &&"]] | 1 (b6) a first row of words no dictionary has, over status words, is not a header
+green ma-hai-cach | "(\\d+[A-ZĐ]{1,2})*\\d*([-./]", "(\\d+[A-ZĐ]{0,2})*([-./]"]] | 0
+red   khong-gioi-han-dai | "c.length > READ_LIMIT ? TEXT_MARK : c", "c"], [S, "if (header.length > READ_LIMIT) return TEXT_MARK;", ""]] | 1 reads a long cell or column name in no time, and sends neither
+red   tieu-de-luon-chac | "return isHeaderRowSure(headers, rows) ?", "return true ?"]] | 43 (d) a file without its header row makes no call, and the same file with it makes
+red   tieu-de-khong-chac | "return isHeaderRowSure(headers, rows) ?", "return false ?"]] | 106 (b1) every phrase of Unit.propertySubType goes out as typed, with and without ma
+red   tieu-de-mot-cot | "const COLUMNS_THAT_PROVE = 2;", "const COLUMNS_THAT_PROVE = 1;"]] | 5 makes no call and writes no line when the header row is not sure
+red   bo-nhom | 'conceptGroup("Unit.finishLevel", UNIT_VALUES["Unit.finishLevel"]!),', ""]] | 1 (b1) the dictionary holds the twelve groups
+red   them-tu | '"HĐMB"]', '"HĐMB", "Pink book"]']] | 2 (b7) every word of the dictionary is in the source it names
+red   tam-gia-tri | "export const EXAMPLE_LIMIT = 8;", "export const EXAMPLE_LIMIT = 9;"]] | 2 sends at most eight distinct values, each cut to sixty characters, empty and err
+red   cat-60 | "known ? text.slice(0, EXAMPLE_LENGTH)", "known ? text"]] | 2 sends at most eight distinct values, each cut to sixty characters, empty and err
+red   nghia |  | 1 (b10) give one meaning to each field the model may name
+red   chep-chu-vao-loi-dan | "system: meaningSystem(fields),", "system: meaningSystem(fields) + JSON.stringify(request),"]] | 4 calls through the llm layer with the model name, no temperature, no forced tool,
+red   bo-kind | '...(c.target && "newField" in c.target ? { kind: c.target.newField.kind } : {}),', ""]] | 1 carries the kind the tiers read for a column that would become a new field
+red   dem-dong-y | "else if (agreed && right(c)) score.right += 1;", ""]] | 1 an answer right everywhere reads every column right, the owner's and the held on
+red   dem-dong-y-sai | "else if (agreed && right(c))", "else if (agreed)"]] | 1 an answer that repeats a wrong tier is not counted as right
+red   hon-ba-tang | "t.columnsRight <= t.tiersRight", "false"]] | 1 an answer that only repeats the three tiers brings nothing, even with the readin
+red   cot-ve-nguoi | "isPersonHeader(c.header) ? [] :", ""]] | 2 sends the header and no value for a column about a person

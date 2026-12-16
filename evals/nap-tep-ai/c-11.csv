@@ -1,0 +1,9 @@
+Unit,Project,Phase,Block,Floor,Area (sqm),Beds,Baths,Facing,Price (VND bn),Legal,Status
+S1-0305,Sample Gardens,Phase 1,S1,3,64,2,2,East,2.7,Pink book,Available
+S1-0306,Sample Gardens,Phase 1,S1,3,64,2,2,East,2.7,Pink book,Sold
+S1-1210,Sample Gardens,Phase 1,S1,12,81,3,2,South,3.6,Pink book,Available
+S1-1802,Sample Gardens,Phase 1,S1,18,45,1,1,North,2.0,SPA,Reserved
+S2-0501,Sample Gardens,Phase 2,S2,5,64,2,2,West,2.8,SPA,Available
+S2-0902,Sample Gardens,phase 2,S2,9,64,2,2,West,,SPA,Available
+S2-2203,Sample Gardens,Phase 2,S2,22,120,3,3,South East,6.2,SPA,Available
+S2-2204,Sample Gardens,Phase 2,S2,22,120,3,3,South East,6.2,SPA,On hold

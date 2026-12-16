@@ -1,0 +1,161 @@
+// How E6 of row NT-E scores an answer, apart from the run that pays for it: evals/nap-tep-ai/run.ts scores the real API
+// with these functions and E1 (b9) scores fake clients with the same ones, so every round proves the counting.
+import type { RawMeaning } from "@/ai/column-meaning";
+import type { LLMClient } from "@/ai/llm";
+import type { ColumnMatch } from "@/modules/imports";
+import { guardSuggestions, type AskColumn } from "@/modules/imports/suggest";
+
+import { asPersonMeetsIt, EMPTY_LAYER, type FileKey, type KeyEntry } from "./ban-lam";
+
+export interface Threshold {
+  right: number;
+  wrong: number;
+  questions: number;
+}
+export const THRESHOLD: Threshold = { right: 0.8, wrong: 0.05, questions: 1 };
+
+export interface Score {
+  file: string;
+  sent: number;
+  right: number;
+  wrong: number;
+  none: number;
+  questions: number;
+  /** Columns right once every guess is taken, and columns right by the three tiers alone. */
+  columnsRight: number;
+  tiersRight: number;
+  columns: number;
+}
+
+const meant = (m: RawMeaning["meaning"]): string | null =>
+  "standard" in m ? m.standard : "custom" in m ? `new:${m.custom.kind}` : null;
+
+/** What the three tiers leave a column as, in the words of the answer key. */
+export function tierEnd(c: ColumnMatch): string {
+  if (c.why === "owner-column") return "owner";
+  if (c.why === "sequence" || c.why === "empty-column") return c.why;
+  const t = c.target;
+  if (!t) return "none";
+  if ("standard" in t) return t.standard;
+  return "newField" in t ? `new:${t.newField.kind}` : "none";
+}
+
+const fits = (got: string | null, want: KeyEntry | undefined) =>
+  got !== null && want !== undefined && (Array.isArray(want) ? want.includes(got) : want === got);
+
+/**
+ * One file. An answer that repeats the three tiers is dropped by the guard, so it is read from the raw answer: right when
+ * the tiers were right, and neither right nor wrong when they were not.
+ */
+export function scoreAnswer(
+  file: string,
+  key: FileKey,
+  met: ReturnType<typeof asPersonMeetsIt>,
+  asked: readonly AskColumn[],
+  answer: readonly RawMeaning[],
+): { score: Score; mismatches: string[] } {
+  const guesses = guardSuggestions([...answer], {
+    asked: [...asked],
+    columns: met.columns,
+    layer: EMPTY_LAYER,
+  });
+  const endOf = (c: ColumnMatch) => {
+    const g = guesses.find((x) => x.index === c.index);
+    return g ? meant(g.meaning) : tierEnd(c);
+  };
+  const right = (c: ColumnMatch) => fits(endOf(c), key[String(c.index)]);
+  const mismatches: string[] = [];
+  const score: Score = {
+    file,
+    sent: asked.length,
+    right: 0,
+    wrong: 0,
+    none: 0,
+    questions: met.answered,
+    columnsRight: met.columns.filter(right).length,
+    tiersRight: met.columns.filter((c) => fits(tierEnd(c), key[String(c.index)])).length,
+    columns: met.columns.length,
+  };
+  for (const a of asked) {
+    const c = met.columns[a.index]!;
+    const raw = answer.find((x) => x.index === a.index);
+    const agreed = raw !== undefined && meant(raw.meaning) === tierEnd(c);
+    if (guesses.some((g) => g.index === a.index)) {
+      if (right(c)) score.right += 1;
+      else {
+        score.wrong += 1;
+        mismatches.push(`answer key mismatch: ${file} cột ${a.index} «${a.header}» → ${endOf(c)}`);
+      }
+    } else if (agreed && right(c)) score.right += 1;
+    else score.none += 1;
+  }
+  for (const c of met.columns)
+    if (
+      (c.mark === "ask" || c.mark === "block") &&
+      c.why !== "owner-column" &&
+      !guesses.some((g) => g.index === c.index)
+    )
+      score.questions += 1;
+  return { score, mismatches };
+}
+
+/** The sum of a set of files; `file` is the name of the set. */
+export function totalOf(file: string, scores: readonly Score[]): Score {
+  const sum = (pick: (s: Score) => number) => scores.reduce((n, s) => n + pick(s), 0);
+  return {
+    file,
+    sent: sum((s) => s.sent),
+    right: sum((s) => s.right),
+    wrong: sum((s) => s.wrong),
+    none: sum((s) => s.none),
+    questions: sum((s) => s.questions),
+    columnsRight: sum((s) => s.columnsRight),
+    tiersRight: sum((s) => s.tiersRight),
+    columns: sum((s) => s.columns),
+  };
+}
+
+const percent = (n: number) => `${(n * 100).toFixed(0)}%`;
+
+/** What keeps the set from passing, as the pinned messages; empty when it passes. */
+export function missesOf(scores: readonly Score[], threshold: Threshold = THRESHOLD): string[] {
+  const t = totalOf("tổng", scores);
+  const right = t.right / Math.max(t.sent, 1);
+  const wrong = t.wrong / Math.max(t.sent, 1);
+  const questions = t.questions / Math.max(scores.length, 1);
+  return [
+    ...(right < threshold.right
+      ? [`below threshold: đúng ${percent(right)} < ${percent(threshold.right)}`]
+      : []),
+    ...(wrong > threshold.wrong
+      ? [`below threshold: sai ${percent(wrong)} > ${percent(threshold.wrong)}`]
+      : []),
+    ...(questions > threshold.questions
+      ? [`below threshold: câu còn ${questions.toFixed(2)} > ${threshold.questions} mỗi tệp`]
+      : []),
+    ...(t.columnsRight <= t.tiersRight
+      ? [`no gain over the three tiers: ${t.columnsRight} cột đúng, riêng ba tầng ${t.tiersRight}`]
+      : []),
+  ];
+}
+
+export const lineOf = (s: Score): string =>
+  `${s.file.padEnd(24)} gửi ${s.sent} · đúng ${s.right} · sai ${s.wrong} · không đề xuất ${s.none} · câu còn ${s.questions} · cột đúng ${s.columnsRight}/${s.columns}, riêng ba tầng ${s.tiersRight}`;
+
+/** The sets whose totals are printed beside the one the thresholds read: the 44 files, the first ten, the English ones. */
+export const GROUPS: readonly { name: string; has: (file: string) => boolean }[] = [
+  { name: "Nhóm 44 tệp", has: (f) => /^[abcd]-\d\d\.csv$/.test(f) },
+  { name: "Nhóm mười tệp", has: (f) => !/^[abcd]-\d\d\.csv$/.test(f) },
+  { name: "Tiếng Anh hay lẫn", has: (f) => /^(b-\d\d|en-\d|tieng-anh)\.csv$/.test(f) },
+];
+
+/** The client that pays, read last: a seeded string anywhere in a call stops the run before the call goes out. */
+export function leakGuard(client: LLMClient, file: string, seeds: readonly string[]): LLMClient {
+  const parse = (...args: Parameters<LLMClient["messages"]["parse"]>) => {
+    const call = JSON.stringify(args[0]);
+    const leaks = seeds.filter((s) => call.includes(s));
+    if (leaks.length) throw new Error(`leak: ${file} ${leaks.join(", ")}`);
+    return client.messages.parse(...args);
+  };
+  return { messages: { parse } } as unknown as LLMClient;
+}

@@ -33,8 +33,27 @@ const numberOf = (raw: string): number | null => {
 };
 const DATE_LIKE = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})$/;
 
-const YES = new Set(["co", "c", "x", "yes", "y", "roi", "da", "true", "1"]);
-const NO = new Set(["khong", "k", "ko", "chua", "no", "n", "false", "0"]);
+export const YES_WORDS: ReadonlySet<string> = new Set([
+  "co",
+  "c",
+  "x",
+  "yes",
+  "y",
+  "roi",
+  "da",
+  "true",
+  "1",
+]);
+export const NO_WORDS: ReadonlySet<string> = new Set([
+  "khong",
+  "k",
+  "ko",
+  "chua",
+  "no",
+  "n",
+  "false",
+  "0",
+]);
 
 /**
  * A yes or no as sheets write it, read by its first word: «có ảnh», «có video» → true; «chưa có ảnh», «k có ảnh» →
@@ -42,8 +61,8 @@ const NO = new Set(["khong", "k", "ko", "chua", "no", "n", "false", "0"]);
  */
 export function readYesNo(raw: string): boolean | null {
   const first = fold(raw).split(/[\s,.;:/-]+/)[0] ?? "";
-  if (YES.has(first)) return true;
-  if (NO.has(first)) return false;
+  if (YES_WORDS.has(first)) return true;
+  if (NO_WORDS.has(first)) return false;
   return null;
 }
 

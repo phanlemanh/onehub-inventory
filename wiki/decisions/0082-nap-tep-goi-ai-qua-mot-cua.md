@@ -7,6 +7,7 @@ links:
     wiki/entities/import-template.md,
     src/modules/imports/suggest.ts,
     src/modules/imports/redact.ts,
+    src/modules/imports/send-rule.ts,
     src/ai/column-meaning.ts,
     tests/db/nhap-excel.db.test.ts,
     tests/nap-tep-ai-ro-ri.test.ts,
@@ -17,6 +18,7 @@ sources:
     "docs/superpowers/specs/2026-12-14-nap-tep-ai-de-xuat-design.md",
     "_acceptance/nap-tep-ai-de-xuat/decisions.jsonl",
     "user, 2026-12-14 (Cổng Phạm vi của hàng NT-E «sửa» rồi «duyệt»; Gate 1.5 «Duyệt kế hoạch»)",
+    "user, 2026-12-16 (Cổng Phạm vi trình lại với lối «chỉ gửi thứ đã biết»: «Duyệt»)",
   ]
 ---
 
@@ -39,11 +41,13 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
 
 - Chỉ cột mà ba tầng để ngỏ được gửi (hoà hai trường, tên gần một trường, máy chưa biết, trường riêng đã ngừng, sắp thành
   trường riêng, phần đầu mã căn, vượt trần). Mỗi tệp một lời gọi, khi bước Ghép cột mở lần đầu với một cột như thế.
-- Lời gửi chỉ mang tên cột, kết cục ba tầng và tối đa tám giá trị khác nhau mỗi cột. Tên cột và từng giá trị đều qua
-  luật che `src/modules/imports/redact.ts` rồi cắt ở 60 ký tự: số điện thoại, dãy số tài khoản, thư, tên sau xưng hô hay
-  mở đầu bằng họ Việt (viết hoa đầu chữ hay hoa cả, có dấu hay không dấu). Chọn nhầm hàng tiêu đề thì tên cột là một dòng
-  dữ liệu, nên tên cột cũng phải che.
-  Cột nói về người hay cách liên lạc chỉ gửi tên cột.
+- Lời gửi chỉ mang tên cột, kết cục và kiểu dữ liệu ba tầng đã đoán, và tối đa tám giá trị khác nhau mỗi cột, mỗi giá trị
+  cắt ở 60 ký tự. Một ô đi nguyên chữ chỉ khi cả ô là thứ đã biết: số kèm đơn vị, ngày, mã, trọn một cụm của từ điển giá
+  trị có nguồn trong kho, hay từ chỉ trường kèm số; ô chỉ có số điện thoại, số tài khoản, thư thành dấu che; mọi ô khác
+  là «[chữ]» (`src/modules/imports/send-rule.ts`). Tên cột trùng tên trường chuẩn thì gửi nguyên, tên khác qua luật che
+  `src/modules/imports/redact.ts`. Cột nói về người hay cách liên lạc chỉ gửi tên cột.
+- Không chắc tệp có dòng tiêu đề thì không gọi: dòng dữ liệu đầu tiên sẽ rời máy như tên cột.
+- Lời dặn hệ thống là chữ cố định, nói nghĩa từng trường chuẩn (`src/modules/imports/field-meanings.ts`).
 - Một cửa: trong `imports` và các route của nó, chỉ `src/modules/imports/suggest.ts` nhập `src/ai`, và chỉ qua
   `src/ai/column-meaning.ts` cùng lớp `llm`. Cửa `POST /api/v1/imports/suggest` dùng hành động quyền của nạp tệp, đọc cột
   và lớp riêng trong giao dịch của sàn, đóng giao dịch rồi mới gọi Claude.
@@ -55,7 +59,8 @@ rỗng) vẫn để lại nhiều cột người phải tự đoán, và nạp t
   ghi đúng một dòng nhật ký gồm kết cục, số cột, số token và thời gian, không chữ nào của tệp.
 - Người bấm «Đúng» thì đề xuất thành lựa chọn của người, và mẫu nhập học nó như mọi lựa chọn.
 
-Lối đã bỏ: gửi cả bảng cho AI (lộ dữ liệu người, tốn token, và ba tầng đã chắc phần lớn cột); để AI tự áp mà không cần
+Lối đã bỏ: đoán trong ô chữ nào là tên người rồi che (tám lượt chấm, lượt nào cũng sót một dạng mới; chủ kho duyệt lối
+«chỉ gửi thứ đã biết» ngày 16/12/2026); gửi cả bảng cho AI (lộ dữ liệu người, tốn token, và ba tầng đã chắc phần lớn cột); để AI tự áp mà không cần
 người bấm (trái bất biến «người luôn bấm»); một bước xin đồng ý hay cảnh báo trước khi gửi (chủ kho bỏ ở Cổng Phạm vi).
 
 ## Consequences
@@ -65,8 +70,9 @@ người bấm (trái bất biến «người luôn bấm»); một bước xin 
 - `tests/nap-tep-ai-ro-ri.test.ts` dựng lời gửi từ mọi tệp thử và tệp mẫu của nạp tệp, rồi tìm mọi chuỗi dữ liệu người đã
   gieo trong `evals/nap-tep-ai/gieo.json`.
 - `make eval` thêm phần nạp tệp (`evals/nap-tep-ai/run.ts`) trên bộ tệp thử bẩn, có đáp án viết tay và ngưỡng chủ kho ký.
-- Giới hạn đã khai của luật che: tên chữ thường, hay tên sau xưng hô viết tắt không dấu chấm, không được che. Luật che
-  dư hơn là thiếu: «Hồ Tây» hay «Lê Văn Lương» bị che như tên người.
+- Giới hạn đã khai ở AC-2 của hợp đồng: tên người gõ trong tên cột mà không đứng ngay sau xưng hô hay họ, cột chỉ gồm từ
+  hướng, tên trùng đúng một cụm của từ điển. Thêm một từ vào từ điển là cho từ ấy rời máy, nên mỗi từ phải có nguồn.
+- AI không còn thấy chữ tự do trong ô. Hai lượt đo thật ngày 16/12/2026 trên 44 tệp: 85% cột đọc đúng, 3% đoán sai.
 - Chưa có: giới hạn số lần gọi theo người hay theo sàn ở máy chủ (màn chỉ hỏi một lần mỗi tệp), và trần số cột gửi
   trong một lời gọi. Hàng NT-K (PR #323) làm hai việc này; chủ kho chốt phải xong trước khi bật cho công ty khách thật.
 - Biến `NAP_TEP_AI_GIA` (đường tới một tệp đề xuất giả) chỉ được đọc ngoài production, cho bài kiểm màn trên bản chạy thật.

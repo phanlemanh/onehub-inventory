@@ -15,21 +15,20 @@ import {
   type FieldKind,
 } from "@/modules/company-config";
 
-import { isFormulaError, type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
+import { type ColumnMatch, type ColumnWhy, type LayerView } from "./mark";
+import { FIELD_MEANINGS } from "./field-meanings";
 import { isPersonHeader, redactCell } from "./redact";
+import { headerToSend, isHeaderRowSure, valuesToSend } from "./send-rule";
 import { ASK_WHYS, type SuggestedMeaning, type Suggestion } from "./suggestion";
 import { STANDARD_HEADER_CONCEPTS, STANDARD_TARGETS, type StandardTarget } from "./targets";
-
-/** At most this many distinct values of a column leave the machine (AC-2). */
-export const EXAMPLE_LIMIT = 8;
-/** Each value is cut to this many characters (AC-2). */
-export const EXAMPLE_LENGTH = 60;
 
 export interface AskColumn {
   index: number;
   header: string;
   why: ColumnWhy;
   candidates?: StandardTarget[];
+  /** The kind of data the tiers read from every cell of a column that would become a new field. */
+  kind?: FieldKind;
   values: string[];
 }
 
@@ -37,18 +36,7 @@ export interface AskRequest {
   columns: AskColumn[];
 }
 
-function examplesOf(index: number, rows: readonly (readonly string[])[]): string[] {
-  const out = new Set<string>();
-  for (const row of rows) {
-    if (out.size >= EXAMPLE_LIMIT) break;
-    const raw = (row[index] ?? "").trim();
-    if (!raw || isFormulaError(raw)) continue;
-    out.add(redactCell(raw).slice(0, EXAMPLE_LENGTH));
-  }
-  return [...out];
-}
-
-/** The columns the three tiers leave open, each with its masked examples; a column about a person sends no value. */
+/** The columns the three tiers leave open, each with the examples the send rule lets out; a column about a person sends none. */
 export function columnsToAsk(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
@@ -57,10 +45,11 @@ export function columnsToAsk(
     .filter((c) => ASK_WHYS.has(c.why))
     .map((c) => ({
       index: c.index,
-      header: redactCell(c.header).slice(0, EXAMPLE_LENGTH),
+      header: headerToSend(c.header),
       why: c.why,
       ...(c.candidates?.length ? { candidates: [...c.candidates] } : {}),
-      values: isPersonHeader(c.header) ? [] : examplesOf(c.index, rows),
+      ...(c.target && "newField" in c.target ? { kind: c.target.newField.kind } : {}),
+      values: isPersonHeader(c.header) ? [] : valuesToSend(c.index, rows),
     }));
 }
 
@@ -167,6 +156,15 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
   return out;
 }
 
+/** The columns of one call: none when the file may have no header row, for its first row of data would go as names. */
+export function requestOf(
+  columns: readonly ColumnMatch[],
+  rows: readonly (readonly string[])[],
+): AskColumn[] {
+  const headers = columns.map((c) => c.header);
+  return isHeaderRowSure(headers, rows) ? columnsToAsk(columns, rows) : [];
+}
+
 /** One log line per call to Claude (design 2.6): counts and timing only, never a header, a value or a reason. */
 export interface AskLog {
   outcome: "ok" | "refused" | "timeout" | "error" | "invalid";
@@ -196,14 +194,15 @@ function outcomeOf(err: unknown, signal: AbortSignal): AskLog["outcome"] {
 
 /**
  * The guess for the columns the three tiers left open: one call, then the guard. Every failure gives an empty list, so
- * the screen behaves as it did before the guess (AC-7). No open column, or no client, means no call and no log line.
+ * the screen behaves as it did before the guess (AC-7). No open column, no sure header row, or no client, means no call
+ * and no log line.
  */
 export async function suggestFrom(
   read: { columns: readonly ColumnMatch[]; layer: LayerView },
   rows: readonly (readonly string[])[],
   deps: AskDeps,
 ): Promise<Suggestion[]> {
-  const asked = columnsToAsk(read.columns, rows);
+  const asked = requestOf(read.columns, rows);
   if (!asked.length) return [];
   const client = deps.client();
   if (!client) return [];
@@ -212,7 +211,7 @@ export async function suggestFrom(
   const line = { sent: asked.length, kept: 0, inputTokens: 0, outputTokens: 0 };
   let got: Awaited<ReturnType<typeof askColumnMeaning>>;
   try {
-    got = await askColumnMeaning({ columns: asked }, SUGGESTABLE_TARGETS, client, signal);
+    got = await askColumnMeaning({ columns: asked }, FIELD_MEANINGS, client, signal);
   } catch (err) {
     deps.log({ outcome: outcomeOf(err, signal), ...line, ms: Date.now() - started });
     return [];

@@ -2,7 +2,7 @@
 // the identity door and withCompany under the API role, with a fake Claude client. (a) who may ask, (b) the server picks
 // the columns, (c) every failure answers an empty list, (d) one log line with no content of the file, (e) a confirmed
 // suggestion is learned by the import template and the next file of that shape makes no call, (f) the guard on the
-// real company layer. Each block carries its positive control.
+// real company layer, (h) a sheet without its header row makes no call. Each block carries its positive control.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -15,8 +15,14 @@ import { LLMRefusedError } from "@/ai/llm";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { sampleCatalog } from "@/modules/catalog";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
-import { NO_CHOICES, targetOf, type Choices, type Suggestion } from "@/modules/imports";
-import { defaultAskDeps, type AskDeps, type AskLog } from "@/modules/imports/suggest";
+import {
+  matchColumns,
+  NO_CHOICES,
+  targetOf,
+  type Choices,
+  type Suggestion,
+} from "@/modules/imports";
+import { columnsToAsk, defaultAskDeps, type AskDeps, type AskLog } from "@/modules/imports/suggest";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -24,6 +30,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 
+import { EMPTY_LAYER } from "../../evals/nap-tep-ai/ban-lam";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { tempDir } from "../support/temp-dir";
 
@@ -381,6 +388,26 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     expect((await suggest(room, "LA", body(room))).body.suggestions?.map((s) => s.index)).toEqual([
       4,
     ]);
+  });
+
+  it("(h) a sheet without its header row answers 200 with an empty list and Claude is never called; with it, one call", async () => {
+    const e = await suggestWorld("tieu_de", () => parsed(ANSWER));
+    const rows = [...rowsOf(e.codes), [e.codes[2]!, "[MAU] Toà", "5 tỷ", "Nam", "18000", "Hồ"]];
+    const [first, ...rest] = rows;
+    // Without the header rule this table has columns to ask about: the empty answer is the rule's, not an empty table's.
+    // The person says which column is the unit code, as the screen asks when no header names it.
+    const choices: Choices = {
+      ...BASE,
+      columns: { ...BASE.columns, 0: { target: { standard: "unitCode" } } },
+    };
+    const open = columnsToAsk(matchColumns(first!, EMPTY_LAYER, choices, rest), rest);
+    expect(open.length).toBeGreaterThan(0);
+    const beheaded = await suggest(e, "LA", { headers: first, rows: rest, choices });
+    expect([beheaded.status, beheaded.body]).toEqual([200, { suggestions: [] }]);
+    expect([e.fake.asked, e.logs]).toEqual([[], []]);
+    const whole = await suggest(e, "LA", { headers: HEADERS, rows, choices });
+    expect([whole.status, whole.body.suggestions?.map((s) => s.index)]).toEqual([200, ASKED]);
+    expect(e.fake.asked).toEqual([ASKED]);
   });
 
   it("reads the suggestion file only outside production, and no key means no client", () => {

@@ -1,0 +1,8 @@
+Shophouse ID,Block,Frontage (m),Land Area,GFA,Floors,Rent / month,Sale Price,Handover,Tenant now,Remarks
+SH-A01,A,5.5,110,380,4,"3,500 USD","1.9 M USD",Shell,Café Sao,"corner, 2 frontages"
+SH-A02,A,5.5,110,380,4,"3,200 USD","1.75 M USD",Shell,vacant,
+SH-A03,A,5.5,110,380,4,"3,200 USD",,Fitted,Mẫu Pharmacy,lease to 2027
+SH-A04,A,6,120,415,4,"3,800 USD","2.1 M USD",Shell,vacant,near roundabout
+SH-B01,B,5,100,350,4,"2,800 USD","1.55M USD",Shell,vacant,
+SH-B02,B,5,100,350,4,N/A,"1.5 M USD",Shell,Thử Bakery,sale with tenant
+SH-B07,B,5,100,350,4,"2,600 USD","1.45 M USD",fitted,vacant,"price drop, owner abroad"

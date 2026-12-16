@@ -1,0 +1,9 @@
+Mã nền,Dự án,Giai đoạn,Dãy,Diện tích đất (m2),Số tầng,Hướng,Giá (tỷ),Hợp đồng,Tình trạng,Người phụ trách,Email,Ghi chú
+SH-A05,Phố thương mại Bình Minh,GĐ1,A,90,5,Đông,12.5,Đã ký HĐMB,Còn hàng,Thử,thu@vi-du.test,Mặt đường lớn
+SH-A06,Phố thương mại Bình Minh,GĐ1,A,90,5,Đông,12.8,Đã ký HĐMB,Đã bán,Mẫu,mau@vi-du.test,
+SH-B11,Phố thương mại Bình Minh,GĐ1,B,108,4,Tây,14,Chưa ký,Còn hàng,Thử,thu@vi-du.test,Góc ngã tư
+SH-B12,Phố thương mại Bình Minh,GĐ2,B,108,4,Tây,13.2,Chưa ký,Còn hàng,Mẫu,mau@vi-du.test,"Chiết khấu 5%, thanh toán nhanh"
+SH-C03,Phố thương mại Bình Minh,GĐ2,C,75,5,Nam,,Chưa ký,Chưa mở bán,Thử,,
+SH-C04,Phố thương mại Bình Minh,GĐ2,C,75,5,Nam,,Chưa ký,Chưa mở bán,Thử,,
+SH-D01,Phố thương mại Bình Minh,GĐ2,D,120,6,Bắc,18.5,Đã ký HĐMB,Giữ chỗ,Mẫu,mau@vi-du.test,Thang máy sẵn
+SH-D02,Phố thương mại Bình Minh,GĐ2,D,120,6,Bắc,18.3,Chưa ký,Còn hàng,Mẫu,mau@vi-du.test,
