@@ -88,7 +88,11 @@ const UNREADABLE: [string, Reply, AskLog["outcome"]][] = [
   ["text that is not JSON", { text: `${SECRET} {` }, "invalid"],
   ["JSON of another shape", { text: JSON.stringify({ columns: [{ index: SECRET }] }) }, "invalid"],
   ["no text at all", {}, "invalid"],
-  ["an answer cut by the token limit", { text: GOOD.slice(0, 40), stop: "max_tokens" }, "cut"],
+  [
+    "an answer cut by the token limit",
+    { text: `{"columns":[{"index":3,"reason":"${SECRET}`, stop: "max_tokens" },
+    "cut",
+  ],
   ["a refusal that carries text", { text: SECRET, stop: "refusal" }, "refused"],
 ];
 
@@ -98,6 +102,8 @@ describe("an answer that cannot be read (b11)", () => {
       const { out, lines } = await importOf(() => reply);
       expect(out).toEqual([]);
       expect(lines.map((l) => l.outcome)).toEqual([outcome]);
+      // A reply with text holds the string looked for, or its absence from the line would prove nothing.
+      if (reply.text !== undefined) expect(reply.text).toContain(SECRET);
       expect(JSON.stringify(lines)).not.toContain("0900");
       // The call was paid for, so the line says what it cost; a refusal is counted by the layer around the SDK.
       if (outcome !== "refused")
@@ -129,7 +135,7 @@ describe("the room an answer gets (b11)", () => {
     ]);
   });
 
-  it("a file with 40 open columns gets every guess, where the old fixed room cut them all", async () => {
+  it("the answer for 40 open columns is read whole, where the old fixed room cut it", async () => {
     // 135 tokens a column is the most any file of the paid measures took; the reply is cut when the room is smaller.
     const answer = (n: number) =>
       JSON.stringify({
@@ -139,15 +145,24 @@ describe("the room an answer gets (b11)", () => {
           reason: "Chữ tự do.",
         })),
       });
-    const { sent, lines } = await importOf(
-      ({ max_tokens }) =>
-        max_tokens >= 40 * 135
-          ? { text: answer(40) }
-          : { text: answer(40).slice(0, 900), stop: "max_tokens" },
-      40,
-    );
+    const reply = ({ max_tokens }: { max_tokens: number }): Reply =>
+      max_tokens >= 40 * 135
+        ? { text: answer(40) }
+        : { text: answer(40).slice(0, 900), stop: "max_tokens" };
+    const { out, sent, lines } = await importOf(reply, 40);
     expect(sent.map((b) => b.max_tokens)).toEqual([6000]);
-    expect(lines.map((l) => [l.outcome, l.sent])).toEqual([["ok", 40]]);
+    expect(lines.map((l) => [l.outcome, l.sent, l.kept])).toEqual([["ok", 40, out.length]]);
+    expect(out.length).toBeGreaterThan(0);
+    // The import keeps only what the company's field limit has room for, so the whole answer is counted before it.
+    const asked = Array.from({ length: 40 }, (_, i): AskColumn => ({
+      index: i + 3,
+      header: "Cột lạ",
+      why: "new-field",
+      values: [],
+    }));
+    const { client } = clientOf(reply);
+    const whole = await askFile("a.csv", asked, client, [], () => {});
+    expect(whole?.map((a) => a.index)).toEqual(asked.map((a) => a.index));
   });
 });
 
@@ -169,6 +184,11 @@ describe("the paid run goes on past a file with no answer (b12)", () => {
   it("a busy or broken server is no answer either", async () => {
     expect((await run(() => ({ status: 429 }))).said).toEqual(["  no answer: a.csv HTTP 429"]);
     expect((await run(() => ({ status: 500 }))).said).toEqual(["  no answer: a.csv HTTP 500"]);
+  });
+  it("a dropped connection is no answer either, and the next file is still asked", async () => {
+    const down = await run(() => Promise.reject(new Error("network down")));
+    expect(down).toEqual({ answer: null, said: ["  no answer: a.csv connection"] });
+    expect((await run(() => ({ text: GOOD }))).answer).toHaveLength(1);
   });
   it("a wrong key, a wrong request and a leak still stop the run", async () => {
     await expect(run(() => ({ status: 401 }))).rejects.toThrow("401");

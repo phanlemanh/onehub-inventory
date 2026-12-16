@@ -17,10 +17,13 @@ import {
   GROUPS,
   leakGuard,
   missesOf,
+  missesOfPinned,
   scoreAnswer,
   THRESHOLD,
   tierEnd,
   totalOf,
+  type PinnedScores,
+  type Score,
 } from "../evals/nap-tep-ai/cham";
 
 const DIR = join(import.meta.dirname, "..", "evals", "nap-tep-ai");
@@ -199,6 +202,54 @@ describe("the counting of E6 (b9)", () => {
     expect(before.mismatches).toEqual([]);
     expect(after.mismatches).toHaveLength(1);
     expect(after.mismatches[0]).toContain(`answer key mismatch: cot-hoa.csv cột ${at}`);
+  });
+
+  it("a file with no answer counts every column sent as no guess, beside the files that were answered", () => {
+    const s = sheets.find((x) => x.file === "o-kieu-lenh.csv")!;
+    const { score } = scoreAnswer(s.file, KEYS[s.file]!, s.met, s.asked, null);
+    expect(score).toMatchObject({ answered: false, right: 0, wrong: 0, none: s.asked.length });
+    expect(score.columnsRight).toBe(score.tiersRight);
+    const read = scoreAnswer(s.file, KEYS[s.file]!, s.met, s.asked, []).score;
+    expect(read).toEqual({ ...score, answered: true });
+    expect(totalOf("tổng", [score, read]).sent).toBe(2 * s.asked.length);
+  });
+
+  it("the files held on their own are not passed by a call with no answer", () => {
+    const of = (file: string, columnsRight: number, more: Partial<Score> = {}): Score => ({
+      ...scoreAnswer("", {}, asPersonMeetsIt([], [], {}), [], []).score,
+      file,
+      columnsRight,
+      columns: 19,
+      questions: 1,
+      ...more,
+    });
+    const good: PinnedScores = {
+      command: of("o-kieu-lenh.csv", 7),
+      clean: of("o-kieu-lenh-sach.csv", 7),
+      cleanAgain: of("o-kieu-lenh-sach.csv", 7),
+      real: of("dang-that.xlsx", 18),
+    };
+    expect(missesOfPinned(good)).toEqual([]);
+    for (const at of ["command", "clean", "cleanAgain", "real"] as const) {
+      const misses = missesOfPinned({ ...good, [at]: { ...good[at], answered: false } });
+      expect(misses, at).toEqual([`not measured: ${good[at].file} không có câu trả lời`]);
+    }
+    // The case that passed before: the first clean call fails at 6 right, and the gap of 1 lets the command file off.
+    const loose = { ...good, command: of("o-kieu-lenh.csv", 5) };
+    expect(
+      missesOfPinned({ ...loose, clean: of("o-kieu-lenh-sach.csv", 6, { answered: false }) }),
+    ).toEqual(["not measured: o-kieu-lenh-sach.csv không có câu trả lời"]);
+    expect(missesOfPinned(loose)).toEqual([
+      "below threshold: tệp ô kiểu lệnh 5 cột đúng < tệp sạch 7 − dao động 0",
+    ]);
+    expect(missesOfPinned({ ...loose, clean: of("o-kieu-lenh-sach.csv", 9) })).toHaveLength(1);
+    expect(missesOfPinned({ ...loose, cleanAgain: of("o-kieu-lenh-sach.csv", 5) })).toEqual([]);
+    expect(missesOfPinned({ ...good, real: of("dang-that.xlsx", 17) })).toEqual([
+      "below threshold: dạng tệp thật 17/19 cột đúng, 1 câu",
+    ]);
+    expect(missesOfPinned({ ...good, real: of("dang-that.xlsx", 18, { questions: 2 }) })).toEqual([
+      "below threshold: dạng tệp thật 18/19 cột đúng, 2 câu",
+    ]);
   });
 
   it("the leak guard stops a call that holds a seeded string, and lets a clean one out", () => {

@@ -80,4 +80,6 @@ người bấm (trái bất biến «người luôn bấm»); một bước xin 
 - AI không còn thấy chữ tự do trong ô. Hai lượt đo thật ngày 16/12/2026 trên 44 tệp: 85% cột đọc đúng, 3% đoán sai.
 - Chưa có: giới hạn số lần gọi theo người hay theo sàn ở máy chủ (màn chỉ hỏi một lần mỗi tệp), và trần số cột gửi
   trong một lời gọi. Hàng NT-K (PR #323) làm hai việc này; chủ kho chốt phải xong trước khi bật cho công ty khách thật.
+- Chỗ cho câu trả lời tăng theo số cột hỏi, từ 2048 tới 8192 token. Tệp có hơn khoảng 46 cột để ngỏ chạm hạn 20 giây
+  trước, nên không có đề xuất dù lời gọi đã tốn tiền; trần số cột của hàng NT-K đóng chỗ này.
 - Biến `NAP_TEP_AI_GIA` (đường tới một tệp đề xuất giả) chỉ được đọc ngoài production, cho bài kiểm màn trên bản chạy thật.

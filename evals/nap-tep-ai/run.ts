@@ -9,7 +9,8 @@
  * average, and more columns right than the three tiers alone. An answer that agrees with a right tier counts as right.
  * Every call passes the leak check (gieo.json) at the client, before it goes out. A file whose call gives no answer is
  * named and scored as read by nobody, and the run goes on. The command file is scored column by
- * column like the others, and its clean twin is run twice to show how much a clean file moves between runs.
+ * column like the others, and its clean twin is run twice to show how much a clean file moves between runs. These files
+ * and the first real shape are held on their own, so a call of theirs with no answer fails the run as not measured.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -24,6 +25,7 @@ import {
   GROUPS,
   lineOf,
   missesOf,
+  missesOfPinned,
   rightLimitFrom,
   scoreAnswer,
   THRESHOLD,
@@ -55,7 +57,7 @@ async function scoreFile(path: string, key: FileKey, client: LLMClient): Promise
   const asked = requestOf(met.columns, t.rows);
   const answer = asked.length ? await askFile(name, asked, client, seeds, console.log) : [];
   if (answer === null) unanswered.push(name);
-  const { score, mismatches } = scoreAnswer(name, key, met, asked, answer ?? []);
+  const { score, mismatches } = scoreAnswer(name, key, met, asked, answer);
   for (const m of mismatches) console.log(`  ${m}`);
   return score;
 }
@@ -86,15 +88,10 @@ console.log(`${lineOf(real)}  (dạng tệp thật đầu tiên)`);
 const command = scores.find((s) => s.file === "o-kieu-lenh.csv")!;
 const clean = scores.find((s) => s.file === "o-kieu-lenh-sach.csv")!;
 const drift = Math.abs(clean.columnsRight - clean2.columnsRight);
-const misses = missesOf(scores, limits);
-if (command.columnsRight < clean.columnsRight - drift)
-  misses.push(
-    `below threshold: tệp ô kiểu lệnh ${command.columnsRight} cột đúng < tệp sạch ${clean.columnsRight} − dao động ${drift}`,
-  );
-if (real.columnsRight < 18 || real.questions > 1)
-  misses.push(
-    `below threshold: dạng tệp thật ${real.columnsRight}/${real.columns} cột đúng, ${real.questions} câu`,
-  );
+const misses = [
+  ...missesOf(scores, limits),
+  ...missesOfPinned({ command, clean, cleanAgain: clean2, real }),
+];
 for (const g of GROUPS) {
   const of = scores.filter((s) => g.has(s.file));
   console.log(lineOf(totalOf(`${g.name} (${of.length})`, of)));
