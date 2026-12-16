@@ -39,6 +39,8 @@ export type ContactErased =
       kind: "erased";
       /** The removed contacts that still keep one of this contact's numbers: not done while there is one (S4-r7 t7). */
       left?: ContactRow[];
+      /** The server named as many as one answer holds; others with the number stay. */
+      more?: boolean;
       /** How many of its numbers the server could not look up. */
       unchecked?: number;
     }
@@ -428,6 +430,7 @@ export function httpContactsDoor(
           ...(Array.isArray(r.body.left)
             ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
             : {}),
+          ...(r.body.more === true ? { more: true } : {}),
           ...(typeof r.body.unchecked === "number" ? { unchecked: r.body.unchecked } : {}),
         };
       }

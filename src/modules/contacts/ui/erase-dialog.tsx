@@ -3,7 +3,7 @@
 // the last item of a contact's «…» on the Contacts screen. It says whom, the last three digits, that it cannot be
 // undone and what it does not sweep (Hỏi-2: the call notes), asks the day the request came (today at most, Vietnam's
 // day), and sends one POST of …/erase with the version the grid holds. No full number comes down to it: `phone` is the
-// one the team lead typed in the grid's filter. While a contact with the same number stays, it does not say «done»
+// one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
 // (S4-r7 t7): the grid hears `onMore` and opens the next.
 import { useId, useState } from "react";
 
@@ -19,6 +19,7 @@ import { vnToday } from "../vn-day";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
 import type { ContactsDoor } from "./contacts-door";
+import { firstStep, restOf, unfinishedAfter, type EraseRest, type EraseStep } from "./erase-steps";
 
 /** The label words the dialog reads from the page: EraseContactPersonalData and EraseRequestedOn. */
 export interface EraseWords {
@@ -26,22 +27,12 @@ export interface EraseWords {
   requestedOn: string;
 }
 
-/** What an erase left to do, for the grid: the day to keep, the contacts with the same number, the numbers not read. */
-export interface EraseRest {
-  requestedOn: string;
-  left: readonly ContactRow[];
-  unchecked: number;
-}
-
 export function EraseDialog({
   words: w,
   row,
   door,
   today = vnToday(new Date()),
-  requestedOn = today,
-  phone,
-  sameNumber = 0,
-  pending = false,
+  step = firstStep(row, null),
   onClose,
   onErased,
   onMore,
@@ -51,22 +42,16 @@ export function EraseDialog({
   door: ContactsDoor;
   /** The latest day a request may be dated, YYYY-MM-DD; tests pass a fixed one. */
   today?: string;
-  /** The day the field opens with: the one just sent, when this contact follows another of the same request. */
-  requestedOn?: string;
-  /** The whole number typed to reach a removed contact. */
-  phone?: string;
-  /** This contact follows another with the same number: how many are left, itself among them; 0 for the first. */
-  sameNumber?: number;
-  /** Others wait after this one, or a number of an earlier one was not looked up: erasing this one is not the end. */
-  pending?: boolean;
+  /** Where this contact stands in its request: the day and number it goes with, and who waits after it. */
+  step?: EraseStep;
   onClose: () => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
   /** The contact was erased and something is left to do. */
-  onMore?: (id: string, rest: EraseRest) => void;
+  onMore?: (rest: EraseRest) => void;
 }) {
   const dayId = useId();
-  const [day, setDay] = useState(requestedOn);
+  const [day, setDay] = useState(step.requestedOn ?? today);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
@@ -85,17 +70,14 @@ export function EraseDialog({
     if (busy || !door.erase) return;
     setBusy(true);
     setError(undefined);
-    const result = await (phone === undefined
+    const result = await (step.typed === undefined
       ? door.erase(row.id, version, day)
-      : door.erase(row.id, version, day, phone));
+      : door.erase(row.id, version, day, step.typed));
     setBusy(false);
     if (result.kind === "erased") {
-      const left = result.left ?? [];
-      // The number that led here was looked up with the contact before it, though the server was not told which it is.
-      const known = sameNumber > 0 && phone === undefined ? 1 : 0;
-      const unchecked = Math.max((result.unchecked ?? 0) - known, 0);
-      if (onMore && (pending || left.length > 0 || unchecked > 0)) {
-        onMore(row.id, { requestedOn: day, left, unchecked });
+      const rest = restOf(step, result, day);
+      if (onMore && unfinishedAfter(step, rest)) {
+        onMore(rest);
         return;
       }
       onErased(row.id);
@@ -122,7 +104,7 @@ export function EraseDialog({
     <FormDialog
       title={C.erase.title(w.erase)}
       description={[
-        ...(sameNumber > 0 ? [C.erase.sameNumber(sameNumber)] : []),
+        ...(step.follows ? [C.erase.sameNumber(step.waiting.length + 1, step.more)] : []),
         C.erase.what(row.fullName, maskedPhone(row.phoneTail)),
       ].join(" ")}
       submitLabel={w.erase}

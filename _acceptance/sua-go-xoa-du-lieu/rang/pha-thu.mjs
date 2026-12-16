@@ -24,10 +24,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), and seven of S4 round 7 (t6, t7, and the security review of its fix); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), and nine of S4 round 7 (t6, t7, and the two readings of its fix); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 41;
+export const PAIR_COUNT = 43;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -220,8 +220,8 @@ export const PAIRS = [
   {
     ten: "pha-thu-khong-noi-con-ai-cung-so",
     tep: CONTACTS_HTTP,
-    tu: "  if (numbers.length === 0) return [];\n",
-    thanh: "  if (numbers) return [];\n",
+    tu: "  if (numbers.length === 0) return { left, more };\n",
+    thanh: "  if (numbers) return { left, more };\n",
     nhom: "E1",
     ghim: "còn liên hệ cùng số: xoá liên hệ đang mở trả mọi liên hệ đã gỡ",
   },
@@ -239,7 +239,7 @@ export const PAIRS = [
     ten: "pha-thu-loi-giua-chung-van-bao-xong",
     tep: CONTACTS_HTTP,
     tu: "      if (!done.ok)\n        throw new Error(`contacts with the same number: the walk stopped at ${next.id}`);\n",
-    thanh: "      if (!done.ok) return left;\n",
+    thanh: "      if (!done.ok) return { left, more };\n",
     nhom: "E1",
     ghim: "còn liên hệ cùng số: lỗi giữa lúc tra thì không ai bị xoá",
   },
@@ -267,10 +267,28 @@ export const PAIRS = [
   {
     ten: "pha-thu-man-noi-xong-khi-con-nguoi",
     tep: DIALOG,
-    tu: "if (onMore && (pending || left.length > 0 || unchecked > 0)) {",
+    tu: "if (onMore && unfinishedAfter(step, rest)) {",
     thanh: "if (onMore && busy) {",
     nhom: "E1",
     ghim: "an active contact with two removed ones: each is opened in turn",
+  },
+  // E1 (the supervisor's reading of 16/12): the server stops at its limit and does not say that others stay.
+  {
+    ten: "pha-thu-cham-tran-khong-noi",
+    tep: CONTACTS_HTTP,
+    tu: "        more = true;\n",
+    thanh: "",
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: quá trần, đi từ liên hệ đang mở",
+  },
+  // E1 (the same): the server says it, and the screen forgets it at the next erase, which cannot look again.
+  {
+    ten: "pha-thu-man-quen-da-cham-tran",
+    tep: "src/modules/contacts/ui/erase-steps.ts",
+    tu: "step.more || (rest?.more ?? false)",
+    thanh: "(rest?.more ?? false)",
+    nhom: "E1",
+    ghim: "a server that stopped at its limit",
   },
   // E1 (S4-r7 t6): a contact removed while the dialog was open is said to be saved, not removed.
   {

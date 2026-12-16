@@ -10,6 +10,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { sampleCatalog } from "@/modules/catalog";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
+import type { ContactRow } from "@/modules/contacts/contacts";
+import {
+  firstStep,
+  nextStep,
+  restOf,
+  unfinishedAfter,
+  type EraseStep,
+} from "@/modules/contacts/ui/erase-steps";
 import type { ActionName } from "@/modules/identity";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
@@ -1744,18 +1752,75 @@ describe("xoá tên và số", () => {
     }
   });
 
-  it("còn liên hệ cùng số: nhiều hơn một lần trả thì lần xoá sau trả tiếp người chưa kể", async () => {
+  /** What the screen does with a request, through its own rules (erase-steps.ts) and the real server: who is erased, in
+   * turn, with exactly the body the screen sends, until no dialog opens; then what is left, null for «done». */
+  const asTheScreen = async (C: string, first: string, typed?: string) => {
+    const rowOf = (id: string) => ({ id }) as unknown as ContactRow;
+    let step: EraseStep = firstStep(
+      rowOf(first),
+      typed === undefined ? null : { typed, rows: [rowOf(first)] },
+    );
+    for (let erased = 1; ; erased += 1) {
+      const answer = await eraseOk(
+        C,
+        step.row.id,
+        step.typed === undefined ? {} : { phone: step.typed },
+      );
+      const rest = restOf(
+        step,
+        { ...answer, left: (answer.left ?? []).map((c) => rowOf(c.id)) },
+        vnDay(-1),
+      );
+      const next = nextStep(step, rest);
+      if (!next) return { erased, unfinished: unfinishedAfter(step, rest) };
+      step = next;
+    }
+  };
+  const stillThere = async (C: string) =>
+    (
+      await w.db.owner.query<{ n: number }>(
+        "select count(*)::int as n from contacts where company_id = $1 and full_name is not null",
+        [C],
+      )
+    ).rows[0]!.n;
+  const crowd = async (n: number, active: boolean) => {
     const C = await freshCompany();
-    const A = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
-    for (let i = 0; i < 52; i += 1)
+    for (let i = 0; i < n; i += 1)
       await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
-    const first = await eraseOk(C, A);
-    expect(first.left).toHaveLength(50);
-    const told = new Set(idsOf(first));
-    const next = await eraseOk(C, first.left![0]!.id, { phone: "0900000011" });
-    expect(next.left).toHaveLength(50);
-    expect(idsOf(next).filter((id) => !told.has(id))).toHaveLength(1);
-  });
+    const first = await contact(C, "[Tên] Chủ 01", ["0900000011"], active ? {} : { removed: true });
+    return { C, first };
+  };
+
+  // The browser never holds the number of a contact in use: after the first erase it sends none, and nobody looks again.
+  it("còn liên hệ cùng số: quá trần, đi từ liên hệ đang mở: màn xoá hết người được kể rồi vẫn nói còn, và gõ lại số thì xoá nốt được", async () => {
+    const { C, first } = await crowd(52, true);
+    expect(await asTheScreen(C, first)).toEqual({
+      erased: 51,
+      unfinished: { left: 0, more: true, unchecked: 0 },
+    });
+    expect(await stillThere(C), "đối chứng: thật sự còn hai người").toBe(2);
+    const next = await contactsAs("TL", C).lookup(
+      new Request("http://x/api/v1/contacts/lookup", {
+        method: "POST",
+        body: JSON.stringify({ phone: "0900 000 011" }),
+      }),
+    );
+    const found = ((await next.json()) as { removed: { id: string } }).removed.id;
+    expect(await asTheScreen(C, found, "0900 000 011")).toEqual({ erased: 2, unfinished: null });
+    expect(await stillThere(C)).toBe(0);
+  }, 60_000);
+
+  it("còn liên hệ cùng số: đúng bằng trần thì hết là hết; quá trần mà có số đã gõ thì máy kể tiếp tới người cuối", async () => {
+    const even = await crowd(50, true);
+    expect(await asTheScreen(even.C, even.first)).toEqual({ erased: 51, unfinished: null });
+    expect(await stillThere(even.C)).toBe(0);
+    const typed = await crowd(52, false);
+    expect(await asTheScreen(typed.C, typed.first, "0900000011")).toEqual({
+      erased: 53,
+      unfinished: null,
+    });
+    expect(await stillThere(typed.C)).toBe(0);
+  }, 120_000);
 
   it("còn liên hệ cùng số: số đã gõ không vào nhật ký, bảng hay câu trả lời nào; người không có quyền xoá không biết thêm gì nhờ nó", async () => {
     const C = await freshCompany();

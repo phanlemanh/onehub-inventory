@@ -295,7 +295,7 @@ async function heldRow(client: DbClient, id: string): Promise<Held | undefined> 
   )[0];
 }
 
-/** One answer names at most this many; the erase of any of them looks again, so the rest come with the next answers. */
+/** One answer names at most this many, and says when others stay (`more`): the screen then never says it is done. */
 const SAME_NUMBER_MAX = 50;
 
 /**
@@ -318,14 +318,19 @@ async function sameNumberLeft(
   me: string,
   numbers: readonly string[],
   requestedOn: string,
-): Promise<ContactListItem[]> {
-  if (numbers.length === 0) return [];
+): Promise<{ left: ContactListItem[]; more: boolean }> {
   const left: ContactListItem[] = [];
+  let more = false;
+  if (numbers.length === 0) return { left, more };
   await client.query("savepoint same_number");
   for (const digits of numbers)
-    while (left.length < SAME_NUMBER_MAX) {
+    while (!more) {
       const next = await removedFor(client, me, digits);
       if (!next) break;
+      if (left.length === SAME_NUMBER_MAX) {
+        more = true;
+        break;
+      }
       left.push(next);
       const done = await eraseContact(client, { id: next.id, version: next.version, requestedOn });
       // Thrown, so the whole transaction goes back, the erase that was asked for with it: never half done, never «done».
@@ -333,7 +338,7 @@ async function sameNumberLeft(
         throw new Error(`contacts with the same number: the walk stopped at ${next.id}`);
     }
   await client.query("rollback to savepoint same_number");
-  return left;
+  return { left, more };
 }
 
 /** One active contact as the viewer reads it, or none. */
@@ -726,9 +731,14 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           const numbers = [...new Set(typed?.ok ? [...own, typed.digits] : own)];
           const done = await eraseContact(client, { id, version, requestedOn });
           if (done.ok) {
-            const left = await sameNumberLeft(client, door.ctx.userId, numbers, requestedOn);
+            const { left, more } = await sameNumberLeft(
+              client,
+              door.ctx.userId,
+              numbers,
+              requestedOn,
+            );
             const unchecked = Math.max((held?.phone_count ?? 0) - numbers.length, 0);
-            return { done, left, unchecked };
+            return { done, left, more, unchecked };
           }
           if (done.code !== "conflict") return { done };
           // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does. A contact
@@ -743,10 +753,11 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           return { done, extra: { by, latest, ...(gone ? { gone } : {}) } };
         });
         if (!result.done.ok) return error(result.done.code, result.extra);
-        const { left = [], unchecked = 0 } = result;
+        const { left = [], more = false, unchecked = 0 } = result;
         return Response.json({
           version: result.done.version,
           ...(left.length > 0 ? { left } : {}),
+          ...(more ? { more } : {}),
           ...(unchecked > 0 ? { unchecked } : {}),
         });
       }),

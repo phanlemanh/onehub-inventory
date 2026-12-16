@@ -583,7 +583,11 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
-    await waitFor(() => expect(said()).toEqual([CONTACTS_COPY.erase.leftBehind(2)]));
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 2, more: false, unchecked: 0 }),
+      ]),
+    );
     expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
     expect(await itemsOf("[Tên] old-2")).toEqual([WORDS.erase]);
   });
@@ -602,6 +606,44 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(erases(sent).map((s) => s.body.phone)).toEqual([NUMBER, NUMBER]);
   });
 
+  // The supervisor's reading of 16/12: the browser never holds the number of a contact in use, so the erases after the
+  // first cannot look again, and a server that stopped at its limit must be believed to the end.
+  it("a server that stopped at its limit: the last one named is erased and the screen still does not say «done»", async () => {
+    const b = item("old-1");
+    const sent = world([item("a")], [b], {
+      a: () => [200, { version: 2, left: [b], more: true }],
+      "old-1": () => [200, { version: 2, unchecked: 1 }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await waitFor(() => expect(said()).toHaveLength(1));
+    expect(said()[0]).toContain("Vẫn còn liên hệ đã gỡ mang cùng số.");
+    expect(said()).not.toContain(DONE);
+    expect(erases(sent).map((s) => s.body.phone)).toEqual([undefined, undefined]);
+  });
+
+  it("a server that stopped at its limit: stopping halfway, or a colleague erasing the last one, still says so", async () => {
+    const b = item("old-1");
+    world([item("a")], [b], {
+      a: () => [200, { version: 2, left: [b], more: true, unchecked: 2 }],
+      "old-1": () => [409, { error: "erased" }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", "Thôi");
+    await waitFor(() => expect(said()).toHaveLength(1));
+    // Both things left are said: the contacts with the number, and the numbers nobody looked up.
+    expect(said()[0]).toContain("Còn hơn 1 liên hệ đã gỡ mang cùng số, chưa xoá.");
+    expect(said()[0]).toContain("Còn 2 số khác của người này chưa tra.");
+    await choose("[Tên] old-1");
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await waitFor(() => expect(said()).toHaveLength(2));
+    expect(said()[1]).toContain(CONTACTS_COPY.erase.already(WORDS.erase!));
+    expect(said()[1]).toContain("Vẫn còn liên hệ đã gỡ mang cùng số.");
+    expect(said()).not.toContain(DONE);
+  });
+
   it("numbers nobody could look up are said, in place of «done»", async () => {
     const b = item("old-1", { phoneCount: 3 });
     world([item("khac", { phoneTail: "022" })], [b], {
@@ -610,7 +652,11 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await typeNumber();
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
-    await waitFor(() => expect(said()).toEqual([CONTACTS_COPY.erase.unchecked(2)]));
+    await waitFor(() =>
+      expect(said()).toEqual([
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+      ]),
+    );
   });
 
   // S4-r7 t6: removed by a colleague while the dialog was open.

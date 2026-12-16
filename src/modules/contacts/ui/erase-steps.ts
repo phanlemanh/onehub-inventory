@@ -1,14 +1,23 @@
 // Row 18b, S4-r7 t7 (0056 L2): one request to erase a person may need more than one contact erased, because removed
 // contacts may keep the number of a contact in use or of each other. These are the steps between them, without a screen:
-// which contact is open, which wait, and what stays on the grid when the team lead stops.
+// which contact is open, which wait, when the request is done, and what stays on the grid when the team lead stops.
 import type { ContactRow } from "../contacts";
 
-import type { EraseRest } from "./erase-dialog";
+/** What an erase left to do: the day to keep, the contacts with the same number, what the server did not look up. */
+export interface EraseRest {
+  requestedOn: string;
+  left: readonly ContactRow[];
+  unchecked: number;
+  /** The server stopped naming contacts at its limit: others with the number stay, in no answer yet. */
+  more: boolean;
+}
 
 /** The removed contacts drawn apart on the grid; `typed` is the number in the filter that found them, if one did. */
 export interface RemovedRows {
   typed?: string;
   rows: readonly ContactRow[];
+  /** Others with the number stay beside them, which no answer named. */
+  more?: boolean;
 }
 
 /** The contact whose dialog is open, and the rest of its request. */
@@ -24,6 +33,15 @@ export interface EraseStep {
   requestedOn?: string;
   /** Numbers of the contacts already erased that nobody could look up. */
   unchecked: number;
+  /** An answer before this one stopped at the server's limit. */
+  more: boolean;
+}
+
+/** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
+export interface Unfinished {
+  left: number;
+  more: boolean;
+  unchecked: number;
 }
 
 /** The team lead picked «erase» on `row`: a removed one brings the others drawn with it, which keep the same number. */
@@ -35,6 +53,23 @@ export function firstStep(row: ContactRow, removed: RemovedRows | null): EraseSt
     follows: false,
     ...(apart && removed!.typed !== undefined ? { typed: removed!.typed } : {}),
     unchecked: 0,
+    more: apart && (removed!.more ?? false),
+  };
+}
+
+/** The server's answer to the erase of `step.row`, read as what it leaves to do. */
+export function restOf(
+  step: Pick<EraseStep, "follows" | "typed">,
+  answer: { left?: readonly ContactRow[]; unchecked?: number; more?: boolean },
+  requestedOn: string,
+): EraseRest {
+  // The number that led here was looked up with the contact before it, though the server was not told which it is.
+  const known = step.follows && step.typed === undefined ? 1 : 0;
+  return {
+    requestedOn,
+    left: answer.left ?? [],
+    unchecked: Math.max((answer.unchecked ?? 0) - known, 0),
+    more: answer.more ?? false,
   };
 }
 
@@ -51,9 +86,32 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
     row,
     waiting,
     follows: true,
-    unchecked: step.unchecked + (rest?.unchecked ?? 0),
+    ...sumOf(step, rest),
     ...(rest ? { requestedOn: rest.requestedOn } : {}),
   };
+}
+
+/** What no dialog will open any more once `step.row` left; null when the request is done. */
+export function unfinishedAfter(step: EraseStep, rest?: EraseRest): Unfinished | null {
+  const left = nextStep(step, rest);
+  const sum = { left: left ? left.waiting.length + 1 : 0, ...sumOf(step, rest) };
+  return sum.left > 0 || sum.more || sum.unchecked > 0 ? sum : null;
+}
+
+/**
+ * With a typed number each answer looks that number up anew, so the last one says whether others stay. Without one the
+ * later answers cannot look, so a limit reached once stays true to the end.
+ */
+function sumOf(step: EraseStep, rest?: EraseRest): { unchecked: number; more: boolean } {
+  return {
+    unchecked: step.unchecked + (rest?.unchecked ?? 0),
+    more: rest && step.typed !== undefined ? rest.more : step.more || (rest?.more ?? false),
+  };
+}
+
+/** What the team lead left when they closed `step` without erasing: its contact and those waiting. */
+export function leftAt(step: EraseStep): Unfinished {
+  return { left: step.waiting.length + 1, more: step.more, unchecked: step.unchecked };
 }
 
 /** What the grid draws apart while `step` is open or once it is left: the contact itself and those waiting. */
@@ -61,5 +119,6 @@ export function removedAt(step: EraseStep): RemovedRows {
   return {
     rows: [step.row, ...step.waiting],
     ...(step.typed !== undefined ? { typed: step.typed } : {}),
+    ...(step.more ? { more: true } : {}),
   };
 }

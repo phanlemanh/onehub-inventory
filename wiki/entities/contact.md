@@ -33,7 +33,8 @@ sàn, không hoàn tác). Dòng liên hệ còn, tên và số thành rỗng, k�
 trỏ dòng ấy vẫn đúng, màn hiện «Xoá theo yêu cầu» thay tên. Dòng đã xoá không sửa, gộp hay xoá lại được; chuỗi gộp trỏ về
 nó cũng mất tên và số. Liên hệ đã gỡ không còn trên lưới: Trưởng nhóm gõ số đủ vào ô lọc số thì thấy nó, dòng mờ, chỉ có
 mục xoá (Hỏi-12). Số chỉ là duy nhất giữa các liên hệ đang dùng, nên xoá một người có thể còn liên hệ đã gỡ mang cùng số:
-lệnh xoá trả lại từng người ấy, màn mở lần lượt để xoá nốt và chỉ báo xong khi không còn ai. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
+lệnh xoá trả lại tối đa 50 người ấy mỗi lần, màn mở lần lượt để xoá nốt và chỉ báo xong khi không còn ai; quá 50 người mà
+trình duyệt không biết số thì màn nói vẫn còn và bảo gõ lại số. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
 
 ## Where in the code
 

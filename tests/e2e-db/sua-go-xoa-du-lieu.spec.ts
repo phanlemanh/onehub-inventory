@@ -25,6 +25,7 @@ import { label } from "../../src/modules/company-config";
 import { CONTACTS_COPY } from "../../src/modules/contacts/ui/contacts-copy";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
+import { carriesNumber as carries } from "../carries-number";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
@@ -280,14 +281,6 @@ async function openRecord(page: Page, listing: string): Promise<void> {
 function vnDay(days: number): string {
   return new Date(Date.now() + 7 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
-
-/**
- * Whether a text carries a number, compared on its last nine digits: «0900 000 011», «+84 900 000 011», «0900.000.011»
- * and «(0900) 000-011» read alike. Digits join across what people write inside one number, never across two values: a
- * price ending in 900000 beside an id starting 012 once read as 0900 000 012.
- */
-const carries = (text: string, number: string) =>
-  new RegExp(number.slice(-9).split("").join("[\\s\\u00a0.()-]*")).test(text);
 
 /** Every request the page sends to /api/v1/contacts, with its body, and every answer's body. */
 function contactTraffic(page: Page): {
@@ -713,7 +706,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await eraseNamed(page, L2.name, 0);
     await expect(eraseBox(page)).toContainText("[Tên] Chủ 03 cũ");
     await eraseBox(page).getByRole("button", { name: SAID.cancel }).click();
-    await expect(notice(page, CONTACTS_COPY.erase.leftBehind(2))).toBeVisible();
+    await expect(
+      notice(page, CONTACTS_COPY.erase.unfinished({ left: 2, more: false, unchecked: 0 })),
+    ).toBeVisible();
     await expect(notice(page, SAID.erased)).toHaveCount(0);
     await expect(row(page, old)).toHaveCount(1);
     await expect(row(page, oldest)).toHaveCount(1);
@@ -765,7 +760,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }).click();
       await expect(eraseBox(page)).toBeHidden();
       // A removed contact's numbers are not readable, so the screen says one was not looked up, and not «done».
-      await expect(notice(page, CONTACTS_COPY.erase.unchecked(1))).toBeVisible();
+      await expect(
+        notice(
+          page,
+          `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 1 })}`,
+        ),
+      ).toBeVisible();
       await expect(notice(page, SAID.erased)).toHaveCount(0);
       expect(carries(await contactsText(w.company), "0900000017")).toBe(false);
     } finally {

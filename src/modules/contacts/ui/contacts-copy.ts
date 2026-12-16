@@ -2,6 +2,8 @@
 // (design/language.md). Names of things come from the label table; the sentences around them live here.
 import { LABELS } from "@/generated/labels";
 
+import type { Unfinished } from "./erase-steps";
+
 const contact = LABELS.Contact.pref.toLocaleLowerCase("vi");
 const company = LABELS.Company.pref.toLocaleLowerCase("vi");
 
@@ -45,15 +47,32 @@ export const CONTACTS_COPY = {
     title: (verb: string) => `${verb} theo yêu cầu?`,
     what: (name: string, tail: string) =>
       `Tên và mọi số ghi ở ${contact} ${name} (${tail}) bị xoá; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
-    /** S4-r7 t7: the next removed contact with the same number, opened in turn; `n` counts it and those after it. */
-    sameNumber: (n: number) =>
-      `Còn ${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
-    /** The same, when the team lead stops before the last one. */
-    leftBehind: (n: number) =>
-      `Còn ${n} ${contact} đã gỡ mang cùng số, chưa xoá. Gõ số ấy vào ô lọc ${LABELS.ContactPhones.pref} để thấy lại.`,
-    /** Erased, with `n` other numbers the server could not look up: a removed contact's numbers are never read. */
-    unchecked: (n: number) =>
-      `Đã xoá ${contact} này, nhưng còn ${n} số khác của người này chưa tra. Gõ từng số vào ô lọc ${LABELS.ContactPhones.pref} để chắc không còn ${contact} cũ.`,
+    /**
+     * S4-r7 t7: the next removed contact with the same number, opened in turn; `n` counts it and those after it, `more`
+     * says that others stay beside them which the server did not name.
+     */
+    sameNumber: (n: number, more = false) =>
+      `Còn ${more ? "hơn " : ""}${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
+    /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
+    thisOne: `Đã xoá ${contact} này.`,
+    /**
+     * What is left of the request when no dialog is open any more: contacts with the same number, and numbers the server
+     * could not look up, because a removed contact's numbers are never read.
+     */
+    unfinished: ({ left, more, unchecked }: Unfinished) => {
+      const filter = `ô lọc ${LABELS.ContactPhones.pref}`;
+      const others =
+        left > 0
+          ? `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số, chưa xoá.`
+          : more
+            ? `Vẫn còn ${contact} đã gỡ mang cùng số.`
+            : null;
+      const numbers = unchecked > 0 ? `Còn ${unchecked} số khác của người này chưa tra.` : null;
+      return [
+        ...(others ? [others, `Gõ số ấy vào ${filter} để xoá nốt.`] : []),
+        ...(numbers ? [numbers, `Gõ từng số vào ${filter} để kiểm.`] : []),
+      ].join(" ");
+    },
     /** S4-r7 t6: a colleague took the contact off the list while the dialog was open. */
     gone: {
       removed: (who: string) =>

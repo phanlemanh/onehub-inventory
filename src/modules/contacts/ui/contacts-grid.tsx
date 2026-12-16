@@ -87,7 +87,15 @@ import { SAMPLE_ID_PREFIX, buildSampleContacts } from "../sample";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
 import { EraseDialog } from "./erase-dialog";
-import { firstStep, nextStep, removedAt, type EraseStep, type RemovedRows } from "./erase-steps";
+import {
+  firstStep,
+  leftAt,
+  nextStep,
+  removedAt,
+  unfinishedAfter,
+  type EraseStep,
+  type RemovedRows,
+} from "./erase-steps";
 import {
   hearingErased,
   httpContactsDoor,
@@ -1391,25 +1399,33 @@ export function ContactsGrid({
           key={erasing.row.id}
           words={eraseWords}
           row={erasing.row}
-          door={door}
-          {...(erasing.requestedOn ? { requestedOn: erasing.requestedOn } : {})}
-          {...(erasing.typed !== undefined ? { phone: erasing.typed } : {})}
-          sameNumber={erasing.follows ? erasing.waiting.length + 1 : 0}
-          pending={erasing.waiting.length > 0 || erasing.unchecked > 0}
-          onMore={(_id, rest) => {
-            const next = nextStep(erasing, rest);
+          // The same, from the dialog itself: the line also says what its request leaves, which only this step knows.
+          door={hearingErased(lent, () => {
+            const next = nextStep(erasing);
+            const unfinished = next ? null : unfinishedAfter(erasing);
             setErasing(next);
             setRemovedMatch(next ? removedAt(next) : null);
             refresh();
-            if (!next)
-              notifyResult({ message: C.erase.unchecked(erasing.unchecked + rest.unchecked) });
+            const already = C.erase.already(w.erase);
+            notifyResult({
+              message: unfinished ? `${already} ${C.erase.unfinished(unfinished)}` : already,
+            });
+          })}
+          step={erasing}
+          onMore={(rest) => {
+            const next = nextStep(erasing, rest);
+            const unfinished = unfinishedAfter(erasing, rest);
+            setErasing(next);
+            setRemovedMatch(next ? removedAt(next) : null);
+            refresh();
+            if (!next && unfinished)
+              notifyResult({ message: `${C.erase.thisOne} ${C.erase.unfinished(unfinished)}` });
           }}
           onClose={() => {
             setErasing(null);
             if (erasing.follows) {
-              const left = removedAt(erasing);
-              setRemovedMatch(left);
-              notifyResult({ message: C.erase.leftBehind(left.rows.length) });
+              setRemovedMatch(removedAt(erasing));
+              notifyResult({ message: C.erase.unfinished(leftAt(erasing)) });
             }
             // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
             refresh();
