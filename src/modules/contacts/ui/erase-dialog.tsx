@@ -96,7 +96,7 @@ export function EraseDialog({
       } else if (saved) {
         setSeen(saved);
         setError(C.erase.changed(by));
-      } else setError(C.conflict.why(by));
+      } else setError(C.erase.unread(by));
     } else if (result.why === "offline") setError(C.erase.offline);
     else if (result.why === "expired") setError(C.erase.expired);
     else if (result.why === "erased") setError(C.erase.already(w.erase));

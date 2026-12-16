@@ -313,10 +313,10 @@ export const PAIRS = [
   {
     ten: "pha-thu-xoa-ban-chua-thay",
     tep: DIALOG,
-    tu: "      } else setError(C.conflict.why(by));\n",
+    tu: "      } else setError(C.erase.unread(by));\n",
     thanh:
       "      } else {\n        if (typeof latest === \"number\") setSeen({ ...seen, version: latest });\n" +
-      "        setError(C.conflict.why(by));\n      }\n",
+      "        setError(C.erase.unread(by));\n      }\n",
     nhom: "E1",
     ghim: "after a conflict whose save could not be read",
   },

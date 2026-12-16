@@ -76,6 +76,9 @@ export const CONTACTS_COPY = {
     /** S4-r8: the box now shows the record as it was saved meanwhile; what the next press erases is read first. */
     changed: (who: string) =>
       `${who} vừa sửa ${contact} này. Tên và số ở trên là bản mới; kiểm lại rồi bấm lần nữa.`,
+    /** S4-r8: the save meanwhile could not be read; the next press reads it again and erases nothing. */
+    unread: (who: string) =>
+      `${who} vừa sửa ${contact} này. Chưa đọc được bản mới nên chưa xoá gì; bấm «Thử lại» để đọc lại.`,
     /** S4-r7 t6: a colleague took the contact off the list while the dialog was open. */
     gone: {
       removed: (who: string) =>

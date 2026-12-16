@@ -157,7 +157,7 @@ describe("erase dialog (row 18b, AC-1)", () => {
     show(door);
     await screen.findByRole("dialog");
     fireEvent.click(send());
-    await screen.findByText(C.conflict.why("[Tên] Đồng nghiệp 02"));
+    await screen.findByText(C.erase.unread("[Tên] Đồng nghiệp 02"));
   });
 
   it("merged meanwhile: the line sends the team lead to the contact kept", async () => {
@@ -210,7 +210,7 @@ describe("erase dialog (row 18b, AC-1)", () => {
   it("after a conflict whose save could not be read, pressing again sends the version the box shows", async () => {
     const { versions } = await pressTwice(
       { kind: "refused", why: "conflict", by: BY, latest: 7 },
-      C.conflict.why(BY),
+      C.erase.unread(BY),
     );
     expect(versions).toEqual([ROW.version, ROW.version]);
   });
