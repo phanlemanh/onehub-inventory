@@ -1554,22 +1554,25 @@ test.describe("LC-1 · listings by the record's width", () => {
 });
 
 /**
- * The widest «Lần 3 · đang xem» line CI's Linux can need: on d6a708b56 it fits 382 px of list (414) and is cut at 376.6
- * (1024), CI run 49434451437; the listing in view has since lost 10 px of padding.
+ * The most «Lần 3 · đang xem» can need on CI's Linux without the side padding of its number: on d6a708b56 the line fits
+ * 382 px of list (414) and is cut at 376.6 (1024), CI run 49434451437, and 20 px of it were that padding. The padding is
+ * left out so that the component's own adds to it: put back, the line no longer fits.
  */
-const LINUX_LINE_AT_MOST = 372;
-const LOST_PADDING = 10;
+const LINUX_WORDS_AT_MOST = 362;
 
-/** Widens the line of the listing in view to `to` px, whatever this machine's letters need; returns what it needed. */
-async function widenLine(page: Page, to: number): Promise<number> {
+/** Widens the words of the listing in view to `to` px, its number's own padding apart; returns what they needed. */
+async function widenWords(page: Page, to: number): Promise<number> {
   return suaTrang(
     page,
     ({ scope, to }) => {
-      const li = document.querySelector(`${scope} [aria-current="true"]`)!.closest("li")!;
+      const number = document.querySelector<HTMLElement>(`${scope} [aria-current="true"]`)!;
+      const li = number.closest("li")!;
       const price = li.querySelector<HTMLElement>('[data-slot="listing-price-day"]')!;
       const left = li.firstElementChild!.getBoundingClientRect().width;
       const gap = parseFloat(getComputedStyle(li).columnGap);
-      const need = left + gap + price.getBoundingClientRect().width;
+      const { paddingLeft, paddingRight } = getComputedStyle(number);
+      const padding = parseFloat(paddingLeft) + parseFloat(paddingRight);
+      const need = left + gap + price.getBoundingClientRect().width - padding;
       price.style.paddingLeft = `${Math.max(0, to - need)}px`;
       return need;
     },
@@ -1580,18 +1583,24 @@ async function widenLine(page: Page, to: number): Promise<number> {
 test.describe("LC-2 · room for the letters of CI's Linux", () => {
   const AT_1024 = PLACES.find((p) => p.layout === "floating" && p.width === 1024)!;
 
-  test("LC-2 · the line widened to Linux's 372 px is still one line at 1024", async ({ page }) => {
+  test("LC-2 · words as wide as Linux's still leave one line at 1024", async ({ page }) => {
     await openAt(page, AT_1024);
-    const need = await widenLine(page, LINUX_LINE_AT_MOST);
-    expect(need, "the line needs more than the record leaves it").toBeLessThanOrEqual(
-      LINUX_LINE_AT_MOST,
-    );
+    const need = await widenWords(page, LINUX_WORDS_AT_MOST);
+    expect(need, "the words need more than planned for").toBeLessThanOrEqual(LINUX_WORDS_AT_MOST);
     expect(lineProblems(await readList(page), 1, "floating 1024")).toEqual([]);
   });
 
-  test("LC-2 · red: the 10 px of padding put back no longer fit", async ({ page }) => {
+  test("LC-2 · red: the number's old padding on both sides no longer fits", async ({ page }) => {
     await openAt(page, AT_1024);
-    await widenLine(page, LINUX_LINE_AT_MOST + LOST_PADDING);
+    await suaTrang(
+      page,
+      (scope) => {
+        const number = document.querySelector<HTMLElement>(`${scope} [aria-current="true"]`)!;
+        number.style.paddingRight = getComputedStyle(number).paddingLeft;
+      },
+      LISTINGS,
+    );
+    await widenWords(page, LINUX_WORDS_AT_MOST);
     expect(lineProblems(await readList(page), 1, "floating 1024")).toContain(
       "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1024",
     );
