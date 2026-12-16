@@ -6,8 +6,8 @@ Không đạt: dạng tệp thật đầu tiên 17/19 cột đúng, cần 18. Ri
 
 Vì sao:
 - Cột 2 «mã dãy»: ba tầng đúng (trường riêng), AI đổi thành toà (Unit.buildingName). Đây là cột làm mất điểm.
-  Lặp lại, không phải ngẫu nhiên: ở lần này cả bốn cột tên «dãy» (a-05, a-11, c-04, dang-that) đều ra toà; ở lần đo thứ hai là 9/9
-  lời gọi. Lời mô tả trường gửi cho AI (field-meanings.ts) ghi «toà, dãy hay block».
+  Lặp lại, không phải ngẫu nhiên: ở lần này cả ba cột «dãy» mà đáp án chỉ nhận trường riêng (a-11, c-04, dang-that) đều ra toà; cột thứ tư
+  (a-05) nhận cả hai cách nên nhật ký không nói AI chọn gì. Ở lần đo thứ hai là 9/9 lời gọi. Lời mô tả trường gửi cho AI (field-meanings.ts) ghi «toà, dãy hay block».
   Lần đo thứ nhất dùng lời dặn chưa có chữ ấy: hai lượt theo luật gửi nay đều giữ «mã dãy» là trường riêng.
   Dạng tệp thật này không nằm trong lần đo thứ hai, nên chỗ hỏng lộ ra ở đây lần đầu.
 - Cột 9 «Tình trạng căn»: AI đọc là trạng thái tin, đáp án là trường riêng. Ba tầng để ngỏ cột này nên vốn đã không tính là đúng;
