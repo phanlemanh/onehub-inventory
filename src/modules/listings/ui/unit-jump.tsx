@@ -17,7 +17,8 @@ import {
 } from "@/components/ui/command";
 
 import { ENTRY_COPY } from "./entry-copy";
-import { searchHref, searchSuggestions, type SearchKind } from "./inventory-rows";
+import { geoHref, placesFound, type GeoNode } from "./geo-tree";
+import { SEARCH_LIMIT, searchHref, searchSuggestions, type SearchKind } from "./inventory-rows";
 
 /** Typing in a field: «/» is a character there, not the search key. */
 function typingIn(target: EventTarget | null): boolean {
@@ -40,11 +41,20 @@ const noSubscribe = () => () => {};
 
 export function UnitJump({
   rows,
+  places,
   words,
 }: {
   rows: readonly GridRow[];
+  /** TRIAL: the places of the left column. With them a place found opens at its own address, so the column lights it. */
+  places?: readonly GeoNode[];
   /** Concept names from the label table. */
-  words: { unit: string; building: string; subdivision: string; inventory: string };
+  words: {
+    unit: string;
+    building: string;
+    complex?: string;
+    subdivision: string;
+    inventory: string;
+  };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -56,12 +66,27 @@ export function UnitJump({
     () => true,
     () => false,
   );
-  const list = useMemo(() => searchSuggestions(rows, text), [rows, text]);
-  const kindWord: Record<SearchKind, string> = {
-    unit: words.unit,
-    building: words.building,
-    subdivision: words.subdivision,
-  };
+  const list = useMemo(() => {
+    const known = searchSuggestions(rows, text).map((s) => ({
+      kind: s.kind,
+      key: `${s.kind}|${s.value}`,
+      word: words[s.kind],
+      name: s.kind === "unit" ? ENTRY_COPY.inBuildings(s.value, s.buildings) : s.value,
+      within: "",
+      href: searchHref(s.kind, s.value),
+    }));
+    if (!places) return known;
+    const units = known.filter((s) => s.kind === "unit");
+    const word = { project: words.subdivision, complex: words.complex, building: words.building };
+    const found = placesFound(places, text).map((p) => ({
+      key: `${p.kind}|${p.key}`,
+      word: word[p.kind],
+      name: p.name,
+      within: p.within,
+      href: geoHref(p.key),
+    }));
+    return [...units, ...found].slice(0, SEARCH_LIMIT);
+  }, [rows, places, text, words]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -77,11 +102,13 @@ export function UnitJump({
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const go = (kind: SearchKind, value: string) => {
-    if (!value.trim()) return;
+  const goTo = (href: string) => {
     setOpen(false);
     setText("");
-    router.push(searchHref(kind, value));
+    router.push(href);
+  };
+  const go = (kind: SearchKind, value: string) => {
+    if (value.trim()) goTo(searchHref(kind, value));
   };
 
   return (
@@ -131,17 +158,14 @@ export function UnitJump({
               {list.length > 0 ? (
                 <CommandGroup>
                   {list.map((s) => (
-                    <CommandItem
-                      key={`${s.kind}|${s.value}`}
-                      value={`${s.kind}|${s.value}`}
-                      onSelect={() => go(s.kind, s.value)}
-                    >
-                      <span className="w-16 shrink-0 text-xs text-muted-foreground">
-                        {kindWord[s.kind]}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">
-                        {s.kind === "unit" ? ENTRY_COPY.inBuildings(s.value, s.buildings) : s.value}
-                      </span>
+                    <CommandItem key={s.key} value={s.key} onSelect={() => goTo(s.href)}>
+                      <span className="w-16 shrink-0 text-xs text-muted-foreground">{s.word}</span>
+                      <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                      {s.within ? (
+                        <span className="max-w-1/2 truncate text-xs text-muted-foreground">
+                          {s.within}
+                        </span>
+                      ) : null}
                     </CommandItem>
                   ))}
                 </CommandGroup>

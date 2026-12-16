@@ -5,6 +5,7 @@ import type { TypedColumn } from "@/components/candidate/column-kind";
 import {
   filterIsEmpty,
   filterRows,
+  foldText,
   type ColumnFilter,
   type ColumnFilters,
   wholeName,
@@ -165,6 +166,36 @@ export function placeKind(tree: readonly GeoNode[], key: string | null): GeoKind
   return key === null ? null : (findNode(tree, key)?.kind ?? null);
 }
 
+/** TRIAL: one place the top-bar search offers, with the places it stands in. */
+export interface PlaceFound {
+  kind: GeoKind;
+  key: string;
+  name: string;
+  /** The project, and the complex, above it; empty for a project. */
+  within: string;
+}
+
+/**
+ * TRIAL: the places whose name holds the typed text, accents and case aside: projects first, then complexes, then
+ * buildings. The top-bar search is the only search of places, so it finds all three levels of the column.
+ */
+export function placesFound(tree: readonly GeoNode[], typed: string): PlaceFound[] {
+  const text = foldText(typed.trim());
+  if (text === "") return [];
+  const order: readonly GeoKind[] = ["project", "complex", "building"];
+  const found = flatten(tree).filter((n) => foldText(n.name).includes(text));
+  return order.flatMap((kind) =>
+    found
+      .filter((n) => n.kind === kind)
+      .map(({ key, name }) => ({
+        kind,
+        key,
+        name,
+        within: key.split(SEP).slice(0, -1).filter(Boolean).join(` ${SEP} `),
+      })),
+  );
+}
+
 /** The inventory address that opens one place. */
 export function geoHref(key: string): string {
   return `/inventory?${new URLSearchParams({ [GEO_PARAM]: key })}`;
@@ -249,16 +280,13 @@ export function geoSections(
   words: { all: string; emptyTitle: string; empty: string },
 ): NavSection[] {
   if (tree.length === 0) return [{ title: words.emptyTitle, items: [], empty: words.empty }];
-  // TRIAL (owner's question of 2026-12-16): the column stops at the complex; buildings are picked in the grid's own
-  // building column, where a project with sixty of them can be searched and several ticked at once.
+  // TRIAL: the three levels stay as signed; each project, and each complex in it, folds (owner's word of 2026-12-16).
   return tree.map((project) => ({
     title: project.name,
     foldable: true,
     items: [
       { href: geoHref(project.key), title: project.name, keepAddress: PLACE_KEEPS },
-      ...project.children
-        .filter((place) => place.kind === "complex")
-        .map((place) => linkOf({ ...place, children: [] })),
+      ...project.children.map(linkOf),
     ],
   }));
 }

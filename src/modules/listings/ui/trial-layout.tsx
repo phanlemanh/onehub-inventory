@@ -336,7 +336,7 @@ export function PhoneScope({
   onPlace: (place: string | null) => void;
   onType: (type: ListingPropertySubType | null) => void;
 }) {
-  const items = [
+  const listed = [
     { value: ALL, label: `${COPY.all} ${label("Listing").toLocaleLowerCase("vi")}` },
     ...tree.flatMap((project) => [
       { value: project.key, label: project.name },
@@ -345,6 +345,11 @@ export function PhoneScope({
         .map((c) => ({ value: c.key, label: `${project.name} › ${c.name}` })),
     ]),
   ];
+  // A building is opened from the menu's column; the list names it only while it is the open place.
+  const items =
+    place === null || listed.some((item) => item.value === place)
+      ? listed
+      : [...listed, { value: place, label: place.split("›").filter(Boolean).join(" › ") }];
   return (
     <div data-slot="phone-scope" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1 [&_button]:h-11! [&_button]:w-full">

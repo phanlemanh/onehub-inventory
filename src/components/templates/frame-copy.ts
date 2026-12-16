@@ -84,11 +84,9 @@ export const FRAME_COPY = {
     expand: "Mở cột thứ hai",
     resize: "Đổi bề rộng cột thứ hai",
     // TRIAL of the inventory layout.
-    searchPlaces: "Tìm dự án, phân khu",
     projects: "Dự án",
     openPlace: (name: string) => `Mở ${name}`,
     closePlace: (name: string) => `Gập ${name}`,
-    noPlace: "Không có dự án hay phân khu nào khớp.",
   },
   appError: {
     title: "Ứng dụng chưa mở được",

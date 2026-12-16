@@ -62,7 +62,7 @@ export interface NavSection {
   empty?: string;
   /**
    * TRIAL (layout of the inventory): the group is one project, drawn as one line that opens to its places; its first
-   * item is the whole project. One project is open at a time, and the column gets a search box over them.
+   * item is the whole project. One project is open at a time, and one complex in it.
    */
   foldable?: boolean;
 }
