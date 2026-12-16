@@ -1,1 +1,1 @@
-driver: playwright test (own webServer on :3636); no network reader. gac-hydration: 0 canh bao; gac-bien-dich: 0 dong bien dich. Run exit 0, 2 passed (360,1440), 2 skipped.
+n-a (driver): Playwright e2e run; gac-hydration 0 warnings, gac-bien-dich 0 lines; no browser network tool used
