@@ -10,6 +10,12 @@ So với lần 1 (586/617 cột, 89%, 9 sai): sai còn 6, nhưng đúng ít hơn
 - Có tệp AI chỉ đề xuất cho đúng một cột: lần này b-06 (1 trong 13 cột) và b-09 (1 trong 11), lần 1 là c-12 (1 trong 11). Mỗi tệp ấy có ở
   lần kia có 10 hay 11 đề xuất, nên đây là dao động giữa các lời gọi, khoảng 1 tới 2 trong 55. Chưa biết vì sao. Hậu quả: tệp ấy về gần mức
   riêng ba tầng, không thêm cột sai; b-09 còn 4 câu hỏi thay vì 1.
+- Vì sao AI không đề xuất từ 32 lên 45 cột (54 tệp, chưa kể dạng tệp thật): ba tệp chỉ có một đề xuất ở một trong hai lần góp +11; tệp có
+  cột dãy góp +3 (luật ở máy chủ bỏ đề xuất Toà, đúng ý); các tệp còn lại -1. Cả dạng tệp thật thì cột dãy góp +4. Nhật ký không ghi AI
+  chọn gì ở a-05, nên phần của tệp ấy là suy từ việc số đề xuất giảm đúng một.
+- Nhóm tiếng Anh hay lẫn từ 194 xuống 185 trên 205 cột: b-06 -5, b-09 -5, b-10 +1.
+- Lời gửi AI khác lần 1 đúng một dòng (lời mô tả tầng). Dao động một đề xuất đã có ở lần 1 (c-12), trước khi sửa dòng ấy; dòng ấy có làm nó
+  hay xảy ra hơn không thì chưa biết.
 - AI làm kém riêng ba tầng ở một tệp: c-03 (9 so với 10 cột, «PHÍ QUẢN LÝ» đọc thành kiểu số).
 
 Tiền: 139055 token vào, 23075 token ra, khoảng 1.02 USD theo cùng giá của lần 1.
