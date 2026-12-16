@@ -4,7 +4,7 @@
 # exactly one spot of the product taken out, and must go red there with its pinned message. The checkout is never edited.
 # E8 and E8-truoc are the red side of AC-8 for a pending apartment, measured by the case E7 and E8 both run: the import
 # matches without asking for a project, and the store as it was before the fix of 2026-12-16.
-# Usage: DB_LANE=<lane> DB_PORT=<port> bash _acceptance/thap-tang-danh-muc-bang-hang/rang/ban-hong.sh [E3|E6|E7|E8|E8-truoc]...
+# Usage: DB_LANE=<lane> DB_PORT=<port> bash _acceptance/thap-tang-danh-muc-bang-hang/rang/ban-hong.sh [E3|E6|E7|E7-khoa|E8|E8-truoc]...
 # Exit 0 when every broken copy is red with its message, 1 when one is not, 2 when it cannot run.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -25,7 +25,7 @@ path.write_text(text.replace(old, new), encoding="utf-8")
 P
 }
 
-[ "$#" -gt 0 ] || set -- E3 E6 E7 E8 E8-truoc
+[ "$#" -gt 0 ] || set -- E3 E6 E7 E7-khoa E8 E8-truoc
 bad=0
 for e in "$@"; do
   copy=$(mktemp -d "${TMPDIR:-/tmp}/ntg-ban-hong.XXXXXX")
@@ -62,6 +62,13 @@ for e in "$@"; do
       pin="pending apartment matched at import"
       chay=E7
       git -C "$root" show fae7078e7:src/modules/company-config/store.ts > src/modules/company-config/store.ts || exit 2
+      ;;
+    E7-khoa)
+      what="câu ghi của lượt khớp so id::text, không dùng khoá chính"
+      pin="match write does not use the primary key"
+      chay=E7
+      break_one src/modules/company-config/store.ts \
+        "where id = \$1::uuid and unit_key is null" "where id::text = \$1 and unit_key is null" || exit 2
       ;;
     *) echo "ban-hong: unknown eval $e" >&2; exit 2 ;;
   esac

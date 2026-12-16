@@ -606,6 +606,7 @@ interface WaitingUnit {
 /**
  * Matches one waiting unit when the catalog resolves its code to exactly one unit, inside its project when it has one.
  * Returns the catalog unit, or null when nothing changed: no unit, several, or a row the row rules do not let change.
+ * The write names the row by its key: comparing id::text reads every pending unit, with the row rules run on each.
  */
 async function matchInCatalog(
   c: DbClient,
@@ -619,7 +620,7 @@ async function matchInCatalog(
   if (!found.source || found.unitKeys.length !== 1) return null;
   const res = await c.query(
     `update company_pending_units set unit_key = $2, matched_at = now()
-      where id::text = $1 and unit_key is null and retired_at is null`,
+      where id = $1::uuid and unit_key is null and retired_at is null`,
     [p.id, found.unitKeys[0]],
   );
   return res.rowCount ? found.unitKeys[0]! : null;

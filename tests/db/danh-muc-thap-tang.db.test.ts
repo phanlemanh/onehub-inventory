@@ -952,6 +952,39 @@ describe("tu khop (E7)", () => {
     expect((await pendingRow(w, waiting[1]!)).unit_key).toBe(short.object_key);
   });
 
+  it("tu khop (b): the write of a match finds its unit by the primary key under the row rules, at an import and at the button", async () => {
+    const { w } = await matchWorld("khoa_chinh");
+    // The plan of the product's own statement, as the API role. A small table would be read whole either way, so that is
+    // switched off; a statement that cannot use the key then reads another index, which is as slow on a large table.
+    const plans: string[] = [];
+    const watched: Parameters<typeof matchPendingUnits>[0] = (fn) =>
+      runAs(
+        w,
+        "LA",
+      )(async (c) => {
+        await c.query("set local enable_seqscan = off");
+        const query = async (text: string, values?: unknown[]) => {
+          if (/^\s*update company_pending_units\b/.test(text))
+            plans.push(
+              JSON.stringify((await c.query(`explain (format json) ${text}`, values)).rows[0]),
+            );
+          return c.query(text, values);
+        };
+        return fn({ query } as never);
+      });
+    const atImport = await pending(w, "LK05-12", { project: "khu-p" });
+    const atButton = await pending(w, "LK05-14", { project: "khu-p" });
+    await lookupManyInCompany(watched, ["LK05-12"]);
+    expect((await pendingRow(w, atImport)).unit_key).not.toBeNull();
+    expect(await matchPendingUnits(watched)).toEqual({ matched: 1, waiting: 0 });
+    expect((await pendingRow(w, atButton)).unit_key).not.toBeNull();
+    expect(plans).toHaveLength(2);
+    for (const plan of plans)
+      expect(plan, "match write does not use the primary key").toContain(
+        '"Index Name":"company_pending_units_pkey"',
+      );
+  });
+
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {
     const { w, growP } = await matchWorld("sau_nap");
     const id = await pending(w, "LK08-02", { project: "khu-p" });
