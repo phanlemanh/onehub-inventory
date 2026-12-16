@@ -1,77 +1,92 @@
-# Review findings: nap-tep-ai-de-xuat (round 9)
+# Review findings: nap-tep-ai-de-xuat (round 10)
 
 ## Trong hợp đồng
 
-Không có finding nào map được vào AC.
+- **A refused call is logged with 0 tokens although it was paid for, against AC-8 and design 2.6** — `src/modules/imports/suggest.ts:217` · low · AC: AC-8
+  AC-8 and design 2.6 say every call writes one log line with its outcome, column counts, tokens in and out, and time. This round made `MeaningInvalidError` carry the tokens, so the `invalid` and `cut` lines now show their cost. The `refused` line still falls into the `{}` branch and logs `inputTokens: 0, outputTokens: 0`. The response does carry `usage`: `checked()` in src/ai/llm.ts:29-33 reads it, then throws an `LLMRefusedError` that drops it. The line therefore states a wrong number instead of an unknown one.  The tests fix this in place. tests/nap-tep-ai-de-xuat.test.ts:763-785 gives the refusal a usage of 120/30 and expects 0/0. tests/nap-tep-ai-tra-loi.test.ts (b11) skips the token check for `refused`, with the comment that a refusal «is counted by the layer around the SDK». That layer is the process-wide `usage` counter in src/ai/llm.ts. Nothing under src/ reads or logs it; only the eval runners print it.  Effect: the `[nap-tep-ai]` log, which the contract names as the measure of usage per file, under-reports cost for every refusal. No user data or screen behaviour is affected. To fix it, let the refusal error carry the two token counts, as `MeaningInvalidError` does.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Comment at the send-out word list cites a guard test file that does not exist**
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): (b12) khai lượt đo E6 đi tiếp qua tệp «không có câu trả lời» nhưng thiếu ca quá giờ, bỏ nhánh «timeout» thì mọi bài vẫn xanh**
+  Người dùng thấy gì: Nếu một lời gọi AI quá giờ trong lượt đo trả tiền, lượt đo có thể dừng giữa chừng và người chạy phải chạy lại. Màn nạp tệp của người dùng không bị ảnh hưởng.
+  Căn cứ: Chỉ ảnh hưởng người chạy đo nội bộ, không mất dữ liệu, chạy lại là xong; hậu quả mới đọc từ mã chứ chưa chạy thử, nên ghi lại như một giới hạn đã biết.
+  file: `tests/nap-tep-ai-tra-loi.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (không ghim thông điệp của ngưỡng thật): (b9) khai ngưỡng «câu còn» đỏ khi đứng riêng nhưng đo với ngưỡng 0 tự đặt, nên ngưỡng đã ký ≤ 1 câu mỗi tệp không bài nào giữ**
+  Người dùng thấy gì: Nếu ai đó nới ngưỡng số câu hỏi còn lại cho mỗi tệp, lượt đo trả tiền vẫn báo đạt mà không bài kiểm tra nào báo lỗi. Hiện giá trị vẫn đúng như đã ký.
+  Căn cứ: Hiện không có sai lệch nào với người dùng; rủi ro chỉ xuất hiện khi có người sửa ngưỡng sau này, và việc ghim thêm rẻ, làm sau được.
+  file: `tests/nap-tep-ai-cach-dem.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Comment at the send-out word list cites a guard test file that does not exist (r9)**
   Người dùng thấy gì: Người sửa danh sách từ được phép rời máy có thể tin rằng có bài kiểm tự động đối chiếu mọi từ với nguồn, trong khi một phần danh sách không được đối chiếu. Người dùng cuối không thấy gì khác.
   Căn cứ: Hậu quả nhẹ và chỉ chạm người bảo trì, không làm mất hay lộ dữ liệu của người dùng; sửa sau rất rẻ.
   file: `src/modules/imports/known-words.ts`
   severity: low
   Đề xuất: known-limits
 
-- **With the real SDK a malformed answer, or a refusal that carries text, throws a plain AnthropicError: the log records «error» instead of «invalid»/«refused», and one such answer aborts the whole paid eval**
+- **With the real SDK a malformed answer, or a refusal that carries text, throws a plain AnthropicError: the log records «error» instead of «invalid»/«refused», and one such answer aborts the whole paid eval (r9 · tệp đã đổi)**
   Người dùng thấy gì: Khi AI trả lời sai khuôn hoặc từ chối kèm chữ, người dùng vẫn đi tiếp bằng câu hỏi của máy như thường. Nhưng nhật ký ghi chung là lỗi, và một lần đo trả tiền có thể dừng giữa chừng vì một câu trả lời hỏng.
   Căn cứ: Người dùng không mất gì và tự đi tiếp được; thiệt hại là tiền đo bị bỏ và nhật ký kém rõ, sửa sau không đắt.
   file: `src/ai/column-meaning.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **The fixed max_tokens of 2048 cuts the answer for a file with more than about 30 open columns, so every guess for that file is lost with no sign of why**
+- **The fixed max_tokens of 2048 cuts the answer for a file with more than about 30 open columns, so every guess for that file is lost with no sign of why (r9 · tệp đã đổi)**
   Người dùng thấy gì: Với tệp có rất nhiều cột chưa rõ nghĩa, máy sẽ không đề xuất cho cột nào, dù đã tốn một lần gọi. Người dùng vẫn ghép tay bằng câu hỏi như hôm nay.
   Căn cứ: Không mất dữ liệu và không sai kết quả, chỉ mất sự hỗ trợ ở đúng loại tệp rộng nhất; người dùng tự làm được nên chấp nhận và ghi lại.
   file: `src/ai/column-meaning.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **NAP_TEP_AI_DUNG can silently switch off the signed 80% threshold of the eval when it is blank or not a plain number**
+- **NAP_TEP_AI_DUNG can silently switch off the signed 80% threshold of the eval when it is blank or not a plain number (r9 · tệp đã đổi)**
   Người dùng thấy gì: Nếu ai đó đặt sai giá trị ngưỡng khi chạy đo, bài đo có thể báo đạt dù tỉ lệ đúng thấp. Người dùng sản phẩm không bị ảnh hưởng trực tiếp.
   Căn cứ: Cần một thao tác sai có chủ ý của người chạy đo, không chạm dữ liệu người dùng; sửa rẻ nhưng hậu quả hẹp.
   file: `evals/nap-tep-ai/run.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm tính một mình): ca «makes no call when the server has no key» của E5 (3) nay không bao giờ tới nhánh thiếu khoá**
+- **Hình dạng 4 (assertion âm tính một mình): ca «makes no call when the server has no key» của E5 (3) nay không bao giờ tới nhánh thiếu khoá (r9 · tệp đã đổi)**
   Người dùng thấy gì: Một bài kiểm tự động khai là kiểm trường hợp máy chủ thiếu khoá nhưng thực ra không tới được trường hợp đó. Người dùng không thấy khác biệt, vì trường hợp này còn được kiểm ở chỗ khác.
   Căn cứ: Không có hậu quả với người dùng; chỉ là bằng chứng kiểm yếu đi một chỗ đã có lớp bảo vệ khác.
   file: `tests/nap-tep-ai-mot-cua.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (đối chứng dương rỗng): rào «seed never reached the rule» của E2 (b) không thể đỏ, vì ô «gấp» luôn cho cột một giá trị**
+- **Hình dạng 4 (đối chứng dương rỗng): rào «seed never reached the rule» của E2 (b) không thể đỏ, vì ô «gấp» luôn cho cột một giá trị (r9 · tệp đã đổi)**
   Người dùng thấy gì: Một bài kiểm chống rò dữ liệu cá nhân có thể không phát hiện được trường hợp mẫu thử không đi qua luật che. Chưa có bằng chứng dữ liệu thật bị lộ.
   Căn cứ: Rủi ro nằm ở chỗ bài kiểm có thể bỏ sót một lỗi che dữ liệu sau này, chưa phải lỗi đang xảy ra; sửa bài kiểm rẻ và làm được sau.
   file: `tests/nap-tep-ai-ro-ri.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (không ghim thông điệp phân biệt): «AI sai hết → below threshold» xanh nhờ ngưỡng đúng, nên việc đếm đề xuất SAI của E6 không bài nào đo**
+- **Hình dạng 4 (không ghim thông điệp phân biệt): «AI sai hết → below threshold» xanh nhờ ngưỡng đúng, nên việc đếm đề xuất SAI của E6 không bài nào đo (r9 · tệp đã đổi)**
   Người dùng thấy gì: Nếu cách đếm đề xuất sai bị hỏng sau này, ngưỡng sai tối đa của lần đo trả tiền có thể không bao giờ báo đỏ. Hiện chưa có lỗi nào gây hại cho người dùng.
   Căn cứ: Chỉ làm yếu một phép đo nội bộ, không ảnh hưởng dữ liệu hay thao tác của người dùng; bổ sung sau rẻ.
   file: `tests/nap-tep-ai-cach-dem.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): (b5) «the names of the test files stay as typed» chạy trên 29 tên chép tay, trong khi bộ tệp nay gửi 227 tên cột**
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): (b5) «the names of the test files stay as typed» chạy trên 29 tên chép tay, trong khi bộ tệp nay gửi 227 tên cột (r9 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm về tên cột gửi cho AI chỉ xét một phần nhỏ các tệp thử, nên vài tên cột bị đổi chữ chưa được ghi nhận. Các thay đổi này làm tên mất chữ chứ không làm lộ thêm dữ liệu.
   Căn cứ: Tên cột bị che nhiều hơn mức cần là hướng an toàn, không lộ dữ liệu; hậu quả nhẹ và mở rộng bài kiểm sau rất rẻ.
   file: `tests/nap-tep-ai-cho-qua.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 3 và 5: (b7) khai «mỗi từ có trong nguồn NÓ KHAI» nhưng chỉ kiểm từ có mặt ở bất kỳ nguồn nào, và bỏ ngoài cả danh sách từ chỉ trường số**
+- **Hình dạng 3 và 5: (b7) khai «mỗi từ có trong nguồn NÓ KHAI» nhưng chỉ kiểm từ có mặt ở bất kỳ nguồn nào, và bỏ ngoài cả danh sách từ chỉ trường số (r9 · tệp đã đổi)**
   Người dùng thấy gì: Nếu ai đó thêm nhầm một từ vào danh sách từ được phép gửi cho AI, không bài kiểm nào bắt được. Hiện chưa có từ nào đang bị thêm nhầm.
   Căn cứ: Rủi ro phụ thuộc vào thay đổi sai trong tương lai và chỉ làm lộ một từ chung chứ không phải dữ liệu người; bổ sung bài kiểm sau là rẻ.
   file: `tests/nap-tep-ai-cho-qua.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (âm tính xanh vì lý do khác): (b6) coi tệp KHÔNG ĐỌC ĐƯỢC là «không chắc, không gọi», nên một trong 39 tệp thiếu tiêu đề không hề chạm luật**
+- **Hình dạng 4 (âm tính xanh vì lý do khác): (b6) coi tệp KHÔNG ĐỌC ĐƯỢC là «không chắc, không gọi», nên một trong 39 tệp thiếu tiêu đề không hề chạm luật (r9 · tệp đã đổi)**
   Người dùng thấy gì: Một trong số tệp thử về trường hợp thiếu dòng tiêu đề được tính là đã qua kiểm nhưng thực ra bị dừng sớm vì tệp không đọc được. Người dùng không thấy khác biệt.
   Căn cứ: Chỉ ảnh hưởng một tệp thử trong bộ kiểm và kết cục đúng như mong đợi; chi phí sửa không đáng so với hậu quả bằng không với người dùng.
   file: `tests/nap-tep-ai-cho-qua.test.ts`
@@ -197,7 +212,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: high
   Đề xuất: known-limits
 
-- **Shape 5 (with shape 3): the test checks that rows keep their place only on the tie row, while the claim and the code change cover every row that waits on a person (r2 · tệp đã đổi)**
+- **Shape 5 (with shape 3): the test checks that rows keep their place only on the tie row, while the claim and the code change cover every row that waits on a person (r2)**
   Người dùng thấy gì: Khi đề xuất của máy về, các dòng phía dưới có thể nhảy chỗ mà bài thử tự động không phát hiện; người chấm phải nhìn bằng mắt.
   Căn cứ: Chỉ là khoảng trống kiểm thử về cảm giác dùng, không mất hay lộ dữ liệu, người dùng không bị hại; ghi nhận giới hạn là đủ.
   file: `tests/e2e-db/nap-tep-ai.spec.ts`
@@ -246,7 +261,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Shape 4: the no-key test asserts only that nothing happened, with no check that this input would cause a call (r1)**
+- **Shape 4: the no-key test asserts only that nothing happened, with no check that this input would cause a call (r1 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra trường hợp thiếu khoá có thể xanh mà không thử đúng nhánh thiếu khoá. Người dùng không bị ảnh hưởng.
   Căn cứ: Nhẹ: chỉ là bài kiểm tra chưa chặt, hành vi thật không sai và không có dữ liệu bị đụng tới.
   file: `tests/nap-tep-ai-mot-cua.test.ts`
