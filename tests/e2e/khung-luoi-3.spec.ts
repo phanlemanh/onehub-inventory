@@ -7,13 +7,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { regionReady } from "./phone-list";
-import { pageReady, suaTrang } from "./sua-trang";
+import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
+import { formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
+import { PRICE_CEILING } from "../../src/modules/listings/edit-rules";
 import { listingsOfUnit } from "../../src/modules/listings/record";
 import {
   SAMPLE_COMPANY,
+  STANDARD_STATUSES,
   buildSampleListings,
   sampleEarlierListings,
 } from "../../src/modules/listings/sample";
@@ -1322,4 +1325,450 @@ test.describe("AC-8 · listings one line", () => {
     ).toBe(true);
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
+});
+
+// ─── Record sua-tin-rao-cat-gia-1024 · the listings follow the record's width, not the screen's ──────────────────────
+
+/** Where the record is opened: whole on a phone, floating beside the grid, or pinned as a column. */
+type Layout = "phone" | "floating" | "pinned";
+const RECORD_LAYOUT: Record<Layout, string> = {
+  phone: "screen",
+  floating: "float",
+  pinned: "pinned",
+};
+interface Place {
+  layout: Layout;
+  width: 320 | 360 | 412 | 414 | 768 | 1024 | 1440;
+  /** The list's own width there, written from the record's width less its padding and border (px, ±1). */
+  inner: number;
+  lines: 1 | 2;
+}
+
+/** From this width of the list itself each listing is one line; below it two even lines. */
+const LIST_ONE_LINE_FROM = 376;
+const PLACES: readonly Place[] = [
+  { layout: "phone", width: 320, inner: 288, lines: 2 },
+  { layout: "phone", width: 360, inner: 328, lines: 2 },
+  { layout: "phone", width: 412, inner: 380, lines: 1 },
+  { layout: "phone", width: 414, inner: 382, lines: 1 },
+  { layout: "floating", width: 768, inner: 287, lines: 2 },
+  { layout: "floating", width: 1024, inner: 376.6, lines: 1 },
+  { layout: "floating", width: 1440, inner: 479, lines: 1 },
+  { layout: "pinned", width: 1024, inner: 288, lines: 2 },
+  { layout: "pinned", width: 1440, inner: 288, lines: 2 },
+];
+const placeName = (p: Place) => `${p.layout} ${p.width}`;
+const NARROW_PIN = 320;
+const PIN_COOKIE_NAME = "ho_so_ghim";
+const LISTINGS = '[data-slot="listings-of-unit"]';
+
+async function openAt(page: Page, place: Place, scheme: Scheme = "light"): Promise<void> {
+  const pinned = place.layout === "pinned";
+  await page.context().clearCookies();
+  await page.context().addCookies([
+    { name: PIN_COOKIE_NAME, value: `${pinned ? 1 : 0}:${NARROW_PIN}`, url: "http://127.0.0.1" },
+    // Under 1200 px the record cannot pin while the App Shell's second column is open.
+    { name: SECOND_COLUMN_COOKIE, value: place.width < 1200 ? "0" : "1", url: "http://127.0.0.1" },
+  ]);
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.setViewportSize({ width: place.width, height: 900 });
+  await page.goto(`/inventory?record=${THREE}`);
+  await rowsDrawn(page);
+  await pageReady(page);
+  await page.locator(`${LISTINGS} li`).nth(2).waitFor();
+  await expect(page.locator("[data-record-layout]")).toHaveAttribute(
+    "data-record-layout",
+    RECORD_LAYOUT[place.layout],
+  );
+}
+
+interface ListingBox {
+  label: string;
+  /** How far the middle of «Lần <n>» stands from the middle of its status: 0 when both are on one line. */
+  labelOff: number;
+  /** Top of the status and of the price and day, and how tall the listing is. */
+  statusTop: number;
+  statusBottom: number;
+  priceTop: number;
+  priceLeft: number;
+  priceRight: number;
+  priceLines: number;
+  height: number;
+  cut: boolean;
+  outside: boolean;
+}
+interface ListingsRead {
+  inner: number;
+  scrolls: boolean;
+  items: ListingBox[];
+}
+
+async function readList(page: Page): Promise<ListingsRead> {
+  return page.evaluate((scope) => {
+    const ul = document.querySelector<HTMLElement>(`${scope} ul`);
+    if (!ul) throw new Error("no list of listings");
+    const list = ul.getBoundingClientRect();
+    let scroller: HTMLElement | null = ul;
+    while (scroller && !/(auto|scroll)/.test(getComputedStyle(scroller).overflowY))
+      scroller = scroller.parentElement;
+    return {
+      inner: list.width,
+      scrolls: scroller !== null && scroller.scrollWidth > scroller.clientWidth,
+      items: [...ul.querySelectorAll<HTMLElement>("li[data-listing-id]")].map((li) => {
+        const price = li.querySelector<HTMLElement>('[data-slot="listing-price-day"]');
+        const status = li.querySelector<HTMLElement>("[data-status]");
+        if (!price || !status) throw new Error("a listing without its status or its price and day");
+        const words = document.createRange();
+        words.selectNodeContents(price);
+        const text = words.getBoundingClientRect();
+        const box = price.getBoundingClientRect();
+        const badge = status.getBoundingClientRect();
+        const name = li.querySelector('[data-slot="listing-in-view"], [data-slot="listing-other"]');
+        if (!name) throw new Error("a listing without its number");
+        const number = name.getBoundingClientRect();
+        const priceTops = [...words.getClientRects()].map((r) => Math.round(r.top / 3));
+        return {
+          label: name.textContent?.trim() ?? "",
+          labelOff: Math.abs((number.top + number.bottom - badge.top - badge.bottom) / 2),
+          statusTop: badge.top,
+          statusBottom: badge.bottom,
+          priceTop: text.top,
+          priceLeft: text.left,
+          priceRight: text.right,
+          priceLines: new Set(priceTops).size,
+          height: li.getBoundingClientRect().height,
+          cut: text.width > box.width + 0.5 || price.scrollWidth > price.clientWidth + 1,
+          outside: text.right > list.right + 0.5 || text.left < list.left - 0.5,
+        };
+      }),
+    };
+  }, LISTINGS);
+}
+
+/** The price and day of a listing not shown whole: holds at any letter width, so it never asks for a line count. */
+function cutProblems(read: ListingsRead, name: string): string[] {
+  const out: string[] = [];
+  if (read.items.length !== 3) return [`${read.items.length} listings at ${name}, wanted 3`];
+  for (const l of read.items) {
+    if (l.cut) out.push(`listing «${l.label}» cuts its price and day at ${name}`);
+    if (l.outside) out.push(`listing «${l.label}» runs out of the record at ${name}`);
+    if (l.priceLines !== 1) out.push(`listing «${l.label}» breaks its price and day at ${name}`);
+  }
+  if (read.scrolls) out.push(`the record scrolls sideways at ${name}`);
+  return out;
+}
+
+function lineProblems(read: ListingsRead, lines: 1 | 2, name: string): string[] {
+  const out = cutProblems(read, name);
+  for (const l of read.items) {
+    const below = l.priceTop >= l.statusBottom - 1;
+    if (l.labelOff > 3) out.push(`listing «${l.label}» stands apart from its status at ${name}`);
+    if (lines === 1 && below) out.push(`listing «${l.label}» wraps to 2 lines at ${name}`);
+    if (lines === 2 && !below) out.push(`listing «${l.label}» is one line at ${name}`);
+  }
+  const heights = read.items.map((l) => Math.round(l.height));
+  if (Math.max(...heights) - Math.min(...heights) > 1)
+    out.push(`listing heights differ at ${name}: ${heights.join(", ")}`);
+  // One line: the three prices end on one edge. Two lines: they start on one.
+  const edges = read.items.map((l) => (lines === 1 ? l.priceRight : l.priceLeft));
+  if (Math.max(...edges) - Math.min(...edges) > 1) out.push(`the prices do not line up at ${name}`);
+  return out;
+}
+
+/** The list as it was before this record: one line whose price and day are cut short. */
+async function oldOneLine(page: Page): Promise<void> {
+  await suaTrang(
+    page,
+    (scope) => {
+      document.querySelectorAll<HTMLElement>(`${scope} li`).forEach((li) => {
+        li.style.flexWrap = "nowrap";
+        (li.firstElementChild as HTMLElement).style.width = "auto";
+        const price = li.querySelector<HTMLElement>('[data-slot="listing-price-day"]')!;
+        Object.assign(price.style, {
+          minWidth: "0",
+          flexShrink: "1",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        });
+      });
+    },
+    LISTINGS,
+  );
+}
+
+test.describe("LC-1 · listings by the record's width", () => {
+  test("LC-1 · one line from 376 px of record, two even lines below, price and day whole", async ({
+    page,
+  }) => {
+    test.setTimeout(400_000);
+    const problems: string[] = [];
+    let measured = 0;
+    for (const place of PLACES)
+      for (const scheme of SCHEMES) {
+        await openAt(page, place, scheme);
+        const read = await readList(page);
+        const name = placeName(place);
+        if (Math.abs(read.inner - place.inner) > 1)
+          problems.push(`the list is ${read.inner} px at ${name}, wanted ${place.inner}`);
+        if (read.inner >= LIST_ONE_LINE_FROM !== (place.lines === 1))
+          problems.push(`the list's width ${read.inner} and its line count disagree at ${name}`);
+        problems.push(...lineProblems(read, place.lines, name));
+        measured += 1;
+      }
+    expect(problems).toEqual([]);
+    assertCount(measured, 18);
+  });
+
+  test("LC-1 · red: one line with a cut price at 768 and pinned, a wrapped line at 1440", async ({
+    page,
+  }) => {
+    const at = (layout: Layout, width: number) =>
+      PLACES.find((p) => p.layout === layout && p.width === width)!;
+    await openAt(page, at("floating", 768));
+    await oldOneLine(page);
+    expect(lineProblems(await readList(page), 2, "floating 768")).toContain(
+      "listing «Lần 3 · đang xem» cuts its price and day at floating 768",
+    );
+    await openAt(page, at("pinned", 1440));
+    await oldOneLine(page);
+    expect(lineProblems(await readList(page), 2, "pinned 1440")).toContain(
+      "listing «Lần 3 · đang xem» is one line at pinned 1440",
+    );
+    await openAt(page, at("floating", 1440));
+    await suaTrang(
+      page,
+      (scope) => {
+        document.querySelectorAll<HTMLElement>(`${scope} li`).forEach((li) => {
+          li.style.flexWrap = "wrap";
+          (li.lastElementChild as HTMLElement).style.minWidth = "100%";
+        });
+      },
+      LISTINGS,
+    );
+    expect(lineProblems(await readList(page), 1, "floating 1440")).toContain(
+      "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1440",
+    );
+    expect(() => assertCount(17, 18)).toThrow("measured 17 of 18 cases");
+  });
+});
+
+/**
+ * The most «Lần 3 · đang xem» can need on CI's Linux without the side padding of its number: on d6a708b56 the line fits
+ * 382 px of list (414) and is cut at 376.6 (1024), CI run 49434451437, and 20 px of it were that padding. The padding is
+ * left out so that the component's own adds to it: put back, the line no longer fits.
+ */
+const LINUX_WORDS_AT_MOST = 362;
+
+/** Widens the words of the listing in view to `to` px, its number's own padding apart; returns what they needed. */
+async function widenWords(page: Page, to: number): Promise<number> {
+  return suaTrang(
+    page,
+    ({ scope, to }) => {
+      const number = document.querySelector<HTMLElement>(`${scope} [aria-current="true"]`)!;
+      const li = number.closest("li")!;
+      const price = li.querySelector<HTMLElement>('[data-slot="listing-price-day"]')!;
+      const left = li.firstElementChild!.getBoundingClientRect().width;
+      const gap = parseFloat(getComputedStyle(li).columnGap);
+      const { paddingLeft, paddingRight } = getComputedStyle(number);
+      const padding = parseFloat(paddingLeft) + parseFloat(paddingRight);
+      const need = left + gap + price.getBoundingClientRect().width - padding;
+      price.style.paddingLeft = `${Math.max(0, to - need)}px`;
+      return need;
+    },
+    { scope: LISTINGS, to },
+  );
+}
+
+test.describe("LC-2 · room for the letters of CI's Linux", () => {
+  const AT_1024 = PLACES.find((p) => p.layout === "floating" && p.width === 1024)!;
+
+  test("LC-2 · words as wide as Linux's still leave one line at 1024", async ({ page }) => {
+    await openAt(page, AT_1024);
+    const need = await widenWords(page, LINUX_WORDS_AT_MOST);
+    expect(need, "the words need more than planned for").toBeLessThanOrEqual(LINUX_WORDS_AT_MOST);
+    expect(lineProblems(await readList(page), 1, "floating 1024")).toEqual([]);
+  });
+
+  test("LC-2 · red: the number's old padding on both sides no longer fits", async ({ page }) => {
+    await openAt(page, AT_1024);
+    await suaTrang(
+      page,
+      (scope) => {
+        const number = document.querySelector<HTMLElement>(`${scope} [aria-current="true"]`)!;
+        number.style.paddingRight = getComputedStyle(number).paddingLeft;
+      },
+      LISTINGS,
+    );
+    await widenWords(page, LINUX_WORDS_AT_MOST);
+    expect(lineProblems(await readList(page), 1, "floating 1024")).toContain(
+      "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1024",
+    );
+  });
+});
+
+test.describe("LC-3 · the listings follow the divider", () => {
+  const PINNED = PLACES.find((p) => p.layout === "pinned" && p.width === 1440)!;
+
+  /**
+   * Drags the divider until the list itself is `inner` px wide. The split rounds the column, so one drag may land a pixel
+   * off: it is dragged again from where it stands, and the width must end within a pixel of `inner` all the same.
+   */
+  async function dragListTo(page: Page, inner: number): Promise<ListingsRead> {
+    let read = await readList(page);
+    for (let drags = 0; drags < 4 && Math.abs(read.inner - inner) >= 1; drags += 1) {
+      const d = await page.getByRole("separator", { name: "Đổi rộng hồ sơ" }).boundingBox();
+      if (!d) throw new Error("no divider");
+      const [x, y] = [d.x + d.width / 2, d.y + d.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + read.inner - inner, y, { steps: 10 });
+      await page.mouse.up();
+      read = await readList(page);
+    }
+    expect(Math.abs(read.inner - inner), `the list is ${read.inner} px`).toBeLessThan(1);
+    return read;
+  }
+
+  test("LC-3 · two lines up to 375 px, one from 377, both ways, without a reload", async ({
+    page,
+  }) => {
+    await openAt(page, PINNED);
+    await page.evaluate(() => Object.assign(window, { lcSamePage: true }));
+    for (const [inner, lines] of [
+      [LIST_ONE_LINE_FROM - 1, 2],
+      [LIST_ONE_LINE_FROM + 1, 1],
+      [480, 1],
+      [LIST_ONE_LINE_FROM - 1, 2],
+      [288, 2],
+    ] as const)
+      expect(lineProblems(await dragListTo(page, inner), lines, `list ${inner}`)).toEqual([]);
+    expect(await page.evaluate(() => "lcSamePage" in window)).toBe(true);
+  });
+
+  test("LC-3 · red: a list that stays one line under 376 px", async ({ page }) => {
+    await openAt(page, PINNED);
+    await dragListTo(page, LIST_ONE_LINE_FROM - 1);
+    await oldOneLine(page);
+    expect(lineProblems(await readList(page), 2, "list 375")).toContain(
+      "listing «Lần 3 · đang xem» is one line at list 375",
+    );
+  });
+});
+
+/** Letters wider than this machine's, and the longest words the list can show. */
+const LETTER_SPACING_PX = [0.25, 0.5, 1, 2] as const;
+const longest = (words: string[]) => words.reduce((a, b) => (b.length > a.length ? b : a));
+const LONGEST_STATUS = longest(
+  STANDARD_STATUSES.flatMap((s) => [statusLabel(s, "sale"), statusLabel(s, "lease")]),
+);
+/** The longest price the price field takes: the top of each way formatMoney writes one («999,9 triệu» is the longest). */
+const LONGEST_PRICE = longest(
+  [PRICE_CEILING, PRICE_CEILING - 10_000_000, 999_900_000, 999_999].map(formatMoney),
+);
+interface Wording {
+  spacing?: number;
+  status?: string;
+  price?: string;
+}
+const WORDINGS: readonly Wording[] = [
+  ...LETTER_SPACING_PX.map((spacing) => ({ spacing })),
+  { status: LONGEST_STATUS },
+  { price: LONGEST_PRICE },
+  { spacing: 2, status: LONGEST_STATUS, price: LONGEST_PRICE },
+];
+
+async function reword(page: Page, wording: Wording): Promise<void> {
+  await suaTrang(
+    page,
+    ({ scope, wording }) => {
+      const ul = document.querySelector<HTMLElement>(`${scope} ul`)!;
+      const { spacing, status, price } = wording;
+      if (status) ul.querySelectorAll("[data-status]").forEach((el) => (el.textContent = status));
+      if (price)
+        ul.querySelectorAll('[data-slot="listing-price-day"]').forEach((el) => {
+          const day = el.textContent?.split(" · ").at(-1) ?? "";
+          el.textContent = `${price} · ${day}`;
+        });
+      // On every box of words: a button or a badge may set its own letter spacing.
+      if (spacing)
+        ul.querySelectorAll<HTMLElement>("*").forEach(
+          (el) => (el.style.letterSpacing = `${spacing}px`),
+        );
+    },
+    { scope: LISTINGS, wording },
+  );
+}
+
+test.describe("LC-4 · price and day are never cut", () => {
+  test("LC-4 · wider letters and the longest words, at every place of the record", async ({
+    page,
+  }) => {
+    test.setTimeout(600_000);
+    const problems: string[] = [];
+    let measured = 0;
+    for (const place of PLACES)
+      for (const wording of WORDINGS) {
+        await openAt(page, place);
+        await reword(page, wording);
+        const name = `${placeName(place)} ${JSON.stringify(wording)}`;
+        problems.push(...cutProblems(await readList(page), name));
+        measured += 1;
+      }
+    expect(problems).toEqual([]);
+    assertCount(measured, 63);
+  });
+
+  test("LC-4 · red: the old cut line at 1024, and pinned at 320 px", async ({ page }) => {
+    await openAt(
+      page,
+      PLACES.find((p) => p.layout === "floating" && p.width === 1024)!,
+    );
+    await reword(page, { spacing: 1 });
+    await oldOneLine(page);
+    expect(cutProblems(await readList(page), "floating 1024")).toContain(
+      "listing «Lần 3 · đang xem» cuts its price and day at floating 1024",
+    );
+    await openAt(
+      page,
+      PLACES.find((p) => p.layout === "pinned" && p.width === 1440)!,
+    );
+    await oldOneLine(page);
+    expect(cutProblems(await readList(page), "pinned 1440")).toContain(
+      "listing «Lần 3 · đang xem» cuts its price and day at pinned 1440",
+    );
+    expect(() => assertCount(62, 63)).toThrow("measured 62 of 63 cases");
+  });
+});
+
+/** Pictures for the person who decides, taken only on request (LC_ANH names the version: truoc or sau). */
+const PICTURES = process.env.LC_ANH;
+const SHOTS: readonly { place: string; scheme: Scheme; wording?: Wording }[] = [
+  { place: "floating 768", scheme: "light" },
+  { place: "floating 1024", scheme: "light" },
+  { place: "floating 1024", scheme: "dark" },
+  { place: "pinned 1440", scheme: "light" },
+  { place: "phone 360", scheme: "light" },
+  { place: "phone 412", scheme: "light" },
+  { place: "phone 414", scheme: "dark" },
+  { place: "floating 1024", scheme: "light", wording: { spacing: 1 } },
+];
+test("LC-anh · pictures of the listings", async ({ page }) => {
+  test.skip(!process.env.LC_ANH, "only on request");
+  test.setTimeout(300_000);
+  let taken = 0;
+  for (const { place, scheme, wording } of SHOTS) {
+    await openAt(
+      page,
+      PLACES.find((p) => placeName(p) === place)!,
+      scheme,
+    );
+    if (wording) await reword(page, wording);
+    const name = `${PICTURES}-${place.replace(" ", "-")}-${scheme}${wording ? "-chu-rong" : ""}`;
+    await chupAnh(page.locator(LISTINGS), {
+      path: `_acceptance/sua-tin-rao-cat-gia-1024/evidence/${name}.png`,
+    });
+    taken += 1;
+  }
+  assertCount(taken, 8);
 });

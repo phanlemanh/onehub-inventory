@@ -1,0 +1,83 @@
+{
+ "feature_plain": "Trong hồ sơ căn, giá và ngày của từng lần chào luôn hiện đủ, dù hồ sơ mở rộng hay hẹp.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ để mỗi lần chào trên một dòng khi hồ sơ đủ rộng (điện thoại 412 và 414, màn 1024 và 1440): giá và ngày hiện đủ, ba giá thẳng mép phải."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ để mỗi lần chào trên hai dòng đều nhau khi hồ sơ hẹp (điện thoại 320 và 360, màn 768, cột ghim hẹp nhất): giá và ngày ở dòng dưới, hiện đủ. Câu luật ở design/behaviors.md đổi theo: mốc 414 px của màn hình thành 376 px của lòng hồ sơ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ đổi cách xếp ngay khi người dùng kéo cột hồ sơ rộng ra hay hẹp lại, không cần tải lại trang."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ giữ nguyên chữ, thứ tự, dấu «đang xem» và cách bấm mở lần chào khác."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG cắt giá và ngày bằng dấu «…» nữa: chữ dài quá thì giá và ngày xuống dòng dưới."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG sửa các phần khác của hồ sơ căn cũng đang xếp theo bề ngang màn hình."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG đổi độ rộng của hồ sơ cạnh bảng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG đổi cách chạy kiểm tra tự động và KHÔNG nới bài kiểm cho dễ đạt."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Cả ba chỗ hồ sơ mở ra: toàn màn trên điện thoại, nổi cạnh bảng, ghim thành cột (AC-1, AC-2, AC-3)."
+  },
+  {
+   "i": 1,
+   "p": "Mọi bề ngang hồ sơ của các khổ màn kho đang kiểm, cột ghim hẹp nhất, và ngay hai bên mốc 376 px (AC-1, AC-2, AC-3)."
+  },
+  {
+   "i": 2,
+   "p": "Chữ rộng hơn bình thường, trạng thái dài nhất, giá dài nhất, và cả ba cùng lúc (AC-4)."
+  },
+  {
+   "i": 3,
+   "p": "Nền sáng và nền tối (AC-1, AC-2)."
+  },
+  {
+   "i": 4,
+   "p": "Máy Linux của CI: có bài giả bề ngang chữ của máy ấy (AC-1), và đo thật trong container Linux trên Mac mini trước khi gộp."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hồ sơ tự chọn mốc đổi cách xếp mà chưa hỏi bạn. Đã đưa thành Hỏi-1, kèm ba vùng bề ngang sẽ đổi."
+  },
+  {
+   "i": 1,
+   "p": "Hồ sơ định để bạn duyệt bằng chữ. Đã thêm ảnh trước và sau, và bài đo ba giá thẳng mép nhau."
+  },
+  {
+   "i": 2,
+   "p": "Không bài nào bảo vệ máy Linux của CI, nơi lỗi đang xảy ra. Đã thêm bài giả bề ngang chữ của máy ấy."
+  },
+  {
+   "i": 3,
+   "p": "Mốc 376 px chưa được đo sát. Đã thêm bài đo ở 375 và 377 px, và điện thoại 412."
+  },
+  {
+   "i": 4,
+   "p": "Chưa thử giá dài, trạng thái dài và chữ rộng cùng lúc. Đã thêm kiểu ghép ấy ở cả chín chỗ mở hồ sơ."
+  }
+ ]
+}

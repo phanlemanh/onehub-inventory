@@ -1,0 +1,38 @@
+The record's tests after the finding fixes, Mac mini, 2026-12-16 07:19 to 07:31. Passed lines of single cases and server output left out.
+
+== E1 on the change
+  12 skipped
+  4 passed (43.1s)
+
+== E3 on the change
+  6 skipped
+  2 passed (31.7s)
+
+== E4 on the change
+  6 skipped
+  2 passed (57.7s)
+
+== E5 on the change
+chay.sh: the old tests are kept
+  6 skipped
+  2 passed (35.5s)
+  27 skipped
+  17 passed (48.9s)
+      Tests  12 passed (12)
+      Tests  7 passed (7)
+
+== E1 with the 10 px of padding put back in the component: must be red
+  ✘  15 [1440] › tests/e2e/khung-luoi-3.spec.ts:1586:3 › LC-2 · room for the letters of CI's Linux › LC-2 · words as wide as Linux's still leave one line at 1024 (882ms)
+    +   "listing «Lần 3 · đang xem» wraps to 2 lines at floating 1024",
+  1 failed
+  12 skipped
+  3 passed (39.8s)
+
+== E5 with the old AC-8 test skipped: must be red
+chay.sh: the old tests are kept
+  7 skipped
+  1 passed (28.1s)
+chay.sh: 1 cases passed, wanted 2
+
+== AC-8 and LC-1 to LC-4 in the Linux container
+  10 passed (1.2m)
