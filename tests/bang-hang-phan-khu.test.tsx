@@ -253,6 +253,21 @@ describe("bang hang phan khu (E5)", () => {
     expect(filterBox(COMPLEX)).toBeTruthy();
     expect(filterBox(BUILDING)).toBeTruthy();
     expect(footer()).toBe("15 dòng");
+    const drawn = (id: string) =>
+      container.querySelector(`tr[data-row-id="${id}"] td[data-col-id="${COMPLEX_FIELD}"]`);
+    expect(drawn("tt-LK05-1")?.textContent?.trim()).toBe(NGOC_TRAI);
+    // An apartment has no complex: its cell is drawn, with no name in it.
+    expect(drawn("ch-1")).not.toBeNull();
+    expect(drawn("ch-1")?.textContent).not.toMatch(/[\p{L}\p{N}]/u);
+  });
+
+  it("both filters hold together: a row text found in two complexes keeps only the rows of the complex typed", async () => {
+    grid();
+    type(filterBox(BUILDING), "LK0");
+    await waitFor(() => expect(footer()).toBe("12 / 15 dòng"));
+    type(filterBox(COMPLEX), "ngọc trai");
+    await waitFor(() => expect(shownIds()).toEqual(NGOC_TRAI_IDS));
+    expect(footer()).toBe("6 / 15 dòng");
   });
 
   it("typing a complex, then a row, keeps that row's units of that complex, counted; the address carries both", async () => {

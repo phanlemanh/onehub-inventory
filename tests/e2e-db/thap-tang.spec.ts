@@ -45,6 +45,7 @@ const COMPLEX_TYPED = "phân khu a";
 const ROW_TYPED = "LK01";
 const COMPLEX_FIELD = "Listing.complexName";
 const BUILDING_FIELD = "Listing.buildingName";
+const PROJECT_FIELD = "Listing.subdivisionName";
 
 // ---- pictures (E11, E12), only with THAP_TANG_ANH=1 -----------------------------------------------------------------
 
@@ -373,6 +374,17 @@ test("list agent assigns a project, then filters the inventory by complex and ro
 
   const complex = label("Complex");
   const building = label("Building");
+  if (isPhone(page)) {
+    // A card shows no project: the project's own filter keeps every listing, the two matched ones with them.
+    const project = label("Subdivision");
+    await filterBy(page, project, PROJECT.name);
+    await closePhoneSheet(page);
+    await expectChips(page, [project]);
+    await expect
+      .poll(() => shownIds(page))
+      .toEqual(sorted([...Object.values(neighbours), ...matched]));
+    await filterBy(page, project, "");
+  }
   await filterBy(page, complex, COMPLEX_TYPED);
   await expect.poll(() => shownIds(page)).toEqual(sorted([...inComplexA, ...matched]));
   await filterBy(page, building, ROW_TYPED);
@@ -386,6 +398,10 @@ test("list agent assigns a project, then filters the inventory by complex and ro
       await expect(row).toContainText(PROJECT.name);
       await expect(row).toContainText(COMPLEX_A);
       await expect(row).toContainText(ROW_TYPED);
+      // Each in its own column: the unit's code holds the row's name too.
+      await expect(cell(page, id, PROJECT_FIELD)).toHaveText(PROJECT.name);
+      await expect(cell(page, id, COMPLEX_FIELD)).toHaveText(COMPLEX_A);
+      await expect(cell(page, id, BUILDING_FIELD)).toHaveText(ROW_TYPED);
     }
   const wanted = [`${COMPLEX_FIELD}:${COMPLEX_TYPED}`, `${BUILDING_FIELD}:${ROW_TYPED}`];
   await expect
@@ -434,17 +450,25 @@ test("list agent assigns a project, then filters the inventory by complex and ro
 test("buyer agent sees the project column but no tick box and no assign press", async ({
   page,
 }, info) => {
-  const world = await makeWorld(info, "khach", ["ListAgent", "BuyerAgent"]);
+  const world = await makeWorld(info, "khach", [
+    "ListAgent",
+    "TeamLead",
+    "CompanyAdmin",
+    "BuyerAgent",
+  ]);
 
-  // The control: the list agent on the same part ticks a row and gets the press.
-  await signInWithCode(page, world.people.ListAgent!.email);
-  await openPending(page);
-  await tick(page, PENDING[0]);
-  await expect(
-    strip(page).getByRole("button", { name: assignWords().assign, exact: true }),
-  ).toBeVisible();
+  // The control: each role that may assign ticks a row on the same part and gets the press.
+  for (const role of ["ListAgent", "TeamLead", "CompanyAdmin"] as const) {
+    await signInWithCode(page, world.people[role]!.email);
+    await openPending(page);
+    await tick(page, PENDING[0]);
+    await expect(
+      strip(page).getByRole("button", { name: assignWords().assign, exact: true }),
+      role,
+    ).toBeVisible();
+    await page.context().clearCookies();
+  }
 
-  await page.context().clearCookies();
   await signInWithCode(page, world.people.BuyerAgent!.email);
   await openPending(page);
   const heads = await region(page).locator("thead th").allInnerTexts();

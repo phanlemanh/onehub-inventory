@@ -439,6 +439,15 @@ async function mauProjects(o: Queryable): Promise<string[]> {
   return (r.rows as { slug: string }[]).map((x) => x.slug);
 }
 
+/** Every catalog project that carries the MAU label, whatever units it has: what must never reach the deploy's path. */
+async function anyMauProject(o: Queryable): Promise<string[]> {
+  const r = await o.query(
+    `select slug from catalog_nodes
+      where node_type = 'project' and (name like '%[MAU]%' or slug like 'mau-%') order by slug`,
+  );
+  return (r.rows as { slug: string }[]).map((x) => x.slug);
+}
+
 const OPTS = { companyName: "[Sàn thử]", email: "dev@example.test", personName: "[Tên] Dev" };
 
 describe("mau (E4)", () => {
@@ -451,8 +460,13 @@ describe("mau (E4)", () => {
     expect(lowRiseSampleFile().startsWith(join(ROOT, await defaultDir()))).toBe(false);
     await loadCatalogDir(d.owner, join(ROOT, await defaultDir()));
     expect(await mauProjects(d.owner), "sample on deploy path").toEqual([]);
+    // The command itself, as the deploy's step runs it, on the same folder.
+    const r = runCommand(d, join(ROOT, await defaultDir()));
+    expect(r.code, r.out).toBe(0);
+    expect(await anyMauProject(d.owner), "sample on deploy path").toEqual([]);
 
     await loadDevSample(d.owner, OPTS);
+    expect(await anyMauProject(d.owner), "no low-rise sample").toContain("mau-thap-tang");
     expect(await mauProjects(d.owner), "no low-rise sample").toEqual(["mau-thap-tang"]);
   });
 
@@ -701,26 +715,7 @@ const HEADERS = ["Mã căn", "Block", "DT"];
  * agent of A, choosing a pending unit for the code. Returns the listing's id.
  */
 async function importPending(w: World, code: string): Promise<string> {
-  const mail = captureSender();
-  const deps: LoginDeps = {
-    pool: w.pool,
-    secret: "test-secret-thap-tang-nhap",
-    sender: mail.sender,
-  };
-  const auth = createAuthHandlers(() => deps);
-  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const email = w.email.LA;
-  await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
-  const otp = [...mail.sent]
-    .reverse()
-    .find((m) => m.email === email)
-    ?.text.match(/\b\d{6}\b/)?.[0];
-  const signed = await auth.verifyCode(
-    req(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
-  );
-  expect(signed.ok).toBe(true);
-  const cookie = (signed.headers.get("set-cookie") ?? "").split(";")[0]!;
-  const imports = createImportsHandlers({ door, withCompany });
+  const { imports, cookie } = await importDoor(w);
   const rows = [[code, "", "80"]];
   const choices = {
     ...NO_CHOICES,
@@ -762,6 +757,70 @@ async function importPending(w: World, code: string): Promise<string> {
   return listingIdOf(id, 0);
 }
 
+/** The import handlers with the list agent of A signed in; one sign-in per world, however many files it imports. */
+const importDoors = new WeakMap<World, ReturnType<typeof openImportDoor>>();
+function importDoor(w: World): ReturnType<typeof openImportDoor> {
+  const open = importDoors.get(w) ?? openImportDoor(w);
+  importDoors.set(w, open);
+  return open;
+}
+async function openImportDoor(w: World) {
+  const mail = captureSender();
+  const deps: LoginDeps = {
+    pool: w.pool,
+    secret: "test-secret-thap-tang-nhap",
+    sender: mail.sender,
+  };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const email = w.email.LA;
+  await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+  const otp = [...mail.sent]
+    .reverse()
+    .find((m) => m.email === email)
+    ?.text.match(/\b\d{6}\b/)?.[0];
+  const signed = await auth.verifyCode(
+    req(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
+  );
+  expect(signed.ok).toBe(true);
+  const cookie = (signed.headers.get("set-cookie") ?? "").split(";")[0]!;
+  return { imports: createImportsHandlers({ door, withCompany }), cookie };
+}
+
+/** The catalog unit an imported listing stands on, null when it stands on none. */
+async function unitOfListing(w: World, listingId: string): Promise<string | null> {
+  const r = await w.db.owner.query<{ unit_key: string }>(
+    "select u.unit_key from listing_units l join catalog_units u on u.upi = l.upi where l.listing_id = $1",
+    [listingId],
+  );
+  return r.rows[0]?.unit_key ?? null;
+}
+
+/** Two rows named `row` in one project, each with a unit `number`: one code, two units. Written as the owner. */
+async function twinUnits(o: Queryable, project: string, row: string, number: string) {
+  for (const n of ["1", "2"]) {
+    const tail = "0".repeat(25) + n;
+    await o.query(
+      `insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+       values ($1, $2, $3, $4)`,
+      [`bld_${tail}`, project, row, `urn:onehub:upi:thu:${project}-${row}-${n}`],
+    );
+    await o.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type, low_rise_type)
+       values ($1, $2, $3, $4, $5, $6, 'Residential', 'Townhouse', 'Attached')`,
+      [
+        `unt_${tail}`,
+        `urn:onehub:upi:thu:${project}-${row}-${n}-${number}`,
+        project,
+        `bld_${tail}`,
+        row,
+        number,
+      ],
+    );
+  }
+}
+
 async function pendingIdOf(w: World, code: string): Promise<string> {
   const r = await w.db.owner.query<{ id: string }>(
     "select id::text from company_pending_units where company_id = $1 and raw_code = $2 and retired_at is null",
@@ -779,11 +838,13 @@ describe("tu khop (E7)", () => {
   it("tu khop (a): assigning the project matches a pending low-rise unit at once, nobody presses «Khớp với danh mục»", async () => {
     const { w } = await matchWorld("luc_gan");
     const id = await pending(w, "LK05-12");
+    const catalog = await catalogState(w.db.owner);
     const r = await assignPendingUnitProject(runAs(w, "LA"), {
       ids: [id],
       subdivisionKey: "khu-p",
     });
     expect(r).toEqual({ assigned: 1, matched: 1, waiting: 0 });
+    expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
     const row = await pendingRow(w, id);
     expect(row.unit_key, "low-rise pending not matched").toBe(
       await unitKeyOf(w.db.owner, "khu-p", "LK05-12"),
@@ -791,7 +852,7 @@ describe("tu khop (E7)", () => {
     expect(row.matched_at).not.toBeNull();
   });
 
-  it("tu khop (b): a later import lookup matches a pending unit whose project was given before the catalog had it; a first import stays pending", async () => {
+  it("tu khop (b): a later import through /api/v1/imports matches a pending unit whose project was given before the catalog had it; a first import stays pending", async () => {
     const { w, growP } = await matchWorld("luc_nhap");
     const id = await pending(w, "LK06-03");
     expect(
@@ -800,9 +861,18 @@ describe("tu khop (E7)", () => {
     await growP({ LK06: [unit("03")] });
     expect((await pendingRow(w, id)).unit_key).toBeNull();
 
-    const found = await lookupManyInCompany(runAs(w, "LA"), ["LK06-03"]);
+    // The whole import: preview, open, the batch. Its listing stands on the catalog unit, not on the pending one.
+    const catalog = await catalogState(w.db.owner);
     const key = await unitKeyOf(w.db.owner, "khu-p", "LK06-03");
-    expect((await pendingRow(w, id)).unit_key, "low-rise pending not matched").toBe(key);
+    const listingId = await importPending(w, "LK06-03");
+    expect(await pendingRow(w, id), "low-rise pending not matched").toMatchObject({
+      unit_key: key,
+      subdivision_key: "khu-p",
+    });
+    expect((await pendingRow(w, id)).matched_at).not.toBeNull();
+    expect(await pendingIdOf(w, "LK06-03"), "a second pending unit").toBe(id);
+    expect(await unitOfListing(w, listingId), "listing not on the catalog unit").toBe(key);
+    const found = await lookupManyInCompany(runAs(w, "LA"), ["LK06-03"]);
     expect(found.get("LK06-03")).toEqual({ source: "pending", pendingId: id, unitKey: key });
 
     // A first import of a low-rise code the catalog has in one project only: a pending unit with no project, unmatched.
@@ -812,6 +882,7 @@ describe("tu khop (E7)", () => {
       unit_key: null,
       subdivision_key: null,
     });
+    expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
   });
 
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {
@@ -821,8 +892,10 @@ describe("tu khop (E7)", () => {
     expect((await pendingRow(w, id)).unit_key).toBeNull();
 
     expect(await growP({ LK08: [unit("02")] })).toEqual({ loaded: 1, kept: 0 });
+    const catalog = await catalogState(w.db.owner);
     const pass = await matchAfterCatalogLoad(w.pool, w.db.owner);
     expect(pass).toEqual({ companies: 1, matched: 1, skipped: [] });
+    expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
     expect((await pendingRow(w, id)).unit_key, "low-rise pending not matched").toBe(
       await unitKeyOf(w.db.owner, "khu-p", "LK08-02"),
     );
@@ -861,13 +934,29 @@ describe("tu khop (E7)", () => {
     const none = await pending(w, "LK05-99", { project: "khu-p" });
     const several = await pending(w, "LK05-12");
     const single = await pending(w, "DL02-07");
+    // One code on two units inside the known project: the product never picks one.
+    await twinUnits(w.db.owner, "khu-p", "LK09", "01");
+    const twins = await pending(w, "LK09-01", { project: "khu-p" });
+    const catalog = await catalogState(w.db.owner);
 
     expect(await matchPendingUnits(runAs(w, "LA"))).toMatchObject({ matched: 0 });
-    await lookupManyInCompany(runAs(w, "LA"), ["LK05-99", "LK05-12", "DL02-07"]);
+    await lookupManyInCompany(runAs(w, "LA"), ["LK05-99", "LK05-12", "DL02-07", "LK09-01"]);
+    // A whole import of each code that has no project: its listing waits on the same pending unit.
+    for (const [code, id] of [
+      ["LK05-12", several],
+      ["DL02-07", single],
+    ] as const) {
+      const listingId = await importPending(w, code);
+      expect(await pendingIdOf(w, code), "a second pending unit").toBe(id);
+      expect(await unitOfListing(w, listingId), "matched without project").toBeNull();
+      expect((await pendingRow(w, id)).unit_key, "matched without project").toBeNull();
+    }
     await growP({});
     await matchAfterCatalogLoad(w.pool, w.db.owner);
+    expect(await catalogState(w.db.owner), "the catalog changed").toEqual(catalog);
     expect((await pendingRow(w, none)).unit_key).toBeNull();
     expect((await pendingRow(w, several)).unit_key).toBeNull();
+    expect((await pendingRow(w, twins)).unit_key, "matched one of two units").toBeNull();
     expect((await pendingRow(w, single)).unit_key, "matched without project").toBeNull();
 
     // Control: the same unit with its project matches at once.
@@ -895,9 +984,12 @@ describe("tu khop (E7)", () => {
     expect(shown.subdivisionName).toBe("[Khu thử] khu-p");
     expect(shown.complexName).toBe("[Phân khu thử] khu-p");
     expect(shown.buildingName).toBe("LK07");
-    expect([...read.current, ...read.earlier].find((l) => l.id === listingId)?.complexName).toBe(
-      "[Phân khu thử] khu-p",
-    );
+    // What the grid draws its row from is the listing itself.
+    expect([...read.current, ...read.earlier].find((l) => l.id === listingId)).toMatchObject({
+      subdivisionName: "[Khu thử] khu-p",
+      complexName: "[Phân khu thử] khu-p",
+      buildingName: "LK07",
+    });
     expect(await catalogState(w.db.owner)).toEqual(catalog);
   });
 
