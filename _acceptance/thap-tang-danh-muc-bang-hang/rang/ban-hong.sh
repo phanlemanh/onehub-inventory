@@ -34,7 +34,7 @@ for e in "$@"; do
     E3)
       what="load-sql.ts không ghi cột low_rise_type"
       pin="low-rise columns empty"
-      break_one src/modules/catalog/load-sql.ts "u.lowRiseType ?? null," "null," || exit 2
+      break_one src/modules/catalog/load-sql.ts "u.lotPosition, u.lowRiseType]" "u.lotPosition, null]" || exit 2
       ;;
     E6)
       what="cửa company-layer không có đường gán dự án"
