@@ -30,7 +30,10 @@ case "${1:-}" in
   E6) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "gan du an" ;;
   E7) vdb tests/db/danh-muc-thap-tang.db.test.ts -t "tu khop" ;;
   E8)
-    only_added 'tests/db/*.test.ts' 'db/tests/*.sql'
+    # The two permission suites change one line each, their total; o-quyen.py holds that line and every old cell.
+    only_added 'tests/db/*.test.ts' 'db/tests/*.sql' \
+      ':(exclude)tests/db/bang-quyen.db.test.ts' ':(exclude)tests/db/bang-quyen-api.db.test.ts'
+    python3 _acceptance/thap-tang-danh-muc-bang-hang/rang/o-quyen.py
     vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts
     # The permission suites walk every live action, so a new one they do not know turns them red.
     vdb tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts tests/db/khoa-ban-giao.db.test.ts

@@ -483,5 +483,71 @@ ontology-noi-dung.py thoát 1
 ```
 ===== hết do-truoc-e9.txt =====
 
+===== E8 · ô quyền · nguồn do-truoc-e8-o-quyen.txt =====
+## E8 — chiều đỏ của rang/o-quyen.py, đo ngày 16/12/2026 trên bản chép tạm của 4a44272f8 cộng phần chưa vào lịch sử
+
+### Đối chứng: không bỏ gì
+```
+o-quyen: ok
+thoát 0
+```
+
+### Bản hỏng: API_CELLS tăng 5 thay vì 4
+```
+RED: API_CELLS is 225, not main's 220 + 4
+o-quyen: 1 miss(es)
+thoát 1
+```
+
+### Bản hỏng: bỏ các ô của một lệnh cũ rồi bù đúng số ô bằng một lệnh khác tên, tổng không đổi
+```
+RED: old permission cell gone or changed: retireCompanyLayer x POST /api/v1/company-layer/[part]/[id]/retire x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x POST /api/v1/company-layer/[part]/[id]/retire x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x POST /api/v1/company-layer/[part]/[id]/retire x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x POST /api/v1/company-layer/[part]/[id]/retire x TeamLead x company
+RED: api: the new cells are not the 4 of assignPendingUnitProject: [('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'BuyerAgent', 'none'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'CompanyAdmin', 'company'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'ListAgent', 'company'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'TeamLead', 'company'), ('retireCompanyLayerX', 'POST /api/v1/company-layer/[part]/[id]/retire', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'POST /api/v1/company-layer/[part]/[id]/retire', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'POST /api/v1/company-layer/[part]/[id]/retire', 'ListAgent', 'company'), ('retireCompanyLayerX', 'POST /api/v1/company-layer/[part]/[id]/retire', 'TeamLead', 'company')]
+RED: old permission cell gone or changed: retireCompanyLayer x table company_fields update x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x table company_fields update x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_fields update x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_fields update x TeamLead x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_import_templates update x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x table company_import_templates update x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_import_templates update x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_import_templates update x TeamLead x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_labels update x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x table company_labels update x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_labels update x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_labels update x TeamLead x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_pending_units update x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x table company_pending_units update x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_pending_units update x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_pending_units update x TeamLead x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_value_aliases update x BuyerAgent x none
+RED: old permission cell gone or changed: retireCompanyLayer x table company_value_aliases update x CompanyAdmin x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_value_aliases update x ListAgent x company
+RED: old permission cell gone or changed: retireCompanyLayer x table company_value_aliases update x TeamLead x company
+RED: db: the new cells are not the 4 of assignPendingUnitProject: [('assignPendingUnitProject', 'table company_pending_units update', 'BuyerAgent', 'none'), ('assignPendingUnitProject', 'table company_pending_units update', 'CompanyAdmin', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'ListAgent', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'TeamLead', 'company'), ('retireCompanyLayerX', 'table company_fields update', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'table company_fields update', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'table company_fields update', 'ListAgent', 'company'), ('retireCompanyLayerX', 'table company_fields update', 'TeamLead', 'company'), ('retireCompanyLayerX', 'table company_import_templates update', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'table company_import_templates update', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'table company_import_templates update', 'ListAgent', 'company'), ('retireCompanyLayerX', 'table company_import_templates update', 'TeamLead', 'company'), ('retireCompanyLayerX', 'table company_labels update', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'table company_labels update', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'table company_labels update', 'ListAgent', 'company'), ('retireCompanyLayerX', 'table company_labels update', 'TeamLead', 'company'), ('retireCompanyLayerX', 'table company_pending_units update', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'table company_pending_units update', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'table company_pending_units update', 'ListAgent', 'company'), ('retireCompanyLayerX', 'table company_pending_units update', 'TeamLead', 'company'), ('retireCompanyLayerX', 'table company_value_aliases update', 'BuyerAgent', 'none'), ('retireCompanyLayerX', 'table company_value_aliases update', 'CompanyAdmin', 'company'), ('retireCompanyLayerX', 'table company_value_aliases update', 'ListAgent', 'company'), ('retireCompanyLayerX', 'table company_value_aliases update', 'TeamLead', 'company')]
+o-quyen: 26 miss(es)
+thoát 1
+```
+
+### Bản hỏng: đổi phạm vi của một ô cũ (inviteMember × CompanyAdmin)
+```
+RED: old permission cell gone or changed: inviteMember x POST /api/v1/members x CompanyAdmin x company
+RED: api: the new cells are not the 4 of assignPendingUnitProject: [('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'BuyerAgent', 'none'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'CompanyAdmin', 'company'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'ListAgent', 'company'), ('assignPendingUnitProject', 'POST /api/v1/company-layer/pending-units/assign', 'TeamLead', 'company'), ('inviteMember', 'POST /api/v1/members', 'CompanyAdmin', 'own')]
+RED: old permission cell gone or changed: inviteMember x function app.member_invite(text, text, text[]) x CompanyAdmin x company
+RED: db: the new cells are not the 4 of assignPendingUnitProject: [('assignPendingUnitProject', 'table company_pending_units update', 'BuyerAgent', 'none'), ('assignPendingUnitProject', 'table company_pending_units update', 'CompanyAdmin', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'ListAgent', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'TeamLead', 'company'), ('inviteMember', 'function app.member_invite(text, text, text[])', 'CompanyAdmin', 'own')]
+o-quyen: 4 miss(es)
+thoát 1
+```
+
+### Bản hỏng: xoá một dòng so sánh cũ của bang-quyen.db.test.ts
+```
+RED: tests/db/bang-quyen.db.test.ts loses 2 line(s), not only its total DB_CELLS
+o-quyen: 1 miss(es)
+thoát 1
+```
+===== hết do-truoc-e8-o-quyen.txt =====
+
 ===== E8 =====
 không có: ca cách ly mới của cột dự án chưa viết, làm sau khi gộp main.

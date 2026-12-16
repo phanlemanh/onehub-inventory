@@ -74,8 +74,8 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E8
-    paths: [db/migrations/**, src/modules/**, tests/db/**]
-    expected: "exit 0; bộ kiểm cách ly (cach-ly, cach-ly-hai-luot) và các bộ danh-muc, can-cho-khop-muon-du-an, lop-rieng, bang-hang-that trên Postgres của dãy đã áp mọi migration của nhánh: mọi ca xanh, kể cả ca mới của cột dự án của căn chờ khớp trong bộ cách ly (bảng có company_id, luật theo dòng ép, vai API không sở hữu); không ca cũ nào bị sửa kỳ vọng hay bỏ (đối chiếu git diff tests/db: chỉ thêm ca). Chiều đỏ: ca cách ly mới đỏ khi cột thiếu luật theo dòng (thông điệp ghim 'column readable across companies'); nhật ký evidence/do-truoc-khi-sua.txt."
+    paths: [db/migrations/**, src/modules/**, tests/db/**, ontology/actions.yaml]
+    expected: "exit 0; bộ kiểm cách ly (cach-ly, cach-ly-hai-luot) và các bộ danh-muc, can-cho-khop-muon-du-an, lop-rieng, bang-hang-that trên Postgres của dãy đã áp mọi migration của nhánh: mọi ca xanh, kể cả ca mới của cột dự án của căn chờ khớp trong bộ cách ly (bảng có company_id, luật theo dòng ép, vai API không sở hữu); không ca cũ nào bị sửa kỳ vọng hay bỏ (đối chiếu git diff tests/db: chỉ thêm ca), trừ hai tổng số ô quyền API_CELLS và DB_CELLS: mỗi tổng bằng đúng số của main cộng 4 ô của lệnh «Gán dự án», và mọi ô quyền cũ còn nguyên từng ô. Chiều đỏ: ca cách ly mới đỏ khi cột thiếu luật theo dòng (thông điệp ghim 'column readable across companies'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -135,5 +135,5 @@ evals:
     cmd: config:executors.script.e2e
     long_running: 50
     paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, tools/coverage_matrix/buttons.py, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json]
-    expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm Bảng hàng có cột Phân khu và màn Tuỳ chỉnh của sàn; cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
+    expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm Bảng hàng có cột Phân khu; màn Tuỳ chỉnh của sàn cần đăng nhập nên đo ở E10 (bốn khổ) và E12 (ảnh); cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

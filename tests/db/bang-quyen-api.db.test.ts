@@ -71,7 +71,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 
 // Row 18a: lock and unlock (lockMember, unlockMember), the handovers' list and create (handOverMember) and its undo
 // (undoHandover), 5 doors × 4 roles — 20.
-const API_CELLS = 220;
+// Row NT-G: assignPendingUnitProject, one door (POST /api/v1/company-layer/pending-units/assign) × 4 roles — 4.
+const API_CELLS = 224;
 
 const worlds: World[] = [];
 afterEach(async () => {
