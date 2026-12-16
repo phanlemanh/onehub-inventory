@@ -897,9 +897,11 @@ describe("tu khop (E7)", () => {
     const o = w.db.owner;
     for (const s of catalogLoadStatements(sampleCatalog())) await o.query(s.text, s.values);
     const { rows } = await o.query<{ object_key: string; value: string }>(
-      `select object_key, value from catalog_aliases
-        where kind = 'ma_goc' and object_key like 'unt\\_%' and value not like '%/%' order by value limit 3`,
+      `select min(object_key) as object_key, split_part(value, '/', 2) as value from catalog_aliases
+        where kind = 'ma_goc' and object_key in (select unit_key from catalog_units where floor is not null)
+        group by 2 having count(*) = 1 order by 2 limit 3`,
     );
+    expect(rows, "the sample catalog has three apartments").toHaveLength(3);
     const [whole, short, shared] = rows as [AliasRow, AliasRow, AliasRow];
     // Two apartments that the catalog also names by a two-part code, the form of a low-rise one.
     for (const [unit, code] of [
