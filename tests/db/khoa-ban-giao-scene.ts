@@ -285,6 +285,12 @@ export const DOORS: Record<string, Door> = {
     params: () => [],
     seeded: true,
   },
+  // Row NT-G (migration 046): the column that says which project a pending unit belongs to.
+  assignPendingUnitProject: {
+    sql: "update company_pending_units set subdivision_key = subdivision_key",
+    params: () => [],
+    seeded: true,
+  },
   viewListings: { sql: "select id from listings", params: () => [], seeded: true },
   createListing: {
     sql: `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)

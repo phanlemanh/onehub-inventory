@@ -324,6 +324,16 @@ async function apiWorld(suffix: string) {
         return layer.match(
           req(`${ORIGIN}/api/v1/company-layer/pending-units/match`, "POST", undefined, cookie),
         );
+      // Row NT-G: a project the catalog does not have — allowed answers 422 after the door, and nothing is written.
+      case "POST /api/v1/company-layer/pending-units/assign":
+        return layer.assign(
+          req(
+            `${ORIGIN}/api/v1/company-layer/pending-units/assign`,
+            "POST",
+            { ids: ["00000000-0000-4000-8000-0000000000fe"], subdivisionKey: "khong-co-du-an" },
+            cookie,
+          ),
+        );
       // Row 19: the default schedule, saved as it is — allowed answers 200 and writes nothing.
       case "GET /api/v1/company/fee-schedule":
         return fees.read(req(`${ORIGIN}/api/v1/company/fee-schedule`, "GET", undefined, cookie));
