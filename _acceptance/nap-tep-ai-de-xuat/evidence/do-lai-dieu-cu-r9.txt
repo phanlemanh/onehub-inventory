@@ -1,0 +1,29 @@
+Đo lại các điều rà của vòng trước trên mã 391d9f419, sau vòng 9, ngày 16/12/2026.
+Chạy tay một lần bằng khách giả, không gọi AI thật; không nằm trong bộ kiểm của kho.
+Mỗi dòng: thứ đưa vào -> tên cột và giá trị mà lời gọi mang đi. Số và chuỗi đều là giả.
+
+Đọc kết quả:
+- Ngoài-22 (số kiểu lạ) và Ngoài-27 (dấu ngăn lạ): không còn lọt, mọi dạng thử đều ra dấu che.
+- Ngoài-6 và Ngoài-15 (chuỗi gieo có thể không tới luật): 40 chuỗi, mỗi chuỗi 3 cách đặt, 120/120 ô ra dấu che, không ô nào gửi nguyên.
+- Ngoài-13: tên cột đúng «Ghi chú» giữ nguyên; «Ghi chú / Note» vẫn mất chữ.
+- Ngoài-31: số liền 10 chữ số và ngày kèm giờ vẫn bị đọc thành [STK].
+
+cell «❶❷❸❹ ❺❻❼ ❽❾⓿» -> Ghi chú ["[STK]"]
+cell «➊➋➌➍➎➏➐➑➒» -> Ghi chú ["[STK]"]
+cell «0011—0012—0013» -> Ghi chú ["[STK]"]
+cell «0011·0012·0013» -> Ghi chú ["[STK]"]
+cell «0011|0012|0013» -> Ghi chú ["[STK]"]
+cell «0011, 0012, 0013» -> Ghi chú ["[STK]"]
+cell «16000000» -> Ghi chú ["16000000"]
+cell «1600000000» -> Ghi chú ["[STK]"]
+cell «12/05/2026 09:30» -> Ghi chú ["[STK]"]
+cell «0900 000 012» -> Ghi chú ["[SĐT]"]
+header «Ghi chú» -> Ghi chú ["[chữ]"]
+header «Ghi chú / Note» -> Ghi chú / [Tên] ["[chữ]"]
+header «Rent/mo (USD)» -> Rent/mo ([Tên]) ["[chữ]"]
+header «TK 0011—0012—0013» -> TK [STK] ["[chữ]"]
+header «TK 0011|0012|0013» -> TK [STK] ["[chữ]"]
+header «LH ❶❷❸❹❺❻❼❽❾» -> LH [STK] ["[chữ]"]
+header «Gọi 0900 000 012» -> Gọi [SĐT] ["[chữ]"]
+header «Anh Mẫu giữ» -> Anh [Tên] giữ ["[chữ]"]
+seeds 40 x3: {"[SĐT]":28,"[chữ]":82,"[STK]":3,"[email]":7}

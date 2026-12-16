@@ -1,0 +1,10 @@
+Project,Tower,Unit No.,Floor,Area (sqm),Beds,Baths,View,Price (VND bn),Status,Furnishing
+Harbor Light,North,N-1204,12,78,2,2,Sea,4.8,Available,Fully furnished
+Harbor Light,North,N-1205,12,78,2,2,City,4.5,Reserved,Fully furnished
+Harbor Light,North,N-2801,28,120,3,3,Sea,9.2,Available,Bare
+Harbor Light,South,S-0310,3,45,studio,1,Pool,2.6,Sold,Basic
+Harbor Light,South,S-0911,9,62,1,1,Pool,3.4,Available,basic
+Green Terrace,,GT-B-07,2,140,4,3,Garden,7.9,Available,Unfurnished
+Green Terrace,,GT-B-08,2,140,4,3,Garden,7.9,Under offer,Unfurnished
+Green Terrace,,GT-C-02,3,155,4,4,,8.6,Available,Fully furnished
+Green Terrace,,GT-C-05,3,155,4,4,Lake,8.8,available,

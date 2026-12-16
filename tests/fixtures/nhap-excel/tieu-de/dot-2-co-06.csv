@@ -1,0 +1,5 @@
+No.,Code,Name of project,m2,Phòng ngủ,Price (VND),Direction
+1,SH-1,Sun Hill,66,2,"2,750,000,000",East
+2,SH-2,Sun Hill,66,2,"2,800,000,000",West
+3,SH-3,Sun Hill,88,3,"3,600,000,000",South
+4,SH-4,Sun Hill,88,3,,North

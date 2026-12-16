@@ -36,6 +36,7 @@ import {
   type CellMark,
   type Choices,
   type ColumnMatch,
+  type LayerView,
   type UnitFound,
 } from "./mark";
 import { keptCellsOf, markTable, type MarkedTable } from "./table";
@@ -200,6 +201,26 @@ export async function previewImport(
   const ctx = await context(c, table, choices, columns);
   const marked = markTable(table, { ...ctx, today: today() }, choices);
   return withCatalogDiffers(c, marked);
+}
+
+/**
+ * Row NT-E: the columns as the preview marks them and the company layer they were marked against, read once in the
+ * caller's transaction. The column guess asks about these columns and checks its answer against this layer; it needs no
+ * unit lookup, so the units map stays empty.
+ */
+export async function columnsForSuggest(
+  c: Queryable,
+  table: ImportTable,
+  choices: Choices,
+): Promise<{ columns: ColumnMatch[]; layer: LayerView }> {
+  const run: RunAs = (fn) => fn(c as never);
+  const layer = await readLayer(run);
+  const marked = markTable(
+    table,
+    { layer, today: today(), units: new Map(), listed: new Set() },
+    choices,
+  );
+  return { columns: marked.columns, layer };
 }
 
 /** Row 3h (AC-8): the catalog units the preview's rows matched, read once, then the pure marking of table.ts. */

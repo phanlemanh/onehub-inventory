@@ -3,7 +3,7 @@
 // one row per standard field the file answers, the column it comes from, three examples, and how the machine knows.
 // Columns no standard field takes are bundled below as the company's custom fields; owner and running-number columns
 // are bundled apart and never imported. Every row reads the server's marks: the screen decides nothing itself.
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { label } from "@/modules/company-config";
 
 import { examplesOf } from "../guess";
 import { ownFieldName, stuckInField, type Choices, type ColumnMatch } from "../mark";
+import { targetOf, type SuggestedMeaning, type Suggestion } from "../suggestion";
 import { composedRows } from "../compose";
 import { STANDARD_TARGETS, TARGET_CONCEPT, type StandardTarget, type Target } from "../targets";
 import { IMPORT_COPY as C, MAPPING_COPY as M } from "./copy";
@@ -77,12 +78,61 @@ function whyStuck(c: ColumnMatch): string {
   return c.problems?.includes("name-taken") ? M.refused.taken(name) : M.refused.other;
 }
 
+const sameTarget = (a: Target, b: Target) =>
+  ("standard" in a && "standard" in b && a.standard === b.standard) ||
+  ("newField" in a && "newField" in b && a.newField.name === b.newField.name);
+
+/** What a suggestion means, in the product's words: a standard field, or a custom field with its name and kind. */
+function meaningWords(m: SuggestedMeaning): string {
+  return "standard" in m
+    ? label(TARGET_CONCEPT[m.standard])
+    : M.guessCustom(m.custom.name, M.kinds[m.custom.kind]);
+}
+
+/**
+ * Row NT-E: the machine's guess on the row of its column — the «Máy đoán» mark, the field it names and one reason, and
+ * the two presses that answer it. Without `onYes` the row's own buttons answer it (a tie row).
+ */
+function GuessMark({
+  guess,
+  onYes,
+  onNo,
+  className = "flex basis-full flex-wrap items-center gap-x-2.5 gap-y-1.5",
+}: {
+  guess: Suggestion;
+  onYes?: () => void;
+  onNo?: () => void;
+  className?: string;
+}) {
+  return (
+    <span data-source="may-doan" className={className}>
+      <Badge variant="outline">{M.guessTag}</Badge>
+      <span className="text-muted-foreground">
+        {M.guessLine(meaningWords(guess.meaning), guess.reason)}
+      </span>
+      {onYes && onNo ? (
+        <span className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={onYes}>
+            {M.guessYes}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onNo}>
+            {M.guessNo}
+          </Button>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function ColumnMapping({
   columns,
   rows,
   choices,
   choose,
   borrowed = [],
+  suggestions = [],
+  dismissed = new Set<number>(),
+  onDismiss = () => {},
 }: {
   columns: readonly ColumnMatch[];
   rows: readonly (readonly string[])[];
@@ -90,7 +140,40 @@ export function ColumnMapping({
   choose: (next: Choices) => void;
   /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
   borrowed?: readonly { index: number; sheet: string }[];
+  /** Row NT-E: the machine's guesses for this file, answered or not. */
+  suggestions?: readonly Suggestion[];
+  /** Row NT-E: the columns whose guess the person turned down with «Không phải». */
+  dismissed?: ReadonlySet<number>;
+  onDismiss?: (index: number) => void;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  // A guess shows until the person answers its column: by a press here, or by any choice of their own. A guess whose
+  // field another column took since it came is dropped too, so «Đúng» never sends two columns to one field.
+  const takenElsewhere = (g: Suggestion) =>
+    columns.some(
+      (c) => c.index !== g.index && c.target && sameTarget(c.target, targetOf(g.meaning)),
+    );
+  const guessAt = (index: number | undefined) => {
+    if (index === undefined || choices.columns[index] || dismissed.has(index)) return undefined;
+    const g = suggestions.find((s) => s.index === index);
+    return g && !takenElsewhere(g) ? g : undefined;
+  };
+  // The press removes the guess; the keyboard stays on the column's row (design, UX spec §4).
+  const refocus = (index: number) =>
+    setTimeout(() =>
+      root.current
+        ?.querySelector(`[data-col="${index}"]`)
+        ?.querySelector<HTMLElement>("button, [role=combobox]")
+        ?.focus(),
+    );
+  const guessYes = (g: Suggestion) => () => {
+    setColumns({ [g.index]: { target: targetOf(g.meaning) } });
+    refocus(g.index);
+  };
+  const guessNo = (g: Suggestion) => () => {
+    onDismiss(g.index);
+    refocus(g.index);
+  };
   const borrowedNote = (index: number | undefined) => {
     const b = index === undefined ? undefined : borrowed.find((x) => x.index === index);
     return b ? (
@@ -99,9 +182,10 @@ export function ColumnMapping({
       </span>
     ) : null;
   };
-  const [open, setOpen] = useState<{ others: boolean; custom: boolean; owner: boolean }>({
+  // `custom` stays null until the person presses it: the fold then opens by itself when it holds a guess (AC-3).
+  const [open, setOpen] = useState<{ others: boolean; custom: boolean | null; owner: boolean }>({
     others: false,
-    custom: false,
+    custom: null,
     owner: false,
   });
   // Row NT-B, GH5: the stack column of a composed code shows the composed codes.
@@ -154,6 +238,8 @@ export function ColumnMapping({
         c.why === "field-overflow"),
   );
   const overflow = custom.filter((c) => c.why === "field-overflow");
+  const customOpen =
+    open.custom ?? custom.some((c) => suggestions.some((s) => s.index === c.index));
 
   /** Move a standard field to another column: the column it leaves goes back to the custom fields. */
   const moveTo = (t: StandardTarget, value: string) => {
@@ -186,6 +272,37 @@ export function ColumnMapping({
   // «Còn N câu» counts the rows drawn as waiting, from the same two lists that draw them, so N is the tinted rows.
   const asks = shown.filter(asksAt).length + waiting.length;
 
+  /**
+   * The presses of a tie row: the value tier's answer first, its other answer second. With a guess (Hỏi-3) the press of
+   * the guessed field stands first, added when the tier did not offer it, and then every press names its field.
+   */
+  const tieAnswers = (tie: ColumnMatch, guess: Suggestion | undefined) => {
+    const [first, second] = tie.candidates!;
+    const named = (x: StandardTarget) => M.otherIs(label(TARGET_CONCEPT[x]));
+    const tier: { word: string; target: Target }[] = [
+      { word: M.yes, target: { standard: first! } },
+      second !== undefined
+        ? { word: named(second), target: { standard: second } }
+        : { word: M.notThis, target: asCustom(tie) },
+    ];
+    if (!guess) return tier;
+    const wanted = targetOf(guess.meaning);
+    if (sameTarget(wanted, tier[0]!.target)) return tier;
+    const rest = tier.filter((a) => !sameTarget(a.target, wanted));
+    const words = (a: { word: string; target: Target }) =>
+      a.word === M.yes ? { ...a, word: named(first!) } : a;
+    return [
+      {
+        word:
+          "standard" in guess.meaning
+            ? named(guess.meaning.standard)
+            : M.keepNamed(guess.meaning.custom.name),
+        target: wanted,
+      },
+      ...rest.map(words),
+    ];
+  };
+
   const columnSelect = (t: StandardTarget, current: ColumnMatch | undefined) => (
     <Select
       value={current ? String(current.index) : NONE}
@@ -215,9 +332,24 @@ export function ColumnMapping({
   // Six columns, the «Lấy từ cột» picker in two of them: at 1024 a column name like «Tình trạng căn» fits whole in its
   // picker (E8, S4-r1). The picker never restyles itself (the component owns its look), so the room comes from here.
   const grid = "grid grid-cols-6 items-center gap-3";
+  // Row NT-E: a row that waits on a person grows when the machine's guess comes in, so its cells sit at the top: a
+  // guess that comes late adds to the row and never moves what the person already reads (design §4, E7).
+  const askGrid = "grid grid-cols-6 items-start gap-3";
+  /** The guess of a column on a row of its own, with its two presses. */
+  const guessOf = (c: ColumnMatch, className?: string) => {
+    const g = guessAt(c.index);
+    return g ? (
+      <GuessMark
+        guess={g}
+        onYes={guessYes(g)}
+        onNo={guessNo(g)}
+        {...(className ? { className } : {})}
+      />
+    ) : null;
+  };
 
   return (
-    <div data-slot="ghep-cot-chuan" className="flex flex-col gap-3">
+    <div ref={root} data-slot="ghep-cot-chuan" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-base font-semibold">{M.title}</h2>
@@ -272,14 +404,17 @@ export function ColumnMapping({
                   ? { tag: "ask" as Tag, source: "", why: M.why["no-unit-column"] }
                   : { tag: "keep" as Tag, source: "", why: M.why.missing };
           const at = current ?? tie;
+          const guess = guessAt(tie?.index);
           return (
             <div
               role="row"
               key={t}
+              data-col={at?.index}
               data-state={ask ? "can-nguoi" : undefined}
-              className={`${grid} border-b px-3 py-2 last:border-0 ${ask ? "bg-warning/10" : ""}`}
+              className={`${ask ? askGrid : grid} border-b px-3 py-2 last:border-0 ${ask ? "bg-warning/10" : ""}`}
             >
-              <span role="cell" className="font-medium">
+              {/* At the top of an asking row the text cells drop by half the picker's extra height to read on its line. */}
+              <span role="cell" className={`font-medium ${ask ? "pt-1.5" : ""}`}>
                 {label(TARGET_CONCEPT[t])}
               </span>
               <span role="cell" className="col-span-2 min-w-0 *:max-w-full">
@@ -287,13 +422,13 @@ export function ColumnMapping({
               </span>
               <span
                 role="cell"
-                className="min-w-0 font-mono text-xs text-muted-foreground wrap-break-word"
+                className={`min-w-0 font-mono text-xs text-muted-foreground wrap-break-word ${ask ? "pt-2" : ""}`}
               >
                 {at ? exampleCell(at.index) : "—"}
               </span>
               <span
                 role="cell"
-                className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5"
+                className={`col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 ${ask ? "pt-1.5" : ""}`}
               >
                 <Badge variant={TAG_VARIANT[how.tag]}>{TAG_WORD[how.tag]}</Badge>
                 {how.source ? (
@@ -301,31 +436,19 @@ export function ColumnMapping({
                 ) : null}
                 <span className="text-muted-foreground">{how.why}</span>
                 {borrowedNote(at?.index)}
+                {tie && guess ? <GuessMark guess={guess} /> : null}
                 {tie ? (
                   <span className="flex basis-full gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setColumns({ [tie.index]: { target: { standard: tie.candidates![0]! } } })
-                      }
-                    >
-                      {M.yes}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        const other = tie.candidates![1];
-                        setColumns({
-                          [tie.index]: { target: other ? { standard: other } : asCustom(tie) },
-                        });
-                      }}
-                    >
-                      {tie.candidates![1] !== undefined
-                        ? M.otherIs(label(TARGET_CONCEPT[tie.candidates![1]!]))
-                        : M.notThis}
-                    </Button>
+                    {tieAnswers(tie, guess).map((a, i) => (
+                      <Button
+                        key={a.word}
+                        size="sm"
+                        variant={i === 0 ? "outline" : "ghost"}
+                        onClick={() => setColumns({ [tie.index]: { target: a.target } })}
+                      >
+                        {a.word}
+                      </Button>
+                    ))}
                   </span>
                 ) : null}
                 {/* Row 11 (nhap-excel): a header the company does not call this yet is learned as its own word for
@@ -352,6 +475,7 @@ export function ColumnMapping({
           <div
             role="row"
             key={`part-${c.index}`}
+            data-col={c.index}
             className={`${grid} border-b px-3 py-2 last:border-0`}
           >
             <span role="cell" className="font-medium">
@@ -374,6 +498,7 @@ export function ColumnMapping({
               <span className="text-xs text-muted-foreground">{M.source.values}</span>
               <span className="text-muted-foreground">{M.why["code-part"]}</span>
               {borrowedNote(c.index)}
+              {guessOf(c)}
             </span>
           </div>
         ))}
@@ -386,11 +511,12 @@ export function ColumnMapping({
             <div
               role="row"
               key={`hoi-${c.index}`}
+              data-col={c.index}
               data-state="can-nguoi"
               data-slot="cot-chua-ro"
               // Every row that waits on a person is tinted, so «Còn N câu» matches the tinted rows. In dark mode a
               // blocked row's tint is halved: the red «Chặn» badge reads 4.3:1 on the full tint, 4.7:1 on half.
-              className={`${grid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
+              className={`${askGrid} border-b px-3 py-2 last:border-0 ${blocked ? "bg-warning/10 dark:bg-warning/5" : "bg-warning/10"}`}
             >
               <span role="cell" className="font-medium">
                 {c.header || `Cột ${c.index + 1}`}
@@ -412,6 +538,7 @@ export function ColumnMapping({
                   {TAG_WORD[blocked ? "block" : "ask"]}
                 </Badge>
                 <span className="text-muted-foreground">{whyStuck(c)}</span>
+                {guessOf(c)}
               </span>
               <span role="cell" className="col-span-5 col-start-2 flex flex-wrap gap-2">
                 {keepable ? (
@@ -453,8 +580,8 @@ export function ColumnMapping({
       </Folded>
 
       <Folded
-        open={open.custom}
-        onToggle={() => setOpen({ ...open, custom: !open.custom })}
+        open={customOpen}
+        onToggle={() => setOpen({ ...open, custom: !customOpen })}
         head={M.customHead(custom.length - overflow.length)}
         // One hint at a time: both on one line made the page wider than a 1024 window.
         hint={overflow.length ? M.overflow(overflow.length) : M.customHint}
@@ -463,7 +590,12 @@ export function ColumnMapping({
           const draft = c.target && "newField" in c.target ? c.target.newField : null;
           const kind = draft?.kind ?? null;
           return (
-            <div key={c.index} data-slot="truong-rieng" className={`${grid} py-1.5`}>
+            <div
+              key={c.index}
+              data-slot="truong-rieng"
+              data-col={c.index}
+              className={`${grid} py-1.5`}
+            >
               <span className="font-medium">{c.header || `Cột ${c.index + 1}`}</span>
               <span className="col-span-2 text-muted-foreground">
                 {c.why === "field-overflow"
@@ -486,6 +618,10 @@ export function ColumnMapping({
                   {M.dropColumn}
                 </Button>
               </span>
+              {guessOf(
+                c,
+                "col-span-5 col-start-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pb-1.5",
+              )}
             </div>
           );
         })}

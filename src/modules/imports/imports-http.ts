@@ -15,8 +15,10 @@ import {
   recentImports,
   undoImport,
   writeBatch,
+  columnsForSuggest,
 } from "./store";
-import { STANDARD_TARGETS } from "./targets";
+import { suggestFrom, type AskDeps } from "./suggest";
+import { TargetSchema } from "./target-schema";
 
 export interface ImportsDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -25,10 +27,14 @@ export interface ImportsDeps {
     ctx: { userId: string; companyId: string },
     fn: (c: DbClient) => Promise<T>,
   ): Promise<T>;
+  /** Row NT-E: the column guess. Absent, the suggest door answers an empty list. */
+  ask?: AskDeps;
 }
 
 export interface ImportsHandlers {
   preview(req: Request): Promise<Response>;
+  /** Row NT-E: the machine's guess for the columns the three tiers leave open; empty on any failure of the call. */
+  suggest(req: Request): Promise<Response>;
   open(req: Request): Promise<Response>;
   batch(req: Request, id: string): Promise<Response>;
   undo(req: Request, id: string): Promise<Response>;
@@ -71,26 +77,13 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
-const Target = z.union([
-  z.object({ standard: z.enum(STANDARD_TARGETS) }).strict(),
-  z.object({ custom: z.string().max(40) }).strict(),
-  z
-    .object({
-      newField: z
-        .object({
-          name: z.string().max(40),
-          kind: z.enum(["text", "number", "date", "single_select", "boolean"]),
-          options: z.array(z.string().max(40)).max(30),
-        })
-        .strict(),
-    })
-    .strict(),
-  z.object({ skip: z.literal(true) }).strict(),
-]);
 const ChoicesSchema = z
   .object({
     columns: z
-      .record(z.string(), z.object({ target: Target, learnLabel: z.boolean().optional() }).strict())
+      .record(
+        z.string(),
+        z.object({ target: TargetSchema, learnLabel: z.boolean().optional() }).strict(),
+      )
       .default({}),
     values: z
       .record(
@@ -193,6 +186,23 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
           ? Response.json(await previewImport(c, b, choicesOf(b.choices)))
           : error("bad-request");
       }),
+    suggest: async (req) => {
+      try {
+        const door = await deps.door(req, "importListings");
+        if (typeof door === "string") return error(door);
+        const b = await body(req, PREVIEW);
+        if (!b) return error("bad-request");
+        // The file is read in the company's transaction; the call to Claude waits outside it, holding no connection.
+        const read = await deps.withCompany(door.pool, door.ctx, (c) =>
+          columnsForSuggest(c, b, choicesOf(b.choices)),
+        );
+        const suggestions = deps.ask ? await suggestFrom(read, b.rows, deps.ask) : [];
+        return Response.json({ suggestions });
+      } catch (err) {
+        console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
+        return error("server-error");
+      }
+    },
     open: (req) =>
       guarded(req, "importListings", async (door, c) => {
         const b = await body(req, OPEN);
