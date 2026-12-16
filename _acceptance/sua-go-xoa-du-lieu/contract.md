@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts, inventory]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-16
 design_doc: _acceptance/sua-go-xoa-du-lieu/design.md
@@ -149,3 +149,10 @@ Ngưỡng của ô cơ hội do máy đề xuất, chờ chủ kho ở Cổng Đ
 - Tệp chung với 18a: `ontology/actions.yaml`, `tests/db/bang-quyen.db.test.ts`; với 14b: số migration (037 của 14b) —
   gộp theo thứ tự giám sát xếp.
 - Đường nền chưa chạy ở phiên S1 này (phiên ngoài đợt không giữ khoá `duong-nen`); chạy khi giám sát xếp dãy cho S3.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-17:
+  - Ngoài-1: Khi sửa chủ nhà trong hồ sơ căn, nhập quá năm số hoặc hai số trùng nhau thì chỉ có câu báo lỗi chung, không chỉ đúng ô sai; không có gì bị lưu sai.
+  - Ngoài-2: Người dùng không thấy gì khác. Phần Liên hệ đang đọc thẳng dữ liệu căn, nên luật đọc căn đổi ở phần Căn thì phần Liên hệ có thể lệch theo.
+  - Ngoài-5: Ở một dòng liên hệ đã gỡ, Trưởng nhóm bấm Enter hoặc gõ vào ô tên thì hiện một khung trống; không dữ liệu nào đổi, đóng khung là xong.
+  - Ngoài-8: Bài kiểm dòng còn lại đứng trên danh sách chưa thử với kiểu sắp xếp nào; chưa thấy lỗi thật trên màn.
+  - Ngoài-10: Phép cố ý làm hỏng để thử bài kiểm đòi đúng tên bài đỏ, chưa đòi đúng lý do đỏ.
+  - Ngoài-11: Công cụ đếm ca kiểm đếm theo tệp, nên một ca bị đổi tên có thể lọt mà phép đo vẫn xanh; hiện chưa có ca nào như vậy.
