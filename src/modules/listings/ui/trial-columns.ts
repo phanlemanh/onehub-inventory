@@ -34,8 +34,8 @@ export function typeLabel(type: ListingPropertySubType): string {
 const isLowRise = (type: ListingPropertySubType | null): boolean =>
   type === "Townhouse" || type === "Single Family Residence";
 
-/** A row of houses: the label table keeps «Dãy» as the other word of Building. */
-const ROW_OF_HOUSES = "Dãy";
+/** TRIAL (owner, 2026-12-16): low-rise homes are told by their street. The label table has no such word of Building yet. */
+const STREET = "Đường";
 
 const PLACE_HEAD: readonly FieldKey[] = [
   "Listing.unitNumber",
@@ -84,7 +84,7 @@ export function trialColumns(
   ).map(([field, concept]) => typedColumn({ field, header: label(concept) }));
   const all = [...base, ...added].map((column): TypedColumn => {
     if (column.field !== "Listing.buildingName") return column;
-    const header = isLowRise(type) ? ROW_OF_HOUSES : column.header;
+    const header = isLowRise(type) ? STREET : column.header;
     return {
       ...column,
       header,
