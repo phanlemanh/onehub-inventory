@@ -39,6 +39,7 @@ import {
   phanLoaiLoiDangNhap,
   refusedItems,
   STEPS as STEPS_CODE,
+  tenMienPlan,
 } from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
 import { cauDan, hangKhop, hangSoTay } from "./so-tay.mjs";
@@ -2589,5 +2590,470 @@ describe("E4 · sổ tay kể đúng thứ tự bước của lệnh", () => {
     const broken = md.slice(0, start) + swapped + md.slice(end);
     expect(broken).not.toBe(md);
     expect(thuTuSoTay(broken)).toEqual(["sổ tay bước 2: thứ tự lệch STEPS.staging"]);
+  });
+});
+
+// Row cho-ten-mien-doi-ban (E1–E8): right after the promote the domain can still answer with the release that held it
+// before. The step reads again only for that release, within a ceiling; every other red is final at the read that met it.
+// The answers of the old and of the new release come from the fake list's own deployments; the one of a release that
+// lost its database comes from healthOf. Reads are counted in the fake server's request log, never from the output.
+describe("cho-ten-mien-doi-ban · make deploy chờ tên miền sang bản mới", () => {
+  const HAI = ["staging", "production"] as const;
+  const DOMAIN_HEALTH = "/ten-mien/api/v1/health";
+  const MAT_KET_NOI = `sức khoẻ ok khác true (vai: ${VAI_KHONG_NOI})`;
+  const HET_TRAN = / — tên miền chưa sang bản mới sau (\d+) lần đọc, (\d+\.\d) giây$/;
+
+  async function dung(appEnv: Env): Promise<Ctx> {
+    const ctx = await fresh(appEnv);
+    ctx.env["TEN_MIEN_CHO_MS"] = "0";
+    return ctx;
+  }
+  const moi = (ctx: Ctx) => ctx.health["/ban-moi"] as Health;
+  const cu = (ctx: Ctx) => ctx.health["/ban-cu"] as Health;
+  const matKetNoi = async (commit: string, appEnv: Env): Promise<Health> => ({
+    ...(await healthOf({ env: { COMMIT_SHA: commit, APP_ENV: appEnv }, pool: () => brokenPool })),
+  });
+  /** The old release carries the commit being deployed, as when the running tag is deployed again after a rotation. */
+  function cungCommit(ctx: Ctx): void {
+    setList(ctx, [
+      { id: "dpl_cu", path: "ban-cu", createdAt: T0, commit: ctx.head },
+      { id: "dpl_moi", path: "ban-moi", createdAt: T0 + 2 * HOUR, commit: ctx.head },
+    ]);
+  }
+  /** Puts `truoc` in front of the fake server's own answer; it returns true when it took the request over. */
+  function chenMayChu(truoc: (url: string, tiep: () => void, mo: () => void) => boolean): void {
+    const server = servers.at(-1)!;
+    const goc = server.listeners("request")[0] as (req: unknown, res: unknown) => void;
+    server.removeAllListeners("request");
+    server.on("request", (req, res) => {
+      const tiep = () => goc.call(server, req, res);
+      const mo = () => {
+        res.statusCode = 200;
+        res.end("open");
+      };
+      if (!truoc(req.url ?? "/", tiep, mo)) tiep();
+    });
+  }
+
+  const docTenMien = (ctx: Ctx) => ctx.requests.filter((q) => q.path === DOMAIN_HEALTH);
+  const rollbacks = (r: Run) => r.vercel.filter((v) => v.startsWith("vercel rollback"));
+  /** When the command called `vercel rollback`; Infinity when it never did. */
+  function luiLuc(ctx: Ctx): number {
+    const line = readFileSync(join(ctx.fake, "calls.log"), "utf8")
+      .split("\n")
+      .find((l) => / vercel rollback /.test(l));
+    return line ? Number(line.split(" ")[0]) : Infinity;
+  }
+  const docTruocLui = (ctx: Ctx) => docTenMien(ctx).filter((q) => q.t <= luiLuc(ctx)).length;
+  const dongDo = (appEnv: Env, r: Run): string => {
+    const red = r.lines.filter((l) => l.startsWith(`deploy ${appEnv}: kiem-nhanh-ten-mien ĐỎ — `));
+    expect(red, r.stdout).toHaveLength(1);
+    return red[0]!;
+  };
+  const dongCho = (r: Run) => r.stderr.split("\n").filter((l) => l.includes("đọc lại"));
+  const CHO_XANH =
+    /^deploy (staging|production): kiem-nhanh-ten-mien đọc lại: tên miền sang bản mới sau (\d+) lần đọc, (\d+\.\d) giây$/;
+
+  function xanhSauBaLan(ctx: Ctx, appEnv: Env, r: Run): void {
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(r.lines).toContain(`deploy ${appEnv}: kiem-nhanh-ten-mien đạt`);
+    expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: xong ${ctx.head.slice(0, 7)}`);
+    expect(r.stdout).not.toContain(" ĐỎ — ");
+    expect(rollbacks(r)).toEqual([]);
+    expect(domainId(ctx)).toBe("dpl_moi");
+    expect(docTenMien(ctx)).toHaveLength(3);
+    expect(dongCho(r)).toHaveLength(1);
+    const m = CHO_XANH.exec(dongCho(r)[0]!);
+    expect(m?.slice(1, 3), dongCho(r)[0]).toEqual([appEnv, "3"]);
+    expectNoMarker(ctx, r);
+  }
+
+  for (const appEnv of HAI) {
+    it(`E1 · ${appEnv}: tên miền trả bản cũ hai lần rồi bản mới → xanh, ba lần đọc, không lùi`, async () => {
+      const ctx = await dung(appEnv);
+      ctx.domainSeq = [cu(ctx), cu(ctx)];
+      xanhSauBaLan(ctx, appEnv, await deploy(ctx, appEnv));
+    });
+
+    it(`E1 · ${appEnv}: bản mới ngay lần đầu → một lần đọc, không thêm lệnh vercel, không dòng đọc lại`, async () => {
+      const ctx = await dung(appEnv);
+      const r = await deploy(ctx, appEnv);
+      expectGreen(ctx, appEnv, r);
+      expect(docTenMien(ctx)).toHaveLength(1);
+      expect(dongCho(r)).toEqual([]);
+    });
+
+    it(`E2 · ${appEnv}: tên miền ở bản cũ mãi → đỏ ở trần, lùi đúng một lần`, async () => {
+      const ctx = await dung(appEnv);
+      ctx.env["TEN_MIEN_LAN"] = "3";
+      ctx.domainSeq = [cu(ctx), cu(ctx), cu(ctx)];
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      const red = dongDo(appEnv, r);
+      expect(HET_TRAN.exec(red)?.[1], red).toBe("3");
+      expect(red.replace(HET_TRAN, "")).toBe(
+        `deploy ${appEnv}: kiem-nhanh-ten-mien ĐỎ — chạy commit ${OLD.slice(0, 7)}, cần ${ctx.head.slice(0, 7)}`,
+      );
+      expect(r.lines.slice(r.lines.indexOf(red) + 1)).toEqual([
+        `deploy ${appEnv}: đã lùi về bản trước`,
+      ]);
+      expect(docTruocLui(ctx)).toBe(3);
+      expect(rollbacks(r)).toEqual(["vercel rollback dpl_cu --yes"]);
+      // The list of releases is asked for once, not at every read.
+      const truoc = r.vercel.slice(0, r.vercel.indexOf("vercel rollback dpl_cu --yes"));
+      expect(truoc.filter((v) => v.startsWith("vercel list"))).toHaveLength(1);
+      expect(dongCho(r)).toEqual([]);
+      expectNoMarker(ctx, r);
+    });
+  }
+
+  it("E1 · số giây là giờ thật: mỗi lần đọc chậm 120 ms, khoảng nghỉ 0 → in ít nhất 0,3 giây", async () => {
+    const ctx = await dung("staging");
+    ctx.domainSeq = [cu(ctx), cu(ctx)];
+    chenMayChu((url, tiep) => {
+      if (url !== DOMAIN_HEALTH) return false;
+      setTimeout(tiep, 120);
+      return true;
+    });
+    const r = await deploy(ctx, "staging");
+    xanhSauBaLan(ctx, "staging", r);
+    expect(Number(CHO_XANH.exec(dongCho(r)[0]!)![3])).toBeGreaterThanOrEqual(0.3);
+  });
+
+  interface Loi {
+    ten: string;
+    /** Sets the case up; returns the reason the red line must carry, word for word. */
+    dat: (ctx: Ctx, appEnv: Env) => Promise<string> | string;
+    doc?: number;
+  }
+  const khac = (appEnv: Env): Env => (appEnv === "staging" ? "production" : "staging");
+  const lech = (ctx: Ctx) => `chạy commit ${OLD.slice(0, 7)}, cần ${ctx.head.slice(0, 7)}`;
+  /** The domain's first answer only; the new release's own address stays healthy, so kiem-nhanh is green. */
+  const traLoi = (ctx: Ctx, h: Health | "drop" | "text") => (ctx.domainSeq = [h]);
+  /** The old release itself is sick: the domain answers so before and after the rollback. */
+  const cuOm = (ctx: Ctx, h: Health) => {
+    ctx.health["/ban-cu"] = h;
+    traLoi(ctx, h);
+  };
+  const LOI: Loi[] = [
+    {
+      ten: "bản mới, env sai",
+      dat: (ctx, e) => {
+        traLoi(ctx, { ...moi(ctx), env: khac(e) });
+        return `env là ${khac(e)}, cần ${e}`;
+      },
+    },
+    {
+      ten: "bản mới, vai chưa đạt",
+      dat: (ctx) => {
+        traLoi(ctx, { ...moi(ctx), vai: "không nối được" });
+        return "vai nối chưa đạt: không nối được";
+      },
+    },
+    {
+      ten: "bản mới, không nối được cơ sở dữ liệu",
+      dat: async (ctx, e) => {
+        traLoi(ctx, await matKetNoi(ctx.head, e));
+        return MAT_KET_NOI;
+      },
+    },
+    {
+      ten: "bản mới, cửa cách ly từ chối vai",
+      dat: async (ctx, e) => {
+        const h = await sickHealth(ctx, e, sickPools[0]!.pool);
+        traLoi(ctx, h);
+        expect(String(h["vai"]).startsWith(VAI_CUA_TU_CHOI)).toBe(true);
+        return `sức khoẻ ok khác true (vai: ${String(h["vai"])})`;
+      },
+    },
+    {
+      ten: "bản mới, thừa khoá",
+      dat: (ctx) => {
+        traLoi(ctx, { ...moi(ctx), la: 1 });
+        return "sức khoẻ có khoá lạ: la";
+      },
+    },
+    {
+      ten: "bản mới, thiếu khoá",
+      dat: (ctx) => {
+        const { vai: _vai, ...thieu } = moi(ctx);
+        traLoi(ctx, thieu);
+        return "sức khoẻ thiếu khoá: vai";
+      },
+    },
+    {
+      ten: "bản mới, /proto/x không phải 404",
+      dat: () => {
+        let lan = 0;
+        chenMayChu((url, _tiep, mo) => {
+          if (url !== "/ten-mien/proto/x" || (lan += 1) > 1) return false;
+          mo();
+          return true;
+        });
+        return "/proto/x trả 200, cần 404";
+      },
+    },
+    {
+      ten: "bản cũ, env sai",
+      dat: (ctx, e) => {
+        cuOm(ctx, { ...cu(ctx), env: khac(e) });
+        return lech(ctx);
+      },
+    },
+    {
+      ten: "bản cũ, ok false vì lý do khác",
+      dat: async (ctx, e) => {
+        const h = { ...(await sickHealth(ctx, e, sickPools[2]!.pool)), commit: OLD };
+        cuOm(ctx, h);
+        return `sức khoẻ ok khác true (vai: ${String((h as Health)["vai"])})`;
+      },
+    },
+    {
+      ten: "bản cũ, vai chưa đạt",
+      dat: (ctx) => {
+        cuOm(ctx, { ...cu(ctx), vai: "không nối được" });
+        return lech(ctx);
+      },
+    },
+    {
+      ten: "bản cũ, thừa khoá",
+      dat: (ctx) => {
+        cuOm(ctx, { ...cu(ctx), la: 1 });
+        return "sức khoẻ có khoá lạ: la";
+      },
+    },
+    {
+      ten: "commit lạ",
+      dat: (ctx) => {
+        traLoi(ctx, { ...cu(ctx), commit: "f".repeat(40) });
+        return `chạy commit fffffff, cần ${ctx.head.slice(0, 7)}`;
+      },
+    },
+    {
+      ten: "không trả lời",
+      dat: (ctx) => {
+        traLoi(ctx, "drop");
+        return "sức khoẻ không trả lời";
+      },
+    },
+    {
+      ten: "không phải JSON",
+      dat: (ctx) => {
+        traLoi(ctx, "text");
+        return "sức khoẻ trả 502, không phải JSON";
+      },
+    },
+    {
+      ten: "bản cũ một lần rồi bản mới với vai chưa đạt",
+      dat: (ctx) => {
+        ctx.domainSeq = [cu(ctx), { ...moi(ctx), vai: "không nối được" }];
+        return "vai nối chưa đạt: không nối được";
+      },
+      doc: 2,
+    },
+  ];
+
+  it("E3 · bảng đủ 14 lỗi ở lần đọc đầu và một ca cũ rồi lỗi, hai môi trường", () => {
+    expect(LOI.filter((l) => !l.doc)).toHaveLength(14);
+    expect(LOI.length * HAI.length).toBe(30);
+    expect(new Set(LOI.map((l) => l.ten)).size).toBe(LOI.length);
+  });
+
+  for (const appEnv of HAI) {
+    for (const loi of LOI) {
+      it(`E3 · ${appEnv} · ${loi.ten} → đỏ ngay, không đọc lại`, async () => {
+        const ctx = await dung(appEnv);
+        const lyDo = await loi.dat(ctx, appEnv);
+        const r = await deploy(ctx, appEnv);
+        expect(r.code).not.toBe(0);
+        expect(dongDo(appEnv, r)).toBe(`deploy ${appEnv}: kiem-nhanh-ten-mien ĐỎ — ${lyDo}`);
+        expect(docTruocLui(ctx)).toBe(loi.doc ?? 1);
+        expect(rollbacks(r)).toEqual(["vercel rollback dpl_cu --yes"]);
+      });
+    }
+
+    for (const cung of [true, false]) {
+      const ten = `E4 · ${appEnv} · bản cũ ${cung ? "cùng" : "khác"} commit mất kết nối`;
+      const xoay = async () => {
+        const ctx = await dung(appEnv);
+        if (cung) cungCommit(ctx);
+        ctx.health["/ban-cu"] = await matKetNoi(cung ? ctx.head : OLD, appEnv);
+        expect(cu(ctx)["vai"]).toBe(VAI_KHONG_NOI);
+        return ctx;
+      };
+
+      it(`${ten} hai lần rồi bản mới → xanh, ba lần đọc, không lùi`, async () => {
+        const ctx = await xoay();
+        ctx.domainSeq = [cu(ctx), cu(ctx)];
+        xanhSauBaLan(ctx, appEnv, await deploy(ctx, appEnv));
+      });
+
+      it(`${ten} mãi → đỏ ở trần, lùi một lần, nói rõ bản lùi về cũng đỏ`, async () => {
+        const ctx = await xoay();
+        ctx.env["TEN_MIEN_LAN"] = "3";
+        ctx.domainSeq = [cu(ctx), cu(ctx), cu(ctx)];
+        const r = await deploy(ctx, appEnv);
+        expect(r.code).not.toBe(0);
+        const red = dongDo(appEnv, r);
+        expect(HET_TRAN.exec(red)?.[1], red).toBe("3");
+        expect(red.replace(HET_TRAN, "")).toBe(
+          `deploy ${appEnv}: kiem-nhanh-ten-mien ĐỎ — ${MAT_KET_NOI}`,
+        );
+        expect(docTruocLui(ctx)).toBe(3);
+        expect(rollbacks(r)).toEqual(["vercel rollback dpl_cu --yes"]);
+        expect(r.lines[r.lines.indexOf(red) + 1]).toBe(
+          `deploy ${appEnv}: lùi bản ĐỎ — tên miền đã về bản dpl_cu nhưng kiểm nhanh đỏ: ${MAT_KET_NOI}`,
+        );
+        expect(r.stdout).not.toContain("đã lùi về bản trước");
+        expectNoMarker(ctx, r);
+      });
+    }
+
+    const KHONG_BIET: [string, (ctx: Ctx) => void][] = [
+      ["tên miền chưa từng gắn", (ctx) => pointDomain(ctx, null)],
+      [
+        "không đọc được bản đang giữ tên miền",
+        (ctx) => writeFileSync(join(ctx.fake, "fail-inspect-ten-mien"), ""),
+      ],
+      ["không đọc được danh sách bản", (ctx) => writeFileSync(join(ctx.fake, "fail-list"), "")],
+    ];
+    const TRA: [string, (ctx: Ctx) => Promise<[Health, string]>][] = [
+      ["commit khác", async (ctx) => [cu(ctx), lech(ctx)]],
+      ["mất kết nối cùng commit", async (ctx) => [await matKetNoi(ctx.head, appEnv), MAT_KET_NOI]],
+    ];
+    for (const [viSao, dat] of KHONG_BIET) {
+      for (const [cau, tra] of TRA) {
+        it(`E5 · ${appEnv} · ${viSao} · ${cau} → đỏ ở lần đọc đầu`, async () => {
+          const ctx = await dung(appEnv);
+          const [h, lyDo] = await tra(ctx);
+          ctx.domainSeq = [h];
+          dat(ctx);
+          const r = await deploy(ctx, appEnv);
+          expect(r.code).not.toBe(0);
+          expect(dongDo(appEnv, r)).toBe(`deploy ${appEnv}: kiem-nhanh-ten-mien ĐỎ — ${lyDo}`);
+          expect(docTruocLui(ctx)).toBe(1);
+          expectNoMarker(ctx, r);
+        });
+      }
+    }
+  }
+
+  it("E6 · trần mặc định: 16 lần đọc, cách 2 giây, chờ 30 giây", () => {
+    const { tries, waitMs } = tenMienPlan({});
+    expect([tries, waitMs]).toEqual([16, 2000]);
+    expect(((tries - 1) * waitMs) / 1000).toBe(30);
+    expect(tenMienPlan({ TEN_MIEN_LAN: "3", TEN_MIEN_CHO_MS: "0" })).toEqual({
+      tries: 3,
+      waitMs: 0,
+    });
+  });
+
+  it("E6 · giá trị hỏng vẫn có trần hữu hạn, ít nhất một lần đọc", () => {
+    for (const v of ["abc", "-5", "", "  ", "Infinity", "NaN", "3000000000"]) {
+      expect(tenMienPlan({ TEN_MIEN_LAN: v, TEN_MIEN_CHO_MS: v }), `«${v}»`).toEqual({
+        tries: 16,
+        waitMs: 2000,
+      });
+    }
+    expect(tenMienPlan({ TEN_MIEN_LAN: "0" }).tries).toBe(16);
+    expect(tenMienPlan({ TEN_MIEN_LAN: "2.7" }).tries).toBe(2);
+  });
+
+  it("E6 · khoảng nghỉ: TEN_MIEN_CHO_MS=60 → hai lần đọc liền nhau cách ít nhất 60 ms", async () => {
+    const ctx = await dung("staging");
+    ctx.env["TEN_MIEN_LAN"] = "3";
+    ctx.env["TEN_MIEN_CHO_MS"] = "60";
+    ctx.domainSeq = [cu(ctx), cu(ctx)];
+    const r = await deploy(ctx, "staging");
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    const t = docTenMien(ctx).map((q) => q.t);
+    expect(t).toHaveLength(3);
+    for (let i = 1; i < t.length; i += 1) expect(t[i]! - t[i - 1]!).toBeGreaterThanOrEqual(60);
+  });
+
+  it("E7 · make smoke trên tên miền còn ở bản cũ → đỏ, đúng một lần đọc", async () => {
+    const ctx = await dung("staging");
+    const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "smoke", "ENV=staging"]);
+    expect(r.code).not.toBe(0);
+    expect(r.lines[0]).toBe(`smoke staging: ĐỎ — ${lech(ctx)}`);
+    expect(docTenMien(ctx)).toHaveLength(1);
+  });
+
+  it("E7 · make rollback mà tên miền còn trả bản vừa rời → đỏ, đúng một lần đọc", async () => {
+    const ctx = await dung("staging");
+    pointDomain(ctx, "dpl_moi");
+    ctx.domainSeq = [moi(ctx)];
+    const r = await run(ctx, "make", [
+      "-s",
+      "-f",
+      DEPLOY_MK,
+      "rollback",
+      "ENV=staging",
+      "BAN=dpl_cu",
+    ]);
+    expect(r.code).not.toBe(0);
+    expect(r.lines[0]).toBe(
+      `rollback staging: kiem-nhanh-ten-mien ĐỎ — chạy commit ${ctx.head.slice(0, 7)}, cần ${OLD.slice(0, 7)}`,
+    );
+    expect(docTenMien(ctx)).toHaveLength(1);
+  });
+
+  it("E7 · kiểm sau khi tự lùi mà tên miền còn trả bản mới → lùi bản ĐỎ, đúng một lần đọc", async () => {
+    const ctx = await dung("staging");
+    ctx.domainSeq = [{ ...moi(ctx), vai: "không nối được" }, moi(ctx)];
+    const r = await deploy(ctx, "staging");
+    expect(r.code).not.toBe(0);
+    expect(r.lines).toContain(
+      `deploy staging: lùi bản ĐỎ — tên miền đã về bản dpl_cu nhưng kiểm nhanh đỏ: chạy commit ${ctx.head.slice(0, 7)}, cần ${OLD.slice(0, 7)}`,
+    );
+    expect(docTruocLui(ctx)).toBe(1);
+    expect(docTenMien(ctx)).toHaveLength(2);
+  });
+
+  it("E8 · dòng đỏ hết trần khớp đúng một hàng sổ tay, mỗi kiểu một hàng nói đúng việc", async () => {
+    const dongHetTran = async (h: (ctx: Ctx) => Promise<Health>) => {
+      const ctx = await dung("production");
+      ctx.env["TEN_MIEN_LAN"] = "2";
+      ctx.health["/ban-cu"] = await h(ctx);
+      ctx.domainSeq = [cu(ctx), cu(ctx)];
+      const red = dongDo("production", await deploy(ctx, "production"));
+      expect(HET_TRAN.test(red), red).toBe(true);
+      const match = hangKhop(red);
+      expect(match, `số hàng sổ tay khớp «${red}»`).toHaveLength(1);
+      return match[0]!.viec;
+    };
+    const khoe = await dongHetTran(async (ctx) => cu(ctx));
+    const matNoi = await dongHetTran(() => matKetNoi(OLD, "production"));
+    expect(khoe).not.toBe(matNoi);
+    const { tries, waitMs } = tenMienPlan({});
+    for (const viec of [khoe, matNoi]) {
+      expect(viec.match(/(\d+) giây/g)).toEqual([`${((tries - 1) * waitMs) / 1000} giây`]);
+      expect(cauDan(viec).some((c) => c.startsWith("chạy lại"))).toBe(true);
+    }
+    expect(khoe).not.toContain("sự cố");
+    expect(matNoi).toContain("sự cố");
+    expect(matNoi).toContain("đừng lùi");
+    expect(matNoi).toContain(
+      "«Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md)",
+    );
+  });
+
+  it("Soát · đang chờ thì tên miền ngừng trả lời → đỏ ở lần đọc ấy, không chờ tới trần", async () => {
+    const ctx = await dung("staging");
+    ctx.domainSeq = [cu(ctx), "drop"];
+    const r = await deploy(ctx, "staging");
+    expect(dongDo("staging", r)).toBe(
+      "deploy staging: kiem-nhanh-ten-mien ĐỎ — sức khoẻ không trả lời",
+    );
+    expect(docTruocLui(ctx)).toBe(2);
+  });
+
+  it("Soát · TEN_MIEN_LAN=1 → một lần đọc, đỏ ở trần", async () => {
+    const ctx = await dung("staging");
+    ctx.env["TEN_MIEN_LAN"] = "1";
+    ctx.domainSeq = [cu(ctx)];
+    const r = await deploy(ctx, "staging");
+    expect(HET_TRAN.exec(dongDo("staging", r))?.[1]).toBe("1");
+    expect(docTruocLui(ctx)).toBe(1);
   });
 });
