@@ -2817,7 +2817,8 @@
       "vi_sao": "Tệp thật có một cột lẫn pháp lý với tình trạng liên lạc và tình trạng bán. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12). Lát cuối của NT-C theo lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt»); đứng sau NT-C2 vì phần chuẩn của ô đã tách đi qua đúng đường hỏi theo nhóm và từ điển của sàn",
       "hang": "T3",
       "dung_tren": [
-        "NT-C2"
+        "NT-C2",
+        "NT-K2"
       ],
       "slug": "nap-tep-tach-o-nhieu-nghia",
       "bat_khi": "Ô nhiều nghĩa được tách: phần chuẩn vào trường chuẩn qua đường nhóm giá trị của NT-C2, phần còn lại vào ghi chú của tin nguyên chữ, không chữ nào mất; tín hiệu bán trong ô thành đề xuất đổi trạng thái tin mang dấu cần người, máy không tự đổi trạng thái; hoàn tác lần nhập trả ghi chú và trạng thái về như trước; trên tệp thử theo dạng tệp thật, các ô của cột lẫn nghĩa tách đúng đáp án",
@@ -2834,7 +2835,7 @@
         "src/app/(app)/nhap-tep/**",
         "tests/nhap-excel-gia-tri.test.ts"
       ],
-      "ghi_chu": "Có màn: bản xem trước hiện cách tách, bốn khổ. Ghi chú và trạng thái của tin đi qua hàm sẵn có của module listings; cần hàm mới ở listings thì báo giám sát đợt, vì src/modules/listings đang thuộc NT-G rồi 18d. NT-J đề xuất cách tách ô nhiều nghĩa bằng AI nên đứng trên cả hàng này. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+      "ghi_chu": "Có màn: bản xem trước hiện cách tách, bốn khổ. Ghi chú và trạng thái của tin đi qua hàm sẵn có của module listings; cần hàm mới ở listings thì báo giám sát đợt, vì src/modules/listings đang thuộc NT-G rồi 18d. Đứng sau NT-K2 vì cùng sửa src/modules/imports/store.ts (hàng này ở chỗ ghi lô, NT-K2 ở chỗ hoàn tác) mà không tách được vùng; không cần dữ liệu của NT-K2. NT-J đề xuất cách tách ô nhiều nghĩa bằng AI nên đứng trên cả hàng này. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
     },
     {
       "ma": "NT-D",
