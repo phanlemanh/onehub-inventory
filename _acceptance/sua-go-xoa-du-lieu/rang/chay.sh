@@ -4,15 +4,29 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-xb}" DB_PORT="${DB_PORT:-5599}"
-V="npx vitest run --coverage.enabled=false --reporter=verbose"
-VDB="npx vitest run -c vitest.db.config.ts --reporter=verbose"
+T=sua-go-xoa-du-lieu
+# Vitest exits 0 when -t matches no case, so a renamed case would leave a green step that measured nothing (S4-r6 t8).
+# Each step therefore writes its results beside the other runs, and dem-ca.mjs asks every file the step names for at
+# least one passed case.
+dem() {
+  mkdir -p ".acceptance-runs/$T"
+  local out; out="$(mktemp ".acceptance-runs/$T/dem-ca-XXXXXX")"
+  local code=0
+  npx vitest run "$@" --reporter=verbose --reporter=json --outputFile.json="$out" || code=$?
+  [ "$code" -eq 0 ] && { node "_acceptance/$T/rang/dem-ca.mjs" "$out" "$@" || code=$?; }
+  rm -f "$out"
+  return "$code"
+}
+V="dem --coverage.enabled=false"
+VDB="dem -c vitest.db.config.ts"
 # Browser specs without a database run as CI does: DATABASE_URL empty, two workers (batch rule).
 PW="env DATABASE_URL= npx playwright test --workers=2"
 PWDB="npx playwright test -c playwright.db.config.ts"
-T=sua-go-xoa-du-lieu
 case "${1:-}" in
   E1) $V src/modules/contacts/erase.test.ts -t "xoá tên và số" && $VDB tests/db/$T.db.test.ts -t "xoá tên và số|đã gỡ" \
-      && $PW tests/e2e/$T.spec.ts --grep "xoá tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá tên và số|đã gỡ" ;;
+      && $PW tests/e2e/$T.spec.ts --grep "xoá tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá tên và số|đã gỡ" \
+      && $V src/modules/contacts/ui/contacts-door.test.ts src/modules/contacts/ui/erase-item.test.tsx -t "erased" \
+      && $V src/modules/contacts/ui/erase-item.test.tsx src/modules/contacts/ui/owner-part.test.tsx -t "đã xoá ở nơi khác" ;;
   E2) $VDB tests/db/$T.db.test.ts -t "lịch sử vẫn đúng" && $PWDB tests/e2e-db/$T.spec.ts --grep "lịch sử vẫn đúng" ;;
   E3) $V src/modules/contacts/erase.test.ts src/modules/contacts/contacts-http.test.ts -t "chuỗi gộp|đã xoá" \
       && $VDB tests/db/$T.db.test.ts -t "chuỗi gộp|khoá sau khi xoá" ;;
@@ -20,12 +34,17 @@ case "${1:-}" in
       && $V tests/$T-mo-hinh.test.ts -t "eraseContactPersonalData" ;;
   E5) $V src/modules/contacts/erase.test.ts -t "dấu vết" && $VDB tests/db/$T.db.test.ts -t "dấu vết" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "dấu vết" ;;
-  E6) $V src/modules/contacts/contacts-http.test.ts -t "sửa" && $PW tests/e2e/$T.spec.ts --grep "sửa chủ nhà" \
+  E6) $V src/modules/contacts/contacts-http.test.ts -t "sửa" \
+      && $V src/modules/contacts/ui/owner-part.test.tsx -t "a revealed number is not kept" && $PW tests/e2e/$T.spec.ts --grep "sửa chủ nhà" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "sửa chủ nhà" ;;
-  E7) $V src/modules/listings/remove.test.ts -t "xoá căn" && $VDB tests/db/$T.db.test.ts -t "xoá căn" \
+  E7) $V src/modules/listings/remove.test.ts -t "xoá căn" \
+      && $V tests/ho-so-lan-chao-dang-xem.test.tsx src/modules/listings/ui/record-parts/more.test.ts \
+      src/modules/listings/ui/listing-cell-edit.test.tsx -t "bản vừa lưu" && $VDB tests/db/$T.db.test.ts -t "xoá căn" \
       && $PW tests/e2e/$T.spec.ts --grep "xoá căn" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá căn" ;;
   E8) $VDB tests/db/$T.db.test.ts -t "căn đã xoá" && $PWDB tests/e2e-db/$T.spec.ts --grep "căn đã xoá" ;;
-  E9) $V src/modules/listings/remove.test.ts -t "căn nào xoá được" && $VDB tests/db/$T.db.test.ts -t "ai xoá được căn|căn nào xoá được" \
+  E9) $V src/modules/listings/remove.test.ts -t "căn nào xoá được" \
+      && $V src/modules/listings/inventory-read.test.ts src/modules/listings/ui/record-parts/more.test.ts tests/inventory-page.test.tsx \
+      -t "ai xoá được căn" && $V tests/ho-so-lan-chao-dang-xem.test.tsx -t "lần chào đang xem" && $VDB tests/db/$T.db.test.ts -t "ai xoá được căn|căn nào xoá được" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "ai xoá được căn" && $V tests/$T-mo-hinh.test.ts -t "removeListing" ;;
   E10) $PW tests/e2e/$T.spec.ts --grep "bốn khổ|axe" && python3 tools/proof_gate/check.py --root . ;;
   E12) bash db/scripts/cach-ly.sh && $VDB tests/db/$T.db.test.ts -t "sàn khác" \

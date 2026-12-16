@@ -23,8 +23,9 @@ const CHAY = "_acceptance/sua-go-xoa-du-lieu/rang/chay.sh";
 const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
- *  A21) and four of the handover fix after round 5 (migration 048); red when the list holds another number. */
-export const PAIR_COUNT = 27;
+ *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
+ *  directions of E1 that had no pair, t11); red when the list holds another number. */
+export const PAIR_COUNT = 34;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -34,6 +35,11 @@ const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
 const REMOVE = "src/modules/listings/remove.ts";
 const ACTIONS = "ontology/actions.yaml";
 const MORE = "src/modules/listings/ui/record-parts/more.tsx";
+const CONTACTS_DOOR = "src/modules/contacts/ui/contacts-door.ts";
+const OWNER_PART = "src/modules/contacts/ui/owner-part.tsx";
+const DETAILS = "src/modules/listings/ui/listing-details-edit.tsx";
+const RECORD_FULL = "src/modules/listings/ui/listing-record-full.tsx";
+const MORE_IN_VIEW = "src/modules/listings/ui/record-parts/more-in-view.ts";
 const MODEL_TEST =
   "npx vitest run --coverage.enabled=false --reporter=verbose tests/sua-go-xoa-du-lieu-mo-hinh.test.ts";
 /** The command of E11 and E14 (config:executors.design.khuon), on the base the pull request is compared with. */
@@ -153,6 +159,87 @@ export const PAIRS = [
     thanh: "",
     nhom: "E1",
     ghim: "xoá tên và số: last and red in a team lead's «…»",
+  },
+  // E1 (S4-r6 t11): the contact's row is deleted instead of emptied. The grant lets the delete run, so what goes red is
+  // the row that is gone and not a refused command.
+  {
+    ten: "pha-thu-xoa-han-dong-lien-he",
+    tep: MIGRATION,
+    tu:
+      "  update public.contacts x\n" +
+      "     set full_name = null, phones = null, phone_key = null, email = null, notes = null,\n" +
+      "         erased_at = now(), erased_by = v_user, erase_requested_on = p_requested_on,\n" +
+      "         removed_at = coalesce(x.removed_at, now()), removed_by = coalesce(x.removed_by, v_user),\n" +
+      "         version = x.version + 1\n" +
+      "    from chain\n",
+    thanh: "  delete from public.contacts x\n   using chain\n",
+    them: {
+      tu: "grant update (full_name, phones, phone_key, email, notes, erased_at,",
+      thanh:
+        "create policy pha_thu_xoa on contacts for delete to quy_hang_identity using (true);\n" +
+        "grant delete on contacts to quy_hang_identity;\n" +
+        "grant update (full_name, phones, phone_key, email, notes, erased_at,",
+    },
+    nhom: "E1",
+    ghim: "xoá tên và số",
+  },
+  // E1 (S4-r6 t11): the erased contact keeps its numbers; the constraint is loosened too, else it refuses the row first.
+  {
+    ten: "pha-thu-xoa-ten-con-so",
+    tep: MIGRATION,
+    tu: "     set full_name = null, phones = null, phone_key = null, email = null, notes = null,\n",
+    thanh: "     set full_name = null, phone_key = null, email = null, notes = null,\n",
+    them: {
+      tu: "full_name is null and phones is null and phone_key is null\n",
+      thanh: "full_name is null and phone_key is null\n",
+    },
+    nhom: "E1",
+    ghim: "xoá tên và số",
+  },
+  // E1 (S4-r6 t3): no command tells the screen that the person was erased meanwhile.
+  {
+    ten: "pha-thu-man-giu-nguoi-da-xoa",
+    tep: CONTACTS_DOOR,
+    tu: 'if (got.kind === "refused" && got.why === "erased") onErased();',
+    thanh: "void onErased;",
+    nhom: "E1",
+    ghim: "đã xoá ở nơi khác",
+  },
+  // E1 (S4-r6 t3): the owner part does not read the owners again after a refusal.
+  {
+    ten: "pha-thu-dong-chu-nha-giu-ten",
+    tep: OWNER_PART,
+    tu: '    if (why !== "not-found" && why !== "forbidden") return false;\n',
+    thanh: "    if (why) return false;\n",
+    nhom: "E1",
+    ghim: "đã xoá ở nơi khác",
+  },
+  // E7 (S4-r6 t7): a removal right after an edit carries the version the page read before it.
+  {
+    ten: "pha-thu-xoa-mang-phien-ban-cu",
+    tep: DETAILS,
+    tu: "  if (!saved || listing.version",
+    thanh: "  if (listing || !saved || listing.version",
+    nhom: "E7",
+    ghim: "the removal carries the version",
+  },
+  // E9 (S4-r6 t6): the record's parts read the holder of the grid row's listing, whichever is in view.
+  {
+    ten: "pha-thu-phan-ho-so-nguoi-giu-dong-luoi",
+    tep: RECORD_FULL,
+    tu: "const keeper = keepers ? (keepers[picked.id] ?? null) : rowKeeper;",
+    thanh: "const keeper = rowKeeper;",
+    nhom: "E9",
+    ghim: "the internal photo tab",
+  },
+  // E9 (S4-r6 t6): the record head's removal keeps the first listing's holder when the body turns to an earlier one.
+  {
+    ten: "pha-thu-nguoi-giu-lan-chao-truoc",
+    tep: MORE_IN_VIEW,
+    tu: "    ...(props.keepers ? { keeper: props.keepers[listing.id] ?? null } : {}),\n",
+    thanh: "",
+    nhom: "E9",
+    ghim: "ai xoá được căn: turned to an earlier listing",
   },
   // E10: the dialog opens with focus on the erase button, so Enter on opening erases.
   {
