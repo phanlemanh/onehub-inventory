@@ -49,6 +49,8 @@ export type ContactErased =
       why: "conflict";
       by: string;
       latest?: number | null;
+      /** The record as saved meanwhile, when it could be read: what the next press would erase (S4-r8). */
+      row?: ContactRow;
       /** The contact left the list meanwhile: removed, or merged into another (S4-r7 t6). */
       gone?: "removed" | "merged";
     }
@@ -234,7 +236,7 @@ export function sampleContactsDoor(
       const current = rows.get(id);
       if (!current) return { kind: "refused", why: "not-found" };
       if (current.version !== version)
-        return { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02" };
+        return { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02", row: current };
       // The sample keeps no history of its own: the erased contact leaves the list with its numbers.
       rows.delete(id);
       phones.delete(id);
@@ -428,7 +430,11 @@ export function httpContactsDoor(
         json("POST", { version, requestedOn, ...(phone === undefined ? {} : { phone }) }),
       );
       if (r.ok) {
+        const numbers = rows.get(id)?.phoneCount ?? 1;
         rows.delete(id);
+        // The erase went through, and what it leaves is in an answer nobody could read: not «nobody is left» (S4-r8).
+        if (typeof r.body.version !== "number")
+          return { kind: "erased", unchecked: Math.max(numbers, 1) };
         return {
           kind: "erased",
           ...(Array.isArray(r.body.left)
@@ -446,11 +452,13 @@ export function httpContactsDoor(
         // meets the conflict; a contact gone from the list leaves the grid.
         const held = (r.body.latest as { version?: unknown } | undefined)?.version;
         let latest = typeof held === "number" ? held : null;
+        let row: ContactRow | undefined;
         const list = await send(BASE, { method: "GET", cache: "no-store" });
         if (list.ok && Array.isArray(list.body.contacts)) {
           const fresh = (list.body.contacts as ContactListItem[]).find((c) => c.id === id);
           if (fresh) {
-            rows.set(id, rowOf(fresh));
+            row = rowOf(fresh);
+            rows.set(id, row);
             latest = fresh.version;
           } else rows.delete(id);
         }
@@ -459,6 +467,7 @@ export function httpContactsDoor(
           why: "conflict",
           by: typeof r.body.by === "string" ? r.body.by : "",
           latest,
+          ...(row ? { row } : {}),
           ...(r.body.gone === "removed" || r.body.gone === "merged" ? { gone: r.body.gone } : {}),
         };
       }
@@ -466,9 +475,11 @@ export function httpContactsDoor(
     },
     async reveal(id) {
       const r = await command([id], at(id, "/reveal"), json("POST"));
-      return r.ok
-        ? { kind: "shown", phones: (r.body.phones as string[]) ?? [] }
-        : { kind: "refused", why: r.why };
+      if (!r.ok) return { kind: "refused", why: r.why };
+      // The edit form opens on these numbers: an answer without them is a fault, not a person without numbers (S4-r8).
+      return Array.isArray(r.body.phones)
+        ? { kind: "shown", phones: r.body.phones as string[] }
+        : { kind: "refused", why: "fault" };
     },
     async merge(keepId, goneId) {
       const version = rows.get(keepId)?.version ?? 1;

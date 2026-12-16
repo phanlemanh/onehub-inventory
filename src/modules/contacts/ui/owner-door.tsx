@@ -78,6 +78,11 @@ export function httpOwnerDoor(
     headers: { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+  // The edit form opens on these numbers: an answer without them is a fault, not a person without numbers (S4-r8).
+  const numbersOf = (b: Record<string, unknown>): OwnerRevealed =>
+    Array.isArray(b.phones)
+      ? { kind: "shown", phones: b.phones as string[] }
+      : { kind: "refused", why: "fault" };
   return {
     async list(listingId) {
       try {
@@ -95,19 +100,12 @@ export function httpOwnerDoor(
         linkedExisting: b.linkedExisting === true,
       })),
     reveal: (listingId, ownerId) =>
-      send(`${base(listingId)}/${encodeURIComponent(ownerId)}/reveal`, json("POST"), (b) => ({
-        kind: "shown" as const,
-        phones: (b.phones as string[]) ?? [],
-      })),
+      send(`${base(listingId)}/${encodeURIComponent(ownerId)}/reveal`, json("POST"), numbersOf),
     remove: (listingId, ownerId) =>
       send(`${base(listingId)}/${encodeURIComponent(ownerId)}`, json("DELETE"), () => ({
         kind: "removed" as const,
       })),
-    contactPhones: (contactId) =>
-      send(contactAt(contactId, "/reveal"), json("POST"), (b) => ({
-        kind: "shown" as const,
-        phones: (b.phones as string[]) ?? [],
-      })),
+    contactPhones: (contactId) => send(contactAt(contactId, "/reveal"), json("POST"), numbersOf),
     async edit(contactId, version, input) {
       if (!online()) return { kind: "refused", why: "offline" };
       try {

@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and four of S4 round 8 (t1, t6, t8, t9); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 47;
+export const PAIR_COUNT = 50;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -308,6 +308,35 @@ export const PAIRS = [
     thanh: '        found.kind === "refused" && typed === ""\n          ? {\n',
     nhom: "E1",
     ghim: "còn liên hệ cùng số: a whole number the server could not look up (fault)",
+  },
+  // E1 (the sweep of S4-r8 t1): the next press erases a save the box never showed.
+  {
+    ten: "pha-thu-xoa-ban-chua-thay",
+    tep: DIALOG,
+    tu: "      } else setError(C.conflict.why(by));\n",
+    thanh:
+      "      } else {\n        if (typeof latest === \"number\") setSeen({ ...seen, version: latest });\n" +
+      "        setError(C.conflict.why(by));\n      }\n",
+    nhom: "E1",
+    ghim: "after a conflict whose save could not be read",
+  },
+  // E1 (the sweep of S4-r8 t6): an erase whose answer could not be read is told as «nobody is left».
+  {
+    ten: "pha-thu-tra-loi-xoa-khong-doc-duoc",
+    tep: CONTACTS_DOOR,
+    tu: '        if (typeof r.body.version !== "number")\n',
+    thanh: '        if (typeof r.body.version !== "number" && id === "")\n',
+    nhom: "E1",
+    ghim: "an answer that could not be read: the erase leaves the numbers unchecked",
+  },
+  // E6 (the same sweep): a reveal whose answer could not be read opens the owner's edit form without any number.
+  {
+    ten: "pha-thu-hien-so-khong-doc-duoc",
+    tep: "src/modules/contacts/ui/owner-door.tsx",
+    tu: '      : { kind: "refused", why: "fault" };\n  return {\n',
+    thanh: '      : { kind: "shown", phones: [] };\n  return {\n',
+    nhom: "E6",
+    ghim: "a reveal whose answer could not be read is a fault",
   },
   // E1 (S4-r7 t6): a contact removed while the dialog was open is said to be saved, not removed.
   {

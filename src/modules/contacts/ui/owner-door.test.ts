@@ -111,6 +111,13 @@ describe("httpOwnerDoor · edit the owner's contact (row 18b)", () => {
     expect(await off.contactPhones("c-1")).toEqual({ kind: "refused", why: "offline" });
     expect(quiet).not.toHaveBeenCalled();
   });
+
+  // S4-r8, the class of t6: the edit form opens on these numbers, so an unread answer must not open it without any.
+  it("a reveal whose answer could not be read is a fault, not a person without numbers", async () => {
+    const door = httpOwnerDoor({ fetch: answer(200, {}), online: () => true });
+    expect(await door.contactPhones("c-1")).toEqual({ kind: "refused", why: "fault" });
+    expect(await door.reveal("l-1", "o-1")).toEqual({ kind: "refused", why: "fault" });
+  });
 });
 
 describe("sampleOwnerDoor · an owner erased on request (row 18b, E10)", () => {

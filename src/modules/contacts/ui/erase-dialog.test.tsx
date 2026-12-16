@@ -179,19 +179,55 @@ describe("erase dialog (row 18b, AC-1)", () => {
     expect(C.erase.notesReminder).not.toContain("sửa tay");
   });
 
-  // S4-r1 t4: after a conflict the next press sends the version the server named, not the stale one again.
-  it("after a conflict, pressing again sends the newer version the server named", async () => {
-    const answers: ContactErased[] = [
-      { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02", latest: 7 },
-      { kind: "erased" },
-    ];
+  // S4-r1 t4, then S4-r8 (the sweep of t1): an erase cannot be undone, so the next press sends the newer version only
+  // once the box shows the name and the number that version holds.
+  const BY = "[Tên] Đồng nghiệp 02";
+  const again = () => fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
+  const pressTwice = async (first: ContactErased, line: string) => {
+    const answers: ContactErased[] = [first, { kind: "erased" }];
     const { door, calls } = fakeDoor(async () => answers.shift()!);
     const { onErased } = show(door);
     await screen.findByRole("dialog");
     fireEvent.click(send());
-    await screen.findByText(C.conflict.why("[Tên] Đồng nghiệp 02"));
-    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
+    await screen.findByText(line);
+    const box = screen.getByRole("dialog").textContent!;
+    again();
     await waitFor(() => expect(onErased).toHaveBeenCalledWith(ROW.id));
-    expect(calls.map((c) => c[1])).toEqual([ROW.version, 7]);
+    return { box, versions: calls.map((c) => c[1]) };
+  };
+
+  it("after a conflict: the box shows the name and number as saved meanwhile, and pressing again sends that version", async () => {
+    const now = { ...ROW, fullName: "[Tên] Chủ 01 Mới", phoneTail: "014", version: 7 };
+    const { box, versions } = await pressTwice(
+      { kind: "refused", why: "conflict", by: BY, latest: 7, row: now },
+      C.erase.changed(BY),
+    );
+    expect(box).toContain(C.erase.what("[Tên] Chủ 01 Mới", maskedPhone("014")));
+    expect(box).not.toContain(C.erase.what(ROW.fullName, maskedPhone(ROW.phoneTail)));
+    expect(versions).toEqual([ROW.version, 7]);
+  });
+
+  it("after a conflict whose save could not be read, pressing again sends the version the box shows", async () => {
+    const { versions } = await pressTwice(
+      { kind: "refused", why: "conflict", by: BY, latest: 7 },
+      C.conflict.why(BY),
+    );
+    expect(versions).toEqual([ROW.version, ROW.version]);
+  });
+
+  it("after a conflict with a removal alone, the name and number are the ones shown: pressing again erases", async () => {
+    const { versions } = await pressTwice(
+      { kind: "refused", why: "conflict", by: BY, latest: ROW.version + 1, gone: "removed" },
+      C.erase.gone.removed(BY),
+    );
+    expect(versions).toEqual([ROW.version, ROW.version + 1]);
+  });
+
+  it("after a conflict with an edit and a removal, the line asks to check the number first and no newer version is sent", async () => {
+    const { versions } = await pressTwice(
+      { kind: "refused", why: "conflict", by: BY, latest: ROW.version + 2, gone: "removed" },
+      C.erase.gone.editedThenRemoved(BY),
+    );
+    expect(versions).toEqual([ROW.version, ROW.version]);
   });
 });

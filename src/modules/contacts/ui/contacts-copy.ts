@@ -73,10 +73,16 @@ export const CONTACTS_COPY = {
         ...(numbers ? [numbers, `Gõ từng số vào ${filter} để kiểm.`] : []),
       ].join(" ");
     },
+    /** S4-r8: the box now shows the record as it was saved meanwhile; what the next press erases is read first. */
+    changed: (who: string) =>
+      `${who} vừa sửa ${contact} này. Tên và số ở trên là bản mới; kiểm lại rồi bấm lần nữa.`,
     /** S4-r7 t6: a colleague took the contact off the list while the dialog was open. */
     gone: {
       removed: (who: string) =>
         `${who} vừa gỡ ${contact} này; tên và số vẫn còn. Bấm lần nữa để xoá.`,
+      /** S4-r8: a removed contact is in no list, so the box cannot show what was saved before the removal. */
+      editedThenRemoved: (who: string) =>
+        `${LABELS.Contact.pref} này vừa được sửa, rồi ${who} gỡ khỏi danh sách. Đóng hộp này, gõ số của người này vào ô lọc ${LABELS.ContactPhones.pref} và kiểm tên trước khi xoá.`,
       merged: (who: string) =>
         `${who} vừa gộp ${contact} này vào một ${contact} khác. Đóng hộp này rồi xoá ở ${contact} giữ lại.`,
     },

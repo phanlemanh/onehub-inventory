@@ -55,8 +55,9 @@ export function EraseDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
-  // The version this dialog sends: the grid's, then the one the server names on a conflict (S4-r1 of row 18b, t4).
-  const [version, setVersion] = useState(row.version);
+  // What this dialog shows and the version it sends, always together: an erase cannot be undone, so a newer version is
+  // taken only with the name and number it holds (S4-r8; before it, S4-r1 t4 took the version alone).
+  const [seen, setSeen] = useState(row);
 
   const missing = () =>
     day === ""
@@ -71,8 +72,8 @@ export function EraseDialog({
     setBusy(true);
     setError(undefined);
     const result = await (step.typed === undefined
-      ? door.erase(row.id, version, day)
-      : door.erase(row.id, version, day, step.typed));
+      ? door.erase(row.id, seen.version, day)
+      : door.erase(row.id, seen.version, day, step.typed));
     setBusy(false);
     if (result.kind === "erased") {
       const rest = restOf(step, result, day);
@@ -85,12 +86,17 @@ export function EraseDialog({
       return;
     }
     if (result.why === "conflict" && "by" in result) {
-      if (typeof result.latest === "number") setVersion(result.latest);
-      setError(
-        "gone" in result && result.gone
-          ? C.erase.gone[result.gone](result.by)
-          : C.conflict.why(result.by),
-      );
+      const { by, gone, latest, row: saved } = result;
+      if (gone === "merged") setError(C.erase.gone.merged(by));
+      else if (gone === "removed") {
+        // One version on is the removal alone: the name and number shown are still the ones kept.
+        const removalAlone = latest === seen.version + 1;
+        if (removalAlone) setSeen({ ...seen, version: latest });
+        setError(C.erase.gone[removalAlone ? "removed" : "editedThenRemoved"](by));
+      } else if (saved) {
+        setSeen(saved);
+        setError(C.erase.changed(by));
+      } else setError(C.conflict.why(by));
     } else if (result.why === "offline") setError(C.erase.offline);
     else if (result.why === "expired") setError(C.erase.expired);
     else if (result.why === "erased") setError(C.erase.already(w.erase));
@@ -105,7 +111,7 @@ export function EraseDialog({
       title={C.erase.title(w.erase)}
       description={[
         ...(step.follows ? [C.erase.sameNumber(step.waiting.length + 1, step.more)] : []),
-        C.erase.what(row.fullName, maskedPhone(row.phoneTail)),
+        C.erase.what(seen.fullName, maskedPhone(seen.phoneTail)),
       ].join(" ")}
       submitLabel={w.erase}
       busyLabel={C.erase.busy}

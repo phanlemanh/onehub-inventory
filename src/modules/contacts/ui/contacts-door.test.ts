@@ -273,6 +273,8 @@ describe("httpContactsDoor · erase (row 18b)", () => {
       why: "conflict",
       by: "[Tên] Đồng nghiệp 02",
       latest: 4,
+      // S4-r8: the record read again goes with the answer, so the box can show what the next press erases.
+      row: door.rows().find((r) => r.id === "a"),
     });
     // S4-r2 t1 (AC-6): the cached row becomes the record the server sent — the colleague's notes with the newer
     // version — never the newer version on the old fields, which would let the next edit overwrite those notes.
@@ -296,6 +298,16 @@ describe("httpContactsDoor · erase (row 18b)", () => {
     const off = httpContactsDoor([item("a")], units, { fetch: quiet.f, online: () => false });
     expect(await off.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "offline" });
     expect(quiet.sent).toEqual([]);
+  });
+
+  // S4-r8, the class of t6: a 200 whose body could not be read is no answer, so it never reads as «none».
+  it("an answer that could not be read: the erase leaves the numbers unchecked, and a reveal is a fault", async () => {
+    const unread = () =>
+      httpContactsDoor([item("a", { phoneCount: 2 })], units, {
+        fetch: fakeFetch(() => ({ status: 200, body: {} })).f,
+      });
+    expect(await unread().erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased", unchecked: 2 });
+    expect(await unread().reveal("a")).toEqual({ kind: "refused", why: "fault" });
   });
 
   // S4-r6 t3, the class: the rows this door holds are what the screen draws, so each command drops the erased person.

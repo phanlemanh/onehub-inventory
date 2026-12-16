@@ -729,6 +729,28 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(erases(sent).map((s) => s.body.version)).toEqual([1, 2]);
   });
 
+  // S4-r8, the sweep of t1: a colleague turned the record into another person while the dialog was open.
+  it("edited meanwhile: the box names the person the record holds now before the next press erases them", async () => {
+    const active = [item("a")];
+    const answers: (() => [number, unknown])[] = [
+      () => {
+        active[0] = item("a", { fullName: "[Tên] Người khác", phoneTail: "022", version: 2 });
+        return [409, { error: "conflict", by: "[Tên] LA", latest: { version: 2 } }];
+      },
+      () => [200, { version: 3 }],
+    ];
+    const sent = world(active, [], { a: () => answers.shift()!() });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    const box = await boxOf(CONTACTS_COPY.erase.changed("[Tên] LA"));
+    expect(box.textContent).toContain("[Tên] Người khác");
+    expect(box.textContent).not.toContain("[Tên] a ");
+    expect(erases(sent)).toHaveLength(1);
+    await pressIn("[Tên] Người khác", "Thử lại");
+    await waitFor(() => expect(said()).toEqual([DONE]));
+    expect(erases(sent).map((s) => s.body.version)).toEqual([1, 2]);
+  });
+
   // S4-r7 t8.
   it("opening a removed contact's row shows its name and why it is apart, not an empty record", async () => {
     world([item("khac", { phoneTail: "022" })], [item("old-1")], {});
