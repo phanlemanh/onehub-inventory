@@ -37,6 +37,8 @@ case "${1:-}" in
     vdb tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts tests/db/danh-muc.db.test.ts tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/lop-rieng.db.test.ts tests/db/bang-hang-that.db.test.ts
     # The permission suites walk every live action, so a new one they do not know turns them red.
     vdb tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts tests/db/khoa-ban-giao.db.test.ts
+    # AC-8: a pending apartment is matched by the button alone, not by an import.
+    vdb tests/db/danh-muc-thap-tang.db.test.ts -t "a pending apartment stays"
     # The trial run of 16/12 found these red: an import reads the pending units once a batch, and a database stopped at an
     # older migration still takes the apartment catalog.
     vdb tests/db/nap-tep-ap-theo-lo.db.test.ts tests/db/nhat-ky-quan-tri.db.test.ts tests/db/lich-su-muc-thue-phi.db.test.ts

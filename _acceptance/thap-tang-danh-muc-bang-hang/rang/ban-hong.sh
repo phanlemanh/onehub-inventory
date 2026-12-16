@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# «Bản hỏng» (broken copies) for the red side of E3, E6 and E7 (row NT-G): the old tree had no load command, so on it
+# «Bản hỏng» (broken copies) for the red side of E3, E6, E7 and E8 (row NT-G): the old tree had no load command, so on it
 # these evals stop before the place their pinned message describes. Here each eval runs on a throwaway copy of HEAD with
 # exactly one spot of the product taken out, and must go red there with its pinned message. The checkout is never edited.
-# Usage: DB_LANE=<lane> DB_PORT=<port> bash _acceptance/thap-tang-danh-muc-bang-hang/rang/ban-hong.sh [E3|E6|E7]...
+# E8 and E8-truoc are the red side of AC-8 for a pending apartment, measured by the case E7 and E8 both run: the import
+# matches without asking for a project, and the store as it was before the fix of 2026-12-16.
+# Usage: DB_LANE=<lane> DB_PORT=<port> bash _acceptance/thap-tang-danh-muc-bang-hang/rang/ban-hong.sh [E3|E6|E7|E8|E8-truoc]...
 # Exit 0 when every broken copy is red with its message, 1 when one is not, 2 when it cannot run.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -23,13 +25,14 @@ path.write_text(text.replace(old, new), encoding="utf-8")
 P
 }
 
-[ "$#" -gt 0 ] || set -- E3 E6 E7
+[ "$#" -gt 0 ] || set -- E3 E6 E7 E8 E8-truoc
 bad=0
 for e in "$@"; do
   copy=$(mktemp -d "${TMPDIR:-/tmp}/ntg-ban-hong.XXXXXX")
   git archive HEAD | tar -x -C "$copy"
   ln -s "$root/node_modules" "$copy/node_modules"
   cd "$copy"
+  chay=$e
   case "$e" in
     E3)
       what="load-sql.ts không ghi cột low_rise_type"
@@ -47,11 +50,24 @@ for e in "$@"; do
       break_one src/modules/company-config/store.ts \
         "p.subdivision_key ? { project: p.subdivision_key } : undefined," "undefined," || exit 2
       ;;
+    E8)
+      what="lượt nhập khớp căn chờ mà không đòi đã có dự án"
+      pin="pending apartment matched at import"
+      chay=E7
+      break_one src/modules/company-config/store.ts \
+        "r.subdivision_key ? await matchInCatalog(c, r) : null" "await matchInCatalog(c, r)" || exit 2
+      ;;
+    E8-truoc)
+      what="store.ts của fae7078e7, trước bản sửa ngày 16/12"
+      pin="pending apartment matched at import"
+      chay=E7
+      git -C "$root" show fae7078e7:src/modules/company-config/store.ts > src/modules/company-config/store.ts || exit 2
+      ;;
     *) echo "ban-hong: unknown eval $e" >&2; exit 2 ;;
   esac
   echo "## $e — bản hỏng của $(git -C "$root" rev-parse --short HEAD): $what"
   code=0
-  NO_COLOR=1 bash "$run" "$e" > ban-hong.log 2>&1 || code=$?
+  NO_COLOR=1 bash "$run" "$chay" > ban-hong.log 2>&1 || code=$?
   # The pin must be in a failed assertion or a thrown error, not only in the code frame vitest prints around it.
   hits=$(grep -cE "^(AssertionError|Error): .*$pin" ban-hong.log || true)
   grep -E "^ +[×✓] |^(AssertionError|Error): |^ +(Test Files|Tests) " ban-hong.log | sed "s#$copy#<bản chép>#g" || true
