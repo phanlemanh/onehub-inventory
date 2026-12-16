@@ -144,9 +144,9 @@ function customOf(
 
 /**
  * Only the suggestions inside the closed list and the custom field rules survive (AC-4): an index that was asked, a
- * standard field no other column holds and no earlier guess took (never the building for a row of houses), a custom field the company layer would accept, a
- * reason that says something (masked by the redaction rule and cut to REASON_LENGTH, since the screen draws it), and
- * never a guess that only repeats what the three tiers reached.
+ * standard field no other column holds and no earlier guess took (never the building for a row of houses), a custom
+ * field the company layer would accept, a reason that says something (masked by the redaction rule and cut to
+ * REASON_LENGTH, since the screen draws it), and never a guess that only repeats what the three tiers reached.
  */
 export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext): Suggestion[] {
   const askedAt = new Set(ctx.asked.map((a) => a.index));
