@@ -1,1 +1,1 @@
-n-a (driver): Playwright e2e run; gac-hydration 0 warnings, gac-bien-dich 0 lines; no browser network tool used
+no network read: playwright test driver (n-a)

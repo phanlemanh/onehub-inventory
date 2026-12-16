@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 25cf25761475cda879bbc23113151bc4d7b74717
+verified_commit: 1009d2b592c6d8f2e7fc2e0e6c5f2b4cc31d50ab
 human_signoff:
 ---
 
@@ -35,171 +35,179 @@ human_signoff:
 ## Evidence
 
 - eval: E1
-  run_id: minted-sua-go-xoa-du-lieu-E1-r10
+  run_id: minted-sua-go-xoa-du-lieu-E1-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E2
-  run_id: minted-sua-go-xoa-du-lieu-E2-r10
+  run_id: minted-sua-go-xoa-du-lieu-E2-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E3
-  run_id: minted-sua-go-xoa-du-lieu-E3-r10
+  run_id: minted-sua-go-xoa-du-lieu-E3-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     dem-ca: 7 ca đạt ở tests/db/sua-go-xoa-du-lieu.db.test.ts
 
 - eval: E4
-  run_id: minted-sua-go-xoa-du-lieu-E4-r10
+  run_id: minted-sua-go-xoa-du-lieu-E4-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     dem-ca: 2 ca đạt ở tests/sua-go-xoa-du-lieu-mo-hinh.test.ts
 
 - eval: E5
-  run_id: minted-sua-go-xoa-du-lieu-E5-r10
+  run_id: minted-sua-go-xoa-du-lieu-E5-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E6
-  run_id: minted-sua-go-xoa-du-lieu-E6-r10
+  run_id: minted-sua-go-xoa-du-lieu-E6-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E7
-  run_id: minted-sua-go-xoa-du-lieu-E7-r10
+  run_id: minted-sua-go-xoa-du-lieu-E7-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E8
-  run_id: minted-sua-go-xoa-du-lieu-E8-r10
+  run_id: minted-sua-go-xoa-du-lieu-E8-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-hydration: 0 canh bao
 
 - eval: E9
-  run_id: minted-sua-go-xoa-du-lieu-E9-r10
+  run_id: minted-sua-go-xoa-du-lieu-E9-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     dem-ca: 2 ca đạt ở tests/sua-go-xoa-du-lieu-mo-hinh.test.ts
 
 - eval: E10
-  run_id: minted-sua-go-xoa-du-lieu-E10-r10
+  run_id: minted-sua-go-xoa-du-lieu-E10-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     proof-gate: mọi màn đang mở đã chứng minh đúng lối
 
 - eval: E10U
-  run_id: E10U-20261216160115
+  run_id: E10U-20261216170114
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-16T16:01:15Z
-  screenshot: evidence/E10U-step15-hop-xoa-ten-so-1440.png
+  verified_at: 2026-12-16T17:01:14Z
+  screenshot: evidence/E10U-step1.png
   observed: |
-    Frames opened with Read. At 1440 and 360, light and dark, all 13 states match the question.
+    I opened all 26 frames, one by one.
 
-    - hop-xoa-ten-so (step15/16, dark 17/18): title "Xoá tên và số theo yêu cầu?", person "[Tên] Người mua 02 · MAU (•••• ••• 042)", the sentence "Việc này không hoàn tác được.", the call-note reminder, field "Ngày nhận yêu cầu" with 16/12/2026, and buttons Thôi and "Xoá tên và số". At 360 the buttons stack.
-    - loi-ngay (step19/20, dark 21/22): date 17/12/2026 with the red error "Ngày nhận yêu cầu không được sau hôm nay." directly under the field, which has a focus ring. Readable on the dark background.
-    - menu-ho-so-mo (step23/24, dark 25/26): the «…» menu shows "Gắn sang căn khác", "Thêm căn khác", a divider, then a red "Xoá căn" last. The head holds only «…», link, pin, prev/next and close. No other delete control.
-    - hop-xoa-can (step11/12, dark 13/14): "Bạn chắc muốn xoá căn?" with "0503 rời Bảng hàng; sàn vẫn ghi ai xoá và lúc nào." The 360 frame shows it as a sheet.
-    - chu-nha-da-xoa (step1/2, dark 3/4): under "CHỦ NHÀ CỦA CĂN" the row "Xoá theo yêu cầu · Chủ bán" has no number and no «Hiện số». The other owner shows "•••• ••• 016" with «…».
-    - hop-sua-chu-nha (step5/6, dark 7/8): inside the Chủ nhà section, "Tên chủ nhà", "Số chủ nhà", then "Thêm số", "Thôi" and "Lưu" directly under the inputs. At 360 it fits the width and the owner name ends with an ellipsis.
-    - hop-sua-lien-he (step9/10): the Contacts edit panel, compare only.
-    No frame contradicts the expectation.
+    Light, 360 and 1440:
+    - hop-xoa-ten-so: the title is «Xoá tên và số theo yêu cầu?». The text names «[Tên] Người mua 02 · MAU (•••• ••• 042)», says the name and numbers are erased and that «Việc này không hoàn tác được.», and carries the second paragraph about call notes still holding the name or number. The «Ngày nhận yêu cầu» field is filled with 17/12/2026. The primary button reads «Xoá tên và số» and «Thôi» sits beside it (below at 360, to the right at 1440).
+    - loi-ngay: with the date set to 18/12/2026, the red line «Ngày nhận yêu cầu không được sau hôm nay.» sits directly under the date field and above the buttons.
+    - menu-ho-so-mo: the «…» menu of the record head is open with «Gắn sang căn khác», «Thêm căn khác» and, last after a divider, «Xoá căn» in red. The head holds only «…», link, pin (1440), prev, next and close, and no delete button.
+    - hop-xoa-can: «Bạn chắc muốn xoá căn?» with the text «0503 rời Bảng hàng; sàn vẫn ghi ai xoá và lúc nào.», plus «Xoá căn» and «Thôi». At 360 the box stands inline over the record, and at 1440 it is a centred dialog.
+    - chu-nha-da-xoa: the Chủ nhà của căn part lists «[Tên] Chủ bán 16 · MAU … •••• ••• 016» and, under it, «Xoá theo yêu cầu · Chủ bán» with no number and no «Hiện số» button.
+    - hop-sua-chu-nha: inside the Chủ nhà của căn part, the «Tên chủ nhà» and «Số chủ nhà» fields (0900 000 013) stand right below the owner rows, and «Thêm số», «Thôi» and «Lưu» sit directly under the input. At 360 the whole edit is visible, with the buttons above the bottom edge.
+
+    Dark (-toi), 360 and 1440:
+    - The same six states read cleanly on the dark ground. The red error text (loi-ngay-toi), the red «Xoá căn» (menu-ho-so-mo-toi) and the grey secondary text are all legible.
+
+    Overflow and cutting:
+    - Long text breaks on word boundaries, and the long titles end in an ellipsis. Nothing spills out of a box.
+
+    Comparison:
+    - hop-sua-lien-he: the Contacts edit is a side panel with its own field layout.
   network_observed: n-a (driver)
 
 - eval: E11
-  run_id: minted-sua-go-xoa-du-lieu-E11-r10
+  run_id: minted-sua-go-xoa-du-lieu-E11-r11
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     35 tệp giao diện ngoài bản đồ
 
 - eval: E14
-  run_id: minted-sua-go-xoa-du-lieu-E14-r10
+  run_id: minted-sua-go-xoa-du-lieu-E14-r11
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     35 tệp giao diện ngoài bản đồ
 
 - eval: E12
-  run_id: minted-sua-go-xoa-du-lieu-E12-r10
+  run_id: minted-sua-go-xoa-du-lieu-E12-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     dem-ca: 4 ca đạt ở tests/product-invariants.test.ts
 
 - eval: E13
-  run_id: minted-sua-go-xoa-du-lieu-E13-r10
+  run_id: minted-sua-go-xoa-du-lieu-E13-r11
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/sua-go-xoa-du-lieu/rang/chay.sh
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     dem-ca: 15 ca đạt ở tests/db/lich-su-muc-thue-phi.db.test.ts
 
 - eval: E15
-  run_id: minted-sua-go-xoa-du-lieu-E15-r10
+  run_id: minted-sua-go-xoa-du-lieu-E15-r11
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-sua-go-xoa-du-lieu-SUITE-make_check-r10
+  run_id: minted-sua-go-xoa-du-lieu-SUITE-make_check-r11
   exit_code: 0
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
 
 - cmd: npm run build
-  run_id: minted-sua-go-xoa-du-lieu-SUITE-build-r10
+  run_id: minted-sua-go-xoa-du-lieu-SUITE-build-r11
   exit_code: 0
-  verified_at: 2026-12-16T16:01:15Z
+  verified_at: 2026-12-16T17:01:14Z
 
 ## Known limits
 
@@ -207,9 +215,9 @@ human_signoff:
 
 ## Analyst
 
-carried tu round 8 — baseline khong do lai round nay
+carried tu round 8 — baseline khong do lai round nay.
 
-Eval không phân biệt (xanh ở cả HEAD lẫn baseline, chứng minh harness chứ không chứng minh feature): E11 và E14 (cùng lệnh `design-floor-khuon.mjs --kiem`). Nên viết lại để assert hành vi mới, hoặc xác nhận là regression-guard có chủ ý. Baseline round này không đo nên mọi field baseline ghi n-a.
+Eval khong-phan-biet (xanh ca tren HEAD lan baseline, chung minh harness chu khong phai feature): E11 va E14 cung chay mot lenh design-floor-khuon. Can viet lai de assert hanh vi moi, hoac xac nhan day la regression-guard co chu y.
 
 ## Variance
 
@@ -217,4 +225,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 10: 16 eval và 2 lệnh suite đều qua; không có judgment item, không eval ngẫu nhiên. Baseline giữ nguyên từ round 8.
+Round 8: baseline do lan cuoi cho evals.yaml.
+Round 10: PASS tren cay da gop voi pull request 321.
+Round 11: PASS tren cay 1009d2b59; tat ca eval va hai lenh suite xanh.
