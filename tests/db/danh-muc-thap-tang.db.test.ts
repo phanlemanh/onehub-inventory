@@ -1011,6 +1011,76 @@ describe("tu khop (E7)", () => {
     byKey(plans[1]!);
   });
 
+  it("tu khop (b): a unit another person matches or retires in the middle of a match keeps what they wrote and is not told as matched", async () => {
+    const { w, growP } = await matchWorld("giua_chung");
+    await growP({ LK06: [unit("01"), unit("02"), unit("03")] });
+    const theirs = await unitKeyOf(w.db.owner, "khu-q", "LK05-12");
+    let writes = 0;
+    /** Runs a match in which, right before the product writes, another person matches one unit and retires another. */
+    const disturbed =
+      (taken: string, gone: string): Parameters<typeof matchPendingUnits>[0] =>
+      (fn) =>
+        runAs(
+          w,
+          "LA",
+        )((c) => {
+          const query = async (text: string, values?: unknown[]) => {
+            if (/^\s*update company_pending_units\b/.test(text)) {
+              writes += 1;
+              await w.db.owner.query(
+                "update company_pending_units set unit_key = $2, matched_at = now() where id = $1",
+                [taken, theirs],
+              );
+              await w.db.owner.query(
+                "update company_pending_units set retired_at = now() where id = $1",
+                [gone],
+              );
+            }
+            return c.query(text, values);
+          };
+          return fn({ query } as never);
+        });
+    const three = async () => [
+      await pending(w, "LK06-01", { project: "khu-p" }),
+      await pending(w, "LK06-02", { project: "khu-p" }),
+      await pending(w, "LK06-03", { project: "khu-p" }),
+    ];
+    const key = await unitKeyOf(w.db.owner, "khu-p", "LK06-03");
+    const check = async ([taken, gone, free]: string[]) => {
+      expect((await pendingRow(w, taken!)).unit_key, "another person's match overwritten").toBe(
+        theirs,
+      );
+      expect((await pendingRow(w, gone!)).unit_key, "a retired unit matched").toBeNull();
+      expect((await pendingRow(w, free!)).unit_key).toBe(key);
+    };
+
+    const atImport = await three();
+    const found = await lookupManyInCompany(disturbed(atImport[0]!, atImport[1]!), [
+      "LK06-01",
+      "LK06-02",
+      "LK06-03",
+    ]);
+    expect(writes, "writes of one import lookup").toBe(1);
+    await check(atImport);
+    expect(
+      ["LK06-01", "LK06-02", "LK06-03"].map((c) => found.get(c)),
+      "told as matched",
+    ).toEqual([
+      { source: "pending", pendingId: atImport[0], unitKey: null },
+      { source: "pending", pendingId: atImport[1], unitKey: null },
+      { source: "pending", pendingId: atImport[2], unitKey: key },
+    ]);
+
+    await w.db.owner.query("update company_pending_units set retired_at = now()");
+    const atButton = await three();
+    expect(
+      await matchPendingUnits(disturbed(atButton[0]!, atButton[1]!)),
+      "told as matched",
+    ).toEqual({ matched: 1, waiting: 2 });
+    expect(writes, "writes of one match").toBe(2);
+    await check(atButton);
+  });
+
   it("tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing", async () => {
     const { w, growP } = await matchWorld("sau_nap");
     const id = await pending(w, "LK08-02", { project: "khu-p" });
