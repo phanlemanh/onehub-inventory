@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: implemented
+status: verified
 design_doc: _acceptance/sua-tin-rao-cat-gia-1024/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-16
@@ -74,3 +74,5 @@ Trục quét bằng tay (dòng sổ «bỏ coverage-scan»); mỗi ô có một 
   dưới 376 px thì mỗi lần hai dòng đều nhau». Đi theo câu trả lời của Hỏi-1.
 - Ngoài-1 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Người dùng tăng cỡ chữ gốc của trình duyệt có thể thấy các lần chào xuống dòng không đều nhau. Giá và ngày vẫn hiện đủ. — `src/modules/listings/ui/listing-record-full.tsx`
 - Ngoài-6 (máy định tuyến 2026-12-15, đề xuất S4 known-limits): Trên máy có thanh cuộn luôn hiện, hồ sơ dài ở màn 1024 có thể hiện mỗi lần chào hai dòng thay vì một. Giá và ngày vẫn hiện đủ. — `src/modules/listings/ui/listing-record-full.tsx`
+- Ngoài-1 của lượt 2 (2026-12-16): bài đo «các lần chào cao bằng nhau» biết đỏ, đã thử làm hỏng thật một lần. Ca đỏ ấy chưa nằm
+  trong bộ bài; giám sát ghi việc thêm nó vào danh sách sau đợt. — `evidence/do-chieu-cao-biet-do.txt`

@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "sua-tin-rao-cat-gia-1024",
-  "ghi_luc": "2026-12-15T23:47:00Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-16T01:41:53Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "PASS",
       "tang": []
     }
@@ -25,6 +30,20 @@
     "truy-cap": 0
   },
   "chua_phan": [],
-  "thuoc_vat": null,
-  "gio_may": null
+  "thuoc_vat": {
+    "vat": [
+      197,
+      17
+    ],
+    "thuoc": [
+      43,
+      32
+    ],
+    "nhat": 1
+  },
+  "gio_may": {
+    "gio_may": 1.89,
+    "gio_cho": 0.75,
+    "phan_tram_tuan": null
+  }
 }
