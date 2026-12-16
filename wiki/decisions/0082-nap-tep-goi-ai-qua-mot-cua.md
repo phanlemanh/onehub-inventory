@@ -81,6 +81,10 @@ người bấm (trái bất biến «người luôn bấm»); một bước xin 
 - `make eval` thêm phần nạp tệp (`evals/nap-tep-ai/run.ts`) trên bộ tệp thử bẩn, có đáp án viết tay và ngưỡng chủ kho ký.
 - Giới hạn đã khai ở AC-2 của hợp đồng: tên người gõ trong tên cột mà không đứng ngay sau xưng hô hay họ, cột chỉ gồm từ
   hướng, tên trùng đúng một cụm của từ điển. Thêm một từ vào từ điển là cho từ ấy rời máy, nên mỗi từ phải có nguồn.
+- Giới hạn chủ kho nhận ngày 16/12/2026 («Nhận ở bản này», sổ của hồ sơ, dòng 121): hai dạng số điện thoại hay số tài khoản
+  còn tới AI, và đã gửi thì không thu hồi được. Một là viết trong tên cột bằng chữ hay bằng chữ cái giả số
+  («Gọi 09O0 000 001»); hai là tách qua nhiều cột hay nhiều dòng (mỗi mảnh từ tám chữ số trở xuống). 55 tệp thử, 636 cột:
+  không cột nào có; chưa đo trên tệp thật của sàn.
 - AI không còn thấy chữ tự do trong ô. Hai lượt đo thật ngày 16/12/2026 trên 44 tệp: 85% cột đọc đúng, 3% đoán sai.
 - Chưa có: giới hạn số lần gọi theo người hay theo sàn ở máy chủ (màn chỉ hỏi một lần mỗi tệp), và trần số cột gửi
   trong một lời gọi. Hàng NT-K (PR #323) làm hai việc này; chủ kho chốt phải xong trước khi bật cho công ty khách thật.
