@@ -1,10 +1,15 @@
 // Row NT-E, E7: the machine's column guess on the running screen, on this lane's Postgres.
 //   NAP_TEP_AI_GIA=evals/nap-tep-ai/gia-man.json DB_LANE=nte DB_PORT=5630 \
 //     npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-ai.spec.ts
-// The dev server reads the guess from the file NAP_TEP_AI_GIA names (src/modules/imports/suggest.ts, never in
-// production), so no call leaves the machine: that is the grading run (E7). Without the variable, as in `make ci-db`,
-// the browser answers the door itself with the same file, so both cases still run and no call reaches the server.
-// People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
+// Two ways to the guess, and they prove different things:
+//   through the server — NAP_TEP_AI_GIA names the fake answer file and the dev server reads it
+//                    (src/modules/imports/suggest.ts, never in production): screen, door and server. The grading run
+//                    (rang/chay.sh E7) must go this way: with NAP_TEP_AI_ANH and no file it throws, and the reply must
+//                    carry a server address.
+//   screen only    — without the variable, as in `make ci-db`, the browser answers the door with the same file. It proves
+//                    what the screen does with an answer and nothing about the way through the server; the case says so
+//                    in its name.
+// No call leaves the machine either way. People sign in through the shared sign-in function of row 9b (dang-nhap-vai.ts).
 //   may doan       — the «Máy đoán» line on a value tie, on a header-hint question row and on a custom-field row, light
 //                    and dark, axe clean; the rows already drawn keep their place when the guess comes in; the guessed
 //                    press lowers «Còn N câu»; with NAP_TEP_AI_ANH=1 the pictures go to
@@ -61,6 +66,9 @@ export const FILE = [
 
 /** The guesses for that file, read by the server when NAP_TEP_AI_GIA names it and by this file otherwise. */
 const GUESSES = join(process.cwd(), "evals", "nap-tep-ai", "gia-man.json");
+
+const THROUGH_SERVER = Boolean(process.env["NAP_TEP_AI_GIA"]);
+const WAY = THROUGH_SERVER ? "" : " (screen only: the browser answers the door)";
 
 let made: Promise<void> | null = null;
 /** The company of this file with one importer and the shared catalog; made once per run. */
@@ -148,6 +156,8 @@ const asks = async (step: Locator) =>
 test.describe.configure({ mode: "serial" });
 
 test.beforeEach(() => {
+  if (process.env["NAP_TEP_AI_ANH"] && !THROUGH_SERVER)
+    throw new Error("E7: a grading run needs NAP_TEP_AI_GIA, so that the server gives the guess");
   const width = test.info().project.name;
   test.skip(
     !["1024", "1440"].includes(width),
@@ -155,7 +165,7 @@ test.beforeEach(() => {
   );
 });
 
-test("may doan: the guess line on a tie row and a custom row, light and dark, the guessed press lowers the count", async ({
+test(`may doan${WAY}: the guess line on a tie row and a custom row, light and dark, the guessed press lowers the count`, async ({
   page,
 }) => {
   const width = test.info().project.name;
@@ -166,7 +176,7 @@ test("may doan: the guess line on a tie row and a custom row, light and dark, th
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/api/v1/imports/suggest", async (route) => {
     await held;
-    if (process.env["NAP_TEP_AI_GIA"]) return route.continue();
+    if (THROUGH_SERVER) return route.continue();
     await route.fulfill({ json: { suggestions: JSON.parse(readFileSync(GUESSES, "utf8")) } });
   });
   const step = await columnStep(page);
@@ -178,8 +188,14 @@ test("may doan: the guess line on a tie row and a custom row, light and dark, th
   // row (design §4, «dòng không nhảy chỗ»).
   const tieTop = Math.round((await tie.boundingBox())!.y);
   const drawn = (await places(step)).filter((y) => y <= tieTop + 40);
+  const answered = page.waitForResponse("**/api/v1/imports/suggest");
   release();
   await expect(marks.first()).toBeVisible({ timeout: 25_000 });
+  if (THROUGH_SERVER) {
+    // A reply the browser made up itself has no server address.
+    expect(await (await answered).serverAddr(), "E7: no server gave the guess").not.toBeNull();
+    console.info(`E7: the server gave the guess at ${width}`);
+  }
   expect((await places(step)).slice(0, drawn.length), `rows moved at ${width}`).toEqual(drawn);
   // The tie row: the tier's question stays, the mark names the guessed field and its reason, and the press of the
   // guessed field stands first (Hỏi-3).

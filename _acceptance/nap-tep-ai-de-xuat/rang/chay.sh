@@ -39,11 +39,15 @@ case "${1:-}" in
   E5) vt tests/nap-tep-ai-mot-cua.test.ts && vtdb tests/db/nhap-excel.db.test.ts -t "one door" ;;
   E6) make eval ;;
   # E7: the screen pictures for the ui-check grader. The dev server answers the guess from the fake file (never in
-  # production); NAP_TEP_AI_ANH lets the signed-in suite write the pictures into evidence/ (tests/e2e-db/canh-ho-so.ts).
+  # production), and the run is red unless the server gave the guess at both widths; NAP_TEP_AI_ANH lets the signed-in
+  # suite write the pictures into evidence/ (tests/e2e-db/canh-ho-so.ts).
   E7)
+    log="$(mktemp)"
     DATABASE_URL= NAP_TEP_AI_ANH=1 NAP_TEP_AI_GIA="$PWD/evals/nap-tep-ai/gia-man.json" \
       DB_LANE="${DB_LANE:-nte}" DB_PORT="${DB_PORT:-5630}" \
-      npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-ai.spec.ts --project=1440 --project=1024
+      npx playwright test -c playwright.db.config.ts tests/e2e-db/nap-tep-ai.spec.ts --project=1440 --project=1024 | tee "$log"
+    n="$(grep -c "E7: the server gave the guess at" "$log" || true)"; rm -f "$log"
+    [ "$n" = 2 ] || { echo "chay.sh E7: the server gave the guess at $n of 2 widths" >&2; exit 1; }
     ;;
   *) echo "chay.sh: unknown eval '${1:-}'" >&2; exit 2 ;;
 esac
