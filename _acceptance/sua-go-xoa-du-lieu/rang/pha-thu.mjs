@@ -24,8 +24,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11); red when the list holds another number. */
-export const PAIR_COUNT = 34;
+ *  directions of E1 that had no pair, t11), and seven of S4 round 7 (t6, t7, and the security review of its fix); red when the list holds another number.
+ *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
+ *  (S4-r7 t12). */
+export const PAIR_COUNT = 41;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -146,7 +148,7 @@ export const PAIRS = [
       '  console.info("[lien-he] erase", JSON.stringify(before.rows[0] ?? null));\n' +
       '  const { rows } = await db.query("select code, version from app.erase_contact($1, $2, $3)", [',
     nhom: "E5",
-    ghim: "dấu vết:",
+    ghim: "dấu vết: câu trả lời và nhật ký không mang tên, số",
   },
   // E1: the dialog drops the reminder about call notes.
   {
@@ -181,7 +183,7 @@ export const PAIRS = [
         "grant update (full_name, phones, phone_key, email, notes, erased_at,",
     },
     nhom: "E1",
-    ghim: "xoá tên và số",
+    ghim: "qua lệnh thật: 200, dòng ở lại rỗng",
   },
   // E1 (S4-r6 t11): the erased contact keeps its numbers; the constraint is loosened too, else it refuses the row first.
   {
@@ -194,7 +196,7 @@ export const PAIRS = [
       thanh: "full_name is null and phone_key is null\n",
     },
     nhom: "E1",
-    ghim: "xoá tên và số",
+    ghim: "qua lệnh thật: 200, dòng ở lại rỗng",
   },
   // E1 (S4-r6 t3): no command tells the screen that the person was erased meanwhile.
   {
@@ -203,7 +205,7 @@ export const PAIRS = [
     tu: 'if (got.kind === "refused" && got.why === "erased") onErased();',
     thanh: "void onErased;",
     nhom: "E1",
-    ghim: "đã xoá ở nơi khác",
+    ghim: "takes them off the screen > rename in the cell",
   },
   // E1 (S4-r6 t3): the owner part does not read the owners again after a refusal.
   {
@@ -212,7 +214,72 @@ export const PAIRS = [
     tu: '    if (why !== "not-found" && why !== "forbidden") return false;\n',
     thanh: "    if (why) return false;\n",
     nhom: "E1",
-    ghim: "đã xoá ở nơi khác",
+    ghim: "reads the owners again, and the line turns to the erased one",
+  },
+  // E1 (S4-r7 t7): the server does not say who else keeps the number.
+  {
+    ten: "pha-thu-khong-noi-con-ai-cung-so",
+    tep: CONTACTS_HTTP,
+    tu: "  if (numbers.length === 0) return [];\n",
+    thanh: "  if (numbers) return [];\n",
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: xoá liên hệ đang mở trả mọi liên hệ đã gỡ",
+  },
+  // E1 (S4-r7 t7): looking for the others erases them, because the savepoint is released and not rolled back.
+  {
+    ten: "pha-thu-hoi-ai-con-thi-xoa-luon",
+    tep: CONTACTS_HTTP,
+    tu: 'await client.query("rollback to savepoint same_number");',
+    thanh: 'await client.query("release savepoint same_number");',
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: xoá liên hệ đang mở trả mọi liên hệ đã gỡ",
+  },
+  // E1 (S4-r7 t7): the look for the others fails half way and the erase is answered as done all the same.
+  {
+    ten: "pha-thu-loi-giua-chung-van-bao-xong",
+    tep: CONTACTS_HTTP,
+    tu: "      if (!done.ok)\n        throw new Error(`contacts with the same number: the walk stopped at ${next.id}`);\n",
+    thanh: "      if (!done.ok) return left;\n",
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: lỗi giữa lúc tra thì không ai bị xoá",
+  },
+  // E1 (security review of 16/12): two erases at once, of two contacts with one number, wait for each other.
+  {
+    ten: "pha-thu-hai-lenh-xoa-cung-luc",
+    tep: CONTACTS_HTTP,
+    tu: "          await eraseInTurn(client);\n",
+    thanh: "",
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: hai Trưởng nhóm xoá hai liên hệ cùng số một lúc",
+  },
+  // E1 (S4-r7 t7): the erase writes the typed number to the server's log.
+  {
+    ten: "pha-thu-so-da-go-vao-nhat-ky",
+    tep: CONTACTS_HTTP,
+    tu: "        if (typed && !typed.ok) return error(\"bad-request\");\n",
+    thanh:
+      '        console.info("[lien-he] erase", input.phone ?? "");\n' +
+      "        if (typed && !typed.ok) return error(\"bad-request\");\n",
+    nhom: "E1",
+    ghim: "còn liên hệ cùng số: số đã gõ không vào nhật ký",
+  },
+  // E1 (S4-r7 t7): the screen says «done» while a contact with the same number stays.
+  {
+    ten: "pha-thu-man-noi-xong-khi-con-nguoi",
+    tep: DIALOG,
+    tu: "if (onMore && (pending || left.length > 0 || unchecked > 0)) {",
+    thanh: "if (onMore && busy) {",
+    nhom: "E1",
+    ghim: "an active contact with two removed ones: each is opened in turn",
+  },
+  // E1 (S4-r7 t6): a contact removed while the dialog was open is said to be saved, not removed.
+  {
+    ten: "pha-thu-khong-noi-da-go",
+    tep: CONTACTS_HTTP,
+    tu: "...(gone ? { gone } : {})",
+    thanh: "",
+    nhom: "E1",
+    ghim: "gỡ hay gộp lúc hộp đang mở: 409 nêu người làm",
   },
   // E7 (S4-r6 t7): a removal right after an edit carries the version the page read before it.
   {
@@ -239,7 +306,7 @@ export const PAIRS = [
     tu: "    ...(props.keepers ? { keeper: props.keepers[listing.id] ?? null } : {}),\n",
     thanh: "",
     nhom: "E9",
-    ghim: "ai xoá được căn: turned to an earlier listing",
+    ghim: "turned to an earlier listing, the removal reads that listing's holder",
   },
   // E10: the dialog opens with focus on the erase button, so Enter on opening erases.
   {
@@ -315,15 +382,8 @@ export const PAIRS = [
   {
     ten: "pha-thu-409-neu-nguoi-phu-trach",
     tep: CONTACTS_HTTP,
-    tu:
-      "          // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does.\n" +
-      "          const current = await oneRow(client, id);\n" +
-      "          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));\n" +
-      '          const by = current ? (names.get(current.updated_by ?? current.created_by) ?? "") : "";\n',
-    thanh:
-      "          const current = await oneRow(client, id);\n" +
-      "          const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));\n" +
-      '          const by = current ? (names.get(current.owner_member ?? current.updated_by ?? "") ?? "") : "";\n',
+    tu: "c.merged_into is not null as merged, c.updated_by, c.created_by",
+    thanh: "c.merged_into is not null as merged, c.owner_member as updated_by, c.created_by",
     nhom: "E1",
     ghim: "bản cũ: 409 conflict nêu người lưu",
   },

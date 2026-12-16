@@ -32,7 +32,8 @@ Từ hàng 18b: Trưởng nhóm xoá tên và số của một người theo yê
 sàn, không hoàn tác). Dòng liên hệ còn, tên và số thành rỗng, kèm ai xoá, lúc nào và ngày nhận yêu cầu; căn và lịch sử
 trỏ dòng ấy vẫn đúng, màn hiện «Xoá theo yêu cầu» thay tên. Dòng đã xoá không sửa, gộp hay xoá lại được; chuỗi gộp trỏ về
 nó cũng mất tên và số. Liên hệ đã gỡ không còn trên lưới: Trưởng nhóm gõ số đủ vào ô lọc số thì thấy nó, dòng mờ, chỉ có
-mục xoá (Hỏi-12). Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
+mục xoá (Hỏi-12). Số chỉ là duy nhất giữa các liên hệ đang dùng, nên xoá một người có thể còn liên hệ đã gỡ mang cùng số:
+lệnh xoá trả lại từng người ấy, màn mở lần lượt để xoá nốt và chỉ báo xong khi không còn ai. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
 
 ## Where in the code
 

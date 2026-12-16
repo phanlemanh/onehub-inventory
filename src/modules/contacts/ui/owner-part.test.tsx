@@ -433,6 +433,8 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
         await chooseEdit(OWNER.fullName);
         if (step === "edit, refused on save") {
           await screen.findByDisplayValue(OWNER.fullName);
+          // Control of the scan below: the whole number is in the open edit, as the screen writes it.
+          expect(screen.getByDisplayValue("0900 000 012")).not.toBeNull();
           await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: C.save }));
           });
@@ -442,7 +444,7 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
       expect(part.textContent).not.toContain(OWNER.fullName);
       expect(part.textContent).not.toContain(OWNER.phoneTail);
       expect(document.querySelector('[data-slot="owner-edit"]')).toBeNull();
-      expect(part.innerHTML).not.toContain("0900000012");
+      expect(part.innerHTML).not.toMatch(/0900 ?000 ?012/);
       expect(notified.map((n) => n.message)).toEqual([CONTACTS_COPY.erase.already()]);
     },
   );

@@ -44,9 +44,27 @@ export const CONTACTS_COPY = {
   erase: {
     title: (verb: string) => `${verb} theo yêu cầu?`,
     what: (name: string, tail: string) =>
-      `Tên và mọi số của ${name} (${tail}) rời khỏi ${company}; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
-    /** Hỏi-2: free text elsewhere is not swept; the person who erases checks the call notes by hand. */
-    notesReminder: `Ghi chú cuộc gọi ở các ${LABELS.Unit.pref.toLocaleLowerCase("vi")} người này làm chủ không tự xoá theo: bạn mở từng ${LABELS.Unit.pref.toLocaleLowerCase("vi")} để kiểm và sửa tay nếu ghi chú có tên hay số của người này.`,
+      `Tên và mọi số ghi ở ${contact} ${name} (${tail}) bị xoá; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
+    /** S4-r7 t7: the next removed contact with the same number, opened in turn; `n` counts it and those after it. */
+    sameNumber: (n: number) =>
+      `Còn ${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
+    /** The same, when the team lead stops before the last one. */
+    leftBehind: (n: number) =>
+      `Còn ${n} ${contact} đã gỡ mang cùng số, chưa xoá. Gõ số ấy vào ô lọc ${LABELS.ContactPhones.pref} để thấy lại.`,
+    /** Erased, with `n` other numbers the server could not look up: a removed contact's numbers are never read. */
+    unchecked: (n: number) =>
+      `Đã xoá ${contact} này, nhưng còn ${n} số khác của người này chưa tra. Gõ từng số vào ô lọc ${LABELS.ContactPhones.pref} để chắc không còn ${contact} cũ.`,
+    /** S4-r7 t6: a colleague took the contact off the list while the dialog was open. */
+    gone: {
+      removed: (who: string) =>
+        `${who} vừa gỡ ${contact} này; tên và số vẫn còn. Bấm lần nữa để xoá.`,
+      merged: (who: string) =>
+        `${who} vừa gộp ${contact} này vào một ${contact} khác. Đóng hộp này rồi xoá ở ${contact} giữ lại.`,
+    },
+    /** S4-r7 t8: the record of a removed contact, reached by its whole number, holds nothing to read or edit. */
+    removedRecord: `Đã gỡ khỏi danh sách ${LABELS.Contact.pref}. Ở đây chỉ còn việc xoá tên và số theo yêu cầu.`,
+    /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
+    notesReminder: `Ghi chú cuộc gọi ở các ${LABELS.Unit.pref.toLocaleLowerCase("vi")} người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.`,
     dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
     dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
     busy: "Đang gửi…",
@@ -54,6 +72,7 @@ export const CONTACTS_COPY = {
     offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
     already: (verb: string = LABELS.EraseContactPersonalData.pref) =>
       `${LABELS.Contact.pref} này đã được ${verb.toLocaleLowerCase("vi")} từ trước.`,
+    expired: "Chưa xoá được — phiên đăng nhập đã hết; bạn đăng nhập lại rồi bấm lần nữa.",
     failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
   },
   added: (name: string) => `Đã thêm ${name}.`,

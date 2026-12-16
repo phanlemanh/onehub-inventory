@@ -262,18 +262,29 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("a list agent's lookup never shows a removed row, even if a door answered one", async () => {
+  // S4-r7 t13: the team lead, over the same door, is the control: the door is asked and its answer does draw the row.
+  it.each([
+    ["TeamLead", true],
+    ["ListAgent", false],
+  ] as const)("%s: a removed row a door answered shows — %s", async (role, shows) => {
     const { first, door } = sample("own");
     const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01" };
-    draw("ListAgent", { ...door, lookup: async () => ({ kind: "removed", row: removed }) });
+    const answered = vi.fn();
+    const lookup = async () => {
+      setTimeout(answered, 0);
+      return { kind: "removed" as const, row: removed };
+    };
+    draw(role, { ...door, lookup });
     const filter = (await screen.findByRole("textbox", {
       name: `Lọc cột ${WORDS.phones}`,
     })) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(filter, { target: { value: "0900 000 099" } });
     });
-    await new Promise((r) => setTimeout(r, 50));
-    expect(screen.queryAllByText(removed.fullName, { exact: false })).toEqual([]);
+    // The answer is out and the screen had a turn to draw it.
+    await waitFor(() => expect(answered).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(screen.queryAllByText(removed.fullName, { exact: false }).length > 0).toBe(shows);
   });
 });
 
@@ -384,6 +395,8 @@ describe("đã xoá ở nơi khác: every command on a person someone else erase
       run: async () => {
         await beginEdit();
         await screen.findByDisplayValue(GONE);
+        // Control of the scan below: the whole number is on the screen, as the screen writes it.
+        await screen.findByDisplayValue("0900 000 011");
         await press(document.querySelector('[data-slot="record-edit-save"]')!);
       },
     },
@@ -439,11 +452,194 @@ describe("đã xoá ở nơi khác: every command on a person someone else erase
     await waitFor(() => expect(sent.filter((w) => at.test(w))).toHaveLength(1));
     await waitFor(() => expect(document.body.textContent).not.toContain(GONE));
     expect(document.body.textContent).not.toContain("011");
-    expect(document.body.innerHTML).not.toContain("0900000011");
+    expect(document.body.innerHTML).not.toMatch(/0900 ?000 ?011/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // One line says what happened, without the name; the other contact stays.
     expect(said()).toEqual([CONTACTS_COPY.erase.already(WORDS.erase!)]);
     expect(document.body.textContent).toContain(KEPT);
     expect(sent.filter((w) => at.test(w))).toHaveLength(1);
+  });
+});
+
+// S4-r7 t7 (0056 L2): a removed contact may keep the number of the person just erased. The screen then never says it is
+// done: it opens the next one, and leaves the rest on the grid when the team lead stops. The grid runs over the real
+// door; the stand-in server holds three contacts with one number.
+describe("còn liên hệ cùng số: the screen goes through every contact with the number before it says done", () => {
+  const NUMBER = "0900000011";
+  const item = (id: string, over: Partial<ContactListItem> = {}): ContactListItem => ({
+    id,
+    fullName: `[Tên] ${id}`,
+    contactTypes: ["Seller"],
+    phoneTail: "011",
+    phoneCount: 1,
+    ownerListings: [],
+    createdBy: "[Tên] LA",
+    createdAt: "2026-12-07T00:00:00.000Z",
+    ownerMember: "[Tên] LA",
+    ownerMemberId: "m-la",
+    email: "",
+    leadSource: null,
+    notes: "",
+    mine: false,
+    canReveal: true,
+    canEdit: true,
+    version: 1,
+    ...over,
+  });
+  type Sent = { what: string; body: Record<string, unknown> };
+
+  /** `answers` gives the erase answer of each id; the lookup answers the first of `removed` not erased yet. */
+  function world(
+    active: ContactListItem[],
+    removed: ContactListItem[],
+    answers: Record<string, () => [number, unknown]>,
+  ) {
+    const sent: Sent[] = [];
+    const gone = new Set<string>();
+    const fetchStub = (async (url: string, init?: RequestInit) => {
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+      sent.push({ what, body });
+      const id = /\/([^/]+)\/erase$/.exec(what)?.[1];
+      let answer: [number, unknown] = [200, { contacts: active.filter((c) => !gone.has(c.id)) }];
+      if (what === "POST /lookup") {
+        const next = removed.find((c) => !gone.has(c.id));
+        answer = [200, next ? { id: null, removed: next } : { id: null }];
+      } else if (id) {
+        answer = answers[id]!();
+        // Erased, or removed by a colleague meanwhile: off the list either way.
+        if (answer[0] === 200 || (answer[1] as { gone?: string }).gone) gone.add(id);
+      }
+      return new Response(JSON.stringify(answer[1]), { status: answer[0] });
+    }) as unknown as typeof fetch;
+    draw(
+      "TeamLead",
+      httpContactsDoor(active, (id) => id, { fetch: fetchStub, online: () => true }),
+    );
+    return sent;
+  }
+  const erases = (sent: Sent[]) => sent.filter((s) => s.what.endsWith("/erase"));
+  const choose = async (name: string) => {
+    expect(await itemsOf(name)).toContain(WORDS.erase);
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole("menuitem").find((el) => el.textContent === WORDS.erase)!,
+      );
+    });
+  };
+  /** The dialog that is open now, once it names `name`. */
+  const boxOf = (name: string) =>
+    waitFor(() => {
+      const box = document.querySelector<HTMLElement>('[data-slot="contact-erase"]');
+      expect(box?.textContent ?? "").toContain(name);
+      return box!;
+    });
+  const pressIn = async (name: string, word: string) => {
+    const box = await boxOf(name);
+    await act(async () => {
+      fireEvent.click(within(box).getByRole("button", { name: word }));
+    });
+  };
+  const typeNumber = async () => {
+    const filter = await screen.findByRole("textbox", { name: `Lọc cột ${WORDS.phones}` });
+    await act(async () => {
+      fireEvent.change(filter, { target: { value: NUMBER } });
+    });
+    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]").length).toBe(1));
+  };
+  const DONE = CONTACTS_COPY.erase.done(WORDS.erase!);
+
+  it("an active contact with two removed ones: each is opened in turn with the day kept, and «done» is said once, at the end", async () => {
+    const [b, c] = [item("old-1", { version: 4 }), item("old-2", { version: 6 })];
+    const sent = world([item("a")], [b, c], {
+      a: () => [200, { version: 2, left: [b, c] }],
+      "old-1": () => [200, { version: 5, unchecked: 1 }],
+      "old-2": () => [200, { version: 7, unchecked: 1 }],
+    });
+    await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
+    await pressIn("[Tên] a", WORDS.erase!);
+    expect((await boxOf("[Tên] old-1")).textContent).toContain(CONTACTS_COPY.erase.sameNumber(2));
+    expect(said()).toEqual([]);
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    expect((await boxOf("[Tên] old-2")).textContent).toContain(CONTACTS_COPY.erase.sameNumber(1));
+    expect(said()).toEqual([]);
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    await waitFor(() => expect(said()).toEqual([DONE]));
+    expect(erases(sent)).toEqual([
+      { what: "POST /a/erase", body: { version: 1, requestedOn: "2026-12-01" } },
+      { what: "POST /old-1/erase", body: { version: 4, requestedOn: "2026-12-01" } },
+      { what: "POST /old-2/erase", body: { version: 6, requestedOn: "2026-12-01" } },
+    ]);
+    expect(document.querySelector('[data-slot="contact-erase"]')).toBeNull();
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(0);
+  });
+
+  it("stopping half way says how many stay, and they are on the grid with their erase", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world([item("a")], [b, c], { a: () => [200, { version: 2, left: [b, c] }] });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", "Thôi");
+    await waitFor(() => expect(said()).toEqual([CONTACTS_COPY.erase.leftBehind(2)]));
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
+    expect(await itemsOf("[Tên] old-2")).toEqual([WORDS.erase]);
+  });
+
+  it("a removed contact reached by its number: the typed number goes with the erase, and the older one shows next", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    const sent = world([item("khac", { phoneTail: "022" })], [b, c], {
+      "old-1": () => [200, { version: 2, left: [c] }],
+      "old-2": () => [200, { version: 2 }],
+    });
+    await typeNumber();
+    await choose("[Tên] old-1");
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    await waitFor(() => expect(said()).toEqual([DONE]));
+    expect(erases(sent).map((s) => s.body.phone)).toEqual([NUMBER, NUMBER]);
+  });
+
+  it("numbers nobody could look up are said, in place of «done»", async () => {
+    const b = item("old-1", { phoneCount: 3 });
+    world([item("khac", { phoneTail: "022" })], [b], {
+      "old-1": () => [200, { version: 2, unchecked: 2 }],
+    });
+    await typeNumber();
+    await choose("[Tên] old-1");
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await waitFor(() => expect(said()).toEqual([CONTACTS_COPY.erase.unchecked(2)]));
+  });
+
+  // S4-r7 t6: removed by a colleague while the dialog was open.
+  it("removed meanwhile: the line names who removed it, and pressing again sends the new version", async () => {
+    const answers: [number, unknown][] = [
+      [409, { error: "conflict", by: "[Tên] LA", latest: { version: 2 }, gone: "removed" }],
+      [200, { version: 3 }],
+    ];
+    const sent = world([item("a")], [], { a: () => answers.shift()! });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    expect((await boxOf("[Tên] a")).textContent).toContain(
+      CONTACTS_COPY.erase.gone.removed("[Tên] LA"),
+    );
+    await pressIn("[Tên] a", "Thử lại");
+    await waitFor(() => expect(said()).toEqual([DONE]));
+    expect(erases(sent).map((s) => s.body.version)).toEqual([1, 2]);
+  });
+
+  // S4-r7 t8.
+  it("opening a removed contact's row shows its name and why it is apart, not an empty record", async () => {
+    world([item("khac", { phoneTail: "022" })], [item("old-1")], {});
+    await typeNumber();
+    await act(async () => {
+      fireEvent.click(document.querySelector('[data-record-open="old-1"]')!);
+    });
+    await waitFor(() =>
+      expect(document.body.textContent).toContain(CONTACTS_COPY.erase.removedRecord),
+    );
+    expect(screen.getByRole("heading", { name: "[Tên] old-1" })).not.toBeNull();
   });
 });

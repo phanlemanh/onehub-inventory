@@ -105,7 +105,8 @@ export function removeListingAction(
   };
 }
 
-type RemoveRefusal = "shared" | "closed" | "conflict" | "gone" | "refused" | "offline" | "failed";
+type RemoveRefusal =
+  "shared" | "closed" | "conflict" | "gone" | "refused" | "expired" | "offline" | "failed";
 
 /**
  * One DELETE /api/v1/listings/<id> with the version the person saw; null when removed, else why not. The status is read
@@ -133,6 +134,7 @@ export async function removeOverHttp(
   const body = (await res.json().catch(() => null)) as { error?: string; reason?: string } | null;
   switch (failureOfStatus(res.status)) {
     case "expired":
+      return "expired";
     case "refused":
       return "refused";
     case "conflict":
@@ -156,6 +158,8 @@ function refusalWords(why: RemoveRefusal, unit: string, inventory: string): stri
       return REMOVE_COPY.refused.gone(unit, inventory);
     case "refused":
       return FRAME_COPY.refusedAction;
+    case "expired":
+      return REMOVE_COPY.refused.expired(unit);
     case "offline":
       return FRAME_COPY.saveFailedOffline.title;
     case "failed":

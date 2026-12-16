@@ -22,6 +22,7 @@ import { APP_DB_URL, DB_URL, OUTBOX } from "../../playwright.db.config";
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
+import { CONTACTS_COPY } from "../../src/modules/contacts/ui/contacts-copy";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
@@ -62,7 +63,7 @@ const SAID = {
   eraseTitle: "Xoá tên và số theo yêu cầu?",
   notUndone: "Việc này không hoàn tác được.",
   notesReminder:
-    "Ghi chú cuộc gọi ở các căn người này làm chủ không tự xoá theo: bạn mở từng căn để kiểm và sửa tay nếu ghi chú có tên hay số của người này.",
+    "Ghi chú cuộc gọi ở các căn người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.",
   dateAfterToday: "Ngày nhận yêu cầu không được sau hôm nay.",
   erased: "Đã xoá tên và số theo yêu cầu.",
   erasedOwner: "Xoá theo yêu cầu",
@@ -280,10 +281,13 @@ function vnDay(days: number): string {
   return new Date(Date.now() + 7 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Every character that is not a digit taken out: «0900 000 011», «+84 900 000 011», «0900.000.011» read alike. */
-const digits = (text: string) => text.replace(/\D/g, "");
-/** Whether a text carries a number, compared on its last nine digits with every non-digit taken out. */
-const carries = (text: string, number: string) => digits(text).includes(number.slice(-9));
+/**
+ * Whether a text carries a number, compared on its last nine digits: «0900 000 011», «+84 900 000 011», «0900.000.011»
+ * and «(0900) 000-011» read alike. Digits join across what people write inside one number, never across two values: a
+ * price ending in 900000 beside an id starting 012 once read as 0900 000 012.
+ */
+const carries = (text: string, number: string) =>
+  new RegExp(number.slice(-9).split("").join("[\\s\\u00a0.()-]*")).test(text);
 
 /** Every request the page sends to /api/v1/contacts, with its body, and every answer's body. */
 function contactTraffic(page: Page): {
@@ -362,12 +366,16 @@ const recordMore = (page: Page, unit: string) =>
     .getByRole("button", { name: RECORD_COPY.moreOn(W.unit, unit) });
 const confirmBox = (page: Page) => page.locator('[data-slot="confirm-change"]');
 
-/** The texts of the items of a contact's «…» on the grid, or null when the row has no «…». */
-async function contactItems(page: Page, name: string): Promise<string[] | null> {
+/**
+ * The texts of the items of a contact's «…» on the grid. `menu` is written by the caller before: whether the row has a
+ * «…» at all, so «no such item» is never read off a menu that is missing (S4-r7 t11).
+ */
+async function contactItems(page: Page, name: string, menu: boolean): Promise<string[]> {
   await nameFilter(page).fill(name);
-  await expect(page.locator("tbody tr").first()).toBeVisible();
-  const more = page.getByRole("button", { name: `Việc với ${name}` }).first();
-  if ((await more.count()) === 0) return null;
+  await expect(page.locator("tbody tr").filter({ hasText: name })).toHaveCount(1);
+  const more = page.getByRole("button", { name: `Việc với ${name}` });
+  await expect(more, `«…» của ${name}`).toHaveCount(menu ? 1 : 0);
+  if (!menu) return [];
   await more.click();
   // The menu first: a count of 0 read before it opens holds for any menu.
   await expect(page.getByRole("menu")).toBeVisible();
@@ -377,12 +385,13 @@ async function contactItems(page: Page, name: string): Promise<string[] | null> 
   return texts;
 }
 
-/** The texts of the items of the record head's «…», or [] when the record has none. */
-async function recordItems(page: Page, unit: string): Promise<string[]> {
+/** The same of the record head's «…». */
+async function recordItems(page: Page, unit: string, menu: boolean): Promise<string[]> {
   // The record's other parts have drawn, so an absent «…» is absent, not late.
   await expect(page.locator('[data-slot="listings-of-unit"]')).toBeVisible();
   const more = recordMore(page, unit);
-  if ((await more.count()) === 0) return [];
+  await expect(more, `«…» của ${unit}`).toHaveCount(menu ? 1 : 0);
+  if (!menu) return [];
   await more.click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(page.getByRole("menuitem").first()).toBeVisible();
@@ -487,6 +496,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         body: { version: v0, requestedOn: vnDay(-1) },
       },
     ]);
+    await nameFilter(page).fill("");
+    await expect(row(page, w.n), "đối chứng: lưới vẫn còn người khác").toHaveCount(1);
     await expect(row(page, w.l)).toHaveCount(0);
     const rows = (
       await owner.query(
@@ -523,6 +534,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openRecord(agent, w.x);
     const line = ownerLines(agent).filter({ hasText: L.name });
     await expect(line, "đối chứng: P thấy tên trước khi xoá").toHaveCount(1);
+    await expect(line, "đối chứng: và ba số cuối").toContainText("•••• ••• 011");
     const lead = await personPage(browser, w, "T", info);
     await openContacts(lead);
     await nameFilter(lead).fill(L.name);
@@ -539,9 +551,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await eraseBox(lead).getByRole("button", { name: W.erase }).click();
     await expect(notice(lead, SAID.alreadyErased)).toBeVisible();
     await expect(eraseBox(lead)).toHaveCount(0);
-    await expect(row(lead, w.l)).toHaveCount(0);
     await nameFilter(lead).fill("");
     await expect(row(lead, w.n), "đối chứng: lưới vẫn còn người khác").toHaveCount(1);
+    await expect(row(lead, w.l)).toHaveCount(0);
     const left = await lead.locator("body").innerText();
     expect(left).not.toContain(L.name);
     expect(left).not.toContain("•••• ••• 011");
@@ -606,12 +618,159 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     expect(traffic.sent.slice(1)).toEqual([
       {
         what: `POST /api/v1/contacts/${w.l2}/erase`,
-        body: { version: 1, requestedOn: vnDay(-1) },
+        // S4-r7 t7: with the number the team lead typed, so the server can look for others that keep it.
+        body: { version: 1, requestedOn: vnDay(-1), phone: "0900 000 016" },
       },
     ]);
     const after = await contactsText(w.company);
     expect(after).not.toContain(L2.name);
     expect(carries(after, L2.phones[0]!)).toBe(false);
+  });
+
+  // S4-r7 t7 (0056 L2): a number is unique among the contacts in use only. While a removed contact keeps the number of the
+  // person just erased, the screen opens it next and never says «done»; the last one erased, no name or number is left.
+  const twin = async (w: World, name: string, phone: string, daysAgo: number): Promise<string> => {
+    const id = crypto.randomUUID();
+    await owner.query(
+      `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+         removed_at, removed_by)
+       values ($1, $2, $3, '{Seller}', $4, $4, $5, $5, now() - make_interval(days => $6), $5)`,
+      [id, w.company, name, phone, w.people.P.id, daysAgo],
+    );
+    return id;
+  };
+  /** Presses the erase in the open dialog once it names `name`; `left` is how many its first line says are left. */
+  const eraseNamed = async (page: Page, name: string, left: number) => {
+    await expect(eraseBox(page)).toContainText(`liên hệ ${name} (`);
+    const line = eraseBox(page).getByText(/Còn \d+ liên hệ đã gỡ mang cùng số/);
+    if (left === 0) await expect(line).toHaveCount(0);
+    else await expect(line).toContainText(`Còn ${left} liên hệ đã gỡ mang cùng số`);
+    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+  };
+
+  test("xoá tên và số: still others with the same number — from a contact in use, two removed ones open in turn, «done» is said once at the end and the table keeps no name or number", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== ONE_WIDTH, "1440");
+    test.setTimeout(240_000);
+    const w = await world(info, "cs1");
+    await twin(w, "[Tên] Chủ 01 cũ", L.phones[0]!, 2);
+    await twin(w, "[Tên] Chủ 01 xưa", L.phones[1]!, 3);
+    await signIn(page, w, "T");
+    await openContacts(page);
+    const answers = allAnswers(page);
+    await nameFilter(page).fill(L.name);
+    await row(page, w.l)
+      .getByRole("button", { name: `Việc với ${L.name}` })
+      .click();
+    await page.getByRole("menuitem", { name: W.erase }).click();
+    await eraseNamed(page, L.name, 0);
+    await eraseNamed(page, "[Tên] Chủ 01 cũ", 2);
+    await expect(eraseBox(page)).toContainText("[Tên] Chủ 01 xưa");
+    await expect(notice(page, SAID.erased)).toHaveCount(0);
+    expect(await contactsText(w.company), "dòng cuối chưa xoá").toContain("[Tên] Chủ 01 xưa");
+    await eraseNamed(page, "[Tên] Chủ 01 xưa", 1);
+    await expect(notice(page, SAID.erased)).toBeVisible();
+    await expect(eraseBox(page)).toBeHidden();
+    const after = await contactsText(w.company);
+    expect(after).not.toContain(L.name);
+    for (const n of [...L.phones, ...M.phones]) expect(carries(after, n), n).toBe(false);
+    // Control of the scan: L2 was not part of this request and stays.
+    expect(carries(after, L2.phones[0]!)).toBe(true);
+    // No whole number came down to the browser; the same answers do carry the names of those left.
+    await expect
+      .poll(() => answers.bodies.some((b) => b.includes("[Tên] Chủ 01 cũ")), "đối chứng")
+      .toBe(true);
+    expect(answers.unread).toEqual([]);
+    for (const n of L.phones)
+      expect(
+        answers.bodies.some((b) => carries(b, n)),
+        n,
+      ).toBe(false);
+  });
+
+  test("đã gỡ: three removed contacts with one number are all erased from one typed number; stopping half way says how many stay and leaves them on the grid", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== ONE_WIDTH, "1440");
+    test.setTimeout(240_000);
+    const w = await world(info, "cs2");
+    const old = await twin(w, "[Tên] Chủ 03 cũ", L2.phones[0]!, 2);
+    const oldest = await twin(w, "[Tên] Chủ 03 xưa", L2.phones[0]!, 3);
+    await signIn(page, w, "T");
+    await openContacts(page);
+    await phoneFilter(page).fill("0900 000 016");
+    await expect(row(page, w.l2)).toHaveCount(1);
+    // S4-r7 t8: the removed contact's record says what it is, never an empty panel.
+    await row(page, w.l2).getByText(L2.name, { exact: true }).first().click();
+    await expect(page.getByText(CONTACTS_COPY.erase.removedRecord)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(CONTACTS_COPY.erase.removedRecord)).toHaveCount(0);
+    await row(page, w.l2)
+      .getByRole("button", { name: `Việc với ${L2.name}` })
+      .click();
+    await page.getByRole("menuitem", { name: W.erase }).click();
+    await eraseNamed(page, L2.name, 0);
+    await expect(eraseBox(page)).toContainText("[Tên] Chủ 03 cũ");
+    await eraseBox(page).getByRole("button", { name: SAID.cancel }).click();
+    await expect(notice(page, CONTACTS_COPY.erase.leftBehind(2))).toBeVisible();
+    await expect(notice(page, SAID.erased)).toHaveCount(0);
+    await expect(row(page, old)).toHaveCount(1);
+    await expect(row(page, oldest)).toHaveCount(1);
+    await row(page, oldest).getByRole("button", { name: "Việc với [Tên] Chủ 03 xưa" }).click();
+    await page.getByRole("menuitem", { name: W.erase }).click();
+    await eraseNamed(page, "[Tên] Chủ 03 xưa", 0);
+    await eraseNamed(page, "[Tên] Chủ 03 cũ", 1);
+    await expect(notice(page, SAID.erased)).toBeVisible();
+    const after = await contactsText(w.company);
+    expect(after).not.toContain(L2.name);
+    expect(carries(after, L2.phones[0]!)).toBe(false);
+    expect(carries(after, L.phones[0]!), "đối chứng").toBe(true);
+  });
+
+  // S4-r7 t6.
+  test("xoá tên và số: a colleague removed the contact while the dialog was open — the line names them, and pressing again erases it", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== ONE_WIDTH, "1440");
+    test.setTimeout(240_000);
+    const w = await world(info, "cs3");
+    const name = "[Tên] Chủ 17";
+    const id = crypto.randomUUID();
+    await owner.query(
+      `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
+       values ($1, $2, $3, '{Seller}', '0900000017', '0900000017', $4, $4)`,
+      [id, w.company, name, w.people.P.id],
+    );
+    const other = await page.context().browser()!.newContext({ baseURL: info.project.use.baseURL });
+    try {
+      const colleague = await other.newPage();
+      await signIn(colleague, w, "P");
+      await openContacts(colleague);
+      await signIn(page, w, "T");
+      await openContacts(page);
+      await nameFilter(page).fill(name);
+      await row(page, id)
+        .getByRole("button", { name: `Việc với ${name}` })
+        .click();
+      await page.getByRole("menuitem", { name: W.erase }).click();
+      await expect(eraseBox(page)).toContainText(name);
+      const removed = await colleague.evaluate(
+        async (c) => (await fetch(`/api/v1/contacts/${c}`, { method: "DELETE" })).status,
+        id,
+      );
+      expect(removed).toBe(204);
+      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.gone.removed(PEOPLE.P.name));
+      await eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }).click();
+      await expect(eraseBox(page)).toBeHidden();
+      // A removed contact's numbers are not readable, so the screen says one was not looked up, and not «done».
+      await expect(notice(page, CONTACTS_COPY.erase.unchecked(1))).toBeVisible();
+      await expect(notice(page, SAID.erased)).toHaveCount(0);
+      expect(carries(await contactsText(w.company), "0900000017")).toBe(false);
+    } finally {
+      await other.close();
+    }
   });
 
   test("lịch sử vẫn đúng: after the erase X's owner line reads erased with no number and no «…»; every history row keeps who and when; the number records a new owner", async ({
@@ -665,6 +824,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openRecord(page, w.x);
     await expect(ownerLines(page)).toHaveCount(1);
     expect((await page.locator("body").textContent()) ?? "").toContain(L.name);
+    // Control of the erased line below: a named owner's line has a number and one button, its «…».
+    await expect(ownerLines(page).locator('[data-slot="owner-phone"]')).toHaveCount(1);
+    await expect(ownerLines(page).getByRole("button")).toHaveCount(1);
     // «Hiện số» is an item of the owner line's «…» (row 13a).
     await ownerPart(page)
       .getByRole("button", { name: OWNER_COPY.moreOn(L.name) })
@@ -697,7 +859,6 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect(line).toContainText(SAID.erasedOwner);
     await expect(line.locator('[data-slot="owner-phone"]')).toHaveCount(0);
     await expect(line.getByRole("button")).toHaveCount(0);
-    await expect(ownerPart(page).getByText(W.reveal)).toHaveCount(0);
     const body = (await page.locator("body").textContent()) ?? "";
     expect(body).not.toContain(L.name);
     expect(answers.bodies.length, "đã nhận câu trả lời của trang").toBeGreaterThan(0);
@@ -735,17 +896,19 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     test.setTimeout(360_000);
     const w = await world(info, "ai");
     const rowsBefore = await digest("contacts", w.company);
+    // Sweep A4, S4-r7 t11: who has a «…» on which contact (its own, the team lead on every one), written before.
+    const MENU = { P: [L], Q: [], K: [N], T: [L, N] } as const;
     for (const who of ["P", "Q", "K", "T"] as const) {
       await signIn(page, w, who);
       await openContacts(page);
       for (const c of [L, N]) {
-        const items = await contactItems(page, c.name);
+        const items = await contactItems(
+          page,
+          c.name,
+          MENU[who].some((own) => own === c),
+        );
         if (who === "T") expect(items, `${who} ${c.name}`).toContain(W.erase);
-        else expect(items ?? [], `${who} ${c.name}`).not.toContain(W.erase);
-        // Sweep A4: the one in charge of the contact does open its «…» and finds work there, so «no such item» is read
-        // off an open menu and not off a row without one.
-        if ((who === "P" && c === L) || (who === "K" && c === N))
-          expect(items?.length ?? 0, `${who} mở được «…» của ${c.name}`).toBeGreaterThan(0);
+        else expect(items, `${who} ${c.name}`).not.toContain(W.erase);
       }
       if (who === "T") continue;
       for (const id of [w.l, w.n])
@@ -830,6 +993,21 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await expect(notice(page, SAID.erased)).toBeVisible();
       expect(answers.sent.map((s) => s.what)).toContain(`POST /api/v1/contacts/${w.l}/erase`);
 
+      // S4-r7 t7: L2, already removed, is reached by its whole number, which then goes with the erase. Its name and
+      // number are looked for in the server's log only: the lookup's answer shows the team lead the name by design.
+      await nameFilter(page).fill("");
+      await phoneFilter(page).fill("0900 000 016");
+      await row(page, w.l2)
+        .getByRole("button", { name: `Việc với ${L2.name}` })
+        .click();
+      await page.getByRole("menuitem", { name: W.erase }).click();
+      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await expect(eraseBox(page)).toBeHidden();
+      expect(answers.sent.at(-1)).toMatchObject({
+        what: `POST /api/v1/contacts/${w.l2}/erase`,
+        body: { phone: "0900 000 016" },
+      });
+
       // AC-3: every write on L answers 409 erased.
       const v = await contactVersion(w.l);
       const refused = [
@@ -861,6 +1039,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         expect(await r.json(), r.url()).toEqual({ error: "erased" });
       }
       for (const r of reads) expect(r.status(), r.url()).toBe(200);
+      expect(answers.bodies.length, "đã nhận câu trả lời của trang").toBeGreaterThan(0);
       const texts = [
         ...answers.bodies,
         ...(await Promise.all([...refused, ...reads, added].map((r) => r.text()))),
@@ -872,6 +1051,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await expect.poll(() => log.includes(`/api/v1/contacts/${w.l}/erase`)).toBe(true);
       await fetch(`${base}/dau-vet-dong-cuoi`).catch(() => undefined);
       await expect.poll(() => log.includes("/dau-vet-dong-cuoi"), { timeout: 30_000 }).toBe(true);
+
+      expect(log, "đối chứng: lệnh xoá L2 có dòng trong nhật ký").toContain(
+        `/api/v1/contacts/${w.l2}/erase`,
+      );
+      expect(log).not.toContain(L2.name);
+      expect(log.split("\n").some((line) => carries(line, L2.phones[0]!))).toBe(false);
 
       const gone = [L.name, M.name, w.lEmail, L.notes];
       for (const [what, text] of [
@@ -921,11 +1106,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.what).toBe(`PATCH /api/v1/contacts/${w.l}`);
     expect(sent[0]!.body).toMatchObject({ version: v0, fullName: "[Tên] Chủ 01 Mới" });
-    expect((sent[0]!.body as { phones: string[] }).phones.map(digits)).toEqual([
-      "0900000011",
-      "0900000012",
-      "0900000014",
-    ]);
+    expect((sent[0]!.body as { phones: string[] }).phones.map((n) => n.replace(/\D/g, ""))).toEqual(
+      ["0900000011", "0900000012", "0900000014"],
+    );
     await openContacts(page);
     await nameFilter(page).fill("[Tên] Chủ 01 Mới");
     await expect(row(page, w.l).locator('td[data-col-id="Contact.fullName"]')).toHaveText(
@@ -983,7 +1166,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openRecord(page, w.x);
     await expect(page.locator('[data-slot="listings-of-unit"]')).toBeVisible();
     await expect(ownerPart(page), "đầu khách không có phần Chủ nhà").toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: W.edit })).toHaveCount(0);
+    expect(await recordItems(page, X.unit, true), "đầu khách mở «…» của hồ sơ").not.toContain(
+      W.edit,
+    );
     const k = await page.request.patch(`/api/v1/contacts/${w.l}`, {
       data: { version: await contactVersion(w.l), fullName: "[Tên] K đổi" },
     });
@@ -1000,6 +1185,18 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await signIn(page, w, "P");
     // Positive control of the page scan: the inventory carries X2 before.
     expect(await (await page.request.get("/inventory")).text()).toContain(w.x2);
+    /** The grid draws the rows in view only: the filter of the unit column brings the one asked for into view. */
+    const rowsOf = async (unit: string, id: string) => {
+      const filter = page.getByLabel(`Lọc cột ${W.unit}`).first();
+      await filter.fill(unit);
+      await expect(filter).toHaveValue(unit);
+      await dungYen(page);
+      return row(page, id).count();
+    };
+    await page.goto("/inventory");
+    await regionReady(page);
+    await pageReady(page);
+    expect(await rowsOf(X2.unit, w.x2), "đối chứng: trước khi xoá").toBe(1);
     await openRecord(page, w.x2);
     const sent = writesTo(page, /^\/api\/v1\/listings\/[^/]+$/);
     await recordMore(page, X2.unit).click();
@@ -1031,7 +1228,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       notice(page, SAID.removed(X2.unit)).getByRole("button", { name: SAID.undo }),
     ).toHaveCount(0);
     expect(sent).toEqual([{ what: `DELETE /api/v1/listings/${w.x2}`, body: { version: v + 1 } }]);
-    await expect(row(page, w.x2)).toHaveCount(0);
+    expect(await rowsOf(X.unit, w.x), "đối chứng: căn khác vẫn còn").toBe(1);
+    expect(await rowsOf(X2.unit, w.x2)).toBe(0);
     expect(await (await page.request.get("/inventory")).text()).not.toContain(w.x2);
     const kept = await owner.query(
       `select l.removed_at is not null as removed, l.removed_by, u.open
@@ -1094,8 +1292,15 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     expect(del.status()).toBe(204);
     for (const who of ["P", "Q", "K", "T"] as const) {
       await signIn(page, w, who);
-      for (const path of ["/inventory", "/"])
-        expect(await (await page.request.get(path)).text(), `${who} ${path}`).not.toContain(w.x2);
+      // «/» lists the viewer's own units, so its scan could only ever find X2 for P, who kept it; the others' pages are
+      // read all the same.
+      for (const path of ["/inventory", "/"]) {
+        const res = await page.request.get(path);
+        expect(res.status(), `${who} ${path}`).toBe(200);
+        const text = await res.text();
+        if (path === "/inventory") expect(text, `${who}: đối chứng`).toContain(w.x);
+        expect(text, `${who} ${path}`).not.toContain(w.x2);
+      }
       // A buyer agent may read the owners of no unit at all (row 13, E5): that refusal comes before any unit is looked
       // up, so it reads 403 for a removed unit as for a live one; every other read by id is not found.
       for (const part of ["owners", "events", "photos"])
@@ -1109,6 +1314,13 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await pageReady(page);
       await expect(page.locator('[data-slot="listing-record"]'), who).toHaveCount(0);
       await expect(page.locator("main"), who).not.toContainText(X2.unit);
+      // The grid draws the rows in view only: each is asked for by the filter of the unit column, X as the control.
+      const filter = page.getByLabel(`Lọc cột ${W.unit}`).first();
+      await filter.fill(X.unit);
+      await expect(row(page, w.x), `${who}: đối chứng`).toHaveCount(1);
+      await filter.fill(X2.unit);
+      await expect(row(page, w.x), `${who}: ô lọc đã chạy`).toHaveCount(0);
+      await expect(row(page, w.x2), who).toHaveCount(0);
       // «Gửi cho khách» takes the units ticked on the grid: X can be ticked, X2 has no box.
       await openInventory();
       await expect(
@@ -1155,6 +1367,12 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       T: { x2: true, y: true, u: true, z: false, v: false },
       S: { x2: false, y: false, u: false, z: false, v: false },
     };
+    // S4-r7 t11: who has the record's «…» at all, from ontology/actions.yaml: whoever adds units (createListing) has it on
+    // every one; a buyer agent may only link an open unit elsewhere (updateListing), so not on the sold one; the company
+    // admin does neither.
+    const EVERY = { x2: true, y: true, u: true, z: true, v: true };
+    const NONE = { x2: false, y: false, u: false, z: false, v: false };
+    const MENU: typeof WANT = { P: EVERY, Q: EVERY, K: { ...EVERY, z: false }, T: EVERY, S: NONE };
     const WHY: Partial<Record<(typeof units)[number]["key"], string>> = {
       z: "closed",
       v: "shared",
@@ -1162,7 +1380,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     // V: P has the item until the real send command puts the unit in a customer's link.
     await signIn(page, w, "P");
     await openRecord(page, w.v);
-    expect(await recordItems(page, V.unit), "đối chứng: trước khi gửi").toContain(W.removeListing);
+    expect(await recordItems(page, V.unit, true), "đối chứng: trước khi gửi").toContain(
+      W.removeListing,
+    );
     const sent = await page.request.post("/api/v1/share-links", { data: { listingIds: [w.v] } });
     expect(sent.status(), await sent.text()).toBe(201);
     const before = await digest("listings", w.company);
@@ -1170,7 +1390,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await signIn(page, w, who);
       for (const u of units) {
         await openRecord(page, u.id);
-        const items = await recordItems(page, u.unit);
+        const items = await recordItems(page, u.unit, MENU[who][u.key]);
         expect(items.includes(W.removeListing), `${who} ${u.key}`).toBe(WANT[who][u.key]);
         if (WANT[who][u.key]) continue;
         const res = await page.request.delete(`/api/v1/listings/${u.id}`, {
@@ -1227,7 +1447,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     for (const who of ["P", "Q", "T"] as const) {
       await signIn(page, w, who);
       await openRecord(page, w.x);
-      const now = (await recordItems(page, X.unit)).includes(W.removeListing);
+      const now = (await recordItems(page, X.unit, true)).includes(W.removeListing);
       const lines = page.locator('[data-slot="listings-of-unit"]');
       const inView = lines.locator('[data-slot="listing-in-view"]');
       const first = await inView.textContent();
@@ -1237,7 +1457,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         .locator('[data-slot="listing-other"]')
         .click();
       await expect(inView, `${who}: hồ sơ đã quay sang lần chào trước`).not.toHaveText(first!);
-      const then = (await recordItems(page, X.unit)).includes(W.removeListing);
+      const then = (await recordItems(page, X.unit, true)).includes(W.removeListing);
       expect([now, then], who).toEqual(WANT[who]);
     }
     // Q keeps the current listing only: the earlier one is refused by right and does not change.

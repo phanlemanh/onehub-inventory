@@ -348,7 +348,7 @@ describe("mở số", () => {
     });
     // No number is left to show, and no reveal mark is written.
     const shown = await handlers().reveal(req("POST"), X, id);
-    expect(shown.status).not.toBe(200);
+    expect(shown.status).toBe(403);
     expect(await shown.text()).not.toContain(DIGITS);
     expect(world.reveals).toEqual([]);
   });

@@ -272,6 +272,70 @@ async function removedFor(
   return itemOf(row, me, await rightsOf(client), names);
 }
 
+/** What an erase reads of a contact before and after it, in use or removed: never its name or numbers. */
+interface Held {
+  version: number;
+  phone_count: number | null;
+  removed: boolean;
+  merged: boolean;
+  updated_by: string | null;
+  created_by: string;
+}
+
+/** The contact `id` unless it was erased (an empty name), whether in use, removed or merged. */
+async function heldRow(client: DbClient, id: string): Promise<Held | undefined> {
+  return (
+    await rowsOf<Held>(
+      client,
+      `select c.version, c.phone_count, c.removed_at is not null as removed,
+              c.merged_into is not null as merged, c.updated_by, c.created_by
+         from contacts c where c.id = $1 and c.full_name is not null`,
+      [id],
+    )
+  )[0];
+}
+
+/** One answer names at most this many; the erase of any of them looks again, so the rest come with the next answers. */
+const SAME_NUMBER_MAX = 50;
+
+/**
+ * One erase at a time in a company. An erase holds its contact's row while it looks for the others with the number, so
+ * two at once, on two contacts of one number, would each wait for the other until the database stopped one of them.
+ */
+async function eraseInTurn(client: DbClient): Promise<void> {
+  await client.query(
+    `select pg_advisory_xact_lock(hashtextextended('contacts_erase:' || current_setting('app.company_id', true), 0))`,
+  );
+}
+
+/**
+ * The removed contacts that still keep one of `numbers` (S4-r7 t7). A number is unique among contacts in use only, and
+ * app.removed_contact_for_phone (migration 045) answers the newest alone; so each one found is erased inside a savepoint
+ * to let the next show, and the savepoint is rolled back: what is answered is every one of them, and none changed.
+ */
+async function sameNumberLeft(
+  client: DbClient,
+  me: string,
+  numbers: readonly string[],
+  requestedOn: string,
+): Promise<ContactListItem[]> {
+  if (numbers.length === 0) return [];
+  const left: ContactListItem[] = [];
+  await client.query("savepoint same_number");
+  for (const digits of numbers)
+    while (left.length < SAME_NUMBER_MAX) {
+      const next = await removedFor(client, me, digits);
+      if (!next) break;
+      left.push(next);
+      const done = await eraseContact(client, { id: next.id, version: next.version, requestedOn });
+      // Thrown, so the whole transaction goes back, the erase that was asked for with it: never half done, never «done».
+      if (!done.ok)
+        throw new Error(`contacts with the same number: the walk stopped at ${next.id}`);
+    }
+  await client.query("rollback to savepoint same_number");
+  return left;
+}
+
 /** One active contact as the viewer reads it, or none. */
 async function oneRow(client: DbClient, id: string): Promise<Row | undefined> {
   return (await rowsOf<Row>(client, `${ROW_SQL} and c.id = $1`, [id]))[0];
@@ -640,22 +704,51 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
     // day again and empties the contact with its merge chain in one transaction. A day after today in Vietnam is
     // refused here, before the database.
     erase: (req, id) =>
-      guarded(req, "eraseContactPersonalData", id, async (_door, run) => {
+      guarded(req, "eraseContactPersonalData", id, async (door, run) => {
         const input = await body(req, EraseBody);
         if (!input) return error("bad-request");
-        if (input.requestedOn > vnToday(new Date((deps.now ?? Date.now)())))
-          return error("invalid");
+        const { version, requestedOn } = input;
+        if (requestedOn > vnToday(new Date((deps.now ?? Date.now)()))) return error("invalid");
+        const typed = input.phone === undefined ? null : readPhone(input.phone);
+        if (typed && !typed.ok) return error("bad-request");
         const result = await run(async (client) => {
-          const done = await eraseContact(client, { id, ...input });
-          if (done.ok || done.code !== "conflict") return { done };
-          // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does.
-          const current = await oneRow(client, id);
+          await eraseInTurn(client);
+          const held = await heldRow(client, id);
+          // Read before they are emptied. A removed contact gives none: then the typed one is all there is to look for.
+          const own =
+            (
+              await rowsOf<{ phones: string[] | null }>(
+                client,
+                "select app.contact_phones($1) as phones",
+                [id],
+              )
+            )[0]?.phones ?? [];
+          const numbers = [...new Set(typed?.ok ? [...own, typed.digits] : own)];
+          const done = await eraseContact(client, { id, version, requestedOn });
+          if (done.ok) {
+            const left = await sameNumberLeft(client, door.ctx.userId, numbers, requestedOn);
+            const unchecked = Math.max((held?.phone_count ?? 0) - numbers.length, 0);
+            return { done, left, unchecked };
+          }
+          if (done.code !== "conflict") return { done };
+          // A save meanwhile: the dialog says who saved (ST-contacts-conflict), as the edit's conflict does. A contact
+          // removed meanwhile is still erased with the version answered here; one merged meanwhile gave its numbers to
+          // the contact kept, so no version is answered: that contact is the one to erase (S4-r7 t6).
+          // Read again: the erase waited for the save it lost to.
+          const now = await heldRow(client, id);
           const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
-          const by = current ? (names.get(current.updated_by ?? current.created_by) ?? "") : "";
-          return { done, extra: { by, latest: { version: current?.version ?? null } } };
+          const by = now ? (names.get(now.updated_by ?? now.created_by) ?? "") : "";
+          const gone = now?.merged ? "merged" : now?.removed ? "removed" : undefined;
+          const latest = { version: gone === "merged" ? null : (now?.version ?? null) };
+          return { done, extra: { by, latest, ...(gone ? { gone } : {}) } };
         });
         if (!result.done.ok) return error(result.done.code, result.extra);
-        return Response.json({ version: result.done.version });
+        const { left = [], unchecked = 0 } = result;
+        return Response.json({
+          version: result.done.version,
+          ...(left.length > 0 ? { left } : {}),
+          ...(unchecked > 0 ? { unchecked } : {}),
+        });
       }),
   };
 }

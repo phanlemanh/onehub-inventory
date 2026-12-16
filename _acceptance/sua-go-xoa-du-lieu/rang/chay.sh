@@ -26,6 +26,8 @@ case "${1:-}" in
   E1) $V src/modules/contacts/erase.test.ts -t "xoá tên và số" \
       && $V src/modules/contacts/ui/contacts-door.test.ts src/modules/contacts/ui/erase-item.test.tsx -t "erased" \
       && $V src/modules/contacts/ui/erase-item.test.tsx src/modules/contacts/ui/owner-part.test.tsx -t "đã xoá ở nơi khác" \
+      && $V src/modules/contacts/ui/erase-item.test.tsx -t "còn liên hệ cùng số" \
+      && $V src/modules/contacts/ui/erase-dialog.test.tsx -t "call-notes reminder|expired|fault|merged meanwhile" \
       && $V tests/form-dialog.test.tsx src/modules/contacts/ui/erase-dialog.test.tsx -t "Enter" \
       && $VDB tests/db/$T.db.test.ts -t "xoá tên và số|đã gỡ" \
       && $PW tests/e2e/$T.spec.ts --grep "xoá tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá tên và số|đã gỡ" ;;

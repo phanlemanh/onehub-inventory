@@ -49,7 +49,7 @@ const SAID = {
   eraseTitle: "Xoá tên và số theo yêu cầu?",
   notUndone: "Việc này không hoàn tác được.",
   notesReminder:
-    "Ghi chú cuộc gọi ở các căn người này làm chủ không tự xoá theo: bạn mở từng căn để kiểm và sửa tay nếu ghi chú có tên hay số của người này.",
+    "Ghi chú cuộc gọi ở các căn người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.",
   dateAfterToday: "Ngày nhận yêu cầu không được sau hôm nay.",
   erased: "Đã xoá tên và số theo yêu cầu.",
   cancel: "Thôi",
@@ -340,7 +340,14 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
   }, info) => {
     test.skip(!TWO.has(info.project.name), "1440 and 360");
     await openContacts(page);
+    // The whole list is counted without a filter, before and after: a name filter would hide an emptied row too, and
+    // the grid draws the rows in view only.
+    const listed = async () =>
+      Number(await page.locator("[aria-rowcount]").first().getAttribute("aria-rowcount"));
+    const before = await listed();
+    expect(before).toBeGreaterThan(1);
     await contactMenu(page, ERASABLE.name);
+    await expect(row(page, ERASABLE.id)).toHaveCount(1);
     const items = page.getByRole("menuitem");
     await expect(items.last()).toHaveText(W.erase);
     await expect(items.last()).toHaveAttribute("data-variant", "destructive");
@@ -382,6 +389,8 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await expect(box).toBeHidden();
     expect(await contactCalls(page)).toEqual([`POST /api/v1/contacts/${ERASABLE.id}/erase`]);
     await expect(row(page, ERASABLE.id)).toHaveCount(0);
+    await page.getByLabel(`Lọc cột ${W.fullName}`).fill("");
+    await expect.poll(listed, "bớt đúng một dòng").toBe(before - 1);
     await expect(notice(page, SAID.erased)).toBeVisible();
     await expect(notice(page, SAID.erased).getByRole("button", { name: SAID.undo })).toHaveCount(0);
   });
@@ -405,8 +414,9 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       await expect(page.getByRole("menuitem").first(), role).toBeVisible();
       await expect(page.getByRole("menuitem", { name: W.erase }), role).toHaveCount(0);
       await page.keyboard.press("Escape");
+      // Read for each role: opening the page again starts the list of calls anew.
+      expect(await contactCalls(page), role).toEqual([]);
     }
-    expect(await contactCalls(page)).toEqual([]);
   });
 
   test("sửa chủ nhà: «Sửa» between «Hiện số» and «Gỡ khỏi căn»; Thôi sends nothing; Lưu is one PATCH and the part shows the new name", async ({
@@ -488,8 +498,9 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     test.skip(!TWO.has(info.project.name), "1440 and 360");
     const removals = await answerRemovals(page);
     const itemsOf = async (unit: string): Promise<string[]> => {
+      // S4-r7 t11: the «…» is there on all three (they can add a unit), so «no such item» is read off an open menu.
       const more = recordMore(page, unit);
-      if ((await more.count()) === 0) return [];
+      await expect(more, unit).toHaveCount(1);
       await more.click();
       await expect(page.getByRole("menu")).toBeVisible();
       const texts = await page.getByRole("menuitem").allTextContents();

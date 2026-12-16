@@ -15,6 +15,8 @@ export const REMOVE_COPY = {
     conflict: (unitNumber: string) =>
       `Chưa xoá được ${unitNumber}: vừa có người sửa căn này. Bạn xem lại rồi xoá lại.`,
     gone: (unitNumber: string, inventory: string) => `${unitNumber} không còn trên ${inventory}.`,
+    expired: (unitNumber: string) =>
+      `Chưa xoá được ${unitNumber} — phiên đăng nhập đã hết; bạn đăng nhập lại rồi xoá lại.`,
     failed: (unitNumber: string) => `Chưa xoá được ${unitNumber}. Bạn thử lại sau.`,
   },
 } as const;

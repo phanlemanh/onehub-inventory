@@ -17,9 +17,17 @@ const IsoDay = z
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
   });
 
-/** POST /api/v1/contacts/[id]/erase: the version the person saw, and the day the company got the request. */
+/**
+ * POST /api/v1/contacts/[id]/erase: the version the person saw, and the day the company got the request. `phone` is the
+ * number the team lead typed to reach a removed contact: the server cannot read a removed contact's numbers, so it looks
+ * for others with the one it is given (S4-r7 t7).
+ */
 export const EraseBody = z
-  .object({ version: z.number().int().min(1), requestedOn: IsoDay })
+  .object({
+    version: z.number().int().min(1),
+    requestedOn: IsoDay,
+    phone: z.string().max(40).optional(),
+  })
   .strict();
 export type EraseBody = z.infer<typeof EraseBody>;
 

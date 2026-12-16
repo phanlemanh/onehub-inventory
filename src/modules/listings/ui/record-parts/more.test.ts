@@ -232,12 +232,15 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("a refused removal says why and is not done: sent, sold, changed, gone", async () => {
+  it("a refused removal says why and is not done: sent, sold, changed, gone, the session ended, no right", async () => {
     const cases: [number, unknown, string][] = [
       [409, { error: "blocked", reason: "shared" }, "đã gửi cho khách"],
       [409, { error: "blocked", reason: "closed" }, "đã bán hoặc đã cho thuê"],
       [409, { error: "conflict", latest: { version: 4 } }, "vừa có người sửa"],
       [404, { error: "not-found" }, "không còn"],
+      // S4-r7 t3: 401 is not a missing right.
+      [401, { error: "unauthenticated" }, "phiên đăng nhập đã hết"],
+      [403, { error: "forbidden" }, "Không đủ quyền"],
     ];
     for (const [status, body, why] of cases) {
       notified.length = 0;

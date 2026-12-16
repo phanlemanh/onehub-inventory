@@ -208,6 +208,28 @@ describe("httpContactsDoor · erase (row 18b)", () => {
     expect(door.rows().map((r) => r.id)).toEqual(["b"]);
   });
 
+  // S4-r7 t7, t6: the number typed to reach a removed contact travels in the body only, and what the server says is left
+  // or not looked up reaches the screen.
+  it("erased with the typed number: it is in the body alone, and the answer's contacts and count come back", async () => {
+    const { f, sent } = fakeFetch(() => ({
+      status: 200,
+      body: { version: 2, left: [item("c", { version: 4 })], unchecked: 1 },
+    }));
+    const door = httpContactsDoor([item("b")], units, { fetch: f });
+    const got = await door.erase!("a", 1, "2026-12-13", "0900000012");
+    expect(got).toMatchObject({ kind: "erased", left: [{ id: "c", version: 4 }], unchecked: 1 });
+    expect(sent).toEqual([
+      {
+        url: "/api/v1/contacts/a/erase",
+        method: "POST",
+        body: { version: 1, requestedOn: "2026-12-13", phone: "0900000012" },
+      },
+    ]);
+    for (const store of [globalThis.localStorage, globalThis.sessionStorage].filter(Boolean))
+      for (let i = 0; i < store.length; i += 1)
+        expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
+  });
+
   it("refusals: a save meanwhile names who saved, an erased contact, a refusal; offline sends nothing", async () => {
     const answers: { status: number; body: unknown }[] = [
       {

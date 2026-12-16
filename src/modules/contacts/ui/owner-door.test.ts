@@ -153,8 +153,8 @@ describe("sampleOwnerDoor · an owner erased on request (row 18b, E10)", () => {
 
   it("adds no erased owner when the viewer keeps no unit", async () => {
     const door = sampleOwnerDoor({ companyId: "c", listingIds, mine: [] });
-    for (const id of listingIds) {
-      for (const o of await ownersOf(door, id)) expect(o.erased).toBeUndefined();
-    }
+    const all = (await Promise.all(listingIds.map((id) => ownersOf(door, id)))).flat();
+    expect(all.length).toBeGreaterThan(0);
+    for (const o of all) expect(o.erased).toBeUndefined();
   });
 });

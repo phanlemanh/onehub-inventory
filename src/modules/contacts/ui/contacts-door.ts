@@ -35,8 +35,21 @@ export type ContactRevealed =
  * the grid; a save meanwhile names who saved; `erased` when it was erased already.
  */
 export type ContactErased =
-  | { kind: "erased" }
-  | { kind: "refused"; why: "conflict"; by: string; latest?: number | null }
+  | {
+      kind: "erased";
+      /** The removed contacts that still keep one of this contact's numbers: not done while there is one (S4-r7 t7). */
+      left?: ContactRow[];
+      /** How many of its numbers the server could not look up. */
+      unchecked?: number;
+    }
+  | {
+      kind: "refused";
+      why: "conflict";
+      by: string;
+      latest?: number | null;
+      /** The contact left the list meanwhile: removed, or merged into another (S4-r7 t6). */
+      gone?: "removed" | "merged";
+    }
   | { kind: "refused"; why: ContactRefusal };
 
 /**
@@ -67,9 +80,10 @@ export interface ContactsDoor {
   lookup(digits: string): Promise<ContactLookup>;
   /**
    * Row 18b: erases the name and numbers at the person's request, with the version the grid holds and the day the
-   * request came (YYYY-MM-DD). Optional: a door without it (a stand-in of an older test) draws no erase item.
+   * request came (YYYY-MM-DD). `phone` is the number the team lead typed to reach a removed contact, sent so the server
+   * can look for others with it. Optional: a door without it (a stand-in of an older test) draws no erase item.
    */
-  erase?(id: string, version: number, requestedOn: string): Promise<ContactErased>;
+  erase?(id: string, version: number, requestedOn: string, phone?: string): Promise<ContactErased>;
 }
 
 /** What is wrong with a typed name alone: the check of the whole contact, its name part. */
@@ -401,11 +415,21 @@ export function httpContactsDoor(
       rows.delete(id);
       return { kind: "removed" };
     },
-    async erase(id, version, requestedOn) {
-      const r = await command([id], at(id, "/erase"), json("POST", { version, requestedOn }));
+    async erase(id, version, requestedOn, phone) {
+      const r = await command(
+        [id],
+        at(id, "/erase"),
+        json("POST", { version, requestedOn, ...(phone === undefined ? {} : { phone }) }),
+      );
       if (r.ok) {
         rows.delete(id);
-        return { kind: "erased" };
+        return {
+          kind: "erased",
+          ...(Array.isArray(r.body.left)
+            ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
+            : {}),
+          ...(typeof r.body.unchecked === "number" ? { unchecked: r.body.unchecked } : {}),
+        };
       }
       if (r.why === "conflict") {
         // A save meanwhile. The erase answer names only the version (it carries no name or number, AC-5), so the
@@ -428,6 +452,7 @@ export function httpContactsDoor(
           why: "conflict",
           by: typeof r.body.by === "string" ? r.body.by : "",
           latest,
+          ...(r.body.gone === "removed" || r.body.gone === "merged" ? { gone: r.body.gone } : {}),
         };
       }
       return { kind: "refused", why: r.why };

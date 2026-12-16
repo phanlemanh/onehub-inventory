@@ -132,6 +132,8 @@ describe("erase dialog (row 18b, AC-1)", () => {
   for (const [why, sentence] of [
     ["offline", C.erase.offline],
     ["erased", C.erase.already(WORDS.erase)],
+    // S4-r7 t9: an ended session is said as one, not as a server in trouble.
+    ["expired", C.erase.expired],
     ["fault", C.erase.failed],
   ] as const)
     it(`a refusal (${why}) says why in one line, keeps the chosen day and erases nothing`, async () => {
@@ -156,6 +158,25 @@ describe("erase dialog (row 18b, AC-1)", () => {
     await screen.findByRole("dialog");
     fireEvent.click(send());
     await screen.findByText(C.conflict.why("[Tên] Đồng nghiệp 02"));
+  });
+
+  it("merged meanwhile: the line sends the team lead to the contact kept", async () => {
+    const { door } = fakeDoor(async () => ({
+      kind: "refused",
+      why: "conflict",
+      by: "[Tên] Đồng nghiệp 02",
+      latest: null,
+      gone: "merged",
+    }));
+    show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await screen.findByText(C.erase.gone.merged("[Tên] Đồng nghiệp 02"));
+  });
+
+  it("the call-notes reminder says the notes cannot be changed, and sends nobody to change them (S4-r7 t1)", () => {
+    expect(C.erase.notesReminder).toContain("không sửa hay xoá được");
+    expect(C.erase.notesReminder).not.toContain("sửa tay");
   });
 
   // S4-r1 t4: after a conflict the next press sends the version the server named, not the stale one again.

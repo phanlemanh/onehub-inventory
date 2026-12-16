@@ -618,7 +618,8 @@ async function expectNarrowDefiner(signature: string): Promise<void> {
     );
   // Execute: nobody through public, and of the roles that are no superuser only the API role (and its members) and the
   // owner.
-  expect(f.acl ?? "").not.toMatch(/(^|[{,])=X/);
+  expect(f.acl, "không có danh sách quyền nghĩa là ai cũng gọi được").not.toBeNull();
+  expect(f.acl).not.toMatch(/(^|[{,])=X/);
   const r = await o.query<{ rolname: string }>(
     `select r.rolname from pg_roles r
       where not r.rolsuper and r.rolname not in ('quy_hang_app', 'quy_hang_identity')
@@ -1526,6 +1527,329 @@ describe("xoá tên và số", () => {
       L2,
     );
     expect(la.status).toBe(403);
+  });
+
+  // S4-r7 t7 (0056 L2): a number is unique among the contacts in use only, so a person removed, added again and removed
+  // again leaves several removed contacts with one number. Erasing one answers the others, so no screen says it is done
+  // while a name and a number stay.
+  interface ErasedBody {
+    version: number;
+    left?: { id: string; version: number; fullName: string }[];
+    unchecked?: number;
+  }
+  const eraseOk = async (C: string, id: string, extra: Record<string, unknown> = {}) => {
+    const res = await contactsAs("TL", C).erase(
+      eraseReq(id, { version: await version(id), requestedOn: vnDay(-1), ...extra }),
+      id,
+    );
+    const text = await res.text();
+    expect(res.status, text).toBe(200);
+    // Ids masked first: a made-up id may hold ten digits in a row.
+    expect(text.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "‹id›")).not.toMatch(/\d{9}/);
+    return JSON.parse(text) as ErasedBody;
+  };
+  const idsOf = (b: ErasedBody) => (b.left ?? []).map((c) => c.id).sort();
+
+  it("còn liên hệ cùng số: xoá liên hệ đang mở trả mọi liên hệ đã gỡ mang một trong các số, không đổi dòng nào của họ; xoá nốt từng dòng thì hết", async () => {
+    const C = await freshCompany();
+    const A = await contact(C, "[Tên] Chủ 01", ["0900000011", "0900000012"]);
+    const twins = [
+      await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true }),
+      await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true }),
+      await contact(C, "[Tên] Chủ 01 khác", ["0900000012"], { removed: true }),
+    ];
+    const apart = await contact(C, "[Tên] Chủ 02", ["0900000013"], { removed: true });
+    const rowsOfTwins = async () =>
+      (
+        await w.db.owner.query(
+          "select row_to_json(c)::text as r from contacts c where id = any ($1) order by id",
+          [[...twins, apart]],
+        )
+      ).rows;
+    const before = await rowsOfTwins();
+    const first = await eraseOk(C, A);
+    expect(idsOf(first)).toEqual([...twins].sort());
+    expect(first.unchecked ?? 0).toBe(0);
+    expect(await rowsOfTwins(), "hỏi ai còn không đổi ai").toEqual(before);
+    for (const { id, version: v } of first.left!) expect(v).toBe(await version(id));
+    for (const id of twins) await eraseOk(C, id);
+    const seen = await sightings(C);
+    expect(seen).toEqual({
+      "[Tên] Chủ 01": 0,
+      "[Tên] Chủ 02": 1,
+      "900000011": 0,
+      "900000012": 0,
+      "900000013": 1,
+    });
+  });
+
+  it("còn liên hệ cùng số: xoá liên hệ đã gỡ kèm số đã gõ trả các dòng cũ hơn; số không tra được thì máy chủ nói còn mấy số", async () => {
+    const C = await freshCompany();
+    const [r1, r2, r3] = [
+      await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true }),
+      await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true }),
+      await contact(C, "[Tên] Chủ 01", ["0900000011", "0900000012"], { removed: true }),
+    ];
+    expect(idsOf(await eraseOk(C, r1, { phone: "0900 000 011" }))).toEqual([r2, r3].sort());
+    expect(await eraseOk(C, r2, { phone: "0900000011" })).toMatchObject({ left: [{ id: r3 }] });
+    const last = await eraseOk(C, r3, { phone: "0900000011" });
+    expect(last.left).toBeUndefined();
+    expect(last.unchecked, "0900 000 012 chưa tra").toBe(1);
+    const r4 = await contact(C, "[Tên] Chủ 02", ["0900000013"], { removed: true });
+    expect((await eraseOk(C, r4)).unchecked, "không biết số nào").toBe(1);
+    expect(Object.values(await sightings(C))).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it("còn liên hệ cùng số: số sai khuôn trả 400 và không xoá gì; liên hệ của sàn khác không bao giờ được trả", async () => {
+    const C = await freshCompany();
+    const other = await freshCompany();
+    await contact(other, "[Tên] Chủ 01", ["0900000011"], { removed: true });
+    const R = await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true });
+    const before = await digest(C);
+    const bad = await contactsAs("TL", C).erase(
+      eraseReq(R, { version: await version(R), requestedOn: vnDay(-1), phone: "0900" }),
+      R,
+    );
+    expect(bad.status).toBe(400);
+    expect(await digest(C)).toBe(before);
+    expect(await eraseOk(C, R, { phone: "0900000011" })).toEqual({ version: 2 });
+  });
+
+  /** Every row of every table that carries a company, by table: what a trial erase may leave no mark in. */
+  const companyRows = async (C: string) => {
+    const tables = (
+      await w.db.owner.query<{ t: string }>(
+        `select c.table_name as t from information_schema.columns c
+           join information_schema.tables b using (table_schema, table_name)
+          where c.table_schema = 'public' and c.column_name = 'company_id' and b.table_type = 'BASE TABLE'
+          order by 1`,
+      )
+    ).rows.map((r) => r.t);
+    const out: Record<string, string[]> = {};
+    for (const t of tables)
+      out[t] = (
+        await w.db.owner.query<{ r: string }>(
+          `select row_to_json(x)::text as r from ${t} x where company_id = $1 order by 1`,
+          [C],
+        )
+      ).rows.map((r) => r.r);
+    return out;
+  };
+  /** What the server writes while `run` goes, every console method. */
+  const consoleOf = async <T>(run: () => Promise<T>): Promise<{ got: T; lines: string[] }> => {
+    const lines: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation((...args: unknown[]) => {
+        lines.push(args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "));
+      }),
+    );
+    try {
+      return { got: await run(), lines };
+    } finally {
+      for (const s of spies) s.mockRestore();
+    }
+  };
+
+  it("còn liên hệ cùng số: việc tra ai còn không để lại dấu ở bảng nào và nhật ký chỉ nêu người được yêu cầu xoá", async () => {
+    const C = await freshCompany();
+    const A = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    const twins = [
+      await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true }),
+      await contact(C, "[Tên] Chủ 01 xưa", ["0900000011"], { removed: true }),
+    ];
+    const before = await companyRows(C);
+    expect(Object.keys(before)).toEqual(
+      expect.arrayContaining([
+        "contacts",
+        "admin_events",
+        "listing_events",
+        "contact_phone_reveals",
+      ]),
+    );
+    const { got, lines } = await consoleOf(() => eraseOk(C, A));
+    expect(idsOf(got)).toEqual([...twins].sort());
+    const after = await companyRows(C);
+    const others = (rows: Record<string, string[]>) => ({
+      ...rows,
+      contacts: rows.contacts!.filter((r) => JSON.parse(r).id !== A),
+    });
+    expect(others(after)).toEqual(others(before));
+    expect(after.contacts, "đối chứng: dòng được yêu cầu xoá có đổi").not.toEqual(before.contacts);
+    expect(
+      lines.some((l) => l.includes(A)),
+      "đối chứng: lệnh có ghi nhật ký",
+    ).toBe(true);
+    for (const id of twins) expect(lines.join("\n")).not.toContain(id);
+  });
+
+  it("còn liên hệ cùng số: lỗi giữa lúc tra thì không ai bị xoá, kể cả người được yêu cầu, và câu trả lời là lỗi", async () => {
+    const C = await freshCompany();
+    const A = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
+    const last = await contact(C, "[Tên] Chủ 01 xưa", ["0900000011"], { removed: true });
+    const before = await companyRows(C);
+    const body = { version: await version(A), requestedOn: vnDay(-1) };
+
+    // The database fails on one of them.
+    await w.db.owner.query(`
+      create function public.thu_hong_giua_chung() returns trigger language plpgsql as
+        $f$ begin raise exception 'hong giua chung' using errcode = 'XX000'; end $f$;
+      create trigger thu_hong_giua_chung before update on contacts for each row
+        when (new.id = '${last}' and new.erased_at is not null)
+        execute function public.thu_hong_giua_chung();`);
+    try {
+      const { got: res } = await consoleOf(() => contactsAs("TL", C).erase(eraseReq(A, body), A));
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "server-error" });
+    } finally {
+      await w.db.owner.query(
+        "drop trigger thu_hong_giua_chung on contacts; drop function public.thu_hong_giua_chung()",
+      );
+    }
+    expect(await companyRows(C), "cơ sở dữ liệu báo lỗi").toEqual(before);
+
+    // The command refuses one of them (its answer is replaced; the other queries run for real).
+    const refusing = createContactsHandlers({
+      door: doorAs("TL", C),
+      withCompany: (pool, ctx, fn) =>
+        withCompany(pool, ctx, (client) =>
+          fn({
+            query: (sql: string, values?: unknown[]) =>
+              sql.includes("app.erase_contact") && values?.[0] === last
+                ? Promise.resolve({ rows: [{ code: "conflict", version: null }], rowCount: 1 })
+                : client.query(sql, values as never),
+          } as never),
+        ),
+    });
+    const { got: refused } = await consoleOf(() => refusing.erase(eraseReq(A, body), A));
+    expect(refused.status).toBe(500);
+    expect(await companyRows(C), "lệnh từ chối một người").toEqual(before);
+
+    // Control: with nothing in the way the same request goes through.
+    expect((await eraseOk(C, A)).left).toHaveLength(2);
+  });
+
+  // Security review, 16/12.
+  it("còn liên hệ cùng số: hai Trưởng nhóm xoá hai liên hệ cùng số một lúc thì cả hai lệnh đều xong", async () => {
+    for (let i = 0; i < 5; i += 1) {
+      const C = await freshCompany();
+      const pair = [
+        await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true }),
+        await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true }),
+      ];
+      const got = await Promise.all(pair.map((id) => eraseOk(C, id, { phone: "0900000011" })));
+      // The second in turn finds the first one gone.
+      expect(got.map((g) => g.left?.length ?? 0).sort(), `lượt ${i}`).toEqual([0, 1]);
+      expect(Object.values(await sightings(C))).toEqual([0, 0, 0, 0, 0]);
+    }
+  });
+
+  it("còn liên hệ cùng số: nhiều hơn một lần trả thì lần xoá sau trả tiếp người chưa kể", async () => {
+    const C = await freshCompany();
+    const A = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    for (let i = 0; i < 52; i += 1)
+      await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
+    const first = await eraseOk(C, A);
+    expect(first.left).toHaveLength(50);
+    const told = new Set(idsOf(first));
+    const next = await eraseOk(C, first.left![0]!.id, { phone: "0900000011" });
+    expect(next.left).toHaveLength(50);
+    expect(idsOf(next).filter((id) => !told.has(id))).toHaveLength(1);
+  });
+
+  it("còn liên hệ cùng số: số đã gõ không vào nhật ký, bảng hay câu trả lời nào; người không có quyền xoá không biết thêm gì nhờ nó", async () => {
+    const C = await freshCompany();
+    const typed = ["0900000011", "0900 000 011", "0900000098", "0900"];
+    const R = await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true });
+    await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
+    const before = await companyRows(C);
+    const seen: string[] = [];
+    const send = async (who: Person, body: unknown) => {
+      const { got, lines } = await consoleOf(() => contactsAs(who, C).erase(eraseReq(R, body), R));
+      const text = await got.text();
+      seen.push(text, ...lines);
+      return { status: got.status, text, lines: lines.length };
+    };
+    const v = await version(R);
+    for (const who of ["LA", "BA", "CA"] as const) {
+      const bare = await send(who, { version: v, requestedOn: vnDay(-1) });
+      expect(bare.status, who).toBe(403);
+      for (const phone of typed)
+        expect(
+          await send(who, { version: v, requestedOn: vnDay(-1), phone }),
+          `${who} ${phone}`,
+        ).toEqual(bare);
+    }
+    expect((await send("TL", { version: v, requestedOn: vnDay(-1), phone: "0900" })).status).toBe(
+      400,
+    );
+    expect(
+      (await send("TL", { version: v + 5, requestedOn: vnDay(-1), phone: "0900000011" })).status,
+    ).toBe(409);
+    expect(await companyRows(C), "chưa lệnh nào được nhận").toEqual(before);
+    const ok = await send("TL", { version: v, requestedOn: vnDay(-1), phone: "0900000011" });
+    expect(ok.status).toBe(200);
+    expect(ok.lines, "đối chứng: có ghi nhật ký").toBeGreaterThan(0);
+    const bare = (s: string) =>
+      s.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "‹id›").replace(/\D/g, "");
+    expect(bare("x 0900 000 011"), "đối chứng của phép quét").toContain("900000011");
+    for (const s of seen)
+      for (const n of ["900000011", "900000098"]) expect(bare(s)).not.toContain(n);
+    // No table but the one contact that still has it, nor any of the rows the command wrote.
+    const after = await companyRows(C);
+    for (const [table, rows] of Object.entries(after))
+      expect(rows.filter((r) => r.includes("900000011")).length, table).toBe(
+        table === "contacts" ? 1 : 0,
+      );
+  });
+
+  // S4-r7 t6: the contact left the list while the dialog was open. The answer names who, what they did and the version to
+  // send next, so the person's request can still be finished.
+  it("gỡ hay gộp lúc hộp đang mở: 409 nêu người làm và việc đã làm; gỡ thì gửi lại với version mới là xoá được", async () => {
+    const C = await freshCompany();
+    await w.db.owner.query(
+      "update company_members set name = '[Tên] LA' where company_id = $1 and user_id = $2",
+      [C, w.id.LA],
+    );
+    const L = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+    const del = await contactsAs("LA", C).remove(
+      new Request(`http://x/api/v1/contacts/${L}`, { method: "DELETE" }),
+      L,
+    );
+    expect(del.status).toBe(204);
+    const stale = await contactsAs("TL", C).erase(
+      eraseReq(L, { version: 1, requestedOn: vnDay(-1) }),
+      L,
+    );
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toEqual({
+      error: "conflict",
+      by: "[Tên] LA",
+      latest: { version: 2 },
+      gone: "removed",
+    });
+    expect((await eraseOk(C, L)).unchecked, "số của liên hệ đã gỡ không đọc được").toBe(1);
+
+    const M = await contact(C, "[Tên] Chủ 02", ["0900000013"]);
+    const keep = await contact(C, "[Tên] Chủ 03", ["0900000014"]);
+    const merged = await contactsAs("TL", C).merge(
+      new Request(`http://x/api/v1/contacts/${keep}/merge`, {
+        method: "POST",
+        body: JSON.stringify({ from: M, version: 1 }),
+      }),
+      keep,
+    );
+    expect(merged.status, await merged.clone().text()).toBe(200);
+    const gone = await contactsAs("TL", C).erase(
+      eraseReq(M, { version: 1, requestedOn: vnDay(-1) }),
+      M,
+    );
+    expect(gone.status).toBe(409);
+    expect(await gone.json()).toMatchObject({
+      error: "conflict",
+      latest: { version: null },
+      gone: "merged",
+    });
   });
 
   it("bản cũ: 409 conflict nêu người lưu sau cùng và version hiện tại, dòng không đổi", async () => {
