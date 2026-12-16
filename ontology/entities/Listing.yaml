@@ -92,7 +92,7 @@ rules:
     description: A Withdrawn listing must have withdrawnReason.
     implemented_in: db/migrations/013_bang_can_chao.sql
   - id: one-open-listing-per-unit
-    description: Within one company a unit has at most one open listing (Incomplete, Active, Pending or Hold); Closed and Withdrawn listings stay as earlier listings of the unit.
+    description: Within one company a unit has at most one open listing (Incomplete, Active, Pending or Hold, and not removed); Closed and Withdrawn listings stay as earlier listings of the unit.
     implemented_in: db/migrations/013_bang_can_chao.sql
   - id: keeper-activates
     description: Moving a listing to Active needs activateListing; with own scope only on a listing one keeps or that nobody keeps yet.

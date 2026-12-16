@@ -29,8 +29,8 @@ rules:
     description: The listings go to one working list agent; the contacts go to one working member.
     implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
   - id: undo-keeps-later-changes
-    description: Undo gives back only the rows whose keeper is still the receiver; the others stay and are counted.
-    implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
+    description: Undo gives back only the rows whose keeper is still the receiver and that nobody removed since; the others stay and are counted.
+    implemented_in: db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql
 
 not_set:
   system:
