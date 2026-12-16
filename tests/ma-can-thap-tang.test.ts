@@ -25,6 +25,7 @@ const UNITS: readonly FakeUnit[] = [
   { key: "unt_a_dl02_07", project: A, building: "DL02", floor: null, stack: null, number: "07" },
   { key: "unt_a_s1_05", project: A, building: "S1", floor: null, stack: null, number: "05" },
   { key: "unt_a_bt_1_2", project: A, building: "BT", floor: null, stack: null, number: "1-2" },
+  { key: "unt_a_bt05_12", project: A, building: "BT.05", floor: null, stack: null, number: "12" },
   { key: "unt_b_lk05_12", project: B, building: "LK05", floor: null, stack: null, number: "12" },
   { key: "unt_c_s1_5_05", project: C, building: "S1", floor: "5", stack: "05", number: "S1.05.05" },
   { key: "unt_c_s1_5_06", project: C, building: "S1", floor: "5", stack: "06", number: "S1.05.06" },
@@ -37,6 +38,7 @@ const ORIGINAL: readonly { key: string; value: string }[] = [
   { key: "unt_a_dl02_07", value: `${A}/DL02-07` },
   { key: "unt_a_s1_05", value: `${A}/S1-05` },
   { key: "unt_a_bt_1_2", value: `${A}/BT-1-2` },
+  { key: "unt_a_bt05_12", value: `${A}/BT.05-12` },
   { key: "unt_b_lk05_12", value: `${B}/LK05-12` },
   { key: "unt_c_s1_5_06", value: `${C}/S1.05.06` },
 ];
@@ -60,14 +62,11 @@ function fake(own: readonly { key: string; value: string }[] = []) {
       } else if (text.includes("catalog_aliases")) {
         asked.push("original");
         const anyProject = text.includes("split_part");
-        const skipsLowRise = anyProject && text.includes("catalog_units");
-        keys = ORIGINAL.filter((a) =>
-          anyProject
-            ? up(a.value) === v[0] ||
-              (up(a.value.split("/")[1]) === v[0] &&
-                !(skipsLowRise && unitOf(a.key)?.floor === null))
-            : up(a.value) === v[0],
-        ).map((a) => a.key);
+        keys = ORIGINAL.filter(
+          (a) => up(a.value) === v[0] || (anyProject && up(a.value.split("/")[1]) === v[0]),
+        )
+          .filter((a) => v.length < 2 || unitOf(a.key)?.project === v[1])
+          .map((a) => a.key);
       } else {
         asked.push("reader");
         keys = (
@@ -80,11 +79,15 @@ function fake(own: readonly { key: string; value: string }[] = []) {
                   up(u.number) === v[2],
               )
             : UNITS.filter(
-                (u) => up(u.building) === up(v[0]) && u.floor === v[1] && up(u.stack) === up(v[2]),
+                (u) =>
+                  up(u.building) === up(v[0]) &&
+                  u.floor === v[1] &&
+                  up(u.stack) === up(v[2]) &&
+                  (v.length < 4 || u.project === v[3]),
               )
         ).map((u) => u.key);
       }
-      // A two-part code with no project may reach only units that have a floor (apartments).
+      // A code with no project may reach only units that have a floor (apartments).
       if (text.includes("f.floor is not null")) keys = keys.filter((k) => unitOf(k)?.floor != null);
       return { rows: [...new Set(keys)].sort().map((unit_key) => ({ unit_key })) };
     },
@@ -171,6 +174,52 @@ describe("ma can thap tang: tra trong mot du an da biet", () => {
   it("a low-rise unit's original code that the row reader cannot read is not found without a project", async () => {
     // BT-1-2 has two dashes: it is not a row-number code, so it takes the old path, which never finds a low-rise unit.
     expect(await resolveUnitCode(fake().c, "BT-1-2")).toEqual({ source: null, unitKeys: [] });
+  });
+});
+
+describe("ma can: da biet du an thi khong ra can cua du an khac", () => {
+  it("an apartment code finds its unit in the known project and nothing in another project", async () => {
+    for (const code of ["S1.05.06", "S1.07.02"]) {
+      const inC = await resolveUnitCode(fake().c, code, { project: C });
+      expect(inC.unitKeys).toHaveLength(1);
+      expect(
+        await resolveUnitCode(fake().c, code, { project: A }),
+        "unit of another project",
+      ).toEqual({
+        source: null,
+        unitKeys: [],
+      });
+    }
+    const own = [{ key: "unt_c_s1_5_05", value: "CAN-GOC" }];
+    expect((await resolveUnitCode(fake(own).c, "CAN-GOC", { project: C })).unitKeys).toEqual([
+      "unt_c_s1_5_05",
+    ]);
+    expect(
+      await resolveUnitCode(fake(own).c, "CAN-GOC", { project: A }),
+      "unit of another project",
+    ).toEqual({ source: null, unitKeys: [] });
+  });
+
+  it("a low-rise code outside the row-number form is found in its project by its original code, never without one", async () => {
+    for (const [code, key] of [
+      ["BT.05-12", "unt_a_bt05_12"],
+      ["bt-1-2", "unt_a_bt_1_2"],
+    ] as const) {
+      const inA = await resolveUnitCode(fake().c, code, { project: A });
+      expect(inA.unitKeys, "low-rise code refused").toEqual([key]);
+      expect((await resolveUnitCode(fake().c, code, { project: B })).source).toBeNull();
+      expect((await resolveUnitCode(fake().c, code)).source, "matched without project").toBeNull();
+      const own = [{ key, value: code }];
+      expect(
+        (await resolveUnitCode(fake(own).c, code)).source,
+        "matched without project",
+      ).toBeNull();
+    }
+    // The whole original code names the project inside the text, but the pending unit itself has none.
+    expect(
+      (await resolveUnitCode(fake().c, `${A}/LK05-12`)).source,
+      "matched without project",
+    ).toBeNull();
   });
 });
 

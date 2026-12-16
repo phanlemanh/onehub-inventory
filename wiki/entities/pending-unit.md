@@ -36,7 +36,7 @@ cột Dự án trống (`src/modules/listings/inventory-read.ts`).
 
 Căn thấp tầng (hàng NT-G): mã dãy-số như `LK05-12` lặp lại giữa các dự án, nên căn chờ thấp tầng chỉ khớp trong dự án
 của nó (`subdivisionKey`). Căn chờ chưa có dự án không bao giờ khớp vào căn thấp tầng, kể cả qua nút «Khớp với danh mục»
-và kể cả khi mã chỉ có ở một dự án. Người có quyền khớp chọn nhiều căn chờ rồi «Gán dự án»
+và kể cả khi mã chỉ có ở một dự án. Căn chờ đã có dự án, kể cả căn hộ, không bao giờ khớp sang căn của dự án khác. Người có quyền khớp chọn nhiều căn chờ rồi «Gán dự án»
 (`assignPendingUnitProject`); máy tự khớp ở bốn lúc: bấm nút, gán dự án, một lần nhập sau mang lại mã ấy, và sau mỗi lần
 nạp danh mục. Căn đã khớp không bị trỏ lại. Lần khớp sau khi nạp danh mục chạy qua vai đăng nhập của ứng dụng, trong `withCompany`, với tư
 cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin thì bỏ qua và được ghi tên.

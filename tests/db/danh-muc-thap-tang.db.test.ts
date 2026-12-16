@@ -1169,6 +1169,48 @@ describe("tu khop (E7)", () => {
     );
   });
 
+  it("tu khop (d): a unit with a project matches nothing of another project, and a row named outside the two-part form matches in its own project alone", async () => {
+    const { w, growP } = await matchWorld("trong_du_an");
+    const o = w.db.owner;
+    await growP({ "BT.05": [unit("12")] });
+    for (const s of catalogLoadStatements(sampleCatalog())) await o.query(s.text, s.values);
+    const { rows } = await o.query<{ unit_key: string; project: string; code: string }>(
+      `select u.unit_key, u.subdivision_key as project, split_part(a.value, '/', 2) as code
+         from catalog_units u join catalog_aliases a on a.object_key = u.unit_key and a.kind = 'ma_goc'
+        where u.floor is not null order by 3 limit 1`,
+    );
+    const apartment = rows[0]!;
+    const assign = (id: string, subdivisionKey: string) =>
+      assignPendingUnitProject(runAs(w, "LA"), { ids: [id], subdivisionKey });
+
+    const theirs = await pending(w, apartment.code);
+    expect(await assign(theirs, "khu-p"), "matched in another project").toEqual({
+      assigned: 1,
+      matched: 0,
+      waiting: 1,
+    });
+    expect((await pendingRow(w, theirs)).unit_key, "matched in another project").toBeNull();
+    // The control: its own project finds it.
+    expect(await assign(theirs, apartment.project)).toEqual({
+      assigned: 1,
+      matched: 1,
+      waiting: 0,
+    });
+    expect((await pendingRow(w, theirs)).unit_key).toBe(apartment.unit_key);
+
+    const dotted = await pending(w, "BT.05-12");
+    expect(await matchPendingUnits(runAs(w, "LA")), "matched without project").toEqual({
+      matched: 0,
+      waiting: 1,
+    });
+    expect(await assign(dotted, "khu-p"), "low-rise pending not matched").toEqual({
+      assigned: 1,
+      matched: 1,
+      waiting: 0,
+    });
+    expect((await pendingRow(w, dotted)).unit_key).toBe(await unitKeyOf(o, "khu-p", "BT.05-12"));
+  });
+
   it("tu khop (e): the inventory row of a matched low-rise unit carries the catalog's project, complex and row; the catalog keeps every row", async () => {
     const { w } = await matchWorld("bang_hang");
     const catalog = await catalogState(w.db.owner);

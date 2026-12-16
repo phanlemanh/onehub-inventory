@@ -12,6 +12,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../tests/virtual-viewport";
 import { label } from "../index";
+import { ASSIGN_AT_ONCE } from "../rules";
 import type { CompanyLayer } from "../store";
 
 import { LAYER_COPY as C, PROBLEM_COPY, type GridPart } from "./copy";
@@ -458,6 +459,130 @@ describe("gan-du-an", () => {
     );
     expect(strip()!.textContent).toContain(C.picked(2, u));
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  /** LAYER with `n` waiting low-rise units, ids `m0`…, and every one of them ticked through the header box. */
+  async function tickMany(n: number) {
+    served = {
+      ...LAYER,
+      pendingUnits: Array.from({ length: n }, (_, i) => ({
+        id: `m${i}`,
+        rawCode: i === 0 ? "LK05-12" : `LK06-${i}`,
+        unitKey: null,
+        matchedAt: null,
+        subdivisionKey: null,
+        subdivisionName: null,
+      })),
+    };
+    await open("ListAgent");
+    const all = screen.getByRole("checkbox", { name: C.pickAllLabel(u) });
+    await act(async () => fireEvent.click(all));
+    expect(strip()!.textContent).toContain(C.picked(n, u));
+    await act(async () =>
+      fireEvent.click(within(strip()!).getByRole("button", { name: C.assign })),
+    );
+    const dialog = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('[data-slot="assign-dialog"]');
+      expect(d).not.toBeNull();
+      return d!;
+    });
+    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
+    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    return dialog;
+  }
+  const sentIds = () =>
+    calls.filter((c) => c.method === "POST").map((c) => (c.body as { ids: string[] }).ids);
+
+  it("more rows than the door takes at once are sent in turns, and one sentence counts them all", async () => {
+    serve({ status: 200, body: { assigned: 0, matched: 3, waiting: 2 } });
+    const dialog = await tickMany(ASSIGN_AT_ONCE * 2 + 50);
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(9, 6)));
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, ASSIGN_AT_ONCE, 50]);
+    expect(new Set(sentIds().flat()).size).toBe(ASSIGN_AT_ONCE * 2 + 50);
+  });
+
+  it("a turn that fails is said; the next press goes on from it and the sentence counts every turn", async () => {
+    let posts = 0;
+    serve();
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
+    const answer = vi.fn(async (url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET") return new Response(JSON.stringify(served));
+      calls.push({ url, method: "POST", body: JSON.parse(String(init!.body)) });
+      posts += 1;
+      return posts === 2
+        ? new Response(JSON.stringify({ error: "server-error" }), { status: 500 })
+        : new Response(JSON.stringify({ assigned: 0, matched: 4, waiting: 1 }));
+    });
+    vi.stubGlobal("fetch", answer);
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="form-error"]')?.textContent).toBe(C.assignFailed),
+    );
+    expect(toast).not.toHaveBeenCalled();
+    const again = within(dialog).getByRole("button", { name: FRAME_COPY.retry });
+    await act(async () => fireEvent.click(again));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(8, 2)));
+    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, 50, 50]);
+  });
+
+  it("closing the picker after some turns went through says what they did and reads the rows again", async () => {
+    let posts = 0;
+    serve();
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET") === "GET") {
+          reads += 1;
+          return new Response(JSON.stringify(served));
+        }
+        posts += 1;
+        return posts === 2
+          ? new Response("{}", { status: 500 })
+          : new Response(JSON.stringify({ assigned: 0, matched: 4, waiting: 1 }));
+      }),
+    );
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    await waitFor(() =>
+      expect(dialog.querySelector('[data-slot="form-error"]')?.textContent).toBe(C.assignFailed),
+    );
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: FRAME_COPY.confirm.cancel })),
+    );
+    // A project is chosen, so closing asks first, as every form dialog does.
+    await act(async () =>
+      fireEvent.click(await screen.findByRole("button", { name: FRAME_COPY.discard.discard })),
+    );
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(4, 1)));
+    await waitFor(() => expect(reads).toBeGreaterThan(0));
+  });
+
+  it("closing the picker while a turn is on its way stops after that turn and says what it did", async () => {
+    serve();
+    const dialog = await tickMany(ASSIGN_AT_ONCE * 3);
+    const answers: ((r: Response) => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        (init?.method ?? "GET") === "GET"
+          ? Promise.resolve(new Response(JSON.stringify(served)))
+          : new Promise<Response>((resolve) => answers.push(resolve)),
+      ),
+    );
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    expect(answers).toHaveLength(1);
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: FRAME_COPY.confirm.cancel })),
+    );
+    expect(toast).not.toHaveBeenCalled();
+    await act(async () =>
+      answers[0]!(new Response(JSON.stringify({ assigned: 200, matched: 4, waiting: 196 }))),
+    );
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(4, 196)));
+    expect(answers, "a turn sent after closing").toHaveLength(1);
   });
 
   it("a refusal says the action is not allowed and leaves nothing to press again", async () => {

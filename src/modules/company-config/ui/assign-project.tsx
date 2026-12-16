@@ -5,13 +5,14 @@
 // owns what they do: the strip with the count, the press that opens the project picker in the screen's own form
 // dialog, and the send to /api/v1. A person whose roles may not assign gets the grid alone: no tick, no strip, no press
 // (the permission table, assignPendingUnitProject).
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { RowPick } from "@/components/candidate/row-pick";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
+import { ASSIGN_AT_ONCE } from "../rules";
 import type { LayerProject } from "../store";
 
 import { LAYER_COPY as C } from "./copy";
@@ -34,6 +35,23 @@ async function assignedFrom(res: Response): Promise<Assigned> {
     return FAILED;
   }
 }
+
+/** Asks the server to give these units the project, at most ASSIGN_AT_ONCE of them; never throws. */
+const sendAssign = (ids: readonly string[], subdivisionKey: string): Promise<Assigned> =>
+  fetch("/api/v1/company-layer/pending-units/assign", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ids, subdivisionKey }),
+  }).then(assignedFrom, () => FAILED);
+
+/** What the turns of one press have done so far: how many ids went through for this project, and their counts. */
+interface Progress {
+  project: string;
+  sent: number;
+  matched: number;
+  waiting: number;
+}
+const NOTHING_SENT: Progress = { project: "", sent: 0, matched: 0, waiting: 0 };
 
 /** Ticks or unticks one id. */
 const toggleOne = (ticked: readonly string[], id: string): string[] =>
@@ -90,6 +108,7 @@ export function useAssignPick({
               clear();
               done(C.assigned(matched, waiting));
             }}
+            onPartly={(matched, waiting) => done(C.assigned(matched, waiting))}
           />
         </PermittedAction>
       </AssignStrip>
@@ -134,18 +153,24 @@ function AssignStrip({
 /**
  * The press and its picker: the screen's form dialog with one choice, the catalog's projects and nothing else. A failed
  * send keeps the dialog, the choice and the ticks, says so above the buttons and lets the person press again; a 403
- * leaves only «Thôi» and refreshes the frame on close, as every form of the screen does (row 9e).
+ * leaves only «Thôi» and refreshes the frame on close, as every form of the screen does (row 9e). The grid is one long
+ * page, so a whole file's units can be ticked at once: they go in turns of ASSIGN_AT_ONCE, and one sentence counts all
+ * of them. A turn that fails stops there; the next press goes on from it, and closing says what went through.
  */
 function AssignDialog({
   ids,
   projects,
   unitWord: u,
   onAssigned,
+  onPartly,
 }: {
   ids: readonly string[];
   projects: readonly LayerProject[];
   unitWord: string;
+  /** Every ticked unit went through. */
   onAssigned: (matched: number, waiting: number) => void;
+  /** The person closed the picker after only some turns went through; the ticks stay. */
+  onPartly: (matched: number, waiting: number) => void;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -153,10 +178,14 @@ function AssignDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [progress, setProgress] = useState(NOTHING_SENT);
+  // Closing while a turn is on its way stops after that turn.
+  const stopped = useRef(false);
   const reset = () => {
     setErrors({});
     setRefused(false);
     setProject("");
+    setProgress(NOTHING_SENT);
   };
 
   async function submit() {
@@ -165,21 +194,48 @@ function AssignDialog({
       return;
     }
     setBusy(true);
-    // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e).
-    const r = await fetch("/api/v1/company-layer/pending-units/assign", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ids, subdivisionKey: project }),
-    }).then(assignedFrom, () => FAILED);
-    setBusy(false);
-    if (r.ok) {
-      setOpen(false);
-      reset();
-      onAssigned(r.matched, r.waiting);
-      return;
+    // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e). Another project
+    // starts again from the first unit: a unit still waiting moves to it, a matched one stays.
+    stopped.current = false;
+    let at: Progress = progress.project === project ? progress : { ...NOTHING_SENT, project };
+    while (at.sent < ids.length) {
+      const turn = ids.slice(at.sent, at.sent + ASSIGN_AT_ONCE);
+      const r = await sendAssign(turn, project);
+      if (r.ok)
+        at = {
+          project,
+          sent: at.sent + turn.length,
+          matched: at.matched + r.matched,
+          waiting: at.waiting + r.waiting,
+        };
+      if (stopped.current && at.sent < ids.length) {
+        setBusy(false);
+        said(at);
+        return;
+      }
+      if (!r.ok) {
+        setBusy(false);
+        setProgress(at);
+        setErrors({ form: r.error });
+        setRefused(r.refused);
+        return;
+      }
     }
-    setErrors({ form: r.error });
-    setRefused(r.refused);
+    setBusy(false);
+    setOpen(false);
+    reset();
+    onAssigned(at.matched, at.waiting);
+  }
+
+  /** Says what the turns that went through did, when not every ticked unit was sent. */
+  function said(p: Progress) {
+    if (p.sent > 0) onPartly(p.matched, p.waiting);
+  }
+
+  function closed() {
+    reset();
+    if (busy) stopped.current = true;
+    else said(progress);
   }
 
   return (
@@ -196,7 +252,7 @@ function AssignDialog({
       errors={errors}
       busy={busy}
       refused={refused}
-      onClosed={reset}
+      onClosed={closed}
       onSubmit={() => void submit()}
     >
       <Row id={`${id}-project`} text={C.col.project} error={errors["project"]}>

@@ -8,7 +8,7 @@ import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import { label } from "./index";
-import { FIELD_KINDS, type FieldKind } from "./rules";
+import { ASSIGN_AT_ONCE, FIELD_KINDS, type FieldKind } from "./rules";
 import {
   LAYER_PARTS,
   addAlias,
@@ -117,10 +117,10 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   }
 }
 
-/** assignPendingUnitProject (row NT-G): up to 200 pending units at once, one project of the shared catalog. */
+/** assignPendingUnitProject (row NT-G): up to ASSIGN_AT_ONCE pending units at once, one project of the shared catalog. */
 const ASSIGN = z
   .object({
-    ids: z.array(z.string().uuid()).min(1).max(200),
+    ids: z.array(z.string().uuid()).min(1).max(ASSIGN_AT_ONCE),
     subdivisionKey: z.string().min(1).max(200),
   })
   .strict();
