@@ -738,6 +738,11 @@ describe("căn đã xoá", () => {
     expect(r).toMatchObject({ rows: [{ p: [] }] });
     const lead = await as("TL", C, "select app.contact_phones($1) as p", [R]);
     expect(lead).toMatchObject({ rows: [{ p: ["0900000017"] }] });
+    // S4-r6 t12: the control of the Contacts grid — X2 stands on R's row before it is removed, and no longer after.
+    const list = (await (
+      await contactsAs("TL", C).list(new Request("http://x/api/v1/contacts"))
+    ).json()) as { contacts: { id: string; ownerListings: string[] }[] };
+    expect(list.contacts.find((c) => c.id === R)?.ownerListings).toEqual([X2]);
   });
 
   it("vai API đọc listings không thấy X2", async () => {
@@ -932,6 +937,7 @@ describe("căn đã xoá", () => {
           const list = (await (await contactsAs("TL", C).list(get("/api/v1/contacts"))).json()) as {
             contacts: { id: string; ownerListings: string[] }[];
           };
+          // R is on the list, with no unit left; before the removal its row named X2 (the first case of this table).
           expect(list.contacts.find((c) => c.id === R)?.ownerListings).toEqual([]);
         },
       ],
@@ -1312,15 +1318,19 @@ describe("căn nào xoá được", () => {
     });
     await didRemove;
     const send = sendAs("LA", C, X);
-    // The send waits on the removal's lock before the removal commits.
-    for (let i = 0; i < 100; i += 1) {
+    // The send waits on the removal's lock before the removal commits. The wait is pinned (S4-r6 t16): without it the
+    // case would measure «removed, then sent», which the case above already does. The lock is let go either way.
+    let waited = false;
+    for (let i = 0; i < 100 && !waited; i += 1) {
       const waiting = await w.db.owner.query<{ n: number }>(
-        "select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query like '%share_link_listing%'",
+        `select count(*)::int as n from pg_stat_activity
+          where datname = current_database() and wait_event_type = 'Lock' and query like '%share_link_listing%'`,
       );
-      if (waiting.rows[0]!.n > 0) break;
-      await new Promise((r) => setTimeout(r, 50));
+      waited = waiting.rows[0]!.n > 0;
+      if (!waited) await new Promise((r) => setTimeout(r, 50));
     }
     release();
+    expect(waited, "lần gửi đã đứng đợi khoá của lần xoá").toBe(true);
     expect(await removal).toBe("ok");
     expect(await send).toBe("23503");
     expect(await linksOf(X)).toBe(0);

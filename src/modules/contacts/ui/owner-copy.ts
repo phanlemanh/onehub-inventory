@@ -20,7 +20,7 @@ export interface OwnerWords {
   unit: string;
   /** ErasedOnRequest: stands in for the name of an owner whose name and number were erased (row 18b). */
   erased: string;
-  /** Edit: the Edit item of an owner's «…» (row 18b, AC-6). A page that lends none draws no the Edit item. */
+  /** Edit: the Edit item of an owner's «…» (row 18b, AC-6). A page that lends none draws no Edit item. */
   edit?: string;
 }
 

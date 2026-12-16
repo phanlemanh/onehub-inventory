@@ -204,6 +204,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   const listings = listingRows.map((r) => toListing(r, unitByUpi.get(r.upi)));
   const listingUnits = listingRows.map((r) => ({ listingId: r.id, upi: r.upi }));
   const { current, earlier } = splitCurrent(listings, listingUnits);
-  const keepers = Object.fromEntries(current.map((l) => [l.id, keeperOf(l, viewerId)]));
+  // Every listing, the earlier ones too: a record turns to them, and each has its own holder (row 18b, AC-9).
+  const keepers = Object.fromEntries(listings.map((l) => [l.id, keeperOf(l, viewerId)]));
   return { current, earlier, listingUnits, units, keepers };
 }

@@ -52,7 +52,7 @@ export const CONTACTS_COPY = {
     busy: "Đang gửi…",
     done: (verb: string) => `Đã ${verb.toLocaleLowerCase("vi")} theo yêu cầu.`,
     offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
-    already: (verb: string) =>
+    already: (verb: string = LABELS.EraseContactPersonalData.pref) =>
       `${LABELS.Contact.pref} này đã được ${verb.toLocaleLowerCase("vi")} từ trước.`,
     failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
   },

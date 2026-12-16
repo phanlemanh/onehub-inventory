@@ -476,6 +476,30 @@ describe("contacts over HTTP, the handlers' steps", () => {
     expect(own.writes()).toEqual([]);
   });
 
+  it("đã xoá: a save, a reveal, a removal and a merge on an erased contact → 409 erased, nothing written", async () => {
+    const gone = world(
+      [
+        [/and c\.id = \$1/, () => ({ rows: [] })],
+        [/full_name is null/, () => ({ rows: [{ id: L }] })],
+      ],
+      "company",
+    );
+    const answers = [
+      await gone.h.update(send("PATCH", { version: 3, fullName: "[Tên] Đổi" }), L),
+      await gone.h.reveal(send("POST"), L),
+      await gone.h.remove(send("DELETE"), L),
+      await gone.h.merge(send("POST", { from: L, version: 3 }), M),
+    ];
+    for (const res of answers) {
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "erased" });
+    }
+    expect(gone.writes()).toEqual([]);
+    // Control: a contact that is simply not there is not found.
+    const none = world([[/and c\.id = \$1/, () => ({ rows: [] })]], "company");
+    expect((await none.h.reveal(send("POST"), L)).status).toBe(404);
+  });
+
   it("xoá: 204 marks the row removed; an owner of listings → 409 with how many; gone → 404", async () => {
     const ok = world([[/and c\.id = \$1/, () => ({ rows: [row(L)] })]]);
     expect((await ok.h.remove(send("DELETE"), L)).status).toBe(204);

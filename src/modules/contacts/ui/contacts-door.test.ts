@@ -219,9 +219,9 @@ describe("httpContactsDoor · erase (row 18b)", () => {
         status: 200,
         body: { contacts: [item("a", { version: 4, notes: "Chủ hẹn gọi lại sau Tết" })] },
       },
-      { status: 409, body: { error: "erased" } },
       { status: 403, body: { error: "forbidden" } },
       { status: 400, body: { error: "invalid" } },
+      { status: 409, body: { error: "erased" } },
     ];
     const { f, sent } = fakeFetch(() => answers.shift()!);
     const door = httpContactsDoor([item("a")], units, { fetch: f });
@@ -244,13 +244,54 @@ describe("httpContactsDoor · erase (row 18b)", () => {
       "POST /api/v1/contacts/a/erase",
       "GET /api/v1/contacts",
     ]);
-    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
     expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });
     expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+    // S4-r6 t3: someone else erased this person already, so their name and number tail leave this screen too.
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
+    expect(door.rows()).toEqual([]);
     const quiet = fakeFetch(() => ({ status: 200 }));
     const off = httpContactsDoor([item("a")], units, { fetch: quiet.f, online: () => false });
     expect(await off.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "offline" });
     expect(quiet.sent).toEqual([]);
+  });
+
+  // S4-r6 t3, the class: the rows this door holds are what the screen draws, so each command drops the erased person.
+  it("409 erased from any command drops that person's row; a merge names two, so the list says which one", async () => {
+    const erased = () => ({ status: 409, body: { error: "erased" } });
+    const input = { fullName: "[Tên] Đổi", contactTypes: [], phones: [] } as never;
+    const commands: Record<string, (d: ReturnType<typeof httpContactsDoor>) => Promise<unknown>> = {
+      update: (d) => d.update("a", 1, input),
+      rename: (d) => d.rename("a", 1, "[Tên] Đổi"),
+      remove: (d) => d.remove("a"),
+      reveal: (d) => d.reveal("a"),
+      erase: (d) => d.erase("a", 1, "2026-12-13"),
+    };
+    for (const [name, run] of Object.entries(commands)) {
+      const { f, sent } = fakeFetch(erased);
+      const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+      expect(await run(door), name).toEqual({ kind: "refused", why: "erased" });
+      expect(
+        door.rows().map((r) => r.id),
+        name,
+      ).toEqual(["b"]);
+      expect(sent, name).toHaveLength(1);
+    }
+    for (const [keep, gone] of [
+      ["a", "b"],
+      ["b", "a"],
+    ] as const) {
+      const { f } = fakeFetch((s) =>
+        s.method === "GET" ? { status: 200, body: { contacts: [item("b")] } } : erased(),
+      );
+      const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+      expect(await door.merge(keep, gone)).toEqual({ kind: "refused", why: "erased" });
+      expect(door.rows().map((r) => r.id)).toEqual(["b"]);
+    }
+    // The list cannot be read: neither name is kept on a guess; a reload brings back the one still there.
+    const { f } = fakeFetch((s) => (s.method === "GET" ? { status: 503 } : erased()));
+    const door = httpContactsDoor([item("a"), item("b"), item("c")], units, { fetch: f });
+    await door.merge("a", "b");
+    expect(door.rows().map((r) => r.id)).toEqual(["c"]);
   });
 });

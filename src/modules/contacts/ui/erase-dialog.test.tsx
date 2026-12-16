@@ -108,9 +108,15 @@ describe("erase dialog (row 18b, AC-1)", () => {
 
   it("opens with focus on «Thôi», so Enter on opening erases nothing (E10)", async () => {
     const { door, calls } = fakeDoor(async () => ({ kind: "erased" }));
-    show(door);
+    const { onClose } = show(door);
     const cancel = await screen.findByRole("button", { name: "Thôi" });
     await waitFor(() => expect(document.activeElement).toBe(cancel));
+    // Enter as a browser does it: the key, then the focused button's click unless the key was taken (S4-r6 t13).
+    await act(async () => {
+      if (fireEvent.keyDown(document.activeElement!, { key: "Enter" }))
+        fireEvent.click(document.activeElement!);
+    });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(calls).toEqual([]);
   });
 

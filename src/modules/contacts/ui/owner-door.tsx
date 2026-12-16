@@ -30,7 +30,7 @@ export interface OwnerDoor {
   remove(listingId: string, ownerId: string): Promise<OwnerRemoved>;
   /**
    * Row 18b: the contact's full numbers before an edit, through the contact's reveal of row 13a (with its mark). Both
-   * edit calls are optional: a door without them (a stand-in of an older screen's test) draws no the Edit item.
+   * edit calls are optional: a door without them (a stand-in of an older screen's test) draws no Edit item.
    */
   contactPhones?(contactId: string): Promise<OwnerRevealed>;
   /** Row 18b: the owner's name and numbers saved on the contact, with the version the person saw. */
@@ -48,6 +48,8 @@ function refusalOf(status: number, body: { error?: string }): OwnerRefusal {
   if (status === 403) return "forbidden";
   if (status === 404) return "not-found";
   if (status === 409 && body.error === "already-owner") return "already-owner";
+  // Row 18b: erased meanwhile. Nothing is left to show or edit, as a contact that is gone.
+  if (status === 409 && body.error === "erased") return "not-found";
   return "fault";
 }
 
@@ -126,9 +128,6 @@ export function httpOwnerDoor(
           };
         if (res.status === 409 && body.error === "number-taken")
           return { kind: "refused", why: "number-taken" };
-        // An erased contact answers 409 erased: nothing is left to edit, as a contact that is gone.
-        if (res.status === 409 && body.error === "erased")
-          return { kind: "refused", why: "not-found" };
         return { kind: "refused", why: refusalOf(res.status, body) };
       } catch {
         return { kind: "refused", why: "fault" };
@@ -144,14 +143,14 @@ export interface SampleOwnerSeed {
   mine: readonly string[];
 }
 
+/** Row 18b: the sample contact erased at their request; it has no name and no number, so the sample store has none. */
+const ERASED_CONTACT = "sample-contact-erased";
+
 /**
  * The sample door (sample page only): the sample contacts of row 1 linked to the sample listings, in memory for the
  * life of the page. It follows the server's rules — one contact per number, one link per contact and listing, removal
  * keeps the contact — so the prototype and the browser tests without a database see the same behaviour.
  */
-/** Row 18b: the sample contact erased at their request; it has no name and no number, so the sample store has none. */
-const ERASED_CONTACT = "sample-contact-erased";
-
 export function sampleOwnerDoor(seed: SampleOwnerSeed): Required<OwnerDoor> {
   // The browser tests count what the sample door was asked, as the real door's requests would be counted: method and
   // path only, never what was typed (window.__sampleOwnerCalls, sample page only).

@@ -366,6 +366,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     async (d: OwnerDoor) => {
       const got = await d.list(listingId);
       setRead(got === null ? "failed" : got);
+      return got;
     },
     [listingId],
   );
@@ -390,14 +391,31 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // On the listing in view, newest or earlier: an owner written by mistake on an earlier listing can still be removed.
   const canAdd = permitted("addListingOwner", mine);
 
+  /**
+   * A command on an owner refused because the person is not there for it any more: the owners are read again, so what
+   * was drawn of someone erased meanwhile — name, number tail, a number shown, the edit box — leaves the screen (row
+   * 18b, S4-r6 t3). A reveal of an erased owner hears «forbidden»: no number is left. True when that is what happened.
+   */
+  const wasErased = async (owner: OwnerRow, why: string): Promise<boolean> => {
+    if (why !== "not-found" && why !== "forbidden") return false;
+    const now = await load(door);
+    if (now === null || now === "forbidden") return false;
+    if (!now.owners.find((o) => o.id === owner.id)?.erased) return false;
+    setShown({});
+    closeEdit();
+    notifyResult({ message: CONTACTS_COPY.erase.already() });
+    return true;
+  };
+
   const reveal = async (owner: OwnerRow) => {
     const got = await door.reveal(listingId, owner.id);
     if (got.kind === "shown") setShown((s) => ({ ...s, [owner.id]: got.phones }));
-    else notifyResult({ message: C.refused(got.why, words.unit) });
+    else if (!(await wasErased(owner, got.why)))
+      notifyResult({ message: C.refused(got.why, words.unit) });
   };
 
   // Row 18b (AC-6): who may edit an owner is who may edit the contact (updateContact of row 13a, Hỏi-6): the member
-  // in charge of it, and the team lead. A page or a door without the edit draws no the Edit item.
+  // in charge of it, and the team lead. A page or a door without the edit draws no Edit item.
   const mayEdit = (owner: OwnerRow) =>
     Boolean(words.edit && door.edit && door.contactPhones) &&
     owner.contactVersion !== undefined &&
@@ -414,7 +432,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     // The numbers are edited as they are: the edit reveals them first, with the contact's reveal mark (row 13a).
     const got = await door.contactPhones!(owner.contactId);
     if (got.kind !== "shown") {
-      notifyResult({ message: C.refused(got.why, words.unit) });
+      if (!(await wasErased(owner, got.why)))
+        notifyResult({ message: C.refused(got.why, words.unit) });
       return;
     }
     setDraft(null);
@@ -442,6 +461,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setBusy(false);
     if (got.kind === "saved") {
       closeEdit();
+      // The numbers drawn before the save may be the ones just replaced: every line is masked again (S4-r6 t1).
+      setShown({});
       await load(door);
       notifyResult({ message: CONTACTS_COPY.saved(got.fullName) });
       return;
@@ -451,6 +472,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       setEdit({ ...edit, version: got.version });
       return;
     }
+    if (await wasErased(edit.owner, got.why)) return;
     setEditProblem(got.why === "number-taken" ? C.numberTaken : C.refused(got.why, words.unit));
   };
 
@@ -583,6 +605,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             onKeepMine={() => setConflict(null)}
             onUseTheirs={() => {
               closeEdit();
+              setShown({});
               void load(door);
             }}
             onCancel={closeEdit}

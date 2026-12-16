@@ -52,6 +52,9 @@ const OWNER: OwnerRow = {
   inCharge: false,
 };
 
+/** The same line once the person was erased at their request: the server sends no name and no digit. */
+const ERASED: OwnerRow = { ...OWNER, fullName: "", phoneTail: null, erased: true };
+
 function fakeDoor(first: OwnersRead | "forbidden" | null): OwnerDoor & {
   calls: { list: number; add: unknown[]; remove: string[]; edit: unknown[][]; phones: string[] };
 } {
@@ -325,6 +328,44 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     expect(notified).toEqual([]);
   });
 
+  // S4-r6 t1, t5: the numbers a person revealed are the old ones once the contact was saved, by them or by a colleague.
+  it.each([
+    ["their own save", "save"],
+    ["taking the colleague's version after a conflict", "theirs"],
+  ])("a revealed number is not kept past %s: the line is masked again", async (_name, way) => {
+    const door = fakeDoor({ owners: [OWNER], mine: true });
+    if (way === "theirs")
+      door.edit = vi.fn(async () => ({
+        kind: "refused" as const,
+        why: "conflict" as const,
+        by: "[Tên] Đồng nghiệp 02",
+        version: 5,
+      }));
+    show(["TeamLead"], door);
+    await screen.findByText(OWNER.fullName);
+    const dialled = () => document.querySelectorAll('a[href^="tel:"]').length;
+    await openMore(OWNER.fullName);
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole("menuitem").find((el) => el.textContent === WORDS.reveal)!,
+      );
+    });
+    // Control: the old number is drawn and can be called before the save.
+    await waitFor(() => expect(dialled()).toBe(1));
+    await chooseEdit(OWNER.fullName);
+    fireEvent.change(await screen.findByLabelText(WORDS.phone), {
+      target: { value: "0900 000 014" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: C.save }));
+    if (way === "theirs")
+      fireEvent.click(
+        await screen.findByRole("button", { name: CONTACTS_COPY.conflict.useTheirs }),
+      );
+    await waitFor(() => expect(screen.queryByLabelText(WORDS.name)).toBeNull());
+    await waitFor(() => expect(dialled()).toBe(0));
+    expect(await openMore(OWNER.fullName)).toContain(WORDS.reveal);
+  });
+
   // Row 18b, a whole-class sweep (decision 0056): every button of the owner edit, the conflict row's included, sits in a
   // row that gives it a 44 px touch box below 768 px; the size itself is measured by the e2e «bốn khổ».
   it("every button of the owner edit, the conflict row's too, sits in a row with the touch box", async () => {
@@ -364,6 +405,48 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     expect(door.calls.edit).toEqual([]);
   });
 
+  // S4-r6 t3, the class in the record: someone else erased this owner's contact while the part was open. The server
+  // answers the reveal with 403 (no number is left) and the contact's own commands with 409 erased (here not-found).
+  it.each(["reveal", "edit, refused as it opens", "edit, refused on save"])(
+    "đã xoá ở nơi khác: %s reads the owners again, and the line turns to the erased one",
+    async (step) => {
+      const door = fakeDoor({ owners: [OWNER], mine: true });
+      const erased = { owners: [ERASED], mine: true };
+      const refuse = (why: "forbidden" | "not-found") => async () => {
+        door.list = async () => erased;
+        return { kind: "refused" as const, why };
+      };
+      if (step === "reveal") door.reveal = refuse("forbidden");
+      if (step === "edit, refused as it opens") door.contactPhones = refuse("not-found");
+      if (step === "edit, refused on save") door.edit = refuse("not-found");
+      show(["TeamLead"], door);
+      const part = await screen.findByTestId("part");
+      await screen.findByText(OWNER.fullName);
+      if (step === "reveal") {
+        await openMore(OWNER.fullName);
+        await act(async () => {
+          fireEvent.click(
+            screen.getAllByRole("menuitem").find((el) => el.textContent === WORDS.reveal)!,
+          );
+        });
+      } else {
+        await chooseEdit(OWNER.fullName);
+        if (step === "edit, refused on save") {
+          await screen.findByDisplayValue(OWNER.fullName);
+          await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: C.save }));
+          });
+        }
+      }
+      await waitFor(() => expect(part.textContent).toContain(WORDS.erased));
+      expect(part.textContent).not.toContain(OWNER.fullName);
+      expect(part.textContent).not.toContain(OWNER.phoneTail);
+      expect(document.querySelector('[data-slot="owner-edit"]')).toBeNull();
+      expect(part.innerHTML).not.toContain("0900000012");
+      expect(notified.map((n) => n.message)).toEqual([CONTACTS_COPY.erase.already()]);
+    },
+  );
+
   it("who has the Edit item: the agent in charge of the contact and the team lead; not an agent who only keeps the unit", async () => {
     show(["ListAgent"], fakeDoor({ owners: [OWNER], mine: true }));
     await screen.findByText(OWNER.fullName);
@@ -374,14 +457,16 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     expect(await openMore(OWNER.fullName)).toEqual([WORDS.reveal, WORDS.edit, WORDS.remove]);
   });
 
-  it("a page that lends no edit word draws no the Edit item, even for the team lead", async () => {
+  it("a page that lends no edit word draws no Edit item, even for the team lead", async () => {
     const { edit: _edit, ...without } = WORDS;
     show(["TeamLead"], fakeDoor({ owners: [OWNER], mine: true }), without);
     await screen.findByText(OWNER.fullName);
     expect(await openMore(OWNER.fullName)).toEqual([WORDS.reveal, WORDS.remove]);
   });
 
-  it("both pages that lend the owner part lend it the edit word, so the Edit item is drawn there", () => {
+  // What is read here is the pages' source; that the item is drawn in the record is measured in the browser, by «sửa chủ
+  // nhà» of tests/e2e and tests/e2e-db (S4-r6 t14).
+  it("the source of both pages that lend the owner part holds the edit word", () => {
     const root = join(__dirname, "..", "..", "..", "..");
     for (const page of ["src/app/(app)/page.tsx", "src/app/(app)/inventory/page.tsx"]) {
       const text = readFileSync(join(root, page), "utf8");

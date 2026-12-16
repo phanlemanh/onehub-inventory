@@ -101,6 +101,12 @@ describe("FormDialog", () => {
     render(<Harness focusCancel onSubmit={submit} />);
     const cancel = await screen.findByRole("button", { name: FRAME_COPY.confirm.cancel });
     await vi.waitFor(() => expect(document.activeElement).toBe(cancel));
+    // Enter as a browser does it: the key, then the focused button's click unless the key was taken (S4-r6 t13).
+    await act(async () => {
+      if (fireEvent.keyDown(document.activeElement!, { key: "Enter" }))
+        fireEvent.click(document.activeElement!);
+    });
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(submit).not.toHaveBeenCalled();
   });
 

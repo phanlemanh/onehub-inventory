@@ -298,7 +298,8 @@ export function ListingRecordFull({
   data,
   labels,
   report,
-  keeper,
+  keeper: rowKeeper,
+  keepers,
   words: slotWords,
 }: {
   view: ListingView;
@@ -313,6 +314,8 @@ export function ListingRecordFull({
    * own scope of the photo and ready buttons. Absent on a sample screen.
    */
   keeper?: Keeper | null;
+  /** Row 18b (S4-r6 t6): who keeps each listing, by listing id, so a part on an earlier listing reads that one's holder. */
+  keepers?: Readonly<Record<string, Keeper>>;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
@@ -382,6 +385,7 @@ export function ListingRecordFull({
     listPrice,
     ...(confirmedDays === undefined ? {} : { confirmedDays }),
   };
+  const keeper = keepers ? (keepers[picked.id] ?? null) : rowKeeper;
   const catalogUnit = data.unit;
   const attrs = effectiveAttributes(own, catalogUnit);
   // What the record shows of the unit: its effective attributes (row 3h), the rest from the catalog.

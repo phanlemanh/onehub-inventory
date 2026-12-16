@@ -37,7 +37,7 @@ export type ContactRevealed =
 export type ContactErased =
   | { kind: "erased" }
   | { kind: "refused"; why: "conflict"; by: string; latest?: number | null }
-  | { kind: "refused"; why: ContactRefusal | "erased" };
+  | { kind: "refused"; why: ContactRefusal };
 
 /**
  * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — a removed
@@ -259,6 +259,30 @@ export function sampleContactsDoor(
   };
 }
 
+/**
+ * `door`, telling `onErased` whenever a command hears that the person was erased by someone else (row 18b, S4-r6 t3):
+ * one place for every command, so no dialog, cell or record has to take that person off the screen by itself.
+ */
+export function hearingErased(door: ContactsDoor, onErased: () => void): ContactsDoor {
+  const heard = async <T extends ContactWrite | ContactRevealed | ContactErased | ContactRemoved>(
+    answer: Promise<T>,
+  ): Promise<T> => {
+    const got = await answer;
+    if (got.kind === "refused" && got.why === "erased") onErased();
+    return got;
+  };
+  const { erase } = door;
+  return {
+    ...door,
+    update: (...a) => heard(door.update(...a)),
+    rename: (...a) => heard(door.rename(...a)),
+    remove: (...a) => heard(door.remove(...a)),
+    reveal: (...a) => heard(door.reveal(...a)),
+    merge: (...a) => heard(door.merge(...a)),
+    ...(erase ? { erase: (...a) => heard(erase(...a)) } : {}),
+  };
+}
+
 /** An answer of /api/v1/contacts that refused: the screen's refusal, from the status and the error code. */
 function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 400) return "invalid";
@@ -268,6 +292,7 @@ function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 409 && body.error === "number-taken") return "number-taken";
   if (status === 409 && body.error === "conflict") return "conflict";
   if (status === 409 && body.error === "still-owner") return "still-owner";
+  if (status === 409 && body.error === "erased") return "erased";
   return "fault";
 }
 
@@ -314,6 +339,23 @@ export function httpContactsDoor(
       return { ok: false, why: "fault", body: {} };
     }
   };
+  /**
+   * A command on contacts this door holds. Answered 409 erased, someone else erased one of them meanwhile: that person's
+   * name and number tail leave the rows here, whichever command heard it, so no screen draws them again (row 18b, S4-r6
+   * t3). A merge names two and the answer does not say which, so the list is read: the one no longer on it leaves. If
+   * it cannot be read both do, and a reload brings back the one still there.
+   */
+  const command = async (ids: readonly string[], url: string, init: RequestInit) => {
+    const r = await send(url, init);
+    if (r.ok || r.why !== "erased") return r;
+    const list = ids.length > 1 ? await send(BASE, { method: "GET", cache: "no-store" }) : null;
+    const left =
+      list?.ok && Array.isArray(list.body.contacts)
+        ? new Set((list.body.contacts as ContactListItem[]).map((c) => c.id))
+        : new Set<string>();
+    for (const id of ids) if (!left.has(id)) rows.delete(id);
+    return r;
+  };
   const refusedWrite = (why: ContactRefusal, body: Record<string, unknown>): ContactWrite => ({
     kind: "refused",
     why,
@@ -341,15 +383,15 @@ export function httpContactsDoor(
       return r.ok ? saved(r.body as unknown as ContactListItem, true) : refusedWrite(r.why, r.body);
     },
     async update(id, version, input) {
-      const r = await send(at(id), json("PATCH", { ...input, version }));
+      const r = await command([id], at(id), json("PATCH", { ...input, version }));
       return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
     },
     async rename(id, version, fullName) {
-      const r = await send(at(id), json("PATCH", { fullName, version }));
+      const r = await command([id], at(id), json("PATCH", { fullName, version }));
       return r.ok ? saved(r.body as unknown as ContactListItem) : refusedWrite(r.why, r.body);
     },
     async remove(id) {
-      const r = await send(at(id), json("DELETE"));
+      const r = await command([id], at(id), json("DELETE"));
       if (!r.ok)
         return {
           kind: "refused",
@@ -360,7 +402,7 @@ export function httpContactsDoor(
       return { kind: "removed" };
     },
     async erase(id, version, requestedOn) {
-      const r = await send(at(id, "/erase"), json("POST", { version, requestedOn }));
+      const r = await command([id], at(id, "/erase"), json("POST", { version, requestedOn }));
       if (r.ok) {
         rows.delete(id);
         return { kind: "erased" };
@@ -388,19 +430,21 @@ export function httpContactsDoor(
           latest,
         };
       }
-      // 409 erased is not one of the screen's other refusals: it was erased already, by someone else.
-      if (r.body.error === "erased") return { kind: "refused", why: "erased" };
       return { kind: "refused", why: r.why };
     },
     async reveal(id) {
-      const r = await send(at(id, "/reveal"), json("POST"));
+      const r = await command([id], at(id, "/reveal"), json("POST"));
       return r.ok
         ? { kind: "shown", phones: (r.body.phones as string[]) ?? [] }
         : { kind: "refused", why: r.why };
     },
     async merge(keepId, goneId) {
       const version = rows.get(keepId)?.version ?? 1;
-      const r = await send(at(keepId, "/merge"), json("POST", { from: goneId, version }));
+      const r = await command(
+        [keepId, goneId],
+        at(keepId, "/merge"),
+        json("POST", { from: goneId, version }),
+      );
       if (!r.ok) return refusedWrite(r.why, r.body);
       rows.delete(goneId);
       return saved(r.body as unknown as ContactListItem);

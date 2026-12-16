@@ -349,8 +349,11 @@ export default async function Page({ searchParams }: Props) {
           // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
           ...(data ? { words: recordWords(overrides) } : {}),
           keepers: data?.keepers,
-          // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings.
-          ...(data ? { sent: await sentListingIds(listings.map((l) => l.id)) } : {}),
+          // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings. The
+          // earlier listings are asked about too: a record turns to them (AC-9).
+          ...(data
+            ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
+            : {}),
           draft: DRAFT_WORDS,
         }}
       />

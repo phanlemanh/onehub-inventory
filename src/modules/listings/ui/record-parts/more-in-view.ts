@@ -59,5 +59,7 @@ export function inViewProps(props: RecordPartProps, pickedId: string | undefined
     listing,
     isNewest: listing.id === newest?.id,
     open: OPEN_STATUSES.includes(listing.standardStatus),
+    // An earlier listing has its own holder; the frame's is the one of the listing it opened on (row 18b, AC-9).
+    ...(props.keepers ? { keeper: props.keepers[listing.id] ?? null } : {}),
   };
 }

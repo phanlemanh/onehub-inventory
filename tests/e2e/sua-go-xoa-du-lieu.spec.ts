@@ -390,24 +390,22 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     page,
   }, info) => {
     test.skip(!TWO.has(info.project.name), "1440 and 360");
-    // S4-r1 t19: the row is waited for before «…» is counted, and at least one role is shown to open its menu — the
-    // test cannot pass without looking at an item.
-    let opened = 0;
+    // S4-r1 t19, S4-r6 t15: written before, who has a «…» on this row; a role without one has nothing to do there. The
+    // row is waited for first, and each role is measured against its own line, so neither can be skipped.
+    const HAS_MENU = { ListAgent: true, BuyerAgent: true } as const;
     for (const role of ["ListAgent", "BuyerAgent"] as const) {
       await openContacts(page, role);
       await page.getByLabel(`Lọc cột ${W.fullName}`).fill(OWN_OWNER.name);
       await expect(page.getByText(OWN_OWNER.name, { exact: true }).first(), role).toBeVisible();
       const more = page.getByRole("button", { name: `Việc với ${OWN_OWNER.name}` }).first();
-      // A role with nothing to do on the row has no «…» at all.
-      if ((await more.count()) === 0) continue;
-      opened += 1;
+      await expect(more, role).toHaveCount(HAS_MENU[role] ? 1 : 0);
+      if (!HAS_MENU[role]) continue;
       await more.click();
       await expect(page.getByRole("menu"), role).toBeVisible();
       await expect(page.getByRole("menuitem").first(), role).toBeVisible();
       await expect(page.getByRole("menuitem", { name: W.erase }), role).toHaveCount(0);
       await page.keyboard.press("Escape");
     }
-    expect(opened, "ít nhất một vai đã mở «…»").toBeGreaterThan(0);
     expect(await contactCalls(page)).toEqual([]);
   });
 

@@ -88,6 +88,7 @@ import { SAMPLE_ID_PREFIX, buildSampleContacts } from "../sample";
 import { CONTACTS_COPY as C } from "./contacts-copy";
 import { EraseDialog } from "./erase-dialog";
 import {
+  hearingErased,
   httpContactsDoor,
   nameProblems,
   sampleContactsDoor,
@@ -672,6 +673,8 @@ function ContactRecordBody({
     if (!numbers && row.phoneCount > 0) {
       const result = await door.reveal(row.id);
       if (result.kind !== "shown") {
+        // Erased meanwhile: the screen said so and closed this record (hearingErased).
+        if (result.why === "erased") return;
         notifyResult({
           message:
             result.why === "offline"
@@ -701,7 +704,7 @@ function ContactRecordBody({
     const result = await door.reveal(row.id);
     setRevealing(false);
     if (result.kind === "shown") setShown(result.phones);
-    else
+    else if (result.why !== "erased")
       notifyResult({
         message:
           result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
@@ -1043,7 +1046,7 @@ function ContactNameEditor({
         undo: () =>
           void door.rename(saved.id, saved.version, was).then((back) => {
             if (back.kind === "saved") onSaved();
-            else notifyResult({ message: FRAME_COPY.refusedAction });
+            else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
           }),
       });
       return;
@@ -1053,7 +1056,8 @@ function ContactNameEditor({
       onSaved();
       session.close();
       notifyResult({ message: C.conflict.why(result.by ?? "") });
-    } else
+    } else if (result.why === "erased") session.close();
+    else
       setWhy(
         result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
       );
@@ -1092,7 +1096,7 @@ function ContactNameEditor({
 
 export function ContactsGrid({
   words: w,
-  door,
+  door: lent,
   state,
   title,
   pageTitle,
@@ -1112,10 +1116,24 @@ export function ContactsGrid({
   /** The second column's «Theo loại» entry: the list opens filtered to this type. */
   contactType?: ContactType;
 }) {
-  const [contacts, setContacts] = useState<ContactRow[]>(() => door.rows());
+  const [contacts, setContacts] = useState<ContactRow[]>(() => lent.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
   const [erasing, setErasing] = useState<ContactRow | null>(null);
+  const [removedMatch, setRemovedMatch] = useState<{ typed: string; row: ContactRow } | null>(null);
+  // Row 18b: a person someone else erased meanwhile leaves the whole screen, whichever command heard it: every state
+  // that holds a copy of a contact is let go, and one line says what happened, without the name (S4-r6 t3).
+  const door = useMemo(
+    () =>
+      hearingErased(lent, () => {
+        setMerging(null);
+        setErasing(null);
+        setRemovedMatch(null);
+        setContacts(lent.rows());
+        notifyResult({ message: C.erase.already(w.erase) });
+      }),
+    [lent, w.erase],
+  );
   // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
@@ -1127,7 +1145,6 @@ export function ContactsGrid({
   // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows that one row with its
   // erase alone; the grid draws it only for someone the permission table lets erase.
   const permitted = useActionPermission();
-  const [removedMatch, setRemovedMatch] = useState<{ typed: string; row: ContactRow } | null>(null);
   const asked = useRef("");
   const onViewChange = (view: GridView) => {
     const typed = view.filters[PHONE_FIELD];
@@ -1221,7 +1238,7 @@ export function ContactsGrid({
               // A remove the server did not take is said here, and the shared door hears it failed: no «Đã xoá», and
               // focus stays on this «…» (ledger row 13a, round 7 finding).
               if (result.why === "still-owner") refuseStillOwner(c, result.units);
-              else {
+              else if (result.why !== "erased") {
                 notifyResult({
                   message:
                     result.why === "forbidden"

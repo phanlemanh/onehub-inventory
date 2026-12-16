@@ -17,6 +17,9 @@ import { notifyResult } from "@/components/templates/notify";
 import { failureOfStatus } from "@/lib/write-failure";
 import { label } from "@/modules/company-config";
 
+import { OPEN_STATUSES } from "../../sample";
+import { useAsLastSaved } from "../listing-details-edit";
+
 import { DRAFT_COPY } from "./draft-copy";
 import { openMove } from "./draft-move";
 import { inViewProps, usePickedListingId } from "./more-in-view";
@@ -162,8 +165,14 @@ function refusalWords(why: RemoveRefusal, unit: string, inventory: string): stri
 
 /** The record head's «…» of row 12: «Gắn sang căn khác» on the listing in view, and add another unit. */
 export function useMoreActions(frame: RecordPartProps): readonly RecordMenuItem[] {
-  // The frame passes the newest listing; the body may have turned to an earlier one (more-in-view.ts).
-  const props = inViewProps(frame, usePickedListingId(frame.view.id));
+  // The frame passes the newest listing; the body may have turned to an earlier one (more-in-view.ts). Either is taken
+  // as the grid last saved it, so a removal right after an edit is not refused as someone else's (row 18b, S4-r6 t7).
+  const turned = inViewProps(frame, usePickedListingId(frame.view.id));
+  const listing = useAsLastSaved(turned.listing);
+  const props =
+    listing === turned.listing
+      ? turned
+      : { ...turned, listing, open: OPEN_STATUSES.includes(listing.standardStatus) };
   const move = MOVE_TO_OTHER_UNIT_OFFERED
     ? moveToOtherUnitAction(props, (listingId) =>
         openMove({ listingId, unitNumber: props.view.unitNumber }),

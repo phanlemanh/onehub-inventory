@@ -4,11 +4,14 @@
 // while its dialog had no unit-code search; the dialog now has the draft's own search (draft-unit-code.tsx), and the
 // record's «…» places the dialog (record-more-menu.tsx), so it is offered.
 import { act, renderHook } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { label } from "@/modules/company-config";
 
 import { ChangeRefused } from "@/components/candidate/use-change";
+
+import { DetailsEditProvider, type DetailsEditApi } from "../listing-details-edit";
 
 import {
   addAnotherUnitAction,
@@ -143,6 +146,67 @@ describe("record-more · RemoveListing (sua-go-xoa-du-lieu AC-7, AC-9)", () => {
       expect(keys(of(kept("x2", status), { open: status !== "Withdrawn" })), status).toContain(
         "remove-listing",
       );
+  });
+
+  // S4-r6 t6 (AC-9): the removal is judged by the holder and the links of the listing in view, not the newest one's.
+  it("ai xoá được căn: turned to an earlier listing, the removal reads that listing's holder and links", () => {
+    const [newest, earlier] = [kept("newest"), kept("earlier", "Withdrawn")];
+    const viewer = { kind: "viewer" } as const;
+    const other = { kind: "other", name: "[Tên] Đầu chủ 02" } as const;
+    const frame = (over: Partial<RecordPartProps>) =>
+      props({ data: { listings: [newest, earlier] } as never, listing: newest, ...over });
+    const removal = (p: RecordPartProps) => {
+      const { result, unmount } = renderHook(() => useMoreActions(p));
+      const seen = () => result.current.find((a) => a.key === "remove-listing");
+      const before = seen();
+      act(() => setPickedListing("row", "earlier"));
+      const after = seen();
+      act(() => forgetPickedListing("row"));
+      unmount();
+      return [before?.mine, after?.mine];
+    };
+    expect(removal(frame({ keeper: viewer, keepers: { newest: viewer, earlier: other } }))).toEqual(
+      [true, false],
+    );
+    expect(removal(frame({ keeper: other, keepers: { newest: other, earlier: viewer } }))).toEqual([
+      false,
+      true,
+    ]);
+    // A link of the earlier listing hides the removal there only.
+    expect(
+      removal(
+        frame({ keeper: viewer, keepers: { newest: viewer, earlier: viewer }, sent: ["earlier"] }),
+      ),
+    ).toEqual([true, undefined]);
+  });
+
+  // S4-r6 t7: an edit saved in this record a moment ago moved the version; the page has not been read again.
+  it("bản vừa lưu: the removal carries the version, and follows the status, the grid last saved", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(null, { status: 204 });
+    });
+    const removal = (saved: unknown, page = kept("x2")) => {
+      const api = { saved: (id: string) => (id === "x2" ? saved : undefined) } as DetailsEditApi;
+      const { result } = renderHook(() => useMoreActions(of(page)), {
+        wrapper: ({ children }) => createElement(DetailsEditProvider, { api } as never, children),
+      });
+      return result.current;
+    };
+    const run = async (items: ReturnType<typeof removal>) => {
+      const item = items.find((a) => a.key === "remove-listing")!;
+      await (item as { remove: { apply: () => Promise<void> } }).remove.apply();
+    };
+    await run(removal({ version: 5, standardStatus: "Active" }));
+    // Read again since, by a reload after someone else's save: the page's own newer version stands.
+    await run(removal({ version: 2, standardStatus: "Active" }));
+    expect(sent).toEqual([{ version: 5 }, { version: 3 }]);
+    // Sold on the grid a moment ago: neither the move nor the removal is offered any more.
+    expect(removal({ version: 5, standardStatus: "Closed" }).map((a) => a.key)).toEqual([
+      "add-another-unit",
+    ]);
+    vi.unstubAllGlobals();
   });
 
   it("removing sends one DELETE with the version, closes the record and reads the inventory again", async () => {

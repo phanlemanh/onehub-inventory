@@ -15,11 +15,14 @@ describe("httpOwnerDoor (row 13)", () => {
     [404, { error: "not-found" }, "not-found"],
     [400, { error: "invalid", fields: ["phone"] }, "invalid"],
     [409, { error: "already-owner" }, "already-owner"],
+    // Row 18b (S4-r6 t3): the contact was erased meanwhile; for the owner part that person is no longer there.
+    [409, { error: "erased" }, "not-found"],
     [500, { error: "server-error" }, "fault"],
   ])("an answer %i reads as %s", async (status, body, why) => {
     const door = httpOwnerDoor({ fetch: answer(status, body), online: () => true });
     expect(await door.add("l-1", INPUT)).toEqual({ kind: "refused", why });
     expect(await door.remove("l-1", "o-1")).toEqual({ kind: "refused", why });
+    expect(await door.contactPhones("c-1")).toEqual({ kind: "refused", why });
   });
 
   it("offline: nothing is sent", async () => {

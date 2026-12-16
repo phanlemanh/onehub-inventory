@@ -38,6 +38,11 @@ export interface RecordPartProps {
    * reads as kept by nobody.
    */
   keeper?: Keeper | null;
+  /**
+   * Row 18b (AC-9): who keeps each listing of the company, by listing id, so the record head's «…» reads the holder of
+   * the listing in view when the body turned to an earlier one. Absent where the page does not say.
+   */
+  keepers?: Readonly<Record<string, Keeper>>;
   /** The words of the slots, from the page; absent on a sample screen, where a slot that needs words draws nothing. */
   words?: RecordWords;
   /**

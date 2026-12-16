@@ -160,6 +160,8 @@ export type ContactRefusal =
   | "still-owner"
   | "forbidden"
   | "not-found"
+  /** Row 18b: someone else erased this person's name and numbers meanwhile. */
+  | "erased"
   | "offline"
   | "expired"
   | "fault";
