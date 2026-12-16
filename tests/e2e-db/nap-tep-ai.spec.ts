@@ -27,6 +27,7 @@ import { sampleCatalog } from "../../src/modules/catalog";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
 import { label } from "../../src/modules/company-config";
 import { TARGET_CONCEPT } from "../../src/modules/imports";
+import type { Suggestion } from "../../src/modules/imports/suggestion";
 import * as copy from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 
@@ -67,6 +68,13 @@ export const FILE = [
 /** The guesses for that file, read by the server when NAP_TEP_AI_GIA names it and by this file otherwise. */
 const GUESSES = join(process.cwd(), "evals", "nap-tep-ai", "gia-man.json");
 
+/** The file holds Claude's raw answers; the door's reply also names the choices of a custom field, none of them here. */
+function doorReply(): Suggestion[] {
+  const raw = JSON.parse(readFileSync(GUESSES, "utf8")) as Suggestion[];
+  return raw.map((r) =>
+    "custom" in r.meaning ? { ...r, meaning: { custom: { ...r.meaning.custom, options: [] } } } : r,
+  );
+}
 const THROUGH_SERVER = Boolean(process.env["NAP_TEP_AI_GIA"]);
 const WAY = THROUGH_SERVER ? "" : " (screen only: the browser answers the door)";
 
@@ -177,7 +185,7 @@ test(`may doan${WAY}: the guess line on a tie row and a custom row, light and da
   await page.route("**/api/v1/imports/suggest", async (route) => {
     await held;
     if (THROUGH_SERVER) return route.continue();
-    await route.fulfill({ json: { suggestions: JSON.parse(readFileSync(GUESSES, "utf8")) } });
+    await route.fulfill({ json: { suggestions: doorReply() } });
   });
   const step = await columnStep(page);
   const marks = step.locator('[data-source="may-doan"]');

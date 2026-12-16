@@ -201,3 +201,8 @@ red   m-mu-hai | 2 red: «DT (m²)» says what it is: Unit.livingArea 3ms;a name
 red   hop-ca-hai-khong-hoi | 2 red: (9) two standard fields level on the values are one question with the machine's pick first 3ms;numbers that fit both under a name that says one are still one question, as before 3ms;
 red   ten-chac-khong-di-truoc | 1 red: a question about another price does not hold the field of the column that is the price 3ms;
 red   cot-sau-vuot-cot-dau | 1 red: the first area column keeps its question; the second does not take the field and leave it dropped 5ms;
+# 2026-12-16, E7 (rang/chay.sh, tests/e2e-db/nap-tep-ai.spec.ts): the grading run must go through the server
+as committed: exit 0, 4 passed, the server gave the guess at 1024 and at 1440
+no fake answer file (NAP_TEP_AI_GIA removed): exit 1, «E7: a grading run needs NAP_TEP_AI_GIA, so that the server gives the guess»
+neither variable: exit 1, «chay.sh E7: the server gave the guess at 0 of 2 widths»
+the browser answers in the grading run: exit 1, «E7: no server gave the guess»
