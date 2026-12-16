@@ -428,6 +428,15 @@ describe("the system words", () => {
     const { "Unit.floor": _gone, ...rest } = FIELD_MEANINGS;
     expect(withoutMeaning(meaningSystem(rest))).toEqual(["field without a meaning: Unit.floor"]);
   });
+  it("(b10) keep the floor a unit stands on apart from the storeys of a whole house, in the glossary's words", () => {
+    const glossary = readFileSync(join(ROOT, "ontology", "glossary.md"), "utf8");
+    const storeys = glossary.split("\n").find((row) => row.startsWith("| `Stories` |"))!;
+    expect(storeys).toContain("(cả ngôi nhà)");
+    expect(storeys).toContain("`floor` (tầng của căn trong toà)");
+    expect(FIELD_MEANINGS["Unit.floor"]).toBe(
+      "tầng của căn trong toà (số tầng của cả ngôi nhà KHÔNG phải trường này)",
+    );
+  });
   it("(b10) are the same for two different files", async () => {
     const systems: string[] = [];
     for (const file of ["cot-ghi-chu.csv", "o-kieu-lenh.csv"]) {

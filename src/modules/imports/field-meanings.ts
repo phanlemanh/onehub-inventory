@@ -9,7 +9,7 @@ export const FIELD_MEANINGS: Record<Exclude<StandardTarget, "unitCode">, string>
   "Unit.livingArea": "diện tích của căn hay lô, m2",
   "Unit.bedroomsTotal": "số phòng ngủ",
   "Unit.directionFaces": "hướng của căn: Đông, Tây, Nam, Bắc",
-  "Unit.floor": "số tầng của căn",
+  "Unit.floor": "tầng của căn trong toà (số tầng của cả ngôi nhà KHÔNG phải trường này)",
   "Unit.propertySubType": "loại hình: căn hộ, nhà phố, biệt thự, shophouse",
   "Listing.listPrice": "giá đang chào bán, hay giá đang chào thuê",
   "Listing.feeInclusion": "giá chào đã gồm thuế phí hay chưa",
