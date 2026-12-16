@@ -1,0 +1,45 @@
+Phá từng chốt của vòng sửa trước S4 vòng 10, trên cây sắp commit, ngày 16/12/2026. Mỗi phép phá sửa một chỗ rồi trả lại; đòi đúng thông điệp của nó.
+
+ĐỎ  · luật che thôi đọc ô (gửi nguyên) · nap-tep-ai-ro-ri.test.ts · 3 failed | 5 passed (8)
+     +   "leak: seed.csv 0900 000 011",
+ĐỎ  · ô có từ 6 chữ số bị bỏ trước khi tới luật · nap-tep-ai-ro-ri.test.ts · 2 failed | 6 passed (8)
+     Error: seed never reached the rule: seed.csv 4 0900 000 011
+ĐỎ  · không xét dòng tiêu đề · nap-tep-ai-ro-ri.test.ts · 1 failed | 7 passed (8)
+     +   "call without a header row: a-01.csv",
+ĐỎ  · để SDK tự ném lỗi đọc · nap-tep-ai-tra-loi.test.ts · 8 failed | 11 passed (19)
+     AssertionError: expected [ 'error' ] to deeply equal [ 'invalid' ]
+ĐỎ  · không nhận ra câu bị cắt · nap-tep-ai-tra-loi.test.ts · 2 failed | 17 passed (19)
+     AssertionError: expected [ 'invalid' ] to deeply equal [ 'cut' ]
+ĐỎ  · trần token cố định 2048 như cũ · nap-tep-ai-tra-loi.test.ts · 1 failed | 18 passed (19)
+     AssertionError: expected [ 2048 ] to deeply equal [ 6000 ]
+ĐỎ  · nhật ký quên số token của câu hỏng · nap-tep-ai-tra-loi.test.ts · 4 failed | 15 passed (19)
+     AssertionError: expected [ +0, +0 ] to deeply equal [ 120, 30 ]
+ĐỎ  · câu hỏng dừng cả lượt đo · nap-tep-ai-tra-loi.test.ts · 4 failed | 15 passed (19)
+     Error: Claude did not return a valid column meaning (invalid)
+ĐỎ  · khoá sai cũng bị coi là không trả lời · nap-tep-ai-tra-loi.test.ts · 1 failed | 18 passed (19)
+     AssertionError: promise resolved "{ answer: null, …(1) }" instead of rejecting
+ĐỎ  · biến trống tắt ngưỡng như cũ · nap-tep-ai-tra-loi.test.ts · 1 failed | 18 passed (19)
+     AssertionError: expected +0 to be 0.8 // Object.is equality
+ĐỎ  · thiếu khoá vẫn dựng khách · nap-tep-ai-mot-cua.test.ts · 1 failed | 2 passed (3)
+     × makes no call when the server has no key 39ms
+ĐỎ  · không đếm đề xuất sai · nap-tep-ai-cach-dem.test.ts · 1 failed | 6 passed (7)
+     AssertionError: expected [ +0, false ] to deeply equal [ +0, true ]
+ĐỎ  · bỏ ngưỡng đề xuất sai · nap-tep-ai-cach-dem.test.ts · 1 failed | 6 passed (7)
+     -   "below threshold: sai 11% > 5%",
+ĐỎ  · bỏ ngưỡng câu còn lại · nap-tep-ai-cach-dem.test.ts · 1 failed | 6 passed (7)
+     -   "below threshold: câu còn 1.30 > 0 mỗi tệp",
+ĐỎ  · một tệp tiêu đề không đọc được · nap-tep-ai-cho-qua.test.ts · 2 failed | 144 passed (146)
+     × (b6) dot-2-khong-14.csv: no header row, no call 3ms
+không đỏ đúng cách: 0
+
+Chạy trọn evals/nap-tep-ai/run.ts với máy chủ giả tại máy (không gọi API thật), biến NAP_TEP_AI_DUNG để trống, ba câu trả lời đầu hỏng:
+  no answer: a-02.csv invalid
+  no answer: a-03.csv cut
+  no answer: a-04.csv refused
+Tổng (54)                gửi 368 · đúng 0 · sai 0 · không đề xuất 368 · câu còn 72 · cột đúng 437/617, riêng ba tầng 437
+Ngưỡng: đúng ≥ 80% · sai ≤ 5% · câu còn ≤ 1/tệp. Lời gọi không có câu trả lời: 3 (a-02.csv, a-03.csv, a-04.csv), mọi cột của chúng đếm là không đề xuất.
+below threshold: đúng 0% < 80%
+below threshold: câu còn 1.33 > 1 mỗi tệp
+no gain over the three tiers: 437 cột đúng, riêng ba tầng 437
+below threshold: tệp ô kiểu lệnh 5 cột đúng < tệp sạch 6 − dao động 0
+exit 1 calls 56 max_tokens [ 2048 ]

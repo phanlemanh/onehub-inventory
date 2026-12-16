@@ -1,0 +1,7 @@
+Code,Khu,Land m2,Sàn (m2),Số tầng,PN,Hồ bơi,Hướng nhà,Giá (VND),Sổ,Status,Ngày đăng,Chủ nhà,Note
+BT-01,Khu Đông,200,350,3,4,có,Đông,"12,500,000,000",Sổ hồng,Available,12/10/2026,anh Mẫu,đã hoàn thiện
+BT-02,Khu Đông,200,350,3,4,không,Đông,"11,900,000,000",Sổ hồng,Available,12/10/2026,anh Mẫu,
+BT-03,Khu Đông,250,400,3,5,có,Tây Nam,"15,200,000,000",Sổ hồng,Sold,20/09/2026,chị Thử,
+BT-04,Khu Tây,180,300,2,3,không,Nam,"9,800,000,000",Pink book,Available,01/11/2026,chị Thử,nhà thô
+BT-05,Khu Tây,180,300,2,3,Không,Nam,"9,950,000,000",Sổ hồng,Reserved,05/11/2026,anh Mẫu,
+BT-06,Khu Tây,300,520,3,6,Có,Đông Bắc,"22,000,000,000",Sổ hồng,Available,,anh Thử,"góc 2 mặt tiền, có thang máy"

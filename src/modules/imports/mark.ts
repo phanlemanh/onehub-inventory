@@ -21,7 +21,7 @@ import {
 } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
-import { guessColumn, hintOf, readYesNo } from "./guess";
+import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
 
 import {
   FILE_VALUE_OF,
@@ -229,11 +229,29 @@ function guessUnknown(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
   const unitCodes = unitAt ? rows.map((r) => r[unitAt.index] ?? "") : undefined;
+  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
+  // The first column whose whole name says price, and the first that says area, go before the rest: a question about
+  // «Giá cọc» must not hold the field of «Giá bán (tỷ)» to its right. Only the first one, so a second area column
+  // never takes the field from the first while the first is still a question.
+  const led = new Set<StandardTarget>();
+  for (const c of out) {
+    const measure = c.why === "unknown" ? sureMeasure(c.header) : null;
+    if (!measure || led.has(measure)) continue;
+    led.add(measure);
+    const g = guessColumn(cellsOf(c), {
+      header: c.header,
+      taken,
+      ...(unitCodes ? { unitCodes } : {}),
+    });
+    if (g.kind !== "standard" || g.target !== measure) continue;
+    taken.add(measure);
+    Object.assign(c, { target: { standard: measure }, mark: "fixed", why: "value-guess" });
+  }
   for (const c of out) {
     if (c.why !== "unknown") continue;
-    const cells = rows.map((r) => r[c.index] ?? "");
+    const cells = cellsOf(c);
     const hint = hintOf(c.header, cells, taken);
-    const g = guessColumn(cells, { taken, ...(unitCodes ? { unitCodes } : {}) });
+    const g = guessColumn(cells, { header: c.header, taken, ...(unitCodes ? { unitCodes } : {}) });
     // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
     if (hint && !(g.kind === "standard" && g.target === hint)) {
       // A hint is one question: the person says yes or keeps the column as a custom field.

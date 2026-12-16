@@ -1949,7 +1949,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents"],
+      api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
       db: ["table import_runs insert", "function app.import_list_agents()"],
     },
   },

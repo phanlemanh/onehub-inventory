@@ -1,0 +1,7 @@
+Ref,Building,Floor,Suite,Area (sqft),Grade,Rent (USD/sqm/month),Service Charge,Parking,Available From,Lease Term,Landlord Rep,Email
+OFF-101,Harbor Tower,10,1001,1800,A,28,incl.,2 cars,Now,3 yrs,Ms Mẫu,mau.rep@vi-du.test
+OFF-102,Harbor Tower,10,1002,950,A,28,incl.,1 car,2027-01-01,3 yrs,Ms Mẫu,mau.rep@vi-du.test
+OFF-103,Harbor Tower,12,1205,2400,A,30,excl. 4/sqm,3 cars,Now,5 yrs,Mr Thử,thu.rep@vi-du.test
+OFF-104,Harbor Tower,15,1501,3100,A,32,excl. 4/sqm,4 cars,2027-03-01,5 yrs,Mr Thử,thu.rep@vi-du.test
+OFF-201,Pearl Centre,5,502,1200,B,19,incl.,,Now,2 yrs,Ms Mẫu,mau.rep@vi-du.test
+OFF-202,Pearl Centre,6,601,1500,B,20,"excl., 3.5/sqm",2 cars,Now,2-3 yrs,Ms Mẫu,

@@ -73,7 +73,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // (undoHandover), 5 doors × 4 roles — 20.
 // Row 18b: + 2 doors (POST /api/v1/contacts/[id]/erase and DELETE /api/v1/listings/[id]) × 4 roles — 8; counted
 // again on the tree with #306 and #315 merged: 220 + 8.
-const API_CELLS = 228;
+// Row NT-E: the column guess, POST /api/v1/imports/suggest, 1 door × 4 roles — 4. Its cells are those of
+// importListings in ontology/actions.yaml (ListAgent own, TeamLead company, the two other roles none).
+const API_CELLS = 232;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -387,6 +389,8 @@ async function apiWorld(suffix: string) {
         );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
+      case "POST /api/v1/imports/suggest":
+        return imports.suggest(req(`${ORIGIN}/api/v1/imports/suggest`, "POST", {}, cookie));
       case "POST /api/v1/imports":
         return imports.open(req(`${ORIGIN}/api/v1/imports`, "POST", {}, cookie));
       case "GET /api/v1/imports/list-agents":
@@ -560,6 +564,33 @@ describe("api-theo-bang", () => {
     );
     expect((await checkApiCells(changed)).failures).toEqual([
       "api-theo-bang: inviteMember × TeamLead",
+    ]);
+  });
+
+  // Row NT-E: the break turns over the four cells of the column guess alone; the other doors of importListings keep
+  // theirs, so a red here can only come from POST /api/v1/imports/suggest. X works as a ListAgent of A.
+  it("break pha-thu-cua-suggest: each of the four cells of the column guess, turned over, is named", async () => {
+    const door = "POST /api/v1/imports/suggest";
+    const turned = ACTIONS.flatMap((a) =>
+      a.name === "importListings"
+        ? [
+            { ...a, doors: { ...a.doors, api: a.doors.api.filter((d) => d !== door) } },
+            {
+              ...a,
+              scope: { BuyerAgent: "company" as const, CompanyAdmin: "company" as const },
+              doors: { ...a.doors, api: [door] },
+            },
+          ]
+        : [a],
+    );
+    const r = await checkApiCells(turned);
+    expect(r.total).toBe(API_CELLS);
+    expect(r.failures).toEqual([
+      "api-theo-bang: importListings × ListAgent",
+      "api-theo-bang: importListings × BuyerAgent",
+      "api-theo-bang: importListings × TeamLead",
+      "api-theo-bang: importListings × CompanyAdmin",
+      "api-theo-bang: X × importListings",
     ]);
   });
 });

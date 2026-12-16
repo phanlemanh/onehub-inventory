@@ -1,0 +1,8 @@
+STT,Mã sản phẩm,Loại hình,Quận/Huyện,Số tầng,DT đất (m2),DT sàn (m2),Hướng cửa,Giá (VNĐ),Giấy tờ,Chủ nhà,SĐT chủ,Ngày nhập,Ghi chú
+1,NP-001,Nhà phố,Quận Hoa Mai,4,60,210,Đông,"9.800.000.000",Sổ hồng riêng,Anh Mẫu,0900 000 011,12/10/2026,Hẻm xe hơi
+2,NP-002,Nhà phố,Quận Hoa Mai,3,45,120,Tây Nam,"6.500.000.000",Sổ hồng,Chị Thử,0900 000 012,15/10/2026,
+3,NP-003,Nhà hẻm,Quận Lan Anh,2,38,70,Bắc,"3.900.000.000",Sổ hồng,Mẫu,0900 000 013,20/10/2026,Cần bán gấp
+4,NP-004,Nhà phố,Quận Lan Anh,5,80,320,Nam,"15.200.000.000",Sổ hồng,Ông Thử,0900 000 014,01/11/2026,"Có thang máy, đang cho thuê"
+5,NP-005,Biệt thự mini,Huyện Bình An,3,120,300,Đông Nam,"12.000.000.000",Giấy tay,Bà Mẫu,,03/11/2026,Chưa có sổ
+6,NP-006,Nhà phố,Quận Hoa Mai,4,52,180,Đông Bắc,"8.350.000.000",Sổ hồng,Anh Thử,0900 000 016,5/11/2026,Còn thương lượng
+7,NP-007,Nhà hẻm,Huyện Bình An,1,70,70,,"2.700.000.000",Sổ đỏ,Chị Mẫu,0900 000 017,10/11/2026,Nhà cấp 4

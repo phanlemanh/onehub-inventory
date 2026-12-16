@@ -1,0 +1,7 @@
+Unit,Building,Area,Beds,Baths,Price,Direction,Title deed,Status,Agent
+R1-0503,Riverside,65,2,2,"$185,000",East,Yes,Available,Mẫu Team
+R1-0912,Riverside,65,2,2,"$190,000",West,Yes,Reserved,Thử Team
+R1-1405,Riverside,110,3,2,"$320,000",South,Yes,Available,
+R2-0301,Riverside,45,1,1,"$120,000",North,No,Available,Mẫu Team
+R2-1706,Riverside,110,3,3,"$335,000",SE,Yes,Sold,Thử Team
+R2-2001,Riverside,65,2,2,"$198,000",,Yes,Available,

@@ -1176,7 +1176,8 @@ describe("ap (E9) — audit", () => {
     expect(foreignAgentFault(201, 1, 0)).toBe("list agent from another company accepted");
   });
 
-  it("the import path never reaches the llm layer: no import of src/ai from the imports module or its routes", () => {
+  // Row NT-E (AC-8) replaced «never»: the column guess reaches the llm layer from suggest.ts and from nowhere else.
+  it("the import path reaches the llm layer through one door: suggest.ts imports src/ai, no other file of the module or its routes does", () => {
     const root = resolve(import.meta.dirname, "..", "..");
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => {
@@ -1206,7 +1207,18 @@ describe("ap (E9) — audit", () => {
         })
         .map((s) => `${file.slice(root.length + 1)} → ${s}`);
     const reaches = scanned.flatMap((file) => reachesOf(file, readFileSync(file, "utf8")));
-    expect(reaches).toEqual([]);
+    const ONE_DOOR = "src/modules/imports/suggest.ts";
+    const secondDoors = (found: string[]) =>
+      found
+        .filter((r) => !r.startsWith(`${ONE_DOOR} → `))
+        .map((r) => `second door: ${r.split(" → ")[0]}`);
+    expect(reaches).toEqual([`${ONE_DOOR} → @/ai/column-meaning`, `${ONE_DOOR} → @/ai/llm`]);
+    expect(secondDoors(reaches)).toEqual([]);
+    // Positive control of the one-door rule: a route that imports the llm layer is a second door.
+    const route = join(root, "src/app/api/v1/imports/planted/route.ts");
+    expect(secondDoors(reachesOf(route, 'import { checked } from "@/ai/llm";'))).toEqual([
+      "second door: src/app/api/v1/imports/planted/route.ts",
+    ]);
     // Positive control (VP11 S4-r2 item 14): the scan finds each way in, planted in a file of the imports module.
     const planted = join(root, "src/modules/imports/ui/planted.ts");
     expect(
