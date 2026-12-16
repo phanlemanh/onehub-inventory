@@ -25,7 +25,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E3
-    paths: [src/modules/catalog/**, db/danh-muc/**, db/scripts/**, mk/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    paths: [src/modules/catalog/**, db/danh-muc/**, db/scripts/**, mk/**, tests/db/danh-muc-thap-tang.db.test.ts, tests/fixtures/danh-muc/**]
     expected: "exit 0; ca «nap danh muc» của tests/db/danh-muc-thap-tang.db.test.ts trên Postgres của dãy (DB_LANE ntg) chạy lệnh nạp danh mục thật dưới vai chủ bảng với tệp mẫu thấp tầng: đọc bằng SQL thấy đúng số dự án, phân khu, toà (mỗi dãy một toà), căn; mọi căn thấp tầng có floor và stack null, bốn cột low_rise_type, stories, finish_level, lot_position đúng tệp, property_sub_type đúng luật, catalog_aliases kind ma_goc mang «<dự án>/<DÃY>-<SỐ>»; nạp lần hai → số dòng mọi bảng danh mục không đổi; vai ứng dụng (không sở hữu bảng) insert vào catalog_units → bị từ chối; tệp sai (một ca của E1) → lệnh thoát khác 0 và danh mục không đổi dòng nào (so số dòng và băm trước, sau). Chiều đỏ: chính ca ấy trên mã trước khi sửa — load-sql.ts không ghi bốn cột thấp tầng (thông điệp ghim 'low-rise columns empty'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -54,7 +54,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E6
-    paths: [src/modules/company-config/**, src/app/api/v1/company-layer/**, db/migrations/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    paths: [src/modules/company-config/**, src/app/api/v1/company-layer/**, db/migrations/**, tests/db/danh-muc-thap-tang.db.test.ts, tests/fixtures/danh-muc/**]
     expected: "exit 0; ca «gan du an» trên Postgres của dãy qua cửa /api/v1/company-layer thật dưới vai không sở hữu bảng: Đầu chủ gán dự án cho ba căn chờ → đọc bằng SQL thấy subdivision_key của đúng ba căn ấy; Trưởng nhóm, Quản trị sàn cũng gán được; Đầu khách → 403, không dòng nào đổi; sàn B gán dự án cho id căn chờ của sàn A → không dòng nào đổi (404 hay 0 dòng); sàn B đọc căn chờ → không thấy dự án của sàn A; cột mới có company_id của sàn và luật theo dòng ép. Chiều đỏ: trước khi sửa không có đường gán (thông điệp ghim 'no assign-project route'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -64,7 +64,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E7
-    paths: [src/modules/company-config/**, src/modules/catalog/**, src/modules/listings/inventory-read.ts, db/scripts/**, tests/db/danh-muc-thap-tang.db.test.ts]
+    paths: [src/modules/company-config/**, src/modules/catalog/**, src/modules/listings/inventory-read.ts, db/scripts/**, tests/db/danh-muc-thap-tang.db.test.ts, tests/fixtures/danh-muc/**]
     expected: "exit 0; ca «tu khop» trên Postgres của dãy, mỗi lúc một ca: (a) gán dự án cho căn chờ «LK05-12» khi danh mục của dự án có đúng một căn ấy → căn chờ có unit_key và matched_at ngay sau lời gán, không ai gọi đường «Khớp với danh mục»; (b) căn chờ «LK06-03» đã gán dự án mà danh mục chưa có căn, nạp danh mục có căn, rồi một lần nhập qua /api/v1/imports mang lại mã ấy → sau Áp căn chờ có unit_key và tin của lần nhập gắn đúng căn danh mục ấy; ca âm: lần nhập đầu của mã thấp tầng «LK07-01» (chưa có căn chờ) → tạo căn chờ chưa có dự án, không khớp (thông điệp ghim 'first import stays pending'); (c) căn chờ có dự án mà danh mục chưa có căn → vẫn chờ; nạp danh mục có căn ấy → căn chờ khớp sau lần nạp; (d) căn chờ không có dự án mang mã có ở hai dự án → vẫn chờ; căn chờ không có dự án mang mã «DL02-07» chỉ có ở một dự án → vẫn chờ sau đường «Khớp với danh mục» (matchPendingUnits), sau một lần áp nhập và sau một lần nạp danh mục (thông điệp ghim 'matched without project'; đối chứng dương: gán dự án A thì khớp ngay); (e) đọc Bảng hàng của sàn sau khớp → dòng của căn mang dự án, phân khu, dãy của danh mục; số dòng danh mục trước và sau mọi bước không đổi. Chiều đỏ: chính ca ấy trên mã trước khi sửa — căn chờ thấp tầng không khớp (thông điệp ghim 'low-rise pending not matched'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -74,7 +74,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E8
-    paths: [db/migrations/**, src/modules/**, tests/db/**, ontology/actions.yaml]
+    paths: [db/migrations/**, src/modules/**, tests/db/**, ontology/actions.yaml, db/tests/**, db/scripts/**]
     expected: "exit 0; bộ kiểm cách ly (cach-ly, cach-ly-hai-luot) và các bộ danh-muc, can-cho-khop-muon-du-an, lop-rieng, bang-hang-that trên Postgres của dãy đã áp mọi migration của nhánh: mọi ca xanh, kể cả ca mới của cột dự án của căn chờ khớp trong bộ cách ly (bảng có company_id, luật theo dòng ép, vai API không sở hữu); không ca cũ nào bị sửa kỳ vọng hay bỏ (đối chiếu git diff tests/db: chỉ thêm ca), trừ hai tổng số ô quyền API_CELLS và DB_CELLS: mỗi tổng bằng đúng số của main cộng 4 ô của lệnh «Gán dự án», và mọi ô quyền cũ còn nguyên từng ô; cùng lệnh, các bộ nap-tep-ap-theo-lo (mỗi lô nhập đọc căn chờ nhiều nhất một lần), nhat-ky-quan-tri và lich-su-muc-thue-phi (cơ sở dữ liệu dừng ở migration cũ vẫn nhận danh mục căn hộ) xanh, và ca căn hộ chờ khớp chưa có dự án: nhập lại tệp mang mã đã có trong danh mục → căn chờ vẫn chờ, tin gắn căn danh mục như trước, chỉ nút khớp được; trong cùng ca căn thấp tầng đã có dự án tự khớp. Chiều đỏ: ca cách ly mới đỏ khi cột thiếu luật theo dòng (thông điệp ghim 'column readable across companies'); ca căn hộ đỏ khi lượt nhập bỏ điều kiện đã có dự án (thông điệp ghim 'pending apartment matched at import'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -93,7 +93,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E10
-    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/settings/**, tests/e2e-db/thap-tang.spec.ts, tests/e2e-db/screens.spec.ts, tests/e2e-db/phien.setup.ts, tools/e2e_templates/**, design/screens/company-layer.yaml]
+    paths: [src/modules/listings/**, src/modules/company-config/**, src/app/(app)/inventory/**, src/app/(app)/settings/**, tests/e2e-db/thap-tang.spec.ts, tests/e2e-db/screens.spec.ts, tests/e2e-db/phien.setup.ts, tools/e2e_templates/**, design/screens/company-layer.yaml, tests/fixtures/danh-muc/**]
     expected: "exit 0; tests/e2e-db/thap-tang.spec.ts ở bốn khổ 360, 414, 1024, 1440 trên Postgres của dãy, đăng nhập thật: Đầu chủ mở phần Căn chờ khớp, chọn hai căn chờ thấp tầng, «Gán dự án» → hai căn ở lại lưới với tình trạng «Đã khớp» và cột Dự án mang tên dự án (Hỏi-8); mở Bảng hàng → hai dòng ấy có Dự án, Phân khu, Toà của danh mục; ≥ 1024 gõ ô lọc Phân khu rồi ô lọc Toà, < 768 dùng ngăn Lọc → lưới còn đúng số dòng, tải lại trang ra đúng lưới ấy; đăng nhập Đầu khách mở phần Căn chờ khớp → thấy cột Dự án, 0 ô chọn và 0 nút «Gán dự án» (thông điệp ghim 'buyer agent can assign'; đối chứng dương: Đầu chủ trên cùng màn thấy nút); axe không lỗi nghiêm trọng ở sáng và tối; cùng lệnh, bộ phép đo chung của một màn (tests/e2e-db/screens.spec.ts, phần company-layer) chạy có đăng nhập ở bốn khổ: tiêu đề đúng, không cuộn ngang, không lỗi trình duyệt, axe sáng và tối, các trạng thái của vùng lưới. Chiều đỏ: chính bài trên mã trước khi sửa đỏ ở bước «Gán dự án» (thông điệp ghim 'assign project missing'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -134,6 +134,6 @@ evals:
     executor: script
     cmd: config:executors.script.e2e
     long_running: 50
-    paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, tools/coverage_matrix/buttons.py, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json]
+    paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, tools/coverage_matrix/**, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json, ontology/roles.yaml, tools/repo_ontology.py]
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm Bảng hàng có cột Phân khu; màn Tuỳ chỉnh của sàn cần đăng nhập nên đo ở E10 (bốn khổ) và E12 (ảnh); cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

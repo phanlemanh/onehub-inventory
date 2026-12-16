@@ -36,7 +36,7 @@ Hàng NT-G chỉ thêm cột Phân khu có ô lọc; mọi trạng thái của v
 | Không có dòng nào khớp | đạt | tests/e2e/screens/screens.spec.ts (công thức tim-khong-ra, lối thoát «Xoá lọc»); tests/bang-hang-phan-khu.test.tsx (lọc phân khu rồi dãy ra số dòng, xoá ô phân khu trả đủ dòng) |
 | Lỗi | đạt | tests/e2e/screens/screens.spec.ts (công thức loi, «Thử lại») |
 | Một phần hỏng | đạt | tests/e2e/screens/screens.spec.ts (công thức mot-phan-hong) |
-| Chữ dài | đạt | tests/e2e/screens/screens.spec.ts (công thức chu-dai); tests/e2e-db/thap-tang.spec.ts (bốn khổ, tên phân khu «[MAU] Phân khu A» đọc đủ, ảnh evidence/bang-hang-loc-1440-sang.png) |
+| Chữ dài | đạt | tests/e2e/screens/screens.spec.ts (công thức chu-dai); tests/e2e-db/thap-tang.spec.ts (bốn khổ, tên phân khu «[MAU] Phân khu A» đọc đủ, ảnh _acceptance/thap-tang-danh-muc-bang-hang/evidence/bang-hang-loc-1440-sang.png) |
 | Không đủ quyền | đạt | tests/e2e/screens/screens.spec.ts (công thức khong-du-quyen) |
 | Xung đột khi lưu | không áp | Cột Phân khu chỉ đọc: là dữ kiện của căn danh mục, dán không ghi nó (src/modules/listings/ui/listing-paste.ts, UNIT_FACTS) |
 | Phiên hết hạn | không áp | Của khung (App Shell), không của vùng; cột mới không đổi lối đăng nhập |
@@ -84,7 +84,7 @@ Hàng NT-G chỉ thêm cột Phân khu có ô lọc; mọi trạng thái của v
 | Trạng thái tải, trống, lỗi | giống | ảnh 1024: tải và lỗi là của vùng dùng chung; src/modules/company-config/ui/layer-screen.test.tsx (đọc hỏng ra trạng thái lỗi) |
 | Ghi và báo đã lưu | giống | ảnh 1440: «Gán dự án» ghi qua `/api/v1/company-layer/pending-units/assign`, báo bằng thông báo nổi như mọi lần ghi của màn; hỏng thì giữ dòng đã chọn (src/modules/company-config/ui/layer-screen.test.tsx) |
 | Phím tắt | giống | ảnh 1440: lưới giữ phím của DataRegion; ô chọn dòng đi bằng Tab và Space |
-| Điện thoại | khác — có lý do | `design/patterns/luoi.md`:38: màn họ Lưới chưa khai thẻ giữ thân vùng là bảng ở mọi khổ; ảnh 360 cho thấy lưới cuộn ngang trong vùng, trang không cuộn ngang, còn Bảng hàng đã khai thẻ nên thành danh sách thẻ; hộp chọn dự án vừa khổ (evidence/cho-khop-gan-360-toi.png) |
+| Điện thoại | khác — có lý do | `design/patterns/luoi.md`:38: màn họ Lưới chưa khai thẻ giữ thân vùng là bảng ở mọi khổ; ảnh 360 cho thấy lưới cuộn ngang trong vùng, trang không cuộn ngang, còn Bảng hàng đã khai thẻ nên thành danh sách thẻ; hộp chọn dự án vừa khổ (_acceptance/thap-tang-danh-muc-bang-hang/evidence/cho-khop-gan-360-toi.png) |
 | Tốc độ mở màn | giống | ảnh 1024: phần đọc cùng một lần `/api/v1/company-layer`, danh sách dự án đi kèm lần đọc ấy |
 | Chữ và nhãn | giống | ảnh 1440: tiêu đề cột và nút từ `ontology/labels.yaml` (Subdivision, AssignPendingUnitProject); câu ở `src/modules/company-config/ui/copy.ts` |
 | Quyền theo vai | giống | ảnh 1440: ô chọn và nút chỉ cho vai có `assignPendingUnitProject`; tests/e2e-db/thap-tang.spec.ts (môi giới bên mua không có ô chọn, không có nút) |
