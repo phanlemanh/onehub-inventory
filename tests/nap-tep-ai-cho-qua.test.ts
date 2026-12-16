@@ -237,9 +237,15 @@ describe("what a column name may send", () => {
       expect((await sentFor([text, "gấp"])).values, part).toEqual([TEXT]);
       expect((await sentFor(NOTE, text)).header, part).toBe(TEXT);
     }
-    const runs = `${"12345678A".repeat(6)}x`;
-    expect((await sentFor([runs, "gấp"])).values).toEqual([TEXT]);
     expect(performance.now() - started).toBeLessThan(20_000);
+  });
+
+  it("reads runs of eight digits between letters in no time", async () => {
+    // Four runs: enough to take seconds where each digit has two ways to match, few enough for the case to end.
+    const runs = `${"12345678A".repeat(4)}x`;
+    const started = performance.now();
+    expect((await sentFor([runs, "gấp"])).values).toEqual([TEXT]);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 
   it("(b5) hides every name the rule before it hid, and opens no new form", async () => {

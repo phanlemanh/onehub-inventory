@@ -189,3 +189,4 @@ red   dem-dong-y | "else if (agreed && right(c)) score.right += 1;", ""]] | 1 an
 red   dem-dong-y-sai | "else if (agreed && right(c))", "else if (agreed)"]] | 1 an answer that repeats a wrong tier is not counted as right
 red   hon-ba-tang | "t.columnsRight <= t.tiersRight", "false"]] | 1 an answer that only repeats the three tiers brings nothing, even with the readin
 red   cot-ve-nguoi | "isPersonHeader(c.header) ? [] :", ""]] | 2 sends the header and no value for a column about a person
+red   ma-hai-cach + bo-tran-chu-so together | both fences of the code pattern | 1 reads runs of eight digits between letters in no time (5589 ms, limit 500)

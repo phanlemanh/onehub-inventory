@@ -60,4 +60,6 @@ Luật gửi đổi sang «chỉ gửi thứ đã biết», nên các rào mới
 
 - Lượt đầu có hai phép còn xanh. Đọc đơn vị không kể dấu: thêm ca «2 Thắng», nay đỏ. Ngoại lệ «Ghi chu Mau» ở tên cột:
   bỏ ngoại lệ, nay che.
-- Phép còn xanh là rào kép: mẫu nhận mã căn viết kiểu cũ treo máy trên ô dài, nhưng trần tám chữ số đã chặn ô ấy trước.
+- Phép còn xanh là rào kép: mẫu nhận mã căn viết kiểu cũ đọc một dãy chữ số theo nhiều cách nên treo máy trên ô dài. Rào
+  còn giữ khi bỏ mẫu mới là trần tám chữ số mỗi ô (`MOST_DIGITS`). Gỡ cả hai thì ca «reads runs of eight digits between
+  letters in no time» đỏ: 5,6 giây, trần của ca là 0,5 giây.
