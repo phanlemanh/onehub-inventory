@@ -1,47 +1,112 @@
-# Review findings: nap-tep-ai-de-xuat (round 8)
+# Review findings: nap-tep-ai-de-xuat (round 9)
 
 ## Trong hợp đồng
 
-- **A name with an abbreviated word of two or more letters («Ng. V. Mẫu», «Nguyễn Th. Mẫu») still leaves the machine with its given name in clear** — `src/modules/imports/redact.ts:119` · medium · AC: AC-2
-  JOINER accepts a dot followed by a space only after a single-letter initial (lookbehind `(?<=(?<![\p{L}])\p{Lu})\.\s+`). Abbreviated Vietnamese name words are often two letters (Ng., Th.), and the mask stops at that dot.  Reproduced on HEAD by calling the real columnsToAsk with an open column «Ghi chú». The values it returned for sending were: - «anh Ng. V. Mẫu giữ chìa khoá» -> «anh [Tên]. V. Mẫu giữ chìa khoá» - «chị Nguyễn Th. Mẫu gọi lại» -> «chị [Tên]. Mẫu gọi lại» - control: «anh N. V. Mẫu» -> «anh [Tên]»  AC-2 promises that a capitalised name after an honorific, or from a common surname, becomes «[Tên]». The only declared limits are lowercase names and short honorifics with no dot, so this form is not a declared limit. It is the same defect shape this round says it closed: decision d-20261215T230912Z-81 and evidence/ra-tung-rao.md state that the rule masks to the last capitalised word and lists no signs. The new name matrix joins words with a sign that has no space around it, and its only dot-plus-space case uses one-letter initials, so the tests stay green.  Under wiki/decisions/0056, L2 (personal-data leak) and L3 (repeated shape needs a whole-class sweep) both apply. Either cover the form or have it declared as a limit at the gate.
-- **Names after an honorific typed without marks («chi Mau», «co Mau», «ong Mau») go to Claude in clear, and this is not among the declared limits** — `src/modules/imports/redact.ts:60` · medium · AC: AC-2
-  The rule supports sheets typed without Vietnamese marks for surnames (BARE_SURNAMES), but HONORIFICS lists only the marked forms: chị, cô, chú, ông, bà, bác, dì, cậu, thím, mợ, thầy. Only «anh», «em» and mr/ms/mrs work in an unmarked sheet, because they carry no mark.  Reproduced with the current redactCell: - «anh Mau» -> «anh [Tên]» - «chi Mau» -> «chi Mau» - «Chi Thu Mau» -> «Chi Thu Mau» - «co Mau», «ong Mau», «bac Mau» -> unchanged - «goi chi Mau 0900 000 012» -> «goi chi Mau [SĐT]»  AC-2 promises that a capitalised name after an honorific becomes «[Tên]». The limits it declares, repeated in the file header, are only names in lowercase and names after a short honorific with no dot. An unmarked full honorific is neither, so the name leaves the machine unmasked and nothing says so. The new sweep «masks a name of one to eight words after every honorific, in the three ways people type it» builds its cases from the marked forms only, so it cannot see this gap. Either add the unmarked forms (with a required gap, as for capitals, since «co», «ba», «chi» and «chu» are also ordinary words) or declare the limit in AC-2.
-- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): ma trận «dấu nối hai từ của một tên» chỉ dựng mỗi dấu một lần và viết dính, nên tên nối bằng « - », « / » hay «--» vẫn lọt mà bài xanh** — `tests/nap-tep-ai-de-xuat.test.ts:161` · high · AC: AC-2
-  Chú thích dòng 152-154 tuyên «The same class for names: no sign ... between two words of one name ... may leave a part of the name in clear». Ca «masks a name whatever sign joins its words» (dòng 161-168) chỉ ghép `["Nguyễn","Văn","Mẫu"].join(sep)` và `["Thử","Mẫu"].join(sep)`: một dấu, không khoảng trắng hai bên. Ma trận số ngay trên dùng `gapsOf` (1, 2, 3, 4, 8 lần, có và không có khoảng trắng) cùng các khe trộn. Ma trận dấu sau xưng hô cũng có cả `sep` lẫn ` ${sep} `. Riêng ma trận nối từ thiếu hai chiều ấy.  Chạy `redactCell` thật ở HEAD: - «Nguyễn - Văn - Mẫu» → giữ nguyên - «Nguyễn / Văn / Mẫu» → giữ nguyên - «Nguyễn--Văn--Mẫu» → giữ nguyên - «anh Mẫu - Thử» → «anh [Tên] - Thử» - «anh Mẫu--Thử» → «anh [Tên]--Thử»  Bài vẫn xanh cả 1106 ca. Giới hạn «one sign with no space around it» chỉ nằm ở chú thích của redact.ts; không nằm trong hai ca «declared limit» của bài. Đây là cùng kiểu thiếu đã báo ở vòng 3 cho dãy số (mỗi khe một dấu).
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **E4, E10, E11 and E12 now run the permission table of every API door, but their `paths` leave out the code that decides those permissions**
+- **Comment at the send-out word list cites a guard test file that does not exist**
+  Người dùng thấy gì: Người sửa danh sách từ được phép rời máy có thể tin rằng có bài kiểm tự động đối chiếu mọi từ với nguồn, trong khi một phần danh sách không được đối chiếu. Người dùng cuối không thấy gì khác.
+  Căn cứ: Hậu quả nhẹ và chỉ chạm người bảo trì, không làm mất hay lộ dữ liệu của người dùng; sửa sau rất rẻ.
+  file: `src/modules/imports/known-words.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **With the real SDK a malformed answer, or a refusal that carries text, throws a plain AnthropicError: the log records «error» instead of «invalid»/«refused», and one such answer aborts the whole paid eval**
+  Người dùng thấy gì: Khi AI trả lời sai khuôn hoặc từ chối kèm chữ, người dùng vẫn đi tiếp bằng câu hỏi của máy như thường. Nhưng nhật ký ghi chung là lỗi, và một lần đo trả tiền có thể dừng giữa chừng vì một câu trả lời hỏng.
+  Căn cứ: Người dùng không mất gì và tự đi tiếp được; thiệt hại là tiền đo bị bỏ và nhật ký kém rõ, sửa sau không đắt.
+  file: `src/ai/column-meaning.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The fixed max_tokens of 2048 cuts the answer for a file with more than about 30 open columns, so every guess for that file is lost with no sign of why**
+  Người dùng thấy gì: Với tệp có rất nhiều cột chưa rõ nghĩa, máy sẽ không đề xuất cho cột nào, dù đã tốn một lần gọi. Người dùng vẫn ghép tay bằng câu hỏi như hôm nay.
+  Căn cứ: Không mất dữ liệu và không sai kết quả, chỉ mất sự hỗ trợ ở đúng loại tệp rộng nhất; người dùng tự làm được nên chấp nhận và ghi lại.
+  file: `src/ai/column-meaning.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **NAP_TEP_AI_DUNG can silently switch off the signed 80% threshold of the eval when it is blank or not a plain number**
+  Người dùng thấy gì: Nếu ai đó đặt sai giá trị ngưỡng khi chạy đo, bài đo có thể báo đạt dù tỉ lệ đúng thấp. Người dùng sản phẩm không bị ảnh hưởng trực tiếp.
+  Căn cứ: Cần một thao tác sai có chủ ý của người chạy đo, không chạm dữ liệu người dùng; sửa rẻ nhưng hậu quả hẹp.
+  file: `evals/nap-tep-ai/run.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm tính một mình): ca «makes no call when the server has no key» của E5 (3) nay không bao giờ tới nhánh thiếu khoá**
+  Người dùng thấy gì: Một bài kiểm tự động khai là kiểm trường hợp máy chủ thiếu khoá nhưng thực ra không tới được trường hợp đó. Người dùng không thấy khác biệt, vì trường hợp này còn được kiểm ở chỗ khác.
+  Căn cứ: Không có hậu quả với người dùng; chỉ là bằng chứng kiểm yếu đi một chỗ đã có lớp bảo vệ khác.
+  file: `tests/nap-tep-ai-mot-cua.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (đối chứng dương rỗng): rào «seed never reached the rule» của E2 (b) không thể đỏ, vì ô «gấp» luôn cho cột một giá trị**
+  Người dùng thấy gì: Một bài kiểm chống rò dữ liệu cá nhân có thể không phát hiện được trường hợp mẫu thử không đi qua luật che. Chưa có bằng chứng dữ liệu thật bị lộ.
+  Căn cứ: Rủi ro nằm ở chỗ bài kiểm có thể bỏ sót một lỗi che dữ liệu sau này, chưa phải lỗi đang xảy ra; sửa bài kiểm rẻ và làm được sau.
+  file: `tests/nap-tep-ai-ro-ri.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (không ghim thông điệp phân biệt): «AI sai hết → below threshold» xanh nhờ ngưỡng đúng, nên việc đếm đề xuất SAI của E6 không bài nào đo**
+  Người dùng thấy gì: Nếu cách đếm đề xuất sai bị hỏng sau này, ngưỡng sai tối đa của lần đo trả tiền có thể không bao giờ báo đỏ. Hiện chưa có lỗi nào gây hại cho người dùng.
+  Căn cứ: Chỉ làm yếu một phép đo nội bộ, không ảnh hưởng dữ liệu hay thao tác của người dùng; bổ sung sau rẻ.
+  file: `tests/nap-tep-ai-cach-dem.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): (b5) «the names of the test files stay as typed» chạy trên 29 tên chép tay, trong khi bộ tệp nay gửi 227 tên cột**
+  Người dùng thấy gì: Bài kiểm về tên cột gửi cho AI chỉ xét một phần nhỏ các tệp thử, nên vài tên cột bị đổi chữ chưa được ghi nhận. Các thay đổi này làm tên mất chữ chứ không làm lộ thêm dữ liệu.
+  Căn cứ: Tên cột bị che nhiều hơn mức cần là hướng an toàn, không lộ dữ liệu; hậu quả nhẹ và mở rộng bài kiểm sau rất rẻ.
+  file: `tests/nap-tep-ai-cho-qua.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 và 5: (b7) khai «mỗi từ có trong nguồn NÓ KHAI» nhưng chỉ kiểm từ có mặt ở bất kỳ nguồn nào, và bỏ ngoài cả danh sách từ chỉ trường số**
+  Người dùng thấy gì: Nếu ai đó thêm nhầm một từ vào danh sách từ được phép gửi cho AI, không bài kiểm nào bắt được. Hiện chưa có từ nào đang bị thêm nhầm.
+  Căn cứ: Rủi ro phụ thuộc vào thay đổi sai trong tương lai và chỉ làm lộ một từ chung chứ không phải dữ liệu người; bổ sung bài kiểm sau là rẻ.
+  file: `tests/nap-tep-ai-cho-qua.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính xanh vì lý do khác): (b6) coi tệp KHÔNG ĐỌC ĐƯỢC là «không chắc, không gọi», nên một trong 39 tệp thiếu tiêu đề không hề chạm luật**
+  Người dùng thấy gì: Một trong số tệp thử về trường hợp thiếu dòng tiêu đề được tính là đã qua kiểm nhưng thực ra bị dừng sớm vì tệp không đọc được. Người dùng không thấy khác biệt.
+  Căn cứ: Chỉ ảnh hưởng một tệp thử trong bộ kiểm và kết cục đúng như mong đợi; chi phí sửa không đáng so với hậu quả bằng không với người dùng.
+  file: `tests/nap-tep-ai-cho-qua.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **E4, E10, E11 and E12 now run the permission table of every API door, but their `paths` leave out the code that decides those permissions (r8 · tệp đã đổi)**
   Người dùng thấy gì: A change to shared permission code might not trigger a re-check of the permission tests, so an old green result could be reused. Users see nothing directly unless a later break slips through.
   Căn cứ: Nhẹ với người dùng vì chỉ làm kiểm tra có thể bỏ sót, không làm mất hay lộ dữ liệu, và sửa sau không đắt.
   file: `_acceptance/nap-tep-ai-de-xuat/evals.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **E6 keeps the narrow `paths` that round 7 reported for E1-E3, although it runs the same redaction and matching code**
+- **E6 keeps the narrow `paths` that round 7 reported for E1-E3, although it runs the same redaction and matching code (r8 · tệp đã đổi)**
   Người dùng thấy gì: An old accuracy or leak result from the real-AI check might be reused after related code changes. Users are not affected directly.
   Căn cứ: Nhẹ vì chỉ ảnh hưởng độ tin cậy của lần kiểm tra, không làm mất hay lộ dữ liệu, và sửa sau không đắt.
   file: `_acceptance/nap-tep-ai-de-xuat/evals.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **The wider honorific rule reads «Ghi chú» as «chú» plus a name, so note headers, cell text and the reason shown on screen lose real words to «[Tên]»**
+- **The wider honorific rule reads «Ghi chú» as «chú» plus a name, so note headers, cell text and the reason shown on screen lose real words to «[Tên]» (r8)**
   Người dùng thấy gì: Columns named like «Ghi chú» may be sent with a distorted name, so the machine guesses worse, and the reason line on screen can show «[Tên]» in place of a real word. No personal data is exposed.
   Căn cứ: Hậu quả nhẹ: chỉ làm máy đoán kém hơn và câu lý do đôi khi sai chữ, không lộ dữ liệu, người dùng vẫn tự chọn cột đúng.
   file: `src/modules/imports/redact.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): luật che nhận 16 họ, mỗi họ có dấu và không dấu, nhưng bài chỉ thử «Nguyễn» và «Trần»**
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): luật che nhận 16 họ, mỗi họ có dấu và không dấu, nhưng bài chỉ thử «Nguyễn» và «Trần» (r8 · tệp đã đổi)**
   Người dùng thấy gì: If a surname were dropped from the masking list later, no test would warn, and names with that surname could be sent unmasked. Today the behaviour is correct.
   Căn cứ: Hiện chưa có dữ liệu nào bị lộ; rủi ro chỉ xuất hiện khi sửa sau này, và thêm bài thử sau thì rẻ.
   file: `tests/nap-tep-ai-de-xuat.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm tính xanh vì lý do khác): 10 trong 14 chuỗi gieo của bộ kiểm rò rỉ không bao giờ nằm trong giá trị được gửi, nên «0 leak» của chúng không đo luật che**
+- **Hình dạng 4 (assertion âm tính xanh vì lý do khác): 10 trong 14 chuỗi gieo của bộ kiểm rò rỉ không bao giờ nằm trong giá trị được gửi, nên «0 leak» của chúng không đo luật che (r8 · tệp đã đổi)**
   Người dùng thấy gì: The leak check reports zero leaks for many seeded phone and account numbers that were never going to be sent anyway, so it proves less than it appears to. Real masking is measured elsewhere.
   Căn cứ: Không có dữ liệu nào bị lộ thật; chỉ là bài đo yếu hơn lời hứa, và các luật che đã có bài đo riêng.
   file: `tests/nap-tep-ai-ro-ri.test.ts`
@@ -55,7 +120,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Comment on the number-reading rule still calls «½» a sign that is dropped (r6 · tệp đã đổi)**
+- **Comment on the number-reading rule still calls «½» a sign that is dropped (r6)**
   Người dùng thấy gì: Người dùng không thấy gì khác: việc che số tài khoản vẫn chạy đúng. Chỉ là một dòng ghi chú cho người sửa mã về sau còn nói sai về ký tự «½».
   Căn cứ: Không ảnh hưởng người dùng, không mất hay lộ dữ liệu, và sửa một dòng ghi chú rất rẻ khi có dịp.
   file: `src/modules/imports/redact.ts`
@@ -118,7 +183,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Phone length limits in digitRunMark are bare numbers while the account limits next to them are named constants (r2 · tệp đã đổi)**
+- **Phone length limits in digitRunMark are bare numbers while the account limits next to them are named constants (r2)**
   Người dùng thấy gì: Người dùng không thấy khác biệt nào: số điện thoại vẫn được che đúng. Chỉ là mã khó sửa hơn về sau nếu ai đó đổi độ dài số.
   Căn cứ: Không ảnh hưởng người dùng hay dữ liệu, chỉ là chuyện gọn mã; sửa không cấp bách nên ghi nhận và bỏ qua.
   file: `src/modules/imports/redact.ts`
@@ -139,21 +204,21 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **src/ai redefines the five custom field kinds instead of having them passed in (r1)**
+- **src/ai redefines the five custom field kinds instead of having them passed in (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu sau này thêm kiểu trường riêng thứ sáu, máy đoán sẽ chưa biết đề xuất kiểu đó cho tới khi ai đó sửa thêm một chỗ nữa. Hiện nay người dùng không thấy khác biệt nào.
   Căn cứ: Nhẹ: chỉ xảy ra khi có kiểu trường mới, không mất hay lộ dữ liệu, và kiểu cũ vẫn chạy đúng.
   file: `src/ai/column-meaning.ts`
   severity: low
   Đề xuất: known-limits
 
-- **The product system prompt for Claude is written in Vietnamese, against the repo's language rule for AI instructions (r1)**
+- **The product system prompt for Claude is written in Vietnamese, against the repo's language rule for AI instructions (r1 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy gì khác: câu lý do vẫn hiện bằng tiếng Việt như đã hứa. Chỉ là quy ước viết hướng dẫn cho AI của kho chưa được theo.
   Căn cứ: Không ảnh hưởng người dùng, không mất dữ liệu, chỉ là quy ước nội bộ; sửa được bất cứ lúc nào mà không để lại hậu quả.
   file: `src/ai/column-meaning.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **The account-number mask also hides VND prices and date-times, so the model sees price columns as account numbers (r1 · tệp đã đổi)**
+- **The account-number mask also hides VND prices and date-times, so the model sees price columns as account numbers (r1)**
   Người dùng thấy gì: Cột giá hoặc ngày giờ viết bằng số liền mà ba tầng chưa chắc có thể bị máy đoán nhầm là số tài khoản, nên đề xuất cho những cột này sai hoặc trống. Người dùng chỉ thấy máy không đề xuất gì và vẫn tự chọn được.
   Căn cứ: Vừa: làm giảm ích lợi của máy đoán đúng ở cột giá, nhưng không lộ dữ liệu, không ghi gì khi chưa bấm, và người dùng tự ghép cột được; sửa cần đổi luật che đã ký nên nên làm thành việc riêng.
   file: `src/modules/imports/redact.ts`
@@ -188,4 +253,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-⚠ Cụm ngoài vùng phủ: 2/8 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nap-tep-ai-de-xuat/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
