@@ -36,14 +36,6 @@ async function assignedFrom(res: Response): Promise<Assigned> {
   }
 }
 
-/** Asks the server to give these units the project, at most ASSIGN_AT_ONCE of them; never throws. */
-const sendAssign = (ids: readonly string[], subdivisionKey: string): Promise<Assigned> =>
-  fetch("/api/v1/company-layer/pending-units/assign", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ids, subdivisionKey }),
-  }).then(assignedFrom, () => FAILED);
-
 /** What the turns of one press have done so far: how many ids went through for this project, and their counts. */
 interface Progress {
   project: string;
@@ -200,7 +192,11 @@ function AssignDialog({
     let at: Progress = progress.project === project ? progress : { ...NOTHING_SENT, project };
     while (at.sent < ids.length) {
       const turn = ids.slice(at.sent, at.sent + ASSIGN_AT_ONCE);
-      const r = await sendAssign(turn, project);
+      const r = await fetch("/api/v1/company-layer/pending-units/assign", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: turn, subdivisionKey: project }),
+      }).then(assignedFrom, () => FAILED);
       if (r.ok)
         at = {
           project,
