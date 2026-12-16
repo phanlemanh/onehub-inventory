@@ -1,86 +1,90 @@
-# Review findings: sua-go-xoa-du-lieu (round 11)
+# Review findings: sua-go-xoa-du-lieu (round 12)
 
 ## Trong hợp đồng
+
+Không có phát hiện nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Khối sửa chủ nhà trong hồ sơ căn không khai useRecordLeave: rời hồ sơ là mất chữ đã gõ mà không hỏi**
-  Người dùng thấy gì: Khi đang sửa tên hoặc số chủ nhà trong hồ sơ căn mà đóng hồ sơ hay chuyển sang căn khác, chữ vừa gõ mất đi mà không có câu hỏi nào. Bản đã lưu thì không ảnh hưởng.
-  Căn cứ: Chỉ mất phần đang gõ dở, dữ liệu đã lưu còn nguyên và người dùng gõ lại được trong vài giây; sửa không gấp.
+- **Form sửa chủ nhà viết lại luật kiểm liên hệ thay vì dùng contactInputProblems, nên thiếu luật «tối đa năm số» và «số trùng»**
+  Người dùng thấy gì: Khi sửa chủ nhà trong hồ sơ căn, nếu gõ số thứ sáu hoặc gõ một số hai lần thì form vẫn cho lưu, rồi báo lỗi chung chung và không chỉ ra ô nào sai.
+  Căn cứ: Không mất dữ liệu và người dùng tự sửa lại được, chỉ khó chịu vì câu báo lỗi không chỉ đúng chỗ.
   file: `src/modules/contacts/ui/owner-part.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Module contacts đọc thẳng bảng `listings` của module listings ở hai câu SQL mới**
-  Người dùng thấy gì: Người dùng không thấy gì khác: kết quả hiện đúng. Chỉ là cách code nối hai phần của sản phẩm làm việc bảo trì về sau khó hơn.
-  Căn cứ: Không có hậu quả nào với người dùng, đã có tiền lệ tương tự và các vòng trước đã chấp nhận ghi nợ; sửa tốn công hơn lợi ích.
+- **Module contacts đọc thẳng bảng `listings` của module listings, trái luật ranh giới module và quyết định 0063**
+  Người dùng thấy gì: Người dùng không thấy gì khác; chỉ là phần liên hệ đang dựa ngầm vào luật đọc căn của phần khác, dễ lệch khi phần kia đổi.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại và đã được hoãn có ghi sổ; chỉ là nợ kỹ thuật cần ghi lại.
   file: `src/modules/contacts/contacts-http.ts`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **`vnToday` chép lại luật «ngày ở Việt Nam» đã có ở `vnDay`**
-  Người dùng thấy gì: Hiện hai nơi tính «hôm nay» theo giờ Việt Nam cho cùng kết quả, người dùng không thấy khác biệt. Nếu sau này đổi một nơi mà quên nơi kia thì ngày mặc định có thể lệch.
-  Căn cứ: Không ảnh hưởng người dùng lúc này, nguy cơ lệch ngày chỉ xảy ra nếu ai đó sửa luật sau này; sửa rẻ nhưng không cần làm trong đợt này.
+- **Cách tính «ngày ở Việt Nam» bị viết thêm một bản trong contacts**
+  Người dùng thấy gì: Hiện người dùng không gặp gì; hai nơi tính ngày cho cùng kết quả, chỉ có nguy cơ lệch nhau về sau.
+  Căn cứ: Chưa gây lỗi nào cho người dùng, sửa tốn công gộp mà lợi ích nhỏ nên chấp nhận và ghi vết.
   file: `src/modules/contacts/vn-day.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Hộp «Xoá tên và số» tắt câu hỏi «Bỏ thay đổi?» dù có ô ngày người dùng sửa được**
-  Người dùng thấy gì: Trưởng nhóm đổi ngày nhận yêu cầu rồi bấm Thôi hoặc Esc thì ngày đã đổi mất mà không được hỏi lại. Lần mở sau ô ngày quay về hôm nay.
-  Căn cứ: Không mất dữ liệu đã lưu và không gửi nhầm gì; người dùng chỉ phải chọn lại ngày, nên nhẹ.
-  file: `src/modules/contacts/ui/erase-dialog.tsx`
-  severity: low
-  Đề xuất: known-limits
-
-- **Sau khi xoá một liên hệ đang dùng tìm được bằng số gõ ở ô lọc, các liên hệ đã gỡ còn lại bị chính ô lọc ấy giấu, và không tra lại số**
-  Người dùng thấy gì: Sau khi xoá một người, nếu còn liên hệ đã gỡ mang cùng số, thông báo bảo gõ số vào ô lọc để xoá nốt nhưng số đã nằm sẵn trong ô và bảng trống. Người dùng dễ tưởng không còn ai mang số đó, trong khi tên và số vẫn còn.
-  Căn cứ: Có thể để sót dữ liệu cá nhân của người yêu cầu xoá nếu người dùng tin bảng trống; tuy vậy xoá ô lọc rồi gõ lại là thấy được, và chỉ xảy ra khi còn liên hệ đã gỡ cùng số.
-  file: `src/modules/contacts/ui/contacts-grid.tsx`
+- **Sửa chủ nhà trong hồ sơ căn: chữ đã gõ bị bỏ im lặng khi rời hồ sơ, hoặc khi bấm «Sửa» ở chủ nhà khác**
+  Người dùng thấy gì: Đang sửa tên hoặc số chủ nhà mà đóng hồ sơ, nhấn Esc, chuyển căn khác hoặc bấm Sửa ở chủ nhà khác thì chữ đã gõ mất luôn, không có lời hỏi.
+  Căn cứ: Chỉ mất phần chưa lưu, gõ lại được trong vài giây, bản đã lưu không bị ảnh hưởng.
+  file: `src/modules/contacts/ui/owner-part.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Đang sửa chủ nhà trong hồ sơ căn mà đóng hồ sơ hay chuyển căn thì mất chữ đã gõ, không hỏi lại**
-  Người dùng thấy gì: Đóng hồ sơ hay chuyển căn khi đang sửa chủ nhà làm mất chữ vừa gõ mà không báo. Dữ liệu đã lưu không đổi.
-  Căn cứ: Chỉ mất phần gõ dở, dễ gõ lại, không lộ hay mất dữ liệu đã lưu.
-  file: `src/modules/contacts/ui/owner-part.tsx`
+- **Dòng liên hệ đã gỡ (muted) vẫn mở ô sửa tên, nhưng ô ấy trống rỗng**
+  Người dùng thấy gì: Trưởng nhóm chọn ô tên của một dòng đã gỡ rồi bấm Enter hoặc gõ chữ thì hiện một khung trống không có ô nhập, và chữ vừa gõ biến mất.
+  Căn cứ: Chỉ gây khó hiểu cho Trưởng nhóm, không mất dữ liệu thật, đóng khung đi là xong và việc xoá dòng ấy vẫn làm được.
+  file: `src/modules/contacts/ui/contacts-grid.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assert âm tính một mình, ở đây rỗng hẳn): ca «erased with the typed number: it is in the body alone» quét kho trình duyệt nhưng không assert nào chạy**
-  Người dùng thấy gì: Một bài kiểm tra tự động nói số vừa gõ không bị lưu trong kho trình duyệt nhưng thực ra không kiểm gì. Nếu sau này số bị lưu nhầm, bài kiểm tra vẫn báo xanh.
-  Căn cứ: Sản phẩm hiện không có lỗi nhìn thấy, chỉ là một lưới an toàn bị thủng; vá được sau mà không ảnh hưởng người dùng.
-  file: `src/modules/contacts/ui/contacts-door.test.ts`
+- **Hình dạng 5 (tuyên quét LỚP nhưng thiếu phần tử): bảng «every way through one request» không có câu trả lời bị mất; thêm hàng ấy thì 6 ô đỏ**
+  Người dùng thấy gì: Nếu việc xoá đã xong ở máy chủ nhưng câu trả lời bị mất giữa đường, màn có thể để người còn lại trên lưới mà không có câu nhắc nên làm gì tiếp.
+  Căn cứ: Chỉ xảy ra khi mạng hoặc máy chủ trục trặc đúng lúc, người dùng tải lại trang là thấy đúng trạng thái và không lộ dữ liệu.
+  file: `src/modules/contacts/ui/erase-paths.test.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là THỨ TỰ): ca «what an erase left stays when another number is typed, and comes first» không đo thứ tự**
+  Người dùng thấy gì: Người dùng không gặp lỗi; chỉ là nếu sau này thứ tự các dòng còn lại bị đảo thì bộ thử không báo.
+  Căn cứ: Không có hậu quả cho người dùng và thứ tự nào cũng dùng được, nên chấp nhận.
+  file: `src/modules/contacts/ui/erase-item.test.tsx`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Hình dạng 5 (tuyên cả lớp, chỉ có một điểm): ca «a muted row stands above the list, past every filter and sort» không đặt kiểu sắp xếp nào**
+  Người dùng thấy gì: Chưa thấy lỗi thật; nhưng nếu dòng mờ bị chôn khi người dùng sắp xếp thì câu nhắc «các dòng ấy ở đầu danh sách» sẽ sai mà không ai biết.
+  Căn cứ: Chưa có lỗi xảy ra, chỉ là thiếu lưới bảo vệ cho một lời hứa nhỏ trên màn.
+  file: `tests/data-region-muted.test.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (không ghim thông điệp): pha-thu.mjs tính «đỏ đúng» khi bài bị ghim hỏng vì bất kỳ lý do gì**
-  Người dùng thấy gì: Công cụ thử phá có thể báo bài kiểm tra «đỏ đúng» dù nó hỏng vì lý do khác. Người dùng sản phẩm không bị ảnh hưởng.
-  Căn cứ: Chỉ làm giảm độ tin cậy của phép đo nội bộ, không động đến dữ liệu hay màn người dùng; nên ghi lại và vá khi tiện.
-  file: `_acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 5 (tuyên chặn cả lớp «ca bị đổi tên» nhưng chỉ đếm theo tệp): dem-ca.mjs không thấy một vế của bộ lọc `-t "a|b|c"` rỗng**
-  Người dùng thấy gì: Công cụ đếm bài kiểm tra có thể bỏ sót khi một bài bị đổi tên nhưng các bài cùng nhóm vẫn đạt. Sản phẩm không bị ảnh hưởng.
-  Căn cứ: Hiện đếm tay chưa thấy bài nào mất, người dùng không gặp gì; chỉ là rủi ro đo sót về sau.
-  file: `_acceptance/sua-go-xoa-du-lieu/rang/dem-ca.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **Hình dạng 5 (tuyên quét lớp nhưng thiếu phần tử): ca «none of them personal data» kiểm 4 trên 5 trường, bỏ `Listing.removedBy`**
-  Người dùng thấy gì: Một bài kiểm tra mô hình dữ liệu bỏ sót một trường, nên nếu ai đánh dấu nhầm trường đó là dữ liệu cá nhân thì bài vẫn xanh. Hiện khai báo đang đúng.
-  Căn cứ: Không có hậu quả với người dùng và khai báo đang đúng; thêm một dòng vào bài thử là đủ, không cần mở việc riêng.
+- **Hình dạng 5 (tuyên quét lớp, thiếu một phần tử): ca «the erase trace and the removal mark …, none of them personal data» kiểm `pii` ở 4 trên 5 trường**
+  Người dùng thấy gì: Người dùng không gặp gì; chỉ là nếu trường ghi người xoá căn bị khai nhầm là dữ liệu cá nhân thì bộ thử không phát hiện.
+  Căn cứ: Rủi ro rất nhỏ, sửa không đáng và đã được chấp nhận ở vòng trước.
   file: `tests/sua-go-xoa-du-lieu-mo-hinh.test.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Hình dạng 1 (đo chỉ dẫn thay vì đầu ra): ca «the source of both pages … holds the edit word» đọc mã nguồn và đòi khoá `edit` ở trang Hôm nay, nơi không thành phần nào đọc khoá ấy**
-  Người dùng thấy gì: Một bài kiểm tra kiểm một dòng khai báo ở trang Hôm nay mà trang đó không dùng. Người dùng không thấy ảnh hưởng.
-  Căn cứ: Chỉ là bài thử thừa, màn thật đã có bài đo riêng; không gây hại nên không đáng sửa.
-  file: `src/modules/contacts/ui/owner-part.test.tsx`
+- **Hình dạng 4 (không ghim thông điệp): pha-thu.mjs tính «đỏ đúng» khi ca bị ghim hỏng vì bất kỳ lý do gì**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng; chỉ là phép thử phá có thể báo đúng dù ca hỏng vì lý do khác, nên độ tin cậy của bằng chứng giảm.
+  Căn cứ: Chỉ làm bằng chứng nghiệm thu kém chặt, không đụng tới sản phẩm, đã ghi nhận từ vòng 11.
+  file: `_acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 2/11 lỗi rơi vào file không bộ đo nào phủ (_acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs, _acceptance/sua-go-xoa-du-lieu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+- **Hình dạng 5 (tuyên chặn ca bị đổi tên, chỉ đếm theo tệp): dem-ca.mjs không thấy một vế rỗng của bộ lọc `-t "a|b|c"`**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng; chỉ là nếu một ca thử bị đổi tên thì bước nghiệm thu vẫn xanh mà không ai hay.
+  Căn cứ: Chưa mất phép đo nào và không đụng sản phẩm, chỉ cần ghi lại để lần sau chú ý.
+  file: `_acceptance/sua-go-xoa-du-lieu/rang/dem-ca.mjs`
+  severity: low
+  Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
+
+⚠ Cụm ngoài vùng phủ: 3/11 lỗi rơi vào file không bộ đo nào phủ (tests/data-region-muted.test.tsx, _acceptance/sua-go-xoa-du-lieu/rang/pha-thu.mjs, _acceptance/sua-go-xoa-du-lieu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
