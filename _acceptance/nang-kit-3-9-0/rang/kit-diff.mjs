@@ -6,12 +6,12 @@
 // refs/tags/$KIT_TAG and runs pre-merge-check.sh of that checkout, so the copied files always travel together and the file
 // CI runs is the tag's own. Each kit executor of _acceptance/config.yaml runs a file under the core's scripts/ or lib/
 // that exists at v3.9.0.
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cacheUsable, cli, fetchTag, git, repoRoot, short } from "./kit.mjs";
+import { cacheUsable, cli, fetchTag, git, repoRoot, sharedCache, short } from "./kit.mjs";
 import {
   CI_LAYER_RECOPY,
   COPY_LIST,
@@ -29,20 +29,15 @@ const KITS = [OLD_KIT, SKIPPED_KIT, NEW_KIT];
 // The two tags in one shallow repo in os.tmpdir(), so their trees can be compared.
 export function kitPair() {
   const dir = join(tmpdir(), `nk390-pair-${KITS.map((k) => k.tag).join("-")}`);
-  const ok = () => {
-    try {
-      return KITS.every((k) => cacheUsable(dir, k));
-    } catch {
-      return false;
-    }
-  };
-  if (ok()) return dir;
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  git(dir, "init", "-q");
-  for (const k of KITS) fetchTag(dir, k);
-  if (!ok()) throw new Error(`kit-diff: tags of ${NEW_KIT.repo} are not ${KITS.map((k) => short(k.sha)).join(", ")}`);
-  return dir;
+  return sharedCache(
+    dir,
+    (d) => KITS.every((k) => cacheUsable(d, k)),
+    (d) => {
+      git(d, "init", "-q");
+      for (const k of KITS) fetchTag(d, k);
+      if (!KITS.every((k) => cacheUsable(d, k))) throw new Error(`kit-diff: tags of ${NEW_KIT.repo} are not ${KITS.map((k) => short(k.sha)).join(", ")}`);
+    },
+  );
 }
 
 export function changedFiles(dir, from = OLD_KIT, to = NEW_KIT, path = "plugins/") {

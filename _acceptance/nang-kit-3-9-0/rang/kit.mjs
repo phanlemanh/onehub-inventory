@@ -1,6 +1,6 @@
 // Shared helpers: fetch a kit by tag outside the repo, temp worktrees, running the gate.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,22 +48,68 @@ export function cacheHasRealTag(dir, kit, remote = remoteTagObject(kit)) {
 
 export const cacheUsable = (dir, kit) => cacheHasRealTag(dir, kit);
 
-// The kit at its tag, in os.tmpdir(); reused only when the cache holds the real tag at the pinned commit.
-export function fetchKit(kit) {
-  const dir = join(tmpdir(), `nk390-kit-${kit.tag}`);
-  if (cacheUsable(dir, kit) && git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
+// A cache directory in os.tmpdir() that measures running at the same time share: the S4 round runs every command in
+// parallel, and two shallow fetches into one directory corrupt it (round 1, 16/12: E5 and E10 both died with «remote did
+// not send all necessary objects»). The cache is never built in place: `build` fills a private directory, which takes the
+// cache's name in one rename. A process that loses the race uses the winner's copy; a stale copy is moved aside first.
+export function sharedCache(dir, usable, build) {
+  const ok = (d) => {
+    try {
+      return usable(d);
+    } catch {
+      return false;
+    }
+  };
+  if (ok(dir)) return dir;
+  const tmp = mkdtempSync(`${dir}.tmp-`);
+  try {
+    build(tmp);
+  } catch (e) {
+    rmSync(tmp, { recursive: true, force: true });
+    throw e;
+  }
+  for (let i = 0; i < 2; i++) {
+    try {
+      renameSync(tmp, dir);
+      return dir;
+    } catch {
+      // the name is taken: by a winner of the race, or by a stale copy
+    }
+    if (ok(dir)) {
+      rmSync(tmp, { recursive: true, force: true });
+      return dir;
+    }
+    const aside = `${dir}.stale-${process.pid}-${Date.now()}`;
+    try {
+      renameSync(dir, aside);
+      rmSync(aside, { recursive: true, force: true });
+    } catch {
+      // another process moved it first
+    }
+  }
+  return tmp;
+}
+
+// A checkout of `kit` at its tag in a fresh directory `dir`; `what` names the measure in the error.
+export function checkoutTag(dir, kit, what = "kit") {
   try {
     git(dir, "init", "-q");
     fetchTag(dir, kit);
     git(dir, "checkout", "-q", `${kit.tag}^{commit}`);
   } catch {
-    throw new Error(`kit: cannot fetch ${kit.url} ${kit.tag}`);
+    throw new Error(`${what}: cannot fetch ${kit.url} ${kit.tag}`);
   }
   const head = git(dir, "rev-parse", "HEAD");
-  if (head !== kit.sha) throw new Error(`kit: ${kit.url} ${kit.tag} is ${short(head)}, want ${short(kit.sha)}`);
-  return dir;
+  if (head !== kit.sha) throw new Error(`${what}: ${kit.url} ${kit.tag} is ${short(head)}, want ${short(kit.sha)}`);
+}
+
+// The kit at its tag, in os.tmpdir(); reused only when the cache holds the real tag at the pinned commit.
+export function fetchKit(kit) {
+  return sharedCache(
+    join(tmpdir(), `nk390-kit-${kit.tag}`),
+    (d) => cacheUsable(d, kit) && git(d, "rev-parse", "HEAD") === kit.sha,
+    (d) => checkoutTag(d, kit, "kit"),
+  );
 }
 
 export function coreRoot(kit, dir) {

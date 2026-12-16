@@ -5,12 +5,12 @@
 // ~/Library/Application Support/Claude/claude-code/<version>/…, newest version first, and puts its folder first on the
 // child's PATH.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { cacheUsable, cli, fetchTag, git, short } from "./kit.mjs";
+import { cacheUsable, checkoutTag, cli, git, sharedCache } from "./kit.mjs";
 import { KIEM_BAN_CAI, NEW_KIT } from "./matrix.mjs";
 
 const APP_CLI_ROOT = () => join(homedir(), "Library", "Application Support", "Claude", "claude-code");
@@ -82,24 +82,11 @@ export function childEnv(env = process.env) {
 
 // The kit at its tag with the tag ref itself (kiem-ban-cai resolves --ref through git), in os.tmpdir().
 export function fetchKitWithTag(kit) {
-  const dir = join(tmpdir(), `nk390-kitref-${kit.tag}`);
-  try {
-    if (cacheUsable(dir, kit) && git(dir, "rev-parse", "HEAD") === kit.sha) return dir;
-  } catch {
-    // not fetched yet
-  }
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  try {
-    git(dir, "init", "-q");
-    fetchTag(dir, kit);
-    git(dir, "checkout", "-q", `${kit.tag}^{commit}`);
-  } catch {
-    throw new Error(`kiem-ban-cai: cannot fetch ${kit.url} ${kit.tag}`);
-  }
-  const head = git(dir, "rev-parse", "HEAD");
-  if (head !== kit.sha) throw new Error(`kiem-ban-cai: ${kit.url} ${kit.tag} is ${short(head)}, want ${short(kit.sha)}`);
-  return dir;
+  return sharedCache(
+    join(tmpdir(), `nk390-kitref-${kit.tag}`),
+    (d) => cacheUsable(d, kit) && git(d, "rev-parse", "HEAD") === kit.sha,
+    (d) => checkoutTag(d, kit, "kiem-ban-cai"),
+  );
 }
 
 export function run(kitDir, extra = []) {
