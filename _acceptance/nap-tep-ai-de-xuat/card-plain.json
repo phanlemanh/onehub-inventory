@@ -31,7 +31,7 @@
   },
   {
    "id": "AC-9",
-   "p": "Sẽ đo với AI thật trên 54 tệp giả, 20 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
+   "p": "Sẽ đo với AI thật trên 54 tệp giả, 22 tệp có cột dự án; ngưỡng giữ nguyên như anh đã chọn, và phải đúng hơn khi không có AI. Cách đếm đổi: AI đồng ý đúng với máy nay được tính là đọc đúng; cách cũ chỉ cho 15 trên 28 cột khi AI đúng hết, tức dưới ngưỡng 80%. Anh đã chạy đo thử hai lần ngày 16/12. Lần một, 34 tệp, trượt: đọc đúng 76%, đoán sai 11%, 0,41 câu mỗi tệp, vì AI nhầm «Dự án» thành toà nhà. Lần hai, sau khi nói rõ nghĩa từng trường, 44 tệp khác, đạt: đọc đúng 85%, đoán sai 3%, 0,73 câu mỗi tệp. Riêng nhóm tiếng Anh hay lẫn chưa tới ngưỡng: 78% và 1,08 câu mỗi tệp. Lượt đo của vòng chấm do anh chạy bằng khoá của anh trước khi ký Cổng Bằng chứng: khoảng 1,1 USD và 5 phút. Không chuỗi dữ liệu người nào đã gieo được lọt ra."
   }
  ],
  "wont_do": [
