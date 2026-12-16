@@ -24,6 +24,7 @@ import {
   type LeadSource,
 } from "./contacts";
 import { EraseBody, eraseContact, vnToday } from "./erase";
+import { mergedInto, uncheckedOf } from "./erase-chain";
 import { createLookupLimit } from "./lookup-limit";
 import type { OwnersDeps } from "./owners-http";
 import { readPhone } from "./phone";
@@ -276,6 +277,7 @@ async function removedFor(
 interface Held {
   version: number;
   phone_count: number | null;
+  phone_tail: string | null;
   removed: boolean;
   merged: boolean;
   updated_by: string | null;
@@ -287,7 +289,7 @@ async function heldRow(client: DbClient, id: string): Promise<Held | undefined> 
   return (
     await rowsOf<Held>(
       client,
-      `select c.version, c.phone_count, c.removed_at is not null as removed,
+      `select c.version, c.phone_count, c.phone_tail, c.removed_at is not null as removed,
               c.merged_into is not null as merged, c.updated_by, c.created_by
          from contacts c where c.id = $1 and c.full_name is not null`,
       [id],
@@ -729,6 +731,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
               )
             )[0]?.phones ?? [];
           const numbers = [...new Set(typed?.ok ? [...own, typed.digits] : own)];
+          const merged = await mergedInto(client, id);
           const done = await eraseContact(client, { id, version, requestedOn });
           if (done.ok) {
             const { left, more } = await sameNumberLeft(
@@ -737,7 +740,9 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
               numbers,
               requestedOn,
             );
-            const unchecked = Math.max((held?.phone_count ?? 0) - numbers.length, 0);
+            const tails = new Set([...numbers.map((n) => n.slice(-3)), held?.phone_tail ?? ""]);
+            const unchecked =
+              Math.max((held?.phone_count ?? 0) - numbers.length, 0) + uncheckedOf(merged, tails);
             return { done, left, more, unchecked };
           }
           if (done.code !== "conflict") return { done };

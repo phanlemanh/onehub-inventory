@@ -117,13 +117,14 @@ export function httpOwnerDoor(
             fullName: String(body.fullName ?? input.fullName),
             version: Number(body.version),
           };
-        if (res.status === 409 && body.error === "conflict")
-          return {
-            kind: "refused",
-            why: "conflict",
-            by: typeof body.by === "string" ? body.by : "",
-            version: Number((body.latest as { version?: unknown } | undefined)?.version),
-          };
+        if (res.status === 409 && body.error === "conflict") {
+          // Two saves at the same moment: the database refuses the later one, and its 409 names no one and no version.
+          // Sent again, the same save meets the other one written, with both (S4-r9 t1).
+          const version = (body.latest as { version?: unknown } | undefined)?.version;
+          if (typeof version !== "number") return { kind: "refused", why: "fault" };
+          const by = typeof body.by === "string" ? body.by : "";
+          return { kind: "refused", why: "conflict", by, version };
+        }
         if (res.status === 409 && body.error === "number-taken")
           return { kind: "refused", why: "number-taken" };
         return { kind: "refused", why: refusalOf(res.status, body) };

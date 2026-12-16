@@ -90,6 +90,7 @@ import { EraseDialog } from "./erase-dialog";
 import {
   firstStep,
   leftAt,
+  heardAlready,
   nextStep,
   removedAt,
   unfinishedAfter,
@@ -1440,8 +1441,9 @@ export function ContactsGrid({
           row={erasing.row}
           // The same, from the dialog itself: the line also says what its request leaves, which only this step knows.
           door={hearingErased(lent, () => {
-            const next = nextStep(erasing);
-            const unfinished = next ? null : unfinishedAfter(erasing);
+            const heard = heardAlready(erasing);
+            const next = nextStep(heard);
+            const unfinished = next ? null : unfinishedAfter(heard);
             setErasing(next);
             setRemovedMatch(next ? removedAt(next) : null);
             refresh();

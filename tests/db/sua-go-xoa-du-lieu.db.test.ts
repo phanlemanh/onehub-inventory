@@ -28,6 +28,7 @@ import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { createEventsHandlers } from "@/modules/listings/events-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
+import { postgresPhotoStore } from "@/modules/listings/photo-store";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { checkSendable } from "@/modules/listings/send-check";
 import { readToday } from "@/modules/listings/today-read";
@@ -710,6 +711,7 @@ async function listingDigest(company: string): Promise<string> {
 }
 
 describe("căn đã xoá", () => {
+  const [PHOTO1, PHOTO2] = [crypto.randomUUID(), crypto.randomUUID()];
   let C: string;
   let X1: string;
   let X2: string;
@@ -730,13 +732,24 @@ describe("căn đã xoá", () => {
        values ($1, $2, $3, 'Seller', $4)`,
       [C, R, X2, w.id.LA],
     );
-    // X2 has a photo and a history line: what the removal keeps (Hỏi-9) and what no reader may show again.
-    await w.db.owner.query(
-      `insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height, thumb_width,
-                                   thumb_height, full_bytes, thumb_bytes, added_by)
-       values ($1, $2, $3, 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3, $4)`,
-      [crypto.randomUUID(), C, X2, w.id.LA],
-    );
+    // X2 has a photo and a history line: what the removal keeps (Hỏi-9) and what no reader may show again. X1 has the
+    // same photo, the control of the door that gives a photo by its own id.
+    for (const [photo, listingId] of [
+      [PHOTO1, X1],
+      [PHOTO2, X2],
+    ] as const) {
+      await w.db.owner.query(
+        `insert into listing_photos (id, company_id, listing_id, permission, is_cover, mime_type, width, height,
+                                     thumb_width, thumb_height, full_bytes, thumb_bytes, added_by)
+         values ($1, $2, $3, 'Public', true, 'image/webp', 2560, 1920, 480, 360, 3, 3, $4)`,
+        [photo, C, listingId, w.id.LA],
+      );
+      await w.db.owner.query(
+        `insert into photo_bytes (company_id, photo_id, variant, bytes)
+         values ($1, $2, 'full', '\\x010203'), ($1, $2, 'thumb', '\\x010203')`,
+        [C, photo],
+      );
+    }
     await w.db.owner.query(
       `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles)
        values ($1, $2, 'Created', $3, '{ListAgent}')`,
@@ -828,7 +841,7 @@ describe("căn đã xoá", () => {
       );
     const READERS: [string, () => Promise<void>][] = [
       [
-        "Bảng hàng",
+        "Bảng hàng và hồ sơ căn (một lối đọc)",
         async () => {
           const ids = (await asLA((c) => readInventory(c, w.id.LA))).current.map((l) => l.id);
           expect(ids).toContain(X1);
@@ -867,11 +880,20 @@ describe("căn đã xoá", () => {
         },
       ],
       [
-        "hồ sơ",
+        // S4-r9 t8: the door by the photo's own id, which a page opened before the removal still holds. The record
+        // itself reads what Bảng hàng reads, so it is no reader of its own.
+        "ảnh theo mã ảnh",
         async () => {
-          const all = JSON.stringify(await asLA((c) => readInventory(c, w.id.LA)));
-          expect(all).toContain(X1);
-          expect(all).not.toContain(X2);
+          const photos = createPhotoHandlers({ door, withCompany, store: postgresPhotoStore });
+          const at = (id: string) => get(`/api/v1/listing-photos/${id}`);
+          const move = (id: string) =>
+            new Request(at(id), { method: "PATCH", body: JSON.stringify({ action: "cover" }) });
+          for (const size of ["full", "thumb"]) {
+            expect((await photos.bytes(at(PHOTO1), PHOTO1, size)).status, size).toBe(200);
+            expect((await photos.bytes(at(PHOTO2), PHOTO2, size)).status, size).toBe(404);
+          }
+          expect((await photos.change(move(PHOTO1), PHOTO1)).status).toBe(200);
+          expect((await photos.change(move(PHOTO2), PHOTO2)).status).toBe(404);
         },
       ],
       [
@@ -1113,6 +1135,24 @@ describe("căn đã xoá", () => {
 
   it("một căn đã xoá không xoá lại, không sửa được", async () => {
     expect(await removeListing("TL", C, X2, 2)).toMatchObject({ code: "not-found" });
+    // S4-r9 t9: the save of someone who had the record open, with the version they saw and with the one it has now.
+    const save = (id: string, v: number) =>
+      createListingsHandlers({
+        door: doorAs("TL", C),
+        withCompany,
+        now: () => new Date(),
+      }).change(
+        new Request(`http://x/api/v1/listings/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            version: v,
+            change: { field: "listPrice", listPrice: 3100000000 },
+          }),
+        }),
+        id,
+      );
+    const now = await listingVersion(X2);
+    for (const v of [now - 1, now]) expect((await save(X2, v)).status, `version ${v}`).toBe(404);
     const r = await as(
       "TL",
       C,
@@ -1701,6 +1741,47 @@ describe("xoá tên và số", () => {
     const r4 = await contact(C, "[Tên] Chủ 02", ["0900000013"], { removed: true });
     expect((await eraseOk(C, r4)).unchecked, "không biết số nào").toBe(1);
     expect(Object.values(await sightings(C))).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  // S4-r9 t7 (0056 L2): the merge copies every number of the merged contact to the one kept, so they are looked up with it
+  // — until the one kept is edited and drops one. The merged row still keeps it, and no one may read it there.
+  it("còn liên hệ cùng số: số chỉ còn ở liên hệ đã gộp thì máy chủ nói chưa tra; chưa sửa sau khi gộp thì tra đủ, không nhắc thừa", async () => {
+    const C = await freshCompany();
+    const h = contactsAs("TL", C);
+    const send = async (what: "merge" | "update", id: string, body: Record<string, unknown>) => {
+      const req = new Request(`http://x/api/v1/contacts/${id}`, {
+        method: what === "merge" ? "POST" : "PATCH",
+        body: JSON.stringify({ version: await version(id), ...body }),
+      });
+      const res = await h[what](req, id);
+      expect(res.status, await res.clone().text()).toBe(200);
+    };
+    /** An old removed contact with 011, then A (012) into which one with 011 is merged. */
+    const merged = async () => {
+      const old = await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
+      const from = await contact(C, "[Tên] Chủ 01", ["0900000011"]);
+      const A = await contact(C, "[Tên] Chủ 01", ["0900000012"]);
+      await send("merge", A, { from });
+      return { old, A };
+    };
+    const whole = await merged();
+    const all = await eraseOk(C, whole.A);
+    expect(idsOf(all), "đối chứng: số của dòng đã gộp đi cùng").toEqual([whole.old]);
+    expect(all.unchecked ?? 0).toBe(0);
+    await eraseOk(C, whole.old);
+
+    const noted = await merged();
+    await send("update", noted.A, { notes: "[ghi chú]", phones: ["0900000012"] });
+    const dropped = await eraseOk(C, noted.A);
+    expect(idsOf(dropped), "số 011 không còn ở A nên không tra được").toEqual([]);
+    expect(dropped.unchecked, "0900 000 011 còn ở dòng đã gộp").toBe(1);
+    await eraseOk(C, noted.old);
+
+    const same = await merged();
+    await send("update", same.A, { notes: "[ghi chú]" });
+    const kept = await eraseOk(C, same.A);
+    expect(idsOf(kept)).toEqual([same.old]);
+    expect(kept.unchecked ?? 0, "sửa ghi chú không bỏ số nào").toBe(0);
   });
 
   it("còn liên hệ cùng số: số sai khuôn trả 400 và không xoá gì; liên hệ của sàn khác không bao giờ được trả", async () => {

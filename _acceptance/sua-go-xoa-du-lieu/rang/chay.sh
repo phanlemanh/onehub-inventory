@@ -32,14 +32,14 @@ case "${1:-}" in
       && $VDB tests/db/$T.db.test.ts -t "xoá tên và số|đã gỡ" \
       && $PW tests/e2e/$T.spec.ts --grep "xoá tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "xoá tên và số|đã gỡ" ;;
   E2) $VDB tests/db/$T.db.test.ts -t "lịch sử vẫn đúng" && $PWDB tests/e2e-db/$T.spec.ts --grep "lịch sử vẫn đúng" ;;
-  E3) $V src/modules/contacts/erase.test.ts src/modules/contacts/contacts-http.test.ts -t "chuỗi gộp|đã xoá" \
+  E3) $V src/modules/contacts/erase.test.ts src/modules/contacts/erase-chain.test.ts src/modules/contacts/contacts-http.test.ts -t "chuỗi gộp|đã xoá" \
       && $VDB tests/db/$T.db.test.ts -t "chuỗi gộp|khoá sau khi xoá" ;;
   E4) $VDB tests/db/$T.db.test.ts -t "ai xoá được tên và số" && $PWDB tests/e2e-db/$T.spec.ts --grep "ai xoá được tên và số" \
       && $V tests/$T-mo-hinh.test.ts -t "eraseContactPersonalData" ;;
   E5) $V src/modules/contacts/erase.test.ts -t "dấu vết" && $VDB tests/db/$T.db.test.ts -t "dấu vết" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "dấu vết" ;;
   E6) $V src/modules/contacts/contacts-http.test.ts -t "sửa" \
-      && $V src/modules/contacts/ui/owner-part.test.tsx -t "a revealed number is not kept|after a conflict" \
+      && $V src/modules/contacts/ui/owner-part.test.tsx -t "a revealed number is not kept|after a conflict|a conflict that could not be read" \
       && $V src/modules/contacts/ui/owner-door.test.ts -t "could not be read" && $PW tests/e2e/$T.spec.ts --grep "sửa chủ nhà" \
       && $PWDB tests/e2e-db/$T.spec.ts --grep "sửa chủ nhà" ;;
   E7) $V src/modules/listings/remove.test.ts -t "xoá căn" \

@@ -73,6 +73,16 @@ export function restOf(
   };
 }
 
+/**
+ * `step` when its erase was answered «erased already»: a colleague's, or one's own whose answer was lost. What that erase
+ * left was told in an answer this screen never read, so its numbers count as not looked up (S4-r9 t5) — but for the one
+ * that led here, looked up with the contact before it.
+ */
+export function heardAlready(step: EraseStep): EraseStep {
+  const unread = Math.max(step.row.phoneCount, 1) - (step.follows ? 1 : 0);
+  return { ...step, unchecked: step.unchecked + unread };
+}
+
 /** After `step.row` left: the next contact to open, or null when none waits. */
 export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   const known = new Set([step.row.id, ...step.waiting.map((r) => r.id)]);

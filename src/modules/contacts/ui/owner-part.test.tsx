@@ -19,7 +19,7 @@ import { showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
-import { OwnerDoorProvider, type OwnerDoor } from "./owner-door";
+import { httpOwnerDoor, OwnerDoorProvider, type OwnerDoor } from "./owner-door";
 import { useOwnerPart } from "./owner-part";
 
 const notified = vi.hoisted(() => [] as { message: string; undo?: () => void }[]);
@@ -364,6 +364,44 @@ describe("owner part · sửa chủ nhà (row 18b)", () => {
     await save();
     expect(sent).toEqual([3, 3, 5]);
     expect(notified.map((n) => n.message)).toEqual([CONTACTS_COPY.saved("[Tên] Chủ 01 Mới")]);
+  });
+
+  // S4-r9 t1: two saves at the same moment, over the real door. The first answer holds no version; by the next press
+  // the colleague's save is there to be read, so the conflict is whole.
+  it("a conflict that could not be read keeps the box, the typed name and the version; the next «Lưu» meets the whole conflict", async () => {
+    const answers = [
+      { error: "conflict" },
+      { error: "conflict", by: "[Tên] Đồng nghiệp 02", latest: { version: 4 } },
+    ];
+    const sent: unknown[] = [];
+    const real = httpOwnerDoor({
+      online: () => true,
+      fetch: (async (_url: string, init?: RequestInit) => {
+        sent.push((JSON.parse(String(init?.body)) as { version: unknown }).version);
+        return new Response(JSON.stringify(answers[sent.length - 1]), { status: 409 });
+      }) as unknown as typeof fetch,
+    });
+    const door = fakeDoor({ owners: [OWNER], mine: true });
+    door.edit = vi.fn(real.edit!);
+    show(["TeamLead"], door);
+    await chooseEdit(OWNER.fullName);
+    fireEvent.change(await screen.findByLabelText(WORDS.name), {
+      target: { value: "[Tên] Chủ 01 Mới" },
+    });
+    const save = async () => {
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: C.save }));
+      });
+    };
+    await save();
+    await screen.findByText(C.refused("fault", WORDS.unit));
+    expect(screen.queryByRole("button", { name: CONTACTS_COPY.conflict.keepMine })).toBeNull();
+    expect((screen.getByLabelText(WORDS.name) as HTMLInputElement).value).toBe("[Tên] Chủ 01 Mới");
+    await save();
+    expect(sent).toEqual([3, 3]);
+    await screen.findByText(CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp 02"));
+    expect((screen.getByLabelText(WORDS.name) as HTMLInputElement).value).toBe("[Tên] Chủ 01 Mới");
+    expect(notified).toEqual([]);
   });
 
   // S4-r6 t1, t5: the numbers a person revealed are the old ones once the contact was saved, by them or by a colleague.

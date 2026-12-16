@@ -79,6 +79,18 @@ describe("httpOwnerDoor · edit the owner's contact (row 18b)", () => {
     ).toEqual({ kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02", version: 5 });
   });
 
+  // S4-r9 t1: two saves at the same moment. The later one is refused by the database, whose 409 names nobody and holds
+  // no version: read as a conflict it would put «not a number» in the box, which no later save could send.
+  it.each([{ error: "conflict" }, { error: "conflict", by: "[Tên] Đồng nghiệp 02", latest: {} }])(
+    "a conflict without a version (%o) is a fault that could not be read: no version is made up",
+    async (body) => {
+      const door = httpOwnerDoor({ fetch: answer(409, body), online: () => true });
+      expect(
+        await door.edit("c-1", 3, { fullName: "[Tên] Chủ 01", phones: ["0900 000 012"] }),
+      ).toEqual({ kind: "refused", why: "fault" });
+    },
+  );
+
   it.each([
     [
       409,

@@ -310,7 +310,12 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
       fireEvent.click(screen.getAllByRole("menuitem").at(-1)!);
     });
     fireEvent.click(await screen.findByRole("button", { name: WORDS.erase }));
-    await waitFor(() => expect(said()).toEqual([CONTACTS_COPY.erase.already(WORDS.erase!)]));
+    // S4-r9 t5: and what that erase left was told to someone else, so the line never sounds done.
+    await waitFor(() =>
+      expect(said()).toEqual([
+        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: first.phoneCount })}`,
+      ]),
+    );
     expect(document.body.textContent).not.toContain(removed.fullName);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -507,8 +512,11 @@ describe("đã xoá ở nơi khác: every command on a person someone else erase
     expect(document.body.textContent).not.toContain("011");
     expect(document.body.innerHTML).not.toMatch(/0900 ?000 ?011/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    // One line says what happened, without the name; the other contact stays.
-    expect(said()).toEqual([CONTACTS_COPY.erase.already(WORDS.erase!)]);
+    // One line says what happened, without the name; the other contact stays. Heard by an erase, it may be one's own
+    // whose answer was lost, so the line also says that the number was not looked up (S4-r9 t5).
+    const already = CONTACTS_COPY.erase.already(WORDS.erase!);
+    const unread = CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 1 });
+    expect(said()).toEqual([name === "erase" ? `${already} ${unread}` : already]);
     expect(document.body.textContent).toContain(KEPT);
     expect(sent.filter((w) => at.test(w))).toHaveLength(1);
   });
@@ -694,6 +702,52 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await waitFor(() => expect(said()).toHaveLength(2));
     expect(said()[1]).toContain(CONTACTS_COPY.erase.already(WORDS.erase!));
     expect(said()[1]).toContain("Vẫn còn liên hệ đã gỡ mang cùng số.");
+    expect(said()).not.toContain(DONE);
+  });
+
+  // S4-r9 t5 (0056 L2): the erase went through and its answer, which named the others, was lost on the way. Pressed again
+  // the server only knows that it was done before.
+  it("an erase whose answer was lost, pressed again: the line says its numbers were not looked up", async () => {
+    let asked = 0;
+    const sent = world([item("a", { phoneCount: 2 })], [item("old-1")], {
+      a: () => {
+        asked += 1;
+        if (asked === 1) throw new TypeError("the connection closed");
+        return [409, { error: "erased" }];
+      },
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await waitFor(async () =>
+      expect((await boxOf("[Tên] a")).textContent).toContain(CONTACTS_COPY.erase.failed),
+    );
+    expect(said()).toEqual([]);
+    await pressIn("[Tên] a", "Thử lại");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+      ]),
+    );
+    expect(erases(sent)).toHaveLength(2);
+  });
+
+  it("a lost answer half way: the ones still waiting are opened, and at the end the unread numbers are said", async () => {
+    const [b, c] = [item("old-1", { phoneCount: 3 }), item("old-2")];
+    world([item("a")], [b, c], {
+      a: () => [200, { version: 2, left: [b, c] }],
+      "old-1": () => [409, { error: "erased" }],
+      "old-2": () => [200, { version: 2, unchecked: 1 }],
+    });
+    await choose("[Tên] a");
+    await pressIn("[Tên] a", WORDS.erase!);
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    // Of its three numbers one led here and was looked up with «a»; the other two nobody read.
+    await waitFor(() =>
+      expect(said().at(-1)).toBe(
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+      ),
+    );
     expect(said()).not.toContain(DONE);
   });
 

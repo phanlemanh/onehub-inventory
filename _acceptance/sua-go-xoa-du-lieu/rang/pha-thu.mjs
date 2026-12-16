@@ -25,10 +25,10 @@ const RUNS = ".acceptance-runs/sua-go-xoa-du-lieu";
 
 /** Seven pairs of plan task 11, six of S4 round 4 (t1, t2, t5, t6, t7), ten of the sweep of `expected` on 15/12 (A1,
  *  A21), four of the handover fix after round 5 (migration 048) and seven of S4 round 6 (t3, t6, t7, and the two red
- *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6); red when the list holds another number.
+ *  directions of E1 that had no pair, t11), nine of S4 round 7 (t6, t7, and the two readings of its fix) and seven of S4 round 8 (t1, t6, t8, t9, and three of the sweep of t1 and t6) and five of S4 round 9 (E7, t1, t5, t7, t8); red when the list holds another number.
  *  A pin names one test, never the group's name: a group's name is also on the failing line of its other tests
  *  (S4-r7 t12). */
-export const PAIR_COUNT = 50;
+export const PAIR_COUNT = 55;
 
 const MIGRATION = "db/migrations/044_sua_go_xoa_du_lieu.sql";
 const HANDOVER = "db/migrations/048_ban_giao_bo_qua_can_da_xoa.sql";
@@ -37,6 +37,7 @@ const DIALOG = "src/modules/contacts/ui/erase-dialog.tsx";
 const CONTACTS_HTTP = "src/modules/contacts/contacts-http.ts";
 const REMOVE = "src/modules/listings/remove.ts";
 const ACTIONS = "ontology/actions.yaml";
+const PHOTOS_HTTP = "src/modules/listings/photos-http.ts";
 const MORE = "src/modules/listings/ui/record-parts/more.tsx";
 const CONTACTS_DOOR = "src/modules/contacts/ui/contacts-door.ts";
 const OWNER_PART = "src/modules/contacts/ui/owner-part.tsx";
@@ -564,6 +565,58 @@ export const PAIRS = [
     nhom: "E13",
     lenh: MODEL_TEST,
     ghim: "removeListing is live with its two doors",
+  },
+  // E7 (S4-r9): the page is not read again after a removal, so the removed unit stays on the grid until a reload.
+  {
+    ten: "pha-thu-can-vua-xoa-con-tren-luoi",
+    tep: MORE,
+    tu: "          deps.close();\n          deps.refresh();\n",
+    thanh: "          deps.close();\n",
+    nhom: "E7",
+    lenh:
+      "npx playwright test -c playwright.db.config.ts tests/e2e-db/sua-go-xoa-du-lieu.spec.ts --project=1440 " +
+      '--grep "xoá căn: P removes X2"',
+    ghim: "xoá căn: P removes X2 from its record head",
+  },
+  // E8 (S4-r9 t8): the door by the photo's own id no longer asks for a listing the caller can read.
+  {
+    ten: "pha-thu-anh-cua-can-da-xoa",
+    tep: PHOTOS_HTTP,
+    tu: "       from listing_photos p join listings l on l.id = p.listing_id\n      where p.id = $1`,",
+    thanh: "       from listing_photos p left join listings l on l.id = p.listing_id\n      where p.id = $1`,",
+    nhom: "E8",
+    ghim: "bảng 12 bên đọc: không bên nào còn trả X2",
+  },
+  // E6 (S4-r9 t1): a conflict without a version puts «not a number» in the edit, which no later save can send.
+  {
+    ten: "pha-thu-xung-dot-khong-co-phien-ban",
+    tep: "src/modules/contacts/ui/owner-door.tsx",
+    tu: '          if (typeof version !== "number") return { kind: "refused", why: "fault" };\n',
+    thanh: "",
+    them: { tu: 'why: "conflict", by, version };', thanh: 'why: "conflict", by, version: Number(version) };' },
+    nhom: "E6",
+    ghim: "a conflict that could not be read keeps the box",
+  },
+  // E1 (S4-r9 t5): an erase answered «erased already» says nothing of the numbers its lost answer was about.
+  {
+    ten: "pha-thu-da-xoa-tu-truoc-khong-nhac",
+    tep: "src/modules/contacts/ui/contacts-grid.tsx",
+    tu: "            const heard = heardAlready(erasing);\n",
+    thanh: "            const heard = erasing;\n",
+    nhom: "E1",
+    lenh:
+      "npx vitest run --coverage.enabled=false --reporter=verbose src/modules/contacts/ui/erase-item.test.tsx " +
+      '-t "còn liên hệ cùng số"',
+    ghim: "an erase whose answer was lost, pressed again",
+  },
+  // E1 (S4-r9 t7): a number only a merged contact still keeps is emptied without a word.
+  {
+    ten: "pha-thu-so-chi-con-o-lien-he-da-gop",
+    tep: CONTACTS_HTTP,
+    tu: " + uncheckedOf(merged, tails)",
+    thanh: " + 0 * uncheckedOf(merged, tails)",
+    nhom: "E1",
+    ghim: "số chỉ còn ở liên hệ đã gộp thì máy chủ nói chưa tra",
   },
   // E11: a part of the unit record opens a Dialog of its own, which the record's template forbids.
   {

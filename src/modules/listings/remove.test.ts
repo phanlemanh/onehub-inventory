@@ -76,7 +76,8 @@ describe("xoá căn", () => {
     }
   });
 
-  it("xoá lần hai → 404; căn bị xoá khi người khác đang mở: lần sửa kế cũng 404", async () => {
+  // The save of someone who had the record open is measured on the database (S4-r9 t9).
+  it("xoá lần hai → 404", async () => {
     answer = { code: "not-found", reason: null };
     expect((await del({ version: 2 })).status).toBe(404);
   });

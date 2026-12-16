@@ -1185,18 +1185,22 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await signIn(page, w, "P");
     // Positive control of the page scan: the inventory carries X2 before.
     expect(await (await page.request.get("/inventory")).text()).toContain(w.x2);
-    /** The grid draws the rows in view only: the filter of the unit column brings the one asked for into view. */
-    const rowsOf = async (unit: string, id: string) => {
+    /**
+     * The grid draws the rows in view only: the filter of the unit column brings the one asked for into view. After a
+     * removal the row leaves with the page's next read, a moment after the line that says so, so the count is waited for
+     * (S4-r9): one that never comes fails.
+     */
+    const seeRows = async (unit: string, id: string, count: number, why: string) => {
       const filter = page.getByLabel(`Lọc cột ${W.unit}`).first();
       await filter.fill(unit);
       await expect(filter).toHaveValue(unit);
       await dungYen(page);
-      return row(page, id).count();
+      await expect(row(page, id), why).toHaveCount(count);
     };
     await page.goto("/inventory");
     await regionReady(page);
     await pageReady(page);
-    expect(await rowsOf(X2.unit, w.x2), "đối chứng: trước khi xoá").toBe(1);
+    await seeRows(X2.unit, w.x2, 1, "đối chứng: trước khi xoá");
     await openRecord(page, w.x2);
     const sent = writesTo(page, /^\/api\/v1\/listings\/[^/]+$/);
     await recordMore(page, X2.unit).click();
@@ -1228,8 +1232,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       notice(page, SAID.removed(X2.unit)).getByRole("button", { name: SAID.undo }),
     ).toHaveCount(0);
     expect(sent).toEqual([{ what: `DELETE /api/v1/listings/${w.x2}`, body: { version: v + 1 } }]);
-    expect(await rowsOf(X.unit, w.x), "đối chứng: căn khác vẫn còn").toBe(1);
-    expect(await rowsOf(X2.unit, w.x2)).toBe(0);
+    await seeRows(X.unit, w.x, 1, "đối chứng: căn khác vẫn còn");
+    await seeRows(X2.unit, w.x2, 0, "căn vừa xoá rời lưới, không tải lại trang");
     expect(await (await page.request.get("/inventory")).text()).not.toContain(w.x2);
     const kept = await owner.query(
       `select l.removed_at is not null as removed, l.removed_by, u.open
@@ -1271,11 +1275,11 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
     };
     /** The grid holds one box per unit it can send; the filter of the unit column brings the one asked for into view. */
-    const boxesOf = async (unit: string) => {
+    const seeBoxes = async (unit: string, count: number, why: string) => {
       await page.getByLabel(`Lọc cột ${W.unit}`).first().fill(unit);
       await expect(page.getByLabel(`Lọc cột ${W.unit}`).first()).toHaveValue(unit);
       await dungYen(page);
-      return tickOf(page, unit).count();
+      await expect(tickOf(page, unit), why).toHaveCount(count);
     };
     await openInventory();
     await openDraft(page);
@@ -1285,7 +1289,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openInventory();
     await tickShown(page, X2.unit);
     await expect(tickOf(page, X2.unit)).toBeChecked();
-    expect(await boxesOf(X2.unit), "trước khi xoá: chọn được để gửi").toBe(1);
+    await seeBoxes(X2.unit, 1, "trước khi xoá: chọn được để gửi");
     const del = await page.request.delete(`/api/v1/listings/${w.x2}`, {
       data: { version: await listingVersion(w.x2) },
     });
@@ -1327,8 +1331,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         page.getByRole("checkbox", { name: new RegExp(`^${PICK_PREFIX}`) }).first(),
         `${who}: lưới cho chọn căn để gửi`,
       ).toBeVisible();
-      expect(await boxesOf(X.unit), `${who}: đối chứng`).toBe(1);
-      expect(await boxesOf(X2.unit), `${who}: căn đã xoá`).toBe(0);
+      await seeBoxes(X.unit, 1, `${who}: đối chứng`);
+      await seeBoxes(X2.unit, 0, `${who}: căn đã xoá`);
       // The code input is for those who may add a unit: the code still names the unit, on offer nowhere.
       if (who === "K") continue;
       await openInventory();
