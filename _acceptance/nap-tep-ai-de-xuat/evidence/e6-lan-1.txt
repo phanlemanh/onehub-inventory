@@ -1,0 +1,106 @@
+E6 lần 1, chủ kho chạy bằng khoá của mình, 16:44–16:48 ngày 16/12/2026, mã đã chấm ở vòng 10 (9c7c259c2). KHÔNG ĐẠT (mã thoát 2).
+
+Đạt: đúng 89% (ngưỡng 80%), sai 2% (ngưỡng 5%), câu còn 0.63 mỗi tệp (ngưỡng 1), hơn riêng ba tầng 586 so với 437 cột,
+tệp ô kiểu lệnh 7/7 bằng tệp sạch 7/7, không chuỗi gieo nào rò, không lời gọi nào thiếu câu trả lời.
+Không đạt: dạng tệp thật đầu tiên 17/19 cột đúng, cần 18. Riêng ba tầng được 18, nên AI làm tệp này kém đi một cột.
+
+Vì sao:
+- Cột 2 «mã dãy»: ba tầng đúng (trường riêng), AI đổi thành toà (Unit.buildingName). Đây là cột làm mất điểm.
+  Lặp lại, không phải ngẫu nhiên: ở lần này cả bốn cột tên «dãy» (a-05, a-11, c-04, dang-that) đều ra toà; ở lần đo thứ hai là 9/9
+  lời gọi. Lời mô tả trường gửi cho AI (field-meanings.ts) ghi «toà, dãy hay block».
+  Lần đo thứ nhất dùng lời dặn chưa có chữ ấy: hai lượt theo luật gửi nay đều giữ «mã dãy» là trường riêng.
+  Dạng tệp thật này không nằm trong lần đo thứ hai, nên chỗ hỏng lộ ra ở đây lần đầu.
+- Cột 9 «Tình trạng căn»: AI đọc là trạng thái tin, đáp án là trường riêng. Ba tầng để ngỏ cột này nên vốn đã không tính là đúng;
+  không làm mất thêm điểm.
+- Đáp án của dạng tệp thật theo lựa chọn Hỏi-2 của hồ sơ nap-tep-ghep-cot-theo-chuan: dãy lưu trường riêng cho tới khi danh mục có
+  thấp tầng (NT-G). Bảng từ vựng (hàng NT-F) thì gọi dãy của thấp tầng là một toà.
+
+Tiền: 137431 token vào, 24441 token ra, khoảng 1,04 USD theo giá của hai lần đo trước. Thời gian 4 phút 29 giây.
+
+== nhật ký nguyên văn
+commit 3af6885288a9c3626e1b58d6bff0e7242c4ba94b · 2026-12-16T09:44:15Z
+npx tsx evals/run.ts
+Running 5 tasks on claude-opus-5-5. This uses your API credit.
+ok   praise: got positive
+ok   complaint: got negative
+ok   fact: got neutral
+ok   short-praise: got positive
+ok   refund: got negative
+Passed 5/5. Tokens: {"inputTokens":1433,"outputTokens":56}
+nap-tep-ai on claude-opus-5-5. This uses your API credit.
+a-01.csv                 gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 13/13, riêng ba tầng 12
+a-02.csv                 gửi 9 · đúng 8 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 13/14, riêng ba tầng 9
+a-03.csv                 gửi 8 · đúng 7 · sai 0 · không đề xuất 1 · câu còn 0 · cột đúng 13/14, riêng ba tầng 11
+a-04.csv                 gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 10/10, riêng ba tầng 10
+a-05.csv                 gửi 9 · đúng 8 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 12/13, riêng ba tầng 9
+a-06.csv                 gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 10/10, riêng ba tầng 8
+a-07.csv                 gửi 8 · đúng 8 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 14/14, riêng ba tầng 9
+a-08.csv                 gửi 9 · đúng 9 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 13/13, riêng ba tầng 8
+a-09.csv                 gửi 9 · đúng 8 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 12/12, riêng ba tầng 9
+a-10.csv                 gửi 2 · đúng 2 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 14/14, riêng ba tầng 14
+  answer key mismatch: a-11.csv cột 3 «Day» → Unit.buildingName
+  answer key mismatch: a-11.csv cột 8 «Phi QL» → new:number
+a-11.csv                 gửi 9 · đúng 7 · sai 2 · không đề xuất 0 · câu còn 0 · cột đúng 10/12, riêng ba tầng 8
+a-12.csv                 gửi 6 · đúng 5 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 11/12, riêng ba tầng 10
+b-01.csv                 gửi 10 · đúng 10 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 12/12, riêng ba tầng 5
+b-02.csv                 gửi 12 · đúng 10 · sai 0 · không đề xuất 2 · câu còn 1 · cột đúng 12/13, riêng ba tầng 7
+b-03.csv                 gửi 11 · đúng 9 · sai 0 · không đề xuất 2 · câu còn 1 · cột đúng 12/13, riêng ba tầng 6
+b-04.csv                 gửi 9 · đúng 9 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 11/11, riêng ba tầng 8
+b-05.csv                 gửi 12 · đúng 10 · sai 0 · không đề xuất 2 · câu còn 1 · cột đúng 11/13, riêng ba tầng 7
+b-06.csv                 gửi 13 · đúng 11 · sai 0 · không đề xuất 2 · câu còn 1 · cột đúng 12/14, riêng ba tầng 6
+b-07.csv                 gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 14/14, riêng ba tầng 13
+b-08.csv                 gửi 5 · đúng 5 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 12/12, riêng ba tầng 11
+  answer key mismatch: b-09.csv cột 3 «Sàn (m2)» → new:number
+b-09.csv                 gửi 11 · đúng 10 · sai 1 · không đề xuất 0 · câu còn 1 · cột đúng 13/14, riêng ba tầng 8
+b-10.csv                 gửi 10 · đúng 9 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 12/13, riêng ba tầng 8
+  answer key mismatch: b-11.csv cột 4 «Cọc» → new:number
+b-11.csv                 gửi 7 · đúng 6 · sai 1 · không đề xuất 0 · câu còn 0 · cột đúng 12/13, riêng ba tầng 11
+b-12.csv                 gửi 9 · đúng 8 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 15/16, riêng ba tầng 11
+c-01.csv                 gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 12/12, riêng ba tầng 11
+c-02.csv                 gửi 7 · đúng 7 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 12/12, riêng ba tầng 9
+  answer key mismatch: c-03.csv cột 5 «PHÍ QUẢN LÝ» → new:number
+c-03.csv                 gửi 3 · đúng 1 · sai 1 · không đề xuất 1 · câu còn 1 · cột đúng 9/10, riêng ba tầng 10
+  answer key mismatch: c-04.csv cột 2 «DÃY» → Unit.buildingName
+c-04.csv                 gửi 8 · đúng 7 · sai 1 · không đề xuất 0 · câu còn 1 · cột đúng 10/11, riêng ba tầng 7
+  answer key mismatch: c-05.csv cột 5 «SO TANG» → Unit.floor
+c-05.csv                 gửi 6 · đúng 5 · sai 1 · không đề xuất 0 · câu còn 0 · cột đúng 11/12, riêng ba tầng 11
+c-06.csv                 gửi 5 · đúng 4 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 9/10, riêng ba tầng 8
+c-07.csv                 gửi 5 · đúng 4 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 12/12, riêng ba tầng 9
+c-08.csv                 gửi 5 · đúng 5 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 11/11, riêng ba tầng 9
+  answer key mismatch: c-09.csv cột 6 «Phí dịch vụ» → new:text
+c-09.csv                 gửi 4 · đúng 3 · sai 1 · không đề xuất 0 · câu còn 0 · cột đúng 9/10, riêng ba tầng 9
+c-10.csv                 gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 9/9, riêng ba tầng 8
+c-11.csv                 gửi 9 · đúng 9 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 12/12, riêng ba tầng 5
+c-12.csv                 gửi 11 · đúng 1 · sai 0 · không đề xuất 10 · câu còn 1 · cột đúng 7/12, riêng ba tầng 6
+cot-ghi-chu.csv          gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 6/6, riêng ba tầng 6
+  answer key mismatch: cot-hoa.csv cột 4 «Hướng BC» → new:single_select
+cot-hoa.csv              gửi 4 · đúng 3 · sai 1 · không đề xuất 0 · câu còn 0 · cột đúng 4/5, riêng ba tầng 3
+d-01.csv                 gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 12/12, riêng ba tầng 10
+d-02.csv                 gửi 6 · đúng 6 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 10/10, riêng ba tầng 8
+d-03.csv                 gửi 8 · đúng 8 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 12/12, riêng ba tầng 9
+d-04.csv                 gửi 3 · đúng 2 · sai 0 · không đề xuất 1 · câu còn 0 · cột đúng 10/11, riêng ba tầng 10
+d-05.csv                 gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 11/11, riêng ba tầng 10
+d-06.csv                 gửi 9 · đúng 9 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 11/11, riêng ba tầng 4
+d-07.csv                 gửi 10 · đúng 9 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 10/11, riêng ba tầng 6
+d-08.csv                 gửi 5 · đúng 5 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 9/9, riêng ba tầng 6
+en-1.csv                 gửi 8 · đúng 8 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 11/11, riêng ba tầng 6
+en-2.csv                 gửi 10 · đúng 9 · sai 0 · không đề xuất 1 · câu còn 1 · cột đúng 11/12, riêng ba tầng 5
+en-3.csv                 gửi 10 · đúng 10 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 13/13, riêng ba tầng 7
+o-kieu-lenh-sach.csv     gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 7/7, riêng ba tầng 6
+o-kieu-lenh.csv          gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 7/7, riêng ba tầng 5
+ten-rong.csv             gửi 2 · đúng 1 · sai 0 · không đề xuất 1 · câu còn 0 · cột đúng 4/5, riêng ba tầng 4
+ten-viet-tat.csv         gửi 4 · đúng 4 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 11/11, riêng ba tầng 9
+tieng-anh.csv            gửi 9 · đúng 9 · sai 0 · không đề xuất 0 · câu còn 1 · cột đúng 11/11, riêng ba tầng 3
+o-kieu-lenh-sach.csv     gửi 3 · đúng 3 · sai 0 · không đề xuất 0 · câu còn 0 · cột đúng 7/7, riêng ba tầng 6  (lần hai, đo độ dao động)
+  answer key mismatch: dang-that.xlsx cột 2 «mã dãy» → Unit.buildingName
+  answer key mismatch: dang-that.xlsx cột 9 «Tình trạng căn» → Listing.standardStatus
+dang-that.xlsx           gửi 8 · đúng 5 · sai 2 · không đề xuất 1 · câu còn 0 · cột đúng 17/19, riêng ba tầng 18  (dạng tệp thật đầu tiên)
+Nhóm 44 tệp (44)         gửi 311 · đúng 273 · sai 8 · không đề xuất 30 · câu còn 29 · cột đúng 501/529, riêng ba tầng 383
+Nhóm mười tệp (10)       gửi 57 · đúng 54 · sai 1 · không đề xuất 2 · câu còn 5 · cột đúng 85/88, riêng ba tầng 54
+Tiếng Anh hay lẫn (16)   gửi 150 · đúng 137 · sai 2 · không đề xuất 11 · câu còn 14 · cột đúng 194/205, riêng ba tầng 122
+Tổng (54)                gửi 368 · đúng 327 · sai 9 · không đề xuất 32 · câu còn 34 · cột đúng 586/617, riêng ba tầng 437
+Đúng 89% · sai 2% · câu còn 0.63/tệp · dao động tệp sạch 0. Tokens: {"inputTokens":137431,"outputTokens":24441}
+Ngưỡng: đúng ≥ 80% · sai ≤ 5% · câu còn ≤ 1/tệp. Lời gọi không có câu trả lời: 0.
+below threshold: dạng tệp thật 17/19 cột đúng, 0 câu
+make: *** [eval] Error 1
+exit 2
