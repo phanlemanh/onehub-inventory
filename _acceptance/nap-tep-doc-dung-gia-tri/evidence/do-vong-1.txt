@@ -284,3 +284,12 @@ AssertionError: phone became a value: expected [ Array(3) ] to deeply equal [ 'a
      × 0900000001 is found however it is grouped, and none of it stays in the kept text 80ms
      × 84900000001 is found however it is grouped, and none of it stays in the kept text 128ms
      × without its first zero a phone is found in up to three groups, the declared limit 4ms
+
+# Bảy lượt cố ý phá trên các phép đo đã siết, Mac mini, mã như 9a2901365 (nhánh tạm thu/nt-c-v3-do, 65692b973). Cả bảy thoát 1.
+phone rule of round 1   · E4 · personal data found in: 49 nơi
+file values not written · E6 · written value differs from preview
+signs not taken out     · E4 · the search misses digits with signs: «123456789012»
+key reasons wrong       · E6 · answer key mismatch: reasons
+key pairs wrong         · E6 · answer key mismatch: repeated
+key left wrong          · E6 · answer key mismatch: left
+a column not read back  · E6 · columns never read back: «Phòng ngủ»
