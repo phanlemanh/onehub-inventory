@@ -1853,8 +1853,6 @@ interface MatrixColumn {
   target: Choices["columns"][number]["target"] | "unit";
   input: Partial<Record<Mark, { raw: string; answer?: string | null }>>;
   notApplicable: Partial<Record<Mark, string>>;
-  /** For an answered cell whose answer the reading ignores (numbers, floors, dates): it keeps asking. */
-  answerIgnored?: boolean;
 }
 
 const closed = (
@@ -1894,7 +1892,6 @@ const reading = (
     ask: { raw: unread },
   },
   notApplicable: {},
-  answerIgnored: true,
 });
 const freeText = (keep: string, header: string, target: MatrixColumn["target"]) => ({
   header,
@@ -1946,7 +1943,6 @@ const MATRIX: MatrixColumn[] = [
       "chosen-as-written": { raw: "thoả thuận 3", answer: null },
       ask: { raw: "thoả thuận" },
     },
-    answerIgnored: false,
   },
   closed(label("FeeIncluded"), "KBP", "Included", "Phí", { standard: "Listing.feeInclusion" }),
   closed(label("StatusActive"), "dang ban", "Hold", "Trạng thái", {
@@ -1971,7 +1967,6 @@ const MATRIX: MatrixColumn[] = [
       "chosen-as-written": { raw: "chưa bán 3", answer: null },
       ask: { raw: "chưa bán" },
     },
-    answerIgnored: false,
   },
   reading("2026-11-10", "10/11/2026", "32/11/2026", "Ngày bán", { standard: "Listing.closeDate" }),
   closed(label("FurnishedFull"), label("FurnishedNone").toLowerCase(), "Partially", "Nội thất", {
@@ -2051,10 +2046,7 @@ function outcomeOf(
     }
     return { kept: askWhy ?? "?" };
   }
-  const asks =
-    mark === "ask" ||
-    mark === "chosen-as-written" ||
-    (col.answerIgnored && mark.startsWith("chosen"));
+  const asks = mark === "ask" || mark === "chosen-as-written";
   if (t === "unit") return created ? { write: "unit-link" } : { none: "row-listed" };
   if ("standard" in t) {
     const place = DESTINATION[t.standard];
@@ -2265,7 +2257,7 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
               ? "keep"
               : row.mark === "fixed"
                 ? "fixed"
-                : row.mark === "ask" || row.mark === "chosen-as-written" || col.answerIgnored
+                : row.mark === "ask" || row.mark === "chosen-as-written"
                   ? "ask"
                   : "fixed";
         return cell.mark === want
@@ -2392,15 +2384,19 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
         "a unit attribute other than direction: kept as written, no company spelling (G-2711-4)",
       "Giá chào": "a price is read, not a closed set: the answer is written, no spelling",
       "Giá bán": "a price is read, not a closed set: the answer is kept, no spelling",
+      // Row NT-C: an answer to a number or a day is taken, where it was thrown away without a word before.
+      "Diện tích": "a number is read, not a closed set: the answer is written, no spelling",
+      PN: "a number is read, not a closed set: the answer is written, no spelling",
+      Tầng: "a number is read, not a closed set: the answer is kept, no spelling",
+      "Ngày bán": "a day is read, not a closed set: the answer is kept, no spelling",
+      "Ngày check": "a day is read, not a closed set: the answer is written, no spelling",
       Phí: "not a closed set of the company layer (row 7e): the answer is written, no spelling",
       "Nội thất":
         "not a closed set of the company layer (row 7e): the answer is written, no spelling",
       "Người ở":
         "not a closed set of the company layer (row 7e): the answer is written, no spelling",
     };
-    const answered = MATRIX.filter((c) => !c.answerIgnored && c.input["chosen-remember"]).map(
-      (c) => c.header,
-    );
+    const answered = MATRIX.filter((c) => c.input["chosen-remember"]).map((c) => c.header);
     expect([...REMEMBERED, ...Object.keys(NOT_REMEMBERED)].sort()).toEqual([...answered].sort());
     const learnedNames = ((await res.json()) as { learned?: LearnedItem[] }).learned!.map((x) =>
       fold(x.name),
