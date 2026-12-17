@@ -37,3 +37,12 @@ evals:
     paths: ["db/migrations/*.sql", "src/modules/imports/**/*.ts", "src/modules/imports/**/*.tsx", "src/modules/listings/*.ts", "tests/e2e-db/nhap-excel.spec.ts", "playwright.db.config.ts", "_acceptance/gan-can-tra-mot-tin/rang/chay.sh"]
     expected: "exit 0; trình duyệt thật ở khổ 1440 chạy bài «ghep cot theo chuan: dang-that.xlsx through the column step by keyboard to Áp»: màn báo «Xong», Bảng hàng có căn của tệp. Bài không bị sửa."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/**", "tests/e2e/**", "db/migrations/*.sql"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho xanh ở bốn khổ, sáng và tối. Ô này khai tối đa 50 phút cho đúng lệnh đã là bộ test của mọi lượt chấm. Chiều đỏ: một ca bất kỳ đỏ, hoặc lệnh không xong trong 50 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
