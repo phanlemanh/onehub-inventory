@@ -431,3 +431,39 @@ npx vitest run tests/nhap-tep-gia-tri-dong.test.ts --coverage.enabled=false
    1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «12 đường tên mẫu, phường tên mẫu, quận 1» makes no unit
    1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900–000–001» makes no unit
    1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900·000·001» makes no unit
+
+== E5, E6 trên mã cũ (src/modules/imports của a2c25e29b, bài của c02d9fb1a), máy mini 2026-12-17 10:08: thoát 1 cả hai ==
+ × tests/db/nhap-tep-gia-tri.db.test.ts > repeated unit code > makes one listing a unit, from the row taken, in whichever batch it stands 3013ms
+   → repeated code blocks the import: blocked-cells: expected 400 to be 201 // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: repeated code blocks the import: blocked-cells: expected 400 to be 201 // Object.is equality
+      Tests  1 failed | 5 skipped (6)
+ × tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > nhieu-lo.xlsx: the key, the values written and every cell accounted for 3083ms
+   → opened: blocked-cells: expected 400 to be 201 // Object.is equality
+ × tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > viet.csv: the key, the values written and every cell accounted for 2765ms
+   → answer key mismatch: expected [ …(22) ] to deeply equal []
+ ✓ tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > sach.csv: the key, the values written and every cell accounted for 2726ms
+ × tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > a file opened before midnight of New Year's Eve and ended after it keeps one year 3055ms
+   → blocked-cells: expected 400 to be 201 // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: opened: blocked-cells: expected 400 to be 201 // Object.is equality
+AssertionError: answer key mismatch: expected [ …(22) ] to deeply equal []
+AssertionError: blocked-cells: expected 400 to be 201 // Object.is equality
+      Tests  3 failed | 1 passed | 2 skipped (6)
+
+== Bản phá: mỗi lô không đọc cột đã ghim (store.ts truyền undefined thay cột ghim): E5 và E6 thoát 1 ==
+ × tests/db/nhap-tep-gia-tri.db.test.ts > repeated unit code > makes one listing a unit, from the row taken, in whichever batch it stands 4451ms
+   → expected [ …(4) ] to have a length of 5 but got 4
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ …(4) ] to have a length of 5 but got 4
+      Tests  1 failed | 5 skipped (6)
+ × tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > nhieu-lo.xlsx: the key, the values written and every cell accounted for 4531ms
+   → written value differs from preview: expected [ …(19) ] to deeply equal []
+ ✓ tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > viet.csv: the key, the values written and every cell accounted for 2764ms
+ ✓ tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > sach.csv: the key, the values written and every cell accounted for 2704ms
+ × tests/db/nhap-tep-gia-tri.db.test.ts > answer key through the door > a file opened before midnight of New Year's Eve and ended after it keeps one year 4465ms
+   → written value differs from preview: expected [ …(19) ] to deeply equal []
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: written value differs from preview: expected [ …(19) ] to deeply equal []
+AssertionError: written value differs from preview: expected [ …(19) ] to deeply equal []
+      Tests  2 failed | 2 passed | 2 skipped (6)

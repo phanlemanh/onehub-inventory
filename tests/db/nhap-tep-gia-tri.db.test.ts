@@ -265,13 +265,17 @@ describe("personal data stays out", () => {
       ...TEXTS.map((text) => PLAIN.map((c, k) => (k === 0 ? text : c))),
       PLAIN.map((c, k) => (k === 0 ? "MOI-99" : c)),
     ];
+    // The price column is answered in digits: the code before the row made NaN of any other answer and the batch failed
+    // on it, so a red there said nothing of the search below.
+    const answerFor = (j: number, text: string) =>
+      j === 5 ? "Căn góc" : j === 2 ? text.replace(/\D/g, "") : text;
     const choices: Choices = {
       ...NO_CHOICES,
       columns: COLUMNS,
       values: Object.fromEntries(
         TEXTS.flatMap((text) =>
           [0, 1, 2, 3, 4, 5].flatMap((j) => [
-            [valueKey(j, text), { value: j === 5 ? "Căn góc" : text, remember: true }],
+            [valueKey(j, text), { value: answerFor(j, text), remember: true }],
             [valueKey(j, "Căn góc"), { value: text, remember: true }],
           ]),
         ),
