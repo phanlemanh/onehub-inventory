@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f08d89617f151cad6f6b8f48e12d9821ad23e44c
+verified_commit: de95eac40775e7ba64435a97f76212ed05779b31
 human_signoff: Phan Le Manh 2026-12-17
 ---
 
@@ -136,3 +136,7 @@ none — every multi-run eval is uniform
 Round 1: the e2e suite command failed on the first run; returned to implementation (REJECT).
 Round 2: E1 (make check) failed on tools/deploy/dat-khoa.test.ts, a file outside the declared paths; the measures also had gaps. Returned to implementation (REJECT).
 Round 3: every eval and both suite commands passed on commit f08d89617f151cad6f6b8f48e12d9821ad23e44c; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-17, do gộp main eea04149c (PR 340 xoá dữ liệu liên hệ chạm src và tests)
+run_id: repin-20261217T111231Z-36035
+sha: de95eac40775e7ba64435a97f76212ed05779b31 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ f08d896 (paths không giao phần đổi, không chạy lại): E2←minted-adopt-app-frame-and-plugs-E2-r3, E3←minted-adopt-app-frame-and-plugs-E3-r3, E4←minted-adopt-app-frame-and-plugs-E4-r3, E5←minted-adopt-app-frame-and-plugs-E5-r3, E6←minted-adopt-app-frame-and-plugs-E6-r3, E8←minted-adopt-app-frame-and-plugs-E8-r3 · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E7 (vùng bị chạm: src/app/(app)/contacts/page.tsx)
