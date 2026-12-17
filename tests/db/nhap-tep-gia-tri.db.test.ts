@@ -15,6 +15,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import {
   ASKED_REASONS,
   NO_CHOICES,
+  PUT_IN_LISTING,
   readTable,
   valueKey,
   type Choices,
@@ -201,7 +202,7 @@ async function fileOf(name: string): Promise<Sheet> {
 }
 
 /**
- * Every column of text, of json or of a list, of every table that carries a company: the list comes from the database,
+ * Every column of text, of json, of a list or of numbers, of every table that carries a company: the list comes from the database,
  * so a table added later is searched too. Signs people put between digits are taken out before the search.
  */
 async function placesHolding(e: Env, needles: readonly string[]): Promise<string[]> {
@@ -212,7 +213,8 @@ async function placesHolding(e: Env, needles: readonly string[]): Promise<string
          from information_schema.columns c
          join information_schema.tables b using (table_schema, table_name)
         where b.table_type = 'BASE TABLE' and c.table_schema not in ('pg_catalog', 'information_schema')
-          and (c.data_type in ('text', 'character varying', 'json', 'jsonb') or c.data_type = 'ARRAY')
+          and (c.data_type in ('text', 'character varying', 'json', 'jsonb', 'numeric', 'bigint', 'integer',
+                               'double precision') or c.data_type = 'ARRAY')
           and exists (select from information_schema.columns k
                        where k.table_schema = c.table_schema and k.table_name = c.table_name
                          and k.column_name = 'company_id')
@@ -249,7 +251,17 @@ describe("personal data stays out", () => {
     ["liên hệ 900000011", "900000011"],
     ["0900,000,012", "900000012"],
     ["Zalo 84/900/000/013", "900000013"],
+    // Two numbers run together, nobody asked about them (AC-5 b).
+    ["900.000.014.900.000.015", "900000015"],
   ] as const;
+  /** All their digits there, written the usual way: out whatever the answer (AC-5 a). */
+  const SURE = new Set<string>([
+    "0900000001",
+    "0900–000–002",
+    "+84 900 000 003",
+    "024 0000 0000",
+    "Nhà đẹp, gọi 0900.000.005",
+  ]);
   const ADDRESSES = [
     ["Số 12 ngõ 34 phố [Tên]", "ngõ 34 phố"],
     ["56 đường [Tên], phường [Tên]", "56 đường"],
@@ -270,10 +282,22 @@ describe("personal data stays out", () => {
     4: N("Ghi chú", "text", []),
     5: N("Kiểu căn", "single_select", ["Căn góc", "Căn giữa", TEXTS[5]!]),
   } as unknown as Choices["columns"];
-  // The note also holds digits with signs between them, no phone: the search must find them with the signs taken out.
-  const PLAIN = ["", "[MAU] Toà", "4,65 tỷ", "75,2", "DAUVET 12–34.56 78,90/12 căn góc", "Căn góc"];
+  // The note also holds digits with signs between them, a round sum and no phone: the search must find them with the signs taken out.
+  const PLAIN = [
+    "",
+    "[MAU] Toà",
+    "4,65 tỷ",
+    "75,2",
+    "DAUVET 123.456.789.012.000 đ căn góc",
+    "Căn góc",
+  ];
   const why = (text: string) =>
-    PHONES.some(([t]) => t === text) ? "phone-in-cell" : "address-in-cell";
+    !PHONES.some(([t]) => t === text)
+      ? "address-in-cell"
+      : SURE.has(text)
+        ? "phone-in-cell"
+        : "phone-maybe";
+  const DOUBT = "Cọc 750.500.500";
 
   it("in no text of any table of the company, whatever the request asks to remember", async () => {
     const e = await setUp("nguoi");
@@ -290,22 +314,31 @@ describe("personal data stays out", () => {
       ),
       ...TEXTS.map((text) => PLAIN.map((c, k) => (k === 0 ? text : c))),
       PLAIN.map((c, k) => (k === 0 ? "MOI-99" : c)),
+      PLAIN.map((c, k) => (k === 0 ? "MOI-98" : k === 4 ? DOUBT : c)),
     ];
     // The price column is answered in digits: the code before the row made NaN of any other answer and the batch failed
     // on it, so a red there said nothing of the search below.
+    // In the note column a sure phone or an address is answered «Đưa vào tin»: the server ignores it (AC-5 a).
     const answerFor = (j: number, text: string) =>
-      j === 5 ? "Căn góc" : j === 2 ? text.replace(/\D/g, "") : text;
+      j === 5
+        ? "Căn góc"
+        : j === 2
+          ? text.replace(/\D/g, "")
+          : j === 4 && why(text) !== "phone-maybe"
+            ? PUT_IN_LISTING
+            : text;
     const choices: Choices = {
       ...NO_CHOICES,
       columns: COLUMNS,
-      values: Object.fromEntries(
-        TEXTS.flatMap((text) =>
+      values: Object.fromEntries([
+        [valueKey(4, DOUBT), { value: PUT_IN_LISTING, remember: false }],
+        ...TEXTS.flatMap((text) =>
           [0, 1, 2, 3, 4, 5].flatMap((j) => [
             [valueKey(j, text), { value: answerFor(j, text), remember: true }],
             [valueKey(j, "Căn góc"), { value: text, remember: true }],
           ]),
         ),
-      ),
+      ]),
       units: Object.fromEntries(
         TEXTS.map((text, i) => [
           fold(text),
@@ -320,6 +353,11 @@ describe("personal data stays out", () => {
     // The search finds what is there: a mark in an ordinary cell, and the words around a masked phone.
     expect(await placesHolding(e, ["DAUVET"])).toContain("listings.custom_fields «DAUVET»");
     expect(await placesHolding(e, ["Nhà đẹp"])).toContain("import_runs.kept «Nhà đẹp»");
+    // A doubt a person put in reaches its own listing whole.
+    const doubt = await listingsOf(e, first.id, rows.length);
+    expect(Object.values(doubt.get(rows.length)!.custom), "an ordinary note is lost").toContain(
+      DOUBT,
+    );
     expect(
       await placesHolding(e, ["123456789012"]),
       "the search misses digits with signs",
@@ -334,11 +372,11 @@ describe("personal data stays out", () => {
     );
     expect(wanted).toHaveLength(TEXTS.length * 6);
     const got = kept
-      .filter((k) => k.why === "phone-in-cell" || k.why === "address-in-cell")
+      .filter((k) => ["phone-in-cell", "phone-maybe", "address-in-cell"].includes(k.why))
       .map((k) => `${k.row} ${k.header} ${k.why}`);
     expect(got.toSorted()).toEqual(wanted.toSorted());
     // A row whose unit code is personal data makes no listing and no pending unit.
-    expect(first.created).toBe(TEXTS.length * 5 + 1);
+    expect(first.created).toBe(TEXTS.length * 5 + 2);
 
     // Rows that make no listing keep their words too: one left out for its repeated code, one whose code is a day.
     const out = {
@@ -366,7 +404,9 @@ describe("personal data stays out", () => {
     expect(second.created).toBe(1);
     expect(await placesHolding(e, NEEDLES), "personal data found in").toEqual([]);
     const left = (await keptOf(e, second.id)).filter((k) => k.row > 0);
-    expect(left.filter((k) => k.why.endsWith("-in-cell"))).toHaveLength(6);
+    expect(left.filter((k) => k.why.endsWith("-in-cell") || k.why === "phone-maybe")).toHaveLength(
+      6,
+    );
     expect(left).toHaveLength(12);
   }, 300_000);
 

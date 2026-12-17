@@ -29,12 +29,13 @@ pwdb() {
 
 case "${1:-}" in
   E1) vt tests/nhap-tep-gia-tri.test.ts ;;
-  E2) vt tests/nhap-tep-gia-tri-dong.test.ts ;;
+  E2) LUOI_DAY_DU=1 vt tests/nhap-tep-gia-tri-dong.test.ts ;;
   E3) vt tests/nhap-tep-gia-tri-man.test.tsx ;;
   E4) vdb "personal data stays out" ;;
   E5) vdb "repeated unit code" ;;
   E6) vdb "answer key through the door" ;;
   E7) pwdb ;;
+  E12) vt tests/nhap-tep-gia-tri-luoi-doc-lap.test.ts ;;
   E9) vt src/modules/imports tests/nhap-excel tests/nhap-tep tests/nap-tep tests/them-can-tren-luoi ;;
   anh) GIA_TRI_ANH=1 pwdb ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
