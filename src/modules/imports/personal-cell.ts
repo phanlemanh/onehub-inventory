@@ -1,12 +1,14 @@
 // Personal data inside a cell of a column about something else (row NT-C, AC-5): a phone number or an address typed into
 // a note, a price or a unit code. Such a cell holds no value, whatever its column is, and only its masked text is kept.
 // Pure and safe in the browser: the preview, the write and the words the company learns ask this one rule. Declared
-// limits: a phone typed in letters, split across cells or cut by commas, and an address with no kind word («34 [Tên]»), are not found.
+// limits: a phone typed in letters, split across cells or cut by , / ; : or |, and an address with no kind word («34 [Tên]») or with
+// neither capitals nor marks, are not found.
 import { fold } from "@/modules/company-config";
 
 import { wordsIn } from "./guess";
 import { redactCell, REDACT_MARKS } from "./redact";
 import type { Target } from "./targets";
+import { numeralValue } from "./unicode-numerals";
 
 type NewField = Extract<Target, { newField: unknown }>["newField"];
 
@@ -24,8 +26,23 @@ export interface PersonalAt {
   folded?: boolean;
 }
 
-/** Digits in groups, one sign or a few between two groups. Commas and slashes cut a run: they join lists and dates. */
-const RUN = /\+?\d(?:[\s.()-]*\d)*/gu;
+/**
+ * Any sign between two groups of one number, as redact.ts reads it, but for those that join lists, dates and hours: they
+ * cut a run. A sign is never listed by name: a list is what let dashes of other widths through.
+ */
+const SIGN = "[^\\p{L}0-9,/;:|+]";
+const RUN = new RegExp(`\\+?[0-9](?:${SIGN}*[0-9])*`, "gu");
+const SIGNS = new RegExp(SIGN, "gu");
+/** Every numeral of one whole value in the digits 0-9, whatever its script: «٠٩», «❾». */
+const inAsciiDigits = (text: string) =>
+  text.normalize("NFKC").replace(/[^\P{N}0-9]/gu, (ch) => {
+    const code = ch.codePointAt(0)!;
+    if (!/^\p{Nd}$/u.test(ch)) return String(numeralValue(code) ?? ch);
+    // Unicode writes the decimal digits of a script as a run of ten code points, zero first.
+    let zero = code;
+    while (/^\p{Nd}$/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    return String((code - zero) % 10);
+  });
 const MOBILE = /^0[35789]\d{8}$/;
 const LANDLINE = /^02\d{8,9}$/;
 /** After a plus sign, with or without the zero people leave in: «+84 (0) 900…». */
@@ -62,7 +79,7 @@ function holdsPhone(run: string): boolean {
 }
 
 function hasPhone(text: string, at: PersonalAt): boolean {
-  const whole = text.trim().replace(/[\s.-]/g, "");
+  const whole = text.trim().replace(SIGNS, "");
   if (ZERO_LOST.test(whole) || PLUS_LOST.test(text.trim()))
     return !(at.amounts && whole.endsWith("000"));
   return [...text.matchAll(RUN)].some(([run]) => holdsPhone(run));
@@ -88,6 +105,11 @@ const HOUSE = new RegExp(
     .join("|")})\\s+(?=\\S)`,
   "giu",
 );
+/**
+ * Typed without capitals, only the units of government with their marks tell a place from a plain word («quan tâm»,
+ * «đường rộng»): two of them, or one after a house number and its road.
+ */
+const GOVERNED = ["phường", "quận|huyện", "xã(?!\\s+hội)|thị trấn", "thành phố|tỉnh"].map(placeOf);
 /** «đường 12m», «hẻm 5 mét» say how wide the road is, not which one it is. */
 const WIDTH = /^\d+(?:[.,]\d+)?\s*(?:m|mét|met)(?![\p{L}\p{M}])/iu;
 
@@ -100,12 +122,14 @@ function hasAddress(text: string, at: PersonalAt): boolean {
     return (at.folded ? /^[\p{L}\d[]/u : /^[\p{Lu}\d[]/u).test(rest);
   };
   if ([...text.matchAll(HOUSE)].some(named)) return true;
-  return PLACE_PATTERNS.filter((p) => [...text.matchAll(p)].some(named)).length >= 2;
+  if (PLACE_PATTERNS.filter((p) => [...text.matchAll(p)].some(named)).length >= 2) return true;
+  const governed = GOVERNED.filter((p) => text.search(p) >= 0).length;
+  return governed >= (text.search(HOUSE) >= 0 ? 1 : 2);
 }
 
 /** The personal data a cell holds, the phone first; empty for a cell that holds none. */
 export function personalIn(raw: string, at: PersonalAt): PersonalKind[] {
-  const text = raw.normalize("NFKC");
+  const text = inAsciiDigits(raw);
   return [
     ...(hasPhone(text, at) ? ["phone-in-cell" as const] : []),
     ...(hasAddress(text, at) ? ["address-in-cell" as const] : []),

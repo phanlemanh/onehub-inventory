@@ -58,8 +58,23 @@ const PHONES = [
   "Nhà đẹp, gọi 0900000001 giờ hành chính",
   "900000001",
   "84900000001",
+  // Any sign between two groups, and the digits of another script (the review before grading).
+  "0900–000–001",
+  "Nhà đẹp, gọi 0900—000—001",
+  "0900_000_001",
+  "0900·000·001",
+  "0900 * 000 * 001",
+  "٠٩٠٠٠٠٠٠٠١",
+  "❾00–000–001",
 ];
-const ADDRESSES = ["Số 12 ngõ 34 phố [Tên]", "12 đường [Tên], phường [Tên]", "P. [Tên], Q. [Tên]"];
+const ADDRESSES = [
+  "Số 12 ngõ 34 phố [Tên]",
+  "12 đường [Tên], phường [Tên]",
+  "P. [Tên], Q. [Tên]",
+  // Typed without capitals.
+  "12 đường tên mẫu, phường tên mẫu, quận 1",
+  "đường tên mẫu, phường tên mẫu, quận tên mẫu",
+];
 const COLUMNS: [string, Target][] = [
   ["Pháp lý", S("Listing.legalStatus")],
   ["Giá chào", S("Listing.listPrice")],
@@ -79,7 +94,7 @@ describe("personal data in a cell of another column", () => {
   ]);
 
   it("the matrix holds every column and every way of writing", () => {
-    expect(cases).toHaveLength(9 * 9);
+    expect(cases).toHaveLength(9 * 18);
   });
 
   it.each(cases)("$header · $text asks and holds no value", ({ header, target, text, why }) => {
@@ -165,6 +180,11 @@ describe("personal data in a cell of another column", () => {
     ["Riêng chữ", { custom: "chu" }, "Tầng 5, 12, 18"],
     ["Riêng chữ", { custom: "chu" }, "Ngày 03.05.2026 10h"],
     ["Riêng chữ", { custom: "chu" }, "2 phòng, 1 ban công"],
+    ["Riêng chữ", { custom: "chu" }, "Tầng 12–15, bàn giao 2025–2026"],
+    ["Riêng chữ", { custom: "chu" }, "Ngày 03–05–2026 10h"],
+    ["Riêng chữ", { custom: "chu" }, "Xem nhà 9:30–10:30, 14:00"],
+    ["Riêng chữ", { custom: "chu" }, "Gần 2 đường ô tô, phố đi bộ"],
+    ["Riêng chữ", { custom: "chu" }, "Nhà ở xã hội tỉnh mới, không xa trung tâm"],
     ["Địa chỉ", { newField: { name: "Địa chỉ", kind: "text", options: [] } }, ADDRESSES[0]!],
   ];
   it.each(CONTROLS.map(([header, target, text]) => ({ header, target, text })))(

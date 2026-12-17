@@ -76,7 +76,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
 - Số điện thoại hay địa chỉ nằm trong ô của cột khác không vào tin, trường riêng, căn chờ hay từ điển của sàn. Bản ghi lần
   nhập giữ vị trí, lý do và chữ đã che bằng luật che chung (`src/modules/imports/personal-cell.ts`). Chưa nhận ra: số viết
-  bằng chữ, số tách ra nhiều ô hay ngắt bằng dấu phẩy, địa chỉ không có chữ chỉ loại đường.
+  bằng chữ, số tách ra nhiều ô hay ngắt bằng dấu nối danh sách, ngày, giờ (`, / ; : |`), địa chỉ không có chữ chỉ loại đường
+  hay gõ không hoa không dấu.
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
 - Không AI.

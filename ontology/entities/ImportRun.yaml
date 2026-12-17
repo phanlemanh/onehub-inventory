@@ -99,7 +99,8 @@ rules:
       A phone number or an address found in a column that is not about a person asks a person and is never written to a
       listing, a field and its choices, a pending unit or what the company learned; the import keeps the cell's place,
       its reason and its text with that part masked by the redaction rule. A phone number written in words, split over
-      cells or cut by commas, and an address with no word that says so, are not found.
+      cells or cut by a sign that joins lists, dates or hours, and an address with no word that says so or with neither
+      capitals nor marks, are not found.
     implemented_in: src/modules/imports/personal-cell.ts
   - id: repeated-code-one-listing
     description: >-

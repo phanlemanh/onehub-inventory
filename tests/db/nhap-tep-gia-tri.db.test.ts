@@ -219,7 +219,7 @@ async function placesHolding(e: Env, needles: readonly string[]): Promise<string
 describe("personal data stays out", () => {
   const PHONES = [
     ["0900000001", "900000001"],
-    ["0900 000 002", "900000002"],
+    ["0900–000–002", "900000002"],
     ["+84 900 000 003", "900000003"],
     ["900000004", "900000004"],
     ["024 0000 0000", "40000000"],

@@ -368,3 +368,66 @@ AssertionError: no reason shown for an asked cell: expected [] to deeply equal [
 AssertionError: no reason shown for an asked cell: expected null not to be null
 AssertionError: price-far: expected undefined to be truthy
       Tests  13 failed | 3 passed (16)
+
+== Soát trước lượt chấm (F1): chín cách viết mới trên mã c02d9fb1a ==
+npx vitest run tests/nhap-tep-gia-tri-dong.test.ts --coverage.enabled=false
+   4 AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+   2 AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   2 AssertionError: phone became a value: expected [ 'fixed', …(1) ] to deeply equal [ 'ask', null ]
+   1 ⎯⎯⎯⎯⎯⎯ Failed Tests 108 ⎯⎯⎯⎯⎯⎯
+   1 AssertionError: phone became a value: expected [ Array(3) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ Array(2) ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'keep', '❾00–000–001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '❾00–000–001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '٠٩٠٠٠٠٠٠٠١', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '٠٩٠٠٠٠٠٠٠١', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900–000–001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900–000–001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900·000·001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900·000·001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900_000_001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900_000_001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '0900 * 000 * 001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '❾00–000–001' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '٠٩٠٠٠٠٠٠٠١' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', 'pending-new' ] to deeply equal [ 'ask', 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'fixed', 'Nhà đẹp' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '0900–000–001' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '0900·000·001' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '0900_000_001' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'fixed', '0900 * 000 * 001' ] to deeply equal [ 'ask', null ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'unknown-value' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'unknown-value' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', 'not-in-catalog' ] to deeply equal [ 'ask', 'phone-in-cell' ]
+   1 AssertionError: phone became a value: expected [ 'ask', 'not-in-catalog' ] to deeply equal [ 'ask', 'address-in-cell' ]
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «❾00–000–001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «٠٩٠٠٠٠٠٠٠١» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «đường tên mẫu, phường tên mẫu, quận tên mẫu» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «Nhà đẹp, gọi 0900—000—001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «12 đường tên mẫu, phường tên mẫu, quận 1» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900–000–001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900·000·001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900_000_001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900 * 000 * 001» is not taken
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «❾00–000–001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «٠٩٠٠٠٠٠٠٠١» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «đường tên mẫu, phường tên mẫu, quận tên mẫu» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «Nhà đẹp, gọi 0900—000—001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «12 đường tên mẫu, phường tên mẫu, quận 1» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900–000–001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900·000·001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900_000_001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900 * 000 * 001» back
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «❾00–000–001» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «٠٩٠٠٠٠٠٠٠١» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «đường tên mẫu, phường tên mẫu, quận tên mẫu» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «Nhà đẹp, gọi 0900—000—001» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «12 đường tên mẫu, phường tên mẫu, quận 1» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900–000–001» makes no unit
+   1  FAIL  tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900·000·001» makes no unit
