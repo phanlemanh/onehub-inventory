@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record nap-tep-doc-dung-gia-tri (row NT-C), one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh <E-id|anh>
-# E7 takes no pictures; `anh` takes the ones E8 reads, once, before grading.
+# E7 takes no pictures; `anh` takes the six E8 reads, once, before grading.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
