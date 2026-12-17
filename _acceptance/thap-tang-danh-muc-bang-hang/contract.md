@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [inventory, company-layer]
-status: verified
+status: signed-off
 design_doc: _acceptance/thap-tang-danh-muc-bang-hang/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-15
@@ -130,3 +130,10 @@ DD 2.1]` (`SubdivisionName`, `ComplexName`, `BuildingName`, `PropertySubType`).
 - Chồng PR mở: #306, #315, #316 sửa cùng tệp (`ontology/labels.yaml`, `glossary.md`, `src/generated/ontology.ts`,
   `design/screens/inventory.yaml`, `src/modules/listings/server.ts`…). Hàng gộp sau cả ba, gộp main vào nhánh và gỡ xung
   đột ở phía hàng này; `labels.yaml`, `glossary.md` chỉ thêm mục; `src/generated/**` sinh lại bằng `make gen`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - SP-1 (chấp nhận có tên): Lệnh nạp danh mục dùng quyền chủ bảng để ghi danh mục chung và để đọc sàn nào có căn chờ; mọi lần ghi vào dữ liệu của sàn vẫn đi qua cửa cách ly.
+  - Ngoài-1: Nếu người dùng đóng hộp «Gán dự án» đúng lúc đang gửi mà lần gửi hỏng, họ không thấy báo lỗi nào dù chưa căn nào được gán.
+  - Ngoài-3: Đóng hộp «Gán dự án» khi đang gửi mà gửi hỏng thì không có báo lỗi, và nếu người dùng vừa mất quyền thì nút gán vẫn hiện trên màn.
+  - Ngoài-4: Nếu một sàn gặp lỗi lúc máy tự khớp sau khi nạp danh mục, các sàn sau đó không được khớp và báo cáo ghi sai là khớp 0.
+  - Ngoài-5: Nếu người vận hành sửa tệp danh mục để chuyển một dãy sang khu phức hợp khác và thêm căn mới cùng lúc, lần nạp báo lỗi khó hiểu và chặn triển khai cho đến khi hoàn lại tệp.
+  - Ngoài-6: Bài kiểm canh cột của lớp riêng có thể bỏ sót một cột thêm sai nếu migration viết nhiều dòng, nên một lỗi như vậy có thể lọt qua mà bài kiểm vẫn xanh.

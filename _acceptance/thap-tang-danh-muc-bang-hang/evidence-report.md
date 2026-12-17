@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: a25791bd56762dcc5afdf5acb8da63df6dd25bd2
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-18
 ---
 
 # Evidence Report: thap-tang-danh-muc-bang-hang
