@@ -209,7 +209,7 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     const erased: [string, number][] = [];
     const withRemoved: ContactsDoor = {
       ...door,
-      lookup: async () => ({ kind: "removed", row: removed }),
+      lookup: async () => ({ kind: "removed", rows: [removed], more: false }),
       erase: async (id, version) => {
         erased.push([id, version]);
         return { kind: "erased" };
@@ -252,7 +252,9 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
         ...door,
         lookup: async (digits) => {
           asked.push(digits);
-          return asked.length === 1 ? { kind: "refused", why } : { kind: "removed", row: removed };
+          return asked.length === 1
+            ? { kind: "refused", why }
+            : { kind: "removed", rows: [removed], more: false };
         },
       });
       const filter = (await screen.findByRole("textbox", {
@@ -290,16 +292,29 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
   });
 
   // S4-r6 t3: two team leads erase the same person. The later one is told it was done, and the person's name leaves
-  // their screen at once, from the faded row of a removed contact as from the grid.
-  it("a removed contact someone else erased meanwhile leaves the screen with the dialog, and one line says why", async () => {
+  // their screen at once, from the faded row of a removed contact as from the grid. Row 18e: that erase may have been
+  // one's own whose answer was lost, so who it marked is read from the server and said, and drawn (was: «its numbers
+  // were not looked up», a count of the person's numbers).
+  it("a removed contact someone else erased meanwhile leaves the screen with the dialog, and one line says why and who is due", async () => {
     const { first, door } = sample("company");
     const removed = { ...first, id: "removed-1", fullName: "[Tên] Chủ đã gỡ 01", version: 7 };
+    const marked = {
+      ...first,
+      id: "removed-2",
+      fullName: "[Tên] Chủ đã gỡ 02",
+      eraseDueOn: "2026-12-12",
+    };
     let lookups = 0;
     draw("TeamLead", {
       ...door,
       // Asked again once the person is gone (S4-r11 t5), the server names nobody.
-      lookup: async () => (lookups++ === 0 ? { kind: "removed", row: removed } : { kind: "none" }),
+      lookup: async () =>
+        lookups++ === 0 ? { kind: "removed", rows: [removed], more: false } : { kind: "none" },
       erase: async () => ({ kind: "refused", why: "erased" }),
+      refresh: async () => ({
+        ok: true,
+        due: { rows: [marked], more: false, since: "2026-12-12" },
+      }),
     });
     const filter = (await screen.findByRole("textbox", {
       name: `Lọc cột ${WORDS.phones}`,
@@ -315,11 +330,12 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     // S4-r9 t5: and what that erase left was told to someone else, so the line never sounds done.
     await waitFor(() =>
       expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: first.phoneCount }, true)}`,
+        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-12" })}`,
       ]),
     );
     expect(document.body.textContent).not.toContain(removed.fullName);
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await itemsOf(marked.fullName)).toEqual([WORDS.erase]);
   });
 
   // S4-r7 t13: the team lead, over the same door, is the control: the door is asked and its answer does draw the row.
@@ -332,7 +348,7 @@ describe("the erase item of the Contacts screen (row 18b)", () => {
     const answered = vi.fn();
     const lookup = async () => {
       setTimeout(answered, 0);
-      return { kind: "removed" as const, row: removed };
+      return { kind: "removed" as const, rows: [removed], more: false };
     };
     draw(role, { ...door, lookup });
     const filter = (await screen.findByRole("textbox", {
@@ -515,10 +531,12 @@ describe("đã xoá ở nơi khác: every command on a person someone else erase
     expect(document.body.innerHTML).not.toMatch(/0900 ?000 ?011/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // One line says what happened, without the name; the other contact stays. Heard by an erase, it may be one's own
-    // whose answer was lost, so the line also says that the number was not looked up (S4-r9 t5).
+    // whose answer was lost (S4-r9 t5): row 18e reads who is due from the server instead of guessing (was: «the number
+    // was not looked up»), and the server here names nobody, so nothing more is said.
     const already = CONTACTS_COPY.erase.already(WORDS.erase!);
-    const unread = CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 1 });
-    expect(said()).toEqual([name === "erase" ? `${already} ${unread}` : already]);
+    await waitFor(() => expect(said()).toEqual([already]));
+    if (name === "erase")
+      expect(sent.at(-1), "the server is asked who is due").toBe("GET /api/v1/contacts");
     expect(document.body.textContent).toContain(KEPT);
     expect(sent.filter((w) => at.test(w))).toHaveLength(1);
   });
@@ -526,7 +544,9 @@ describe("đã xoá ở nơi khác: every command on a person someone else erase
 
 // S4-r7 t7 (0056 L2): a removed contact may keep the number of the person just erased. The screen then never says it is
 // done: it opens the next one, and leaves the rest on the grid when the team lead stops. The grid runs over the real
-// door; the stand-in server holds three contacts with one number.
+// door; the stand-in server holds contacts with one number. Row 18e: it follows contacts-http.ts — an erase marks those
+// of the same number in the server (`marks`), every erase answer and GET /api/v1/contacts name who is due, and the
+// lookup answers every removed contact of the number.
 describe("còn liên hệ cùng số: the screen goes through every contact with the number before it says done", () => {
   const NUMBER = "0900000011";
   const item = (id: string, over: Partial<ContactListItem> = {}): ContactListItem => ({
@@ -550,29 +570,62 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     ...over,
   });
   type Sent = { what: string; body: Record<string, unknown> };
+  /** An erase answer: status and body, or a thrown fetch (the answer lost on the way) after the server did it. */
+  type Answer = () => [number, unknown] | "lost";
 
-  /** `answers` gives the erase answer of each id; the lookup answers the first of `removed` not erased yet. */
+  /**
+   * `answers` gives the erase answer of each id. An erase that went through (200, «lost», or 409 erased for someone
+   * erased before) marks `marks[id]` with the day it sent; a 200 answer without `left` names who is due, as dueOf does.
+   */
   function world(
     active: ContactListItem[],
     removed: ContactListItem[],
-    answers: Record<string, () => [number, unknown]>,
+    answers: Record<string, Answer>,
+    marks: Record<string, string[]> = {},
   ) {
     const sent: Sent[] = [];
     const gone = new Set<string>();
+    const due = new Map<string, string>();
+    const dueRows = () =>
+      removed
+        .filter((c) => due.has(c.id) && !gone.has(c.id))
+        .map((c) => ({ ...c, eraseDueOn: due.get(c.id)! }));
     const fetchStub = (async (url: string, init?: RequestInit) => {
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
       const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
       sent.push({ what, body });
       const id = /\/([^/]+)\/erase$/.exec(what)?.[1];
-      let answer: [number, unknown] = [200, { contacts: active.filter((c) => !gone.has(c.id)) }];
+      const rows = dueRows();
+      let answer: [number, unknown] = [
+        200,
+        {
+          contacts: active.filter((c) => !gone.has(c.id)),
+          ...(rows.length > 0 ? { due: { rows, more: false, since: rows[0]!.eraseDueOn } } : {}),
+        },
+      ];
       if (what === "POST /lookup") {
-        const next = removed.find((c) => !gone.has(c.id));
-        answer = [200, next ? { id: null, removed: next } : { id: null }];
+        const all = removed.filter((c) => !gone.has(c.id));
+        answer = [200, all.length > 0 ? { id: null, removed: all } : { id: null }];
       } else if (id) {
-        answer = answers[id]!();
-        // Erased, or removed by a colleague meanwhile: off the list either way.
-        if (answer[0] === 200 || (answer[1] as { gone?: string }).gone) gone.add(id);
-      } else if (what.startsWith("DELETE /")) answer = answers[what.slice("DELETE /".length)]!();
+        const got = answers[id]!();
+        const done = got === "lost" || got[0] === 200;
+        if (done || (got[1] as { error?: string }).error === "erased") {
+          gone.add(id);
+          for (const m of marks[id] ?? [])
+            if (!gone.has(m) && !(due.get(m)! <= String(body.requestedOn)))
+              due.set(m, String(body.requestedOn));
+        }
+        if (got === "lost") throw new TypeError("the connection closed");
+        const told = got[1] as Record<string, unknown>;
+        const left = dueRows();
+        answer =
+          got[0] === 200 && "version" in told && !("left" in told)
+            ? [got[0], { ...told, ...(left.length > 0 ? { left } : {}) }]
+            : got;
+        // Removed by a colleague meanwhile: off the list.
+        if ((told as { gone?: string }).gone) gone.add(id);
+      } else if (what.startsWith("DELETE /"))
+        answer = answers[what.slice("DELETE /".length)]!() as [number, unknown];
       return new Response(JSON.stringify(answer[1]), { status: answer[0] });
     }) as unknown as typeof fetch;
     draw(
@@ -603,22 +656,27 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
       fireEvent.click(within(box).getByRole("button", { name: word }));
     });
   };
-  const typeNumber = async () => {
+  const typeNumber = async (found = 1) => {
     const filter = await screen.findByRole("textbox", { name: `Lọc cột ${WORDS.phones}` });
     await act(async () => {
       fireEvent.change(filter, { target: { value: NUMBER } });
     });
-    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]").length).toBe(1));
+    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]").length).toBe(found));
   };
   const DONE = CONTACTS_COPY.erase.done(WORDS.erase!);
 
   it("an active contact with two removed ones: each is opened in turn with the day kept, and «done» is said once, at the end", async () => {
     const [b, c] = [item("old-1", { version: 4 }), item("old-2", { version: 6 })];
-    const sent = world([item("a")], [b, c], {
-      a: () => [200, { version: 2, left: [b, c] }],
-      "old-1": () => [200, { version: 5, unchecked: 1 }],
-      "old-2": () => [200, { version: 7, unchecked: 1 }],
-    });
+    const sent = world(
+      [item("a")],
+      [b, c],
+      {
+        a: () => [200, { version: 2 }],
+        "old-1": () => [200, { version: 5 }],
+        "old-2": () => [200, { version: 7 }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
     await choose("[Tên] a");
     fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
       target: { value: "2026-12-01" },
@@ -642,26 +700,35 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
 
   it("stopping half way says how many stay, and they are on the grid with their erase", async () => {
     const [b, c] = [item("old-1"), item("old-2")];
-    world([item("a")], [b, c], { a: () => [200, { version: 2, left: [b, c] }] });
+    world([item("a")], [b, c], { a: () => [200, { version: 2 }] }, { a: ["old-1", "old-2"] });
     await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
     await waitFor(() =>
       expect(said()).toEqual([
-        CONTACTS_COPY.erase.unfinished({ left: 2, more: false, unchecked: 0 }),
+        CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-01" }),
       ]),
     );
     expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
     expect(await itemsOf("[Tên] old-2")).toEqual([WORDS.erase]);
   });
 
-  it("a removed contact reached by its number: the typed number goes with the erase, and the older one shows next", async () => {
+  // Row 18e: the lookup names every removed contact of the number (was: the newest alone, the next one after an erase).
+  it("removed contacts reached by their number: the typed number goes with the erase, and the other one shows next", async () => {
     const [b, c] = [item("old-1"), item("old-2")];
-    const sent = world([item("khac", { phoneTail: "022" })], [b, c], {
-      "old-1": () => [200, { version: 2, left: [c] }],
-      "old-2": () => [200, { version: 2 }],
-    });
-    await typeNumber();
+    const sent = world(
+      [item("khac", { phoneTail: "022" })],
+      [b, c],
+      {
+        "old-1": () => [200, { version: 2 }],
+        "old-2": () => [200, { version: 2 }],
+      },
+      { "old-1": ["old-2"] },
+    );
+    await typeNumber(2);
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
     await pressIn("[Tên] old-2", WORDS.erase!);
@@ -669,56 +736,111 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(erases(sent).map((s) => s.body.phone)).toEqual([NUMBER, NUMBER]);
   });
 
-  // The supervisor's reading of 16/12: the browser never holds the number of a contact in use, so the erases after the
-  // first cannot look again, and a server that stopped at its limit must be believed to the end.
-  it("a server that stopped at its limit: the last one named goes and the screen still does not say «done»", async () => {
-    const b = item("old-1");
-    const sent = world([item("a")], [b], {
-      a: () => [200, { version: 2, left: [b], more: true }],
-      "old-1": () => [200, { version: 2, unchecked: 1 }],
+  // S4-r4 (CI e2e-db, row 18b's case at 1440): reached by a typed number, the others wait as the lookup drew them, with no
+  // day. After the first erase the server names them with the day it marked; stopping there says that day.
+  it("reached by their number, stopped after the first erase: the line names the day the erase marked the others with", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world(
+      [item("khac", { phoneTail: "022" })],
+      [b, c],
+      { "old-1": () => [200, { version: 2 }] },
+      { "old-1": ["old-2"] },
+    );
+    await typeNumber(2);
+    await choose("[Tên] old-1");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
     });
-    await choose("[Tên] a");
-    await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", WORDS.erase!);
-    await waitFor(() => expect(said()).toHaveLength(1));
-    expect(said()[0]).toContain("Vẫn còn liên hệ đã gỡ mang cùng số.");
-    expect(said()).not.toContain(DONE);
-    expect(erases(sent).map((s) => s.body.phone)).toEqual([undefined, undefined]);
+    await pressIn("[Tên] old-2", "Thôi");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-01" }),
+      ]),
+    );
   });
 
-  it("a server that stopped at its limit: stopping halfway, or a colleague erasing the last one, still says so", async () => {
-    const b = item("old-1");
-    world([item("a")], [b], {
-      a: () => [200, { version: 2, left: [b], more: true, unchecked: 2 }],
-      "old-1": () => [409, { error: "erased" }],
-    });
+  // Row 18e: every answer reads who is due anew, so past the server's limit the next ones come with the next answer,
+  // without typing (was: «the last one named goes and the screen still does not say done», believed to the end).
+  it("a server that stopped at its limit: the next answer names the others, each opens in turn, and «done» comes once, at the end", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    const sent = world(
+      [item("a")],
+      [b, c],
+      {
+        a: () => [200, { version: 2, left: [b], more: true }],
+        "old-1": () => [200, { version: 2 }],
+        "old-2": () => [200, { version: 2 }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
+    expect((await boxOf("[Tên] old-1")).textContent).toContain(
+      CONTACTS_COPY.erase.sameNumber(1, true),
+    );
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await boxOf("[Tên] old-2");
+    expect(said(), "done while someone is due").not.toContain(DONE);
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    await waitFor(() => expect(said()).toEqual([DONE]));
+    expect(erases(sent).map((s) => s.body.phone)).toEqual([undefined, undefined, undefined]);
+  });
+
+  // Row 18e: was «still says so» from what this screen remembered; now the list read again names who is due, beyond
+  // the limit of the first answer too, and a colleague's erase of one of them moves on to the next.
+  it("a server that stopped at its limit: stopping halfway reads everyone due, and a colleague erasing one moves on to the next", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world(
+      [item("a")],
+      [b, c],
+      {
+        a: () => [200, { version: 2, left: [b], more: true }],
+        "old-1": () => [409, { error: "erased" }],
+        "old-2": () => [200, { version: 2 }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
+    await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
+    await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
-    await waitFor(() => expect(said()).toHaveLength(1));
-    // Both things left are said: the contacts with the number, and the numbers nobody looked up.
-    expect(said()[0]).toContain("Còn hơn 1 liên hệ đã gỡ mang cùng số, chưa xoá.");
-    expect(said()[0]).toContain("Còn 2 số của người này chưa tra.");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-01" }),
+      ]),
+    );
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() => expect(said()).toHaveLength(2));
-    expect(said()[1]).toContain(CONTACTS_COPY.erase.already(WORDS.erase!));
-    expect(said()[1]).toContain("Vẫn còn liên hệ đã gỡ mang cùng số.");
-    expect(said()).not.toContain(DONE);
+    expect(said()[1]).toBe(CONTACTS_COPY.erase.already(WORDS.erase!));
+    await pressIn("[Tên] old-2", WORDS.erase!);
+    await waitFor(() => expect(said()).toHaveLength(3));
+    expect(said()[2]).toBe(DONE);
   });
 
   // S4-r9 t5 (0056 L2): the erase went through and its answer, which named the others, was lost on the way. Pressed again
-  // the server only knows that it was done before.
-  it("an erase whose answer was lost, pressed again: the line says its numbers were not looked up", async () => {
+  // the server only knows that it was done before. Row 18e: who it marked is read from the server and drawn (was: «the
+  // line says its numbers were not looked up»).
+  it("an erase whose answer was lost, pressed again: the line names who is due, read from the server, and draws them", async () => {
     let asked = 0;
-    const sent = world([item("a", { phoneCount: 2 })], [item("old-1")], {
-      a: () => {
-        asked += 1;
-        if (asked === 1) throw new TypeError("the connection closed");
-        return [409, { error: "erased" }];
+    const sent = world(
+      [item("a", { phoneCount: 2 })],
+      [item("old-1")],
+      {
+        a: () => {
+          asked += 1;
+          return asked === 1 ? "lost" : [409, { error: "erased" }];
+        },
       },
-    });
+      { a: ["old-1"] },
+    );
     await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
     await pressIn("[Tên] a", WORDS.erase!);
     await waitFor(async () =>
       expect((await boxOf("[Tên] a")).textContent).toContain(CONTACTS_COPY.erase.failed),
@@ -727,37 +849,53 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     await pressIn("[Tên] a", "Thử lại");
     await waitFor(() =>
       expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+        `${CONTACTS_COPY.erase.already(WORDS.erase!)} ${CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-01" })}`,
       ]),
     );
     expect(erases(sent)).toHaveLength(2);
+    expect(await itemsOf("[Tên] old-1")).toEqual([WORDS.erase]);
   });
 
-  // Review after S4-r9: the grid's rows hold no removed contact, so how many numbers one has is read off the dialog's own.
-  it("an unread answer about a removed contact with three numbers: the two nobody looked up are said", async () => {
-    world([item("a")], [item("old-1", { phoneCount: 3 })], {
-      a: () => [200, { version: 2, left: [item("old-1", { phoneCount: 3 })] }],
-      "old-1": () => [200, {}],
-    });
+  // Review after S4-r9: the grid holds no removed contact's numbers. Row 18e: the server compares them, so an answer that
+  // could not be read is followed by a read of who is due (was: «the two nobody looked up are said»).
+  it("an unread answer about a removed contact with three numbers: who its numbers name is read from the server and said", async () => {
+    world(
+      [item("a")],
+      [item("old-1", { phoneCount: 3 }), item("old-9", { phoneTail: "099" })],
+      {
+        a: () => [200, { version: 2 }],
+        "old-1": () => [200, {}],
+      },
+      { a: ["old-1"], "old-1": ["old-9"] },
+    );
     await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() =>
       expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
+        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-01" })}`,
       ]),
     );
+    expect(await itemsOf("[Tên] old-9")).toEqual([WORDS.erase]);
   });
 
   // S4-r10 t4 (0056 L2): the day a request came in is kept for good with the erase, so a day the team lead changed must
   // not fall back to today because the answer was «erased already» and not a success.
   it("the day changed in a box whose person was gone already goes on to the next contact, on the screen and in its request", async () => {
     const [b, c] = [item("old-1"), item("old-2", { version: 6 })];
-    const sent = world([item("a")], [b, c], {
-      a: () => [200, { version: 2, left: [b, c] }],
-      "old-1": () => [409, { error: "erased" }],
-      "old-2": () => [200, { version: 7 }],
-    });
+    const sent = world(
+      [item("a")],
+      [b, c],
+      {
+        a: () => [200, { version: 2 }],
+        "old-1": () => [409, { error: "erased" }],
+        "old-2": () => [200, { version: 7 }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
@@ -778,17 +916,19 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     ]);
   });
 
-  // Typed, erased, the answer lost: the number to look up again is the very one just typed, so the count says «số» and
-  // never «số khác», and the screen looks it up by itself (S4-r11 t5).
-  it("a person with one number, erased by someone else: the line does not call that number another one", async () => {
-    world([item("khac", { phoneTail: "022" })], [item("old-1")], {
+  // Typed, erased by someone else: the screen asks the server who is due rather than asking for numbers to be typed
+  // (row 18e; was: a line that told the team lead one number had not been looked up and was being looked up again).
+  it("a person with one number, erased by someone else: the line says so and asks nothing to be typed; the server is read again", async () => {
+    const sent = world([item("khac", { phoneTail: "022" })], [item("old-1")], {
       "old-1": () => [409, { error: "erased" }],
     });
     await typeNumber();
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
     await waitFor(() => expect(said()).toHaveLength(1));
-    expect(said()[0]).toContain("Còn 1 số của người này chưa tra. Màn đang tra lại số ở ô lọc");
+    expect(said()[0]).toBe(CONTACTS_COPY.erase.already(WORDS.erase!));
+    expect(said()[0]).not.toMatch(/[Gg]õ /);
+    expect(sent.map((s) => s.what)).toContain("GET ");
   });
 
   // S4-r11 t4 (the ledger row leave-unsaved-asks): the day is typed input, so leaving the box with another one asks.
@@ -824,9 +964,42 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     },
   );
 
+  // Row 18b's promise, kept by row 18e (S4-r2 of xoa-du-lieu-khong-sot): closing the box reads the server again only
+  // when an erase may have gone through unheard. Nothing sent, or an answer that said why nothing was done: no call.
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» on a box where nothing was sent, or where the answer said why nothing was done, sends nothing at all",
+    async (way) => {
+      const sent = world([item("a"), item("b")], [], { b: () => [400, { error: "invalid" }] });
+      const close = async (name: string) => {
+        const box = await boxOf(name);
+        await act(async () => {
+          if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+          else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+        });
+        await waitFor(() => expect(box.isConnected).toBe(false));
+      };
+      await choose("[Tên] a");
+      await close("[Tên] a");
+      // Give a read that should not happen the time to start.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent.map((s) => s.what)).toEqual([]);
+      await choose("[Tên] b");
+      await pressIn("[Tên] b", WORDS.erase!);
+      await boxOf(CONTACTS_COPY.erase.failed);
+      await close("[Tên] b");
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent.map((s) => s.what)).toEqual(["POST /b/erase"]);
+      expect(said()).toEqual([]);
+    },
+  );
+
   it("what an erase left stays when another number is typed, and comes first", async () => {
     const [b, c] = [item("old-1"), item("old-2")];
-    world([item("a")], [b, c], { a: () => [200, { version: 2, left: [c] }] });
+    world([item("a")], [b, c], { a: () => [200, { version: 2 }] }, { a: ["old-2"] });
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-2", "Thôi");
@@ -841,35 +1014,50 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(drawn.some((t) => t.includes("[Tên] old-2"))).toBe(true);
   });
 
-  it("stopped and opened again, the numbers nobody looked up are still said", async () => {
+  // Row 18e: was «the numbers nobody looked up are still said»; now who is due is the server's to say, after the stop
+  // and at the end, so «done» comes once, after the last one, and never while someone is due.
+  it("stopped and opened again, the line names who is due, and «done» is said once, after the last one", async () => {
     const [b, c] = [item("old-1", { phoneCount: 3 }), item("old-2")];
-    world([item("a")], [b, c], {
-      a: () => [200, { version: 2, left: [b, c] }],
-      "old-1": () => [200, { version: 2, unchecked: 3 }],
-      "old-2": () => [200, { version: 2 }],
-    });
+    world(
+      [item("a")],
+      [b, c],
+      {
+        a: () => [200, { version: 2 }],
+        "old-1": () => [200, { version: 2 }],
+        "old-2": () => [200, { version: 2 }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
     await choose("[Tên] a");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", WORDS.erase!);
     await pressIn("[Tên] old-2", "Thôi");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-01" }),
+      ]),
+    );
     await choose("[Tên] old-2");
     await pressIn("[Tên] old-2", WORDS.erase!);
-    // Of the three, one led to «old-1» and was looked up with «a».
-    await waitFor(() =>
-      expect(said().at(-1)).toBe(
-        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
-      ),
-    );
-    expect(said()).not.toContain(DONE);
+    await waitFor(() => expect(said().at(-1)).toBe(DONE));
+    expect(said().filter((l) => l === DONE)).toHaveLength(1);
   });
 
   // S4-r11 t5: an erase left two contacts to do; a command on someone else, who was gone already, is not about them.
   it("rows an erase left to do stay when another command hears that its own person was gone already", async () => {
     const [b, c] = [item("old-1"), item("old-2")];
-    world([item("a"), item("x")], [b, c], {
-      a: () => [200, { version: 2, left: [b, c] }],
-      x: () => [409, { error: "erased" }],
-    });
+    world(
+      [item("a"), item("x")],
+      [b, c],
+      {
+        a: () => [200, { version: 2 }],
+        x: () => [409, { error: "erased" }],
+      },
+      { a: ["old-1", "old-2"] },
+    );
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", "Thôi");
@@ -892,39 +1080,48 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(2);
   });
 
-  it("a lost answer half way: the ones still waiting are opened, and at the end the unread numbers are said", async () => {
+  // Row 18e: was «at the end the unread numbers are said»; the one heard gone half way had been erased by one's own lost
+  // answer, which marked someone else: the next answer names them, and they open in turn.
+  it("a lost answer half way: the ones still waiting are opened, and whoever that erase marked comes next", async () => {
     const [b, c] = [item("old-1", { phoneCount: 3 }), item("old-2")];
-    world([item("a")], [b, c], {
-      a: () => [200, { version: 2, left: [b, c] }],
-      "old-1": () => [409, { error: "erased" }],
-      "old-2": () => [200, { version: 2, unchecked: 1 }],
-    });
+    world(
+      [item("a")],
+      [b, c, item("old-9", { phoneTail: "099" })],
+      {
+        a: () => [200, { version: 2 }],
+        "old-1": () => [409, { error: "erased" }],
+        "old-2": () => [200, { version: 2 }],
+        "old-9": () => [200, { version: 2 }],
+      },
+      { a: ["old-1", "old-2"], "old-1": ["old-9"] },
+    );
     await choose("[Tên] a");
     await pressIn("[Tên] a", WORDS.erase!);
     await pressIn("[Tên] old-1", WORDS.erase!);
     await pressIn("[Tên] old-2", WORDS.erase!);
-    // Of its three numbers one led here and was looked up with «a»; the other two nobody read.
-    await waitFor(() =>
-      expect(said().at(-1)).toBe(
-        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 })}`,
-      ),
-    );
-    expect(said()).not.toContain(DONE);
+    expect(said(), "done while someone is due").not.toContain(DONE);
+    await pressIn("[Tên] old-9", WORDS.erase!);
+    await waitFor(() => expect(said().at(-1)).toBe(DONE));
   });
 
-  it("numbers nobody could look up are said, in place of «done»", async () => {
-    const b = item("old-1", { phoneCount: 3 });
-    world([item("khac", { phoneTail: "022" })], [b], {
-      "old-1": () => [200, { version: 2, unchecked: 2 }],
-    });
-    await typeNumber();
+  // Row 18e: was «numbers nobody could look up are said, in place of done»; the server compares a removed contact's
+  // own numbers, so whoever keeps one of them opens next.
+  it("a removed contact's other numbers name whoever keeps them, who opens next, before «done»", async () => {
+    world(
+      [item("khac", { phoneTail: "022" })],
+      [item("old-1", { phoneCount: 3 }), item("old-9", { phoneTail: "099" })],
+      {
+        "old-1": () => [200, { version: 2 }],
+        "old-9": () => [200, { version: 2 }],
+      },
+      { "old-1": ["old-9"] },
+    );
+    await typeNumber(2);
     await choose("[Tên] old-1");
     await pressIn("[Tên] old-1", WORDS.erase!);
-    await waitFor(() =>
-      expect(said()).toEqual([
-        `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 2 }, true)}`,
-      ]),
-    );
+    expect(said(), "done while someone is due").not.toContain(DONE);
+    await pressIn("[Tên] old-9", WORDS.erase!);
+    await waitFor(() => expect(said()).toEqual([DONE]));
   });
 
   // S4-r7 t6: removed by a colleague while the dialog was open.
@@ -977,5 +1174,308 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
       expect(document.body.textContent).toContain(CONTACTS_COPY.erase.removedRecord),
     );
     expect(screen.getByRole("heading", { name: "[Tên] old-1" })).not.toBeNull();
+  });
+
+  // S4-r3 of xoa-du-lieu-khong-sot (the owner's return at the Evidence Gate): «Thôi» or Esc pressed while the erase is
+  // still on its way. Its answer is then lost, but the server did it: who is due is read once the send settles, never
+  // before it (a read before the server marked anyone would miss them) and never skipped.
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» while the erase is on its way: who is due is read once the send settles",
+    async (way) => {
+      const R = ["r1", "r2"].map((id) => item(id));
+      const sent: string[] = [];
+      let done = false;
+      let release = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      const fetchStub = (async (url: string, init?: RequestInit) => {
+        const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+        sent.push(what);
+        if (what === "POST /L/erase") {
+          await gate;
+          done = true;
+          throw new TypeError("the connection closed");
+        }
+        const rows = R.map((r) => ({ ...r, eraseDueOn: "2026-12-16" }));
+        return new Response(
+          JSON.stringify(
+            done
+              ? { contacts: [], due: { rows, more: false, since: "2026-12-16" } }
+              : { contacts: [item("L")] },
+          ),
+          { status: 200 },
+        );
+      }) as unknown as typeof fetch;
+      draw(
+        "TeamLead",
+        httpContactsDoor([item("L")], (id) => id, { fetch: fetchStub, online: () => true }),
+      );
+      await choose("[Tên] L");
+      await pressIn("[Tên] L", WORDS.erase!);
+      await waitFor(() => expect(sent).toEqual(["POST /L/erase"]));
+      const box = await boxOf("[Tên] L");
+      await act(async () => {
+        if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+        else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+      });
+      await waitFor(() => expect(box.isConnected).toBe(false));
+      // Give a read that must wait for the send the time to start too early.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent).toEqual(["POST /L/erase"]);
+      await act(async () => {
+        release();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      await waitFor(() => expect(sent.filter((w) => w.startsWith("GET")).length).toBe(1));
+      expect(sent[0]).toBe("POST /L/erase");
+      const line = CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-16" });
+      await waitFor(() => expect(said()).toEqual([line]));
+      const muted = [...document.querySelectorAll("tbody tr")].filter((tr) =>
+        tr.querySelector("[data-row-muted]"),
+      );
+      expect(muted.map((tr) => /\[Tên\] r\d/.exec(tr.textContent ?? "")?.[0])).toEqual([
+        "[Tên] r1",
+        "[Tên] r2",
+      ]);
+    },
+  );
+
+  // S4-r4: the same close, but the erase goes through and nobody is due. The team lead hears «done», never that the
+  // contact was not erased and «left the list» (the box closed, so only the grid can say it).
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» while an erase that goes through is on its way: the line says done, never «not erased»",
+    async (way) => {
+      const sent: string[] = [];
+      let release = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      let done = false;
+      const fetchStub = (async (url: string, init?: RequestInit) => {
+        const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+        sent.push(what);
+        if (what === "POST /L/erase") {
+          await gate;
+          done = true;
+          return new Response(JSON.stringify({ version: 2 }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ contacts: done ? [] : [item("L")] }), {
+          status: 200,
+        });
+      }) as unknown as typeof fetch;
+      draw(
+        "TeamLead",
+        httpContactsDoor([item("L")], (id) => id, { fetch: fetchStub, online: () => true }),
+      );
+      await choose("[Tên] L");
+      await pressIn("[Tên] L", WORDS.erase!);
+      await waitFor(() => expect(sent).toEqual(["POST /L/erase"]));
+      const box = await boxOf("[Tên] L");
+      await act(async () => {
+        if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+        else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+      });
+      await waitFor(() => expect(box.isConnected).toBe(false));
+      await act(async () => {
+        release();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      await waitFor(() => expect(said()).toEqual([DONE]));
+      expect(document.body.textContent).not.toContain("[Tên] L ");
+    },
+  );
+
+  // ---- Row 18e (xoa-du-lieu-khong-sot, E1, E2, E6, E8): who is due is read from the server ----
+
+  /** L erased with its answer lost, then the box closed by `way`: the screen as the team lead sees it after. */
+  async function lostThenClosed(way: "Thôi" | "Esc", wrap?: (d: ContactsDoor) => ContactsDoor) {
+    const R = ["r1", "r2", "r3", "r4"].map((id) => item(id));
+    const sent: string[] = [];
+    let done = false;
+    const fetchStub = (async (url: string, init?: RequestInit) => {
+      const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+      sent.push(what);
+      if (what === "POST /L/erase") {
+        done = true;
+        throw new TypeError("the connection closed");
+      }
+      const rows = R.map((r) => ({ ...r, eraseDueOn: "2026-12-16" }));
+      return new Response(
+        JSON.stringify(
+          done
+            ? { contacts: [], due: { rows, more: false, since: "2026-12-16" } }
+            : { contacts: [item("L")] },
+        ),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const door = httpContactsDoor([item("L")], (id) => id, {
+      fetch: fetchStub,
+      online: () => true,
+    });
+    draw("TeamLead", wrap ? wrap(door) : door);
+    await choose("[Tên] L");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-16" },
+    });
+    await pressIn("[Tên] L", WORDS.erase!);
+    const box = await boxOf(CONTACTS_COPY.erase.failed);
+    await act(async () => {
+      if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+      else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+    });
+    // The day was typed: leaving asks before it is dropped (S4-r11 t4).
+    const question = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-slot="discard-changes"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await act(async () => {
+      fireEvent.click(within(question).getByRole("button", { name: FRAME_COPY.discard.discard }));
+    });
+    await waitFor(() => expect(document.querySelector('[data-slot="contact-erase"]')).toBeNull());
+    return { sent };
+  }
+  async function checkLostAnswer(way: "Thôi" | "Esc", wrap?: (d: ContactsDoor) => ContactsDoor) {
+    await lostThenClosed(way, wrap);
+    const line = CONTACTS_COPY.erase.unfinished({ left: 4, more: false, since: "2026-12-16" });
+    await waitFor(() => expect(said(), "R1 not drawn after Thôi").toEqual([line]));
+    expect(line).toContain("4 ");
+    expect(line).toContain("16/12");
+    const muted = [...document.querySelectorAll("tbody tr")].filter((tr) =>
+      tr.querySelector("[data-row-muted]"),
+    );
+    expect(
+      muted.map((tr) => /\[Tên\] r\d/.exec(tr.textContent ?? "")?.[0]),
+      "R1 not drawn after Thôi",
+    ).toEqual(["[Tên] r1", "[Tên] r2", "[Tên] r3", "[Tên] r4"]);
+    // At the top of the grid: no row of the list comes before them.
+    const all = [...document.querySelectorAll("tbody tr")];
+    expect(all.indexOf(muted[0]!), "dim rows at the top").toBe(0);
+    expect(document.body.textContent, "L, erased, is gone").not.toContain("[Tên] L ");
+    expect(said(), "done while someone is due").not.toContain(DONE);
+  }
+
+  it("câu trả lời bị mất: erase fails, «Thôi» → R1–R4 dim at the top with one line naming 4 and the day; no done", async () => {
+    await checkLostAnswer("Thôi");
+  });
+
+  it("câu trả lời bị mất: the same with Esc", async () => {
+    await checkLostAnswer("Esc");
+  });
+
+  /** The grid after a reload: the page read the list with R1…R4 due, from the day `on`. */
+  function reloaded(role: Role, on = "2026-12-16") {
+    const R = ["r1", "r2", "r3", "r4"].map((id) => item(id, { eraseDueOn: on }));
+    const gone = new Set<string>();
+    const sent: string[] = [];
+    const fetchStub = (async (url: string, init?: RequestInit) => {
+      const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+      sent.push(what);
+      const id = /\/([^/]+)\/erase$/.exec(what)?.[1];
+      if (id) gone.add(id);
+      const left = R.filter((r) => !gone.has(r.id));
+      const body = id
+        ? { version: 2, ...(left.length > 0 ? { left } : {}) }
+        : {
+            contacts: [item("khac", { phoneTail: "022" })],
+            ...(left.length > 0 ? { due: { rows: left, more: false, since: on } } : {}),
+          };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+    const door = httpContactsDoor([item("khac", { phoneTail: "022" })], (id) => id, {
+      fetch: fetchStub,
+      online: () => true,
+    });
+    const due = {
+      rows: R.map(({ ownerListings: _o, canEdit: _c, ...r }) => ({ ...r, ownerOf: [] })),
+      more: false,
+      since: on,
+    };
+    render(
+      <SessionRoles roles={[role]}>
+        <ContactsGrid
+          door={door}
+          words={WORDS}
+          state="ready"
+          title={label("Contact")}
+          pageTitle={label("Contact")}
+          due={due}
+        />
+      </SessionRoles>,
+    );
+    return { sent };
+  }
+
+  it("xoá hết người được nhắc: the line counts down by one per erase; done once, after the last", async () => {
+    reloaded("TeamLead");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 4, more: false, since: "2026-12-16" }),
+      ]),
+    );
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(4);
+    await choose("[Tên] r1");
+    for (const [i, id] of ["r1", "r2", "r3", "r4"].entries()) {
+      const box = await boxOf(`[Tên] ${id}`);
+      expect(box.textContent, `line before ${id}`).toContain(CONTACTS_COPY.erase.sameNumber(4 - i));
+      expect(
+        said().filter((l) => l === DONE),
+        "done while someone is due",
+      ).toEqual([]);
+      await pressIn(`[Tên] ${id}`, WORDS.erase!);
+    }
+    await waitFor(() => expect(said().filter((l) => l === DONE)).toHaveLength(1));
+    expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(0);
+  });
+
+  it("xoá hết người được nhắc: a due row's dialog opens with its mark's day", async () => {
+    const { sent } = reloaded("TeamLead", "2026-12-10");
+    await choose("[Tên] r2");
+    const day = within(await boxOf("[Tên] r2")).getByLabelText(
+      WORDS.requestedOn!,
+    ) as HTMLInputElement;
+    expect(day.value).toBe("2026-12-10");
+    await pressIn("[Tên] r2", WORDS.erase!);
+    await boxOf("[Tên] r1");
+    expect(sent).toContain("POST /r2/erase");
+  });
+
+  it("ai thấy dòng đến hạn: a list agent's grid draws no dim row from a due field", async () => {
+    reloaded("ListAgent");
+    await screen.findAllByText("[Tên] khac", { exact: false });
+    await act(async () => {});
+    expect(document.querySelectorAll("[data-row-muted]"), "ListAgent sees due rows").toHaveLength(
+      0,
+    );
+    expect(document.body.textContent, "ListAgent sees due rows").not.toContain("[Tên] r1");
+    expect(said(), "ListAgent sees due rows").toEqual([]);
+    cleanup();
+    // Control: the team lead over the same page draws them.
+    reloaded("TeamLead");
+    await waitFor(() => expect(document.querySelectorAll("[data-row-muted]")).toHaveLength(4));
+  });
+
+  // Step 4 of the plan: each measure above, on a broken copy, goes red with its pinned message.
+  describe("bản phá thử", () => {
+    const red = async (run: () => Promise<void>, pinned: string) => {
+      let message = "";
+      try {
+        await run();
+      } catch (err) {
+        message = (err as Error).message;
+      }
+      console.log(`bản phá thử → ${message.split("\n")[0]}`);
+      expect(message, "the broken copy stayed green").toContain(pinned);
+    };
+    it("a door whose refresh gives back what the screen held → R1 not drawn after Thôi", async () => {
+      await red(
+        () =>
+          checkLostAnswer("Thôi", (d) => ({
+            ...d,
+            refresh: async () => ({ ok: true, due: null }),
+          })),
+        "R1 not drawn after Thôi",
+      );
+    });
   });
 });

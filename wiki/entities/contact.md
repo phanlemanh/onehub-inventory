@@ -36,13 +36,24 @@ mục xoá (Hỏi-12). Số chỉ là duy nhất giữa các liên hệ đang d�
 lệnh xoá trả lại tối đa 50 người ấy mỗi lần, màn mở lần lượt để xoá nốt và chỉ báo xong khi không còn ai; quá 50 người mà
 trình duyệt không biết số thì màn nói vẫn còn và bảo gõ lại số. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm `app.erase_contact` đặt dấu ấy.
 
+Từ hàng 18e: ngay trong lần xoá, trước khi làm rỗng số, máy chủ đánh dấu «đến hạn xoá» (`eraseDueOn`, chỉ một ngày: ngày
+nhận yêu cầu) lên mọi liên hệ đã gỡ còn mang số của người ấy — so đủ cả số, kể cả số chỉ còn ở dòng đã gộp, không so ba số
+cuối. Hai yêu cầu cùng đánh dấu một người thì giữ ngày sớm hơn; đánh dấu không đổi lần sửa; xoá người ấy thì dấu rỗng; lần
+xoá bị từ chối thì dấu lùi theo. Lưới Liên hệ của Trưởng nhóm đọc dòng đến hạn từ máy chủ: dòng mờ ở đầu lưới kèm một dòng
+nhắc, còn nguyên sau «Thôi», sau câu trả lời bị mất và sau khi tải lại trang; vai khác không nhận dòng nào. Hộp xoá nốt mở
+từ dòng đến hạn lấy ngày của dấu. Thay câu «còn N số chưa tra» và lối «gõ lại số» của hàng 18b. Tra một số ra mọi liên hệ
+đã gỡ mang số ấy, không chỉ người gỡ gần nhất.
+
 ## Where in the code
 
 `src/modules/contacts/` — dữ liệu mẫu (`sample.ts`), luật nhập (`contacts.ts`, `phone.ts`), các lệnh `/api/v1/contacts`
 (`contacts-http.ts`); lớp dữ liệu ở `db/migrations/022_chu_nha_cua_can.sql` và `db/migrations/028_lien_he_tren_luoi.sql`.
 Hàng 18b: lệnh xoá tên và số ở `erase.ts` (`POST /api/v1/contacts/[id]/erase`), hộp ở `ui/erase-dialog.tsx`, tra liên hệ đã
 gỡ bằng số ở `contacts-http.ts`; hàm `app.erase_contact` ở `db/migrations/044_sua_go_xoa_du_lieu.sql`, hàm
-`app.removed_contact_for_phone` và trigger chặn dấu xoá khi thêm ở `db/migrations/045_tra_lien_he_da_go.sql`.
+`app.removed_contact_for_phone` (hàng 18e thay bằng hàm mới, gỡ hàm này) và trigger chặn dấu xoá khi thêm ở
+`db/migrations/045_tra_lien_he_da_go.sql`. Hàng 18e: cột `contacts.erase_due_on`, hàm `app.removed_contacts_for_phone`
+và `app.mark_same_number_for_erase` ở `db/migrations/049_xoa_du_lieu_khong_sot.sql`; dòng đến hạn ở `contacts-http.ts`
+và `ui/contacts-grid.tsx`.
 
 ## History
 
@@ -57,3 +68,7 @@ gỡ, gộp; năm thao tác liên hệ chạy thật; vai API thôi đọc thẳ
 
 Hàng 18b `sua-go-xoa-du-lieu`, 14/12/2026: xoá tên và số theo yêu cầu chạy thật, lịch sử căn vẫn đúng; Trưởng nhóm tra liên
 hệ đã gỡ bằng số đủ (Hỏi-12) (`_acceptance/sua-go-xoa-du-lieu/`).
+
+Hàng 18e `xoa-du-lieu-khong-sot`, 17/12/2026: dấu đến hạn xoá trên liên hệ đã gỡ cùng số, lưới đọc lại từ máy chủ nên
+không còn sót tên hay số khi câu trả lời bị mất, khi tải lại trang hay khi hai số trùng ba chữ số cuối
+(`_acceptance/xoa-du-lieu-khong-sot/`).

@@ -74,6 +74,7 @@ import {
   PHONES_MAX,
   contactInputProblems,
   type ContactInput,
+  type ContactDue,
   type ContactInputProblem,
   type ContactListItem,
   type ContactMember,
@@ -90,11 +91,14 @@ import { EraseDialog } from "./erase-dialog";
 import {
   apartAfter,
   apartFound,
+  closeNeedsReread,
   firstStep,
   leftAt,
   heardAlready,
   nextStep,
   unfinishedAfter,
+  withDue,
+  type EraseRest,
   type EraseStep,
   type RemovedRows,
   type Unfinished,
@@ -104,6 +108,7 @@ import {
   httpContactsDoor,
   nameProblems,
   sampleContactsDoor,
+  type ContactDueRows,
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
@@ -1115,6 +1120,7 @@ export function ContactsGrid({
   headNote,
   team,
   contactType,
+  due,
 }: {
   words: ContactsWords;
   door: ContactsDoor;
@@ -1127,12 +1133,24 @@ export function ContactsGrid({
   team?: readonly ContactMember[];
   /** The second column's «Theo loại» entry: the list opens filtered to this type. */
   contactType?: ContactType;
+  /**
+   * Row 18e: the removed contacts due to be erased, as the page read them with the list (a team lead only): drawn apart
+   * from the first paint, and said once, so a reload loses nobody.
+   */
+  due?: ContactDueRows;
 }) {
   const [contacts, setContacts] = useState<ContactRow[]>(() => lent.rows());
   const [current, setCurrent] = useState<ContactsState>(state);
   const [merging, setMerging] = useState<ContactRow | null>(null);
   const [erasing, setErasing] = useState<EraseStep | null>(null);
-  const [removed, setRemoved] = useState<readonly RemovedRows[]>([]);
+  // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
+  const permitted = useActionPermission();
+  const mayErase = Boolean(
+    lent.erase && w.erase && w.requestedOn && permitted("eraseContactPersonalData", false),
+  );
+  const [removed, setRemoved] = useState<readonly RemovedRows[]>(() =>
+    mayErase && due ? withDue([], due) : [],
+  );
   // Row 18b: a person someone else erased meanwhile leaves the whole screen, whichever command heard it: every state
   // that holds a copy of a contact is let go, and one line says what happened, without the name (S4-r6 t3).
   const door = useMemo(
@@ -1149,7 +1167,6 @@ export function ContactsGrid({
       }),
     [lent, w.erase],
   );
-  // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
@@ -1157,9 +1174,8 @@ export function ContactsGrid({
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
-  // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows that one row with its
-  // erase alone; the grid draws it only for someone the permission table lets erase.
-  const permitted = useActionPermission();
+  // Row 18b, Hỏi-10: a whole number of a removed contact, answered to a team lead only, shows its rows with their erase
+  // alone; the grid draws them only for someone the permission table lets erase.
   const [lookupFailed, setLookupFailed] = useState<{
     digits: string;
     typed: string;
@@ -1168,8 +1184,6 @@ export function ContactsGrid({
   const asked = useRef("");
   /** The lookup now waited for: an older answer, of another number or of before an erase, is dropped. */
   const turn = useRef(0);
-  /** A request on this screen ended with numbers nobody looked up (EraseStep.owed). */
-  const owed = useRef(false);
   const ask = (typed: string, digits: string) => {
     turn.current += 1;
     const mine = turn.current;
@@ -1190,7 +1204,7 @@ export function ContactsGrid({
       setMatch(found.kind === "found" ? { typed, id: found.id } : null);
       const shown =
         found.kind === "removed" && eraseWords && permitted("eraseContactPersonalData", false)
-          ? { typed, row: found.row }
+          ? { typed, rows: found.rows, more: found.more }
           : null;
       setRemoved((r) => apartFound(r, shown));
     });
@@ -1204,13 +1218,53 @@ export function ContactsGrid({
     if (read.ok) ask(asked.current, read.digits);
     return read.ok;
   };
-  /** A request ended with something left that no row on the grid stands for: the line to say, kept in mind after it. */
-  const endUnfinished = (said: string, unfinished: Unfinished | null): string => {
-    if (!unfinished) return said;
-    if (unfinished.owed) return `${said} ${C.erase.unfinished(unfinished)}`;
-    owed.current = true;
-    return `${said} ${C.erase.unfinished(unfinished, askAgain())}`;
+  /** A request ended with something left: the line to say, after what was just said. */
+  const endUnfinished = (said: string, unfinished: Unfinished | null): string =>
+    unfinished ? `${said} ${C.erase.unfinished(unfinished)}` : said;
+  /**
+   * After an erase whose marks the screen could not hear, what the read of who is due gave: drawn and said, or — the read
+   * failed — the number in the filter looked up again and the line says how to see them (row 18e).
+   */
+  const afterReread = (
+    said: string,
+    line: Unfinished | null | "failed",
+    waiting: Unfinished | null,
+  ) => {
+    if (line !== "failed") return endUnfinished(said, line);
+    askAgain();
+    return `${endUnfinished(said, waiting)} ${C.erase.rereadFailed}`;
   };
+  /** What the server said is due, as the line says it; null when nobody is. */
+  const dueLine = (d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null) =>
+    d && d.rows.length > 0
+      ? {
+          left: d.rows.length,
+          more: d.more,
+          ...(d.since ? { since: d.since } : {}),
+        }
+      : null;
+  /**
+   * Row 18e: reads the list and who is due from the server again — after an answer that could not be read, an erase heard
+   * as done before, or a dialog closed — and draws what it says. Null when the read failed: what is drawn stays.
+   */
+  const reread = async (): Promise<Unfinished | null | "failed"> => {
+    if (!door.refresh) return "failed";
+    const got = await door.refresh();
+    if (!got.ok) return "failed";
+    setContacts(door.rows());
+    const shown = mayErase ? got.due : null;
+    setRemoved((r) => withDue(r, shown));
+    return dueLine(shown);
+  };
+  // Row 18e: the page opened with someone due: said once, as after «Thôi».
+  const saidDue = useRef(false);
+  useEffect(() => {
+    if (saidDue.current) return;
+    saidDue.current = true;
+    const line = mayErase ? dueLine(due ?? null) : null;
+    if (line) notifyResult({ message: C.erase.unfinished(line) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- said once, on the first paint: later changes are said where they happen
+  }, []);
   const onViewChange = (view: GridView) => {
     const typed = view.filters[PHONE_FIELD];
     const text = typeof typed === "string" ? typed.trim() : "";
@@ -1252,7 +1306,7 @@ export function ContactsGrid({
           {
             action: "eraseContactPersonalData",
             label: eraseWords.erase,
-            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
+            onSelect: () => setErasing(firstStep(c, removed)),
             danger: true,
           },
         ]
@@ -1312,7 +1366,7 @@ export function ContactsGrid({
           {
             action: "eraseContactPersonalData",
             label: eraseWords.erase,
-            onSelect: () => setErasing(firstStep(c, removed, owed.current)),
+            onSelect: () => setErasing(firstStep(c, removed)),
             danger: true,
           },
         ] satisfies RecordAction[])
@@ -1471,31 +1525,91 @@ export function ContactsGrid({
             setRemoved((r) => apartAfter(r, erasing, next));
             refresh();
             const already = C.erase.already(w.erase);
-            notifyResult({
-              message: next ? already : endUnfinished(already, unfinishedAfter(heard)),
-            });
+            if (next) {
+              notifyResult({ message: already });
+              return;
+            }
+            // Erased before: maybe one's own erase whose answer was lost, so who it marked is read from the server.
+            void reread().then((line) =>
+              notifyResult({ message: afterReread(already, line, leftOf(heard)) }),
+            );
           }}
           step={erasing}
-          onMore={(rest) => {
+          onMore={(rest: EraseRest) => {
+            if (rest.unread) {
+              setErasing(null);
+              setRemoved((r) => apartAfter(r, erasing, null));
+              refresh();
+              // The erase went through and its answer was lost: who is due is read again, and «done» only when nobody is.
+              void reread().then((line) =>
+                notifyResult({
+                  message:
+                    line === null
+                      ? C.erase.done(eraseWords.erase)
+                      : afterReread(C.erase.thisOne, line, leftOf(erasing)),
+                }),
+              );
+              return;
+            }
             const next = nextStep(erasing, rest);
             setErasing(next);
-            setRemoved((r) => apartAfter(r, erasing, next));
+            setRemoved((r) =>
+              apartAfter(withDue(r, { rows: rest.left, more: rest.more }), erasing, next),
+            );
             refresh();
             if (!next)
               notifyResult({
                 message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
               });
           }}
-          onClose={() => {
+          onClose={(doubt, settled) => {
             setErasing(null);
-            if (erasing.follows) notifyResult({ message: C.erase.unfinished(leftAt(erasing)) });
             // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
             refresh();
-            // A colleague took the contact off the list while the box was open: the number in the filter finds it again, or
-            // the line asks for it.
-            const { id } = erasing.row;
-            const drawn = removedOf(id) !== undefined || door.rows().some((c) => c.id === id);
-            if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });
+            const step = erasing;
+            // What the screen holds (`"held"`: nothing read, or the read failed) or what the server said, said once.
+            const said = (line: Unfinished | null | "held") => {
+              const left = line === "held" ? (step.follows ? leftAt(step) : null) : line;
+              if (left) notifyResult({ message: C.erase.unfinished(left) });
+              if (line === "held" || !left) {
+                // A colleague took the contact off the list while the box was open: the number in the filter finds it
+                // again, or the line asks for it.
+                const { id } = step.row;
+                const drawn = removedOf(id) !== undefined || door.rows().some((c) => c.id === id);
+                if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });
+              }
+            };
+            // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone due: closing
+            // sends nothing. Row 18e: an erase whose answer was lost may have gone through, or the screen may not know
+            // everyone due (closeNeedsReread): who is due is read again. A box closed while its erase was on its way reads
+            // once that send settles, whatever its answer (S4-r3).
+            if (!doubt && !closeNeedsReread(step)) said("held");
+            else if (settled)
+              // A box closed while its erase was on its way (S4-r3): once it settles, an erase that went through is said
+              // as one whose answer was lost after it went through, «done» only when nobody is due (S4-r4); any other end
+              // reads who is due as a lost answer does.
+              void settled
+                .then(
+                  (r) => (r as { kind?: string } | undefined)?.kind === "erased",
+                  () => false,
+                )
+                .then(async (erased) => {
+                  if (!erased) {
+                    const line = await reread();
+                    said(line === "failed" ? "held" : line);
+                    return;
+                  }
+                  setRemoved((r) => apartAfter(r, step, null));
+                  refresh();
+                  const line = await reread();
+                  notifyResult({
+                    message:
+                      line === null
+                        ? C.erase.done(eraseWords.erase)
+                        : afterReread(C.erase.thisOne, line, leftOf(step)),
+                  });
+                });
+            else void reread().then((line) => said(line === "failed" ? "held" : line));
           }}
           onErased={() => {
             setErasing(null);
@@ -1507,6 +1621,11 @@ export function ContactsGrid({
       ) : null}
     </>
   );
+}
+
+/** What is left once `step.row` was heard gone and the server could not be read again: those waiting after it. */
+function leftOf(step: EraseStep): Unfinished | null {
+  return unfinishedAfter(step);
 }
 
 /**
@@ -1568,11 +1687,26 @@ export function SampleContactsScreen({
 export function LiveContactsScreen({
   initial,
   unitNames,
+  due,
   ...props
-}: { initial: readonly ContactListItem[]; unitNames: Record<string, string> } & Omit<
-  Parameters<typeof ContactsGrid>[0],
-  "door"
->) {
+}: {
+  initial: readonly ContactListItem[];
+  unitNames: Record<string, string>;
+  /** Row 18e: the due rows the page read with the list (GET /api/v1/contacts `due`). */
+  due?: ContactDue;
+} & Omit<Parameters<typeof ContactsGrid>[0], "door" | "due">) {
   const [door] = useState(() => httpContactsDoor(initial, (id) => unitNames[id] ?? id));
-  return <ContactsGrid door={door} {...props} />;
+  const [drawn] = useState<ContactDueRows | undefined>(() =>
+    due
+      ? {
+          rows: due.rows.map(({ ownerListings, canEdit: _canEdit, ...item }) => ({
+            ...item,
+            ownerOf: ownerListings.map((id) => unitNames[id] ?? id),
+          })),
+          more: due.more,
+          since: due.since,
+        }
+      : undefined,
+  );
+  return <ContactsGrid door={door} {...props} {...(drawn ? { due: drawn } : {})} />;
 }

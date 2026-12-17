@@ -86,6 +86,7 @@ export default async function ContactsPage({ searchParams }: Props) {
         unitNames={unitNames}
         {...common}
         {...(read.list.team ? { team: read.list.team } : {})}
+        {...(read.list.due ? { due: read.list.due } : {})}
       />
     );
   }
