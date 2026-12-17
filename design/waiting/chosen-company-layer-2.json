@@ -1,0 +1,15 @@
+{
+  "id": "chosen-company-layer-2",
+  "kind": "chosen",
+  "item": "chosen:company-layer",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the new words of the assign dialog on its three pictures (1440 light, 360 dark, after the assign), not on a pack of the review command, which was not run: none is wrong; two sentences could be clearer and stay as they are in this change",
+      "where": "src/modules/company-config/ui/copy.ts:155",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-17",
+  "filed": "a6cc4842b9e5f0b7"
+}

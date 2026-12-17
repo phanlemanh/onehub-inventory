@@ -191,6 +191,8 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
+  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  eraseDueOn?: string;
 }
 
 /** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
@@ -2250,7 +2252,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"],
-      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "function app.contact_for_phone(text)", "function app.contact_members()"],
+      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "table contacts select (erase_due_on)", "function app.contact_for_phone(text)", "function app.contact_members()"],
     },
   },
   {
@@ -2376,7 +2378,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contact_for_phone(text)"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
     },
   },
 ];

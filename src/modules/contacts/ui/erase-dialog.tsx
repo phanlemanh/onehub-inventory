@@ -5,7 +5,7 @@
 // day), and sends one POST of …/erase with the version the grid holds. No full number comes down to it: `phone` is the
 // one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
 // (S4-r7 t7): the grid hears `onMore` and opens the next.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { FieldMissing, FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
@@ -45,10 +45,17 @@ export function EraseDialog({
   today?: string;
   /** Where this contact stands in its request: the day and number it goes with, and who waits after it. */
   step?: EraseStep;
-  onClose: () => void;
+  /**
+   * The dialog closed without an erase heard. `doubt`: an erase was sent and no answer said what became of it (the
+   * connection broke, or the server failed): it may have gone through, so who is due is read again (row 18e, AC-1). A
+   * close with nothing sent, or after an answer that said why nothing was done, sends nothing (row 18b). `settled`: the
+   * box closed while its erase was still on its way, so its fate is unknown too; who is due is read once it settles, not
+   * before the server has done it (row 18e, S4-r3).
+   */
+  onClose: (doubt: boolean, settled?: Promise<unknown>) => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
-  /** The contact was erased and something is left to do. */
+  /** The contact was erased and something is left to do, or its answer could not be read. */
   onMore?: (rest: EraseRest) => void;
   /** The contact had been erased before: by someone else, or by a send whose answer was lost. `requestedOn`: the day sent. */
   onAlready?: (requestedOn: string) => void;
@@ -61,6 +68,13 @@ export function EraseDialog({
   // What this dialog shows and the version it sends, always together: an erase cannot be undone, so a newer version is
   // taken only with the name and number it holds (S4-r8; before it, S4-r1 t4 took the version alone).
   const [seen, setSeen] = useState(row);
+  // An erase was sent and its fate is unknown: a later answer that says why nothing was done does not clear it, since the
+  // first send may still have gone through.
+  const [doubt, setDoubt] = useState(false);
+  // The erase on its way, and whether the box closed before its answer came: a closed box hears nothing more, the grid
+  // reads who is due once the send settles (S4-r3).
+  const sending = useRef<Promise<unknown> | null>(null);
+  const closed = useRef(false);
 
   const missing = () =>
     day === ""
@@ -74,13 +88,19 @@ export function EraseDialog({
     if (busy || !door.erase) return;
     setBusy(true);
     setError(undefined);
-    const result = await (step.typed === undefined
-      ? door.erase(row.id, seen.version, day)
-      : door.erase(row.id, seen.version, day, step.typed));
+    const send =
+      step.typed === undefined
+        ? door.erase(row.id, seen.version, day)
+        : door.erase(row.id, seen.version, day, step.typed);
+    sending.current = send;
+    const result = await send;
+    sending.current = null;
+    if (closed.current) return;
     setBusy(false);
     if (result.kind === "erased") {
-      const rest = restOf({ ...step, row: seen }, result, day);
-      if (onMore && unfinishedAfter(step, rest)) {
+      const rest = restOf(result, day);
+      // Row 18e: an answer that could not be read leaves the grid to read who is due from the server.
+      if (onMore && (rest.unread || unfinishedAfter(step, rest))) {
         onMore(rest);
         return;
       }
@@ -110,7 +130,10 @@ export function EraseDialog({
     else if (result.why === "forbidden") {
       setRefused(true);
       setError(FRAME_COPY.refusedAction);
-    } else setError(C.erase.failed);
+    } else {
+      setError(C.erase.failed);
+      if (result.why === "fault") setDoubt(true);
+    }
   };
 
   // How many numbers, as the grid says it: a contact merged into this one meanwhile shows here and nowhere else.
@@ -130,7 +153,13 @@ export function EraseDialog({
       busyLabel={C.erase.busy}
       busy={busy}
       open
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      onOpenChange={(open) => {
+        if (open) return;
+        closed.current = true;
+        const settled = sending.current;
+        if (settled) onClose(true, settled);
+        else onClose(doubt);
+      }}
       onSubmit={() => void submit()}
       formError={error}
       refused={refused}

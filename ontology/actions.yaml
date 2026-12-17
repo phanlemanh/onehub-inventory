@@ -661,7 +661,8 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
     # Row 13a (lien-he-tren-luoi): the list gives the last three digits only (Hỏi-1 lối D) — every column but phones and
-    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11).
+    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11). Row 18e
+    # (migration 049): erase_due_on, the day a removed contact is due for erasure — a date only, no name or number.
     doors:
       api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"]
       db:
@@ -684,6 +685,7 @@ actions:
           "table contacts select (email)",
           "table contacts select (lead_source)",
           "table contacts select (notes)",
+          "table contacts select (erase_due_on)",
           "function app.contact_for_phone(text)",
           "function app.contact_members()",
         ]
@@ -745,11 +747,14 @@ actions:
     # privileged function; the row and every row pointing at it stay.
     doors:
       api: ["POST /api/v1/contacts/[id]/erase"]
-      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only (migration 045).
+      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only. Row 18e
+      # (xoa-du-lieu-khong-sot): migration 049 replaces 045's function with one that answers every removed contact of the
+      # number, and marks the removed contacts of the same numbers before the erase.
       db:
         [
           "function app.erase_contact(uuid, integer, date)",
-          "function app.removed_contact_for_phone(text)",
+          "function app.removed_contacts_for_phone(text)",
+          "function app.mark_same_number_for_erase(uuid, text, date)",
         ]
 
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
