@@ -9,8 +9,8 @@ import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
   isFormulaError,
-  markCell,
   markUnit,
+  markValue,
   matchColumns,
   valueKey,
   type CellMark,
@@ -113,10 +113,11 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
           ? { mark: "ask", value: null, why: "excel-date" }
           : unit;
       }
-      return markCell({ ...c, target: c.target }, text, {
+      return markValue(c.target, text, {
         layer: ctx.layer,
         today: ctx.today,
         choice: choices.values[valueKey(c.index, text)],
+        facts: c.facts,
       });
     });
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks.

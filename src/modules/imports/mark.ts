@@ -592,8 +592,8 @@ export interface ValueContext {
   /** Today on the Vietnam calendar, YYYY-MM-DD. */
   today: string;
   choice?: ValueChoice;
-  /** The bare prices of this column are in billions (ColumnFacts.priceUnit). */
-  inBillions?: boolean;
+  /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
+  facts?: ColumnFacts | undefined;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -623,11 +623,39 @@ function closedValue(
 }
 
 /**
- * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit). A unit attribute's value
- * is one the write takes, by the same rule the write asks (attributeFits of the listings module, row 3h): a value it
- * would refuse — an area of 0, a bedroom count past what the column holds — is asked here, never shown and then lost.
+ * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit), by the facts of the whole
+ * column: the one door the preview, every batch and the cells of the new custom fields read a cell through. An answer of
+ * the person counts only for a cell that asks, and is read the way the column is; one that does not read leaves the
+ * question as it was.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
+  const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
+  const written = readWritten(target, raw, read);
+  const answer = ctx.choice?.value;
+  if (written.mark !== "ask" || !answer) return written;
+  const answered = readFitting(target, answer, read);
+  return answered.mark === "ask" || answered.value === null
+    ? written
+    : { mark: "fixed", value: answered.value, why: "chosen" };
+}
+
+/** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
+function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
+  const kind = holds(target, ctx.layer);
+  if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
+  const out = readFitting(target, raw, ctx);
+  const median = ctx.facts?.priceMedian;
+  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
+    ? ask("price-far")
+    : out;
+}
+
+/**
+ * A unit attribute's value is one the write takes, by the same rule the write asks (attributeFits of the listings module,
+ * row 3h): a value it would refuse — an area of 0, a bedroom count past what the column holds — is asked here, never
+ * shown and then lost.
+ */
+function readFitting(target: Target, raw: string, ctx: ValueContext): CellMark {
   const out = readValue(target, raw, ctx);
   const field = "standard" in target ? FILE_VALUE_OF[target.standard] : undefined;
   if (field && out.mark !== "ask" && out.value !== null && !attributeFits(field, out.value))
@@ -665,7 +693,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPriceCell(raw, ctx.inBillions ?? false);
+      const p = readPriceCell(raw, ctx.facts?.priceUnit === "billion");
       if (!p) return ask("price-unread");
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
@@ -716,41 +744,6 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   const checked = checkCustomValue({ kind: field.kind, options: [...field.options] }, value);
   if (!checked.ok) return ask(checked.reason);
   return { mark: String(value) === raw.trim() ? "keep" : "fixed", value, why: "custom" };
-}
-
-/**
- * The mark of one cell of a column that has a target, by the facts of the whole column: the one door the preview, every
- * batch and the cells of the new custom fields read a cell through. An answer counts only for a cell that asks, and is
- * read the way the column is; one that does not read leaves the question as it was.
- */
-export function markCell(
-  column: Pick<ColumnMatch, "facts"> & { target: Target },
-  raw: string,
-  ctx: Omit<ValueContext, "inBillions">,
-): CellMark {
-  const { target, facts } = column;
-  const read: ValueContext = {
-    ...ctx,
-    today: facts?.readOn ?? ctx.today,
-    inBillions: facts?.priceUnit === "billion",
-  };
-  const written = readWritten(target, raw, read, facts?.priceMedian);
-  const answer = ctx.choice?.value;
-  if (written.mark !== "ask" || !answer) return written;
-  const answered = markValue(target, answer, read);
-  return answered.mark === "ask" || answered.value === null
-    ? written
-    : { mark: "fixed", value: answered.value, why: "chosen" };
-}
-
-/** What the file wrote in a cell, with no answer: a day among numbers and a price far from the rest are asked. */
-function readWritten(target: Target, raw: string, ctx: ValueContext, median?: number): CellMark {
-  const kind = holds(target, ctx.layer);
-  if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
-  const out = markValue(target, raw, ctx);
-  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
-    ? ask("price-far")
-    : out;
 }
 
 /** The mark of one unit code, from what the server found for it and the person's choice. */
