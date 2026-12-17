@@ -80,15 +80,15 @@ case "${1:-}" in
   E2) PWDB --grep "go-tren-man-thanh-vien" ;;
   E3) VDB "$MAIN" "$BREAK" -t "go-dong-moi-cua|the door list|pha-thu-mo-khoa-nguoi-da-go" ;;
   E4) PWDB --grep "loi-go-tren-hop" ;;
-  E5) VDB "$MAIN" "$BREAK" -t "go-khi-con-giu|pha-thu-go-bo-dem-khach|pha-thu-go-dem-can-da-xoa" ;;
+  E5) VDB "$MAIN" "$BREAK" -t "go-khi-con-giu|pha-thu-go-bo-dem-khach|pha-thu-go-dem-can-da-xoa|pha-thu-go-dem-lien-he-da-go" ;;
   E6) V src/modules/identity/members-http.test.ts -t "remove refused" \
       && VDB "$MAIN" "$BREAK" -t "bien-go|pha-thu-go-nguoi-chua-khoa" ;;
   E7) PWDB --grep "nut-go-theo-vai" && PWNUT --grep "hop Go duoc di qua" ;;
-  E8) VDB "$MAIN" "$BREAK" -t "go-dong-ban-giao|pha-thu-hoan-tac-sau-go" ;;
+  E8) VDB "$MAIN" "$BREAK" -t "go-dong-ban-giao|pha-thu-hoan-tac-sau-go|pha-thu-gan-cho-nguoi-da-go" ;;
   E9) PWDB --grep "ban-giao-sau-go" ;;
   E10) VDB "$MAIN" "$BREAK" -t "moi-lai-nguoi-da-go|pha-thu-moi-lai-con-khoa" ;;
   E11) PWDB --grep "moi-lai-tren-man" ;;
-  E12) V src/modules/identity/admin-log-go.test.ts && VDB "$MAIN" -t "nhat-ky-go" ;;
+  E12) V src/modules/identity/admin-log-go.test.ts && VDB "$MAIN" -t "nhat-ky-go" && PWDB --grep "nhat-ky-go-tren-man" ;;
   E13) V tests/vong-doi-thao-tac.test.ts \
       && VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       && VDB "$MAIN" "$BREAK" -t "cach-ly-go|pha-thu-go-moi-san" ;;

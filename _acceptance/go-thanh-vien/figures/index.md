@@ -6,6 +6,7 @@
 | Hỏi-3 · mời lại người đã gỡ | hai nhánh rẽ (dòng cũ sống lại / từ chối) | vong-doi-thanh-vien (cùng hình) |
 | Hỏi-2 · người đã gỡ rời danh sách Thành viên | dưới ngưỡng: một bước, không rẽ | — |
 | bỏ design-pass | dưới ngưỡng: một bước | — |
+| Hỏi-4 · căn đã xoá, liên hệ đã gỡ có tính «đứng tên» không | dưới ngưỡng: một lựa chọn, không chuỗi bước | — |
 
 ## Đề bài: vong-doi-thanh-vien
 

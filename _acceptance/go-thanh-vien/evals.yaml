@@ -20,6 +20,10 @@ feature_slug: go-thanh-vien
 #     → «go-khi-con-giu: gỡ được người còn khách đứng tên»
 #   pha-thu-go-dem-can-da-xoa (member_remove đếm cả căn đã xoá)
 #     → «go-khi-con-giu: căn đã xoá chặn gỡ»
+#   pha-thu-go-dem-lien-he-da-go (member_remove đếm cả liên hệ đã gỡ)
+#     → «go-khi-con-giu: liên hệ đã gỡ chặn gỡ»
+#   pha-thu-gan-cho-nguoi-da-go (bỏ chốt chặn gán người giữ căn cho người đã gỡ)
+#     → «go-dong-ban-giao: gán được căn cho người đã gỡ»
 #   pha-thu-go-nguoi-chua-khoa (member_remove bỏ điều kiện locked_at)
 #     → «bien-go: gỡ được người chưa khoá»
 #   pha-thu-hoan-tac-sau-go (member_hand_over_undo bỏ điều kiện người cũ đã gỡ)
@@ -45,7 +49,7 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E2
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/go-thanh-vien.spec.ts]
-    expected: "exit 0; ca 'go-tren-man-thanh-vien' ở bốn khổ: Quản trị sàn mở /settings/members, dòng [Tên] mang «Đã khoá» có «Mở khoá» và «Gỡ khỏi sàn»; bấm «Gỡ khỏi sàn» mở hộp, nút xác nhận «Gỡ»; xác nhận → dòng [Tên] không còn, số đếm đầu khung giảm một; tải lại trang vẫn không còn; Esc trên hộp đóng hộp, không đổi gì, tiêu điểm về nút đã mở. Chiều đỏ: dòng còn sau tải lại thì ca in 'go-tren-man-thanh-vien: dòng người đã gỡ còn trên danh sách'"
+    expected: "exit 0; ca 'go-tren-man-thanh-vien' ở bốn khổ: Quản trị sàn mở /settings/members, dòng [Tên] mang «Đã khoá» có «Mở khoá» và «Gỡ khỏi sàn»; bấm «Gỡ khỏi sàn» mở hộp, nút xác nhận «Gỡ»; xác nhận → dòng [Tên] không còn, số đếm đầu khung giảm một; tải lại trang vẫn không còn; Esc và «Thôi» trên hộp đóng hộp, không đổi gì, tiêu điểm về nút đã mở; bấm «Gỡ» hai lần nhanh → đúng một yêu cầu gỡ gửi đi, không lỗi hiện; khi yêu cầu gỡ bị chặn mạng (route.abort) hộp giữ mở với «Thử lại». Chiều đỏ: dòng còn sau tải lại thì ca in 'go-tren-man-thanh-vien: dòng người đã gỡ còn trên danh sách'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -71,7 +75,7 @@ evals:
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E5
     layer: backend-effect
     paths: [db/migrations/050_*.sql, src/modules/identity/**, tests/db/go-thanh-vien.db.test.ts, tests/db/go-thanh-vien-pha.db.test.ts]
-    expected: "exit 0; ca 'go-khi-con-giu': [Tên] đã khoá, có 2 căn chưa xoá, 1 khách chưa gỡ, 1 căn đã xoá (qua cửa xoá căn); app.member_remove → still-holds, chụp company_members, listings, contacts, admin_events trước và sau: không dòng nào đổi; Trưởng nhóm gọi app.member_hand_over (căn → Đầu chủ [Tên A], khách → [Tên B]); app.member_remove → ok; ngay sau đó đếm listings chưa xoá có list_agent_user_id = [Tên] là 0, contacts chưa gỡ có owner_member = [Tên] là 0, căn đã xoá vẫn có list_agent_user_id = [Tên]. Ca phụ: chỉ còn 1 khách (căn đã bàn giao) → still-holds. Chiều đỏ (pha-thu-go-bo-dem-khach): 'go-khi-con-giu: gỡ được người còn khách đứng tên'; (pha-thu-go-dem-can-da-xoa): 'go-khi-con-giu: căn đã xoá chặn gỡ'"
+    expected: "exit 0; ca 'go-khi-con-giu': [Tên] đã khoá, có 2 căn chưa xoá, 1 khách chưa gỡ, 1 căn đã xoá (qua cửa xoá căn), 1 liên hệ đã gỡ (qua cửa gỡ liên hệ); app.member_remove → still-holds, chụp company_members, listings, contacts, admin_events trước và sau: không dòng nào đổi; Trưởng nhóm gọi app.member_hand_over (căn → Đầu chủ [Tên A], khách → [Tên B]); app.member_remove → ok; ngay sau đó đếm listings chưa xoá có list_agent_user_id = [Tên] là 0, contacts chưa gỡ có owner_member = [Tên] là 0, căn đã xoá vẫn có list_agent_user_id = [Tên] và liên hệ đã gỡ vẫn có owner_member = [Tên]. Ca phụ: chỉ còn 1 khách (căn đã bàn giao) → still-holds. Chiều đỏ (pha-thu-go-bo-dem-khach): 'go-khi-con-giu: gỡ được người còn khách đứng tên'; (pha-thu-go-dem-can-da-xoa): 'go-khi-con-giu: căn đã xoá chặn gỡ'; (pha-thu-go-dem-lien-he-da-go): 'go-khi-con-giu: liên hệ đã gỡ chặn gỡ'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -97,7 +101,7 @@ evals:
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E8
     layer: backend-effect
     paths: [db/migrations/050_*.sql, src/modules/identity/**, src/app/api/v1/handovers/**, tests/db/go-thanh-vien.db.test.ts, tests/db/go-thanh-vien-pha.db.test.ts]
-    expected: "exit 0; ca 'go-dong-ban-giao': [Tên] đã khoá, bàn giao 2 căn và 1 khách cho [Tên A] chưa hoàn tác; trước gỡ GET /api/v1/handovers có dòng [Tên] với hoàn tác được; sau gỡ không còn dòng [Tên]; app.member_hand_over_undo(lần ấy) trả removed và listings, contacts, member_handover_items không đổi; app.handover_recipients, danh sách chọn người giữ căn (nạp tệp, thêm căn) và app.contact_members không có [Tên]. Chiều đỏ (pha-thu-hoan-tac-sau-go): 'go-dong-ban-giao: hoàn tác đưa căn về người đã gỡ'"
+    expected: "exit 0; ca 'go-dong-ban-giao': [Tên] đã khoá, bàn giao 2 căn và 1 khách cho [Tên A] chưa hoàn tác; trước gỡ GET /api/v1/handovers có dòng [Tên] với hoàn tác được; sau gỡ không còn dòng [Tên]; app.member_hand_over_undo(lần ấy) trả removed và listings, contacts, member_handover_items không đổi; app.handover_recipients, danh sách chọn người giữ căn (nạp tệp, thêm căn) và app.contact_members không có [Tên]; ma trận viết trước các cửa ghi người giữ căn và người phụ trách khách (cửa thêm căn, cửa đổi người giữ căn, nạp tệp ghép người giữ theo email, cửa thêm liên hệ có người phụ trách, cửa đổi người phụ trách) gọi với mã [Tên] → từ chối, số dòng bảng đích không đổi; đối chứng dương: cùng cửa với [Tên A] đang làm → được; số assert in ra bằng số cửa × 2 và lớn hơn 0. Chiều đỏ (pha-thu-hoan-tac-sau-go): 'go-dong-ban-giao: hoàn tác đưa căn về người đã gỡ'; (pha-thu-gan-cho-nguoi-da-go): 'go-dong-ban-giao: gán được căn cho người đã gỡ'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -130,8 +134,8 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E12
     layer: backend-effect
-    paths: [db/migrations/050_*.sql, src/modules/identity/**, "src/app/(app)/settings/admin-log/**", src/app/api/v1/admin-log/**, tests/db/go-thanh-vien.db.test.ts]
-    expected: "exit 0; ca 'nhat-ky-go': sau lần gỡ bị từ chối (still-holds) admin_events không thêm dòng; sau lần gỡ thành công thêm đúng một dòng kind 'member-removed' với actor = Quản trị sàn, actor_roles có CompanyAdmin, subject_user = [Tên], at trong một phút; GET /api/v1/admin-log trả dòng ấy với tên người bị gỡ; vai API update và delete trên admin_events bị từ chối. Bài đơn vị của chữ nhật ký: loại member-removed có chữ từ bảng nhãn sinh ra, không chuỗi viết cứng. Chiều đỏ: thiếu dòng thì ca in 'nhat-ky-go: lần gỡ không có dòng nhật ký'"
+    paths: [db/migrations/050_*.sql, src/modules/identity/**, "src/app/(app)/settings/admin-log/**", src/app/api/v1/admin-log/**, tests/db/go-thanh-vien.db.test.ts, tests/e2e-db/go-thanh-vien.spec.ts]
+    expected: "exit 0; ca 'nhat-ky-go': sau lần gỡ bị từ chối (still-holds) admin_events không thêm dòng; sau lần gỡ thành công thêm đúng một dòng kind 'member-removed' với actor = Quản trị sàn, actor_roles có CompanyAdmin, subject_user = [Tên], at trong một phút; GET /api/v1/admin-log trả dòng ấy với tên người bị gỡ; vai API update và delete trên admin_events bị từ chối. Bài đơn vị của chữ nhật ký: loại member-removed có chữ từ bảng nhãn sinh ra, không chuỗi viết cứng. Ca trình duyệt 'nhat-ky-go-tren-man' (khổ 1440 và 360): sau khi gỡ, màn /settings/admin-log hiện dòng với chữ của loại và tên người bị gỡ, không chuỗi 'member-removed' trên màn. Chiều đỏ: thiếu dòng thì ca in 'nhat-ky-go: lần gỡ không có dòng nhật ký'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E13
@@ -152,7 +156,7 @@ evals:
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**]
     steps:
       - "Môi trường (sự kiện): ứng dụng chạy trên máy chấm với Postgres của dãy, đăng nhập bằng người mẫu của bài e2e-db; ảnh do ca 'axe-go-sang-toi' của tests/e2e-db/go-thanh-vien.spec.ts chụp vào _acceptance/go-thanh-vien/evidence/."
-      - "Open _acceptance/go-thanh-vien/evidence/: thanh-vien-go-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá với «Mở khoá» và «Gỡ khỏi sàn», hộp Gỡ), go-con-giu-1440-sang.png (hộp với câu còn căn hoặc khách), thanh-vien-sau-go-1440-sang.png (danh sách sau khi gỡ)."
+      - "Open _acceptance/go-thanh-vien/evidence/: thanh-vien-go-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá với «Mở khoá» và «Gỡ khỏi sàn», hộp Gỡ), go-con-giu-1440-sang.png (hộp với câu còn căn hoặc khách), thanh-vien-sau-go-1440-sang.png (danh sách sau khi gỡ), nhat-ky-go-1440-sang.png (dòng gỡ trên Nhật ký quản trị)."
       - "Open design/patterns/danh-sach-khung.md (mục Khe và Mặt so) để so."
     expected: "Màn Thành viên vẫn đúng khuôn Danh sách khung: dòng đã khoá mang hai việc cuối dòng thẳng hàng với cột việc của các dòng khác; hộp Gỡ cùng kiểu hộp Khoá, nút xác nhận «Gỡ» khác chữ nút mở; câu còn căn hoặc khách đọc được, không số; ở 360 phần chính lên dòng riêng, hai nút không tràn ngang; sáng và tối đều đọc được."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]

@@ -58,10 +58,16 @@ gỡ được một thành viên khỏi sàn, và sau khi gỡ không căn hay k
   như mọi lần mời. Căn và khách đã bàn giao không tự về.
 - Email của người đang trong sàn (chưa gỡ, kể cả đang khoá) vẫn trả `already-member` như hôm nay.
 
-### «Không căn hay khách nào còn đứng tên» đếm gì
+### «Không căn hay khách nào còn đứng tên» đếm gì (Hỏi-4)
 
-- Căn chưa xoá và liên hệ chưa gỡ. Căn đã xoá ở lại với người giữ lúc xoá (migration 048: bàn giao không chuyển, không đếm
+- Khuyên: căn chưa xoá và liên hệ chưa gỡ. Căn đã xoá ở lại với người giữ lúc xoá (migration 048: bàn giao không chuyển, không đếm
   nó) và liên hệ đã gỡ cũng vậy: đó là lịch sử, không phải việc đang giữ.
+- Lối khác: đếm cả căn đã xoá — phải mở lối sửa người giữ cho căn đã xoá (trái luật của 18b: căn đã xoá không đổi), hoặc
+  chấp nhận không bao giờ gỡ được người từng xoá căn.
+- Về sau không ai gán lại căn hay khách cho người đã gỡ: `050` thêm chốt ở cơ sở dữ liệu trên cột người giữ căn và người
+  phụ trách khách (người được gán phải là thành viên chưa gỡ của sàn), nên mọi cửa ghi — thêm căn, đổi người giữ, nạp tệp,
+  thêm hay sửa người phụ trách — cùng từ chối, không sửa mã của `listings` hay `contacts` (như 038 định nghĩa lại các danh
+  sách chọn người). Ma trận cửa ghi đo ở E8.
 
 ### Bảng quyền, nhật ký, nhãn
 
