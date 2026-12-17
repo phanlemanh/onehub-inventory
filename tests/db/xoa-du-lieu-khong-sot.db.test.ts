@@ -5,9 +5,13 @@
 // row level security, so the cases pin who may call them, that they answer ids only and nothing across companies. Every
 // measure has its broken copy in «bản phá thử»: the same check, red with its pinned message. Fixtures are written as the
 // owner; calls run through the door, withCompany, under the API role. Sample data only: [Tên], 0900 000 0xx, and the
-// deliberate off-pattern fake 0900 001 011 (contract Notes: two numbers sharing their last three digits).
+// deliberate off-pattern fake 0900 001 011 (contract Notes: two numbers sharing their last three digits). The second
+// half runs the product's own handlers (contacts-http.ts) over the same scene: the erase answer, the list and the lookup.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import type { ContactList } from "@/modules/contacts/contacts";
+import type { ActionName } from "@/modules/identity";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -494,5 +498,435 @@ describe("bản phá thử", () => {
   it("mark called after erase_contact → R3 not marked", async () => {
     const s = await scene();
     await red(() => checkMarkedInTheErase(s, "erase-first"), "R3 not marked");
+  });
+});
+
+// ---- Through the handlers (contacts-http.ts): the erase answer, GET /api/v1/contacts, the lookup ----
+
+/** The door of the permission table for `who` in `company`, as the route would open it. */
+function doorAs(who: Person, company: string) {
+  return async (_req: Request, action: ActionName) => {
+    const r = await w.db.owner.query<{ scope: string | null }>(
+      `select max(p.scope) as scope from app.permissions p join company_members m on p.role = any (m.roles)
+        where m.company_id = $1 and m.user_id = $2 and p.action = $3`,
+      [company, w.id[who], action],
+    );
+    const scope = r.rows[0]?.scope ?? null;
+    if (!scope) return "forbidden" as const;
+    return { pool: w.pool, ctx: { userId: w.id[who], companyId: company }, scope } as never;
+  };
+}
+const contactsAs = (who: Person, company: string = w.A) =>
+  createContactsHandlers({ door: doorAs(who, company), withCompany });
+
+/** T's erase of `id` with the version read now and `requestedOn`; the answer as it came. */
+async function eraseAs(
+  id: string,
+  extra: { requestedOn?: string; phone?: string; version?: number } = {},
+): Promise<Response> {
+  const body = {
+    version: extra.version ?? (await versionOf(id)).version,
+    requestedOn: extra.requestedOn ?? YESTERDAY,
+    ...(extra.phone ? { phone: extra.phone } : {}),
+  };
+  return contactsAs("TL").erase(
+    new Request(`http://x/api/v1/contacts/${id}/erase`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+    id,
+  );
+}
+
+/** GET /api/v1/contacts as `who`: the status and the text, and the list when it is one. */
+async function listAs(who: Person): Promise<{ status: number; text: string; list: ContactList }> {
+  const res = await contactsAs(who).list(new Request("http://x/api/v1/contacts"));
+  const text = await res.text();
+  return { status: res.status, text, list: (res.ok ? JSON.parse(text) : {}) as ContactList };
+}
+const dueIds = async () => (await listAs("TL")).list.due?.rows.map((r) => r.id) ?? [];
+
+describe("câu trả lời bị mất", () => {
+  it("T erases L with requestedOn = yesterday and drops the answer: L empty, R1–R4 due yesterday, nobody else", async () => {
+    const s = await scene();
+    void (await eraseAs(s.L)); // the answer is never read
+    const L = (
+      await w.db.owner.query("select full_name, phones from contacts where id = $1", [s.L])
+    ).rows[0];
+    expect(L).toEqual({ full_name: null, phones: null });
+    for (const id of [s.R1, s.R2, s.R3, s.R4, s.R5])
+      expect(await dueOn(id), "R3 not marked").toBe(YESTERDAY);
+    expect(new Set(await markedInA()), "nobody else").toEqual(
+      new Set([s.R1, s.R2, s.R3, s.R4, s.R5]),
+    );
+    expect(await dueOn(s.X)).toBeNull();
+    expect(await dueOn(s.RB)).toBeNull();
+  });
+});
+
+describe("dòng đến hạn", () => {
+  it("GET as T returns R1–R4 (and R5) with since = yesterday; 51 due rows → 50 and more", async () => {
+    const s = await scene();
+    await eraseAs(s.L);
+    const { list } = await listAs("TL");
+    expect(list.due, "due rows gone after reload").toBeDefined();
+    const due = list.due!;
+    expect(new Set(due.rows.map((r) => r.id))).toEqual(new Set([s.R1, s.R2, s.R3, s.R4, s.R5]));
+    expect(due.rows[0]!.id, "newest removed first within a day").toBe(s.R1);
+    expect(due.rows.at(-1)!.id).toBe(s.R4);
+    for (const r of due.rows) expect(r.eraseDueOn).toBe(YESTERDAY);
+    expect(due.more).toBe(false);
+    expect(due.since).toBe(YESTERDAY);
+    // An earlier request's mark comes first and names the day.
+    const X2 = await contact(w.A, "[Tên] Chủ 19", ["0900000022"], { removedDaysAgo: 3 });
+    expect(await mark(s.X, null, vnDay(-4))).toEqual([X2]);
+    const two = (await listAs("TL")).list.due!;
+    expect(two.since).toBe(vnDay(-4));
+    expect(two.rows[0]!.eraseDueOn).toBe(vnDay(-4));
+
+    await scene();
+    for (let i = 0; i < 51; i += 1)
+      await contact(w.A, `[Tên] Chủ ${String(i).padStart(2, "0")} cũ`, ["0900000031"], {
+        removedDaysAgo: 1,
+      });
+    const active = await contact(w.A, "[Tên] Chủ 31", ["0900000031"]);
+    const answer = (await (await eraseAs(active)).json()) as { left?: unknown[]; more?: boolean };
+    expect(answer.left).toHaveLength(50);
+    expect(answer.more).toBe(true);
+    const many = (await listAs("TL")).list.due!;
+    expect(many.rows).toHaveLength(50);
+    expect(many.more, "51 due rows → more").toBe(true);
+  }, 60_000);
+});
+
+describe("trùng ba số cuối", () => {
+  it("erase L answers left = R1, R2, R3, R4, R5 and no unchecked", async () => {
+    const s = await scene();
+    const res = await eraseAs(s.L);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { left?: { id: string }[]; unchecked?: number };
+    expect(new Set(body.left?.map((r) => r.id)), "R3 not reminded").toEqual(
+      new Set([s.R1, s.R2, s.R3, s.R4, s.R5]),
+    );
+    expect(body).not.toHaveProperty("unchecked");
+  });
+});
+
+describe("mọi liên hệ đã gỡ của một số", () => {
+  const lookupAs = async (who: Person, phone: string) => {
+    const res = await contactsAs(who).lookup(
+      new Request("http://x/api/v1/contacts/lookup", {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      }),
+    );
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+  it("lookup 0900000011 as T answers removed = [R1, R4]; a number of one person answers one; P gets 403 on nothing more", async () => {
+    const s = await scene({ lRemoved: true });
+    const ids = (b: Record<string, unknown>) =>
+      ((b.removed as { id: string }[] | undefined) ?? []).map((r) => r.id);
+    const both = await lookupAs("TL", "0900 000 011");
+    expect(both.body.id).toBeNull();
+    expect(ids(both.body), "lookup returns every removed contact").toEqual([s.R1, s.L, s.R4]);
+    expect(ids((await lookupAs("TL", "0900001011")).body), "a number of one person").toEqual([
+      s.R3,
+    ]);
+    expect(JSON.stringify(both.body)).not.toMatch(/0900000011|900000011/);
+    // Nobody but the team lead learns anything more from a lookup: a null id, as for a number nobody keeps.
+    for (const who of ["LA", "BA"] as const)
+      expect(await lookupAs(who, "0900 000 011"), who).toEqual({ status: 200, body: { id: null } });
+    expect((await lookupAs("CA", "0900 000 011")).status).toBe(403);
+    // Company B's team lead sees only B's.
+    const b = await contactsAs("TL", w.B).lookup(
+      new Request("http://x/api/v1/contacts/lookup", {
+        method: "POST",
+        body: JSON.stringify({ phone: "0900000011" }),
+      }),
+    );
+    expect(ids((await b.json()) as Record<string, unknown>)).toEqual([s.RB]);
+  });
+});
+
+describe("xoá hết người được nhắc", () => {
+  it("erasing R1…R5 one by one: each GET has one due row fewer, then no due field", async () => {
+    const s = await scene();
+    await eraseAs(s.L);
+    let left = await dueIds();
+    expect(left).toHaveLength(5);
+    for (const id of [...left]) {
+      const res = await eraseAs(id);
+      expect(res.status, id).toBe(200);
+      expect(await dueOn(id), "erase_due_on cleared").toBeNull();
+      const now = await dueIds();
+      expect(now, "one due row fewer").toEqual(left.filter((x) => x !== id));
+      left = now;
+    }
+    expect((await listAs("TL")).list.due, "no due field once nobody is due").toBeUndefined();
+  });
+  it("mark keeps version: an erase of R1 with the version read before L's erase succeeds", async () => {
+    const s = await scene();
+    const before = (await versionOf(s.R1)).version;
+    await eraseAs(s.L);
+    expect(await dueOn(s.R1)).toBe(YESTERDAY);
+    const res = await eraseAs(s.R1, { version: before });
+    expect(res.status, "mark keeps version").toBe(200);
+  });
+  it("dấu lùi khi xoá bị từ chối: an erase refused for its version marks nobody", async () => {
+    const s = await scene();
+    const res = await eraseAs(s.L, { version: (await versionOf(s.L)).version + 3 });
+    expect(res.status).toBe(409);
+    expect(await markedInA(), "marks of a refused erase rolled back").toEqual([]);
+  });
+});
+
+describe("ai thấy dòng đến hạn", () => {
+  it("GET as P and K holds no id, name or tail of R1–R5; S is 403; T has them (control)", async () => {
+    const s = await scene();
+    await eraseAs(s.L);
+    const due = [s.R1, s.R2, s.R3, s.R4, s.R5];
+    const carries = (text: string) =>
+      due.some((id) => text.includes(id)) ||
+      /\[Tên\] Chủ 1[1-6]/.test(text) ||
+      /"phoneTail":"0(11|12|55)"/.test(text) ||
+      /eraseDueOn|"due"/.test(text);
+    const lead = await listAs("TL");
+    expect(carries(lead.text), "control: T's list has them").toBe(true);
+    for (const who of ["LA", "BA"] as const) {
+      const got = await listAs(who);
+      expect(got.status, who).toBe(200);
+      expect(carries(got.text), `ListAgent sees due rows (${who})`).toBe(false);
+    }
+    expect((await listAs("CA")).status).toBe(403);
+  });
+});
+
+// ---- The scan: no erased name or number in any table of the company ----
+
+/** Every table with a company_id, pinned: a new one must be read by the scan before this file is green. */
+const SCAN_TABLES: readonly string[] = [
+  "identity.sessions",
+  "public.admin_events",
+  "public.agreements",
+  "public.company_catalog_aliases",
+  "public.company_fee_items",
+  "public.company_fee_schedule_versions",
+  "public.company_fields",
+  "public.company_import_templates",
+  "public.company_labels",
+  "public.company_members",
+  "public.company_pending_units",
+  "public.company_value_aliases",
+  "public.contact_phone_reveals",
+  "public.contacts",
+  "public.import_runs",
+  "public.listing_events",
+  "public.listing_owners",
+  "public.listing_pending_units",
+  "public.listing_photos",
+  "public.listing_units",
+  "public.listings",
+  "public.member_handover_items",
+  "public.member_handovers",
+  "public.owner_calls",
+  "public.owner_floor_prices",
+  "public.owner_phone_reveals",
+  "public.photo_bytes",
+  "public.saved_view",
+  "public.share_link",
+  "public.share_link_listing",
+];
+
+/** The live list of tables with a company_id, schema-qualified. */
+async function companyTables(): Promise<string[]> {
+  return (
+    await w.db.owner.query<{ t: string }>(
+      `select format('%I.%I', c.table_schema, c.table_name) as t
+         from information_schema.columns c
+         join information_schema.tables b using (table_schema, table_name)
+        where c.column_name = 'company_id' and b.table_type = 'BASE TABLE'
+          and c.table_schema not in ('pg_catalog', 'information_schema')
+        order by 1`,
+    )
+  ).rows.map((r) => r.t);
+}
+
+const NAMES = ["[Tên] Chủ 01", "[Tên] Chủ 02"];
+const DIGITS = ["900000011", "900000012", "900001011"];
+
+/** Every leaf value of a JSON value, as text. */
+function leaves(v: unknown): string[] {
+  if (v === null || v === undefined) return [];
+  if (Array.isArray(v)) return v.flatMap(leaves);
+  if (typeof v === "object") return Object.values(v as Record<string, unknown>).flatMap(leaves);
+  return [String(v)];
+}
+
+/**
+ * How many rows of each table of company A hold each name (as text) or number (the value's digits), read as the owner;
+ * each value is searched alone, so digits of two columns never join. Every table on the live list is read, and the rows
+ * read must be its count: a table the scan could not read is no clean table.
+ */
+async function scanFor(): Promise<Record<string, Record<string, number>>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const t of await companyTables()) {
+    const rows = (
+      await w.db.owner.query<{ r: unknown }>(
+        `select row_to_json(x) as r from ${t} x where x.company_id = $1`,
+        [w.A],
+      )
+    ).rows;
+    const n = Number(
+      (
+        await w.db.owner.query<{ n: string }>(
+          `select count(*) as n from ${t} where company_id = $1`,
+          [w.A],
+        )
+      ).rows[0]!.n,
+    );
+    expect(rows.length, `${t} not read whole`).toBe(n);
+    const hits: Record<string, number> = {};
+    for (const { r } of rows) {
+      const values = leaves(r);
+      for (const name of NAMES)
+        if (values.some((v) => v.includes(name))) hits[name] = (hits[name] ?? 0) + 1;
+      for (const d of DIGITS)
+        if (values.some((v) => v.replace(/\D/g, "").includes(d))) hits[d] = (hits[d] ?? 0) + 1;
+    }
+    if (Object.keys(hits).length > 0) out[t] = hits;
+  }
+  return out;
+}
+
+/** The pinned list is the live one: a new company table fails until someone has looked at what it keeps. */
+async function checkScanList(): Promise<void> {
+  const live = await companyTables();
+  for (const t of live) expect(SCAN_TABLES, `table not in the scan list: ${t}`).toContain(t);
+  expect([...SCAN_TABLES].sort()).toEqual([...live].sort());
+}
+
+/** Nothing of the erased person anywhere: a sighting names its table and what was seen. */
+function expectNothingLeft(seen: Record<string, Record<string, number>>): void {
+  for (const [t, hits] of Object.entries(seen)) {
+    const where =
+      t === "public.contacts"
+        ? "erased number survives"
+        : "erased number found in another table — erased number survives";
+    expect(hits, `${where}: ${t}`).toEqual({});
+  }
+}
+
+/** L erased through the handler, then every due row, one by one: the whole request done. */
+async function eraseTheWholeRequest(s: Scene): Promise<void> {
+  expect((await eraseAs(s.L)).status).toBe(200);
+  for (const id of await dueIds()) expect((await eraseAs(id)).status, id).toBe(200);
+}
+
+describe("dấu không mang dữ liệu", () => {
+  it("before the erase the scan finds the names and the nine-digit tails; after, nowhere", async () => {
+    const s = await scene();
+    // The positive control, pinned: L and M by name; 011 in L, R1, R4; 012 in L, R2, R5m; 001011 in M, R3.
+    expect(await scanFor()).toEqual({
+      "public.contacts": {
+        "[Tên] Chủ 01": 1,
+        "[Tên] Chủ 02": 1,
+        "900000011": 3,
+        "900000012": 3,
+        "900001011": 2,
+      },
+    });
+    await eraseTheWholeRequest(s);
+    expectNothingLeft(await scanFor());
+    const type = (
+      await w.db.owner.query<{ t: string }>(
+        `select data_type as t from information_schema.columns
+          where table_schema = 'public' and table_name = 'contacts' and column_name = 'erase_due_on'`,
+      )
+    ).rows[0]?.t;
+    expect(type, "the mark is a day, nothing else").toBe("date");
+  });
+  it("every table with company_id is in SCAN_TABLES", async () => {
+    await checkScanList();
+  });
+});
+
+describe("bản phá thử của phép quét", () => {
+  it("a number planted in owner_calls.note after the erase → erased number found in another table", async () => {
+    const s = await scene();
+    await eraseTheWholeRequest(s);
+    const o = w.db.owner;
+    await o.query("begin");
+    try {
+      const listing = (
+        await o.query<{ id: string }>(
+          "insert into listings (id, company_id, standard_status, list_price) values (gen_random_uuid(), $1, 'Incomplete', 3000000000) returning id",
+          [w.A],
+        )
+      ).rows[0]!.id;
+      await o.query(
+        `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles)
+         values ($1, $2, 'NoAnswer', 'gọi 0900 000 011', $3, '{TeamLead}')`,
+        [w.A, listing, w.id.TL],
+      );
+      const seen = await scanFor();
+      await red(async () => expectNothingLeft(seen), "erased number found in another table");
+    } finally {
+      await o.query("rollback");
+    }
+  });
+  it("a mark that also keeps the compared numbers in a real table → erased number survives", async () => {
+    const s = await scene();
+    const o = w.db.owner;
+    await o.query(
+      "create table public.contacts_erase_scratch (company_id uuid not null, n text not null)",
+    );
+    await o.query("grant insert on public.contacts_erase_scratch to quy_hang_identity");
+    try {
+      await red(
+        () =>
+          broken(
+            "app.mark_same_number_for_erase(uuid, text, date)",
+            "  update public.contacts x\n     set erase_due_on",
+            "  insert into public.contacts_erase_scratch select v_company, unnest(v_numbers);\n  update public.contacts x\n     set erase_due_on",
+            async () => {
+              await eraseTheWholeRequest(s);
+              expectNothingLeft(await scanFor());
+            },
+          ),
+        "erased number survives",
+      );
+    } finally {
+      await o.query("drop table public.contacts_erase_scratch");
+    }
+  });
+  it("a new table with company_id → table not in the scan list", async () => {
+    const o = w.db.owner;
+    await o.query("create table public.xdks_new_table (company_id uuid not null, note text)");
+    try {
+      await red(checkScanList, "table not in the scan list");
+    } finally {
+      await o.query("drop table public.xdks_new_table");
+    }
+  });
+  it("the due read without the company erase cell → ListAgent sees due rows", async () => {
+    const s = await scene();
+    await eraseAs(s.L);
+    // The broken copy: the list answers as if the viewer held the cell (the door of contactListOf skipped).
+    const skipping = createContactsHandlers({
+      door: doorAs("LA", w.A),
+      withCompany: (pool, ctx, fn) =>
+        withCompany(pool, ctx, (client) =>
+          fn({
+            query: (sql: string, values?: unknown[]) =>
+              sql.includes("app.allowed('eraseContactPersonalData')")
+                ? Promise.resolve({ rows: [{ erase: "company" }], rowCount: 1 })
+                : client.query(sql, values as never),
+          } as never),
+        ),
+    });
+    const text = await (await skipping.list(new Request("http://x/api/v1/contacts"))).text();
+    await red(async () => {
+      expect(text.includes(s.R1), "ListAgent sees due rows (LA)").toBe(false);
+    }, "ListAgent sees due rows");
   });
 });
