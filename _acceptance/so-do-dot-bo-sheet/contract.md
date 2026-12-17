@@ -5,7 +5,7 @@ slug: so-do-dot-bo-sheet
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [cli]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-17
 design_doc: _acceptance/so-do-dot-bo-sheet/design.md
@@ -90,4 +90,8 @@ Bỏ quét hình thái bằng kỹ năng — dòng `descope` «bỏ coverage-sca
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-17:
+  - Ngoài-2: Gõ JSON=0 hoặc JSON=false vẫn ra dạng JSON; muốn dạng chữ thì bỏ cờ JSON đi.
+  - Ngoài-4: Bài kiểm chưa chứng minh riêng rằng việc trên căn và cuộc gọi chủ nhà ghi thật đều được tính, nên một nguồn bị bỏ sót sau này có thể không bị bắt.
+  - Ngoài-5: Bài kiểm chưa đủ nhạy để bắt việc của người thuộc hai sàn bị tính lẫn sang sàn kia.
 - Hỏi-1 (chạm SP-1) ở sổ quyết định: lệnh đọc bằng quyền chủ cơ sở dữ liệu trong giao dịch chỉ đọc, ngoài cửa chung.

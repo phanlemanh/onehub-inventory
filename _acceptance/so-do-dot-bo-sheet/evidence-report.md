@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 229a72262d318ea45c007396db5b6b9861d4cea9
-human_signoff:
+human_signoff: Manh Phan 2026-12-17
 ---
 
 # Evidence Report: so-do-dot-bo-sheet
