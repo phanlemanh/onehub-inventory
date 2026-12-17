@@ -1,12 +1,21 @@
 // E1 of row NT-E (nap-tep-ai-de-xuat): the pure parts of the column guess — the redaction rule, the columns sent, the
 // model call and the guard on its answer — run on their real functions with a fake client. Every case is written
 // before the code; each matrix has one assertion per case.
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { askColumnMeaning, FIELD_KINDS as ASKED_KINDS, meaningSystem } from "@/ai/column-meaning";
 import { FIELD_KINDS, label } from "@/modules/company-config";
 import { LLMRefusedError, modelName, type LLMClient } from "@/ai/llm";
-import type { ColumnMatch, ColumnWhy, LayerView } from "@/modules/imports";
+import {
+  matchColumns,
+  readTable,
+  type ColumnMatch,
+  type ColumnWhy,
+  type LayerView,
+} from "@/modules/imports";
 import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
 import { isPersonHeader, redactCell } from "@/modules/imports/redact";
 import { EXAMPLE_LENGTH, EXAMPLE_LIMIT } from "@/modules/imports/send-rule";
@@ -16,11 +25,14 @@ import {
   defaultAskDeps,
   guardSuggestions,
   REASON_LENGTH,
+  requestOf,
   suggestFrom,
   type AskColumn,
   type AskLog,
 } from "@/modules/imports/suggest";
 import { targetOf } from "@/modules/imports/suggestion";
+
+import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
 
 vi.mock("server-only", () => ({}));
 
@@ -31,6 +43,22 @@ const col = (index: number, why: ColumnWhy, header = `Cột ${index + 1}`): Colu
   mark: "ask",
   why,
   learnLabel: null,
+});
+
+/** A company that already keeps `n` fields of its own, and any named in `extra`. */
+const layerWith = (n: number, extra: string[] = []): LayerView => ({
+  labels: [{ concept: "Listing.listPrice", label: "Giá công ty đặt" }],
+  fields: [
+    ...Array.from({ length: n }, (_, i) => ({
+      code: `f${i}`,
+      name: `Trường ${i}`,
+      kind: "text" as const,
+      options: [],
+    })),
+    ...extra.map((name, i) => ({ code: `x${i}`, name, kind: "text" as const, options: [] })),
+  ],
+  aliases: [],
+  templates: [],
 });
 
 describe("redaction", () => {
@@ -812,20 +840,6 @@ describe("the choice a press makes", () => {
 });
 
 describe("guard", () => {
-  const layerWith = (n: number, extra: string[] = []): LayerView => ({
-    labels: [{ concept: "Listing.listPrice", label: "Giá công ty đặt" }],
-    fields: [
-      ...Array.from({ length: n }, (_, i) => ({
-        code: `f${i}`,
-        name: `Trường ${i}`,
-        kind: "text" as const,
-        options: [],
-      })),
-      ...extra.map((name, i) => ({ code: `x${i}`, name, kind: "text" as const, options: [] })),
-    ],
-    aliases: [],
-    templates: [],
-  });
   const asked: AskColumn[] = [
     { index: 1, header: "Sổ", why: "header-hint", values: [] },
     { index: 2, header: "Phí QL", why: "new-field", values: [] },
@@ -996,5 +1010,144 @@ describe("guard", () => {
         reason: "Hai hướng.",
       },
     ]);
+  });
+});
+
+// Row NT-K, AC-6: a company keeps at most twenty fields of its own. A column the tiers already make a new field adds none
+// when it takes a guess, so it must not be counted twice. The expected numbers are worked out here, from the columns.
+describe("the limit of twenty fields", () => {
+  const LIMIT = 20;
+  const ROOT = join(import.meta.dirname, "..");
+  const EVALS = join(ROOT, "evals", "nap-tep-ai");
+  const REAL = join(ROOT, "tests", "fixtures", "nhap-excel", "ghep-cot");
+  const jsonOf = (path: string) => JSON.parse(readFileSync(path, "utf8")) as unknown;
+  const isNew = (c: ColumnMatch) =>
+    !!c.target && "newField" in c.target && c.why !== "field-refused";
+  const ownField = (index: number, name = `Đề xuất ${index}`) => ({
+    index,
+    meaning: { custom: { name, kind: "text" } },
+    reason: "Có căn cứ.",
+  });
+
+  const filesOf = (): { path: string; key: FileKey }[] => {
+    const keys = jsonOf(join(EVALS, "dap-an.json")) as Record<string, FileKey>;
+    const real = jsonOf(join(REAL, "dap-an.json")) as Record<string, { columns: FileKey }>;
+    return [
+      ...readdirSync(EVALS)
+        .filter((f) => f.endsWith(".csv"))
+        .map((f) => ({ path: join(EVALS, f), key: keys[f]! })),
+      { path: join(REAL, "dang-that.xlsx"), key: real["dang-that.xlsx"]!.columns },
+    ];
+  };
+
+  it("keeps every guess there is room for, on the 55 files and six sizes of company", async () => {
+    const read: { name: string; headers: string[]; rows: string[][]; key: FileKey }[] = [];
+    const unread: string[] = [];
+    for (const { path, key } of filesOf()) {
+      const name = basename(path);
+      const t = await readTable(new File([readFileSync(path)], name), name);
+      if (t.ok) read.push({ name, headers: t.headers, rows: t.rows, key });
+      else unread.push(name);
+    }
+    console.info(`đọc ${read.length} tệp, ${unread.length} tệp không đọc được`);
+    expect([read.length, unread]).toEqual([55, []]);
+
+    const lost = [0, 5, 8, 10, 12, 19].map((n) => {
+      const layer = layerWith(n);
+      const missing = read.map(({ name, headers, rows, key }) => {
+        const columns = matchColumns(
+          headers,
+          layer,
+          asPersonMeetsIt(headers, rows, key).choices,
+          rows,
+        );
+        const asked = requestOf(columns, rows);
+        const kept = guardSuggestions(asked.map((a) => ownField(a.index)) as never, {
+          asked,
+          columns,
+          layer,
+        });
+        const settled = asked.filter((a) => isNew(columns[a.index]!)).length;
+        const free = Math.max(0, LIMIT - n - columns.filter(isNew).length);
+        const want = settled + Math.min(asked.length - settled, free);
+        const taken = new Set(kept.map((k) => k.index));
+        const after = columns.filter((c) => isNew(c) && !taken.has(c.index)).length + kept.length;
+        expect(n + after, `${name} · ${n} fields`).toBeLessThanOrEqual(LIMIT);
+        return want - kept.length;
+      });
+      return {
+        fields: n,
+        files: missing.filter((m) => m !== 0).length,
+        guesses: missing.reduce((a, b) => a + b, 0),
+      };
+    });
+    console.info(`đề xuất mất oan: ${JSON.stringify(lost)}`);
+    expect(lost).toEqual([0, 5, 8, 10, 12, 19].map((fields) => ({ fields, files: 0, guesses: 0 })));
+  });
+
+  // The same rule on tables small enough to count by hand.
+  const newField = (index: number): ColumnMatch => ({
+    ...col(index, "new-field", `Cũ ${index}`),
+    target: { newField: { name: `Cũ ${index}`, kind: "number", options: [] } },
+  });
+  const keptOf = (columns: ColumnMatch[], n: number, raw: unknown[]) =>
+    guardSuggestions(raw as never, {
+      asked: columns.map((c) => ({ index: c.index, header: c.header, why: c.why, values: [] })),
+      columns,
+      layer: layerWith(n),
+    }).map((s) => s.index);
+  const all = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("keeps all eight columns that already become new fields, in a company of ten", () =>
+    expect(
+      keptOf(
+        all(8).map(newField),
+        10,
+        all(8).map((i) => ownField(i)),
+      ),
+    ).toEqual(all(8)));
+
+  it("keeps one of five other columns in a company of nineteen", () =>
+    expect(
+      keptOf(
+        all(5).map((i) => col(i, "unknown")),
+        19,
+        all(5).map((i) => ownField(i)),
+      ),
+    ).toEqual([0]));
+
+  it("gives no place back to a column that becomes one more field", () =>
+    // Eighteen fields and one settled column: one place is left, whichever of the columns is answered first.
+    expect([
+      keptOf(
+        [newField(0), col(1, "unknown"), col(2, "unknown")],
+        18,
+        [0, 1, 2].map((i) => ownField(i)),
+      ),
+      keptOf(
+        [newField(0), col(1, "unknown"), col(2, "unknown")],
+        18,
+        [2, 1, 0].map((i) => ownField(i)),
+      ),
+    ]).toEqual([
+      [0, 1],
+      [2, 0],
+    ]));
+
+  it("keeps the place of a settled column whose guess is a standard field, which the person may turn down", () => {
+    const columns = [newField(0), col(1, "unknown"), col(2, "unknown")];
+    const standard = { index: 0, meaning: { standard: "Unit.floor" }, reason: "Có căn cứ." };
+    const raw = [standard, ownField(1), ownField(2)];
+    expect([keptOf(columns, 19, raw), keptOf(columns, 18, raw), keptOf(columns, 17, raw)]).toEqual([
+      [0],
+      [0, 1],
+      [0, 1, 2],
+    ]);
+  });
+
+  it("keeps the old name of a settled column taken, after that column took a guess", () => {
+    const columns = [newField(0), col(1, "unknown")];
+    expect(keptOf(columns, 0, [ownField(0), ownField(1, "cũ 0")])).toEqual([0]);
+    expect(keptOf(columns, 0, [ownField(0), ownField(1, "cũ 1")])).toEqual([0, 1]);
   });
 });

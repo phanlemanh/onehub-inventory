@@ -85,8 +85,9 @@ expect(n + fieldsAfter(columns, kept)).toBeLessThanOrEqual(20);
 - [ ] **Step 2: Chạy, thấy đỏ.** `bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E1`. Số đề xuất thiếu phải khớp mốc
       của thiết kế: 13, 71, 142, 182, 191, 0. Lệch mốc thì dừng và tìm nguyên nhân trước khi sửa mã. Lưu đầu ra vào
       `_acceptance/nap-tep-ai-gioi-han-goi/evidence/do-truoc-e1.txt`.
-- [ ] **Step 3: Sửa.** Cột đã nhận đề xuất, trường chuẩn hay trường riêng, rời danh sách trường đếm. Tên cũ của nó đi vào
-      `labels` của `checkFieldDraft`, nơi tên bị chặn trùng mà không tính vào trần. Không sửa `company-config`.
+- [ ] **Step 3: Sửa.** Cột đã nhận đề xuất trường riêng rời danh sách trường đếm. Tên cũ của nó đi vào `labels` của
+      `checkFieldDraft`, nơi tên bị chặn trùng mà không tính vào trần. Cột nhận đề xuất trường chuẩn vẫn giữ chỗ, vì người
+      dùng có thể từ chối đề xuất ấy. Không sửa `company-config`.
 - [ ] **Step 4: Chạy lại E1.** Xanh, gồm ca cũ «drops the twenty-first custom field».
 - [ ] **Step 5: Commit** `fix(imports): count each column once against the twenty-field limit`.
 

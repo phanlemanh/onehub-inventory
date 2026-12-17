@@ -70,11 +70,11 @@ const isKind = (k: string): k is FieldKind => (FIELD_KINDS as readonly string[])
 const isSuggestable = (t: string): t is StandardTarget =>
   (SUGGESTABLE_TARGETS as readonly string[]).includes(t);
 
-/** The new fields the import will create for the columns other than `index`. */
-function newFieldsBesides(columns: readonly ColumnMatch[], index: number): string[] {
+/** The columns the import will make new fields of, as the three tiers leave them. */
+function newFieldColumns(columns: readonly ColumnMatch[]): { index: number; name: string }[] {
   return columns.flatMap((c) =>
-    c.index !== index && c.target && "newField" in c.target && c.why !== "field-refused"
-      ? [c.target.newField.name]
+    c.target && "newField" in c.target && c.why !== "field-refused"
+      ? [{ index: c.index, name: c.target.newField.name }]
       : [],
   );
 }
@@ -125,16 +125,25 @@ function customOf(
   draft: { name: string; kind: string; options?: string[] },
   index: number,
   ctx: GuardContext,
-  keptNames: readonly string[],
+  kept: readonly Suggestion[],
 ): SuggestedMeaning | null {
   if (!isKind(draft.kind)) return null;
   const options = draft.options ?? [];
-  const others = [...newFieldsBesides(ctx.columns, index), ...keptNames];
+  // Each column counts once against the limit of the company's fields: by the name of its guess once it holds one for a
+  // field of the company's own, else by the new field the tiers give it. A column with a guess for a standard field keeps
+  // its place, and every old name stays taken, for the person may take one guess and turn the other down.
+  const own = kept.flatMap((s) =>
+    "custom" in s.meaning ? [{ index: s.index, name: s.meaning.custom.name }] : [],
+  );
+  const besides = newFieldColumns(ctx.columns).filter((c) => c.index !== index);
+  const isRenamed = (c: { index: number }) => own.some((o) => o.index === c.index);
+  const others = [...besides.filter((c) => !isRenamed(c)), ...own].map((c) => c.name);
+  const oldNames = besides.filter(isRenamed).map((c) => c.name);
   const problems = checkFieldDraft(
     { name: draft.name, kind: draft.kind, options },
     {
       liveFields: [...ctx.layer.fields, ...others.map((name, i) => ({ code: `new:${i}`, name }))],
-      labels: ctx.layer.labels.map((l) => l.label),
+      labels: [...ctx.layer.labels.map((l) => l.label), ...oldNames],
       standardHeaders: STANDARD_HEADER_CONCEPTS.map((c) => label(c)),
     },
   );
@@ -152,7 +161,6 @@ function customOf(
 export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext): Suggestion[] {
   const askedAt = new Set(ctx.asked.map((a) => a.index));
   const out: Suggestion[] = [];
-  const keptNames: string[] = [];
   const keptStandards: string[] = [];
   for (const r of raw) {
     const column = ctx.columns.find((c) => c.index === r.index);
@@ -163,11 +171,10 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
       "standard" in r.meaning
         ? standardOf(r.meaning.standard, column, ctx.columns, keptStandards)
         : "custom" in r.meaning
-          ? customOf(r.meaning.custom, r.index, ctx, keptNames)
+          ? customOf(r.meaning.custom, r.index, ctx, out)
           : null;
     if (!meaning || sameAsOutcome(meaning, column)) continue;
-    if ("custom" in meaning) keptNames.push(meaning.custom.name);
-    else keptStandards.push(meaning.standard);
+    if ("standard" in meaning) keptStandards.push(meaning.standard);
     out.push({ index: r.index, meaning, reason });
   }
   return out;

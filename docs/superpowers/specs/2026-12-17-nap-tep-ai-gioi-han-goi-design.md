@@ -54,7 +54,8 @@ Căn cứ của hai số:
 ### 4. Đếm mỗi cột một lần vào trần 20 trường (GA3)
 
 `guardSuggestions` đang cộng hai danh sách: trường mới mà ba tầng sẽ tạo, và trường mới của đề xuất đã nhận. Cột có mặt ở cả
-hai bị đếm hai lần. Sửa: cột đã nhận đề xuất thì rời danh sách thứ nhất. Tên cũ của nó vẫn bị chặn trùng, nhưng không đếm.
+hai bị đếm hai lần. Sửa: cột đã nhận đề xuất trường riêng thì rời danh sách thứ nhất. Tên cũ của nó vẫn bị chặn trùng, nhưng
+không đếm. Cột nhận đề xuất trường chuẩn vẫn giữ chỗ: người dùng có thể từ chối đề xuất ấy mà nhận đề xuất ở cột khác.
 
 Cột ba tầng đã định thành trường mới thì nhận đề xuất tên khác không thêm trường nào, nên luôn giữ được. Cột khác giữ được
 tới khi đủ 20. Chiều người bấm nhận đã đếm đúng (`mark.ts`), nên không sửa ở đó.
