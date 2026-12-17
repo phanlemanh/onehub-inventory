@@ -33,6 +33,12 @@ Thứ tự: 1 → 2 → 3 → (4 song song 5) → 6 → 7. Việc 5 chờ #337 (
 - #337 chưa gộp: việc 5 chỉ bắt đầu sau khi #337 vào main; lúc ấy lấy main một lần, đếm lại số ô bảng quyền từ bản mới
   (232 → 236 là số của bản trước NT-G, phải tính lại), không chép số cũ.
 - S3 chỉ bắt đầu khi giám sát G cho, và G duyệt các tệp ngoài vùng hàng ở bảng dưới.
+- Điều kiện của G cho vùng lối B (G-1712-44, cấp bằng `hang vung` khi cho sang S3):
+  - `framed-list.tsx`: thuộc tính mới mặc định tắt; các màn khác dùng khung (handover-list, today-screen, fee-part,
+    fee-versions-part) không đổi một điểm ảnh; bài kiểm hiện có của chúng giữ nguyên và xanh.
+  - `tests/e2e-db/thanh-vien.spec.ts`, `tests/e2e-db/khoa-ban-giao.spec.ts`: chỉ đổi cách bấm qua «…», không bỏ hay nới
+    ca nào.
+  - #337 sửa `tests/db/khoa-ban-giao-scene.ts` (cảnh dùng chung): lấy main sau khi #337 gộp rồi mới sửa hai bộ bài trên.
 
 ## Tệp
 
