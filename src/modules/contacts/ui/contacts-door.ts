@@ -37,13 +37,14 @@ export type ContactRevealed =
 export type ContactErased =
   | {
       kind: "erased";
-      /** The removed contacts that still keep one of this contact's numbers: not done while there is one (S4-r7 t7). */
+      /**
+       * The removed contacts the server says are due to be erased after this one (row 18e: every one marked, of this
+       * request or an earlier one): not done while there is one (S4-r7 t7).
+       */
       left?: ContactRow[];
       /** The server named as many as one answer holds; others with the number stay. */
       more?: boolean;
-      /** How many of its numbers the server could not look up. */
-      unchecked?: number;
-      /** The answer could not be read: whatever it left is unknown, so none of its numbers counts as looked up. */
+      /** The answer could not be read: whatever it left is read again from the server (row 18e). */
       unread?: true;
     }
   | {
@@ -59,15 +60,26 @@ export type ContactErased =
   | { kind: "refused"; why: ContactRefusal };
 
 /**
- * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — a removed
- * contact, given whole because the grid does not hold it, so its erase can be reached; or nothing. A lookup that failed
+ * What a whole number names: an active contact of the grid, or — row 18b, Hỏi-10, for a team lead only — the removed
+ * contacts that keep it (row 18e: every one, newest removed first, at most 50 and `more`), given whole because the grid
+ * does not hold them, so their erase can be reached; or nothing. A lookup that failed
  * is none of these: whoever checks that nobody keeps a number must not read a failure as «nobody» (S4-r8 t6).
  */
 export type ContactLookup =
   | { kind: "found"; id: string }
-  | { kind: "removed"; row: ContactRow }
+  | { kind: "removed"; rows: ContactRow[]; more: boolean }
   | { kind: "none" }
   | { kind: "refused"; why: ContactRefusal };
+
+/** Row 18e: the removed contacts due to be erased, as the server read them for the grid (earliest day first). */
+export interface ContactDueRows {
+  rows: ContactRow[];
+  more: boolean;
+  since: string;
+}
+
+/** The list read again from the server: the rows the door now holds, and who is due; or a read that failed. */
+export type ContactRefreshed = { ok: true; due: ContactDueRows | null } | { ok: false };
 
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
@@ -94,6 +106,11 @@ export interface ContactsDoor {
    * can look for others with it. Optional: a door without it (a stand-in of an older test) draws no erase item.
    */
   erase?(id: string, version: number, requestedOn: string, phone?: string): Promise<ContactErased>;
+  /**
+   * Row 18e: reads the list again (GET /api/v1/contacts) and holds its rows; answers who is due to be erased, which the
+   * server tells a team lead only. Optional, like `erase`: a door without it never rereads.
+   */
+  refresh?(): Promise<ContactRefreshed>;
 }
 
 /** What is wrong with a typed name alone: the check of the whole contact, its name part. */
@@ -280,6 +297,11 @@ export function sampleContactsDoor(
       const id = owner(digits);
       return id ? { kind: "found", id } : { kind: "none" };
     },
+    // The sample keeps no removed contact, so nobody is ever due.
+    async refresh() {
+      asked("GET", "");
+      return { ok: true, due: null };
+    },
   };
 }
 
@@ -446,7 +468,6 @@ export function httpContactsDoor(
             ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
             : {}),
           ...(r.body.more === true ? { more: true } : {}),
-          ...(typeof r.body.unchecked === "number" ? { unchecked: r.body.unchecked } : {}),
         };
       }
       if (r.why === "conflict") {
@@ -478,6 +499,22 @@ export function httpContactsDoor(
       }
       return { kind: "refused", why: r.why };
     },
+    async refresh() {
+      const r = await send(BASE, { method: "GET", cache: "no-store" });
+      if (!r.ok || !Array.isArray(r.body.contacts)) return { ok: false };
+      rows.clear();
+      for (const c of r.body.contacts as ContactListItem[]) rows.set(c.id, rowOf(c));
+      const due = r.body.due as { rows?: unknown; more?: unknown; since?: unknown } | undefined;
+      if (!due || !Array.isArray(due.rows) || due.rows.length === 0) return { ok: true, due: null };
+      return {
+        ok: true,
+        due: {
+          rows: (due.rows as ContactListItem[]).map(rowOf),
+          more: due.more === true,
+          since: typeof due.since === "string" ? due.since : "",
+        },
+      };
+    },
     async reveal(id) {
       const r = await command([id], at(id, "/reveal"), json("POST"));
       if (!r.ok) return { kind: "refused", why: r.why };
@@ -502,8 +539,12 @@ export function httpContactsDoor(
       if (!r.ok) return { kind: "refused", why: r.why };
       const { id, removed } = r.body;
       if (typeof id === "string") return { kind: "found", id };
-      if (removed && typeof removed === "object")
-        return { kind: "removed", row: rowOf(removed as ContactListItem) };
+      if (Array.isArray(removed) && removed.length > 0)
+        return {
+          kind: "removed",
+          rows: (removed as ContactListItem[]).map(rowOf),
+          more: r.body.more === true,
+        };
       // «Nobody» is said by the server, with a null id; an answer that could not be read says nothing.
       return id === null ? { kind: "none" } : { kind: "refused", why: "fault" };
     },
