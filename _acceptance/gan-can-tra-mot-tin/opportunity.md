@@ -3,10 +3,10 @@ schema_version: 1
 slug: gan-can-tra-mot-tin
 feature: "Khi nạp một tệp, gắn căn vào tin không còn hỏi quyền lại cho từng tin của sàn"
 owner: phanlemanh@gmail.com
-stage: discovery                # discovery | decided | archived
-decision:          # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:
+stage: decided                # discovery | decided | archived
+decision: build         # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Phan Le Manh
+decided_at: 2026-12-17T11:28:52Z
 prototype:
   base_commit:
   disposition:
@@ -18,7 +18,8 @@ Người nạp tệp lớn ở vai «của mình» (Đầu chủ) có lúc phả
 17/12, bài `tests/e2e-db/nhap-excel.spec.ts:1293` ở khổ 1440 chạy 16,2 giây rồi 55,0 giây trên cùng mã. Lượt chậm hỏi quyền
 750.144 lần, lượt nhanh 37.926 lần. Cùng bài ấy đã đỏ trên CI của `main` và hai lần trên PR 298 vì quá giờ.
 
-Việc do giám sát đợt giao ngày 17/12, ngoài lộ trình; chủ kho chưa duyệt.
+Việc do giám sát đợt giao ngày 17/12, ngoài lộ trình. Chủ kho nhận làm và duyệt phạm vi
+cùng ngày bằng một lời «Duyệt», sau khi được báo rằng lời duyệt cũng là lời nhận làm.
 
 ## Ngưỡng chết / ngưỡng UAT
 
