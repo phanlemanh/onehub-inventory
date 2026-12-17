@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: f08d89617f151cad6f6b8f48e12d9821ad23e44c
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-17
 ---
 
 # Evidence Report: adopt-app-frame-and-plugs
