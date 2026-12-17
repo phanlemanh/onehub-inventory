@@ -64,8 +64,9 @@ type Seen = "company" | "own" | null;
 // 2 doors × 4 roles — 8; (migration 045) app.removed_contact_for_phone × 4 roles — 4. Counted on the tree with #306
 // and #315 merged: 504 + 12.
 // Row 18e (migration 049): app.removed_contact_for_phone is gone (− 4); app.removed_contacts_for_phone and
-// app.mark_same_number_for_erase under eraseContactPersonalData, 2 doors × 4 roles — 8: 516 − 4 + 8.
-const DB_CELLS = 520; // row 18e: − 4 (045) + 8 (2 functions × 4 roles); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// app.mark_same_number_for_erase under eraseContactPersonalData, 2 doors × 4 roles — 8; the erase mark column read by
+// viewContacts, 1 door × 4 roles — 4: 516 − 4 + 8 + 4.
+const DB_CELLS = 524; // row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1741,7 +1742,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing and the eighteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing and the nineteen of viewContacts", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1751,6 +1752,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (created_at)",
       "table contacts select (created_by)",
       "table contacts select (email)",
+      "table contacts select (erase_due_on)",
       "table contacts select (full_name)",
       "table contacts select (id)",
       "table contacts select (lead_source)",
