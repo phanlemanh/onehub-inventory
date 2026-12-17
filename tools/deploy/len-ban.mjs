@@ -29,6 +29,8 @@
 //                          (plain) and a «Secret key», sb_secret_… (encrypted), pushed to the Vercel project as they are
 //   APP_URL              — the public address of ENV (the domain)
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
+// Optional, pushed to the Vercel project when set and left as they are there when blank (row NT-K, decision 0084):
+//   ANTHROPIC_API_KEY (encrypted), CLAUDE_MODEL, IMPORT_AI_CALLS_PER_DAY, IMPORT_AI_MAX_COLUMNS (plain)
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), DANH_MUC_CMD (catalog load command, given the folder as its last argument; default
 // tsx on db/scripts/nap-danh-muc.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
@@ -131,6 +133,29 @@ export const OPTIONAL_VERCEL_VARS = [
   ["IMPORT_AI_CALLS_PER_DAY", "plain"],
   ["IMPORT_AI_MAX_COLUMNS", "plain"],
 ];
+
+/** The smallest value of each limit, and the largest one the app's counter holds (src/modules/imports/suggest.ts limitOf). */
+const AI_LIMITS = [
+  ["IMPORT_AI_CALLS_PER_DAY", 0, ", 0 là tắt"],
+  ["IMPORT_AI_MAX_COLUMNS", 1, ""],
+];
+const LARGEST_AI_LIMIT = 2_147_483_647;
+
+/**
+ * The reason a limit that has a value is not one the app will use, or null. The app reads such a value as the default,
+ * so «off» would leave the guess running; the deploy stops instead and names the variable. A limit is not a secret.
+ */
+export function aiLimitProblem(env) {
+  for (const [name, min, note] of AI_LIMITS) {
+    const text = env[name]?.trim();
+    if (!text) continue;
+    const value = /^[0-9]+$/.test(text) ? Number(text) : NaN;
+    if (!(value >= min && value <= LARGEST_AI_LIMIT)) {
+      return `${name} phải là số nguyên từ ${min} tới ${LARGEST_AI_LIMIT}${note}`;
+    }
+  }
+  return null;
+}
 
 /** Variables a production build refuses to start with (src/modules/identity/config.ts FORBIDDEN_IN_PRODUCTION). */
 export const FORBIDDEN_ON_VERCEL = [
@@ -524,7 +549,7 @@ async function stepVercelVars(appEnv, env) {
   };
   const sent = [...VERCEL_VARS];
   for (const [key, type] of OPTIONAL_VERCEL_VARS) {
-    if (env[key]?.trim()) {
+    if (env[key]) {
       value[key] = env[key];
       sent.push([key, type]);
       continue;
@@ -725,6 +750,10 @@ export async function lenBan(
       const photo =
         photoStoreKeyProblem(env["PHOTO_STORE_KEY"]) ?? supabaseUrlProblem(env["SUPABASE_URL"]);
       if (photo) throw new Red(photo);
+      const limit = aiLimitProblem(env);
+      if (limit) throw new Red(limit);
+      // Trimmed here, so what is sent and what redact() hides are the same text.
+      for (const [name] of OPTIONAL_VERCEL_VARS) env = { ...env, [name]: env[name]?.trim() ?? "" };
       const login = loginUrl(env["MIGRATE_DATABASE_URL"], env["LOGIN_DB_PASSWORD"]);
       if (!login) {
         throw new Red(

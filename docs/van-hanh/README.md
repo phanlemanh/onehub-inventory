@@ -330,8 +330,13 @@ tiếp sau khi PR sửa `deploy.yml` đã gộp (việc 9, phần hai): trước
 
 **Tắt máy đoán mà không đụng khoá.** Máy đặt biến `IMPORT_AI_CALLS_PER_DAY=0` ở môi trường GitHub rồi đưa lại bản.
 
-**Về mặc định.** Máy gõ `50` vào biến `IMPORT_AI_CALLS_PER_DAY` (`40` cho `IMPORT_AI_MAX_COLUMNS`) rồi đưa lại bản. Đừng xoá
-biến: biến trống thì lệnh đưa bản lên bỏ qua, giá trị cũ trên Vercel còn nguyên.
+Gõ chữ như `off` thì lệnh đưa bản lên dừng ở `cau-hinh` và gọi tên biến.
+
+**Về mặc định.** Máy gõ `50` vào biến `IMPORT_AI_CALLS_PER_DAY`, `40` vào `IMPORT_AI_MAX_COLUMNS`, hay gõ `claude-opus-5-5`
+vào `CLAUDE_MODEL`, rồi đưa lại bản. Đừng xoá biến: biến trống thì lệnh đưa bản lên bỏ qua, giá trị cũ trên Vercel còn nguyên.
+
+**Lùi bản thì giới hạn cũng lùi.** Lùi bản là chạy lại bản dựng trước, với khoá và giới hạn lúc bản ấy được dựng. Vừa tắt máy
+đoán mà lùi về bản trước đó thì máy đoán chạy lại: đưa một bản mới lên với `IMPORT_AI_CALLS_PER_DAY=0`.
 
 Nhật ký bước `bien` có một dòng `bỏ qua biến <tên> (trống)` cho mỗi biến để trống. Dòng ấy không phải lỗi.
 
@@ -350,7 +355,7 @@ Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ k
 | `PHOTO_STORE_KEY`                 | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel                          | «Secret key» `sb_secret_…` của dự án Supabase: máy chủ cất và đọc byte ảnh của căn             |
 | `SUPABASE_URL`                    | GitHub, biến của mỗi môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel                                  | Địa chỉ `https://<mã dự án>.supabase.co` của dự án Supabase, nơi kho ảnh nằm                   |
 | `ANTHROPIC_API_KEY`               | GitHub, khoá của mỗi môi trường, tuỳ chọn (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel khi có giá trị | Máy đoán cột khi nạp tệp gọi Claude. Không có khoá thì nạp tệp vẫn chạy, người nạp tự chọn cột |
-| `CLAUDE_MODEL`                    | GitHub, biến của mỗi môi trường, tuỳ chọn (máy đặt); lệnh đưa bản lên đẩy sang Vercel khi có giá trị         | Mô hình máy đoán dùng; trống thì ứng dụng dùng `claude-opus-5-5`                               |
+| `CLAUDE_MODEL`                    | GitHub, biến của mỗi môi trường, tuỳ chọn (máy đặt); lệnh đưa bản lên đẩy sang Vercel khi có giá trị         | Mô hình máy đoán dùng; chưa từng đặt thì ứng dụng dùng `claude-opus-5-5`                       |
 | `IMPORT_AI_CALLS_PER_DAY`         | GitHub, biến của mỗi môi trường, tuỳ chọn (máy đặt); lệnh đưa bản lên đẩy sang Vercel khi có giá trị         | Số lượt đoán mỗi sàn được gọi trong một ngày, giờ Việt Nam; mặc định 50, `0` là tắt            |
 | `IMPORT_AI_MAX_COLUMNS`           | GitHub, biến của mỗi môi trường, tuỳ chọn (máy đặt); lệnh đưa bản lên đẩy sang Vercel khi có giá trị         | Số cột còn bỏ ngỏ một lượt được hỏi; mặc định 40, ít nhất 1                                    |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub, khoá của cả hai môi trường (`make dat-khoa`) — chỉ khi bật bảo vệ; máy chủ kho                       | Lệnh kiểm nhanh đọc được địa chỉ riêng của bản mới                                             |

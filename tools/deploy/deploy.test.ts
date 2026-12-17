@@ -19,7 +19,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   healthOf,
@@ -32,10 +32,12 @@ import {
   type DbClient,
   type DbPool,
 } from "../../src/modules/identity/with-company";
+import { limitOf } from "../../src/modules/imports/suggest";
 import { tempDir } from "../../tests/support/temp-dir";
 import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import {
+  aiLimitProblem,
   confirmedKeys,
   needsBoSau,
   phanLoaiLoiDangNhap,
@@ -45,6 +47,9 @@ import {
 } from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
 import { cauDan, hangKhop, hangSoTay } from "./so-tay.mjs";
+
+// The app's own reader of the limits is server code; the test only calls its pure function.
+vi.mock("server-only", () => ({}));
 
 const HERE = resolve(__dirname);
 const LEN_BAN = join(HERE, "len-ban.mjs");
@@ -916,6 +921,24 @@ const RED: RedCase[] = [
       ctx.env["SUPABASE_URL"] = "abcdefghijklmnopqrst.supabase.co";
     },
     reason: () => "SUPABASE_URL phải là địa chỉ https://<mã dự án>.supabase.co",
+  },
+  // Row NT-K: the app reads a mistyped limit as the default, so «off» would leave the guess running while the operator
+  // believes it is off; the deploy is the one place a person reads it.
+  {
+    name: "IMPORT_AI_CALLS_PER_DAY gõ chữ để tắt",
+    step: "cau-hinh",
+    arrange: (ctx) => {
+      ctx.env["IMPORT_AI_CALLS_PER_DAY"] = "off";
+    },
+    reason: () => "IMPORT_AI_CALLS_PER_DAY phải là số nguyên từ 0 tới 2147483647, 0 là tắt",
+  },
+  {
+    name: "IMPORT_AI_MAX_COLUMNS là 0",
+    step: "cau-hinh",
+    arrange: (ctx) => {
+      ctx.env["IMPORT_AI_MAX_COLUMNS"] = "0";
+    },
+    reason: () => "IMPORT_AI_MAX_COLUMNS phải là số nguyên từ 1 tới 2147483647",
   },
   {
     name: "vai đăng nhập chưa có",
@@ -2246,6 +2269,45 @@ const posted = (ctx: Ctx) => (ctx.api.find((c) => c.method === "POST")?.body ?? 
 const skipped = (r: Run) => r.stderr.split("\n").filter((l) => l.includes("bỏ qua biến"));
 
 describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có, để yên khi trống", () => {
+  it("E5 · lệnh đưa bản lên chặn đúng những giới hạn mà ứng dụng sẽ đọc thành mặc định", () => {
+    const typed = [
+      "0",
+      "1",
+      "50",
+      " 20 ",
+      "2147483647",
+      "2147483648",
+      "-1",
+      "1.5",
+      "off",
+      "O",
+      "5O",
+    ];
+    for (const [name, min] of [
+      ["IMPORT_AI_CALLS_PER_DAY", 0],
+      ["IMPORT_AI_MAX_COLUMNS", 1],
+    ] as const) {
+      const refused = typed.filter((raw) => aiLimitProblem({ [name]: raw }) !== null);
+      expect(refused).toEqual(typed.filter((raw) => limitOf(raw, min, -1) === -1));
+      expect(refused).toContain("off");
+      expect(refused).not.toContain("50");
+    }
+    for (const blank of [undefined, "", "  "])
+      expect(aiLimitProblem({ IMPORT_AI_CALLS_PER_DAY: blank })).toBeNull();
+  });
+
+  it("E5 · khoảng trắng hai đầu không theo giá trị sang Vercel", async () => {
+    const ctx = await fresh("staging");
+    for (const name of AI_NAMES) ctx.env[name] = ` ${AI_VARS[name]!.value}\n`;
+    const r = await deploy(ctx, "staging");
+    expectGreen(ctx, "staging", r);
+    expect(
+      posted(ctx)
+        .filter((v) => AI_NAMES.includes(v.key))
+        .map((v) => v.value),
+    ).toEqual(AI_NAMES.map((name) => AI_VARS[name]!.value));
+  });
+
   for (const appEnv of ["staging", "production"] as const) {
     it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và bốn biến mới, khoá AI là loại mã hoá`, async () => {
       const ctx = await fresh(appEnv);

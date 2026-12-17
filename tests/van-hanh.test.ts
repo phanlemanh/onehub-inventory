@@ -137,6 +137,16 @@ const AI_GUESS_NEEDS: { gap: string; file: string; pattern: RegExp }[] = [
     pattern: /Về mặc định.*gõ `50`/,
   },
   {
+    gap: "thiếu cách về mô hình mặc định: gõ claude-opus-5-5",
+    file: "README.md",
+    pattern: /Về mặc định.*gõ `claude-opus-5-5`/,
+  },
+  {
+    gap: "thiếu câu lùi bản đưa giới hạn cũ trở lại",
+    file: "README.md",
+    pattern: /Lùi bản .*giới hạn .*lúc bản ấy được dựng/,
+  },
+  {
     gap: "thiếu câu khoá chỉ tới bản chạy sau khi PR sửa deploy.yml đã gộp",
     file: "README.md",
     pattern: /chỉ tới bản chạy .*sau khi PR sửa `deploy\.yml` đã gộp/,
