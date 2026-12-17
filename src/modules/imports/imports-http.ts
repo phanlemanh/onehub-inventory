@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
+import { CallsUsedUpError, takeCall } from "./call-days";
 import { isOwnerHeader, type Choices } from "./mark";
 import {
   BATCH_ROWS,
@@ -17,7 +18,7 @@ import {
   writeBatch,
   columnsForSuggest,
 } from "./store";
-import { suggestFrom, type AskDeps } from "./suggest";
+import { DEFAULT_CALLS_PER_DAY, suggestFrom, type AskDeps } from "./suggest";
 import { TargetSchema } from "./target-schema";
 
 export interface ImportsDeps {
@@ -33,7 +34,10 @@ export interface ImportsDeps {
 
 export interface ImportsHandlers {
   preview(req: Request): Promise<Response>;
-  /** Row NT-E: the machine's guess for the columns the three tiers leave open; empty on any failure of the call. */
+  /**
+   * Row NT-E: the machine's guess for the columns the three tiers leave open; empty on any failure of the call. Row
+   * NT-K: each call is counted for the company before it is sent, and a spent day answers «rate-limited».
+   */
   suggest(req: Request): Promise<Response>;
   open(req: Request): Promise<Response>;
   batch(req: Request, id: string): Promise<Response>;
@@ -54,7 +58,8 @@ type Code =
   | "closed"
   | "batches-missing"
   | "already-undone"
-  | "owner-column";
+  | "owner-column"
+  | "rate-limited";
 const STATUS: Record<Code, number> = {
   unauthenticated: 401,
   forbidden: 403,
@@ -69,6 +74,7 @@ const STATUS: Record<Code, number> = {
   "batches-missing": 409,
   "already-undone": 409,
   "owner-column": 422,
+  "rate-limited": 429,
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
@@ -178,6 +184,13 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       return error("server-error");
     }
   }
+  /** Takes one call of the company's day in a transaction of its own, closed before Claude is called. */
+  async function countCall(door: OpenedDoor, ask: AskDeps): Promise<void> {
+    const limit = ask.callsPerDay ?? DEFAULT_CALLS_PER_DAY;
+    const now = ask.now?.() ?? new Date();
+    const taken = await deps.withCompany(door.pool, door.ctx, (c) => takeCall(c, limit, now));
+    if (!taken) throw new CallsUsedUpError();
+  }
   return {
     preview: (req) =>
       guarded(req, "importListings", async (_d, c) => {
@@ -196,9 +209,13 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
         const read = await deps.withCompany(door.pool, door.ctx, (c) =>
           columnsForSuggest(c, b, choicesOf(b.choices)),
         );
-        const suggestions = deps.ask ? await suggestFrom(read, b.rows, deps.ask) : [];
+        const { ask } = deps;
+        const suggestions = ask
+          ? await suggestFrom(read, b.rows, ask, () => countCall(door, ask))
+          : [];
         return Response.json({ suggestions });
       } catch (err) {
+        if (err instanceof CallsUsedUpError) return error("rate-limited");
         console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
         return error("server-error");
       }
