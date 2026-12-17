@@ -532,10 +532,14 @@ describe("answer key through the door", () => {
     expect((await sendBatch(e, cookie, t, NO_CHOICES, m, o.id, 1)).status).toBe(200);
     const listings = await writtenAsPreviewed(e, t, m, o.id);
     const at = t.headers.indexOf("Ngày check");
+    // Rows 10 and 250 hold the same day, but stand for a unit another row took: they make no listing.
+    const short = t.rows.flatMap((r, i) => (r[at] === "07/05" ? [i + 1] : []));
+    expect(short.filter((row) => !listings.has(row))).toEqual([10, 250]);
     const days = new Set(
-      t.rows.flatMap((r, i) =>
-        r[at] === "07/05" ? [`${i < BATCH_ROWS ? 1 : 2}: ${listings.get(i + 1)?.day}`] : [],
-      ),
+      short.flatMap((row) => {
+        const l = listings.get(row);
+        return l ? [`${row <= BATCH_ROWS ? 1 : 2}: ${l.day}`] : [];
+      }),
     );
     expect([...days].toSorted()).toEqual(["1: 2026-05-07", "2: 2026-05-07"]);
   }, 300_000);
