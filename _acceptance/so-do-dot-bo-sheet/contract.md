@@ -5,7 +5,7 @@ slug: so-do-dot-bo-sheet
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [cli]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-17
 design_doc: _acceptance/so-do-dot-bo-sheet/design.md
