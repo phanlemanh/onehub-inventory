@@ -535,7 +535,7 @@ actions:
           "table company_pending_units update",
           "table import_ai_call_days select",
           "table import_ai_call_days insert",
-          "table import_ai_call_days update",
+          "table import_ai_call_days update (calls)",
         ]
 
   - name: viewImports

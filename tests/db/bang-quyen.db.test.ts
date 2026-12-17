@@ -1167,7 +1167,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     // door itself is measured (A's row and no other), and the scope is the one the database answers for this person.
     case "table import_ai_call_days select":
     case "table import_ai_call_days insert":
-    case "table import_ai_call_days update": {
+    case "table import_ai_call_days update (calls)": {
       await callDaysFixture(w);
       const cmd = door.split(" ")[2] as keyof typeof CALL_DAYS_SQL;
       return asPerson(w, who, A, async (c) => {
@@ -1783,7 +1783,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing and the nineteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts and the call count of importListings", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1807,6 +1807,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (updated_at)",
       "table contacts select (updated_by)",
       "table contacts select (version)",
+      "table import_ai_call_days update (calls)",
       "table listing_pending_units update (moved_at)",
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
