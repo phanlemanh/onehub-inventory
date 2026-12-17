@@ -19,14 +19,12 @@ Dành cho phiên mở lại worktree này trên tài khoản khác.
 
 ## Việc kế
 
-1. Chờ giám sát nhắn «ghi danh A» rồi mới chạy `ghi-danh A` từ worktree này. Trước đó không chạy lệnh nào của đợt: sổ đợt
-   còn ghi worktree này cho dãy L.
-2. Chủ kho trả lời thẻ. Máy không ký thay.
-3. Hạng T3: lập kế hoạch, trình chủ kho duyệt (Gate 1.5), rồi mới viết mã.
-4. Trước khi viết mã, xin giám sát cho phép tệp ngoài ranh giới: `db/migrations/052_*.sql`, `db/tests/cach-ly.sql`,
-   `ontology/actions.yaml` và mã sinh ra từ nó, `.env.example`, `tests/e2e-db/nap-tep-ai-gioi-han.spec.ts`, một trang
-   `wiki/decisions/` (xin số).
-5. Sửa `.github/workflows/deploy.yml` để truyền bốn biến là PR riêng, chờ người gộp.
+1. Chủ kho duyệt kế hoạch `docs/superpowers/plans/2026-12-17-nap-tep-ai-gioi-han-goi.md` (Gate 1.5). Chưa duyệt thì chưa viết
+   mã.
+2. Tệp ngoài vùng: A-48 đã duyệt một phần, trang quyết định là 0084. `db/tests/cach-ly.sql`, `ontology/actions.yaml`,
+   `src/generated/**`, `tools/deploy/len-ban.mjs`, `deploy.test.ts`, `dua-ban-len.md`, `xoay-khoa.md` chờ PR 337 gộp và giám
+   sát nhắn. Yêu cầu bổ sung (`call-days.ts`, `cach-ly.sh`, hai tệp phá thử, `bang-quyen.db.test.ts`) đang chờ trả lời.
+3. Sửa `.github/workflows/deploy.yml` để truyền bốn biến là PR riêng, chờ người gộp.
 
 ## Chưa làm
 
