@@ -96,10 +96,15 @@ const READ_LISTINGS = `
   ) r
    order by r.original_entry_timestamp desc, r.id`;
 
-/** A database row as a Listing of the generated model; names of the unit come from the catalog unit. */
+/**
+ * A database row as a Listing of the generated model; names of the unit come from the catalog unit — its project and,
+ * when it stands in one, its complex (row NT-G), whether the listing is on that unit or on a pending unit matched to it.
+ */
 export function toListing(
   r: Row,
-  unit: { unitNumber?: string; buildingName?: string; subdivisionName?: string } | undefined,
+  unit:
+    | { unitNumber?: string; buildingName?: string; subdivisionName?: string; complexName?: string }
+    | undefined,
 ): Listing {
   const out: Listing = {
     id: r.id,
@@ -112,6 +117,7 @@ export function toListing(
   };
   if (unit?.unitNumber) out.unitNumber = unit.unitNumber;
   if (unit?.subdivisionName) out.subdivisionName = unit.subdivisionName;
+  if (unit?.complexName) out.complexName = unit.complexName;
   if (r.list_price !== null) out.listPrice = Number(r.list_price);
   if (r.close_price !== null) out.closePrice = Number(r.close_price);
   if (r.close_date !== null) out.closeDate = r.close_date;

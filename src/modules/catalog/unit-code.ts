@@ -51,3 +51,26 @@ export function readUnitCode(
   if (hits.length > 1) return { refused: "nhieu-khuon", forms: hits.map((h) => h.form) };
   return hits[0]!;
 }
+
+/** A low-rise code: a row (letters, then digits, then an optional letter), a dash, and the unit's number in the row. */
+export const LOW_RISE_CODE = /^[A-Z]{1,3}\d{0,3}[A-Z]?-\d{1,3}[A-Z]?$/;
+
+export interface LowRiseCodeReading {
+  row: string;
+  number: string;
+}
+
+/**
+ * Reads a low-rise code `<ROW>-<NUMBER>` (LK05-12), upper case, with spaces around the dash dropped. Such a code names
+ * a unit only inside a known project; `readUnitCode` never reads it, and it never reads an apartment code.
+ */
+export function readLowRiseCode(code: string | null | undefined): LowRiseCodeReading | null {
+  if (typeof code !== "string") return null;
+  const s = code
+    .trim()
+    .toUpperCase()
+    .replace(/\s*-\s*/g, "-");
+  if (!LOW_RISE_CODE.test(s)) return null;
+  const dash = s.indexOf("-");
+  return { row: s.slice(0, dash), number: s.slice(dash + 1) };
+}

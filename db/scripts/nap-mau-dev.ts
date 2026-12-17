@@ -1,7 +1,8 @@
 // Fills a developer's own database on this lane's Postgres with the sample inventory, for clicking through the app
 // locally: the company «[Sàn thử local]», the person dev@example.test with all four roles there, and every sample
-// listing (loadDevSample, tests/db/can-mau.ts). The database must already be migrated. Connects as the owner; refuses
-// when the company already has listings. Test data only — never point it at a database that holds real data.
+// listing (loadDevSample, tests/db/can-mau.ts), with the MAU low-rise project in the catalog (row NT-G). The database
+// must already be migrated. Connects as the owner; refuses when the company already has listings. Test data only —
+// never point it at a database that holds real data.
 //
 //   make db-sample DB=onehub_dev            (DB_PORT, default 5560)
 //   DB_PORT=5560 npx tsx db/scripts/nap-mau-dev.ts onehub_dev

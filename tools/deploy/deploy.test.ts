@@ -10,6 +10,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -36,6 +37,7 @@ import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import {
   confirmedKeys,
+  needsBoSau,
   phanLoaiLoiDangNhap,
   refusedItems,
   STEPS as STEPS_CODE,
@@ -211,6 +213,55 @@ if (fs.existsSync(path.join(dir, "cach-ly-do"))) { console.log("bang khong ep lu
 console.log("ok vai-supabase-khong-quyen\\nok vai-dang-nhap-khong-chu\\nok phien-dang-nhap-khong-thay-dong\\ncach-ly-dich: 4 ca đạt");
 `;
 
+// Row NT-G: stands in for db/scripts/nap-danh-muc.ts, given the folder db/danh-muc of the repository as its last
+// argument. It prints the real command's lines. It refuses the whole folder when a file has a key outside the file
+// shape (the reader's «column not allowed»), before anything is written. Otherwise the units it read join the catalog
+// file danh-muc.json, keyed by UPI, so a unit already there adds nothing. Then the pending units of cho-khop.json that
+// have a project match when the catalog has their code in that project, each once; a company with no CompanyAdmin
+// (admin false) is skipped on one line. It logs only the user names of the two connections it was handed, never a
+// value. The real command's refusal runs in «danh-muc: tệp bị từ chối» below; its load and match on Postgres are E3
+// and E7 of tests/db/danh-muc-thap-tang.db.test.ts.
+const FAKE_NAP_DANH_MUC = `#!/usr/bin/env node
+const fs = require("fs"), path = require("path");
+const dir = process.env.FAKE_DIR, src = process.argv[process.argv.length - 1];
+const user = (v) => { try { return decodeURIComponent(new URL(v).username).split(".")[0]; } catch { return "-"; } };
+fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " nap-danh-muc " + user(process.env.MIGRATE_DATABASE_URL) + " " + user(process.env.DATABASE_URL) + " " + path.basename(src) + "\\n");
+const say = (t) => console.log("nap-danh-muc: " + t);
+const files = fs.existsSync(src) ? fs.readdirSync(src).filter((f) => f.endsWith(".json")).sort() : [];
+const read = files.map((f) => ({ f, j: JSON.parse(fs.readFileSync(path.join(src, f), "utf8")) }));
+const bad = [];
+for (const x of read) for (const k of Object.keys(x.j)) if (!["project", "complexes", "rows"].includes(k)) bad.push([x.f, k]);
+if (bad.length) {
+  for (const [f, k] of bad) say("từ chối " + f + " " + k + ": column not allowed");
+  say("từ chối " + new Set(bad.map((b) => b[0])).size + " tệp — chưa ghi gì");
+  process.exit(1);
+}
+const st = path.join(dir, "danh-muc.json");
+const have = new Set(fs.existsSync(st) ? JSON.parse(fs.readFileSync(st, "utf8")) : []);
+let loaded = 0;
+for (const { j } of read) for (const r of j.rows) for (const u of r.units) {
+  const upi = (j.project.slug + "-" + r.code + "-" + u.number).toLowerCase();
+  if (!have.has(upi)) { have.add(upi); loaded++; }
+}
+fs.writeFileSync(st, JSON.stringify([...have]));
+say(files.length + " tệp, thêm " + loaded + " căn");
+console.log("đã có, giữ nguyên: 0");
+const pf = path.join(dir, "cho-khop.json");
+const pending = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, "utf8")) : [];
+let matched = 0;
+const companies = new Set(), skipped = new Set();
+for (const p of pending) {
+  if (p.matched || !p.project) continue;
+  if (!p.admin) { skipped.add(p.company); continue; }
+  companies.add(p.company);
+  if (have.has((p.project + "-" + p.code).toLowerCase())) { p.matched = true; matched++; }
+}
+fs.writeFileSync(pf, JSON.stringify(pending));
+for (const c of skipped) say("bỏ qua sàn " + c + " — sàn không có Quản trị sàn để khớp thay");
+say("khớp " + matched + " căn chờ ở " + companies.size + " sàn");
+say("xong — thêm " + loaded + " căn, giữ nguyên 0, khớp " + matched);
+`;
+
 interface Health {
   [key: string]: unknown;
 }
@@ -330,6 +381,8 @@ function exe(path: string, text: string): void {
 interface Setup {
   vercelJson?: unknown;
   migrations?: Record<string, string>;
+  /** Row NT-G: files of db/danh-muc/ in the repository, committed with it. */
+  catalog?: Record<string, string>;
 }
 
 async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
@@ -343,6 +396,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
   exe(join(bin, "psql"), FAKE_PSQL);
   exe(join(bin, "cach-ly"), FAKE_CACH_LY);
   exe(join(bin, "thu-dang-nhap"), FAKE_THU_DANG_NHAP);
+  exe(join(bin, "nap-danh-muc"), FAKE_NAP_DANH_MUC);
 
   writeFileSync(
     join(repo, "vercel.json"),
@@ -354,6 +408,11 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
   };
   for (const [name, text] of Object.entries(migrations)) {
     writeFileSync(join(repo, "db", "migrations", name), text);
+  }
+  if (setup.catalog) {
+    mkdirSync(join(repo, "db", "danh-muc"), { recursive: true });
+    for (const [name, text] of Object.entries(setup.catalog))
+      writeFileSync(join(repo, "db", "danh-muc", name), text);
   }
   git(repo, "init", "-q", "-b", "main");
   git(repo, "-c", "user.email=t@example.test", "-c", "user.name=t", "add", ".");
@@ -500,6 +559,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
     FAKE_DIR: fake,
     CACH_LY_CMD: join(bin, "cach-ly"),
     LOGIN_CHECK_CMD: join(bin, "thu-dang-nhap"),
+    DANH_MUC_CMD: join(bin, "nap-danh-muc"),
     VERCEL_TOKEN: "moc-bi-mat-VERCEL_TOKEN",
     VERCEL_ORG_ID: "moc-bi-mat-VERCEL_ORG_ID",
     VERCEL_PROJECT_ID: "moc-bi-mat-VERCEL_PROJECT_ID",
@@ -662,6 +722,22 @@ describe("make deploy — green", () => {
       expect(applied(ctx)).toEqual(["001_a.sql", "002_b.sql"]);
     });
   }
+
+  // Row NT-G, grading round 2: `make deploy` reads every pending file before it applies any, so one real migration
+  // without the line stops every release, and until now only the deploy itself ran this check on the real files.
+  it("mọi migration thật của kho qua phép kiểm «-- bo-sau:» của lệnh đưa bản lên", () => {
+    const dir = resolve(__dirname, "../../db/migrations");
+    const files = readdirSync(dir).filter((name) => name.endsWith(".sql"));
+    const sql = (name: string) => readFileSync(join(dir, name), "utf8");
+    expect(files.length).toBeGreaterThan(40);
+    expect(
+      files.filter((name) => needsBoSau(sql(name))),
+      "migration chặn make deploy",
+    ).toEqual([]);
+    // Red side: the same real file without its line is caught.
+    const bare = sql("047_can_cho_khop_khoa_du_an_don.sql").replace(/^-- bo-sau:.*$/m, "");
+    expect(needsBoSau(bare)).toBe(true);
+  });
 });
 
 interface RedCase {
@@ -672,6 +748,22 @@ interface RedCase {
   arrange?: (ctx: Ctx, appEnv: Env) => void;
   reason?: (ctx: Ctx) => RegExp | string;
 }
+
+/** A low-rise catalog file of two units in row LK05 of `slug`; `extra` adds keys at the top (a refused file). */
+const CATALOG_FILE = (slug: string, extra: Record<string, unknown> = {}): string =>
+  JSON.stringify({
+    project: { slug, name: `[MAU] ${slug}` },
+    rows: [
+      {
+        code: "LK05",
+        units: [
+          { number: "12", type: "Attached", stories: 4 },
+          { number: "14", type: "Detached", stories: 3 },
+        ],
+      },
+    ],
+    ...extra,
+  });
 
 const healthCase = (name: string, patch: (h: Health) => Health, reason: string): RedCase => ({
   name,
@@ -764,6 +856,15 @@ const RED: RedCase[] = [
       },
     },
     reason: () => "002_b.sql",
+  },
+  // Row NT-G: a catalog file the load refuses stops the deploy before bien and dung; nothing is loaded.
+  {
+    name: "tệp danh mục có cột lạ",
+    step: "danh-muc",
+    setup: {
+      catalog: { "mau-cot-la.json": CATALOG_FILE("mau-cot-la", { phone: "0900 000 001" }) },
+    },
+    reason: () => "nạp danh mục đỏ: nap-danh-muc: từ chối 1 tệp — chưa ghi gì",
   },
   // Row dat-khoa-mot-lenh: the cells of the header of _acceptance/dat-khoa-mot-lenh/evals.yaml.
   {
@@ -2443,6 +2544,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
     expect(STEPS.staging).toEqual([
       "cau-hinh",
       "migration",
+      "danh-muc",
       "bien",
       "vai-dang-nhap",
       "cach-ly",
@@ -2455,6 +2557,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
       "cau-hinh",
       "ban-thu-truoc",
       "migration",
+      "danh-muc",
       "bien",
       "vai-dang-nhap",
       "dung",
@@ -3055,5 +3158,111 @@ describe("cho-ten-mien-doi-ban · make deploy chờ tên miền sang bản mới
     const r = await deploy(ctx, "staging");
     expect(HET_TRAN.exec(dongDo("staging", r))?.[1]).toBe("1");
     expect(docTruocLui(ctx)).toBe(1);
+  });
+});
+
+// ── Row NT-G (Hỏi-7): the catalog step danh-muc, right after migration ────────────────────────────────────────────────
+
+/** The real load command, as the step runs it by default, for a case where it refuses before any connection. */
+const REAL_ROOT = resolve(HERE, "../..");
+const REAL_NAP_DANH_MUC = [
+  join(REAL_ROOT, "node_modules", ".bin", "tsx"),
+  "--tsconfig",
+  join(REAL_ROOT, "tsconfig.json"),
+  "--conditions=react-server",
+  join(REAL_ROOT, "db", "scripts", "nap-danh-muc.ts"),
+].join(" ");
+const UNKNOWN_TYPE_FILE = readFileSync(
+  join(REAL_ROOT, "tests", "fixtures", "danh-muc", "loai-la.json"),
+  "utf8",
+);
+
+describe("danh-muc · bước nạp danh mục của make deploy", () => {
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`${appEnv}: danh-muc đứng ngay sau migration, trước bien và dung`, () => {
+      const s = STEPS[appEnv];
+      expect(s.filter((x) => x === "danh-muc")).toHaveLength(1);
+      expect(s.indexOf("danh-muc")).toBe(s.indexOf("migration") + 1);
+      expect(s.indexOf("danh-muc")).toBeLessThan(s.indexOf("bien"));
+      expect(s.indexOf("danh-muc")).toBeLessThan(s.indexOf("dung"));
+    });
+
+    it(`${appEnv}: lệnh nạp chạy một lần, trên kết nối chủ của migration và vai đăng nhập, sau migration, trước mọi lệnh vercel`, async () => {
+      const ctx = await fresh(appEnv, { catalog: { "mau-khu.json": CATALOG_FILE("mau-khu") } });
+      const r = await deploy(ctx, appEnv);
+      expectGreen(ctx, appEnv, r);
+      const nap = r.calls.filter((c) => c.startsWith("nap-danh-muc "));
+      // Owner user postgres.<ref> (MIGRATE_DATABASE_URL), app user quy_hang_login.<ref> (the login connection), the
+      // repository's own folder db/danh-muc.
+      expect(nap).toEqual(["nap-danh-muc postgres quy_hang_login danh-muc"]);
+      const at = r.calls.indexOf(nap[0]!);
+      expect(at).toBeGreaterThan(r.calls.indexOf("psql ap 002_b.sql"));
+      expect(at).toBeLessThan(r.calls.indexOf("api POST /v10/projects/<id>/env"));
+      expect(at).toBeLessThan(r.calls.findIndex((c) => c.startsWith("vercel ")));
+      expect(r.stderr).toContain("nap-danh-muc: xong — thêm 2 căn, giữ nguyên 0, khớp 0");
+    });
+  }
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`${appEnv}: lệnh nạp thật từ chối một tệp → dừng ở danh-muc trước bien và dung, in vị trí và lý do, chưa ghi gì`, async () => {
+      const ctx = await fresh(appEnv, {
+        catalog: {
+          "mau-khu.json": CATALOG_FILE("mau-khu"),
+          "mau-loai-la.json": UNKNOWN_TYPE_FILE,
+        },
+      });
+      // The real command refuses before it connects: the owner string of the fixture points at no database.
+      ctx.env["DANH_MUC_CMD"] = REAL_NAP_DANH_MUC;
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      const steps = STEPS[appEnv];
+      const at = steps.indexOf("danh-muc");
+      expect(r.lines).toEqual([
+        ...steps.slice(0, at).map((s) => `deploy ${appEnv}: ${s} đạt`),
+        `deploy ${appEnv}: danh-muc ĐỎ — nạp danh mục đỏ: nap-danh-muc: từ chối 1 tệp — chưa ghi gì`,
+        `deploy ${appEnv}: DỪNG ở danh-muc — tên miền không đổi`,
+      ]);
+      expect(r.stderr).toContain(
+        "nap-danh-muc: từ chối mau-loai-la.json rows[0].units[1]: unknown low-rise type",
+      );
+      expect(r.stderr).not.toContain("không nối được");
+      expect(ctx.api.some((c) => c.method === "POST")).toBe(false);
+      expect(vaiCalls(r)).toBe(0);
+      expect(r.vercel).toEqual([]);
+      expect(domainId(ctx)).toBe("dpl_cu");
+      expectNoMarker(ctx, r);
+    }, 60_000);
+  }
+
+  it("staging: chạy hai lần trên cùng danh mục → lần hai thêm 0 căn, khớp 0; sàn không có Quản trị sàn chỉ là một dòng, không dừng", async () => {
+    const ctx = await fresh("staging", { catalog: { "mau-khu.json": CATALOG_FILE("mau-khu") } });
+    writeFileSync(
+      join(ctx.fake, "cho-khop.json"),
+      JSON.stringify([
+        { company: "san-a", code: "LK05-12", project: "mau-khu", admin: true },
+        { company: "san-a", code: "LK05-99", project: "mau-khu", admin: true },
+        { company: "san-a", code: "LK05-14", project: null, admin: true },
+        { company: "san-b", code: "LK05-14", project: "mau-khu", admin: false },
+      ]),
+    );
+    const first = await deploy(ctx, "staging");
+    expectGreen(ctx, "staging", first);
+    expect(first.stderr).toContain(
+      "nap-danh-muc: bỏ qua sàn san-b — sàn không có Quản trị sàn để khớp thay",
+    );
+    expect(first.stderr).toContain("nap-danh-muc: xong — thêm 2 căn, giữ nguyên 0, khớp 1");
+    const catalog = readFileSync(join(ctx.fake, "danh-muc.json"), "utf8");
+
+    rmSync(join(ctx.fake, "calls.log"));
+    const second = await deploy(ctx, "staging");
+    expect(second.code, second.stdout + second.stderr).toBe(0);
+    expect(second.lines).toEqual([
+      ...STEPS.staging.map((s) => `deploy staging: ${s} đạt`),
+      `deploy staging: xong ${ctx.head.slice(0, 7)}`,
+    ]);
+    expect(second.calls.filter((c) => c.startsWith("nap-danh-muc "))).toHaveLength(1);
+    expect(second.stderr).toContain("nap-danh-muc: xong — thêm 0 căn, giữ nguyên 0, khớp 0");
+    expect(readFileSync(join(ctx.fake, "danh-muc.json"), "utf8")).toBe(catalog);
+    expectNoMarker(ctx, second);
   });
 });

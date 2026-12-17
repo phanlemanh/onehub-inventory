@@ -27,8 +27,18 @@ const LAYER: CompanyLayer = {
     { code: "ghi_chu", name: "Ghi chú", kind: "text", options: [], position: 2 },
   ],
   aliases: [{ id: "a1", field: "Listing.standardStatus", raw: "dang ban", value: "Active" }],
-  pendingUnits: [{ id: "p1", rawCode: "S1.01-0501", unitKey: null, matchedAt: null }],
+  pendingUnits: [
+    {
+      id: "p1",
+      rawCode: "S1.01-0501",
+      unitKey: null,
+      matchedAt: null,
+      subdivisionKey: null,
+      subdivisionName: null,
+    },
+  ],
   templates: [{ id: "t1", name: "Sheet tuần", signature: ["ma can", "gia"], columns: [] }],
+  projects: [],
 };
 
 /** One row of each part, as the screen's grid shows it. */

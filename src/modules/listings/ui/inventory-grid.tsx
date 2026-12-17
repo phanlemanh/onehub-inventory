@@ -52,7 +52,7 @@ import {
   inventoryColumns,
   type InventoryCustomColumn,
   type InventoryFeeHeaders,
-  type InventoryField,
+  type InventoryHeaders,
   type InventoryState,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
@@ -128,8 +128,9 @@ export function InventoryGrid({
   addRow = false,
 }: {
   title: string;
-  headers: Readonly<Record<InventoryField, string>>;
-  /** The company's own columns (row 7e), after the eight standard ones. */
+  /** Headers of the standard columns; with the complex's (row NT-G) the grid has the complex column. */
+  headers: InventoryHeaders;
+  /** The company's own columns (row 7e), after the standard ones. */
   customColumns?: readonly InventoryCustomColumn[];
   /** Headers of the fee columns (row 19); without them the grid has no net-to-seller or fee inclusion column. */
   feeHeaders?: InventoryFeeHeaders;
@@ -160,7 +161,7 @@ export function InventoryGrid({
   viewLabels?: SavedViewLabels;
   /** Words of the AskListAgent and ReportUnitError buttons in the record (row 3e), from the label table. */
   askWords?: AskWords;
-  /** Each row's unit and listings with the record's labels (row 3b); without it the record shows the eight fields. */
+  /** Each row's unit and listings with the record's labels (row 3b); without it the record shows the grid's fields. */
   fullRecord?: FullRecordInput;
   /** The listings the rows show: with them, price and status are edited in the cell under the permission table (row 4). */
   listings?: readonly Listing[];

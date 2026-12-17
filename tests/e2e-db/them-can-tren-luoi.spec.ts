@@ -188,8 +188,19 @@ async function cancelPaste(page: Page): Promise<void> {
 
 // ---- The block of E7, for the browser -------------------------------------------------------------------------------
 
+/** The grid's columns from the code to the price, in the order it shows them; «cot dan» checks them on the page. */
+const CODE_TO_PRICE = [
+  "Listing.unitNumber",
+  "Listing.buildingName",
+  "Listing.subdivisionName",
+  "Listing.complexName",
+  "Listing.standardStatus",
+  "Listing.listPrice",
+] as const;
+
 /** One pasted row under the grid's columns from the code on: the code, then the price under the price column. */
-const pasted = (code: string, price = ""): string[] => [code, "", "", "", price];
+const pasted = (code: string, price = ""): string[] =>
+  rowFor(CODE_TO_PRICE, { "Listing.unitNumber": code, "Listing.listPrice": price });
 
 interface BlockWorld {
   block: string[][];
@@ -558,7 +569,9 @@ test("cot dan", async ({ browser }, info) => {
   const before = await listingIds(w);
   const status = statusLabel("Active", "sale");
   // One cell for each column the grid shows, in its order, from the unit code on; the company's own text column too.
-  const row = rowFor(await shownFields(page), {
+  const fields = await shownFields(page);
+  expect(fields.slice(0, CODE_TO_PRICE.length)).toEqual([...CODE_TO_PRICE]);
+  const row = rowFor(fields, {
     "Listing.unitNumber": u1!.code,
     "Listing.buildingName": "[Toà dán]",
     "Listing.subdivisionName": "[Dự án dán]",
@@ -613,15 +626,19 @@ test("cot dan", async ({ browser }, info) => {
   expect(table, "nine checks").toHaveLength(9);
   expect(columnProblems(table)).toEqual([]);
 
-  // The columns as shown, not a fixed position: with the status column hidden, the fourth cell is the price.
+  // The columns as shown, not a fixed position: with the status column hidden, its cell is the price.
   await openInventory(page);
   await hideColumn(page, await headerOf(page, "Listing.standardStatus"));
   const before2 = await listingIds(w);
-  expect((await shownFields(page)).indexOf("Listing.listPrice"), "price is the fourth cell").toBe(
-    3,
+  const fields2 = await shownFields(page);
+  expect(fields2.indexOf("Listing.listPrice"), "price takes the status cell's place").toBe(
+    fields.indexOf("Listing.standardStatus"),
   );
   await addInput(page).fill("");
-  await pasteReal(page, tsv([[u2!.code, "", "", "5,1 tỷ"]]));
+  await pasteReal(
+    page,
+    tsv([rowFor(fields2, { "Listing.unitNumber": u2!.code, "Listing.listPrice": "5,1 tỷ" })]),
+  );
   await pasteDialog(page)
     .getByRole("button", { name: IMPORT_COPY.apply(1, 0) })
     .click();
@@ -637,7 +654,7 @@ test("cot dan", async ({ browser }, info) => {
     },
   ];
   expect(columnProblems(shown)).toEqual([]);
-  // Break: a fixed position would have read the fourth cell as the status, leaving the price empty.
+  // Break: a fixed position would have read that cell as the status, leaving the price empty.
   expect(columnProblems([{ ...shown[0]!, read: null }])).toEqual([
     `pasted column ${priceHeader} wrote Listing.listPrice`,
   ]);
