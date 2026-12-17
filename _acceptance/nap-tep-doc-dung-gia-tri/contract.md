@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-17
 design_doc: docs/superpowers/specs/2026-12-17-nap-tep-doc-dung-gia-tri-design.md

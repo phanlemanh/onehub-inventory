@@ -86,7 +86,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E9
     paths: [src/modules/imports/**, "tests/nhap-excel*", "tests/nhap-tep*", "tests/nap-tep*", tests/them-can-tren-luoi.test.ts]
-    expected: "exit 0; mọi bài đã có của màn Nạp tệp, của phần gợi ý cột và của hộp dán vào lưới vẫn xanh. Bài cũ chỉ đổi ở ca đòi mã trùng bị chặn; mỗi ca đổi được liệt ở evidence/bai-cu-da-doi.md. Chiều đỏ: trả cách đọc «1.250.000» cũ vào readNumber thì ma trận cũ và mới lệch nhau và bài đỏ."
+    expected: "exit 0; mọi bài đã có của màn Nạp tệp, của phần gợi ý cột và của hộp dán vào lưới vẫn xanh. Bài cũ chỉ đổi ở ba loại ca: mã trùng bị chặn (AC-6), giá lệch xa (AC-2), người trả lời ô số và ô ngày (kế hoạch đã duyệt); mỗi ca đổi được liệt ở evidence/bai-cu-da-doi.md. Chiều đỏ: trả cách đọc «1.250.000» cũ vào readNumber thì ma trận cũ và mới lệch nhau và bài đỏ."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
