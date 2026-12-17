@@ -64,6 +64,8 @@ tình trạng của lượt chậm, và báo chủ kho nếu không dựng đư�
 ## Chưa chứng
 
 - Chưa chứng các lần đỏ trên CI là do chỗ này. Kiểu lúc nhanh lúc rất chậm khớp, và lượt chậm trên mini đúng là chỗ này, nhưng
-  chưa có kế hoạch câu lệnh lấy từ CI.
+  chưa có kế hoạch câu lệnh lấy từ CI. Cách kiểm: trên PR của bản sửa, chạy phần CI `co-phien-1440-2` (có bài
+  `nhap-excel.spec.ts:1293`) nhiều lượt, đọc số lần hỏi quyền cùng giờ chạy. Còn lượt chậm thì CI đỏ vì chỗ khác, và thẻ Cổng
+  Bằng chứng phải nói vậy.
 - Phép đo E1 của hồ sơ chưa chạy lần nào. Luật cũ đã đỏ trong bài đo thử, dựng cùng một tình trạng; E1 phải đỏ như vậy trước
   khi viết migration.

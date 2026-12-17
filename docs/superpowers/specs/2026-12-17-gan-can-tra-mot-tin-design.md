@@ -11,7 +11,7 @@ vào một bảng băm rồi tìm trong đó.
 **Đã thấy:** ở lượt chậm thật, PostgreSQL chọn cách gom. Cách này bỏ điều kiện mã tin, nên luật đọc của bảng tin hỏi
 `app.allowed` một lần cho mỗi tin của sàn, ở mỗi câu thêm.
 
-**Đã dựng lại được:** cần hai điều cùng lúc. Bảng được lập thống kê khi sàn chưa có tin, nên PostgreSQL ước lượng sàn có một
+**Đã dựng lại được** khi có đủ hai điều. Bảng được lập thống kê khi sàn chưa có tin, nên PostgreSQL ước lượng sàn có một
 tin. Và tin của nhiều sàn khác nằm xen kẽ trên đĩa, như dữ liệu thật, nên gom theo sàn (8,75) rẻ hơn tra khoá chính (8,81) một
 chút.
 
@@ -87,6 +87,16 @@ Một luật chỉ gây hại kiểu này khi một thao tác chạy nhiều câ
 | đọc liên hệ (028), đọc và xoá byte ảnh (026)      | chủ nhà, ảnh       | không | một câu cho nhiều dòng; gom một lần là đúng      |
 
 Trong các luật thêm, chỉ hai luật gắn căn tra bảng tin.
+
+## Tệp sẽ đổi
+
+- `db/migrations/053_gan_can_tra_mot_tin.sql` (mới)
+- `db/tests/cach-ly.sql`: chữ ghim của đúng hai luật
+- `tests/db/gan-can-tra-mot-tin.db.test.ts` và ba bản phá `tests/db/pha-thu/gan-can-*.sql` (mới)
+- `wiki/entities/import-run.md`: câu nói luật gắn căn nằm ở migration 019; một mục mới trong `wiki/log/`
+- hồ sơ này, thiết kế này và kế hoạch
+
+Không đổi mã trong `src/`, màn hay `ontology/`.
 
 ## Chưa chứng
 
