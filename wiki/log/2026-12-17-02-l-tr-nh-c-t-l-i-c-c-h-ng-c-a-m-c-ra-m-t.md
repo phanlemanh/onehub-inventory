@@ -1,0 +1,1 @@
+lộ trình: cắt lại các hàng của mốc Ra mắt 21/12 theo bảng chủ kho duyệt ngày 17/12 («Đồng ý cách cắt») — NT-K, NT-C, 18c và 20 giữ mã cho lát đầu; thêm NT-K2, NT-C2, NT-C3, 18d, 20a và hàng mới 18e; bản phạm vi mới docs/plan/pham-vi-phat-sinh-1612.md cấp mã cho việc phát sinh ở Cổng Bằng chứng của NT-E và 18b
