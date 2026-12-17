@@ -5,9 +5,9 @@ slug: siet-bai-kiem-hai-phan-tu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-17-siet-bai-kiem-hai-phan-tu-design.md
 ---
 
@@ -23,7 +23,7 @@ Chỗ xanh oan ấy suy ra từ mã, chưa tái hiện. Nó chỉ dính chiều 
 Trong bằng chứng đã đọc, người dùng không thấy hai bản cùng lúc (design doc). Hồ sơ không đổi mã sản phẩm.
 
 Source input: giám sát đợt `studio` giao 2026-12-17; phần khung chờ là hàng CM-5 của `docs/plan/lo-trinh.json`
-(Cổng Đáng: `opportunity.md`, chủ kho chưa quyết). Xong hàng này thì CM-2, đưa bộ bài trình duyệt về dưới 24 phút, hết phải chờ CM-5.
+(Cổng Đáng: `opportunity.md`, chủ kho quyết làm). Xong hàng này thì CM-2, đưa bộ bài trình duyệt về dưới 24 phút, hết phải chờ CM-5.
 
 ## Criteria
 

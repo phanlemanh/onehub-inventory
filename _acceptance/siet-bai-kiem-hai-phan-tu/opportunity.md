@@ -3,10 +3,10 @@ schema_version: 1
 slug: siet-bai-kiem-hai-phan-tu
 feature: Bài đo khung chờ của bộ kiểm sinh từ sổ màn thôi đỏ oan khi trang đang tải dần có hai khung chờ, và vẫn bắt được khung hiện trước 1 giây ở bất kỳ khung nào
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build        # build | iterate | park | kill
+decided_by: Phan Le Manh
+decided_at: 2026-12-17T21:30:58Z     # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -28,7 +28,12 @@ Vì sao: Bài đo «cho-tai» tìm khung chờ bằng một bộ chọn và đò
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: [đề xuất] đã đạt «Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới» chưa?
-- Kết quả nào là SỐNG: [đề xuất] Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới
-- Kết quả nào là CHẾT: [đề xuất] chưa đạt «Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới» khi hết timebox
-- Timebox: [đề xuất] một vòng của hồ sơ này, tối đa ba lượt chấm
+- Câu hỏi phép đo trả lời: đã đạt «Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới» chưa?
+- Kết quả nào là SỐNG: Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới
+- Kết quả nào là CHẾT: chưa đạt «Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới» khi hết timebox
+- Timebox: một vòng của hồ sơ này, tối đa ba lượt chấm
+
+## Lời chủ kho ở Cổng Đáng
+
+2026-12-18, trong phiên của dãy C. Câu hỏi: «Làm CM-5 theo ngưỡng máy đề xuất và duyệt phạm vi hồ sơ này?» Trả lời: «Làm CM-5, duyệt».
+Bốn dòng ngưỡng ở trên vì thế là ngưỡng đã chốt, giữ nguyên chữ máy đề xuất.
