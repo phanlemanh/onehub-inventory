@@ -51,9 +51,12 @@ Lượt đo 1, sàn 1.204 tin, 400 câu thêm, bốn tình trạng thống kê: 
 **không dựng lại được lượt chậm**, nên chỉ chứng hai điều: quyền của năm người × năm loại tin × hai bảng không đổi, và đọc
 1.204 tin hỏi quyền 1.204 lần.
 
-Lượt đo 2 dựng tình trạng của lượt chậm (bảng có sẵn 11.312 tin của sàn khác, lập thống kê, rồi mới có tin của sàn này).
-**Chưa có kết quả.** Nếu luật cũ không chậm trong lượt này thì phép đo E1 chưa có chiều đỏ và phải dựng lại trước khi viết
-migration.
+Lượt đo 2 thêm 11.312 tin của một sàn khác, lập thống kê, rồi mới có tin của sàn này. **Vẫn không chậm**: luật cũ hỏi 3 lần
+một câu. Kế hoạch khác lượt chậm thật ở một chỗ: mọi tin khác thuộc một sàn và nằm liền nhau trên đĩa, nên chỉ mục theo sàn
+được tính 4,82 thay vì 8,78.
+
+Lượt đo 3 cho tin của tám sàn nằm xen kẽ. Ở lượt chậm thật, gom theo sàn được tính 8,78; ở bài đo, tra bằng khoá chính được
+tính 8,81. Hai số sát nhau như vậy thì PostgreSQL có thể chọn cách gom. **Chưa có kết quả.**
 
 ## Điều cách này không chữa
 

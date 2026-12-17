@@ -28,6 +28,7 @@ const LINK_RULES = [
   "listing_units.listing_units_insert_by_permission",
 ];
 const OTHERS = 11_312;
+const OTHER_COMPANIES = 8;
 const OURS = 1_200;
 const LINKS = 20;
 /** createListing twice (company, own) and viewListings once, for the one listing the link names. */
@@ -49,7 +50,11 @@ async function listings(w: World, company: string, keeper: string, p: number, n:
   );
 }
 
-/** The slow run: the table is analyzed while only other companies have listings, then ours arrive, all one agent's. */
+/**
+ * The slow run: the table is analyzed while only other companies have listings, then ours arrive, all one agent's. The
+ * others alternate on disk: one company's rows in a row make the index by company look far cheaper than it is, and the
+ * planner then keeps the listing's id in the lookup.
+ */
 async function slowRun(suffix: string, breakFile?: string): Promise<World> {
   const w = await world(suffix, breakFile);
   worlds.push(w);
@@ -58,7 +63,13 @@ async function slowRun(suffix: string, breakFile?: string): Promise<World> {
     "do $$ begin execute format('alter database %I set track_functions = ''all''', current_database()); end $$",
   );
   await o.query("alter table listings set (autovacuum_enabled = false)");
-  await listings(w, w.B, w.id.Y, 2, OTHERS);
+  await o.query(
+    `with c as (insert into companies (name) select '[Sàn ' || k || ']' from generate_series(1, $1::int) k returning id),
+          n as (select id, row_number() over () - 1 as k from c)
+     insert into listings (id, company_id, standard_status)
+     select gen_random_uuid(), n.id, 'Active' from generate_series(1, $2::int) i join n on n.k = i % $1::int order by i`,
+    [OTHER_COMPANIES, OTHERS],
+  );
   await o.query("analyze listings");
   await listings(w, w.A, w.id.LA, 1, OURS);
   await o.query(

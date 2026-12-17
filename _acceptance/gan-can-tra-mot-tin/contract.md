@@ -64,4 +64,4 @@ tình trạng của lượt chậm, và báo chủ kho nếu không dựng đư�
 ## Chưa chứng
 
 - Chưa chứng các lần đỏ trên CI là do chỗ này. Kiểu lúc nhanh lúc rất chậm khớp, nhưng chưa có kế hoạch câu lệnh lấy từ CI.
-- Chưa dựng lại được lượt chậm trong một bài nhỏ. Lượt đo 1 không chậm; lượt đo 2 chưa có kết quả.
+- Chưa dựng lại được lượt chậm trong một bài nhỏ. Lượt đo 1 và 2 không chậm; lượt đo 3 chưa có kết quả.
