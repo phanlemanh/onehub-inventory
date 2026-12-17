@@ -1,0 +1,1 @@
+gói đợt macbook: chia lại việc của mốc Ra mắt 21/12 cho hai cụm máy theo lời chủ kho ngày 17/12 («Đồng ý cách chia») — MacBook Pro nhận 18e → 18c (dãy I) và 20 → 20a (dãy V), thay bốn hàng đã gộp IA-1, IA-2, 22a, V-2; luật 22 hết bảng chờ cũ, luật 27 mới ghi số migration giữ trước 049–051 và cách đếm lại số ô quyền
