@@ -36,6 +36,7 @@ import { CONTACTS_COPY } from "../../src/modules/contacts/ui/contacts-copy";
 import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
+import { seedSampleInventory } from "../db/can-mau";
 import { shellReady } from "./dang-nhap-vai";
 
 /** The break switches of this file (header); an unknown one stops the run, so a typo never reads as a green red side. */
@@ -801,5 +802,51 @@ test.describe("xoa-du-lieu-khong-sot (Postgres của dãy)", () => {
     await dungYen(page);
     await chupAnh(page, { path: join(dir, file) });
     log(`chụp ${file}`);
+  });
+
+  // The screen proof's «Ảnh cạnh màn mẫu» (_acceptance/xoa-du-lieu-khong-sot/chung-minh-man.md): Contacts with the due
+  // rows and the reminder line, beside Bảng hàng (the family's model screen), at each of the four widths, light, the
+  // same company on both sides (the sample inventory, the scene of this file), as the team lead. Behind XDKS_ANH=1: it
+  // writes into the record's evidence folder.
+  test("anh-canh-man-mau: Contacts with due rows beside Bảng hàng at the project's width, light", async ({
+    page,
+  }, info) => {
+    test.skip(process.env["XDKS_ANH"] !== "1", "XDKS_ANH=1");
+    test.setTimeout(300_000);
+    const dir = join(process.cwd(), "_acceptance", "xoa-du-lieu-khong-sot", "evidence");
+    mkdirSync(dir, { recursive: true });
+    const w = await world(info, "canh");
+    await seedSampleInventory(owner, w.company, { id: w.people.T.id, name: PEOPLE.T.name });
+    const viewport = info.project.use.viewport!;
+    await page.emulateMedia({ colorScheme: "light" });
+    // The cut is done through the grid at 1440, where a row's «…» is in reach; the pictures at the project's width.
+    await page.setViewportSize(WIDE);
+    await signIn(page, w, "T");
+    await openContacts(page);
+    await eraseLWithAnswerCut(page, w, noLog);
+    await serverErasedAndMarked(w);
+    await page.setViewportSize(viewport);
+    await reloadContacts(page);
+    await dueAtTop(page, w, "due rows gone after reload");
+    await holdReminder(page, 4);
+    await dungYen(page);
+    const shots = [join(dir, `contacts-${viewport.width}.png`)];
+    await chupAnh(page, { path: shots[0]! });
+    await page.mouse.move(0, 0);
+    await page.goto("/inventory");
+    await page.waitForLoadState("networkidle");
+    await regionReady(page);
+    await pageReady(page);
+    await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+    await dungYen(page);
+    shots.push(join(dir, `inventory-${viewport.width}.png`));
+    await chupAnh(page, { path: shots[1]! });
+    for (const file of shots) {
+      expect(existsSync(file), file).toBe(true);
+      // A PNG's width is the big-endian number at bytes 16–19 (its IHDR chunk).
+      expect(readFileSync(file).readUInt32BE(16), `${file}: as wide as the project`).toBe(
+        viewport.width,
+      );
+    }
   });
 });
