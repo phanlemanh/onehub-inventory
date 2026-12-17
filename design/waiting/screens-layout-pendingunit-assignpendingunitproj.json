@@ -1,0 +1,13 @@
+{
+  "id": "screens-layout-pendingunit-assignpendingunitproj",
+  "question": "Gán dự án cho căn chờ (PendingUnit × assignPendingUnitProject): mở ở đâu (page, panel, dialog, inline, steps, in-parent), chế độ nào (read, edit, draft), lưu thế nào và lưu xong về đâu?",
+  "recommendation": "Hộp thoại sửa trên màn Tuỳ chỉnh của sàn (surface dialog, mode edit, screen company-layer), mở từ dải các căn đã chọn (entry screen); lưu cả một lần (save whole), rồi đọc lại trên cùng màn (then same-surface-read)",
+  "basis": "Đây là cách hàng NT-G đã dựng; cùng dạng với Gộp liên hệ (Contact × merge: dialog, edit, same-surface-read, whole, Cổng Phạm vi lien-he-tren-luoi Hỏi-3). Kho và model chưa nói gì về cặp này (structure-facts.mjs: surface open, mode open, template open)",
+  "hard_to_undo": true,
+  "item": "screens:layout:PendingUnit.assignPendingUnitProject",
+  "asked_on": "2026-12-15",
+  "filed": "e476cefb4624cad2",
+  "answer": "keep",
+  "by": "Phan Le Manh",
+  "on": "2026-12-15"
+}

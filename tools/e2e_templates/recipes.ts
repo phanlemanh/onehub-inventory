@@ -1145,14 +1145,9 @@ export const REGION: Recipe[] = [
  * Grid screens and sizes where the longest text the company may enter still fits its cell, so «chữ dài» has no cut
  * cell to read. There the case measures the reverse: a cell with text of exactly `max` characters shows whole. When a
  * longer limit or a narrower column cuts it, the case goes red and the line must go: the normal case applies again.
+ * Empty since row NT-G: its project column and tick column cut an 80-character code on the company layer at 1440.
  */
-export const LONGEST_FITS: Record<string, { sizes: number[]; max: number; why: string }> = {
-  "company-layer": {
-    sizes: [1440],
-    max: 80,
-    why: "«Căn chờ khớp»: mã sàn gõ tối đa 80 ký tự (db/migrations/010_lop_rieng_cua_san.sql)",
-  },
-};
+export const LONGEST_FITS: Record<string, { sizes: number[]; max: number; why: string }> = {};
 
 /** What is wrong with the cells of a reverse «chữ dài» case, or null when the longest text shows whole. */
 export function longestProblem(

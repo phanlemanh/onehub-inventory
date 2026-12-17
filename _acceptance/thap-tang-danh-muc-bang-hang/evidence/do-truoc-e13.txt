@@ -1,0 +1,239 @@
+# E13 · bài tests/e2e/bang-hang-phan-khu.spec.ts chạy trên cây trước khi sửa, máy mini, 16/12/2026.
+# Đường dẫn thư mục nhà rút thành ~ và bỏ khoảng trắng cuối dòng; còn lại nguyên văn.
+cây fbc8067dc · bài 082a388c1 · 2026-12-15T23:24:48Z
+[WebServer] ▲ Next.js 16.4.6 (Turbopack)
+[WebServer] - Local:         http://localhost:3972
+[WebServer] - Network:       http://169.254.43.246:3972
+[WebServer] ✓ Ready in 139ms
+[WebServer] ✓ Running next.config.ts took 54ms
+[WebServer]
+[WebServer]   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+[WebServer]   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+[WebServer]
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/67643/next/types/**/*.ts'
+[WebServer]   	- include was updated to add 'node_modules/.cache/onehub-e2e/67643/next/dev/types/**/*.ts'
+[WebServer]   	- exclude was set to ['node_modules']
+[WebServer]
+[WebServer]
+[WebServer] ○ Compiling / ...
+don thu muc dung tam: onehub-e2e — 1 luot da chet
+[WebServer] [lien-he] viewContacts user=- contact=- result=server-error
+[WebServer] [chu-nha] viewOwnerPhone user=- listing=lam-nong result=server-error
+lam-nong: 17 trang, 39 api, 19.0s, 0 khong lam nong duoc
+
+Running 8 tests using 4 workers
+
+  ✘  1 [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex (1.5s)
+  ✘  2 [414] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex (1.5s)
+  ✘  3 [360] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex (1.6s)
+  ✘  4 [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex (1.5s)
+  ✘  6 [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails (1.5s)
+  ✘  5 [414] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails (1.5s)
+  ✘  7 [360] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails (1.5s)
+  ✘  8 [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails (1.5s)
+
+
+  1) [360] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+
+    Error: no complex filter box
+
+      42 |   if (isPhone(page)) {
+      43 |     const inSheet = await phoneFilterBox(page, COMPLEX);
+    > 44 |     if ((await inSheet.count()) !== 1) throw new Error(NO_BOX);
+         |                                              ^
+      45 |     return inSheet;
+      46 |   }
+      47 |   const names = await page
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:44:46)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:70:10
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-360/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-360/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [360] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+
+    Error: no complex filter box
+
+      42 |   if (isPhone(page)) {
+      43 |     const inSheet = await phoneFilterBox(page, COMPLEX);
+    > 44 |     if ((await inSheet.count()) !== 1) throw new Error(NO_BOX);
+         |                                              ^
+      45 |     return inSheet;
+      46 |   }
+      47 |   const names = await page
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:44:46)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:91:15
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-360/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-360/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-360/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) [414] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+
+    Error: no complex filter box
+
+      42 |   if (isPhone(page)) {
+      43 |     const inSheet = await phoneFilterBox(page, COMPLEX);
+    > 44 |     if ((await inSheet.count()) !== 1) throw new Error(NO_BOX);
+         |                                              ^
+      45 |     return inSheet;
+      46 |   }
+      47 |   const names = await page
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:44:46)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:70:10
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-414/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-414/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-414/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) [414] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+
+    Error: no complex filter box
+
+      42 |   if (isPhone(page)) {
+      43 |     const inSheet = await phoneFilterBox(page, COMPLEX);
+    > 44 |     if ((await inSheet.count()) !== 1) throw new Error(NO_BOX);
+         |                                              ^
+      45 |     return inSheet;
+      46 |   }
+      47 |   const names = await page
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:44:46)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:91:15
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-414/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-414/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-414/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+
+    Error: no complex column right after «Dự án»: Căn | Toà | Dự án | Trạng thái | Giá chào | Về tay | Diện tích | Phòng ngủ | Nội thất | Pháp lý | Tài chính | Hiện trạng | Xác nhận lúc
+
+      50 |   const at = names.indexOf(COMPLEX);
+      51 |   if (at < 1 || names[at - 1] !== PROJECT)
+    > 52 |     throw new Error(`${NO_COLUMN} right after «${PROJECT}»: ${names.join(" | ")}`);
+         |           ^
+      53 |   const box = page
+      54 |     .locator(`th[data-col-id="${COMPLEX_FIELD}"]`)
+      55 |     .getByLabel(`Lọc cột ${COMPLEX}`, { exact: true });
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:52:11)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:70:10
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1024/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1024/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1024/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+
+    Error: no complex column right after «Dự án»: Căn | Toà | Dự án | Trạng thái | Giá chào | Về tay | Diện tích | Phòng ngủ | Nội thất | Pháp lý | Tài chính | Hiện trạng | Xác nhận lúc
+
+      50 |   const at = names.indexOf(COMPLEX);
+      51 |   if (at < 1 || names[at - 1] !== PROJECT)
+    > 52 |     throw new Error(`${NO_COLUMN} right after «${PROJECT}»: ${names.join(" | ")}`);
+         |           ^
+      53 |   const box = page
+      54 |     .locator(`th[data-col-id="${COMPLEX_FIELD}"]`)
+      55 |     .getByLabel(`Lọc cột ${COMPLEX}`, { exact: true });
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:52:11)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:91:15
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1024/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1024/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1024/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+
+    Error: no complex column right after «Dự án»: Căn | Toà | Dự án | Trạng thái | Giá chào | Về tay | Diện tích | Phòng ngủ | Nội thất | Pháp lý | Tài chính | Hiện trạng | Xác nhận lúc
+
+      50 |   const at = names.indexOf(COMPLEX);
+      51 |   if (at < 1 || names[at - 1] !== PROJECT)
+    > 52 |     throw new Error(`${NO_COLUMN} right after «${PROJECT}»: ${names.join(" | ")}`);
+         |           ^
+      53 |   const box = page
+      54 |     .locator(`th[data-col-id="${COMPLEX_FIELD}"]`)
+      55 |     .getByLabel(`Lọc cột ${COMPLEX}`, { exact: true });
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:52:11)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:70:10
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-t-6067e-ows-the-grid-to-the-complex-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+
+    Error: no complex column right after «Dự án»: Căn | Toà | Dự án | Trạng thái | Giá chào | Về tay | Diện tích | Phòng ngủ | Nội thất | Pháp lý | Tài chính | Hiện trạng | Xác nhận lúc
+
+      50 |   const at = names.indexOf(COMPLEX);
+      51 |   if (at < 1 || names[at - 1] !== PROJECT)
+    > 52 |     throw new Error(`${NO_COLUMN} right after «${PROJECT}»: ${names.join(" | ")}`);
+         |           ^
+      53 |   const box = page
+      54 |     .locator(`th[data-col-id="${COMPLEX_FIELD}"]`)
+      55 |     .getByLabel(`Lọc cột ${COMPLEX}`, { exact: true });
+        at complexBox (~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:52:11)
+        at ~/dev/worktrees.noindex/nen-ntg/tests/e2e/bang-hang-phan-khu.spec.ts:91:15
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1440/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1440/trace.zip
+    Usage:
+
+        npx playwright show-trace node_modules/.cache/onehub-ket-qua/luot-e2e-67643/bang-hang-phan-khu-E13-·-r-c4314-ilter-box-the-measure-fails-1440/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8 failed
+    [360] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+    [360] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+    [414] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+    [414] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+    [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+    [1024] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+    [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:60:1 › E13 · the complex column has its filter, and it narrows the grid to the complex
+    [1440] › tests/e2e/bang-hang-phan-khu.spec.ts:88:1 › E13 · red twin: without its column or its filter box the measure fails
+gac-hydration: 0 canh bao
+gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+exit 1

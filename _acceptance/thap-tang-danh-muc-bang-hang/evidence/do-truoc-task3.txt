@@ -1,0 +1,31 @@
+## E2 — trước khi sửa
+
+Cây fbc8067dc ngoài kho (/private/tmp/claude-501/s/929622556373/scratchpad/truoc-sua), node_modules nối tắt, chép vào tests/ma-can-thap-tang.test.ts.
+Lệnh: npx vitest run tests/ma-can-thap-tang.test.ts --coverage.enabled=false --reporter=verbose → exit 1
+Thông điệp ghim: low-rise code refused
+
+```
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > LK05-12 in project A finds A's unit, in project B finds B's
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > LK05-12 without a project finds no unit and says it needs a project, asking nothing
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > a code only one project has still needs the project; control: with that project it finds the unit
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > «lk05-12» finds the same unit as LK05-12 in the known project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > «LK05 - 12» finds the same unit as LK05-12 in the known project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > « lk05 -12 » finds the same unit as LK05-12 in the known project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > «Lk05- 12» finds the same unit as LK05-12 in the known project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > a unit with no original code is found by its row and number inside the project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > the company's own code wins inside its project and is not used in another project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: tra trong mot du an da biet > a low-rise unit's original code that the row reader cannot read is not found without a project
+ × tests/ma-can-thap-tang.test.ts > ma can thap tang: hang trung ten toa can ho (S1-05 canh toa S1) > S1-05 reads only as the low-rise unit of the known project, never as an apartment of tower S1
+ ✓ tests/ma-can-thap-tang.test.ts > ma can thap tang: hang trung ten toa can ho (S1-05 canh toa S1) > apartment codes of tower S1 keep their result
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: low-rise code refused: expected [ 'unt_a_lk05_12', 'unt_b_lk05_12' ] to deeply equal [ 'unt_a_lk05_12' ]
+AssertionError: needs project: expected { source: 'catalog', …(1) } to deeply equal { source: null, unitKeys: [], …(1) }
+AssertionError: needs project: expected { source: 'catalog', …(1) } to deeply equal { source: null, unitKeys: [], …(1) }
+AssertionError: low-rise code refused: expected [ 'unt_a_lk05_12', 'unt_b_lk05_12' ] to deeply equal [ 'unt_a_lk05_12' ]
+AssertionError: low-rise code refused: expected [] to deeply equal [ 'unt_a_lk05_12' ]
+AssertionError: low-rise code refused: expected { source: null, unitKeys: [] } to deeply equal { source: 'reader', …(1) }
+AssertionError: low-rise code refused: expected [ 'unt_a_lk05_12' ] to deeply equal [ 'unt_b_lk05_12' ]
+AssertionError: expected { source: 'catalog', …(1) } to deeply equal { source: null, unitKeys: [] }
+AssertionError: expected { source: 'catalog', …(1) } to deeply equal { source: null, unitKeys: [] }
+      Tests  11 failed | 1 passed (12)
+```

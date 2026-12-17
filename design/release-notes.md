@@ -2,6 +2,14 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-15: rule written: `structure:PendingUnit/assignPendingUnitProject`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:PendingUnit/assignPendingUnitProject` written: surface dialog, mode edit
+- why: «Giữ khuyến nghị — hàng chờ screens-layout-pendingunit-assignpendingunitproj»
+- screens to bring over: company-layer
+
 ## 2026-12-12: answers on the decision sheet
 
 <!-- design-assembly: answers -->
