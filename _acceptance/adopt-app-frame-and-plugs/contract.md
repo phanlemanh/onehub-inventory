@@ -5,7 +5,7 @@ slug: adopt-app-frame-and-plugs
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [config, docs]
-status: approved
+status: verified
 veto_state: mo
 veto_opened_at: 2026-12-12
 approved_by:
@@ -87,3 +87,9 @@ Phủ theo từng thứ nhánh đổi và bên đọc của nó; không quét kh
 - Khi gộp `main` (`b7d1124b`) vào nhánh, `main` đã có `design/answers/2026-12-12-1.json` (câu `structure:OwnerCall/create`).
   Ba tệp trả lời của nhánh lùi số thành 2, 3, 4, dấu tính lại bằng `answersMark` của tool, lời trả lời giữ nguyên. AC-7
   đo khoảng cố định `0b1e55f7..11a3716e` nên vẫn đọc tên cũ 1, 2, 3; AC-2 và AC-3 đọc cây hiện tại.
+- Ngoài-1 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Nếu sau này có người sửa một số tệp liên quan khung ứng dụng, hai phép đo có thể không tự chạy lại và vẫn báo xanh theo kết quả cũ. Người dùng cuối không thấy gì khác ngay lúc này. — `_acceptance/adopt-app-frame-and-plugs/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Hồ sơ nói không có gì khác đổi, nhưng thực tế có hai tệp kiểm thử cũng được sửa. Người quyết định có thể hiểu thiếu phạm vi thay đổi, còn sản phẩm đang chạy không bị ảnh hưởng. — `_acceptance/adopt-app-frame-and-plugs/contract.md`
+- Ngoài-3 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Nếu sau này có người thêm tệp ngoài danh sách cho phép, phép kiểm có thể không chạy lại và để lọt thay đổi ngoài phạm vi. Hiện tại kết quả đúng. — `_acceptance/adopt-app-frame-and-plugs/evals.yaml`
+- Ngoài-4 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Một lần sửa sau này ở phần công cụ hoặc cấu hình có thể được coi là đã qua kiểm tra tổng mà không chạy lại. Hiện tại bản giao vẫn đã được kiểm đúng. — `_acceptance/adopt-app-frame-and-plugs/evals.yaml`
+- Ngoài-5 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Phép kiểm trang khung có thể vẫn báo xanh nếu ai đó thay thành phần khung bằng một thành phần khác cùng tên. Màn hình người dùng hiện tại không bị ảnh hưởng. — `_acceptance/adopt-app-frame-and-plugs/rang/kiem.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-17, đề xuất S4 known-limits): Quy tắc cho tác tử dựng màn có thể bị sửa sai nghĩa mà phép kiểm vẫn báo xanh. Người dùng không thấy tác động trực tiếp. — `_acceptance/adopt-app-frame-and-plugs/rang/kiem.mjs`

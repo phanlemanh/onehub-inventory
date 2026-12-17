@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: adopt-app-frame-and-plugs
-verdict: REJECT
-failed_evals: ["E1"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 330f756d441a78322f5ddb5987f9d2690762a137
+verified_commit: f08d89617f151cad6f6b8f48e12d9821ad23e44c
 human_signoff:
 ---
 
@@ -15,7 +15,7 @@ human_signoff:
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | FAIL |
+| E1 | AC-1 | script | PASS |
 | E2 | AC-2 | script | PASS |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-4 | script | PASS |
@@ -24,102 +24,91 @@ human_signoff:
 | E7 | AC-7 | script | PASS |
 | E8 | AC-2 | script | PASS |
 
-Lệnh fail không gắn eval: không có. Lệnh `make check` fail đã gắn với E1.
-
 ## Evidence
 
 - eval: E1
-  run_id: minted-adopt-app-frame-and-plugs-E1-r2
-  exit_code: 2
+  run_id: b2he8ea8r
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
-    Vitest caught 1 unhandled error during the test run.
-    Error: write EPIPE (Serialized Error: errno -32, code EPIPE, syscall write)
-    origin: tools/deploy/dat-khoa.test.ts:108 (child.stdin.end(answers.join("\n") + "\n"))
-    last test before the error: "E1 · staging lần đầu: sáu lần secret set, không tên nào khác, không giá trị nào lộ"
-    Test Files  1 failed | 380 passed (381)
-    Tests  1 failed | 6927 passed | 2 skipped (6930)
-    Errors  1 error
-    make: *** [test] Error 1
-    Dòng 'design-assembly: 28 decisions held by 47 checks, each seen failing on a changed copy' không có trong đầu ra: make check dừng ở bước test, chưa tới cổng design-assembly.
+    make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
 
 - eval: E2
-  run_id: minted-adopt-app-frame-and-plugs-E2-r2
+  run_id: minted-adopt-app-frame-and-plugs-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
     frame: src/app/(app)/layout.tsx draws AppShell with every slot the page requires
 
 - eval: E3
-  run_id: minted-adopt-app-frame-and-plugs-E3-r2
+  run_id: minted-adopt-app-frame-and-plugs-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
     plugs: 3 plug rows name their plug, each kept by Phan Le Manh in a marked answer
 
 - eval: E4
-  run_id: minted-adopt-app-frame-and-plugs-E4-r2
+  run_id: minted-adopt-app-frame-and-plugs-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
     rules: 2 chosen plugs each name their skill (design:ux-copy, axe-core)
 
 - eval: E5
-  run_id: minted-adopt-app-frame-and-plugs-E5-r2
+  run_id: minted-adopt-app-frame-and-plugs-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
     audit: P3 of design-assembly 0.140.2 names no src/components/templates/app-shell.tsx
 
 - eval: E6
-  run_id: minted-adopt-app-frame-and-plugs-E6-r2
+  run_id: minted-adopt-app-frame-and-plugs-E6-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.test.proof_gate
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
-    npx vitest run tools/proof_gate --coverage.enabled=false --reporter=verbose
-    (đầu ra rỗng sau khi cắt; lệnh kết thúc thành công)
+    (no output tail captured; the proof_gate suite finished clean)
 
 - eval: E7
-  run_id: minted-adopt-app-frame-and-plugs-E7-r2
+  run_id: minted-adopt-app-frame-and-plugs-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
-    shape now: the commit under test differs from origin/main by 31 files, none under src/, and the same 3 rows
+    shape now: the commit under test differs from origin/main by 32 files, none under src/, and the same 3 rows
 
 - eval: E8
-  run_id: minted-adopt-app-frame-and-plugs-E8-r2
+  run_id: minted-adopt-app-frame-and-plugs-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/adopt-app-frame-and-plugs/rang/chay.sh
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
   output: |
-    ℹ duration_ms 31100.781375
+    duration_ms 72461.64425
 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-adopt-app-frame-and-plugs-SUITE-build-r2
+  run_id: minted-adopt-app-frame-and-plugs-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-adopt-app-frame-and-plugs-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-adopt-app-frame-and-plugs-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-17T05:28:43Z
+  verified_at: 2026-12-17T07:40:36Z
 
 ## Known limits
 
@@ -127,8 +116,7 @@ Lệnh fail không gắn eval: không có. Lệnh `make check` fail đã gắn v
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline):
-- E6: `npx vitest run tools/proof_gate --coverage.enabled=false --reporter=verbose` xanh trên cả hai cây, nên chỉ chứng minh bộ đo, không chứng minh tính năng mới. Đây là regression-guard, cần xác nhận là có chủ ý.
+Non-discriminating (green on both HEAD and baseline): E6 (`npx vitest run tools/proof_gate`). It is a regression guard for the proof_gate suite, not a measure of the new behaviour. Keep it as an intended guard.
 
 Baseline khong do:
 - make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
@@ -145,5 +133,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: bị REJECT (xem commit e38303cba, ghi vòng 1 của adopt-app-frame-and-plugs). Returned to implementation.
-Round 2: E1 failed — `make check` dừng ở bước test: một lỗi chưa bắt (write EPIPE) ở tools/deploy/dat-khoa.test.ts:108 làm vitest báo 1 tệp hỏng và 1 lỗi, nên cổng design-assembly chưa chạy tới. E2 đến E8 và hai lệnh suite xanh. Returned to implementation.
+Round 1: the e2e suite command failed on the first run; returned to implementation (REJECT).
+Round 2: E1 (make check) failed on tools/deploy/dat-khoa.test.ts, a file outside the declared paths; the measures also had gaps. Returned to implementation (REJECT).
+Round 3: every eval and both suite commands passed on commit f08d89617f151cad6f6b8f48e12d9821ad23e44c; verdict PASS.

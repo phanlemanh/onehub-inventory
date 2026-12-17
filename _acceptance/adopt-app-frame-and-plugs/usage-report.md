@@ -75,3 +75,41 @@ wall: 2310s
 - **claude-haiku-5-5**: 10 agent · 41 calls · out 32,959 · in 82 · cache_read 1,420,832 · cache_create 432,626
 - **claude-opus-5-5**: 3 agent · 29 calls · out 33,914 · in 58 · cache_read 2,507,843 · cache_create 385,421
 - **claude-sonnet-5-5**: 4 agent · 9 calls · out 16,407 · in 18 · cache_read 203,568 · cache_create 202,666
+
+### S4 round 3 — wf_bbe4c947-585 (17 agent, 75,966 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 20 | 20,349 | 40 | 1,024,781 | 1851 |
+| review:measurement | claude-opus-5-5 | 7 | 10,733 | 14 | 491,397 | 308 |
+| review:conventions | claude-opus-5-5 | 7 | 8,403 | 14 | 519,949 | 215 |
+| review:bugs | claude-opus-5-5 | 8 | 8,072 | 16 | 650,817 | 195 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 6,802 | 6 | 91,473 | 254 |
+| synthesize:report | claude-sonnet-5-5 | 4 | 6,665 | 8 | 170,397 | 45 |
+| machine:make check | claude-haiku-5-5 | 6 | 5,768 | 12 | 214,932 | 386 |
+| triage | claude-sonnet-5-5 | 2 | 3,229 | 4 | 36,501 | 24 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,138 | 4 | 35,051 | 12 |
+| machine:npx vitest run tools/proof_gate --covera | claude-haiku-5-5 | 2 | 882 | 4 | 35,092 | 28 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 687 | 4 | 35,097 | 20 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 647 | 4 | 31,561 | 7 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 616 | 4 | 35,097 | 9 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 565 | 4 | 35,098 | 8 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 556 | 4 | 35,098 | 80 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 529 | 4 | 35,097 | 9 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 325 | 4 | 30,290 | 6 |
+
+
+wall: 2407s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 10 | 31,737 | 1,516,904 | 2331 | 07:40:46 | 08:19:37 |
+| review | 3 | 27,208 | 1,662,163 | 309 | 07:40:46 | 07:45:55 |
+| baseline | 1 | 6,802 | 91,473 | 254 | 07:40:46 | 07:45:00 |
+| triage | 1 | 3,229 | 36,501 | 24 | 08:19:38 | 08:20:02 |
+| capture | 1 | 325 | 30,290 | 6 | 08:20:02 | 08:20:08 |
+| synthesize | 1 | 6,665 | 170,397 | 45 | 08:20:08 | 08:20:53 |
+
+- **claude-haiku-5-5**: 10 agent · 42 calls · out 31,737 · in 84 · cache_read 1,516,904 · cache_create 415,176
+- **claude-opus-5-5**: 3 agent · 22 calls · out 27,208 · in 44 · cache_read 1,662,163 · cache_create 366,890
+- **claude-sonnet-5-5**: 4 agent · 11 calls · out 17,021 · in 22 · cache_read 328,661 · cache_create 204,745
