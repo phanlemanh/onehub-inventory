@@ -11,13 +11,17 @@
 // `bash _acceptance/xoa-du-lieu-khong-sot/rang/chay.sh <E>-do`, which expects the run red with the pinned message:
 //   khong-doc-lai     (E1)  every GET /api/v1/contacts is cut too, so the screen cannot read who is due again
 //                           → «R1 not drawn after Thôi»
-//   chi-bo-nho        (E2)  the marks are cleared on the server before the reload: what a grid that kept `left` in its
-//                           memory only would come back to → «due rows gone after reload»
-//   bao-xong-som      (E6)  the erase answers of the due rows lose `left` and `more`, so the screen thinks nobody is
-//                           left → «done while someone is due»
+//   chi-bo-nho        (E2)  the marks are cleared on the server before the reload (as the table owner, past the
+//                           044/049 guards): what a grid that kept `left` in its memory only would come back to
+//                           → «due rows gone after reload»
+//   bao-xong-som      (E6)  the screen is made to know one due row only (the page drawn while the other three had no mark, the
+//                           marks put back after), and the erase answers lose `left` and `more`: it says «done» while
+//                           the server still holds three marks → «done while someone is due»
 //   dai-chu-co-o-xoa  (E8)  P's membership also holds TeamLead, as a list that skipped the erase cell's door would treat
 //                           P → «ListAgent sees due rows»
-//   mau-co-dinh       (E10) the reminder line is painted a fixed #777 instead of its token → axe «color-contrast»
+//   mau-co-dinh       (E10) the reminder line is painted a fixed colour instead of its token (#c8c8c8 light,
+//                           #3a3a3a dark) → «color-contrast» (this file's own contrast measure; axe leaves the
+//                           notice it cannot judge «incomplete», and the lane saw it pass this break)
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -253,6 +257,25 @@ async function marks(company: string): Promise<Record<string, string>> {
   return Object.fromEntries(r.rows.map((x) => [x.id, x.d]));
 }
 
+/**
+ * Sets the marks of `ids` as the table owner, past the guards of 044/049 (which let only the marking function change
+ * them): for the break switches only, inside one transaction with replication triggers off.
+ */
+async function setMarksAsOwner(ids: readonly string[], on: string | null): Promise<void> {
+  await owner.query("begin");
+  try {
+    await owner.query("set local session_replication_role = replica");
+    await owner.query("update contacts set erase_due_on = $2::date where id = any($1::uuid[])", [
+      ids,
+      on,
+    ]);
+    await owner.query("commit");
+  } catch (err) {
+    await owner.query("rollback");
+    throw err;
+  }
+}
+
 const contactVersion = async (id: string) =>
   (await owner.query<{ version: number }>("select version from contacts where id = $1", [id]))
     .rows[0]!.version;
@@ -377,20 +400,27 @@ async function screenCopies(page: Page, w: World): Promise<string[]> {
 
 /**
  * The team lead erases every due row in turn, from the first dim row's «…»: each box names one of R1–R4, its line counts
- * down by one, one dim row fewer each time, and «done» only once nobody is due. `log` names each erase.
+ * down by one, one dim row fewer each time, and «done» only once the server holds no mark. What a box shows is read
+ * before its erase and checked after the «done» check of that erase, so a «done» said too early is the first thing a run
+ * reports. `log` names each erase.
  */
 async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<void> {
-  if (pha("bao-xong-som"))
-    await page.route(
-      (u) => /^\/api\/v1\/contacts\/[^/]+\/erase$/.test(u.pathname),
-      async (route) => {
-        const res = await route.fetch();
-        const body = (await res.json()) as Record<string, unknown>;
-        delete body["left"];
-        delete body["more"];
-        await route.fulfill({ response: res, json: body });
-      },
-    );
+  const eraseUrl = (u: URL) => /^\/api\/v1\/contacts\/[^/]+\/erase$/.test(u.pathname);
+  if (pha("bao-xong-som")) {
+    // The screen knows one due row only: the page is drawn while the others carry no mark, then the marks come back.
+    const first = await dimRows(page).first().getAttribute("data-row-id");
+    const others = R_KEYS.map((k) => w.r[k]).filter((id) => id !== first);
+    await setMarksAsOwner(others, null);
+    await reloadContacts(page);
+    await setMarksAsOwner(others, YESTERDAY);
+    await page.route(eraseUrl, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as Record<string, unknown>;
+      delete body["left"];
+      delete body["more"];
+      await route.fulfill({ response: res, json: body });
+    });
+  }
   const done = notice(page, SAID.erased);
   const seen: string[] = [];
   await dimRows(page)
@@ -399,28 +429,37 @@ async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<vo
     .click();
   await page.getByRole("menuitem", { name: W.erase }).click();
   for (let i = 0; i < 4; i++) {
-    const left = 4 - i;
-    await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.sameNumber(left));
+    await expect(eraseBox(page)).toBeVisible();
+    // Read now, checked after this erase's «done» check.
     const text = (await eraseBox(page).textContent()) ?? "";
     const name = R_NAMES.find((n) => text.includes(`${n} (`));
+    const day = i === 0 ? await dayInput(page).inputValue() : YESTERDAY;
+    const dim = await dimRows(page).count();
+    const answered = page.waitForResponse(
+      (r) => eraseUrl(new URL(r.url())) && r.request().method() === "POST",
+    );
+    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await answered;
+    log(`xoá ${name ?? "(?)"}`);
+    // Settled: the box moved to another contact, or it closed and the screen said what it did.
+    await expect
+      .poll(async () => {
+        if ((await eraseBox(page).count()) === 0) return (await notice(page, "Đã xoá").count()) > 0;
+        return !((await eraseBox(page).textContent()) ?? "").includes(`${name} (`);
+      })
+      .toBe(true);
+    const marked = Object.keys(await marks(w.company)).length;
+    if (marked > 0) expect(await done.count(), "done while someone is due").toBe(0);
+
+    const left = 4 - i;
+    expect(text, `line of box ${i + 1}`).toContain(CONTACTS_COPY.erase.sameNumber(left));
     expect(name, `box ${i + 1} names one of R1–R4`).toBeDefined();
     expect(seen, `box ${i + 1} opened twice on ${name}`).not.toContain(name);
     seen.push(name!);
-    if (i === 0)
-      await expect(dayInput(page), "a due row's dialog opens with its mark's day").toHaveValue(
-        YESTERDAY,
-      );
-    await expect(dimRows(page), `dim rows while box ${i + 1} is open`).toHaveCount(left);
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
-    log(`xoá ${name}`);
-    if (left === 1) break;
-    // Whichever comes first: the next box, or a «done» said too early.
-    await expect(
-      eraseBox(page)
-        .getByText(CONTACTS_COPY.erase.sameNumber(left - 1))
-        .or(done),
-    ).toBeVisible();
-    expect(await done.count(), "done while someone is due").toBe(0);
+    expect(day, "a due row's dialog opens with its mark's day").toBe(YESTERDAY);
+    expect(dim, `dim rows while box ${i + 1} is open`).toBe(left);
+    expect(marked, `marks left after erasing ${name}`).toBe(left - 1);
+    if (left > 1) await expect(eraseBox(page), `box ${i + 2} opens`).toBeVisible();
   }
   await expect(done, "done once, after the last").toHaveCount(1);
   await expect(eraseBox(page)).toHaveCount(0);
@@ -432,6 +471,68 @@ async function holdReminder(page: Page, left: number): Promise<void> {
   const line = notice(page, reminderOf(left));
   await expect(line).toBeVisible();
   await line.hover();
+}
+
+/**
+ * The contrast of every text of the reminder line against what is drawn under it (WCAG 1.4.3, 4.5:1),
+ * measured here because axe passed a notice painted with a failing colour (lane run on 23d8d9ac). Colours
+ * are read through a canvas, so the oklch tokens of the theme come back as sRGB; a background with alpha is laid over
+ * the ones under it. Each finding reads «color-contrast: <text> <ratio>».
+ */
+async function lowContrast(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    type C = [number, number, number, number];
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const rgba = (color: string): C => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
+    };
+    const over = (top: C, base: C): C => [
+      top[0] * top[3] + base[0] * (1 - top[3]),
+      top[1] * top[3] + base[1] * (1 - top[3]),
+      top[2] * top[3] + base[2] * (1 - top[3]),
+      1,
+    ];
+    const ground = (el: Element): C => {
+      const layers: C[] = [];
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const c = rgba(getComputedStyle(e).backgroundColor);
+        if (c[3] > 0) layers.push(c);
+        if (c[3] >= 1) break;
+      }
+      return layers.reverse().reduce<C>((base, top) => over(top, base), [255, 255, 255, 1]);
+    };
+    const lum = (c: C) => {
+      const f = (v: number) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const out: string[] = [];
+    const texts = document.querySelectorAll("[data-sonner-toast], [data-sonner-toast] *");
+    for (const el of texts) {
+      const own = [...el.childNodes].some(
+        (n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "",
+      );
+      if (!own || !(el as HTMLElement).checkVisibility()) continue;
+      const bg = ground(el);
+      const fg = over(rgba(getComputedStyle(el).color), bg);
+      const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x) as [number, number];
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      if (ratio < 4.5)
+        out.push(
+          `color-contrast: ${(el.textContent ?? "").trim().slice(0, 30)} ${ratio.toFixed(2)}`,
+        );
+    }
+    return out;
+  });
 }
 
 const ONE_WIDTH = "1440";
@@ -477,9 +578,10 @@ test.describe("xoa-du-lieu-khong-sot (Postgres của dãy)", () => {
     await dueAtTop(page, w, "R1 not drawn after Thôi");
 
     if (pha("chi-bo-nho"))
-      await owner.query("update contacts set erase_due_on = null where company_id = $1", [
-        w.company,
-      ]);
+      await setMarksAsOwner(
+        R_KEYS.map((k) => w.r[k]),
+        null,
+      );
     const lists: string[] = [];
     page.on("response", (r) => {
       const u = new URL(r.url());
@@ -622,7 +724,7 @@ test.describe("xoa-du-lieu-khong-sot (Postgres của dãy)", () => {
       await reloadContacts(page);
       if (pha("mau-co-dinh"))
         await themKieu(page, {
-          content: "[data-sonner-toast], [data-sonner-toast] * { color: #777 !important; }",
+          content: `[data-sonner-toast], [data-sonner-toast] * { color: ${scheme === "light" ? "#c8c8c8" : "#3a3a3a"} !important; }`,
         });
       await dueAtTop(page, w, `${scheme}: due rows gone after reload`);
       await holdReminder(page, 4);
@@ -642,6 +744,7 @@ test.describe("xoa-du-lieu-khong-sot (Postgres của dãy)", () => {
         return out;
       });
       expect(spill, scheme).toEqual([]);
+      expect(await lowContrast(page), `${scheme}: color-contrast`).toEqual([]);
       const r = await new AxeBuilder({ page })
         .withTags(AXE_TAGS)
         .include('[data-slot="data-region"]')
