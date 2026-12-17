@@ -1,0 +1,58 @@
+schema_version: 1
+feature_slug: nap-tep-ai-gioi-han-goi
+evals:
+  - id: E1
+    criterion: AC-6
+    covers: [AC-2, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E1
+    paths: ["src/modules/imports/*.ts", "src/modules/company-config/*.ts", "src/ai/*.ts", "tests/nap-tep-ai-de-xuat.test.ts", "tests/nap-tep-ai-cot-day.test.ts", "evals/nap-tep-ai/*", "tests/fixtures/nhap-excel/*", "_acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh"]
+    expected: "exit 0; hai tệp bài gọi hàm thật với khách Claude giả. (a) Trần cột, AC-4: tệp có 39, 40, 41 và 60 cột để ngỏ gửi đi 39, 40, 40, 40 cột; cột gửi là những cột để ngỏ đầu tiên theo thứ tự tệp; khách giả trả đề xuất cho cột thứ 41 thì đề xuất ấy bị bỏ. (b) Cấu hình, AC-5: giá trị đúng được dùng; trống, chữ, âm, lẻ trở về 50 và 40; số cột 0 trở về 40; số lời gọi 0 cho danh sách rỗng và 0 lời gọi. (c) Trần 20 trường, AC-6: đọc 55 tệp thử (54 tệp của evals/nap-tep-ai và tệp dạng thật đầu tiên) và in số tệp đã đọc, số tệp không đọc được phải là 0; với sàn có 0, 5, 8, 10, 12, 19 trường, số đề xuất giữ lại = số cột được hỏi đã định thành trường mới + min(số cột được hỏi khác, max(0, 20 - trường sẵn có - mọi cột đã định thành trường mới)), bài tự tính, không dùng lại phép đếm của guardSuggestions; hai ca tính tay: sàn 10 trường, 8 cột đều đã định thành trường mới thì giữ 8; sàn 19 trường, 5 cột khác thì giữ 1; tổng trường không quá 20; tên trùng bị bỏ. (d) Một lượt một yêu cầu, AC-2: khách thật của SDK với fetch giả trả 500, trả 429, hay treo quá giờ thì fetch được gọi đúng 1 lần. Chiều đỏ, đã đo trên mã trước khi sửa: phần (c) thiếu 13, 71, 142, 182, 191, 0 đề xuất ở 5, 17, 26, 29, 34, 0 tệp với 0, 5, 8, 10, 12, 19 trường (mốc 19 là đối chứng: cả 55 tệp hết chỗ thật); bật lại việc tự gửi lại thì phần (d) đếm quá 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E2
+    paths: ["src/modules/imports/*.ts", "src/app/api/v1/imports/suggest/route.ts", "src/ai/*.ts", "db/migrations/*.sql", "ontology/actions.yaml", "tests/db/nap-tep-ai-de-xuat.db.test.ts", "tests/db/bang-quyen-api.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh"]
+    expected: "exit 0; bài chạy trên Postgres của dãy, qua cửa thật và vai không sở hữu bảng, khách Claude giả đếm lời gọi. Trần đặt 3: ba lời gọi đầu trả 200, lời thứ tư trả 429 rate-limited và khách giả vẫn đếm 3; sàn thứ hai lúc ấy trả 200. Ngày mới, với đồng hồ bài tự đặt: sàn hết lượt lúc 16:59:59Z trả 429, lúc 17:00:00Z cùng ngày UTC trả 200, và bảng có hai dòng day khác nhau. Cùng lúc: gieo sẵn calls = 2, trần 3, 10 lời gọi từ hai bộ cửa dựng riêng, hai pool riêng, cho đúng 1 lời 200, 9 lời 429, khách giả đếm 1. Lời gọi lỗi, quá giờ, từ chối: mỗi lời tăng số đếm 1. Không cột để hỏi, dòng tiêu đề chưa chắc, không khoá: số đếm không đổi, khách giả đếm 0. Trần 0: cửa trả 200 với danh sách rỗng, số đếm không đổi, khách giả đếm 0. Câu đếm hỏng: cửa trả 500, khách giả đếm 0. Các khối cũ (a)–(i) của NT-E và bảng quyền của mọi cửa vẫn xanh. Chiều đỏ: thay câu lấy lượt bằng đọc rồi ghi, có rào chắn cho 10 lời cùng đọc trước khi ghi, thì ca cùng lúc nêu quá 1 lời 200; lấy ngày theo UTC thì ca ngày mới đỏ ở mọi giờ chạy."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E3
+    paths: ["db/migrations/*.sql", "db/tests/cach-ly.sql", "db/scripts/cach-ly.sh", "_acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh"]
+    expected: "exit 0; bộ cách ly in ok cho mọi ca, gồm ca mới của import_ai_call_days: bảng có luật theo dòng ép buộc; gieo sẵn một dòng cho mỗi sàn A và B, người của A đọc được đúng 1 dòng là dòng của A, không thêm được dòng mang company_id của B, và lệnh sửa của A để dòng của B nguyên giá trị; người không có quyền importListings không ghi được; vai ứng dụng không xoá được dòng nào. Chiều đỏ, hai lần riêng: bỏ luật ép buộc thì ca soi luật in HỎNG kèm tên bảng; giữ luật ép buộc mà đổi điều kiện thành true thì ca đọc chéo in HỎNG kèm tên bảng."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    covers: [AC-1, AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E4
+    paths: ["src/modules/imports/**/*.ts", "src/modules/imports/**/*.tsx", "src/app/api/v1/imports/**/*.ts", "db/migrations/*.sql", "tests/e2e-db/nap-tep-ai-gioi-han.spec.ts", "playwright.db.config.ts", "_acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh"]
+    expected: "exit 0; trình duyệt thật ở khổ 1440, máy chủ thật cho phép 1 lời gọi một ngày và trả đề xuất từ tệp giả. Đầu chủ nạp tệp thứ nhất: cửa trả 200 và bước Ghép cột có dấu «Máy đoán». Nạp tệp thứ hai: cửa trả 429, không dấu «Máy đoán», không dải báo lỗi, rồi người đi hết các bước và Áp được, Bảng hàng có căn của tệp. Bài tự kiểm nó thật sự thấy mã 200 rồi mã 429 từ máy chủ. Đối chứng dương của dải báo lỗi: một ca cho bước xem trước trả 500, cùng bộ chọn ấy phải thấy dải. Chiều đỏ: cho phép 2 lời gọi thì bài đỏ vì không thấy 429."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E5
+    paths: ["tools/deploy/*", "docs/van-hanh/*.md", "tests/van-hanh.test.ts", "mk/deploy.mk", "_acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh"]
+    expected: "exit 0; bài chạy lệnh thật của công cụ với gh và Vercel giả, giá trị khoá là chuỗi thử. dat-khoa: hỏi ANTHROPIC_API_KEY cho bản thử và bản chính thức, chuyển giá trị qua đường nhập chuẩn, để trống thì bỏ qua. len-ban ở cả hai môi trường: có giá trị thì bốn biến tới Vercel, khoá AI là loại mã hoá; trống thì không biến nào trong bốn biến được gửi, lệnh vẫn thoát 0 và in tên từng biến bỏ qua; trống mà Vercel giả còn giá trị cũ thì giá trị ấy không đổi và dòng in có câu «giá trị cũ trên Vercel còn nguyên» kèm tên biến; Vercel từ chối một biến đã gửi thì đỏ. Chuỗi thử không có trong bất kỳ dòng in nào, kể cả khi lệnh hỏng. Sổ tay: khối deploy.yml có đủ bốn biến ở cả hai việc, bảng biến nói đặt từng biến ở đâu, bảng đổi khoá có khoá AI, cách tắt AI nêu IMPORT_AI_CALLS_PER_DAY=0, cách về mặc định là gõ 50, và câu nói khoá chỉ tới bản chạy sau khi PR sửa deploy.yml đã gộp. Chiều đỏ: bỏ một trong bốn tên khỏi sổ tay thì bài so gọi đúng tên ấy."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # The browser suite runs longer than the kit's default 30-minute watch; this eval only carries the longer watch.
+  - id: E6
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/**/*.ts", "src/**/*.tsx", "tests/e2e/**/*.ts", "ontology/labels.yaml", "ontology/roles.yaml", "playwright.config.ts", "next.config.ts", "package.json", "package-lock.json"]
+    expected: "exit 0; lượt hồi quy chung của bộ kiểm trình duyệt ở bốn khổ. Bộ này không đo giới hạn gọi AI; phần ấy do E4 đo. Chiều đỏ: một bài trình duyệt hỏng thì lệnh thoát khác 0 và nêu tên bài."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
