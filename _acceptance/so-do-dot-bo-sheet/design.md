@@ -54,10 +54,10 @@ chủ nhà, đúng điều tài liệu MVP dặn OneHub không giữ trong sàn 
 - **Lối khuyên — chủ cơ sở dữ liệu, giao dịch chỉ đọc, chỉ số tổng hợp.** Lệnh nối bằng chuỗi của chủ (`MIGRATE_DATABASE_URL`
   hay Postgres của dãy), mở `begin transaction read only`, chạy các câu `count`/`group by company_id` cố định, không câu
   nào trả một dòng dữ liệu riêng. Cùng lối với `sao-luu`, `cach-ly-dich`, `du-lieu-thu` và tiền lệ chủ kho đã duyệt ở
-  `tin-rao-giu-gia-tri-rieng#d-20261128T122818Z-54` (bước liệt kê chạy bằng quyền chủ, ngoài cửa chung). Mã nằm ở
+  `tin-rao-giu-gia-tri-rieng#d-20261128T122818Z-54` — tiền lệ ấy HẸP hơn: quyền chủ chỉ liệt kê mã lần nhập, mọi bước đọc nội dung vẫn qua cửa chung; lần này quyền chủ đọc số đếm của mọi sàn. Mã nằm ở
   `tools/`, ngoài `src/` và `db/`: ứng dụng vẫn chỉ có một cửa. Không migration.
 - Lối khác — vai vận hành riêng: một vai chỉ đọc số tổng hợp qua hàm `security definer`, có ca cách ly. Đúng thiết kế trang
-  vận hành của tài liệu MVP; cần migration, hạng T3, hàng này phình gấp đôi và đụng `db/migrations/**` đang ngoài vùng.
+  vận hành của tài liệu MVP; giá: một migration, hạng T3 có Cổng 1.5, thêm khoảng một hàng việc, nhiều khả năng trễ mốc 21/12; đụng `db/migrations/**` đang ngoài vùng.
 - Lối khác — đọc dưới tên một Trưởng nhóm của sàn: giữ cửa chung, nhưng OneHub phải giữ vai làm việc trong sàn thật.
 
 ## Không làm
