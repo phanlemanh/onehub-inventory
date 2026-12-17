@@ -48,7 +48,7 @@ export function EraseDialog({
   onClose: () => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
-  /** The contact was erased and something is left to do. */
+  /** The contact was erased and something is left to do, or its answer could not be read. */
   onMore?: (rest: EraseRest) => void;
   /** The contact had been erased before: by someone else, or by a send whose answer was lost. `requestedOn`: the day sent. */
   onAlready?: (requestedOn: string) => void;
@@ -79,8 +79,9 @@ export function EraseDialog({
       : door.erase(row.id, seen.version, day, step.typed));
     setBusy(false);
     if (result.kind === "erased") {
-      const rest = restOf({ ...step, row: seen }, result, day);
-      if (onMore && unfinishedAfter(step, rest)) {
+      const rest = restOf(result, day);
+      // Row 18e: an answer that could not be read leaves the grid to read who is due from the server.
+      if (onMore && (rest.unread || unfinishedAfter(step, rest))) {
         onMore(rest);
         return;
       }

@@ -1998,7 +1998,6 @@ describe("xoá tên và số", () => {
         step.typed === undefined ? {} : { phone: step.typed },
       );
       const rest = restOf(
-        step,
         { ...answer, left: (answer.left ?? []).map((c) => rowOf(c.id)) },
         vnDay(-1),
       );
@@ -2032,6 +2031,7 @@ describe("xoá tên và số", () => {
     expect((firstAnswer as { more?: boolean }).more, "others stay").toBe(true);
     const walked = await asTheScreen(C, firstAnswer.left![0]!.id);
     expect(walked.erased, "every one of the 52 reached, one by one").toBe(52);
+    expect(walked.unfinished, "the screen's own rules say done at the end").toBeNull();
     expect(walked.last, "the last answer names nobody and no more").toEqual({
       version: expect.any(Number),
     });

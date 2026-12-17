@@ -1,31 +1,34 @@
 // Row 18b, S4-r7 t7 (0056 L2): one request to erase a person may need more than one contact erased, because removed
 // contacts may keep the number of a contact in use or of each other. These are the steps between them, without a screen:
 // which contact is open, which wait, when the request is done, and what stays on the grid when the team lead stops.
+// Row 18e: who is left is no longer this screen's memory. The database marks them in the erase itself (migration 049),
+// every erase answer and GET /api/v1/contacts name them (the «due rows»), and the screen draws what the server says.
 import type { ContactRow } from "../contacts";
 
-/** What an erase left to do: the day to keep, the contacts with the same number, what the server did not look up. */
+/** What an erase left to do: the day sent, and the contacts the server says are still due after it. */
 export interface EraseRest {
   requestedOn: string;
   left: readonly ContactRow[];
-  unchecked: number;
-  /** The server stopped naming contacts at its limit: others with the number stay, in no answer yet. */
+  /** The server stopped naming contacts at its limit: others are due beside them. */
   more: boolean;
+  /** The erase went through but its answer could not be read: what is left is read again from the server. */
+  unread?: true;
 }
 
 /**
- * Removed contacts drawn apart on the grid, above its list and past its filters. Either the one a whole number in the
- * filter found (`found`: it goes when the filter changes), or those an erase left to do, which stay until each is erased
- * (S4-r11 t5): what a request still keeps is never hidden by the number that led to it.
+ * Removed contacts drawn apart on the grid, past its filters. Either those a whole number in the filter found (`found`:
+ * they go when the filter changes), or those the server says are due to be erased (`due`, row 18e), which stay until
+ * each is erased: what a request still keeps is never hidden by the number that led to it.
  */
 export interface RemovedRows {
   rows: readonly ContactRow[];
   /** The whole number in the filter that led to them, if one did. */
   typed?: string;
   found?: true;
-  /** Others with the number stay beside them, which no answer named. */
+  /** Row 18e: the due rows the server named, by an erase answer or by the list. */
+  due?: true;
+  /** Others stay beside them, which no answer named. */
   more?: boolean;
-  /** Numbers of the contacts already erased that nobody could look up: kept, so going on later never says «done». */
-  unchecked?: number;
 }
 
 /** The contact whose dialog is open, and the rest of its request. */
@@ -37,49 +40,45 @@ export interface EraseStep {
   follows: boolean;
   /** The whole number typed to reach it, when there is one. */
   typed?: string;
-  /** The day sent with the contact before it. */
+  /** The day of the request: the one sent with the contact before it, or the day the contact was marked with. */
   requestedOn?: string;
-  /** Numbers of the contacts already erased that nobody could look up. */
-  unchecked: number;
   /** An answer before this one stopped at the server's limit. */
   more: boolean;
-  /**
-   * A request before this one on this screen ended with numbers nobody looked up. Those are typed one at a time, each
-   * bringing a request of its own, and nothing tells whose number was typed: so no later one says «done» for them.
-   */
-  owed?: true;
 }
 
 /** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
 export interface Unfinished {
   left: number;
   more: boolean;
-  unchecked: number;
-  owed?: true;
+  /** The earliest day of a request among those left (YYYY-MM-DD), when the server marked them with one. */
+  since?: string;
 }
 
+/** The earliest day the rows were marked with, if any was. */
+export function sinceOf(rows: readonly ContactRow[]): string | undefined {
+  return rows
+    .map((r) => r.eraseDueOn)
+    .filter((d): d is string => typeof d === "string")
+    .sort()[0];
+}
+
+const holds = (group: RemovedRows, id: string) => group.rows.some((r) => r.id === id);
+
 /**
- * The team lead picked «erase» on `row`: a removed one brings the others drawn with it, which keep the same number. One
- * that an erase left to do goes on with that request, as if it had never been stopped. `owed`: see EraseStep.
+ * The team lead picked «erase» on `row`: a removed one brings the others drawn with it. A due row opens with the day its
+ * mark carries (Gate 1, Hỏi-3) and goes on with its request, as if it had never been stopped.
  */
-export function firstStep(
-  row: ContactRow,
-  removed: readonly RemovedRows[] = [],
-  owed = false,
-): EraseStep {
+export function firstStep(row: ContactRow, removed: readonly RemovedRows[] = []): EraseStep {
   const group = removed.find((g) => holds(g, row.id));
   return {
     row,
     waiting: group?.rows.filter((r) => r.id !== row.id) ?? [],
     follows: group !== undefined && !group.found,
     ...(group?.typed !== undefined ? { typed: group.typed } : {}),
-    unchecked: group?.unchecked ?? 0,
+    ...(row.eraseDueOn ? { requestedOn: row.eraseDueOn } : {}),
     more: group?.more ?? false,
-    ...(owed ? { owed: true as const } : {}),
   };
 }
-
-const holds = (group: RemovedRows, id: string) => group.rows.some((r) => r.id === id);
 
 /** What is drawn apart once `step.row` left and `next` opens, or nothing of this request when none does. */
 export function apartAfter(
@@ -96,49 +95,62 @@ export function apartAfter(
   return next ? [removedAt(next), ...others] : others;
 }
 
-/** What is drawn apart once the filter's number was looked up: the one it found, beside what erases left to do. */
-export function apartFound(
+/**
+ * What is drawn apart once the server said who is due (an erase answer, or the list read again): its rows replace every
+ * group an erase left, and a number's own find keeps only those the server did not name.
+ */
+export function withDue(
   removed: readonly RemovedRows[],
-  found: { typed: string; row: ContactRow } | null,
+  due: { rows: readonly ContactRow[]; more: boolean } | null,
 ): readonly RemovedRows[] {
-  const left = removed.filter((g) => !g.found);
-  if (found && !left.some((g) => holds(g, found.row.id)))
-    return [{ typed: found.typed, rows: [found.row], found: true }, ...left];
-  return left.length === removed.length ? removed : left;
+  const rows = due?.rows ?? [];
+  const named = new Set(rows.map((r) => r.id));
+  const found = removed
+    .filter((g) => g.found)
+    .map((g) => ({ ...g, rows: g.rows.filter((r) => !named.has(r.id)) }))
+    .filter((g) => g.rows.length > 0);
+  if (rows.length === 0) return found;
+  return [{ rows, due: true as const, ...(due?.more ? { more: true } : {}) }, ...found];
 }
 
-/** The numbers of `step.row` nobody looked up when its answer was never read: all but the one that led here. */
-function unreadOf(step: Pick<EraseStep, "row" | "follows">): number {
-  return Math.max(step.row.phoneCount, 1) - (step.follows ? 1 : 0);
+/** What is drawn apart once the filter's number was looked up: those it found, beside what the server says is due. */
+export function apartFound(
+  removed: readonly RemovedRows[],
+  found: { typed: string; rows: readonly ContactRow[]; more?: boolean } | null,
+): readonly RemovedRows[] {
+  const left = removed.filter((g) => !g.found);
+  const fresh = found?.rows.filter((r) => !left.some((g) => holds(g, r.id))) ?? [];
+  if (found && fresh.length > 0)
+    return [
+      { typed: found.typed, rows: fresh, found: true, ...(found.more ? { more: true } : {}) },
+      ...left,
+    ];
+  return left.length === removed.length ? removed : left;
 }
 
 /** The server's answer to the erase of `step.row`, read as what it leaves to do. */
 export function restOf(
-  step: Pick<EraseStep, "row" | "follows" | "typed">,
-  answer: { left?: readonly ContactRow[]; unchecked?: number; more?: boolean; unread?: true },
+  answer: { left?: readonly ContactRow[]; more?: boolean; unread?: true },
   requestedOn: string,
 ): EraseRest {
-  // The number that led here was looked up with the contact before it, though the server was not told which it is.
-  const known = step.follows && step.typed === undefined ? 1 : 0;
   return {
     requestedOn,
     left: answer.left ?? [],
-    unchecked: answer.unread ? unreadOf(step) : Math.max((answer.unchecked ?? 0) - known, 0),
     more: answer.more ?? false,
+    ...(answer.unread ? { unread: true as const } : {}),
   };
 }
 
-/**
- * `step` when its erase was answered «erased already»: a colleague's, or one's own whose answer was lost. What that erase
- * left was told in an answer this screen never read, so its numbers count as not looked up (S4-r9 t5) — but for the one
- * that led here, looked up with the contact before it. `requestedOn` is the day that erase sent: it goes on to the
- * contacts that wait, as it does after an erase that answered (S4-r10 t4).
- */
+/** `step` when its erase was answered «erased already»: the day that erase sent goes on to the contacts that wait. */
 export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): EraseStep {
-  return { ...step, requestedOn, unchecked: step.unchecked + unreadOf(step) };
+  return { ...step, ...(requestedOn ? { requestedOn } : {}) };
 }
 
-/** After `step.row` left: the next contact to open, or null when none waits. */
+/**
+ * After `step.row` left: the next contact to open, or null when none waits. The server's answer is the whole list of
+ * those due, so a later answer's `more` replaces an earlier one. The next opens with the day this request was sent with
+ * (S4-r10 t4: a day the team lead changed carries on), and with its own mark's day only when no day was sent yet.
+ */
 export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   const known = new Set([step.row.id, ...step.waiting.map((r) => r.id)]);
   const [row, ...waiting] = [
@@ -146,38 +158,32 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
     ...(rest?.left ?? []).filter((r) => !known.has(r.id)),
   ];
   if (!row) return null;
+  const requestedOn = rest?.requestedOn ?? step.requestedOn ?? row.eraseDueOn;
   return {
     ...step,
     row,
     waiting,
     follows: true,
-    ...sumOf(step, rest),
-    ...(rest ? { requestedOn: rest.requestedOn } : {}),
+    more: rest ? rest.more : step.more,
+    ...(requestedOn ? { requestedOn } : {}),
   };
 }
 
 /** What no dialog will open any more once `step.row` left; null when the request is done. */
 export function unfinishedAfter(step: EraseStep, rest?: EraseRest): Unfinished | null {
-  const left = nextStep(step, rest);
-  const sum = { left: left ? left.waiting.length + 1 : 0, ...sumOf(step, rest) };
-  if (sum.left > 0 || sum.more || sum.unchecked > 0) return sum;
-  return step.owed ? { ...sum, owed: true } : null;
-}
-
-/**
- * With a typed number each answer looks that number up anew, so the last one says whether others stay. Without one the
- * later answers cannot look, so a limit reached once stays true to the end.
- */
-function sumOf(step: EraseStep, rest?: EraseRest): { unchecked: number; more: boolean } {
-  return {
-    unchecked: step.unchecked + (rest?.unchecked ?? 0),
-    more: rest && step.typed !== undefined ? rest.more : step.more || (rest?.more ?? false),
-  };
+  const next = nextStep(step, rest);
+  const more = rest ? rest.more : step.more;
+  const rows = next ? [next.row, ...next.waiting] : [];
+  if (rows.length === 0 && !more) return null;
+  const since = sinceOf(rows);
+  return { left: rows.length, more, ...(since ? { since } : {}) };
 }
 
 /** What the team lead left when they closed `step` without erasing: its contact and those waiting. */
 export function leftAt(step: EraseStep): Unfinished {
-  return { left: step.waiting.length + 1, more: step.more, unchecked: step.unchecked };
+  const rows = [step.row, ...step.waiting];
+  const since = sinceOf(rows);
+  return { left: rows.length, more: step.more, ...(since ? { since } : {}) };
 }
 
 /** What the grid draws apart while `step` is open or once it is left: the contact itself and those waiting. */
@@ -185,7 +191,7 @@ function removedAt(step: EraseStep): RemovedRows {
   return {
     rows: [step.row, ...step.waiting],
     ...(step.typed !== undefined ? { typed: step.typed } : {}),
+    ...(step.follows ? { due: true as const } : {}),
     ...(step.more ? { more: true } : {}),
-    ...(step.unchecked > 0 ? { unchecked: step.unchecked } : {}),
   };
 }

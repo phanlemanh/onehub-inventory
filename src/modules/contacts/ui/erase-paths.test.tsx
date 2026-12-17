@@ -4,9 +4,11 @@
 // the real door and a stand-in server that holds contacts with numbers and follows the rules of contacts-http.ts, so the
 // test knows by itself who is left. Every cell asks for two things:
 //   1. the screen never says it is done while someone still keeps a number of the person;
-//   2. everyone left is on the grid, or the line last said names one thing that brings them there. The test then does
-//      just that, again and again, and must end with nobody left.
-// Reloading the page is not a cell: what is left is kept by this screen alone, a limit the record already names.
+//   2. whoever is left is on the grid without anything typed (row 18e: the server marks them and names them in every
+//      answer and in the list read again), and the line never asks for a number to be typed. The test then erases them,
+//      again and again, and must end with nobody left.
+// Reloading the page is not a cell here: the page draws the due rows on its first paint (erase-item.test.tsx, «xoá hết
+// người được nhắc»).
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -128,22 +130,67 @@ const itemOf = (p: Person): ContactListItem => ({
 /** What the server does with the erase of the cell's own contact, the first time; every other erase is answered. */
 type Answer = "answered" | "already" | "unread" | "saved meanwhile" | "removed meanwhile";
 
-/** The stand-in server: the rules of contacts-http.ts over a list of people, the newest removed contact first. */
+/**
+ * The stand-in server: the rules of contacts-http.ts and migration 049 over a list of people. An erase marks every removed
+ * contact that keeps one of the erased contact's numbers or the typed one, with the earlier day; every erase answer and
+ * the list name those marked and not erased (`limit` at most, then `more`); the lookup names every removed contact.
+ */
 function server(people: Person[], limit: number, target: string, answer: Answer) {
   const at = (id: string) => people.find((p) => p.id === id)!;
-  const erase = (p: Person) => Object.assign(p, { state: "erased", version: p.version + 1 });
+  const due = new Map<string, string>();
+  const erase = (p: Person, body: Record<string, unknown>) => {
+    const numbers = new Set([
+      ...p.numbers,
+      ...(body.phone === undefined ? [] : [String(body.phone)]),
+    ]);
+    const day = String(body.requestedOn);
+    for (const o of people)
+      if (o !== p && o.state === "removed" && o.numbers.some((n) => numbers.has(n)))
+        if (!due.has(o.id) || due.get(o.id)! > day) due.set(o.id, day);
+    due.delete(p.id);
+    Object.assign(p, { state: "erased", version: p.version + 1 });
+  };
+  const dueRows = () => {
+    const all = people
+      .filter((p) => p.state === "removed" && due.has(p.id))
+      .sort((a, b) => due.get(a.id)!.localeCompare(due.get(b.id)!));
+    return {
+      rows: all.slice(0, limit).map((p) => ({ ...itemOf(p), eraseDueOn: due.get(p.id)! })),
+      more: all.length > limit,
+      since: all.length > 0 ? due.get(all[0]!.id)! : "",
+    };
+  };
   let first = true;
   const lookups = { held: [] as (() => void)[], hold: false, refuse: false };
+  const lists = { refuse: false };
   const handle = (what: string, body: Record<string, unknown>): [number, unknown] => {
     if (what === "POST /lookup") {
       const digits = String(body.phone);
       const using = people.find((p) => p.state === "active" && p.numbers.includes(digits));
       if (using) return [200, { id: using.id }];
-      const removed = people.find((p) => p.state === "removed" && p.numbers.includes(digits));
-      return [200, removed ? { id: null, removed: itemOf(removed) } : { id: null }];
+      const removed = people.filter((p) => p.state === "removed" && p.numbers.includes(digits));
+      return [
+        200,
+        removed.length > 0
+          ? {
+              id: null,
+              removed: removed.slice(0, limit).map(itemOf),
+              ...(removed.length > limit ? { more: true } : {}),
+            }
+          : { id: null },
+      ];
     }
     const id = /^POST \/([^/]+)\/erase$/.exec(what)?.[1];
-    if (!id) return [200, { contacts: people.filter((p) => p.state === "active").map(itemOf) }];
+    if (!id) {
+      const d = dueRows();
+      return [
+        200,
+        {
+          contacts: people.filter((p) => p.state === "active").map(itemOf),
+          ...(d.rows.length > 0 ? { due: d } : {}),
+        },
+      ];
+    }
     const p = at(id);
     const conflict = (gone?: string): [number, unknown] => [
       409,
@@ -156,33 +203,26 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
     ];
     if (id === target && first) {
       first = false;
-      if (answer === "already") erase(p);
+      // A colleague's erase of the same contact: it marked the others, as any erase does.
+      if (answer === "already") erase(p, { requestedOn: body.requestedOn });
       if (answer === "saved meanwhile") p.version += 1;
       if (answer === "removed meanwhile")
         Object.assign(p, { state: "removed", version: p.version + 1 });
       if (answer === "unread") {
-        erase(p);
+        erase(p, body);
         return [200, {}];
       }
     }
     if (p.state === "erased") return [409, { error: "erased" }];
     if (body.version !== p.version) return conflict(p.state === "removed" ? "removed" : undefined);
-    // A removed contact's numbers are never read: only the typed one is looked up.
-    const own = p.state === "active" ? p.numbers : [];
-    const typed = body.phone === undefined ? [] : [String(body.phone)];
-    const numbers = [...new Set([...own, ...typed])];
-    erase(p);
-    const all = people.filter(
-      (o) => o.state === "removed" && o.numbers.some((n) => numbers.includes(n)),
-    );
-    const unchecked = Math.max(p.numbers.length - numbers.length, 0);
+    erase(p, body);
+    const d = dueRows();
     return [
       200,
       {
         version: p.version,
-        ...(all.length > 0 ? { left: all.slice(0, limit).map(itemOf) } : {}),
-        ...(all.length > limit ? { more: true } : {}),
-        ...(unchecked > 0 ? { unchecked } : {}),
+        ...(d.rows.length > 0 ? { left: d.rows } : {}),
+        ...(d.more ? { more: true } : {}),
       },
     ];
   };
@@ -190,6 +230,7 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
     const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
     if (what === "POST /lookup" && lookups.refuse)
       return new Response(JSON.stringify({ error: "too_many" }), { status: 429 });
+    if (what.startsWith("GET") && lists.refuse) return new Response(null, { status: 503 });
     const [status, body] = handle(what, init?.body ? JSON.parse(String(init.body)) : {});
     if (what === "POST /lookup" && lookups.hold)
       await new Promise<void>((go) => lookups.held.push(go));
@@ -198,6 +239,7 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
   return {
     fetch: fetchStub,
     lookups,
+    lists,
     /** Those who still keep a number of the person whose data is erased. */
     left: () => people.filter((p) => p.state !== "erased" && p.numbers.some((n) => n !== OTHER)),
     begun: () => people.some((p) => p.state === "erased"),
@@ -341,31 +383,21 @@ function drawCell(people: Person[], limit: number, target: string, answer: Answe
   return { s, notes };
 }
 
-/** Everyone left is drawn, or the last line asks for a number to be typed that is not in the box yet. */
-async function follow(s: ReturnType<typeof server>, line: string) {
-  if (s.left().every((p) => onGrid(p.id))) {
-    expect(line, "asks to type a number though everyone is drawn").not.toContain("Gõ số ấy");
-    return;
-  }
-  // The line says the number in the box is being looked up again: whoever keeps it is then drawn, with nobody typing.
-  const inBox = (await phoneBox()).value;
-  if (line.includes("Màn đang tra lại số"))
-    for (const p of s
-      .left()
-      .filter((x) => x.numbers.includes(inBox))
-      .slice(0, 1))
-      expect(
-        s.left().some((x) => onGrid(x.id)),
-        `«${line}» but ${p.id} is not drawn`,
-      ).toBe(true);
-  if (s.left().some((p) => onGrid(p.id))) return;
-  expect(line, "someone is left, not drawn, and no line says what to do").toMatch(/[Gg]õ /);
-  for (const n of [N1, N2]) {
-    if ((await phoneBox()).value === n) continue;
-    await type(n);
-    if (s.left().some((p) => onGrid(p.id))) return;
-  }
-  throw new Error(`typing each number brought nobody: ${s.left().map((p) => p.id)}; «${line}»`);
+/**
+ * Row 18e (was: «everyone left is drawn, or the last line asks for a number to be typed», which the test then typed):
+ * whoever is left is drawn with nothing typed — all of them, or as many as the server names with the line saying more
+ * stay — and no line asks to type a number.
+ */
+async function follow(s: ReturnType<typeof server>, line: string, limit: number) {
+  await waitFor(() =>
+    expect(
+      s.left().some((p) => onGrid(p.id)),
+      `nobody left is drawn: ${s.left().map((p) => p.id)}; «${line}»`,
+    ).toBe(true),
+  );
+  expect(line, "asks to type a number though the server names who is due").not.toMatch(/[Gg]õ /);
+  const drawn = s.left().filter((p) => onGrid(p.id)).length;
+  expect(drawn, "fewer drawn than the server names").toBe(Math.min(s.left().length, limit));
 }
 
 const cells = (Object.keys(WAYS) as Way[]).flatMap((way) =>
@@ -406,7 +438,7 @@ describe("bảng đường đi của một yêu cầu xoá: ai còn lại thì c
     for (let i = 0; s.left().length > 0; i += 1) {
       expect(i, `never ends: ${s.left().map((p) => p.id)} left`).toBeLessThan(12);
       const line = notes.at(-1)?.line ?? "";
-      await follow(s, line);
+      await follow(s, line, limit);
       await pick(s.left().find((p) => onGrid(p.id))!.id);
       await goOn();
     }
@@ -446,7 +478,7 @@ describe("bảng đường đi của một yêu cầu xoá: ai còn lại thì c
       }
       for (let i = 0; s.left().length > 0; i += 1) {
         expect(i, `never ends: ${s.left().map((p) => p.id)} left`).toBeLessThan(12);
-        await follow(s, notes.at(-1)?.line ?? "");
+        await follow(s, notes.at(-1)?.line ?? "", 50);
         await pick(s.left().find((p) => onGrid(p.id))!.id);
         await goOn();
       }
@@ -462,37 +494,52 @@ describe("bảng đường đi của một yêu cầu xoá: ai còn lại thì c
   ];
   const copyOf = (people: Person[]) => people.map((p) => ({ ...p }));
 
-  // Nothing tells the screen whose number is typed, so no number typed in between may count as one of the person's.
+  // Nothing tells the screen whose number is typed, so no number typed in between may count as one of the person's. Row
+  // 18e: the server marked both holders of the other numbers, so they are drawn without typing (was: «the line says the
+  // numbers nobody looked up», owed), and typing other numbers in between takes none of them away.
   it("số của người khác gõ chen giữa không làm màn báo xong khi số thứ ba còn người giữ", async () => {
     const { s, notes } = drawCell(copyOf(three), 50, "dang-dung", "unread");
     await waitFor(() => expect(onGrid("dang-dung")).toBe(true));
     await pick("dang-dung");
     await press();
+    await waitFor(() => expect(onGrid("so-hai") && onGrid("so-ba")).toBe(true));
+    expect(notes.at(-1)!.line).toMatch(new RegExp(`^${CONTACTS_COPY.erase.thisOne} Còn 2 `));
     await type(OTHER);
     await type(N1);
     await type(N2);
-    await waitFor(() => expect(onGrid("so-hai")).toBe(true));
+    expect(onGrid("so-hai") && onGrid("so-ba"), "a number typed took a due row away").toBe(true);
     await pick("so-hai");
     await press();
     expect(s.left().map((p) => p.id)).toEqual(["so-ba"]);
-    expect(notes.at(-1)!.line).toBe(
-      `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 0, more: false, unchecked: 0, owed: true })}`,
-    );
-    expect(notes.filter((n) => n.line === DONE)).toEqual([]);
+    expect(
+      notes.filter((n) => n.line === DONE),
+      "done while someone is due",
+    ).toEqual([]);
+    await waitFor(() => expect(openBox()?.textContent ?? "").toContain(nameOf("so-ba")));
+    await press();
+    await waitFor(() => expect(notes.at(-1)!.line).toBe(DONE));
+    expect(s.left()).toEqual([]);
   });
 
-  // The server refuses the second look (thirty a minute, or a lost session): the grid says so, with the way to try again.
+  // The server refuses both reads after an answer that could not be read (thirty lookups a minute, or a lost session):
+  // the line says who is due could not be read and how to see them, and «Thử lại» brings them out. Row 18e: was the lookup
+  // alone refused; the list read again would draw them now, so it is refused too.
   it("tra lại số trong ô bị từ chối: bảng nói chưa tra được và «Thử lại» đưa người còn lại ra", async () => {
     const people = peopleOf("gõ số ra người đang dùng", "không đọc được");
-    const { s } = drawCell(people.people, 50, people.target, "unread");
+    const { s, notes } = drawCell(people.people, 50, people.target, "unread");
     await type(N1);
     await waitFor(() => expect(onGrid("dang-dung")).toBe(true));
     await pick("dang-dung");
     s.lookups.refuse = true;
+    s.lists.refuse = true;
     await press();
     const retry = await screen.findByRole("button", { name: FRAME_COPY.retry });
     expect(s.left().some((p) => onGrid(p.id))).toBe(false);
+    expect(notes.at(-1)!.line).toBe(
+      `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.rereadFailed}`,
+    );
     s.lookups.refuse = false;
+    s.lists.refuse = false;
     await act(async () => {
       fireEvent.click(retry);
     });
