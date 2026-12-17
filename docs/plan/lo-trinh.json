@@ -3091,6 +3091,120 @@
         "tests/**"
       ],
       "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "CM-1",
+      "cau_giao": "Lượt chấm chờ bộ bài trình duyệt chung quá 30 phút mà vẫn ra phán quyết, để một lượt thôi mất trắng vì đồng hồ",
+      "vai": "nen",
+      "tieu_chi": 3,
+      "vi_sao": "Từ 09/12 tới 15/12 bộ bài trình duyệt chung chạy 79 lần ở 30 hồ sơ, 17 lần không ra phán quyết: 12 lần ghi quá mốc 30 phút, 5 lần ghi lệnh bị đẩy xuống nền sau 600 giây; ngày 15/12 cả hai lần chạy đều như vậy. Mỗi lần mất khoảng 30 phút khoá chấm mà không có kết quả. Bộ bài nay dài 30,6 phút trên máy chính. Kit 3.8.0 có khoá `feature_loop.suite_long_running`; kho đang ghim 3.7.0 và bản ấy bỏ qua khoá này mà không báo, nên hàng này làm sau khi hồ sơ `nang-kit-3-8-0` vào nhánh chính. 44 hồ sơ đang chữa tạm bằng một phép đo riêng gọi cùng lệnh. Chủ kho ngày 2026-12-16: «Có, khai ngay»",
+      "hang": "T2",
+      "dung_tren": [],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM1"
+      ],
+      "vung": [
+        "_acceptance/config.yaml"
+      ],
+      "bat_khi": "Khối `feature_loop` của cấu hình nghiệm thu khai số phút chờ cho khoá `executors.script.e2e`; tệp đối số lượt chấm sinh cho một hồ sơ có trường bộ bài dài của khoá ấy; một lượt chấm thật có bộ bài chạy quá 30 phút vẫn ra phán quyết; một tuần sau, đếm lại sổ chạy không còn dòng bộ bài trình duyệt nào «không chạy được» vì đồng hồ",
+      "ghi_chu": "Cỡ dưới mục tiêu và không gộp với CM-3 dù cùng tệp cấu hình: lượt nào đổi tệp cấu hình nghiệm thu thì kit không mang kết quả bộ bài, nên mỗi khoá đi một PR riêng; và chủ kho xếp hàng này trước CM-2, CM-3"
+    },
+    {
+      "ma": "CM-5",
+      "cau_giao": "Bài đo khung chờ của bộ kiểm sinh từ sổ màn thôi đỏ oan khi trang đang tải dần có hai khung chờ, và vẫn bắt được khung hiện trước 1 giây ở bất kỳ khung nào",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Bài đo «cho-tai» tìm khung chờ bằng một bộ chọn và đòi nó khớp đúng một phần tử. Trang đang tải dần có hai khung chờ thì bài đỏ với câu «strict mode violation … resolved to 2 elements», dù màn chạy đúng; chỗ bắt lỗi ở `tools/e2e_templates/recipes.ts` dòng 656 nuốt lỗi gốc và chỉ in «khung cho khong hien», nên người đọc không thấy nguyên nhân. Hàng 18b đo ngày 16/12 trên máy phụ, cùng câu lỗi ấy: nhánh chính ở `567b4de06` đỏ 13 trên 145 ca, nhánh của hàng ở `bef928c22` đỏ 8 trên 145 ca. Mỗi ca đỏ oan là một lượt chấm của hàng khác phải chạy lại. Giám sát đợt studio thêm hàng này ngày 2026-12-16 và đề nghị làm đầu tiên sau đợt; chủ kho chưa nghe về hàng này",
+      "hang": "T3",
+      "dung_tren": [
+        "1f"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM7"
+      ],
+      "vung": [
+        "tools/e2e_templates/recipes.ts"
+      ],
+      "bat_khi": "Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới"
+    },
+    {
+      "ma": "CM-2",
+      "cau_giao": "Bộ kiểm sinh từ sổ màn thôi chạy một chuỗi nối đuôi trên một tiến trình, để bộ bài trình duyệt chung trên máy chính về dưới 24 phút",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Một lượt chấm dài trung vị 38 phút và bộ bài trình duyệt chung chiếm khoảng bốn phần năm: 30,6 phút trên máy chính ngày 15/12. Trong 86 giờ của đợt studio khoá chấm bị giữ 51 % thời gian. Buổi đo 14/12 trên máy phụ (12 nhân) thấy một phần ba đồng hồ là mười một nhân chờ một nhân chạy 269 bài nối đuôi, chuỗi 408 giây của bản «hãm CPU» trong bộ kiểm sinh từ sổ màn. Bản vá thử cắt chuỗi ấy ra bốn tệp bài theo nhóm màn: 1585 giây còn 1222 giây (−23 %), không bài nào đỏ, tập bài không đổi. Số trên máy chính chưa đo: 24 phút là số máy phụ nhân 1,16. Chủ kho ngày 2026-12-16, về thứ tự làm việc này trước rồi tới hàng danh sách đường dẫn kèm bản tách: «Đồng ý thứ tự». Hàng này sửa cùng tệp với CM-5 nên đứng trên CM-5",
+      "hang": "T3",
+      "dung_tren": [
+        "1f",
+        "CM-5"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM2"
+      ],
+      "vung": [
+        "tools/e2e_templates/**",
+        "tests/e2e/screens/**"
+      ],
+      "bat_khi": "Trên cùng một commit: bộ bài trình duyệt chung chạy trên máy chính từ 24 phút trở xuống, tập bài trước và sau bằng nhau, không bài nào đỏ; một bài gác đỏ khi có màn trong sổ không thuộc nhóm nào hay thuộc hai nhóm; bài «hãm CPU» xanh ba lượt liền; không bài nào bị bỏ hay nới; số giây của hai cách nằm trong hồ sơ"
+    },
+    {
+      "ma": "CM-3",
+      "cau_giao": "Lượt sửa không đổi tệp nào bộ bài trình duyệt chung đọc thì không chạy lại bộ ấy, và danh sách tệp ấy có bài gác giữ",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Trong 51 lần chạy lại bộ bài trình duyệt chung từ 09/12 tới 15/12, 32 lần là chạy đúng (lần sửa chạm thứ bộ bài đọc, lượt trước đỏ, hay lượt trước bỏ bộ bài). Luật mang sang của kit chỉ dùng được khi kho khai `feature_loop.suite_paths`; kho chưa khai, nên bộ bài luôn chạy lại. Với danh sách hẹp 24 đường dẫn đọc ra từ mã, mô phỏng trên sổ chạy cho 7 lần được mang; bộ bài còn đọc hợp đồng của mọi hồ sơ và tệp lộ trình chỉ vì một phép kiểm của máy giữ nút (hàng VP12), tách phép ấy ra bài đơn vị thì được 9 lần, khoảng 4 giờ khoá chấm một tuần. Bản tách đã viết thử ngày 16/12: 9 tệp, 58 trên 58 bài đơn vị đạt, hai bài trình duyệt thật chưa chạy; phiếu hàng và bản vá nằm ở thư mục ghi chú của đợt, ngoài git. Danh sách sót một tệp thì bộ bài bị bỏ oan, nên bài gác phải có trước khi bật khoá. Chủ kho ngày 2026-12-15: «Đưa vào hàng»; ngày 2026-12-16: «Đồng ý thứ tự». Cổng Phạm vi của hàng chọn danh sách hẹp hay rộng và có đưa bản tách vào không",
+      "hang": "T3",
+      "dung_tren": [
+        "VP12"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM3"
+      ],
+      "vung": [
+        "_acceptance/config.yaml",
+        "tests/e2e/nut-cho-luat.ts",
+        "tests/e2e/nut-cho-so.ts",
+        "tests/e2e/nut-cho-ban-do.ts",
+        "tests/e2e/may-giu-nut.spec.ts",
+        "tests/e2e-db/may-giu-nut.spec.ts",
+        "tests/may-giu-nut-so.test.ts",
+        "tests/may-giu-nut-luat.test.ts",
+        "tests/support/**",
+        "tools/coverage_matrix/nut_ngoai_le.py",
+        "tools/roadmap_row_states.py",
+        "tools/repo_ontology.py"
+      ],
+      "bat_khi": "Khoá bộ bài trình duyệt khai danh sách đường dẫn nó đọc; một bài gác đỏ khi một tệp bộ bài mở lúc chạy nằm ngoài danh sách, và có ca phá chứng minh nó đỏ được; phép kiểm «dòng lệch trỏ hàng đã xong hay mã không có» vẫn đỏ ở hai ca phá sau khi rời bài trình duyệt; hai bài trình duyệt của máy giữ nút chạy thật và xanh; một trang quyết định ghi danh sách và lý do của từng dòng; một lượt chấm thật có lần sửa chỉ đổi giấy tờ được mang kết quả bộ bài, và một lượt có lần sửa chạm `src/` vẫn chạy lại"
+    },
+    {
+      "ma": "CM-4",
+      "cau_giao": "Chuỗi bài cơ sở dữ liệu chạy chia phần, mỗi phần một Postgres, và cho cùng tập bài với lượt một tiến trình, để bước ấy từ 21 phút về dưới 13 phút",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Hàng 1z cho bước bài cơ sở dữ liệu chạy cùng lúc với phần trình duyệt, nhưng chính chuỗi ấy vẫn chạy từng tệp một trên một Postgres. Đo ngày 15/12 trên máy phụ: chuỗi chạy một mình mất 1236 giây cho 42 tệp, 627 bài, dùng chưa tới một nhân; chạy chen với phần trình duyệt thì 1977 giây. Phép thử cùng ngày chia 42 tệp ấy thành ba phần, mỗi phần một Postgres riêng: 729 giây (−41 %), đủ 627 trên 627 bài. Ba phần chưa cân; chia theo số giây đã đo của từng tệp thì ước còn 450 giây. Chủ kho ngày 2026-12-16, về việc đưa các việc của cụm máy vào lộ trình: «Có, mở PR»",
+      "hang": "T3",
+      "dung_tren": [
+        "1z"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM4"
+      ],
+      "vung": [
+        "db/scripts/**",
+        "mk/db.mk",
+        "vitest.db.config.ts"
+      ],
+      "bat_khi": "Trên cùng một commit, trên máy phụ: lượt chia phần từ 730 giây trở xuống, và từng bài cho cùng kết quả với lượt một tiến trình — tập bài bằng nhau, không bài nào mất; một bài gác đỏ khi tổng số bài của các phần khác số bài của lượt một tiến trình; bài đỏ ở lượt chia phần mà xanh ở lượt một tiến trình được chạy riêng trước khi kết luận; `make ci-db` và `.github/workflows/` không đổi; số giây của hai cách nằm trong hồ sơ"
     }
   ],
   "chan_troi": [
@@ -3392,6 +3506,26 @@
         "HD4"
       ],
       "mo_lai_khi": "Chủ kho mở lại"
+    },
+    {
+      "ma": "CMH1",
+      "dot": "cum-may-1",
+      "cau_giao": "Bộ bài trình duyệt chung chạy trên bản build thay cho máy chủ dev, để mỗi bài thôi làm việc thừa",
+      "ly_do": "Phép thử 15/12 trên máy phụ: 1585 giây còn 1017 giây (−36 %), cùng với việc cắt chuỗi nối đuôi của CM-2 thì còn 749 giây (−53 %). Nhưng bản build cho bài thử phải bật dữ liệu mẫu và vai đóng thế, tức chạm luật «dữ liệu nội bộ không ra trang khách»; bài gác hydrat hoá vẫn cần một lượt máy chủ dev; và lượt thử còn 2 tới 3 bài đỏ chưa lần nguyên nhân. Chủ kho được hỏi ngày 15/12 và 16/12, chưa quyết",
+      "phu": [
+        "CM5"
+      ],
+      "mo_lai_khi": "Chủ kho quyết, sau khi CM-2 có số đo trên máy chính"
+    },
+    {
+      "ma": "CMH2",
+      "dot": "cum-may-1",
+      "cau_giao": "Phần máy của một lượt chấm chạy trên máy phụ còn phần tác tử ở máy chính, để hai lượt chấm chồng được",
+      "ly_do": "Máy phụ chỉ bận 17 % thời gian của đợt studio trong khi khoá chấm trên máy chính bị giữ 51 %. Chủ kho chọn hướng này ngày 14/12, làm sau mốc 21/12. Việc tách lượt chấm là việc của kit: kit còn ba khe của máy chấm phụ chưa đóng (hạt giống của kho kit ngày 14/12) và chưa có thiết kế ghép bằng chứng từ hai máy. Phần máy của một lượt phải vừa một khe máy phụ khoảng 15 phút, tức cần CM-2 và CMH1 trước",
+      "phu": [
+        "CM6"
+      ],
+      "mo_lai_khi": "Kit phát hành phần tách lượt chấm, và CM-2 đã giao"
     }
   ],
   "da_bac": [
