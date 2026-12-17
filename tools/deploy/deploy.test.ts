@@ -82,6 +82,7 @@ const SECRETS = [
   "AUTH_SECRET",
   "RESEND_API_KEY",
   "PHOTO_STORE_KEY",
+  "ANTHROPIC_API_KEY",
 ];
 /** The owner's Session pooler string of the fake target; its password is a marker. */
 const MIGRATE_URL =
@@ -2225,6 +2226,126 @@ describe("E5 · tám biến đẩy sang dự án Vercel trước khi dựng", ()
       "thiếu biến Vercel: AUTH_SECRET",
     ]);
   });
+});
+
+// ── Row NT-K: the AI key and its limits are optional — sent when set, left alone when blank (E5 of
+// _acceptance/nap-tep-ai-gioi-han-goi) ────────────────────────────────────────────────────────────────────────────
+
+/** The four optional variables, with their Vercel type and a value for the case that sets them all. */
+const AI_VARS: Record<string, { type: string; value: string }> = {
+  ANTHROPIC_API_KEY: { type: "encrypted", value: "moc-bi-mat-ANTHROPIC_API_KEY" },
+  CLAUDE_MODEL: { type: "plain", value: "claude-opus-5-5" },
+  IMPORT_AI_CALLS_PER_DAY: { type: "plain", value: "50" },
+  IMPORT_AI_MAX_COLUMNS: { type: "plain", value: "40" },
+};
+const AI_NAMES = Object.keys(AI_VARS);
+const setAi = (ctx: Ctx, names = AI_NAMES) => {
+  for (const name of names) ctx.env[name] = AI_VARS[name]!.value;
+};
+const posted = (ctx: Ctx) => (ctx.api.find((c) => c.method === "POST")?.body ?? []) as VercelVar[];
+const skipped = (r: Run) => r.stderr.split("\n").filter((l) => l.includes("bỏ qua biến"));
+
+describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có, để yên khi trống", () => {
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và bốn biến mới, khoá AI là loại mã hoá`, async () => {
+      const ctx = await fresh(appEnv);
+      setAi(ctx);
+      const r = await deploy(ctx, appEnv);
+      expectGreen(ctx, appEnv, r);
+      const body = posted(ctx);
+      expect(vercelBodyFindings(body.filter((v) => !AI_NAMES.includes(v.key)))).toEqual([]);
+      expect(body.filter((v) => AI_NAMES.includes(v.key))).toEqual(
+        AI_NAMES.map((key) => ({ key, ...AI_VARS[key]!, target: ["production"] })),
+      );
+      expect(skipped(r)).toEqual([]);
+    });
+
+    for (const [name, blank] of [
+      ["không có biến", undefined],
+      ["rỗng", ""],
+      ["chỉ khoảng trắng", " \t "],
+    ] as const) {
+      it(`E5 · ${appEnv} · ${name}: không gửi biến nào trong bốn, xanh, mỗi biến một dòng bỏ qua`, async () => {
+        const ctx = await fresh(appEnv);
+        if (blank !== undefined) for (const key of AI_NAMES) ctx.env[key] = blank;
+        const r = await deploy(ctx, appEnv);
+        expectGreen(ctx, appEnv, r);
+        expect(posted(ctx)).toHaveLength(8);
+        expect(vercelBodyFindings(posted(ctx))).toEqual([]);
+        expect(skipped(r)).toEqual(
+          AI_NAMES.map(
+            (key) => `deploy ${appEnv}: bỏ qua biến ${key} (trống) — Vercel chưa có giá trị`,
+          ),
+        );
+      });
+    }
+
+    it(`E5 · ${appEnv}: trống mà Vercel còn giá trị cũ → không ghi đè, dòng in nói giá trị cũ còn nguyên`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.vercelEnvs = ["APP_URL", "ANTHROPIC_API_KEY", "IMPORT_AI_CALLS_PER_DAY"];
+      setAi(ctx, ["CLAUDE_MODEL"]);
+      const r = await deploy(ctx, appEnv);
+      expectGreen(ctx, appEnv, r);
+      expect(posted(ctx).map((v) => v.key)).toEqual([...PUSHED, "CLAUDE_MODEL"]);
+      expect(skipped(r)).toEqual([
+        `deploy ${appEnv}: bỏ qua biến ANTHROPIC_API_KEY (trống) — giá trị cũ trên Vercel còn nguyên`,
+        `deploy ${appEnv}: bỏ qua biến IMPORT_AI_CALLS_PER_DAY (trống) — giá trị cũ trên Vercel còn nguyên`,
+        `deploy ${appEnv}: bỏ qua biến IMPORT_AI_MAX_COLUMNS (trống) — Vercel chưa có giá trị`,
+      ]);
+    });
+
+    it(`E5 · ${appEnv}: Vercel từ chối khoá AI và chép khoá vào lời lỗi → bien đỏ gọi tên, không lộ khoá`, async () => {
+      const { ctx } = await expectBienRed(
+        appEnv,
+        (c) => {
+          setAi(c);
+          const { value } = AI_VARS["ANTHROPIC_API_KEY"]!;
+          c.vercelReply.post = {
+            status: 201,
+            body: {
+              created: createdAll([...PUSHED, ...AI_NAMES.slice(1)]),
+              failed: [
+                {
+                  error: {
+                    code: "bad_value",
+                    key: "ANTHROPIC_API_KEY",
+                    value,
+                    message: `value ${value} is invalid`,
+                  },
+                },
+              ],
+            },
+          };
+        },
+        "Vercel từ chối ghi biến ANTHROPIC_API_KEY (bad_value)",
+        ["GET", "POST"],
+      );
+      expect(posted(ctx).map((v) => v.key)).toContain("ANTHROPIC_API_KEY");
+      // Source control: the fake did send the key back.
+      expect(ctx.served.at(-1)!.text).toContain("moc-bi-mat-ANTHROPIC_API_KEY");
+    });
+
+    it(`E5 · ${appEnv}: Vercel không xác nhận một giới hạn đã gửi → bien đỏ gọi tên`, async () => {
+      await expectBienRed(
+        appEnv,
+        (c) => {
+          setAi(c);
+          c.vercelReply.post = {
+            status: 201,
+            body: {
+              created: createdAll([
+                ...PUSHED,
+                ...AI_NAMES.filter((n) => n !== "IMPORT_AI_CALLS_PER_DAY"),
+              ]),
+              failed: [],
+            },
+          };
+        },
+        "Vercel không xác nhận đã ghi biến IMPORT_AI_CALLS_PER_DAY",
+        ["GET", "POST"],
+      );
+    });
+  }
 });
 
 describe("E6 · bước bien đỏ thì không ghi gì và không dựng", () => {

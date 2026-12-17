@@ -40,7 +40,9 @@ gắn tên miền, một bước đỏ không đổi gì ở bản đang phục 
 - **Gõ hay bấm:** không gõ gì; mở bước ấy để đọc nhật ký.
 - **Đạt khi:** có đủ mười dòng theo thứ tự `deploy staging: cau-hinh đạt`, `migration đạt`, `danh-muc đạt`,
   `bien đạt`, `vai-dang-nhap đạt`, `cach-ly đạt`, `dung đạt`, `kiem-nhanh đạt`, `gan-ten-mien đạt`,
-  `kiem-nhanh-ten-mien đạt`, dòng cuối `deploy staging: xong <7 ký tự commit>`, việc xanh.
+  `kiem-nhanh-ten-mien đạt`, dòng cuối `deploy staging: xong <7 ký tự commit>`, việc xanh. Dòng
+  `bỏ qua biến <tên> (trống) — …` trước `bien đạt` không phải lỗi: biến tuỳ chọn ấy để trống nên không được gửi sang Vercel
+  (mục «Máy đoán cột khi nạp tệp» của [README.md](README.md)).
 - **Đỏ thì:** đọc dòng `deploy staging: <bước> ĐỎ — <lý do>` và làm theo dòng của bước ấy ở mục «Đỏ thì làm gì». Bản thật
   không bị đụng tới: việc `production` không chạy khi `staging` đỏ.
 
