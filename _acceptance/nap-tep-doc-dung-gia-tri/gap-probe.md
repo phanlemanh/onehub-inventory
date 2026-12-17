@@ -1,17 +1,26 @@
 ---
 slug: nap-tep-doc-dung-gia-tri
-at: 2026-12-17T00:47:20Z
+at: 2026-12-17T13:04:00Z
 verdict: findings
-p0: 2
-p1: 3
-p2: 0
+p0: 4
+p1: 5
+p2: 1
 ---
+
+Lượt phản biện thứ hai, trên AC-5 viết lại sau vòng chấm 2. Năm mục của lượt đầu đã xử ở Cổng Phạm vi sáng 17/12 và còn trong
+lịch sử git của tệp này.
+
 ## Findings
 
 | Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
 |---|---|---|---|---|---|
-| P0 | contract | Số có một nhóm chấm ba chữ số: ngoại lệ ở cột diện tích không có trong hợp đồng, sổ ghi máy tự quyết, «4.650» ở cột giá chưa có kết quả | Diện tích «10.500» thành 10,5 m² mà không hỏi; chủ kho duyệt AC-4 tưởng mọi số hai nghĩa đều được hỏi | E1 ghim «9.500», «10.500», «75.125» và «4.650» ở hai loại cột giá | Đã sửa: bỏ ngoại lệ, thành câu hỏi trên thẻ; AC-1, AC-4, E1 ghi rõ từng ca |
-| P0 | design | Căn cứ bỏ design-pass là câu «chỉ thêm dấu», trong khi màn thêm câu chọn dòng, dòng gộp, dòng lý do và dòng tổng | Chủ kho ký vì tưởng màn chỉ thêm dấu, ảnh đầu tiên chỉ có sau khi làm xong | Thiết kế liệt phần màn mới và phác cả hai bước, có ca ba dòng | Đã sửa: dòng bỏ thành câu hỏi trên thẻ, thiết kế thêm bản phác Xem trước và ca ba dòng |
-| P1 | design | Ngày hôm nay quyết định năm của ngày thiếu năm nhưng không được ghim | Mở lần nhập 23:50 ngày 31/12, lô sau ghi 00:10: «07/05» đổi năm giữa hai lô | E6 tiêm đồng hồ qua giao thừa; E1 thêm ngày xác nhận đúng hôm nay | Đã sửa: ghim readOn cùng cột; phần múi giờ không phải lỗi, store.ts đã tính theo giờ Việt Nam |
-| P1 | evals | E4 chỉ thả một dạng số điện thoại; thiết kế nói dòng trùng giữ chữ gốc, ngược với AC-5 | Số 9 chữ số, +84 hay ghi chú của dòng không lấy nằm nguyên trong bản ghi lần nhập mà bài vẫn xanh | E4 thả đủ năm dạng, thêm dòng trùng không lấy và dòng hỏng mã căn, quét theo 9 chữ số cuối | Đã sửa: E4, AC-5 và thiết kế mục 4 |
-| P1 | contract | Ngưỡng của ô cơ hội ghi «một căn hai tin», hợp đồng đo «một căn một tin» mà không nói ra | Chủ kho ký tưởng ngưỡng gốc đã được bảo đảm | Mục Đường đo ghi thẳng chỗ lệch và các bài phải viết lại nếu chọn hai tin | Đã sửa: Đường đo ghi chỗ lệch, chờ câu trả lời ở Cổng Phạm vi |
+| P0 | contract | Số mất số 0 đầu đứng một mình trong cột giá hay cột số được miễn vì «đọc trọn», trái vế không số nào lọt | «900000001» trong cột giá thành 900 triệu đồng của tin | E2 và E4 thử các số ấy ở cột giá, số, diện tích | Đã sửa: ô có dạng số điện thoại không tận cùng 000 ở cột giá, số, ngày bị hỏi |
+| P0 | contract | Luật tiền cho số điện thoại đi qua, và một chữ vừa phải hỏi vừa không được hỏi | «900.000.001.900.000.002» là hai số nhưng đọc thành một khoản tiền | Bản thử chạy lại đúng chữ ấy; E2 có hai số liền nhau | Đã sửa: khoản tiền tối đa bốn nhóm, không tận cùng 000 thì không được chứa cụm dạng số điện thoại; số tận cùng 000 viết như tiền ghi vào Out of scope |
+| P0 | design | Bỏ ngày và giờ ra khỏi dãy làm mất chữ số của chính số điện thoại | «09:00:00:00:01» không bị hỏi | Bản thử chạy lại chữ ấy; E2 thử mọi cách cắt cụm | Đã sửa: ngày, giờ chỉ được bỏ khi đứng tách khỏi phần còn lại |
+| P0 | contract | Giữ ô không có nghĩa ở cột giá, cột chọn và mã căn | Bấm giữ «Cọc 750.500.500» trong cột giá thì không có chỗ ghi chữ | E2 thử nút ấy ở từng loại cột | Đã sửa: nút nghĩa là đọc ô như khi không có luật này; cột chọn và mã căn không có nút |
+| P1 | contract | Vế «chắc là số» bắt cả chữ thường, mà ô ấy không đưa lại được | «HĐ 03-2026-0905» bị coi là số điện thoại | E12 đòi không ô chữ thường nào bị coi là chắc | Đã sửa: chỉ viết liền hay cụm quen mới là chắc; mã 10 chữ số viết liền dạng di động ghi vào Out of scope |
+| P1 | evals | E4 đòi lý do cũ và không quét cột số, cột tiền | Số điện thoại nằm trong giá của tin mà phép quét vẫn báo không có | E4 quét cả cột số và cột tiền | Đã sửa |
+| P1 | design | Câu trả lời giữ dùng chữ rỗng, mà rời một ô trống cũng gửi chữ rỗng | Số vào tin mà không ai bấm nút | E2 và E3 thử ô trống và đổi đích của cột | Đã sửa: lựa chọn là một chữ cố định riêng, chỉ có nghĩa ở ô không chắc |
+| P1 | contract | Hộp dán vào Bảng hàng không có bước trả lời | Dán một dòng có «Cọc 750.500.500» thì dòng không được thêm và không có nút | E2 có một ca của hộp dán | Ghi vào Out of scope: hộp nêu lý do, người sửa chữ hoặc dùng Nạp tệp |
+| P1 | design | «Giữ chữ gốc» trên màn này đang nghĩa là ô ở ngoài tin | Người bấm vì tưởng số chỉ nằm trong bản ghi, mà số vào tin cho cả sàn đọc | E3 và E8 đọc chữ của nút | Đã sửa: nút tên «Đưa vào tin» |
+| P2 | contract | Số điện thoại trong tên cột không được nhắc | Cột tên «Ghi chú 0900 000 001» thành trường riêng mang tên ấy | Không đo | Ghi vào Out of scope |

@@ -30,7 +30,8 @@ trước. Không cần cột mới trong cơ sở dữ liệu. `leftRows` đếm
 ### 2. Thứ tự đọc một ô
 
 Ô lỗi công thức → người đã trả lời → số điện thoại, địa chỉ → Excel đổi thành ngày → đọc theo kiểu của cột → giá lệch xa.
-Người đã trả lời chỉ thắng ở ô giá trị; ô có số điện thoại hay địa chỉ không nhận câu trả lời theo từng giá trị.
+Người đã trả lời chỉ thắng ở ô giá trị; ô chắc có số điện thoại hay có địa chỉ không nhận câu trả lời. Ô chưa chắc chỉ nhận
+đúng một câu: đưa vào tin.
 
 - **Giá.** Ô tính là bằng chứng khi con số viết trong ô, không đơn vị hoặc đơn vị tỷ, nằm từ 1 tới 100. Quá nửa số ô có chữ
   của cột là bằng chứng thì số trần từ 1 tới 100 đọc là tỷ, dấu «Máy sửa». Số trần ngoài khoảng ấy (450; 4650) và nhỏ hơn
@@ -47,11 +48,42 @@ Người đã trả lời chỉ thắng ở ô giá trị; ô có số điện t
 
 ### 3. Số điện thoại, địa chỉ lọt ô
 
-Máy xét mọi ô của cột không bị bỏ. Số điện thoại: đầu 03, 05, 07, 08, 09 đủ 10 chữ số, đầu 02 đủ 10–11, hoặc +84, cho phép
-dấu ngăn; cả ô chỉ có 9 chữ số đầu 3, 5, 7, 8, 9 cũng tính (Excel bỏ số 0 đầu), trừ khi ở cột giá và chia hết cho 1.000. Mã
-căn tra ra một căn thì không xét. Địa chỉ: có chữ phường, xã, quận, huyện, tỉnh, thành phố kèm một chữ loại khác hoặc
-đường, phố, ngõ; hoặc mở đầu bằng số nhà rồi ngõ, hẻm, đường, phố và một tên riêng. Cột có tên nói về địa chỉ, vị trí,
-đường, phố không bị xét địa chỉ.
+Viết lại sau vòng chấm 2. Trước đó máy phải tự quyết mỗi dãy số là điện thoại hay không, và hai vòng đều sai cả hai chiều.
+Nay có ba kết quả, xét trên mọi ô của cột không bị bỏ:
+
+| Kết quả    | Khi nào                                                                                     | Lý do            | Người làm được gì                  |
+| ---------- | ------------------------------------------------------------------------------------------- | ---------------- | ---------------------------------- |
+| Chắc là số | đủ số 0 đầu (di động 10 chữ số, bàn 02 đủ 10–11), +84 hay 0084, viết liền hay theo cụm quen | `phone-in-cell`  | chỉ đọc; ô không vào tin           |
+| Không chắc | xem từng loại cột ở dưới                                                                    | `phone-maybe`    | «Đưa vào tin», hoặc để ô ngoài tin |
+| Không phải | còn lại                                                                                     | như luật của cột | như luật của cột                   |
+
+- **Cụm quen.** Đầu 0: liền, 4-3-3, 3-3-4, 4-2-2-2, 4-6, 3-7; số bàn thêm 3-4-4, 4-3-4, 4-7, 3-8. Sau +84 hay 0084: liền,
+  3-3-3, 2-3-4, 3-2-2-2, 3-6, 2-7, 2-4-4, 3-3-4, 2-8. Ngăn bằng đúng một loại dấu: cách, chấm hoặc gạch. Mọi cách viết khác là
+  không chắc.
+- **Dạng số điện thoại** (dùng cho phần không chắc): đầu 0, 84, 084, 0084 hay mất số 0, đủ số chữ số của di động hoặc số bàn.
+- **Cột chữ.** Chỉ chữ cái cắt một dãy số; mọi dấu khác thì không. Bỏ khỏi dãy những cụm chắc là ngày, giờ, tiền; phần còn lại
+  liền nhau từ 9 chữ số thì không chắc.
+  - Ngày: ngày–tháng–năm và năm–tháng–ngày đủ bốn số của năm; tháng–năm khi cả dãy không có dạng số điện thoại; ngày có năm hai
+    số khi dãy còn một ngày khác. Giờ: hh:mm. Các cụm nối bằng một dấu không phải dấu cách, và hai bên là hết dãy, dấu cách, dấu
+    gạch của khoảng hay dấu phẩy, khác dấu nối bên trong.
+  - Tiền: 1–3 chữ số rồi một tới ba nhóm ba chữ số, cùng dấu chấm hay phẩy (dấu cách khi có đơn vị tiền theo sau), tận cùng
+    000; không tận cùng 000 thì chỉ khi không cụm liền nhau nào có dạng số điện thoại. Số viết liền có đơn vị theo sau: cùng
+    điều kiện.
+  - Đơn vị đứng sau không bao giờ loại một dãy có dạng số điện thoại không tận cùng 000. «đồng ý», «đồng chủ nhà», «Đ. [Tên]»
+    không phải đơn vị tiền.
+- **Cột giá, số, ngày.** Cả ô có dạng số điện thoại và không tận cùng 000 thì không chắc: Excel biến 0900000001 thành
+  900000001 trong cột giá. «Đưa vào tin» nghĩa là đọc ô như khi không có luật này: ra giá trị, hoặc ra câu hỏi của chính cột.
+- **Cột mã căn và cột chọn trong danh sách.** Mã tra ra căn thì không xét. Mã không tra ra căn mà có cụm dạng số điện thoại,
+  hay chữ không chắc ở cột chọn, bị hỏi và không có nút: chữ ấy không thể thành mã hay lựa chọn.
+- **Câu trả lời.** «Đưa vào tin» gửi một chữ cố định của máy trong trường `value` đã có, không gửi lại chữ của ô, `remember`
+  false; không dùng `null`, vì rời một ô trống cũng gửi `null`. Chữ cố định ấy chỉ có nghĩa ở ô `phone-maybe`; ở mọi ô khác máy
+  bỏ qua. Máy chủ xét lại chữ của tệp, bỏ qua câu trả lời ở ô chắc là số hay có địa chỉ, và không bao giờ nhớ nó cho lần sau.
+  Ô đã đưa vào tin vẫn là một câu trên màn với nút đang bấm, để người đổi ý.
+- Ô chưa trả lời được giữ trong bản ghi ở dạng đã che, như ô chắc là số; từ điển và lựa chọn của trường riêng không nhận chữ ấy.
+- **Hộp dán** không có bước trả lời: dòng có ô bị hỏi không được thêm, hộp nêu lý do, như mọi ô bị hỏi khác hôm nay.
+
+Địa chỉ: có chữ phường, xã, quận, huyện, tỉnh, thành phố kèm một chữ loại khác hoặc đường, phố, ngõ; hoặc mở đầu bằng số nhà
+rồi ngõ, hẻm, đường, phố và một tên riêng. Cột có tên nói về địa chỉ, vị trí, đường, phố không bị xét địa chỉ.
 
 Ô bị dò ra mang dấu `phone-in-cell` hay `address-in-cell` và:
 
@@ -59,7 +91,7 @@ căn tra ra một căn thì không xét. Địa chỉ: có chữ phường, xã,
 - bản ghi lần nhập giữ ô với đúng vị trí và lý do, chữ đi qua `redactCell` (số điện thoại, tên, email thành ký hiệu); ô địa
   chỉ giữ ký hiệu `[địa chỉ]`;
 - không vào từ điển của sàn, kể cả khi lời gọi gửi cờ «nhớ»;
-- bước Giá trị và mã gộp thành một dòng cho mỗi cột, không liệt từng ô.
+- bước Giá trị và mã gộp thành một dòng cho mỗi cột, không liệt từng ô; riêng ô `phone-maybe` là một câu hỏi có chữ của ô.
 
 ### 4. Mã căn trùng trong tệp
 
@@ -110,6 +142,10 @@ giữ nguyên hành vi: dòng sau bị để lại với «mã lặp trong khố
 - Câu hỏi một giá trị thêm một dòng lý do dưới tiêu đề, ví dụ «Xa các giá khác trong cột (ở giữa là 4,6 tỷ)».
 - Số điện thoại, địa chỉ: một dòng mỗi cột, ví dụ «Cột Ghi chú: 12 ô có số điện thoại — không vào tin, bản ghi che số». Không
   có ô nhập.
+- Ô chưa chắc: «Cọc 750.500.500» · cột Ghi chú · 1 ô, dòng lý do «Có thể là số điện thoại, máy không chắc. Không chọn gì thì
+  ô không vào tin.», rồi hai nút như câu mã trùng: «Không đưa vào tin» (đang chọn sẵn) và «Đưa vào tin». Không dùng «Giữ chữ
+  gốc»: trên màn này chữ ấy đang nghĩa là ô ở ngoài tin. Không khái niệm mới nào cần thêm vào `ontology/labels.yaml`; chữ «tin» lấy từ nhãn của Listing. Hình vẽ thử trên
+  màn thật: `_acceptance/nap-tep-doc-dung-gia-tri/evidence/ve-thu/`.
 - Mã trùng: «Mã S1.01-0905 có ở dòng 12 và 40 — lấy dòng nào?», mỗi dòng một nút, nút đang chọn có `aria-pressed`.
 - Xem trước: dưới bốn huy hiệu đếm thêm một dòng tổng theo lý do kèm tối đa năm số dòng đầu, vì lưới chỉ hiện 50 dòng đầu.
 - Ô vàng trong lưới mang lý do trong nhãn rê chuột và trong chữ cho trình đọc màn.
