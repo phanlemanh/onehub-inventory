@@ -1,12 +1,13 @@
 "use client";
 // The questions of the import's third step (rows 11 and NT-C): a value the machine could not place, with the reason it
-// asks, one line for cells that hold personal data, and the row to take where one unit stands on several rows.
+// asks, one line for cells that hold personal data, two buttons for a cell that may hold a phone number, and the row to
+// take where one unit stands on several rows.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
-import type { Choices } from "../mark";
-import { isAskedReason, type MarkedTable, type Question } from "../table";
+import { PUT_IN_LISTING, type Choices } from "../mark";
+import { isAskedReason, type MarkedTable, type Question, type ValueQuestion } from "../table";
 import { IMPORT_COPY as C } from "./copy";
 
 const BOX = "flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3";
@@ -67,24 +68,8 @@ function QuestionBox({
   const answer = (key: string, value: string | null, remember: boolean) =>
     choose({ ...choices, values: { ...choices.values, [key]: { value, remember } } });
   switch (q.kind) {
-    case "value": {
-      const column = marked.columns[q.column]!;
-      // The answer to a doubt about one cell mends this file; it is no way of writing the company should learn.
-      const doubt = isAskedReason(q.why) ? q.why : null;
-      return (
-        <fieldset className={BOX}>
-          <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
-          <p className="text-muted-foreground text-sm" data-slot="ly-do">
-            {doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why)}
-          </p>
-          <Input
-            aria-label={q.raw}
-            defaultValue={choices.values[q.key]?.value ?? ""}
-            onBlur={(e) => answer(q.key, e.target.value.trim() || null, doubt === null)}
-          />
-        </fieldset>
-      );
-    }
+    case "value":
+      return <ValueBox question={q} marked={marked} choices={choices} choose={choose} />;
     case "personal":
       return (
         <p
@@ -152,4 +137,70 @@ function QuestionBox({
     case "column":
       return null;
   }
+}
+
+/**
+ * One spelling the machine asks about. A cell that may hold a phone number has two buttons, «left out» pressed until the
+ * person takes it in; taken in, it may still have its column's own question, with a box to answer it like any other.
+ */
+function ValueBox({
+  question: q,
+  marked,
+  choices,
+  choose,
+}: ValueQuestionsProps & { question: ValueQuestion }) {
+  const column = marked.columns[q.column]!;
+  // The answer to a doubt about one cell mends this file; it is no way of writing the company should learn.
+  const doubt = isAskedReason(q.why) ? q.why : null;
+  const { [q.key]: sent, ...others } = choices.values;
+  const typed = sent?.value && sent.value !== PUT_IN_LISTING ? sent.value : "";
+  const answer = (value: string | null, remember: boolean) =>
+    choose({ ...choices, values: { ...others, [q.key]: { value, remember } } });
+  const mayBePhone = q.putIn !== undefined;
+  return (
+    <fieldset className={BOX} data-slot={mayBePhone ? "khong-chac" : undefined}>
+      <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
+      {mayBePhone ? (
+        <>
+          <p className="text-muted-foreground text-sm" data-slot="ly-do">
+            {C.askedWhy("phone-maybe")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant={q.putIn ? "outline" : "secondary"}
+              aria-pressed={!q.putIn}
+              onClick={() => choose({ ...choices, values: others })}
+            >
+              {C.leaveOut}
+            </Button>
+            <Button
+              size="sm"
+              variant={q.putIn ? "secondary" : "outline"}
+              aria-pressed={q.putIn}
+              onClick={() => answer(PUT_IN_LISTING, false)}
+            >
+              {C.putIn}
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {q.why === "phone-maybe" ? null : (
+        <>
+          <p className="text-muted-foreground text-sm" data-slot="ly-do">
+            {doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why)}
+          </p>
+          <Input
+            aria-label={q.raw}
+            defaultValue={typed}
+            onBlur={(e) => {
+              const value = e.target.value.trim();
+              // Leaving the box empty says nothing: it must not take back «Đưa vào tin».
+              if (value || !mayBePhone) answer(value || null, doubt === null && !mayBePhone);
+            }}
+          />
+        </>
+      )}
+    </fieldset>
+  );
 }

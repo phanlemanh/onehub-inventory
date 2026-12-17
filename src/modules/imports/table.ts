@@ -5,7 +5,7 @@ import { readUnitCode } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
-import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
+import { holds, repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
@@ -26,9 +26,20 @@ import { DESTINATION } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
 
+/** One spelling of a column the machine asks about; `putIn` is there when it may be a phone: whether a person took it in. */
+export interface ValueQuestion {
+  kind: "value";
+  key: string;
+  column: number;
+  raw: string;
+  cells: number;
+  why: string;
+  putIn?: boolean;
+}
+
 export type Question =
   | { kind: "column"; column: number; header: string; why: string }
-  | { kind: "value"; key: string; column: number; raw: string; cells: number; why: string }
+  | ValueQuestion
   /** Row NT-C: cells of a column that hold personal data; their text is never shown or answered. */
   | { kind: "personal"; column: number; why: PersonalKind; cells: number }
   /** Row NT-C: one unit on several rows (0-based), and the row taken for it. */
@@ -94,7 +105,9 @@ function notACode(code: string, raw: readonly string[], column: ColumnMatch): st
   if ("form" in readUnitCode(code)) return null;
   const from = column.composed;
   const texts = from ? [from.tower, from.floor, from.stack].map((i) => raw[i] ?? "") : [code];
-  const personal = texts.flatMap((t) => personalIn(t, { header: column.header, amounts: false }));
+  const personal = texts.flatMap((t) =>
+    personalIn(t, { header: column.header, amounts: false, code: true }),
+  );
   return personal[0] ?? (isExcelDate(code) ? "excel-date" : null);
 }
 
@@ -296,7 +309,9 @@ export function keptCell(
   cell: CellMark,
 ): Kept {
   const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
-  if (personal.length > 0) return { row, header, raw: keptText(raw, personal), why };
+  // A cell that may hold a phone has a value only once a person put it in: then its text is theirs to keep.
+  const isPutIn = cell.value !== null && personal.every((k) => k === "phone-maybe");
+  if (personal.length > 0 && !isPutIn) return { row, header, raw: keptText(raw, personal), why };
   return cell.value === null
     ? { row, header, raw, why }
     : { row, header, raw, why, value: cell.value };
@@ -370,13 +385,21 @@ export function questionsOf(
   for (const c of columns)
     if (c.mark === "ask" || c.mark === "block")
       out.push({ kind: "column", column: c.index, header: c.header, why: c.why });
-  const values = new Map<string, Extract<Question, { kind: "value" }>>();
+  const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
   const personal = new Map<string, Extract<Question, { kind: "personal" }>>();
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
-      if (isPersonalWhy(cell.why)) {
+      const column = columns[j]!;
+      // A doubt about a phone is a question of its own where «Đưa vào tin» means something, else a line of its column.
+      const isDoubt =
+        cell.putIn ||
+        (cell.why === "phone-maybe" &&
+          j !== unitAt &&
+          column.target !== null &&
+          holds(column.target, ctx.layer) !== "choice");
+      if (isPersonalWhy(cell.why) && !isDoubt) {
         const key = `${j}|${cell.why}`;
         const q = personal.get(key) ?? { kind: "personal", column: j, why: cell.why, cells: 0 };
         q.cells += 1;
@@ -384,7 +407,10 @@ export function questionsOf(
         return;
       }
       if (row[unitAt]?.why === "duplicate-unit") return;
-      if (cell.mark !== "ask" || (columns[j]!.mark !== "keep" && columns[j]!.mark !== "fixed"))
+      if (
+        (cell.mark !== "ask" && !cell.putIn) ||
+        (column.mark !== "keep" && column.mark !== "fixed")
+      )
         return;
       const raw = table.rows[r]![j] ?? "";
       if (j === unitAt) {
@@ -412,7 +438,8 @@ export function questionsOf(
         column: j,
         raw: raw.trim(),
         cells: 0,
-        why: cell.why,
+        why: cell.mark === "ask" ? cell.why : "phone-maybe",
+        ...(isDoubt ? { putIn: cell.putIn ?? false } : {}),
       };
       q.cells += 1;
       values.set(key, q);
@@ -434,6 +461,7 @@ export const ASKED_REASONS = [
   "excel-date",
   "number-two-ways",
   "phone-in-cell",
+  "phone-maybe",
   "address-in-cell",
   "duplicate-unit",
 ] as const;

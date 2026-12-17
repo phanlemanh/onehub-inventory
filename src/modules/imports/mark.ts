@@ -22,7 +22,7 @@ import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from 
 import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
-import { cleanDraft, personalIn, withoutPersonal } from "./personal-cell";
+import { cleanDraft, personalIn, PUT_IN_LISTING, withoutPersonal } from "./personal-cell";
 import {
   FILE_VALUE_OF,
   HEADER_DICTIONARY,
@@ -38,6 +38,7 @@ import {
 } from "./targets";
 
 export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
+export { PUT_IN_LISTING } from "./personal-cell";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -579,6 +580,8 @@ export interface CellMark {
    * server's preview); the file's value is still the one written.
    */
   catalog?: string | number;
+  /** Row NT-C: the cell may hold a phone number and the person put it into the listing; it stays a question to undo. */
+  putIn?: true;
 }
 
 export interface ValueContext {
@@ -622,20 +625,26 @@ function closedValue(
  * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit), by the facts of the whole
  * column: the one door the preview, every batch and the cells of the new custom fields read a cell through. An answer of
  * the person counts only for a cell that asks, and is read the way the column is; one that does not read leaves the
- * question as it was.
+ * question as it was. A cell that surely holds personal data takes no answer. One that may hold a phone takes «Đưa vào
+ * tin», and then reads as any other cell, its column's own question too; a cell of a closed set never does.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   const kind = holds(target, ctx.layer);
-  const at = { header: ctx.header ?? "", amounts: kind === "price" || kind === "number" };
+  const at = { header: ctx.header ?? "", amounts: kind !== null && kind !== "choice" };
   const personal = "skip" in target ? undefined : personalIn(raw, at)[0];
-  if (personal) return ask(personal);
+  const putIn = ctx.choice?.value === PUT_IN_LISTING;
+  if (personal && (personal !== "phone-maybe" || kind === "choice" || !ctx.choice?.value))
+    return ask(personal);
   const answerHolds = personalIn(ctx.choice?.value ?? "", { ...at, header: "" });
   const read = {
     ...ctx,
     today: ctx.facts?.readOn ?? ctx.today,
-    choice: answerHolds.length > 0 ? undefined : ctx.choice,
+    choice: putIn || answerHolds.length > 0 ? undefined : ctx.choice,
   };
   const written = readWritten(target, raw, read);
+  if (personal && putIn) return { ...written, putIn };
+  // An answer typed for the column's own question says what the cell should have held; without one the doubt stands.
+  if (personal && (written.mark !== "ask" || !read.choice)) return ask(personal);
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
   const answered = readFitting(target, answer, read);

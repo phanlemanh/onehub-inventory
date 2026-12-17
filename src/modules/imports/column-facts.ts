@@ -6,7 +6,7 @@ import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-reade
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import { personalIn } from "./personal-cell";
-import type { Target } from "./targets";
+import { VALUE_CONCEPTS, type Target } from "./targets";
 
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
@@ -60,11 +60,14 @@ function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
   };
 }
 
-/** What a target holds that has its own way of reading: «past-day» never lies after the day the column is read on. */
+/**
+ * What a target holds that has its own way of reading: «past-day» never lies after the day the column is read on,
+ * «choice» takes one value of a closed set. Null is words.
+ */
 export function holds(
   target: Target | null,
   layer: LayerView,
-): "price" | "number" | "past-day" | "day" | null {
+): "price" | "number" | "past-day" | "day" | "choice" | null {
   if (!target || "skip" in target) return null;
   if ("standard" in target)
     switch (target.standard) {
@@ -77,13 +80,16 @@ export function holds(
       case "Listing.closeDate":
       case "Listing.lastConfirmedAt":
         return "past-day";
+      case "Unit.directionFaces":
+        return "choice";
       default:
-        return null;
+        return VALUE_CONCEPTS[target.standard] ? "choice" : null;
     }
   const kind =
     "newField" in target
       ? target.newField.kind
       : layer.fields.find((f) => f.code === target.custom)?.kind;
+  if (kind === "single_select") return "choice";
   return kind === "number" ? "number" : kind === "date" ? "day" : null;
 }
 

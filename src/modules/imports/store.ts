@@ -39,7 +39,7 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { learnsPersonal } from "./personal-cell";
+import { learnsPersonal, learnsPersonalCode } from "./personal-cell";
 import { factsAt, keptCell, keptCellsOf, markTable, type Kept, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -651,7 +651,7 @@ async function learnAtEnd(
         composedRows(marked.columns, input.rows)
           .map((r) => r[unitAt(marked)] ?? "")
           .find((x) => fold(x) === code) ?? code;
-      if (learnsPersonal(raw)) continue;
+      if (learnsPersonalCode(raw)) continue;
       const id = await addCompanyUnitCode(c, raw, choice.unitKey);
       if (id) {
         learned.unitCodeIds.push(id);
