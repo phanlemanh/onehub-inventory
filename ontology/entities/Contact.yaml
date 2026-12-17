@@ -40,6 +40,14 @@ properties:
   erasedBy: { type: uuid, display: none }
   eraseRequestedOn:
     { type: date, display: none, description: "The day the company received the person's request" }
+  # Row 18e (xoa-du-lieu-khong-sot, migration 049): a removed contact that still keeps a number of a person whose name and
+  # numbers were erased waits for its own erasure. A day only: no name, no number.
+  eraseDueOn:
+    {
+      type: date,
+      display: none,
+      description: "The request day of an erasure this removed contact still keeps a number of; empty once it is erased",
+    }
 
 rules:
   - id: one-number-one-contact
@@ -71,6 +79,13 @@ rules:
       removed from the lists, frees its numbers and is never changed again. Only a team lead erases (row 18b, Hỏi-1,
       Hỏi-4, Hỏi-8).
     implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
+  - id: erase-marks-same-number
+    description: >-
+      Before a contact's personal data is emptied, every removed, not erased contact of the company that still keeps one
+      of its full numbers — its own or a merged row's, on either side — is marked due with the request day (two
+      requests keep the earlier day). Numbers are compared whole, never by their last three digits. The mark is a date
+      only and clears when that row is erased (row 18e).
+    implemented_in: db/migrations/049_xoa_du_lieu_khong_sot.sql
 
 code:
   model: src/modules/contacts/

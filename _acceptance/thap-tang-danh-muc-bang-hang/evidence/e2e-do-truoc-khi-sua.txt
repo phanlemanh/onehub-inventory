@@ -1,0 +1,15 @@
+## E10 — trước khi sửa (cây fbc8067dc), 15/12/2026, mini, lane ntg cổng 5640, khổ 1440
+Tệp: tests/e2e-db/thap-tang.spec.ts ở commit 113308813, cùng tests/fixtures/danh-muc/mau-thap-tang.json
+
+  ✘  1 [1440] › tests/e2e-db/thap-tang.spec.ts:337:1 › list agent assigns a project, then filters the inventory by complex and row (2.7s)
+  ✘  2 [1440] › tests/e2e-db/thap-tang.spec.ts:434:1 › buyer agent sees the project column but no tick box and no assign press (748ms)
+    Error: assign project missing
+    Error: assign project missing
+  2 failed
+
+## Sau khi sửa (đỉnh 113308813, mini)
+E10: 8 passed (34.6s), khổ 360, 414, 1024, 1440
+anh: 4 passed (23.2s), khổ 360 và 1440, sáu ảnh trong thư mục này
+
+## Đọc ảnh trước S4
+Sáu ảnh khớp E11 và E12. Ghi để chấm: cột Căn của căn chờ đã khớp hiện mã sàn gõ (LK01-03, cắt thành «LK01-…» ở 1440), căn của danh mục hiện số căn (01) — mã của sàn thắng theo luật có sẵn (wiki/entities/pending-unit.md), nên một cột có hai dạng chữ.

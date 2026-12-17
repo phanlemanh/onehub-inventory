@@ -1,0 +1,268 @@
+"use client";
+
+// Giving ticked pending units a project (row NT-G, thap-tang-danh-muc-bang-hang AC-6), beside MatchButton. The grid
+// draws the ticks through the shared pick (src/components/candidate/row-pick.tsx), as Inventory's send does; this file
+// owns what they do: the strip with the count, the press that opens the project picker in the screen's own form
+// dialog, and the send to /api/v1. A person whose roles may not assign gets the grid alone: no tick, no strip, no press
+// (the permission table, assignPendingUnitProject).
+import { useId, useMemo, useRef, useState, type ReactNode } from "react";
+
+import type { RowPick } from "@/components/candidate/row-pick";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Button } from "@/components/ui/button";
+import { PermittedAction } from "@/modules/identity/ui";
+
+import { ASSIGN_AT_ONCE } from "../rules";
+import type { LayerProject } from "../store";
+
+import { LAYER_COPY as C } from "./copy";
+import { Choice, LayerForm, Row } from "./layer-dialogs";
+
+/** What the server answered: the counts after the match it ran, or the sentence to show and whether it refused. */
+export type Assigned =
+  { ok: true; matched: number; waiting: number } | { ok: false; error: string; refused: boolean };
+
+const FAILED: Assigned = { ok: false, error: C.assignFailed, refused: false };
+
+/** Reads the server's answer to the assign press; never throws. */
+async function assignedFrom(res: Response): Promise<Assigned> {
+  if (res.status === 403) return { ok: false, error: FRAME_COPY.refusedAction, refused: true };
+  if (!res.ok) return FAILED;
+  try {
+    const r = (await res.json()) as { matched: number; waiting: number };
+    return { ok: true, matched: r.matched, waiting: r.waiting };
+  } catch {
+    return FAILED;
+  }
+}
+
+/** What the turns of one press have done so far: how many ids went through for this project, and their counts. */
+interface Progress {
+  project: string;
+  sent: number;
+  matched: number;
+  waiting: number;
+}
+const NOTHING_SENT: Progress = { project: "", sent: 0, matched: 0, waiting: 0 };
+
+/** Ticks or unticks one id. */
+const toggleOne = (ticked: readonly string[], id: string): string[] =>
+  ticked.includes(id) ? ticked.filter((x) => x !== id) : [...ticked, id];
+
+/** The header box: unticks the shown rows when all are ticked, else ticks the shown rows not yet ticked. */
+const toggleShownIds = (ticked: readonly string[], shown: readonly string[]): string[] =>
+  shown.length > 0 && shown.every((id) => ticked.includes(id))
+    ? ticked.filter((id) => !shown.includes(id))
+    : [...ticked, ...shown.filter((id) => !ticked.includes(id))];
+
+export interface AssignPickInput {
+  /** Whether the grid gets ticks: the pending-units part, for a person who may assign. */
+  on: boolean;
+  /** The ids of the rows the grid holds now; a tick on a row that left (retired, reloaded away) no longer counts. */
+  rowIds: readonly string[];
+  projects: readonly LayerProject[];
+  /** The label of a unit, lower case. */
+  unitWord: string;
+  /** The screen's result line: it notifies and reloads. */
+  done: (message: string) => void;
+}
+
+/** The pick the pending-units grid is given, or undefined where it draws no tick. */
+export function useAssignPick({
+  on,
+  rowIds,
+  projects,
+  unitWord: u,
+  done,
+}: AssignPickInput): RowPick | undefined {
+  const [order, setOrder] = useState<readonly string[]>([]);
+  const ticked = useMemo(() => {
+    const present = new Set(rowIds);
+    return order.filter((id) => present.has(id));
+  }, [order, rowIds]);
+  if (!on) return undefined;
+  const clear = () => setOrder([]);
+  return {
+    ticked: (id) => ticked.includes(id),
+    toggle: (id) => setOrder((o) => toggleOne(o, id)),
+    toggleShown: (ids) => setOrder((o) => toggleShownIds(o, ids)),
+    count: ticked.length,
+    label: (code) => C.pickLabel(code, u),
+    labelAll: C.pickAllLabel(u),
+    strip: (
+      <AssignStrip count={ticked.length} unitWord={u} onClear={clear}>
+        <PermittedAction action="assignPendingUnitProject">
+          <AssignDialog
+            ids={ticked}
+            projects={projects}
+            unitWord={u}
+            onAssigned={(matched, waiting) => {
+              clear();
+              done(C.assigned(matched, waiting));
+            }}
+            onPartly={(matched, waiting) => done(C.assigned(matched, waiting))}
+          />
+        </PermittedAction>
+      </AssignStrip>
+    ),
+    draft: null,
+  };
+}
+
+/** The strip under the grid's toolbar while any row is ticked: the count on the left, the presses on the right. */
+function AssignStrip({
+  count,
+  unitWord: u,
+  onClear,
+  children,
+}: {
+  count: number;
+  unitWord: string;
+  onClear: () => void;
+  children: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <div
+      data-slot="assign-strip"
+      className="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-muted/40 px-4 py-2.5"
+    >
+      <p role="status" className="text-sm">
+        <span data-slot="assign-strip-picked" className="font-medium tabular-nums">
+          {C.picked(count, u)}
+        </span>
+      </p>
+      <div className="flex items-center gap-2">
+        {children}
+        <Button size="sm" variant="ghost" data-slot="assign-strip-clear" onClick={onClear}>
+          {C.clear}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The press and its picker: the screen's form dialog with one choice, the catalog's projects and nothing else. A failed
+ * send keeps the dialog, the choice and the ticks, says so above the buttons and lets the person press again; a 403
+ * leaves only «Thôi» and refreshes the frame on close, as every form of the screen does (row 9e). The grid is one long
+ * page, so a whole file's units can be ticked at once: they go in turns of ASSIGN_AT_ONCE, and one sentence counts all
+ * of them. A turn that fails stops there; the next press goes on from it, and closing says what went through.
+ */
+function AssignDialog({
+  ids,
+  projects,
+  unitWord: u,
+  onAssigned,
+  onPartly,
+}: {
+  ids: readonly string[];
+  projects: readonly LayerProject[];
+  unitWord: string;
+  /** Every ticked unit went through. */
+  onAssigned: (matched: number, waiting: number) => void;
+  /** The person closed the picker after only some turns went through; the ticks stay. */
+  onPartly: (matched: number, waiting: number) => void;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [project, setProject] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false);
+  const [progress, setProgress] = useState(NOTHING_SENT);
+  // Closing while a turn is on its way stops after that turn.
+  const stopped = useRef(false);
+  const reset = () => {
+    setErrors({});
+    setRefused(false);
+    setProject("");
+    setProgress(NOTHING_SENT);
+  };
+
+  async function submit() {
+    if (!project) {
+      setErrors({ project: C.projectMissing });
+      return;
+    }
+    setBusy(true);
+    // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e). Another project
+    // starts again from the first unit: a unit still waiting moves to it, a matched one stays.
+    stopped.current = false;
+    let at: Progress = progress.project === project ? progress : { ...NOTHING_SENT, project };
+    while (at.sent < ids.length) {
+      const turn = ids.slice(at.sent, at.sent + ASSIGN_AT_ONCE);
+      const r = await fetch("/api/v1/company-layer/pending-units/assign", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ids: turn, subdivisionKey: project }),
+      }).then(assignedFrom, () => FAILED);
+      if (r.ok)
+        at = {
+          project,
+          sent: at.sent + turn.length,
+          matched: at.matched + r.matched,
+          waiting: at.waiting + r.waiting,
+        };
+      if (stopped.current && at.sent < ids.length) {
+        setBusy(false);
+        said(at);
+        return;
+      }
+      if (!r.ok) {
+        setBusy(false);
+        setProgress(at);
+        setErrors({ form: r.error });
+        setRefused(r.refused);
+        return;
+      }
+    }
+    setBusy(false);
+    setOpen(false);
+    reset();
+    onAssigned(at.matched, at.waiting);
+  }
+
+  /** Says what the turns that went through did, when not every ticked unit was sent. */
+  function said(p: Progress) {
+    if (p.sent > 0) onPartly(p.matched, p.waiting);
+  }
+
+  function closed() {
+    reset();
+    if (busy) stopped.current = true;
+    else said(progress);
+  }
+
+  return (
+    <LayerForm
+      slot="assign-dialog"
+      trigger={C.assign}
+      open={open}
+      setOpen={setOpen}
+      title={C.assign}
+      description={C.assignWhy(ids.length, u)}
+      // The opener gives a project, the commit saves: their first words differ (ledger row button-verbs-by-task).
+      submitLabel={C.save}
+      busyLabel={C.saving}
+      errors={errors}
+      busy={busy}
+      refused={refused}
+      onClosed={closed}
+      onSubmit={() => void submit()}
+    >
+      <Row id={`${id}-project`} text={C.col.project} error={errors["project"]}>
+        <Choice
+          id={`${id}-project`}
+          value={project}
+          onChange={(v) => {
+            setProject(v);
+            setErrors({});
+          }}
+          invalid={Boolean(errors["project"])}
+          options={projects.map((p) => ({ value: p.slug, text: p.name }))}
+        />
+      </Row>
+    </LayerForm>
+  );
+}

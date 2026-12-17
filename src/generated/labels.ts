@@ -202,6 +202,7 @@ export const LABELS = {
   SaveCustomField: {"pref": "Lưu trường"},
   SaveValueAlias: {"pref": "Lưu cách viết"},
   MatchPendingUnits: {"pref": "Khớp với danh mục"},
+  AssignPendingUnitProject: {"pref": "Gán dự án"},
   RetireItem: {"pref": "Ngừng dùng"},
   RenameTemplate: {"pref": "Đổi tên mẫu"},
   NewContact: {"pref": "Liên hệ mới"},

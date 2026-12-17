@@ -1,0 +1,137 @@
+{
+  "project": { "slug": "mau-thap-tang", "name": "[MAU] Khu thấp tầng" },
+  "complexes": [
+    { "slug": "mau-thap-tang-phan-khu-a", "name": "[MAU] Phân khu A" },
+    { "slug": "mau-thap-tang-phan-khu-b", "name": "[MAU] Phân khu B" }
+  ],
+  "rows": [
+    {
+      "code": "LK01",
+      "complex": "mau-thap-tang-phan-khu-a",
+      "units": [
+        {
+          "number": "01",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "Shell",
+          "lot": "Corner",
+          "area": 96.5
+        },
+        {
+          "number": "02",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "ExteriorFinished",
+          "lot": "Interior",
+          "area": 75
+        },
+        {
+          "number": "03",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "ExteriorFinished",
+          "lot": "Interior",
+          "area": 75
+        },
+        {
+          "number": "04",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "BasicFinished",
+          "lot": "EndUnit",
+          "area": 88
+        }
+      ]
+    },
+    {
+      "code": "SH01",
+      "complex": "mau-thap-tang-phan-khu-a",
+      "units": [
+        {
+          "number": "01",
+          "type": "Shophouse",
+          "stories": 5,
+          "finish": "Finished",
+          "lot": "Corner",
+          "area": 120
+        },
+        {
+          "number": "02",
+          "type": "Shophouse",
+          "stories": 5,
+          "finish": "Shell",
+          "lot": "Interior",
+          "area": 105
+        },
+        {
+          "number": "03",
+          "type": "Shophouse",
+          "stories": 5,
+          "finish": "Shell",
+          "lot": "EndUnit",
+          "area": 110
+        }
+      ]
+    },
+    {
+      "code": "BT01",
+      "complex": "mau-thap-tang-phan-khu-b",
+      "units": [
+        {
+          "number": "01",
+          "type": "SemiDetached",
+          "stories": 3,
+          "finish": "BasicFinished",
+          "lot": "Corner",
+          "area": 180
+        },
+        {
+          "number": "02",
+          "type": "SemiDetached",
+          "stories": 3,
+          "finish": "BasicFinished",
+          "lot": "Interior",
+          "area": 180
+        },
+        {
+          "number": "03",
+          "type": "Quad",
+          "stories": 3,
+          "finish": "ExteriorFinished",
+          "lot": "Corner",
+          "area": 160
+        },
+        {
+          "number": "04",
+          "type": "Quad",
+          "stories": 3,
+          "finish": "ExteriorFinished",
+          "lot": "Interior",
+          "area": 150
+        }
+      ]
+    },
+    {
+      "code": "DL01",
+      "complex": "mau-thap-tang-phan-khu-b",
+      "units": [
+        {
+          "number": "01",
+          "type": "Detached",
+          "stories": 3,
+          "finish": "Finished",
+          "lot": "Corner",
+          "area": 300
+        },
+        {
+          "number": "02",
+          "type": "Detached",
+          "stories": 2,
+          "finish": "Shell",
+          "lot": "Interior",
+          "area": 250
+        }
+      ]
+    }
+  ]
+}

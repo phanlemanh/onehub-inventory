@@ -1,0 +1,34 @@
+# E8, the permission cells, 2026-12-17.
+# 1. The check before this change, on the same tables:
+RED: db: the new cells are not the 4 of assignPendingUnitProject: [('assignPendingUnitProject', 'table company_pending_units update', 'BuyerAgent', 'none'), ('assignPendingUnitProject', 'table company_pending_units update', 'CompanyAdmin', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'ListAgent', 'company'), ('assignPendingUnitProject', 'table company_pending_units update', 'TeamLead', 'company'), ('continueImport', 'table company_pending_units update', 'BuyerAgent', 'none'), ('continueImport', 'table company_pending_units update', 'CompanyAdmin', 'none'), ('continueImport', 'table company_pending_units update', 'ListAgent', 'own'), ('continueImport', 'table company_pending_units update', 'TeamLead', 'company'), ('importListings', 'table company_pending_units update', 'BuyerAgent', 'none'), ('importListings', 'table company_pending_units update', 'CompanyAdmin', 'none'), ('importListings', 'table company_pending_units update', 'ListAgent', 'own'), ('importListings', 'table company_pending_units update', 'TeamLead', 'company')]
+RED: DB_CELLS is 528, not main's 516 + 4
+o-quyen: 2 miss(es)
+exit 1
+# 2. The new check on the same tables:
+o-quyen: ok
+exit 0
+# 3. Red side: a fourth action (readOwnRoles) gets the same door, cells nobody named:
+RED: db: new permission cell nobody named: readOwnRoles x table company_pending_units update x BuyerAgent x own
+RED: db: new permission cell nobody named: readOwnRoles x table company_pending_units update x CompanyAdmin x own
+RED: db: new permission cell nobody named: readOwnRoles x table company_pending_units update x ListAgent x own
+RED: db: new permission cell nobody named: readOwnRoles x table company_pending_units update x TeamLead x own
+o-quyen: 4 miss(es)
+exit 1
+# 4. Red side: one role of importListings gets another scope:
+importListings scope was {'ListAgent': 'own', 'TeamLead': 'company'}
+RED: old permission cell gone or changed: importListings x GET /api/v1/imports/list-agents x BuyerAgent x none
+RED: old permission cell gone or changed: importListings x POST /api/v1/imports x BuyerAgent x none
+RED: old permission cell gone or changed: importListings x POST /api/v1/imports/preview x BuyerAgent x none
+RED: old permission cell gone or changed: importListings x POST /api/v1/imports/suggest x BuyerAgent x none
+RED: api: new permission cell nobody named: importListings x GET /api/v1/imports/list-agents x BuyerAgent x company
+RED: api: new permission cell nobody named: importListings x POST /api/v1/imports x BuyerAgent x company
+RED: api: new permission cell nobody named: importListings x POST /api/v1/imports/preview x BuyerAgent x company
+RED: api: new permission cell nobody named: importListings x POST /api/v1/imports/suggest x BuyerAgent x company
+RED: old permission cell gone or changed: importListings x function app.import_list_agents() x BuyerAgent x none
+RED: old permission cell gone or changed: importListings x table import_runs insert x BuyerAgent x none
+RED: db: new permission cell nobody named: importListings x function app.import_list_agents() x BuyerAgent x company
+RED: db: new permission cell nobody named: importListings x table company_pending_units update x BuyerAgent x company
+RED: db: new permission cell nobody named: importListings x table import_runs insert x BuyerAgent x company
+RED: db: named cell missing: importListings x table company_pending_units update x BuyerAgent x none
+o-quyen: 14 miss(es)
+exit 1

@@ -346,6 +346,22 @@ actions:
       api: ["POST /api/v1/company-layer/pending-units/match"]
       db: ["table company_pending_units update"]
 
+  # Row NT-G (thap-tang-danh-muc-bang-hang), scope gate 2026-12-14 (Hỏi-3): a low-rise pending unit matches only inside a
+  # known project, so the same roles that match can say which project a pending unit belongs to.
+  - name: assignPendingUnitProject
+    description: Say which project some of the company's pending units belong to, then match them inside that project.
+    entity: PendingUnit
+    kind: command
+    status: live
+    scope: { ListAgent: company, TeamLead: company, CompanyAdmin: company }
+    input:
+      ids: { type: uuid, required: true }
+      subdivisionKey: { type: ref, target: Subdivision, required: true }
+    sets: [subdivisionKey]
+    doors:
+      api: ["POST /api/v1/company-layer/pending-units/assign"]
+      db: ["table company_pending_units update"]
+
   # Draft rows for the listing board, from Quỹ hàng's permission review of 05/11 (table two) and its signed
   # bang-quyen-hang.json, without the Telesales role. Row 10 onwards decides each cell when it opens the door.
   # Row 10 (bang-hang-du-lieu-that), cells chosen by the owner at its scope gate on 2026-11-15: the company admin reads
@@ -493,6 +509,9 @@ actions:
       # The same reads as the Public photos of viewListings; the rule of the rows lets Private ones through only here.
       db: ["table listing_photos select", "table photo_bytes select"]
 
+  # Row NT-G (thap-tang-danh-muc-bang-hang, AC-7 b): reading the marks also matches the company's waiting units that have a
+  # project with the shared catalog, so the import and its batches write company_pending_units under the roles of
+  # matchPendingUnits.
   - name: importListings
     description: >-
       Start importing a sheet file into the inventory — preview the marks and open an import (own scope imports for
@@ -509,7 +528,12 @@ actions:
           "GET /api/v1/imports/list-agents",
           "POST /api/v1/imports/suggest",
         ]
-      db: ["table import_runs insert", "function app.import_list_agents()"]
+      db:
+        [
+          "table import_runs insert",
+          "function app.import_list_agents()",
+          "table company_pending_units update",
+        ]
 
   - name: viewImports
     description: See the company's recent imports and what each one added, taught and kept as written.
@@ -529,7 +553,7 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/batches"]
-      db: ["table import_runs update"]
+      db: ["table import_runs update", "table company_pending_units update"]
 
   - name: undoImport
     description: >-
@@ -637,7 +661,8 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
     # Row 13a (lien-he-tren-luoi): the list gives the last three digits only (Hỏi-1 lối D) — every column but phones and
-    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11).
+    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11). Row 18e
+    # (migration 049): erase_due_on, the day a removed contact is due for erasure — a date only, no name or number.
     doors:
       api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"]
       db:
@@ -660,6 +685,7 @@ actions:
           "table contacts select (email)",
           "table contacts select (lead_source)",
           "table contacts select (notes)",
+          "table contacts select (erase_due_on)",
           "function app.contact_for_phone(text)",
           "function app.contact_members()",
         ]
@@ -721,11 +747,14 @@ actions:
     # privileged function; the row and every row pointing at it stay.
     doors:
       api: ["POST /api/v1/contacts/[id]/erase"]
-      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only (migration 045).
+      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only. Row 18e
+      # (xoa-du-lieu-khong-sot): migration 049 replaces 045's function with one that answers every removed contact of the
+      # number, and marks the removed contacts of the same numbers before the erase.
       db:
         [
           "function app.erase_contact(uuid, integer, date)",
-          "function app.removed_contact_for_phone(text)",
+          "function app.removed_contacts_for_phone(text)",
+          "function app.mark_same_number_for_erase(uuid, text, date)",
         ]
 
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the

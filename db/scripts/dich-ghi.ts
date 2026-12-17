@@ -1,6 +1,6 @@
 // Where a database script writes: a lane database named by DB (with DB_PORT), or a hosted database from
-// MIGRATE_DATABASE_URL with DATABASE_URL. One rule for every write script that reads both, `make du-lieu-thu` and
-// `make tin-rao-doc-lai`: a run that names both is refused before any connection, so a hosted string left in the shell
+// MIGRATE_DATABASE_URL with DATABASE_URL. One rule for every write script that reads both, `make du-lieu-thu`,
+// `make tin-rao-doc-lai` and `make nap-danh-muc`: a run that names both is refused before any connection, so a hosted string left in the shell
 // never takes a run meant for a lane, and a lane name never hides behind it. Strings are returned, never printed.
 
 const LANE_NAME = /^[a-z0-9_]+$/;

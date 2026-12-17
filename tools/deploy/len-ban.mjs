@@ -4,14 +4,20 @@
 // the domain pointed to just before the promote (read from the domain with `vercel inspect`); when that is not certain
 // it stops, prints the READY production deployments and asks the operator for `make rollback ENV=<ENV> BAN=<id>`.
 //
-//   staging:    cau-hinh, migration, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh, gan-ten-mien, kiem-nhanh-ten-mien
-//   production: cau-hinh, ban-thu-truoc, migration, bien, vai-dang-nhap, dung, kiem-nhanh, gan-ten-mien,
+//   staging:    cau-hinh, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh, gan-ten-mien,
+//               kiem-nhanh-ten-mien
+//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, dung, kiem-nhanh, gan-ten-mien,
 //               kiem-nhanh-ten-mien
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
 // variables pushed to the Vercel project before the build; eight since row 15), so the first deploy no longer stops for a password
 // typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
 // vai-dang-nhap: a Vercel failure while the login password is being rotated never changes the database password, so
 // the running deployment keeps its connection.
+// Row NT-G (Hỏi-7) added danh-muc right after migration: db/scripts/nap-danh-muc.ts loads the public catalog files of
+// db/danh-muc/ on the owner connection the migration step uses, in one transaction, then matches the companies' waiting
+// pending units that have a project through the API role (the login connection, withCompany, as each company's
+// CompanyAdmin). A refused file or a failed load stops the deploy before dung; a company skipped by the match pass, or
+// a match pass that cannot sign in yet, is a line of the log and does not stop it.
 //
 // Runs in the repository root (cwd). Variables are only checked for presence, never printed:
 //   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID — read by the vercel CLI and the Vercel API calls
@@ -24,7 +30,8 @@
 //   APP_URL              — the public address of ENV (the domain)
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
-// `bash db/scripts/cach-ly-dich.sh`), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
+// `bash db/scripts/cach-ly-dich.sh`), DANH_MUC_CMD (catalog load command, given the folder as its last argument; default
+// tsx on db/scripts/nap-danh-muc.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
 // (default https://api.vercel.com), KIEM_NHANH_LAN and KIEM_NHANH_CHO_MS (how often and how far apart the new
 // deployment's health is read again while only its connection role is not accepted; default 16 and 15 000).
 import { spawnSync } from "node:child_process";
@@ -58,6 +65,7 @@ export const STEPS = {
   staging: [
     "cau-hinh",
     "migration",
+    "danh-muc",
     "bien",
     "vai-dang-nhap",
     "cach-ly",
@@ -70,6 +78,7 @@ export const STEPS = {
     "cau-hinh",
     "ban-thu-truoc",
     "migration",
+    "danh-muc",
     "bien",
     "vai-dang-nhap",
     "dung",
@@ -248,6 +257,38 @@ function stepMigration(root, env) {
         .split("\n")
         .pop() || `mã ${r.status}`;
     throw new Red(`migrate.sh lỗi: ${last}`);
+  }
+}
+
+/**
+ * Row NT-G: the catalog load of db/danh-muc/, then the match pass. The command gets the owner connection the migration
+ * step uses (MIGRATE_DATABASE_URL) and the app's login connection as DATABASE_URL; its lines go to stderr, the step line
+ * stays one. Red when it exits other than 0: a refused file (nothing written) or a failed load (rolled back).
+ */
+function stepDanhMuc(root, env) {
+  const dir = join(root, "db", "danh-muc");
+  const line = env["DANH_MUC_CMD"]?.trim();
+  const [cmd, ...args] = line
+    ? [...line.split(/\s+/), dir]
+    : [
+        join(root, "node_modules", ".bin", "tsx"),
+        "--tsconfig",
+        join(root, "tsconfig.json"),
+        "--conditions=react-server",
+        join(SCRIPTS, "nap-danh-muc.ts"),
+        dir,
+      ];
+  const r = spawnSync(cmd, args, {
+    cwd: root,
+    env: { ...env, DATABASE_URL: env["LOGIN_DATABASE_URL"] },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const out = redact(`${r.stdout ?? ""}${r.stderr ?? ""}`, env).trim();
+  if (out) process.stderr.write(`${out}\n`);
+  if (r.status !== 0) {
+    const last = out.split("\n").filter(Boolean).pop()?.trim() || `mã ${r.status ?? "?"}`;
+    throw new Red(`nạp danh mục đỏ: ${last}`);
   }
 }
 
@@ -685,6 +726,7 @@ export async function lenBan(
       if (h.error || h.body?.commit !== head) throw new Red(`bản thử chưa chạy ${short(head)}`);
     },
     migration: async () => stepMigration(root, env),
+    "danh-muc": async () => stepDanhMuc(root, env),
     "vai-dang-nhap": async () => {
       // Which way the step went is printed on stderr (the step lines on stdout stay one per step), so a deploy log
       // shows whether the password was kept — the proof the fix of 28/11 works on the real pooler.

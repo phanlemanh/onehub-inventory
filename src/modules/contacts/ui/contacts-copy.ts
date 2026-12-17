@@ -56,38 +56,23 @@ export const CONTACTS_COPY = {
     /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
     thisOne: `Đã xoá ${contact} này.`,
     /**
-     * What is left of the request when no dialog is open any more: contacts with the same number, which the grid draws
-     * above its list, and numbers the server could not look up, because a removed contact's numbers are never read.
-     * `again`: the screen is looking up the number the filter holds, so the line never asks to type that one.
+     * What is left of the request when no dialog is open any more (row 18e): the removed contacts with the same number the
+     * server says are still due, drawn above the grid's list, and the earliest day of the requests they carry. Said once
+     * after «Thôi», Esc, an answer that could not be read, and when the page opens with someone due.
      */
-    unfinished: ({ left, more, unchecked, owed }: Unfinished, again = false) => {
-      const filter = `ô lọc ${LABELS.ContactPhones.pref}`;
-      if (owed)
-        return `Lần xoá trước có số chưa tra được: gõ đủ các số của người ấy vào ${filter} mới chắc là hết.`;
+    unfinished: ({ left, more, since }: Unfinished) => {
+      const day = since ? ` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}` : "";
+      if (left === 0) return more ? `Vẫn còn ${contact} đã gỡ mang cùng số${day}, chưa xoá.` : "";
       return [
-        ...(left > 0
-          ? [
-              `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số, chưa xoá.`,
-              `${left > 1 ? "Các dòng ấy" : "Dòng ấy"} ở đầu danh sách; mở «…» để xoá tiếp.`,
-              ...(more ? [`Xoá xong, gõ lại số ấy vào ${filter} để tìm người còn lại.`] : []),
-            ]
-          : more
-            ? [
-                `Vẫn còn ${contact} đã gỡ mang cùng số.`,
-                ...(again ? [] : [`Gõ số ấy vào ${filter} để xoá nốt.`]),
-              ]
-            : []),
-        ...(unchecked > 0 ? [`Còn ${unchecked} số của người này chưa tra.`] : []),
-        ...(again ? [`Màn đang tra lại số ở ${filter}.`] : []),
-        ...(unchecked > 0
-          ? [
-              again
-                ? "Người này có số khác thì gõ từng số để kiểm."
-                : `Gõ từng số vào ${filter} để kiểm.`,
-            ]
-          : []),
+        `Còn ${more ? "hơn " : ""}${left} ${contact} đã gỡ mang cùng số${day}, chưa xoá.`,
+        `${left > 1 ? "Các dòng ấy" : "Dòng ấy"} ở đầu danh sách; mở «…» để xoá tiếp.`,
       ].join(" ");
     },
+    /**
+     * Row 18e: who is due could not be read again after an erase; the page, opened again, draws them, as does a whole
+     * number typed in the filter.
+     */
+    rereadFailed: `Chưa đọc lại được những ${contact} đã gỡ mang cùng số còn chưa xoá. Tải lại trang để thấy chúng ở đầu danh sách.`,
     /** S4-r8: the box now shows the record as it was saved meanwhile; what the next press erases is read first. */
     changed: (who: string) =>
       `${who} vừa sửa ${contact} này. Tên và số ở trên là bản mới; kiểm lại rồi bấm lần nữa.`,

@@ -2,7 +2,12 @@
 // company's own codes, then the catalog's original codes (of any project), then the shared reader's tower, floor and
 // stack. Runs inside the caller's company transaction (the identity module's withCompany), so the company's own codes
 // are only that company's. Reads only; the shared catalog never changes here.
-import { readUnitCode } from "./unit-code";
+// NT-G: with a known project every source is narrowed to it, so a code never reaches a unit of another project. Without
+// one a low-rise unit is never found, by any source: every low-rise project has a LK01-01, so a code `<ROW>-<NUMBER>`
+// then answers «needs project». Low-rise is read from the unit's PropertySubType, which is required; a missing floor says
+// nothing, because the catalog may hold an apartment whose floor is not known.
+import { LOW_RISE_SUB_TYPES } from "./low-rise";
+import { readLowRiseCode, readUnitCode, type LowRiseCodeReading } from "./unit-code";
 
 /** What this module needs of a database connection: the query method of node-postgres. */
 export interface Queryable {
@@ -10,27 +15,60 @@ export interface Queryable {
 }
 
 export type UnitResolution =
-  { source: "company" | "catalog" | "reader"; unitKeys: string[] } | { source: null; unitKeys: [] };
+  | { source: "company" | "catalog" | "reader"; unitKeys: string[] }
+  | { source: null; unitKeys: [] }
+  | { source: null; unitKeys: []; reason: "needs project" };
+
+export interface ResolveOptions {
+  /** The project (subdivision slug) the code belongs to: only its units are found, and low-rise units only so. */
+  project?: string;
+}
 
 const fold = (s: string) => s.trim().toUpperCase();
 
 /** The catalog units a typed code points to, by the first of the three sources that knows it. */
-export async function resolveUnitCode(c: Queryable, code: string): Promise<UnitResolution> {
+export async function resolveUnitCode(
+  c: Queryable,
+  code: string,
+  opts: ResolveOptions = {},
+): Promise<UnitResolution> {
+  const lowRise = readLowRiseCode(code);
+  const project = opts.project?.trim();
+  if (lowRise && project) return resolveInProject(c, project, lowRise);
+  const found = await resolveInOrder(c, code, project);
+  if (lowRise && !found.source) return { source: null, unitKeys: [], reason: "needs project" };
+  return found;
+}
+
+/** The three sources in order, for a code of any form: inside `project`, or without one among units not low-rise. */
+async function resolveInOrder(
+  c: Queryable,
+  code: string,
+  project: string | undefined,
+): Promise<UnitResolution> {
+  // One read of the unit by its key for each code that fits, never a join: an import asks this once for every code.
+  const within = (key: string) =>
+    project
+      ? `(select f.subdivision_key from catalog_units f where f.unit_key = ${key}) = $2`
+      : `(select f.property_sub_type <> all($2::text[]) from catalog_units f where f.unit_key = ${key})`;
   const want = fold(code);
   if (want) {
+    const args = [want, project ?? LOW_RISE_SUB_TYPES];
     const own = await c.query(
       `select distinct unit_key from company_catalog_aliases
         where kind = 'ma' and retired_at is null and unit_key is not null and upper(btrim(value)) = $1
+          and ${within("company_catalog_aliases.unit_key")}
         order by unit_key`,
-      [want],
+      args,
     );
     if (own.rows.length) return { source: "company", unitKeys: keys(own.rows) };
     const original = await c.query(
       `select distinct object_key as unit_key from catalog_aliases
         where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%'
           and (upper(value) = $1 or upper(split_part(value, '/', 2)) = $1)
+          and ${within("catalog_aliases.object_key")}
         order by 1`,
-      [want],
+      args,
     );
     if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
   }
@@ -39,11 +77,45 @@ export async function resolveUnitCode(c: Queryable, code: string): Promise<UnitR
     const read = await c.query(
       `select unit_key from catalog_units
         where upper(building_name) = upper($1) and floor = $2 and upper(coalesce(stack, '')) = upper($3)
+          ${project ? "and subdivision_key = $4" : ""}
         order by unit_key`,
-      [reading.building, reading.floor, reading.stack],
+      [reading.building, reading.floor, reading.stack, ...(project ? [project] : [])],
     );
     if (read.rows.length) return { source: "reader", unitKeys: keys(read.rows) };
   }
+  return { source: null, unitKeys: [] };
+}
+
+/** A low-rise code inside one project: the company's own codes there, the project's original code, then row and number. */
+async function resolveInProject(
+  c: Queryable,
+  project: string,
+  { row, number }: LowRiseCodeReading,
+): Promise<UnitResolution> {
+  const code = `${row}-${number}`;
+  const own = await c.query(
+    `select distinct a.unit_key from company_catalog_aliases a
+       join catalog_units u on u.unit_key = a.unit_key
+      where a.kind = 'ma' and a.retired_at is null and upper(btrim(a.value)) = $1 and u.subdivision_key = $2
+      order by 1`,
+    [code, project],
+  );
+  if (own.rows.length) return { source: "company", unitKeys: keys(own.rows) };
+  const original = await c.query(
+    `select distinct object_key as unit_key from catalog_aliases
+      where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%' and upper(value) = $1
+      order by 1`,
+    [`${project}/${code}`.toUpperCase()],
+  );
+  if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
+  const read = await c.query(
+    `select unit_key from catalog_units
+      where subdivision_key = $1 and upper(building_name) = $2 and upper(unit_number) = $3
+        and property_sub_type = any($4::text[])
+      order by unit_key`,
+    [project, row, number, LOW_RISE_SUB_TYPES],
+  );
+  if (read.rows.length) return { source: "reader", unitKeys: keys(read.rows) };
   return { source: null, unitKeys: [] };
 }
 

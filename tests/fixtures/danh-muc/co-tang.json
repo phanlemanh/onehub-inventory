@@ -1,0 +1,12 @@
+{
+  "project": { "slug": "mau-e1-co-tang", "name": "[MAU] Khu thấp tầng có tầng" },
+  "rows": [
+    {
+      "code": "LK01",
+      "units": [
+        { "number": "01", "type": "Attached", "stories": 3 },
+        { "number": "02", "type": "Attached", "stories": 3, "floor": "3" }
+      ]
+    }
+  ]
+}
