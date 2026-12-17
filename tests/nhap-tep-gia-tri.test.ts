@@ -133,7 +133,7 @@ const UNIT_OF_PRICE: Case[] = [
       "Giá (trVNĐ)",
       "Giá trđ/m²",
     ],
-    ...["Giá 1m2", "Giá mét vuông", "Giá (đô)", "Giá (đôla)"],
+    ...["Giá 1m2", "Giá mét vuông", "Giá (đô)", "Giá (đôla)", "Giá (million)", "Giá (dollars)"],
   ].map((header) => ({
     name: `header ${header}`,
     header,
@@ -311,9 +311,9 @@ describe("one cell at a time", () => {
 
   it("the matrix holds every case written before the code", () => {
     expect([UNIT_OF_PRICE, FAR, EXCEL, DAYS, NUMBERS].map((g) => g.length)).toEqual([
-      28, 10, 20, 14, 27,
+      30, 10, 20, 14, 27,
     ]);
-    expect(all).toHaveLength(99);
+    expect(all).toHaveLength(101);
   });
 
   it.each(all)("$header · $name", ({ red, header, cells, want, o }) => {

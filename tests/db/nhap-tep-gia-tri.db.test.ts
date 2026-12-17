@@ -225,7 +225,7 @@ async function placesHolding(e: Env, needles: readonly string[]): Promise<string
     const { rows } = await o.query<{ needle: string }>(
       `select distinct n as needle from "${s}"."${t}" x, unnest($1::text[]) n
         where position(lower(n) in lower(x."${c}"::text)) > 0
-           or (n ~ '^[0-9]+$' and position(n in regexp_replace(x."${c}"::text, '[^0-9a-zA-Z,;:/"]', '', 'g')) > 0)`,
+           or (n ~ '^[0-9]+$' and position(n in regexp_replace(x."${c}"::text, '[^0-9a-zA-Z;:"]', '', 'g')) > 0)`,
       [needles],
     );
     found.push(...rows.map((r) => `${t}.${c} «${r.needle}»`));
@@ -247,6 +247,8 @@ describe("personal data stays out", () => {
     ["84 900 000 008", "900000008"],
     ["Zalo 84900000009", "900000009"],
     ["liên hệ 900000011", "900000011"],
+    ["0900,000,012", "900000012"],
+    ["Zalo 84/900/000/013", "900000013"],
   ] as const;
   const ADDRESSES = [
     ["Số 12 ngõ 34 phố [Tên]", "ngõ 34 phố"],
@@ -269,7 +271,7 @@ describe("personal data stays out", () => {
     5: N("Kiểu căn", "single_select", ["Căn góc", "Căn giữa", TEXTS[5]!]),
   } as unknown as Choices["columns"];
   // The note also holds digits with signs between them, no phone: the search must find them with the signs taken out.
-  const PLAIN = ["", "[MAU] Toà", "4,65 tỷ", "75,2", "DAUVET 12–34.56 78 căn góc", "Căn góc"];
+  const PLAIN = ["", "[MAU] Toà", "4,65 tỷ", "75,2", "DAUVET 12–34.56 78,90/12 căn góc", "Căn góc"];
   const why = (text: string) =>
     PHONES.some(([t]) => t === text) ? "phone-in-cell" : "address-in-cell";
 
@@ -318,9 +320,10 @@ describe("personal data stays out", () => {
     // The search finds what is there: a mark in an ordinary cell, and the words around a masked phone.
     expect(await placesHolding(e, ["DAUVET"])).toContain("listings.custom_fields «DAUVET»");
     expect(await placesHolding(e, ["Nhà đẹp"])).toContain("import_runs.kept «Nhà đẹp»");
-    expect(await placesHolding(e, ["12345678"]), "the search misses digits with signs").toContain(
-      "listings.custom_fields «12345678»",
-    );
+    expect(
+      await placesHolding(e, ["123456789012"]),
+      "the search misses digits with signs",
+    ).toContain("listings.custom_fields «123456789012»");
 
     // Each of those cells is on the record: its row, its column and its reason.
     const kept = await keptOf(e, first.id);

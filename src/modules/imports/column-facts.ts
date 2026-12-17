@@ -31,9 +31,9 @@ const ENOUGH_PRICES = 5;
  * shortened or run together with đồng («trđ»), a square metre, a rent, a dollar.
  */
 const OTHER_UNIT =
-  / (?:(?:trieu|tr)(?:d|dong|vnd|m2)?|\d*m2|sqm|met vuong|thue|rent|thang|th|month|monthly|usd|do ?la|dollar) /;
+  / (?:(?:trieu|tr)(?:d|dong|vnd|m2)?|\d*m2|sqm|met vuong|thue|rent|thang|th|month|monthly|usd|do ?la|dollars?|million|mil) /;
 /** «Giá (đô)»: only with its marks, for «do» without them is another word. */
-const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])/iu;
+const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])(?!\s+thị)/iu;
 
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;

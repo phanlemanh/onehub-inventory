@@ -275,3 +275,12 @@ AssertionError: phone became a value: expected [ 'keep', 84.900000001, 'custom' 
 AssertionError: phone became a value: expected [ 'keep', 84.900000001, 'number-read' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
 AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
 AssertionError: phone became a value: expected [ Array(3) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+
+# Bài E2 sau lượt đọc độc lập, chạy với luật dò của vòng 1 (f3a9ba148)
+      Tests  367 failed | 330 passed (697)
+     × +84900000001 is found however it is grouped, and none of it stays in the kept text 172ms
+     × 0084900000001 is found however it is grouped, and none of it stays in the kept text 571ms
+     × 02400000001 is found however it is grouped, and none of it stays in the kept text 145ms
+     × 0900000001 is found however it is grouped, and none of it stays in the kept text 80ms
+     × 84900000001 is found however it is grouped, and none of it stays in the kept text 128ms
+     × without its first zero a phone is found in up to three groups, the declared limit 4ms

@@ -91,6 +91,14 @@ const PHONES = [
   "+82 10 0000 0001",
   "0900/000/001",
   "0900,000,001",
+  "+84/900/000/001",
+  "84,900,000,001",
+  "Zalo 84/900/000/001",
+  "0084/900/000/001",
+  "+86 100 0000 0000",
+  "001 415 000 0001",
+  "00 1 415 000 0001",
+  "Căn 12 900 000 001",
   "Căn 12 tầng 5: 0900 000 001, 0900 000 002",
   "Ngày 03.05.2026 gọi 0 900 000 001",
   "03.05.2026 0900 000 001",
@@ -122,7 +130,7 @@ describe("personal data in a cell of another column", () => {
   ]);
 
   it("the matrix holds every column and every way of writing", () => {
-    expect(cases).toHaveLength(9 * 44);
+    expect(cases).toHaveLength(9 * 52);
   });
 
   it.each(cases)("$header · $text asks and holds no value", ({ header, target, text, why }) => {
@@ -131,27 +139,95 @@ describe("personal data in a cell of another column", () => {
     expect(keptCellsOf(t, rows).find((k) => k.col === 1)).toEqual({ row: 0, col: 1, why });
   });
 
-  // Not a list of ways to write it: every way to cut the digits into groups, with any one sign between them.
-  it("a phone is found however its digits are grouped, and none of them stays in the kept text", () => {
-    const numbers = ["0900000001", "02400000001", "84900000001", "0084900000001"];
-    const passed: string[] = [];
-    let tried = 0;
-    for (const digits of numbers)
-      for (let cut = 0; cut < 2 ** (digits.length - 1); cut += 1)
-        for (const sign of [" ", ".", "-", "–", " - ", "_"])
-          for (const around of ["", "Zalo "]) {
-            const written = [...digits].map((d, i) =>
-              i > 0 && (cut >> (i - 1)) & 1 ? sign + d : d,
-            );
-            const text = around + written.join("");
-            tried += 1;
-            const found = personalIn(text, { header: "Ghi chú", amounts: false });
-            const kept = keptText(text, ["phone-in-cell"]).replace(/\D/g, "");
-            if (!found.includes("phone-in-cell") || kept.includes(digits.slice(-6)))
-              passed.push(text);
-          }
-    expect(tried).toBe(12 * (2 ** 9 + 2 ** 10 + 2 ** 10 + 2 ** 12));
-    expect(passed.slice(0, 20), "phone became a value").toEqual([]);
+  // Not a list of ways to write it: how the number starts × the sign between its groups × every way to cut its digits
+  // into groups × the words around it.
+  const STARTS = ["0900000001", "02400000001", "84900000001", "+84900000001", "0084900000001"];
+  const SIGNS_BETWEEN = [" ", ".", "-", "–", " - ", "_"];
+  const AROUND: ((phone: string) => string)[] = [
+    (p) => p,
+    (p) => `Zalo ${p}`,
+    (p) => `${p} gọi sau 18h`,
+    (p) => `Căn 12 LH:${p}; [Tên]`,
+  ];
+  function* writtenEveryWay(start: string, fits: (groups: string[]) => boolean = () => true) {
+    const plus = start.startsWith("+") ? "+" : "";
+    const digits = start.slice(plus.length);
+    for (let cut = 0; cut < 2 ** (digits.length - 1); cut += 1) {
+      const groups = [...digits]
+        .map((d, i) => (i > 0 && (cut >> (i - 1)) & 1 ? `|${d}` : d))
+        .join("")
+        .split("|");
+      if (fits(groups)) for (const sign of SIGNS_BETWEEN) yield plus + groups.join(sign);
+    }
+  }
+  const slipsThrough = (text: string, lastSix: string) =>
+    !personalIn(text, { header: "Ghi chú", amounts: false }).includes("phone-in-cell") ||
+    keptText(text, ["phone-in-cell"]).replace(/\D/g, "").includes(lastSix);
+
+  it.each(STARTS)(
+    "%s is found however it is grouped, and none of it stays in the kept text",
+    (n) => {
+      const written = [...writtenEveryWay(n)];
+      expect(written).toHaveLength(SIGNS_BETWEEN.length * 2 ** (n.replace("+", "").length - 1));
+      const slipped = AROUND.flatMap((around) =>
+        written.map(around).filter((text) => slipsThrough(text, n.slice(-6))),
+      );
+      expect(slipped.slice(0, 20), "phone became a value").toEqual([]);
+    },
+  );
+
+  it("without its first zero a phone is found in up to three groups, the declared limit", () => {
+    const fits = (g: string[]) => g.length <= 3 && g[0]!.length > 1;
+    const written = [...writtenEveryWay("900000001", fits)];
+    expect(written).toHaveLength(SIGNS_BETWEEN.length * (1 + 7 + 21));
+    const slipped = AROUND.slice(0, 3).flatMap((around) =>
+      written.map(around).filter((text) => slipsThrough(text, "000001")),
+    );
+    expect(slipped.slice(0, 20), "phone became a value").toEqual([]);
+  });
+
+  it("prices, areas, dates and unit codes are not taken for a phone", () => {
+    const two = (n: number) => String(n).padStart(2, "0");
+    const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    const prices = upTo(999).flatMap((n) => [
+      `${n}.000.000`,
+      `${n}.500.000.000`,
+      `${n} 500 000 000`,
+      `${n},5 tỷ`,
+    ]);
+    const areas = upTo(300).flatMap((n) => [`${n},5 m2`, `${n}.5`, `${n} - ${n + 10} m2`]);
+    const dates = upTo(12).flatMap((m) =>
+      upTo(28).flatMap((d) =>
+        ["/", ".", "-", "–"].flatMap((s) => [
+          [two(d), two(m), "2026"].join(s),
+          `${[two(d), two(m), "2026"].join(s)} ${two(8)}:30`,
+          `${[two(d), two(m), "2026"].join(s)} 10h`,
+        ]),
+      ),
+    );
+    const codes = upTo(30).flatMap((floor) =>
+      upTo(20).flatMap((room) => [
+        `S1.0${(floor % 9) + 1}-${two(floor)}${two(room)}`,
+        `A-${two(floor)}-${two(room)}`,
+        `${two(floor)}.${two(room)}`,
+        `Căn ${two(floor)}${two(room)}, tầng ${floor}`,
+      ]),
+    );
+    const takenWhen = (texts: string[], amounts: boolean) =>
+      texts.filter((text) => personalIn(text, { header: "Ghi chú", amounts }).length > 0);
+    const others = [...areas, ...dates, ...codes];
+    // Alone in a column of words, nine digits that end in zeros may be a phone without its first zero: that cell asks.
+    const inWords = prices
+      .filter((p) => p.includes("."))
+      .map((p) => `Cọc ${p}, còn lại khi bàn giao`);
+    const taken = [
+      ...takenWhen([...prices, ...others], true),
+      ...takenWhen([...inWords, ...others], false),
+    ];
+    expect(prices.length + areas.length + dates.length + codes.length).toBe(
+      3996 + 900 + 4032 + 2400,
+    );
+    expect(taken.slice(0, 20), "a value taken for a phone").toEqual([]);
   });
 
   it.each([...PHONES, ...ADDRESSES])("an answer never brings «%s» back", (text) => {
@@ -243,6 +319,19 @@ describe("personal data in a cell of another column", () => {
     ["Riêng chữ", { custom: "chu" }, "Bàn giao 03.2027 – 2028"],
     ["Riêng chữ", { custom: "chu" }, "Thuê 03.05.26 – 04.05.26"],
     ["Riêng chữ", { custom: "chu" }, "Tăng +15% 2025–2026"],
+    ["Riêng chữ", { custom: "chu" }, "DAUVET 12–34.56 78,90/12 căn góc"],
+    // Sums and lists in a note, found by the independent reading after round 1.
+    ["Riêng chữ", { custom: "chu" }, "5 350 500 500"],
+    ["Riêng chữ", { custom: "chu" }, "Giá 4 350 500 500 đ"],
+    ["Riêng chữ", { custom: "chu" }, "17.12.2026 5 350 500 500"],
+    ["Riêng chữ", { custom: "chu" }, "Giá 999 999 999 đồng"],
+    ["Riêng chữ", { custom: "chu" }, "Cọc 350.500.500 VNĐ"],
+    ["Riêng chữ", { custom: "chu" }, "Tăng +1.500.000.000"],
+    ["Riêng chữ", { custom: "chu" }, "350,500,500 đ"],
+    ["Riêng chữ", { custom: "chu" }, "75 85 95 105 m2"],
+    ["Riêng chữ", { custom: "chu" }, "75-85-95-105 m²"],
+    ["Riêng chữ", { custom: "chu" }, "Thuê 03.05.26 - 3.5.2026"],
+    ["Riêng chữ", { custom: "chu" }, "03.05.26 → 1.1.2027"],
     ["Riêng chữ", { custom: "chu" }, "Căn 0812, 305, 306"],
     ["Riêng chữ", { custom: "chu" }, "Tầng 05, 07, 08, 09, 10"],
     ["Riêng chữ", { custom: "chu" }, "Gần 2 đường ô tô, phố đi bộ"],

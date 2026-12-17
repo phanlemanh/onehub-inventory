@@ -79,7 +79,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chia nhóm kiểu nào, có hay không có mã nước: luật không liệt kê cách chia nhóm, mà loại ra ngày tháng và số tiền tròn
   (liệt kê cách viết đã để lọt ba lần). Chưa nhận ra: số viết bằng chữ, số tách ra nhiều ô, số ngắt bằng dấu nối danh sách,
   ngày, giờ (`, / ; : |`) có dấu cách bên cạnh hay thành nhóm một, hai chữ số; chín chữ số thiếu số 0 đầu nằm trong câu mà
-  chia từ năm nhóm hay tách riêng một chữ số đầu; địa chỉ không có chữ chỉ loại đường hay gõ không hoa không dấu.
+  chia từ năm nhóm, tách riêng một chữ số đầu, đứng trước đơn vị tiền hay diện tích, hoặc tận cùng 00 ngay sau một số
+  khác; địa chỉ không có chữ chỉ loại đường hay gõ không hoa không dấu.
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
 - Không AI.
