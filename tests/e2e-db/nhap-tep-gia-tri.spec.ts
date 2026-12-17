@@ -26,7 +26,6 @@ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const ownerUrl = () =>
   `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
 const FILE = join(process.cwd(), "tests/fixtures/nhap-excel/gia-tri/nhieu-lo.xlsx");
-const EVIDENCE = join(process.cwd(), "_acceptance/nap-tep-doc-dung-gia-tri/evidence");
 const SCHEMES = ["light", "dark"] as const;
 
 /** A company of this width's own with one list agent, and the shared catalog. */
@@ -84,6 +83,16 @@ const overflowing = (page: Page, selector: string) =>
       .map((el) => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").slice(0, 60)}»`),
   );
 
+/** One picture into the record, only when the run asks for pictures. */
+async function takePicture(page: Page, name: string) {
+  if (process.env["GIA_TRI_ANH"] !== "1") return;
+  const evidence = join(process.cwd(), "_acceptance/nap-tep-doc-dung-gia-tri/evidence");
+  mkdirSync(evidence, { recursive: true });
+  // From the top: the bar of the shell sticks to wherever the page was scrolled, over the words E8 reads.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await chupAnh(page, { path: join(evidence, name), fullPage: true });
+}
+
 /** Light and dark: nothing serious for axe, no words past their box, and a picture when one is asked for. */
 async function settledInBothSchemes(page: Page, step: string, blocks: string, width: string) {
   for (const scheme of SCHEMES) {
@@ -91,13 +100,8 @@ async function settledInBothSchemes(page: Page, step: string, blocks: string, wi
     expect(await seriousAxe(page), `axe ${step} ${scheme}`).toEqual([]);
     expect(await overflowing(page, blocks), `words past their box, ${step} ${scheme}`).toEqual([]);
     // E8 reads light at 1440 and dark at 1024.
-    if (process.env["GIA_TRI_ANH"] === "1" && (scheme === "light") === (width === "1440")) {
-      mkdirSync(EVIDENCE, { recursive: true });
-      const name = `${step}-${width}-${scheme === "light" ? "sang" : "toi"}.png`;
-      // From the top: the bar of the shell sticks to wherever the page was scrolled, over the words E8 reads.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await chupAnh(page, { path: join(EVIDENCE, name), fullPage: true });
-    }
+    if ((scheme === "light") === (width === "1440"))
+      await takePicture(page, `${step}-${width}-${scheme === "light" ? "sang" : "toi"}.png`);
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
