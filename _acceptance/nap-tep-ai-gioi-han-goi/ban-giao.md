@@ -4,7 +4,8 @@ Dành cho phiên mở lại worktree này trên tài khoản khác.
 
 ## Đang ở đâu
 
-- S0 và S1 xong. Hồ sơ ở `status: draft`, dừng ở Cổng Phạm vi, chờ chủ kho trả lời thẻ `card.html`. Chưa có mã sản phẩm.
+- Chủ kho gõ «Duyệt» ở Cổng Phạm vi ngày 17/12 (Hỏi-1 không đo lại, Hỏi-2 50 lần và 40 cột). Việc kế: kế hoạch và Gate 1.5.
+  Chưa có mã sản phẩm.
 - Chữ Cổng Đáng đã ghi: `decision: build` trong `opportunity.md`, kèm nguyên văn lời chủ kho «Build cả sáu» ở dòng đầu
   `decisions.jsonl`.
 - PR nháp 334, nhánh `claude/nt-k-gioi-han-goi-ai-ee2229`.
