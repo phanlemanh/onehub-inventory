@@ -28,7 +28,7 @@ nguon: wiki/dot/bo-cuc-bang-hang.md#405b9a2bff57c286d6f7402459af98e054d1e72c
 - `CC3` — đường kẻ trên đầu bảng như cạnh dưới
 - `KG1` — kéo giãn được cột của bảng
 - `KG2` — trả cột về bề rộng mặc định, kéo được bằng bàn phím, và chỗ nhớ bề rộng đã kéo (chỗ nhớ: hỏi ở Cổng 1)
-- `TD1` — nguồn dữ liệu tên đường của từng căn (khái niệm tên đường: mã KN3 của đợt dung-thu-1512)
+- `TD1` — nguồn dữ liệu tên đường của từng căn (khái niệm tên đường: mã MH3 của đợt dung-thu-1512)
 - `TD2` — Đường là cột riêng trên Bảng hàng
 - `LH1` — thẻ loại hình trên bảng: Tất cả, Căn hộ, Nhà phố, Biệt thự
 - `LH2` — mỗi thẻ loại hình có bộ cột riêng

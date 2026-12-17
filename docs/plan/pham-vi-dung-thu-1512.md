@@ -4,7 +4,7 @@ Lấy từ ba issue #325, #326 và #327 của kho, ghi từ buổi chủ kho dù
 `docs/tri-thuc/raw/2026-12-17-dung-thu-15-12/`, tóm ở trang đợt `wiki/dot/dung-thu-1512.md` của gốc tri thức. Chủ kho gõ sáng
 17/12: «Kiểm tra và gom issue có báo từ macbook pro để cắt hàng».
 
-Chỉ gồm việc phát triển. Mã theo nhóm: `GN` nút ghi cuộc gọi, `VG` vòng gọi chủ nhà, `KN` khái niệm, `DA` dự án chờ khớp, `TC`
+Chỉ gồm việc phát triển. Mã theo nhóm: `GN` nút ghi cuộc gọi, `VG` vòng gọi chủ nhà, `MH` khái niệm của mô hình, `DA` dự án chờ khớp, `TC`
 thêm căn, `LO` bộ trường theo loại hình, `DD` đất và đường, `DC` địa chỉ, `NN` ngoài phạm vi hiện nay. Cách làm trong issue là
 đề xuất của máy, chưa phải lời chốt; mã ghi «hỏi ở Cổng 1» là điều issue để chờ chủ kho.
 
@@ -13,7 +13,7 @@ thêm căn, `LO` bộ trường theo loại hình, `DD` đất và đường, `D
 ```
 dot: dung-thu-1512
 dang: chuoi
-nguon: wiki/dot/dung-thu-1512.md#3516bf824cbcad809549ea3e7ad71ad0a2ed23f8
+nguon: wiki/dot/dung-thu-1512.md#859d506e254f439774a61676481ba9d6ca1fbf88
 
 - `GN1` — (#325) đưa căn lên «Đang bán» thì nút «Ghi cuộc gọi» hiện ngay, không phải tải lại trang
 - `GN2` — (#325) căn vừa tạo bằng «Thêm căn» cũng vậy: nhãn trạng thái và nút đổi ngay
@@ -24,11 +24,11 @@ nguon: wiki/dot/dung-thu-1512.md#3516bf824cbcad809549ea3e7ad71ad0a2ed23f8
 - `VG5` — (#326) chủ muốn bán lại ở căn Đã bán hay Ngừng hẳn (tự mở lần chào mới hay chỉ ghi lại: hỏi ở Cổng 1)
 - `VG6` — (#326) Hôm nay nhắc căn Đã cọc quá N ngày (N: hỏi ở Cổng 1)
 - `VG7` — (#326) Hôm nay nhắc căn Tạm ngừng quá N ngày (N: hỏi ở Cổng 1)
-- `KN1` — (#327 mục 2) khái niệm dự án chờ khớp của sàn
-- `KN2` — (#327 mục 4) khái niệm đất của căn: diện tích đất, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô
-- `KN3` — (#327 mục 4 và 5) khái niệm đường của dãy và căn: tên đường, loại đường, độ rộng, số mặt thoáng
-- `KN4` — (#327 mục 5) khái niệm địa chỉ là một tên gọi của căn, không phải khoá
-- `KN5` — (#327 mục 3) bộ trường theo loại hình khai một lần trong mô hình (bộ trường của từng loại: hỏi ở Cổng 1)
+- `MH1` — (#327 mục 2) khái niệm dự án chờ khớp của sàn
+- `MH2` — (#327 mục 4) khái niệm đất của căn: diện tích đất, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô
+- `MH3` — (#327 mục 4 và 5) khái niệm đường của dãy và căn: tên đường, loại đường, độ rộng, số mặt thoáng
+- `MH4` — (#327 mục 5) khái niệm địa chỉ là một tên gọi của căn, không phải khoá
+- `MH5` — (#327 mục 3) bộ trường theo loại hình khai một lần trong mô hình (bộ trường của từng loại: hỏi ở Cổng 1)
 - `DA1` — (#327 mục 2) chọn dự án trong danh mục, chưa có thì dùng chữ vừa gõ thành dự án chờ khớp của sàn
 - `DA2` — (#327 mục 2) hỏi «Có phải dự án này?» với dự án gần giống; một dự án chỉ có một cách viết trong sàn
 - `DA3` — (#327 mục 2) khớp dự án một lần thì mọi căn gắn với nó chuyển theo
