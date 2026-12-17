@@ -3,6 +3,7 @@ schema_version: 1
 enforcement: strict     # suy từ: _acceptance/config.yaml của Quỹ hàng
 gap_probe: required     # suy từ: Quỹ hàng (mặc định của kit là advisory)
 recheck: strict         # suy từ: kho mới, chưa có báo cáo cũ
+tep_chu_ho_so: [so-do-vong.json]   # the round-measure file written into signed records; a PR that only changes it no longer drags the record into a stale-evidence check (kit 3.9.0 names this repo's row 1h, 14/12)
 executors:
   test:
     unit: "make test"                # suy từ: Makefile
@@ -318,6 +319,8 @@ feature_loop:
   model_evals: ["upgrade-design-assembly-0-7-1/E14", "cot-thu-hai-chi-noi-chon/E5"]   # E5 of IA-3 runs after every other command, so the E11 capture never writes into _acceptance/ while its guard watches (owner, 2026-12-09: «lối E5: A»)
   repin_budget_min: 140     # a re-pin lane that runs past 140 minutes stops and says «vượt trần»; the longest good lane measured 120 (owner, 2026-11-30: «Mở và dọn»)
   repin_ci_blank_env: [ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL]   # suites run with the variables this machine has and CI does not set empty, as on CI; no test reads them today (owner, 2026-11-30: «Mở và dọn»)
+  suite_long_running:
+    - "executors.script.e2e 60"   # the shared browser suite runs as a long command for up to 60 minutes instead of being cut at the 30-minute wait; 17 of 79 runs gave no verdict 09–15/12 (owner, 2026-12-16: «Có, khai ngay»)
 dev_server:
   start: "npm run dev"
   url: "http://127.0.0.1:3470"
