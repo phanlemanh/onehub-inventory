@@ -26,11 +26,14 @@ export interface ColumnFacts {
 const FAR = 5;
 /** A column with fewer prices than this has no middle price to speak of. */
 const ENOUGH_PRICES = 5;
-/** Words of a price header that say the numbers are not in billions, or not the price of the unit. */
-const OTHER_UNIT_WORDS = [
-  ...["trieu", "tr", "m2", "sqm", "thue", "rent", "thang", "th", "month", "monthly"],
-  ...["usd", "do la", "dollar"],
-];
+/**
+ * Words of a price header that say the numbers are not in billions, or not the price of the unit: millions in full,
+ * shortened or run together with đồng («trđ»), a square metre, a rent, a dollar.
+ */
+const OTHER_UNIT =
+  / (?:(?:trieu|tr)(?:d|dong|vnd|m2)?|\d*m2|sqm|met vuong|thue|rent|thang|th|month|monthly|usd|do ?la|dollar) /;
+/** «Giá (đô)»: only with its marks, for «do» without them is another word. */
+const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])/iu;
 
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
@@ -43,8 +46,7 @@ function medianOf(values: readonly number[]): number {
 }
 
 function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
-  const words = wordsIn(header);
-  const otherUnit = header.includes("$") || OTHER_UNIT_WORDS.some((w) => words.includes(` ${w} `));
+  const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
   const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
   const prices = cells
     .filter((c) => personalIn(c, { header, amounts: true }).length === 0)

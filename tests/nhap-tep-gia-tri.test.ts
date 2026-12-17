@@ -122,7 +122,19 @@ const UNIT_OF_PRICE: Case[] = [
     want: ["fixed", 4.65 * B, "price-billion"],
   },
   { name: "4.650 elsewhere", cells: [...half, "4.650"], want: unread("price-unread") },
-  ...["Giá (triệu)", "Giá/m²", "Giá thuê", "Giá USD"].map((header) => ({
+  ...[
+    ...["Giá (triệu)", "Giá/m²", "Giá thuê", "Giá USD"],
+    // The same units shortened or run together (S4 round 1, t2).
+    ...[
+      "Giá (trđ)",
+      "Giá bán (TRĐ)",
+      "Giá chào (tr.đ)",
+      "Giá (tr đồng)",
+      "Giá (trVNĐ)",
+      "Giá trđ/m²",
+    ],
+    ...["Giá 1m2", "Giá mét vuông", "Giá (đô)", "Giá (đôla)"],
+  ].map((header) => ({
     name: `header ${header}`,
     header,
     cells: bareThen("12"),
@@ -270,7 +282,7 @@ const NUMBERS: Case[] = [
     number(header, "0.125", 0.125),
     number(header, "1250.500", 1250.5),
     number(header, "1,250", 1.25),
-    ...["1.250", "9.500", "10.500", "75.125"].map((cell) => ({
+    ...["1.250", "9.500", "10.500", "75.125", "-1.250", "-75.125"].map((cell) => ({
       name: `${header} ${cell}`,
       header,
       cells: [cell],
@@ -299,9 +311,9 @@ describe("one cell at a time", () => {
 
   it("the matrix holds every case written before the code", () => {
     expect([UNIT_OF_PRICE, FAR, EXCEL, DAYS, NUMBERS].map((g) => g.length)).toEqual([
-      18, 10, 20, 14, 23,
+      28, 10, 20, 14, 27,
     ]);
-    expect(all).toHaveLength(85);
+    expect(all).toHaveLength(99);
   });
 
   it.each(all)("$header · $name", ({ red, header, cells, want, o }) => {

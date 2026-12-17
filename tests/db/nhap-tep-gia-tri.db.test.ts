@@ -12,7 +12,14 @@ import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { fold } from "@/modules/company-config";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
-import { NO_CHOICES, readTable, valueKey, type Choices, type MarkedTable } from "@/modules/imports";
+import {
+  ASKED_REASONS,
+  NO_CHOICES,
+  readTable,
+  valueKey,
+  type Choices,
+  type MarkedTable,
+} from "@/modules/imports";
 import { BATCH_ROWS, listingIdOf } from "@/modules/imports/server";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
@@ -27,7 +34,17 @@ const DIR = join(process.cwd(), "tests/fixtures/nhap-excel/gia-tri");
 type Read = [mark: string, value: unknown, why: string];
 const KEY = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
   readOn: string;
-  files: Record<string, { rows: number; columns: Record<string, Record<string, Read>> }>;
+  files: Record<
+    string,
+    {
+      rows: number;
+      columns: Record<string, Record<string, Read>>;
+      /** The rows (1-based) that stand for one unit, the rows left out of them, and the cells asked for a reason. */
+      repeated: { rows: number[] }[];
+      left: number[];
+      reasons: { why: string; cells: number; rows: number[] }[];
+    }
+  >;
 };
 
 const worlds: World[] = [];
@@ -224,6 +241,12 @@ describe("personal data stays out", () => {
     ["900000004", "900000004"],
     ["024 0000 0000", "40000000"],
     ["Nhà đẹp, gọi 0900.000.005", "900000005"],
+    // Grouped another way, or with the country code alone (S4 round 1, t1 and t5).
+    ["0 900 000 006", "900000006"],
+    ["(0)900 000 007", "900000007"],
+    ["84 900 000 008", "900000008"],
+    ["Zalo 84900000009", "900000009"],
+    ["liên hệ 900000011", "900000011"],
   ] as const;
   const ADDRESSES = [
     ["Số 12 ngõ 34 phố [Tên]", "ngõ 34 phố"],
@@ -245,7 +268,8 @@ describe("personal data stays out", () => {
     4: N("Ghi chú", "text", []),
     5: N("Kiểu căn", "single_select", ["Căn góc", "Căn giữa", TEXTS[5]!]),
   } as unknown as Choices["columns"];
-  const PLAIN = ["", "[MAU] Toà", "4,65 tỷ", "75,2", "DAUVET căn góc", "Căn góc"];
+  // The note also holds digits with signs between them, no phone: the search must find them with the signs taken out.
+  const PLAIN = ["", "[MAU] Toà", "4,65 tỷ", "75,2", "DAUVET 12–34.56 78 căn góc", "Căn góc"];
   const why = (text: string) =>
     PHONES.some(([t]) => t === text) ? "phone-in-cell" : "address-in-cell";
 
@@ -294,6 +318,9 @@ describe("personal data stays out", () => {
     // The search finds what is there: a mark in an ordinary cell, and the words around a masked phone.
     expect(await placesHolding(e, ["DAUVET"])).toContain("listings.custom_fields «DAUVET»");
     expect(await placesHolding(e, ["Nhà đẹp"])).toContain("import_runs.kept «Nhà đẹp»");
+    expect(await placesHolding(e, ["12345678"]), "the search misses digits with signs").toContain(
+      "listings.custom_fields «12345678»",
+    );
 
     // Each of those cells is on the record: its row, its column and its reason.
     const kept = await keptOf(e, first.id);
@@ -315,8 +342,8 @@ describe("personal data stays out", () => {
       headers: HEADERS,
       rows: [
         PLAIN.map((c, k) => (k === 0 ? "LAI-1" : c)),
-        ["LAI-1", TEXTS[0]!, TEXTS[3]!, "75,2", TEXTS[5]!, TEXTS[6]!],
-        ["08/05/2026", "[MAU] Toà", "4,65 tỷ", TEXTS[1]!, TEXTS[7]!, "Căn giữa"],
+        ["LAI-1", TEXTS[0]!, TEXTS[3]!, "75,2", TEXTS[5]!, ADDRESSES[0][0]],
+        ["08/05/2026", "[MAU] Toà", "4,65 tỷ", TEXTS[1]!, ADDRESSES[1][0], "Căn giữa"],
       ],
     };
     const second = await applyFile(
@@ -356,11 +383,13 @@ async function listingsOf(e: Env, id: string, n: number) {
     id: string;
     price: string | null;
     day: string | null;
+    area: string | null;
+    bedrooms: string | null;
     custom: Record<string, unknown>;
     unit: string | null;
     open: boolean | null;
   }>(
-    `select l.id::text, l.list_price::text as price,
+    `select l.id::text, l.list_price::text as price, l.living_area::text as area, l.bedrooms_total::text as bedrooms,
             (l.last_confirmed_at at time zone 'Asia/Ho_Chi_Minh')::date::text as day, l.custom_fields as custom,
             coalesce(u.upi, p.pending_unit_id::text) as unit, coalesce(u.open, p.open) as open
        from listings l
@@ -448,11 +477,17 @@ describe("repeated unit code", () => {
 
 describe("answer key through the door", () => {
   /** The place on the listing each header of the fixtures is written to; a header not here is a field of the company. */
-  const ON_LISTING: Record<string, "price" | "day"> = { "Giá chào": "price", "Ngày check": "day" };
+  const ON_LISTING: Record<string, "price" | "day" | "area" | "bedrooms"> = {
+    "Giá chào": "price",
+    "Ngày check": "day",
+    "Diện tích": "area",
+    "Phòng ngủ": "bedrooms",
+  };
 
   async function writtenAsPreviewed(e: Env, t: Sheet, m: MarkedTable, id: string) {
     const listings = await listingsOf(e, id, t.rows.length);
     const kept = new Set((await keptOf(e, id)).map((k) => `${k.row} ${k.header}`));
+    const compared = new Map<string, number>();
     const fields = new Map(
       (
         await e.w.db.owner.query<{ name: string; code: string }>(
@@ -476,12 +511,20 @@ describe("answer key through the door", () => {
         const shown = l && (place || code) && cell.mark !== "ask" ? cell.value : null;
         if (String(written) !== String(shown))
           differs.push(`row ${i + 1} ${header}: ${String(written)}, shown ${String(shown)}`);
+        else if (written !== null) compared.set(header, (compared.get(header) ?? 0) + 1);
         const isValue = written !== null || (l !== undefined && header === "Mã căn");
         if (!isValue && !kept.has(`${i} ${header}`)) lost.push(`row ${i + 1} ${header}`);
       }),
     );
     expect(differs, "written value differs from preview").toEqual([]);
     expect(lost, "cells neither a value nor kept").toEqual([]);
+    // No column passes by having nothing to compare: each one that holds values was read back on some listing.
+    const silent = t.headers.filter((header, j) => {
+      const target = m.columns[j]!.target;
+      const unit = header === "Mã căn" || header === "Toà";
+      return target && !("skip" in target) && !unit && !compared.has(header);
+    });
+    expect(silent, "columns never read back").toEqual([]);
     return listings;
   }
 
@@ -504,6 +547,23 @@ describe("answer key through the door", () => {
     expect(total).toBeGreaterThan(30);
   }
 
+  /** What the key says beside the values: the cells asked for each reason, the repeated codes and the rows left out. */
+  function reasonsAgainstKey(file: string, m: MarkedTable) {
+    const key = KEY.files[file]!;
+    const rowsOf = (why: string) =>
+      m.cells.flatMap((row, i) => row.filter((c) => c.why === why).map(() => i + 1));
+    const got = ASKED_REASONS.flatMap((why) => {
+      const rows = rowsOf(why);
+      return rows.length > 0 ? [{ why, cells: rows.length, rows: [...new Set(rows)] }] : [];
+    });
+    expect(got, "answer key mismatch: reasons").toEqual(key.reasons);
+    const repeated = m.questions.flatMap((q) =>
+      q.kind === "unit-repeated" ? [{ rows: q.rows.map((r) => r + 1) }] : [],
+    );
+    expect(repeated, "answer key mismatch: repeated").toEqual(key.repeated);
+    expect(rowsOf("duplicate-unit"), "answer key mismatch: left").toEqual(key.left);
+  }
+
   it.each(Object.keys(KEY.files))(
     "%s: the key, the values written and every cell accounted for",
     async (file) => {
@@ -514,6 +574,7 @@ describe("answer key through the door", () => {
       clock(NOON);
       const r = await applyFile(e, cookie, t, NO_CHOICES);
       againstKey(file, t, r.m);
+      reasonsAgainstKey(file, r.m);
       await writtenAsPreviewed(e, t, r.m, r.id);
       if (file === "sach.csv")
         expect(JSON.stringify(r.m), "the clean file reads as before the change").toBe(

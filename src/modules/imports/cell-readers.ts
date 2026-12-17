@@ -91,7 +91,7 @@ type NumberText = { kind: "value"; value: number } | { kind: "two-ways"; decimal
 
 const DECIMAL = /^-?\d+([.,]\d+)?$/;
 /** One dot before three digits: «1.250» is 1250 to one person and 1.25 to another. */
-const ONE_GROUP = /^[1-9]\d{0,2}\.\d{3}$/;
+const ONE_GROUP = /^-?[1-9]\d{0,2}\.\d{3}$/;
 /** Dots between thousands, a comma before the decimals: «1.250.000», «1.250,5». */
 const GROUPED = /^-?[1-9]\d{0,2}(?:(?:\.\d{3}){2,}(?:,\d+)?|\.\d{3},\d+)$/;
 

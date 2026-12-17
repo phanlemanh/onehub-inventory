@@ -1,8 +1,9 @@
 // Personal data inside a cell of a column about something else (row NT-C, AC-5): a phone number or an address typed into
 // a note, a price or a unit code. Such a cell holds no value, whatever its column is, and only its masked text is kept.
 // Pure and safe in the browser: the preview, the write and the words the company learns ask this one rule. Declared
-// limits: a phone typed in letters, split across cells or cut by , / ; : or |, and an address with no kind word («34 [Tên]») or with
-// neither capitals nor marks, are not found.
+// limits, what is not found: a phone typed in letters, split across cells, or cut by , / ; : | with a space beside it or
+// into groups of one or two digits; nine digits without their first zero, inside a text, in five groups or more or with
+// one digit apart at their start; an address with no kind word («34 [Tên]») or with neither capitals nor marks.
 import { fold } from "@/modules/company-config";
 
 import { wordsIn } from "./guess";
@@ -26,13 +27,10 @@ export interface PersonalAt {
   folded?: boolean;
 }
 
-/**
- * Any sign between two groups of one number, as redact.ts reads it, but for those that join lists, dates and hours: they
- * cut a run. A sign is never listed by name: a list is what let dashes of other widths through.
- */
-const SIGN = "[^\\p{L}0-9,/;:|+]";
-const RUN = new RegExp(`\\+?[0-9](?:${SIGN}*[0-9])*`, "gu");
-const SIGNS = new RegExp(SIGN, "gu");
+/** Digits and whatever stands between them but a letter: one number, or several numbers of one sentence. */
+const RUN = /[0-9](?:[^\p{L}0-9]*[0-9])*/gu;
+/** These join a list, a date, an hour or a fraction: they stand inside one number only when nothing is around them. */
+const JOINS_LIST = /[,/;:|]/;
 /** Every numeral of one whole value in the digits 0-9, whatever its script: «٠٩», «❾». */
 const inAsciiDigits = (text: string) =>
   text.normalize("NFKC").replace(/[^\P{N}0-9]/gu, (ch) => {
@@ -45,44 +43,128 @@ const inAsciiDigits = (text: string) =>
   });
 const MOBILE = /^0[35789]\d{8}$/;
 const LANDLINE = /^02\d{8,9}$/;
-/** After a plus sign, with or without the zero people leave in: «+84 (0) 900…». */
-const WITH_COUNTRY = /^840?(?:[35789]\d{8}|2\d{8,9})$/;
-/** A whole cell of nine digits: a phone whose first zero a sheet dropped when it read it as a number. */
+/** With the country code, its plus sign kept, lost or written 00, with or without the zero people leave in after it. */
+const WITH_COUNTRY = /^0{0,2}840?(?:[35789]\d{8}|2\d{8,9})$/;
+/** A phone whose first zero a sheet dropped when it read it as a number. */
 const ZERO_LOST = /^[35789]\d{8}$/;
-/** The same loss for a number typed with its country: the plus sign went, the digits stand in one block. */
-const PLUS_LOST = /^84[35789]\d{8}$/;
+/** After a plus sign: a phone of another country. */
+const ABROAD = /^[1-9]\d{9,14}$/;
+const LONGEST = 15;
 
-/** Whether some neighbouring groups of a run are written the way people write one phone number. */
-function holdsPhone(run: string): boolean {
-  const groups = run.match(/\d+/g)!;
-  const signs = run.replace(/^\+/, "").split(/\d+/).slice(1, -1);
-  for (let from = 0; from < groups.length; from += 1) {
-    const isPhone = (digits: string) =>
-      from === 0 && run.startsWith("+")
-        ? WITH_COUNTRY.test(digits)
-        : MOBILE.test(digits) || LANDLINE.test(digits);
-    let digits = "";
-    for (let to = from; to < groups.length && digits.length < 12; to += 1) {
-      digits += groups[to]!;
-      if (!isPhone(digits)) continue;
-      const count = to - from + 1;
-      // «03.05.2026 10» has ten digits too: short first groups make a phone only in few groups, or in five equal pairs.
-      const inPairs =
-        count === 5 &&
-        groups.slice(from, to + 1).every((g) => g.length === 2) &&
-        new Set(signs.slice(from, to)).size === 1;
-      if (count <= 3 || (count === 4 && groups[from]!.length >= 3) || inPairs) return true;
-      if (from === 0 && run.startsWith("+") && count <= 5) return true;
-    }
-  }
-  return false;
+/** Some neighbouring groups of digits of a run, with the signs before and between them. */
+interface Span {
+  groups: readonly string[];
+  between: readonly string[];
+  before: string;
+  /** The first group stands in a date. */
+  inDate: boolean;
+  /** Whether another number of the run touches it with no space between: «5.350.500.500» touches «350.500.500». */
+  touched: boolean;
+  /** No other number stands in the run. */
+  alone: boolean;
 }
 
+const isMoney = ({ groups, between }: Span): boolean =>
+  groups.length > 1 &&
+  groups[0]!.length <= 3 &&
+  groups.slice(1).every((g) => g.length === 3) &&
+  between.every((s) => s === ".") &&
+  groups.at(-1) === "000";
+
+const DAY = /^(?:0?[1-9]|[12]\d|3[01])$/;
+const MONTH = /^(?:0?[1-9]|1[0-2])$/;
+const YEAR = /^(?:19|20)\d\d$/;
+const SHORT_YEAR = /^\d\d$/;
+
+/**
+ * The groups of a run that stand in a date: «03.05.2026», «03.2027», or short dates when there are two of them
+ * («03.05.26 – 04.05.26»). One sign joins a date and another one, or none, stands around it. `signs[i]` is before group i.
+ */
+function groupsInDates(groups: readonly string[], signs: readonly string[]): ReadonlySet<number> {
+  const at = (from: number, ...shape: RegExp[]): number[] => {
+    const sign = signs[from + 1]!;
+    const fits =
+      from + shape.length <= groups.length &&
+      /^\S$/.test(sign) &&
+      shape.every((s, i) => s.test(groups[from + i]!) && (i === 0 || signs[from + i] === sign)) &&
+      signs[from] !== sign &&
+      signs[from + shape.length] !== sign;
+    return fits ? shape.map((_, i) => from + i) : [];
+  };
+  const all = (...shape: RegExp[]) => groups.map((_, from) => at(from, ...shape));
+  const short = all(DAY, MONTH, SHORT_YEAR).filter((d) => d.length > 0);
+  return new Set(
+    [...all(DAY, MONTH, YEAR), ...all(MONTH, YEAR), ...(short.length > 1 ? short : [])].flat(),
+  );
+}
+
+/** Whether the list signs of a span are typed inside one number: «0900,000,001», not «0812, 305, 306». */
+const joinedTight = ({ groups, between }: Span): boolean =>
+  between.every((s) => !JOINS_LIST.test(s)) ||
+  (between.every((s) => s.length === 1) &&
+    groups.length <= 3 &&
+    groups.every((g) => g.length >= 3));
+
+/**
+ * Whether the digits of a span are one phone number. The rule never asks how they are grouped: a list of the groupings
+ * people use let a new one through three times. It names what only looks like a phone instead: a date, a sum of money.
+ */
+function isPhone(span: Span, amounts: boolean): boolean {
+  if (!joinedTight(span)) return false;
+  const digits = span.groups.join("");
+  const plus = /\+[^\p{L}0-9]*$/u.test(span.before);
+  if (plus && WITH_COUNTRY.test(digits)) return true;
+  if (plus && span.before.endsWith("+") && ABROAD.test(digits) && !digits.endsWith("000"))
+    return span.between.every((s) => /^[\s.()\p{Pd}]+$/u.test(s));
+  if (MOBILE.test(digits) || LANDLINE.test(digits)) return !span.inDate;
+  if (WITH_COUNTRY.test(digits)) return !(isMoney(span) || (amounts && digits.endsWith("000")));
+  // Nine digits are a phone inside a text when nothing touches them, they are no round sum, and they are grouped the way
+  // a number is said; in a column of amounts, only when no other number is beside them: «4 350 500 500» is one price.
+  const { groups, between, touched, alone } = span;
+  const inFew = groups.length <= 3 || (groups.length === 4 && new Set(between).size === 1);
+  return (
+    ZERO_LOST.test(digits) &&
+    !digits.endsWith("000") &&
+    !touched &&
+    (alone || !amounts) &&
+    groups[0]!.length > 1 &&
+    inFew
+  );
+}
+
+function holdsPhone(run: string, before: string, amounts: boolean): boolean {
+  const groups = run.match(/\d+/g)!;
+  const signs = [before, ...run.split(/\d+/).slice(1, -1), ""];
+  const dated = groupsInDates(groups, signs);
+  return groups.some((_, from) => {
+    let length = 0;
+    for (let to = from; to < groups.length; to += 1) {
+      length += groups[to]!.length;
+      if (length > LONGEST) return false;
+      const span = {
+        groups: groups.slice(from, to + 1),
+        between: signs.slice(from + 1, to + 1),
+        before: signs[from]!,
+        inDate: dated.has(from),
+        touched:
+          (from > 0 && !/\s/.test(signs[from]!)) ||
+          (to < groups.length - 1 && !/\s/.test(signs[to + 1]!)),
+        alone: from === 0 && to === groups.length - 1,
+      };
+      if (isPhone(span, amounts)) return true;
+    }
+    return false;
+  });
+}
+
+const SIGNS = /[^\p{L}0-9,/;:|+]/gu;
+
 function hasPhone(text: string, at: PersonalAt): boolean {
-  const whole = text.trim().replace(SIGNS, "");
-  if (ZERO_LOST.test(whole) || PLUS_LOST.test(text.trim()))
-    return !(at.amounts && whole.endsWith("000"));
-  return [...text.matchAll(RUN)].some(([run]) => holdsPhone(run));
+  const whole = text.replace(SIGNS, "");
+  if (ZERO_LOST.test(whole)) return !(at.amounts && whole.endsWith("000"));
+  return [...text.matchAll(RUN)].some((m) =>
+    holdsPhone(m[0], /[^\p{L}0-9]*$/u.exec(text.slice(0, m.index))![0], at.amounts),
+  );
 }
 
 /** The kinds of place an address names, each as people type it, with its marks, without them, and shortened. */

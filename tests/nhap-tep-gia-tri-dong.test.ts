@@ -13,6 +13,7 @@ import {
   type Target,
   type UnitFound,
 } from "@/modules/imports";
+import { keptText, personalIn } from "@/modules/imports/personal-cell";
 import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
@@ -66,6 +67,33 @@ const PHONES = [
   "0900 * 000 * 001",
   "٠٩٠٠٠٠٠٠٠١",
   "❾00–000–001",
+  // However the digits are grouped, with or without the country code, alone or among words (S4 round 1, t1 and t5).
+  "0 900 000 001",
+  "(0)900 000 001",
+  "0.900.000.001",
+  "Gọi (0) 900 000 001",
+  "0-9-0-0-0-0-0-0-0-1",
+  "09 00.00 00-01",
+  "090 00 00 00 1",
+  "84 900 000 001",
+  "84-900-000-001",
+  "(84) 900 000 001",
+  "84.900000001",
+  "Zalo 84900000001",
+  "Zalo 84 (0) 900 000 001",
+  "0084 900 000 001",
+  "+84 (0) 9 0000 0001",
+  "liên hệ 900000001",
+  "chủ nhà 900 000 001",
+  "LH:90 00 00 001;",
+  "0240 000 0001",
+  "84 24 0000 0001",
+  "+82 10 0000 0001",
+  "0900/000/001",
+  "0900,000,001",
+  "Căn 12 tầng 5: 0900 000 001, 0900 000 002",
+  "Ngày 03.05.2026 gọi 0 900 000 001",
+  "03.05.2026 0900 000 001",
 ];
 const ADDRESSES = [
   "Số 12 ngõ 34 phố [Tên]",
@@ -94,13 +122,36 @@ describe("personal data in a cell of another column", () => {
   ]);
 
   it("the matrix holds every column and every way of writing", () => {
-    expect(cases).toHaveLength(9 * 18);
+    expect(cases).toHaveLength(9 * 44);
   });
 
   it.each(cases)("$header · $text asks and holds no value", ({ header, target, text, why }) => {
     const { t, rows, cell } = cellOf(header, target, text);
     expect([cell.mark, cell.value, cell.why], "phone became a value").toEqual(["ask", null, why]);
     expect(keptCellsOf(t, rows).find((k) => k.col === 1)).toEqual({ row: 0, col: 1, why });
+  });
+
+  // Not a list of ways to write it: every way to cut the digits into groups, with any one sign between them.
+  it("a phone is found however its digits are grouped, and none of them stays in the kept text", () => {
+    const numbers = ["0900000001", "02400000001", "84900000001", "0084900000001"];
+    const passed: string[] = [];
+    let tried = 0;
+    for (const digits of numbers)
+      for (let cut = 0; cut < 2 ** (digits.length - 1); cut += 1)
+        for (const sign of [" ", ".", "-", "–", " - ", "_"])
+          for (const around of ["", "Zalo "]) {
+            const written = [...digits].map((d, i) =>
+              i > 0 && (cut >> (i - 1)) & 1 ? sign + d : d,
+            );
+            const text = around + written.join("");
+            tried += 1;
+            const found = personalIn(text, { header: "Ghi chú", amounts: false });
+            const kept = keptText(text, ["phone-in-cell"]).replace(/\D/g, "");
+            if (!found.includes("phone-in-cell") || kept.includes(digits.slice(-6)))
+              passed.push(text);
+          }
+    expect(tried).toBe(12 * (2 ** 9 + 2 ** 10 + 2 ** 10 + 2 ** 12));
+    expect(passed.slice(0, 20), "phone became a value").toEqual([]);
   });
 
   it.each([...PHONES, ...ADDRESSES])("an answer never brings «%s» back", (text) => {
@@ -183,6 +234,17 @@ describe("personal data in a cell of another column", () => {
     ["Riêng chữ", { custom: "chu" }, "Tầng 12–15, bàn giao 2025–2026"],
     ["Riêng chữ", { custom: "chu" }, "Ngày 03–05–2026 10h"],
     ["Riêng chữ", { custom: "chu" }, "Xem nhà 9:30–10:30, 14:00"],
+    // What reads like a phone once its signs are gone, and is not one.
+    ["Giá chào", S("Listing.listPrice"), "4.350.500.500"],
+    ["Giá chào", S("Listing.listPrice"), "84.900.000.000"],
+    ["Riêng chữ", { custom: "chu" }, "Cọc 500.000.000, còn lại 3.500.000.000"],
+    ["Riêng chữ", { custom: "chu" }, "Giá 84.900.000.000"],
+    ["Riêng chữ", { custom: "chu" }, "03.05.2026 14:30"],
+    ["Riêng chữ", { custom: "chu" }, "Bàn giao 03.2027 – 2028"],
+    ["Riêng chữ", { custom: "chu" }, "Thuê 03.05.26 – 04.05.26"],
+    ["Riêng chữ", { custom: "chu" }, "Tăng +15% 2025–2026"],
+    ["Riêng chữ", { custom: "chu" }, "Căn 0812, 305, 306"],
+    ["Riêng chữ", { custom: "chu" }, "Tầng 05, 07, 08, 09, 10"],
     ["Riêng chữ", { custom: "chu" }, "Gần 2 đường ô tô, phố đi bộ"],
     ["Riêng chữ", { custom: "chu" }, "Nhà ở xã hội tỉnh mới, không xa trung tâm"],
     ["Địa chỉ", { newField: { name: "Địa chỉ", kind: "text", options: [] } }, ADDRESSES[0]!],

@@ -75,9 +75,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   số có đúng một nhóm chấm ba chữ số («1.250»). Mỗi ô hỏi kèm lý do; câu trả lời chỉ sửa tệp này, sàn không học.
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
 - Số điện thoại hay địa chỉ nằm trong ô của cột khác không vào tin, trường riêng, căn chờ hay từ điển của sàn. Bản ghi lần
-  nhập giữ vị trí, lý do và chữ đã che bằng luật che chung (`src/modules/imports/personal-cell.ts`). Chưa nhận ra: số viết
-  bằng chữ, số tách ra nhiều ô hay ngắt bằng dấu nối danh sách, ngày, giờ (`, / ; : |`), địa chỉ không có chữ chỉ loại đường
-  hay gõ không hoa không dấu.
+  nhập giữ vị trí, lý do và chữ đã che bằng luật che chung (`src/modules/imports/personal-cell.ts`). Số được nhận ra dù
+  chia nhóm kiểu nào, có hay không có mã nước: luật không liệt kê cách chia nhóm, mà loại ra ngày tháng và số tiền tròn
+  (liệt kê cách viết đã để lọt ba lần). Chưa nhận ra: số viết bằng chữ, số tách ra nhiều ô, số ngắt bằng dấu nối danh sách,
+  ngày, giờ (`, / ; : |`) có dấu cách bên cạnh hay thành nhóm một, hai chữ số; chín chữ số thiếu số 0 đầu nằm trong câu mà
+  chia từ năm nhóm hay tách riêng một chữ số đầu; địa chỉ không có chữ chỉ loại đường hay gõ không hoa không dấu.
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
 - Không AI.
