@@ -1,5 +1,5 @@
 import { myCompanyLayer } from "@/modules/company-config/server";
-import { listingsHandlers } from "@/modules/listings/server";
+import { listingsHandlers, removeListingHandler } from "@/modules/listings/server";
 
 import { customCheckOf } from "./custom-check";
 
@@ -19,4 +19,13 @@ export async function PATCH(
     customKinds: async () =>
       Object.fromEntries(((await fields()) ?? []).map((f) => [f.code, f.kind])),
   });
+}
+
+/** Remove a listing created by mistake (row 18b): the row stays, the read rule hides it; sold, leased or sent units stay. */
+export async function DELETE(
+  req: Request,
+  ctx: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  const { id } = await ctx.params;
+  return removeListingHandler()(req, id);
 }

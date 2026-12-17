@@ -5,6 +5,7 @@ import "server-only";
 import { actionDoor, withCompany } from "@/modules/identity/server";
 
 import { createImportsHandlers, type ImportsHandlers } from "./imports-http";
+import { defaultAskDeps } from "./suggest";
 
 export { createImportsHandlers, type ImportsDeps, type ImportsHandlers } from "./imports-http";
 export { listingIdOf, BATCH_ROWS } from "./store";
@@ -22,6 +23,6 @@ let handlers: ImportsHandlers | undefined;
 
 /** The handlers behind /api/v1/imports. */
 export function importsHandlers(): ImportsHandlers {
-  handlers ??= createImportsHandlers({ door: actionDoor, withCompany });
+  handlers ??= createImportsHandlers({ door: actionDoor, withCompany, ask: defaultAskDeps() });
   return handlers;
 }

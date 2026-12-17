@@ -105,7 +105,8 @@ export async function readHealth(base, env = process.env) {
 }
 
 /**
- * Checks the deploy at `base`. `commit` is the expected full commit (omit to accept any). Returns { ok, reason, commit }.
+ * Checks the deploy at `base`. `commit` is the expected full commit (omit to accept any). Returns { ok, reason, commit },
+ * and the body as `health` once it has the four keys, so a caller can tell which release answered a red.
  */
 export async function kiemNhanh(base, { env: appEnv, commit }, env = process.env) {
   const health = await readHealth(base, env);
@@ -119,26 +120,24 @@ export async function kiemNhanh(base, { env: appEnv, commit }, env = process.env
   if (extra.length) return { ok: false, reason: `sức khoẻ có khoá lạ: ${extra.join(", ")}` };
   const missing = HEALTH_KEYS.filter((k) => !keys.includes(k));
   if (missing.length) return { ok: false, reason: `sức khoẻ thiếu khoá: ${missing.join(", ")}` };
-  if (body.ok !== true) return { ok: false, reason: `sức khoẻ ok khác true (vai: ${body.vai})` };
+  const red = (reason) => ({ ok: false, reason, health: body });
+  if (body.ok !== true) return red(`sức khoẻ ok khác true (vai: ${body.vai})`);
   if (commit && body.commit !== commit) {
-    return {
-      ok: false,
-      reason: `chạy commit ${short(body.commit)}, cần ${short(commit)}`,
-    };
+    return red(`chạy commit ${short(body.commit)}, cần ${short(commit)}`);
   }
-  if (body.env !== appEnv) return { ok: false, reason: `env là ${body.env}, cần ${appEnv}` };
-  if (body.vai !== "dat") return { ok: false, reason: `vai nối chưa đạt: ${body.vai}` };
+  if (body.env !== appEnv) return red(`env là ${body.env}, cần ${appEnv}`);
+  if (body.vai !== "dat") return red(`vai nối chưa đạt: ${body.vai}`);
   try {
     const res = await fetch(joinUrl(base, "/proto/x"), {
       headers: headers(env),
       redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
-    if (res.status !== 404) return { ok: false, reason: `/proto/x trả ${res.status}, cần 404` };
+    if (res.status !== 404) return red(`/proto/x trả ${res.status}, cần 404`);
   } catch {
-    return { ok: false, reason: "/proto/x không trả lời" };
+    return red("/proto/x không trả lời");
   }
-  return { ok: true, commit: body.commit };
+  return { ok: true, commit: body.commit, health: body };
 }
 
 export function short(commit) {

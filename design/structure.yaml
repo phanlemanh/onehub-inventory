@@ -218,3 +218,60 @@ rows:
     entry:
       - parent
     decided: "«Đồng ý», 2026-12-12"
+  - entity: Member
+    task: edit
+    actions:
+      - changeMemberRoles
+      - lockMember
+      - unlockMember
+    surface: dialog
+    mode: edit
+    screen: members
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Giữ cả ba», 2026-12-14"
+  - entity: MemberHandover
+    task: create
+    actions:
+      - handOverMember
+    surface: dialog
+    mode: draft
+    screen: handover
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Giữ cả ba», 2026-12-14"
+  - entity: MemberHandover
+    task: edit
+    actions:
+      - undoHandover
+    surface: dialog
+    mode: edit
+    screen: handover
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Giữ cả ba», 2026-12-14"
+  - entity: MemberHandover
+    task: view
+    actions:
+      - listHandovers
+    surface: page
+    mode: read
+    screen: handover
+    entry:
+      - screen
+    decided: "«Giữ khuyến nghị», 2026-12-14"
+  - entity: Contact
+    task: eraseContactPersonalData
+    actions:
+      - eraseContactPersonalData
+    surface: dialog
+    mode: edit
+    screen: contacts
+    save: whole
+    decided: "«Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị», 2026-12-14"

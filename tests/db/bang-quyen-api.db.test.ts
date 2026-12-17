@@ -7,6 +7,7 @@ import { createAuthHandlers } from "@/modules/identity/http";
 import { captureInviteSender } from "@/modules/identity/invite-mail";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { MembersDeps } from "@/modules/identity/members";
+import { createHandoverHandlers } from "@/modules/identity/handover-http";
 import { createMembersHandlers } from "@/modules/identity/members-http";
 import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
@@ -16,10 +17,12 @@ import { createAdminLogHandlers } from "@/modules/identity/admin-log-http";
 import { createPermissionsHandlers } from "@/modules/identity/permission-page-http";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
+import { createFloorPricesHandlers } from "@/modules/contacts/floor-prices-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { createComparablesHandlers } from "@/modules/listings/comparables-read";
 import { createEventsHandlers } from "@/modules/listings/events-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
@@ -29,6 +32,7 @@ import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
@@ -63,7 +67,15 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/share-links) × 4 roles. Merge of 08/12 (supervisor's rule): the 140 on main plus row 13a's +28 plus row 3c's +4
 // plus row 16's +8. Row 19a: + 2 read doors (GET /api/v1/permissions and GET /api/v1/admin-log) × 4 roles.
 // Row 14a: recordOwnerCall declares the shared listing door PATCH /api/v1/listings/[id] too, × 4 roles — 4.
-const API_CELLS = 192;
+// Row 14b: GET /api/v1/listings/[id]/comparables (viewListings) and GET /api/v1/listings/[id]/floor-prices
+// (viewOwnerPhone), 2 doors × 4 roles — 8.
+// Row 18a: lock and unlock (lockMember, unlockMember), the handovers' list and create (handOverMember) and its undo
+// (undoHandover), 5 doors × 4 roles — 20.
+// Row 18b: + 2 doors (POST /api/v1/contacts/[id]/erase and DELETE /api/v1/listings/[id]) × 4 roles — 8; counted
+// again on the tree with #306 and #315 merged: 220 + 8.
+// Row NT-E: the column guess, POST /api/v1/imports/suggest, 1 door × 4 roles — 4. Its cells are those of
+// importListings in ontology/actions.yaml (ListAgent own, TeamLead company, the two other roles none).
+const API_CELLS = 232;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -91,6 +103,9 @@ async function apiWorld(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const members = createMembersHandlers(() => deps);
+  // Row 18a: lock, unlock and the handovers, on a person and a handover that do not exist. Refused answers 403;
+  // allowed answers 404 after the door, and nothing is written either way.
+  const handovers = createHandoverHandlers(() => deps);
   // Row 7e: the company layer through the same door.
   const layer = createCompanyLayerHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -117,6 +132,7 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_LISTING = "00000000-0000-4000-8000-0000000000fe";
+  const NO_ONE = "00000000-0000-4000-8000-0000000018fe";
   // Row 3c: a unit's history, read through the same door; a listing that does not exist answers 404 when allowed.
   const history = createEventsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -143,8 +159,23 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   const NO_CONTACT = "00000000-0000-4000-8000-0000000000fb";
+  // Row 18b: removing a listing created by mistake (its own handler, not listings-http).
+  const removeListing = createRemoveListingHandler({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
+  // Row 14b: the comparable units of a listing (viewListings) and the owner's floors (viewOwnerPhone), on a listing
+  // that does not exist. Refused answers 403; allowed answers 404 after the door — nothing is written either way.
+  const comparables = createComparablesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const floors = createFloorPricesHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   // Row 15: the photo doors. A write opens its door before it reads the body, so a JSON body answers 403 when refused
   // and 400 when allowed; a listing or photo that does not exist is answered 404 after the door.
   const photos = createPhotoHandlers({
@@ -223,6 +254,32 @@ async function apiWorld(suffix: string) {
         return members.setRoles(
           req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles: ["ListAgent"] }, cookie),
           w.id.LA,
+        );
+      case "POST /api/v1/members/[id]/lock":
+        return members.lock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/lock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "POST /api/v1/members/[id]/unlock":
+        return members.unlock(
+          req(`${ORIGIN}/api/v1/members/${NO_ONE}/unlock`, "POST", {}, cookie),
+          NO_ONE,
+        );
+      case "GET /api/v1/handovers":
+        return handovers.list(req(`${ORIGIN}/api/v1/handovers`, "GET", undefined, cookie));
+      case "POST /api/v1/handovers":
+        return handovers.create(
+          req(
+            `${ORIGIN}/api/v1/handovers`,
+            "POST",
+            { from: NO_ONE, listingsTo: w.id.LA, contactsTo: w.id.LA },
+            cookie,
+          ),
+        );
+      case "POST /api/v1/handovers/[id]/undo":
+        return handovers.undo(
+          req(`${ORIGIN}/api/v1/handovers/${NO_ONE}/undo`, "POST", {}, cookie),
+          NO_ONE,
         );
       case "GET /api/v1/saved-views":
         return views.list(
@@ -332,6 +389,8 @@ async function apiWorld(suffix: string) {
         );
       case "POST /api/v1/imports/preview":
         return imports.preview(req(`${ORIGIN}/api/v1/imports/preview`, "POST", {}, cookie));
+      case "POST /api/v1/imports/suggest":
+        return imports.suggest(req(`${ORIGIN}/api/v1/imports/suggest`, "POST", {}, cookie));
       case "POST /api/v1/imports":
         return imports.open(req(`${ORIGIN}/api/v1/imports`, "POST", {}, cookie));
       case "GET /api/v1/imports/list-agents":
@@ -362,6 +421,16 @@ async function apiWorld(suffix: string) {
         );
       case "GET /api/v1/listings/[id]/owners":
         return owners.list(req(ownersOf, "GET", undefined, cookie), NO_LISTING);
+      case "GET /api/v1/listings/[id]/comparables":
+        return comparables.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/comparables`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/floor-prices":
+        return floors.read(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/floor-prices`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
       case "POST /api/v1/listings/[id]/owners":
         return owners.add(req(ownersOf, "POST", {}, cookie), NO_LISTING);
       case "POST /api/v1/listings/[id]/owners/[ownerId]/reveal":
@@ -396,6 +465,22 @@ async function apiWorld(suffix: string) {
         return contacts.remove(
           req(`${contactsAt}/${NO_CONTACT}`, "DELETE", undefined, cookie),
           NO_CONTACT,
+        );
+      // Row 18b: a contact and a listing nobody has — allowed answers 404 after the door, refused answers 403.
+      case "POST /api/v1/contacts/[id]/erase":
+        return contacts.erase(
+          req(
+            `${contactsAt}/${NO_CONTACT}/erase`,
+            "POST",
+            { version: 1, requestedOn: "2026-12-01" },
+            cookie,
+          ),
+          NO_CONTACT,
+        );
+      case "DELETE /api/v1/listings/[id]":
+        return removeListing(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 1 }, cookie),
+          NO_LISTING,
         );
       case "POST /api/v1/contacts/[id]/merge":
         return contacts.merge(
@@ -479,6 +564,33 @@ describe("api-theo-bang", () => {
     );
     expect((await checkApiCells(changed)).failures).toEqual([
       "api-theo-bang: inviteMember × TeamLead",
+    ]);
+  });
+
+  // Row NT-E: the break turns over the four cells of the column guess alone; the other doors of importListings keep
+  // theirs, so a red here can only come from POST /api/v1/imports/suggest. X works as a ListAgent of A.
+  it("break pha-thu-cua-suggest: each of the four cells of the column guess, turned over, is named", async () => {
+    const door = "POST /api/v1/imports/suggest";
+    const turned = ACTIONS.flatMap((a) =>
+      a.name === "importListings"
+        ? [
+            { ...a, doors: { ...a.doors, api: a.doors.api.filter((d) => d !== door) } },
+            {
+              ...a,
+              scope: { BuyerAgent: "company" as const, CompanyAdmin: "company" as const },
+              doors: { ...a.doors, api: [door] },
+            },
+          ]
+        : [a],
+    );
+    const r = await checkApiCells(turned);
+    expect(r.total).toBe(API_CELLS);
+    expect(r.failures).toEqual([
+      "api-theo-bang: importListings × ListAgent",
+      "api-theo-bang: importListings × BuyerAgent",
+      "api-theo-bang: importListings × TeamLead",
+      "api-theo-bang: importListings × CompanyAdmin",
+      "api-theo-bang: X × importListings",
     ]);
   });
 });

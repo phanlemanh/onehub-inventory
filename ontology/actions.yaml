@@ -61,6 +61,59 @@ actions:
       api: ["PUT /api/v1/members/[id]/roles"]
       db: ["function app.member_set_roles(uuid, text[])"]
 
+  # Row 18a (khoa-nguoi-ban-giao): the cells are the owner's word at the scope gate (2026-12-14, Hỏi-1 to Hỏi-4). A
+  # locked person keeps their row and its history but no door of the company opens for them; a team lead hands their
+  # whole listings and contacts to people still working, once each, and can undo it. Doors: migration 038.
+  - name: lockMember
+    description: Lock a person of the company who left; their row and history stay, no door of the company opens for them.
+    entity: Member
+    kind: update
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/members/[id]/lock"]
+      db: ["function app.member_lock(uuid)"]
+
+  - name: unlockMember
+    description: Unlock a locked person of the company; they work again with the roles they had.
+    entity: Member
+    kind: update
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/members/[id]/unlock"]
+      db: ["function app.member_unlock(uuid)"]
+
+  - name: handOverMember
+    description: Hand every listing and every contact a locked person still holds to people still working, in one go.
+    entity: MemberHandover
+    kind: create
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/handovers"]
+      db: ["function app.handover_recipients()", "function app.member_hand_over(uuid, uuid, uuid)"]
+
+  - name: listHandovers
+    description: See the locked people whose listings and contacts wait for a handover, and their last handover.
+    entity: MemberHandover
+    kind: query
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["GET /api/v1/handovers"]
+      db: ["function app.handover_list()"]
+
+  - name: undoHandover
+    description: Undo a handover; only the rows the receiver has not changed since go back.
+    entity: MemberHandover
+    kind: update
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["POST /api/v1/handovers/[id]/undo"]
+      db: ["function app.member_hand_over_undo(uuid)"]
+
   - name: viewPermissionTable
     description: See which role may do which action, and at which scope, read from this permission table itself.
     entity: Member
@@ -306,10 +359,12 @@ actions:
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
     doors:
       # Row 3c: a unit's history is read like the listing. Row 15 (Task 5): the photo list and the bytes of a photo open
-      # this door; Private ones also need viewInternalPhotos.
+      # this door; Private ones also need viewInternalPhotos. Row 14b: the comparable units of a listing in its building
+      # are read like the listings themselves (AC-2).
       api:
         [
           "GET /api/v1/listings/[id]/events",
+          "GET /api/v1/listings/[id]/comparables",
           "GET /api/v1/listings/[id]/photos",
           "GET /api/v1/listing-photos/[photoId]/[variant]",
         ]
@@ -375,7 +430,8 @@ actions:
     scope: { ListAgent: own }
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
-      db: ["table owner_calls insert"]
+      # Row 14b: a floor the owner named is added with the call, in the same transaction.
+      db: ["table owner_calls insert", "table owner_floor_prices insert"]
 
   - name: activateListing
     description: Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet).
@@ -447,7 +503,12 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api:
-        ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents"]
+        [
+          "POST /api/v1/imports/preview",
+          "POST /api/v1/imports",
+          "GET /api/v1/imports/list-agents",
+          "POST /api/v1/imports/suggest",
+        ]
       db: ["table import_runs insert", "function app.import_list_agents()"]
 
   - name: viewImports
@@ -492,8 +553,18 @@ actions:
     # writes an OwnerPhoneReveal in the same transaction. Cells approved at the row's scope gate (Hỏi-1).
     doors:
       api:
-        ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal"]
-      db: ["table listing_owners select", "table owner_phone_reveals insert"]
+        [
+          "GET /api/v1/listings/[id]/owners",
+          "POST /api/v1/listings/[id]/owners/[ownerId]/reveal",
+          "GET /api/v1/listings/[id]/floor-prices",
+        ]
+      # Row 14b (can-cu-tra-gia): the owner's floor prices are read through this cell, as the call note is (AC-5).
+      db:
+        [
+          "table listing_owners select",
+          "table owner_phone_reveals insert",
+          "table owner_floor_prices select",
+        ]
 
   - name: addListingOwner
     description: Record the owner of a listing, linking the contact that already has the number or creating one (own scope is the unit one keeps).
@@ -551,8 +622,13 @@ actions:
     description: Remove a listing from the list; who removed it and when is kept (own scope is the unit one keeps).
     entity: Listing
     kind: delete
-    status: planned
+    status: live
     scope: { ListAgent: own, TeamLead: company }
+    # Row 18b (sua-go-xoa-du-lieu, Hỏi-5, Hỏi-9): the row stays with removed_at and removed_by; the read rule of
+    # listings hides it. Sold or leased units and units in a sent link are refused. One privileged function writes it.
+    doors:
+      api: ["DELETE /api/v1/listings/[id]"]
+      db: ["function app.remove_listing(uuid, integer)"]
 
   - name: viewContacts
     description: See the contacts of the company.
@@ -561,7 +637,8 @@ actions:
     status: live
     scope: { ListAgent: company, BuyerAgent: company, TeamLead: company }
     # Row 13a (lien-he-tren-luoi): the list gives the last three digits only (Hỏi-1 lối D) — every column but phones and
-    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11).
+    # phone_key, one column door each; a whole number looked up names a contact's id, never a number (AC-11). Row 18e
+    # (migration 049): erase_due_on, the day a removed contact is due for erasure — a date only, no name or number.
     doors:
       api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"]
       db:
@@ -584,6 +661,7 @@ actions:
           "table contacts select (email)",
           "table contacts select (lead_source)",
           "table contacts select (notes)",
+          "table contacts select (erase_due_on)",
           "function app.contact_for_phone(text)",
           "function app.contact_members()",
         ]
@@ -639,8 +717,21 @@ actions:
     description: Erase a contact's name and phone number at that person's request; the rest of the history is kept.
     entity: Contact
     kind: command
-    status: planned
+    status: live
     scope: { TeamLead: company }
+    # Row 18b (sua-go-xoa-du-lieu, Hỏi-1, Hỏi-8): empties the personal fields in place, with the merge chain, through one
+    # privileged function; the row and every row pointing at it stay.
+    doors:
+      api: ["POST /api/v1/contacts/[id]/erase"]
+      # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only. Row 18e
+      # (xoa-du-lieu-khong-sot): migration 049 replaces 045's function with one that answers every removed contact of the
+      # number, and marks the removed contacts of the same numbers before the erase.
+      db:
+        [
+          "function app.erase_contact(uuid, integer, date)",
+          "function app.removed_contacts_for_phone(text)",
+          "function app.mark_same_number_for_erase(uuid, text, date)",
+        ]
 
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies) and functions that read the session context.

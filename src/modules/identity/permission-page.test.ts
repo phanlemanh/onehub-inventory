@@ -68,9 +68,10 @@ describe("không lệch", () => {
   });
 
   it("leaves planned actions out", () => {
+    // Row 18b turned removeListing and eraseContactPersonalData live: the page now lists them.
     const names = rows().map((r) => r.action as string);
-    expect(names).not.toContain("removeListing");
-    expect(names).not.toContain("eraseContactPersonalData");
+    expect(names).toContain("removeListing");
+    expect(names).toContain("eraseContactPersonalData");
     const planned = ACTIONS.find((a) => a.name === "updateListing")!;
     const table = ACTIONS.map((a) => (a === planned ? { ...a, status: "planned" as const } : a));
     expect(rows(table).map((r) => r.action)).not.toContain("updateListing");

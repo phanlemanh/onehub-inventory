@@ -61,3 +61,7 @@ nguon: wiki/dot/nap-tep-1.md#eaee72a9c625b1c7d7a6336874d3d3108f8d5fca
 ## Sửa đổi
 
 Mỗi dòng một lần đổi phạm vi sau khi bản này chốt; không sửa dòng cũ, chỉ thêm.
+
+- 2026-12-17 — không đổi phạm vi, chỉ đổi chỗ đứng của mã: chủ kho nhận bảng cắt lại mốc «Ra mắt 21/12» («Đồng ý cách
+  cắt»). `GT4`–`GT7` ở hàng NT-C, `GT1` và `GT2` ở hàng mới NT-C2, `GT3` ở hàng mới NT-C3. `AI2` chỉ còn ở hàng NT-E: hàng
+  NT-K nay mang mã riêng `GA1`–`GA4` của đợt `phat-sinh-1612` (`docs/plan/pham-vi-phat-sinh-1612.md`).

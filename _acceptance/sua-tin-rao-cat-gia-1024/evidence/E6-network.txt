@@ -1,0 +1,1 @@
+E6: driver = image read of committed evidence PNGs; no browser session, no network read. dev server 127.0.0.1:3470 not running (not started, not needed).

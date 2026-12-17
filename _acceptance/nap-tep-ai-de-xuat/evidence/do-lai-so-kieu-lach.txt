@@ -1,0 +1,77 @@
+Đo lại thứ còn rời máy hôm nay: số viết kiểu lách, dấu ngăn, 16 họ. Mã 67f5371a4, ngày 16/12/2026.
+Chạy tay một lần, không gọi AI, không có khoá; không nằm trong bộ kiểm của kho. Số và tên đều là giả.
+
+Đọc kết quả:
+- Trong Ô: số đánh vần bằng chữ và chữ cái giả số nay ra «[chữ]». Câu hỏi ngày 15/12 (sổ d-20261215T051159Z-65) viết trước luật
+  «chỉ gửi ô máy nhận ra chắc chắn» (sổ d-20261216T020000Z-86) nên hai dạng ấy không còn đúng với ô.
+- CÒN LỌT, hai chỗ: (1) tên cột viết số bằng chữ hay bằng chữ cái giả số; (2) số điện thoại hay tài khoản bị tách qua nhiều cột hoặc nhiều
+  dòng: mỗi mảnh tới tám chữ số được gửi như một số thường.
+- Gặp bao nhiêu: 55 tệp thử gửi 636 cột; 0 tên cột có từ năm chữ số, 0 giá trị giống mảnh số điện thoại. Chưa có số đo trên tệp thật của sàn.
+- Dấu ngăn từ một tới tám ký tự: 3.200 số, 0 lọt ở ô, 0 lọt ở tên cột. 16 họ, 248 tên cột: 0 còn tên.
+- Che thừa: giá «1600000000» và «1.600.000.000», ngày kèm giờ ra «[STK]». Năm trong 55 tệp thử gửi cột giá kèm «[STK]».
+
+== từng dạng
+Ô      đánh vần | không chín không không không không không không không một → ["[chữ]"]
+Ô      đánh vần + số | 0900 không không không 001 → ["[chữ]"]
+Ô      chữ O giả số 0 | O9OO OOO OO1 → ["[chữ]"]
+Ô      chữ O giả số 0, liền | O9OOOOOOO1 → ["[chữ]"]
+Ô      một chữ O | 09O0000001 → ["[chữ]"]
+Ô      chữ l giả số 1 | 090000000l → ["[chữ]"]
+Ô      tách dòng trong ô | 0900
+000
+001 → ["[SĐT]"]
+Ô      tách ba cột, cột 1 | 0900 ¦ 000 ¦ 001 → ["0900"]
+Ô      tách ba cột, cột 2 | 0900 ¦ 000 ¦ 001 → ["000"]
+Ô      tách ba cột, cột 3 | 0900 ¦ 000 ¦ 001 → ["001"]
+Ô      tách hai cột, cột 1 | 0900000 ¦ 001 → ["0900000"]
+Ô      tách hai cột, cột 2 | 0900000 ¦ 001 → ["001"]
+Ô      tách hai dòng | 0900000 / 001 → ["0900000","001"]
+Ô      tám chữ số | 09000000 → ["09000000"]
+Ô      giá liền 10 số | 1600000000 → ["[STK]"]
+Ô      giá có dấu chấm | 1.600.000.000 → ["[STK]"]
+Ô      ngày kèm giờ | 2026-12-16 10:30 → ["[STK]"]
+Ô      dấu ngăn «—» | 0900—000—001 → ["[SĐT]"]
+Ô      dấu ngăn « · » | 0900 · 000 · 001 → ["[SĐT]"]
+Ô      dấu ngăn «|» | 0900|000|001 → ["[SĐT]"]
+Ô      dấu ngăn «, » | 0900, 000, 001 → ["[SĐT]"]
+Ô      dấu ngăn « - - » | 0900 - - 000 - - 001 → ["[SĐT]"]
+Ô      dấu ngăn «...» | 0900...000...001 → ["[SĐT]"]
+Ô      dấu ngăn « / . / » | 0900 / . / 000 / . / 001 → ["[SĐT]"]
+TÊN CỘT đủ số | SĐT 0900 000 001 → SĐT [SĐT]
+TÊN CỘT đánh vần | Gọi không chín không không không không không không không một → Gọi không chín không không không không không không không một
+TÊN CỘT chữ O | Gọi O9OO OOO OO1 → Gọi O9OO OOO OO1
+TÊN CỘT một chữ O | Gọi 09O0 000 001 → Gọi 09O0 000 001
+TÊN CỘT tám số | Gọi 09000000 → Gọi 09000000
+TÊN CỘT dấu ngăn «—» | Gọi 0900—000—001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn « · » | Gọi 0900 · 000 · 001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn «|» | Gọi 0900|000|001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn «, » | Gọi 0900, 000, 001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn « - - » | Gọi 0900 - - 000 - - 001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn «...» | Gọi 0900...000...001 → Gọi [SĐT]
+TÊN CỘT dấu ngăn « / . / » | Gọi 0900 / . / 000 / . / 001 → Gọi [SĐT]
+TÊN CỘT chữ số lạ ❶ | Gọi 090000000❶ → Gọi [SĐT]
+TÊN CỘT chữ số lạ ➊ | Gọi 090000000➊ → Gọi [SĐT]
+TÊN CỘT chữ số lạ ① | Gọi 090000000① → Gọi [SĐT]
+TÊN CỘT chữ số lạ ⑴ | Gọi 090000000⑴ → Gọi [SĐT]
+TÊN CỘT chữ số lạ ⒈ | Gọi 090000000⒈ → Gọi [SĐT]
+TÊN CỘT chữ số lạ １ | Gọi 090000000１ → Gọi [SĐT]
+TÊN CỘT chữ số lạ ١ | Gọi 090000000١ → Gọi [SĐT]
+TÊN CỘT tên | Sale Mẫu → Sale Mẫu
+TÊN CỘT tên | anh Mẫu → anh [Tên]
+TÊN CỘT tên | anh mẫu → anh mẫu
+TÊN CỘT tên | Nguyễn Văn Mẫu → [Tên]
+TÊN CỘT tên | Trần Mẫu → [Tên]
+TÊN CỘT tên | nguyễn văn mẫu → nguyễn văn mẫu
+TÊN CỘT tên | chi Mau → chi [Tên]
+TÊN CỘT tên | Ghi chú Mẫu → Ghi chú [Tên]
+
+== dấu ngăn và họ
+họ: 16 họ, 248 tên cột, còn tên: 0 []
+dấu ngăn 1 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 2 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 3 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 4 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 5 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 6 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 7 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []
+dấu ngăn 8 ký tự: 400 số, ô còn chữ số 0, tên cột còn chữ số 0 []

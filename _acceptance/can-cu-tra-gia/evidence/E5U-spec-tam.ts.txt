@@ -1,0 +1,57 @@
+import { writeFileSync } from "node:fs";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import pg from "pg";
+import { DB_URL } from "../../playwright.db.config";
+import { seedSampleInventory } from "../db/can-mau";
+import { signInWithCode } from "./dang-nhap-vai";
+
+const OUT = "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/agitated-shannon-4854b2/.acceptance-runs/can-cu-tra-gia/s4-ui/20261212225541";
+let owner: pg.Client;
+test.beforeAll(async () => { owner = new pg.Client({ connectionString: DB_URL }); await owner.connect(); });
+test.afterAll(async () => { await owner.end(); });
+
+async function world(info: TestInfo) {
+  const stamp = `${info.project.name}-${Date.now()}`;
+  const company = (await owner.query<{ id: string }>("insert into companies (name) values ($1) returning id", [`[MAU e5u ${stamp}]`])).rows[0]!.id;
+  const member = async (who: string, role: string) => {
+    const email = `e5u-${who}-${stamp}@example.test`.toLowerCase();
+    const id = (await owner.query<{ id: string }>("insert into identity.users (email, name) values ($1, $2) returning id", [email, `[Tên] ${who}`])).rows[0]!.id;
+    await owner.query("insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)", [company, id, `[Tên] ${who}`, `{${role}}`]);
+    return { id, email };
+  };
+  const agent = await member("P", "ListAgent");
+  const buyer = await member("K", "BuyerAgent");
+  await seedSampleInventory(owner, company, { id: agent.id, name: "[Tên] P" });
+  const ids = (await owner.query<{ id: string }>(`select id from listings where company_id=$1 and list_agent_user_id=$2 and standard_status='Active' and list_price is not null order by id limit 2`, [company, agent.id])).rows.map((r) => r.id);
+  return { agent: agent.email, buyer: buyer.email, withFloors: ids[0]!, without: ids[1]!, agentId: agent.id, company };
+}
+async function openTab(page: Page, listing: string) {
+  await page.goto(`/inventory?record=${listing}`);
+  await expect(page.locator('[data-slot="record-panel"]')).toHaveAttribute("data-record-id", listing);
+  await page.locator('[data-slot="record-call-open"]').click();
+  await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
+  await page.getByRole("tab", { name: "So giá" }).click();
+  await expect(page.locator('[data-slot="summary-floor"]')).toBeVisible();
+  await page.waitForTimeout(2500);
+}
+test.skip(({ viewport }) => (viewport?.width ?? 0) !== 1440, "1440");
+test("e5u", async ({ page }, info) => {
+  const w = await world(info);
+  const vals = [2_400_000_000, 2_500_000_000, 2_600_000_000];
+  for (const [i, v] of vals.entries()) {
+    const c = (await owner.query<{ id: string }>(`insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles, called_at) values ($1,$2,'PriceKept',$3,'{ListAgent}', now() - ($4 || ' days')::interval) returning id`, [w.company, w.withFloors, w.agentId, String((3 - i) * 5)])).rows[0]!.id;
+    await owner.query(`insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values ($1,$2,$3,$4,current_date - ($5)::int,$6)`, [w.company, w.withFloors, c, v, (3 - i) * 5, w.agentId]);
+  }
+  await signInWithCode(page, w.agent);
+  await openTab(page, w.withFloors);
+  await page.screenshot({ path: `${OUT}/E5U-step1.png` });
+  writeFileSync(`${OUT}/E5U-step1.txt`, "SUMMARY-FLOOR: " + (await page.locator('[data-slot="summary-floor"]').innerText()) + "\n---TAB---\n" + (await page.getByRole("tabpanel").first().innerText()));
+  await openTab(page, w.without);
+  await page.screenshot({ path: `${OUT}/E5U-step2.png` });
+  writeFileSync(`${OUT}/E5U-step2.txt`, "SUMMARY-FLOOR: " + (await page.locator('[data-slot="summary-floor"]').innerText()) + "\n---TAB---\n" + (await page.getByRole("tabpanel").first().innerText()));
+  await page.context().clearCookies();
+  await signInWithCode(page, w.buyer);
+  await page.goto("/");
+  const res = await page.evaluate(async (id) => { const r = await fetch(`/api/v1/listings/${id}/floor-prices`); return { status: r.status, body: await r.text() }; }, w.withFloors);
+  writeFileSync(`${OUT}/E5U-step3.txt`, `STATUS ${res.status}\nBODY ${res.body}\n`);
+});

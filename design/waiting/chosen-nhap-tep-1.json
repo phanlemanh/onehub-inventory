@@ -1,0 +1,21 @@
+{
+  "id": "chosen-nhap-tep-1",
+  "kind": "chosen",
+  "item": "chosen:nhap-tep",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Dấu «Máy đoán» là huy hiệu outline trung tính, không là info-light như ảnh lượt duyệt thiết kế",
+      "where": "src/modules/imports/ui/column-mapping.tsx:109",
+      "basis": "tông info dành riêng cho trạng thái «Đang giao dịch» (tests/mau-trang-thai.test.ts); bốn tông sáng còn lại đã mang nghĩa nhãn chắc, hỏi, giữ, chặn"
+    },
+    {
+      "kind": "states",
+      "what": "Đề xuất trỏ một trường mà cột khác đã nhận sau khi đề xuất tới thì không hiện",
+      "where": "src/modules/imports/ui/column-mapping.tsx:152",
+      "basis": "bấm «Đúng» khi ấy đưa hai cột vào một trường và xem trước chặn cột thứ hai; ẩn trước để người không gặp lỗi do máy gây ra"
+    }
+  ],
+  "chosen_on": "2026-12-14",
+  "filed": "2fc4dd5b372dfd61"
+}

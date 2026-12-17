@@ -758,9 +758,6 @@ const insertFault = (outcome: "allowed" | "refused") =>
   outcome === "allowed" ? "insert allowed without createListing" : null;
 const undoFault = (removed: readonly string[], edited: string, stillThere: boolean) =>
   removed.includes(edited) || !stillThere ? "undo removed an edited listing" : null;
-const templateFault = (columns: readonly ColumnMatch[]) =>
-  columns.some((c) => c.why === "template") ? "template matched reordered headers" : null;
-
 describe("nhan-rieng (E4)", () => {
   it("nhan rieng: 'Block' with the default learns one label (A, Building, 'Block'), read back through the door", async () => {
     const e = await importWorld("nhan");
@@ -1179,7 +1176,8 @@ describe("ap (E9) — audit", () => {
     expect(foreignAgentFault(201, 1, 0)).toBe("list agent from another company accepted");
   });
 
-  it("the import path never reaches the llm layer: no import of src/ai from the imports module or its routes", () => {
+  // Row NT-E (AC-8) replaced «never»: the column guess reaches the llm layer from suggest.ts and from nowhere else.
+  it("the import path reaches the llm layer through one door: suggest.ts imports src/ai, no other file of the module or its routes does", () => {
     const root = resolve(import.meta.dirname, "..", "..");
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((f) => {
@@ -1209,7 +1207,18 @@ describe("ap (E9) — audit", () => {
         })
         .map((s) => `${file.slice(root.length + 1)} → ${s}`);
     const reaches = scanned.flatMap((file) => reachesOf(file, readFileSync(file, "utf8")));
-    expect(reaches).toEqual([]);
+    const ONE_DOOR = "src/modules/imports/suggest.ts";
+    const secondDoors = (found: string[]) =>
+      found
+        .filter((r) => !r.startsWith(`${ONE_DOOR} → `))
+        .map((r) => `second door: ${r.split(" → ")[0]}`);
+    expect(reaches).toEqual([`${ONE_DOOR} → @/ai/column-meaning`, `${ONE_DOOR} → @/ai/llm`]);
+    expect(secondDoors(reaches)).toEqual([]);
+    // Positive control of the one-door rule: a route that imports the llm layer is a second door.
+    const route = join(root, "src/app/api/v1/imports/planted/route.ts");
+    expect(secondDoors(reachesOf(route, 'import { checked } from "@/ai/llm";'))).toEqual([
+      "second door: src/app/api/v1/imports/planted/route.ts",
+    ]);
     // Positive control (VP11 S4-r2 item 14): the scan finds each way in, planted in a file of the imports module.
     const planted = join(root, "src/modules/imports/ui/planted.ts");
     expect(
@@ -1261,27 +1270,31 @@ describe("lan hai (E13)", () => {
     // A code the first file did not have is a new question, not one asked again.
     expect(second.keys.filter((k) => k.startsWith("unit|"))).toEqual([`unit|${fold("SA5-12.09")}`]);
 
-    // Two columns swapped: the template no longer fits, so the column targets it answered are asked again.
+    // Two columns swapped: the template answers each column by its header name, wherever it stands (row NT-B, GH6;
+    // the owner's word of 2026-12-12, d-20261212T110905Z-127, supersedes the swapped-columns clause of E13): nothing
+    // answered is asked again, and each column keeps the target the same header had in ban-2.xlsx.
     const swap = (r: string[]) => [r[0]!, r[1]!, r[3]!, r[2]!, ...r.slice(4)];
     const swapped = { headers: swap(ban2.headers), rows: ban2.rows.map(swap) };
     const s = await asked("LA", swapped);
-    expect(templateFault(marked(s.p).columns)).toBeNull();
     const againSwapped = s.keys.filter((k) => firstTime.includes(k));
     console.log(`cau hoi lai ${againSwapped.length} (hai cot doi cho)`);
-    expect(againSwapped.filter((k) => k.startsWith("column|")).sort()).toEqual(
-      ["column|gia", "column|gia kbp", `column|${fold("SĐT chủ")}`].sort(),
-    );
-    expect(againSwapped.filter((k) => !k.startsWith("column|"))).toEqual([]);
-    // The break: a template found by the set of headers, whatever their order, answers the swapped file.
+    expect(againSwapped).toEqual([]);
+    const targetOf = (columns: readonly ColumnMatch[], header: string) =>
+      JSON.stringify(columns.find((c) => c.header === header)?.target ?? null);
+    for (const h of [ban2.headers[2]!, ban2.headers[3]!])
+      expect(targetOf(marked(s.p).columns, h), `swapped «${h}» took another meaning`).toBe(
+        targetOf(marked(second.p).columns, h),
+      );
+    // The break: a template applied by position gives a swapped column the other column's meaning.
     const layer = await asPerson(e.w, "LA", e.w.A, (c) => readLayer((fn) => fn(c as never)));
-    const bySet = layer.templates.map((t) =>
-      [...t.signature].sort().join() === [...templateSignature(swapped.headers)].sort().join()
-        ? { ...t, signature: templateSignature(swapped.headers) }
-        : t,
+    const byPosition = layer.templates.map((t) => ({
+      ...t,
+      signature: templateSignature(swapped.headers),
+    }));
+    const wrong = matchColumns(swapped.headers, { ...layer, templates: byPosition }, NO_CHOICES);
+    expect(targetOf(wrong, ban2.headers[2]!)).not.toBe(
+      targetOf(marked(second.p).columns, ban2.headers[2]!),
     );
-    expect(
-      templateFault(matchColumns(swapped.headers, { ...layer, templates: bySet }, NO_CHOICES)),
-    ).toBe("template matched reordered headers");
 
     // Company B previews the same file: nothing is answered for it by A's import.
     const b = await asked("Y", ban2);
@@ -1777,7 +1790,8 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
     ) as { properties: Record<string, unknown> };
     const properties = Object.keys(entity.properties);
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
-    expect(columns.size).toBe(19);
+    // Row NT-B added columns (migration 036): the whole file's column marks every batch writes by.
+    expect(columns.size).toBe(20);
     expect(tableFaults(properties, columns)).toEqual([]);
     // Break: a column the table gains without a property, and a property the table lost, are named.
     const more = new Set([...columns, "secret_notes"]);

@@ -46,6 +46,10 @@ interface Row {
   item: string | null;
   reveal_from: AdminLogEntry["revealFrom"];
   listing_id: string | null;
+  listings_to: string | null;
+  contacts_to: string | null;
+  listings_count: number | null;
+  contacts_count: number | null;
 }
 
 /** One page of the log of the session's company, newest first; `next` when more lines follow. */
@@ -58,7 +62,7 @@ export async function readAdminLog(
     `select id::int as id, to_json(at)#>>'{}' as at,
             to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as at_exact,
             actor::text, actor_roles, kind, subject_user::text, roles_before, roles_after, part, change, item,
-            reveal_from, listing_id::text
+            reveal_from, listing_id::text, listings_to::text, contacts_to::text, listings_count, contacts_count
        from admin_events
       where kind = any($1::text[])
         and ($2::timestamptz is null or (at, id) < ($2::timestamptz, $3::bigint))
@@ -73,7 +77,9 @@ export async function readAdminLog(
 
   const people = [
     ...new Set(
-      page.flatMap((r) => [r.actor, r.subject_user]).filter((x): x is string => x !== null),
+      page
+        .flatMap((r) => [r.actor, r.subject_user, r.listings_to, r.contacts_to])
+        .filter((x): x is string => x !== null),
     ),
   ];
   const names = new Map<string, string>();
@@ -105,6 +111,10 @@ export async function readAdminLog(
         item: r.item,
         revealFrom: r.reveal_from,
         unitCode: (r.listing_id && codes.get(r.listing_id)) || null,
+        listingsTo: r.listings_to,
+        contactsTo: r.contacts_to,
+        listingsCount: r.listings_count,
+        contactsCount: r.contacts_count,
       },
       names,
     ),

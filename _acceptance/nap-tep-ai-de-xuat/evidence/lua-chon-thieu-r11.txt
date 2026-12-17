@@ -1,0 +1,32 @@
+Điều t4 của vòng 11: AI đề xuất trường «Chọn một» kèm danh sách thiếu. Mã ff445a3dc, ngày 16/12/2026.
+Chạy tay một lần, không gọi AI; câu trả lời thật lấy từ hai lượt đo trả tiền sáng 16/12. Không nằm trong bộ kiểm của kho.
+
+Đọc kết quả:
+- Lỗi có thật: rào nhận danh sách không phủ hết giá trị của cột. Bấm «Đúng» thì ô có giá trị ngoài danh sách thành câu hỏi. Nút Áp không chờ
+  các câu ấy, nên Áp luôn thì giá trị không vào trường mới, chỉ còn ở bản ghi của lần nhập; trường mới của sàn mang danh sách thiếu.
+  Trên màn: số câu hỏi tăng, và nút ghi «Áp N dòng · M ô giữ chữ gốc»; không chỗ nào nói danh sách lựa chọn đã đổi.
+- Với AI thật, đúng luật gửi hôm nay (D1, D2: 88 câu trả lời): 118 đề xuất «Chọn một», 101 không kèm danh sách nên rào đã bỏ, 4 qua rào,
+  0 ca mất giá trị. AI chưa lần nào trả «[chữ]» làm lựa chọn.
+- Với luật gửi cũ (nay): 1 ca, dang-that.xlsx cột «Có ảnh chưa», 303 trên 1.515 ô thành câu hỏi.
+- Lượt E6 đã đạt không lưu câu trả lời, nên không biết trong lượt ấy có ca nào. 26 tệp của lượt đo một không còn để chạy lại.
+
+== hai ca dựng
+view: gửi ["[chữ]"] | trước khi bấm: 0 câu, 0 ô phải hỏi, áp được: true, ví dụ ô 1: {"mark":"keep","value":"View hồ","why":"standard"}
+   qua rào: {"custom":{"name":"Tên khác","kind":"single_select","options":["[chữ]"]}}
+   sau khi bấm Đúng: 3 câu, 42 ô phải hỏi, áp được: true, ví dụ ô 1: {"mark":"ask","value":null,"why":"unknown-value"}
+lô: gửi ["L1","L2","L3","L4","L5","L6","L7","L8"] | trước khi bấm: 0 câu, 0 ô phải hỏi, áp được: true, ví dụ ô 1: {"mark":"keep","value":"L1","why":"standard"}
+   qua rào: {"custom":{"name":"Tên khác","kind":"single_select","options":["L1","L2","L3","L4","L5","L6","L7","L8"]}}
+   sau khi bấm Đúng: 6 câu, 18 ô phải hỏi, áp được: true, ví dụ ô 1: {"mark":"keep","value":"L1","why":"standard"}
+
+== câu trả lời thật
+┌────────────────────┬─────┬─────────┬───────────────┬────────┬───────────┐
+│ (index)            │ lan │ chonMot │ khongDanhSach │ quaRao │ matGiaTri │
+├────────────────────┼─────┼─────────┼───────────────┼────────┼───────────┤
+│ do-ai-that/k nay   │ 8   │ 2       │ 0             │ 1      │ 1         │
+│ do-ai-that/k D     │ 8   │ 2       │ 2             │ 0      │ 0         │
+│ do-ai-that/k D-ten │ 8   │ 2       │ 2             │ 0      │ 0         │
+│ do-ai-that-2 D1    │ 44  │ 60      │ 51            │ 2      │ 0         │
+│ do-ai-that-2 D2    │ 44  │ 58      │ 50            │ 2      │ 0         │
+│ do-ai-that-2 nay   │ 44  │ 54      │ 15            │ 8      │ 0         │
+└────────────────────┴─────┴─────────┴───────────────┴────────┴───────────┘
+dang-that.xlsx [nay] cột «Có ảnh chưa» → «Có ảnh» ["có ảnh","chưa có ảnh","có video"]: ô phải hỏi 0 → 303, câu 0 → 1 trên 1515 dòng

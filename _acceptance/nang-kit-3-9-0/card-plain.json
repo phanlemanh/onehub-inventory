@@ -1,0 +1,50 @@
+{
+  "feature_plain": "Mọi phiên làm việc và mọi lượt CI của kho chuyển sang kit nghiệm thu bản 3.9.0 (từ 3.7.0, nhận luôn phần của 3.8.0), không bật tính năng tuỳ chọn nào. Đổi đáng chú ý nhất cho anh: từ nay lượt chấm còn lỗi mức vừa hay thấp NẰM TRONG hợp đồng thì không còn tự qua — kit đếm 13/170 hồ sơ đạt của kho từng ở cảnh này (máy đếm lại hôm nay: 14/170); hồ sơ đã ký không bị chấm lại.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho mọi phiên mở sau khi gộp kéo kit đúng bản 3.9.0 — đổi đúng một dòng ghim của phiên, không dòng nào khác."},
+    {"id": "AC-2", "p": "Sẽ chứng bản 3.9.0 trên kho kit là đúng commit đã ký mốc, và năm gói của kit cùng ở 3.9.0."},
+    {"id": "AC-3", "p": "Sẽ cho CI kéo kit 3.9.0 — đổi đúng một dòng của tệp CI, qua bản vá anh tự áp (Hỏi-1)."},
+    {"id": "AC-4", "p": "Sẽ chứng một bản cài sạch của 3.9.0 qua đủ tám mục kiểm bản cài."},
+    {"id": "AC-5", "p": "Sẽ chứng phần CI chép từ kit của cả 3.8.0 và 3.9.0 đã tới kho chỉ bằng việc đổi dòng ghim, và kho không giữ bản chép cũ nào."},
+    {"id": "AC-6", "p": "Sẽ chứng cổng trước khi gộp, chạy bằng kit cũ và kit mới, cho cùng phán quyết trên mọi hồ sơ cũ."},
+    {"id": "AC-7", "p": "Sẽ chứng thẻ ký của 178 hồ sơ đã ký giữ nguyên phán quyết: 166 thẻ giống hệt, 12 thẻ máy đã thông chỉ thêm khối mới của 3.9.0 (9 thẻ khối «Điều kiện của PASS», 3 thẻ khối «Trong hợp đồng — còn 1 lỗi chờ anh quyết»)."},
+    {"id": "AC-8", "p": "Sẽ chứng cổng của CI trên chính nhánh này thật sự chạy bằng kit 3.9.0, đọc từ nhật ký CI thật."},
+    {"id": "AC-9", "p": "Sẽ giữ bộ kiểm của kho xanh."},
+    {"id": "AC-10", "p": "Sẽ chứng mỗi phép đo của hồ sơ biết đỏ: 77 bài, mỗi bài phá đúng một chỗ và đòi đúng câu báo lỗi."},
+    {"id": "AC-11", "p": "Sẽ chứng mọi tính năng tuỳ chọn của 3.8.0 và 3.9.0 đều đang tắt, các tính năng kho đang bật vẫn bật, và ba gói đợt vẫn mở được bằng cả kit cũ lẫn kit mới."}
+  ],
+  "scope_plain": "Vòng này chỉ đổi hai dòng ghim; mọi việc khác để sau:",
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG cài hay cập nhật kit trên máy nào trong vòng này — cài 3.9.0 lên máy là bước sau khi gộp."},
+    {"id": "OOS-2", "p": "KHÔNG bật tính năng tuỳ chọn nào của 3.8.0 hay 3.9.0 — bật là việc của PR riêng khi anh gọi tên."},
+    {"id": "OOS-3", "p": "KHÔNG vẽ lại thẻ hay chấm lại hồ sơ đã ký, không sửa gói đợt, luật quản trị hay kho kit."},
+    {"id": "OOS-4", "p": "KHÔNG gộp PR khi anh chưa ký kèm lời gộp."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Phủ theo từng phần kit đổi mà kho có chỗ đọc; không quét thêm không gian tiêu chí (máy đi theo khuyến nghị, anh phủ quyết được)."},
+    {"i": 2, "p": "Dòng ghim kit của phiên — AC-1 (một dòng đổi)."},
+    {"i": 3, "p": "Bản 3.9.0 và bản của các gói — AC-2 (đúng commit)."},
+    {"i": 4, "p": "Dòng ghim kit của CI — AC-3 (một dòng) và AC-8 (CI chạy thật)."},
+    {"i": 5, "p": "Bản cài sạch — AC-4 (tám mục kiểm); kiểm trên máy thật để sau gộp, giới hạn đã khai (1)."},
+    {"i": 6, "p": "Phần CI chép từ kit của hai mốc — AC-5 (đến kho qua dòng ghim)."},
+    {"i": 7, "p": "Bốn lệnh chấm kho mượn của kit — AC-5 (còn có ở 3.9.0)."},
+    {"i": 8, "p": "Cổng trước khi gộp trên mọi hồ sơ — AC-6 (hai kit cùng phán)."},
+    {"i": 9, "p": "Thẻ ký của hồ sơ đã ký — AC-7 (phán quyết không đổi)."},
+    {"i": 10, "p": "CI trên chính nhánh này — AC-8."},
+    {"i": 11, "p": "Bộ kiểm của kho — AC-9."},
+    {"i": 12, "p": "Phép đo của hồ sơ — AC-10 (biết đỏ)."},
+    {"i": 13, "p": "Các tính năng tuỳ chọn mới và cũ — AC-11 (đều tắt; tính năng kho đang bật vẫn bật)."},
+    {"i": 14, "p": "Gói đợt mở được bằng kit cũ lẫn mới — AC-11 (nâng kit trước, bật sau)."},
+    {"i": 15, "p": "Luật «phép đo phủ cả kho phải nói lý do» — AC-11."},
+    {"i": 16, "p": "Lỗi trong hợp đồng chặn tự qua: không có tiêu chí riêng — chỉ hiện ở lượt chấm sau gộp; con số 13/170 (14/170 đếm lại) nằm ở phần bối cảnh; 3 thẻ của AC-7 cho thấy nó."},
+    {"i": 17, "p": "Các đổi hành vi khác không có nút tắt (mục bấm gộp của đợt, hàng chờ khoá chấm, …) — ngoài tiêu chí, đợt và vòng đầu sau khi cài là phép thử thật, giới hạn đã khai (3)."},
+    {"i": 18, "p": "Dòng cấu hình làn soát riêng của kho — Hỏi-3 (để PR riêng, máy đi theo khuyến nghị)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Câu «chấm ở bản chép ngoài kho» bị máy tự đi theo khuyến nghị, trong khi việc chấm ngoài kho là lời anh cho từng hàng và nó đi vòng khoá máy của đợt đang nghỉ. Đã xử: đưa lại lên thẻ thành Hỏi-2 chờ anh."},
+    {"i": 1, "p": "Số bài kiểm hai chiều ghim theo số của vòng trước, không khớp các chiều đỏ mới. Đã sửa: mỗi chiều đỏ một bài, tổng 77."},
+    {"i": 2, "p": "Số tệp kit đổi ghi hai con số (35 và 38). Đã sửa: một con số 35, rút từ bản kéo thật."},
+    {"i": 3, "p": "Không nói bản chép ngoài kho dựng thế nào; dựng sai thì CI không đọc được và con số lệch. Đã sửa: dựng từ GitHub và kéo mới trước khi chấm; phép đo tự dừng nếu bản chép trỏ sai hay chậm."},
+    {"i": 4, "p": "Bài chọn lượt CI dùng mẫu dựng tay, có một dạng GitHub không bao giờ in. Đã sửa: dựng từ danh sách lượt CI thật rồi sửa từng trường."}
+  ]
+}

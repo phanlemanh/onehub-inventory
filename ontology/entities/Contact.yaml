@@ -35,6 +35,19 @@ properties:
   removedAt: { type: datetime, display: none }
   removedBy: { type: uuid, display: none }
   mergedInto: { type: ref, target: Contact, display: none }
+  # Row 18b (sua-go-xoa-du-lieu, Hỏi-1, Hỏi-3, Hỏi-8): the trace of an erasure at the person's request, kept on the row.
+  erasedAt: { type: datetime, display: none }
+  erasedBy: { type: uuid, display: none }
+  eraseRequestedOn:
+    { type: date, display: none, description: "The day the company received the person's request" }
+  # Row 18e (xoa-du-lieu-khong-sot, migration 049): a removed contact that still keeps a number of a person whose name and
+  # numbers were erased waits for its own erasure. A day only: no name, no number.
+  eraseDueOn:
+    {
+      type: date,
+      display: none,
+      description: "The request day of an erasure this removed contact still keeps a number of; empty once it is erased",
+    }
 
 rules:
   - id: one-number-one-contact
@@ -58,6 +71,21 @@ rules:
       «Own» scope of updateContact and removeContact is a contact one is in charge of (ownerMemberKey); only updateContact
       for the company hands a contact over. Full numbers come only through app.contact_phones (row 13a, Hỏi-1, Hỏi-2).
     implemented_in: db/migrations/028_lien_he_tren_luoi.sql
+  - id: erase-keeps-the-row
+    description: >-
+      Erasing a contact's personal data at that person's request empties its name, every number, email and notes in
+      place, and those of every contact merged into it, in one transaction; the row, its id, its type, source, member in
+      charge and every row that points at it stay, so the history of the units stays right. An erased contact is
+      removed from the lists, frees its numbers and is never changed again. Only a team lead erases (row 18b, Hỏi-1,
+      Hỏi-4, Hỏi-8).
+    implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
+  - id: erase-marks-same-number
+    description: >-
+      Before a contact's personal data is emptied, every removed, not erased contact of the company that still keeps one
+      of its full numbers — its own or a merged row's, on either side — is marked due with the request day (two
+      requests keep the earlier day). Numbers are compared whole, never by their last three digits. The mark is a date
+      only and clears when that row is erased (row 18e).
+    implemented_in: db/migrations/049_xoa_du_lieu_khong_sot.sql
 
 code:
   model: src/modules/contacts/
@@ -69,9 +97,16 @@ wiki: wiki/entities/contact.md
 # khong = deliberately absent, with the owner's gate line in duyet. Cells as approved at the 1t scope gate.
 vong_doi:
   them: { co: createContact }
-  xem: { co: viewContacts }
+  xem:
+    co: viewContacts
+    # Row 18b: the Inventory screen shows a unit's owner contact (the Edit item, Hỏi-6); company admins open Inventory
+    # but have no contact cell — recorded here, not changed.
+    chan:
+      CompanyAdmin:
+        khong: "Company admins have no contact cell (row 9e, Hỏi-6)."
+        duyet: "bo-nut-theo-quyen#d-20261112T132606Z-19"
   sua: { co: updateContact }
   go: { co: removeContact }
   rieng:
     gop: { co: mergeContacts }
-    xoa_du_lieu_ca_nhan: { co: eraseContactPersonalData, hang: "18b" }
+    xoa_du_lieu_ca_nhan: { co: eraseContactPersonalData }

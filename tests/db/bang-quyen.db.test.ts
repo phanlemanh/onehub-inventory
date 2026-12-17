@@ -56,7 +56,17 @@ type Seen = "company" | "own" | null;
 // Row 14 (migration 031): one's own reveal marks of today, read by viewListings (1 door) × 4 roles — 4.
 // Merge of 09/12 (main c0c2f394, row 19a): main's 460 plus row 14's +4.
 // Row 14a (migration 034/035): owner_calls select under viewListings and insert under recordOwnerCall, 2 doors × 4 roles — 8.
-const DB_CELLS = 472; // row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 14b (migration 037): owner_floor_prices select under viewOwnerPhone and insert under recordOwnerCall, 2 doors × 4
+// roles — 8.
+// Row 18a (migration 038): lock and unlock (lockMember, unlockMember) and the four handover functions (handOverMember,
+// undoHandover), 6 doors × 4 roles — 24.
+// Row 18b (migration 044): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
+// 2 doors × 4 roles — 8; (migration 045) app.removed_contact_for_phone × 4 roles — 4. Counted on the tree with #306
+// and #315 merged: 504 + 12.
+// Row 18e (migration 049): app.removed_contact_for_phone is gone (− 4); app.removed_contacts_for_phone and
+// app.mark_same_number_for_erase under eraseContactPersonalData, 2 doors × 4 roles — 8; the erase mark column read by
+// viewContacts, 1 door × 4 roles — 4: 516 − 4 + 8 + 4.
+const DB_CELLS = 524; // row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -366,6 +376,57 @@ function revealMarks(w: World): Promise<string> {
   return p;
 }
 
+// Row 14b: on the listing each person of A keeps, one owner call and one floor named in it, loaded once per world by the
+// owner. Read like the owners of the listing (viewOwnerPhone), added like the call (recordOwnerCall).
+interface FloorRows {
+  call: Record<string, string>;
+  floor: Record<string, string>;
+}
+const floorsOf = new WeakMap<World, Promise<FloorRows>>();
+function floorFixture(w: World): Promise<FloorRows> {
+  let p = floorsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const { listing } = await ownerFixture(w);
+      const rows: FloorRows = { call: {}, floor: {} };
+      for (const [who, id] of Object.entries(listing)) {
+        const call = (
+          await w.db.owner.query<{ id: string }>(
+            `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+             values ($1, $2, 'PriceKept', $3, '{ListAgent}') returning id`,
+            [w.A, id, w.id[who as Person]],
+          )
+        ).rows[0]!.id;
+        rows.call[who] = call;
+        rows.floor[who] = (
+          await w.db.owner.query<{ id: string }>(
+            `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+             values ($1, $2, $3, 2600000000, '2026-12-12', $4) returning id`,
+            [w.A, id, call, w.id[who as Person]],
+          )
+        ).rows[0]!.id;
+      }
+      return rows;
+    })();
+    floorsOf.set(w, p);
+  }
+  return p;
+}
+
+/** Reads the floors as `who`: own when only the floor of one's own listing shows, company when everyone's do. */
+async function floorRead(w: World, who: Person): Promise<Seen> {
+  const { floor } = await floorFixture(w);
+  return asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query("select id from owner_floor_prices");
+    const ids = new Set((rows as { id: string }[]).map((r) => r.id));
+    const all = Object.values(floor);
+    if (ids.size === 0) return null;
+    if (all.every((id) => ids.has(id)) && ids.size === all.length) return "company" as Seen;
+    if (ids.size === 1 && ids.has(floor[who]!)) return "own" as Seen;
+    return `?${ids.size}` as Seen;
+  });
+}
+
 /** Reads one owner table as `who`: own when only the rows of one's own listing show, company when everyone's do. */
 async function ownerRead(
   w: World,
@@ -659,6 +720,46 @@ async function viewWrite(
   return (own === 1 ? (other === 1 ? "company" : "own") : other === 1 ? "?" : null) as Seen;
 }
 
+// Row 18a: a person of A who left — locked, with one handover not undone and no listing or contact, so no other read
+// measure counts more rows — loaded once per world by the owner, so the handover list has someone to show. Not one of
+// PEOPLE: no measure runs as them.
+const leftOf = new WeakMap<World, Promise<string>>();
+function leftFixture(w: World): Promise<string> {
+  let p = leftOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const id = (
+        await w.db.owner.query<{ id: string }>(
+          "insert into identity.users (email, name) values ('da-nghi@example.test', '[Tên]') returning id",
+        )
+      ).rows[0]!.id;
+      await w.db.owner.query(
+        `insert into company_members (company_id, user_id, name, roles, locked_at, locked_by)
+         values ($1, $2, '[Tên]', '{ListAgent}', now(), $3)`,
+        [w.A, id, w.id.CA],
+      );
+      await w.db.owner.query(
+        `insert into member_handovers (company_id, from_user, listings_to, contacts_to, listings_count, contacts_count,
+                                       by_user)
+         values ($1, $2, $3, $3, 0, 0, $4)`,
+        [w.A, id, w.id.LA, w.id.TL],
+      );
+      return id;
+    })();
+    leftOf.set(w, p);
+  }
+  return p;
+}
+
+/** A narrow function of row 18a that answers with a status: refused is null, any answer past the door is company. */
+function statusDoor(w: World, who: Person, sql: string, params: unknown[]): Promise<Seen> {
+  return asPerson(w, who, w.A, async (c) => {
+    const { rows } = await c.query(sql, params);
+    const s = (rows[0] as { s: string }).s;
+    return (s === "forbidden" ? null : "company") as Seen;
+  });
+}
+
 /** What one person gets at one database door, read the way the door works. */
 async function observe(w: World, who: Person, door: string): Promise<Seen> {
   const A = w.A;
@@ -696,6 +797,37 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         const s = (rows[0] as { s: string }).s;
         return (s === "ok" ? "company" : s === "forbidden" ? null : `?${s}`) as Seen;
       });
+    // Row 18a: lock BA (neither the caller nor the last admin), unlock BA who is not locked, hand over BA who is not
+    // locked, undo a handover that does not exist. Past the door each answers a status other than forbidden.
+    case "function app.member_lock(uuid)":
+      return statusDoor(w, who, "select app.member_lock($1) as s", [w.id.BA]);
+    case "function app.member_unlock(uuid)":
+      return statusDoor(w, who, "select app.member_unlock($1) as s", [w.id.BA]);
+    case "function app.member_hand_over(uuid, uuid, uuid)":
+      return statusDoor(w, who, "select status as s from app.member_hand_over($1, $2, $2)", [
+        w.id.BA,
+        w.id.LA,
+      ]);
+    case "function app.member_hand_over_undo(uuid)":
+      return statusDoor(w, who, "select status as s from app.member_hand_over_undo($1)", [
+        "00000000-0000-4000-8000-0000000018a0",
+      ]);
+    case "function app.handover_recipients()":
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select user_id from app.handover_recipients()");
+        return (
+          rows.length >= 4 ? "company" : rows.length === 0 ? null : `?${rows.length}`
+        ) as Seen;
+      });
+    case "function app.handover_list()": {
+      const left = await leftFixture(w);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select user_id from app.handover_list()");
+        const ids = (rows as { user_id: string }[]).map((r) => r.user_id);
+        if (ids.length === 0) return null;
+        return (ids.length === 1 && ids[0] === left ? "company" : `?${ids.length}`) as Seen;
+      });
+    }
     case "table companies select":
       return asPerson(w, who, A, async (c) => {
         const { rows } = await c.query("select id from companies");
@@ -1018,6 +1150,31 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         if (ids.length === 1 && ids[0] === w.id[who]) return "own" as Seen;
         return (ids.length > 1 ? "company" : `?${ids.length}`) as Seen;
       });
+    // Row 14b: the owner's floors, read through the owners' cell and added with the call.
+    case "table owner_floor_prices select":
+      return floorRead(w, who);
+    case "table owner_floor_prices insert": {
+      // Own when a floor on the listing one keeps goes through and one on the listing another keeps does not.
+      const { listing } = await ownerFixture(w);
+      const { call } = await floorFixture(w);
+      const tryOne = (target: Person) =>
+        asPerson(w, who, A, async (c) => {
+          try {
+            const r = await c.query(
+              `insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+               values ($1, $2, $3, 2500000000, '2026-12-12', $4)`,
+              [A, listing[target], call[target], w.id[who]],
+            );
+            return r.rowCount ?? 0;
+          } catch (err) {
+            if (code(err) === "42501") return 0;
+            throw err;
+          }
+        });
+      const own = await tryOne(who);
+      const other = await tryOne(otherOf(who));
+      return (own === 1 ? (other === 1 ? "company" : "own") : other === 1 ? "?" : null) as Seen;
+    }
     // Row 13: the owners of a listing, their contacts and the reveal marks.
     case "table listing_owners select":
       return ownerRead(w, who, "listing_owners");
@@ -1315,6 +1472,67 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, _ownerId, viewId) =>
           (await c.query("delete from saved_view where id = $1", [viewId])).rowCount ?? 0,
       );
+    // Row 18b (migration 044): the two privileged functions, tried on what one is in charge of and on someone else's.
+    // Each try is rolled back, so the fixture stays at version 1.
+    case "function app.erase_contact(uuid, integer, date)": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(w, who, async (c, target) => {
+        const { rows } = await c.query(
+          "select code from app.erase_contact($1, 1, current_date - 1)",
+          [f.mine[target]],
+        );
+        return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
+      });
+    }
+    // Row 18e (migration 049, replacing 045's app.removed_contact_for_phone): every removed contact of A found by its
+    // whole number; the team lead's cell only.
+    case "function app.removed_contacts_for_phone(text)": {
+      await w.db.owner.query(
+        `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                               removed_at, removed_by)
+         values ('00000000-0000-4000-8000-0000000c0068', $1, '[Tên] Chủ 68', '{Seller}', '0900000068', '0900000068',
+                 $2, $2, now(), $2)
+         on conflict (id) do nothing`,
+        [w.A, w.id.LA],
+      );
+      return ownerFree(w, who, door, async (c) => {
+        const { rows } = await c.query("select app.removed_contacts_for_phone('0900000068') as id");
+        if (!rows.some((r) => (r as { id: string }).id === "00000000-0000-4000-8000-0000000c0068"))
+          throw new Error("removed_contacts_for_phone: không tìm ra liên hệ đã gỡ");
+      });
+    }
+    // Row 18e (migration 049): before an erase, the removed contacts keeping a number of the contact are marked; the
+    // team lead's cell only. The mark is tried inside a savepoint that is rolled back, so the fixture stays unmarked.
+    case "function app.mark_same_number_for_erase(uuid, text, date)": {
+      await w.db.owner.query(
+        `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                               removed_at, removed_by)
+         values ('00000000-0000-4000-8000-0000000c0069', $1, '[Tên] Chủ 69', '{Seller}', '0900000069', '0900000069',
+                 $2, $2, null, null),
+                ('00000000-0000-4000-8000-0000000c0070', $1, '[Tên] Chủ 70', '{Seller}', '0900000069', '0900000069',
+                 $2, $2, now(), $2)
+         on conflict (id) do nothing`,
+        [w.A, w.id.LA],
+      );
+      return ownerFree(w, who, door, async (c) => {
+        await c.query("savepoint mark_try");
+        const { rows } = await c.query(
+          "select app.mark_same_number_for_erase('00000000-0000-4000-8000-0000000c0069', null, current_date - 1) as id",
+        );
+        await c.query("rollback to savepoint mark_try");
+        if (!rows.some((r) => (r as { id: string }).id === "00000000-0000-4000-8000-0000000c0070"))
+          throw new Error("mark_same_number_for_erase: không đánh dấu liên hệ đã gỡ cùng số");
+      });
+    }
+    case "function app.remove_listing(uuid, integer)": {
+      const f = await ownerFixture(w);
+      return ownOrCompany(w, who, async (c, target) => {
+        const { rows } = await c.query("select code from app.remove_listing($1, 1)", [
+          f.listing[target],
+        ]);
+        return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
+      });
+    }
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -1524,7 +1742,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing and the eighteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing and the nineteen of viewContacts", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1534,6 +1752,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (created_at)",
       "table contacts select (created_by)",
       "table contacts select (email)",
+      "table contacts select (erase_due_on)",
       "table contacts select (full_name)",
       "table contacts select (id)",
       "table contacts select (lead_source)",
@@ -1622,8 +1841,13 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // app.contact_for_phone (privileged, REVIEWED_DEFINERS) and app.listing_kept_by_me (the caller's rights): fifteen;
     // plus row 13a's app.contact_phones and app.contact_members (privileged, REVIEWED_DEFINERS): seventeen; plus row
     // 19a's app.admin_log_people (privileged, REVIEWED_DEFINERS; the trigger function is not the API role's): eighteen;
-    // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen.
-    expect(r.scanned).toBe(19);
+    // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18a's lock,
+    // unlock and four handover functions (privileged, REVIEWED_DEFINERS; migration 038): twenty-five; plus
+    // row 18b's app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 044): twenty-seven;
+    // plus row 18b's app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 045): twenty-eight; row
+    // 18e's migration 049 drops it and adds app.removed_contacts_for_phone and app.mark_same_number_for_erase
+    // (privileged, REVIEWED_DEFINERS): twenty-nine.
+    expect(r.scanned).toBe(29);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1763,7 +1987,12 @@ describe("thoa-thuan-chi-quan-tri", () => {
  * log and the names of the people in it for a reader of the log — Hỏi-8, the owner's word at Gate 1.5
  * (_acceptance/bang-quyen-va-nhat-ky/decisions.jsonl d-20261209T081725Z-38); isolation case 19 names both. Row 14
  * (migration 031): the caller's own reveal marks of today, as listing and time — in the plan the owner approved at
- * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it.
+ * Gate 1.5 (_acceptance/hom-nay/decisions.jsonl d-20261209T014624Z-45); isolation cases 19 and 38 name it. Row 18b
+ * (migration 044): erasing a contact's name and number with its merge chain, and removing a listing created by mistake —
+ * Hỏi-1, Hỏi-5, Hỏi-8, the owner's word at the scope gate and Gate 1.5 (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl
+ * d-20261213T205504Z-37, -42) and the supervisor's five rules (G 14/12); isolation cases 19, 43 and 44 name them.
+ * Row 18b (migration 045): the id of a removed contact for a team lead's whole number — Hỏi-10 and Hỏi-12, the owner's
+ * word of 2026-12-14 (d-20261214T012149Z-69); isolation cases 19 and 45 name it.
  */
 const REVIEWED_DEFINERS = [
   "app.import_list_agents",
@@ -1773,6 +2002,26 @@ const REVIEWED_DEFINERS = [
   "app.admin_event_record",
   "app.admin_log_people",
   "app.my_reveals_today",
+  // Row 18a (migration 038): the company of the session, empty for a locked person; lock and unlock; the handover
+  // list, its recipients, the handover and its undo — in the plan the owner approved at Gate 1.5
+  // (_acceptance/khoa-nguoi-ban-giao/decisions.jsonl d-20261213T220250Z-25); isolation case 19 names them.
+  "app.current_company_id",
+  "app.member_lock",
+  "app.member_unlock",
+  "app.handover_list",
+  "app.handover_recipients",
+  "app.member_hand_over",
+  "app.member_hand_over_undo",
+  // Row 18b (migrations 044 and 045): erasing a contact's name and number, removing a listing, and finding a removed
+  // contact by its whole number — in the plan the owner approved at Gate 1.5
+  // (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl d-20261213T220258Z-42, Hỏi-12 at d-20261214T012149Z-69).
+  "app.erase_contact",
+  "app.remove_listing",
+  // Row 18e (migration 049): every removed contact of a number, replacing 045's app.removed_contact_for_phone, and the
+  // same-number mark before an erase — approved by the owner at Gate 1
+  // (_acceptance/xoa-du-lieu-khong-sot/decisions.jsonl xoa-du-lieu-khong-sot#d-20261217T020756Z-18).
+  "app.removed_contacts_for_phone",
+  "app.mark_same_number_for_erase",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

@@ -12,6 +12,8 @@ Mọi tệp do `tao.mjs` ở thư mục này ghi; chạy lại `node tests/fixtu
 - `sheet.csv` — theo khuôn Google Sheet «Tải xuống → .csv»: phẩy, UTF-8 không BOM, ô có phẩy và xuống dòng trong ngoặc kép.
 - `excel-vn.csv` — theo khuôn Excel đặt tiếng Việt «CSV UTF-8»: chấm phẩy, có BOM.
 - `khoa.xlsx` — đầu tệp của tệp ghép (compound file) như tệp Excel khoá mật khẩu; `hong.xlsx` — chữ ký zip nhưng không phải zip.
+- `tieu-de/` — 68 tệp csv giả, hai đợt viết bởi phiên không thấy luật (hàng NT-E, E1 (b6)): tệp có và không có dòng
+  tiêu đề, `dap-an.json` ghi kết cục. Không do `tao.mjs` sinh.
 
 Giới hạn đã khai: máy dựng không có Excel hay LibreOffice nên không có tệp do chính ứng dụng ấy lưu (gap-probe P1). Chủ
 kho thả một tệp Excel thật đã thay tên và số bằng `[Tên]`, `0900 000 0xx` vào đây thì thêm một ca vào

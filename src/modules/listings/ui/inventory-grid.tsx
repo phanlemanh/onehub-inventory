@@ -56,13 +56,7 @@ import {
   type InventoryState,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
-import {
-  BuildingTile,
-  ListingCard,
-  listingRecord,
-  listingView,
-  type FullRecordInput,
-} from "./listing-record";
+import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
 import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
@@ -366,6 +360,14 @@ export function InventoryGrid({
         : undefined,
     [unitAttributes, listings, more],
   );
+  // The record also writes the unit's other listings, which the grid shows no row for (row 18b, S4-r6 t7).
+  const versionOf = useCallback(
+    (id: string) =>
+      Object.values(fullRecord?.records ?? {})
+        .flatMap((r) => r.listings)
+        .find((l) => l.id === id)?.version,
+    [fullRecord],
+  );
   const [detailsTick, setDetailsTick] = useState(0);
   const edit = useListingCellEdit({
     rows: shownRows,
@@ -377,6 +379,7 @@ export function InventoryGrid({
     noActivate,
     feeEditable: feeHeaders !== undefined && live,
     onServerWork: live ? () => router.refresh() : undefined,
+    versionOf,
     customFields,
     detailWords,
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
@@ -463,16 +466,13 @@ export function InventoryGrid({
   const phoneList = useMemo(
     (): RegionPhoneList<GridRow> => ({
       label: (row) => `${headers["Listing.unitNumber"]} ${String(row["Listing.unitNumber"] ?? "")}`,
-      // Row 16 (lối P2): with a pick, the card's building tile is the tick box, beside the card's link.
+      // Row 16 (lối P2) and Hỏi-1 (a): with a pick, a 44 px tick box at the card's top left, beside the card's link.
       ...(pick
         ? {
             select: {
               ticked: (row: GridRow) => pick.ticked(row.id),
               toggle: (row: GridRow) => pick.toggle(row.id),
               label: (row: GridRow) => pick.label(String(row["Listing.unitNumber"] ?? "")),
-              tile: (row: GridRow) => (
-                <BuildingTile name={String(row["Listing.buildingName"] ?? "")} />
-              ),
             },
           }
         : {}),
@@ -485,10 +485,8 @@ export function InventoryGrid({
             layout="row"
             view={listingView(row, headers)}
             priceLabel={headers["Listing.listPrice"]}
-            building={String(row["Listing.buildingName"] ?? "")}
             net={net}
             factMark={(field) => cardMark(row, field)}
-            noPhoto={pick ? "none" : "tile"}
           />
         );
       },
@@ -521,6 +519,8 @@ export function InventoryGrid({
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
             key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
             title={title}
+            // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
+            lockFirstColumn
             columns={columns}
             rows={shown}
             status={status}

@@ -1,0 +1,7 @@
+Mã SP,Tòa nhà,Lầu,Phòng,Diện tích (sqm),Giá thuê (USD/tháng),Phí QL,Chỗ đậu xe,Thời hạn thuê,Trống từ,Người phụ trách,SĐT,Ghi chú
+VP-501,Tòa Bình Minh,5,501,100,2200,Đã gồm,2 xe hơi,3 năm,Ngay,Thử,0900 000 031,
+VP-502,Tòa Bình Minh,5,502,60,1350,Đã gồm,1 xe hơi,2 năm,01/02/2027,Thử,0900 000 031,đang có khách xem
+VP-701,Tòa Bình Minh,7,701,220,4700,Chưa gồm,4 xe hơi,5 năm,Ngay,Mẫu,0900 000 032,"sàn nâng, có server room"
+VP-702,Tòa Bình Minh,7,702,180,3800,Chưa gồm,3 xe hơi,5 năm,Ngay,Mẫu,0900 000 032,
+VP-901,Tòa Bình Minh,9,901,90,2000,Đã gồm,,3 năm,Ngay,Thử,0900 000 031,
+VP-902,Tòa Bình Minh,9,902,90,2000,Đã gồm,1 xe hơi,3 năm,Hết hạn 6/2027,Thử,0900 000 031,đang thuê - công ty Mẫu

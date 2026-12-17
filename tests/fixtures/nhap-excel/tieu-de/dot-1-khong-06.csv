@@ -1,0 +1,5 @@
+P201,Riverside,65,2BR,"$190,000",East,Yes,Available
+P305,Riverside,65,2BR,"$195,000",West,Yes,Reserved
+P812,Riverside,110,3BR,"$320,000",South,Yes,Available
+P901,Riverside,45,1BR,"$120,000",North,No,Sold
+P1503,Riverside,110,3BR,"$335,000",SE,Yes,Available

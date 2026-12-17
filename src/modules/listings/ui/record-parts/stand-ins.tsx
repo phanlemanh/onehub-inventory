@@ -5,7 +5,7 @@
 // the production build answers «not found».
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
-import type { DraftPartProps, RecordAction, RecordPartProps } from "./types";
+import type { DraftPartProps, RecordAction, RecordMenuItem, RecordPartProps } from "./types";
 
 /** Stand-ins by slot; a slot left out keeps its own file. */
 export interface RecordStandIns {
@@ -16,7 +16,7 @@ export interface RecordStandIns {
   draftSave?: (props: DraftPartProps) => RecordAction | null;
   ready?: (props: RecordPartProps) => RecordAction | null;
   confirm?: (props: RecordPartProps) => RecordAction | null;
-  more?: (props: RecordPartProps) => readonly RecordAction[];
+  more?: (props: RecordPartProps) => readonly RecordMenuItem[];
 }
 
 const StandInContext = createContext<RecordStandIns>({});

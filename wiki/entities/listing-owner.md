@@ -18,10 +18,18 @@ một liên hệ xem, nghĩa khác.
 
 Liên kết, liên hệ và lần chào cùng một sàn. Vai chỉ là bên bán hay bên cho thuê; người mua, người thuê không phải chủ.
 
+Tên và số là của liên hệ, không của liên kết: sửa chủ nhà ngay ở hồ sơ căn là sửa liên hệ (`updateContact`), nên đổi ở mọi
+căn người ấy làm chủ. Khi tên và số của liên hệ được xoá theo yêu cầu, liên kết ở lại với người thêm và lúc thêm; hồ sơ
+căn đọc «Xoá theo yêu cầu» ở chỗ tên và không còn số để mở. Ghi chú cuộc gọi của căn không đổi theo, vì sổ cuộc gọi chỉ
+thêm được dòng mới.
+
 ## Where in the code
 
-`src/modules/contacts/` — kiểu sinh ở `src/generated/ontology.ts`, dữ liệu mẫu và bộ kiểm ở `sample.ts`.
+`src/modules/contacts/` — kiểu sinh ở `src/generated/ontology.ts`, dữ liệu mẫu và bộ kiểm ở `sample.ts`. Phần chủ nhà của hồ
+sơ căn: `src/modules/contacts/ui/owner-part.tsx`.
 
 ## History
 
 Khai ngày 11/11/2026 (hàng lộ trình 1j, `_acceptance/khai-lien-ket-chao-can/`); trước đó là kiểu viết tay `OwnerLink`.
+Ngày 16/12/2026 (hàng 18b, `_acceptance/sua-go-xoa-du-lieu/`): sửa được chủ nhà ở hồ sơ căn, và xoá tên, số theo yêu cầu
+mà liên kết vẫn ở lại.

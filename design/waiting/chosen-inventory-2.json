@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inventory-2",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "While a read of the So giá tab waits, each block keeps its place with one muted status line that names what loads, shown after one second, as the record history waits",
+      "where": "src/modules/listings/ui/record-parts/compare-parts.tsx:75",
+      "basis": "the state ho-so-goi-so-gia-tai of docs/superpowers/specs/2026-12-12-can-cu-tra-gia-design.md, the latency rule of design/behaviors.md and the waiting line of src/modules/listings/ui/record-parts/history.tsx"
+    }
+  ],
+  "chosen_on": "2026-12-12",
+  "filed": "b1f629800edb0afd"
+}

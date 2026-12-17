@@ -196,8 +196,13 @@ function assertFloor(fit: Fit): void {
   if (fit.scroll < FLOOR_PX - 1) throw new Error(`grid under 16rem: ${fit.scroll}px`);
 }
 
-test.describe("short phone 375×560 · Đã gửi", () => {
-  test.use({ viewport: { width: 375, height: 560 } });
+/**
+ * A short phone: 375 × 540. Row VP10-3 (D1) took the region's visible title away, so the grid now starts at 177 px
+ * (`--grid-top`) and on 375 × 560 the phone line gives 560 − 177 − 122 = 261 px, above the floor: that screen is no
+ * longer short. At 540 the line gives 241 px, 15 px under the floor, so the floor holds on main and on the row alike.
+ */
+test.describe("short phone 375×540 · Đã gửi", () => {
+  test.use({ viewport: { width: 375, height: 540 } });
 
   test("the grid keeps 16rem of rows; the page scrolls instead", async ({ page }) => {
     await open(page, "/sent?role=ListAgent");
@@ -224,6 +229,24 @@ test.describe("short phone 375×560 · Đã gửi", () => {
     await page.waitForTimeout(300);
     const fit = await gridFit(page);
     expect(() => assertFloor(fit)).toThrow("grid under 16rem");
+  });
+});
+
+/** 375 × 560 since row VP10-3: the phone line gives the grid more than the floor and the page does not scroll. */
+test.describe("phone 375×560 · Đã gửi", () => {
+  test.use({ viewport: { width: 375, height: 560 } });
+
+  test("the grid follows the phone line, above the floor, and the page does not scroll", async ({
+    page,
+  }) => {
+    await open(page, "/sent?role=ListAgent");
+    await expect(async () => {
+      const fit = await gridFit(page);
+      assertFloor(fit);
+      if (fit.scroll <= FLOOR_PX + 1)
+        throw new Error(`grid ${fit.scroll}px held at the floor on 375×560`);
+      if (fit.extra > 1) throw new Error(`page scrolls ${fit.extra}px on 375×560`);
+    }).toPass({ timeout: 3000 });
   });
 });
 

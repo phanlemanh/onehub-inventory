@@ -49,5 +49,6 @@ vong_doi:
       CompanyAdmin:
         khong: "Only the agent keeping the unit and the team lead see the owner's number."
         duyet: "kiem-vong-doi-thao-tac#d-20261115T042837Z-14"
-  sua: { hang: "18b", ly_do: "The owner's details are edited through the contact." }
+  # Row 18b (Hỏi-6): the owner's name and numbers are edited through the contact, right from the listing record.
+  sua: { co: updateContact }
   go: { co: removeListingOwner }

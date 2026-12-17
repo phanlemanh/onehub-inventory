@@ -26,6 +26,7 @@ import {
   unitErrorReport,
 } from "../messages";
 import { ASK_COPY, type AskWords } from "./ask-copy";
+import { RECORD_COPY } from "./record-copy";
 
 /** One catalog property the person may report wrong: its label and the value the record shows. */
 export type ReportField = { name: string; shown: string };
@@ -64,6 +65,8 @@ export function ReportUnitError({
   const [basis, setBasis] = useState("");
   const [missing, setMissing] = useState(false);
   const [result, setResult] = useState<ShareOutcome | null>(null);
+  // Rule (e): off and «Đang lưu…» while the share sheet is open, so a second press sends nothing.
+  const [sending, setSending] = useState(false);
   if (!permitted("readCatalog", false)) return null;
 
   const shown = fields.find((f) => f.name === field)?.shown ?? "";
@@ -91,7 +94,11 @@ export function ReportUnitError({
       setMissing(true);
       return;
     }
-    void openShare({ text: report }, navigator).then(setResult);
+    if (sending) return;
+    setSending(true);
+    void openShare({ text: report }, navigator)
+      .then(setResult)
+      .finally(() => setSending(false));
   };
   const said = result === null ? null : RESULT[result];
 
@@ -118,8 +125,8 @@ export function ReportUnitError({
       title={reportTitle(words.report, words.unit, unit.unitNumber)}
       description={ASK_COPY.report.description}
       submitLabel={ASK_COPY.report.submit}
-      busyLabel={ASK_COPY.report.submit}
-      busy={false}
+      busyLabel={RECORD_COPY.saving}
+      busy={sending}
       open={open}
       onOpenChange={change}
       onSubmit={send}

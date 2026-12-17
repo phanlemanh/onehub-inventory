@@ -1,0 +1,21 @@
+{
+  "id": "chosen-handover-1",
+  "kind": "chosen",
+  "item": "chosen:handover",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Ghép từ thành phần của kho: FramedList và ListFace cho danh sách, FormDialog có báo thiếu cho hộp Bàn giao, Select cho hai ô chọn người nhận, Badge «Đã khoá»",
+      "where": "docs/superpowers/specs/2026-12-14-khoa-nguoi-ban-giao-design.md:170",
+      "basis": "bảng tái dùng của đặc tả UX; họ list-frame có màn mẫu members"
+    },
+    {
+      "kind": "words",
+      "what": "Số căn và khách chờ bàn giao nằm ở dòng phụ dưới tên, không ở khe secondary, và vế số 0 không in",
+      "where": "_acceptance/khoa-nguoi-ban-giao/design-pass.md:53",
+      "basis": "khe secondary của FramedList ẩn dưới 56rem, nên điện thoại không thấy việc chính của dòng"
+    }
+  ],
+  "chosen_on": "2026-12-14",
+  "filed": "83a8799aadb79340"
+}

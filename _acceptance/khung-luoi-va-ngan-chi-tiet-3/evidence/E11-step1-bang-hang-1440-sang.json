@@ -1,0 +1,36 @@
+{
+ "heads": [
+  {
+   "t": "Hàng",
+   "vis": false
+  }
+ ],
+ "btns": [
+  {
+   "n": "Nhóm theo Toà",
+   "x": 342,
+   "txt": ""
+  },
+  {
+   "n": "Cột",
+   "x": 483,
+   "txt": ""
+  },
+  {
+   "n": "Góc nhìn",
+   "x": 1253,
+   "txt": ""
+  },
+  {
+   "n": "Toàn màn hình",
+   "x": 1359,
+   "txt": ""
+  }
+ ],
+ "regionCount": 0,
+ "footer": "60 dòng",
+ "cards": 0,
+ "scrollW": 1440,
+ "clientW": 1440,
+ "tracks": 6
+}

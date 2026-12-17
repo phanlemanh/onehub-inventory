@@ -7,11 +7,12 @@ import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import Image from "next/image";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ComponentProps, type ReactNode } from "react";
 
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import { useAsLastSaved } from "./listing-details-edit";
 import { RECORD_CALL_FOOTER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
@@ -112,21 +113,6 @@ export function listingView(
 }
 
 /**
- * The building's name in the square where a photo would be (row 2b). On a phone grid whose units can be ticked it is
- * the tick box's ground (row 16, lối P2), so it is drawn by itself too.
- */
-export function BuildingTile({ name }: { name: ReactNode }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted p-1 text-center text-xs font-medium text-muted-foreground"
-    >
-      {name}
-    </span>
-  );
-}
-
-/**
  * The listing card, arranged after product-grid-4's tile: unit number and price on one line, where it is and its
  * status under them, then three facts side by side. It carries no frame of its own; the caller places it (the head of
  * the record here, the card list on the phone in row 2b).
@@ -136,8 +122,6 @@ export function ListingCard({
   priceLabel,
   layout = "stacked",
   photo,
-  noPhoto = "tile",
-  building,
   net,
   factMark,
 }: {
@@ -148,11 +132,11 @@ export function ListingCard({
    * a square image on the left, unit code and price on one line, place and status under them, area and bedrooms last.
    */
   layout?: "stacked" | "row";
-  /** The unit's photo (row 15); a unit without one shows its building on a muted tile, or no tile («none»). */
+  /**
+   * The unit's photo (row 15). A unit without one has no tile (D4, owner 2026-11-27: the muted tile with the building's
+   * name only repeated line 2).
+   */
   photo?: string;
-  noPhoto?: "tile" | "none";
-  /** The building code the muted tile shows. */
-  building?: string;
   /**
    * Row layout only, off when absent (row 19): the amount the seller nets, at the right end of the facts line under the
    * price and status. A row without one keeps the card exactly as it is.
@@ -189,8 +173,6 @@ export function ListingCard({
         unoptimized
         className="size-16 shrink-0 rounded-md object-cover"
       />
-    ) : noPhoto === "tile" ? (
-      <BuildingTile name={building} />
     ) : null;
     return (
       <div
@@ -201,23 +183,26 @@ export function ListingCard({
       >
         {tile}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-baseline justify-between gap-2">
+          {/* D4 and Hỏi-4 (a), owner 2026-11-27: the code and its status chip open line 1 and the price ends it, so a
+              glance down the list reads code, state, price; «building · project» is line 2 alone. */}
+          <div className="flex items-center gap-2">
             <span data-slot="listing-card-unit" className="font-semibold break-all">
               {view.unitNumber}
-            </span>
-            {/* No label over the value: inside the phone list's link it would replace the price in the card's name. */}
-            <span data-slot="listing-card-price" className="shrink-0 font-semibold tabular-nums">
-              <TypedCell kind="money" value={view.price} transaction={view.transaction} />
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span data-slot="listing-card-place" className="truncate text-sm text-muted-foreground">
-              {view.place}
             </span>
             <span data-slot="listing-card-status" className="shrink-0">
               <TypedCell kind="status" value={view.status} transaction={view.transaction} />
             </span>
+            {/* No label over the value: inside the phone list's link it would replace the price in the card's name. */}
+            <span
+              data-slot="listing-card-price"
+              className="ml-auto shrink-0 text-right font-semibold tabular-nums"
+            >
+              <TypedCell kind="money" value={view.price} transaction={view.transaction} />
+            </span>
           </div>
+          <span data-slot="listing-card-place" className="truncate text-sm text-muted-foreground">
+            {view.place}
+          </span>
           {net ? (
             // The facts give way to the amount: they cut with an ellipsis, the amount stays whole.
             <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground tabular-nums">
@@ -340,6 +325,8 @@ export interface FullRecordInput {
   words?: RecordWords;
   /** Who keeps each listing, as the viewer sees it (row 10); absent, the sample keepers of row 3e. */
   keepers?: Readonly<Record<string, Keeper>>;
+  /** Row 18b: the listings the viewer can see were sent in a link (the sharing module's answer, joined by the page). */
+  sent?: readonly string[];
   /** The words of a new record's draft (VP10-4); with them, and the save slot filled, `?them=1` opens a draft. */
   draft?: DraftWords;
 }
@@ -349,6 +336,11 @@ function callable(
   l: RecordListing | undefined,
 ): (Pick<RecordListing, "id" | "listPrice" | "standardStatus"> & { version: number }) | null {
   return l?.version === undefined ? null : { ...l, version: l.version };
+}
+
+/** The call button at the record's foot, saving against the listing as the grid last saved it (row 18b, S4-r6 t7). */
+function CallFooter(props: ComponentProps<typeof RECORD_CALL_FOOTER.Component>) {
+  return <RECORD_CALL_FOOTER.Component {...props} listing={useAsLastSaved(props.listing)} />;
 }
 
 /**
@@ -380,8 +372,6 @@ export function listingRecord(
         />
       ) : undefined;
       const data = full?.records[row.id];
-      // Who keeps the listing as the viewer sees it, from the server; absent on a sample screen (the slots' note says why).
-      const keeper = full?.keepers ? (full.keepers[view.id] ?? null) : undefined;
       return {
         title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
         body:
@@ -389,7 +379,7 @@ export function listingRecord(
             <ListingRecordFull
               key={view.id}
               view={view}
-              {...(keeper !== undefined ? { keeper } : {})}
+              {...(full.keepers ? { keepers: full.keepers } : {})}
               data={data}
               labels={full.labels}
               {...(full.words ? { words: full.words } : {})}
@@ -407,7 +397,7 @@ export function listingRecord(
           // Row 14 (AC-8): the list agent keeping the unit gets the call button (`RecordOwnerCall`); everyone else keeps AskListAgent.
           (full?.keepers ? full.keepers[view.id] : sampleKeeperOf(view.id))?.kind === "viewer" &&
           callable(data?.listings.find((l) => l.id === view.id)) ? (
-            <RECORD_CALL_FOOTER.Component
+            <CallFooter
               key={`call:${view.id}`}
               listing={callable(data?.listings.find((l) => l.id === view.id))!}
               keeper={{ kind: "viewer" }}
@@ -444,7 +434,12 @@ export function listingRecord(
                   open:
                     data.listings[0] !== undefined &&
                     OPEN_STATUSES.includes(data.listings[0].standardStatus),
-                  ...(keeper !== undefined ? { keeper } : {}),
+                  // The menu acts on the listing the record opens on, the unit's newest, which is not always the row's
+                  // (an older listing may be the open one): its own holder, and the map for the one turned to.
+                  ...(full.keepers
+                    ? { keeper: full.keepers[data.listings[0]!.id] ?? null, keepers: full.keepers }
+                    : {}),
+                  ...(full.sent ? { sent: full.sent } : {}),
                 }}
               />
               <CopyLink id={view.id} />

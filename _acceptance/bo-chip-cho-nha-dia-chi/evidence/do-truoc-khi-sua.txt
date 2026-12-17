@@ -1,0 +1,110 @@
+# E1 chiều đỏ — use-filter-address.ts của main a4d0ce1b (chưa sửa), ma trận 14 hàng đã viết; 2026-12-11T22:56:19Z
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512
+
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > has the eighteen rows of the matrix, each under its own name 1ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > the two writer rows carry what the writers wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 01 no word 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 02 one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 03 two filters on two columns 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 04 three filters, two on one column 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 05 two places 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 06 status, two places and one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 07 one filter with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 08 one filter with & : % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 09 an open record and two filters 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 10 one saved view 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 11 an absent word beside a present one 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 12 two filters with Vietnamese marks an… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 13 two filters with & : % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 14 two places with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 15 two places with & and % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 16 place, filter, place in turn 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 17 an address the filter writer wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > 18 two places the place writer wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > an address with no word is exactly /inventory 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the inventory address keeps every value of every word > keeps an empty value: a present word is not an absent one 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 01 no word 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 02 one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 03 two filters on two columns 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 04 three filters, two on one column 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 05 two places 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 06 status, two places and one filter 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 07 one filter with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 08 one filter with & : % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 09 an open record and two filters 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 10 one saved view 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 11 an absent word beside a present one 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 12 two filters with Vietnamese marks an… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 13 two filters with & : % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 14 two places with Vietnamese marks and… 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 15 two places with & and % 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 16 place, filter, place in turn 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 17 an address the filter writer wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > 18 two places the place writer wrote 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the sign-in page brings the person back to that address > an address with forty filters still returns to the inventory 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > an old link word keeps its repeated values > vung twice becomes place twice, in order 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > two places opened, no single place found, the place filters unchanged: place= is left as it is 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > a place the address names that the tree does not hold: left as it is while nothing changed 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > the person changed the building filter: the places go 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > the person cleared the place filters: the places go 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > a single place found is written whatever the page opened with 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer keeps the places the page opened with > an unknown place (undefined) stays unknown 0ms
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 7 · opened with no place, a building picked then both chips removed: place= goes (AC-1) 2ms
+   → place= kept after the place filters moved: expected undefined to be null
+ × tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 8 · opened with two buildings, changed, then back to the same two: place= goes (AC-4) 0ms
+   → place= kept after the place filters moved: expected undefined to be null
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 9 · opened with no place, never moved: place= is left as it is (AC-3) 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 10 · opened with two buildings, never moved, another filter changed: place= is left (AC-2) 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 11 · moved, and the filters now amount to one place: that place is written 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 12 · moved, the place not known yet: it stays unknown 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 13 · opened on one place of the tree, moved, back on it: that place is written 0ms
+ ✓ tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 14 · opened with two buildings, moved and still different, no single place: place= goes 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 7 · opened with no place, a building picked then both chips removed: place= goes (AC-1)
+AssertionError: place= kept after the place filters moved: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:228:53
+    226|
+    227|   it("7 · opened with no place, a building picked then both chips remo…
+    228|     expect(placeToWrite(null, {}, {}, true), MOVED).toBeNull();
+       |                                                     ^
+    229|   });
+    230|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/dang-nhap-giu-du-bo-loc.test.ts > the grid's address writer stops keeping the opening places once the place filters moved > 8 · opened with two buildings, changed, then back to the same two: place= goes (AC-4)
+AssertionError: place= kept after the place filters moved: expected undefined to be null
+
+- Expected:
+null
+
++ Received:
+undefined
+
+ ❯ tests/dang-nhap-giu-du-bo-loc.test.ts:232:73
+    230|
+    231|   it("8 · opened with two buildings, changed, then back to the same tw…
+    232|     expect(placeToWrite(null, twoBuildings, twoBuildings, true), MOVED…
+       |                                                                         ^
+    233|   });
+    234|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 54 passed (56)
+   Start at  05:56:19
+   Duration  155ms (import 57%, transform 33%, tests 8%, worker 3%)
+
+exit: 1

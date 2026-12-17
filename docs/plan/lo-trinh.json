@@ -85,7 +85,6 @@
         "13a",
         "14",
         "14a",
-        "14b",
         "15",
         "19",
         "19b",
@@ -101,7 +100,8 @@
       "hang": [
         "6",
         "16",
-        "16a"
+        "16a",
+        "NT-E"
       ]
     },
     {
@@ -111,14 +111,26 @@
       "hang": [
         "18a",
         "18b",
+        "18e",
+        "18c",
+        "18d",
         "19a",
         "20",
+        "20a",
+        "1z",
         "22",
         "22a",
         "22b",
         "22c",
         "22d",
-        "V-2"
+        "V-2",
+        "14b",
+        "NT-C",
+        "NT-C2",
+        "NT-C3",
+        "NT-G",
+        "NT-K",
+        "NT-K2"
       ]
     }
   ],
@@ -1243,7 +1255,6 @@
         "4",
         "5",
         "3e",
-        "12",
         "11"
       ],
       "slug": "tin-rao-giu-gia-tri-rieng",
@@ -1900,8 +1911,7 @@
       "vi_sao": "Chủ kho 2026-12-04 ở phiên khảo sát tính năng gọi chủ nhà của Quỹ hàng (trang https://claude.ai/artifact/7MFvNcmHPfBM3eRuJKtaFh): «Tôi thấy có một thứ hay ở quỹ hàng đó là tối ưu cho màn hình lúc gọi điện dành cho đầu chủ người phải thực hiện cuộc gọi nhưng phải vừa tư vấn giá,phí, ghi chú thông tin nhanh cho chủ nhà», rồi «Mở hàng mới» cho đề xuất «Ghi cuộc gọi» trên hồ sơ căn, đứng sau hàng 14, thay phần gọi điều chỉnh giá của H8. Không trang thứ hai: hồ sơ căn mở ở chế độ gọi, rộng ba phần năm vùng làm việc và tối đa 768 (bậc `3xl`), bảng bên cạnh giữ ít nhất 480, cột trái để nói với chủ và cột phải để ghi khi mỗi cột được từ 320, một «Lưu» như lối A của VP10-4. Độ rộng này thay câu «mở rộng hết màn trên máy tính» ghi ngày 04/12: chủ kho 2026-12-11 ở phiên dãy L của đợt studio, sau bản phác chế độ gọi trong hồ sơ căn, «Chọn A» (ba phần năm, tối đa 768), «Gộp vào 14a», «A thay hết màn». Tên «Ghi cuộc gọi» là chữ khe đáy hồ sơ đã dành cho hàng 14 và chữ Quỹ hàng chốt ở Hỏi-8 hàng 29; «Gọi» để dành cho nút quay số. Lát 2 của trang khảo sát: căn cứ trả giá. Lấy từ Quỹ hàng: so giá trong toà của hàng 28 (PR #84, d1b596ce) và giá đáy nội bộ của hàng 29 (PR #92, dd8e4545); ghi giá đáy mới kèm ngày là phần Quỹ hàng để sau (Hỏi-3 hàng 29). Giá đáy là lớp thông tin chủ nhà (thoả thuận kết nối đã xếp như vậy), nên hàng chạm quyền xem và đứng sau hàng 13",
       "hang": "T3",
       "dung_tren": [
-        "14a",
-        "13"
+        "14a"
       ],
       "slug": "can-cu-tra-gia",
       "bat_khi": "Trong «Ghi cuộc gọi»: dải thấp – giữa – cao của căn cùng toà, cùng số phòng ngủ, Đang bán và Đang giao dịch, chỉ căn của chính sàn, quy về tay, kèm vị trí căn đang gọi; toà chưa có căn so được thì nói rõ; không gợi ý mức hạ; giá đáy chủ từng nói và ngày nói chỉ hiện cho vai thấy thông tin chủ nhà, vai khác không thấy khối và máy chủ không trả giá trị; ghi giá đáy mới kèm ngày; giá đáy không lưu trên máy, không ra trang khách (SP-4) và có khoá sàn (SP-1); khái niệm giá đáy được khai trong mô hình nghiệp vụ",
@@ -1996,11 +2006,7 @@
       "tieu_chi": 9,
       "vi_sao": "Quyết định 0016: chủ sàn cần dữ liệu ở lại khi nhân viên rời đi. Cổng Phạm vi của hàng 10 ngày 2026-11-15 (Hỏi-4): chủ kho chọn để việc Đầu chủ nhận một căn chưa ai giữ về hàng này và mở rộng hàng thành «giao và bàn giao căn». Cổng Phạm vi của hàng 1t cùng ngày, bảng vòng đời đã duyệt: nhận căn, đổi người giữ căn, khoá và gỡ thành viên đều trỏ về hàng này",
       "dung_tren": [
-        "9a",
-        "13",
-        "13a",
-        "9e",
-        "10"
+        "13a"
       ],
       "slug": "khoa-nguoi-ban-giao",
       "bat_khi": "Giao và bàn giao căn: Đầu chủ nhận được một căn chưa ai giữ («nhận căn») và thành người giữ căn ấy; Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày, không chỉ khi có người nghỉ; khoá thành viên và gỡ thành viên khỏi sàn mỗi việc có dòng quyền trong bảng quyền (hôm nay chưa có); nhận căn và đổi người giữ căn cũng là thao tác có tên trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e; sau khi khoá hay gỡ một người và bàn giao xong, không căn hay khách nào còn đứng tên người ấy",
@@ -2024,9 +2030,6 @@
       "tieu_chi": 10,
       "vi_sao": "Quyết định 0016 và Nghị định 356 Điều 5: sửa và xoá theo yêu cầu có thời hạn; đứng sau hàng 13a để phủ cả chủ nhà lẫn khách",
       "dung_tren": [
-        "9a",
-        "13",
-        "9e",
         "13a"
       ],
       "slug": "sua-go-xoa-du-lieu",
@@ -2041,6 +2044,93 @@
       "nhom": "quan-tri",
       "dot": "mvp-dot-1",
       "ghi_chu": "Bề mặt Liên hệ: nút xoá dữ liệu cá nhân cắm vào màn Liên hệ của hàng 13a; gỡ căn tạo nhầm theo luật nút của hồ sơ căn"
+    },
+    {
+      "ma": "18e",
+      "cau_giao": "Trưởng nhóm xoá dữ liệu cá nhân của một người theo yêu cầu, và sau đó tên và số của người ấy không còn sót ở liên hệ đã gỡ nào — kể cả khi câu trả lời của lần xoá bị mất trên đường về, hay hai số của người ấy trùng ba chữ số cuối",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 5,
+      "vi_sao": "Lời ký Cổng Bằng chứng của hàng 18b ngày 16/12 (sổ 18b dòng 227): «Ngoài-6: mở hợp đồng mới; […] đếm số: nhận, sửa cùng hàng của Ngoài-6». Sổ 18b dòng 217: «Chạm dữ liệu cá nhân, luật 0056 không cho vào giới hạn đã biết»; cái giá khi chưa có hàng này: «tên và số ở một liên hệ đã gỡ có thể nằm lại tới khi có người gõ đúng số». Chủ kho 17/12: «Đồng ý cách cắt»",
+      "hang": "T3",
+      "dung_tren": [
+        "18b"
+      ],
+      "slug": "xoa-du-lieu-khong-sot",
+      "bat_khi": "Máy chủ đã xoá xong mà câu trả lời mất trên đường về, rồi Trưởng nhóm bấm «Thôi» hay tải lại trang: màn vẫn nhắc mọi liên hệ đã gỡ mang cùng số, qua một hàm trả mọi liên hệ đã gỡ của một số; bảng «mọi đường qua một yêu cầu» của bài kiểm có hàng câu trả lời bị mất và mọi ô xanh; hai số của một người trùng ba chữ số cuối không bị coi là một, lời nhắc không sót số nào; hàm mới chỉ trả liên hệ của sàn đang đăng nhập và theo bảng quyền",
+      "nhom": "quan-tri",
+      "dot": "phat-sinh-1612",
+      "phu": [
+        "XD1",
+        "XD2"
+      ],
+      "vung": [
+        "src/modules/contacts/**",
+        "src/app/api/v1/contacts/**"
+      ],
+      "ghi_chu": "Hàng mới của lượt cắt 17/12, từ Cổng Bằng chứng của 18b. Màn đổi ít: lời nhắc trong hộp xoá ở màn Liên hệ. Với người từng được gộp, hôm nay máy chỉ còn ba chữ số cuối của số ở dòng đã gộp: cách biết đủ số mà không giữ lại số đã xoá do Cổng Phạm vi của hàng định. Cần hàm hẹp hay cột mới ở cơ sở dữ liệu thì hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G). Hai mục khác của Cổng Bằng chứng 18b không thuộc hàng này và chưa có hàng: mất chữ đang sửa ở chủ nhà (Ngoài-4, «mở hợp đồng mới») và ghi chú cuộc gọi còn tên hay số của người đã xoá («hàng riêng sau đợt»). Năm tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+    },
+    {
+      "ma": "18f",
+      "cau_giao": "Trưởng nhóm đóng hộp xoá dữ liệu cá nhân theo bất kỳ cách nào, lúc lần xoá đã xong, bị từ chối hay còn đang đi, và màn luôn báo đúng kết cục rồi đọc lại danh sách người đến hạn",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 6,
+      "vi_sao": "Cổng Bằng chứng của hàng 18e ngày 17/12 (sổ `_acceptance/xoa-du-lieu-khong-sot/decisions.jsonl`, PR #340 đã gộp), chủ kho chọn «Ngoài-3: mở hợp đồng mới». Lỗi gốc: câu trả lời của lần xoá bị mất trên đường về mà lần xoá đã xong và không còn ai đến hạn thì màn báo «Chưa xoá» (`src/modules/contacts/ui/contacts-grid.tsx`). Đây là lần thứ tư cùng họ lỗi «đóng hộp xoá» (18e lượt 3, lượt 4, Ngoài-5, Ngoài-6), nên luật L3 của `wiki/decisions/0056-luat-cham-bai-do.md` đòi quét cả lớp bằng bảng viết trước, không sửa thêm một điểm. Cái giá khi chưa có hàng này: Trưởng nhóm thấy «Chưa xoá» dù đã xoá, rồi xoá lại hay báo sai cho khách",
+      "hang": "T3",
+      "dung_tren": [
+        "18e"
+      ],
+      "slug": "dong-hop-xoa-ca-lop",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: một bảng viết trước khi sửa, mỗi ô là một cách đóng hộp (Xoá, Thôi, Esc, đóng lúc lần gửi còn treo) ghép với một kết cục câu trả lời (thành công, bị từ chối, mất trên đường về, lỗi máy chủ), có số ô và lệnh tìm lại được; mỗi ô nói lời báo đúng và danh sách người đến hạn được đọc lại; mỗi ô có một bài thử đỏ khi bỏ sửa và xanh khi có; ô câu trả lời mất mà lần xoá đã xong, không còn ai đến hạn, báo «Đã xoá»; các bài 18b và 18e hiện có vẫn xanh, không bài nào bị bỏ hay nới",
+      "nhom": "quan-tri",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/contacts/ui/**",
+        "tests/e2e/**",
+        "tests/e2e-db/**"
+      ],
+      "ghi_chu": "Hàng phát sinh từ Cổng Bằng chứng 18e ngày 17/12, gom qua giám sát đợt macbook vì cửa tín hiệu của kho chưa khai. Không mang mã phạm vi nào, như hàng 18c. Chờ Cổng Đáng: làm hay không do chủ kho quyết. Hai giới hạn đã biết của 18e nằm cùng vùng và có thể vào bảng này nếu Cổng Phạm vi muốn: bài «hàng rời lưới» chỉ khẳng định âm (Ngoài-4) và ô «tải lại trang» của bảng đường đi mô phỏng page.tsx (Ngoài-8). Màn đổi ít: chỉ lời báo sau khi đóng hộp. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "18c",
+      "cau_giao": "Quản trị sàn gỡ được một thành viên khỏi sàn, và sau khi gỡ không căn hay khách nào còn đứng tên người ấy",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 7,
+      "vi_sao": "Chủ kho 2026-12-13 ở Cổng Phạm vi của hàng 18a gõ «duyệt hay sửa: duyệt», nhận khuyến nghị Hỏi-1: «Cắt phạm vi: vòng này làm lõi N8 (khoá, mở khoá, bàn giao trọn căn và khách, hoàn tác); ba việc thêm — gỡ thành viên khỏi sàn, Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ căn thường ngày — thành hàng mới 18c trong cùng mốc 21/12.» (_acceptance/khoa-nguoi-ban-giao/decisions.jsonl, dòng Hỏi-1). Ba việc này do Cổng Phạm vi hàng 10 (Hỏi-4) và hàng 1t ngày 2026-11-15 dồn về 18a. Lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt») tách hàng này làm hai: hàng này giữ việc gỡ thành viên, hai việc về người giữ căn sang 18d",
+      "dung_tren": [
+        "18a"
+      ],
+      "slug": "go-thanh-vien",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Quản trị sàn gỡ được một thành viên khỏi sàn; sau khi gỡ một người, không căn hay khách nào còn đứng tên người ấy; gỡ thành viên có dòng quyền trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e",
+      "vung": [
+        "src/modules/identity/**",
+        "src/app/(app)/settings/members/**",
+        "src/app/api/v1/members/**"
+      ],
+      "ghi_chu": "Tách từ 18a ở Cổng Phạm vi của 18a. Lượt cắt 17/12 giữ mã 18c cho việc gỡ thành viên, vì ô vòng đời Member.vong_doi.go của ontology trỏ mã này. Hai ô vòng đời của Listing (rieng.nhan, rieng.doi_nguoi_giu) còn trỏ 18c: hàng 18d sửa chúng trỏ sang 18d khi mở, vì lượt cắt này không chạm ontology. Có màn: màn Thành viên. Căn và khách người ấy còn giữ đi qua đường bàn giao của hàng 18a. Câu để Cổng Phạm vi: người bị gỡ còn căn hay khách thì màn bắt bàn giao trước, hay gỡ kèm bàn giao; có gỡ được Quản trị sàn cuối cùng không. Gỡ thành viên đi qua hàm hẹp ở cơ sở dữ liệu như khoá và bàn giao của 18a: cần migration thì hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G). Bảy tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt",
+      "hang": "T3",
+      "nhom": "quan-tri",
+      "dot": "mvp-dot-1"
+    },
+    {
+      "ma": "18d",
+      "cau_giao": "Đầu chủ nhận được một căn chưa ai giữ và thành người giữ căn ấy, còn Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Hai trong ba việc mà Cổng Phạm vi của hàng 18a (Hỏi-1, chủ kho 2026-12-13: «duyệt hay sửa: duyệt») đưa sang hàng 18c; trước đó do Cổng Phạm vi hàng 10 (Hỏi-4) và hàng 1t ngày 2026-11-15 dồn về 18a. Lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt») tách chúng khỏi việc gỡ thành viên: khác màn, khác module, nên hai lát chạy song song được",
+      "hang": "T3",
+      "dung_tren": [
+        "18a",
+        "NT-G"
+      ],
+      "slug": "nhan-can-va-doi-nguoi-giu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Đầu chủ nhận được một căn chưa ai giữ («nhận căn») và thành người giữ căn ấy; Trưởng nhóm đổi được người giữ căn trong lúc làm việc thường ngày, không chỉ khi có người nghỉ; nhận căn và đổi người giữ căn mỗi việc có dòng quyền trong bảng quyền, nút đi qua bộ nút theo quyền của hàng 9e",
+      "nhom": "quan-tri",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "src/modules/listings/**",
+        "src/app/api/v1/listings/**"
+      ],
+      "ghi_chu": "Lát sau của 18c (lượt cắt 17/12). Đứng sau NT-G vì cùng vùng src/modules/listings, không vì cần dữ liệu của NT-G. Khi mở hàng: sửa hai ô vòng đời Listing.vong_doi.rieng.nhan và rieng.doi_nguoi_giu của ontology, cùng bài tests/vong-doi-thao-tac.test.ts, trỏ từ 18c sang 18d. Có màn: hai nút trên hồ sơ căn. Nhận căn và đổi người giữ đi qua hàm hẹp như bàn giao của 18a: cần migration thì hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G). Câu để Cổng Phạm vi: hai người cùng bấm nhận một căn thì ai được; lịch sử căn ghi lần đổi người giữ thế nào. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
     },
     {
       "ma": "19",
@@ -2112,26 +2202,70 @@
     },
     {
       "ma": "20",
-      "cau_giao": "Một lệnh đọc được số đo của đợt bỏ Sheet và Core Web Vitals theo từng sàn",
+      "cau_giao": "Một lệnh đọc được số đo của đợt bỏ Sheet theo từng sàn",
       "vai": "nen",
-      "tieu_chi": 8,
-      "vi_sao": "Đọc kết quả đợt, thay trang vận hành đầy đủ",
+      "tieu_chi": 5,
+      "vi_sao": "Đọc kết quả đợt, thay trang vận hành đầy đủ. Lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt») tách hàng 20 làm hai: hàng này giữ lệnh đọc số đo (R3), thu Core Web Vitals sang 20a",
       "hang": "T2",
       "dung_tren": [
         "16a"
       ],
       "slug": "so-do-dot-bo-sheet",
-      "bat_khi": "Lệnh in đúng số trên dữ liệu mẫu có đáp án; số chỉ là tổng hợp, không có tên hay số điện thoại",
+      "bat_khi": "Lệnh in đúng số trên dữ liệu mẫu có đáp án, theo từng sàn; số chỉ là tổng hợp, không có tên hay số điện thoại; lệnh chỉ đọc, không ghi gì vào cơ sở dữ liệu",
       "nhom": "ra-mat",
       "dot": "mvp-dot-1",
       "phu": [
-        "R2",
         "R3"
       ],
       "vung": [
-        "tools/**",
-        "src/app/**"
-      ]
+        "tools/so-do/**",
+        "mk/so-do.mk"
+      ],
+      "ghi_chu": "Lát đầu của hàng 20 (lượt cắt 17/12). Không có màn hình. Vùng là thư mục và tệp mới do lượt cắt đề xuất, hẹp lại từ tools/** và src/app/** của hàng cũ để không chồng tools/deploy của NT-K; phiên làm hàng khai vùng thật ở Cổng Phạm vi. Danh sách số đo của đợt bỏ Sheet do Cổng Phạm vi của hàng định. Năm tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+    },
+    {
+      "ma": "20a",
+      "cau_giao": "Core Web Vitals của người dùng thật được thu theo từng sàn, và lệnh số đo của hàng 20 đọc được chúng",
+      "vai": "nen",
+      "tieu_chi": 6,
+      "vi_sao": "Mã R2 của bản phạm vi MVP đợt 1: số đo tốc độ của bản ra mắt phải đến từ người dùng thật của sàn đầu tiên. Lát sau của hàng 20 theo lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt»)",
+      "hang": "T2",
+      "dung_tren": [
+        "20"
+      ],
+      "slug": "cwv-nguoi-dung-that",
+      "bat_khi": "Trang đang chạy gửi LCP, INP và CLS của người dùng thật về qua một cửa của /api/v1; số được ghi theo sàn và qua bộ kiểm cách ly; bản ghi không có tên, số điện thoại hay nội dung màn; gửi hỏng thì màn không đổi gì; lệnh của hàng 20 in các số ấy theo từng sàn, đúng trên dữ liệu mẫu có đáp án",
+      "nhom": "ra-mat",
+      "dot": "mvp-dot-1",
+      "phu": [
+        "R2"
+      ],
+      "vung": [
+        "src/app/layout.tsx",
+        "src/app/api/v1/web-vitals/**",
+        "tools/so-do/**"
+      ],
+      "ghi_chu": "Không có màn hình. Cần bảng mới theo sàn: hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G); phiên mở hàng xét lại hạng, vì bảng theo sàn và cửa ghi mới thường là T3. Module nào giữ bảng do Cổng Phạm vi định; thêm thực thể thì thêm vào ontology trong cùng thay đổi. Tên thư mục cửa ghi là dự đoán của lượt cắt. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+    },
+    {
+      "ma": "20b",
+      "cau_giao": "Lệnh số đo đợt bỏ Sheet không đếm người đã nghỉ và bị khoá vào mẫu số thành viên, để tỉ lệ người có việc ở sàn từng khoá người không bị kéo thấp",
+      "vai": "nen",
+      "tieu_chi": 3,
+      "vi_sao": "Cổng Bằng chứng của hàng 20 ngày 17/12 (sổ `_acceptance/so-do-dot-bo-sheet/decisions.jsonl`, PR #339), chủ kho chọn «Ngoài-1: mở hợp đồng mới» và «Ngoài-3: mở hợp đồng mới», hai mục cùng một lỗi: mẫu số «thành viên» của tỉ lệ «người có việc từ 3 ngày ở tuần hai» đếm cả người đã bị khoá, khác cách các phần khác trong kho định nghĩa thành viên (`tools/so-do/so-do.mjs`). Cái giá khi chưa có hàng này: tỉ lệ ở sàn từng khoá người đọc thấp hơn thực tế",
+      "hang": "T2",
+      "dung_tren": [
+        "20"
+      ],
+      "slug": "so-do-bo-nguoi-da-khoa",
+      "bat_khi": "Mẫu số thành viên của lệnh không gồm người đã bị khoá, theo đúng định nghĩa thành viên đang dùng ở phần khác của kho; một ca kiểm trên dữ liệu mẫu có một người bị khoá cho đáp án khác khi bỏ điều kiện lọc; các ca kiểm hiện có của hàng 20 vẫn xanh; lệnh vẫn chỉ đọc và chỉ in số tổng hợp",
+      "nhom": "ra-mat",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "tools/so-do/**",
+        "tests/db/so-do-dot-bo-sheet.db.test.ts"
+      ],
+      "ghi_chu": "Hàng phát sinh từ Cổng Bằng chứng 20 ngày 17/12, gom qua giám sát đợt macbook vì cửa tín hiệu của kho chưa khai. Không mang mã phạm vi nào. Chờ Cổng Đáng: làm hay không do chủ kho quyết. Mở sau khi PR #339 đã vào nhánh chính. Không có màn hình. Chưa gắn mốc nào"
     },
     {
       "ma": "22",
@@ -2297,7 +2431,7 @@
       "vai": "nen",
       "tieu_chi": 5,
       "vi_sao": "Số đo 11/12 trên máy chấm phụ (12 nhân): `make ci-db` trọn mất 71 phút ở hai lượt (`31215652`, `8bbd6511`), trong đó bước co-phien 2879 và 2961 giây, bước bai-db 1020 và 991 giây. Bước co-phien chạy 2042 bài bằng một thợ (`playwright.db.config.ts`), bước bai-db chạy từng tệp một (`vitest.db.config.ts`, `fileParallelism: false`), nên tải máy quanh 3 trên 12 nhân. CI đã chia bước co-phien thành tám phần từ hàng 1w (`.github/workflows/ci.yml`, ma trận `e2e-db-phan`), mỗi phần có cổng, cơ sở dữ liệu, thư mục build và hộp thư riêng; trên máy của kho chưa có lệnh nào chạy theo cách ấy. Trong 24 giờ tới trưa 11/12 một dãy chạy hai lượt `ci-db` trọn và hai lượt co-phien, tức 236 phút máy. Một bài chỉ đỏ trong lượt nối đuôi 48 phút và xanh 3/3 khi chạy riêng (tin A-1112-6 của sổ đợt studio). Chủ kho duyệt phương án này ngày 2026-12-11 («Duyệt B, C và D», theo tin của giám sát đợt studio)",
-      "hang": "T2",
+      "hang": "T3",
       "dung_tren": [
         "1s",
         "1w"
@@ -2311,7 +2445,7 @@
         "db/scripts/ci-db-chia-phan.sh"
       ],
       "bat_khi": "Một lệnh `make` mới chạy: `chuan-bi` một lần; tám phần co-phien đúng như ma trận của CI (bốn khổ, mỗi khổ hai nửa, cùng phép chọn `--lua-chon` của `ci-db.sh`), nhiều nhất ba phần một lúc; `bai-db` cùng lúc trên một Postgres thứ hai; `dem` ở cuối; dòng kết đếm bước đạt như `make ci-db` và mã thoát khác 0 khi có phần đỏ. Hồ sơ mang một lượt đo trên CÙNG một commit: lượt nối đuôi `make ci-db` và lượt chia phần, so TỪNG bài — tập bài chạy bằng nhau, không bài nào mất; bài đỏ ở lượt chia phần mà xanh ở lượt nối đuôi được chạy riêng trước khi kết luận. Nếu ba phần một lúc đỏ hơn lượt nối đuôi thì số phần chạy cùng lúc hạ xuống hai và hồ sơ ghi lý do. `make ci-db` và `.github/workflows/` không đổi; không bài nào bị bỏ hay nới; số phút đo được của cả hai cách nằm trong hồ sơ",
-      "ghi_chu": "Tách từ phương án D của bản phân tích máy chấm phụ ngày 2026-12-11 (sổ đợt studio). Không có màn. Mã 1z là mã kế của họ hàng nền về bộ kiểm (1s … 1x); mã 1y đã thuộc hàng khác. Chưa gắn mốc nào. Ước, chưa đo: 40–45 phút mỗi lượt trọn thay cho 71 phút. Vùng tệp cố ý hẹp: chưa khai tệp nào dưới `tests/`, bài thử của lệnh mới nằm ở tệp nào do Cổng Phạm vi chốt. Lệnh mới chỉ vào lượt chấm và làn ghim lại khi lệnh trong `_acceptance/config.yaml` hay trong hồ sơ trỏ tới nó; việc ấy ngoài hàng này. Tiêu chí là số máy ước"
+      "ghi_chu": "Tách từ phương án D của bản phân tích máy chấm phụ ngày 2026-12-11 (sổ đợt studio). Không có màn. Mã 1z là mã kế của họ hàng nền về bộ kiểm (1s … 1x); mã 1y đã thuộc hàng khác. Mốc Ra mắt 21/12: chủ kho chọn lối A của câu h-100 ngày 2026-12-13 («Mở hàng cho mốc Ra mắt 21/12», sổ đợt studio), lối ấy mở 1z cho dãy U. Ước, chưa đo: 40–45 phút mỗi lượt trọn thay cho 71 phút. Vùng tệp cố ý hẹp: chưa khai tệp nào dưới `tests/`, bài thử của lệnh mới nằm ở tệp nào do Cổng Phạm vi chốt. Lệnh mới chỉ vào lượt chấm và làn ghim lại khi lệnh trong `_acceptance/config.yaml` hay trong hồ sơ trỏ tới nó; việc ấy ngoài hàng này. Tiêu chí là số máy ước"
     },
     {
       "ma": "V-1",
@@ -2372,7 +2506,6 @@
       "vi_sao": "Chủ kho 2026-12-08: «Số Zalo của sàn», và «Dựng chạy thử nghiệm với môi trường hiện nay, khi đi vào quy mô trên nhiều sàn thì hạ tầng máy chủ hoàn toàn ở Việt Nam.» Mọi hàng sau của đợt đứng trên kết nối này, và rủi ro kỹ thuật của lối nối không chính thức nằm cả ở đây nên làm trước",
       "hang": "T3",
       "dung_tren": [
-        "9",
         "22"
       ],
       "slug": "noi-zalo-cua-san",
@@ -2432,7 +2565,6 @@
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
-        "9e",
         "18a"
       ],
       "slug": "hop-thu-giao-va-quyen",
@@ -2550,9 +2682,7 @@
       "vi_sao": "Ý của chủ kho 2026-12-08: «nếu tích hợp zalo thì bảng hàng có thể copy mang luôn cả thông tin và hình ảnh để gửi cho người dùng», rồi «Dựng thử cho tôi cùng ngăn» và «Mở sẵn như vậy». Đối chiếu với hàng 16 ở docs/zalo-inbox/co-hoi.md mục 6: không lệch quyết định nào, dùng lại ngăn, chữ và quyền của hàng 16. Chủ kho 2026-12-11 tại phiên giám sát: «Mở phiên độc lập thảo luận về hướng 17 Trang Khách tôi muốn đổi hoàn toàn hướng chia sẻ link cho đầu khách hoặc nội bộ. Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.»; cùng ngày tại phiên thảo luận, sau bản phân tích (bỏ hàng 17, bỏ lượt mở và tắt link của hàng 18, hàng 16 thành «Chép cho khách», trong sàn dùng chính Bảng hàng): «Phân tích 2 lựa chọn giữ link nội bộ với bỏ như hướng trên.» rồi «Chốt, nội bộ để chờ»: tin không còn mang link, và hàng này nhận việc lưu khách và màn Đã gửi đọc dữ liệu thật từ hàng 18 đã rời lộ trình (quyết định 0078)",
       "hang": "T3",
       "dung_tren": [
-        "ZL-1",
         "ZL-4",
-        "16",
         "16a",
         "13a"
       ],
@@ -2587,8 +2717,7 @@
       "phu": [
         "HD1",
         "HD2",
-        "HD3",
-        "HD4"
+        "HD3"
       ],
       "vung": [
         "src/modules/imports/**",
@@ -2627,34 +2756,127 @@
       "ghi_chu": "Mẫu bấm được của lối C nằm ở Artifact riêng của chủ kho; Cổng Phạm vi trình ảnh trên màn thật"
     },
     {
-      "ma": "NT-C",
-      "cau_giao": "Đầu chủ trả lời mỗi nhóm giá trị một lần cho cả cột — biến thể viết đã gộp, ô nhiều nghĩa đã tách, ngày và số kiểu Việt đã đọc đúng — và ghi vào từ điển của sàn",
+      "ma": "NT-E",
+      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy cột mà mẫu nhập, từ điển và đọc giá trị không ra đã có đề xuất nghĩa của AI — trường chuẩn, hay trường riêng kèm kiểu — mang dấu «máy đoán» và một câu lý do, rồi bấm xác nhận; AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả đã xác nhận ghi vào mẫu nhập; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
-      "vi_sao": "Tệp thật có 53 cách viết ở cột pháp lý, 26 ở cột hoàn thiện, và một cột lẫn pháp lý với tình trạng liên lạc và tình trạng bán. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12); ngày kiểu Việt và số điện thoại lọt ô nằm trong bảy chỗ sót chủ kho nhận («Nhận cả hai»)",
+      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt bản giải pháp với năm điều kiện của AI: «Chốt như mẫu»; về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — màn không thêm bước xin đồng ý; che dữ liệu người và bộ kiểm rò rỉ vẫn giữ, máy tự làm. Chủ kho 13/12, sau khi gọi import là nút thắt cổ chai: «ý định của tôi là đưa AI vào để hiểu đúng ngữ nghĩa chuẩn hóa và hỗ trợ ngừoi dùng lúc import. Còn cắt mã là ở chỗ máy.», rồi «Chốt mốc 18/12, mở lát AI ngay hôm nay». Lượt cắt lại 13/12 tách AI làm hai hàng: hàng này là lát đầu và chỉ đứng trên NT-B đã gộp (#291), vì bước ghép cột đã có đủ ba tầng đoán trước AI (mẫu nhập, nhãn và từ điển tên cột, đoán theo giá trị) nên AI vào được chỗ cột còn hỏi mà không chờ NT-C, NT-D; nghĩa giá trị và bối cảnh tệp sang NT-J",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-B"
+      ],
+      "slug": "nap-tep-ai-de-xuat",
+      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ nhận cột mà ba tầng để lại câu hỏi (tên lạ, hoà giữa hai trường, cột sắp thành trường riêng) và chỉ khi mẫu nhập không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, dáng lời gọi để NT-J thêm nhóm giá trị và bối cảnh vào chính lời gọi ấy; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng, trường riêng AI đề xuất vẫn trong rào ADR-0018; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết các bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; bài kiểm cấm imports gọi src/ai, AC-7 của nhap-excel và trang quyết định 0055 đổi theo quyết định G-0912-37 thành: imports gọi AI qua đúng một cửa; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi cột còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "AI2",
+        "AI3"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/app/api/v1/imports/**",
+        "src/ai/**",
+        "evals/**",
+        "tests/db/nhap-excel.db.test.ts"
+      ],
+      "ghi_chu": "Lát AI đầu tiên của lượt cắt lại 13/12, gắn mốc 18/12 theo lời chủ kho. S1 (hợp đồng, Cổng Đáng, Cổng Phạm vi) mở ngay vì chủ yếu đọc và viết; S3 cắt từ main sau khi PR #310 (sửa bước ghép cột của NT-B, cùng column-mapping.tsx, import-wizard.tsx, mark.ts) gộp. Câu để Cổng Phạm vi: ngưỡng tỉ lệ cột đúng và số câu hỏi cột còn lại; «hỗ trợ người dùng lúc import» ở lát này là câu lý do cạnh mỗi đề xuất, hay thêm gì nữa; cột hoà giữa hai trường thì đề xuất của AI thay hay đứng cạnh lời khuyên của tầng đọc giá trị. Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che)"
+    },
+    {
+      "ma": "NT-C",
+      "cau_giao": "Đầu chủ nạp tệp và thấy giá, ngày và số viết kiểu Việt được đọc đúng, còn giá lệch xa, ô bị Excel đổi thành ngày, số điện thoại hay địa chỉ lọt vào ô khác và mã căn trùng trong tệp đều mang dấu «cần người» ở bản xem trước",
+      "vai": "Đầu chủ",
+      "tieu_chi": 7,
+      "vi_sao": "Ngày kiểu Việt và số điện thoại lọt ô nằm trong bảy chỗ sót chủ kho nhận ở giải pháp Nạp tệp («Nhận cả hai», 09/12); giải pháp chủ kho chốt «Chốt như mẫu» (09/12). Lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt») tách hàng NT-C làm ba: hàng này giữ phần đọc giá trị không cần hỏi người (GT4–GT7), ít màn nhất nên đi trước; hỏi theo nhóm và từ điển của sàn sang NT-C2, tách ô nhiều nghĩa sang NT-C3",
       "hang": "T3",
       "dung_tren": [
         "7e",
         "11"
       ],
-      "slug": "nap-tep-gia-tri-theo-nhom",
-      "bat_khi": "Biến thể (hoa thường, dấu cách thừa, chữ thừa) gộp trước khi hỏi; mỗi nhóm hỏi một lần kèm số ô, trả lời ghi vào từ điển của sàn; ô nhiều nghĩa tách phần chuẩn, phần còn lại vào ghi chú của tin; tín hiệu bán đề xuất đổi trạng thái tin với dấu cần người; giá hiểu là tỷ khi phần lớn trong 1–100, giá lệch xa và ô Excel đổi thành ngày mang dấu cần người, không tự chia; 07/05 đọc là 7 tháng 5, «8,5» là tám phẩy năm; số điện thoại hay địa chỉ lọt vào ô khác được dò theo dạng giá trị và mang dấu cần người; mã căn trùng trong tệp thành một căn hai tin với dấu cần người; lần sau cùng dạng không hỏi lại nhóm nào",
+      "slug": "nap-tep-doc-dung-gia-tri",
+      "bat_khi": "Giá hiểu là tỷ khi phần lớn giá trị của cột trong 1–100; giá lệch xa và ô bị Excel đổi thành ngày mang dấu cần người, không tự chia; 07/05 đọc là 7 tháng 5, «8,5» là tám phẩy năm; số điện thoại hay địa chỉ lọt vào ô khác được dò theo dạng giá trị và mang dấu cần người; mã căn trùng trong tệp thành một căn hai tin với dấu cần người ở xem trước; không ô nào mất; trên bộ tệp thử có đáp án, mọi ô giá, ngày và số đọc đúng đáp án",
       "nhom": "dua-hang",
       "dot": "nap-tep-1",
       "phu": [
-        "GT1",
-        "GT2",
-        "GT3",
         "GT4",
         "GT5",
         "GT6",
         "GT7"
       ],
       "vung": [
-        "src/modules/imports/**",
+        "src/modules/imports/mark.ts",
+        "src/modules/imports/mark.test.ts",
+        "src/modules/imports/table.ts",
+        "src/modules/imports/guess.ts",
+        "src/modules/imports/read-file.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/ui/**",
         "src/app/(app)/nhap-tep/**",
-        "src/modules/company-config/**"
-      ]
+        "tests/nhap-excel-gia-tri.test.ts",
+        "tests/fixtures/nhap-excel/**"
+      ],
+      "ghi_chu": "Lượt cắt 17/12: lát đầu của NT-C, giữ mã; slug đổi vì hồ sơ chưa mở và slug cũ «giá trị theo nhóm» nay thuộc NT-C2. Hàng này không dùng AI. Bảy tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt. Màn đổi ít: chỉ thêm dấu cần người ở bản xem trước. Số điện thoại dò được trong ô khác là dữ liệu cá nhân: chỉ gắn dấu, không chép sang đâu. NT-C2 đứng sau hàng này vì cùng mark.ts, table.ts và màn nạp tệp"
+    },
+    {
+      "ma": "NT-C2",
+      "cau_giao": "Đầu chủ trả lời mỗi nhóm giá trị một lần cho cả cột — các biến thể viết đã được gộp trước khi hỏi — câu trả lời ghi vào từ điển của sàn, và lần nạp sau cùng dạng không bị hỏi lại nhóm nào",
+      "vai": "Đầu chủ",
+      "tieu_chi": 7,
+      "vi_sao": "Tệp thật có 53 cách viết ở cột pháp lý, 26 ở cột hoàn thiện. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12). Lát giữa của NT-C theo lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt»): phần hỏi người và ghi nhớ của sàn, có màn, tách khỏi phần đọc giá trị để mỗi vòng chấm nhỏ",
+      "hang": "T3",
+      "dung_tren": [
+        "7e",
+        "11",
+        "NT-C"
+      ],
+      "slug": "nap-tep-gia-tri-theo-nhom",
+      "bat_khi": "Biến thể (hoa thường, dấu cách thừa, chữ thừa) gộp thành một nhóm trước khi hỏi; mỗi nhóm hỏi một lần kèm số ô, câu trả lời áp cho mọi ô của nhóm trong cột; trả lời ghi vào từ điển của sàn, sàn khác không đọc được; lần nạp sau cùng dạng không hỏi lại nhóm nào; không ô nào mất; trên tệp thử theo dạng tệp thật, số câu hỏi giá trị của cột pháp lý và cột hoàn thiện giảm tới ngưỡng trình ở Cổng Phạm vi",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GT1",
+        "GT2"
+      ],
+      "vung": [
+        "src/modules/imports/mark.ts",
+        "src/modules/imports/table.ts",
+        "src/modules/imports/targets.ts",
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/company-config/**",
+        "tests/nhap-excel-gia-tri.test.ts",
+        "tests/nhap-excel-hoc.test.ts"
+      ],
+      "ghi_chu": "Mang slug cũ của NT-C vì đây là phần «giá trị theo nhóm» của nó; NT-J (AI trên nhóm giá trị) đứng trên hàng này. Có màn: bước hỏi giá trị của màn nạp tệp, bốn khổ. Đứng sau NT-C vì không tách được vùng: cùng mark.ts, table.ts và ui. Đường ghi từ điển lúc xong lần nhập (learnAtEnd trong src/modules/imports/store.ts) đã có từ hàng 11 và không nằm trong vùng dự kiến; nếu phải sửa store.ts thì báo giám sát đợt, vì NT-K2 cũng sửa tệp ấy. Bảy tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+    },
+    {
+      "ma": "NT-C3",
+      "cau_giao": "Đầu chủ thấy ô nhiều nghĩa đã được tách ở bản xem trước: phần chuẩn vào đúng trường, phần còn lại vào ghi chú của tin, và tín hiệu bán thành đề xuất đổi trạng thái tin mang dấu «cần người»",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Tệp thật có một cột lẫn pháp lý với tình trạng liên lạc và tình trạng bán. Giải pháp chủ kho chốt «Chốt như mẫu» (09/12). Lát cuối của NT-C theo lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt»); đứng sau NT-C2 vì phần chuẩn của ô đã tách đi qua đúng đường hỏi theo nhóm và từ điển của sàn",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-C2",
+        "NT-K2"
+      ],
+      "slug": "nap-tep-tach-o-nhieu-nghia",
+      "bat_khi": "Ô nhiều nghĩa được tách: phần chuẩn vào trường chuẩn qua đường nhóm giá trị của NT-C2, phần còn lại vào ghi chú của tin nguyên chữ, không chữ nào mất; tín hiệu bán trong ô thành đề xuất đổi trạng thái tin mang dấu cần người, máy không tự đổi trạng thái; hoàn tác lần nhập trả ghi chú và trạng thái về như trước; trên tệp thử theo dạng tệp thật, các ô của cột lẫn nghĩa tách đúng đáp án",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "phu": [
+        "GT3"
+      ],
+      "vung": [
+        "src/modules/imports/mark.ts",
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**",
+        "tests/nhap-excel-gia-tri.test.ts"
+      ],
+      "ghi_chu": "Có màn: bản xem trước hiện cách tách, bốn khổ. Ghi chú và trạng thái của tin đi qua hàm sẵn có của module listings; cần hàm mới ở listings thì báo giám sát đợt, vì src/modules/listings đang thuộc NT-G rồi 18d. Đứng sau NT-K2 vì cùng sửa src/modules/imports/store.ts (hàng này ở chỗ ghi lô, NT-K2 ở chỗ hoàn tác) mà không tách được vùng; không cần dữ liệu của NT-K2. NT-J đề xuất cách tách ô nhiều nghĩa bằng AI nên đứng trên cả hàng này. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
     },
     {
       "ma": "NT-D",
@@ -2688,35 +2910,110 @@
         "src/modules/listings/**",
         "db/migrations/**"
       ],
-      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này"
+      "ghi_chu": "Dùng kết quả của NT-G (dãy thấp tầng trong danh mục) khi có, nhưng không chờ NT-G. Cách ô máy bổ sung hiện trên Bảng hàng để Cổng Phạm vi của hàng này. Lượt cắt lại 13/12: bối cảnh đã chốt của hàng này đi vào lời gọi AI ở NT-J, không ở NT-E"
     },
     {
-      "ma": "NT-E",
-      "cau_giao": "Đầu chủ nạp một tệp lạ và thấy chỗ ba tầng đoán không ra đã có đề xuất của AI mang dấu «máy đoán» kèm lý do — AI chỉ nhận tên cột và tối đa tám ví dụ mỗi cột đã che số điện thoại, tên người, số tài khoản; mỗi tệp gọi AI một lần và kết quả ghi vào mẫu nhập; AI chỉ đề xuất, người bấm xác nhận; AI lỗi hay từ chối thì màn chạy bằng ba tầng kia; chữ trong tệp là dữ liệu, không là lệnh — không thêm bước xin đồng ý hay cảnh báo nào",
+      "ma": "NT-J",
+      "cau_giao": "Đầu chủ thấy nhóm giá trị mà từ điển của sàn chưa biết — chữ viết tắt, cách viết lạ, ô nhiều nghĩa — đã có đề xuất của AI mang dấu «máy đoán» và lý do, đi trong cùng một lần gọi mỗi tệp với nghĩa cột và kèm bối cảnh tệp đã chốt; người xác nhận một lần cho cả nhóm và câu trả lời vào từ điển của sàn",
       "vai": "Đầu chủ",
-      "tieu_chi": 10,
-      "vi_sao": "LẬT mục hoãn H5. Chủ kho 09/12: «Tôi đang nghĩ dùng Model AI LLM để hoàn thiện bước này?», rồi duyệt cả bản giải pháp với năm điều kiện của AI: «Chốt như mẫu». Về đối chiếu Luật Bảo vệ dữ liệu cá nhân 2025 trước khi bật AI, chủ kho quyết: «Không cần đối chiếu luật, không làm phức tạp cho người dùng.» — hàng này không chờ bước đối chiếu và màn không thêm bước xin đồng ý; che dữ liệu người trước khi gửi và bộ kiểm rò rỉ vẫn giữ, máy tự làm, người dùng không thấy",
+      "tieu_chi": 8,
+      "vi_sao": "Phần giá trị của AI1 và vế «kèm bối cảnh đã chốt của NT-D» của NT-E, tách ra ở lượt cắt lại 13/12 theo ý định chủ kho «đưa AI vào để hiểu đúng ngữ nghĩa chuẩn hóa». Đứng trên NT-C vì AI là tầng thứ tư sau từ điển: gộp biến thể, hỏi một lần mỗi nhóm và ghi vào từ điển của sàn là của NT-C, AI chỉ đề xuất cho nhóm NT-C còn để lại câu hỏi, và câu trả lời đã xác nhận đi qua đúng đường ghi từ điển ấy. Đứng trên NT-D vì bối cảnh gửi kèm phải là bối cảnh người đã chốt. Đứng trên NT-E vì dùng lại lời gọi, phép che và bộ kiểm rò rỉ của nó",
       "hang": "T3",
       "dung_tren": [
-        "NT-B",
+        "NT-E",
         "NT-C",
+        "NT-C2",
+        "NT-C3",
         "NT-D"
       ],
-      "slug": "nap-tep-ai-de-xuat",
-      "bat_khi": "Mọi lần gọi Claude qua lớp llm của kho, xử lý lý do dừng refusal, không gửi temperature, make check không gọi API; AI chỉ chạy khi mẫu nhập, từ điển và đọc giá trị không ra, lần nhập thứ hai cùng dạng không gọi; mỗi tệp một lần gọi, kèm bối cảnh đã chốt của NT-D; đề xuất mang dấu «máy đoán» và lý do, không có đường áp thẳng; bộ kiểm rò rỉ đỏ khi một số điện thoại, tên người hay số tài khoản trong bộ tệp thử đi vào lời gọi; AI lỗi, hết giờ hay từ chối thì màn vẫn đi hết năm bước; chữ kiểu lệnh trong tệp không đổi hành vi; nhật ký ghi số lần gọi và lượng dùng, không ghi nội dung; make eval đo trên bộ tệp thử bẩn có đáp án, giả theo dạng tệp thật đầu tiên, không người thật: tỉ lệ cột đúng và số câu hỏi còn lại đạt ngưỡng trình ở Cổng Phạm vi",
+      "slug": "nap-tep-ai-gia-tri",
+      "bat_khi": "AI chỉ nhận nhóm giá trị mà từ điển và đọc giá trị của NT-C còn để lại câu hỏi; nhóm ấy đi trong chính lời gọi của NT-E, mỗi tệp vẫn một lần gọi, kèm bối cảnh đã chốt của NT-D (dự án, phân khu, loại hàng, đơn vị giá); đề xuất nghĩa nhóm, nghĩa chữ viết tắt và cách tách ô nhiều nghĩa mang dấu «máy đoán» và lý do, không có đường áp thẳng; câu trả lời đã xác nhận ghi vào từ điển của sàn qua đường của NT-C, lần nhập sau cùng dạng không gọi; bộ kiểm rò rỉ của NT-E phủ cả ví dụ giá trị; AI lỗi hay từ chối thì bước giá trị chạy bằng các tầng kia; make eval thêm tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại, ngưỡng trình ở Cổng Phạm vi",
       "nhom": "dua-hang",
       "dot": "nap-tep-1",
       "phu": [
-        "AI1",
-        "AI2",
-        "AI3"
+        "AI1"
       ],
       "vung": [
         "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/app/api/v1/imports/**",
         "src/ai/**",
         "evals/**"
       ],
-      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (giá trị ví dụ gửi ra nhà cung cấp AI, đã che). Ngưỡng tỉ lệ cột đúng và số câu hỏi còn lại chốt ở Cổng Phạm vi"
+      "ghi_chu": "Tám tiêu chí, dưới mục tiêu: không gộp ngược vào NT-E được vì hàng này đứng trên NT-C và NT-D, mà NT-E thì không chờ hai hàng ấy. Câu để Cổng Phạm vi: ngưỡng tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại. Chưa gắn mốc nào. Lượt cắt 17/12 tách NT-C làm ba: «từ điển của sàn» và «đường của NT-C» trong hàng này nay là NT-C2, tách ô nhiều nghĩa là NT-C3; hàng này đứng trên cả ba"
+    },
+    {
+      "ma": "NT-K",
+      "cau_giao": "Đầu chủ dùng đề xuất nghĩa cột của AI trên bản chạy thật: một sàn không gọi được AI quá số lần đã định, một tệp quá nhiều cột không gửi quá số cột đã định ra nhà cung cấp AI, đề xuất trường riêng không bị bỏ oan vì trần 20 trường, và khoá AI có đường vào bản thử và bản chính thức",
+      "vai": "Đầu chủ",
+      "tieu_chi": 7,
+      "vi_sao": "Mục «Chưa có» của quyết định 0082 của NT-E: cửa POST /api/v1/imports/suggest chưa giới hạn số lần gọi và chưa có trần số cột gửi đi. Chủ kho chốt theo khuyến nghị ngày 15/12 (sổ NT-E d-20261214T215042Z-43): làm thành một hàng riêng, phải xong trước khi bật tính năng cho công ty khách thật. Lượt cắt 17/12 (chủ kho: «Đồng ý cách cắt») thêm hai việc mà lời ký Cổng Bằng chứng của NT-E ngày 16/12 gửi sang hàng này: «trần 20 trường: nhận ở bản này, sửa trong NT-K trước khi bật AI» (sổ NT-E dòng 139), và nối khoá AI vào đường đưa bản lên (sổ NT-E dòng 132: «nối khoá nằm trong hàng NT-K»)",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-E"
+      ],
+      "slug": "nap-tep-ai-gioi-han-goi",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: mỗi công ty có giới hạn số lần gọi cửa đề xuất trong một khoảng thời gian, vượt thì cửa trả lỗi rõ và màn chạy bằng ba tầng không AI, lần gọi của sàn này không tính vào giới hạn của sàn khác; một lần gọi gửi tối đa số cột đã định, cột thừa đi theo ba tầng kia; hai ngưỡng là cấu hình, không viết cứng; rào guardSuggestions đếm mỗi cột một lần vào trần 20 trường riêng — trên 55 tệp thử, ở ca mọi cột được hỏi đều nhận một trường riêng tên mới, không tệp nào mất đề xuất khi sàn còn chỗ; công cụ đưa bản lên biết ANTHROPIC_API_KEY và CLAUDE_MODEL, make dat-khoa hỏi được khoá ấy, và sổ tay vận hành nói đúng lệnh",
+      "nhom": "dua-hang",
+      "dot": "phat-sinh-1612",
+      "phu": [
+        "GA1",
+        "GA2",
+        "GA3",
+        "GA4"
+      ],
+      "vung": [
+        "src/modules/imports/suggest.ts",
+        "src/modules/imports/imports-http.ts",
+        "src/app/api/v1/imports/suggest/**",
+        "src/ai/**",
+        "tools/deploy/**",
+        "docs/van-hanh/**",
+        "tests/nap-tep-ai-de-xuat.test.ts",
+        "tests/nap-tep-ai-cot-day.test.ts",
+        "tests/db/nap-tep-ai-de-xuat.db.test.ts"
+      ],
+      "ghi_chu": "Gắn mốc Ra mắt 21/12 vì chủ kho đặt điều kiện «xong trước khi bật cho công ty khách thật». Lượt cắt 17/12: đây là lát đầu của NT-K, lát sau là NT-K2 (siết bài kiểm canh dữ liệu gửi AI). Bảy tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt. Màn gần như không đổi: vượt giới hạn thì màn đi lối «AI lỗi, chạy bằng ba tầng» đã có của NT-E; cần câu chữ mới trên màn thì báo giám sát đợt, vì src/modules/imports/ui đang thuộc hàng NT-C. Giới hạn theo công ty cần chỗ đếm bền qua các lần gọi: nếu là bảng mới thì hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G), và phiên mở hàng xét lại hạng. Sửa guardSuggestions là sửa đúng hàm phép đo E6 của NT-E chấm: có thể phải đo AI thật thêm một lượt (make eval, tốn tiền). Việc của người, ngoài kho: chủ kho chạy make dat-khoa để đặt khoá AI cho bản thử và bản chính thức. Nếu phải sửa .github/workflows thì là PR riêng, chờ người giữ mã duyệt"
+    },
+    {
+      "ma": "NT-K2",
+      "cau_giao": "Bài kiểm canh dữ liệu gửi cho AI khi nạp tệp đỏ khi luật che, luật chọn cột hay nguồn của từ được gửi bị làm hỏng; hai luật gửi dữ liệu có trong ontology; và hoàn tác một lần nhập lớn chạy trong thời gian tăng đều theo số căn chờ",
+      "vai": "nen",
+      "tieu_chi": 7,
+      "vi_sao": "Lời ký Cổng Bằng chứng của NT-E ngày 16/12 (sổ NT-E dòng 144): «Ngoài-1: mở hợp đồng mới; Ngoài-4: mở hợp đồng mới; Ngoài-6: mở hợp đồng mới; bài kiểm cũ: làm cùng NT-K trước khi bật AI». Cái giá nếu làm muộn hơn lúc bật AI, theo chính sổ ấy: «một lần sửa mã sau này có thể làm hỏng luật gửi mà bài kiểm vẫn xanh». Hoàn tác: dãy làm NT-G đo ngày 16/12 trên nhánh chính, lần nhập tạo 1.600 căn chờ mất 287,8 giây mới hoàn tác xong, sát hạn 300 giây của một lần gọi, nên sàn nạp nhầm một tệp lớn hơn sẽ không hoàn tác được; giám sát đợt chốt chữa trước ngày ra mắt. Chủ kho 17/12: «Đồng ý cách cắt»",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-E",
+        "NT-K"
+      ],
+      "slug": "nap-tep-ai-siet-bai-canh",
+      "bat_khi": "Mỗi bài kiểm được siết có một lần phá thử: làm hỏng đúng thứ nó canh thì bài đỏ và gọi tên chỗ hỏng. Bài thử luật che chạy đủ 16 họ; bài về dấu ngăn giữa các nhóm số đòi có dấu che, có đối chứng dương và thử đủ các dấu ở mỗi khe; giá trị của chữ số lạ lấy từ nguồn độc lập với bảng của luật; bài che tên xét cả chữ gốc đã mất hẳn; bài về tên cột giữ nguyên chữ chạy trên mọi tên cột bộ tệp thử gửi đi; «Ghi chú / Note» đi ra nguyên chữ; ma trận chọn cột phủ đủ 20 kết cục của ba tầng; bài về nguồn của từ phủ cả từ của trường số, bằng một bộ đọc không lấy chính danh sách ấy làm chuẩn; phép đo bảng quyền kể mã quyết định quyền trong danh sách tệp nó canh; hai luật «cái gì được rời máy để gửi cho AI» và «khi nào một cột số có tên được coi là giá hay diện tích» có trong ontology/entities/ImportRun.yaml và make ontology xanh; hoàn tác lần nhập tạo 1.600 căn chờ xong dưới ngưỡng trình ở Cổng Phạm vi, thời gian tăng đều theo số căn (đo ở 400, 800, 1.600), và kết quả hoàn tác không đổi so với hôm nay; bộ kiểm rò rỉ và bộ kiểm cách ly vẫn xanh",
+      "nhom": "dua-hang",
+      "dot": "phat-sinh-1612",
+      "phu": [
+        "KC1",
+        "KC2",
+        "KC3",
+        "KC4",
+        "KC5",
+        "KC6",
+        "KC7",
+        "KC8",
+        "KC9",
+        "KC10",
+        "KC11",
+        "KC12"
+      ],
+      "vung": [
+        "src/modules/imports/redact.ts",
+        "src/modules/imports/send-rule.ts",
+        "src/modules/imports/known-words.ts",
+        "src/modules/imports/store.ts",
+        "tests/nap-tep-ai-*.test.ts",
+        "tests/db/nap-tep-ai-de-xuat.db.test.ts",
+        "ontology/entities/ImportRun.yaml"
+      ],
+      "ghi_chu": "Lát sau của NT-K (lượt cắt 17/12). Không có màn hình. Mười hai mục gom thành bảy tiêu chí dự kiến: ba cho luật che (đủ họ và chữ gốc đã mất; dấu ngăn và chữ số lạ; tên cột và «Ghi chú / Note»), một cho ma trận chọn cột, một cho nguồn của từ cùng danh sách tệp của phép đo quyền, một cho hai luật trong ontology, một cho hoàn tác; dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt. Hàng gói hai kết quả rời — bài canh dữ liệu gửi AI và tốc độ hoàn tác — đúng theo bảng chủ kho duyệt; muốn tách tiếp thì hỏi chủ kho. Đứng sau NT-K vì cùng sửa bài kiểm ma trận chọn cột (tests/nap-tep-ai-de-xuat.test.ts) của hàm NT-K đổi; không tách được vùng. Hai luật vào ontology là đổi điều nghiệp vụ được ghi: nêu ở mô tả PR của hàng. Chú thích sai nằm ở _acceptance/nap-tep-ai-de-xuat/rang/chay.sh, tệp đo của một hồ sơ đã ký: chỉ sửa chú thích, không sửa lệnh. Bài đo hoàn tác là tệp mới dưới tests/db; cách dựng lại số đo ngày 16/12 nằm trong ghi chú của dãy làm NT-G ở thư mục ghi chú của đợt. Sửa luật che (redact.ts, send-rule.ts) có thể phải đo AI thật thêm một lượt"
     },
     {
       "ma": "NT-F",
@@ -2753,7 +3050,6 @@
       "vi_sao": "MỞ LẠI mục hoãn H6. Chủ kho 09/12: «Mở thấp tầng trong MVP». Điều kiện mở lại của H6 («có sàn cần bán thấp tầng trong đợt đang mở») đã đủ: tệp thật đầu tiên của sàn là thấp tầng toàn bộ. Không có hàng này thì sàn nạp được tệp nhưng mọi căn là căn chờ khớp và Bảng hàng không lọc theo dãy. Thay phần «MVP chỉ làm căn hộ» của ADR-0020 bằng trang quyết định 0076",
       "hang": "T3",
       "dung_tren": [
-        "7d",
         "NT-F"
       ],
       "slug": "thap-tang-danh-muc-bang-hang",
@@ -2771,6 +3067,350 @@
         "db/migrations/**"
       ],
       "ghi_chu": "NT-C và NT-D dùng kết quả của hàng này khi có, nhưng không chờ nó"
+    },
+    {
+      "ma": "BH-1",
+      "cau_giao": "Đầu chủ mở, gập từng dự án và phân khu ở cột trái của Bảng hàng để tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho 16/12: «nếu một dự án như [Tên dự án] có thể cột sẽ rất dài». Hỏi dừng ở phân khu hay giữ toà và cho gập, chủ kho chọn: «dùng lại pnpm dlx shadcn@latest add @reui/c-sidebar-2 nhưng cho gập, không cần ô search vì trùng với header»; vạch ở mép cột: «Cho kéo luôn». Tệp thật đầu tiên của sàn có khoảng 1.500 căn thấp tầng, nhiều dãy, nên cột hôm nay sẽ dài ngay khi nạp",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-G"
+      ],
+      "slug": "bang-hang-cot-trai-gap",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: cột trái giữ ba tầng dự án, phân khu, toà hay dãy; gập và mở được bằng chuột và bàn phím; mở trang từ đường dẫn thì nhánh của nơi đang chọn mở sẵn; không có ô tìm trong cột, không mục nào mang số; vạch ở mép cột bấm thì gập, kéo thì đổi bề rộng, trong khoảng đã có; ngăn cột trái trên điện thoại làm như máy tính; đường dẫn và góc nhìn cũ vẫn mở đúng nơi",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "CT1",
+        "CT2",
+        "CT3"
+      ],
+      "vung": [
+        "src/components/templates/app-shell/**",
+        "src/modules/listings/ui/**",
+        "src/app/(app)/inventory/**"
+      ],
+      "ghi_chu": "Hỏi ở Cổng 1, chủ kho chưa có lời: nơi đang chọn thành phạm vi riêng, không điền ô lọc và không thành chip «Đang lọc» (CT3). Đổi lời các hồ sơ đã ký cot-thu-hai-chi-noi-chon, bang-hang-theo-dia-ly, chuan-hoa-he-design-3, bo-chip-cho-nha-dia-chi, dang-nhap-giu-du-bo-loc: xem mục 3c của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md. BH-1, BH-2, BH-4 và BH-5 cùng sửa src/modules/listings/ui nên chạy lần lượt, không song song; thứ tự giám sát đợt xếp ngày 17/12: BH-1, BH-2, BH-3, BH-4, BH-5. Hàng 18d cũng chạm vùng ấy (nhận căn và đổi người giữ căn), và các hàng DT-1, DT-2, DT-3, DT-5 tới DT-8 của đợt dung-thu-1512 cũng vậy. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "BH-2",
+      "cau_giao": "Đầu chủ đọc và gõ trọn một mã căn — căn hộ hay thấp tầng, căn danh mục hay căn chờ khớp — ở cột Căn, ô lọc Căn và ô tìm, và ra đúng căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho 16/12 được hỏi «Chốt mã căn trọn ở cột Căn, Đường là cột riêng?», trả lời «Chốt như bản thử». NT-G đo cùng ngày: gõ mã đầy đủ ở ô lọc Căn hay ô tìm thì không ra căn gắn thẳng vào danh mục, có sẵn trên main và căn hộ cũng vậy, vì căn danh mục chỉ mang số căn còn căn chờ khớp mang mã của sàn",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-G"
+      ],
+      "slug": "bang-hang-ma-can-tron",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: cột Căn hiện trọn mã với cả bốn loại căn; gõ mã đầy đủ ở ô lọc Căn và ở ô tìm đều ra đúng căn; gõ số căn trần vẫn ra, đường dẫn và góc nhìn cũ lọc bằng số căn trần vẫn chạy; thẻ điện thoại và hồ sơ căn không lặp toà hay dãy đã có trong mã; nhập lại cùng mã thì tin cũ và tin mới hiện một kiểu; ở 1440 cột Về tay vẫn nằm trong khung nhìn đầu như hàng Thuế phí đã hứa",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "MC1",
+        "MC2",
+        "MC3",
+        "MC4"
+      ],
+      "vung": [
+        "src/modules/listings/**",
+        "src/components/candidate/**"
+      ],
+      "ghi_chu": "Chữ của mã sinh ở inventory-read.ts, ô tìm ở ui/inventory-rows.ts, ô lọc ở candidate/grid-view.ts dùng chung cho mọi lưới. Còn phải xét: mã dài bị cắt ở cột hẹp; toà ghi tay trong tệp khác tên toà của danh mục thì ghép mã sẽ sai. Hỏi ở Cổng 1, chủ kho chưa có lời: ô tìm ở thanh trên tìm thêm phân khu. Xem mục 3b và 3b-1 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md. BH-1, BH-2, BH-4 và BH-5 cùng sửa src/modules/listings/ui nên chạy lần lượt, không song song; thứ tự giám sát đợt xếp ngày 17/12: BH-1, BH-2, BH-3, BH-4, BH-5. Hàng 18d cũng chạm vùng ấy (nhận căn và đổi người giữ căn), và các hàng DT-1, DT-2, DT-3, DT-5 tới DT-8 của đợt dung-thu-1512 cũng vậy. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "BH-3",
+      "cau_giao": "Nhân viên sàn mở Bảng hàng, Liên hệ hay Cài đặt và gặp cùng một kiểu cột trái: tên nhóm in hoa, mỗi mục có biểu tượng hoặc chấm màu, thẳng một lề, không ghi số",
+      "vai": "Nhân viên sàn",
+      "tieu_chi": 7,
+      "vi_sao": "Chủ kho 16/12: «Tôi không nghĩ bỏ cột trái nên sắp xếp lại để đồng nhất giao diện ở Liên Hệ», tên nhóm «IN HOA» như mẫu Verve, cột trái «Không ghi số». Sau khi nhận ảnh ba màn và được nói tên nhóm in hoa trái hai luật thiết kế, chủ kho trả lời câu «Chốt kiểu cột trái này cho cả ứng dụng?»: «Chốt như bản thử»",
+      "hang": "T2",
+      "dung_tren": [
+        "BH-1"
+      ],
+      "slug": "cot-trai-mot-kieu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tên nhóm in hoa cỡ 12 px bằng kiểu chữ, không sửa chữ trong ontology/labels.yaml; mục cấp một của ba màn thẳng một lề, có biểu tượng hoặc chấm màu, không vạch dọc, không số; mục vẫn hiện theo quyền như trước; đủ bốn khổ, sáng và tối; design/ia.md luật C-2 ghi cột trái là cách chia chính của màn; design/language.md và design/decisions.yaml ghi ngoại lệ chỉ cho tên nhóm ở cột trái",
+      "nhom": "nen",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "CT4",
+        "CT5"
+      ],
+      "vung": [
+        "src/components/templates/app-shell/**",
+        "src/components/templates/nav-items.ts",
+        "src/app/(app)/nav.ts",
+        "design/ia.md",
+        "design/language.md",
+        "design/decisions.yaml"
+      ],
+      "ghi_chu": "Dưới mục tiêu cỡ, giữ riêng: đổi khung chung và lời luật thiết kế, khác vùng với các hàng của bảng, chủ kho đã chốt trọn. Lật quyết định second-column-only-places (VP13) ở phần «chỉ liệt kê chỗ»; giữ phần màn một trang không có cột. Chữ «Theo loại» viết cứng ở Liên hệ đổi sang nhãn ContactTypes đã có. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "BH-4",
+      "cau_giao": "Đầu chủ thấy trên Bảng hàng chỉ một dòng công cụ: trạng thái gọn trong một nút, Góc nhìn và Hiển thị đứng cạnh nhau, và đường kẻ ở cạnh trên của bảng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho 16/12: «Trạng thái, Góc nhìn, Hiển thị tôi nghĩ có nên gom lại cùng nhóm? Và làm thế nào nó ngắn tránh dài thành nhiều dòng như hiện nay?», rồi chốt: «Gọn một nút, và như trong ảnh thì tôi cảm giác thiếu border, bổ sung border như cạnh dưới»",
+      "hang": "T2",
+      "dung_tren": [
+        "BH-1"
+      ],
+      "slug": "bang-hang-mot-dong-cong-cu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ở 1024 và 1440 công cụ trên bảng đứng một dòng; sáu trạng thái ở trong một nút, cùng một trạng thái lọc với ô lọc Trạng thái và mở lại đúng từ đường dẫn; nhóm theo toà, ẩn hiện cột nằm trong Hiển thị; góc nhìn đã lưu mở, lưu, đổi tên, xoá như trước; bảng có đường kẻ ở cạnh trên như cạnh dưới; điện thoại đủ các việc ấy; ở 1440 cột Về tay vẫn nằm trong khung nhìn đầu",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "CC1",
+        "CC2",
+        "CC3"
+      ],
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/inventory/**"
+      ],
+      "ghi_chu": "Hỏi ở Cổng 1, chủ kho chưa có lời: chữ trên nút khi chưa lọc trạng thái, nút có ghi số căn không, cột tự ẩn theo nơi đang chọn, ô lọc Toà thành danh sách tích chọn, thứ tự trong bảng lọc của điện thoại, đầu cột của dãy thấp tầng vẫn ghi «Toà» (chủ kho nhận ở NT-G ngày 14/12, hỏi lại vì câu 17:07 ngày 16/12). Không gồm thẻ loại hình (mục chờ BHH2). Đổi lời nhiều hồ sơ đã ký: xem mục 3c của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md. BH-1, BH-2, BH-4 và BH-5 cùng sửa src/modules/listings/ui nên chạy lần lượt, không song song; thứ tự giám sát đợt xếp ngày 17/12: BH-1, BH-2, BH-3, BH-4, BH-5. Hàng 18d cũng chạm vùng ấy (nhận căn và đổi người giữ căn), và các hàng DT-1, DT-2, DT-3, DT-5 tới DT-8 của đợt dung-thu-1512 cũng vậy. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "BH-5",
+      "cau_giao": "Đầu chủ kéo mép cột của Bảng hàng để giãn hay thu một cột, và trả về bề rộng mặc định khi cần",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho 16/12: «với data grid thường cho người dùng kéo giãn các cột?»",
+      "hang": "T2",
+      "dung_tren": [
+        "BH-4"
+      ],
+      "slug": "bang-hang-keo-gian-cot",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: kéo được mép cột bằng chuột và bằng bàn phím; có lối trả một cột và mọi cột về mặc định; bề rộng đã kéo còn sau khi tải lại trang; cột đứng yên không bị kéo tới mức che hết bảng; chưa kéo thì mọi bề rộng như trước, cột Về tay vẫn trong khung nhìn đầu ở 1440; design/behaviors.md mục Bề rộng cột sửa theo",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "KG1",
+        "KG2"
+      ],
+      "vung": [
+        "src/components/candidate/**",
+        "src/modules/listings/ui/**",
+        "design/behaviors.md"
+      ],
+      "ghi_chu": "Đứng sau BH-4 vì lối trả về mặc định nằm trong Hiển thị. Hỏi ở Cổng 1, chủ kho chưa có lời: bề rộng đã kéo nhớ theo máy hay lưu vào góc nhìn. Không dùng được chế độ kéo cột có sẵn của ReUI: mã cột của kho có dấu chấm nên mọi cột thành rộng bằng nhau mà không báo lỗi. BH-1, BH-2, BH-4 và BH-5 cùng sửa src/modules/listings/ui nên chạy lần lượt, không song song; thứ tự giám sát đợt xếp ngày 17/12: BH-1, BH-2, BH-3, BH-4, BH-5. Hàng 18d cũng chạm vùng ấy (nhận căn và đổi người giữ căn), và các hàng DT-1, DT-2, DT-3, DT-5 tới DT-8 của đợt dung-thu-1512 cũng vậy. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-1",
+      "cau_giao": "Đầu chủ đưa căn mình giữ lên «Đang bán» và thấy nút «Ghi cuộc gọi» ngay ở chân hồ sơ, không phải tải lại trang",
+      "vai": "Đầu chủ",
+      "tieu_chi": 3,
+      "vi_sao": "Issue #325, buổi dùng thử 15/12: căn đã lưu thành «Đang bán», lưới và nhãn đã đổi, nhưng nút chỉ hiện sau khi tải lại trang",
+      "hang": "T2",
+      "dung_tren": [],
+      "slug": "ghi-cuoc-goi-hien-ngay",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: có bài kiểm cho đúng tình huống của issue: mở hồ sơ một căn chưa «Đang bán», đưa lên «Đang bán», nút hiện ngay và cuộc gọi ghi được bằng phiên bản vừa lưu; cùng bài kiểm ấy cho căn vừa tạo bằng «Thêm căn», cả nhãn trạng thái lẫn nút",
+      "nhom": "giu-tuoi",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "GN1",
+        "GN2"
+      ],
+      "vung": [
+        "src/modules/listings/ui/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Viết bài kiểm trước. Đọc mã trên main 34b988261: hàng 18b đã cho chân hồ sơ đọc bản vừa lưu (useAsLastSaved ở listing-record.tsx) nên ca GN1 có vẻ đã hết, nhưng các bài hiện có đều mở căn «Đang bán» sẵn; ca GN2 chưa rõ. Bài kiểm xanh sẵn ở cả hai ca thì hàng chỉ giữ bài kiểm và đóng issue. Dưới mục tiêu cỡ, giữ riêng: là lỗi người dùng đang gặp, không chờ migration và câu hỏi của DT-2. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-2",
+      "cau_giao": "Đầu chủ ghi được cuộc gọi chủ nhà ở căn mình giữ dù căn đang ở trạng thái nào, và chỉ thấy các kết quả hợp với trạng thái ấy, gồm cả lối đưa căn về «Đang bán»",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Issue #326, chủ kho nêu 15/12: ghi cuộc gọi chỉ là ghi thông tin nên trạng thái nào cũng phải ghi được; vòng gọi hiện đang đứt vì mọi bước quay lại «Đang bán» đều không đi qua cuộc gọi",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-1"
+      ],
+      "slug": "ghi-cuoc-goi-moi-trang-thai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: người giữ căn ghi được cuộc gọi ở cả sáu trạng thái; hai kết quả chỉ ghi dùng được ở mọi trạng thái và không đổi căn; mỗi kết quả làm đổi căn chỉ hiện ở trạng thái mà bước ấy được phép (STATUS_NEXT), và máy chủ từ chối kết quả không hợp; người không giữ căn vẫn không ghi được; cuộc gọi đã ghi trước đây đọc như cũ; bộ kiểm cách ly xanh",
+      "nhom": "giu-tuoi",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "VG1",
+        "VG2",
+        "VG3",
+        "VG4",
+        "VG5"
+      ],
+      "vung": [
+        "src/modules/listings/**",
+        "ontology/**",
+        "db/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Đọc mã trên main 34b988261: điều kiện «Đang bán» nằm ở nút (callFooterShown), ở cửa máy chủ (listings-http.ts) và ở câu luật keeper-only của ontology/entities/OwnerCall.yaml. Migration 034 không có điều kiện trạng thái như issue viết, và câu luật keeper-only nói cơ sở dữ liệu cũng kiểm là chưa đúng, sửa lời luôn ở hàng này. 034 khoá danh sách sáu kết quả bằng check nên kết quả mới cần migration mới. Hôm nay mỗi kết quả đổi căn qua applyChange như một lần sửa thường (callPart ở save-door.ts). Hỏi ở Cổng 1: tên hiển thị của các kết quả mới; «Chủ muốn bán lại» ở căn đã bán hay ngừng hẳn thì tự mở lần chào mới hay chỉ ghi lại. Cùng vùng ontology/** với DT-4 và NT-K2. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-3",
+      "cau_giao": "Đầu chủ mở Hôm nay và thấy căn mình giữ đã cọc hay đã tạm ngừng quá lâu để gọi lại chủ nhà",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Issue #326: Hôm nay chỉ nhắc căn «Đang bán» giữ giá lâu; căn Đã cọc và Tạm ngừng không quay lại danh sách của ai nên dễ bị bỏ quên",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-2"
+      ],
+      "slug": "hom-nay-nhac-coc-va-tam-ngung",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Hôm nay có thêm lời nhắc cho căn Đã cọc quá N ngày và Tạm ngừng quá N ngày, đếm từ lúc vào trạng thái ấy; ghi một cuộc gọi từ lời nhắc thì căn rời danh sách theo kết quả; danh sách giữ giá cũ không đổi; mỗi người chỉ thấy căn mình được xem như hôm nay; đúng ở bốn khổ màn",
+      "nhom": "giu-tuoi",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "VG6",
+        "VG7"
+      ],
+      "vung": [
+        "src/modules/workspace/**",
+        "src/modules/listings/**"
+      ],
+      "ghi_chu": "Sau DT-2 vì lời nhắc chỉ có ích khi ghi được cuộc gọi ở hai trạng thái ấy. Tin chào chưa có mốc «vào trạng thái này từ lúc nào»: đọc từ sổ việc listing_events, hoặc thêm trường, khi ấy hàng thành T3. Hỏi ở Cổng 1: số ngày N của từng danh sách; gọi mà «Vẫn ngừng» hay «Không nghe máy» thì bao lâu nhắc lại. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-4",
+      "cau_giao": "Ontology và từ điển có khái niệm dự án chờ khớp, đất, đường, địa chỉ và bộ trường theo loại hình, đối chiếu RESO, để các hàng sau dùng tên và kiểu sinh ra thay vì tự đặt",
+      "vai": "nen",
+      "tieu_chi": 10,
+      "vi_sao": "Issue #327 mục 2 tới 5: mô hình chưa có diện tích đất, tên đường, địa chỉ, dự án chờ khớp, và mọi loại hình dùng chung một bộ trường. Lời chủ kho 16/12 về Đường ở đợt bo-cuc-bang-hang cần cùng khái niệm tên đường",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-F"
+      ],
+      "slug": "khai-niem-dat-duong-dia-chi",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: từ điển, nhãn và thực thể có dự án chờ khớp của sàn; đất (diện tích đất theo RESO LotSizeArea, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô); đường (tên đường theo RESO StreetName, loại đường, độ rộng, số mặt thoáng); địa chỉ là một tên gọi của căn; bộ trường của từng loại hình khai một lần; khái niệm RESO không có thì ghi là của ta, và không dùng lại tên RESO cho nghĩa khác (FrontageLength, RoadFrontageType); make gen sinh kiểu mới, make ontology xanh; không đổi bảng hay màn nào",
+      "nhom": "nen",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "MH1",
+        "MH2",
+        "MH3",
+        "MH4",
+        "MH5"
+      ],
+      "vung": [
+        "ontology/**",
+        "src/generated/**",
+        "wiki/entities/**"
+      ],
+      "ghi_chu": "Theo nếp hàng NT-F: chỉ ontology và từ điển. Là chỗ duy nhất của khái niệm tên đường và bộ trường theo loại hình; BHH1, BHH2, DT-7, DT-8 và 3i đọc từ đây. NT-G đã duyệt Cổng 1 và sắp chấm nên không nới NT-G: danh mục thấp tầng đã nạp phải nạp bổ sung đất và đường sau. Bộ trường theo loại hình nằm trong rào ADR-0018: khai trong mô hình, không thành bộ luật cho sàn tự viết. Số thửa và tờ bản đồ: issue để sau. Hỏi ở Cổng 1: tên hiển thị của từng khái niệm; bộ trường của từng loại hình; tên đường ghi theo căn hay theo dãy (issue nêu theo dãy, đầu bài bố cục khuyên theo căn). Cùng vùng ontology/** với DT-2 và NT-K2. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-5",
+      "cau_giao": "Đầu chủ chọn dự án của căn, hoặc gõ tên dự án mà danh mục chưa có, và về sau khớp một lần là mọi căn của dự án ấy vào đúng chỗ",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Issue #327 mục 2, chủ kho nêu 15/12: không nhập được dự án, cũng không sửa được dự án. Căn chờ khớp chỉ giữ chữ toà và số căn nên căn tạo tay luôn có «Dự án —»",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-4",
+        "NT-G"
+      ],
+      "slug": "du-an-cho-khop",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ô Dự án tìm trong danh mục, gõ sai dấu vẫn ra; chưa có thì dùng chữ vừa gõ sau câu «Có phải dự án này?», và thành dự án chờ khớp của riêng sàn; người sau chọn lại được, không sinh cách viết thứ hai; căn chờ khớp mang dự án ấy trên Bảng hàng và hồ sơ; khớp một lần thì mọi căn chuyển theo; chữ của sàn thành tên gọi riêng để lần nạp tệp sau nhận ra; sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DA1",
+        "DA2",
+        "DA3",
+        "DA4"
+      ],
+      "vung": [
+        "src/modules/company-config/**",
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "db/migrations/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Bảng mới của sàn, có company_id và luật theo dòng (SP-1). Dùng nếp CompanyCatalogAlias đang làm cho toà và căn. Giáp NT-D: khối «Tệp này nói về đâu?» cũng chốt dự án, nên dự án chưa có trong danh mục phải là cùng một dự án chờ khớp. Giả định của issue, hỏi ở Cổng 1: các dự án của sàn khách đầu tiên đều đã có trong danh mục; nếu đúng thì hàng này lùi được. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-6",
+      "cau_giao": "Đầu chủ thêm một căn bằng cách tìm hoặc chỉ vị trí của nó — dự án, toà hay dãy, căn — trong một ô tìm, và thấy rõ căn ấy đã có trong danh mục hay đang chờ khớp",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Issue #327 mục 1, chủ kho nêu 15/12: «Mã căn» và «Căn» gây nhầm, vì người dùng hiểu «mã căn» là thứ máy tự cấp",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-5"
+      ],
+      "slug": "them-can-theo-vi-tri",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: một ô tìm «Căn» nhận mã, tên dự án, tên toà, gợi ý chia nhóm và gõ mơ hồ thì liệt kê để chọn; chọn xong có dòng vị trí kèm nhãn trong danh mục hay chờ khớp; tạo căn tay theo thứ tự dự án, toà hay dãy, số căn; màn không còn chữ «Mã căn»; vị trí của căn đã khớp khoá và nói lý do; căn đang có tin của người khác nói rõ ai giữ; dán nhiều dòng hỏi một lần cho cả mẻ; thêm bằng mã như hôm nay vẫn chạy",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "TC1",
+        "TC2",
+        "TC3",
+        "TC4",
+        "TC5",
+        "TC6",
+        "TC7"
+      ],
+      "vung": [
+        "src/modules/listings/**",
+        "src/modules/catalog/**"
+      ],
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-7",
+      "cau_giao": "Đầu chủ thêm hay mở một căn và chỉ thấy các trường hợp với loại hình của căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Issue #327 mục 3, chủ kho nêu 15/12: mọi loại hình dùng chung một bộ trường, trong khi các hệ thống tin rao thường tách",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-4"
+      ],
+      "slug": "bo-truong-theo-loai-hinh",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: màn Thêm căn và hồ sơ căn đọc cùng một bộ trường theo loại hình từ mô hình; căn hộ không hiện trường của thấp tầng và ngược lại; máy điền loại hình khi dự án hay dãy đã biết, người sửa được; đổi loại hình không làm mất giá trị đã nhập; căn chưa rõ loại hình vẫn thêm và mở được; mức đủ tính theo bộ trường của loại",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "LO1",
+        "LO2",
+        "LO3"
+      ],
+      "vung": [
+        "src/modules/listings/**"
+      ],
+      "ghi_chu": "Giáp hai hàng: 3i thêm cột Loại hình, Tầng, Hướng trên Bảng hàng; NT-D đưa loại hàng của tệp vào từng căn. Hàng này chỉ làm màn Thêm căn và hồ sơ căn. Sửa cùng màn Thêm căn với DT-6 nên không chạy song song. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "DT-8",
+      "cau_giao": "Đầu chủ nhập và xem diện tích đất, kích thước lô và đường trước nhà của căn thấp tầng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Issue #327 mục 4, chủ kho nêu 15/12: thấp tầng là nhà liền thổ, gắn với đường, hình dạng và diện tích đất, nhưng mọi căn chỉ có một ô «Diện tích»",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-7"
+      ],
+      "slug": "dat-va-duong-thap-tang",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: căn thấp tầng có diện tích đất, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô, loại đường, độ rộng và số mặt thoáng, nhập và xem ở Thêm căn và hồ sơ; ô «Diện tích» giữ nghĩa cũ; giá trị riêng của tin kèm nguồn và đứng trên giá trị danh mục như các trường của hàng 3h; đường của dãy áp cho mọi căn trong dãy, căn chỉ ghi khi khác; căn hộ không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DD1",
+        "DD2",
+        "DD3"
+      ],
+      "vung": [
+        "src/modules/listings/**",
+        "src/modules/catalog/**",
+        "db/migrations/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (DTH2, DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Chưa gắn mốc nào"
     },
     {
       "ma": "NT-H",
@@ -2836,6 +3476,120 @@
         "tests/**"
       ],
       "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "CM-1",
+      "cau_giao": "Lượt chấm chờ bộ bài trình duyệt chung quá 30 phút mà vẫn ra phán quyết, để một lượt thôi mất trắng vì đồng hồ",
+      "vai": "nen",
+      "tieu_chi": 3,
+      "vi_sao": "Từ 09/12 tới 15/12 bộ bài trình duyệt chung chạy 79 lần ở 30 hồ sơ, 17 lần không ra phán quyết: 12 lần ghi quá mốc 30 phút, 5 lần ghi lệnh bị đẩy xuống nền sau 600 giây; ngày 15/12 cả hai lần chạy đều như vậy. Mỗi lần mất khoảng 30 phút khoá chấm mà không có kết quả. Bộ bài nay dài 30,6 phút trên máy chính. Kit 3.8.0 có khoá `feature_loop.suite_long_running`; kho đang ghim 3.7.0 và bản ấy bỏ qua khoá này mà không báo, nên hàng này làm sau khi hồ sơ `nang-kit-3-8-0` vào nhánh chính. 44 hồ sơ đang chữa tạm bằng một phép đo riêng gọi cùng lệnh. Chủ kho ngày 2026-12-16: «Có, khai ngay»",
+      "hang": "T2",
+      "dung_tren": [],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM1"
+      ],
+      "vung": [
+        "_acceptance/config.yaml"
+      ],
+      "bat_khi": "Khối `feature_loop` của cấu hình nghiệm thu khai số phút chờ cho khoá `executors.script.e2e`; tệp đối số lượt chấm sinh cho một hồ sơ có trường bộ bài dài của khoá ấy; một lượt chấm thật có bộ bài chạy quá 30 phút vẫn ra phán quyết; một tuần sau, đếm lại sổ chạy không còn dòng bộ bài trình duyệt nào «không chạy được» vì đồng hồ",
+      "ghi_chu": "Cỡ dưới mục tiêu và không gộp với CM-3 dù cùng tệp cấu hình: lượt nào đổi tệp cấu hình nghiệm thu thì kit không mang kết quả bộ bài, nên mỗi khoá đi một PR riêng; và chủ kho xếp hàng này trước CM-2, CM-3"
+    },
+    {
+      "ma": "CM-5",
+      "cau_giao": "Bài đo khung chờ của bộ kiểm sinh từ sổ màn thôi đỏ oan khi trang đang tải dần có hai khung chờ, và vẫn bắt được khung hiện trước 1 giây ở bất kỳ khung nào",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Bài đo «cho-tai» tìm khung chờ bằng một bộ chọn và đòi nó khớp đúng một phần tử. Trang đang tải dần có hai khung chờ thì bài đỏ với câu «strict mode violation … resolved to 2 elements», dù màn chạy đúng; chỗ bắt lỗi ở `tools/e2e_templates/recipes.ts` dòng 656 nuốt lỗi gốc và chỉ in «khung cho khong hien», nên người đọc không thấy nguyên nhân. Hàng 18b đo ngày 16/12 trên máy phụ, cùng câu lỗi ấy: nhánh chính ở `567b4de06` đỏ 13 trên 145 ca, nhánh của hàng ở `bef928c22` đỏ 8 trên 145 ca. Mỗi ca đỏ oan là một lượt chấm của hàng khác phải chạy lại. Giám sát đợt studio thêm hàng này ngày 2026-12-16 và đề nghị làm đầu tiên sau đợt; chủ kho chưa nghe về hàng này",
+      "hang": "T3",
+      "dung_tren": [
+        "1f"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM7"
+      ],
+      "vung": [
+        "tools/e2e_templates/recipes.ts"
+      ],
+      "bat_khi": "Lặp 145 ca của bài trên máy phụ không ca nào đỏ oan; bài vẫn đỏ khi một khung bất kỳ trong hai khung hiện trước 1 giây; các phép phá sẵn có của bài vẫn đỏ đúng câu của chúng; khi không thấy khung chờ, lỗi gốc được in ra chứ không bị nuốt; không bài nào bị bỏ hay nới"
+    },
+    {
+      "ma": "CM-2",
+      "cau_giao": "Bộ kiểm sinh từ sổ màn thôi chạy một chuỗi nối đuôi trên một tiến trình, để bộ bài trình duyệt chung trên máy chính về dưới 24 phút",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Một lượt chấm dài trung vị 38 phút và bộ bài trình duyệt chung chiếm khoảng bốn phần năm: 30,6 phút trên máy chính ngày 15/12. Trong 86 giờ của đợt studio khoá chấm bị giữ 51 % thời gian. Buổi đo 14/12 trên máy phụ (12 nhân) thấy một phần ba đồng hồ là mười một nhân chờ một nhân chạy 269 bài nối đuôi, chuỗi 408 giây của bản «hãm CPU» trong bộ kiểm sinh từ sổ màn. Bản vá thử cắt chuỗi ấy ra bốn tệp bài theo nhóm màn: 1585 giây còn 1222 giây (−23 %), không bài nào đỏ, tập bài không đổi. Số trên máy chính chưa đo: 24 phút là số máy phụ nhân 1,16. Chủ kho ngày 2026-12-16, về thứ tự làm việc này trước rồi tới hàng danh sách đường dẫn kèm bản tách: «Đồng ý thứ tự». Hàng này sửa cùng tệp với CM-5 nên đứng trên CM-5",
+      "hang": "T3",
+      "dung_tren": [
+        "1f",
+        "CM-5"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM2"
+      ],
+      "vung": [
+        "tools/e2e_templates/**",
+        "tests/e2e/screens/**"
+      ],
+      "bat_khi": "Trên cùng một commit: bộ bài trình duyệt chung chạy trên máy chính từ 24 phút trở xuống, tập bài trước và sau bằng nhau, không bài nào đỏ; một bài gác đỏ khi có màn trong sổ không thuộc nhóm nào hay thuộc hai nhóm; bài «hãm CPU» xanh ba lượt liền; không bài nào bị bỏ hay nới; số giây của hai cách nằm trong hồ sơ"
+    },
+    {
+      "ma": "CM-3",
+      "cau_giao": "Lượt sửa không đổi tệp nào bộ bài trình duyệt chung đọc thì không chạy lại bộ ấy, và danh sách tệp ấy có bài gác giữ",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Trong 51 lần chạy lại bộ bài trình duyệt chung từ 09/12 tới 15/12, 32 lần là chạy đúng (lần sửa chạm thứ bộ bài đọc, lượt trước đỏ, hay lượt trước bỏ bộ bài). Luật mang sang của kit chỉ dùng được khi kho khai `feature_loop.suite_paths`; kho chưa khai, nên bộ bài luôn chạy lại. Với danh sách hẹp 24 đường dẫn đọc ra từ mã, mô phỏng trên sổ chạy cho 7 lần được mang; bộ bài còn đọc hợp đồng của mọi hồ sơ và tệp lộ trình chỉ vì một phép kiểm của máy giữ nút (hàng VP12), tách phép ấy ra bài đơn vị thì được 9 lần, khoảng 4 giờ khoá chấm một tuần. Bản tách đã viết thử ngày 16/12: 9 tệp, 58 trên 58 bài đơn vị đạt, hai bài trình duyệt thật chưa chạy; phiếu hàng và bản vá nằm ở thư mục ghi chú của đợt, ngoài git. Danh sách sót một tệp thì bộ bài bị bỏ oan, nên bài gác phải có trước khi bật khoá. Chủ kho ngày 2026-12-15: «Đưa vào hàng»; ngày 2026-12-16: «Đồng ý thứ tự». Cổng Phạm vi của hàng chọn danh sách hẹp hay rộng và có đưa bản tách vào không",
+      "hang": "T3",
+      "dung_tren": [
+        "VP12"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM3"
+      ],
+      "vung": [
+        "_acceptance/config.yaml",
+        "tests/e2e/nut-cho-luat.ts",
+        "tests/e2e/nut-cho-so.ts",
+        "tests/e2e/nut-cho-ban-do.ts",
+        "tests/e2e/may-giu-nut.spec.ts",
+        "tests/e2e-db/may-giu-nut.spec.ts",
+        "tests/may-giu-nut-so.test.ts",
+        "tests/may-giu-nut-luat.test.ts",
+        "tests/support/**",
+        "tools/coverage_matrix/nut_ngoai_le.py",
+        "tools/roadmap_row_states.py",
+        "tools/repo_ontology.py"
+      ],
+      "bat_khi": "Khoá bộ bài trình duyệt khai danh sách đường dẫn nó đọc; một bài gác đỏ khi một tệp bộ bài mở lúc chạy nằm ngoài danh sách, và có ca phá chứng minh nó đỏ được; phép kiểm «dòng lệch trỏ hàng đã xong hay mã không có» vẫn đỏ ở hai ca phá sau khi rời bài trình duyệt; hai bài trình duyệt của máy giữ nút chạy thật và xanh; một trang quyết định ghi danh sách và lý do của từng dòng; một lượt chấm thật có lần sửa chỉ đổi giấy tờ được mang kết quả bộ bài, và một lượt có lần sửa chạm `src/` vẫn chạy lại"
+    },
+    {
+      "ma": "CM-4",
+      "cau_giao": "Chuỗi bài cơ sở dữ liệu chạy chia phần, mỗi phần một Postgres, và cho cùng tập bài với lượt một tiến trình, để bước ấy từ 21 phút về dưới 13 phút",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Hàng 1z cho bước bài cơ sở dữ liệu chạy cùng lúc với phần trình duyệt, nhưng chính chuỗi ấy vẫn chạy từng tệp một trên một Postgres. Đo ngày 15/12 trên máy phụ: chuỗi chạy một mình mất 1236 giây cho 42 tệp, 627 bài, dùng chưa tới một nhân; chạy chen với phần trình duyệt thì 1977 giây. Phép thử cùng ngày chia 42 tệp ấy thành ba phần, mỗi phần một Postgres riêng: 729 giây (−41 %), đủ 627 trên 627 bài. Ba phần chưa cân; chia theo số giây đã đo của từng tệp thì ước còn 450 giây. Chủ kho ngày 2026-12-16, về việc đưa các việc của cụm máy vào lộ trình: «Có, mở PR»",
+      "hang": "T3",
+      "dung_tren": [
+        "1z"
+      ],
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "phu": [
+        "CM4"
+      ],
+      "vung": [
+        "db/scripts/**",
+        "mk/db.mk",
+        "vitest.db.config.ts"
+      ],
+      "bat_khi": "Trên cùng một commit, trên máy phụ: lượt chia phần từ 730 giây trở xuống, và từng bài cho cùng kết quả với lượt một tiến trình — tập bài bằng nhau, không bài nào mất; một bài gác đỏ khi tổng số bài của các phần khác số bài của lượt một tiến trình; bài đỏ ở lượt chia phần mà xanh ở lượt một tiến trình được chạy riêng trước khi kết luận; `make ci-db` và `.github/workflows/` không đổi; số giây của hai cách nằm trong hồ sơ"
     }
   ],
   "chan_troi": [
@@ -3059,6 +3813,62 @@
       "mo_lai_khi": "Sàn thứ hai nối Zalo của sàn"
     },
     {
+      "ma": "BHH1",
+      "dot": "bo-cuc-bang-hang",
+      "cau_giao": "Đầu chủ thấy và lọc được tên đường của căn ở cột Đường trên Bảng hàng",
+      "ly_do": "Không phải việc bị bỏ: chủ kho đã chốt Đường là cột riêng lúc 17:24 ngày 16/12 («Chốt như bản thử», câu hỏi «Chốt mã căn trọn ở cột Căn, Đường là cột riêng?»). Chỉ còn thiếu nguồn dữ liệu: danh mục dùng chung chưa có tên đường, tệp thật đầu tiên của sàn cũng không có cột này. Khái niệm tên đường nằm ở hàng DT-4 (mã MH3 của đợt dung-thu-1512), mục này chỉ giữ dữ liệu và cột Đường; cần migration nên là hàng T3",
+      "phu": [
+        "TD1",
+        "TD2"
+      ],
+      "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho trả lời Hỏi 1 (tên đường lấy từ danh mục dùng chung hay từ sàn, ghi theo căn hay theo dãy, ai đưa bảng tên đường của dự án đầu tiên) và Hỏi 2 (chưa có tên đường nào thì cột Đường có hiện không); hai câu ở mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
+    },
+    {
+      "ma": "BHH2",
+      "dot": "bo-cuc-bang-hang",
+      "cau_giao": "Đầu chủ chia Bảng hàng theo thẻ loại hình (Tất cả, Căn hộ, Nhà phố, Biệt thự), mỗi thẻ có bộ cột hợp với loại ấy",
+      "ly_do": "Chủ kho nêu từ 15:24 ngày 16/12 và đã thấy ở bản thử, nhưng chưa chốt. Giáp với hàng 3i «Bảng hàng đủ cột» (Loại hình, Tầng, Hướng): 3i thêm cột, mục này chia thẻ; mở cùng hoặc ngay sau 3i. Bộ trường theo loại hình khai ở hàng DT-4 (mã MH5 của đợt dung-thu-1512), bộ cột ở đây đọc từ đó, không khai lại. Cột loại hình phải đứng sau Về tay thì lời hứa của hàng Thuế phí ở 1440 mới giữ được (Hỏi 3 và mục 3a của đầu bài)",
+      "phu": [
+        "LH1",
+        "LH2"
+      ],
+      "mo_lai_khi": "Chủ kho trả lời Hỏi 4 (có làm thẻ loại hình và bộ cột theo loại không), mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
+    },
+    {
+      "ma": "DTH1",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ tìm một căn thấp tầng bằng địa chỉ, và tệp nạp hiểu cả địa chỉ hai cấp lẫn địa chỉ cũ còn quận, huyện",
+      "ly_do": "Issue #327 mục 5. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá; khái niệm nằm ở DT-4 (MH4). Số nhà ra trang khách chạm bất biến dữ liệu nội bộ không tới trang khách (SP-3), nên chưa cắt khi chưa có lời chủ kho",
+      "phu": [
+        "DC1",
+        "DC2",
+        "DC3",
+        "DC4"
+      ],
+      "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho chốt trang khách hiện địa chỉ tới mức nào (issue đề xuất: chỉ đường và phường, số nhà chỉ trong sàn)"
+    },
+    {
+      "ma": "DTH2",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ thêm nhà phố lẻ hoặc đất nền không thuộc dự án nào",
+      "ly_do": "Issue #327 ghi không làm ở MVP: cần danh mục bắt đầu từ địa chỉ thay vì từ dự án",
+      "phu": [
+        "NN1",
+        "NN2"
+      ],
+      "mo_lai_khi": "Có sàn thật cần đưa nhà phố lẻ hay đất nền ngoài dự án, và mục DTH1 đã làm"
+    },
+    {
+      "ma": "DTH3",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ thêm và xem đất nền trong dự án với bộ trường của đất nền",
+      "ly_do": "Issue #327 xếp sau căn hộ và thấp tầng; dùng lại trường đất và đường của DT-8",
+      "phu": [
+        "NN3"
+      ],
+      "mo_lai_khi": "Hàng DT-8 đã giao và có sàn thật có hàng đất nền trong dự án"
+    },
+    {
       "ma": "NTH1",
       "dot": "nap-tep-1",
       "cau_giao": "Đầu chủ nạp lại tệp đã nạp để cập nhật căn đã có (giá đổi, đã bán)",
@@ -3127,6 +3937,36 @@
         "DS7"
       ],
       "mo_lai_khi": "Có tệp thật không có dòng tiêu đề"
+    },
+    {
+      "ma": "NTH8",
+      "dot": "nap-tep-1",
+      "cau_giao": "Máy gom dòng theo màu tô, chữ gạch ngang, dòng ẩn; hỏi một lần nghĩa của mỗi dấu và nhớ cho lần sau",
+      "ly_do": "Chủ kho bỏ khỏi NT-B tại Cổng Phạm vi 11/12/2026: \"Bỏ màu tô chữ gạch ngang và dòng ẩn\"",
+      "phu": [
+        "HD4"
+      ],
+      "mo_lai_khi": "Chủ kho mở lại"
+    },
+    {
+      "ma": "CMH1",
+      "dot": "cum-may-1",
+      "cau_giao": "Bộ bài trình duyệt chung chạy trên bản build thay cho máy chủ dev, để mỗi bài thôi làm việc thừa",
+      "ly_do": "Phép thử 15/12 trên máy phụ: 1585 giây còn 1017 giây (−36 %), cùng với việc cắt chuỗi nối đuôi của CM-2 thì còn 749 giây (−53 %). Nhưng bản build cho bài thử phải bật dữ liệu mẫu và vai đóng thế, tức chạm luật «dữ liệu nội bộ không ra trang khách»; bài gác hydrat hoá vẫn cần một lượt máy chủ dev; và lượt thử còn 2 tới 3 bài đỏ chưa lần nguyên nhân. Chủ kho được hỏi ngày 15/12 và 16/12, chưa quyết",
+      "phu": [
+        "CM5"
+      ],
+      "mo_lai_khi": "Chủ kho quyết, sau khi CM-2 có số đo trên máy chính"
+    },
+    {
+      "ma": "CMH2",
+      "dot": "cum-may-1",
+      "cau_giao": "Phần máy của một lượt chấm chạy trên máy phụ còn phần tác tử ở máy chính, để hai lượt chấm chồng được",
+      "ly_do": "Máy phụ chỉ bận 17 % thời gian của đợt studio trong khi khoá chấm trên máy chính bị giữ 51 %. Chủ kho chọn hướng này ngày 14/12, làm sau mốc 21/12. Việc tách lượt chấm là việc của kit: kit còn ba khe của máy chấm phụ chưa đóng (hạt giống của kho kit ngày 14/12) và chưa có thiết kế ghép bằng chứng từ hai máy. Phần máy của một lượt phải vừa một khe máy phụ khoảng 15 phút, tức cần CM-2 và CMH1 trước",
+      "phu": [
+        "CM6"
+      ],
+      "mo_lai_khi": "Kit phát hành phần tách lượt chấm, và CM-2 đã giao"
     }
   ],
   "da_bac": [

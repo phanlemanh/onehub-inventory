@@ -1,0 +1,6 @@
+commit 340dc53b90eded139902d2884d3389cc6e0dacc2
+cay sach
+cung_luc 2
+out /var/folders/ht/x9jx1x015tq36spkv2qk1fv00000gn/T/ci-db-chia-phan-do/chia-phan-2
+bat_dau 1797171062
+ket_thuc 1797172914

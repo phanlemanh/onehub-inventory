@@ -1,0 +1,17 @@
+FAILED http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/comparables net::ERR_FAILED
+FAILED http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/comparables net::ERR_FAILED
+200 GET http://127.0.0.1:4423/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/owners
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/owners
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/events
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/events
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/events
+200 GET http://127.0.0.1:4423/api/v1/company/fee-schedule
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/photos
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/events
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/floor-prices
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/floor-prices
+200 GET http://127.0.0.1:4423/api/v1/listings/dee209ef-810f-4e8a-8ac4-fca39eea2a2e/comparables
+CONSOLE ERRORS:
+Failed to load resource: net::ERR_FAILED
+Failed to load resource: net::ERR_FAILED

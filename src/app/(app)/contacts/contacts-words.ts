@@ -27,6 +27,9 @@ export const CONTACTS_WORDS: ContactsWords = {
   email: label("ContactEmail"),
   leadSource: label("LeadSource"),
   notes: label("ContactNotes"),
+  // Row 18b: the last item of a contact's «…» and the field of its dialog.
+  erase: label("EraseContactPersonalData"),
+  requestedOn: label("EraseRequestedOn"),
   types: Object.fromEntries(CONTACT_TYPES.map((t) => [t, label(t)])) as Record<ContactType, string>,
   leadSources: Object.fromEntries(LEAD_SOURCES.map((s) => [s, label(`LeadSource${s}`)])) as Record<
     LeadSource,

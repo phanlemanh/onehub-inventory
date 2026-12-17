@@ -22,6 +22,9 @@ properties:
   withdrawnReason:
     { type: enum, values: [sold_elsewhere, owner_changed_mind, unreachable], display: select }
   lastConfirmedAt: { type: datetime, display: datetime }
+  # Row 18b (sua-go-xoa-du-lieu, Hỏi-9): removing a listing created by mistake keeps the row and who removed it, when.
+  removedAt: { type: datetime, display: none }
+  removedBy: { type: uuid, display: none }
   originalEntryTimestamp: { type: datetime, display: datetime, reso: OriginalEntryTimestamp }
   furnished:
     { type: enum, values: [Furnished, Partially, Unfurnished], display: select, reso: Furnished }
@@ -89,7 +92,7 @@ rules:
     description: A Withdrawn listing must have withdrawnReason.
     implemented_in: db/migrations/013_bang_can_chao.sql
   - id: one-open-listing-per-unit
-    description: Within one company a unit has at most one open listing (Incomplete, Active, Pending or Hold); Closed and Withdrawn listings stay as earlier listings of the unit.
+    description: Within one company a unit has at most one open listing (Incomplete, Active, Pending or Hold, and not removed); Closed and Withdrawn listings stay as earlier listings of the unit.
     implemented_in: db/migrations/013_bang_can_chao.sql
   - id: keeper-activates
     description: Moving a listing to Active needs activateListing; with own scope only on a listing one keeps or that nobody keeps yet.
@@ -102,6 +105,17 @@ rules:
   - id: details-text-limit
     description: Legal status and financing are free words of at most 200 characters each; only a part being changed is checked, so longer words from an imported sheet stay until changed (row 3g).
     implemented_in: src/modules/listings/edit-rules.ts
+  - id: removal-keeps-the-row
+    description: >-
+      Removing a listing created by mistake marks it removed (who, when) and frees its unit; the row and its history stay,
+      and no reader of the company gets it any more. Own scope is a listing one keeps (row 18b, Hỏi-5, Hỏi-9).
+    implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
+  - id: sold-or-sent-is-not-removed
+    description: A Closed listing and a listing that went into a sent link are not removed (row 18b, Hỏi-5).
+    implemented_in: db/migrations/044_sua_go_xoa_du_lieu.sql
+  - id: removed-goes-into-no-link
+    description: A link never takes a removed listing, not even when the send and the removal run at the same moment (row 18b).
+    implemented_in: db/migrations/045_tra_lien_he_da_go.sql
   - id: own-value-beats-catalog
     description: For each of the five unit attributes a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together (row 3h).
     implemented_in: src/modules/listings/unit-attributes.ts
@@ -133,14 +147,18 @@ vong_doi:
   them: { co: createListing }
   xem: { co: viewListings }
   sua: { co: updateListing }
-  go: { co: removeListing, hang: "18b" }
+  go: { co: removeListing }
   rieng:
     sua_ngoai_gia:
       hang: "3g"
       ly_do: "Legal, furniture, finance and occupancy are edited in row 3g; rows 4 and 3d edit price and status only."
     dua_len_ban: { co: activateListing }
     sua_thuoc_tinh_can: { co: updateListing }
-    nhan: { hang: "18a", ly_do: "Taking a unit nobody keeps yet." }
+    nhan:
+      {
+        hang: "18c",
+        ly_do: "Taking a unit nobody keeps yet (moved to row 18c at 18a's scope gate).",
+      }
     doi_nguoi_giu:
-      hang: "18a"
+      hang: "18c"
       ly_do: "Changing who keeps a unit at an ordinary time, not only when someone leaves."

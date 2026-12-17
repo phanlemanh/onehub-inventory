@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 40 cases under the API role, using the door's own statements;
-#   3. twelve break cases (forty break files), each file on its own scratch database: the suite must go red with the
+#   2. db/tests/cach-ly.sql — 49 cases under the API role, using the door's own statements;
+#   3. thirteen break cases (forty-five break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 58 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 67 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -73,6 +73,14 @@ CA_SQL=(
   gui-link-cach-ly
   dau-mo-so-hom-nay
   cuoc-goi-theo-san
+  gia-day-theo-san
+  ban-giao-theo-san
+  khoa-mat-moi-vai
+  lien-he-da-xoa
+  can-da-xoa
+  lien-he-da-go
+  dau-xoa-khi-them
+  lien-he-da-go-moi
 )
 CA_LENH=(
   ap-hai-lan
@@ -88,6 +96,7 @@ CA_LENH=(
   pha-thu-dang-xem-chi-ghi
   pha-thu-gia-tri-rieng-long
   pha-thu-lich-su-chi-them
+  pha-thu-lien-he-da-go-moi
 )
 CA_DANG_NHAP=(
   vai-dang-nhap-khong-ve-chu
@@ -122,7 +131,7 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san ;;
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -132,6 +141,7 @@ pha_thu_tep() {
     dang-xem-chi-ghi) printf '%s\n' dang-xem-chi-xoa dang-xem-chi-sua-cot dang-xem-chi-them-schema-khac ;;
     gia-tri-rieng-long) printf '%s\n' gia-tri-rieng-khong-nguon gia-tri-rieng-gan-mo gia-tri-rieng-sua-mo ;;
     lich-su-chi-them) printf '%s\n' lich-su-cap-update ;;
+    lien-he-da-go-moi) printf '%s\n' lien-he-da-go-moi-khong-dieu-kien-san ;;
   esac
 }
 # Break file → the lines its red run must contain.
@@ -183,9 +193,12 @@ pha_thu_ghim() {
     chu-nha-khong-cua-minh) printf '%s\n' "HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ" ;;
     lien-he-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true" ;;
+    can-chao-khong-dieu-kien-san)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listings — luật listings_read không đúng dạng cho phép: true" ;;
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;
+    lien-he-da-go-moi-khong-dieu-kien-san) printf '%s\n' "HỎNG lien-he-da-go-moi" ;;
   esac
 }
 
@@ -295,7 +308,7 @@ done <<<"$ket_lanh"
 # 3. Break tests: every break file of a case must turn the suite red with its pinned lines.
 for pha in bo-ep-luat luat-them-khong-kiem luat-doc-mo bang-moi-luat-mo \
   ghi-bi-chan quyen-nguy-hiem bang-khong-luat dang-xem-vuot ham-dac-quyen dang-xem-chi-ghi gia-tri-rieng-long \
-  lich-su-chi-them; do
+  lich-su-chi-them lien-he-da-go-moi; do
   loi_ca=""
   while IFS= read -r tep; do
     db="cach_ly_${nhan:+${nhan}_}pha_${tep//-/_}"

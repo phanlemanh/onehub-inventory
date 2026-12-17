@@ -8,6 +8,7 @@ links:
     src/modules/imports/server.ts,
     tests/link-types.test.ts,
     _acceptance/nhap-excel/contract.md,
+    wiki/decisions/0082-nap-tep-goi-ai-qua-mot-cua.md,
   ]
 sources: [_acceptance/nhap-excel/decisions.jsonl]
 ---
@@ -39,9 +40,15 @@ của sàn, lần chào hàng. AGENTS.md cho phép một mô-đun dùng mô-đun
 Không phụ thuộc nào đi ngược lại: không mô-đun nào trong bốn mô-đun trên gọi `imports`. Không có lời gọi AI trên đường
 nhập (luật H5 của hàng 11).
 
+> Đã được thay (hàng NT-E): luật «không gọi AI trên đường nhập» không còn hiệu lực. Nay `imports` gọi AI qua đúng một
+> cửa, `src/modules/imports/suggest.ts`, chỉ để đề xuất nghĩa cột cho người xác nhận. Xem
+> [0082](0082-nap-tep-goi-ai-qua-mot-cua.md).
+
 ## Consequences
 
 - `tools/boundaries.py` và `tests/link-types.test.ts` giữ đúng bốn cạnh này; một cạnh mới làm `make check` đỏ.
 - Mã của `imports` hiện còn viết thẳng câu SQL trên vài bảng của mô-đun khác (danh sách ở mục «Ngoài hợp đồng» của thẻ
   hàng 11). Việc chuyển hết sang cửa công khai của từng mô-đun nằm trong hàng riêng «Siết cửa máy chủ của nhập tệp».
 - Dòng mô tả của `imports` trong `modules.yaml` còn ghi «AI-assisted planning call» từ bản dựng kho; hàng 11 không gọi AI.
+  Đã được thay (hàng NT-E): dòng mô tả nay nói việc AI làm (đoán nghĩa cột ba tầng để ngỏ, người xác nhận), và
+  `imports` gọi AI qua một cửa theo [0082](0082-nap-tep-goi-ai-qua-mot-cua.md).

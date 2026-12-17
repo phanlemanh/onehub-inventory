@@ -1,0 +1,48 @@
+Mục còn mở trước Cổng Bằng chứng (16/12/2026, sau vòng 13)
+
+Vòng 13 chấm trọn lại với cờ --no-carry của kit, vì vòng 12 bị trả. Cờ ấy bỏ luôn danh sách phát hiện của các vòng trước, nên báo cáo vòng 13
+chỉ còn 9 mục, trong khi vòng 12 có 44 mục ngoài hợp đồng. Tệp này giữ các mục cũ chưa sửa để không mục nào rơi khỏi thẻ.
+Nguồn: review-findings.md ở 382cd5bc6 (vòng 11) và 4ada2426e (vòng 12).
+
+A. Bài kiểm canh dữ liệu gửi cho AI và canh quyền còn hẹp. Không mục nào để lọt hôm nay.
+1. Luật che nhận 16 họ, bài trong kho chỉ thử hai họ. Đo tay đủ 16 họ, 248 tên cột: 0 lọt.
+2. Bài về dấu ngăn giữa các nhóm số: không đòi có dấu che (1), thiếu đối chứng dương (2), mỗi khe chỉ thử một dấu (3). Đo tay 3.200 số: 0 lọt.
+3. Giá trị của chữ số lạ trong bài đọc từ chính bảng của luật (hai mục cùng ý).
+4. Bài che tên chỉ xét có dấu che, không xét chữ gốc đã mất hẳn.
+5. Bài về tên cột giữ nguyên chữ chạy trên 29 tên, bộ tệp gửi 227 tên.
+6. «Ghi chú / Note» bị che thừa thành «Ghi chú / [Tên]».
+7. E4, E10, E11, E12 chạy bảng quyền của mọi cửa, nhưng paths không kể mã quyết định quyền.
+Mục cùng loại mà vòng 13 nêu lại: Ngoài-4 (chọn cột gửi), Ngoài-6 (nguồn của từ được gửi).
+
+B. Giá từ chín chữ số bị che như số tài khoản; ngày kèm giờ cũng vậy. AI thấy «[STK]» thay cho giá. Năm trong 55 tệp thử gặp.
+
+C. Không về dữ liệu người, quyền hay rò ra ngoài.
+1. Một chú thích về «½» trong redact.ts nói sai. 2. Bảng ký tự số chưa có bộ sinh. 3. Giới hạn độ dài số điện thoại là số trần trong mã.
+4. Bài giữ chỗ dòng chỉ đo một dòng. 5. src/ai khai lại năm kiểu trường riêng. 6. Lời dặn AI viết bằng tiếng Việt.
+7. Lỗi lập trình trong rào thì màn im, nhật ký chỉ có tên lỗi.
+
+t3 của vòng 13, trong hợp đồng, AC-4: rào đếm một cột hai lần vào trần 20 trường riêng
+Đo trên 55 tệp thử, ca xấu nhất: AI đề xuất một trường riêng tên mới cho MỌI cột được hỏi. Lần chạy thật AI đề xuất phần lớn là trường chuẩn, nên
+số thật thấp hơn; chưa đo được bao nhiêu.
+  Sàn đã có      Số tệp mất ít nhất một đề xuất dù còn đủ chỗ
+  0 trường        5
+  5 trường       17
+  8 trường       25
+  10 trường      23
+  12 trường      13
+Chỉ mất đề xuất: cột vẫn vào đủ giá trị, như khi không có AI. Sửa thì phải đổi guardSuggestions, đúng hàm E6 chấm, và có thể phải đo AI lần ba.
+
+t3 có chạm hai lượt đo AI ngày 16/12 không
+Câu trả lời thô của AI không được lưu, nên đây là chặn trên, không phải đo trực tiếp. Muốn t3 bỏ một đề xuất thì tệp phải có đủ nhiều cột sắp
+thành trường riêng VÀ đã giữ đủ nhiều đề xuất trường riêng trước đó. 55 tệp, hai lượt:
+- 50 tệp không đủ cột để chạm trần đếm hai lần. b-02, b-03, b-06, c-12: số trường riêng giữ được nhiều nhất (theo đáp án và số đề xuất sai của
+  nhật ký) vẫn dưới mức cần.
+- b-05: sát mép. Chỉ khi cả chín cột mà đáp án nhận trường riêng đều đã được giữ thì cột sau mới bị bỏ; cột bị bỏ khi ấy chỉ có thể là Building,
+  Floor hay Rent, tức là một đề xuất SAI.
+Kết luận: không đề xuất đúng nào của hai lượt đo mất vì t3. Nhiều nhất hai đề xuất sai ở b-05 không được đếm: sai 7/376 thành 9/376 = 2,4 %, vẫn dưới
+ngưỡng 5 %. Số «đọc đúng» không đổi.
+
+t2: khoá AI chưa nối vào đường triển khai
+tools/deploy, docs/van-hanh, .github/workflows không có ANTHROPIC_API_KEY hay CLAUDE_MODEL. Lên bản thử và bản chính thức xong, AI vẫn chưa chạy.
+Sổ dòng 46 và chú thích đầu rang/chay.sh nói «make dat-khoa» đặt khoá này: sai, lệnh ấy không biết khoá này. rang/chay.sh là tệp đo của vòng 13
+nên chưa sửa, sửa cùng hàng nối khoá.

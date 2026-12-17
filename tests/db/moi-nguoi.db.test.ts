@@ -669,6 +669,8 @@ describe("moi-nguoi (row 9) on a clean database", () => {
         order by 1, 2`,
     );
     // admin_events: read and add rows only, through the two log functions (row 19a Hỏi-8; sua-sau-gop-19a Hỏi-1).
+    // Row 18a (migrations 038, 039): the handover rows, through the handover functions; what the identity role reads
+    // and changes of listings and contacts are column grants, which has_table_privilege does not count.
     expect(rows.map((r) => `${r.t}:${r.p}`)).toEqual([
       "admin_events:INSERT",
       "admin_events:SELECT",
@@ -676,6 +678,12 @@ describe("moi-nguoi (row 9) on a clean database", () => {
       "company_members:INSERT",
       "company_members:SELECT",
       "company_members:UPDATE",
+      "member_handover_items:INSERT",
+      "member_handover_items:SELECT",
+      "member_handover_items:UPDATE",
+      "member_handovers:INSERT",
+      "member_handovers:SELECT",
+      "member_handovers:UPDATE",
     ]);
   });
 

@@ -32,3 +32,6 @@ states:
   - offline
   - merge
   - still-owner
+  # Erasing a person's name and number on request (row 18b, the state table of _acceptance/sua-go-xoa-du-lieu/design.md).
+  - erase-confirm
+  - erase-date-error

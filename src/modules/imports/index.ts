@@ -7,3 +7,4 @@ export * from "./mark";
 export * from "./table";
 export * from "./learned";
 export * from "./shape";
+export * from "./suggestion";

@@ -25,6 +25,7 @@ export function RegionToolbar({
   shown,
   action,
   tools,
+  trailing,
   showCount = true,
 }: {
   /** Rows in the region; absent when the viewer may not see the region, so no count is shown. */
@@ -36,6 +37,8 @@ export function RegionToolbar({
   tools?: ReactNode;
   /** False when the count sits elsewhere (the grid's footer, row 2), so the region shows it once. */
   showCount?: boolean;
+  /** The toolbar's last button, after the action (D1, row VP10-3: full screen). */
+  trailing?: ReactNode;
 }) {
   const count = showCount ? countText(total, shown) : null;
   if (count === null && total === undefined && !action) return null;
@@ -53,6 +56,11 @@ export function RegionToolbar({
       {action ? (
         <div data-slot="region-action" className="ml-auto">
           {action}
+        </div>
+      ) : null}
+      {trailing ? (
+        <div data-slot="region-trailing" className={action ? "contents" : "ml-auto flex"}>
+          {trailing}
         </div>
       ) : null}
     </div>

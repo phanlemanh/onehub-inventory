@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
-import type { Choices } from "./mark";
+import { isOwnerHeader, type Choices } from "./mark";
 import {
   BATCH_ROWS,
   openImport,
@@ -15,8 +15,10 @@ import {
   recentImports,
   undoImport,
   writeBatch,
+  columnsForSuggest,
 } from "./store";
-import { STANDARD_TARGETS } from "./targets";
+import { suggestFrom, type AskDeps } from "./suggest";
+import { TargetSchema } from "./target-schema";
 
 export interface ImportsDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -25,10 +27,14 @@ export interface ImportsDeps {
     ctx: { userId: string; companyId: string },
     fn: (c: DbClient) => Promise<T>,
   ): Promise<T>;
+  /** Row NT-E: the column guess. Absent, the suggest door answers an empty list. */
+  ask?: AskDeps;
 }
 
 export interface ImportsHandlers {
   preview(req: Request): Promise<Response>;
+  /** Row NT-E: the machine's guess for the columns the three tiers leave open; empty on any failure of the call. */
+  suggest(req: Request): Promise<Response>;
   open(req: Request): Promise<Response>;
   batch(req: Request, id: string): Promise<Response>;
   undo(req: Request, id: string): Promise<Response>;
@@ -47,7 +53,8 @@ type Code =
   | "bad-agent"
   | "closed"
   | "batches-missing"
-  | "already-undone";
+  | "already-undone"
+  | "owner-column";
 const STATUS: Record<Code, number> = {
   unauthenticated: 401,
   forbidden: 403,
@@ -61,6 +68,7 @@ const STATUS: Record<Code, number> = {
   closed: 409,
   "batches-missing": 409,
   "already-undone": 409,
+  "owner-column": 422,
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
@@ -69,26 +77,13 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
-const Target = z.union([
-  z.object({ standard: z.enum(STANDARD_TARGETS) }).strict(),
-  z.object({ custom: z.string().max(40) }).strict(),
-  z
-    .object({
-      newField: z
-        .object({
-          name: z.string().max(40),
-          kind: z.enum(["text", "number", "date", "single_select", "boolean"]),
-          options: z.array(z.string().max(40)).max(30),
-        })
-        .strict(),
-    })
-    .strict(),
-  z.object({ skip: z.literal(true) }).strict(),
-]);
 const ChoicesSchema = z
   .object({
     columns: z
-      .record(z.string(), z.object({ target: Target, learnLabel: z.boolean().optional() }).strict())
+      .record(
+        z.string(),
+        z.object({ target: TargetSchema, learnLabel: z.boolean().optional() }).strict(),
+      )
       .default({}),
     values: z
       .record(
@@ -149,6 +144,16 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   }
 }
 
+/**
+ * Row NT-B, AC-7 (Hỏi-12 of row 11): a request that sends an owner's column — name, phone, «Xác nhận chủ nhà» — into any
+ * field, standard or custom. The step only offers to drop it; this door refuses anything else before the store runs.
+ */
+const sendsOwnerColumn = (headers: readonly string[], choices: Choices) =>
+  headers.some((h, i) => {
+    const chosen = choices.columns[i];
+    return isOwnerHeader(h) && chosen !== undefined && !("skip" in chosen.target);
+  });
+
 const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   columns: Object.fromEntries(
     Object.entries(c.columns).map(([k, v]) => [Number(k), v]),
@@ -181,10 +186,28 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
           ? Response.json(await previewImport(c, b, choicesOf(b.choices)))
           : error("bad-request");
       }),
+    suggest: async (req) => {
+      try {
+        const door = await deps.door(req, "importListings");
+        if (typeof door === "string") return error(door);
+        const b = await body(req, PREVIEW);
+        if (!b) return error("bad-request");
+        // The file is read in the company's transaction; the call to Claude waits outside it, holding no connection.
+        const read = await deps.withCompany(door.pool, door.ctx, (c) =>
+          columnsForSuggest(c, b, choicesOf(b.choices)),
+        );
+        const suggestions = deps.ask ? await suggestFrom(read, b.rows, deps.ask) : [];
+        return Response.json({ suggestions });
+      } catch (err) {
+        console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
+        return error("server-error");
+      }
+    },
     open: (req) =>
       guarded(req, "importListings", async (door, c) => {
         const b = await body(req, OPEN);
         if (!b) return error("bad-request");
+        if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
         const agent = b.listAgentUserId ?? door.ctx.userId;
         if (door.scope === "own" && agent !== door.ctx.userId) return error("forbidden");
         const r = await openImport(
@@ -198,6 +221,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       guarded(req, "continueImport", async (_d, c) => {
         const b = await body(req, BATCH);
         if (!b) return error("bad-request");
+        if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
         const r = await writeBatch(c, id, {
           ...b,
           choices: choicesOf(b.choices),

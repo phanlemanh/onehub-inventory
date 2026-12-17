@@ -63,6 +63,7 @@ import { useRecordStandIns } from "./record-parts/stand-ins";
 import type { RecordPartProps } from "./record-parts/types";
 import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
+import { shortDay } from "./short-day";
 import { useAttributeRevert, useOwnAttributes } from "./unit-attributes-edit";
 
 /** One listing of the unit as the record reads it; `confirmedDays` is counted on the server for the request. */
@@ -297,7 +298,8 @@ export function ListingRecordFull({
   data,
   labels,
   report,
-  keeper,
+  keeper: rowKeeper,
+  keepers,
   words: slotWords,
 }: {
   view: ListingView;
@@ -312,6 +314,8 @@ export function ListingRecordFull({
    * own scope of the photo and ready buttons. Absent on a sample screen.
    */
   keeper?: Keeper | null;
+  /** Row 18b (S4-r6 t6): who keeps each listing, by listing id, so a part on an earlier listing reads that one's holder. */
+  keepers?: Readonly<Record<string, Keeper>>;
 }) {
   const newestId = data.listings[0]?.id ?? view.id;
   const [pickedId, setPickedId] = useState(newestId);
@@ -381,6 +385,7 @@ export function ListingRecordFull({
     listPrice,
     ...(confirmedDays === undefined ? {} : { confirmedDays }),
   };
+  const keeper = keepers ? (keepers[picked.id] ?? null) : rowKeeper;
   const catalogUnit = data.unit;
   const attrs = effectiveAttributes(own, catalogUnit);
   // What the record shows of the unit: its effective attributes (row 3h), the rest from the catalog.
@@ -735,21 +740,23 @@ export function ListingRecordFull({
       slot="listings-of-unit"
       title={RECORD_COPY.listingsOfUnit(labels.listingsOfUnit, labels.unit, data.listings.length)}
     >
-      <ul className="flex flex-col gap-1">
+      <ul className="@container/listings flex flex-col gap-1">
         {data.listings.map((l) => (
-          // (D) The listing in view says so, with no ground; the others read as links. Under 360 px each listing takes
-          // two even lines: its number and status, then its price and day.
+          // (D) The listing in view says so, with no ground; the others read as links. The line count follows the list's
+          // own width, never the screen's: the record is narrower floating at 1024 than whole on a 414 px phone. From
+          // 376 px each listing is one line; under it two even lines, its number and status, then its price and day.
+          // Letters wider than planned move the price and day, in one piece, to the line below: they are never cut.
           <li
             key={l.id}
             data-listing-id={l.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-0.5"
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
           >
-            <span className="flex items-center gap-3 max-[360px]:w-full max-[360px]:justify-between">
+            <span className="flex shrink-0 items-center gap-2 @max-[376px]/listings:w-full @max-[376px]/listings:justify-between">
               {l.id === picked.id ? (
                 <span
                   aria-current="true"
                   data-slot="listing-in-view"
-                  className="inline-flex h-7 items-center px-2.5 text-sm font-medium"
+                  className="inline-flex h-7 items-center pl-2.5 text-sm font-medium"
                 >
                   {RECORD_COPY.listingInView(l.number)}
                 </span>
@@ -766,8 +773,14 @@ export function ListingRecordFull({
               )}
               <TypedCell kind="status" value={l.standardStatus} transaction={l.transaction} />
             </span>
-            <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums max-[360px]:ml-0 max-[360px]:px-2.5">
-              {formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · {l.createdOn}
+            {/* The day reads dd/mm/yy; its hint keeps the whole day. */}
+            <span
+              data-slot="listing-price-day"
+              title={`${formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} · ${l.createdOn}`}
+              className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums @max-[376px]/listings:ml-0 @max-[376px]/listings:px-2.5"
+            >
+              {formatMoney(l.id === picked.id ? picked.listPrice : l.listPrice)} ·{" "}
+              {shortDay(l.createdOn)}
             </span>
           </li>
         ))}

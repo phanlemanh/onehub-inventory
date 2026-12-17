@@ -1,0 +1,47 @@
+
+ RUN  v5.1.0 /private/tmp/claude-501/s/043741977381/scratchpad/truoc-r1
+
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a) 18 fields and 4 unknown columns: 2 new fields of their kinds, the 2 past the cap kept as written on every row
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > control: a file with no unknown column creates no field
+ × tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a2) a file of three batches: the new field is made from the whole file and every row's value lands, not the last batch's 23480ms
+   → field made from the last batch only: expected [ 'single_select', [ 'B', 'C' ] ] to deeply equal [ 'single_select', [ 'A', 'B', 'C' ] ]
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (b) tower, floor and stack columns: each listing is tied to the pending unit of its composed code
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (c) the same file again with two columns renamed and one added: 0 questions on the shared names, a new template kept
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (d) an Apply that sends the phone column into a field is 422 owner-column, standard or custom; nothing written
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (e) a header «11.5» borrows «Giá bán» from the other sheet of the same shape; a sheet of another shape lends nothing
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > san khac khong thay (SP-1) > company A's new field and template are not seen by company B, whose own import makes its own field
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > bo tep thu qua cua: every cell with text of every file is a value or kept, through the preview door
+ ↓ tests/db/nhap-tep-ghep-cot.db.test.ts > bo tep thu qua cua (E6) > break: the cells past the 20 custom fields taken out of the kept set are named as lost
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/nhap-tep-ghep-cot.db.test.ts > truong rieng ma ghep mau mot phan chu nha (E4) > (a2) a file of three batches: the new field is made from the whole file and every row's value lands, not the last batch's
+AssertionError: field made from the last batch only: expected [ 'single_select', [ 'B', 'C' ] ] to deeply equal [ 'single_select', [ 'A', 'B', 'C' ] ]
+
+- Expected
++ Received
+
+  [
+    "single_select",
+    [
+-     "A",
+      "B",
+      "C",
+    ],
+  ]
+
+ ❯ tests/db/nhap-tep-ghep-cot.db.test.ts:305:7
+    303|       [field!.kind, [...field!.options].sort()],
+    304|       "field made from the last batch only",
+    305|     ).toEqual(["single_select", ["A", "B", "C"]]);
+       |       ^
+    306|     const values = (
+    307|       await e.w.db.owner.query<{ id: string; v: string | null }>(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  17:08:43
+   Duration  24.69s (tests 96%, transform 3%, import 1%)

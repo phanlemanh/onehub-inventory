@@ -18,7 +18,13 @@ export {
   PRODUCTION_VARS,
   STARTUP_VARS,
 } from "./config";
-export { authHandlers, currentSession, membersHandlers, type CurrentSession } from "./runtime";
+export {
+  authHandlers,
+  currentSession,
+  handoverHandlers,
+  membersHandlers,
+  type CurrentSession,
+} from "./runtime";
 export { actionDoor, databaseConfigured, sessionDoor } from "./runtime";
 export { isDoorError, openDoor, type DoorError, type OpenedDoor } from "./action-door";
 export {
@@ -28,7 +34,23 @@ export {
   type SentInvite,
 } from "./invite-mail";
 export { createMembersHandlers, type MembersHandlers } from "./members-http";
-export { sessionMemberName, type MemberRow, type MembersDeps } from "./members";
+export { createHandoverHandlers, type HandoverHandlers } from "./handover-http";
+export type {
+  HandoverDeps,
+  HandoverRow,
+  HandOverInput,
+  HandOverResult,
+  LastHandover,
+  Recipient,
+  UndoResult,
+} from "./handover";
+export {
+  sessionMemberName,
+  type LockResult,
+  type MemberRow,
+  type MembersDeps,
+  type UnlockResult,
+} from "./members";
 export { requireAction } from "./require-action";
 export { createAuthHandlers, type AuthHandlers } from "./http";
 export { sessionContext, type CompanyRef, type Session } from "./login";

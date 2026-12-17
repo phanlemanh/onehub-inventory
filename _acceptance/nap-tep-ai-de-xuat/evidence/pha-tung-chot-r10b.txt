@@ -1,0 +1,30 @@
+Phá từng chốt thêm sau lượt chấm bị cắt ngày 16/12/2026 (máy khởi động lại lúc 14:44, không có phán quyết)
+Mỗi phép phá: sửa một chỗ trong evals/nap-tep-ai/cham.ts, chạy (b9), (b11), (b12), trả lại.
+
+RED  a call with no answer is scored as answered
+    × a file with no answer counts every column sent as no guess, beside the files that were answered 3ms
+    AssertionError: expected { file: 'o-kieu-lenh.csv', …(9) } to match object { answered: false, right: +0, …(2) }
+RED  unmeasured command files are let off
+    × the files held on their own are not passed by a call with no answer 3ms
+    AssertionError: command: expected [] to deeply equal [ Array(1) ]
+RED  the second clean run is not looked at
+    × the files held on their own are not passed by a call with no answer 3ms
+    AssertionError: cleanAgain: expected [] to deeply equal [ Array(1) ]
+RED  an unmeasured real file is let off
+    × the files held on their own are not passed by a call with no answer 3ms
+    AssertionError: real: expected [] to deeply equal [ Array(1) ]
+RED  a dropped connection stops the run
+    × a dropped connection is no answer either, and the next file is still asked 2ms
+    APIConnectionError: Connection error.
+RED  the drift no longer loosens nor holds the command file
+    × the files held on their own are not passed by a call with no answer 3ms
+    AssertionError: expected [] to deeply equal [ Array(1) ]
+RED  the real file keeps no column limit
+    × the files held on their own are not passed by a call with no answer 3ms
+    AssertionError: expected [] to deeply equal [ Array(1) ]
+not red in the right way: 0
+
+Trọn evals/nap-tep-ai/run.ts với máy chủ giả tại máy, hai lần chấm tệp sạch lần hai và dạng tệp thật bị rớt mạng:
+  not measured: o-kieu-lenh-sach.csv không có câu trả lời
+  not measured: dang-that.xlsx không có câu trả lời
+  exit=1
