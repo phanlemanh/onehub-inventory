@@ -211,7 +211,7 @@ Trước khi làm: nạp skill `inventory-ui`, chạy `/design-assembly:brief nh
 
 Quyết định:
 
-- Dòng lý do chỉ hiện với lý do mới; lý do cũ giữ màn như hôm nay. Câu `price-far` nêu giá ở giữa lấy từ `facts.priceMedian`.
+- Câu hỏi nào cũng có một dòng lý do (E8); dòng tổng ở bước Xem trước chỉ đếm lý do mới. Câu `price-far` nêu giá ở giữa lấy từ `facts.priceMedian`.
 - Câu trả lời cho ba lý do mới của ô giá trị gửi `remember: false`: nó sửa một ô của tệp này, không phải cách viết của sàn.
 - Mã trùng: nút «Dòng n» có `aria-pressed`; quá 8 dòng thì hiện 8 dòng đầu cùng dòng đang chọn, rồi nói còn bao nhiêu. Tiêu điểm ở lại nút vừa bấm sau khi xem trước lại.
 - Số dòng đếm từ dòng ngay dưới tiêu đề, như nút «Bỏ dòng»; bước có số dòng thì nói câu ấy một lần.

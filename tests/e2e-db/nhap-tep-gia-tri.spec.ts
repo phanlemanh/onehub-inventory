@@ -94,6 +94,8 @@ async function settledInBothSchemes(page: Page, step: string, blocks: string, wi
     if (process.env["GIA_TRI_ANH"] === "1" && (scheme === "light") === (width === "1440")) {
       mkdirSync(EVIDENCE, { recursive: true });
       const name = `${step}-${width}-${scheme === "light" ? "sang" : "toi"}.png`;
+      // From the top: the bar of the shell sticks to wherever the page was scrolled, over the words E8 reads.
+      await page.evaluate(() => window.scrollTo(0, 0));
       await chupAnh(page, { path: join(EVIDENCE, name), fullPage: true });
     }
   }
@@ -118,6 +120,9 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   const far = page.locator("fieldset").filter({ hasText: "«500 triệu» ở cột Giá chào" });
   await expect(far).toBeVisible();
   await expect(far.locator('[data-slot="ly-do"]')).toContainText("Xa các giá khác trong cột");
+  const questions = page.locator("fieldset").filter({ has: page.getByRole("textbox") });
+  expect(await questions.count()).toBeGreaterThan(4);
+  await expect(questions.locator('[data-slot="ly-do"]')).toHaveCount(await questions.count());
   await expect(
     page.locator('[data-slot="du-lieu-nguoi"]').filter({ hasText: "số điện thoại" }),
   ).toContainText("Cột Ghi chú: 2 ô có số điện thoại");
@@ -160,7 +165,8 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await page.goto("/inventory");
   await waitReady(page);
   await regionReady(page);
-  const box = page.locator('[data-slot="data-region"]').getByLabel("Lọc cột Căn");
+  // The import taught the company the header of the file, so the column now carries that word.
+  const box = page.locator('[data-slot="data-region"]').getByLabel("Lọc cột Mã căn");
   await expect(async () => {
     await box.fill("GT-003");
     await page.waitForTimeout(300);

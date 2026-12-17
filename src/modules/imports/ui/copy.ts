@@ -30,6 +30,16 @@ const ASKED_WHY: Record<AskedReason, string> = {
   "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
 };
 
+/** A cell the machine could not read at all: what to type; any other text it does not know gets the last sentence. */
+const UNREAD_WHY: Readonly<Record<string, string>> = {
+  "price-unread": "Chưa đọc ra số tiền — gõ kèm đơn vị, như «4,65 tỷ»",
+  "number-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
+  "floor-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
+  "date-unread": "Chưa đọc ra ngày — gõ đủ ngày/tháng/năm",
+  "wrong-kind": "Không đúng kiểu của cột này",
+};
+const UNKNOWN_WORD = "Máy chưa hiểu chữ này — gõ cách viết đúng";
+
 /** The row numbers a person reads: the first row under the header is 1. */
 const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
 
@@ -106,6 +116,7 @@ export const IMPORT_COPY = {
     why === "price-far" && median !== undefined
       ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
       : ASKED_WHY[why],
+  unreadWhy: (why: string) => UNREAD_WHY[why] ?? UNKNOWN_WORD,
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
   askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
     `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,

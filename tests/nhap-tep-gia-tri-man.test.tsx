@@ -140,10 +140,10 @@ describe("the questions say why", () => {
     expect(reasonIn(fieldsetOf("08/05/2026")), MISSING).toContain("Excel đã đổi");
   });
 
-  it("a number read two ways says so; an old reason keeps its question as it was", async () => {
+  it("a number read two ways says so; a text the machine cannot read says what to type", async () => {
     await open([HEAD, ["A-1", "4 tỷ", "1.250", ""], ["A-2", "chưa rõ", "75", ""]], 3);
     expect(reasonIn(fieldsetOf("1.250")), MISSING).toContain("hai cách");
-    expect(fieldsetOf("chưa rõ").querySelector("[data-slot=ly-do]")).toBeNull();
+    expect(reasonIn(fieldsetOf("chưa rõ")), MISSING).toContain("gõ kèm đơn vị");
   });
 
   it("personal data is one line a column and kind, with its count and no field to answer in", async () => {
@@ -270,12 +270,12 @@ describe("the preview sums the reasons up", () => {
     await waitFor(() => expect(s.calls.some((c) => c.url === "/api/v1/imports")).toBe(true));
   });
 
-  it("a file with none of the new reasons has no summary and no reason line", async () => {
+  it("a file with none of the new reasons has no summary, no line of personal data and no row to pick", async () => {
     await open([HEAD, ["A-1", "4 tỷ", "75", "căn góc"], ["A-2", "chưa rõ", "75", ""]], 4);
     expect(document.querySelector("[data-slot=o-can-nguoi]")).toBeNull();
     expect(document.querySelector("[role=listitem] .sr-only")).toBeNull();
     await goTo(3);
-    expect(document.querySelector("[data-slot=ly-do], [data-slot=ma-trung]")).toBeNull();
+    expect(document.querySelector("[data-slot=du-lieu-nguoi], [data-slot=ma-trung]")).toBeNull();
     expect(screen.queryByText(/đếm từ dòng ngay dưới tiêu đề/)).toBeNull();
   });
 });

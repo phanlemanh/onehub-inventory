@@ -74,11 +74,9 @@ function QuestionBox({
       return (
         <fieldset className={BOX}>
           <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
-          {doubt ? (
-            <p className="text-muted-foreground text-sm" data-slot="ly-do">
-              {C.askedWhy(doubt, column.facts?.priceMedian)}
-            </p>
-          ) : null}
+          <p className="text-muted-foreground text-sm" data-slot="ly-do">
+            {doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why)}
+          </p>
           <Input
             aria-label={q.raw}
             defaultValue={choices.values[q.key]?.value ?? ""}
