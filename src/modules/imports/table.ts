@@ -406,6 +406,8 @@ export const ASKED_REASONS = [
   "duplicate-unit",
 ] as const;
 export type AskedReason = (typeof ASKED_REASONS)[number];
+export const isAskedReason = (why: string): why is AskedReason =>
+  (ASKED_REASONS as readonly string[]).includes(why);
 
 /** How many row numbers the summary of one reason names. */
 const ROWS_NAMED = 5;

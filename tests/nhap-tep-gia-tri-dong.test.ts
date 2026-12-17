@@ -57,6 +57,7 @@ const PHONES = [
   "+84 900 000 001",
   "Nhà đẹp, gọi 0900000001 giờ hành chính",
   "900000001",
+  "84900000001",
 ];
 const ADDRESSES = ["Số 12 ngõ 34 phố [Tên]", "12 đường [Tên], phường [Tên]", "P. [Tên], Q. [Tên]"];
 const COLUMNS: [string, Target][] = [
@@ -78,7 +79,7 @@ describe("personal data in a cell of another column", () => {
   ]);
 
   it("the matrix holds every column and every way of writing", () => {
-    expect(cases).toHaveLength(9 * 8);
+    expect(cases).toHaveLength(9 * 9);
   });
 
   it.each(cases)("$header · $text asks and holds no value", ({ header, target, text, why }) => {
@@ -153,6 +154,7 @@ describe("personal data in a cell of another column", () => {
     ["Giá chào", S("Listing.listPrice"), "900.000.000"],
     ["Giá chào", S("Listing.listPrice"), "900000000"],
     ["Giá chào", S("Listing.listPrice"), "4.650.000.000"],
+    ["Riêng số", { custom: "so" }, "84900000000"],
     ["Riêng số", { custom: "so" }, "350.000.000"],
     ["Ngày check", S("Listing.lastConfirmedAt"), "08/05/2026"],
     ["Diện tích", S("Unit.livingArea"), "75,2"],

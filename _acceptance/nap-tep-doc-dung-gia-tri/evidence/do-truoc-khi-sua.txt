@@ -334,3 +334,37 @@ AssertionError: expected [ { kind: 'value', …(5) } ] to deeply equal []
 TypeError: factsAt is not a function
 TypeError: askedReasonsOf is not a function
       Tests  116 failed | 19 passed (135)
+
+## E3 — tests/nhap-tep-gia-tri-man.test.tsx, 2026-12-17 09:11 (import-wizard.tsx ở 24e45dfb4: chưa nói lý do, chưa có câu chọn dòng)
+
+ × tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > a price far from its column names the middle price 94ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > a number Excel turned into a day says so 27ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > a number read two ways says so; an old reason keeps its question as it was 18ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > personal data is one line a column and kind, with its count and no field to answer in 23ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > a price typed for the far cell goes as an answer for this file, and the question leaves 34ms
+ ✓ tests/nhap-tep-gia-tri-man.test.tsx > the questions say why > an answer to an old reason is still remembered for the company 23ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the row of a repeated unit > names both rows, the first one taken, and says once how rows are counted 21ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the row of a repeated unit > a press sends that row for this file only, moves the mark and keeps the focus 21ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the row of a repeated unit > the rows are real buttons, so Enter and Space press them 20ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the row of a repeated unit > two hundred repeated rows show eight buttons and the count of the others 26ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the preview sums the reasons up > says how many cells each reason holds and the first rows, past the rows the list shows too 35ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the preview sums the reasons up > names five rows at most 21ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the preview sums the reasons up > an asked cell says its reason on hover and to a screen reader 29ms
+ ✓ tests/nhap-tep-gia-tri-man.test.tsx > the preview sums the reasons up > Áp is open while questions are left 35ms
+ ✓ tests/nhap-tep-gia-tri-man.test.tsx > the preview sums the reasons up > a file with none of the new reasons has no summary and no reason line 13ms
+ × tests/nhap-tep-gia-tri-man.test.tsx > the paste dialog has no question step > has its own words for every new reason 0ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: no reason shown for an asked cell: expected '' to be 'Xa các giá khác trong cột (ở giữa là …' // Object.is equality
+AssertionError: no reason shown for an asked cell: expected '' to contain 'Excel đã đổi'
+AssertionError: no reason shown for an asked cell: expected '' to contain 'hai cách'
+AssertionError: no reason shown for an asked cell: expected [] to deeply equal [ …(2) ]
+AssertionError: expected [ Array(1) ] to deeply equal [ { value: '4,65 tỷ', …(1) } ]
+AssertionError: no reason shown for an asked cell: expected null not to be null
+TypeError: Expected container to be an Element, a Document or a DocumentFragment but got null.
+TypeError: Expected container to be an Element, a Document or a DocumentFragment but got null.
+TypeError: Expected container to be an Element, a Document or a DocumentFragment but got null.
+AssertionError: no reason shown for an asked cell: expected [] to deeply equal [ '1 ô giá lệch xa (dòng 5)', …(4) ]
+AssertionError: no reason shown for an asked cell: expected [] to deeply equal [ Array(1) ]
+AssertionError: no reason shown for an asked cell: expected null not to be null
+AssertionError: price-far: expected undefined to be truthy
+      Tests  13 failed | 3 passed (16)

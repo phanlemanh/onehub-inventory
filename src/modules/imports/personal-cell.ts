@@ -1,7 +1,7 @@
 // Personal data inside a cell of a column about something else (row NT-C, AC-5): a phone number or an address typed into
 // a note, a price or a unit code. Such a cell holds no value, whatever its column is, and only its masked text is kept.
 // Pure and safe in the browser: the preview, the write and the words the company learns ask this one rule. Declared
-// limits: a phone typed in letters or split across cells, and an address with no kind word («34 [Tên]»), are not found.
+// limits: a phone typed in letters, split across cells or cut by commas, and an address with no kind word («34 [Tên]»), are not found.
 import { fold } from "@/modules/company-config";
 
 import { wordsIn } from "./guess";
@@ -32,6 +32,8 @@ const LANDLINE = /^02\d{8,9}$/;
 const WITH_COUNTRY = /^840?(?:[35789]\d{8}|2\d{8,9})$/;
 /** A whole cell of nine digits: a phone whose first zero a sheet dropped when it read it as a number. */
 const ZERO_LOST = /^[35789]\d{8}$/;
+/** The same loss for a number typed with its country: the plus sign went, the digits stand in one block. */
+const PLUS_LOST = /^84[35789]\d{8}$/;
 
 /** Whether some neighbouring groups of a run are written the way people write one phone number. */
 function holdsPhone(run: string): boolean {
@@ -61,7 +63,8 @@ function holdsPhone(run: string): boolean {
 
 function hasPhone(text: string, at: PersonalAt): boolean {
   const whole = text.trim().replace(/[\s.-]/g, "");
-  if (ZERO_LOST.test(whole)) return !(at.amounts && whole.endsWith("000"));
+  if (ZERO_LOST.test(whole) || PLUS_LOST.test(text.trim()))
+    return !(at.amounts && whole.endsWith("000"));
   return [...text.matchAll(RUN)].some(([run]) => holdsPhone(run));
 }
 

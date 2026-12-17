@@ -1,13 +1,37 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
 import { ROW_LIMIT, type ReadProblem } from "../read-file";
+import { formatMoney } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
+import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
 const word = (c: Parameters<typeof label>[0]) => label(c).toLocaleLowerCase("vi");
+
+/** Row NT-C: what one cell asked for each reason is called in a count. */
+const ASKED_CELLS: Record<AskedReason, string> = {
+  "price-far": "ô giá lệch xa",
+  "excel-date": "ô Excel đổi thành ngày",
+  "number-two-ways": "ô số đọc được hai cách",
+  "phone-in-cell": "ô có số điện thoại",
+  "address-in-cell": "ô có địa chỉ",
+  "duplicate-unit": "dòng trùng mã",
+};
+/** The same reasons as a sentence beside the cell, saying what to type where an answer helps. */
+const ASKED_WHY: Record<AskedReason, string> = {
+  "price-far": "Xa các giá khác trong cột",
+  "excel-date": "Excel đã đổi chữ gốc thành ngày — gõ lại đúng như lúc đầu",
+  "number-two-ways": "Đọc được hai cách — gõ liền nếu là hàng nghìn, gõ dấu phẩy nếu là phần lẻ",
+  "phone-in-cell": "Có số điện thoại — không vào tin, bản ghi che phần này",
+  "address-in-cell": "Có địa chỉ — không vào tin, bản ghi che phần này",
+  "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
+};
+
+/** The row numbers a person reads: the first row under the header is 1. */
+const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
 
 export const STEP_WORDS = ["Chọn tệp", "Ghép cột", "Giá trị và mã", "Xem trước", "Xong"] as const;
 
@@ -77,6 +101,28 @@ export const IMPORT_COPY = {
   whyHead: "Vì sao",
   inColumn: (raw: string, col: string, n: number) => `«${raw}» ở cột ${col} · ${n} ô`,
   noQuestion: "Không còn câu nào phải trả lời.",
+  /** Row NT-C: why a cell asks; a far price names the middle price of its column. */
+  askedWhy: (why: AskedReason, median?: number) =>
+    why === "price-far" && median !== undefined
+      ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
+      : ASKED_WHY[why],
+  /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
+  askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
+    `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,
+  personalCells: (col: string, why: "phone-in-cell" | "address-in-cell", n: number) =>
+    `Cột ${col}: ${n} ${ASKED_CELLS[why]} — không vào tin, bản ghi che phần này`,
+  /** One unit on several rows: which row becomes its listing. */
+  repeatedUnit: (code: string, rows: readonly number[], hidden: number) => {
+    const named = rowList(rows);
+    const list =
+      hidden > 0
+        ? `${named.join(", ")}…`
+        : `${named.slice(0, -1).join(", ")} và ${named[named.length - 1]}`;
+    return `Mã ${code} có ở dòng ${list} — lấy dòng nào?`;
+  },
+  rowNumber: (row: number) => `Dòng ${row + 1}`,
+  moreRows: (n: number) => `và ${n} dòng nữa`,
+  rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
   done: (n: number) => `Đã thêm ${n} dòng`,
   learned: "Vừa học cho lần sau",
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */
@@ -155,6 +201,11 @@ export const PASTE_ADD_COPY = {
     "duplicate-unit": "mã lặp trong khối dán",
     "price-unread": `${label("ListPrice")} không đọc được`,
     "no-unit-code": `chưa có mã ${word("Unit")}`,
+    "price-far": `${label("ListPrice")} xa các dòng khác`,
+    "excel-date": "Excel đã đổi một ô thành ngày",
+    "number-two-ways": "có số đọc được hai cách",
+    "phone-in-cell": "có số điện thoại trong ô",
+    "address-in-cell": "có địa chỉ trong ô",
   } as Readonly<Record<string, string>>,
   /** Any other reason: a cell the import could not read. */
   whyOther: "có ô không đọc được — sửa trong Sheet rồi dán lại",
