@@ -120,10 +120,11 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
    (`gh auth status` báo Logged in). Gõ `make dat-khoa` rồi dán từng thứ khi lệnh hỏi, chữ không hiện khi dán:
    khoá Vercel (việc 5, hỏi một lần cho cả hai môi trường), rồi cho mỗi môi trường chuỗi Session pooler (việc 4; chuỗi
    còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), khoá kho ảnh `photo-store` của dự án
-   Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua). Lệnh tự
-   sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật `VERCEL_TOKEN`,
-   `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
-   `VERCEL_AUTOMATION_BYPASS_SECRET` nếu có) ở cả hai môi trường.
+   Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua), khoá AI
+   đoán cột khi nạp tệp (tạo ở Claude Console › API Keys, bắt đầu bằng `sk-ant-`; Enter để bỏ qua, khi ấy nạp tệp chạy
+   không có máy đoán). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật
+   `VERCEL_TOKEN`, `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
+   `VERCEL_AUTOMATION_BYPASS_SECRET`, `ANTHROPIC_API_KEY` nếu có) ở cả hai môi trường.
    - **Đạt khi:** lệnh in `dat-khoa staging: xong` và `dat-khoa production: xong`; Settings › Environments của GitHub liệt
      đủ các tên ấy ở mỗi môi trường (GitHub chỉ hiện tên).
    - **Đỏ thì:** lệnh in `dat-khoa: <lý do>` và chưa đặt khoá nào — sửa đúng chỗ dòng ấy gọi tên rồi chạy lại; dòng `lỗi
