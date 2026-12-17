@@ -10,6 +10,7 @@ sources:
   [
     "_acceptance/lop-rieng-cua-san/contract.md",
     "_acceptance/danh-muc-can-nhu-onehub-invest/de-xuat-nhap-la-luc-anh-xa.md",
+    "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -33,6 +34,13 @@ sang căn của danh mục; dòng liên kết căn chờ đóng lại, căn ch�
 dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp không mượn gì nên
 cột Dự án trống (`src/modules/listings/inventory-read.ts`).
 
+Căn thấp tầng (hàng NT-G): mã dãy-số như `LK05-12` lặp lại giữa các dự án, nên căn chờ thấp tầng chỉ khớp trong dự án
+của nó (`subdivisionKey`). Căn chờ chưa có dự án không bao giờ khớp vào căn thấp tầng, kể cả qua nút «Khớp với danh mục»
+và kể cả khi mã chỉ có ở một dự án. Căn chờ đã có dự án, kể cả căn hộ, không bao giờ khớp sang căn của dự án khác. Người có quyền khớp chọn nhiều căn chờ rồi «Gán dự án»
+(`assignPendingUnitProject`); máy tự khớp ở bốn lúc: bấm nút, gán dự án, một lần nhập sau mang lại mã ấy, và sau mỗi lần
+nạp danh mục. Căn đã khớp không bị trỏ lại. Lần khớp sau khi nạp danh mục chạy qua vai đăng nhập của ứng dụng, trong `withCompany`, với tư
+cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin thì bỏ qua và được ghi tên.
+
 ## Where in the code
 
 `src/modules/company-config/`, bảng trong `db/migrations/010_lop_rieng_cua_san.sql`, ghi qua `/api/v1/company-layer`. Màn xem lại và sửa: `/company-layer?part=pending-units` (`src/modules/company-config/ui/`), nút theo bảng quyền như hàng 9e.
@@ -46,3 +54,7 @@ Hàng 12, 06/12/2026: căn chờ khớp tạo từ bản nháp «Thêm căn», q
 
 Hàng can-cho-khop-muon-du-an, 10/12/2026: căn chờ đã khớp mượn tên dự án của danh mục để cột Dự án không trống; chủ kho
 chọn giữ chữ toà của sàn (`_acceptance/can-cho-khop-muon-du-an/contract.md`).
+
+Hàng NT-G (thap-tang-danh-muc-bang-hang), 15/12/2026: căn chờ mang dự án và tự khớp trong dự án ấy; migration
+`046_can_cho_khop_du_an.sql`, rồi `047_can_cho_khop_khoa_du_an_don.sql` đổi khoá dự án thành khoá ngoại đơn trỏ
+`catalog_nodes.slug` (bảng lớp riêng không có cột tính); lệnh `assignPendingUnitProject` từ chối khoá không phải dự án.

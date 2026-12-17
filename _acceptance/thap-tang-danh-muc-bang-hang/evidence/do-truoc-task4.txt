@@ -1,0 +1,46 @@
+## E3, E4, E6, E7 — trước khi sửa (cây fbc8067dc), 15/12/2026, Studio, lane ntg cổng 5640
+Tệp: tests/db/danh-muc-thap-tang.db.test.ts ở commit 01cd245ba
+
+     × nap danh muc: the command loads a low-rise project as the owner, and a second load adds no row 4470ms
+     × nap danh muc: the API role reads the loaded units but cannot write the catalog 3209ms
+     × nap danh muc: one refused file refuses the whole folder before any query; the command exits non-zero and the catalog keeps every row 3608ms
+     × nap danh muc: a second load whose file changed a unit's type and stories overwrites nothing and prints «đã có, giữ nguyên: N» (Review Focus 3) 4488ms
+     × mau: the deploy's folder db/danh-muc makes no MAU project; the dev sample loader does 4189ms
+     × mau: the sample has one MAU low-rise project with two complexes, several rows and all five types 6217ms
+     × mau: seedSampleInventory alone loads no low-rise project, and a second low-rise sample load adds no row 4916ms
+     × gan du an: ListAgent, TeamLead and CompanyAdmin assign a project through /api/v1; BuyerAgent gets 403 and nothing changes 6127ms
+     × gan du an: company B neither assigns nor reads the project of company A's pending units 5487ms
+     × gan du an: ids already matched, retired or of another company change no row, and a matched row is never re-pointed (Review Focus 4) 5813ms
+     × tu khop (a): assigning the project matches a pending low-rise unit at once, nobody presses «Khớp với danh mục» 5237ms
+     × tu khop (b): a later import lookup matches a pending unit whose project was given before the catalog had it; a first import stays pending 5166ms
+     × tu khop (c): a pending unit with a project waits while the catalog lacks it, and matches after a catalog load; a second pass matches nothing 4791ms
+     × tu khop (c): the command matches after its load, through the login role 5639ms
+     × tu khop (d): none or several stay pending; without a project a pending unit never matches, even when one project alone has the code 4843ms
+     × tu khop (e): the inventory row of a matched low-rise unit carries the catalog's project, complex and row; the catalog keeps every row 5239ms
+     × tu khop: a company with no CompanyAdmin is skipped by the pass after a load, the others still match (Review Focus 1) 4898ms
+     × tu khop: a BuyerAgent's import lookup changes no row and raises no error; the unit still shows as pending (Review Focus 2) 5287ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+Error: low-rise columns empty
+Error: low-rise columns empty
+Error: low-rise columns empty
+Error: low-rise columns empty
+Error: no low-rise sample
+AssertionError: no low-rise sample: expected undefined to be defined
+Error: no low-rise sample
+Error: no assign-project route
+Error: no assign-project route
+Error: no assign-project route
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+Error: low-rise pending not matched
+      Tests  18 failed | 1 passed (19)
+
+Ca xanh ở cả hai phía là ca đối chứng: mẫu căn hộ giữ nguyên mọi căn và mã so với bản chép trước thay đổi.
+
+## Sau khi sửa (cùng tệp, đỉnh nhánh)
+Tests  19 passed (19) — Studio 126 giây; mini c0dc9715 45 giây (tệp trước bản sửa phía đỏ)

@@ -1,0 +1,12 @@
+## E8 — chiều đỏ của ca cách ly cho cột dự án của căn chờ, đo ngày 17/12/2026 trên Mac mini, cây 8426d2700
+
+Hai cơ sở dữ liệu nháp đã áp mọi migration của nhánh, cùng chạy `db/tests/cach-ly.sql` bằng `pg_psql` của `db/scripts/psql.sh`.
+Bản hỏng chỉ thêm một câu: `alter table company_pending_units disable row level security`. Dưới là dòng của ca lop-rieng-theo-san.
+
+### Đối chứng: không phá gì
+NOTICE:  ok lop-rieng-theo-san — 5 bảng
+
+### Bản hỏng: bảng căn chờ mất luật theo dòng
+ERROR:  HỎNG lop-rieng-theo-san: column readable across companies — company_pending_units.subdivision_key
+
+Cả bộ cách ly trên bản lành, cây fe41117bb: mã thoát 0, dòng cuối `cach-ly: 65 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.

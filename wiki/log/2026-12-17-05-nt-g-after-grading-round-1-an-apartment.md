@@ -1,0 +1,1 @@
+NT-G after grading round 1: an apartment with no floor is found again, the match after a catalog load skips locked admins, the load command follows the shared write-target rule, imports declare their write to pending units; decision 0085 — PR #337

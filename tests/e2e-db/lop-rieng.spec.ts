@@ -120,6 +120,8 @@ const STANDARD = [
   "Unit",
   "Building",
   "Subdivision",
+  // Row NT-G (Hỏi-4): Phân khu stands right after Dự án.
+  "Complex",
   "StandardStatus",
   "ListPrice",
   // Row 19: the company's Về tay column stands right after Giá chào.
@@ -397,7 +399,7 @@ test.describe("lop rieng tren bang hang", () => {
       "Hướng view",
       "Ghi chú",
     ];
-    expect(wantA).toHaveLength(15);
+    expect(wantA).toHaveLength(16);
     const gotA = await headers(pageA);
     const shownRetired = gotA.find((h) => h === "Hoa hồng tạm");
     if (shownRetired) throw new Error(`retired field shown: ${shownRetired}`);

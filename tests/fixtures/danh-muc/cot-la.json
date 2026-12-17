@@ -1,0 +1,17 @@
+{
+  "project": { "slug": "mau-e1-cot-la", "name": "[MAU] Khu thấp tầng cột lạ" },
+  "rows": [
+    {
+      "code": "LK01",
+      "units": [
+        {
+          "number": "01",
+          "type": "Attached",
+          "stories": 3,
+          "phone": "0900 000 001",
+          "ownerName": "[Tên]"
+        }
+      ]
+    }
+  ]
+}

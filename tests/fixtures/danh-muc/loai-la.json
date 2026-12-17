@@ -1,0 +1,12 @@
+{
+  "project": { "slug": "mau-e1-loai-la", "name": "[MAU] Khu thấp tầng loại lạ" },
+  "rows": [
+    {
+      "code": "LK01",
+      "units": [
+        { "number": "01", "type": "Attached", "stories": 3 },
+        { "number": "02", "type": "Villa", "stories": 3 }
+      ]
+    }
+  ]
+}

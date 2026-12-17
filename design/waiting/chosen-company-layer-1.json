@@ -1,0 +1,33 @@
+{
+  "id": "chosen-company-layer-1",
+  "kind": "chosen",
+  "item": "chosen:company-layer",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "A pending unit the assign matched stays in the list with the state «Đã khớp», as a unit matched by «Khớp với danh mục» does; it does not leave the list",
+      "where": "src/modules/company-config/ui/layer-screen.tsx:133",
+      "basis": "the part already shows matched rows by their state (matchPendingUnits, row 7e); one rule for both ways of matching"
+    },
+    {
+      "kind": "states",
+      "what": "The answer of the assign shows as the screen notice «Đã khớp N căn, còn chờ M», not a line inside the dialog",
+      "where": "src/modules/company-config/ui/assign-project.tsx:91",
+      "basis": "MatchButton reports its result the same way (layer-screen.tsx:374); the dialog closes on success"
+    },
+    {
+      "kind": "actions",
+      "what": "Rows are ticked in the grid and the ticked count with «Gán dự án» and «Bỏ chọn» shows on a strip above it",
+      "where": "src/modules/company-config/ui/assign-project.tsx:83",
+      "basis": "RowPickProvider of design/intake.yaml, the tick-then-act pattern of the inventory «Gửi cho khách»"
+    },
+    {
+      "kind": "components",
+      "what": "The project is picked in the screen form dialog with one choice field listing the catalog projects by name",
+      "where": "src/modules/company-config/ui/assign-project.tsx:203",
+      "basis": "every form of the company layer screen is LayerForm with Choice fields (layer-dialogs.tsx)"
+    }
+  ],
+  "chosen_on": "2026-12-15",
+  "filed": "97245a8940196e88"
+}
