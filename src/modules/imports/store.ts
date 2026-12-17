@@ -39,7 +39,8 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { keptCellsOf, markTable, type MarkedTable } from "./table";
+import { isPersonalWhy, keptText, learnsPersonal, personalIn } from "./personal-cell";
+import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -71,8 +72,13 @@ export interface Kept {
   value?: string | number | boolean;
 }
 
-/** A kept cell, with the preview's value when the cell has one. */
+/**
+ * A kept cell, with the preview's value when the cell has one. Personal data in it is masked and no value goes with it
+ * (row NT-C, AC-5): the record says where the cell stands and why it was kept, never the number or the address.
+ */
 function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept {
+  const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
+  if (personal.length > 0) return { row, header, raw: keptText(raw, personal), why };
   return cell.value === null
     ? { row, header, raw, why }
     : { row, header, raw, why, value: cell.value };
@@ -399,7 +405,9 @@ export async function writeBatch(
   const skipRows = (input.choices.skipRows ?? [])
     .filter((r) => r >= input.rowOffset && r < input.rowOffset + input.rows.length)
     .map((r) => r - input.rowOffset);
-  const marked = await previewImport(c, input, { ...input.choices, skipRows }, run.columns);
+  // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
+  const pinned = factsAt(run.columns, input.rowOffset, input.rows.length);
+  const marked = await previewImport(c, input, { ...input.choices, skipRows }, pinned);
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
@@ -424,7 +432,11 @@ export async function writeBatch(
   for (let r = 0; r < marked.rows.length; r += 1) {
     const outcome = marked.rows[r]!;
     const cells = marked.cells[r]!;
-    const buildingRaw = buildingAt === undefined ? "" : (input.rows[r]![buildingAt] ?? "");
+    // A tower cell that asks (it holds personal data) is kept by the rule above and names no tower of a pending unit.
+    const buildingRaw =
+      buildingAt === undefined || cells[buildingAt]!.mark === "ask"
+        ? ""
+        : (input.rows[r]![buildingAt] ?? "");
     /** A tower text the rule counted as going onto a new pending unit, kept after all when that unit already exists. */
     const keepBuilding = () => {
       if (
@@ -455,7 +467,7 @@ export async function writeBatch(
       const code = outcome.unit.newPending;
       const known = learned.pendingUnits.find((p) => fold(p.rawCode) === fold(code));
       if (known) {
-        // Not reachable for a file the preview passed (a repeated code blocks it); kept for safety, as written.
+        // Not reachable for a file the preview passed (one row is taken for each unit); kept for safety, as written.
         keepBuilding();
         unit = { pendingUnitId: known.id };
       } else {
@@ -578,9 +590,12 @@ async function learnAtEnd(
     const t = marked.columns[Number(col)]?.target;
     if (!t) continue;
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
+    // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
+    if (field === "unitCode") continue;
     const raw =
       input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
       rest.join("|");
+    if (learnsPersonal(raw) || learnsPersonal(v.value)) continue;
     if (field) aliases.push({ field, raw: raw.trim().slice(0, 40), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
@@ -611,6 +626,7 @@ async function learnAtEnd(
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
     const raw = key.split("|").slice(1).join("|");
+    if (learnsPersonal(raw) || learnsPersonal(v.value)) continue;
     const more = await learnFromImport(
       run,
       { ...none, aliases: [{ field: code, raw, value: v.value }] },
@@ -639,6 +655,8 @@ async function learnAtEnd(
       layer: cellLayer,
       today: today(),
       choice: input.choices.values[valueKey(col!, raw)],
+      header: marked.columns[col!]!.header,
+      facts: marked.columns[col!]!.facts,
     });
     if (m.value === null) continue;
     const id = listingIdOf(runId, row!);
@@ -657,6 +675,7 @@ async function learnAtEnd(
         composedRows(marked.columns, input.rows)
           .map((r) => r[unitAt(marked)] ?? "")
           .find((x) => fold(x) === code) ?? code;
+      if (learnsPersonal(raw)) continue;
       const id = await addCompanyUnitCode(c, raw, choice.unitKey);
       if (id) {
         learned.unitCodeIds.push(id);
