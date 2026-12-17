@@ -13,7 +13,7 @@ export const SLUG = "upgrade-design-assembly-0-142-0";
 
 // ---- The matrix, written before any measure ran ----
 // Where the branch leaves main, whose tool is 0.140.2: set again at each merge of main into the branch.
-export const BASE = "40d4d8bacdcc11f704a5f5ea22eeb17bef6c8be7";
+export const BASE = "3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524";
 export const RELEASE = { version: "0.142.0", tool: "acc559253bd36d89c8a4ee6e247fa04cdc100b16", files: 77 };
 export const OLD_VERSION = "0.140.2";
 export const PLUGIN_DIR = () =>

@@ -1,12 +1,12 @@
 schema_version: 1
 feature_slug: upgrade-design-assembly-0-142-0
 # Ma trận viết trước (dữ liệu ở rang/lib.mjs, mọi phép đo đọc nó).
-#   Nhánh cắt từ main ở f1a80b3e; mốc so (BASE ở rang/lib.mjs) là main đã gộp vào nhánh, nay 40d4d8ba (công cụ 0.140.2). Upgrade 0.140.2 -> 0.142.0 (cac68229): một tệp công cụ (waiting.mjs),
+#   Nhánh cắt từ main ở f1a80b3e; mốc so (BASE ở rang/lib.mjs) là main đã gộp vào nhánh, nay 3b016c4a (công cụ 0.140.2). Upgrade 0.140.2 -> 0.142.0 (cac68229): một tệp công cụ (waiting.mjs),
 #   tem, design/release-notes.md; faa13d2f: dòng nhật ký wiki.
 #   Bản đích 0.142.0: cây acc559253bd36d89c8a4ee6e247fa04cdc100b16, 77 tệp; bước cổng không đổi.
 #   Cổng: 28 quyết định giữ bởi 47 phép soát; độ tất định 80/119 (67%); 119 quyết định cùng trạng thái hai bên.
-#   Audit: 70 of 71 (20 held, 35 claimed, 15 recorded) ở 40d4d8ba và HEAD; bỏ error-copy -> 69 of 71.
-#   Hàng chờ: 33 câu của design/waiting giữ dấu 0.140.2 cho chúng.
+#   Audit: 70 of 71 (20 held, 35 claimed, 15 recorded) ở 3b016c4a và HEAD; bỏ error-copy -> 69 of 71.
+#   Hàng chờ: 36 câu của design/waiting giữ dấu 0.140.2 cho chúng.
 #   Cặp hai chiều: rang/two-way.mjs. Mỗi ca phá ghim một thông điệp, kê ở `expected` của từng eval.
 evals:
   - id: E1
@@ -59,7 +59,7 @@ evals:
     cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs notes
     layer: backend-effect
     paths: ["design/release-notes.md", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
-    expected: "exit 0; dòng 'notes: design/release-notes.md opens with «## 2026-12-12: upgraded to design-assembly 0.142.0», which names the step 0.140.2 -> 0.142.0, 1 tool file and the plugin, on top of the notes of 40d4d8ba as they were'. Chiều đỏ: E7"
+    expected: "exit 0; dòng 'notes: design/release-notes.md opens with «## 2026-12-12: upgraded to design-assembly 0.142.0», which names the step 0.140.2 -> 0.142.0, 1 tool file and the plugin, on top of the notes of 3b016c4a as they were'. Chiều đỏ: E7"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-4
@@ -68,7 +68,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["_acceptance/upgrade-design-assembly-0-142-0/rang/**", "design/release-notes.md"]
-    expected: "exit 0; 'held: notes as it is (green)'; ba ca đỏ được giữ: entry đầu là entry khác -> 'notes: the top entry of design/release-notes.md is «## 2026-12-10: another»'; entry đếm 2 tệp công cụ -> 'notes: the top entry of design/release-notes.md does not say «- tool files: 1»'; sổ mất entry 0.140.2 -> 'notes: design/release-notes.md is not the notes of 40d4d8ba with one entry on top'"
+    expected: "exit 0; 'held: notes as it is (green)'; ba ca đỏ được giữ: entry đầu là entry khác -> 'notes: the top entry of design/release-notes.md is «## 2026-12-10: another»'; entry đếm 2 tệp công cụ -> 'notes: the top entry of design/release-notes.md does not say «- tool files: 1»'; sổ mất entry 0.140.2 -> 'notes: design/release-notes.md is not the notes of 3b016c4a with one entry on top'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-5
@@ -77,7 +77,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["tools/design-assembly/**", "design/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
-    expected: "exit 0; dòng 'states: each of the 119 decisions has the same state at 40d4d8ba (0.140.2) and at HEAD (0.142.0)'. Chiều đỏ: E9"
+    expected: "exit 0; dòng 'states: each of the 119 decisions has the same state at 3b016c4a (0.140.2) and at HEAD (0.142.0)'. Chiều đỏ: E9"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E9
     criterion: AC-5
@@ -94,7 +94,7 @@ evals:
     cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs waiting
     layer: backend-effect
     paths: ["tools/design-assembly/**", "design/waiting/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
-    expected: "exit 0; dòng 'waiting: each of the 33 questions of design/waiting keeps the mark 0.140.2 gives it and has no problem at HEAD; a question of references that shows pictures is taken and its pictures are in its mark, and the tool refuses one with no picture of the screen as it stands, one that shows the change and says why it does not, and a trial page with no pictures'. Phép đo so đúng từng thông điệp từ chối ('pictures name the pictures of the sources, and of the screen as it stands' · 'a question shows the change, or says why it does not (no_trial); one of the two' · 'a trial page with no pictures'), mỗi câu thử chỉ khác câu được nhận một khoá. Chiều đỏ: E11"
+    expected: "exit 0; dòng 'waiting: each of the 36 questions of design/waiting keeps the mark 0.140.2 gives it and has no problem at HEAD; a question of references that shows pictures is taken and its pictures are in its mark, and the tool refuses one with no picture of the screen as it stands, one that shows the change and says why it does not, and a trial page with no pictures'. Phép đo so đúng từng thông điệp từ chối ('pictures name the pictures of the sources, and of the screen as it stands' · 'a question shows the change, or says why it does not (no_trial); one of the two' · 'a trial page with no pictures'), mỗi câu thử chỉ khác câu được nhận một khoá. Chiều đỏ: E11"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E11
     criterion: AC-6
@@ -129,7 +129,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["design/**", "tools/design-assembly/**", "_acceptance/upgrade-design-assembly-0-142-0/rang/**"]
-    expected: "exit 0; dòng 'audit: the installed plugin's audit says coverage: 70 of 71 core decisions answered (20 held and re-run here, 35 claimed and not re-run, 15 recorded) at 40d4d8ba and at HEAD'. Chiều đỏ: E15"
+    expected: "exit 0; dòng 'audit: the installed plugin's audit says coverage: 70 of 71 core decisions answered (20 held and re-run here, 35 claimed and not re-run, 15 recorded) at 3b016c4a and at HEAD'. Chiều đỏ: E15"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E15
     criterion: AC-8

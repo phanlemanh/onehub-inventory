@@ -111,3 +111,6 @@ mọi màn y như trước lần nâng.
   `rang/lib.mjs`), bản `main` đã gộp vào nhánh, công cụ ở đó vẫn là 0.140.2. Các số đổi theo `main`, không do lần nâng: độ tất định
   `79/115 (69%)` thành `80/119 (67%)`, 115 quyết định thành 119, 23 câu chờ thành 33. Dòng cổng 28/47, audit 70/71, 77
   tệp và mã cây giữ nguyên.
+- Gộp `main` `3b016c4a1` (PR 339 và PR 337): mốc so chuyển tiếp sang bản `main` ấy, công cụ ở đó vẫn là 0.140.2. Ba số đọc
+  lại ở đó: độ tất định `80/119 (67%)`, 119 quyết định, 36 câu chờ (trước: `80/119 (67%)`, 119, 33).
+  Dòng cổng 28/47 giữ nguyên.
