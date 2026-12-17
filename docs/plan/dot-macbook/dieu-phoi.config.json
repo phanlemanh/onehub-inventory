@@ -36,17 +36,10 @@
     "tsconfig.strict.json"
   ],
   "nguon_hang": [
-    "docs/plan/lo-trinh.json:IA-1",
-    "docs/plan/lo-trinh.json:IA-2",
-    "docs/plan/lo-trinh.json:22a",
-    "docs/plan/lo-trinh.json:V-2",
-    "docs/plan/lo-trinh.json:13a",
-    "docs/plan/lo-trinh.json:16",
-    "docs/plan/lo-trinh.json:17",
-    "docs/plan/lo-trinh.json:18",
-    "docs/plan/lo-trinh.json:19a",
+    "docs/plan/lo-trinh.json:18e",
+    "docs/plan/lo-trinh.json:18c",
     "docs/plan/lo-trinh.json:20",
-    "docs/plan/lo-trinh.json:1x"
+    "docs/plan/lo-trinh.json:20a"
   ],
   "han_muc": {
     "bao_truoc_pct": 80,
