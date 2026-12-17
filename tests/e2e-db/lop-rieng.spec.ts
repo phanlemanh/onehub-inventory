@@ -120,6 +120,8 @@ const STANDARD = [
   "Unit",
   "Building",
   "Subdivision",
+  // Row NT-G (Hỏi-4): Phân khu stands right after Dự án.
+  "Complex",
   "StandardStatus",
   "ListPrice",
   // Row 19: the company's Về tay column stands right after Giá chào.
