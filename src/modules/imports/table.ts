@@ -3,12 +3,14 @@
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { fold } from "@/modules/company-config";
 
+import { isExcelDate } from "./cell-readers";
+import { withFacts } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
   isFormulaError,
+  markCell,
   markUnit,
-  markValue,
   matchColumns,
   valueKey,
   type CellMark,
@@ -18,7 +20,7 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { DESTINATION, type Target } from "./targets";
+import { DESTINATION } from "./targets";
 
 export type Question =
   | { kind: "column"; column: number; header: string; why: string }
@@ -65,6 +67,9 @@ export interface TableContext {
   columns?: readonly ColumnMatch[];
 }
 
+/** The marks of a unit code nobody knows. */
+const NEW_CODE: ReadonlySet<string> = new Set(["not-in-catalog", "pending-new"]);
+
 const unitColumn = (columns: readonly ColumnMatch[]) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === "unitCode")
     ?.index ?? -1;
@@ -73,7 +78,12 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
 export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
   const columns = ctx.columns
     ? ctx.columns.map((c) => ({ ...c }))
-    : matchColumns(input.headers, ctx.layer, choices, input.rows);
+    : withFacts(
+        matchColumns(input.headers, ctx.layer, choices, input.rows),
+        input.rows,
+        { layer: ctx.layer, today: ctx.today, values: choices.values },
+        (_column, raw) => isFormulaError(raw),
+      );
   // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
   const table = { headers: input.headers, rows: composedRows(columns, input.rows) };
   const unitAt = unitColumn(columns);
@@ -96,9 +106,14 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
           : c.why === "field-overflow"
             ? { mark: "keep", value: null, why: "field-overflow" }
             : { mark: "ask", value: null, why: c.why };
-      if (c.index === unitAt)
-        return markUnit(text, ctx.units.get(fold(text)), choices.units[fold(text)]);
-      return markValue(c.target as Target, text, {
+      if (c.index === unitAt) {
+        const unit = markUnit(text, ctx.units.get(fold(text)), choices.units[fold(text)]);
+        // Row NT-C: a code Excel turned into a day names no unit, so it makes neither a listing nor a pending unit.
+        return NEW_CODE.has(unit.why) && isExcelDate(text)
+          ? { mark: "ask", value: null, why: "excel-date" }
+          : unit;
+      }
+      return markCell({ ...c, target: c.target }, text, {
         layer: ctx.layer,
         today: ctx.today,
         choice: choices.values[valueKey(c.index, text)],

@@ -2,10 +2,7 @@
 // marks — keep · fixed (with a reason) · ask · block — and one target. Pure and safe in the browser: the screen and the
 // server call the same functions, so the numbers on the screen are the numbers the server writes. Unit codes are looked
 // up on the server (lookupInCompany) and passed in as `units`.
-import { isFloor } from "@/modules/catalog";
-
-import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { attributeFits, canMove, readPrice } from "@/modules/listings";
+import { attributeFits, canMove } from "@/modules/listings";
 import {
   NAME_LIMIT,
   PENDING_CODE_LIMIT,
@@ -21,8 +18,10 @@ import {
 } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
+import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
+import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
+import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
-
 import {
   FILE_VALUE_OF,
   HEADER_DICTIONARY,
@@ -36,6 +35,8 @@ import {
   type StandardTarget,
   type Target,
 } from "./targets";
+
+export { readDate, readFloor, readNumber } from "./cell-readers";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -91,6 +92,8 @@ export interface ColumnMatch {
   problems?: FieldProblem[];
   /** The name this column takes when it is kept as a new custom field, set only when its own header is taken. */
   freeName?: string;
+  /** Row NT-C: what the whole file says about this column's cells, set only when one of them needs it. */
+  facts?: ColumnFacts;
 }
 
 /** The name a column gives its new custom field: its header, cut to what a field name may hold. */
@@ -589,31 +592,8 @@ export interface ValueContext {
   /** Today on the Vietnam calendar, YYYY-MM-DD. */
   today: string;
   choice?: ValueChoice;
-}
-
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DMY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** A day written YYYY-MM-DD or DD/MM/YYYY that really exists, as YYYY-MM-DD; null otherwise. */
-export function readDate(raw: string): string | null {
-  const t = raw.trim();
-  let y: number, m: number, d: number;
-  const iso = DATE.exec(t);
-  const dmy = DMY.exec(t);
-  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-  else if (dmy) [y, m, d] = [Number(dmy[3]), Number(dmy[2]), Number(dmy[1])];
-  else return null;
-  const at = new Date(Date.UTC(y, m - 1, d));
-  if (at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return null;
-  return `${y}-${pad(m)}-${pad(d)}`;
-}
-
-/** A plain decimal as sheets write it: «75,2», «75.2», «75,2 m²»; null otherwise. */
-export function readNumber(raw: string): number | null {
-  const t = fold(raw).replace(/\s*(m2|m²)$/u, "");
-  if (!/^-?\d+([.,]\d+)?$/.test(t)) return null;
-  return Number(t.replace(",", "."));
+  /** The bare prices of this column are in billions (ColumnFacts.priceUnit). */
+  inBillions?: boolean;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -685,25 +665,24 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPrice(raw);
-      if (!p.ok)
-        return ctx.choice?.value
-          ? { mark: "fixed", value: Number(ctx.choice.value), why: "chosen" }
-          : ask("price-unread");
+      const p = readPriceCell(raw, ctx.inBillions ?? false);
+      if (!p) return ask("price-unread");
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
         value: p.value,
-        why: "price-read",
+        why: p.why,
       };
     }
     if (s === "Unit.livingArea" || s === "Unit.bedroomsTotal") {
-      const n = readNumber(raw);
+      const read = readNumberText(raw);
+      if (read?.kind === "two-ways") return ask("number-two-ways");
+      const n = read?.value ?? null;
       if (n === null || n < 0 || (s === "Unit.bedroomsTotal" && !Number.isInteger(n)))
         return ask("number-unread");
       return { mark: String(n) === raw.trim() ? "keep" : "fixed", value: n, why: "number-read" };
     }
     if (s === "Listing.closeDate" || s === "Listing.lastConfirmedAt") {
-      const d = readDate(raw);
+      const d = readDate(raw, { readOn: ctx.today, notFuture: true });
       if (!d) return ask("date-unread");
       if (s === "Listing.lastConfirmedAt" && d > ctx.today) return ask("date-after-today");
       return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
@@ -721,8 +700,11 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
         };
   if (!field) return ask("field-retired");
   let value: string | number | boolean | null = raw.trim();
-  if (field.kind === "number") value = readNumber(raw);
-  else if (field.kind === "date") value = readDate(raw);
+  if (field.kind === "number") {
+    const read = readNumberText(raw);
+    if (read?.kind === "two-ways") return ask("number-two-ways");
+    value = read?.value ?? null;
+  } else if (field.kind === "date") value = readDate(raw, { readOn: ctx.today, notFuture: false });
   else if (field.kind === "boolean") {
     value = readYesNo(raw);
   } else if (field.kind === "single_select") {
@@ -734,6 +716,41 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   const checked = checkCustomValue({ kind: field.kind, options: [...field.options] }, value);
   if (!checked.ok) return ask(checked.reason);
   return { mark: String(value) === raw.trim() ? "keep" : "fixed", value, why: "custom" };
+}
+
+/**
+ * The mark of one cell of a column that has a target, by the facts of the whole column: the one door the preview, every
+ * batch and the cells of the new custom fields read a cell through. An answer counts only for a cell that asks, and is
+ * read the way the column is; one that does not read leaves the question as it was.
+ */
+export function markCell(
+  column: Pick<ColumnMatch, "facts"> & { target: Target },
+  raw: string,
+  ctx: Omit<ValueContext, "inBillions">,
+): CellMark {
+  const { target, facts } = column;
+  const read: ValueContext = {
+    ...ctx,
+    today: facts?.readOn ?? ctx.today,
+    inBillions: facts?.priceUnit === "billion",
+  };
+  const written = readWritten(target, raw, read, facts?.priceMedian);
+  const answer = ctx.choice?.value;
+  if (written.mark !== "ask" || !answer) return written;
+  const answered = markValue(target, answer, read);
+  return answered.mark === "ask" || answered.value === null
+    ? written
+    : { mark: "fixed", value: answered.value, why: "chosen" };
+}
+
+/** What the file wrote in a cell, with no answer: a day among numbers and a price far from the rest are asked. */
+function readWritten(target: Target, raw: string, ctx: ValueContext, median?: number): CellMark {
+  const kind = holds(target, ctx.layer);
+  if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
+  const out = markValue(target, raw, ctx);
+  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
+    ? ask("price-far")
+    : out;
 }
 
 /** The mark of one unit code, from what the server found for it and the person's choice. */
@@ -763,15 +780,6 @@ export function markUnit(
     value: found.unitKeys[0]!,
     why: found.via,
   };
-}
-
-/** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */
-export function readFloor(raw: string): string | null {
-  const t = fold(raw)
-    .replace(/^(tang|lau|t)\s*/, "")
-    .replace(/^0+(?=\d)/, "")
-    .toUpperCase();
-  return isFloor(t) ? t : null;
 }
 
 /** Whether a header names the owner's name or phone (Hỏi-12): such a column can only be dropped. */

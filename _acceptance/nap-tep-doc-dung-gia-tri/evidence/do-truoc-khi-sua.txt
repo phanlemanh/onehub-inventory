@@ -1,0 +1,145 @@
+# Nhật ký đỏ của hàng NT-C, trên mã trước khi sửa (src/modules/imports như ở a2c25e29b)
+
+## E1 — tests/nhap-tep-gia-tri.test.ts, 2026-12-17 08:56
+
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > the matrix holds every case written before the code 1ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 6 of 10 bare 4ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 6 of 10, decimal comma 1ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 1 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 100 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · a unit counts too 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 0,9 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 101 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 450 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 4650 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · exactly 5 of 10 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · a price in words 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · a price in full 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 4.650 in billions 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 4.650 elsewhere 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá (triệu) · header Giá (triệu) 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá/m² · header Giá/m² 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá thuê · header Giá thuê 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá USD · header Giá USD 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · five times exactly 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · a fifth exactly 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · past five times 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · under a fifth 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · a column of four 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · half 2, half 9 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · answered 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · answered in words 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · answered as the column is written 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · an answer that does not read 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 2026-05-08 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Giá chào · 8-May 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · 2026-05-08 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · 8-May 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Phòng ngủ · 2026-05-08 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Phòng ngủ · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Phòng ngủ · 8-May 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · 2026-05-08 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · 8-May 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · May-08 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 2026-05-08 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 8-May 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày vào bảng · 2026-05-08 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày vào bảng · 08/05/2026 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày vào bảng · 8-May 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · a number answered for it 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 07/05 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 7-5 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 07.05 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 17/12 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 25/12 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 07/05/26 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 13/25 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 31/02 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 29/02 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · 20/12/26 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày chốt · closing day 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày vào bảng · 25/12 own field 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày vào bảng · 13/25 own field 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Ngày check · a day answered 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 8,5 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 1.250,5 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 1.250.000 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 0.125 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 1250.500 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 1,250 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 1.250 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 9.500 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 10.500 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · Diện tích 75.125 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 8,5 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 1.250,5 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 1.250.000 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 0.125 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 1250.500 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 1,250 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 1.250 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 9.500 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 10.500 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Mặt tiền · Mặt tiền 75.125 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · 1,250,000 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · two ways, answered 0ms
+ × tests/nhap-tep-gia-tri.test.ts > one cell at a time > Diện tích · two ways, answered two ways 0ms
+ × tests/nhap-tep-gia-tri.test.ts > a unit code Excel turned into a day > 2026-05-08 makes no listing and no pending unit, and the row is kept 1ms
+ × tests/nhap-tep-gia-tri.test.ts > a unit code Excel turned into a day > 08/05/2026 makes no listing and no pending unit, and the row is kept 0ms
+ × tests/nhap-tep-gia-tri.test.ts > a unit code Excel turned into a day > 8-May makes no listing and no pending unit, and the row is kept 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > a unit code Excel turned into a day > a code the company or the catalog knows is never read as a day 0ms
+ × tests/nhap-tep-gia-tri.test.ts > the facts of the whole file > a batch reads by the facts pinned on the columns, not by its own rows 0ms
+ × tests/nhap-tep-gia-tri.test.ts > the facts of the whole file > a short day keeps the year of the day the import opened 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > the facts of the whole file > leaving a row out changes no other cell 0ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > the facts of the whole file > a column that needs no fact carries none 0ms
+ × tests/nhap-tep-gia-tri.test.ts > the files of the row against their hand-written key > nhieu-lo.xlsx 22ms
+ × tests/nhap-tep-gia-tri.test.ts > the files of the row against their hand-written key > viet.csv 1ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > the files of the row against their hand-written key > sach.csv 1ms
+ ✓ tests/nhap-tep-gia-tri.test.ts > the files of the row against their hand-written key > the clean file reads byte for byte as before the change 1ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 59 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: bare price left unread: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'fixed', 12000000000, …(1) ]
+AssertionError: bare price left unread: expected [ 'ask', null, 'price-unread' ] to deeply equal [ Array(3) ]
+AssertionError: bare price left unread: expected [ 'ask', null, 'price-unread' ] to deeply equal [ Array(3) ]
+AssertionError: bare price left unread: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'fixed', 100000000000, …(1) ]
+AssertionError: bare price left unread: expected [ 'ask', null, 'price-unread' ] to deeply equal [ Array(3) ]
+AssertionError: far price accepted: expected [ 'fixed', 20100000000, 'price-read' ] to deeply equal [ 'ask', null, 'price-far' ]
+AssertionError: far price accepted: expected [ 'fixed', 790000000, 'price-read' ] to deeply equal [ 'ask', null, 'price-far' ]
+AssertionError: far price accepted: expected [ 'fixed', 30000000000, 'price-read' ] to deeply equal [ 'fixed', 30000000000, 'chosen' ]
+AssertionError: far price accepted: expected [ 'fixed', 30000000000, 'price-read' ] to deeply equal [ 'fixed', 4600000000, 'chosen' ]
+AssertionError: far price accepted: expected [ 'fixed', NaN, 'chosen' ] to deeply equal [ 'fixed', 4600000000, 'chosen' ]
+AssertionError: far price accepted: expected [ 'fixed', 30000000000, 'price-read' ] to deeply equal [ 'ask', null, 'price-far' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'ask', null, 'excel-date' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'ask', null, 'excel-date' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'ask', null, 'excel-date' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'fixed', '2026-05-08', 'date-read' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'fixed', '2026-05-08', 'custom' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'fixed', 8.5, 'chosen' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'fixed', '2026-05-07', 'date-read' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'fixed', '2026-12-17', 'date-read' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'fixed', '2025-12-25', 'date-read' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'ask', null, 'date-after-today' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'fixed', '2026-12-25', 'custom' ]
+AssertionError: short date left unread: expected [ 'ask', null, 'date-unread' ] to deeply equal [ 'fixed', '2025-12-13', 'chosen' ]
+AssertionError: grouped number misread: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'fixed', 1250.5, 'number-read' ]
+AssertionError: grouped number misread: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'fixed', 1250000, 'number-read' ]
+AssertionError: grouped number misread: expected [ 'fixed', 1.25, 'number-read' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'fixed', 9.5, 'number-read' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'fixed', 10.5, 'number-read' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'keep', 75.125, 'number-read' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'fixed', 1250.5, 'custom' ]
+AssertionError: grouped number misread: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'fixed', 1250000, 'custom' ]
+AssertionError: grouped number misread: expected [ 'fixed', 1.25, 'custom' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'fixed', 9.5, 'custom' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'fixed', 10.5, 'custom' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'keep', 75.125, 'custom' ] to deeply equal [ 'ask', null, 'number-two-ways' ]
+AssertionError: grouped number misread: expected [ 'fixed', 1.25, 'number-read' ] to deeply equal [ 'fixed', 1250, 'chosen' ]
+AssertionError: excel date has no reason: expected [ 'ask', null, 'not-in-catalog' ] to deeply equal [ 'ask', null, 'excel-date' ]
+AssertionError: expected [ [ 4650000000, 'price-read' ], …(2) ] to deeply equal [ [ 4650000000, 'price-read' ], …(2) ]
+AssertionError: expected null to be '2026-05-07' // Object.is equality
+AssertionError: answer key mismatch: expected [ …(324) ] to deeply equal []
+AssertionError: answer key mismatch: expected [ …(22) ] to deeply equal []
+      Tests  59 failed | 39 passed (98)
