@@ -372,9 +372,15 @@ describe("the facts of the whole file", () => {
   });
 
   it("a short day keeps the year of the day the import opened", () => {
-    const opened = read(CONFIRMED, ["07/05"], { today: "2026-12-31" });
-    const after = read(CONFIRMED, ["07/05"], { today: "2027-01-01", columns: opened.columns });
-    expect(after.cells[0]![1]!.value).toBe("2026-05-07");
+    // A day that may not be after today steps back by itself; a plain day of the company shows what the pin does.
+    for (const header of [CONFIRMED, OWN_DAY]) {
+      const opened = read(header, ["07/05"], { today: "2026-12-31" });
+      const after = read(header, ["07/05"], { today: "2027-01-01", columns: opened.columns });
+      expect(after.cells[0]![1]!.value, header).toBe("2026-05-07");
+    }
+    expect(read(OWN_DAY, ["07/05"], { today: "2027-01-01" }).cells[0]![1]!.value).toBe(
+      "2027-05-07",
+    );
   });
 
   it("leaving a row out changes no other cell", () => {

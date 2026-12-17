@@ -390,14 +390,18 @@ async function listingsOf(e: Env, id: string, n: number) {
     bedrooms: string | null;
     custom: Record<string, unknown>;
     unit: string | null;
+    code: string | null;
+    key: string | null;
     open: boolean | null;
   }>(
     `select l.id::text, l.list_price::text as price, l.living_area::text as area, l.bedrooms_total::text as bedrooms,
             (l.last_confirmed_at at time zone 'Asia/Ho_Chi_Minh')::date::text as day, l.custom_fields as custom,
-            coalesce(u.upi, p.pending_unit_id::text) as unit, coalesce(u.open, p.open) as open
+            coalesce(u.upi, p.pending_unit_id::text) as unit, c.raw_code as code, k.unit_key as key, coalesce(u.open, p.open) as open
        from listings l
        left join listing_units u on u.listing_id = l.id
        left join listing_pending_units p on p.listing_id = l.id
+       left join company_pending_units c on c.id = p.pending_unit_id
+       left join catalog_units k on k.upi = u.upi
       where l.id::text = any($1)`,
     [ids],
   );
@@ -487,6 +491,15 @@ describe("answer key through the door", () => {
     "Phòng ngủ": "bedrooms",
   };
 
+  type Listing = Awaited<ReturnType<typeof listingsOf>> extends Map<number, infer L> ? L : never;
+  /** The unit the preview names for a row, beside the one its listing stands for: a new pending unit by its code. */
+  const unitsOf = (named: MarkedTable["rows"][number]["unit"], l: Listing) => {
+    if (!named) return { written: l.unit, shown: null };
+    if ("newPending" in named) return { written: l.code, shown: named.newPending };
+    if ("unitKey" in named) return { written: l.key, shown: named.unitKey };
+    return { written: l.unit, shown: named.pendingUnitId };
+  };
+
   async function writtenAsPreviewed(e: Env, t: Sheet, m: MarkedTable, id: string) {
     const listings = await listingsOf(e, id, t.rows.length);
     const kept = new Set((await keptOf(e, id)).map((k) => `${k.row} ${k.header}`));
@@ -510,22 +523,24 @@ describe("answer key through the door", () => {
         const l = listings.get(i + 1);
         const place = ON_LISTING[header];
         const code = fields.get(header);
-        const written = !l ? null : place ? l[place] : code ? (l.custom[code] ?? null) : null;
-        const shown = l && (place || code) && cell.mark !== "ask" ? cell.value : null;
+        const unit = l && header === "Mã căn" ? unitsOf(m.rows[i]!.unit, l) : null;
+        const value = !l ? null : place ? l[place] : code ? (l.custom[code] ?? null) : null;
+        const written = unit ? unit.written : value;
+        const asked = cell.mark === "ask" || !(place || code);
+        const shown = unit ? unit.shown : l && !asked ? cell.value : null;
         if (String(written) !== String(shown))
           differs.push(`row ${i + 1} ${header}: ${String(written)}, shown ${String(shown)}`);
         else if (written !== null) compared.set(header, (compared.get(header) ?? 0) + 1);
-        const isValue = written !== null || (l !== undefined && header === "Mã căn");
-        if (!isValue && !kept.has(`${i} ${header}`)) lost.push(`row ${i + 1} ${header}`);
+        if (written === null && !kept.has(`${i} ${header}`)) lost.push(`row ${i + 1} ${header}`);
       }),
     );
     expect(differs, "written value differs from preview").toEqual([]);
     expect(lost, "cells neither a value nor kept").toEqual([]);
-    // No column passes by having nothing to compare: each one that holds values was read back on some listing.
+    // No column passes by having nothing to compare: each one that holds values was read back on some listing. «Toà» is
+    // no value of a listing: its cells are counted above, among the kept ones.
     const silent = t.headers.filter((header, j) => {
       const target = m.columns[j]!.target;
-      const unit = header === "Mã căn" || header === "Toà";
-      return target && !("skip" in target) && !unit && !compared.has(header);
+      return target && !("skip" in target) && header !== "Toà" && !compared.has(header);
     });
     expect(silent, "columns never read back").toEqual([]);
     return listings;
@@ -590,25 +605,50 @@ describe("answer key through the door", () => {
   it("a file opened before midnight of New Year's Eve and ended after it keeps one year", async () => {
     const e = await setUp("giao_thua");
     const cookie = await e.cookieOf(e.w.A);
-    const t = await fileOf("nhieu-lo.xlsx");
+    const file = await fileOf("nhieu-lo.xlsx");
+    const at = file.headers.indexOf("Ngày check");
+    // «Ngày check» is never after today, so without its pin «07/05» read in 2027 steps back to 2026 by itself. A plain day
+    // of the company does not: the same cells stand in such a column too, and only the pin keeps them in 2026.
+    const OWN = "Ngày vào bảng";
+    const t = {
+      headers: [...file.headers, OWN],
+      rows: file.rows.map((r) => [...r, r[at]!]),
+    };
+    const choices: Choices = {
+      ...NO_CHOICES,
+      columns: {
+        [file.headers.length]: {
+          target: { newField: { name: OWN, kind: "date", options: [] } },
+          learnLabel: false,
+        },
+      },
+    };
     clock("2026-12-31T23:50:00+07:00");
-    const m = await preview(e, cookie, t, NO_CHOICES);
-    const o = await open(e, cookie, t, NO_CHOICES, m);
+    const m = await preview(e, cookie, t, choices);
+    const o = await open(e, cookie, t, choices, m);
     expect(o.status, o.error).toBe(201);
-    expect((await sendBatch(e, cookie, t, NO_CHOICES, m, o.id, 0)).status).toBe(200);
+    expect((await sendBatch(e, cookie, t, choices, m, o.id, 0)).status).toBe(200);
     clock("2027-01-01T00:10:00+07:00");
-    expect((await sendBatch(e, cookie, t, NO_CHOICES, m, o.id, 1)).status).toBe(200);
+    expect((await sendBatch(e, cookie, t, choices, m, o.id, 1)).status).toBe(200);
     const listings = await writtenAsPreviewed(e, t, m, o.id);
-    const at = t.headers.indexOf("Ngày check");
     // Rows 10 and 250 hold the same day, but stand for a unit another row took: they make no listing.
     const short = t.rows.flatMap((r, i) => (r[at] === "07/05" ? [i + 1] : []));
     expect(short.filter((row) => !listings.has(row))).toEqual([10, 250]);
+    const own = (
+      await e.w.db.owner.query<{ code: string }>(
+        "select code from company_fields where company_id = $1 and name = $2",
+        [e.w.A, OWN],
+      )
+    ).rows[0]!.code;
     const days = new Set(
       short.flatMap((row) => {
         const l = listings.get(row);
-        return l ? [`${row <= BATCH_ROWS ? 1 : 2}: ${l.day}`] : [];
+        return l ? [`${row <= BATCH_ROWS ? 1 : 2}: ${l.day} ${String(l.custom[own])}`] : [];
       }),
     );
-    expect([...days].toSorted()).toEqual(["1: 2026-05-07", "2: 2026-05-07"]);
+    expect([...days].toSorted(), "the year of the day the import opened").toEqual([
+      "1: 2026-05-07 2026-05-07",
+      "2: 2026-05-07 2026-05-07",
+    ]);
   }, 300_000);
 });

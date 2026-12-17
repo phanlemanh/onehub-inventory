@@ -5,7 +5,7 @@
 // The screen says it is for a computer below 768 px, so the widths are 1024 and 1440. The words are written out here,
 // not imported: on the code before the row this file loads and fails at the step, not at a missing name.
 // With GIA_TRI_ANH=1 (chay.sh anh) it also takes the four pictures E8 reads.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -25,7 +25,14 @@ const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 // Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
 const ownerUrl = () =>
   `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
-const FILE = join(process.cwd(), "tests/fixtures/nhap-excel/gia-tri/nhieu-lo.xlsx");
+const DIR = join(process.cwd(), "tests/fixtures/nhap-excel/gia-tri");
+const FILE = join(DIR, "nhieu-lo.xlsx");
+/** The hand-written key of the same file, the one E8 reads beside the pictures. */
+const KEY = (
+  JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
+    files: Record<string, { left: number[] }>;
+  }
+).files["nhieu-lo.xlsx"]!;
 const SCHEMES = ["light", "dark"] as const;
 
 /** A company of this width's own with one list agent, and the shared catalog. */
@@ -93,15 +100,21 @@ async function takePicture(page: Page, name: string) {
   await chupAnh(page, { path: join(evidence, name), fullPage: true });
 }
 
-/** Light and dark: nothing serious for axe, no words past their box, and a picture when one is asked for. */
-async function settledInBothSchemes(page: Page, step: string, blocks: string, width: string) {
+/** Light and dark: nothing serious for axe, no words past their box, and a picture of a step that has a name for one. */
+async function settledInBothSchemes(
+  page: Page,
+  picture: string | null,
+  blocks: string,
+  width: string,
+) {
+  const step = picture ?? "row 10 picked";
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
     expect(await seriousAxe(page), `axe ${step} ${scheme}`).toEqual([]);
     expect(await overflowing(page, blocks), `words past their box, ${step} ${scheme}`).toEqual([]);
     // E8 reads light at 1440 and dark at 1024.
-    if ((scheme === "light") === (width === "1440"))
-      await takePicture(page, `${step}-${width}-${scheme === "light" ? "sang" : "toi"}.png`);
+    if (picture && (scheme === "light") === (width === "1440"))
+      await takePicture(page, `${picture}-${width}-${scheme === "light" ? "sang" : "toi"}.png`);
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
@@ -135,6 +148,16 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   const first = repeated.getByRole("button", { name: "Dòng 3", exact: true });
   const later = repeated.getByRole("button", { name: "Dòng 10", exact: true });
   await expect(first).toHaveAttribute("aria-pressed", "true");
+  const ASKED = 'fieldset, [data-slot="du-lieu-nguoi"], [data-slot="ma-trung"]';
+  await settledInBothSchemes(page, "gia-tri", ASKED, width);
+
+  // Step 4 as the file opens, the state E8 compares with the hand-written key: the first row of each code is taken.
+  await next(page).click();
+  const sum = page.locator('[data-slot="o-can-nguoi"]');
+  const left = sum.locator('[data-why="duplicate-unit"]');
+  await expect(left).toHaveText(`3 dòng trùng mã (dòng ${KEY.left.join(", ")})`);
+  await settledInBothSchemes(page, "xem-truoc", '[data-slot="o-can-nguoi"]', width);
+  await page.getByRole("button", { name: C.back, exact: true }).click();
 
   // By keyboard: Tab to the later row, Enter takes it.
   await first.focus();
@@ -143,24 +166,16 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await page.keyboard.press("Enter");
   await expect(later).toHaveAttribute("aria-pressed", "true");
   await expect(first).toHaveAttribute("aria-pressed", "false");
-  await settledInBothSchemes(
-    page,
-    "gia-tri",
-    'fieldset, [data-slot="du-lieu-nguoi"], [data-slot="ma-trung"]',
-    width,
-  );
+  await settledInBothSchemes(page, null, ASKED, width);
 
   // Step 4: the sum by reason, with the row now left out.
   await next(page).click();
-  const sum = page.locator('[data-slot="o-can-nguoi"]');
   await expect(sum.locator('[data-why="price-far"]')).toHaveText("2 ô giá lệch xa (dòng 30, 40)");
-  await expect(sum.locator('[data-why="duplicate-unit"]')).toHaveText(
-    "3 dòng trùng mã (dòng 3, 250, 255)",
-  );
+  await expect(left).toHaveText("3 dòng trùng mã (dòng 3, 250, 255)");
   await expect(sum.locator('[data-why="phone-in-cell"]')).toHaveText(
     "2 ô có số điện thoại (dòng 60, 210)",
   );
-  await settledInBothSchemes(page, "xem-truoc", '[data-slot="o-can-nguoi"]', width);
+  await settledInBothSchemes(page, null, '[data-slot="o-can-nguoi"]', width);
 
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toContainText(C.done(257), { timeout: 60_000 });
