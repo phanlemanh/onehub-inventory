@@ -11,8 +11,9 @@ vào một bảng băm rồi tìm trong đó.
 **Đã thấy:** ở lượt chậm thật, PostgreSQL chọn cách gom. Cách này bỏ điều kiện mã tin, nên luật đọc của bảng tin hỏi
 `app.allowed` một lần cho mỗi tin của sàn, ở mỗi câu thêm.
 
-**Suy ra, chưa dựng lại được:** PostgreSQL chọn theo số tin ước lượng của sàn. Bảng được lập thống kê khi sàn chưa có tin thì
-ước lượng rất thấp, và cách gom trông rẻ hơn.
+**Đã dựng lại được:** cần hai điều cùng lúc. Bảng được lập thống kê khi sàn chưa có tin, nên PostgreSQL ước lượng sàn có một
+tin. Và tin của nhiều sàn khác nằm xen kẽ trên đĩa, như dữ liệu thật, nên gom theo sàn (8,75) rẻ hơn tra khoá chính (8,81) một
+chút.
 
 ## Cách làm
 
@@ -47,22 +48,29 @@ Lượt chậm và lượt nhanh thật, bài `nhap-excel.spec.ts:1293` ở kh�
 
 Kế hoạch câu lệnh của lượt chậm gom mọi tin của sàn bằng chỉ mục theo sàn, không có điều kiện mã tin, và hỏi quyền ở mỗi tin.
 
-Lượt đo 1, sàn 1.204 tin, 400 câu thêm, bốn tình trạng thống kê: luật cũ và luật mới đều hỏi quyền 3 lần một câu. Lượt này
-**không dựng lại được lượt chậm**, nên chỉ chứng hai điều: quyền của năm người × năm loại tin × hai bảng không đổi, và đọc
-1.204 tin hỏi quyền 1.204 lần.
+Bài đo, sàn 1.204 tin, 400 câu thêm liên kết căn chờ khớp, trong tình trạng của lượt chậm (lượt đo 3):
 
-Lượt đo 2 thêm 11.312 tin của một sàn khác, lập thống kê, rồi mới có tin của sàn này. **Vẫn không chậm**: luật cũ hỏi 3 lần
-một câu. Kế hoạch khác lượt chậm thật ở một chỗ: mọi tin khác thuộc một sàn và nằm liền nhau trên đĩa, nên chỉ mục theo sàn
-được tính 4,82 thay vì 8,78.
+| Cách                        | Số lần hỏi quyền | Dòng tin đã đọc | Mất       |
+| --------------------------- | ---------------- | --------------- | --------- |
+| luật cũ                     | 482.400          | 482.406         | 25,8 giây |
+| bọc ở hai luật thêm         | 482.400          | 482.406         | 25,6 giây |
+| bọc ở luật đọc của bảng tin | 1.200            | 482.406         | 0,47 giây |
+| so trực tiếp người giữ      | 1.200            | 806             | 0,33 giây |
+| `app.listing_kept_by_me`    | 1.200            | 806             | 0,34 giây |
 
-Lượt đo 3 cho tin của tám sàn nằm xen kẽ. Ở lượt chậm thật, gom theo sàn được tính 8,78; ở bài đo, tra bằng khoá chính được
-tính 8,81. Hai số sát nhau như vậy thì PostgreSQL có thể chọn cách gom. **Chưa có kết quả.**
+Với liên kết căn danh mục, một câu hỏi quyền 1.206 lần ở luật cũ và 3 lần ở cách chọn. Kế hoạch của luật cũ trong bài cùng dạng
+với lượt chậm thật: cùng chỉ mục theo sàn, cùng điều kiện lọc, không có mã tin.
+
+Mọi cách cho cùng quyền ở năm người × năm loại tin × hai bảng. Đọc 1.204 tin hỏi quyền 1.204 lần, 1 lần khi bọc ở luật đọc.
+
+Hai lượt đo trước không chậm, vì tin khác chỉ thuộc một sàn và nằm liền nhau: chỉ mục theo sàn được tính 4,82, và PostgreSQL
+giữ mã tin trong câu tra.
 
 ## Điều cách này không chữa
 
-Khi thống kê cũ, câu tra trong hàm vẫn có thể đi bằng chỉ mục theo sàn. Nó không hỏi quyền cho tin khác, nhưng vẫn đọc qua
-dòng của tin khác: trung bình 401 dòng một câu ở lượt đo 1, so với 2 dòng khi thống kê mới. 400 câu vẫn chỉ mất khoảng 0,35
-giây, bằng lúc thống kê mới, nên hồ sơ này không đòi số dòng đọc.
+Khi tin của các sàn khác nằm liền nhau, câu tra trong hàm vẫn có thể đi bằng chỉ mục theo sàn. Nó không hỏi quyền cho tin khác,
+nhưng đọc qua dòng của chúng: trung bình 401 dòng một câu ở lượt đo 1. 400 câu vẫn chỉ mất khoảng 0,35 giây, nên hồ sơ này
+không đòi số dòng đọc.
 
 ## Đã rà các luật khác
 

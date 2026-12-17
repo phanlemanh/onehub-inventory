@@ -1,0 +1,84 @@
+{
+  "feature_plain": "Khi người dùng nạp một tệp lớn, máy gắn căn mà không hỏi quyền lại cho từng tin của sàn. Đây là chỗ đã làm một lượt nạp mất 55 giây thay vì 16 giây.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chỉ hỏi quyền 3 lần cho mỗi căn được gắn, dù sàn có 1.200 tin. Trong bài đo thử, luật cũ hỏi 1.206 lần."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên luồng nạp tệp: Đầu chủ nạp tệp mẫu từ đầu tới bước Áp, màn báo «Xong», căn có trên Bảng hàng."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG còn luật thêm dòng nào tự dò bảng tin. Hai luật gắn căn dùng chung câu hỏi «tin này có phải của tôi không» mà các luật khác đã dùng."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG ai được thêm hay mất quyền gắn căn, và không ai đứng ở sàn này gắn được căn cho tin của sàn khác."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG đổi luật nào khác ngoài hai luật gắn căn. Chạy bản cập nhật hai lần cũng như một lần."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa luật đọc tin. Mở danh sách 1.204 tin vẫn hỏi quyền 1.204 lần; đó là việc riêng, chạm mọi màn."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa luật khi bấm «Gắn sang căn», vì mỗi lần bấm chỉ chạy một câu."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không giảm số câu ghi của một lần nạp tệp."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không hứa máy chỉ đọc đúng một dòng. Có lúc nó vẫn lướt qua khoảng 400 dòng tin khác cho một căn, nhưng không hỏi quyền; 400 căn vẫn mất khoảng 0,35 giây."
+    }
+  ],
+  "scope_plain": "Chưa chứng hai điều. Một: các lần đỏ trên CI của PR 298 là do chỗ này; mới chứng được với lượt chậm trên mini. Hai: phép đo chính thức của hồ sơ chưa chạy; luật cũ mới chậm trong bài đo thử dựng cùng tình trạng.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Đo trong đúng tình trạng đã gây chậm, và thêm ca xấu hơn là bảng tin mất hai khoá tra nhanh (AC-1, số lần hỏi quyền)."
+    },
+    {
+      "i": 1,
+      "p": "Đo cả hai kiểu gắn: vào căn danh mục và vào căn chờ khớp (AC-1 số lần hỏi, AC-3 quyền giữ nguyên)."
+    },
+    {
+      "i": 2,
+      "p": "Thử đủ bốn vai của sàn và một người thuộc hai sàn (AC-3, quyền giữ nguyên)."
+    },
+    {
+      "i": 3,
+      "p": "Thử tin của mình, của người khác, đã gỡ, đã chuyển khỏi căn chờ, và của sàn khác (AC-3, quyền giữ nguyên)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Lúc phản biện, bài đo chưa làm luật cũ chậm được. Nay đã dựng lại được: 400 căn, luật cũ hỏi quyền 482.400 lần, cách mới 1.200 lần."
+    },
+    {
+      "i": 1,
+      "p": "Lời hứa «mọi luật» rộng hơn bảng rà. Đã tra lại: trong các luật thêm dòng, chỉ hai luật gắn căn dò bảng tin."
+    },
+    {
+      "i": 2,
+      "p": "Chưa có phép đo cho lời hứa «chỉ đổi hai luật». Đã thêm: so mọi luật trước và sau khi cập nhật."
+    },
+    {
+      "i": 3,
+      "p": "Thiếu ca gắn căn vào tin của sàn khác. Đã thêm, kèm bản cố ý làm hỏng để chắc bài đo bắt được."
+    },
+    {
+      "i": 4,
+      "p": "Câu hỏi của việc rộng hơn thứ được đo. Đã thu về số lần hỏi quyền; cả lượt nạp tệp sẽ đo một lần sau khi sửa."
+    }
+  ]
+}
