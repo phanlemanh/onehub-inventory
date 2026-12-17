@@ -191,6 +191,8 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
+  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  eraseDueOn?: string;
 }
 
 /** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
@@ -2329,7 +2331,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contact_for_phone(text)"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
     },
   },
 ];

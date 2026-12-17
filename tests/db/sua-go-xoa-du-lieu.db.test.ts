@@ -594,8 +594,13 @@ describe("hàm đặc quyền đúng khuôn", () => {
   it("app.erase_contact: definer, search_path cố định, chủ là vai danh tính, chỉ vai API gọi được, không SQL động", async () => {
     await expectNarrowDefiner("app.erase_contact(uuid, integer, date)");
   });
-  it("app.removed_contact_for_phone (migration 045): cùng khuôn", async () => {
-    await expectNarrowDefiner("app.removed_contact_for_phone(text)");
+  // Row 18e: migration 049 replaces 045's app.removed_contact_for_phone (newest only) with every removed contact of a
+  // number, and adds the same-number mark before an erase; both hold the same five rules.
+  it("app.removed_contacts_for_phone (migration 049, thay hàm của 045): cùng khuôn", async () => {
+    await expectNarrowDefiner("app.removed_contacts_for_phone(text)");
+  });
+  it("app.mark_same_number_for_erase (migration 049): cùng khuôn", async () => {
+    await expectNarrowDefiner("app.mark_same_number_for_erase(uuid, text, date)");
   });
 });
 

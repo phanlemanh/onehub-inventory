@@ -34,7 +34,8 @@ type Action = {
 };
 type Cell = { co?: string; hang?: string };
 type Entity = {
-  properties: Record<string, { type: string; pii?: boolean }>;
+  properties: Record<string, { type: string; pii?: boolean; display?: string }>;
+  rules?: { id: string; implemented_in?: string }[];
   vong_doi?: Record<string, unknown> & { go?: Cell; sua?: Cell; rieng?: Record<string, Cell> };
 };
 
@@ -47,12 +48,14 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
     const a = action("eraseContactPersonalData");
     expect(a.status ?? "live").toBe("live");
     expect(a.scope).toEqual({ TeamLead: "company" });
-    // Hỏi-10 and Hỏi-12 (migration 045): the removed contact is reached by its whole number, an id only.
+    // Hỏi-10 and Hỏi-12: the removed contact is reached by its whole number, an id only. Row 18e (migration 049): every
+    // removed contact of a number, not the newest alone (045's function is gone), and the same-number mark before an erase.
     expect(a.doors).toEqual({
       api: ["POST /api/v1/contacts/[id]/erase"],
       db: [
         "function app.erase_contact(uuid, integer, date)",
-        "function app.removed_contact_for_phone(text)",
+        "function app.removed_contacts_for_phone(text)",
+        "function app.mark_same_number_for_erase(uuid, text, date)",
       ],
     });
   });
@@ -117,5 +120,25 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
 
   it("the erased state reads the label the owner chose (Hỏi-13)", () => {
     expect(label("ErasedOnRequest" as Parameters<typeof label>[0])).toBe("Xoá theo yêu cầu");
+  });
+});
+
+// Row 18e (xoa-du-lieu-khong-sot, E7): the mark of a removed contact due for erasure is a date only, never shown, and the
+// rule that sets it points at migration 049. Kept here until tests/xoa-du-lieu-khong-sot-mo-hinh.test.ts is in the zone.
+describe("xoa-du-lieu-khong-sot-mo-hinh", () => {
+  it("eraseDueOn: Contact.yaml has eraseDueOn of type date, display none, not personal data", () => {
+    const p = entity("Contact").properties.eraseDueOn;
+    expect(p).toMatchObject({ type: "date", display: "none" });
+    expect(p?.pii ?? false).toBe(false);
+  });
+  it("eraseDueOn: the erase action names the two 049 functions and no longer the 045 one", () => {
+    const db = action("eraseContactPersonalData").doors?.db ?? [];
+    expect(db).toContain("function app.removed_contacts_for_phone(text)");
+    expect(db).toContain("function app.mark_same_number_for_erase(uuid, text, date)");
+    expect(db.join(" ")).not.toContain("removed_contact_for_phone(");
+  });
+  it("eraseDueOn: the rule erase-marks-same-number points at migration 049", () => {
+    const rule = entity("Contact").rules?.find((r) => r.id === "erase-marks-same-number");
+    expect(rule?.implemented_in).toBe("db/migrations/049_xoa_du_lieu_khong_sot.sql");
   });
 });
