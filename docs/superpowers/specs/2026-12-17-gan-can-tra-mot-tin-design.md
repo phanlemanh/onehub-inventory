@@ -63,6 +63,9 @@ với lượt chậm thật: cùng chỉ mục theo sàn, cùng điều kiện l
 
 Mọi cách cho cùng quyền ở năm người × năm loại tin × hai bảng. Đọc 1.204 tin hỏi quyền 1.204 lần, 1 lần khi bọc ở luật đọc.
 
+Lập lại thống kê ngay trên tình trạng ấy (lượt đo 4) thì luật cũ nhanh trở lại: 1.200 lần, 0,36 giây, tra bằng khoá chính.
+Lượt chậm thật cũng dứt ngay sau khi PostgreSQL tự lập lại thống kê của bảng tin.
+
 Hai lượt đo trước không chậm, vì tin khác chỉ thuộc một sàn và nằm liền nhau: chỉ mục theo sàn được tính 4,82, và PostgreSQL
 giữ mã tin trong câu tra.
 
