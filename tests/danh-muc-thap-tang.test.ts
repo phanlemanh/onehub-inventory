@@ -370,8 +370,8 @@ describe("catalog load statements write the four low-rise columns", () => {
 describe("danh muc thap tang: the load command writes where the shared rule of dich-ghi.ts says", () => {
   // Port 1 of this machine: a run that gets as far as a connection says it could not connect.
   const HOSTED = {
-    MIGRATE_DATABASE_URL: "postgres://chu:mat-khau-gia@127.0.0.1:1/ban_that_gia",
-    DATABASE_URL: "postgres://vao:mat-khau-gia@127.0.0.1:1/ban_that_gia",
+    MIGRATE_DATABASE_URL: "postgres://chu:local-only@127.0.0.1:1/ban_that_gia",
+    DATABASE_URL: "postgres://vao:local-only@127.0.0.1:1/ban_that_gia",
   };
   const run = (env: Record<string, string>) => {
     const root = join(__dirname, "..");
@@ -398,7 +398,7 @@ describe("danh muc thap tang: the load command writes where the shared rule of d
     const r = run({ ...HOSTED, DB: "ban_thu" });
     expect(r.out).toContain("nap-danh-muc: từ chối: có cả DB lẫn MIGRATE_DATABASE_URL");
     expect(r.out).not.toContain("không nối được");
-    expect(r.out).not.toContain("mat-khau-gia");
+    expect(r.out).not.toContain("local-only");
     expect(r.code).toBe(2);
   }, 30_000);
 
@@ -416,7 +416,7 @@ describe("danh muc thap tang: the load command writes where the shared rule of d
     for (const env of [HOSTED, { DB: "ban_thu" }]) {
       const r = run(env);
       expect(r.out).toContain("nap-danh-muc: không nối được cơ sở dữ liệu");
-      expect(r.out).not.toContain("mat-khau-gia");
+      expect(r.out).not.toContain("local-only");
       expect(r.code).toBe(1);
     }
   }, 30_000);
