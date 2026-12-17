@@ -3,14 +3,14 @@
 // Run: node --test _acceptance/adopt-app-frame-and-plugs/rang/hai-chieu.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { execPath } from "node:process";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { BASE, FRAME_PAGE, FRAME_SOURCE, FRAME_USE, OWNER, TIP } from "./matrix.mjs";
+import { AFTER_THE_FRAME, AUDIT_VERSION, BASE, FRAME_PAGE, FRAME_SOURCE, FRAME_USE, OWNER, RULES_PAGE, TIP } from "./matrix.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
@@ -59,10 +59,10 @@ function copyRoot() {
   return dir;
 }
 // The whole committed tree, for the plugin's audit.
-function treeCopy() {
+function treeCopy(...only) {
   const dir = path.join(scratch, `tree-${(copies += 1)}`);
   mkdirSync(dir);
-  execFileSync("bash", ["-c", `git -C "${ROOT}" archive HEAD | tar -x -C "${dir}"`]);
+  execFileSync("bash", ["-c", `git -C "${ROOT}" archive HEAD ${only.join(" ")} | tar -x -C "${dir}"`]);
   return dir;
 }
 // A later answers file, written with its mark by the tool's own answersMark, that answers `where`. By default it
@@ -251,11 +251,28 @@ for (const [skill, row, wrong] of [
   ["design:ux-copy", "plug-content", "never use the skill"],
   ["axe-core", "plug-accessibility-report", "do not use the skill"],
   ["axe-core", "plug-accessibility-report", "read about the skill"],
+  ["axe-core", "plug-accessibility-report", "it is forbidden to use the skill"],
+  ["axe-core", "plug-accessibility-report", "nobody may use the skill"],
+  ["axe-core", "plug-accessibility-report", "you can leave out the step to use the skill"],
 ])
   test(`rules: red when the bullet says «${wrong}» ${skill}`, () => {
     const dir = copyRoot();
     edit(dir, ".claude/rules/design-assembly.md", (t) => t.replace(`use the skill \`${skill}\``, `${wrong} \`${skill}\``));
     red(`rules: the bullet of decision:${row} does not tell a builder to use ${skill}`, "rules", "--root", dir);
+  });
+
+for (const [name, after] of [
+  ["for nothing", " for nothing."],
+  ["only after it was banned in the same bullet", ". That is forbidden."],
+  ["and not at all", ", but not here."],
+])
+  test(`rules: red when the order is taken back after the skill: ${name}`, () => {
+    const dir = copyRoot();
+    edit(dir, RULES_PAGE, (t) => {
+      assert.ok(t.includes("use the skill `axe-core`."));
+      return t.replace("use the skill `axe-core`.", `use the skill \`axe-core\`${after}`);
+    });
+    red("rules: the bullet of decision:plug-accessibility-report does not tell a builder to use axe-core", "rules", "--root", dir);
   });
 
 test("audit: green on the repository and on its committed tree", () => {
@@ -286,6 +303,80 @@ test("audit: red when P3 names no source of the frame, or lists its page as one 
   red("audit: P3 does not show the frame's page as read: P3 chưa tới — no frame the plugin can read", "audit", "--audit", auditSaying("none-read", none));
   const listed = `P3 chưa tới — a page that names no source: design/patterns/luoi.md, ${FRAME_PAGE}`;
   red("audit: P3 does not show the frame's page as read: P3 chưa tới — a page that names no source", "audit", "--audit", auditSaying("listed", listed));
+});
+test("audit: red when P3 only holds the words of a step and does not open with them", () => {
+  const held = "P3 chưa tới — no frame the plugin can read, nor a page that names no source: design/patterns/luoi.md";
+  red("audit: P3 does not show the frame's page as read: P3 chưa tới — no frame the plugin can read", "audit", "--audit", auditSaying("held", held));
+});
+// The same states, reached by the plugin itself on a copy broken from the repository's own files: the other pages name
+// a source, so the audit goes on past the step the repository stops at today.
+const PATTERNS = "design/patterns";
+const otherPages = (dir) => readdirSync(path.join(dir, PATTERNS)).filter((name) => name.endsWith(".md") && name !== path.basename(FRAME_PAGE));
+const nameSources = (dir) => {
+  for (const name of otherPages(dir))
+    edit(dir, `${PATTERNS}/${name}`, (t) =>
+      t.replace(/\nkhuon:\n(?: {2}.*\n)+/, (block) =>
+        `${block}  source:\n    kind: "running"\n    need: "${name.slice(0, -3)}"\n    file: "src/components/templates/login-layout.tsx"\n`),
+    );
+};
+const SCREENS = "design/screens";
+const giveKinds = (dir) => {
+  nameSources(dir);
+  for (const name of readdirSync(path.join(dir, SCREENS))) edit(dir, `${SCREENS}/${name}`, (t) => t.replace(/^family:.*$/gm, "family: luoi"));
+};
+const steps = [
+  ["a page that names no source: ", () => {}],
+  ["no page of a kind of screen under ", (dir) => otherPages(dir).forEach((name) => unlinkSync(path.join(dir, PATTERNS, name)))],
+  ["the ledger of screens cannot be read: ", (dir) => {
+    nameSources(dir);
+    unlinkSync(path.join(dir, SCREENS, "_shared.yaml"));
+    mkdirSync(path.join(dir, SCREENS, "_shared.yaml"));
+  }],
+  ["design/screens.yaml is missing", (dir) => {
+    nameSources(dir);
+    rmSync(path.join(dir, SCREENS), { recursive: true });
+  }],
+  ["a screen whose kind has no page: ", nameSources],
+  ["off the contract's shape: ", (dir) => {
+    giveKinds(dir);
+    writeFileSync(path.join(dir, "design/structure.yaml"), "x: 1\n");
+  }],
+  [`${RULES_PAGE} is missing, so nothing of it reaches the builder`, (dir) => {
+    giveKinds(dir);
+    unlinkSync(path.join(dir, RULES_PAGE));
+  }],
+  [`${RULES_PAGE} does not read it`, (dir) => {
+    giveKinds(dir);
+    writeFileSync(path.join(dir, RULES_PAGE), "# Rules\n");
+  }],
+  [`the frame from the repository's running code (${FRAME_SOURCE}) (${FRAME_PAGE})`, giveKinds],
+];
+const PLUGIN = path.join(homedir(), ".claude/plugins/cache/design-assembly/design-assembly", AUDIT_VERSION, "scripts");
+for (const [words, reach] of steps)
+  test(`audit: at «${words.trim()}» green with the frame's page, red without it`, () => {
+    const dir = treeCopy("design", ".claude", "components.json", "package.json", "src/components");
+    reach(dir);
+    const said = execFileSync(execPath, [path.join(PLUGIN, "audit.mjs"), "--target", dir, "--parts"], { encoding: "utf8" });
+    const line = said.split("\n").find((l) => l.startsWith("P3 "));
+    assert.ok(line.includes(` — ${words}`), line);
+    green("audit", "--root", dir);
+    unlinkSync(path.join(dir, FRAME_PAGE));
+    red("audit: P3 does not show the frame's page as read: ", "audit", "--root", dir);
+  });
+test("audit: every step the plugin takes after the frame is in the list, and each was reached above", () => {
+  const text = readFileSync(path.join(PLUGIN, "release-parts.mjs"), "utf8");
+  const part = text.slice(text.indexOf("export function framePart("), text.indexOf("// ---- P4 components"));
+  const later = part.slice(part.indexOf("if (!pages.frame && !owned) return noFrame(root);"));
+  // A fault is its own words, or (the last step) what reachProblem says for P3.
+  const own = [...later.matchAll(/missing\("P3", \[`([^`]*)`\]\)/g)].map((m) =>
+    m[1].replace("${SCREEN_LEDGER}", "design/screens.yaml").replace(/\$\{.*$/, ""),
+  );
+  const reach = text.slice(text.indexOf("function reachProblem("), text.indexOf("const failing = "));
+  const passed = [...reach.matchAll(/return `(\$\{RULES_PAGE\}[^`$]*)/g)].map((m) => m[1].replace("${RULES_PAGE}", RULES_PAGE));
+  assert.equal([...later.matchAll(/return missing\(/g)].length, own.length + 1, "a fault of the frame part this test cannot read");
+  assert.equal(passed.length, 2, "reachProblem says something this test cannot read");
+  for (const words of [...own, ...passed]) assert.ok(AFTER_THE_FRAME.some((listed) => words.startsWith(listed)), `not in the list: ${words}`);
+  assert.deepEqual([...AFTER_THE_FRAME].sort(), steps.map(([words]) => words).sort());
 });
 test("audit: red when the audit has no P3 line", () => {
   red("audit: no P3 line in audit --parts", "audit", "--audit", auditSaying("silent", "P1 tới — x"));
@@ -355,6 +446,68 @@ test("shape now: once the change is on main, only its own range is measured", ()
 });
 test("shape now: red when the clone has no main to compare with", () => {
   red("shape: this clone has no origin/none to compare with", "shape", "--main", "origin/none");
+});
+
+// The same, read by git from a real commit. A clone that shares the repository's objects gets a main that is not the
+// change's (its ledger has no plug row) and, on top of it, the commit a case is about, so it holds after the change is
+// on main too. Written with git's own plumbing: no working tree, no hook, nothing in the repository itself.
+const clone = path.join(scratch, "clone");
+const gitIn = (args, options = {}) =>
+  execFileSync("git", args, {
+    cwd: clone,
+    encoding: "utf8",
+    ...options,
+    env: {
+      ...process.env,
+      GIT_INDEX_FILE: path.join(scratch, "clone-index"),
+      GIT_AUTHOR_NAME: "two-way",
+      GIT_AUTHOR_EMAIL: "two-way@example.invalid",
+      GIT_COMMITTER_NAME: "two-way",
+      GIT_COMMITTER_EMAIL: "two-way@example.invalid",
+    },
+  }).trim();
+// The commit of `from`'s tree with `files` written (a text) or taken away (null).
+function commitOf(from, files, parents) {
+  gitIn(["read-tree", from]);
+  for (const [name, text] of Object.entries(files)) {
+    if (text === null) gitIn(["update-index", "--force-remove", name]);
+    else gitIn(["update-index", "--add", "--cacheinfo", `100644,${gitIn(["hash-object", "-w", "--stdin"], { input: text })},${name}`]);
+  }
+  return gitIn(["commit-tree", gitIn(["write-tree"]), ...parents.flatMap((parent) => ["-p", parent]), "-m", "two-way"]);
+}
+let mainOfClone;
+function headAt(files, ledger = atTip) {
+  if (!mainOfClone) {
+    execFileSync("git", ["clone", "-q", "--shared", "--no-checkout", ROOT, clone]);
+    mkdirSync(path.join(clone, "tools"));
+    cpSync(path.join(ROOT, "tools/design-assembly"), path.join(clone, "tools/design-assembly"), { recursive: true });
+    mainOfClone = commitOf("HEAD", { "design/decisions.yaml": atBase }, [BASE]);
+  }
+  const head = commitOf(mainOfClone, { "design/decisions.yaml": ledger, ...files }, [mainOfClone, gitIn(["rev-parse", TIP])]);
+  gitIn(["update-ref", "--no-deref", "HEAD", head]);
+  return ["shape", "--root", clone, "--main", mainOfClone];
+}
+const layout = "src/app/layout.tsx";
+const layoutText = readFileSync(path.join(ROOT, layout), "utf8");
+test("shape now, from git: green on a commit that changes only the ledger's three rows", () => {
+  const result = run(...headAt({}));
+  assert.equal(result.code, 0, result.out);
+  assert.ok(result.out.includes(`shape now: the commit under test differs from ${mainOfClone} by 1 files`), result.out);
+});
+test("shape now, from git: red when the commit changes a file under src/", () => {
+  red(`shape now: ${layout} is under src/`, ...headAt({ [layout]: `${layoutText}// changed\n` }));
+});
+test("shape now, from git: red when the commit moves a file out of src/ into the record", () => {
+  red(`shape now: ${layout} is under src/`, ...headAt({ [layout]: null, "_acceptance/adopt-app-frame-and-plugs/layout.tsx": layoutText }));
+});
+test("shape now, from git: red when the commit changes a file outside the matrix", () => {
+  red("shape now: file changed outside the matrix: docs/other.md", ...headAt({ "docs/other.md": "# Other\n" }));
+});
+test("shape now, from git: red when the commit changes an old row of the ledger", () => {
+  red("shape now: row way-back changed", ...headAt({}, atTip.replace(thanhDuoi, 'check: "e2e:tests/e2e/other.spec.ts"')));
+});
+test("shape now, from git: red when the commit changes nothing", () => {
+  red("shape now: design/decisions.yaml did not change, so the list of changed files is not this change's", ...headAt({}, atBase));
 });
 
 // The text of the string that opens at `at`, each `${…}` read as «anything».

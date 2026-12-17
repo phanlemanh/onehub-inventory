@@ -11,7 +11,8 @@
 //     very row (decisionOf), in a file of design/answers/ with its mark.
 //   node kiem.mjs rules [--root DIR]
 //     AC-4: the rules page has the section of chosen plugs, and the bullet that cites each row tells a builder to use
-//     its skill: «use the skill `…`», in no sentence that says never or not.
+//     its skill: «use the skill `…`» as an order of its own, at the start of a clause and at the end of its sentence,
+//     and nothing in the bullet takes the order back.
 //   node kiem.mjs audit [--root DIR] [--audit FILE]
 //     AC-5: the installed plugin's audit --parts runs, and its P3 line is one the plugin prints only after it has read
 //     the frame's source from a page: P3 reached by the running frame, or a fault of a later step that is not about the
@@ -30,6 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  AFTER_THE_FRAME,
   AUDIT_PART,
   AUDIT_VERSION,
   BASE,
@@ -61,17 +63,8 @@ const root = path.resolve(flag("--root") ?? path.resolve(HERE, "../../.."));
 const tool = (name) => import(path.join(root, "tools/design-assembly", name));
 const read = (file) => readFileSync(path.join(root, file), "utf8");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const LEDGER = "design/decisions.yaml";
 const faults = [];
-// What the audit's frame part (framePart, release-parts.mjs of 0.140.2) prints only once a page has given the frame's
-// source: the part reached by it, or the fault of one of the steps that come after it.
-const AFTER_THE_FRAME = [
-  `the frame from the repository's running code (${FRAME_SOURCE}) (${FRAME_PAGE})`,
-  "a page that names no source: ",
-  "no page of a kind of screen under ",
-  "the ledger of screens cannot be read: ",
-  "a screen whose kind has no page: ",
-  "off the contract's shape: ",
-];
 const finish = (ok) => {
   if (faults.length) {
     for (const fault of faults) console.log(fault);
@@ -183,10 +176,16 @@ if (mode === "frame") {
       else if (!bullet.includes(`\`${skill}\``)) faults.push(`rules: the bullet of decision:${id} names no ${skill}`);
       else {
         const sentences = bullet.split(/[.;]\s/).filter((sentence) => sentence.includes(`\`${skill}\``));
-        const told = sentences.some((sentence) => sentence.includes(`use the skill \`${skill}\``));
-        const barred = sentences.some((sentence) =>
-          /\b(never|not|no longer|avoid|stop|without)\b|n't\b/i.test(sentence.slice(0, sentence.indexOf(`\`${skill}\``))),
-        );
+        const order = `use the skill \`${skill}\``;
+        // An order: it opens its clause («when …, use the skill `x`») and closes its sentence, so «nobody may use the
+        // skill `x`» and «use the skill `x` for nothing» are not one, whatever words they use.
+        const told = sentences.some((sentence) => {
+          const said = sentence.trim().replace(/\.$/, "");
+          return said.endsWith(order) && /(?:^|[,:] )$/.test(said.slice(0, -order.length));
+        });
+        const barred =
+          sentences.some((sentence) => /\b(never|not|no longer|avoid|stop|without)\b|n't\b/i.test(sentence)) ||
+          /\b(forbidden|prohibited|banned|disallowed|nobody|no one|must not|may not|do not|don't)\b/i.test(bullet);
         if (!told || barred) faults.push(`rules: the bullet of decision:${id} does not tell a builder to use ${skill}`);
       }
     }
@@ -202,10 +201,12 @@ if (mode === "frame") {
   }
   const out = execFileSync(process.execPath, [script, "--target", root, "--parts"], { encoding: "utf8" });
   const line = out.split("\n").find((l) => l.startsWith(`${AUDIT_PART} `));
+  // What the part says, after its name and its state: each thing it says must open with the words, not only hold them.
+  const things = (line ?? "").slice((line ?? "").indexOf(" — ") + 3).split("; ");
   if (!line) faults.push(`audit: no ${AUDIT_PART} line in audit --parts`);
   else if (line.includes("that no page under design/patterns names") && line.includes(FRAME_SOURCE))
     faults.push(`audit: ${AUDIT_PART} still names ${FRAME_SOURCE}`);
-  else if (!AFTER_THE_FRAME.some((said) => line.includes(said)) || line.includes(`names no source: ${FRAME_PAGE}`) || line.includes(`, ${FRAME_PAGE}`))
+  else if (!AFTER_THE_FRAME.some((said) => things.some((thing) => thing.startsWith(said))) || line.includes(`names no source: ${FRAME_PAGE}`) || line.includes(`, ${FRAME_PAGE}`))
     faults.push(`audit: ${AUDIT_PART} does not show the frame's page as read: ${line}`);
   const page = existsSync(path.join(root, FRAME_PAGE)) ? read(FRAME_PAGE) : "";
   if (!page.includes(`file: "${FRAME_SOURCE}"`)) faults.push(`audit: the frame's page the audit read does not name ${FRAME_SOURCE}`);
@@ -213,7 +214,7 @@ if (mode === "frame") {
 } else if (mode === "shape") {
   const { parseLedger } = await tool("ledger.mjs");
   const rowsOf = (text) => new Map(parseLedger(text).map((row) => [row.id, JSON.stringify(row)]));
-  const ledgerAt = (given, ref) => rowsOf(given ? readFileSync(given, "utf8") : git("show", `${ref}:design/decisions.yaml`));
+  const ledgerAt = (given, ref) => rowsOf(given ? readFileSync(given, "utf8") : git("show", `${ref}:${LEDGER}`));
   // One set of files and two ledgers against what the change may do; `label` says which of the two ranges it is.
   const compare = (label, { files, allowed, before, after }) => {
     for (const file of files) {
@@ -228,7 +229,7 @@ if (mode === "frame") {
     for (const id of added) if (!(id in PLUGS)) faults.push(`${label}: row ${id} added outside the matrix`);
     for (const id of Object.keys(PLUGS)) if (!added.includes(id)) faults.push(`${label}: row ${id} not added`);
   };
-  const names = (from, to) => git("diff", "--name-only", from, to).trim().split("\n").filter(Boolean);
+  const names = (from, to) => git("diff", "--name-only", "--no-renames", from, to).trim().split("\n").filter(Boolean);
   const files = flag("--files")?.split(",") ?? names(BASE, TIP);
   for (const file of FILES) if (!files.includes(file)) faults.push(`shape: ${file} did not change`);
   compare("shape", {
@@ -245,6 +246,7 @@ if (mode === "frame") {
   else if (given || !succeeds("merge-base", "--is-ancestor", TIP, main)) {
     const from = git("merge-base", "HEAD", main).trim();
     const nowFiles = flag("--now-files")?.split(",") ?? names(from, "HEAD");
+    if (!nowFiles.includes(LEDGER)) faults.push(`shape now: ${LEDGER} did not change, so the list of changed files is not this change's`);
     compare("shape now", {
       files: nowFiles,
       allowed: (file) => BRANCH_FILES.includes(file) || file.startsWith(BRANCH_FOLDER),

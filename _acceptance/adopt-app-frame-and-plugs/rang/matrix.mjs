@@ -37,6 +37,20 @@ export const RULES_SKILLS = {
 // The audit of the installed plugin, at the version design/tool-stamp.json names.
 export const AUDIT_VERSION = "0.140.2";
 export const AUDIT_PART = "P3";
+// What the audit's frame part (framePart, release-parts.mjs of that version) says only once a page has given the
+// frame's source: the part reached by it, or the fault of one of the steps that come after it. hai-chieu.mjs reads the
+// plugin's own steps and fails when one is not here.
+export const AFTER_THE_FRAME = [
+  `the frame from the repository's running code (${FRAME_SOURCE}) (${FRAME_PAGE})`,
+  "a page that names no source: ",
+  "no page of a kind of screen under ",
+  "the ledger of screens cannot be read: ",
+  "design/screens.yaml is missing",
+  "a screen whose kind has no page: ",
+  "off the contract's shape: ",
+  `${RULES_PAGE} is missing, so nothing of it reaches the builder`,
+  `${RULES_PAGE} does not read it`,
+];
 
 // Every file the range changes; nothing under src/.
 export const FILES = [

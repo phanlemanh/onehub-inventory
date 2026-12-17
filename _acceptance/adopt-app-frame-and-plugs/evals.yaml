@@ -2,11 +2,13 @@ schema_version: 1
 feature_slug: adopt-app-frame-and-plugs
 # Ma trận viết trước: rang/matrix.mjs (khoảng commit cố định BASE..TIP của nhánh, trang khung và nguồn nó phải nêu,
 # ba dòng plug và plug mỗi dòng nêu, kỹ năng trang luật phải nêu, phần P3 của audit, mười tệp được đổi).
-# Cặp hai chiều: rang/hai-chieu.mjs, 55 bài — mỗi phép đo xanh trên kho (và trên bản sao), đỏ với thông điệp ghim ở 46 bài
+# Cặp hai chiều: rang/hai-chieu.mjs, 78 bài — mỗi phép đo xanh trên kho (và trên bản sao), đỏ với thông điệp ghim ở 67 bài
 # phá: frame 12 (nguồn, loại nguồn, màn mẫu, tệp nguồn, tên thành phần, dấu và lời của câu hỏi, dấu, băm, người và câu
 # hỏi của tệp trả lời, trang mất) · slots 7 (khe không có ở khung · chỗ dựng khung thiếu khe · tên thành phần sai · trang
-# không đòi khe · trang không nhận chỗ dựng · thẻ kit không đọc được · kit vắng) · plugs 6 · rules 6 (gồm ba câu đảo
-# nghĩa) · audit 5 · shape 7 · shape now 3 (chạm src/ hay ngoài ma trận · sổ quyết định lệch · kho không có origin/main). Bài cuối đọc mọi
+# không đòi khe · trang không nhận chỗ dựng · thẻ kit không đọc được · kit vắng) · plugs 6 · rules 12 (gồm chín câu
+# đảo nghĩa) · audit 15 (chín trạng thái P3 do chính plugin in ra, mỗi trạng thái xanh khi có trang khung và đỏ khi mất) ·
+# shape 7 · shape now 8 (chạm src/ hay ngoài ma trận · sổ quyết định lệch · kho không có origin/main; năm ca là commit
+# thật trong một bản sao, đọc bằng git). Một bài đối chiếu danh sách P3 với mã của plugin. Bài cuối đọc mọi
 # thông báo lỗi trong rang/kiem.mjs và đỏ khi có câu chưa ca nào in ra.
 evals:
   - id: E1
@@ -72,5 +74,5 @@ evals:
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh two-way
     layer: backend-effect
     paths: [_acceptance/adopt-app-frame-and-plugs/rang/**, design/**, .claude/rules/design-assembly.md, src/components/templates/app-shell.tsx, tools/design-assembly/**]
-    expected: "exit 0; 55 bài đạt, 0 hỏng: năm phép đo xanh trên kho, 46 bài phá mỗi bài in đúng thông điệp ghim, và bài quét không thấy câu lỗi nào của kiem.mjs chưa từng được in ra (xem đầu tệp)"
+    expected: "exit 0; 78 bài đạt, 0 hỏng: năm phép đo xanh trên kho, 67 bài phá mỗi bài in đúng thông điệp ghim, và bài quét không thấy câu lỗi nào của kiem.mjs chưa từng được in ra (xem đầu tệp)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
