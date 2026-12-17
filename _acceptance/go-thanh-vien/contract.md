@@ -6,9 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [members, handover]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-17
 design_doc: _acceptance/go-thanh-vien/design.md
 ---
 
