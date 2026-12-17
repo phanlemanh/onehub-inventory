@@ -1263,6 +1263,82 @@ describe("tu khop (E7)", () => {
     expect((await pendingRow(w, inD)).unit_key).toBeNull();
   });
 
+  it("tu khop: the pass after a load never acts as a locked admin: the next admin matches, a company with only a locked one is skipped", async () => {
+    const { w, growP } = await matchWorld("quan_tri_khoa");
+    const o = w.db.owner;
+    // Company B's earliest admin is locked and another works; company E's only admin is locked.
+    const E = (
+      await o.query<{ id: string }>(
+        "insert into companies (name) values ('[Sàn E]') returning id::text",
+      )
+    ).rows[0]!.id;
+    await o.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{CompanyAdmin}')",
+      [E, w.id.LA],
+    );
+    await o.query(
+      `insert into company_members (company_id, user_id, name, roles, created_at)
+       values ($1, $2, '[Tên]', '{CompanyAdmin}', now() + interval '1 hour')`,
+      [w.B, w.id.TL],
+    );
+    await o.query(
+      `update company_members set locked_at = now(), locked_by = $3
+        where 'CompanyAdmin' = any (roles) and (company_id = $1 or (company_id = $2 and user_id <> $3))`,
+      [E, w.B, w.id.TL],
+    );
+    const inB = await pending(w, "LK08-07", { company: w.B, project: "khu-p" });
+    const inE = await pending(w, "LK08-07", { company: E, project: "khu-p" });
+    await growP({ LK08: [unit("07")] });
+
+    const pass = await matchAfterCatalogLoad(w.pool, o);
+    expect(pass.matched).toBe(1);
+    expect(pass.skipped).toEqual([E]);
+    expect((await pendingRow(w, inB)).unit_key).not.toBeNull();
+    expect((await pendingRow(w, inE)).unit_key).toBeNull();
+  });
+
+  it("tu khop: an apartment with no floor is still found by its codes alone; a low-rise unit with no low-rise type is not", async () => {
+    const { w } = await matchWorld("thieu_tang");
+    const o = w.db.owner;
+    for (const st of catalogLoadStatements(sampleCatalog())) await o.query(st.text, st.values);
+    const ownCode = (unitKey: string, code: string) =>
+      o.query(
+        "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)",
+        [w.A, unitKey, code],
+      );
+    const apartment = (
+      await o.query<{ unit_key: string; code: string }>(
+        `select u.unit_key, split_part(a.value, '/', 2) as code
+           from catalog_units u join catalog_aliases a on a.object_key = u.unit_key and a.kind = 'ma_goc'
+          where u.property_sub_type = 'Condominium'
+            and (select count(*) from catalog_aliases b
+                  where b.kind = 'ma_goc' and split_part(b.value, '/', 2) = split_part(a.value, '/', 2)) = 1
+          order by u.unit_key limit 1`,
+      )
+    ).rows[0]!;
+    await ownCode(apartment.unit_key, "RIENG CAN HO");
+    await o.query("update catalog_units set floor = null where unit_key = $1", [
+      apartment.unit_key,
+    ]);
+    expect((await resolveUnitCode(o, apartment.code)).unitKeys).toEqual([apartment.unit_key]);
+    expect((await resolveUnitCode(o, "RIENG CAN HO")).unitKeys).toEqual([apartment.unit_key]);
+
+    const house = (await unitKeyOf(o, "khu-p", "DL02-07"))!;
+    await ownCode(house, "RIENG NHA PHO");
+    await o.query("update catalog_units set low_rise_type = null where unit_key = $1", [house]);
+    expect((await resolveUnitCode(o, "DL02-07")).unitKeys).toEqual([]);
+    expect((await resolveUnitCode(o, "RIENG NHA PHO")).unitKeys).toEqual([]);
+    // Control: inside its project both codes find it, and so do the row and the number once its original code is gone.
+    const inP = { project: "khu-p" };
+    expect((await resolveUnitCode(o, "DL02-07", inP)).unitKeys).toEqual([house]);
+    expect((await resolveUnitCode(o, "RIENG NHA PHO", inP)).unitKeys).toEqual([house]);
+    await o.query("update catalog_aliases set retired_at = now() where object_key = $1", [house]);
+    expect(await resolveUnitCode(o, "DL02-07", inP)).toEqual({
+      source: "reader",
+      unitKeys: [house],
+    });
+  });
+
   it("tu khop: a BuyerAgent's import lookup changes no row and raises no error; the unit still shows as pending (Review Focus 2)", async () => {
     const { w } = await matchWorld("dau_khach");
     const id = await pending(w, "LK05-14", { project: "khu-p" });

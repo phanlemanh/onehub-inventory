@@ -1,0 +1,54 @@
+
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts (26 tests | 2 failed | 24 skipped) 11077ms
+   ❯ tu khop (E7) (14)
+     × tu khop: the pass after a load never acts as a locked admin: the next admin matches, a company with only a locked one is skipped 5295ms
+     × tu khop: an apartment with no floor is still found by its codes alone; a low-rise unit with no low-rise type is not 5779ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/danh-muc-thap-tang.db.test.ts > tu khop (E7) > tu khop: the pass after a load never acts as a locked admin: the next admin matches, a company with only a locked one is skipped
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts:1294:26
+    1292|
+    1293|     const pass = await matchAfterCatalogLoad(w.pool, o);
+    1294|     expect(pass.matched).toBe(1);
+       |                          ^
+    1295|     expect(pass.skipped).toEqual([E]);
+    1296|     expect((await pendingRow(w, inB)).unit_key).not.toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/db/danh-muc-thap-tang.db.test.ts > tu khop (E7) > tu khop: an apartment with no floor is still found by its codes alone; a low-rise unit with no low-rise type is not
+AssertionError: expected [] to deeply equal [ 'unt_01M6YSNJ00AANXKHEXRNRMRJKF' ]
+
+- Expected
++ Received
+
+- [
+-   "unt_01M6YSNJ00AANXKHEXRNRMRJKF",
+- ]
++ []
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts:1323:65
+    1321|       apartment.unit_key,
+    1322|     ]);
+    1323|     expect((await resolveUnitCode(o, apartment.code)).unitKeys).toEqua…
+       |                                                                 ^
+    1324|     expect((await resolveUnitCode(o, "RIENG CAN HO")).unitKeys).toEqua…
+    1325|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 24 skipped (26)
+   Start at  10:08:29
+   Duration  13.98s (tests 82%, transform 14%, import 4%)

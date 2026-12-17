@@ -26,6 +26,9 @@ export const LOW_RISE_TYPES: readonly LowRiseType[] = Object.keys(SUB_TYPE).map(
 export const isLowRiseType = (value: unknown): value is LowRiseType =>
   typeof value === "string" && Object.hasOwn(SUB_TYPE, `${CONCEPT}${value}`);
 
+/** Every RESO PropertySubType a low-rise unit may have. The column is required, so no low-rise unit lacks the mark. */
+export const LOW_RISE_SUB_TYPES: readonly LowRiseSubType[] = [...new Set(Object.values(SUB_TYPE))];
+
 /** The RESO PropertySubType of a low-rise unit of this type. */
 export function lowRiseSubType(t: LowRiseType): LowRiseSubType {
   return SUB_TYPE[`${CONCEPT}${t}`];

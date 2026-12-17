@@ -251,7 +251,7 @@ export async function matchAfterCatalogLoad(
     const { rows } = await owner.query(
       `select p.company_id::text as company_id, array_agg(p.id::text order by p.id) as ids,
               (select m.user_id::text from company_members m
-                where m.company_id = p.company_id and 'CompanyAdmin' = any (m.roles)
+                where m.company_id = p.company_id and 'CompanyAdmin' = any (m.roles) and m.locked_at is null
                 order by m.created_at, m.user_id limit 1) as person
          from company_pending_units p
         where p.retired_at is null and p.unit_key is null and p.subdivision_key is not null

@@ -44,6 +44,8 @@ const ORIGINAL: readonly { key: string; value: string }[] = [
 ];
 
 const unitOf = (key: string) => UNITS.find((u) => u.key === key);
+/** In this catalog every unit without a floor is a house in a row; tests/db holds the apartment whose floor is unknown. */
+const isLowRise = (u: FakeUnit | undefined) => u?.floor == null;
 const up = (s: string | null | undefined) => (s ?? "").toUpperCase();
 
 /** A connection that answers by the table a query reads and the values it is given, as the catalog above would. */
@@ -57,7 +59,7 @@ function fake(own: readonly { key: string; value: string }[] = []) {
         asked.push("own");
         keys = own
           .filter((a) => up(a.value.trim()) === v[0])
-          .filter((a) => v.length < 2 || unitOf(a.key)?.project === v[1])
+          .filter((a) => v.length < 2 || Array.isArray(v[1]) || unitOf(a.key)?.project === v[1])
           .map((a) => a.key);
       } else if (text.includes("catalog_aliases")) {
         asked.push("original");
@@ -65,16 +67,16 @@ function fake(own: readonly { key: string; value: string }[] = []) {
         keys = ORIGINAL.filter(
           (a) => up(a.value) === v[0] || (anyProject && up(a.value.split("/")[1]) === v[0]),
         )
-          .filter((a) => v.length < 2 || unitOf(a.key)?.project === v[1])
+          .filter((a) => v.length < 2 || Array.isArray(v[1]) || unitOf(a.key)?.project === v[1])
           .map((a) => a.key);
       } else {
         asked.push("reader");
         keys = (
-          text.includes("floor is null")
+          text.includes("property_sub_type = any")
             ? UNITS.filter(
                 (u) =>
                   u.project === v[0] &&
-                  u.floor === null &&
+                  isLowRise(u) &&
                   up(u.building) === v[1] &&
                   up(u.number) === v[2],
               )
@@ -87,8 +89,9 @@ function fake(own: readonly { key: string; value: string }[] = []) {
               )
         ).map((u) => u.key);
       }
-      // A code with no project may reach only units that have a floor (apartments).
-      if (text.includes("f.floor is not null")) keys = keys.filter((k) => unitOf(k)?.floor != null);
+      // A code with no project never reaches a low-rise unit.
+      if (text.includes("f.property_sub_type <> all"))
+        keys = keys.filter((k) => !isLowRise(unitOf(k)));
       return { rows: [...new Set(keys)].sort().map((unit_key) => ({ unit_key })) };
     },
   };

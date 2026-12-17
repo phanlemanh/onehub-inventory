@@ -3,8 +3,10 @@
 // stack. Runs inside the caller's company transaction (the identity module's withCompany), so the company's own codes
 // are only that company's. Reads only; the shared catalog never changes here.
 // NT-G: with a known project every source is narrowed to it, so a code never reaches a unit of another project. Without
-// one only units that have a floor (apartments) are found, in the order above: every low-rise project has a LK01-01, so
-// a low-rise unit (floor null) is never found by its code alone; a code `<ROW>-<NUMBER>` then answers «needs project».
+// one a low-rise unit is never found, by any source: every low-rise project has a LK01-01, so a code `<ROW>-<NUMBER>`
+// then answers «needs project». Low-rise is read from the unit's PropertySubType, which is required; a missing floor says
+// nothing, because the catalog may hold an apartment whose floor is not known.
+import { LOW_RISE_SUB_TYPES } from "./low-rise";
 import { readLowRiseCode, readUnitCode, type LowRiseCodeReading } from "./unit-code";
 
 /** What this module needs of a database connection: the query method of node-postgres. */
@@ -38,7 +40,7 @@ export async function resolveUnitCode(
   return found;
 }
 
-/** The three sources in order, for a code of any form: inside `project`, or without one among units that have a floor. */
+/** The three sources in order, for a code of any form: inside `project`, or without one among units not low-rise. */
 async function resolveInOrder(
   c: Queryable,
   code: string,
@@ -48,10 +50,10 @@ async function resolveInOrder(
   const within = (key: string) =>
     project
       ? `(select f.subdivision_key from catalog_units f where f.unit_key = ${key}) = $2`
-      : `(select f.floor is not null from catalog_units f where f.unit_key = ${key})`;
+      : `(select f.property_sub_type <> all($2::text[]) from catalog_units f where f.unit_key = ${key})`;
   const want = fold(code);
   if (want) {
-    const args = project ? [want, project] : [want];
+    const args = [want, project ?? LOW_RISE_SUB_TYPES];
     const own = await c.query(
       `select distinct unit_key from company_catalog_aliases
         where kind = 'ma' and retired_at is null and unit_key is not null and upper(btrim(value)) = $1
@@ -108,9 +110,10 @@ async function resolveInProject(
   if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
   const read = await c.query(
     `select unit_key from catalog_units
-      where subdivision_key = $1 and floor is null and upper(building_name) = $2 and upper(unit_number) = $3
+      where subdivision_key = $1 and upper(building_name) = $2 and upper(unit_number) = $3
+        and property_sub_type = any($4::text[])
       order by unit_key`,
-    [project, row, number],
+    [project, row, number, LOW_RISE_SUB_TYPES],
   );
   if (read.rows.length) return { source: "reader", unitKeys: keys(read.rows) };
   return { source: null, unitKeys: [] };
