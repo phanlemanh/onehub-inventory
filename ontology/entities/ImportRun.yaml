@@ -48,7 +48,8 @@ properties:
     description: >-
       The columns as the whole file was marked when the import was opened: every batch writes by them instead of
       guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of
-      the whole file (row NT-B, S4-r1 t1/t3, migration 036). Empty on an import opened before: its batches are
+      the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare
+      prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are
       refused as a changed table and the person opens the file again.
 
 rules:
@@ -81,6 +82,30 @@ rules:
       Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
       listings it kept.
     implemented_in: src/modules/imports/store.ts
+  - id: price-unit-from-column
+    description: >-
+      A bare number from 1 to 100 in a price column is read as billions of đồng only when more than half of the column's
+      filled cells are written that way, counted on the whole file and kept with its columns. Any other bare number
+      under a million asks a person; the machine never divides a price to make it fit.
+    implemented_in: src/modules/imports/column-facts.ts
+  - id: doubtful-value-asks
+    description: >-
+      A value the machine can read in more than one way is never written before a person answers: a price more than five
+      times over or under the middle price of its column, a cell Excel turned into a date, and a number with one group of
+      three digits after a dot. The cell says which of these it is.
+    implemented_in: src/modules/imports/mark.ts
+  - id: personal-data-stays-out
+    description: >-
+      A phone number or an address found in a column that is not about a person asks a person and is never written to a
+      listing, a field and its choices, a pending unit or what the company learned; the import keeps the cell's place,
+      its reason and its text with that part masked by the redaction rule. A phone number written in words, split over
+      cells or cut by commas, and an address with no word that says so, are not found.
+    implemented_in: src/modules/imports/personal-cell.ts
+  - id: repeated-code-one-listing
+    description: >-
+      Rows that name one unit, however the code is written and whichever batch they stand in, make one listing: from the
+      first row unless the person picks another. The other rows make no listing and are kept whole in the import.
+    implemented_in: src/modules/imports/table.ts
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
 # its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).

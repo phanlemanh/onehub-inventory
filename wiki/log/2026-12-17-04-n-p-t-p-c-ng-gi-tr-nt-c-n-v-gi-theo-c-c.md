@@ -1,0 +1,1 @@
+nạp tệp đọc đúng giá trị (NT-C): đơn vị giá theo cả cột, ngày và số viết kiểu Việt, ô đáng ngờ hỏi kèm lý do, số điện thoại và địa chỉ không vào tin, mã căn trùng chọn một dòng thay vì chặn tệp — PR https://github.com/phanlemanh/onehub-inventory/pull/335
