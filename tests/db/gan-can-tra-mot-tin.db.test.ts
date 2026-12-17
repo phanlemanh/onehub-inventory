@@ -4,19 +4,29 @@
 // every listing of the company once per statement, and the read rule of listings asks app.allowed for each one read: an
 // import of 1 200 rows then asked it hundreds of thousands of times. Which way it goes depends on the statistics of the
 // day, so nothing here is measured in seconds:
-//   1. the shape: no insert rule looks into listings by itself, they all ask app.listing_kept_by_me;
+//   1. the shape: no insert rule depends on listings by itself, and both link rules ask app.listing_kept_by_me;
 //   2. the count: calls of app.allowed for one link, under the statistics of the slow run of 2026-12-17 (other
 //      companies' listings when the table was last analyzed, none of this one), and with both keys of listings gone, so
 //      the only way in is the index by company;
-//   3. the rights: who may link a unit to which listing, the same as before the migration, written here by hand.
+//   3. the rights: who may link a unit to which listing, the same as before the migration, written here by hand;
+//   4. the migration: from 048, or with whatever of 049 to 052 is there, it changes these two rules and no other, once.
 // Each measure has its broken copy: pha-thu/gan-can-gom-ca-san.sql (the rules of migrations 019 and 025) for 1 and 2,
-// pha-thu/gan-can-khong-xet-nguoi-giu.sql for 3.
+// pha-thu/gan-can-khong-xet-nguoi-giu.sql and gan-can-khong-xet-san.sql for 3, a third rule changed by hand for 4.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 const BREAK = "gan-can-gom-ca-san";
 const BREAK_RIGHTS = "gan-can-khong-xet-nguoi-giu";
+const BREAK_COMPANY = "gan-can-khong-xet-san";
+const MIGRATIONS = path.resolve(import.meta.dirname, "../../db/migrations");
+const LINK_RULES = [
+  "listing_pending_units.listing_pending_units_insert_by_permission",
+  "listing_units.listing_units_insert_by_permission",
+];
 const OTHERS = 11_312;
 const OURS = 1_200;
 const LINKS = 20;
@@ -116,28 +126,42 @@ async function checkCalls(w: World): Promise<string[]> {
     .map(([table]) => `gan-can-tra-mot-tin: ${table} hỏi quyền theo số tin của sàn`);
 }
 
+/** Read from what PostgreSQL recorded the rule to depend on, so a join, an alias or a schema name hides nothing. */
 async function checkShape(w: World): Promise<string[]> {
-  const { rows } = await w.db.owner.query<{ policy: string; rule: string }>(
-    `select format('%s.%s', polrelid::regclass, polname) as policy, pg_get_expr(polwithcheck, polrelid) as rule
-       from pg_policy where polcmd in ('a', '*') and polwithcheck is not null order by 1`,
+  const { rows } = await w.db.owner.query<{ policy: string; reads: boolean; asks: boolean }>(
+    `select format('%s.%s', p.polrelid::regclass, p.polname) as policy,
+            exists (select from pg_depend d where d.classid = 'pg_policy'::regclass and d.objid = p.oid
+                       and d.refclassid = 'pg_class'::regclass and d.refobjid = 'listings'::regclass) as reads,
+            exists (select from pg_depend d where d.classid = 'pg_policy'::regclass and d.objid = p.oid
+                       and d.refclassid = 'pg_proc'::regclass
+                       and d.refobjid = 'app.listing_kept_by_me(uuid)'::regprocedure) as asks
+       from pg_policy p where p.polcmd in ('a', '*') and p.polrelid <> 'listings'::regclass order by 1`,
   );
-  expect(rows.length).toBeGreaterThan(20);
-  return rows
-    .filter((r) => /\bFROM (public\.)?listings\b/i.test(r.rule))
-    .map((r) => `gan-can-tra-mot-tin: ${r.policy} tự tra bảng listings`);
+  // Both link rules must be among the rules read, or an empty answer would pass.
+  expect(rows.map((r) => r.policy)).toEqual(expect.arrayContaining(LINK_RULES));
+  return [
+    ...rows
+      .filter((r) => r.reads)
+      .map((r) => `gan-can-tra-mot-tin: ${r.policy} tự tra bảng listings`),
+    ...rows
+      .filter((r) => LINK_RULES.includes(r.policy) && !r.asks)
+      .map((r) => `gan-can-tra-mot-tin: ${r.policy} không hỏi app.listing_kept_by_me`),
+  ];
 }
 
 const TABLES = ["listing_pending_units", "listing_units"] as const;
 /**
  * Written before the code, from the rules of 019 and 025: the links the rules let through, as person/listing/table.
  * A team lead links any listing of the company; a list agent only one they keep and nobody removed; the other two roles
- * only move an already moved pending link to a catalog unit. X is a list agent here and the admin of company B.
+ * only move an already moved pending link to a catalog unit. X is a list agent here and the admin of company B, and
+ * keeps one listing in each: the one here they link, the one in B nobody links from here.
  */
 const ALLOWED = [
-  ...["cua-LA", "cua-TL", "da-go-cua-LA", "da-chuyen-cua-TL"].flatMap((l) =>
+  ...["cua-LA", "cua-TL", "cua-X", "da-go-cua-LA", "da-chuyen-cua-TL"].flatMap((l) =>
     TABLES.map((t) => `TL/${l}/${t}`),
   ),
   ...TABLES.map((t) => `LA/cua-LA/${t}`),
+  ...TABLES.map((t) => `X/cua-X/${t}`),
   ...["LA", "BA", "X"].map((p) => `${p}/da-chuyen-cua-TL/listing_units`),
 ].sort();
 
@@ -153,6 +177,8 @@ async function linksLetThrough(w: World): Promise<string[]> {
     "cua-TL": await listing(2, w.A, w.id.TL),
     "da-go-cua-LA": await listing(3, w.A, w.id.LA),
     "da-chuyen-cua-TL": await listing(4, w.A, w.id.TL),
+    "cua-X": await listing(5, w.A, w.id.X),
+    "san-B-cua-X": await listing(6, w.B, w.id.X),
   };
   await o.query(
     `insert into company_pending_units (id, company_id, raw_code) values ($1, $3, 'GC-1'), ($2, $3, 'GC-2')`,
@@ -170,28 +196,45 @@ async function linksLetThrough(w: World): Promise<string[]> {
     w.id.TL,
   ]);
   await o.query("alter table listings enable trigger listing_remove_guard");
-  const through: string[] = [];
+  // No catalog here: without this key a link that the rules let through is really written.
+  await o.query("alter table listing_units drop constraint listing_units_upi_fkey");
+  const through = new Set<string>();
   for (const who of ["LA", "BA", "TL", "CA", "X"] as Person[])
     for (const [name, id] of Object.entries(ids))
-      for (const table of TABLES) {
-        const code = await asPerson(w, who, w.A, async (c) => {
-          const unit = table === "listing_units" ? "upi" : "pending_unit_id";
-          return c
-            .query(
-              `insert into ${table} (listing_id, company_id, ${unit}, open) values ($1, $2, $3, true)`,
-              [id, w.A, table === "listing_units" ? "upi-khong-co" : uid(9, 1)],
-            )
-            .then(
-              () => "ok",
-              (err: { code?: string }) => err.code ?? "?",
-            );
-        }).catch((err: { code?: string }) => err.code ?? "?");
-        // 42501 is the rule's refusal. A key refusal (no such catalog unit, the listing already has a pending link)
-        // comes after the rule let the row through.
-        if (["ok", "23503", "23505"].includes(code)) through.push(`${who}/${name}/${table}`);
-        else if (code !== "42501") throw new Error(`${who}/${name}/${table}: ${code}`);
-      }
-  return through.sort();
+      for (const table of TABLES)
+        // A listing of company B is tried as a row of either company.
+        for (const company of name.startsWith("san-B") ? [w.A, w.B] : [w.A])
+          if (await linked(w, who, table, id, company)) through.add(`${who}/${name}/${table}`);
+  return [...through].sort();
+}
+
+/** True when the row goes in. Only the rule (42501) or the listing's own company key may refuse it. */
+async function linked(
+  w: World,
+  who: Person,
+  table: (typeof TABLES)[number],
+  listing: string,
+  company: string,
+): Promise<boolean> {
+  const unit = table === "listing_units" ? "upi" : "pending_unit_id";
+  type Refusal = { code?: string; constraint?: string };
+  const refusal = await asPerson(w, who, w.A, async (c) =>
+    c
+      .query(
+        `insert into ${table} (listing_id, company_id, ${unit}, open) values ($1, $2, $3, true)`,
+        [listing, company, table === "listing_units" ? "upi-thu" : uid(9, 1)],
+      )
+      .then(
+        () => null,
+        (err: Refusal) => err,
+      ),
+  );
+  if (refusal === null) return true;
+  if (refusal.code === "42501") return false;
+  if (refusal.code === "23503" && refusal.constraint === `${table}_listing`) return false;
+  // The listing already has its moved pending link: the key refuses it after the rule let it through.
+  if (refusal.code === "23505" && refusal.constraint === `${table}_pkey`) return true;
+  throw new Error(`${who}/${table}/${listing}: ${refusal.code} ${refusal.constraint}`);
 }
 
 async function checkRights(w: World): Promise<string[]> {
@@ -202,59 +245,110 @@ async function checkRights(w: World): Promise<string[]> {
   ];
 }
 
+function migration053(): string {
+  const file = readdirSync(MIGRATIONS).find((f) => f.startsWith("053_"));
+  if (!file) throw new Error("gan-can-tra-mot-tin: chưa có migration 053");
+  return readFileSync(path.join(MIGRATIONS, file), "utf8");
+}
+
+/** Every rule of the database, whole: command, kind, roles and both expressions. */
+async function allRules(w: World): Promise<Map<string, string>> {
+  const { rows } = await w.db.owner.query<{ name: string; rule: string }>(
+    `select format('%s.%s', polrelid::regclass, polname) as name,
+            concat_ws('|', polcmd, polpermissive, polroles::text, pg_get_expr(polqual, polrelid),
+                      '#', pg_get_expr(polwithcheck, polrelid)) as rule
+       from pg_policy`,
+  );
+  return new Map(rows.map((r) => [r.name, r.rule]));
+}
+
+const changedRules = (a: Map<string, string>, b: Map<string, string>) =>
+  [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).sort();
+
 const BOTH_CALLS = [
   "gan-can-tra-mot-tin: listing_pending_units hỏi quyền theo số tin của sàn",
   "gan-can-tra-mot-tin: listing_units hỏi quyền theo số tin của sàn",
 ];
 
 describe("gan-can-tra-mot-tin", () => {
-  it("E1 · no insert rule looks into listings by itself", async () => {
+  it("shape · no insert rule looks into listings by itself", async () => {
     const w = await world("gctmt_chu");
     worlds.push(w);
     expect(await checkShape(w)).toEqual([]);
   });
 
-  it("E1 break: the rules of 019 and 025 are named", async () => {
+  it("shape break: the rules of 019 and 025 are named", async () => {
     const w = await world("gctmt_chu_pha", BREAK);
     worlds.push(w);
     expect(await checkShape(w)).toEqual([
       "gan-can-tra-mot-tin: listing_pending_units.listing_pending_units_insert_by_permission tự tra bảng listings",
       "gan-can-tra-mot-tin: listing_units.listing_units_insert_by_permission tự tra bảng listings",
+      ...LINK_RULES.map((r) => `gan-can-tra-mot-tin: ${r} không hỏi app.listing_kept_by_me`),
     ]);
   });
 
-  it("E2 · under the statistics of the slow run a link asks about one listing", async () => {
+  it("count · under the statistics of the slow run a link asks about one listing", async () => {
     expect(await checkCalls(await slowRun("gctmt_dem"))).toEqual([]);
   }, 120_000);
 
-  it("E2 · so it does when only the index by company is left", async () => {
+  it("count · so it does when only the index by company is left", async () => {
     const w = await slowRun("gctmt_dem_bo_khoa");
     await dropKeys(w);
     expect(await checkCalls(w)).toEqual([]);
   }, 120_000);
 
-  it("E2 break: the rules of 019 and 025 ask once per listing of the company, for both tables", async () => {
+  it("count break: the rules of 019 and 025 ask once per listing of the company, for both tables", async () => {
     expect(await checkCalls(await slowRun("gctmt_dem_pha", BREAK))).toEqual(BOTH_CALLS);
   }, 120_000);
 
-  it("E3 · who may link a unit to which listing is as before", async () => {
+  it("rights · who may link a unit to which listing is as before", async () => {
     const w = await world("gctmt_quyen");
     worlds.push(w);
     expect(await checkRights(w)).toEqual([]);
   });
 
-  it("E3 · the rules of 019 and 025 give the same table", async () => {
+  it("rights · the rules of 019 and 025 give the same table", async () => {
     const w = await world("gctmt_quyen_cu", BREAK);
     worlds.push(w);
     expect(await checkRights(w)).toEqual([]);
   });
 
-  it("E3 break: without the keeper each link a list agent gains is named", async () => {
+  it("rights break: without the keeper each link a list agent gains is named", async () => {
     const w = await world("gctmt_quyen_pha", BREAK_RIGHTS);
     worlds.push(w);
     const found = await checkRights(w);
     expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/cua-TL/listing_pending_units");
     expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/da-go-cua-LA/listing_units");
+    expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/cua-TL/listing_units");
+    expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/da-go-cua-LA/listing_pending_units");
     expect(found.every((f) => f.includes("mở thêm"))).toBe(true);
   });
+
+  it("rights break: without the company rule the link written into company B is named", async () => {
+    const w = await world("gctmt_san_pha", BREAK_COMPANY);
+    worlds.push(w);
+    expect(await checkRights(w)).toEqual(
+      TABLES.map((t) => `gan-can-tra-mot-tin: mở thêm TL/san-B-cua-X/${t}`),
+    );
+  });
+
+  it.each([48, 52])(
+    "migration · from %i the migration changes these two rules, once",
+    async (upTo) => {
+      const w = await world(`gctmt_tu_${upTo}`, undefined, upTo);
+      worlds.push(w);
+      const start = await allRules(w);
+      await w.db.owner.query(migration053());
+      const once = await allRules(w);
+      expect(changedRules(start, once)).toEqual(LINK_RULES);
+      await w.db.owner.query(migration053());
+      expect(changedRules(once, await allRules(w))).toEqual([]);
+      // The comparer sees a third rule.
+      await w.db.owner.query("alter policy import_runs_insert on import_runs with check (true)");
+      expect(changedRules(start, await allRules(w))).toEqual([
+        "import_runs.import_runs_insert",
+        ...LINK_RULES,
+      ]);
+    },
+  );
 });

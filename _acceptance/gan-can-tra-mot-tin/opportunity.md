@@ -1,7 +1,7 @@
 ---
 schema_version: 1
 slug: gan-can-tra-mot-tin
-feature: "Nạp một tệp lớn vào sàn có nhiều tin không còn lúc nhanh lúc rất chậm vì máy hỏi quyền lại cho từng tin của sàn"
+feature: "Khi nạp một tệp, gắn căn vào tin không còn hỏi quyền lại cho từng tin của sàn"
 owner: phanlemanh@gmail.com
 stage: discovery                # discovery | decided | archived
 decision:          # build | iterate | park | kill — người ký Cổng 0 điền
@@ -22,7 +22,7 @@ Việc do giám sát đợt giao ngày 17/12, ngoài lộ trình; chủ kho chư
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: thêm một liên kết căn có còn tốn theo số tin của sàn không?
+- Câu hỏi phép đo trả lời: số lần hỏi quyền cho một liên kết căn có còn tăng theo số tin của sàn không?
 - Kết quả nào là SỐNG: số lần hỏi quyền cho một liên kết không đổi khi sàn có 1.200 tin, đúng trong tình trạng của lượt chậm;
   không ai được thêm hay mất quyền gắn căn nào.
 - Kết quả nào là CHẾT: vẫn còn tình trạng thống kê làm một liên kết hỏi quyền theo số tin, hoặc một vai gắn được căn vào tin
