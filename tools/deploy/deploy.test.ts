@@ -10,6 +10,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -36,6 +37,7 @@ import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import {
   confirmedKeys,
+  needsBoSau,
   phanLoaiLoiDangNhap,
   refusedItems,
   STEPS as STEPS_CODE,
@@ -720,6 +722,22 @@ describe("make deploy — green", () => {
       expect(applied(ctx)).toEqual(["001_a.sql", "002_b.sql"]);
     });
   }
+
+  // Row NT-G, grading round 2: `make deploy` reads every pending file before it applies any, so one real migration
+  // without the line stops every release, and until now only the deploy itself ran this check on the real files.
+  it("mọi migration thật của kho qua phép kiểm «-- bo-sau:» của lệnh đưa bản lên", () => {
+    const dir = resolve(__dirname, "../../db/migrations");
+    const files = readdirSync(dir).filter((name) => name.endsWith(".sql"));
+    const sql = (name: string) => readFileSync(join(dir, name), "utf8");
+    expect(files.length).toBeGreaterThan(40);
+    expect(
+      files.filter((name) => needsBoSau(sql(name))),
+      "migration chặn make deploy",
+    ).toEqual([]);
+    // Red side: the same real file without its line is caught.
+    const bare = sql("047_can_cho_khop_khoa_du_an_don.sql").replace(/^-- bo-sau:.*$/m, "");
+    expect(needsBoSau(bare)).toBe(true);
+  });
 });
 
 interface RedCase {

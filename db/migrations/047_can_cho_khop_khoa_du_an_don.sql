@@ -4,6 +4,7 @@
 -- của nó là một thuộc tính của PendingUnit. Nên khoá ngoại trỏ thẳng slug, khoá chính của catalog_nodes; còn «chỉ nút
 -- loại dự án» do lệnh assignPendingUnitProject giữ: nó từ chối khoá không phải dự án trước khi ghi. Bảng vẫn là bảng của
 -- sàn: company_id, luật theo dòng ép buộc và quyền ghi giữ nguyên (SP-1). Số 047 do giám sát đợt cấp 15/12.
+-- bo-sau: chưa bản nào dùng cột subdivision_type; 046 thêm nó trong cùng PR này, 046 và 047 lên cùng một lượt.
 
 -- 1. Bỏ khoá ngoại ghép và cột tính của 046.
 alter table company_pending_units drop constraint if exists company_pending_units_project;
