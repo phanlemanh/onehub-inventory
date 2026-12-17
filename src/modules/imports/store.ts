@@ -33,14 +33,13 @@ import type { LearnedConcept, LearnedItem } from "./learned";
 import {
   markValue,
   valueKey,
-  type CellMark,
   type Choices,
   type ColumnMatch,
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { isPersonalWhy, keptText, learnsPersonal, personalIn } from "./personal-cell";
-import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
+import { learnsPersonal } from "./personal-cell";
+import { factsAt, keptCell, keptCellsOf, markTable, type Kept, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -51,37 +50,13 @@ import {
   type Target,
 } from "./targets";
 
+export type { Kept } from "./table";
+
 export const BATCH_ROWS = 200;
 
 export interface ImportTable {
   headers: string[];
   rows: string[][];
-}
-
-/**
- * A cell kept as written on the import: its place in the file, its text as written and why it was kept. `value` is
- * what the preview showed for it when it showed one (read by the machine, or the person's answer), so nothing the
- * preview promised is lost even where the cell has no place on the listing (ruling G-2811-78, after VP11 S4-r8 t7).
- * An asked cell has none. Added beside `raw`, never instead of it.
- */
-export interface Kept {
-  row: number;
-  header: string;
-  raw: string;
-  why: string;
-  value?: string | number | boolean;
-}
-
-/**
- * A kept cell, with the preview's value when the cell has one. Personal data in it is masked and no value goes with it
- * (row NT-C, AC-5): the record says where the cell stands and why it was kept, never the number or the address.
- */
-function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept {
-  const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
-  if (personal.length > 0) return { row, header, raw: keptText(raw, personal), why };
-  return cell.value === null
-    ? { row, header, raw, why }
-    : { row, header, raw, why, value: cell.value };
 }
 
 export interface StoredLearned extends LearnedIds {

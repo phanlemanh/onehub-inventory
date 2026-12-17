@@ -21,7 +21,7 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { isPersonalWhy, personalIn, type PersonalKind } from "./personal-cell";
+import { isPersonalWhy, keptText, personalIn, type PersonalKind } from "./personal-cell";
 import { DESTINATION } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
@@ -269,6 +269,38 @@ const notCreated = (row: RowOutcome, cells: readonly CellMark[]) =>
 
 /** The tower text a pending unit holds; a longer one is also kept whole as written. */
 const PENDING_BUILDING_LIMIT = 80;
+
+/**
+ * A cell kept as written on the import: its place in the file, its text as written and why it was kept. `value` is
+ * what the preview showed for it when it showed one (read by the machine, or the person's answer), so nothing the
+ * preview promised is lost even where the cell has no place on the listing (ruling G-2811-78, after VP11 S4-r8 t7).
+ * An asked cell has none. Added beside `raw`, never instead of it.
+ */
+export interface Kept {
+  row: number;
+  header: string;
+  raw: string;
+  why: string;
+  value?: string | number | boolean;
+}
+
+/**
+ * A kept cell, with the preview's value when the cell has one. Personal data in it is masked and no value goes with it
+ * (row NT-C, AC-5): the record says where the cell stands and why it was kept, never the number or the address.
+ */
+export function keptCell(
+  row: number,
+  header: string,
+  raw: string,
+  why: string,
+  cell: CellMark,
+): Kept {
+  const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
+  if (personal.length > 0) return { row, header, raw: keptText(raw, personal), why };
+  return cell.value === null
+    ? { row, header, raw, why }
+    : { row, header, raw, why, value: cell.value };
+}
 
 /**
  * Every cell an import keeps as written on its record, by row and column, with its reason: the one rule the preview
