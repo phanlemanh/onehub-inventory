@@ -62,13 +62,21 @@ describe("so-man-du-cua-vao", () => {
     expect(t.screens.find((s) => s.id === "sent")!.actions).toEqual(["createShareLink"]);
   });
 
-  it("pha: a missing entry rule, an unknown action, a built screen gated by a planned action", () => {
+  // One broken copy a test: each reads the register in a Python process of its own, about a second on an idle machine,
+  // and four in one test passed the 20 seconds when a second `make check` ran beside this one (2026-12-17).
+  it("pha: a missing entry rule", () => {
     const missing = registerCopy((t) =>
       t.replace(/(- id: members\n(?: {4}.*\n)*?) {4}vao: listMembers\n/, "$1"),
     );
     expect(buttonTable(missing).errors).toContain("members: thieu khoa vao");
+  });
+
+  it("pha: an unknown action", () => {
     const unknown = registerCopy(inScreen("members", "vao", "khongCo"));
     expect(buttonTable(unknown).errors).toContain("members: vao khongCo khong co trong bang quyen");
+  });
+
+  it("pha: a built screen gated by a planned action", () => {
     // createListing went live with row 11 (nhap-excel); row 18b turned the last planned actions live, so the copy turns
     // removeListing back to planned before gating a built screen on it.
     const planned = registerCopy(inScreen("today", "vao", "removeListing"));
@@ -83,6 +91,9 @@ describe("so-man-du-cua-vao", () => {
     expect(buttonTable(planned).errors).toContain(
       "today: man built tro thao tac planned removeListing",
     );
+  });
+
+  it("pha: a screen without its buttons", () => {
     const noButtons = registerCopy((t) =>
       t.replace(/(- id: inventory\n(?: {4}.*\n)*?) {4}nut:\n(?: {6}- .*\n)+/, "$1"),
     );
@@ -117,8 +128,12 @@ describe("tap-cap-bang-tich", () => {
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
+  // The real register does not change during this file, so its pairs are read once and both tests below compare to them.
+  let realPairs: ReturnType<typeof pairs> | undefined;
+  const real = () => (realPairs ??= pairs(ROOT));
+
   it("60 pairs, and every other screen of the register with its reason", () => {
-    const { pairs: all, outside } = pairs(ROOT);
+    const { pairs: all, outside } = real();
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
     expect(got).toEqual(want);
@@ -174,7 +189,7 @@ describe("tap-cap-bang-tich", () => {
     // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
     // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log, row 18a
     // the handover).
-    expect(pairs(ROOT).pairs).toHaveLength(60);
+    expect(real().pairs).toHaveLength(60);
   });
 });
 
