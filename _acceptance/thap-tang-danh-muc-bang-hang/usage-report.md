@@ -49,3 +49,49 @@ wall: 3623s
 - **claude-haiku-5-5**: 15 agent · 108 calls · out 105,176 · in 216 · cache_read 4,219,481 · cache_create 737,066
 - **claude-opus-5-5**: 3 agent · 28 calls · out 46,211 · in 56 · cache_read 3,363,114 · cache_create 652,051
 - **claude-sonnet-5-5**: 8 agent · 23 calls · out 32,662 · in 46 · cache_read 1,090,632 · cache_create 542,604
+### S4 round 2 — wf_db8ba75e-604 (24 agent, 174,435 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 20 | 21,232 | 40 | 1,034,708 | 1853 |
+| review:bugs | claude-opus-5-5 | 7 | 16,541 | 14 | 664,810 | 184 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 14 | 15,262 | 28 | 621,286 | 1197 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 13 | 14,875 | 26 | 572,360 | 1152 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 14 | 13,436 | 28 | 624,153 | 1127 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 11 | 13,095 | 22 | 464,852 | 957 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 12 | 12,935 | 24 | 527,245 | 950 |
+| review:conventions | claude-opus-5-5 | 9 | 11,423 | 18 | 916,094 | 125 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 10,017 | 4 | 54,692 | 61 |
+| review:measurement | claude-opus-5-5 | 6 | 9,673 | 12 | 566,163 | 98 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 9,350 | 6 | 98,596 | 176 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 3 | 4,247 | 6 | 80,016 | 31 |
+| triage | claude-sonnet-5-5 | 2 | 3,915 | 4 | 37,355 | 29 |
+| ui:E11 | claude-sonnet-5-5 | 4 | 3,315 | 8 | 395,208 | 28 |
+| ui:E12 | claude-sonnet-5-5 | 3 | 3,268 | 6 | 290,964 | 25 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 2 | 2,914 | 4 | 35,139 | 18 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 2 | 2,506 | 4 | 35,139 | 16 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 2 | 1,981 | 4 | 35,139 | 14 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,257 | 4 | 35,089 | 20 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 855 | 4 | 30,390 | 8 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 778 | 4 | 35,182 | 9 |
+| machine:bash _acceptance/thap-tang-danh-muc-bang | claude-haiku-5-5 | 2 | 639 | 4 | 35,139 | 16 |
+| machine:make check | claude-haiku-5-5 | 2 | 499 | 4 | 3,536 | 418 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 422 | 4 | 30,419 | 9 |
+
+
+wall: 3600s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 14 | 105,656 | 4,138,983 | 3492 | 08:21:27 | 09:19:39 |
+| baseline | 1 | 9,350 | 98,596 | 176 | 08:21:27 | 08:24:23 |
+| ui | 2 | 6,583 | 686,172 | 53 | 08:21:27 | 08:22:20 |
+| review | 3 | 37,637 | 2,147,067 | 185 | 08:21:45 | 08:24:50 |
+| chep-anh | 1 | 855 | 30,390 | 8 | 09:19:39 | 09:19:47 |
+| triage | 1 | 3,915 | 37,355 | 29 | 09:19:47 | 09:20:16 |
+| capture | 1 | 422 | 30,419 | 9 | 09:20:16 | 09:20:25 |
+| synthesize | 1 | 10,017 | 54,692 | 61 | 09:20:26 | 09:21:27 |
+
+- **claude-haiku-5-5**: 15 agent · 103 calls · out 106,511 · in 206 · cache_read 4,169,373 · cache_create 721,804
+- **claude-opus-5-5**: 3 agent · 22 calls · out 37,637 · in 44 · cache_read 2,147,067 · cache_create 561,644
+- **claude-sonnet-5-5**: 6 agent · 16 calls · out 30,287 · in 32 · cache_read 907,234 · cache_create 468,831

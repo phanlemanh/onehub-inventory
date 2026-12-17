@@ -1,7 +1,7 @@
 {
  "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
- "base": "34b98826156ed2c37f8c9e60efe9fb88eabd5881",
- "den": "3ef6ada197c3b0dc180cfe0215d9240163ba150a",
+ "base": "89a903b2f909046ea81bbd3023e97a9917dd0d55",
+ "den": "468e2cc08b051edee61934dd46c0c03c19d4b06c",
  "sua_tep_luat": {
   "may": [],
   "nguoi": []
@@ -10,8 +10,8 @@
   {
    "ma": "SP-1",
    "tep": "db/scripts/nap-danh-muc.ts",
-   "dong": 374,
-   "chu": "  const owner = new pg.Client({ connectionString: conn.owner });"
+   "dong": 362,
+   "chu": "  const owner = new pg.Client({ connectionString: conn.ownerUrl });"
   }
  ]
 }

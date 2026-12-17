@@ -1,77 +1,74 @@
-# Review findings: thap-tang-danh-muc-bang-hang (round 1)
+# Review findings: thap-tang-danh-muc-bang-hang (round 2)
 
 ## Trong hợp đồng
 
-- **The match pass after a catalog load picks the earliest CompanyAdmin without excluding locked members, so a company can be silently left unmatched** — `db/scripts/nap-danh-muc.ts:254` · high · AC: AC-7
-  The subquery that picks the acting person filters only `m.company_id = p.company_id and 'CompanyAdmin' = any (m.roles)`, then `order by m.created_at, m.user_id limit 1`. Since migration 038 a member can be locked (`company_members.locked_at`). Migrations 038 and 039 add `m.locked_at is null` everywhere they look for a working CompanyAdmin, and `app.member_roles()` returns `{}` for a locked member.  Failure case: the company's first CompanyAdmin is locked and another admin is active. The pass runs withCompany as the locked person, `app.allowed(...)` is null, and row level security returns 0 pending units. `matchPendingUnits` therefore returns matched 0.  The company is still counted in `companies` and is not listed in `skipped`, so the deploy log looks normal. Every later load picks the same locked person, so the match after a load never works for that company. This breaks AC-7 (automatic match after a catalog load). It also runs in the name of a person whose access was withdrawn.  The subquery needs `and m.locked_at is null`. The existing test covers only a company with no CompanyAdmin at all, not a locked one.
-- **Lượt khớp sau nạp danh mục chọn cả Quản trị sàn đã bị khoá, nên căn chờ của sàn ấy không khớp và không có báo lỗi** — `db/scripts/nap-danh-muc.ts:254` · high · AC: AC-7
-  matchAfterCatalogLoad chọn người làm thay bằng `select m.user_id from company_members m where m.company_id = p.company_id and 'CompanyAdmin' = any (m.roles) order by m.created_at limit 1`. Câu này thiếu `m.locked_at is null`.  Từ migration 038/039 (khoá người đã nghỉ, đã có trên nhánh), dòng của người bị khoá vẫn giữ vai CompanyAdmin. Nhưng với người ấy app.current_company_id() trả null và app.member_roles() trả '{}', nên luật theo dòng của company_pending_units cho 0 dòng.  Kịch bản: Quản trị sàn đầu tiên của sàn đã nghỉ và bị khoá, sàn còn một Quản trị sàn khác đang làm. Mỗi lần nạp hay triển khai: - withCompany chạy dưới tên người bị khoá. - matchPendingUnits đọc 0 dòng, không ném lỗi, trả {matched: 0, waiting: 0}. - Sàn được đếm vào `companies`, không vào `skipped`. Nhật ký chỉ in «khớp 0 căn chờ ở N sàn», không có dòng «bỏ qua sàn».  Hậu quả: AC-7 (tự khớp sau nạp danh mục) sai vĩnh viễn cho sàn ấy dù vẫn có Quản trị sàn hợp lệ. Các hàm khác của kho (member_set_roles, import_list_agents) đều lọc `locked_at is null`.  Cách sửa: thêm `and m.locked_at is null` vào câu con. Khi đó sàn chỉ còn Quản trị sàn bị khoá cũng rơi đúng vào `skipped`.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **nap-danh-muc does not use the shared write-target rule: with both DB and MIGRATE_DATABASE_URL set it silently writes to the hosted database**
-  Người dùng thấy gì: Nếu máy còn giữ địa chỉ cơ sở dữ liệu thật mà người chạy chỉ định nạp vào bản thử, danh mục có thể bị nạp vào bản thật mà không có cảnh báo nào.
-  Căn cứ: Nạp nhầm vào bản thật là lỗi nặng nhưng chỉ xảy ra khi người chạy làm tay với shell còn dính địa chỉ thật; bước triển khai không bị ảnh hưởng và sửa là việc riêng, gọn.
-  file: `db/scripts/nap-danh-muc.ts`
+- **Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production**
+  Người dùng thấy gì: Lần triển khai đầu sau khi gộp sẽ dừng ở bước cập nhật cơ sở dữ liệu, nên không bản mới nào lên được staging hay bản thật, kể cả danh mục thấp tầng.
+  Căn cứ: Hậu quả nặng vì chặn mọi lần triển khai, nhưng không mất dữ liệu và sửa rất rẻ (thêm một dòng ghi chú) nên cần việc riêng làm ngay trước khi gộp.
+  file: `db/migrations/047_can_cho_khop_khoa_du_an_don.sql`
   severity: high
   Đề xuất: new-contract
 
-- **The import preview now writes to the company layer, and the action table does not declare that write**
-  Người dùng thấy gì: Xem trước một tệp nhập có thể đã khớp căn chờ vào danh mục dù người dùng bỏ dở việc nhập, và không thể gỡ lần khớp đó. Bảng mô tả quyền chưa ghi rõ việc ghi này.
-  Căn cứ: Lần khớp đã là quyết định ghi nhận và chỉ gắn đúng căn, còn thiếu chỉ là phần mô tả quyền nên không mất dữ liệu; bổ sung mô tả sau rẻ.
-  file: `src/modules/company-config/store.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **No decision page for the new deploy step that writes company data as a CompanyAdmin**
-  Người dùng thấy gì: Việc triển khai nay tự khớp căn chờ của các sàn nhưng lý do chọn cách này chưa có trang quyết định riêng, nên người sau khó tra lại vì sao.
-  Căn cứ: Chỉ thiếu tài liệu, không ảnh hưởng người dùng và có thể viết bù bất cứ lúc nào.
-  file: `tools/deploy/len-ban.mjs`
-  severity: low
-  Đề xuất: known-limits
-
-- **nap-danh-muc bỏ qua luật chọn nơi ghi chung: có cả DB lẫn MIGRATE_DATABASE_URL thì lặng lẽ ghi vào bản thật**
-  Người dùng thấy gì: Nếu máy còn giữ địa chỉ cơ sở dữ liệu thật mà người chạy chỉ định nạp vào bản thử, danh mục có thể bị nạp vào bản thật, kể cả khớp luôn căn chờ của sàn thật, không có cảnh báo.
-  Căn cứ: Nạp nhầm vào bản thật là lỗi nặng nhưng chỉ xảy ra khi chạy tay với môi trường còn dính địa chỉ thật; sửa riêng được và bước triển khai không dính.
-  file: `db/scripts/nap-danh-muc.ts`
-  severity: medium
-  Đề xuất: new-contract
-
-- **Đóng hộp «Gán dự án» khi lượt gửi đang chạy thì lỗi của lượt ấy bị nuốt, kể cả 403**
-  Người dùng thấy gì: Nếu người dùng đóng hộp «Gán dự án» khi đang lưu và máy chủ báo lỗi, họ không thấy báo lỗi nào dù có thể chưa căn nào được gán.
-  Căn cứ: Không mất hay lộ dữ liệu và người dùng chỉ cần mở lại danh sách thấy căn còn chờ để gán lại; chỉ xảy ra khi đóng hộp giữa chừng.
+- **Closing the «Gán dự án» dialog while a turn is in flight drops that turn's error, including a 403**
+  Người dùng thấy gì: Nếu người dùng đóng hộp «Gán dự án» đúng lúc đang gửi mà lần gửi hỏng, họ không thấy báo lỗi nào dù chưa căn nào được gán.
+  Căn cứ: Hiếm gặp, không mất dữ liệu và người dùng tự thấy căn chưa có dự án để gán lại, nên ghi hạn chế đã biết là đủ.
   file: `src/modules/company-config/ui/assign-project.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): rào «mọi migration sau 010» chỉ nhận một kiểu viết câu ALTER TABLE**
-  Người dùng thấy gì: Bài kiểm chặn việc thêm cột lạ vào bảng căn chờ có thể bỏ sót nếu migration viết theo kiểu nhiều dòng quen dùng của kho.
-  Căn cứ: Sản phẩm hiện không sai, chỉ là lưới an toàn cho thay đổi tương lai còn thủng; bổ sung sau không làm mất gì.
+- **Typing the exact code of a low-rise catalog unit by hand offers only neighbouring units, from any project, as "is this the unit"**
+  Người dùng thấy gì: Khi gõ đúng mã căn thấp tầng mà chưa chọn dự án, màn chỉ gợi ý các căn lân cận của nhiều dự án và không nói căn đúng cần chọn dự án trước, nên có thể gắn nhầm căn.
+  Căn cứ: Có thể gắn nhầm dự án mà khó nhận ra, nhưng người dùng phải tự chọn gợi ý và sửa được về sau; cách sửa cần quyết định giao diện riêng.
+  file: `src/modules/company-config/store.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Closing the «Gán dự án» dialog while a request is in flight swallows that request's failure, including a 403**
+  Người dùng thấy gì: Đóng hộp «Gán dự án» khi đang gửi mà gửi hỏng thì không có báo lỗi, và nếu người dùng vừa mất quyền thì nút gán vẫn hiện trên màn.
+  Căn cứ: Hiếm, không mất dữ liệu, máy chủ vẫn từ chối thật nên không lộ quyền; tải lại màn là hết, nên ghi hạn chế đã biết.
+  file: `src/modules/company-config/ui/assign-project.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **One company's error ends the match pass for all later companies, and the log then says the pass did not run and matched 0**
+  Người dùng thấy gì: Nếu một sàn gặp lỗi lúc máy tự khớp sau khi nạp danh mục, các sàn sau đó không được khớp và báo cáo ghi sai là khớp 0.
+  Căn cứ: Chỉ xảy ra khi có lỗi hạ tầng, căn chờ vẫn nằm đó và được khớp ở lần nạp hay lần gán sau, nên không mất dữ liệu.
+  file: `db/scripts/nap-danh-muc.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Adding a unit to a row whose complex changed in the file breaks the foreign key, rolls back the whole load and stops the deploy**
+  Người dùng thấy gì: Nếu người vận hành sửa tệp danh mục để chuyển một dãy sang khu phức hợp khác và thêm căn mới cùng lúc, lần nạp báo lỗi khó hiểu và chặn triển khai cho đến khi hoàn lại tệp.
+  Căn cứ: Không mất dữ liệu vì cả lần nạp được hoàn lại, người vận hành tự gỡ bằng cách hoàn tệp, và tình huống này hiếm.
+  file: `db/scripts/nap-danh-muc.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 — Tuyên quét LỚP nhưng chỉ có điểm-case: bài canh cột của lớp riêng không đọc được dạng `alter table` nhiều dòng mà kho đang dùng**
+  Người dùng thấy gì: Bài kiểm canh cột của lớp riêng có thể bỏ sót một cột thêm sai nếu migration viết nhiều dòng, nên một lỗi như vậy có thể lọt qua mà bài kiểm vẫn xanh.
+  Căn cứ: Không ảnh hưởng người dùng hiện tại, chỉ làm yếu lưới an toàn về sau; các migration hiện có đã đúng nên ghi lại là đủ.
   file: `tests/lop-rieng-ontology.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture VIẾT TAY đúng khuôn bên đọc): ca «chạy hai lần … lần hai thêm 0 căn, khớp 0; sàn không có Quản trị sàn chỉ là một dòng, không dừng» chỉ đo bản giả**
-  Người dùng thấy gì: Lời hứa là sàn không có Quản trị sàn thì bị bỏ qua mà việc triển khai không dừng mới chỉ được thử trên bản giả, chưa trên lệnh thật.
-  Căn cứ: Hành vi thật có thể vẫn đúng, chỉ là chưa có bài kiểm chắc chắn; không ảnh hưởng người dùng và thêm bài kiểm sau rẻ.
+- **Hình dạng 2 — Đồ giả viết tay đúng khuôn bên đọc: ca «chạy hai lần → thêm 0 căn, khớp 0» đo chính lệnh nạp giả**
+  Người dùng thấy gì: Một bài kiểm của bước triển khai dùng lệnh nạp giả nên không bắt được nếu lệnh nạp thật đổi cách in hay nhân đôi dòng ở lần hai.
+  Căn cứ: Việc không nhân đôi khi nạp lại đã được kiểm bằng cơ sở dữ liệu thật ở bài khác, nên rủi ro thấp và sửa thêm không đáng chi phí.
   file: `tools/deploy/deploy.test.ts`
-  severity: medium
-  Đề xuất: known-limits
+  severity: low
+  Đề xuất: wont-fix
 
-- **Hình dạng 4 (assertion âm-tính-một-mình, không đối chứng dương): sàn B «không thấy dự án của sàn A» trong E6**
-  Người dùng thấy gì: Bài kiểm việc sàn khác không thấy dự án của sàn này chỉ thử chiều không thấy, nên có thể xanh dù màn đọc luôn trả rỗng.
-  Căn cứ: Cách ly đã được bộ kiểm cách ly riêng chứng minh ở chỗ khác, nên rủi ro thật thấp và sửa chỉ thêm một bài kiểm trùng.
+- **Hình dạng 4 — Assertion âm tính một mình: «sàn B không đọc được dự án của sàn A» không có đối chứng dương trong ca**
+  Người dùng thấy gì: Một bài kiểm cách ly giữa hai sàn chỉ kiểm bên không thấy mà không kiểm bên có quyền thật sự thấy, nên có thể xanh dù cửa đọc trả rỗng.
+  Căn cứ: Cách ly đã được kiểm có đối chứng ở bộ kiểm cơ sở dữ liệu khác, người dùng không bị ảnh hưởng, nên chấp nhận và ghi vết.
   file: `tests/db/danh-muc-thap-tang.db.test.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Hình dạng 4 (không đối chứng): ở khổ điện thoại, bước lọc Dự án của E10 có tập kết quả trước và sau lọc giống hệt nhau**
-  Người dùng thấy gì: Bài kiểm trên điện thoại cho bước lọc theo Dự án không chứng minh được ô lọc thật sự loại bớt căn, vì mọi căn thử đều cùng một dự án.
-  Căn cứ: Không có lỗi sản phẩm được chỉ ra, chỉ là bài kiểm yếu ở một khổ màn hình; bổ sung dữ liệu thử tốn công hơn rủi ro.
-  file: `tests/e2e-db/thap-tang.spec.ts`
-  severity: low
-  Đề xuất: wont-fix
-
-⚠ Cụm ngoài vùng phủ: 3/11 lỗi rơi vào file không bộ đo nào phủ (tools/deploy/len-ban.mjs, tests/lop-rieng-ontology.test.ts, tools/deploy/deploy.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+⚠ Cụm ngoài vùng phủ: 2/9 lỗi rơi vào file không bộ đo nào phủ (tests/lop-rieng-ontology.test.ts, tools/deploy/deploy.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
