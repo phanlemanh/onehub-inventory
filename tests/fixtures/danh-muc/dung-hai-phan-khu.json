@@ -1,0 +1,61 @@
+{
+  "project": { "slug": "mau-e1-thap-tang", "name": "[MAU] Khu thấp tầng E1" },
+  "complexes": [
+    { "slug": "mau-e1-phan-khu-a", "name": "[MAU] Phân khu A" },
+    { "slug": "mau-e1-phan-khu-b", "name": "[MAU] Phân khu B" }
+  ],
+  "rows": [
+    {
+      "code": "LK05",
+      "complex": "mau-e1-phan-khu-a",
+      "units": [
+        {
+          "number": "12",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "Shell",
+          "lot": "Corner",
+          "area": 90.5
+        },
+        {
+          "number": "14",
+          "type": "Attached",
+          "stories": 4,
+          "finish": "ExteriorFinished",
+          "lot": "Interior",
+          "area": 75
+        }
+      ]
+    },
+    {
+      "code": "SH01",
+      "complex": "mau-e1-phan-khu-a",
+      "units": [
+        {
+          "number": "01",
+          "type": "Shophouse",
+          "stories": 5,
+          "finish": "Finished",
+          "lot": "EndUnit",
+          "area": 120
+        }
+      ]
+    },
+    {
+      "code": "BT02",
+      "complex": "mau-e1-phan-khu-b",
+      "units": [
+        {
+          "number": "03",
+          "type": "SemiDetached",
+          "stories": 3,
+          "finish": "BasicFinished",
+          "lot": "Corner",
+          "area": 200
+        },
+        { "number": "05", "type": "Quad", "stories": 3, "lot": "Interior" },
+        { "number": "07", "type": "Detached" }
+      ]
+    }
+  ]
+}

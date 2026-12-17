@@ -351,6 +351,7 @@ export interface Listing {
   /** id of Company */
   companyId: string;
   subdivisionName?: string;
+  complexName?: string;
   buildingName: string;
   unitNumber?: string;
   standardStatus: ListingStandardStatus;
@@ -586,6 +587,8 @@ export interface PendingUnit {
   rawCode: string;
   buildingText?: string;
   unitText?: string;
+  /** id of Subdivision */
+  subdivisionKey?: string;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -782,6 +785,12 @@ export interface SetFeeScheduleInput {
 export interface MatchPendingUnitsInput {
 }
 
+export interface AssignPendingUnitProjectInput {
+  ids: string;
+  /** id of Subdivision */
+  subdivisionKey: string;
+}
+
 export interface ViewListingsInput {
 }
 
@@ -915,6 +924,8 @@ export interface ActionHandlers {
   setFeeSchedule(input: SetFeeScheduleInput, ctx: ActionContext): Promise<void>;
   /** Match the company's pending units with units the shared catalog now has; the catalog never changes. */
   matchPendingUnits(input: MatchPendingUnitsInput, ctx: ActionContext): Promise<void>;
+  /** Say which project some of the company's pending units belong to, then match them inside that project. */
+  assignPendingUnitProject(input: AssignPendingUnitProjectInput, ctx: ActionContext): Promise<void>;
   /** See the listings of the company. */
   viewListings(input: ViewListingsInput, ctx: ActionContext): Promise<void>;
   /** Add a listing. */
@@ -1704,6 +1715,42 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "assignPendingUnitProject",
+    description: "Say which project some of the company's pending units belong to, then match them inside that project.",
+    entity: "PendingUnit",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          type: "string",
+          format: "uuid",
+        },
+        subdivisionKey: {
+          type: "string",
+          description: "id of Subdivision",
+        },
+      },
+      additionalProperties: false,
+      required: ["ids", "subdivisionKey"],
+    },
+    scope: {
+      ListAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/company-layer/pending-units/assign"],
+      db: ["table company_pending_units update"],
+    },
+  },
+  {
     name: "viewListings",
     description: "See the listings of the company.",
     entity: "Listing",
@@ -1952,7 +1999,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
-      db: ["table import_runs insert", "function app.import_list_agents()"],
+      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update"],
     },
   },
   {
@@ -2002,7 +2049,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/batches"],
-      db: ["table import_runs update"],
+      db: ["table import_runs update", "table company_pending_units update"],
     },
   },
   {

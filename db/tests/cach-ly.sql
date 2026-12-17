@@ -870,6 +870,9 @@ insert into company_pending_units (company_id, raw_code)
   values ('00000000-0000-4000-8000-00000000000a', 'SA5-12.08');
 insert into company_import_templates (company_id, name, signature, columns)
   values ('00000000-0000-4000-8000-00000000000a', 'Mẫu A', '{ma can}', '[{"target":"Listing.unitNumber"}]');
+-- Row NT-G (migrations 046, 047): the pending unit of A carries a project of the shared catalog.
+insert into catalog_nodes (slug, node_type, name) values ('khu-cach-ly', 'project', '[Khu cách ly]');
+update company_pending_units set subdivision_key = 'khu-cach-ly';
 set local role quy_hang_app;
 create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
   select array[(select count(*) from company_labels)::int, (select count(*) from company_fields)::int,
@@ -878,7 +881,32 @@ create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
 $f$;
 do $$
 declare n int[]; cau text; bang text;
+        khoa text; dong int;
 begin
+  -- Row NT-G: the project of a pending unit is its company's own. First, so a table left without its row rule is named
+  -- by the column: B's admin, who may assign projects in B, neither reads A's project nor changes it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if exists (select 1 from company_pending_units where subdivision_key is not null) then
+    raise exception 'HỎNG lop-rieng-theo-san: column readable across companies — company_pending_units.subdivision_key';
+  end if;
+  update company_pending_units set subdivision_key = null;
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG lop-rieng-theo-san: column writable across companies — company_pending_units.subdivision_key (% dòng)', dong;
+  end if;
+  -- Positive control: A's admin reads the project, untouched, and may write it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select subdivision_key into khoa from company_pending_units;
+  if khoa is distinct from 'khu-cach-ly' then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A đọc dự án của căn chờ ra %', khoa;
+  end if;
+  update company_pending_units set subdivision_key = 'khu-cach-ly';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A ghi dự án cho % căn chờ', dong;
+  end if;
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   n := pg_temp.dem_lop_rieng();

@@ -44,7 +44,12 @@ const listingRow = (over: Record<string, unknown>) => ({
   ...over,
 });
 
-const unitRow = (upi: string, unitKey: string, livingArea: string) => ({
+const unitRow = (
+  upi: string,
+  unitKey: string,
+  livingArea: string,
+  complexName: string | null = null,
+) => ({
   upi,
   unit_key: unitKey,
   unit_number: "A-01",
@@ -55,7 +60,7 @@ const unitRow = (upi: string, unitKey: string, livingArea: string) => ({
   direction_faces: null,
   property_sub_type: "Condominium",
   subdivision_name: "[MAU] P1",
-  complex_name: null,
+  complex_name: complexName,
 });
 
 function client(): DbClient {
@@ -89,10 +94,10 @@ function client(): DbClient {
       const keys = (values?.[0] as string[] | undefined) ?? [];
       if (text.includes("u.unit_key = any"))
         return {
-          rows: keys.includes("unt_9") ? [unitRow("upi-9", "unt_9", "70")] : [],
+          rows: keys.includes("unt_9") ? [unitRow("upi-9", "unt_9", "70", "[MAU] Cụm 9")] : [],
           rowCount: 1,
         };
-      return { rows: [unitRow("upi-1", "unt_1", "68")], rowCount: 1 };
+      return { rows: [unitRow("upi-1", "unt_1", "68", "[MAU] Cụm 1")], rowCount: 1 };
     },
     release: () => {},
   } as unknown as DbClient;
@@ -161,5 +166,13 @@ describe("readInventory", () => {
     expect(matched.livingArea).toMatchObject({ value: 75, catalogValue: 70, differs: true });
     expect(matched.bedroomsTotal.differs).toBe(false);
     expect(matched.floor).toMatchObject({ value: "7", source: "Catalog" });
+  });
+
+  it("a listing carries the complex of its catalog unit, direct or through a matched pending unit (row NT-G)", async () => {
+    const data = await readInventory(client(), "me");
+    const listing = (id: string) => data.current.find((l) => l.id === id)!;
+    expect(listing("on-catalog").complexName).toBe("[MAU] Cụm 1");
+    expect(listing("matched").complexName).toBe("[MAU] Cụm 9");
+    expect(listing("waiting")).not.toHaveProperty("complexName");
   });
 });
