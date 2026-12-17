@@ -1,0 +1,56 @@
+schema_version: 1
+feature_slug: so-do-dot-bo-sheet
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Bài có cơ sở dữ liệu chạy
+# trên Postgres của dãy (DB_PORT; dãy V là 5593). Mỗi ca mang cặp hai chiều trên cùng dữ liệu mẫu: vật lành xanh, và
+# một đối chứng bị phá ngay trong ca (số sai một, chuỗi riêng cài vào đầu ra, câu ghi ngoài giao dịch chỉ đọc) phải đỏ
+# với thông điệp ghim — thiếu chiều đỏ thì ca tự đỏ.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E1
+    paths: ["tools/so-do/**", "mk/so-do.mk", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-1' của tests/db/so-do-dot-bo-sheet.db.test.ts xanh: hai khối, mỗi sàn một, ba số và ba tỉ lệ bằng đáp án ghi trong bài (cả dạng chữ lẫn JSON); đối chứng: đáp án lệch một đơn vị làm phép so đỏ với 'so-do lech dap an'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E2
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-2' xanh: sau khi thêm link, lần mở, lần xác nhận và việc vào sàn B, khối sàn A bằng từng byte lần chạy trước và khối sàn B đổi đúng phần thêm; chiều đỏ: số sàn B không đổi thì ca đỏ với 'san B khong doi — du lieu them khong toi'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E3
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-3' xanh: đầu ra chữ và JSON không chứa chuỗi nào trong danh sách tên, email, số điện thoại, mã căn, tên người nhận của dữ liệu mẫu; chiều đỏ: chép một chuỗi trong danh sách vào đầu ra thì bộ quét báo 'lo du lieu rieng: <loại>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E4
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-4' xanh: số dòng và băm md5 nội dung mọi bảng ngoài lược đồ hệ thống trước và sau lệnh bằng nhau; một câu insert chạy trong giao dịch do lệnh mở bị từ chối với mã 25006 (read_only_sql_transaction); chiều đỏ: cùng câu insert ngoài giao dịch ấy đổi băm và phép so báo 'bang doi sau lenh: <bảng>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E5
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-5' của tools/so-do/so-do.test.ts và của bài db xanh: việc 23:30 giờ Việt Nam ngày cuối kỳ được tính, việc 00:30 hôm sau không; tuần hai là 7 ngày cuối; kỳ trống là 14 ngày kết thúc hôm nay (đồng hồ ghim trong bài); TU sau DEN và ngày sai khuôn thoát 2 với một dòng 'ky do sai' trước khi nối; chiều đỏ: cắt ngày theo UTC làm ca biên đỏ với 'cat ngay khong theo gio Viet Nam'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E6
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; ca 'AC-6' xanh: sàn rỗng in 0 cho số đếm và '—' cho tỉ lệ, không chuỗi '0 %' hay 'NaN'; hai dòng Sheet không sửa và Khách hỏi → gửi in 'đo ngoài máy' ở cả chữ và JSON (JSON mang null kèm lý do); chiều đỏ: tỉ lệ 0/0 in '0 %' thì ca đỏ với 'mau so 0 in thanh so'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E7
+    paths: ["tools/so-do/**", "mk/so-do.mk", "_acceptance/so-do-dot-bo-sheet/rang/**"]
+    expected: "exit 0; 'make so-do' không DB và không MIGRATE_DATABASE_URL thoát khác 0 với dòng 'cach dung'; với chuỗi nối tới cổng không có máy chủ (mật khẩu và tên máy chủ cài sẵn là chuỗi nhận diện) thoát khác 0 với 'khong noi duoc'; cả hai đầu ra không chứa mật khẩu, tên máy chủ hay chuỗi nối; chiều đỏ: một đầu ra cài chuỗi nối thì bộ quét báo 'lo chuoi noi'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
