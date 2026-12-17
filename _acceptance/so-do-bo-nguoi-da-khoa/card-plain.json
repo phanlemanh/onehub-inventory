@@ -1,0 +1,92 @@
+{
+  "feature_plain": "Tỉ lệ «người có việc ở tuần hai» của lệnh số đo thôi đếm người đã nghỉ và bị khoá, nên sàn từng khoá người không còn bị kéo tỉ lệ xuống.",
+  "will_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ bỏ người bị khoá trước khi một kỳ đã qua kết thúc; người bị khoá sau khi kỳ ấy hết thì tính theo câu Hỏi-1."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ nguyên mọi số và mọi bài kiểm của lệnh số đo hiện có ở các sàn không khoá ai."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ vẫn chỉ đọc dữ liệu và chỉ in số tổng hợp, không in tên hay email của ai, kể cả người đã khoá."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG đếm người đã bị khoá vào số thành viên hay số người có việc của sàn đã khoá họ — nhưng vẫn đếm họ ở sàn khác nơi họ còn làm."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG đọc lịch sử khoá và mở khoá: ai bị khoá trong kỳ rồi được mở lại thì vẫn tính là thành viên của kỳ ấy."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG đụng ba hạn chế đã ký ở hàng số đo trước (cờ JSON=0, hai chỗ bài kiểm chưa đủ nhạy)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG đổi các số đo khác của lệnh (căn đã xác nhận, ba dòng đo ngoài máy)."
+    }
+  ],
+  "scope_plain": "Ba việc để ngoài lần này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không chạy bước quét hình thái; các trục được liệt kê tay ở bảng dưới."
+    },
+    {
+      "i": 1,
+      "p": "Bảng trục phủ:"
+    },
+    {
+      "i": 2,
+      "p": "Mọi trạng thái của một người (chưa khoá, khoá trước khi kỳ hết, khoá sau khi kỳ hết, khoá rồi mở) đều có ca kiểm với số đáp án — AC-1, AC-2."
+    },
+    {
+      "i": 3,
+      "p": "Một người thuộc hai sàn, chỉ bị khoá ở một sàn: sàn kia vẫn đếm họ — AC-1."
+    },
+    {
+      "i": 4,
+      "p": "Cả số thành viên lẫn số người có việc đều bỏ người đã khoá — AC-1."
+    },
+    {
+      "i": 5,
+      "p": "Kỳ kết thúc hôm nay và kỳ đã qua đều có đáp án riêng — AC-1, AC-2."
+    },
+    {
+      "i": 6,
+      "p": "Dấu khoá trong bài kiểm do chính chức năng khoá và mở khoá của sản phẩm ghi — AC-1, AC-2."
+    },
+    {
+      "i": 7,
+      "p": "Những gì hàng số đo trước đã hứa (số các sàn khác, chỉ đọc, chỉ số tổng hợp) vẫn giữ — AC-3, AC-4."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Máy đã tự chọn «người bị khoá sau khi kỳ hết vẫn tính cho kỳ ấy», trong khi hai nguồn nói hai hướng — đã chuyển thành câu Hỏi-1 cho anh quyết, ghi đáp án của cả hai lối."
+    },
+    {
+      "i": 1,
+      "p": "Thiếu ca kỳ đã qua mà người bị khoá ngay trong kỳ — đã thêm một sàn mẫu cho ca này, đáp án 0 / 1."
+    },
+    {
+      "i": 2,
+      "p": "Thiếu ca một người thuộc hai sàn chỉ bị khoá ở một sàn — đã thêm, sàn kia phải đếm người ấy."
+    },
+    {
+      "i": 3,
+      "p": "Đáp án «nếu bỏ lọc» viết tay thì phép so không bao giờ sai được — nay đếm thẳng từ dữ liệu mẫu."
+    },
+    {
+      "i": 4,
+      "p": "Chưa so số thành viên của lệnh với định nghĩa thành viên của phần còn lại của sản phẩm — nay so ở mọi sàn."
+    }
+  ]
+}
