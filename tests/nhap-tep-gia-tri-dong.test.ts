@@ -18,7 +18,9 @@ import {
   type UnitFound,
 } from "@/modules/imports";
 import { holds } from "@/modules/imports/column-facts";
+import type { CellMark } from "@/modules/imports/mark";
 import { keptText, personalIn } from "@/modules/imports/personal-cell";
+import { keptCell } from "@/modules/imports/table";
 import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
@@ -549,6 +551,18 @@ describe("personal data in a cell of another column", () => {
         expect(cell.value, header).not.toBe(imports.PUT_IN_LISTING);
         expect(cell.putIn, header).toBeUndefined();
       }
+    });
+    it("a value typed in its place does not unmask the digits in the record", () => {
+      const typed: CellMark = { mark: "fixed", value: 2_500_000_000, why: "chosen" };
+      const kept = keptCell(1, "Giá chào", "900000012", "row-not-created", typed);
+      expect(kept.raw.replace(/\D/g, ""), "phone became a value").not.toContain("000012");
+      const pressed = keptCell(1, "Ghi chú", "Cọc 750.500.500", "row-not-created", {
+        mark: "keep",
+        value: "Cọc 750.500.500",
+        why: "custom",
+        putIn: true,
+      });
+      expect(pressed.raw, "an ordinary note is lost").toBe("Cọc 750.500.500");
     });
     it("is not there in a paste: the row stays out with its reason", () => {
       const rows = [

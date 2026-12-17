@@ -309,8 +309,9 @@ export function keptCell(
   cell: CellMark,
 ): Kept {
   const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
-  // A cell that may hold a phone has a value only once a person put it in: then its text is theirs to keep.
-  const isPutIn = cell.value !== null && personal.every((k) => k === "phone-maybe");
+  // A cell that may hold a phone is the person's to keep once they pressed «Đưa vào tin», not because it has a value:
+  // a price typed in its place says nothing of the digits the file wrote there.
+  const isPutIn = cell.putIn === true && personal.every((k) => k === "phone-maybe");
   if (personal.length > 0 && !isPutIn) return { row, header, raw: keptText(raw, personal), why };
   return cell.value === null
     ? { row, header, raw, why }
@@ -392,13 +393,16 @@ export function questionsOf(
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
-      // A doubt about a phone is a question of its own where «Đưa vào tin» means something, else a line of its column.
+      // A doubt about a phone is a question of its own where «Đưa vào tin» means something, in a column the person has
+      // settled; else a line of its column, so no cell kept out goes unsaid.
+      const isSettled = column.mark === "keep" || column.mark === "fixed";
       const isDoubt =
-        cell.putIn ||
-        (cell.why === "phone-maybe" &&
-          j !== unitAt &&
-          column.target !== null &&
-          holds(column.target, ctx.layer) !== "choice");
+        isSettled &&
+        (cell.putIn ||
+          (cell.why === "phone-maybe" &&
+            j !== unitAt &&
+            column.target !== null &&
+            holds(column.target, ctx.layer) !== "choice"));
       if (isPersonalWhy(cell.why) && !isDoubt) {
         const key = `${j}|${cell.why}`;
         const q = personal.get(key) ?? { kind: "personal", column: j, why: cell.why, cells: 0 };
