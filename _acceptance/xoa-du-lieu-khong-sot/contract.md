@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [contacts]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-17
 design_doc: _acceptance/xoa-du-lieu-khong-sot/design.md
@@ -118,6 +118,11 @@ Ngưỡng của ô cơ hội (đề xuất, chờ chủ kho ở Cổng Đáng):
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-17:
+  - Ngoài-4: Bài thử «hàng đã xoá rời lưới» chưa có đối chứng dương, nên không đỏ được nếu lưới giữ lại người đã xoá.
+  - Ngoài-7: Phép quét tìm số đã xoá ở 30 bảng mới chứng minh nhìn thấy số ở hai bảng; bảng ít dùng giữ số dưới dạng lạ có thể sót.
+  - Ngoài-8: Các ô «tải lại trang» của bảng bài thử dùng bản mô phỏng trang; chỉ bài trình duyệt thật bắt được lỗi nối người đến hạn vào màn.
+  - Ngoài-9: Bài kiểm «trình duyệt không giữ bản sao màn Liên hệ» chưa có đối chứng trong cùng lượt chạy.
 - Đổi mô hình dữ liệu — chủ kho soi ở PR: thuộc tính mới `Contact.eraseDueOn`; cột `contacts.erase_due_on`; hai hàm
   đặc quyền mới; `app.removed_contact_for_phone` (045) bị gỡ; thân `app.erase_contact` (044) làm rỗng thêm cột dấu.
 - Số migration 049 do giám sát cấp (G-1712-3, luật «27-gói»).
