@@ -93,10 +93,10 @@ gỡ được một thành viên khỏi sàn, và sau khi gỡ không căn hay k
 
 ### 1. Luồng
 
-- Suôn sẻ: Quản trị sàn ở Cài đặt › Thành viên → dòng [Tên] mang nhãn «Đã khoá» → «Gỡ khỏi sàn» → hộp xác nhận → «Gỡ» →
+- Suôn sẻ: Quản trị sàn ở Cài đặt › Thành viên → dòng [Tên] mang nhãn «Đã khoá» → «…» → «Gỡ khỏi sàn» → hộp xác nhận → «Gỡ» →
   dòng rời danh sách, số đếm đầu khung giảm một (điểm ra: vẫn ở Thành viên).
 - Biên:
-  - Dòng chưa khoá không có «Gỡ khỏi sàn»; chỉ có «Khoá» như hôm nay.
+  - «…» của dòng chưa khoá không có «Gỡ khỏi sàn»; có «Đổi vai» và «Khoá».
   - Người còn giữ căn hay khách: hộp hiện câu từ chối «Người này còn căn hoặc khách đứng tên. Nhờ Trưởng nhóm bàn giao
     trước.» lấy từ bảng nhãn, không nêu số, không mã lỗi thô.
   - Vai khác Quản trị sàn không thấy «Gỡ khỏi sàn»; API trả không đủ quyền.
@@ -121,7 +121,7 @@ Màn Bàn giao không đổi giao diện; chỉ bớt dòng của người đã 
 | ST-members-empty       | members  | Không xảy ra: sàn luôn có ít nhất người đang xem                         | —                           |
 | ST-members-error       | members  | Lỗi tải danh sách kèm «Thử lại», như hôm nay                             | Thử lại                     |
 | ST-members-no-results  | members  | Không áp: màn không có ô tìm                                             | —                           |
-| ST-members-locked-row  | members  | Nhãn «Đã khoá»; cuối dòng «Mở khoá» và «Gỡ khỏi sàn»                      | Mở khoá hay Gỡ khỏi sàn     |
+| ST-members-locked-row  | members  | Nhãn «Đã khoá»; «…» có Đổi vai, Mở khoá, Gỡ khỏi sàn (đỏ)                | Mở khoá hay Gỡ khỏi sàn     |
 | ST-members-remove-held | members  | Hộp Gỡ hiện câu «còn căn hoặc khách đứng tên — nhờ Trưởng nhóm bàn giao» | Thôi, nhờ Trưởng nhóm       |
 | ST-handover-loading    | handover | Như 18a                                                                  | chờ                         |
 | ST-handover-empty      | handover | «Không ai đang chờ bàn giao», như 18a                                    | rời màn                     |
@@ -135,8 +135,15 @@ Màn Bàn giao không đổi giao diện; chỉ bớt dòng của người đã 
 - Hộp Gỡ theo hành vi hộp thoại của `design/behaviors.md`: Esc đóng, tiêu điểm về đúng nút đã mở hộp.
 - Nút xác nhận trong hộp là «Gỡ», khác chữ nút mở hộp «Gỡ khỏi sàn» (luật chữ nút của hộp Khoá, 18a AC-7 của bộ nút).
 - Trong lúc ghi, nút hiện trạng thái đang làm và không nhận lần bấm thứ hai.
-- Khe `control` của dòng đã khoá mang hai việc («Mở khoá», «Gỡ khỏi sàn»); khung co theo khuôn `FramedList` ở bốn khổ 360,
-  414, 1024, 1440 — dưới 42rem dòng dồn hai hàng như hôm nay.
+- Việc trên dòng theo luật «…» của `design/behaviors.md` (chủ kho chọn lối B ở Gate 1.5, 17/12, «Áp lối B trong 18c»):
+  tập việc có thể có của dòng là Đổi vai, Khoá, Mở khoá, Gỡ khỏi sàn — từ ba việc và có việc gỡ, nên mọi dòng mang một nút
+  «…» (`RowActions`), không nút chữ. Trong «…»: Đổi vai, rồi Khoá (dòng đang làm) hay Mở khoá (dòng đã khoá), sau một vạch
+  «Gỡ khỏi sàn» chữ đỏ (chỉ dòng đã khoá); chọn «Gỡ khỏi sàn» mở hộp Gỡ (việc `danger` của `RowActions`). Vai không có quyền
+  việc nào thì việc ấy không hiện; không việc nào thì không có «…». Tên đọc «Việc với [Tên]».
+- Khổ: «…» luôn ở mép phải ngay dòng tên, ở mọi khổ 360, 414, 1024, 1440; dưới 42rem nhãn xuống dòng dưới tên, «…» không
+  rớt xuống. Vùng bấm của «…» trên điện thoại ít nhất 44px. So ba lối: `evidence/design-pass/nut-tren-dong-360.png`.
+- Chữ của hợp đồng «bấm «Gỡ khỏi sàn» trên dòng» đọc là chọn mục «Gỡ khỏi sàn» trong «…» của dòng; «dòng chưa khoá không có
+  nút «Gỡ khỏi sàn»» đọc là «…» của dòng ấy không có mục ấy.
 
 ### 5. Xuất xứ component
 
@@ -144,8 +151,8 @@ Màn Bàn giao không đổi giao diện; chỉ bớt dòng của người đã 
 | -------------------- | --------------------------------- | -------------------------------------------------- |
 | FramedList, ListFace | dùng                              | Khuôn họ `danh-sach-khung`, màn mẫu `members`      |
 | FormDialog           | dùng                              | Hộp xác nhận của kho, như hộp Khoá của 18a         |
-| PermittedAction      | dùng                              | Bộ nút theo quyền của hàng 9e                      |
-| Button               | dùng                              | Nút «Gỡ khỏi sàn» cạnh «Mở khoá» ở khe `control`   |
+| PermittedAction      | dùng                              | «Mời người» ở đầu màn, như hôm nay                 |
+| RowActions           | dùng                              | Nút «…» của dòng theo luật «…» (hàng 9e, 0051)     |
 
 ### 6. Khuôn IA đã chọn + căn cứ
 
@@ -176,4 +183,7 @@ Căn cứ: việc làm ngay trên dòng và mở hộp, như Khoá; không cần
   - bài kiểm `tests/db/go-thanh-vien.db.test.ts`, `tests/e2e-db/go-thanh-vien.spec.ts`, ô mới trong
     `tests/db/bang-quyen.db.test.ts`, `db/tests/cach-ly.sql` nếu bộ cách ly liệt hàm mới;
   - `src/modules/identity/permissions.test.ts` và ma trận phủ (đếm ô) — sau khi NT-G (#337) gộp.
+  - lối B (Gate 1.5): `src/components/candidate/framed-list.tsx` (giữ khe `control` trên dòng tên khi khung hẹp, cho danh
+    sách khai thế), và hai bộ bài trình duyệt cũ bấm nút chữ của màn Thành viên: `tests/e2e-db/thanh-vien.spec.ts`,
+    `tests/e2e-db/khoa-ban-giao.spec.ts` (đổi sang mở «…» rồi chọn mục; không bỏ ca nào).
 - Không chạm `src/modules/listings/` và `src/modules/contacts/`.

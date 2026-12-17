@@ -37,6 +37,12 @@
   .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:var(--badge); color:#52525b; margin-left:6px; vertical-align:1px; }
   .badge.locked { background:#fef3c7; color:#92400e; }
   .ctl { display:flex; gap:6px; justify-content:flex-end; }
+  .dots { width:32px; height:32px; display:grid; place-items:center; border:0; background:none; border-radius:6px; font-size:18px; letter-spacing:1px; color:#3f3f46; cursor:pointer; }
+  .dots:hover, .dots[aria-expanded="true"] { background:#f4f4f5; }
+  .menu { position:absolute; right:0; top:36px; min-width:180px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.14); padding:4px; z-index:10; }
+  .menu button { display:block; width:100%; text-align:left; font:inherit; border:0; background:none; padding:8px 10px; border-radius:6px; cursor:pointer; }
+  .menu button:hover { background:#f4f4f5; } .menu .red { color:var(--danger); } .menu hr { border:0; border-top:1px solid var(--border); margin:4px 0; }
+  .ctl { position:relative; }
   .row.gone { animation:out .25s ease forwards; } @keyframes out { to { opacity:0; } }
   .scrim { position:fixed; inset:0; background:rgba(0,0,0,.35); backdrop-filter:blur(3px); display:none; place-items:center; z-index:30; padding:16px; }
   .scrim.open { display:grid; }
@@ -51,8 +57,9 @@
   .note { margin-top:16px; color:var(--muted); font-size:12px; }
   @media (max-width: 672px) {
     nav.rail, nav.col2 { display:none; } main { padding:16px; }
-    .row { grid-template-columns:32px minmax(0,1fr); }
-    .row .role, .row .seen { grid-column:2; } .row .ctl { grid-column:1 / -1; justify-content:flex-start; }
+    .row { grid-template-columns:32px minmax(0,1fr) 44px; }
+    .row .seen { display:none; } .row .role { grid-column:2; grid-row:2; }
+    .row .ctl { grid-column:3; grid-row:1; } .dots { width:44px; height:44px; }
   }
 </style>
 </head>
@@ -60,11 +67,12 @@
 <div class="bar" id="bar">
   <b>Bản bấm thử · hàng 18c</b>
   <button data-s="ready" class="on">1 · Danh sách</button>
-  <button data-s="dialog">2 · Hộp Gỡ</button>
-  <button data-s="held">3 · Còn căn, khách</button>
-  <button data-s="error">4 · Lỗi mạng</button>
-  <button data-s="done">5 · Đã gỡ</button>
-  <button data-s="lead">6 · Trưởng nhóm xem</button>
+  <button data-s="menu">2 · Mở «…»</button>
+  <button data-s="dialog">3 · Hộp Gỡ</button>
+  <button data-s="held">4 · Còn căn, khách</button>
+  <button data-s="error">5 · Lỗi mạng</button>
+  <button data-s="done">6 · Đã gỡ</button>
+  <button data-s="lead">7 · Trưởng nhóm xem</button>
 </div>
 <div class="app">
   <nav class="rail"></nav>
@@ -113,15 +121,19 @@
     $('invite').style.visibility = viewer === 'admin' ? 'visible' : 'hidden';
     $('list').innerHTML = rows.map(p => {
       let ctl = '';
-      if (viewer === 'admin') ctl = p.locked
-        ? '<button class="btn">Mở khoá</button><button class="btn" data-remove="'+p.id+'">Gỡ khỏi sàn</button>'
-        : '<button class="btn">Đổi vai</button><button class="btn">Khoá</button>';
+      if (viewer === 'admin') ctl = '<button class="dots" aria-haspopup="menu" aria-expanded="false" aria-label="Việc với '+p.n+'" data-more="'+p.id+'">···</button>'
+        + '<div class="menu" role="menu" hidden><button role="menuitem">Đổi vai</button>'
+        + (p.locked ? '<button role="menuitem">Mở khoá</button><hr><button role="menuitem" class="red" data-remove="'+p.id+'">Gỡ khỏi sàn</button>'
+                    : '<button role="menuitem">Khoá</button>') + '</div>';
       return '<div class="row" data-id="'+p.id+'"><div class="av">'+p.n.slice(-2)+'</div>'
         + '<div><div class="name">'+p.n+(p.locked?'<span class="badge locked">Đã khoá</span>':'')+'</div><div class="sub">'+p.s+'</div></div>'
         + '<div class="seen sub">Người mời: '+p.seen+'</div><div class="role">'+p.role+'</div><div class="ctl">'+ctl+'</div></div>';
     }).join('');
-    document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => openDlg(b));
+    document.querySelectorAll('[data-more]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.nextElementSibling; const open = m.hidden; closeMenus(); m.hidden = !open; b.setAttribute('aria-expanded', open); });
+    document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { const more = b.closest('.ctl').querySelector('.dots'); closeMenus(); openDlg(more); });
   }
+  function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.hidden = true); document.querySelectorAll('.dots').forEach(d => d.setAttribute('aria-expanded','false')); }
+  document.addEventListener('click', closeMenus);
   function openDlg(btn) { opener = btn; $('held').hidden = true; $('err').hidden = true; $('confirm').hidden = false; setBusy(false); $('scrim').classList.add('open'); $('cancel').focus(); }
   function closeDlg() { $('scrim').classList.remove('open'); if (opener && document.body.contains(opener)) opener.focus(); }
   function setBusy(b) { const c = $('confirm'); c.setAttribute('aria-busy', b); c.disabled = b; c.textContent = b ? 'Đang gỡ…' : 'Gỡ'; }
@@ -143,7 +155,8 @@
   function scene(s) {
     document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
     gone = false; viewer = 'admin'; mode = 'ok'; $('scrim').classList.remove('open'); render();
-    const btn = document.querySelector('[data-remove="la"]');
+    const btn = document.querySelector('[data-more="la"]');
+    if (s === 'menu') { btn.click(); }
     if (s === 'dialog') openDlg(btn);
     if (s === 'held') { mode = 'held'; openDlg(btn); $('held').hidden = false; $('confirm').hidden = true; }
     if (s === 'error') { openDlg(btn); $('err').hidden = false; }

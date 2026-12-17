@@ -17,7 +17,7 @@ Kế hoạch thi công của hàng 18c, trình ở Gate 1.5 (hạng T3). Nằm t
 | 1   | Mô hình: thao tác `removeMember`, vòng đời «gỡ» của Thành viên, nhãn, `make gen`      | AC-8                          | false       |
 | 2   | Cơ sở dữ liệu: migration 050 — đánh dấu đã gỡ, hàm gỡ, đóng mọi cửa, chặn gán lại     | AC-2, AC-3, AC-4, AC-5, AC-6, AC-7 | false  |
 | 3   | Máy chủ: `POST /api/v1/members/[id]/remove`, nhật ký quản trị đọc dòng gỡ             | AC-1, AC-4, AC-7              | false       |
-| 4   | Màn Thành viên: «Gỡ khỏi sàn» trên dòng đã khoá, hộp Gỡ, ẩn người đã gỡ               | AC-1, AC-3, AC-4              | true        |
+| 4   | Màn Thành viên: mỗi dòng một «…» (luật «…»), mục «Gỡ khỏi sàn», hộp Gỡ, ẩn người đã gỡ | AC-1, AC-3, AC-4              | true        |
 | 5   | Bảng quyền: dòng `removeMember`, đếm lại ô sau khi #337 gộp                            | AC-8                          | false       |
 | 6   | Bộ chạy eval: bài cơ sở dữ liệu, bài phá, bài trình duyệt (khi được lượt máy)         | mọi tiêu chí                  | false       |
 | 7   | Chứng minh màn, trang quyết định wiki, nhật ký, `make check`, `implemented`           | mọi tiêu chí                  | false       |
@@ -45,6 +45,9 @@ Thứ tự: 1 → 2 → 3 → (4 song song 5) → 6 → 7. Việc 5 chờ #337 (
 | `src/modules/identity/members.ts`, `members-http.ts`, `admin-log.ts`, `admin-log-copy.ts`, `handover.ts` | 2, 3 | có |
 | `src/app/api/v1/members/[id]/remove/route.ts`             | 3    | có              |
 | `src/app/(app)/settings/members/members-screen.tsx`, `member-dialogs.tsx`, `copy.ts`, `remove-dialog.test.tsx` | 4 | có |
+| `src/modules/identity/ui/members-list.tsx`                | 4    | có              |
+| `src/components/candidate/framed-list.tsx`, `framed-list.test.tsx` | 4 | không — lối B, xin G |
+| `tests/e2e-db/thanh-vien.spec.ts`, `tests/e2e-db/khoa-ban-giao.spec.ts` | 4 | không — lối B, xin G |
 | `src/modules/identity/permissions.test.ts`, `permission-table.test.ts` | 5 | có — sau #337 |
 | `tests/db/go-thanh-vien.db.test.ts`, `tests/db/go-thanh-vien-pha.db.test.ts`, `tests/db/go-thanh-vien-scene.ts` | 2, 6 | không — xin G |
 | `tests/db/bang-quyen.db.test.ts`, `tests/db/bang-quyen-api.db.test.ts` | 5 | không — xin G |
@@ -88,10 +91,16 @@ Thứ tự: 1 → 2 → 3 → (4 song song 5) → 6 → 7. Việc 5 chờ #337 (
 
 ## Việc 4 — Màn Thành viên
 
-- Dòng đã khoá: khe `control` mang «Mở khoá» và «Gỡ khỏi sàn» qua `PermittedAction`; vai khác không thấy.
+- Lối B (chủ kho, Gate 1.5, 17/12): mọi dòng một nút «…» (`RowActions`) ở mép phải ngay dòng tên, mọi khổ; trong «…»
+  Đổi vai, Khoá hay Mở khoá theo trạng thái, sau một vạch «Gỡ khỏi sàn» chữ đỏ (chỉ dòng đã khoá, việc `danger`). Vai không
+  có quyền thì mục ấy không hiện; không mục nào thì không «…». Tên đọc «Việc với [Tên]»; vùng bấm 44px trên điện thoại.
+- `FramedList`: thêm cách giữ khe `control` trên dòng tên khi khung hẹp (danh sách khai thế; mặc định như cũ để màn khác của
+  họ không đổi); nhãn xuống dòng dưới.
+- Sửa `tests/e2e-db/thanh-vien.spec.ts` và `tests/e2e-db/khoa-ban-giao.spec.ts`: bấm Đổi vai, Khoá, Mở khoá qua «…»; giữ
+  đủ mọi ca, không bỏ ca nào.
 - Hộp Gỡ trên `FormDialog`: tiêu đề, ba dòng, «Thôi» và «Gỡ»; đang ghi thì nút hiện «Đang gỡ…» và không nhận lần bấm
   thứ hai; lỗi mạng giữ hộp mở kèm «Thử lại»; còn căn hay khách thì hiện câu từ chối và chỉ còn «Thôi» (như bản bấm thử,
-  cảnh 3); Esc đóng, tiêu điểm về nút đã mở hộp.
+  cảnh 3); Esc đóng, tiêu điểm về «…» của dòng.
 - Gỡ xong: dòng rời danh sách, số đếm đầu khung giảm một.
 - Kiểm: `npx vitest run "src/app/(app)/settings/members"`; E14, E15, E16, E17 ở lượt chấm.
 
