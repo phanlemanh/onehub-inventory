@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
-  BREAK_CORE_ROW, BREAK_DECISION, GATE, NOTES, OLD_VERSION, PICTURES, RELEASE, ROOT, STAMP, THEME, TOOL_FOLDER, WAITING,
+  BASE, BREAK_CORE_ROW, BREAK_DECISION, GATE, NOTES, OLD_VERSION, PICTURES, RELEASE, ROOT, STAMP, THEME, TOOL_FOLDER, WAITING,
   WAITING_TOOL, git, gateLine, option, run, workClone,
 } from "./lib.mjs";
 
@@ -62,7 +62,7 @@ const CASES = {
       const at = t.indexOf("\n## 2026-12-11: upgraded to design-assembly 0.140.2\n");
       if (at === -1) throw new Error("probe: the notes have no 0.140.2 entry");
       return `${t.slice(0, at)}\n`;
-    }), says: `notes: ${NOTES.file} is not the notes of f1a80b3e with one entry on top` },
+    }), says: `notes: ${NOTES.file} is not the notes of ${BASE.slice(0, 8)} with one entry on top` },
     { why: "notes that count 2 tool files", brk: (d) => edit(d, NOTES.file, (t) => t.replace(`- tool files: ${NOTES.toolFiles}`, "- tool files: 2")), says: `notes: the top entry of ${NOTES.file} does not say «- tool files: ${NOTES.toolFiles}»` },
   ],
   states: [

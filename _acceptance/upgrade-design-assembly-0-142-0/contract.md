@@ -107,3 +107,7 @@ mọi màn y như trước lần nâng.
 - Job `quick` của CI không có AC: nó chạy trên đầu nhánh của PR; lưới trước-gộp đối chiếu `verified_commit` của báo cáo
   với đầu nhánh, nên commit thêm sau lượt chấm làm bằng chứng cũ và phải chấm lại.
 - Mọi phép đo ở `rang/` suy gốc kho từ vị trí tệp đo, chạy trên bản sao chung đối tượng, in mã HEAD đã đo; kho không bị ghi.
+- Gộp `main` `40d4d8bac` ngày 2026-12-17: mốc `f1a80b3e` trong các tiêu chí nay đọc là `40d4d8bac` (`BASE` ở
+  `rang/lib.mjs`), bản `main` đã gộp vào nhánh, công cụ ở đó vẫn là 0.140.2. Các số đổi theo `main`, không do lần nâng: độ tất định
+  `79/115 (69%)` thành `80/119 (67%)`, 115 quyết định thành 119, 23 câu chờ thành 33. Dòng cổng 28/47, audit 70/71, 77
+  tệp và mã cây giữ nguyên.

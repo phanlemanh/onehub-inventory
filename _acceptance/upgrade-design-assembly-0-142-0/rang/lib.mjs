@@ -12,8 +12,8 @@ export const ROOT = path.resolve(HERE, "../../..");
 export const SLUG = "upgrade-design-assembly-0-142-0";
 
 // ---- The matrix, written before any measure ran ----
-// Where the branch leaves main: the merge of PR 217, whose tool is 0.140.2.
-export const BASE = "f1a80b3eb1b40faa3be21d97aab4b756608082b8";
+// Where the branch leaves main, whose tool is 0.140.2: set again at each merge of main into the branch.
+export const BASE = "40d4d8bacdcc11f704a5f5ea22eeb17bef6c8be7";
 export const RELEASE = { version: "0.142.0", tool: "acc559253bd36d89c8a4ee6e247fa04cdc100b16", files: 77 };
 export const OLD_VERSION = "0.140.2";
 export const PLUGIN_DIR = () =>
@@ -27,7 +27,7 @@ export const GATE_STEP = "mk/design-assembly.mk";
 export const GATE = { decisions: 28, checks: 47 };
 export const gateLine = ({ decisions, checks }) =>
   `design-assembly: ${decisions} decisions held by ${checks} checks, each seen failing on a changed copy`;
-export const RATE = "determinism rate: 79/115 (69%)";
+export const RATE = "determinism rate: 80/119 (67%)";
 // The one tool file 0.142.0 changes, and the entry it adds on top of the release notes.
 export const NOTES = {
   file: "design/release-notes.md",
