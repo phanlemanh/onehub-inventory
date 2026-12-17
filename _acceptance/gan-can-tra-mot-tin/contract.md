@@ -5,7 +5,7 @@ slug: gan-can-tra-mot-tin
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-17
 design_doc: docs/superpowers/specs/2026-12-17-gan-can-tra-mot-tin-design.md
