@@ -84,6 +84,14 @@ gắn tên miền, một bước đỏ không đổi gì ở bản đang phục 
 - **Đỏ thì:** lệnh in `smoke production: ĐỎ — <lý do>` hay trang lỗi: lùi bản ngay theo [lui-ban.md](lui-ban.md), rồi tìm
   nguyên nhân. Vừa xoay mật khẩu vai đăng nhập: đọc mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md) trước khi lùi.
 
+## Nhắn sàn khi bản có cột Phân khu lên
+
+Gửi một lần, ngay sau khi bản có cột Phân khu chạy ở bản thật. Chép nguyên câu này cho mỗi sàn đang dùng:
+
+> Bảng hàng có thêm cột Phân khu, đứng ngay sau cột Dự án. Dán một khối chép theo thứ tự cột cũ thì ẩn cột này trước: bấm «Cột»
+> trên Bảng hàng rồi bỏ chọn «Phân khu». Nếu không ẩn, trạng thái và giá có thể rơi sang cột bên cạnh. Luôn xem lại màn xem
+> trước rồi mới bấm áp. Hay dán kiểu này thì lưu cách bày ấy thành một Góc nhìn.
+
 ## Đỏ thì làm gì
 
 Mọi bước đỏ trước `gan-ten-mien` kết thúc bằng `DỪNG ở <bước> — tên miền không đổi`: không cần lùi. Sửa nguyên nhân rồi
