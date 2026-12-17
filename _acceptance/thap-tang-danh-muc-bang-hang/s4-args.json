@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-17T06:56:05Z",
-  "generated_sha": "468e2cc08b051edee61934dd46c0c03c19d4b06c",
+  "generated_at": "2026-12-17T10:12:44Z",
+  "generated_sha": "c9059d7f5539a122c21c8b93cd5d3e2ccf88525e",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "thap-tang-danh-muc-bang-hang",
-  "round": 2,
+  "round": 3,
   "riskTier": "T3",
   "evals": [
     {
@@ -390,8 +390,8 @@
   "templatePath": "/Users/manh-macmini/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
-  "invokedAt": "2026-12-17T06:56:05Z",
-  "invokedSha": "468e2cc08b051edee61934dd46c0c03c19d4b06c",
+  "invokedAt": "2026-12-17T10:12:44Z",
+  "invokedSha": "c9059d7f5539a122c21c8b93cd5d3e2ccf88525e",
   "vungVat": [
     "_acceptance/thap-tang-danh-muc-bang-hang/card-plain.json",
     "_acceptance/thap-tang-danh-muc-bang-hang/card.html",
@@ -402,6 +402,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1.png",
+    "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step3.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/bang-hang-cay-1440-sang.png",
@@ -441,6 +442,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/rang/o-quyen.py",
     "_acceptance/thap-tang-danh-muc-bang-hang/rang/ontology-noi-dung.py",
     "_acceptance/thap-tang-danh-muc-bang-hang/s4-args.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/so-do-vong.json",
     "db/danh-muc/.gitkeep",
     "db/migrations/046_can_cho_khop_du_an.sql",
     "db/migrations/047_can_cho_khop_khoa_du_an_don.sql",
@@ -587,6 +589,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1.png",
+    "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step3.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/bang-hang-cay-1440-sang.png",
@@ -632,6 +635,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/review-findings.md",
     "_acceptance/thap-tang-danh-muc-bang-hang/run-log.jsonl",
     "_acceptance/thap-tang-danh-muc-bang-hang/s4-args.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/so-do-vong.json",
     "_acceptance/thap-tang-danh-muc-bang-hang/usage-report.md",
     "db/danh-muc/.gitkeep",
     "db/migrations/046_can_cho_khop_du_an.sql",
@@ -740,6 +744,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E11-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1.png",
+    "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1b.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step2.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step3.png",
     "_acceptance/thap-tang-danh-muc-bang-hang/evidence/bang-hang-cay-1440-sang.png",
@@ -779,6 +784,7 @@
     "_acceptance/thap-tang-danh-muc-bang-hang/rang/o-quyen.py",
     "_acceptance/thap-tang-danh-muc-bang-hang/rang/ontology-noi-dung.py",
     "_acceptance/thap-tang-danh-muc-bang-hang/s4-args.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/so-do-vong.json",
     "db/danh-muc/.gitkeep",
     "db/migrations/046_can_cho_khop_du_an.sql",
     "db/migrations/047_can_cho_khop_khoa_du_an_don.sql",
@@ -948,11 +954,206 @@
   ],
   "coEvalPaths": true,
   "evalsHash": "6078a4aa8ce5f081d51c76fe75ba3bcbb68aa930066b7bad38312feb4e4940d8",
-  "runBaseline": true,
+  "runBaseline": false,
+  "carriedAnalyst": {
+    "fromRound": 2,
+    "nonDiscriminating": [
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
+        "evals": [
+          "E14"
+        ]
+      }
+    ]
+  },
+  "carriedEvals": [
+    {
+      "id": "E1",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E1-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E1"
+    },
+    {
+      "id": "E2",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E2-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E2"
+    },
+    {
+      "id": "E3",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E3-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E3"
+    },
+    {
+      "id": "E4",
+      "runId": "r2-l4-1-20261217065605",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E4"
+    },
+    {
+      "id": "E5",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E5-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E5"
+    },
+    {
+      "id": "E7",
+      "runId": "r2-l7-1-20261217065605",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E7"
+    },
+    {
+      "id": "E9",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E9-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E9"
+    },
+    {
+      "id": "E10",
+      "runId": "r2-l10-1-20261217065605",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E10"
+    },
+    {
+      "id": "E11",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E11-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "ui-check:E11",
+      "screenshot": "evidence/E11-step1.png",
+      "observed": "E11-step1 (1440, light): column heads Căn, Toà, Dự án, Phân khu, Trạng thái, Giá chào, Về tay, Diện tích. Phân khu comes after Dự án. Toà and Phân khu heads carry a filter icon. The cell under Toà holds \"LK01\" and the one under Phân khu holds \"phân khu a\". Chips \"Toà: chứa “LK01”\" and \"Phân khu: chứa “phân khu a”\" plus \"Xoá tất cả\". 4 rows, all LK01 and [MAU] Phân khu A; footer \"4 / 7 dòng\" matches. Text is crisp.\nE11-step1b (360, dark): \"Lọc (2)\" button, chips \"Toà: chứa “LK01”\" and \"Phân khu: chứa “phân khu a”\" stacked and fully readable, \"Xoá tất cả\". \"4 / 7 dòng\" at top, 4 rows listed (LK01-04, LK01-03, 01, 02), no text overlap, no clipped cell. The bottom nav label \"Tài khoan\" is partly under the dev badge (minor, not filter related).\nE11-step2 (1440, light, tree): sidebar tree shows [MAU] Khu thấp tầng, then [MAU] Phân khu A (LK01, SH01) and [MAU] Phân khu B (BT01, DL01): three levels project, subdivision, block. \"Tất cả\" is selected with chip \"Dự án: [MAU] Khu thấp tầng\" and Phân khu \"phân khu a\"; 5 rows (LK01 x4, SH01) all Phân khu A; footer \"5 / 7 dòng\" matches. All three frames agree with the expected text.",
+      "networkObserved": "n-a (driver)"
+    },
+    {
+      "id": "E13",
+      "runId": "r2-l11-1-20261217065605",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "DATABASE_URL= make e2e"
+    },
+    {
+      "id": "E14",
+      "runId": "minted-thap-tang-danh-muc-bang-hang-E14-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-17T06:56:05Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root ."
+    }
+  ],
+  "carriedFindings": [
+    {
+      "file": "db/migrations/047_can_cho_khop_khoa_du_an_don.sql",
+      "title": "Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production",
+      "severity": "high",
+      "plain": "Lần triển khai đầu sau khi gộp sẽ dừng ở bước cập nhật cơ sở dữ liệu, nên không bản mới nào lên được staging hay bản thật, kể cả danh mục thấp tầng.",
+      "can_cu": "Hậu quả nặng vì chặn mọi lần triển khai, nhưng không mất dữ liệu và sửa rất rẻ (thêm một dòng ghi chú) nên cần việc riêng làm ngay trước khi gộp.",
+      "proposal": "new-contract",
+      "fromRound": 2,
+      "tepDoi": true
+    },
+    {
+      "file": "src/modules/company-config/ui/assign-project.tsx",
+      "title": "Closing the «Gán dự án» dialog while a turn is in flight drops that turn's error, including a 403",
+      "severity": "medium",
+      "plain": "Nếu người dùng đóng hộp «Gán dự án» đúng lúc đang gửi mà lần gửi hỏng, họ không thấy báo lỗi nào dù chưa căn nào được gán.",
+      "can_cu": "Hiếm gặp, không mất dữ liệu và người dùng tự thấy căn chưa có dự án để gán lại, nên ghi hạn chế đã biết là đủ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/company-config/store.ts",
+      "title": "Typing the exact code of a low-rise catalog unit by hand offers only neighbouring units, from any project, as \"is this the unit\"",
+      "severity": "medium",
+      "plain": "Khi gõ đúng mã căn thấp tầng mà chưa chọn dự án, màn chỉ gợi ý các căn lân cận của nhiều dự án và không nói căn đúng cần chọn dự án trước, nên có thể gắn nhầm căn.",
+      "can_cu": "Có thể gắn nhầm dự án mà khó nhận ra, nhưng người dùng phải tự chọn gợi ý và sửa được về sau; cách sửa cần quyết định giao diện riêng.",
+      "proposal": "new-contract",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/company-config/ui/assign-project.tsx",
+      "title": "Closing the «Gán dự án» dialog while a request is in flight swallows that request's failure, including a 403",
+      "severity": "medium",
+      "plain": "Đóng hộp «Gán dự án» khi đang gửi mà gửi hỏng thì không có báo lỗi, và nếu người dùng vừa mất quyền thì nút gán vẫn hiện trên màn.",
+      "can_cu": "Hiếm, không mất dữ liệu, máy chủ vẫn từ chối thật nên không lộ quyền; tải lại màn là hết, nên ghi hạn chế đã biết.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "db/scripts/nap-danh-muc.ts",
+      "title": "One company's error ends the match pass for all later companies, and the log then says the pass did not run and matched 0",
+      "severity": "medium",
+      "plain": "Nếu một sàn gặp lỗi lúc máy tự khớp sau khi nạp danh mục, các sàn sau đó không được khớp và báo cáo ghi sai là khớp 0.",
+      "can_cu": "Chỉ xảy ra khi có lỗi hạ tầng, căn chờ vẫn nằm đó và được khớp ở lần nạp hay lần gán sau, nên không mất dữ liệu.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "db/scripts/nap-danh-muc.ts",
+      "title": "Adding a unit to a row whose complex changed in the file breaks the foreign key, rolls back the whole load and stops the deploy",
+      "severity": "medium",
+      "plain": "Nếu người vận hành sửa tệp danh mục để chuyển một dãy sang khu phức hợp khác và thêm căn mới cùng lúc, lần nạp báo lỗi khó hiểu và chặn triển khai cho đến khi hoàn lại tệp.",
+      "can_cu": "Không mất dữ liệu vì cả lần nạp được hoàn lại, người vận hành tự gỡ bằng cách hoàn tệp, và tình huống này hiếm.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "tests/lop-rieng-ontology.test.ts",
+      "title": "Hình dạng 5 — Tuyên quét LỚP nhưng chỉ có điểm-case: bài canh cột của lớp riêng không đọc được dạng `alter table` nhiều dòng mà kho đang dùng",
+      "severity": "medium",
+      "plain": "Bài kiểm canh cột của lớp riêng có thể bỏ sót một cột thêm sai nếu migration viết nhiều dòng, nên một lỗi như vậy có thể lọt qua mà bài kiểm vẫn xanh.",
+      "can_cu": "Không ảnh hưởng người dùng hiện tại, chỉ làm yếu lưới an toàn về sau; các migration hiện có đã đúng nên ghi lại là đủ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "tools/deploy/deploy.test.ts",
+      "title": "Hình dạng 2 — Đồ giả viết tay đúng khuôn bên đọc: ca «chạy hai lần → thêm 0 căn, khớp 0» đo chính lệnh nạp giả",
+      "severity": "low",
+      "plain": "Một bài kiểm của bước triển khai dùng lệnh nạp giả nên không bắt được nếu lệnh nạp thật đổi cách in hay nhân đôi dòng ở lần hai.",
+      "can_cu": "Việc không nhân đôi khi nạp lại đã được kiểm bằng cơ sở dữ liệu thật ở bài khác, nên rủi ro thấp và sửa thêm không đáng chi phí.",
+      "proposal": "wont-fix",
+      "fromRound": 2,
+      "tepDoi": true
+    },
+    {
+      "file": "tests/db/danh-muc-thap-tang.db.test.ts",
+      "title": "Hình dạng 4 — Assertion âm tính một mình: «sàn B không đọc được dự án của sàn A» không có đối chứng dương trong ca",
+      "severity": "low",
+      "plain": "Một bài kiểm cách ly giữa hai sàn chỉ kiểm bên không thấy mà không kiểm bên có quyền thật sự thấy, nên có thể xanh dù cửa đọc trả rỗng.",
+      "can_cu": "Cách ly đã được kiểm có đối chứng ở bộ kiểm cơ sở dữ liệu khác, người dùng không bị ảnh hưởng, nên chấp nhận và ghi vết.",
+      "proposal": "wont-fix",
+      "fromRound": 2,
+      "tepDoi": false
+    }
+  ],
+  "deltaFiles": [
+    "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step1b.png",
+    "_acceptance/thap-tang-danh-muc-bang-hang/evidence/E12-step2.png",
+    "_acceptance/thap-tang-danh-muc-bang-hang/khuon-cham.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/luat-cham.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/s4-args.json",
+    "_acceptance/thap-tang-danh-muc-bang-hang/so-do-vong.json",
+    "db/migrations/047_can_cho_khop_khoa_du_an_don.sql",
+    "tools/deploy/deploy.test.ts"
+  ],
   "thuocChup": {
-    "sha": "468e2cc08b051edee61934dd46c0c03c19d4b06c",
+    "sha": "c9059d7f5539a122c21c8b93cd5d3e2ccf88525e",
     "n": 759,
-    "digest": "9a0fad4685485dffaa646da12c311f14c37f6a579d5fdb66e2b40e277aabd8f2",
+    "digest": "d40c1662eb3af013f19785ce944099ca4df45c75c7d5223086b00bc04bb4d8e1",
     "tep": {
       "_acceptance/config.yaml": "5689f888700bca0b7bad51c26728e8164b3ea5be90f679ef8b0f7483a2f3a937",
       "_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt": "ce9ee4e6cc1dcd8ebf795d1cc442b9a8277e8740bbf31d2b927a83342a140145",
@@ -1702,7 +1903,7 @@
       "tests/xlsx-sinh-gioi-han.test.ts": "15469c519f0d0f48fc9feb29aeb925a023f2733fc6ddd272e567626c260b621c",
       "tools/deploy/dat-khoa-ask.test.ts": "24cb6fa3b8703c488203465134b3fc803cbe14d4b026249bca4268f3747454a8",
       "tools/deploy/dat-khoa.test.ts": "8d48b29446cc7ef17fdd91701f1fb0be06d6e1549981a64be6ac1ce4a59ddc7e",
-      "tools/deploy/deploy.test.ts": "bacf64892c0777544ca6711e085036812f5d32e86bc5250ef4d9f18d498d14d3",
+      "tools/deploy/deploy.test.ts": "442f5a30c3d32d29119556e9ce9b2050c105f8e7cd29987033eb94ec1bcbf11c",
       "tools/deploy/so-tay-khop.test.ts": "71b97031c74793fa5b42c61c0d24c1ea88f249ad581f5bdb19d97ea514c196c9",
       "tools/deploy/so-tay-loi-goc.test.ts": "82fe29714cb165a82687fd1d995ea1241be357faebe08b9141ddf78f1822e90f",
       "tools/e2e_templates/e2e-templates.test.ts": "f36bf589cd5a78fff0115818c588bea2ecd381d167ccfa40bda26660c451a9f2",
@@ -1716,7 +1917,7 @@
     }
   },
   "cayChup": {
-    "sha": "468e2cc08b051edee61934dd46c0c03c19d4b06c",
+    "sha": "c9059d7f5539a122c21c8b93cd5d3e2ccf88525e",
     "ban": {},
     "chuaTheoDoi": []
   }
