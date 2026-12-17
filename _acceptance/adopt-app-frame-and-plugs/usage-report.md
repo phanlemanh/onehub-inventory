@@ -37,3 +37,41 @@ wall: 2435s
 - **claude-haiku-5-5**: 10 agent · 41 calls · out 31,716 · in 82 · cache_read 1,460,916 · cache_create 407,927
 - **claude-opus-5-5**: 3 agent · 22 calls · out 24,102 · in 44 · cache_read 1,507,494 · cache_create 302,691
 - **claude-sonnet-5-5**: 4 agent · 9 calls · out 19,929 · in 18 · cache_read 209,156 · cache_create 208,396
+
+### S4 round 2 — wf_a4ab49cd-062 (17 agent, 83,280 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 18,288 | 38 | 950,733 | 1751 |
+| review:measurement | claude-opus-5-5 | 10 | 14,499 | 20 | 790,211 | 236 |
+| review:conventions | claude-opus-5-5 | 9 | 10,476 | 18 | 811,440 | 194 |
+| review:bugs | claude-opus-5-5 | 10 | 8,939 | 20 | 906,192 | 247 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 6,768 | 6 | 91,403 | 254 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 6,441 | 4 | 45,898 | 40 |
+| machine:make check | claude-haiku-5-5 | 6 | 5,843 | 12 | 214,244 | 413 |
+| machine:npx vitest run tools/proof_gate --covera | claude-haiku-5-5 | 2 | 3,363 | 4 | 31,541 | 38 |
+| triage | claude-sonnet-5-5 | 2 | 2,877 | 4 | 35,992 | 21 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 1,530 | 4 | 31,547 | 56 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,062 | 4 | 35,036 | 14 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 609 | 4 | 31,546 | 33 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 607 | 4 | 31,546 | 20 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 591 | 4 | 31,547 | 18 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 552 | 4 | 31,546 | 21 |
+| machine:bash _acceptance/adopt-app-frame-and-plu | claude-haiku-5-5 | 2 | 514 | 4 | 31,546 | 24 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 321 | 4 | 30,275 | 5 |
+
+
+wall: 2310s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 10 | 32,959 | 1,420,832 | 2240 | 05:28:58 | 06:06:18 |
+| review | 3 | 33,914 | 2,507,843 | 248 | 05:28:58 | 05:33:06 |
+| baseline | 1 | 6,768 | 91,403 | 254 | 05:28:58 | 05:33:12 |
+| triage | 1 | 2,877 | 35,992 | 21 | 06:06:20 | 06:06:41 |
+| capture | 1 | 321 | 30,275 | 5 | 06:06:41 | 06:06:47 |
+| synthesize | 1 | 6,441 | 45,898 | 40 | 06:06:48 | 06:07:28 |
+
+- **claude-haiku-5-5**: 10 agent · 41 calls · out 32,959 · in 82 · cache_read 1,420,832 · cache_create 432,626
+- **claude-opus-5-5**: 3 agent · 29 calls · out 33,914 · in 58 · cache_read 2,507,843 · cache_create 385,421
+- **claude-sonnet-5-5**: 4 agent · 9 calls · out 16,407 · in 18 · cache_read 203,568 · cache_create 202,666
