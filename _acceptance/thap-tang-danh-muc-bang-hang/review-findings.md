@@ -1,12 +1,14 @@
-# Review findings: thap-tang-danh-muc-bang-hang (round 3)
+# Review findings: thap-tang-danh-muc-bang-hang (round 4)
 
 ## Trong hợp đồng
+
+Không có finding.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production (r2 · tệp đã đổi)**
+- **Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production (r2)**
   Người dùng thấy gì: Lần triển khai đầu sau khi gộp sẽ dừng ở bước cập nhật cơ sở dữ liệu, nên không bản mới nào lên được staging hay bản thật, kể cả danh mục thấp tầng.
   Căn cứ: Hậu quả nặng vì chặn mọi lần triển khai, nhưng không mất dữ liệu và sửa rất rẻ (thêm một dòng ghi chú) nên cần việc riêng làm ngay trước khi gộp.
   file: `db/migrations/047_can_cho_khop_khoa_du_an_don.sql`
@@ -55,7 +57,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 2 — Đồ giả viết tay đúng khuôn bên đọc: ca «chạy hai lần → thêm 0 căn, khớp 0» đo chính lệnh nạp giả (r2 · tệp đã đổi)**
+- **Hình dạng 2 — Đồ giả viết tay đúng khuôn bên đọc: ca «chạy hai lần → thêm 0 căn, khớp 0» đo chính lệnh nạp giả (r2)**
   Người dùng thấy gì: Một bài kiểm của bước triển khai dùng lệnh nạp giả nên không bắt được nếu lệnh nạp thật đổi cách in hay nhân đôi dòng ở lần hai.
   Căn cứ: Việc không nhân đôi khi nạp lại đã được kiểm bằng cơ sở dữ liệu thật ở bài khác, nên rủi ro thấp và sửa thêm không đáng chi phí.
   file: `tools/deploy/deploy.test.ts`
@@ -68,7 +70,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/db/danh-muc-thap-tang.db.test.ts`
   severity: low
   Đề xuất: wont-fix
-
-## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

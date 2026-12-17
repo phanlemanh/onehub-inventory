@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "c9059d7f5539a122c21c8b93cd5d3e2ccf88525e",
-  "base": "89a903b2f909046ea81bbd3023e97a9917dd0d55",
+  "den": "36683b9019dc48544aa2bf13ce87e9a372f89ab1",
+  "base": "40d4d8bacdcc11f704a5f5ea22eeb17bef6c8be7",
   "ghim": {
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
     "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
@@ -29,6 +29,7 @@
   ],
   "ngoai_ban_do": 10,
   "nhom": [
+    "app-frame",
     "dang-nhap",
     "danh-sach-khung",
     "ho-so-can",

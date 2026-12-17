@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "thap-tang-danh-muc-bang-hang",
-  "ghi_luc": "2026-12-17T11:09:43Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-17T14:03:00Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -18,6 +18,11 @@
     },
     {
       "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 4,
       "verdict": "PASS",
       "tang": []
     }
@@ -54,8 +59,8 @@
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 57.45,
+    "gio_may": 60.34,
     "gio_cho": 15.96,
-    "phan_tram_tuan": 69.05
+    "phan_tram_tuan": 72.41
   }
 }

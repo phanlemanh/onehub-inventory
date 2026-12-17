@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: c9059d7f5539a122c21c8b93cd5d3e2ccf88525e
+verified_commit: 36683b9019dc48544aa2bf13ce87e9a372f89ab1
 human_signoff:
 ---
 
@@ -17,65 +17,31 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-2 | test | PASS (mang từ vòng 2) |
+| E1 | AC-2 | test | PASS |
 | E2 | AC-4 | test | PASS (mang từ vòng 2) |
-| E3 | AC-1 | script | PASS (mang từ vòng 2) |
-| E4 | AC-3 | script | PASS (mang từ vòng 2) |
-| E5 | AC-5 | test | PASS (mang từ vòng 2) |
+| E3 | AC-1 | script | PASS |
+| E4 | AC-3 | script | PASS |
+| E5 | AC-5 | test | PASS |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS (mang từ vòng 2) |
+| E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
-| E9 | AC-9 | script | PASS (mang từ vòng 2) |
-| E10 | AC-5 | script | PASS (mang từ vòng 2) |
-| E11 | AC-5 | ui-check | PASS (mang từ vòng 2) |
+| E9 | AC-9 | script | PASS |
+| E10 | AC-5 | script | PASS |
+| E11 | AC-5 | ui-check | PASS |
 | E12 | AC-6 | ui-check | PASS |
-| E13 | AC-5 | script | PASS (mang từ vòng 2) |
-| E14 | AC-5 | script | PASS (mang từ vòng 2) |
+| E13 | AC-5 | script | PASS |
+| E14 | AC-5 | script | PASS |
 
 ## Evidence
 
-Round 3 chạy lại E6, E8, E12 và ba lệnh suite. Các eval còn lại mang từ round 2 (delta không chạm paths của chúng).
-
-- eval: E6
-  run_id: buzjo8w3w
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T10:12:44Z
-  output: |
-    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E6 — 1 lần chạy, 1 lần qua, không phương sai.
-
-- eval: E8
-  run_id: b3wucw2dm
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T10:12:44Z
-  output: |
-    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E8 — 1 lần chạy, 1 lần qua, không phương sai.
-
-- eval: E12
-  run_id: minted-thap-tang-danh-muc-bang-hang-E12-r3
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-17T10:12:44Z
-  screenshot: evidence/E12-step1.png
-  observed: |
-    E12-step1.png (1440, light): a «Gán dự án» dialog sits over a blurred grid. Dialog text: "2 căn đã chọn sẽ thuộc dự án này. Máy khớp ngay những căn có đúng một mã trong dự án ấy." Label «Dự án». The picker lists 4 projects: [MAU] Khu thấp tầng (highlighted), Vinhomes Ocean Park 1, Vinhomes Ocean Park 2 – The Empire, Vinhomes Ocean Park 3 – The Crown. Behind the blur: a bar with "2 căn đã chọn", a blue button and "Bỏ chọn"; two selected rows, LK01-03 and LK01-04, "Chờ khớp". The bar and button text is blurred. E12-step1b.png (360, dark): the same dialog on a dark theme, text white on dark and readable. "2 căn đã chọn" is visible in the bar behind with a blue button, the same project list, and "Thôi" under it. The list overlays the confirm button row (popup), with no overlapping text. E12-step2.png (1440, light): page "Căn chờ khớp", grid columns Mã sàn gõ, Dự án, Tình trạng. Row 1 LK01-03, "[MAU] Khu thấp tầng", "Đã khớp". Row 2 LK01-04, "[MAU] Khu thấp tầng", "Đã khớp". "2 dòng" footer. Toast bottom right: "Đã khớp 2 căn, còn chờ 0". All of it matches Expected; the one limit is the blurred bar label in the first two frames.
-  network_observed: n-a (driver)
-
-### Eval mang từ round trước (carry-forward)
-
 - eval: E1
-  run_id: minted-thap-tang-danh-muc-bang-hang-E1-r2
+  run_id: minted-thap-tang-danh-muc-bang-hang-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E1 chạy 1 lần, 1 lần qua.
 
 - eval: E2
   run_id: minted-thap-tang-danh-muc-bang-hang-E2-r2
@@ -88,116 +54,131 @@ Round 3 chạy lại E6, E8, E12 và ba lệnh suite. Các eval còn lại mang 
     carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E3
-  run_id: minted-thap-tang-danh-muc-bang-hang-E3-r2
+  run_id: r4-l2-1-20261217130340
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E3 chạy 1 lần, 1 lần qua.
 
 - eval: E4
-  run_id: r2-l4-1-20261217065605
+  run_id: minted-thap-tang-danh-muc-bang-hang-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E4 chạy 1 lần, 1 lần qua.
 
 - eval: E5
-  run_id: minted-thap-tang-danh-muc-bang-hang-E5-r2
+  run_id: minted-thap-tang-danh-muc-bang-hang-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E5 chạy 1 lần, 1 lần qua.
+
+- eval: E6
+  run_id: r4-l5-1-20261217130340
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
+  verified_at: 2026-12-17T13:03:40Z
+  output: |
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E6 chạy 1 lần, 1 lần qua.
 
 - eval: E7
-  run_id: r2-l7-1-20261217065605
+  run_id: r4-l6-1-20261217130340
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E7 chạy 1 lần, 1 lần qua.
+
+- eval: E8
+  run_id: minted-thap-tang-danh-muc-bang-hang-E8-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
+  verified_at: 2026-12-17T13:03:40Z
+  output: |
+    bash _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh E8 chạy 1 lần, 1 lần qua.
 
 - eval: E9
-  run_id: minted-thap-tang-danh-muc-bang-hang-E9-r2
+  run_id: minted-thap-tang-danh-muc-bang-hang-E9-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    ontology content: ok
 
 - eval: E10
-  run_id: r2-l10-1-20261217065605
+  run_id: r4-l9-1-20261217130340
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/thap-tang-danh-muc-bang-hang/rang/chay.sh
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    gac-hydration: 0 canh bao
 
 - eval: E11
-  run_id: minted-thap-tang-danh-muc-bang-hang-E11-r2
+  run_id: minted-thap-tang-danh-muc-bang-hang-E11-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   screenshot: evidence/E11-step1.png
   observed: |
-    E11-step1 (1440, light): column heads Căn, Toà, Dự án, Phân khu, Trạng thái, Giá chào, Về tay, Diện tích. Phân khu comes after Dự án. Toà and Phân khu heads carry a filter icon. The cell under Toà holds "LK01" and the one under Phân khu holds "phân khu a". Chips "Toà: chứa “LK01”" and "Phân khu: chứa “phân khu a”" plus "Xoá tất cả". 4 rows, all LK01 and [MAU] Phân khu A; footer "4 / 7 dòng" matches. Text is crisp.
-    E11-step1b (360, dark): "Lọc (2)" button, chips "Toà: chứa “LK01”" and "Phân khu: chứa “phân khu a”" stacked and fully readable, "Xoá tất cả". "4 / 7 dòng" at top, 4 rows listed (LK01-04, LK01-03, 01, 02), no text overlap, no clipped cell. The bottom nav label "Tài khoan" is partly under the dev badge (minor, not filter related).
-    E11-step2 (1440, light, tree): sidebar tree shows [MAU] Khu thấp tầng, then [MAU] Phân khu A (LK01, SH01) and [MAU] Phân khu B (BT01, DL01): three levels project, subdivision, block. "Tất cả" is selected with chip "Dự án: [MAU] Khu thấp tầng" and Phân khu "phân khu a"; 5 rows (LK01 x4, SH01) all Phân khu A; footer "5 / 7 dòng" matches. All three frames agree with the expected text.
+    E11-step1.png (loc 1440 sang): Column order is Căn, Toà, Dự án, Phân khu, Trạng thái, ... so Phân khu sits after Dự án. Filter cells under Toà show "LK01" and under Phân khu show "phân khu a", with filter icons lit on both heads. Chips read "Toà: chứa “LK01”" and "Phân khu: chứa “phân khu a”". 4 rows are shown, all Toà LK01 and Phân khu "[MAU] Phân khu A". Footer reads "4 / 7 dòng", which matches the 4 visible rows. Text is clear on the light background.
+    E11-step1b.png (loc 360 toi): Dark theme. Header shows "4 / 7 dòng" and "Lọc (2)". Two chips, "Toà: chứa “LK01”" and "Phân khu: chứa “phân khu a”", plus "Xoá tất cả", stacked with no overlap and no clipped text. 4 row cards (LK01-04, LK01-03, 01, 02) all show LK01 · [MAU] Khu thấp tầng. White text on dark navy chips is legible. Only the status tab strip is cut at the right edge, which is horizontal scroll and not an overlap.
+    E11-step2.png (cay 1440 sang): The side tree has 3 levels: project "[MAU] Khu thấp tầng" (with "Tất cả"), then "[MAU] Phân khu A" and "[MAU] Phân khu B", then Toà LK01, SH01 under A and BT01, DL01 under B. With the project node chosen, chips read "Dự án: [MAU] Khu thấp tầng" and "Phân khu: chứa “phân khu a”". The grid shows 5 rows (LK01 x4 and SH01 x1), all Phân khu A, and the footer reads "5 / 7 dòng", which matches A = LK01 (4) plus SH01 (1). Light theme is readable.
+    All of this matches Expected: the Phân khu column follows Dự án, filter cells carry the typed text, every shown row belongs to the chosen Phân khu/Toà, and the row counts match. The 360 view has readable chips, and the tree has 3 tiers. Dark (360) and light (1440) are both legible.
   network_observed: n-a (driver)
-  ghi chú: carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E12
+  run_id: minted-thap-tang-danh-muc-bang-hang-E12-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-17T13:03:40Z
+  screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/thap-tang-danh-muc-bang-hang/s4-ui/20261217130340/E12-step1.png
+  observed: |
+    E12-step1.png (1440 sáng): màn «Căn chờ khớp», 2 dòng LK01-03/LK01-04 đang chọn (checkbox xanh); thanh chọn nhiều dòng phía sau nền mờ hiện «2 căn đã chọn», nút xanh «Gán dự án» và «Bỏ chọn». Hộp «Gán dự án» mở: «2 căn đã chọn sẽ thuộc dự án này. Máy khớp ngay những căn có đúng một mã trong dự án ấy.»; bộ chọn liệt kê 4 dự án: [MAU] Khu thấp tầng, Vinhomes Ocean Park 1, Ocean Park 2 – The Empire, Ocean Park 3 – The Crown (không có mục lạ). Chữ rõ, sáng. E12-step1b.png (360 tối): cùng hộp, tiêu đề «Gán dự án», mô tả xuống dòng gọn, nhãn «Dự án», cùng 4 dự án; thanh nền mờ có «2 căn đã chọn» và nút «Gán dự án»; chữ sáng trên nền tối đọc rõ, không chữ đè nhau (danh sách thả chồng lên nút phía dưới theo kiểu popup, đúng bản chất). E12-step2.png (1440 sáng, ngay sau gán): hai căn LK01-03, LK01-04 vẫn ở lưới, cột Dự án = «[MAU] Khu thấp tầng», cột Tình trạng = «Đã khớp»; thông báo góc dưới «Đã khớp 2 căn, còn chờ 0». Khớp Expected.
+  network_observed: n-a (driver)
 
 - eval: E13
-  run_id: r2-l11-1-20261217065605
+  run_id: bwukee8ai
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E14
-  run_id: minted-thap-tang-danh-muc-bang-hang-E14-r2
+  run_id: minted-thap-tang-danh-muc-bang-hang-E14-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-17T06:56:05Z
-  carried_from_round: 2
+  verified_at: 2026-12-17T13:03:40Z
   output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
+    10 tệp giao diện ngoài bản đồ
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-thap-tang-danh-muc-bang-hang-SUITE-make_check-r3
+  run_id: minted-thap-tang-danh-muc-bang-hang-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-17T10:12:44Z
+  verified_at: 2026-12-17T13:03:40Z
 
 - cmd: npm run build
-  run_id: minted-thap-tang-danh-muc-bang-hang-SUITE-build-r3
+  run_id: minted-thap-tang-danh-muc-bang-hang-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-17T10:12:44Z
-
-- cmd: DATABASE_URL= make e2e
-  run_id: bpnqu2de7
-  exit_code: 0
-  verified_at: 2026-12-17T10:12:44Z
+  verified_at: 2026-12-17T13:03:40Z
 
 ## Known limits
 
@@ -207,11 +188,8 @@ Round 3 chạy lại E6, E8, E12 và ba lệnh suite. Các eval còn lại mang 
 
 carried tu round 2 — baseline khong do lai round nay
 
-Eval không-phân-biệt (xanh cả trên code cũ lẫn HEAD, chứng minh harness chứ không phải feature; cần viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
-
-- E14 — lệnh `design-floor-khuon.mjs --kiem --root .` (bước chấm khuôn).
-
-Baseline không đo: mọi eval ghi `baseline: n-a` vì round này không đo lại baseline (evals.yaml không đổi từ lần baseline cuối, round 2).
+Eval không phân biệt (pass trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature; cần viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
+- E14 (lệnh chấm khuôn design-floor-khuon) — regression-guard.
 
 ## Variance
 
@@ -219,6 +197,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: chạy đủ bộ eval và lệnh suite, ghi vào run-log lúc 02:03Z.
-Round 2: chạy lại bộ eval lúc 06:56Z; các eval E1-E5, E7, E9-E11, E13, E14 được mang sang round 3.
-Round 3: chạy lại E6, E8, E12 và ba lệnh suite (make check, npm run build, DATABASE_URL= make e2e); tất cả qua, các eval còn lại mang từ round 2. Verdict PASS.
+Round 4: tất cả eval PASS; E2 carry-forward từ round 2 (delta không chạm paths của eval). Các round trước xem run-log.jsonl.
