@@ -167,8 +167,11 @@ export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): E
  */
 export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   const known = new Set([step.row.id, ...step.waiting.map((r) => r.id)]);
+  // What the server answered of a contact already waiting replaces the copy the screen held: it carries the day the
+  // erase marked it with (row 18e; the copy from the lookup has none, so the line lost its day, S4-r4).
+  const heard = new Map((rest?.left ?? []).map((r) => [r.id, r]));
   const [row, ...waiting] = [
-    ...step.waiting,
+    ...step.waiting.map((r) => heard.get(r.id) ?? r),
     ...(rest?.left ?? []).filter((r) => !known.has(r.id)),
   ];
   if (!row) return null;

@@ -736,6 +736,30 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(erases(sent).map((s) => s.body.phone)).toEqual([NUMBER, NUMBER]);
   });
 
+  // S4-r4 (CI e2e-db, row 18b's case at 1440): reached by a typed number, the others wait as the lookup drew them, with no
+  // day. After the first erase the server names them with the day it marked; stopping there says that day.
+  it("reached by their number, stopped after the first erase: the line names the day the erase marked the others with", async () => {
+    const [b, c] = [item("old-1"), item("old-2")];
+    world(
+      [item("khac", { phoneTail: "022" })],
+      [b, c],
+      { "old-1": () => [200, { version: 2 }] },
+      { "old-1": ["old-2"] },
+    );
+    await typeNumber(2);
+    await choose("[Tên] old-1");
+    fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
+      target: { value: "2026-12-01" },
+    });
+    await pressIn("[Tên] old-1", WORDS.erase!);
+    await pressIn("[Tên] old-2", "Thôi");
+    await waitFor(() =>
+      expect(said()).toEqual([
+        CONTACTS_COPY.erase.unfinished({ left: 1, more: false, since: "2026-12-01" }),
+      ]),
+    );
+  });
+
   // Row 18e: every answer reads who is due anew, so past the server's limit the next ones come with the next answer,
   // without typing (was: «the last one named goes and the screen still does not say done», believed to the end).
   it("a server that stopped at its limit: the next answer names the others, each opens in turn, and «done» comes once, at the end", async () => {
