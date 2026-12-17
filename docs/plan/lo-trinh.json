@@ -2070,6 +2070,27 @@
       "ghi_chu": "Hàng mới của lượt cắt 17/12, từ Cổng Bằng chứng của 18b. Màn đổi ít: lời nhắc trong hộp xoá ở màn Liên hệ. Với người từng được gộp, hôm nay máy chỉ còn ba chữ số cuối của số ở dòng đã gộp: cách biết đủ số mà không giữ lại số đã xoá do Cổng Phạm vi của hàng định. Cần hàm hẹp hay cột mới ở cơ sở dữ liệu thì hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G). Hai mục khác của Cổng Bằng chứng 18b không thuộc hàng này và chưa có hàng: mất chữ đang sửa ở chủ nhà (Ngoài-4, «mở hợp đồng mới») và ghi chú cuộc gọi còn tên hay số của người đã xoá («hàng riêng sau đợt»). Năm tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
     },
     {
+      "ma": "18f",
+      "cau_giao": "Trưởng nhóm đóng hộp xoá dữ liệu cá nhân theo bất kỳ cách nào, lúc lần xoá đã xong, bị từ chối hay còn đang đi, và màn luôn báo đúng kết cục rồi đọc lại danh sách người đến hạn",
+      "vai": "Trưởng nhóm",
+      "tieu_chi": 6,
+      "vi_sao": "Cổng Bằng chứng của hàng 18e ngày 17/12 (sổ `_acceptance/xoa-du-lieu-khong-sot/decisions.jsonl`, PR #340 đã gộp), chủ kho chọn «Ngoài-3: mở hợp đồng mới». Lỗi gốc: câu trả lời của lần xoá bị mất trên đường về mà lần xoá đã xong và không còn ai đến hạn thì màn báo «Chưa xoá» (`src/modules/contacts/ui/contacts-grid.tsx`). Đây là lần thứ tư cùng họ lỗi «đóng hộp xoá» (18e lượt 3, lượt 4, Ngoài-5, Ngoài-6), nên luật L3 của `wiki/decisions/0056-luat-cham-bai-do.md` đòi quét cả lớp bằng bảng viết trước, không sửa thêm một điểm. Cái giá khi chưa có hàng này: Trưởng nhóm thấy «Chưa xoá» dù đã xoá, rồi xoá lại hay báo sai cho khách",
+      "hang": "T3",
+      "dung_tren": [
+        "18e"
+      ],
+      "slug": "dong-hop-xoa-ca-lop",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: một bảng viết trước khi sửa, mỗi ô là một cách đóng hộp (Xoá, Thôi, Esc, đóng lúc lần gửi còn treo) ghép với một kết cục câu trả lời (thành công, bị từ chối, mất trên đường về, lỗi máy chủ), có số ô và lệnh tìm lại được; mỗi ô nói lời báo đúng và danh sách người đến hạn được đọc lại; mỗi ô có một bài thử đỏ khi bỏ sửa và xanh khi có; ô câu trả lời mất mà lần xoá đã xong, không còn ai đến hạn, báo «Đã xoá»; các bài 18b và 18e hiện có vẫn xanh, không bài nào bị bỏ hay nới",
+      "nhom": "quan-tri",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/contacts/ui/**",
+        "tests/e2e/**",
+        "tests/e2e-db/**"
+      ],
+      "ghi_chu": "Hàng phát sinh từ Cổng Bằng chứng 18e ngày 17/12, gom qua giám sát đợt macbook vì cửa tín hiệu của kho chưa khai. Không mang mã phạm vi nào, như hàng 18c. Chờ Cổng Đáng: làm hay không do chủ kho quyết. Hai giới hạn đã biết của 18e nằm cùng vùng và có thể vào bảng này nếu Cổng Phạm vi muốn: bài «hàng rời lưới» chỉ khẳng định âm (Ngoài-4) và ô «tải lại trang» của bảng đường đi mô phỏng page.tsx (Ngoài-8). Màn đổi ít: chỉ lời báo sau khi đóng hộp. Chưa gắn mốc nào"
+    },
+    {
       "ma": "18c",
       "cau_giao": "Quản trị sàn gỡ được một thành viên khỏi sàn, và sau khi gỡ không căn hay khách nào còn đứng tên người ấy",
       "vai": "Quản trị sàn",
@@ -2225,6 +2246,26 @@
         "tools/so-do/**"
       ],
       "ghi_chu": "Không có màn hình. Cần bảng mới theo sàn: hỏi giám sát đợt số migration khi mở hàng (db/migrations đang thuộc NT-G); phiên mở hàng xét lại hạng, vì bảng theo sàn và cửa ghi mới thường là T3. Module nào giữ bảng do Cổng Phạm vi định; thêm thực thể thì thêm vào ontology trong cùng thay đổi. Tên thư mục cửa ghi là dự đoán của lượt cắt. Sáu tiêu chí dự kiến, dưới mục tiêu 8–10 có chủ ý: đồng hồ cỡ của kho đo hàng tới bảy tiêu chí qua trong 1,85 lượt chấm, hàng 8–10 tiêu chí 2,8 lượt"
+    },
+    {
+      "ma": "20b",
+      "cau_giao": "Lệnh số đo đợt bỏ Sheet không đếm người đã nghỉ và bị khoá vào mẫu số thành viên, để tỉ lệ người có việc ở sàn từng khoá người không bị kéo thấp",
+      "vai": "nen",
+      "tieu_chi": 3,
+      "vi_sao": "Cổng Bằng chứng của hàng 20 ngày 17/12 (sổ `_acceptance/so-do-dot-bo-sheet/decisions.jsonl`, PR #339), chủ kho chọn «Ngoài-1: mở hợp đồng mới» và «Ngoài-3: mở hợp đồng mới», hai mục cùng một lỗi: mẫu số «thành viên» của tỉ lệ «người có việc từ 3 ngày ở tuần hai» đếm cả người đã bị khoá, khác cách các phần khác trong kho định nghĩa thành viên (`tools/so-do/so-do.mjs`). Cái giá khi chưa có hàng này: tỉ lệ ở sàn từng khoá người đọc thấp hơn thực tế",
+      "hang": "T2",
+      "dung_tren": [
+        "20"
+      ],
+      "slug": "so-do-bo-nguoi-da-khoa",
+      "bat_khi": "Mẫu số thành viên của lệnh không gồm người đã bị khoá, theo đúng định nghĩa thành viên đang dùng ở phần khác của kho; một ca kiểm trên dữ liệu mẫu có một người bị khoá cho đáp án khác khi bỏ điều kiện lọc; các ca kiểm hiện có của hàng 20 vẫn xanh; lệnh vẫn chỉ đọc và chỉ in số tổng hợp",
+      "nhom": "ra-mat",
+      "dot": "mvp-dot-1",
+      "vung": [
+        "tools/so-do/**",
+        "tests/db/so-do-dot-bo-sheet.db.test.ts"
+      ],
+      "ghi_chu": "Hàng phát sinh từ Cổng Bằng chứng 20 ngày 17/12, gom qua giám sát đợt macbook vì cửa tín hiệu của kho chưa khai. Không mang mã phạm vi nào. Chờ Cổng Đáng: làm hay không do chủ kho quyết. Mở sau khi PR #339 đã vào nhánh chính. Không có màn hình. Chưa gắn mốc nào"
     },
     {
       "ma": "22",

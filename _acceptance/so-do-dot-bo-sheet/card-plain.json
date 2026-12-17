@@ -1,0 +1,52 @@
+{
+ "feature_plain": "Chủ kho gõ một lệnh là đọc được số đo của đợt bỏ Sheet cho từng sàn: căn được xác nhận gần đây và người dùng quay lại — chỉ là số, không đụng dữ liệu; link gửi và lượt mở chưa có trong máy nên lệnh nói rõ là chờ ZL-8.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ in mỗi sàn một khối với hai số máy đọc được (căn đã xác nhận, người có việc) và hai tỉ lệ, đúng từng con số trên dữ liệu mẫu có đáp án."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chỉ in tên sàn, ngày của kỳ, nhãn và số — không tên người, email, số điện thoại hay mã căn."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ chỉ đọc: cơ sở dữ liệu trước và sau lệnh giống hệt, và mọi lệnh ghi bị chính cơ sở dữ liệu chặn."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ tính kỳ đo theo ngày giờ Việt Nam, mặc định 14 ngày tới hôm nay, và báo rõ khi kỳ gõ sai."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chạy bằng một lệnh và không bao giờ in chuỗi nối, mật khẩu hay tên máy chủ, kể cả khi chạy thành công."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG để việc của sàn này lọt vào số của sàn khác, kể cả khi một người thuộc cả hai sàn."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG in số giả: sàn chưa có gì thì tỉ lệ là «—», hai số đếm tay ghi «đo ngoài máy», và link gửi và đã mở ghi «chưa ghi trong máy — chờ ZL-8» thay cho số 0."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không làm trang vận hành, cờ theo sàn hay lưu bản số theo kỳ — để lại cho phần trang vận hành đầy đủ."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không đo tốc độ trang của người dùng thật — việc của hàng 20a."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không chấm đạt hay không đạt: ngưỡng của đợt chưa ký, lệnh chỉ in số."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không dựng lại số căn đang bán của ngày cũ: mẫu số là căn đang bán lúc chạy lệnh, và lệnh ghi chú điều đó."
+  }
+ ],
+ "scope_plain": "Bốn phần cố ý để ngoài lát này:"
+}
