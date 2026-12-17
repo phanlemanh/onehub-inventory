@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 47 cases under the API role, using the door's own statements;
-#   3. twelve break cases (forty break files), each file on its own scratch database: the suite must go red with the
+#   2. db/tests/cach-ly.sql — 49 cases under the API role, using the door's own statements;
+#   3. thirteen break cases (forty-five break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 65 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 67 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -80,6 +80,7 @@ CA_SQL=(
   can-da-xoa
   lien-he-da-go
   dau-xoa-khi-them
+  lien-he-da-go-moi
 )
 CA_LENH=(
   ap-hai-lan
@@ -95,6 +96,7 @@ CA_LENH=(
   pha-thu-dang-xem-chi-ghi
   pha-thu-gia-tri-rieng-long
   pha-thu-lich-su-chi-them
+  pha-thu-lien-he-da-go-moi
 )
 CA_DANG_NHAP=(
   vai-dang-nhap-khong-ve-chu
@@ -139,6 +141,7 @@ pha_thu_tep() {
     dang-xem-chi-ghi) printf '%s\n' dang-xem-chi-xoa dang-xem-chi-sua-cot dang-xem-chi-them-schema-khac ;;
     gia-tri-rieng-long) printf '%s\n' gia-tri-rieng-khong-nguon gia-tri-rieng-gan-mo gia-tri-rieng-sua-mo ;;
     lich-su-chi-them) printf '%s\n' lich-su-cap-update ;;
+    lien-he-da-go-moi) printf '%s\n' lien-he-da-go-moi-khong-dieu-kien-san ;;
   esac
 }
 # Break file → the lines its red run must contain.
@@ -195,6 +198,7 @@ pha_thu_ghim() {
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;
+    lien-he-da-go-moi-khong-dieu-kien-san) printf '%s\n' "HỎNG lien-he-da-go-moi" ;;
   esac
 }
 
@@ -304,7 +308,7 @@ done <<<"$ket_lanh"
 # 3. Break tests: every break file of a case must turn the suite red with its pinned lines.
 for pha in bo-ep-luat luat-them-khong-kiem luat-doc-mo bang-moi-luat-mo \
   ghi-bi-chan quyen-nguy-hiem bang-khong-luat dang-xem-vuot ham-dac-quyen dang-xem-chi-ghi gia-tri-rieng-long \
-  lich-su-chi-them; do
+  lich-su-chi-them lien-he-da-go-moi; do
   loi_ca=""
   while IFS= read -r tep; do
     db="cach_ly_${nhan:+${nhan}_}pha_${tep//-/_}"

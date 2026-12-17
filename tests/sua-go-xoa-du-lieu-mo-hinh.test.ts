@@ -47,12 +47,14 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
     const a = action("eraseContactPersonalData");
     expect(a.status ?? "live").toBe("live");
     expect(a.scope).toEqual({ TeamLead: "company" });
-    // Hỏi-10 and Hỏi-12 (migration 045): the removed contact is reached by its whole number, an id only.
+    // Hỏi-10 and Hỏi-12: the removed contact is reached by its whole number, an id only. Row 18e (migration 049): every
+    // removed contact of a number, not the newest alone (045's function is gone), and the same-number mark before an erase.
     expect(a.doors).toEqual({
       api: ["POST /api/v1/contacts/[id]/erase"],
       db: [
         "function app.erase_contact(uuid, integer, date)",
-        "function app.removed_contact_for_phone(text)",
+        "function app.removed_contacts_for_phone(text)",
+        "function app.mark_same_number_for_erase(uuid, text, date)",
       ],
     });
   });
