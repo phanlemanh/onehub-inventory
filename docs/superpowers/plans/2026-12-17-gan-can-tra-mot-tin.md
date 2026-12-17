@@ -46,7 +46,7 @@ Phục vụ E1 · `independent: false`
 
 - Produces: bài đo mà task 2 phải làm xanh, không sửa.
 
-- [ ] **Step 1: Chạy bài trên nhánh chưa có migration 053**
+- [x] **Step 1: Chạy bài trên nhánh chưa có migration 053**
 
 Run: `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E1`
 
@@ -59,7 +59,7 @@ Expected: FAIL, đúng 4 ca đỏ và 7 ca xanh. Bốn ca đỏ:
 
 Ca `count break` xanh nghĩa là luật cũ thật sự chậm trong tình trạng ấy.
 
-- [ ] **Step 2: Xét điểm dừng của hợp đồng**
+- [x] **Step 2: Xét điểm dừng của hợp đồng**
 
 Ca `count` thứ nhất không đỏ ở cả hai bảng thì DỪNG, không viết migration, báo chủ kho và giám sát.
 
@@ -78,7 +78,7 @@ Phục vụ E1, E2 · `independent: false` (chờ task 1)
 - Consumes: `app.listing_kept_by_me(uuid) returns boolean` (migration 022).
 - Produces: hai luật cùng tên, cùng bảng, `as restrictive for insert`.
 
-- [ ] **Step 1: Viết migration.** `drop policy if exists` rồi `create policy` cho từng luật:
+- [x] **Step 1: Viết migration.** `drop policy if exists` rồi `create policy` cho từng luật:
 
 ```sql
 -- listing_pending_units
@@ -90,22 +90,23 @@ with check (app.allowed('createListing') = 'company'
                              where p.listing_id = listing_units.listing_id and p.moved_at is not null))
 ```
 
-- [ ] **Step 2: Bài đo xanh**
+- [x] **Step 2: Bài đo xanh**
 
 Run: `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E1`
 Expected: exit 0, 11 ca đạt; dòng in số đếm không quá 60 cho mỗi bảng, 20 liên kết.
 
-- [ ] **Step 3: Bộ cách ly đỏ đúng hai chữ ghim**
+- [x] **Step 3: Bộ cách ly đỏ đúng hai chữ ghim**
 
 Run: `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E2`
-Expected: FAIL, gọi tên đúng hai luật ấy.
+Expected: FAIL ở ca `luat-doc-ghi-theo-san`, gọi tên `listing_pending_units_insert_by_permission`. Ca ấy dừng ở luật sai đầu
+tiên theo tên bảng, nên không gọi tên luật thứ hai; lượt xanh ở Step 4 so chữ từng luật, đủ cả hai.
 
-- [ ] **Step 4: Đổi hai chữ ghim, chạy lại**
+- [x] **Step 4: Đổi hai chữ ghim, chạy lại**
 
 Câu `(EXISTS ( SELECT FROM listings l WHERE …))` của hai dòng thành `app.listing_kept_by_me(listing_id)`.
 Expected: exit 0, mọi ca ok.
 
-- [ ] **Step 5: Commit** `perf(db): ask about one listing when a unit link is added`
+- [x] **Step 5: Commit** `perf(db): ask about one listing when a unit link is added`
 
 ### Task 3: Ghi vào wiki
 
@@ -116,15 +117,15 @@ Expected: exit 0, mọi ca ok.
 - Modify: `wiki/entities/import-run.md` (câu trỏ migration 019 cho luật «chỉ gắn được căn vào lần chào mình giữ»: nay là 053)
 - Create: một tệp trong `wiki/log/` bằng `make log m="…"`
 
-- [ ] **Step 1: Sửa câu, thêm mục, chạy** `make ontology` — Expected: exit 0.
-- [ ] **Step 2: Commit** `docs(wiki): record migration 053`
+- [x] **Step 1: Sửa câu, thêm mục, chạy** `make ontology` — Expected: exit 0.
+- [x] **Step 2: Commit** `docs(wiki): record migration 053`
 
 ### Task 4: Các bài lân cận không đổi
 
 Phục vụ E3, E4 · `independent: false` (chờ task 2)
 
-- [ ] **Step 1:** `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E3` — Expected: exit 0, «csdl-theo-bang: N/N ô khớp».
-- [ ] **Step 2:** `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E4` — Expected: exit 0, màn báo «Xong».
+- [x] **Step 1:** `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E3` — Expected: exit 0, «csdl-theo-bang: N/N ô khớp».
+- [x] **Step 2:** `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E4` — Expected: exit 0, màn báo «Xong».
 
 Bài nào đỏ thì sửa migration, không sửa bài.
 
