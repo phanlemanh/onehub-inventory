@@ -1,0 +1,69 @@
+schema_version: 1
+feature_slug: siet-bai-kiem-hai-phan-tu
+# E1, E2, E4, E5 and E6 run the old test files (from the branch base) and the new ones under the same condition, so the red
+# direction is the code of main itself. A red counts only with its pinned reason; any other red exits 1 and prints it.
+# E1 to E5 need a throwaway Postgres given by the caller (DB_LANE, DB_PORT).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E1
+    long_running: 40
+    paths: ["tests/e2e-db/anh-can-quyen.spec.ts", "tests/e2e-db/anh-can-the-gioi.ts", "tests/e2e/photo-tab.ts", "src/modules/listings/ui/photos/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; ảnh nội bộ bị bỏ khỏi câu trả lời cho màn hình và ngăn vừa đóng bị giữ 800 ms (in số ms ngăn cũ còn trong trang ở từng bản; dưới 700 thì thoát 1 với 'không giữ được ngăn'): bản ở gốc nhánh trả viewInternal = true, bản mới trả false và bài đỏ ở dòng so với bảng quyền; không can thiệp thì bản mới 10 passed trên 10, --retries=0. Bản cũ không xanh oan thì thoát 1 với 'bản cũ không xanh oan — phép đo không phân biệt'. In 'bản cũ xanh oan N/30 lần đổi ngăn khi không giữ ngăn' (N là số báo, không phải điều kiện)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E2
+    long_running: 40
+    paths: ["tests/e2e-db/anh-can.spec.ts", "tests/e2e-db/anh-can-quyen.spec.ts", "tests/e2e-db/san-sang-ban.spec.ts", "tests/e2e-db/anh-can-the-gioi.ts", "tests/e2e/anh-can.spec.ts", "tests/e2e/photo-tab.ts", "src/modules/listings/ui/photos/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; giữ ngăn 800 ms (in số ms ngăn cũ còn trong trang; dưới 700 thì thoát 1 với 'không giữ được ngăn'): tests/e2e-db/anh-can.spec.ts:349 ở gốc nhánh đọc ra 4 ô và đỏ, mọi bài đổi ngăn của bản mới xanh; chạy thường bài ấy --repeat-each=15 ở 360 và 1440, --retries=0: 30 passed, 0 failed; chạy trọn ba tệp e2e-db nạp anh-can-the-gioi.ts: 0 failed, 0 flaky; quét ngoài photo-tab.ts, cả bộ chọn tabs-trigger có data-tab lẫn getByRole tab mang tên ngăn ảnh: 0 cú bấm, và đúng một chỗ chỉ đọc là ngăn khoá ở tests/e2e/anh-can.spec.ts. Chiều đỏ của phép quét: bản sao trả lại một chỗ bấm thẳng, theo từng cách viết, thì thoát 1 và nêu tệp:dòng. Bản cũ không đỏ, hoặc đỏ vì lý do khác, thì thoát 1 với 'phép đo không phân biệt'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E3
+    long_running: 10
+    paths: ["tests/e2e/photo-tab.ts", "tests/e2e/anh-can.spec.ts", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; ngăn vừa đóng bị giữ 60 giây: openTab đỏ và lời đỏ chứa 'two photo tabs shown at once', sau 5 giây chứ không sau 60. openTab qua trong điều kiện ấy thì thoát 1 với 'openTab không đỏ khi hai ngăn cùng hiện'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E4
+    long_running: 30
+    paths: ["tools/e2e_templates/**", "tests/e2e/grid.spec.ts", "tests/e2e/behavior.spec.ts", "src/components/candidate/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; khối ẩn mang bản sao khung chờ, còn 800 ms sau sự kiện load (in số ms hai bản cùng có mặt): xét riêng từng bài, bản ở gốc nhánh: ba bài của grid.spec.ts, behavior.spec.ts đỏ với 'resolved to 2 elements'; cho-tai đỏ với 'cho-tai: khung cho khong hien' trong khi trang có 2 khung chờ (in số đếm). Bản mới xanh cả bốn. Chạy thường trọn các ca cho-tai, mỗi ca 3 lần, bằng 'DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure' (DB_LANE, DB_PORT theo máy chạy), bản cũ và bản mới: in tổng số ca và số đỏ của cả hai, bản mới 0 failed và tổng số ca không ít hơn bản cũ; bản cũ cũng 0 đỏ thì in 'chỉ chứng không hỏng thêm'. Mốc bản cũ trên mini: 19 đỏ trên 145 ở b2e1da01d, chỉ contacts và inventory ở 360 và 414. Số của mini đọc từ evidence/cho-tai-145-mini.txt (tên máy, nguyên lệnh trên giống hệt ở hai lượt, 19 trên 145 của bản cũ ở b2e1da01d, commit và số của bản mới): thiếu tệp, tên máy khác mini, hai lệnh khác nhau, bản mới có ca đỏ, hay tools/e2e_templates đã đổi sau commit ấy thì thoát 1. Bản cũ không đỏ khi có khối ẩn, hoặc đỏ vì lý do khác, thì thoát 1 với 'phép đo không phân biệt'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E5
+    long_running: 15
+    paths: ["tools/e2e_templates/**", "tests/e2e/grid.spec.ts", "tests/e2e/behavior.spec.ts", "src/components/candidate/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; các ca phá của cho-tai đỏ đúng thông điệp: hai khung ngoài khối ẩn → 'cho-tai: hai khung cho cung luc'; không có khung → 'cho-tai: khung cho khong hien' kèm lỗi gốc; khung hiện sớm → 'cho-tai: hien chi bao truoc 1 giay', thử ba cảnh: chỉ một khung, khung ngoài hiện sớm trong lúc khối ẩn còn 800 ms, khung trong khối ẩn hiện sớm sau khi được thay; khối ẩn còn 7 giây → 'cho-tai: trang chua thay xong' sau 5 giây, ba bài của grid.spec.ts, behavior.spec.ts cũng đỏ. Bản cũ in 'khung cho khong hien' khi có hai khung. Ba bài của grid.spec.ts, behavior.spec.ts đỏ với 'resolved to 2 elements' khi có hai khung ngoài khối ẩn. e2e-templates.test.ts xanh và ghim đủ hai ca phá có sẵn («khung cho khong bao gio hien», «bo do tre cua dong ho vung») cùng các ca mới. Ca nào không đỏ, hay đỏ với thông điệp khác, thì thoát 1 và in thông điệp nhận được"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E6
+    long_running: 15
+    paths: ["tests/e2e/frame.spec.ts", "src/app/(app)/**", "src/components/templates/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; h1 thứ hai trong khối ẩn, còn 800 ms sau khi h1 thật có mặt (in số ms hai bản cùng có mặt), ở :282 thử cả hai mốc (có sẵn từ đầu; tới sau khi bài bắt đầu chờ và trước sự kiện load), ở :154 có sẵn từ đầu: bản ở gốc nhánh đỏ với 'resolved to 2 elements', bản mới xanh; hai h1 cùng hiện và không mất: bản mới đỏ với cùng lý do; tiêu đề tới 12 giây sau khi bài tới bước chờ tiêu đề thì bản mới đỏ như bản cũ. Chạy thường bản mới --repeat-each=5 ở bốn khổ, 6 luồng, --retries=0: 0 failed, và in 'chạy thường chỉ chứng không hỏng thêm' vì bản cũ cũng 0 đỏ trên 480 lần ở b2e1da01d. Ca chèn khối ẩn mới là phần chứng minh: bản cũ không đỏ ở ca ấy, hoặc đỏ vì lý do khác, thì thoát 1 với 'phép đo không phân biệt'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E7
+    paths: ["tests/**", "tools/e2e_templates/**", "src/**", "playwright.config.ts", "playwright.db.config.ts", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
+    expected: "exit 0; sau khi fetch, origin/main là tổ tiên của nhánh, không thì thoát 1 với 'nhánh chưa gộp main mới nhất'; diff so với merge-base của origin/main: mọi dòng bị bỏ hay sửa khớp danh sách khai sẵn, danh sách được in nguyên văn và không được chứa dòng có expect, thời hạn hay khoảng đo; mọi bước chờ mới được in kèm hạn; 0 tệp đổi trong src/ và cấu hình Playwright, 0 .first(), skip, fixme, retries mới. Chiều đỏ trên bản sao, mỗi loại một ca: bỏ một expect, đổi giá trị mong đợi, đổi timeout 10_000 thành 20_000, đổi runFor(500) thành runFor(2000), đổi runFor(600), bỏ một expect và khai luôn nó vào danh sách, thêm .first(), skip, fixme, retries, đổi một tệp src/ — mỗi ca thoát 1 và nêu đúng dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["tests/e2e/**", "tools/e2e_templates/**", "src/**", "playwright.config.ts"]
+    expected: "exit 0; make e2e trọn bộ: 0 failed, 0 flaky, hai dòng gác sau bảng tổng đều 0. Một bài đỏ thì make e2e thoát khác 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
