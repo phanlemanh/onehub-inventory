@@ -1,0 +1,120 @@
+{
+ "feature_plain": "Máy tự đo tốc độ mà người làm ở mỗi sàn thật sự gặp (tải trang, phản hồi khi bấm, màn có nhảy không), và lệnh số đo của đợt in ba số ấy theo từng sàn.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ gửi ba số đo tốc độ của một lần mở trang về đúng sàn của người đang làm, nhiều nhất một lần gửi cho mỗi lần tải trang."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ giữ số đo của sàn nào chỉ ở sàn ấy: ứng dụng ghi được vào sàn mình, không đọc, sửa hay xoá được số của ai."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ in, trong lệnh số đo của đợt, mức 75 % và số lần đo của từng chỉ số cho mỗi sàn, đúng với dữ liệu mẫu có đáp án."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ giữ lệnh số đo chỉ đọc: chạy xong dữ liệu y như trước, và lệnh chỉ in tên sàn, ngày và số."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG ghi tên, số điện thoại, đường dẫn hay chữ trên màn của người làm — chỉ sàn, chỉ số, giá trị, màn nào, khổ máy, giờ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Chặn mọi lần gửi không có phiên, sai khuôn hay quá cỡ, và không ghi dòng nào của lần gửi ấy."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ KHÔNG làm màn đổi gì khi gửi hỏng: không thông báo, không lỗi, không gửi lại."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa có trang vận hành hay biểu đồ — số chỉ xem qua lệnh."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Lệnh không chấm đạt hay không đạt theo ngưỡng 2,5 giây, 200 ms, 0,1; người đọc tự so."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa xoá số đo cũ và chưa giới hạn số lần gửi của một người."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không đo thời gian chờ máy chủ hay lần vẽ đầu; không đo trang đăng nhập."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không gửi số đo ra dịch vụ bên ngoài."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không ghi khổ máy — chỉ khi anh trả «không» ở câu hỏi 2."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Người làm ở hai sàn đổi sàn ở thẻ khác trước khi thẻ cũ ẩn: vài số của thẻ cũ tính sang sàn mới."
+  }
+ ],
+ "scope_plain": "Những việc dưới đây cố ý để lại sau mốc 21/12 hay không làm.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Phủ cả bốn chặng của một số đo: đo trên trình duyệt, gửi, ghi, đọc bằng lệnh (AC-1 về tới bảng, AC-5 gửi hỏng, AC-6 in số)."
+  },
+  {
+   "i": 1,
+   "p": "Phủ mọi kiểu lần gửi tới cửa: hợp lệ, không phiên, sai khuôn, mang thêm dữ liệu riêng, cửa hỏng (AC-1, AC-2, AC-3, AC-5)."
+  },
+  {
+   "i": 2,
+   "p": "Phủ ranh giới sàn: sàn của người đang làm, sàn khác (AC-4 cách ly); người làm hai sàn đổi sàn giữa chừng thì để ngoài phạm vi."
+  },
+  {
+   "i": 3,
+   "p": "Phủ đời một trang: ẩn một lần, đóng thẻ, ẩn rồi hiện rồi ẩn, đi qua nhiều màn, gửi hỏng — mỗi lần tải trang nhiều nhất một lần gửi (AC-1, AC-5)."
+  },
+  {
+   "i": 4,
+   "p": "Phủ kỳ đo: trong kỳ, ngoài kỳ, biên nửa đêm giờ Việt Nam, sàn chưa có lần đo nào (AC-6)."
+  },
+  {
+   "i": 5,
+   "p": "Áp cho mọi tiêu chí: không lưu dữ liệu riêng (AC-2, AC-7) và lệnh chỉ đọc (AC-7)."
+  },
+  {
+   "i": 6,
+   "p": "Đã cắt: khổ máy nếu anh trả «không», xoá số cũ, giới hạn tần suất, chấm ngưỡng, hai chỉ số phụ, trang vận hành; không bao giờ: lưu người dùng hay đường dẫn, dịch vụ ngoài."
+  },
+  {
+   "i": 7,
+   "p": "Giả định cần anh gạch: mốc chia điện thoại / máy tính bảng / máy tính là 768 và 1024 px, theo bốn khổ kho đang kiểm."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Lệnh số đo đọc bảng mới bằng quyền chủ dữ liệu — tức đi ngoài cửa chung của luật cách ly sàn — mà máy đã tự quyết. Đã chuyển thành câu hỏi 3 cho anh, gọi tên luật."
+  },
+  {
+   "i": 1,
+   "p": "Cách tính mức 75 % có hai lối đều dùng được, máy lại ghi như chỉ một lối. Đã chuyển thành câu hỏi 4."
+  },
+  {
+   "i": 2,
+   "p": "Ô khổ máy không có luật kiểm nên có thể chứa tên hay số điện thoại. Đã thêm luật kiểm và hai ca từ chối."
+  },
+  {
+   "i": 3,
+   "p": "Chưa nói rõ đóng thẻ, ẩn rồi hiện, hay đi qua nhiều màn thì gửi mấy lần — số lần đo có thể bị thổi lên. Đã chốt: mỗi lần tải trang nhiều nhất một lần gửi, có ba ca đo."
+  },
+  {
+   "i": 4,
+   "p": "Người làm hai sàn đổi sàn giữa chừng chưa có tiêu chí nào. Đã ghi rõ ngoài phạm vi."
+  }
+ ]
+}

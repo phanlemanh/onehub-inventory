@@ -1,0 +1,58 @@
+schema_version: 1
+feature_slug: cwv-nguoi-dung-that
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh (viết ở S3; không thêm khoá vào _acceptance/config.yaml). Bài có cơ sở dữ
+# liệu chạy trên Postgres của dãy (DB_LANE/DB_PORT). Mỗi ca mang cặp hai chiều trên cùng dữ liệu mẫu: vật lành xanh, và
+# một đối chứng bị phá ngay trong ca phải đỏ với thông điệp ghim — thiếu chiều đỏ thì ca tự đỏ.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E1
+    paths: ["src/app/layout.tsx", "src/app/api/v1/web-vitals/**", "src/modules/metrics/**", "db/migrations/051_*.sql", "tests/e2e-db/cwv-nguoi-dung-that*.spec.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-1' của tests/e2e-db/cwv-nguoi-dung-that.spec.ts xanh: P đăng nhập sàn A, mở /inventory, bấm một ô, đưa trang sang hidden; truy vấn bảng bằng quyền chủ thấy đúng ba dòng mới (LCP, INP, CLS) với company_id của A, screen 'inventory', form_factor khớp bề ngang của trang, value bằng giá trị trang ghi lại qua móc đo của bài; ma trận viết trước ba nhánh (đóng thẻ; ẩn-hiện-ẩn; /inventory rồi /contacts trong ứng dụng rồi ẩn), số khẳng định bằng số nhánh, mỗi nhánh đúng một lần gọi cửa và mã màn từng dòng bằng màn lúc đo; chiều đỏ thứ hai: bản phá gửi ở mọi lần ẩn làm nhánh ẩn-hiện-ẩn đỏ với 'gui hon mot lo'; chiều đỏ: cùng bài chạy với phiên của sàn B mà soát company_id của A thì ca đỏ với 'sai san: dong mang san khac'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E2
+    paths: ["src/app/api/v1/web-vitals/**", "src/modules/metrics/**", "db/migrations/051_*.sql", "tests/db/cwv-nguoi-dung-that*.db.test.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-2' của tests/db/cwv-nguoi-dung-that.db.test.ts xanh: tập cột của web_vital_samples đọc từ information_schema bằng đúng {id, company_id, metric, value, screen, form_factor, recorded_at}; một lô hợp lệ kèm trường thừa '[Tên]', '0900 000 011', email mẫu, '/inventory/<mã căn mẫu>?q=x' và chuỗi chữ màn được ghi; chuỗi '[Tên] 0900 000 011' đặt vào ô screen hay ô form_factor làm cửa trả 400 và bảng không thêm dòng; không chuỗi thừa nào có trong bất kỳ ô nào của bảng (quét text của mọi cột); chiều đỏ: bảng sao có thêm cột user_id làm phép so tập cột đỏ với 'cot ngoai danh sach: user_id', và một dòng cài chuỗi '0900 000 011' làm bộ quét báo 'lo du lieu rieng: so dien thoai'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E3
+    paths: ["src/app/api/v1/web-vitals/**", "src/modules/metrics/**", "db/migrations/051_*.sql", "tests/db/cwv-nguoi-dung-that*.db.test.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-3' xanh, một ma trận viết trước gồm đúng 12 dòng (không phiên, không sàn, tên chỉ số lạ, giá trị âm, giá trị NaN hay vô cực, LCP 60001, INP 60001, CLS 10.01, mã màn lạ, khổ máy lạ, lô 11 số, thân không phải JSON — mỗi dòng một mã mong đợi 401 hay 400), số khẳng định bằng số dòng; sau mỗi dòng số dòng của bảng không đổi, kể cả dòng có số hợp lệ đứng trước số sai; chiều đỏ: một lô có số hợp lệ trước số sai mà handler ghi từng số ngoài giao dịch (bản phá trong bài) thì ca đỏ với 'ghi mot phan lo'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E4
+    paths: ["db/migrations/051_*.sql", "db/tests/cach-ly.sql", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; db/scripts/cach-ly.sh trên cơ sở dữ liệu nháp đã chạy migration tới 051 in 'ok' cho ca 20a và không dòng 'HỎNG' nào; ca 20a: dưới vai API đặt sàn A, chèn dòng company_id của B bị từ chối, select/update/delete trả lỗi quyền hay 0 dòng kể cả với dòng của A, relforcerowsecurity của bảng là true; chiều đỏ: ca chạy trên bản sao bảng không force row level security thì in 'HỎNG 20a' (bài kiểm của rang/chay.sh đòi thấy dòng ấy)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E5
+    paths: ["src/app/layout.tsx", "src/modules/metrics/**", "tests/e2e-db/cwv-nguoi-dung-that*.spec.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-5' xanh với ba nhánh (cửa trả 500 qua route của Playwright, mạng bị abort, sendBeacon bị thay bằng hàm trả false): không phần tử thông báo nào xuất hiện, không sự kiện pageerror, không dòng console mức error mang đường /api/v1/web-vitals, sửa một ô của Bảng hàng vẫn lưu, và cửa nhận nhiều nhất một lô cho lần tải trang (nhánh sendBeacon trả false: đúng một fetch keepalive, không lần nào nữa); chiều đỏ thứ hai: bản phá thử lại sau lỗi 500 làm ca đỏ với 'gui lai sau loi'; bài đơn vị của thành phần phía khách: hàm gửi ném lỗi thì thành phần không ném; chiều đỏ: bản phá cho thành phần gọi toast khi gửi hỏng thì ca đỏ với 'man doi khi gui hong'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E6
+    paths: ["tools/so-do/**", "tests/db/cwv-nguoi-dung-that*.db.test.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-6' xanh: hai sàn mẫu dựng từ đầu, mỗi lần đo ghi qua cửa ghi thật của module (không insert tay), đáp án p75 và số lần đo ghi sẵn trong bài; đầu ra chữ và JSON của make so-do bằng đáp án cho LCP, INP, CLS (và từng khổ máy theo Hỏi-2); lần đo 23:30 ngày cuối kỳ giờ Việt Nam được tính, 00:30 hôm sau không; chỉ số không lần đo in '— · 0 lần đo' và JSON p75 null; thêm lần đo vào B thì khối A bằng từng byte; chiều đỏ: đáp án lệch một đơn vị làm phép so đỏ với 'cwv lech dap an', và một bản tính bằng percentile_cont làm ca số chẵn đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E7
+    paths: ["tools/so-do/**", "tests/db/cwv-nguoi-dung-that*.db.test.ts", "_acceptance/cwv-nguoi-dung-that/rang/**"]
+    expected: "exit 0; ca 'AC-7' xanh: số dòng và băm md5 nội dung mọi bảng ngoài lược đồ hệ thống (gồm web_vital_samples) trước và sau make so-do bằng nhau; đầu ra chữ và JSON không chứa chuỗi nào trong danh sách tên, email, số điện thoại, mã căn của dữ liệu mẫu; chiều đỏ: chép một chuỗi trong danh sách vào đầu ra thì bộ quét báo 'lo du lieu rieng: <loại>', và một câu insert ngoài giao dịch chỉ đọc đổi băm và phép so báo 'bang doi sau lenh: web_vital_samples'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
