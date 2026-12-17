@@ -33,6 +33,7 @@ import type { LearnedConcept, LearnedItem } from "./learned";
 import {
   markValue,
   valueKey,
+  type CellMark,
   type Choices,
   type ColumnMatch,
   type LayerView,
