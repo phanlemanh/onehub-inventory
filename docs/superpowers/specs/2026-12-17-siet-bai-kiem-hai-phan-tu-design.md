@@ -44,9 +44,10 @@ Vì vậy hồ sơ không báo lỗi sản phẩm nào và không đổi `src/`.
 1. **Một hàm `openTab(part, tab)`** ở tệp mới `tests/e2e/photo-tab.ts`, cả `tests/e2e` và `tests/e2e-db` dùng chung. Hàm bấm, rồi chờ phần ảnh còn đúng
    một ngăn và là ngăn vừa chọn. Hạn 5 giây; hết hạn mà còn hai ngăn thì đỏ với «two photo tabs shown at once». Năm chỗ đổi ngăn gọi hàm này:
    `tests/e2e-db/anh-can.spec.ts:236, 379, 382`, `tests/e2e-db/anh-can-quyen.spec.ts:105`, `tests/e2e/anh-can.spec.ts:227`.
-2. **Khung chờ:** chờ khối `[hidden][id^="S:"]` hết rồi mới đọc, hạn 5 giây. Các bài này gọi `page.goto` ở chế độ mặc định, tức chờ sự kiện `load`. Lúc đó máy chủ đã gửi
-   xong trang, nên không còn khối nào tới muộn. Bước chờ đứng trước bước chờ vùng hẹn giờ 1 giây, nên không ăn vào khoảng đo 500 ms.
-   Trong lúc chờ, `cho-tai` vẫn đọc từng khung ngoài khối ẩn ở mỗi nhịp; khung nào hiện trước 1 giây thì đỏ ngay.
+2. **Khung chờ:** đọc khung ở **ngoài** khối `[hidden][id^="S:"]` và đòi đúng một khung như thế, đo ngay như hiện nay, rồi đòi mọi khối ẩn mất trong 5 giây.
+   Sửa ngày 2026-12-18, sau Cổng Phạm vi, theo phép thử ở «Đã thử trước khi lập kế hoạch». Cách cũ, chờ khối mất rồi mới đọc, làm bài đã sửa đỏ oan: đồng hồ giả
+   của Playwright vẫn trôi theo giờ thật trong lúc chờ. Khung ngoài khối là vùng thật, đã hẹn giờ 1 giây, nên chờ 800 ms rồi chạy thêm 500 ms thì khung đã hiện.
+   `cho-tai` còn đọc mọi khung, kể cả khung trong khối ẩn, sau 500 ms; khung nào hiện trước 1 giây thì đỏ.
 3. **Thông điệp của `cho-tai`:** hai khung chờ ngoài khối ẩn báo «cho-tai: hai khung cho cung luc»; khối ẩn không mất báo «cho-tai: trang chua thay xong»;
    «khung cho khong hien» chỉ còn nghĩa là không có khung, và in kèm lỗi gốc.
 4. **Bài màn chậm (`:282`)** mở trang với `waitUntil: "commit"`, nên khối ẩn có thể tới sau. Bài phải chờ sự kiện `load` trước, rồi chờ khối ẩn hết, rồi mới chạy
@@ -58,6 +59,17 @@ Vì vậy hồ sơ không báo lỗi sản phẩm nào và không đổi `src/`.
 Đã bỏ hai cách gọn hơn: lọc ngăn theo `inert`, và dùng `.first()`. Cả hai vẫn xanh khi sản phẩm thật sự hiện hai bản mãi.
 
 Giới hạn của cách chờ: hai ngăn cùng hiện chưa tới 5 giây rồi tự hết thì bài không bắt.
+
+## Đã thử trước khi lập kế hoạch
+
+Ngày 2026-12-18, trên Studio, `main` `b2e1da01d`, bài thử bỏ đi sau khi chạy, khổ 360 và 1440:
+
+- Giữ ngăn vừa đóng bằng hiệu ứng có hạn: bình thường hai ngăn chồng nhau một khung hình (25–31 ms sau cú bấm); giữ 800 ms thì hai ngăn còn tới 826 ms;
+  giữ 60 giây thì sau 6,5 giây vẫn còn. Cú đếm ngay sau bấm ra 10 ô thay vì 2.
+- Khối ẩn mang bản sao, còn 800 ms sau `load`, ở bốn trang (Bảng hàng, Liên hệ và hai trang mẫu của lưới), mỗi cách 8 lần: cách cũ đỏ «resolved to 2 elements»;
+  chờ khối mất rồi đo thì đỏ oan vì khung đã hiện; đo khung ngoài khối thì xanh. Khối còn 7 giây thì đỏ «trang chua thay xong», hai khung ở ngoài thì đỏ «resolved
+  to 2 elements». Gác hydration 0 cảnh báo.
+- `h1` thứ hai trong khối ẩn trên Bảng hàng: đọc ngay thì đỏ «resolved to 2 elements», chờ khối mất rồi đọc thì xanh.
 
 ## Làm cho ca đỏ chắc chắn
 
