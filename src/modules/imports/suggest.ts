@@ -247,6 +247,25 @@ export interface AskDeps {
   client(): LLMClient | null;
   log(line: AskLog): void;
   timeoutMs: number;
+  /** How many calls a company may make in one day; 0 turns the guess off. Absent: DEFAULT_CALLS_PER_DAY. */
+  callsPerDay?: number;
+  /** How many open columns one call may ask about, the first of the file. Absent: DEFAULT_MAX_COLUMNS. */
+  maxColumns?: number;
+  /** The clock that says which day a call belongs to. Absent: the real one. */
+  now?(): Date;
+}
+
+// Row NT-K (decision 0084): what the guess may cost. Forty columns take about 16 of the 20 seconds below.
+export const DEFAULT_CALLS_PER_DAY = 50;
+export const DEFAULT_MAX_COLUMNS = 40;
+/** The largest number the counter of the day can hold (a Postgres integer). */
+const LARGEST_LIMIT = 2_147_483_647;
+
+/** A limit set on the server: a whole number from `min`, and for anything else the default, so no slip means no limit. */
+export function limitOf(raw: string | undefined, min: number, fallback: number): number {
+  const text = raw?.trim() ?? "";
+  const value = /^[0-9]+$/.test(text) ? Number(text) : NaN;
+  return value >= min && value <= LARGEST_LIMIT ? value : fallback;
 }
 
 /** A call that takes longer than this is dropped and the screen runs on the three tiers (design 2.5). */
@@ -261,18 +280,24 @@ function outcomeOf(err: unknown, signal: AbortSignal): AskLog["outcome"] {
 
 /**
  * The guess for the columns the three tiers left open: one call, then the guard. Every failure gives an empty list, so
- * the screen behaves as it did before the guess (AC-7). No open column, no sure header row, or no client, means no call
- * and no log line.
+ * the screen behaves as it did before the guess (AC-7). No open column, no sure header row, no client, or a limit of no
+ * call a day, means no call and no log line.
+ *
+ * `beforeCall` runs only when a request is about to be sent: the door takes one call of the company's day there. What it
+ * throws reaches the caller, and nothing is sent.
  */
 export async function suggestFrom(
   read: { columns: readonly ColumnMatch[]; layer: LayerView },
   rows: readonly (readonly string[])[],
   deps: AskDeps,
+  beforeCall?: () => Promise<void>,
 ): Promise<Suggestion[]> {
-  const asked = requestOf(read.columns, rows);
+  if ((deps.callsPerDay ?? DEFAULT_CALLS_PER_DAY) < 1) return [];
+  const asked = requestOf(read.columns, rows).slice(0, deps.maxColumns ?? DEFAULT_MAX_COLUMNS);
   if (!asked.length) return [];
   const client = deps.client();
   if (!client) return [];
+  await beforeCall?.();
   const started = Date.now();
   const signal = AbortSignal.timeout(deps.timeoutMs);
   const line = { sent: asked.length, kept: 0, inputTokens: 0, outputTokens: 0 };
@@ -314,12 +339,14 @@ function fileClient(path: string): LLMClient {
   return { messages: { parse } } as unknown as LLMClient;
 }
 
-/** The real dependencies: Claude when the server has a key, a log line on the server console, the 20 s limit. */
+/** The real dependencies: Claude when the server has a key, a log line on the server console, the limits of the server. */
 export function defaultAskDeps(env: NodeJS.ProcessEnv = process.env): AskDeps {
   const fake = env["NODE_ENV"] !== "production" ? env["NAP_TEP_AI_GIA"] : undefined;
   return {
     client: () => (fake ? fileClient(fake) : env["ANTHROPIC_API_KEY"] ? makeClient() : null),
     log: (line) => console.info("[nap-tep-ai]", JSON.stringify(line)),
     timeoutMs: ASK_TIMEOUT_MS,
+    callsPerDay: limitOf(env["IMPORT_AI_CALLS_PER_DAY"], 0, DEFAULT_CALLS_PER_DAY),
+    maxColumns: limitOf(env["IMPORT_AI_MAX_COLUMNS"], 1, DEFAULT_MAX_COLUMNS),
   };
 }
