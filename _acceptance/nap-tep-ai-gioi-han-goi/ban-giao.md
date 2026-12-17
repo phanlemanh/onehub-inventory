@@ -23,7 +23,9 @@ Dành cho phiên mở lại worktree này trên tài khoản khác.
    mã.
 2. Tệp ngoài vùng: A-48 đã duyệt một phần, trang quyết định là 0084. `db/tests/cach-ly.sql`, `ontology/actions.yaml`,
    `src/generated/**`, `tools/deploy/len-ban.mjs`, `deploy.test.ts`, `dua-ban-len.md`, `xoay-khoa.md` chờ PR 337 gộp và giám
-   sát nhắn. Yêu cầu bổ sung (`call-days.ts`, `cach-ly.sh`, hai tệp phá thử, `bang-quyen.db.test.ts`) đang chờ trả lời.
+   sát nhắn. A-50 đã duyệt: `call-days.ts` viết được
+   ngay sau khi kế hoạch được duyệt; `cach-ly.sh`, hai tệp phá thử và `bang-quyen.db.test.ts` chờ cùng PR 337.
+   Không cần phép đo khuôn: kế hoạch không đổi tệp màn nào của bảy nhóm (giám sát hỏi ở G-1712-4).
 3. Sửa `.github/workflows/deploy.yml` để truyền bốn biến là PR riêng, chờ người gộp.
 
 ## Chưa làm
