@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 36683b9019dc48544aa2bf13ce87e9a372f89ab1
+verified_commit: a25791bd56762dcc5afdf5acb8da63df6dd25bd2
 human_signoff:
 ---
 
@@ -198,3 +198,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 4: tất cả eval PASS; E2 carry-forward từ round 2 (delta không chạm paths của eval). Các round trước xem run-log.jsonl.
+
+### Re-pin lần 1 — 2026-12-17, do gộp main b2e1da01d có PR 339 (sơ đồ đợt bỏ sheet)
+run_id: repin-20261217T140730Z-85273
+sha: a25791bd56762dcc5afdf5acb8da63df6dd25bd2 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E11, E12 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 36683b9 (paths không giao phần đổi, không chạy lại): E1←minted-thap-tang-danh-muc-bang-hang-E1-r4, E2←minted-thap-tang-danh-muc-bang-hang-E2-r2, E4←minted-thap-tang-danh-muc-bang-hang-E4-r4, E5←minted-thap-tang-danh-muc-bang-hang-E5-r4, E6←r4-l5-1-20261217130340, E7←r4-l6-1-20261217130340, E10←r4-l9-1-20261217130340 · chạy lại theo phần đổi: E3 (vùng bị chạm: mk/so-do.mk), E8 (vùng bị chạm: tests/db/so-do-dot-bo-sheet.db.test.ts), E9 (vùng bị chạm: wiki/log/2026-12-17-04-h-ng-20-so-do-dot-bo-sheet-th-m-make-so.md), E13 (lệnh trùng một suite chung — suite luôn chạy), E14 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
