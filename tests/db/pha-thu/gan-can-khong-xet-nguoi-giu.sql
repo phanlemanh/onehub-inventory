@@ -1,5 +1,5 @@
 -- Break of record gan-can-tra-mot-tin (migration 053): both unit-link insert rules stop asking who keeps the listing.
--- tests/db/gan-can-tra-mot-tin.db.test.ts (E3) must go red and name every link a list agent then adds to a listing
+-- tests/db/gan-can-tra-mot-tin.db.test.ts (E1) must go red and name every link a list agent then adds to a listing
 -- that is not theirs.
 drop policy listing_units_insert_by_permission on listing_units;
 create policy listing_units_insert_by_permission on listing_units as restrictive for insert

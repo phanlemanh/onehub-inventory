@@ -175,9 +175,14 @@ const ALLOWED = [
   ...TABLES.map((t) => `X/cua-X/${t}`),
   ...["LA", "BA", "X"].map((p) => `${p}/da-chuyen-cua-TL/listing_units`),
 ].sort();
+/**
+ * Links the rules let through and only the listing's company key stops: a team lead's rule never looks at the listing.
+ * Anyone else here means a rule saw a listing of another company.
+ */
+const STOPPED_BY_KEY = TABLES.map((t) => `TL/san-B-cua-X/${t}`);
 
 /** The links the rules let through: every person × every listing × both tables. */
-async function linksLetThrough(w: World): Promise<string[]> {
+async function linksLetThrough(w: World): Promise<{ through: string[]; byKey: string[] }> {
   const o = w.db.owner;
   const listing = async (p: number, company: string, keeper: string) => {
     await listings(w, company, keeper, p, 1);
@@ -210,23 +215,27 @@ async function linksLetThrough(w: World): Promise<string[]> {
   // No catalog here: without this key a link that the rules let through is really written.
   await o.query("alter table listing_units drop constraint listing_units_upi_fkey");
   const through = new Set<string>();
+  const byKey = new Set<string>();
   for (const who of ["LA", "BA", "TL", "CA", "X"] as Person[])
     for (const [name, id] of Object.entries(ids))
       for (const table of TABLES)
         // A listing of company B is tried as a row of either company.
-        for (const company of name.startsWith("san-B") ? [w.A, w.B] : [w.A])
-          if (await linked(w, who, table, id, company)) through.add(`${who}/${name}/${table}`);
-  return [...through].sort();
+        for (const company of name.startsWith("san-B") ? [w.A, w.B] : [w.A]) {
+          const answer = await linked(w, who, table, id, company);
+          if (answer === "through") through.add(`${who}/${name}/${table}`);
+          if (answer === "key") byKey.add(`${who}/${name}/${table}`);
+        }
+  return { through: [...through].sort(), byKey: [...byKey].sort() };
 }
 
-/** True when the row goes in. Only the rule (42501) or the listing's own company key may refuse it. */
+/** Through when the row goes in. Only the rule (42501) or the listing's own company key may refuse it. */
 async function linked(
   w: World,
   who: Person,
   table: (typeof TABLES)[number],
   listing: string,
   company: string,
-): Promise<boolean> {
+): Promise<"through" | "rule" | "key"> {
   const unit = table === "listing_units" ? "upi" : "pending_unit_id";
   type Refusal = { code?: string; constraint?: string };
   const refusal = await asPerson(w, who, w.A, async (c) =>
@@ -241,19 +250,25 @@ async function linked(
         (err: Refusal) => err,
       ),
   );
-  if (refusal === null) return true;
-  if (refusal.code === "42501") return false;
-  if (refusal.code === "23503" && refusal.constraint === `${table}_listing`) return false;
+  if (refusal === null) return "through";
+  if (refusal.code === "42501") return "rule";
+  if (refusal.code === "23503" && refusal.constraint === `${table}_listing`) return "key";
   // The listing already has its moved pending link: the key refuses it after the rule let it through.
-  if (refusal.code === "23505" && refusal.constraint === `${table}_pkey`) return true;
+  if (refusal.code === "23505" && refusal.constraint === `${table}_pkey`) return "through";
   throw new Error(`${who}/${table}/${listing}: ${refusal.code} ${refusal.constraint}`);
 }
 
 async function checkRights(w: World): Promise<string[]> {
-  const found = await linksLetThrough(w);
+  const { through, byKey } = await linksLetThrough(w);
   return [
-    ...found.filter((x) => !ALLOWED.includes(x)).map((x) => `gan-can-tra-mot-tin: mở thêm ${x}`),
-    ...ALLOWED.filter((x) => !found.includes(x)).map((x) => `gan-can-tra-mot-tin: mất ${x}`),
+    ...through.filter((x) => !ALLOWED.includes(x)).map((x) => `gan-can-tra-mot-tin: mở thêm ${x}`),
+    ...ALLOWED.filter((x) => !through.includes(x)).map((x) => `gan-can-tra-mot-tin: mất ${x}`),
+    ...byKey
+      .filter((x) => !STOPPED_BY_KEY.includes(x))
+      .map((x) => `gan-can-tra-mot-tin: mở thêm ${x}, chỉ còn khoá chặn`),
+    ...STOPPED_BY_KEY.filter((x) => !byKey.includes(x)).map(
+      (x) => `gan-can-tra-mot-tin: ${x} không tới khoá`,
+    ),
   ];
 }
 
@@ -333,6 +348,8 @@ describe("gan-can-tra-mot-tin", () => {
     expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/da-go-cua-LA/listing_units");
     expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/cua-TL/listing_units");
     expect(found).toContain("gan-can-tra-mot-tin: mở thêm LA/da-go-cua-LA/listing_pending_units");
+    for (const t of TABLES)
+      expect(found).toContain(`gan-can-tra-mot-tin: mở thêm X/san-B-cua-X/${t}, chỉ còn khoá chặn`);
     expect(found.every((f) => f.includes("mở thêm"))).toBe(true);
   });
 

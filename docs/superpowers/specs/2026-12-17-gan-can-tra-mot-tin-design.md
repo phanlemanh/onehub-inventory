@@ -61,7 +61,7 @@ Bài đo, sàn 1.204 tin, 400 câu thêm liên kết căn chờ khớp, trong t�
 Với liên kết căn danh mục, một câu hỏi quyền 1.206 lần ở luật cũ và 3 lần ở cách chọn. Kế hoạch của luật cũ trong bài cùng dạng
 với lượt chậm thật: cùng chỉ mục theo sàn, cùng điều kiện lọc, không có mã tin.
 
-Mọi cách cho cùng quyền ở năm người × năm loại tin × hai bảng. Đọc 1.204 tin hỏi quyền 1.204 lần, 1 lần khi bọc ở luật đọc.
+Mọi cách cho cùng quyền ở năm người × năm loại tin × hai bảng (bài đo E1 thêm loại thứ sáu, tin đã chuyển khỏi căn chờ). Đọc 1.204 tin hỏi quyền 1.204 lần, 1 lần khi bọc ở luật đọc.
 
 Lập lại thống kê ngay trên tình trạng ấy (lượt đo 4) thì luật cũ nhanh trở lại: 1.200 lần, 0,36 giây, tra bằng khoá chính.
 Lượt chậm thật cũng dứt ngay sau khi PostgreSQL tự lập lại thống kê của bảng tin.
@@ -104,3 +104,10 @@ Không đổi mã trong `src/`, màn hay `ontology/`.
 ## Chưa chứng
 
 Chưa có kế hoạch câu lệnh lấy từ CI, nên chưa chứng các lần đỏ trên CI là do chỗ này.
+
+## Chỗ dựa của bản sửa
+
+- Hàm `app.listing_kept_by_me` có mệnh đề `set search_path` (migration 022), nên PostgreSQL không khai triển nó vào luật. Ai viết
+  lại hàm mà bỏ mệnh đề ấy thì câu tra nằm lại trong luật và lỗi cũ có thể quay lại.
+- Khi bảng tin chỉ còn chỉ mục theo sàn, phép so mã tin chạy trước hàm hỏi quyền là do PostgreSQL xếp, không phải điều nó cam
+  kết. Ca «only the index by company is left» của E1 canh chỗ này; ca ấy đỏ sau một lần nâng PostgreSQL thì xem ở đây trước.
