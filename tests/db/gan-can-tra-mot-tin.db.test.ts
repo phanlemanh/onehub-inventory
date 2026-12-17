@@ -192,8 +192,8 @@ async function linksLetThrough(w: World): Promise<string[]> {
     "san-B-cua-X": await listing(6, w.B, w.id.X),
   };
   await o.query(
-    `insert into company_pending_units (id, company_id, raw_code) values ($1, $3, 'GC-1'), ($2, $3, 'GC-2')`,
-    [uid(9, 1), uid(9, 2), w.A],
+    `insert into company_pending_units (id, company_id, raw_code) values ($1, $3, 'GC-1'), ($2, $3, 'GC-2'), ($4, $5, 'GC-3')`,
+    [uid(9, 1), uid(9, 2), w.A, uid(9, 3), w.B],
   );
   await o.query(
     `insert into listing_pending_units (listing_id, company_id, pending_unit_id, open, moved_at)
@@ -233,7 +233,8 @@ async function linked(
     c
       .query(
         `insert into ${table} (listing_id, company_id, ${unit}, open) values ($1, $2, $3, true)`,
-        [listing, company, table === "listing_units" ? "upi-thu" : uid(9, 1)],
+        // A row of company B names a pending unit of company B, or that unit's own key would refuse it first.
+        [listing, company, table === "listing_units" ? "upi-thu" : uid(9, company === w.B ? 3 : 1)],
       )
       .then(
         () => null,
