@@ -143,3 +143,12 @@ evals:
     paths: [src/**, tests/e2e/**, tests/e2e-db/don-dung-tam.ts, tools/e2e_templates/**, tools/design-assembly/adapters/**, design/screens/**, design/patterns/ho-so-can.md, ontology/labels.yaml, tools/coverage_matrix/**, public/**, playwright.config.ts, next.config.ts, postcss.config.mjs, tsconfig.json, package.json, package-lock.json, ontology/roles.yaml, tools/repo_ontology.py]
     expected: "exit 0; bộ kiểm trình duyệt ở bốn khổ của kho chạy hết và qua, gồm Bảng hàng có cột Phân khu; màn Tuỳ chỉnh của sàn cần đăng nhập nên đo ở E10 (bốn khổ) và E12 (ảnh); cùng lần chạy với lệnh suite `DATABASE_URL= make e2e`, không thêm lệnh nào. Chiều đỏ: một bài trình duyệt hỏng làm lệnh thoát khác 0."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # The kit refuses to grade a record that touches a template group without this eval (feature-loop 3.9.0, s4-args).
+  - id: E14
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "design/patterns/ho-so-can.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi và ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
