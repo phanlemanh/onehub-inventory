@@ -1,0 +1,1 @@
+Lộ trình thêm đợt cum-may-1: năm hàng nền CM-1…CM-5 rút phút khoá chấm của cụm máy chính và máy phụ (mốc chờ bộ bài trình duyệt, bài đo khung chờ, cắt chuỗi nối đuôi, danh sách đường dẫn bộ bài đọc, chia chuỗi bài cơ sở dữ liệu) và hai mục chờ điều kiện CMH1, CMH2 — docs/plan/pham-vi-cum-may-1.md
