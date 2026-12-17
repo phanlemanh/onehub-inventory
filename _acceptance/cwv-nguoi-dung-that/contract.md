@@ -5,6 +5,7 @@ slug: cwv-nguoi-dung-that
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, db]
+screens: []
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-17
