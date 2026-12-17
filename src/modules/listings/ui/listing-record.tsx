@@ -20,7 +20,6 @@ import type { AskWords } from "./ask-copy";
 import { CopyLink } from "./copy-link";
 import { RecordMoreMenu } from "./record-more-menu";
 import {
-  COMPLEX_FIELD,
   inventoryColumns,
   NET_BASIS_FIELD,
   type InventoryField,
@@ -87,19 +86,9 @@ function Value({
 const text = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
-/** The grid's columns in the record's order: the complex beside its project, wherever the grid draws it (row NT-G). */
-function recordOrder(columns: readonly TypedColumn[]): TypedColumn[] {
-  const complex = columns.filter((column) => column.field === COMPLEX_FIELD);
-  return columns
-    .filter((column) => column.field !== COMPLEX_FIELD)
-    .flatMap((column) =>
-      column.field === "Listing.subdivisionName" ? [column, ...complex] : [column],
-    );
-}
-
 /** The view of one row: the unit number names it; building and subdivision say where it is. */
 export function listingView(row: GridRow, headers: InventoryHeaders): ListingView {
-  const columns = recordOrder(inventoryColumns(headers));
+  const columns = inventoryColumns(headers);
   const byField = new Map(columns.map((column) => [column.field, column]));
   const pick = (field: InventoryField) => ({
     column: byField.get(field) as TypedColumn,

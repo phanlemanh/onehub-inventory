@@ -89,10 +89,7 @@ export const INVENTORY_FIELDS = [
 ] as const;
 export type InventoryField = (typeof INVENTORY_FIELDS)[number];
 
-/**
- * The complex column (row NT-G): the catalog unit's complex, right after the last standard column. A paste reads a block
- * by the order of the columns shown, so a column put among the standard ones would shift every block copied before it.
- */
+/** The complex column (row NT-G): the catalog unit's complex, right after the project column. */
 export const COMPLEX_FIELD = "Listing.complexName" as const;
 
 /**
@@ -140,7 +137,7 @@ export interface InventoryFeeHeaders {
 /**
  * The columns of the inventory grid, in order, with the headers the page gives, then the company's own columns in the
  * order given (row 7e: never before a standard column). With the complex's header (row NT-G), the complex column comes
- * right after the last standard one. With fee headers (row 19), the net-to-seller column comes right after the list price, and
+ * right after the project. With fee headers (row 19), the net-to-seller column comes right after the list price, and
  * the fee inclusion column after the standard ones.
  */
 export function inventoryColumns(
@@ -158,7 +155,7 @@ export function inventoryColumns(
   const standard = INVENTORY_FIELDS.flatMap((field) => {
     const column = typedColumn({ field, header: headers[field] });
     const complex = headers[COMPLEX_FIELD];
-    if (complex !== undefined && field === "Listing.lastConfirmedAt")
+    if (complex !== undefined && field === "Listing.subdivisionName")
       return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
     if (fees && field === "Listing.listPrice")
       return [

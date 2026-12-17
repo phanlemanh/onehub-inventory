@@ -3,9 +3,9 @@
 // column fits»: Căn to Về tay stand whole in the first view and the columns after Về tay scroll inside the grid, like the
 // company's own columns of row 7e. Row 3g (owner's option C, 2026-11-17; sửa sau ký) adds the four details after the
 // bedrooms, thirteen data columns: the same rule now holds with the second column folded too — Căn to Về tay whole in
-// the first view, the rest inside the grid's own scroll. Row NT-G (Hỏi-4) adds Phân khu after the last standard column,
-// fourteen data columns: the rule stands unchanged, the new column in the scrolled part. At every size the page itself
-// never scrolls sideways; the test prints how many data columns are in view.
+// the first view, the rest inside the grid's own scroll. Row NT-G (Hỏi-4) adds Phân khu before the state, fourteen data
+// columns: the rule stands unchanged, with one more column inside it. At every size the page itself never scrolls sideways; the test
+// prints how many data columns are in view.
 import { expect, test, type Page } from "@playwright/test";
 
 import { assertCardsNotTable, isPhone, regionReady, rowsShown } from "../phone-list";

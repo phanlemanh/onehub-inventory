@@ -193,6 +193,7 @@ const CODE_TO_PRICE = [
   "Listing.unitNumber",
   "Listing.buildingName",
   "Listing.subdivisionName",
+  "Listing.complexName",
   "Listing.standardStatus",
   "Listing.listPrice",
 ] as const;

@@ -274,6 +274,8 @@ test.describe("E8 · the record only reads", () => {
       "Căn",
       "Toà",
       "Dự án",
+      // Row NT-G (Hỏi-4): the complex, between the project and the state.
+      "Phân khu",
       "Trạng thái",
       "Giá chào",
       "Về tay",
@@ -285,8 +287,6 @@ test.describe("E8 · the record only reads", () => {
       "Tài chính",
       "Hiện trạng",
       "Xác nhận lúc",
-      // Row NT-G (the owner, 17/12: «Dời cột»): the complex, right after the last standard column.
-      "Phân khu",
     ]);
     await expect(page.locator('[data-slot="data-region"]')).toContainText("60 dòng");
   });

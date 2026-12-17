@@ -61,7 +61,6 @@ const PICTURES: Readonly<Record<string, Readonly<Partial<Record<string, Scheme>>
   "cho-khop-gan": { "1440": "light", "360": "dark" },
   "cho-khop-vua-khop": { "1440": "light" },
   "bang-hang-loc": { "1440": "light", "360": "dark" },
-  "bang-hang-loc-cuon": { "1440": "light" },
   "bang-hang-cay": { "1440": "light" },
 };
 
@@ -412,13 +411,7 @@ test("list agent assigns a project, then filters the inventory by complex and ro
         .sort(),
     )
     .toEqual([...wanted].sort());
-  if (evidenceDir() && !isPhone(page)) {
-    // Two pictures of the same filtered grid: its first columns, then scrolled to the complex column at its end.
-    await cell(page, inRow[0]!, PROJECT_FIELD).scrollIntoViewIfNeeded();
-    await picture(page, info, "bang-hang-loc");
-    await cell(page, inRow[0]!, COMPLEX_FIELD).scrollIntoViewIfNeeded();
-    await picture(page, info, "bang-hang-loc-cuon");
-  } else await picture(page, info, "bang-hang-loc");
+  await picture(page, info, "bang-hang-loc");
 
   // The address opens the same grid.
   await page.reload();

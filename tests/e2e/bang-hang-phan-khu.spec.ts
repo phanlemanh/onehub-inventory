@@ -1,8 +1,7 @@
 // Row NT-G (_acceptance/thap-tang-danh-muc-bang-hang), eval E13: the browser suite opens the inventory of the sample
-// company at its four widths and finds the complex column — from 768 px a header right after the last standard column,
-// «Xác nhận lúc» (the owner, 17/12: «Dời cột»), with its own filter box, below it the complex box in the «Lọc» sheet —
-// and the box narrows the grid to the listings on a unit of that complex. The low-rise project itself is measured on a
-// real database by tests/e2e-db/thap-tang.spec.ts (E10).
+// company at its four widths and finds the complex column — from 768 px a header right after the project column with its
+// own filter box, below it the complex box in the «Lọc» sheet — and the box narrows the grid to the listings on a unit
+// of that complex. The low-rise project itself is measured on a real database by tests/e2e-db/thap-tang.spec.ts (E10).
 // The measure is one function with pinned messages; its red twins break the same page through suaTrang.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -12,7 +11,7 @@ import { closePhoneSheet, isPhone, phoneFilterBox, regionHydrated, rowsShown } f
 import { suaTrang } from "./sua-trang";
 
 const COMPLEX = label("Complex");
-const LAST_STANDARD = label("LastConfirmedAt");
+const PROJECT = label("Subdivision");
 const COMPLEX_FIELD = "Listing.complexName";
 /** The one complex of the sample company, and what the person types of it. */
 const COMPLEX_NAME = "The Sapphire 1";
@@ -49,8 +48,8 @@ async function complexBox(page: Page) {
     .locator('[data-slot="data-region"] thead [data-slot="sheet-header"]')
     .evaluateAll((els) => els.map((e) => e.firstElementChild?.textContent?.trim() ?? ""));
   const at = names.indexOf(COMPLEX);
-  if (at < 1 || names[at - 1] !== LAST_STANDARD)
-    throw new Error(`${NO_COLUMN} right after «${LAST_STANDARD}»: ${names.join(" | ")}`);
+  if (at < 1 || names[at - 1] !== PROJECT)
+    throw new Error(`${NO_COLUMN} right after «${PROJECT}»: ${names.join(" | ")}`);
   const box = page
     .locator(`th[data-col-id="${COMPLEX_FIELD}"]`)
     .getByLabel(`Lọc cột ${COMPLEX}`, { exact: true });
