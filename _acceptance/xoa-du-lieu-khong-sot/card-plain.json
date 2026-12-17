@@ -1,40 +1,124 @@
 {
-  "feature_plain": "Khi Trưởng nhóm xoá tên và số của một người theo yêu cầu, màn Liên hệ luôn nhắc đủ những liên hệ đã gỡ còn mang số của người ấy — kể cả khi câu trả lời của lần xoá bị mất, Trưởng nhóm bấm «Thôi» hay tải lại trang, và kể cả khi hai số của người ấy trùng ba chữ số cuối.",
+  "feature_plain": "Trưởng nhóm xoá tên và số của một người theo yêu cầu thì màn Liên hệ nhắc đủ mọi liên hệ đã gỡ còn mang số ấy, kể cả khi câu trả lời bị mất, khi bấm «Thôi» hay tải lại trang, và khi hai số trùng ba chữ số cuối.",
   "scope_plain": "Những việc dưới đây không làm ở hàng này:",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ vẫn nhắc đủ người đã gỡ cùng số khi lần xoá đã xong nhưng câu trả lời mất và Trưởng nhóm bấm «Thôi»."},
-    {"id": "AC-2", "p": "Sẽ vẫn nhắc đủ người ấy sau khi Trưởng nhóm tải lại trang: lời nhắc đọc từ máy chủ, không từ trí nhớ của trình duyệt."},
-    {"id": "AC-3", "p": "Sẽ thử mọi đường qua một yêu cầu xoá, nay có thêm đường «câu trả lời bị mất» và «tải lại trang», và mọi đường đều xanh."},
-    {"id": "AC-4", "p": "Sẽ không coi hai số trùng ba chữ số cuối là một số: lời nhắc không sót người nào, kể cả số chỉ còn ở liên hệ đã gộp."},
-    {"id": "AC-5", "p": "Sẽ tìm được mọi liên hệ đã gỡ mang một số (không chỉ người mới nhất), chỉ trong sàn đang đăng nhập, chỉ cho Trưởng nhóm, và không trả tên hay số."},
-    {"id": "AC-6", "p": "Sẽ tắt lời nhắc khi đã xoá hết người được nhắc, và chỉ báo «Đã xoá» một lần lúc ấy."},
-    {"id": "AC-9", "p": "Sẽ hiện các dòng nhắc đúng ở khổ máy tính và điện thoại, sáng và tối."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ vẫn nhắc đủ người đã gỡ cùng số khi lần xoá đã xong nhưng câu trả lời mất và Trưởng nhóm bấm «Thôi»."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ vẫn nhắc đủ người ấy sau khi Trưởng nhóm tải lại trang: lời nhắc đọc từ máy chủ, không từ trí nhớ của trình duyệt."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ thử mọi đường qua một yêu cầu xoá, nay có thêm đường «câu trả lời bị mất» và «tải lại trang», và mọi đường đều xanh."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ không coi hai số trùng ba chữ số cuối là một số: lời nhắc không sót người nào, kể cả số chỉ còn ở liên hệ đã gộp."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ tìm được mọi liên hệ đã gỡ mang một số (không chỉ người mới nhất), chỉ trong sàn đang đăng nhập, chỉ cho Trưởng nhóm, và không trả tên hay số."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ tắt lời nhắc khi đã xoá hết người được nhắc, và chỉ báo «Đã xoá» một lần lúc ấy."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ hiện các dòng nhắc đúng ở khổ máy tính và điện thoại, sáng và tối."
+    }
   ],
   "wont_do": [
-    {"id": "AC-7", "p": "Sẽ KHÔNG giữ lại số hay tên đã xoá ở bất kỳ bảng nào; dấu «chờ xoá» chỉ là một ngày, không mang dữ liệu cá nhân."},
-    {"id": "AC-8", "p": "Chặn mọi người không phải Trưởng nhóm của sàn: họ không bao giờ nhận các dòng mang dấu «chờ xoá»."},
-    {"id": "OOS-1", "p": "KHÔNG sửa việc mất chữ đang gõ ở phần Chủ nhà của hồ sơ căn (mục riêng, chưa có hàng)."},
-    {"id": "OOS-2", "p": "KHÔNG xử lý ghi chú cuộc gọi còn tên hay số của người đã xoá (hàng riêng sau đợt)."},
-    {"id": "OOS-3", "p": "KHÔNG có nút «Không phải người này» để bỏ dấu khỏi một người được nhắc (theo Hỏi-1)."},
-    {"id": "OOS-4", "p": "KHÔNG có dải nhắc trên mọi trang (theo Hỏi-2)."},
-    {"id": "OOS-5", "p": "KHÔNG giữ danh sách nhắc trên máy người dùng khi mất mạng (sau MVP)."},
-    {"id": "OOS-6", "p": "KHÔNG có sổ nhận yêu cầu hay đếm hạn ngày (giữ như hàng xoá dữ liệu trước)."}
+    {
+      "id": "AC-7",
+      "p": "Sẽ KHÔNG giữ lại số hay tên đã xoá ở bất kỳ bảng nào; dấu «chờ xoá» chỉ là một ngày, không mang dữ liệu cá nhân."
+    },
+    {
+      "id": "AC-8",
+      "p": "Chặn mọi người không phải Trưởng nhóm của sàn: họ không bao giờ nhận các dòng mang dấu «chờ xoá»."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG sửa việc mất chữ đang gõ ở phần Chủ nhà của hồ sơ căn (mục riêng, chưa có hàng)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG xử lý ghi chú cuộc gọi còn tên hay số của người đã xoá (hàng riêng sau đợt)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG có nút «Không phải người này» để bỏ dấu khỏi một người được nhắc (theo Hỏi-1)."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG có dải nhắc trên mọi trang (theo Hỏi-2)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG giữ danh sách nhắc trên máy người dùng khi mất mạng (sau MVP)."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG có sổ nhận yêu cầu hay đếm hạn ngày (giữ như hàng xoá dữ liệu trước)."
+    }
   ],
   "coverage_plain": [
-    {"i": 0, "p": "Mọi cách tới hộp xoá (gõ số ra người đang dùng hay đã gỡ, chọn từ bảng, hộp kế của cùng yêu cầu) đều có trong bảng thử — AC-3."},
-    {"i": 1, "p": "Mọi câu máy chủ trả, nay thêm «câu trả lời bị mất», đều có trong bảng thử — AC-1, AC-3."},
-    {"i": 2, "p": "Mọi bước kế của Trưởng nhóm (đi tiếp, «Thôi», Esc, tải lại trang) đều được thử — AC-1, AC-2, AC-3, AC-6."},
-    {"i": 3, "p": "Mọi dạng số (số của chính người ấy, số chỉ ở dòng gộp, hai số trùng ba số cuối, nhiều người cùng số) đều có người mẫu — AC-4, AC-5."},
-    {"i": 4, "p": "Mọi vai và sàn khác được thử ở màn, ở máy chủ và ở cơ sở dữ liệu — AC-5, AC-8."},
-    {"i": 5, "p": "Sau khi xoá, máy quét mọi chỗ có thể còn số: dòng của người ấy, dòng đã gộp, dấu mới, bảng khác — AC-7."},
-    {"i": 6, "p": "Màn được chụp ở hai khổ, sáng và tối — AC-9."},
-    {"i": 7, "p": "Bảng thử có 112 ô; ô nào «không thể xảy ra» phải viết sẵn lý do, chưa đo nên còn đánh dấu chưa kiểm chứng."}
+    {
+      "i": 0,
+      "p": "Mọi cách tới hộp xoá (gõ số ra người đang dùng hay đã gỡ, chọn từ bảng, hộp kế của cùng yêu cầu) đều có trong bảng thử — AC-3."
+    },
+    {
+      "i": 1,
+      "p": "Mọi câu máy chủ trả, nay thêm «câu trả lời bị mất», đều có trong bảng thử — AC-1, AC-3."
+    },
+    {
+      "i": 2,
+      "p": "Mọi bước kế của Trưởng nhóm (đi tiếp, «Thôi», Esc, tải lại trang) đều được thử — AC-1, AC-2, AC-3, AC-6."
+    },
+    {
+      "i": 3,
+      "p": "Mọi dạng số (số của chính người ấy, số chỉ ở dòng gộp, hai số trùng ba số cuối, nhiều người cùng số) đều có người mẫu — AC-4, AC-5."
+    },
+    {
+      "i": 4,
+      "p": "Mọi vai và sàn khác được thử ở màn, ở máy chủ và ở cơ sở dữ liệu — AC-5, AC-8."
+    },
+    {
+      "i": 5,
+      "p": "Sau khi xoá, máy quét mọi chỗ có thể còn số: dòng của người ấy, dòng đã gộp, dấu mới, bảng khác — AC-7."
+    },
+    {
+      "i": 6,
+      "p": "Màn được chụp ở hai khổ, sáng và tối — AC-9."
+    },
+    {
+      "i": 7,
+      "p": "Bảng thử có 112 ô; ô nào «không thể xảy ra» phải viết sẵn lý do, chưa đo nên còn đánh dấu chưa kiểm chứng."
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Căn cứ của quyết định «thêm dấu chờ xoá» bị ghi lẫn với căn cứ «thêm hàm tìm mọi người»; đã tách đôi, và việc dấu có mang ngày nhận yêu cầu hay không thành Hỏi-3 cho anh."},
-    {"i": 1, "p": "Phép quét «không còn số đã xoá» chỉ soi một bảng nên không bao giờ đỏ; đã đổi thành quét mọi bảng của sàn theo danh sách ghim, có đối chứng từng bảng."},
-    {"i": 2, "p": "Bảng thử có thể loại ô khó bằng cách gọi là «không thể xảy ra»; đã buộc mỗi ô ấy có lý do và tổng phải đủ 112."},
-    {"i": 3, "p": "Chưa nói gõ một số khớp nhiều người đã gỡ thì hộp xoá làm gì; đã thêm: mở lần lượt từng người như trước, và đo việc tra số trả đủ người."},
-    {"i": 4, "p": "Ảnh chụp không tự chứng được đã tải lại trang, và chưa đo việc đánh dấu không làm hộp xoá đang mở báo xung đột oan; đã thêm nhật ký bước và phép đo ấy."}
+    {
+      "i": 0,
+      "p": "Căn cứ của quyết định «thêm dấu chờ xoá» bị ghi lẫn với căn cứ «thêm hàm tìm mọi người»; đã tách đôi, và việc dấu có mang ngày nhận yêu cầu hay không thành Hỏi-3 cho anh."
+    },
+    {
+      "i": 1,
+      "p": "Phép quét «không còn số đã xoá» chỉ soi một bảng nên không bao giờ đỏ; đã đổi thành quét mọi bảng của sàn theo danh sách ghim, có đối chứng từng bảng."
+    },
+    {
+      "i": 2,
+      "p": "Bảng thử có thể loại ô khó bằng cách gọi là «không thể xảy ra»; đã buộc mỗi ô ấy có lý do và tổng phải đủ 112."
+    },
+    {
+      "i": 3,
+      "p": "Chưa nói gõ một số khớp nhiều người đã gỡ thì hộp xoá làm gì; đã thêm: mở lần lượt từng người như trước, và đo việc tra số trả đủ người."
+    },
+    {
+      "i": 4,
+      "p": "Ảnh chụp không tự chứng được đã tải lại trang, và chưa đo việc đánh dấu không làm hộp xoá đang mở báo xung đột oan; đã thêm nhật ký bước và phép đo ấy."
+    }
   ]
 }
