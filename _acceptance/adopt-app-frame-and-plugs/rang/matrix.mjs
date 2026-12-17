@@ -13,6 +13,9 @@ export const DAY = "2026-12-12";
 // The frame page and what it must name.
 export const FRAME_PAGE = "design/patterns/app-frame.md";
 export const FRAME_SOURCE = "src/components/templates/app-shell.tsx";
+// The component the page names, and the file that draws it: where the kit's check of the page's slots has something to read.
+export const FRAME_NAME = "AppShell";
+export const FRAME_USE = "src/app/(app)/layout.tsx";
 export const FRAME_QUESTION = "design/waiting/pattern-app-frame.json";
 export const FRAME_PLACE = "waiting:pattern-app-frame";
 
@@ -48,3 +51,17 @@ export const FILES = [
   "wiki/log/2026-12-12-01-adopt-design-assembly-0-140-2-trang-khun.md",
   "wiki/log/2026-12-12-02-ch-n-plug-cho-ba-c-a-design-assembly-the.md",
 ];
+
+// What the branch may differ from main by, at the commit under test, while the change is not on main yet: the files of
+// the range (the three answers took new numbers when main was merged), this record, its design page, its wiki log
+// entries, and the two tests that round 1 found red on main's own code. Nothing under src/ is here.
+export const BRANCH_FILES = [
+  ...FILES.filter((file) => file !== "design/answers/2026-12-12-1.json"),
+  "design/answers/2026-12-12-4.json",
+  "docs/superpowers/specs/2026-12-12-adopt-app-frame-and-plugs-design.md",
+  "wiki/log/2026-12-12-03-h-s-nghi-m-thu-adopt-app-frame-and-plugs.md",
+  "wiki/log/2026-12-17-05-the-app-frame-page-names-appshell-as-it.md",
+  "tests/e2e/anh-can.spec.ts",
+  "tests/vai-man-so-man.test.ts",
+];
+export const BRANCH_FOLDER = "_acceptance/adopt-app-frame-and-plugs/";

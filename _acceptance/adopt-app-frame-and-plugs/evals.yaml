@@ -2,11 +2,12 @@ schema_version: 1
 feature_slug: adopt-app-frame-and-plugs
 # Ma trận viết trước: rang/matrix.mjs (khoảng commit cố định BASE..TIP của nhánh, trang khung và nguồn nó phải nêu,
 # ba dòng plug và plug mỗi dòng nêu, kỹ năng trang luật phải nêu, phần P3 của audit, mười tệp được đổi).
-# Cặp hai chiều: rang/hai-chieu.mjs, 21 bài — mỗi phép đo xanh trên kho (và trên bản sao) và đỏ với thông điệp ghim
-# ở từng ca phá: frame bốn ca (nguồn khác · trang mất · tệp trả lời sửa tay mất dấu · câu hỏi trả refuse); plugs ba ca
-# (dòng nêu plug khác · tệp trả lời xác nhận mất · tệp trả lời mới có dấu nói refuse); rules ba ca (kỹ năng khác ·
-# gạch đầu dòng axe mất · mục mất); audit hai ca (cây đã commit không có trang khung → P3 nêu lại app-shell.tsx ·
-# audit của plugin vắng); shape bốn ca (tệp dưới src/ · tệp ngoài ma trận · dòng cũ đổi · dòng plug không thêm).
+# Cặp hai chiều: rang/hai-chieu.mjs, 55 bài — mỗi phép đo xanh trên kho (và trên bản sao), đỏ với thông điệp ghim ở 46 bài
+# phá: frame 12 (nguồn, loại nguồn, màn mẫu, tệp nguồn, tên thành phần, dấu và lời của câu hỏi, dấu, băm, người và câu
+# hỏi của tệp trả lời, trang mất) · slots 7 (khe không có ở khung · chỗ dựng khung thiếu khe · tên thành phần sai · trang
+# không đòi khe · trang không nhận chỗ dựng · thẻ kit không đọc được · kit vắng) · plugs 6 · rules 6 (gồm ba câu đảo
+# nghĩa) · audit 5 · shape 7 · shape now 3 (chạm src/ hay ngoài ma trận · sổ quyết định lệch · kho không có origin/main). Bài cuối đọc mọi
+# thông báo lỗi trong rang/kiem.mjs và đỏ khi có câu chưa ca nào in ra.
 evals:
   - id: E1
     criterion: AC-1
@@ -22,8 +23,8 @@ evals:
     executor: script
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh frame
     layer: backend-effect
-    paths: [design/patterns/app-frame.md, design/waiting/pattern-app-frame.json, design/answers/**, src/components/templates/app-shell.tsx, tools/design-assembly/**, _acceptance/adopt-app-frame-and-plugs/rang/**]
-    expected: "exit 0; dòng 'frame: design/patterns/app-frame.md names src/components/templates/app-shell.tsx; the owner kept it in a marked answer'. Chiều đỏ: E8 (nguồn khác → 'frame: source names src/components/templates/other.tsx, not src/components/templates/app-shell.tsx'; tệp trả lời sửa tay → 'frame: waiting:pattern-app-frame: 2026-12-12-1.json does not carry its mark')"
+    paths: [design/patterns/app-frame.md, design/waiting/pattern-app-frame.json, design/answers/**, src/components/templates/app-shell.tsx, "src/app/(app)/layout.tsx", tools/design-assembly/**, _acceptance/adopt-app-frame-and-plugs/rang/**]
+    expected: "exit 0; dòng 'frame: design/patterns/app-frame.md names src/components/templates/app-shell.tsx; the owner kept it in a marked answer' và dòng 'frame: src/app/(app)/layout.tsx draws AppShell with every slot the page requires'. Chiều đỏ: E8 (nguồn khác → 'frame: source names src/components/templates/other.tsx, not src/components/templates/app-shell.tsx'; tệp trả lời sửa tay → 'frame: waiting:pattern-app-frame: 2026-12-12-2.json does not carry its mark'; khe sai → 'frame: src/app/(app)/layout.tsx: AppShell thiếu khe screens')"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
@@ -39,7 +40,7 @@ evals:
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh rules
     layer: backend-effect
     paths: [.claude/rules/design-assembly.md, _acceptance/adopt-app-frame-and-plugs/rang/**]
-    expected: "exit 0; dòng 'rules: 2 chosen plugs each name their skill (design:ux-copy, axe-core)'. Chiều đỏ: E8 (kỹ năng khác → 'rules: the bullet of decision:plug-content names no design:ux-copy'; gạch đầu dòng mất → 'rules: no bullet cites decision:plug-accessibility-report'; mục mất → 'rules: section «Plugs the owner chose» missing')"
+    expected: "exit 0; dòng 'rules: 2 chosen plugs each name their skill (design:ux-copy, axe-core)'. Chiều đỏ: E8 (kỹ năng khác → 'rules: the bullet of decision:plug-content names no design:ux-copy'; câu đảo nghĩa → 'rules: the bullet of decision:plug-content does not tell a builder to use design:ux-copy'; gạch đầu dòng mất → 'rules: no bullet cites decision:plug-accessibility-report'; mục mất → 'rules: section «Plugs the owner chose» missing')"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-5
@@ -47,7 +48,7 @@ evals:
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh audit
     layer: backend-effect
     paths: [design/**, components.json, src/components/templates/**, _acceptance/adopt-app-frame-and-plugs/rang/**]
-    expected: "exit 0; dòng 'audit: P3 of design-assembly 0.140.2 names no src/components/templates/app-shell.tsx'. Chiều đỏ: E8 (cây đã commit bỏ trang khung → 'audit: P3 still names src/components/templates/app-shell.tsx'; audit vắng → 'audit: design-assembly 0.140.2 is not installed')"
+    expected: "exit 0; dòng 'audit: P3 of design-assembly 0.140.2 names no src/components/templates/app-shell.tsx'. Chiều đỏ: E8 (cây đã commit bỏ trang khung → 'audit: P3 still names src/components/templates/app-shell.tsx'; audit vắng → 'audit: design-assembly 0.140.2 is not installed'; P3 không cho thấy đã đọc trang khung → 'audit: P3 does not show the frame's page as read: …'; trang nêu tệp khác → 'audit: the frame's page the audit read does not name src/components/templates/app-shell.tsx')"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-6
@@ -62,8 +63,8 @@ evals:
     executor: script
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh shape
     layer: backend-effect
-    paths: [_acceptance/adopt-app-frame-and-plugs/rang/**]
-    expected: "exit 0; dòng 'shape: 10 files changed, none under src/; the ledger gained the 3 plug rows and nothing else', đo trên khoảng commit cố định 0b1e55f7..11a3716e. Chiều đỏ: E8 (tệp dưới src/ → 'shape: src/app/layout.tsx is under src/'; tệp ngoài ma trận → 'shape: file changed outside the matrix: docs/other.md'; dòng plug không thêm → 'shape: row plug-content not added')"
+    paths: [_acceptance/adopt-app-frame-and-plugs/rang/**, design/**, src/**]
+    expected: "exit 0; dòng 'shape: 10 files changed, none under src/; the ledger gained the 3 plug rows and nothing else', đo trên khoảng commit cố định 0b1e55f7..11a3716e; và dòng 'shape now: …' đo commit đang chấm so với origin/main cho tới khi thay đổi đã vào main. Chiều đỏ: E8 (tệp dưới src/ → 'shape: src/app/layout.tsx is under src/'; tệp ngoài ma trận → 'shape: file changed outside the matrix: docs/other.md'; dòng plug không thêm → 'shape: row plug-content not added'; dòng cũ đổi → 'shape: row way-back changed'; commit đang chấm chạm src/ → 'shape now: src/app/layout.tsx is under src/')"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-2
@@ -71,5 +72,5 @@ evals:
     cmd: bash _acceptance/adopt-app-frame-and-plugs/rang/chay.sh two-way
     layer: backend-effect
     paths: [_acceptance/adopt-app-frame-and-plugs/rang/**, design/**, .claude/rules/design-assembly.md, src/components/templates/app-shell.tsx, tools/design-assembly/**]
-    expected: "exit 0; 28 bài đạt, 0 hỏng: năm phép đo xanh trên kho và đỏ ở 23 ca phá, mỗi ca in đúng thông điệp ghim (xem đầu tệp)"
+    expected: "exit 0; 55 bài đạt, 0 hỏng: năm phép đo xanh trên kho, 46 bài phá mỗi bài in đúng thông điệp ghim, và bài quét không thấy câu lỗi nào của kiem.mjs chưa từng được in ra (xem đầu tệp)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
