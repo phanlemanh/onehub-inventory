@@ -6,7 +6,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SessionRoles } from "@/modules/identity/ui";
-import { markTable, type Choices, type LayerView } from "@/modules/imports";
+import {
+  markTable,
+  PUT_IN_LISTING,
+  valueKey,
+  type Choices,
+  type LayerView,
+} from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C, PASTE_ADD_COPY } from "@/modules/imports/ui/copy";
 
@@ -188,6 +194,76 @@ describe("the questions say why", () => {
   });
 });
 
+describe("a cell that may hold a phone number", () => {
+  const DOUBT = "Cọc 750.500.500";
+  const doubtFile = [HEAD, ["A-1", "4 tỷ", "75", DOUBT], ["A-2", "4 tỷ", "75", "căn góc"]];
+  const doubtBox = () => fieldsetOf(DOUBT);
+  const buttons = () =>
+    within(doubtBox())
+      .getAllByRole("button")
+      .map((b) => `${b.textContent}:${b.getAttribute("aria-pressed")}`);
+  const press = async (name: string) => {
+    const b = within(doubtBox()).getByRole("button", { name });
+    b.focus();
+    await act(async () => {
+      fireEvent.click(b);
+    });
+  };
+
+  it("shows the cell's own text, why it asks, and «left out» pressed", async () => {
+    await open(doubtFile, 3);
+    expect(reasonIn(doubtBox()), MISSING).toBe(
+      "Có thể là số điện thoại, máy không chắc. Không chọn gì thì ô không vào tin.",
+    );
+    expect(buttons()).toEqual(["Không đưa vào tin:true", "Đưa vào tin:false"]);
+    expect(within(doubtBox()).queryByRole("textbox")).toBeNull();
+  });
+
+  it("«Đưa vào tin» sends the machine's word for this file only; the question stays, and can be taken back", async () => {
+    const s = await open(doubtFile, 3);
+    await press(C.putIn);
+    await waitFor(() => expect(s.previews()).toHaveLength(2));
+    expect(s.previews()[1]!.choices.values).toEqual({
+      [valueKey(3, DOUBT)]: { value: PUT_IN_LISTING, remember: false },
+    });
+    await waitFor(() => expect(buttons()).toEqual(["Không đưa vào tin:false", "Đưa vào tin:true"]));
+    expect(document.activeElement?.textContent).toBe(C.putIn);
+    await press(C.leaveOut);
+    await waitFor(() => expect(s.previews()).toHaveLength(3));
+    expect(s.previews()[2]!.choices.values).toEqual({});
+    await waitFor(() => expect(buttons()).toEqual(["Không đưa vào tin:true", "Đưa vào tin:false"]));
+  });
+
+  it("taken in, a price keeps its own question; an empty box does not undo the press", async () => {
+    const s = await open([HEAD, ["A-1", "LH 900000001", "75", ""]], 3);
+    const box = () => fieldsetOf("LH 900000001");
+    await act(async () => {
+      fireEvent.click(within(box()).getByRole("button", { name: C.putIn }));
+    });
+    await waitFor(() => expect(within(box()).queryByRole("textbox")).not.toBeNull());
+    expect(box().textContent).toContain("gõ kèm đơn vị");
+    await act(async () => {
+      fireEvent.blur(within(box()).getByRole("textbox"));
+    });
+    expect(s.previews()).toHaveLength(2);
+    await act(async () => {
+      const input = within(box()).getByRole("textbox");
+      fireEvent.change(input, { target: { value: "4,6 tỷ" } });
+      fireEvent.blur(input);
+    });
+    await waitFor(() => expect(s.previews()).toHaveLength(3));
+    expect(Object.values(s.previews()[2]!.choices.values)).toEqual([
+      { value: "4,6 tỷ", remember: false },
+    ]);
+  });
+
+  it("the preview counts it apart from the sure phones", async () => {
+    await open(doubtFile, 4);
+    const items = [...document.querySelectorAll("[data-slot=o-can-nguoi] [data-why]")];
+    expect(items.map((e) => e.textContent)).toEqual(["1 ô có thể là số điện thoại (dòng 1)"]);
+  });
+});
+
 describe("the row of a repeated unit", () => {
   it("names both rows, the first one taken, and says once how rows are counted", async () => {
     await open(FILE, 3);
@@ -287,6 +363,7 @@ describe("the paste dialog has no question step", () => {
       "excel-date",
       "number-two-ways",
       "phone-in-cell",
+      "phone-maybe",
       "address-in-cell",
       "duplicate-unit",
     ])
