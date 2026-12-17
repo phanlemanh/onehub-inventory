@@ -1584,11 +1584,32 @@ export function ContactsGrid({
             // everyone due (closeNeedsReread): who is due is read again. A box closed while its erase was on its way reads
             // once that send settles, whatever its answer (S4-r3).
             if (!doubt && !closeNeedsReread(step)) said("held");
-            else
-              void (settled ?? Promise.resolve())
-                .catch(() => undefined)
-                .then(reread)
-                .then((line) => said(line === "failed" ? "held" : line));
+            else if (settled)
+              // A box closed while its erase was on its way (S4-r3): once it settles, an erase that went through is said
+              // as one whose answer was lost after it went through, «done» only when nobody is due (S4-r4); any other end
+              // reads who is due as a lost answer does.
+              void settled
+                .then(
+                  (r) => (r as { kind?: string } | undefined)?.kind === "erased",
+                  () => false,
+                )
+                .then(async (erased) => {
+                  if (!erased) {
+                    const line = await reread();
+                    said(line === "failed" ? "held" : line);
+                    return;
+                  }
+                  setRemoved((r) => apartAfter(r, step, null));
+                  refresh();
+                  const line = await reread();
+                  notifyResult({
+                    message:
+                      line === null
+                        ? C.erase.done(eraseWords.erase)
+                        : afterReread(C.erase.thisOne, line, leftOf(step)),
+                  });
+                });
+            else void reread().then((line) => said(line === "failed" ? "held" : line));
           }}
           onErased={() => {
             setErasing(null);

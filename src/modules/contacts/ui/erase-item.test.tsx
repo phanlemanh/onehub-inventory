@@ -1217,6 +1217,49 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     },
   );
 
+  // S4-r4: the same close, but the erase goes through and nobody is due. The team lead hears «done», never that the
+  // contact was not erased and «left the list» (the box closed, so only the grid can say it).
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» while an erase that goes through is on its way: the line says done, never «not erased»",
+    async (way) => {
+      const sent: string[] = [];
+      let release = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      let done = false;
+      const fetchStub = (async (url: string, init?: RequestInit) => {
+        const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+        sent.push(what);
+        if (what === "POST /L/erase") {
+          await gate;
+          done = true;
+          return new Response(JSON.stringify({ version: 2 }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ contacts: done ? [] : [item("L")] }), {
+          status: 200,
+        });
+      }) as unknown as typeof fetch;
+      draw(
+        "TeamLead",
+        httpContactsDoor([item("L")], (id) => id, { fetch: fetchStub, online: () => true }),
+      );
+      await choose("[Tên] L");
+      await pressIn("[Tên] L", WORDS.erase!);
+      await waitFor(() => expect(sent).toEqual(["POST /L/erase"]));
+      const box = await boxOf("[Tên] L");
+      await act(async () => {
+        if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+        else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+      });
+      await waitFor(() => expect(box.isConnected).toBe(false));
+      await act(async () => {
+        release();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      await waitFor(() => expect(said()).toEqual([DONE]));
+      expect(document.body.textContent).not.toContain("[Tên] L ");
+    },
+  );
+
   // ---- Row 18e (xoa-du-lieu-khong-sot, E1, E2, E6, E8): who is due is read from the server ----
 
   /** L erased with its answer lost, then the box closed by `way`: the screen as the team lead sees it after. */
