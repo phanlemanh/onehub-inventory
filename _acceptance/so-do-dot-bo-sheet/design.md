@@ -21,11 +21,11 @@ mỗi sàn có trong cơ sở dữ liệu, một khối:
 
 ```
 [MAU] Sàn trải nghiệm · kỳ 2026-12-04 → 2026-12-17 (giờ Việt Nam)
-  Link đã gửi                      12 · đã mở 7 (58 %)
   Căn đang bán đã xác nhận 14 ngày  40 / 52 (77 %)
   Người có việc ≥ 3 ngày ở tuần hai  5 / 8 (63 %)
   Sheet không sửa                  đo ngoài máy — chủ sàn đếm ngày
   Khách hỏi → gửi                  đo ngoài máy — bấm giờ 10 lần
+  Link gửi và đã mở                chưa ghi trong máy — chờ ZL-8
 ```
 
 `JSON=1` in cùng số dưới dạng JSON, một đối tượng mỗi sàn. Tỉ lệ có mẫu số 0 in «—», không in 0 %.
@@ -37,10 +37,10 @@ Kỳ đo: `TU`..`DEN` theo ngày giờ Việt Nam (UTC+7), gồm cả hai đầu
 
 | Số | Đọc từ | Định nghĩa |
 | --- | --- | --- |
-| Link đã gửi / đã mở | `share_link` | link có `sent_at` trong kỳ; đã mở = `open_count > 0` |
 | Căn đang bán đã xác nhận 14 ngày | `listings` | mẫu số: lần chào `Active`, chưa gỡ (`removed_at` trống) lúc chạy lệnh; tử số: trong đó `last_confirmed_at` nằm trong 14 ngày kết thúc `DEN` |
-| Người có việc ≥ 3 ngày ở tuần hai | `listing_events`, `share_link`, `owner_calls`, `company_members` | mẫu số: thành viên của sàn vào lúc hết `DEN`; tử số: thành viên có ít nhất 3 ngày khác nhau trong tuần hai mà họ làm một việc ghi được (việc trên căn, gửi link, ghi cuộc gọi chủ nhà) |
+| Người có việc ≥ 3 ngày ở tuần hai | `listing_events`, `owner_calls`, `company_members` | mẫu số: thành viên của sàn vào lúc hết `DEN`; tử số: thành viên có ít nhất 3 ngày khác nhau trong tuần hai mà họ làm một việc ghi được (việc trên căn, ghi cuộc gọi chủ nhà) |
 | Sheet không sửa, khách hỏi → gửi | — | không có trong máy; lệnh nói rõ «đo ngoài máy», không in số |
+| Link gửi và đã mở | — | hàng 16a (chep-cho-khach, ký 11/12) bỏ tạo link: không còn dòng Lần gửi nào được ghi, và chưa mã nào tăng lượt mở; ghi lần gửi dời sang ZL-8. Lệnh in «chưa ghi trong máy — chờ ZL-8», không đọc bảng `share_link` (dòng cũ trước 16a sẽ đọc thành số lệch với sự thật) |
 
 Số căn đã xác nhận đọc trạng thái lúc chạy lệnh (bảng `listings` không giữ trạng thái quá khứ): chạy với `DEN` trong quá
 khứ thì mẫu số vẫn là căn đang bán hôm nay. Lệnh ghi điều này dưới dòng ấy khi `DEN` khác hôm nay.

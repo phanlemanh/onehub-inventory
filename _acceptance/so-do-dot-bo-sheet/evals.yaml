@@ -10,14 +10,14 @@ evals:
     executor: test
     cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E1
     paths: ["tools/so-do/**", "mk/so-do.mk", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
-    expected: "exit 0; ca 'AC-1' của tests/db/so-do-dot-bo-sheet.db.test.ts xanh: hai khối, mỗi sàn một, ba số và ba tỉ lệ bằng đáp án ghi trong bài (cả dạng chữ lẫn JSON); mỗi nguồn trong bốn nguồn có ít nhất một dòng tạo bằng hàm ghi thật của module (gửi link, mở link, xác nhận căn, ghi cuộc gọi) và đáp án tính dòng ấy — thiếu thì ca đỏ với 'thieu dong ghi that: <nguồn>'; đối chứng: đáp án lệch một đơn vị làm phép so đỏ với 'so-do lech dap an'"
+    expected: "exit 0; ca 'AC-1' của tests/db/so-do-dot-bo-sheet.db.test.ts xanh: hai khối, mỗi sàn một, hai số và hai tỉ lệ bằng đáp án ghi trong bài (cả dạng chữ lẫn JSON); mỗi nguồn trong ba nguồn có ít nhất một dòng tạo bằng hàm ghi thật của module (xác nhận căn, việc trên căn, ghi cuộc gọi) và đáp án tính dòng ấy — thiếu thì ca đỏ với 'thieu dong ghi that: <nguồn>'; đối chứng: đáp án lệch một đơn vị làm phép so đỏ với 'so-do lech dap an'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
     executor: test
     cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E2
     paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
-    expected: "exit 0; ca 'AC-2' xanh: sau khi thêm link, lần mở, lần xác nhận và việc vào sàn B, khối sàn A bằng từng byte lần chạy trước (kể cả khi việc thêm vào B do một người thuộc cả A và B làm) và khối sàn B đổi đúng phần thêm; chiều đỏ: số sàn B không đổi thì ca đỏ với 'san B khong doi — du lieu them khong toi'"
+    expected: "exit 0; ca 'AC-2' xanh: sau khi thêm lần xác nhận, việc trên căn và cuộc gọi chủ nhà vào sàn B, khối sàn A bằng từng byte lần chạy trước (kể cả khi việc thêm vào B do một người thuộc cả A và B làm) và khối sàn B đổi đúng phần thêm; chiều đỏ: số sàn B không đổi thì ca đỏ với 'san B khong doi — du lieu them khong toi'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
@@ -45,7 +45,7 @@ evals:
     executor: test
     cmd: bash _acceptance/so-do-dot-bo-sheet/rang/chay.sh E6
     paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-dot-bo-sheet/rang/**"]
-    expected: "exit 0; ca 'AC-6' xanh: sàn rỗng in 0 cho số đếm và '—' cho tỉ lệ, không chuỗi '0 %' hay 'NaN'; hai dòng Sheet không sửa và Khách hỏi → gửi in 'đo ngoài máy' ở cả chữ và JSON (JSON mang null kèm lý do); chiều đỏ: tỉ lệ 0/0 in '0 %' thì ca đỏ với 'mau so 0 in thanh so'"
+    expected: "exit 0; ca 'AC-6' xanh: sàn rỗng in 0 cho số đếm và '—' cho tỉ lệ, không chuỗi '0 %' hay 'NaN'; hai dòng Sheet không sửa và Khách hỏi → gửi in 'đo ngoài máy', dòng Link gửi và đã mở in 'chưa ghi trong máy — chờ ZL-8', ở cả chữ và JSON (JSON mang null kèm lý do), kể cả khi bảng Lần gửi còn dòng cũ; chiều đỏ: tỉ lệ 0/0 in '0 %' thì ca đỏ với 'mau so 0 in thanh so'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7

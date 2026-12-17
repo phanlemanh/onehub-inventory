@@ -1,9 +1,9 @@
 {
- "feature_plain": "Chủ kho gõ một lệnh là đọc được số đo của đợt bỏ Sheet cho từng sàn: link đã gửi và đã mở, căn được xác nhận gần đây, người dùng quay lại — chỉ là số, không đụng dữ liệu.",
+ "feature_plain": "Chủ kho gõ một lệnh là đọc được số đo của đợt bỏ Sheet cho từng sàn: căn được xác nhận gần đây và người dùng quay lại — chỉ là số, không đụng dữ liệu; link gửi và lượt mở chưa có trong máy nên lệnh nói rõ là chờ ZL-8.",
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ in mỗi sàn một khối với ba số và ba tỉ lệ, đúng từng con số trên dữ liệu mẫu có đáp án."
+   "p": "Sẽ in mỗi sàn một khối với hai số máy đọc được (căn đã xác nhận, người có việc) và hai tỉ lệ, đúng từng con số trên dữ liệu mẫu có đáp án."
   },
   {
    "id": "AC-3",
@@ -29,7 +29,7 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ KHÔNG in số giả: sàn chưa có gì thì tỉ lệ là «—», hai số đếm tay ghi «đo ngoài máy»."
+   "p": "Sẽ KHÔNG in số giả: sàn chưa có gì thì tỉ lệ là «—», hai số đếm tay ghi «đo ngoài máy», và link gửi và đã mở ghi «chưa ghi trong máy — chờ ZL-8» thay cho số 0."
   },
   {
    "id": "OOS-1",

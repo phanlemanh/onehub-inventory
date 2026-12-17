@@ -5,9 +5,9 @@ slug: so-do-dot-bo-sheet
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [cli]
-status: approved
-approved_by: Manh Phan
-approved_at: 2026-12-17
+status: draft
+approved_by:
+approved_at:
 design_doc: _acceptance/so-do-dot-bo-sheet/design.md
 ---
 
@@ -17,8 +17,8 @@ design_doc: _acceptance/so-do-dot-bo-sheet/design.md
 
 Hàng 20 của lộ trình (mã R3, mốc «Ra mắt» 21/12/2026), lát đầu sau lượt cắt 17/12. Đợt 1 «Bỏ Sheet, gửi link» đo năm tín
 hiệu theo từng sàn (`docs/tri-thuc/raw/2026-11-09-mvp-mo-dan/mvp-mo-dan.md`, bảng «Các đợt và ngưỡng»); hôm nay không lệnh
-nào đọc chúng. Hàng này thêm `make so-do`: đọc ba tín hiệu có trong máy (link gửi và đã mở, căn đã xác nhận trong 14 ngày,
-người có việc ≥ 3 ngày ở tuần hai), nói rõ hai tín hiệu đo ngoài máy, theo từng sàn, chỉ đọc. Định nghĩa từng số ở design
+nào đọc chúng. Hàng này thêm `make so-do`: đọc hai tín hiệu có trong máy (căn đã xác nhận trong 14 ngày,
+người có việc ≥ 3 ngày ở tuần hai), nói rõ ba tín hiệu chưa đọc được trong máy, theo từng sàn, chỉ đọc. Định nghĩa từng số ở design
 doc. Vùng: `tools/so-do/**`, `mk/so-do.mk`, `tests/db/so-do-dot-bo-sheet*.db.test.ts` (giám sát thêm vùng, G-1712-4), hồ sơ này.
 
 Source input: hàng `20` của `docs/plan/lo-trinh.json`, câu bật «Lệnh in đúng số trên dữ liệu mẫu có đáp án, theo từng sàn;
@@ -27,13 +27,13 @@ số chỉ là tổng hợp, không có tên hay số điện thoại; lệnh ch
 ## Criteria
 
 **AC-1** — Đúng số theo từng sàn trên dữ liệu mẫu có đáp án
-- Given hai sàn mẫu dựng từ đầu với số link, lần mở, căn đang bán, lần xác nhận, thành viên và việc theo ngày đã ghi sẵn đáp án; mỗi nguồn (link và lượt mở, xác nhận căn, việc trên căn, cuộc gọi chủ nhà) có ít nhất một dòng do chính đường ghi thật của sản phẩm tạo ra
+- Given hai sàn mẫu dựng từ đầu với số căn đang bán, lần xác nhận, thành viên và việc theo ngày đã ghi sẵn đáp án; mỗi nguồn (xác nhận căn, việc trên căn, cuộc gọi chủ nhà) có ít nhất một dòng do chính đường ghi thật của sản phẩm tạo ra
 - When chạy `make so-do` trên cơ sở dữ liệu ấy với một kỳ cố định
-- Then mỗi sàn có đúng một khối, và ba số của khối (link đã gửi / đã mở; căn đang bán / đã xác nhận trong 14 ngày; người có việc ≥ 3 ngày ở tuần hai / thành viên) bằng đáp án, kể cả tỉ lệ phần trăm
+- Then mỗi sàn có đúng một khối, và hai số của khối (căn đang bán / đã xác nhận trong 14 ngày; người có việc ≥ 3 ngày ở tuần hai / thành viên) bằng đáp án, kể cả tỉ lệ phần trăm
 
 **AC-2** — Số của sàn này không lẫn việc của sàn khác
 - Given cơ sở dữ liệu của AC-1 và số của sàn A đã đọc
-- When thêm link, lần mở, lần xác nhận và việc vào sàn B — một phần việc do một người là thành viên của cả A và B làm — rồi chạy lại lệnh
+- When thêm lần xác nhận, việc trên căn và cuộc gọi chủ nhà vào sàn B — một phần việc do một người là thành viên của cả A và B làm — rồi chạy lại lệnh
 - Then số của sàn A không đổi (kể cả số người có việc của A) và số của sàn B đổi đúng phần vừa thêm
 
 **AC-3** — Đầu ra chỉ là số tổng hợp
@@ -52,9 +52,9 @@ số chỉ là tổng hợp, không có tên hay số điện thoại; lệnh ch
 - Then việc 23:30 được tính, việc 00:30 hôm sau không; «tuần hai» là 7 ngày cuối của kỳ; kỳ để trống là 14 ngày kết thúc hôm nay giờ Việt Nam; `DEN` trước hôm nay thì dưới dòng căn đã xác nhận có một dòng ghi chú «mẫu số là căn đang bán hôm nay», `DEN` là hôm nay thì không; `TU` sau `DEN` hay ngày sai khuôn thì lệnh dừng với một dòng nói lỗi, không nối cơ sở dữ liệu
 
 **AC-6** — Số không có và mẫu số 0 nói thật
-- Given một sàn không có link, căn hay việc nào trong kỳ
+- Given một sàn không có căn hay việc nào trong kỳ
 - When chạy lệnh
-- Then khối của sàn ấy in 0 cho số đếm và «—» cho tỉ lệ (không «0 %», không «NaN»); hai dòng «Sheet không sửa» và «Khách hỏi → gửi» in «đo ngoài máy», không in số
+- Then khối của sàn ấy in 0 cho số đếm và «—» cho tỉ lệ (không «0 %», không «NaN»); hai dòng «Sheet không sửa» và «Khách hỏi → gửi» in «đo ngoài máy», và dòng «Link gửi và đã mở» in «chưa ghi trong máy — chờ ZL-8»; ba dòng ấy không in số
 
 **AC-7** — Một lệnh, không lộ chuỗi nối
 - Given không có `DB` và không có `MIGRATE_DATABASE_URL`; chuỗi nối trỏ tới cơ sở dữ liệu không nối được; hoặc `MIGRATE_DATABASE_URL` đúng, mang mật khẩu và tên máy nhận diện
@@ -67,7 +67,7 @@ Bỏ quét hình thái bằng kỹ năng — dòng `descope` «bỏ coverage-sca
 
 | Trục | Giá trị | AC |
 | --- | --- | --- |
-| Số đo của đợt 1 | link/đã mở · căn xác nhận 14 ngày · người có việc ≥ 3 ngày · Sheet không sửa · hỏi → gửi | AC-1, AC-6 |
+| Số đo của đợt 1 | link/đã mở (chưa ghi, chờ ZL-8) · căn xác nhận 14 ngày · người có việc ≥ 3 ngày · Sheet không sửa · hỏi → gửi | AC-1, AC-6 |
 | Sàn | một sàn · nhiều sàn · sàn rỗng | AC-1, AC-2, AC-6 |
 | Kỳ | có `TU`/`DEN` · để trống · sát đầu kỳ · sai khuôn | AC-5 |
 | Đầu ra | chữ · JSON | AC-1, AC-3 |
