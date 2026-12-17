@@ -8,13 +8,6 @@ Không có finding.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production (r2)**
-  Người dùng thấy gì: Lần triển khai đầu sau khi gộp sẽ dừng ở bước cập nhật cơ sở dữ liệu, nên không bản mới nào lên được staging hay bản thật, kể cả danh mục thấp tầng.
-  Căn cứ: Hậu quả nặng vì chặn mọi lần triển khai, nhưng không mất dữ liệu và sửa rất rẻ (thêm một dòng ghi chú) nên cần việc riêng làm ngay trước khi gộp.
-  file: `db/migrations/047_can_cho_khop_khoa_du_an_don.sql`
-  severity: high
-  Đề xuất: new-contract
-
 - **Closing the «Gán dự án» dialog while a turn is in flight drops that turn's error, including a 403 (r2)**
   Người dùng thấy gì: Nếu người dùng đóng hộp «Gán dự án» đúng lúc đang gửi mà lần gửi hỏng, họ không thấy báo lỗi nào dù chưa căn nào được gán.
   Căn cứ: Hiếm gặp, không mất dữ liệu và người dùng tự thấy căn chưa có dự án để gán lại, nên ghi hạn chế đã biết là đủ.
@@ -70,5 +63,12 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/db/danh-muc-thap-tang.db.test.ts`
   severity: low
   Đề xuất: wont-fix
+
+## Đã sửa trong hàng (mục mang sang từ vòng trước, không còn ở bản đã chấm)
+
+Vòng 3 và vòng 4 mang sang mục dưới theo tên tệp, không kiểm lại. Không phải việc của chủ kho quyết.
+
+- **[đã sửa] Migration 047 drops a column without the required `-- bo-sau:` line, so `make deploy` stops at the migration step on staging and production (r2)**
+  Đã sửa: c9059d7f5 — thêm một dòng ghi chú theo lời chủ kho «Cho sửa 047» (17/12); bài mới trong tools/deploy/deploy.test.ts chạy phép kiểm của lệnh đưa bản lên trên mọi migration thật, đỏ khi bỏ dòng ấy.
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
