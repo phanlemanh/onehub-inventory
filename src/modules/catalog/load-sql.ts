@@ -1,13 +1,13 @@
-// Statements that load a catalog (the sample one, row 7d) into the shared catalog tables of migration 007. Run by the
+// Statements that load a catalog (the sample one, row 7d, or a catalog-source file, row NT-G) into the shared catalog tables of migration 007. Run by the
 // table owner, never by the API role: the API role only reads the shared catalog. Running them twice adds nothing.
-import type { SampleCatalog } from "./sample";
+import type { CatalogLoad } from "./catalog-source";
 
 export interface Statement {
   text: string;
   values: unknown[];
 }
 
-export function catalogLoadStatements(c: SampleCatalog): Statement[] {
+export function catalogLoadStatements(c: CatalogLoad): Statement[] {
   const out: Statement[] = [];
   for (const s of c.subdivisions)
     out.push({

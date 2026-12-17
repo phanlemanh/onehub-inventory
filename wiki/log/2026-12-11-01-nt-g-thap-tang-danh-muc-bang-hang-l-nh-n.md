@@ -1,0 +1,1 @@
+NT-G thap-tang-danh-muc-bang-hang: lệnh nạp danh mục db/scripts/nap-danh-muc.ts đọc tệp catalog-source v1, thêm dãy thấp tầng (toà dưới phân khu) và căn không tầng không trục trong một giao dịch, từ chối cả tệp khi có mục hỏng; Bảng hàng lọc theo phân khu và dãy bằng mã sẵn có; căn chờ thấp tầng khớp qua mã gốc — _acceptance/thap-tang-danh-muc-bang-hang/
