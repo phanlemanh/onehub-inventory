@@ -21,6 +21,46 @@ What changed in this repository's design system, newest first.
 - screens to bring over: none; from now on a screen built or changed declares whether ux-copy reviewed its words (.claude/rules/design-assembly.md)
 - plugin: design-assembly 0.140.2
 
+## 2026-12-14: rule written: `structure:Contact/eraseContactPersonalData`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Contact/eraseContactPersonalData` written: surface dialog, mode edit
+- why: «Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị»
+- screens to bring over: contacts
+
+## 2026-12-14: rule written: `structure:MemberHandover/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MemberHandover/view` written: surface page, mode read
+- why: «Giữ khuyến nghị»
+- screens to bring over: handover
+
+## 2026-12-14: rule written: `structure:MemberHandover/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MemberHandover/edit` written: surface dialog, mode edit
+- why: «Giữ cả ba»
+- screens to bring over: handover
+
+## 2026-12-14: rule written: `structure:MemberHandover/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MemberHandover/create` written: surface dialog, mode draft
+- why: «Giữ cả ba»
+- screens to bring over: handover
+
+## 2026-12-14: rule written: `structure:Member/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Member/edit` written: surface dialog, mode edit
+- why: «Giữ cả ba»
+- screens to bring over: members
+
 ## 2026-12-12: rule written: `structure:OwnerCall/create`
 
 <!-- design-assembly: rule -->

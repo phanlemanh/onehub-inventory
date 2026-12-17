@@ -423,12 +423,51 @@ export async function lookupInCompany(run: RunAs, code: string): Promise<CodeLoo
     const found = await resolveUnitCode(c, code);
     if (found.source) return found;
     const { rows } = await c.query(
-      `select id::text, unit_key from company_pending_units
-        where retired_at is null and upper(raw_code) = upper(btrim($1))`,
+      `select id::text, unit_key from company_pending_units where ${PENDING_BY_CODE("$1")}`,
       [code],
     );
-    const p = rows[0] as { id: string; unit_key: string | null } | undefined;
-    return p ? { source: "pending", pendingId: p.id, unitKey: p.unit_key } : null;
+    return pendingFound(rows[0]);
+  });
+}
+
+/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
+const PENDING_BY_CODE = (code: string, of = "") =>
+  `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
+
+const pendingFound = (row: unknown): CodeLookupResult => {
+  const p = row as { id: string; unit_key: string | null } | undefined;
+  return p ? { source: "pending", pendingId: p.id, unitKey: p.unit_key } : null;
+};
+
+/**
+ * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for every
+ * code the first three steps left: the row level rules of the company layer run once for the codes, not once for each
+ * code, and a file of a few thousand codes no longer reads every pending unit of the company a few thousand times.
+ */
+export async function lookupManyInCompany(
+  run: RunAs,
+  codes: readonly string[],
+): Promise<Map<string, CodeLookupResult>> {
+  return run(async (c) => {
+    const out = new Map<string, CodeLookupResult>();
+    const rest: string[] = [];
+    for (const code of new Set(codes)) {
+      const found = await resolveUnitCode(c, code);
+      if (found.source) out.set(code, found);
+      else rest.push(code);
+    }
+    if (rest.length) {
+      const { rows } = await c.query(
+        `select distinct on (w.code) w.code, p.id::text as id, p.unit_key
+           from unnest($1::text[]) as w (code)
+           left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
+          order by w.code`,
+        [rest],
+      );
+      for (const r of rows as { code: string; id: string | null; unit_key: string | null }[])
+        out.set(r.code, r.id === null ? null : pendingFound(r));
+    }
+    return out;
   });
 }
 

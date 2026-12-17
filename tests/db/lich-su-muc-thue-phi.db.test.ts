@@ -264,6 +264,12 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
       expect(row["price_set_at"], `chuyen-doi-luc-dat-gia: ${id}`).toBe(old["updated_at"]);
       const rest = { ...row };
       delete rest["price_set_at"];
+      // Migration 044 (row 18b) adds the two marks of a removed listing, empty on every row that was there before.
+      // Only these two are named: any other new column still turns this case red.
+      for (const mark of ["removed_at", "removed_by"]) {
+        expect(rest[mark], `chuyen-doi-luc-dat-gia: ${id} có dấu ${mark}`).toBeNull();
+        delete rest[mark];
+      }
       expect(rest, `chuyen-doi-luc-dat-gia: ${id} đổi cột khác`).toEqual(old);
     }
   });

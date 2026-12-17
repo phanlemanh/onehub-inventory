@@ -29,14 +29,19 @@ import {
   type OwnerRow,
   type OwnersRead,
 } from "../owners";
-import { callHref, maskedPhone, showPhone } from "../phone";
+import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 
+import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
 
 type Read = "loading" | "failed" | OwnersRead;
 type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
 const EMPTY_DRAFT: Draft = { fullName: "", phone: "", contactType: "Seller" };
+
+/** An owner being edited (row 18b, AC-6): the contact, the version the edit started from, and what is typed. */
+type Edit = { owner: OwnerRow; version: number; fullName: string; phones: string[] };
+type EditErrors = { fullName?: string; phones: Record<number, string> };
 
 /** What the record's slot draws: the part's title, the buttons of its head, and its body. */
 export interface OwnerPart {
@@ -53,6 +58,7 @@ function OwnerLine({
   mine,
   shown,
   onReveal,
+  onEdit,
   onRemove,
 }: {
   owner: OwnerRow;
@@ -60,10 +66,13 @@ function OwnerLine({
   mine: boolean;
   shown: readonly string[] | undefined;
   onReveal: () => void;
+  /** Row 18b: present only when this person may edit this owner's contact (updateContact, Hỏi-6). */
+  onEdit: (() => void) | null;
   onRemove: () => Promise<void>;
 }) {
   const actions: RecordAction[] = [];
   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
+  if (onEdit && w.edit) actions.push({ action: "updateContact", label: w.edit, onSelect: onEdit });
   actions.push({
     action: "removeListingOwner",
     label: w.remove,
@@ -81,9 +90,9 @@ function OwnerLine({
       className="flex min-h-11 items-center gap-2 md:min-h-9"
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
-        <span className="truncate font-medium">{owner.fullName}</span>
+        <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
         <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
-        {shown ? (
+        {owner.phoneTail === null ? null : shown ? (
           <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">
             {shown.map((digits) => (
               <a
@@ -102,12 +111,15 @@ function OwnerLine({
           </span>
         )}
       </div>
-      <RowActions
-        actions={actions}
-        mine={mine}
-        title={owner.fullName}
-        name={C.moreOn(owner.fullName)}
-      />
+      {/* Row 18b: an erased owner keeps its line and its history; nothing is left to show or do on it here. */}
+      {owner.erased ? null : (
+        <RowActions
+          actions={actions}
+          mine={mine}
+          title={owner.fullName}
+          name={C.moreOn(owner.fullName)}
+        />
+      )}
     </li>
   );
 }
@@ -182,6 +194,138 @@ function OwnerForm({
   );
 }
 
+/** A row of the edit's own buttons: a 44 px touch box below 768 px (the repository's touch rule), small from 768 px. */
+const TOUCH_ROW = "flex flex-wrap gap-2 max-md:[&>button]:min-h-11";
+
+/** The edit of one owner's name and numbers, in place under the part's lines (row 18b, AC-6). */
+function OwnerEditForm({
+  words: w,
+  edit,
+  setEdit,
+  errors,
+  conflict,
+  problem,
+  busy,
+  nameId,
+  onKeepMine,
+  onUseTheirs,
+  onCancel,
+  onSave,
+}: {
+  words: OwnerWords;
+  edit: Edit;
+  setEdit: (e: Edit) => void;
+  errors: EditErrors;
+  conflict: string | null;
+  problem: string | null;
+  busy: boolean;
+  nameId: string;
+  onKeepMine: () => void;
+  onUseTheirs: () => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  const base = useId();
+  return (
+    <div data-slot="owner-edit" data-owner={edit.owner.id} className="flex flex-col gap-2">
+      {conflict ? (
+        <div data-slot="owner-conflict" role="alert" className="flex flex-col gap-2 text-sm">
+          <p>{conflict}</p>
+          <div className={TOUCH_ROW}>
+            <Button variant="outline" size="sm" onClick={onKeepMine}>
+              {CONTACTS_COPY.conflict.keepMine}
+            </Button>
+            <Button size="sm" onClick={onUseTheirs}>
+              {CONTACTS_COPY.conflict.useTheirs}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <RecordField
+        label={w.name}
+        mode="edit"
+        field="fullName"
+        htmlFor={nameId}
+        error={errors.fullName}
+      >
+        <Input
+          id={nameId}
+          value={edit.fullName}
+          maxLength={NAME_MAX + 20}
+          autoComplete="off"
+          aria-invalid={errors.fullName ? true : undefined}
+          onChange={(e) => setEdit({ ...edit, fullName: e.target.value })}
+        />
+      </RecordField>
+      {edit.phones.map((phone, index) => (
+        <RecordField
+          key={index}
+          label={index === 0 ? w.phone : ""}
+          mode="edit"
+          field="phone"
+          htmlFor={`${base}-phone-${index}`}
+          error={errors.phones[index]}
+        >
+          <Input
+            id={`${base}-phone-${index}`}
+            value={phone}
+            inputMode="tel"
+            autoComplete="off"
+            placeholder={CONTACTS_COPY.phonePlaceholder}
+            {...(index === 0 ? {} : { "aria-label": `${w.phone} ${index + 1}` })}
+            aria-invalid={errors.phones[index] ? true : undefined}
+            onChange={(e) =>
+              setEdit({
+                ...edit,
+                phones: edit.phones.map((p, i) => (i === index ? e.target.value : p)),
+              })
+            }
+          />
+        </RecordField>
+      ))}
+      <div className={TOUCH_ROW}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => setEdit({ ...edit, phones: [...edit.phones, ""] })}
+        >
+          {CONTACTS_COPY.addPhone}
+        </Button>
+        <Button variant="outline" size="sm" disabled={busy} onClick={onCancel}>
+          {C.cancel}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          data-action="updateContact"
+          disabled={busy}
+          onClick={onSave}
+        >
+          {busy ? C.saving : C.save}
+        </Button>
+      </div>
+      {problem ? (
+        <p data-slot="owner-edit-problem" role="alert" className="text-sm text-destructive">
+          {problem}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** What is wrong with an edit, field by field: a name, and every number typed (blank extra rows are dropped). */
+function editErrors(edit: Edit, w: OwnerWords): EditErrors {
+  const out: EditErrors = { phones: {} };
+  const name = edit.fullName.trim();
+  if (name === "") out.fullName = C.nameMissing;
+  else if (name.length > NAME_MAX) out.fullName = C.nameTooLong(NAME_MAX);
+  edit.phones.forEach((p, i) => {
+    if ((i === 0 || p.trim() !== "") && !readPhone(p).ok) out.phones[i] = C.phoneInvalid(w.phone);
+  });
+  return out;
+}
+
 const fieldErrors = (draft: Draft, w: OwnerWords) => {
   const out: { fullName?: string; phone?: string } = {};
   for (const p of ownerInputProblems(draft)) {
@@ -207,9 +351,15 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const [editErrs, setEditErrs] = useState<EditErrors>({ phones: {} });
+  // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
+  const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
+  const [editProblem, setEditProblem] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
+  const editNameId = `${base}-edit-name`;
 
   // A reload (after a save, a removal or «Thử lại») keeps what is drawn until the answer comes: going back to "loading"
   // would unmount the whole part for a role with own scope, losing focus and the confirm dialog of a removal.
@@ -217,6 +367,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     async (d: OwnerDoor) => {
       const got = await d.list(listingId);
       setRead(got === null ? "failed" : got);
+      return got;
     },
     [listingId],
   );
@@ -241,10 +392,88 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // On the listing in view, newest or earlier: an owner written by mistake on an earlier listing can still be removed.
   const canAdd = permitted("addListingOwner", mine);
 
+  /**
+   * A command on an owner refused because the person is not there for it any more: the owners are read again, so what
+   * was drawn of someone erased meanwhile — name, number tail, a number shown, the edit box — leaves the screen (row
+   * 18b, S4-r6 t3). A reveal of an erased owner hears «forbidden»: no number is left. True when that is what happened.
+   */
+  const wasErased = async (owner: OwnerRow, why: string): Promise<boolean> => {
+    if (why !== "not-found" && why !== "forbidden") return false;
+    const now = await load(door);
+    if (now === null || now === "forbidden") return false;
+    if (!now.owners.find((o) => o.id === owner.id)?.erased) return false;
+    setShown({});
+    closeEdit();
+    notifyResult({ message: CONTACTS_COPY.erase.already() });
+    return true;
+  };
+
   const reveal = async (owner: OwnerRow) => {
     const got = await door.reveal(listingId, owner.id);
     if (got.kind === "shown") setShown((s) => ({ ...s, [owner.id]: got.phones }));
-    else notifyResult({ message: C.refused(got.why, words.unit) });
+    else if (!(await wasErased(owner, got.why)))
+      notifyResult({ message: C.refused(got.why, words.unit) });
+  };
+
+  // Row 18b (AC-6): who may edit an owner is who may edit the contact (updateContact of row 13a, Hỏi-6): the member
+  // in charge of it, and the team lead. A page or a door without the edit draws no Edit item.
+  const mayEdit = (owner: OwnerRow) =>
+    Boolean(words.edit && door.edit && door.contactPhones) &&
+    owner.contactVersion !== undefined &&
+    permitted("updateContact", owner.inCharge ?? false);
+
+  const closeEdit = () => {
+    setEdit(null);
+    setEditErrs({ phones: {} });
+    setConflict(null);
+    setEditProblem(null);
+  };
+
+  const beginEdit = async (owner: OwnerRow) => {
+    // The numbers are edited as they are: the edit reveals them first, with the contact's reveal mark (row 13a).
+    const got = await door.contactPhones!(owner.contactId);
+    if (got.kind !== "shown") {
+      if (!(await wasErased(owner, got.why)))
+        notifyResult({ message: C.refused(got.why, words.unit) });
+      return;
+    }
+    setDraft(null);
+    closeEdit();
+    setEdit({
+      owner,
+      version: owner.contactVersion!,
+      fullName: owner.fullName,
+      phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
+    });
+    requestAnimationFrame(() => document.getElementById(editNameId)?.focus());
+  };
+
+  const saveEdit = async () => {
+    if (!edit) return;
+    const found = editErrors(edit, words);
+    setEditErrs(found);
+    setEditProblem(null);
+    if (found.fullName || Object.keys(found.phones).length > 0) return;
+    setBusy(true);
+    const got = await door.edit!(edit.owner.contactId, edit.version, {
+      fullName: edit.fullName,
+      phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
+    });
+    setBusy(false);
+    if (got.kind === "saved") {
+      closeEdit();
+      // The numbers drawn before the save may be the ones just replaced: every line is masked again (S4-r6 t1).
+      setShown({});
+      await load(door);
+      notifyResult({ message: CONTACTS_COPY.saved(got.fullName) });
+      return;
+    }
+    if (got.why === "conflict") {
+      setConflict({ by: got.by, version: got.version });
+      return;
+    }
+    if (await wasErased(edit.owner, got.why)) return;
+    setEditProblem(got.why === "number-taken" ? C.numberTaken : C.refused(got.why, words.unit));
   };
 
   const remove = (owner: OwnerRow) => async () => {
@@ -353,6 +582,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 mine={mine}
                 shown={shown[o.id]}
                 onReveal={() => void reveal(o)}
+                onEdit={mayEdit(o) ? () => void beginEdit(o) : null}
                 onRemove={remove(o)}
               />
             ))}
@@ -360,6 +590,30 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
         )}
         {draft ? (
           <OwnerForm words={words} draft={draft} setDraft={setDraft} errors={errors} ids={ids} />
+        ) : null}
+        {edit ? (
+          <OwnerEditForm
+            words={words}
+            edit={edit}
+            setEdit={setEdit}
+            errors={editErrs}
+            conflict={conflict ? CONTACTS_COPY.conflict.why(conflict.by) : null}
+            problem={editProblem}
+            busy={busy}
+            nameId={editNameId}
+            // «Giữ bản của tôi»: the next «Lưu» starts from the version saved meanwhile, as on the Contacts screen.
+            onKeepMine={() => {
+              if (conflict) setEdit({ ...edit, version: conflict.version });
+              setConflict(null);
+            }}
+            onUseTheirs={() => {
+              closeEdit();
+              setShown({});
+              void load(door);
+            }}
+            onCancel={closeEdit}
+            onSave={() => void saveEdit()}
+          />
         ) : null}
         {problem ? (
           <p data-slot="owner-problem" role="alert" className="text-sm text-destructive">

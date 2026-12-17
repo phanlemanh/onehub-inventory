@@ -23,7 +23,6 @@ import {
   StepperTrigger,
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,17 +43,14 @@ import {
 } from "@/modules/listings/ui";
 
 import type { LearnedItem } from "../learned";
-import { isOwnerHeader, NO_CHOICES, type Choices, type Mark } from "../mark";
+import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
+import { hasColumnsToAsk, type Suggestion } from "../suggestion";
 import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, type MarkedTable } from "../table";
-import {
-  FILE_VALUE_OF as ATTRIBUTE_OF,
-  STANDARD_TARGETS,
-  TARGET_CONCEPT,
-  type Target,
-} from "../targets";
-import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS, WHY_WORDS } from "./copy";
+import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
+import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
+import { ColumnMapping } from "./column-mapping";
 import { ReadFromFile } from "./read-from-file";
 
 const MARK_VARIANT: Record<
@@ -74,6 +70,8 @@ type Table = {
   sheet: string | null;
   otherSheets: string[];
   fileName: string;
+  /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
+  borrowed?: { index: number; sheet: string }[];
 };
 type Banner = "offline" | "changed" | "failed" | null;
 
@@ -162,6 +160,39 @@ export function ImportWizard({
   // Only the newest preview may land: a press of another sheet, header row or choice before the earlier answer came back
   // makes that answer stale, and a stale one would show one table's marks over another's rows (row NT-A, round 4).
   const asked = useRef(0);
+  // Only the file chosen last may land: a large file can end its read after the next one was read (row NT-E, S4-r7).
+  const reading = useRef(0);
+
+  // Row NT-E: the machine's guess, asked once per file when the column step first opens with a column the three tiers
+  // leave open. A new file asks again; a new sheet or header row of the same file clears the guess and does not. An
+  // answer that comes back after the file or its shape changed belongs to another table and is dropped.
+  const [suggestions, setSuggestions] = useState<readonly Suggestion[]>([]);
+  const [dismissed, setDismissed] = useState<ReadonlySet<number>>(new Set());
+  const guessAsked = useRef(false);
+  const guessFor = useRef(0);
+  const forgetGuess = () => {
+    guessFor.current += 1;
+    setSuggestions([]);
+    setDismissed(new Set());
+  };
+  useEffect(() => {
+    if (step !== 2 || !marked || !table || guessAsked.current) return;
+    if (!hasColumnsToAsk(marked.columns)) return;
+    guessAsked.current = true;
+    const mine = guessFor.current;
+    void answer<{ suggestions?: Suggestion[] }>(
+      fetch("/api/v1/imports/suggest", {
+        method: "POST",
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ headers: table.headers, rows: table.rows, choices }),
+      }),
+    ).then((r) => {
+      // Any failure leaves the step as the three tiers drew it: no banner, no warning (AC-7).
+      if (mine !== guessFor.current || r.status !== 200) return;
+      if (Array.isArray(r.body?.suggestions)) setSuggestions(r.body.suggestions);
+    });
+  }, [step, marked, table, choices]);
+
   const refresh = useCallback(async (t: Table, c: Choices, keep: Banner = null) => {
     const mine = ++asked.current;
     setBusy(true);
@@ -192,6 +223,7 @@ export function ImportWizard({
   /** Build the table of one shape of the file and read the preview again from fresh choices (row NT-A, AC-2). */
   async function applyShape(sheets: BookSheet[], fileName: string, next: Shape) {
     asked.current += 1;
+    forgetGuess();
     setBusy(false);
     setShape(next);
     setShapeProblem(null);
@@ -209,6 +241,7 @@ export function ImportWizard({
       rows: t.rows,
       sheet: t.sheet,
       otherSheets: t.otherSheets,
+      ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName,
     };
     setTable(tab);
@@ -216,7 +249,14 @@ export function ImportWizard({
   }
 
   async function onFile(file: File) {
+    const mine = ++reading.current;
     asked.current += 1;
+    forgetGuess();
+    guessAsked.current = false;
+    // The old table leaves the screen before the read starts: the step bar opens on `table` alone, so a table left here
+    // let the column step ask about the old file again and draw its guesses on the new one's columns (S4-r7).
+    setTable(null);
+    setMarked(null);
     setProblem(null);
     setShapeProblem(null);
     setBook(null);
@@ -228,14 +268,10 @@ export function ImportWizard({
       t = await readTable(file, file.name);
     } catch {
       t = { ok: false, problem: "broken" };
-    } finally {
-      setBusy(false);
     }
-    if (!t.ok) {
-      setTable(null);
-      setMarked(null);
-      return setProblem(PROBLEM_WORDS[t.problem]);
-    }
+    if (mine !== reading.current) return;
+    setBusy(false);
+    if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
     if (t.book && t.shape) {
       setBook({ sheets: t.book, fileName: file.name });
       setShape(t.shape);
@@ -245,6 +281,7 @@ export function ImportWizard({
       rows: t.rows,
       sheet: t.sheet,
       otherSheets: t.otherSheets,
+      ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName: file.name,
     };
     setTable(tab);
@@ -282,8 +319,15 @@ export function ImportWizard({
   const skipped = choices.skipRows ?? [];
   const blocks = marked?.counts.block ?? 0;
   const agentMissing = forOthers && !agent;
+  const stuck = marked?.columns.filter(stuckInField) ?? [];
   const applyBlocked =
-    marked && !marked.canApply ? (blocks > 0 ? C.fixBlocksFirst(blocks) : C.nothingToApply) : null;
+    marked && !marked.canApply
+      ? stuck.length > 0
+        ? C.columnsFirst(stuck.map((c) => c.header.trim() || `Cột ${c.index + 1}`))
+        : blocks > 0
+          ? C.fixBlocksFirst(blocks)
+          : C.nothingToApply
+      : null;
   return (
     <>
       <p className="text-muted-foreground md:hidden" data-state="dien-thoai">
@@ -426,104 +470,17 @@ export function ImportWizard({
                 <RecentImports />
               </div>
             ) : null}
-            {step === 2 && marked ? (
-              // Width 0, at least the full row: the rows scroll inside the list instead of widening the page.
-              <div role="list" className="w-0 min-w-full overflow-x-auto rounded-xl border text-sm">
-                {marked.columns.map((c) => (
-                  <div
-                    role="listitem"
-                    key={c.index}
-                    className="flex min-w-max items-center gap-3 border-b px-3 py-2 last:border-0"
-                  >
-                    <span className="w-40 shrink-0 font-medium">{c.header || "—"}</span>
-                    <Select
-                      value={c.target ? JSON.stringify(c.target) : null}
-                      onValueChange={(v) =>
-                        v &&
-                        choose({
-                          ...choices,
-                          columns: {
-                            ...choices.columns,
-                            [c.index]: { target: JSON.parse(String(v)) as Target },
-                          },
-                        })
-                      }
-                      items={[
-                        ...(isOwnerHeader(c.header)
-                          ? []
-                          : [
-                              ...STANDARD_TARGETS.map((t) => ({
-                                value: JSON.stringify({ standard: t }),
-                                label: label(TARGET_CONCEPT[t]),
-                              })),
-                              {
-                                value: JSON.stringify({
-                                  newField: {
-                                    name: c.header.slice(0, 40),
-                                    kind: "text",
-                                    options: [],
-                                  },
-                                }),
-                                label: `${label("CustomField")}: ${c.header}`,
-                              },
-                            ]),
-                        { value: JSON.stringify({ skip: true }), label: C.skipColumn },
-                      ]}
-                    >
-                      <SelectTrigger aria-label={`${C.targetHead}: ${c.header}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {/* An owner's name or phone column can only be dropped (Hỏi-12). */}
-                        {isOwnerHeader(c.header) ? null : (
-                          <>
-                            {STANDARD_TARGETS.map((t) => (
-                              <SelectItem key={t} value={JSON.stringify({ standard: t })}>
-                                {label(TARGET_CONCEPT[t])}
-                              </SelectItem>
-                            ))}
-                            <SelectItem
-                              value={JSON.stringify({
-                                newField: {
-                                  name: c.header.slice(0, 40),
-                                  kind: "text",
-                                  options: [],
-                                },
-                              })}
-                            >
-                              {`${label("CustomField")}: ${c.header}`}
-                            </SelectItem>
-                          </>
-                        )}
-                        <SelectItem value={JSON.stringify({ skip: true })}>
-                          {C.skipColumn}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Badge variant={MARK_VARIANT[c.mark]}>{MARK_WORDS[c.mark]}</Badge>
-                    <span className="text-muted-foreground">{WHY_WORDS[c.why] ?? c.why}</span>
-                    {c.learnLabel !== null ? (
-                      <label className="flex items-center gap-2">
-                        <Checkbox
-                          // The person's own choice shows at once; the preview it starts confirms it.
-                          checked={choices.columns[c.index]?.learnLabel ?? c.learnLabel}
-                          onCheckedChange={(v) =>
-                            c.target &&
-                            choose({
-                              ...choices,
-                              columns: {
-                                ...choices.columns,
-                                [c.index]: { target: c.target, learnLabel: v === true },
-                              },
-                            })
-                          }
-                        />
-                        {C.learnLabel(c.header)}
-                      </label>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+            {step === 2 && marked && table ? (
+              <ColumnMapping
+                columns={marked.columns}
+                rows={table.rows}
+                choices={choices}
+                choose={choose}
+                {...(table.borrowed ? { borrowed: table.borrowed } : {})}
+                suggestions={suggestions}
+                dismissed={dismissed}
+                onDismiss={(i) => setDismissed((d) => new Set([...d, i]))}
+              />
             ) : null}
             {step === 3 && marked ? (
               <div className="flex flex-col gap-3">
@@ -881,7 +838,7 @@ export function ApplyBatches(props: {
     created: number;
     learned: LearnedItem[];
   } | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
@@ -931,7 +888,14 @@ export function ApplyBatches(props: {
         );
       if (res.status !== 200 || !res.body) {
         setProgress({ ...at, next: b });
-        setFailed(res.status === 0 ? "offline" : "server");
+        const error = (res.body as { error?: string } | null)?.error;
+        setFailed(
+          res.status === 0
+            ? "offline"
+            : res.status === 409 && error === "table-changed"
+              ? "reopen"
+              : "server",
+        );
         return props.onBusy(false);
       }
       at = {
@@ -947,6 +911,17 @@ export function ApplyBatches(props: {
     props.onBanner(null);
     props.onDone({ id: at.id, created: at.created, learned: at.learned });
   }
+  if (failed === "reopen" && progress)
+    return (
+      <div role="alert" data-state="mo-lai-lan-nap" className="flex items-center gap-3">
+        <p>
+          {C.reopen(
+            Math.min(progress.next * BATCH, props.table.rows.length),
+            props.table.rows.length,
+          )}
+        </p>
+      </div>
+    );
   if (failed && progress)
     return (
       <div role="alert" data-state="ghi-do-dang" className="flex items-center gap-3">

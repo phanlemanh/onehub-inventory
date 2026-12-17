@@ -1,0 +1,1 @@
+18b after round 10: the day a team lead changed in the erase box goes on to the next contact when the erase was done before, and the log test now holds the whole numbers — https://github.com/phanlemanh/onehub-inventory/pull/316

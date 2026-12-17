@@ -1,0 +1,9 @@
+ten: SaveViewButtons
+tep: src/modules/listings/ui/save-view-buttons.tsx
+nguon: tao-tay
+nhu_cau: nut-luu-goc-nhin
+mo_ta: Hai nút lưu góc nhìn của lưới — ghi đè góc nhìn đang mở hay lưu thành góc nhìn mới — mỗi nút hiện chữ, đổi chữ khi đang ghi, và xuống hàng riêng dưới hàng công cụ trên điện thoại
+ho_so: khung-luoi-va-ngan-chi-tiet-3
+duyet: 2026-12-12
+searched: split button, save view, saved view, save button, button group
+nearest: c-button-group-39

@@ -30,6 +30,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";
@@ -581,6 +582,62 @@ export async function kiemNhanhBanMoi(url, want, env) {
   return r;
 }
 
+/**
+ * How often and how far apart the domain is read again after the promote: TEN_MIEN_LAN reads (default 16), TEN_MIEN_CHO_MS
+ * apart (default 2000), so 30 seconds. In eleven deploys to 16/12 the latest read that still met the old release came
+ * 0.98 s after the promote. A value that is not a number, or is outside 1–100 reads or 0–60000 ms, counts as not set, so
+ * the wait always ends.
+ */
+export function tenMienPlan(env) {
+  const so = (name, min, max, macDinh) => {
+    const text = env[name]?.trim();
+    const n = text ? Number(text) : NaN;
+    return n >= min && n <= max ? n : macDinh;
+  };
+  return {
+    tries: Math.floor(so("TEN_MIEN_LAN", 1, 100, 16)),
+    waitMs: so("TEN_MIEN_CHO_MS", 0, 60_000, 2000),
+  };
+}
+
+/**
+ * Whether a red of the domain can be the answer of the release that held it before: a sound release on another commit,
+ * or one that lost its database — after the login password is rotated the old release keeps the old one, and it can
+ * carry the very commit being deployed. The caller still compares the commit with the old release's own.
+ */
+function coTheLaBanCu(r, want) {
+  const h = r.health;
+  if (!h || h.env !== want.env) return false;
+  if (VAI_CHUA_NOI.test(r.reason)) return true;
+  return h.ok === true && h.vai === "dat" && h.commit !== want.commit;
+}
+
+/**
+ * The domain's health after the promote, read again only while the release that held the domain before still answers:
+ * Vercel reports the promote done a moment before every request reaches the new release. Any other red is final at the
+ * read that met it, and so is one when the old release's commit is not known. `timBanCu` looks that commit up; it is
+ * called at most once, and never when the first read is green. Returns the last check with `lan` (reads made) and
+ * `giay` (seconds that passed, one decimal); at the ceiling the reason says the domain never moved.
+ */
+export async function kiemNhanhTenMien(url, want, env, timBanCu) {
+  const { tries, waitMs } = tenMienPlan(env);
+  const batDau = performance.now();
+  let banCu;
+  for (let n = 1; ; n += 1) {
+    const r = await kiemNhanh(url, want, env);
+    const giay = ((performance.now() - batDau) / 1000).toFixed(1);
+    if (r.ok) return { ...r, lan: n, giay };
+    if (!coTheLaBanCu(r, want)) return r;
+    if (n === 1) banCu = timBanCu();
+    if (!banCu || r.health.commit !== banCu) return r;
+    if (n >= tries) {
+      const duoi = `tên miền chưa sang bản mới sau ${n} lần đọc, ${giay} giây`;
+      return { ...r, reason: `${r.reason} — ${duoi}`, lan: n, giay };
+    }
+    await sleep(waitMs); // ten-mien
+  }
+}
+
 export async function lenBan(
   appEnv,
   { cwd = process.cwd(), env = process.env, out = console.log } = {},
@@ -696,8 +753,22 @@ export async function lenBan(
       promoted = true;
     },
     "kiem-nhanh-ten-mien": async () => {
-      const r = await kiemNhanh(env["APP_URL"], { env: appEnv, commit: head }, env);
+      const timBanCu = () =>
+        before &&
+        productionDeployments({ cwd: root, env })?.find((d) => d.id === before.id)?.commit;
+      const r = await kiemNhanhTenMien(
+        env["APP_URL"],
+        { env: appEnv, commit: head },
+        env,
+        timBanCu,
+      );
       if (!r.ok) throw new Red(r.reason);
+      // On stderr, so the step lines on stdout stay one per step; the figure is the measure the ceiling rests on.
+      if (r.lan > 1) {
+        process.stderr.write(
+          `deploy ${appEnv}: kiem-nhanh-ten-mien đọc lại: tên miền sang bản mới sau ${r.lan} lần đọc, ${r.giay} giây\n`,
+        );
+      }
     },
   };
 

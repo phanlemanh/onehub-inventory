@@ -13,7 +13,7 @@ export const MEMBERS_COPY = {
   peopleCount: (n: number) => `${n} người trong sàn`,
   save: "Lưu",
   sending: "Đang gửi",
-  saving: "Đang lưu",
+  saving: "Đang lưu…",
   inviteDescription: "Người được mời nhận một thư, rồi đăng nhập bằng chính email này để vào sàn.",
   rolesDescription: (name: string) => `Chọn các vai của ${name} trong sàn. Cần ít nhất một vai.`,
   emailLabel: "Email",
@@ -30,4 +30,29 @@ export const MEMBERS_COPY = {
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
   invited: (name: string) => `Đã mời ${name}`,
   rolesChanged: (name: string) => `Đã đổi vai của ${name}`,
+  // Row 18a: the lock dialog says three things and no count (decision 0016: a company admin does not see stock by
+  // right); the handover is named by the concept the page passes in.
+  lockPoints: (name: string, company: string, teamLead: string, handOver: string) =>
+    [
+      `${name} ra khỏi ${company} ngay, phiên đang mở cũng thôi.`,
+      `${name} không đăng nhập vào ${company} được nữa, cho tới khi được mở lại.`,
+      `${teamLead} sẽ ${handOver.toLowerCase()} những gì ${name} đang giữ cho người khác.`,
+    ] as const,
+  lockLead: (name: string) => `Bạn sắp khoá ${name}. Sau bước này:`,
+  locking: "Đang khoá…",
+  lockSelf: "Bạn không tự khoá chính mình được. Nhờ một người quản trị khác làm việc này.",
+  lockLastAdmin: (admin: string) =>
+    `Mỗi sàn cần ít nhất một ${admin} đang làm. Gán vai này cho người khác trước.`,
+  lockStale: "Người này vừa được người khác khoá hoặc mở lại. Đóng hộp để thấy dòng mới.",
+  lockedDone: (locked: string, name: string) => `${locked}: ${name}`,
+  unlockedDone: (name: string) => `Đã mở lại ${name}`,
 } as const;
+
+/** The sentence a refused lock or unlock shows, by the server's code; anything else is the general failure. */
+export function lockRefusal(code: string | undefined, admin: string): string {
+  if (code === "self") return MEMBERS_COPY.lockSelf;
+  if (code === "last-admin") return MEMBERS_COPY.lockLastAdmin(admin);
+  if (code === "already-locked" || code === "not-locked" || code === "not-member")
+    return MEMBERS_COPY.lockStale;
+  return MEMBERS_COPY.failed;
+}

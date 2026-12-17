@@ -38,6 +38,7 @@ vi.mock("../src/app/(app)/inventory-source", () => ({
   standInRole: () => null,
 }));
 vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 /** The translated address, or «none». */
 const translated = (query: Record<string, string | string[]>): string =>

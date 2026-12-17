@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 // Row 4 (sua-tren-o): the in-cell editors and the cell edit of the inventory grid, without a browser. The browser
 // suite (tests/e2e/sua-tren-o.spec.ts) checks the same flows on the real grid at four sizes.
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
+import type { WriteOutcome } from "@/components/candidate/use-change";
 import { LABELS } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { formatMoney, statusLabel } from "@/lib/format";
@@ -135,8 +144,8 @@ describe("status editor", () => {
 });
 
 describe("status needs dialog", () => {
-  it("Closed asks a close price and date, says it is final, and saves when complete", () => {
-    const onSave = vi.fn();
+  it("Closed asks a close price and date, says it is final, and saves when complete", async () => {
+    const onSave = vi.fn().mockResolvedValue("saved");
     const onClose = vi.fn();
     render(
       <StatusNeedsDialog
@@ -158,11 +167,36 @@ describe("status needs dialog", () => {
       expect.objectContaining({ id: row().id }),
       expect.objectContaining({ value: "Closed", closePrice: 2_700_000_000, undoable: false }),
     );
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("stays off and reads «Đang lưu…» until the write returns, and a failed write keeps it open (rule e)", async () => {
+    let finish: (outcome: WriteOutcome) => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<WriteOutcome>((resolve) => (finish = resolve)));
+    const onClose = vi.fn();
+    render(
+      <StatusNeedsDialog
+        labels={labels}
+        ask={{ row: row(), to: "Closed" }}
+        onClose={onClose}
+        onSave={onSave}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: CELL_EDIT_COPY.changeStatus }));
+    const busy = await screen.findByRole("button", { name: "Đang lưu…" });
+    expect(busy).toHaveProperty("disabled", true);
+    fireEvent.click(busy);
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await act(async () => finish("fault"));
+    expect(screen.getByRole("button", { name: CELL_EDIT_COPY.changeStatus })).toHaveProperty(
+      "disabled",
+      false,
+    );
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("Withdrawn asks a reason", () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn().mockResolvedValue("saved");
     render(
       <StatusNeedsDialog
         labels={labels}
@@ -376,6 +410,68 @@ describe("cell edit of the grid", () => {
     });
     expect(save).toHaveBeenCalledOnce();
     expect(hook.result.current.rows[0]!["Listing.standardStatus"]).toBe("Hold");
+  });
+
+  // Row 18b (S4-r6 t7), the other way round: a write outside this door (the record's call result, a colleague's save) and
+  // the page read again. What the grid kept from its own older save must not stand in front of it.
+  it("bản vừa lưu: the grid's own saved listing gives way once the page is read again with a newer version", async () => {
+    const save = vi.fn(async (): Promise<SaveOutcome> => ({
+      kind: "saved",
+      listing: { ...LISTING, listPrice: 2_800_000_000, version: 2 },
+    }));
+    const door = { save };
+    const onServerWork = () => {};
+    const rows = [row()]; // Stable between renders, as the page hands them in.
+    const hook = renderHook(
+      ({ listings }) =>
+        useListingCellEdit({
+          rows,
+          listings,
+          headers: HEADERS,
+          labels,
+          door,
+          onServerWork,
+        }),
+      { initialProps: { listings: [LISTING] } },
+    );
+    await editPrice(hook as never, "2,8 tỷ");
+    expect(hook.result.current.savedListing(LISTING.id)?.version).toBe(2);
+    hook.rerender({ listings: [{ ...LISTING, listPrice: 2_800_000_000, version: 2 }] });
+    expect(hook.result.current.savedListing(LISTING.id)?.version).toBe(2);
+    hook.rerender({ listings: [{ ...LISTING, listPrice: 3_000_000_000, version: 3 }] });
+    expect(hook.result.current.savedListing(LISTING.id)).toBeUndefined();
+  });
+
+  it("bản vừa lưu: a listing the grid shows no row for is written with the version its record was read at", async () => {
+    const save = vi.fn(async (): Promise<SaveOutcome> => ({
+      kind: "saved",
+      listing: { ...LISTING, id: "other", version: 8 },
+    }));
+    const door = { save };
+    let read = 7;
+    const hook = renderHook(() =>
+      useListingCellEdit({
+        rows: [row()],
+        listings: [LISTING],
+        headers: HEADERS,
+        labels,
+        door,
+        versionOf: (id) => (id === "other" ? read : undefined),
+      }),
+    );
+    await act(async () => {
+      await hook.result.current.writeListing("other", { field: "listPrice", listPrice: 1 }, "");
+    });
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "other", version: 7 }));
+    // The page read again after a write outside this door: the next write carries what the record shows now.
+    expect(hook.result.current.savedListing("other")?.version).toBe(8);
+    read = 9;
+    hook.rerender();
+    expect(hook.result.current.savedListing("other")).toBeUndefined();
+    await act(async () => {
+      await hook.result.current.writeListing("other", { field: "listPrice", listPrice: 2 }, "");
+    });
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ id: "other", version: 9 }));
   });
 
   it("without listings the grid stays read-only", () => {

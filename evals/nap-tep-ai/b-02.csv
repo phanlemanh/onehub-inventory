@@ -1,0 +1,9 @@
+Villa Code,Zone,Land (m2),Built Area (m2),Floors,Bedrooms,Pool,Direction,Title,Price,Currency,Notes,Listing Date
+VL-001,Lakeside,300,420,3,5,Yes,South-East,Pink book,1250000,USD,corner lot,2026-03-04
+VL-002,Lakeside,250,360,3,4,No,North,Pink book,980000,USD,,2026-03-11
+VL-003,Lakeside,300,425,3,5,Yes,East,Red book,1300000,USD,"near clubhouse, quiet",2026-03-15
+VL-004,Hillview,400,510,2,6,Yes,South,Pink book,1850000,usd,garden 120m2,2026-04-02
+VL-005,Hillview,350,480,3,5,yes,south,Pending,1600000,USD,price negotiable,2026-04-09
+VL-006,Hillview,350,,3,5,No,West,Pink book,1520000,USD,,2026-04-20
+VL-007,Lakeside,250,355,3,4,No,North-West,Pink book,,USD,owner not ready,
+VL-008,Hillview,420,530,2,6,Yes,South-East,Red book,1950000,USD,"with elevator, furnished",2026-05-01

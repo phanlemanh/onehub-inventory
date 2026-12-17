@@ -1,0 +1,18 @@
+# Lượt A 13/12, lần chạy E3 đầu (05:12:06Z) — đỏ vì bộ chạy của hồ sơ, không vì bài kiểm
+# Nhật ký lượt (luot-a.log):
+== E3 05:12:06
+chay.sh: CPU x4, goc: 0 xanh, 0 đỏ trên 8, 0 đỏ lạ (.acceptance-runs/goi-y-nep-cho-trang-gan/e3-goc-x4.log)
+chay.sh: mốc main đỏ 0/8 ở CPU x4, cần ít nhất 6 — phép thử không tái hiện lỗi
+chay.sh: CPU x4, sua: 0 xanh, 0 đỏ trên 8, 0 đỏ lạ (.acceptance-runs/goi-y-nep-cho-trang-gan/e3-sua-x4.log)
+chay.sh: bản sửa không xanh 8/8 ở CPU x4
+chay.sh: CPU x6, goc: 0 xanh, 0 đỏ trên 8, 0 đỏ lạ (.acceptance-runs/goi-y-nep-cho-trang-gan/e3-goc-x6.log)
+chay.sh: mốc main đỏ 0/8 ở CPU x6, cần ít nhất 6 — phép thử không tái hiện lỗi
+chay.sh: CPU x6, sua: 0 xanh, 0 đỏ trên 8, 0 đỏ lạ (.acceptance-runs/goi-y-nep-cho-trang-gan/e3-sua-x6.log)
+chay.sh: bản sửa không xanh 8/8 ở CPU x6
+E3 exit 1
+# Lỗi trong e3-goc-x4.log của lần ấy (tệp đã bị lần chạy sau ghi đè; trích từ phiên):
+Error: ENOENT: no such file or directory, scandir '<worktree>/_acceptance/goi-y-nep-cho-trang-gan/rang/src/app'
+   at ../../../tests/e2e/lam-nong.ts:37  (walk ← tuyenTuApp ← danhSachLamNong ← lamNong)
+# Lần hai (05:13:44Z), sau khi bọc bước làm nóng: ReferenceError: __dirname is not defined in ES module scope (rang/lam-nong-goc.ts:9) — sửa bằng import.meta.url.
+# Lần ba (05:14:11–05:19:37Z): CPU x4 goc đỏ 8/8 (0 đỏ lạ) · sua xanh 8/8; CPU x6 goc đỏ 8/8 (0 đỏ lạ) · sua xanh 8/8; E3 exit 0.
+# E4 (05:12:25Z): Playwright «18 passed»; dòng «20 xanh» của chay.sh đếm cả hai dòng «✓ Ready» của máy chủ dev — lỗi đếm, đã sửa sang đọc dòng tổng.

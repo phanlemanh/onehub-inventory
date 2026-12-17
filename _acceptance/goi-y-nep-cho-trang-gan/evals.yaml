@@ -1,0 +1,45 @@
+schema_version: 1
+feature_slug: goi-y-nep-cho-trang-gan
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1, E2 là phép đo mới: chiều
+# xanh trên tệp thật, chiều đỏ trên bản ở main d74769a0 (ghim cứng; chay.sh dừng mã 2 nếu mốc không phải tổ tiên của
+# HEAD) hay một bản sao bị phá đúng một kiểu, thông điệp ghim. E3 chạy trên bản chép trong .acceptance-runs/, cấu hình
+# rang/pw.config.ts, không ghi vào tests/. E3, E4 không thử lại.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/goi-y-nep-cho-trang-gan/rang/chay.sh E1
+    paths: ["tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "_acceptance/goi-y-nep-cho-trang-gan/rang/**"]
+    expected: "exit 0; kiem-cho.mjs in 'kiem-cho: tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts: beforeEach của IA-3 chờ pageReady ở dòng <n>, sau dòng cột mở <m>' với n > m, và tệp nhập pageReady từ ./sua-trang. Chiều đỏ 1: bản spec ở d74769a0 thoát 1 với 'beforeEach không chờ trang gắn xong sau khi cột mở: <bản>:<dòng>'. Chiều đỏ 2: bản sao dời dòng chờ lên trước page.goto thoát 1 với cùng thông điệp. Không thấy nhóm hay beforeEach thì thoát 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/goi-y-nep-cho-trang-gan/rang/chay.sh E2
+    paths: ["tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "_acceptance/goi-y-nep-cho-trang-gan/rang/**"]
+    expected: "exit 0; git diff -U0 d74769a0 của tệp spec: dòng bỏ chỉ là import cũ từ ./sua-trang; dòng thêm chỉ là import ấy với đúng các tên cũ cộng pageReady, 'await pageReady(page);', hay chú thích. In 'kiem-diff: <a> dòng thêm, <b> dòng bỏ, đều trong phép'. Diff rỗng thoát 2 'không có thay đổi nào để soi'. Chiều đỏ 1: bản sao thêm 'test.describe.configure({ retries: 2 });' thoát 1 với 'dòng thêm ngoài phép:   test.describe.configure({ retries: 2 });'. Chiều đỏ 2: bản sao bỏ dòng expect cột mở của beforeEach thoát 1 với 'dòng bỏ ngoài phép:     await expect(page.locator(COLUMN)).toHaveAttribute(\"data-state\", \"open\");'. Chiều đỏ 3: bản sao thêm 'test.slow(); // x' sau dòng chờ thoát 1 với 'dòng thêm ngoài phép:     test.slow(); // x' (chú thích chỉ là dòng bắt đầu bằng //). Main đã đổi tệp spec sau d74769a0 thì thoát 2 'mốc cũ, cần ghim lại'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/goi-y-nep-cho-trang-gan/rang/chay.sh E3
+    long_running: 15
+    paths: ["tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "tests/e2e/sua-trang.ts", "src/components/templates/app-shell/**", "src/components/ui/tooltip.tsx", "src/app/layout.tsx", "src/app/hydration-mark.tsx", "_acceptance/goi-y-nep-cho-trang-gan/rang/**"]
+    expected: "exit 0; với CPU_RATE 4 và 6, chạy bài 'a press on the fold.s hint' ở --project=1024 --project=1440 --repeat-each=4 --retries=0 --workers=1 trên hai bản chép (goc.spec.ts từ d74769a0, sua.spec.ts từ tệp hiện tại), mỗi bản chép có lời làm chậm CPU (Emulation.setCPUThrottlingRate) chèn đầu beforeEach của IA-3. In 'chay.sh: CPU x<r>, <bản>: <x> xanh, <y> đỏ trên 8, <z> đỏ lạ' bốn dòng. Mỗi lượt đỏ phải là phép chờ 5 giây cho gợi ý hiện (Locator: locator('[role=\"tooltip\"]')); lượt đỏ vì lý do khác là đỏ lạ, và đỏ lạ khác 0 thì thoát 1 'có lượt đỏ không phải vì gợi ý không hiện'. Đạt khi sua xanh 8/8 ở cả hai mức và goc đỏ ít nhất 6/8 ở cả hai mức; goc đỏ dưới 6 thì thoát 1 'phép thử không tái hiện lỗi'; sua không xanh 8/8 thì thoát 1 'bản sửa không xanh 8/8'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/goi-y-nep-cho-trang-gan/rang/chay.sh E4
+    long_running: 5
+    paths: ["tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "tests/e2e/sua-trang.ts", "src/**", "_acceptance/goi-y-nep-cho-trang-gan/rang/**"]
+    expected: "exit 0; npx playwright test tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts -g 'IA-3 on a computer' --project=1024 --project=1440 --retries=0: 0 đỏ, ít nhất 18 xanh; in 'chay.sh: nhóm IA-3 trên máy tính: <x> xanh, 0 đỏ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: judgment
+    inputs: [wiki/log/2026-12-13-01-b-i-e2e-g-i-n-t-g-p-c-t-th-hai-ia-3-ac-6.md]
+    paths: ["wiki/log/2026-12-13-01-b-i-e2e-g-i-n-t-g-p-c-t-th-hai-ia-3-ac-6.md"]
+    question: "Chỉ đọc dòng nhật ký này. Dòng có nói đủ ba điều không: (1) vì sao bài gợi ý của nút gập đỏ (chuột tới trước khi trang gắn xong, gợi ý chỉ mở khi chuột đi vào); (2) bản sửa chỉ ở bài kiểm, không nới hạn, không thử lại; (3) điều người dùng gặp (rê vào nút trước khi trang gắn xong thì không thấy gợi ý cho tới khi rê lại) nằm ngoài phạm vi và chủ kho quyết? Dòng có nói điều gì sai với ba điều ấy, hay hứa rằng job e2e của main sẽ xanh hẳn không?"
+    expected: "PASS khi dòng nói đủ ba điều, không sai điều nào và không hứa main xanh hẳn; FAIL khi thiếu một điều, sai một điều, hay hứa main xanh hẳn"
+    evidence_required: [verdict, rationale, judges]

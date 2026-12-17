@@ -7,15 +7,19 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import pg from "pg";
+import { laneVar } from "../support/lane";
 import { tempDir } from "../support/temp-dir";
 
+export { laneVar };
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const PORT = process.env["DB_PORT"] ?? "5563";
-const ADMIN_URL =
-  process.env["TEST_ADMIN_URL"] ?? `postgres://postgres:local-only@127.0.0.1:${PORT}/postgres`;
+
+const adminUrl = (): string =>
+  process.env["TEST_ADMIN_URL"] ??
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/postgres`;
 
 function urlFor(db: string): string {
-  const u = new URL(ADMIN_URL);
+  const u = new URL(adminUrl());
   u.pathname = `/${db}`;
   return u.toString();
 }
@@ -77,7 +81,7 @@ async function ensureLogin(db: string): Promise<void> {
 }
 
 async function admin<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
-  const c = new pg.Client({ connectionString: ADMIN_URL });
+  const c = new pg.Client({ connectionString: adminUrl() });
   await c.connect();
   try {
     return await fn(c);
@@ -108,7 +112,7 @@ export function migrate(name: string, upTo?: number): void {
     execFileSync("bash", [join(ROOT, "db/scripts/migrate.sh"), name], {
       env: {
         ...process.env,
-        DB_LANE: process.env["DB_LANE"] ?? "n",
+        DB_LANE: laneVar("DB_LANE"),
         ...(dir ? { MIGRATIONS_DIR: dir } : {}),
       },
       stdio: "pipe",

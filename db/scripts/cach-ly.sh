@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 40 cases under the API role, using the door's own statements;
+#   2. db/tests/cach-ly.sql — 47 cases under the API role, using the door's own statements;
 #   3. twelve break cases (forty break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
@@ -9,7 +9,7 @@
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 58 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 65 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -73,6 +73,13 @@ CA_SQL=(
   gui-link-cach-ly
   dau-mo-so-hom-nay
   cuoc-goi-theo-san
+  gia-day-theo-san
+  ban-giao-theo-san
+  khoa-mat-moi-vai
+  lien-he-da-xoa
+  can-da-xoa
+  lien-he-da-go
+  dau-xoa-khi-them
 )
 CA_LENH=(
   ap-hai-lan
@@ -122,7 +129,7 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san ;;
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -183,6 +190,8 @@ pha_thu_ghim() {
     chu-nha-khong-cua-minh) printf '%s\n' "HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ" ;;
     lien-he-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true" ;;
+    can-chao-khong-dieu-kien-san)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listings — luật listings_read không đúng dạng cho phép: true" ;;
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;

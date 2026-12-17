@@ -1,0 +1,24 @@
+== E1 mutation: every entity is declared
+294:        declared = {n for n, doc in self.entities.items() }
+      Tests  1 passed | 75 skipped (76)
+== E3 mutation: luu_cua accepted on every cell
+312:                        by_save_ok=True,
+      Tests  1 passed | 75 skipped (76)
+tool restored
+== E1 mutation (2): an entity without a block stays in the table, empty
+      Tests  1 passed | 75 skipped (76)
+== E3 mutation (2): luu_cua accepted on a cell of its own
+1
+     × break: luu_cua on Listing's own cell sua_ngoai_gia is red 1188ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'vong-doi: du o (15 man, 17 thuc the)\n' to contain 'Listing.sua_ngoai_gia: luu_cua chi du…'
+      Tests  1 failed | 75 skipped (76)
+tool restored
+== E1 mutation (3): the table lists every entity file, an empty block for one without
+ tools/coverage_matrix/lifecycle.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+     × break: without its block the fee version leaves the table 1223ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected { man: [], vong_doi: {} } to be undefined
+      Tests  1 failed | 75 skipped (76)
+tool restored

@@ -131,6 +131,8 @@ insert into luat_thu_hep values
    '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true))))'),
   ('listings', 'listings_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
   ('listing_units', 'listing_units_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  -- 044_sua_go_xoa_du_lieu.sql (hàng 18b, Hỏi-9): a removed listing leaves every read of the API role.
+  ('listings', 'listings_read_not_removed', '(removed_at IS NULL)'),
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
   -- 025_gan_tin_can_cho_sang_can.sql (hàng 12) replaces 019's rule: as before, or updateListing company-wide on a
   -- listing whose pending link was just moved.
@@ -245,7 +247,13 @@ insert into luat_thu_hep values
   -- id, by a list agent who keeps the listing.
   ('owner_calls', 'owner_calls_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('owner_calls', 'owner_calls_insert_by_permission',
-   '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
+   '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
+  -- 037_gia_day_chu_noi.sql (hàng 14b): floors are read with viewOwnerPhone as the owners of the listing are; a floor is
+  -- added only under the person's own id, by a list agent who keeps the listing, as a call is.
+  ('owner_floor_prices', 'owner_floor_prices_read_by_permission',
+   '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+  ('owner_floor_prices', 'owner_floor_prices_insert_by_permission',
+   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -704,7 +712,10 @@ end $$;
 --     (moi-nguoi-gan-vai#d-20261111T084753Z-14), row 11 (nhap-excel#d-20261117T064233Z-63), row 13
 --     (so-chu-nha#d-20261204T233728Z-10, Hỏi-3, approved at the scope gate seal d-20261205T005932Z-20) and row 13a
 --     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names) and row 14
---     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today). A 16th function needs the owner's word first.
+--     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today), row 18a (khoa-nguoi-ban-giao#d-20261213T220250Z-25,
+--     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
+--     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing). A 28th function needs
+--     the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -735,7 +746,27 @@ insert into ham_cho_phep values
   -- 032_nhat_ky_quan_tri.sql (hàng 19a): the triggers' one writer of the admin log, and the names of the people in the
   -- company's admin log for a person who may read it (Hỏi-8, the owner's word at Gate 1.5, 2026-12-09).
   ('app.admin_event_record', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
-  ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38');
+  ('app.admin_log_people', 'quy_hang_identity', 'bang-quyen-va-nhat-ky#d-20261209T081725Z-38'),
+  -- 038_khoa_nguoi_ban_giao.sql (hàng 18a): the company of the session, empty when its person is locked there (read
+  -- as the identity role, since the read rule of company_members calls it); lock and unlock; the handover list, its
+  -- recipients, the handover and its undo. The owner approved the plan that names them at Gate 1.5 (2026-12-14).
+  ('app.current_company_id', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_lock', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_unlock', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.handover_list', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.handover_recipients', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_hand_over', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  ('app.member_hand_over_undo', 'quy_hang_identity', 'khoa-nguoi-ban-giao#d-20261213T220250Z-25'),
+  -- 044_sua_go_xoa_du_lieu.sql (hàng 18b): empties one contact's name, numbers, email and notes with its merge chain, for
+  -- a team lead; removes one listing not sold, not leased and not sent, for its keeper or a team lead. Company from the
+  -- session, nothing returned but a code (Hỏi-1, Hỏi-5, Hỏi-8; the owner approved the plan at Gate 1.5, 2026-12-14; the
+  -- supervisor's five rules, G 14/12). Cases 43 and 44 hold them.
+  ('app.erase_contact', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
+  ('app.remove_listing', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
+  -- 045_tra_lien_he_da_go.sql (hàng 18b, Hỏi-10 and Hỏi-12): the id of a removed, not erased contact of the session's
+  -- company that keeps a whole number, for a team lead only; no name or number returned (the owner chose it, 2026-12-14).
+  -- Case 45 holds it.
+  ('app.removed_contact_for_phone', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261214T012149Z-69');
 do $$
 declare r record; k int := 0;
 begin
@@ -2431,5 +2462,433 @@ begin
   select count(*) into n from owner_calls;
   if n <> 1 then raise exception 'HỎNG cuoc-goi-theo-san: xoá dây chuyền kéo theo % cuộc gọi của sàn B', 1 - n; end if;
   raise notice 'ok cuoc-goi-theo-san — đọc theo sàn, chỉ người giữ căn thêm, ghi chú 500, không sửa không xoá, dây chuyền';
+end $$;
+rollback;
+
+-- 40. The owner's floor prices (row 14b, hồ sơ can-cu-tra-gia, AC-5 and AC-8; migration 037): A's floors show only to
+--     those of A who may see the owner's phone of the listing — its keeper and a team lead — and to nobody of B; another
+--     list agent of A, a buyer agent and the company admin read none; a floor is added only on a listing of the same
+--     company, under the person's own id, by the list agent who keeps it, from 1 million to 1,000 billion đồng; the API
+--     role cannot change or delete a floor; a floor leaves with its listing and with its call. Positive control: A's
+--     keeper adds one floor and reads it back.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a3', 'dau-chu-a2@example.test', '[Tên] 03'),
+  ('00000000-0000-4000-8000-0000000000a4', 'quan-tri-a@example.test', '[Tên] 04'),
+  ('00000000-0000-4000-8000-0000000000a5', 'truong-nhom-a@example.test', '[Tên] 05'),
+  ('00000000-0000-4000-8000-0000000000a6', 'dau-khach-a@example.test', '[Tên] 06'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a3', '[Tên] 03', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a4', '[Tên] 04', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a5', '[Tên] 05', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên] 06', '{BuyerAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Active',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000b0001', '00000000-0000-4000-8000-00000000000b', 'Active',
+   '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into owner_calls (id, company_id, listing_id, outcome, caller_user_id, caller_roles) values
+  ('00000000-0000-4000-8000-0000000ac001', '00000000-0000-4000-8000-00000000000a',
+   '00000000-0000-4000-8000-0000000a0001', 'PriceKept', '00000000-0000-4000-8000-0000000000a2', '{ListAgent}'),
+  ('00000000-0000-4000-8000-0000000bc001', '00000000-0000-4000-8000-00000000000b',
+   '00000000-0000-4000-8000-0000000b0001', 'PriceKept', '00000000-0000-4000-8000-0000000000b2', '{ListAgent}');
+insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000b0001',
+   '00000000-0000-4000-8000-0000000bc001', 3900000000, '2026-12-01', '00000000-0000-4000-8000-0000000000b2');
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values
+    ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001',
+     '00000000-0000-4000-8000-0000000ac001', 4250000000, '2026-12-12', '00000000-0000-4000-8000-0000000000a2');
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: đối chứng — người giữ căn sàn A thấy % giá đáy', n; end if;
+  -- Under 1 million, another person's id, B's company, B's listing: refused.
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 999999, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'owner_floor_prices_net_amount_check');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a3'')',
+    'owner_floor_prices_insert_by_permission');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000b0001'', '
+    '''00000000-0000-4000-8000-0000000bc001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'for table "owner_floor_prices"');
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000b0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a2'')',
+    'owner_floor_prices_insert_by_permission');
+  -- Never changed, never deleted under the API role.
+  perform pg_temp.phai_loi('gia-day-theo-san', 'update owner_floor_prices set net_amount = 1000000',
+    'permission denied for table owner_floor_prices');
+  perform pg_temp.phai_loi('gia-day-theo-san', 'delete from owner_floor_prices',
+    'permission denied for table owner_floor_prices');
+  -- A team lead of A reads it (company scope of viewOwnerPhone).
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a5', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: trưởng nhóm sàn A thấy % giá đáy', n; end if;
+  -- Another list agent of A, a buyer agent of A, A's company admin: no row, and no floor added.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: đầu chủ không giữ căn thấy % giá đáy', n; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: đầu khách thấy % giá đáy', n; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: quản trị sàn thấy % giá đáy', n; end if;
+  perform pg_temp.phai_loi('gia-day-theo-san',
+    'insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', '
+    '''00000000-0000-4000-8000-0000000ac001'', 4000000000, ''2026-12-12'', ''00000000-0000-4000-8000-0000000000a4'')',
+    'owner_floor_prices_insert_by_permission');
+  -- Company B: its own floor only; no company in the session: nothing.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into n from owner_floor_prices where listing_id = '00000000-0000-4000-8000-0000000a0001';
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: sàn B thấy % giá đáy của A', n; end if;
+  select count(*) into n from owner_floor_prices;
+  if n <> 1 then raise exception 'HỎNG gia-day-theo-san: đối chứng — sàn B không thấy giá đáy của chính mình'; end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: phiên chưa chọn sàn thấy % giá đáy', n; end if;
+end $$;
+reset role;
+-- A floor leaves with its listing and with its call, and only those.
+do $$
+declare n int;
+begin
+  delete from owner_calls where id = '00000000-0000-4000-8000-0000000bc001';
+  select count(*) into n from owner_floor_prices where listing_id = '00000000-0000-4000-8000-0000000b0001';
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: còn % giá đáy sau khi cuộc gọi bị gỡ', n; end if;
+  delete from listings where id = '00000000-0000-4000-8000-0000000a0001';
+  select count(*) into n from owner_floor_prices;
+  if n <> 0 then raise exception 'HỎNG gia-day-theo-san: còn % giá đáy sau khi lần chào bị gỡ', n; end if;
+  raise notice 'ok gia-day-theo-san — đọc theo ô xem số chủ nhà, chỉ người giữ căn thêm, biên 1 triệu, không sửa không xoá, dây chuyền';
+end $$;
+rollback;
+
+-- 41. Handovers (row 18a, hồ sơ khoa-nguoi-ban-giao, AC-9; migration 038): nobody reads or writes member_handovers or
+--     member_handover_items under the API role; only the narrow functions do, and only in the company of the session.
+--     A's company admin locks a list agent of A, A's team lead sees and hands over their unit and contact (positive
+--     control); B's team lead neither sees A's locked person, nor hands them over, nor undoes A's handover.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a6', 'truong-nhom-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a7', 'da-nghi-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a8', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b6', 'truong-nhom-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a6', '[Tên]', '{TeamLead}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a8', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b6', '[Tên]', '{TeamLead}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a1801', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000,
+   '00000000-0000-4000-8000-0000000000a7', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member) values
+  ('00000000-0000-4000-8000-0000000d1801', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Buyer}', '0900000018',
+   '0900000018', '00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a7');
+set local role quy_hang_app;
+do $$
+declare
+  n int;
+  v_status text;
+  v_handover uuid;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_lock('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG ban-giao-theo-san: đối chứng — quản trị A không khoá được người của A';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a6', true);
+  select count(*) into n from app.handover_list();
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: đối chứng — trưởng nhóm A thấy % người đã khoá', n; end if;
+  perform pg_temp.phai_loi('ban-giao-theo-san', 'select count(*) from member_handovers',
+    'permission denied for table member_handovers');
+  perform pg_temp.phai_loi('ban-giao-theo-san', 'select count(*) from member_handover_items',
+    'permission denied for table member_handover_items');
+  perform pg_temp.phai_loi('ban-giao-theo-san',
+    'insert into member_handovers (company_id, from_user, listings_count, contacts_count, by_user) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000a7'', 0, 0, '
+    '''00000000-0000-4000-8000-0000000000a6'')', 'permission denied for table member_handovers');
+  select h.status, h.handover_id into v_status, v_handover
+    from app.member_hand_over('00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a8',
+                              '00000000-0000-4000-8000-0000000000a8') h;
+  if v_status <> 'ok' then
+    raise exception 'HỎNG ban-giao-theo-san: đối chứng — trưởng nhóm A không bàn giao được (%)', v_status;
+  end if;
+  -- B's team lead: nothing of A.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b6', true);
+  select count(*) into n from app.handover_list();
+  if n <> 0 then raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B thấy % người đã khoá của A', n; end if;
+  select count(*) into n from app.handover_recipients();
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B chọn được % người (chỉ chính mình)', n; end if;
+  select h.status into v_status
+    from app.member_hand_over('00000000-0000-4000-8000-0000000000a7', '00000000-0000-4000-8000-0000000000a8',
+                              '00000000-0000-4000-8000-0000000000a8') h;
+  if v_status <> 'not-member' then
+    raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B bàn giao người của A (%)', v_status;
+  end if;
+  select u.status into v_status from app.member_hand_over_undo(v_handover) u;
+  if v_status <> 'not-handed-over' then
+    raise exception 'HỎNG ban-giao-theo-san: trưởng nhóm B hoàn tác lần bàn giao của A (%)', v_status;
+  end if;
+end $$;
+reset role;
+do $$
+declare n int;
+begin
+  select count(*) into n from listings
+   where id = '00000000-0000-4000-8000-0000000a1801' and list_agent_user_id = '00000000-0000-4000-8000-0000000000a8';
+  if n <> 1 then raise exception 'HỎNG ban-giao-theo-san: căn của A không ở người nhận của A'; end if;
+  select count(*) into n from member_handovers where undone_at is not null;
+  if n <> 0 then raise exception 'HỎNG ban-giao-theo-san: lần bàn giao của A bị hoàn tác từ sàn B'; end if;
+  raise notice 'ok ban-giao-theo-san — chỉ hàm hẹp, chỉ sàn của phiên; sàn B không thấy, không bàn giao, không hoàn tác';
+end $$;
+rollback;
+
+-- 42. A lock takes every role in that company and nothing else (row 18a, hồ sơ khoa-nguoi-ban-giao; migration 038
+--     redefines app.member_roles(), which every permission check asks). P is ListAgent in A and CompanyAdmin in B; Q is
+--     ListAgent in A (positive control). With P locked in A: in a session of A, P has no role, no company and no action;
+--     in a session of B, P keeps B's own role and none of A's; Q keeps its role in A and has none in B.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a9', 'hai-san@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000a8', 'con-lam@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{CompanyAdmin}'),
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a8', '[Tên]', '{ListAgent}');
+update company_members set locked_at = now(), locked_by = '00000000-0000-4000-8000-0000000000a8'
+ where company_id = '00000000-0000-4000-8000-00000000000a' and user_id = '00000000-0000-4000-8000-0000000000a9';
+set local role quy_hang_app;
+do $$
+begin
+  -- Q, not locked: keeps its role in A (positive control), nothing in B.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a8', true);
+  if app.member_roles() is distinct from '{ListAgent}'::text[] or app.allowed('viewListings') is distinct from 'company'
+     or app.current_company_id() is distinct from '00000000-0000-4000-8000-00000000000a'::uuid then
+    raise exception 'HỎNG khoa-mat-moi-vai: đối chứng — người chưa khoá mất vai ở sàn A';
+  end if;
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if cardinality(app.member_roles()) <> 0 then
+    raise exception 'HỎNG khoa-mat-moi-vai: người chỉ thuộc sàn A có vai ở sàn B';
+  end if;
+  -- P, locked in A: no role, no company, no action there.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a9', true);
+  if cardinality(app.member_roles()) <> 0 then
+    raise exception 'HỎNG khoa-mat-moi-vai: người đã khoá còn vai % ở sàn A', app.member_roles();
+  end if;
+  if app.current_company_id() is not null or app.allowed('viewListings') is not null then
+    raise exception 'HỎNG khoa-mat-moi-vai: người đã khoá còn sàn hay quyền ở sàn A';
+  end if;
+  -- P in a session of B: B's own role only, none of A's.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if app.member_roles() is distinct from '{CompanyAdmin}'::text[] then
+    raise exception 'HỎNG khoa-mat-moi-vai: ở sàn B người ấy có vai % thay vì vai sàn B giao', app.member_roles();
+  end if;
+  if app.allowed('createListing') is not null then
+    raise exception 'HỎNG khoa-mat-moi-vai: vai Đầu chủ của sàn A lọt sang sàn B';
+  end if;
+  raise notice 'ok khoa-mat-moi-vai — khoá ở sàn A lấy mọi vai ở A, không đụng vai sàn B giao; người chưa khoá giữ vai';
+end $$;
+rollback;
+
+-- 43. An erased contact (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-4, AC-5; migration 044): A's team lead erases contact
+--     Chủ 01 (positive control); after it the API role reads no name or number of it, changes nothing of it, and cannot
+--     set an erase mark by itself, not even with a session flag; P (a listing agent) may not erase; B's team lead,
+--     calling with A's contact id, finds nothing and changes nothing of A.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+select pg_temp.dung_chu_nha();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000a7', 'truong-nhom-a@example.test', '[Tên] TN');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên] TN', '{TeamLead}');
+set local role quy_hang_app;
+do $$
+declare n int; k text;
+begin
+  -- B's team lead with A's contact id: not found, A's contact unchanged.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0303', 1, current_date - 1);
+  if k <> 'not-found' then raise exception 'HỎNG lien-he-da-xoa: sàn B xoá liên hệ của A ra %', k; end if;
+  -- P may not erase.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0301', 1, current_date - 1);
+  if k <> 'forbidden' then raise exception 'HỎNG lien-he-da-xoa: đầu chủ xoá tên và số ra %', k; end if;
+  select count(*) into n from contacts where full_name is not null
+     and id in ('00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000d0303');
+  if n <> 2 then raise exception 'HỎNG lien-he-da-xoa: một lần gọi bị từ chối đã làm rỗng % liên hệ', 2 - n; end if;
+  -- A's team lead erases Chủ 01.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0301', 1, current_date - 1);
+  if k <> 'ok' then raise exception 'HỎNG lien-he-da-xoa: đối chứng — trưởng nhóm xoá ra %', k; end if;
+  select count(*) into n from contacts where id = '00000000-0000-4000-8000-0000000d0301' and full_name is null;
+  if n <> 1 then raise exception 'HỎNG lien-he-da-xoa: tên còn đọc được sau khi xoá'; end if;
+  if cardinality(app.contact_phones('00000000-0000-4000-8000-0000000d0301')) <> 0 then
+    raise exception 'HỎNG lien-he-da-xoa: số còn đọc được sau khi xoá';
+  end if;
+  if app.contact_for_phone('0900000012') is not null then
+    raise exception 'HỎNG lien-he-da-xoa: số đã xoá còn tra ra liên hệ';
+  end if;
+  update contacts set full_name = '[Tên] Đổi', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0301';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG lien-he-da-xoa: sửa được liên hệ đã xoá'; end if;
+  perform set_config('app.erasing', 'on', true);
+  perform pg_temp.phai_loi('lien-he-da-xoa',
+    'update contacts set erased_at = now(), erased_by = ''00000000-0000-4000-8000-0000000000a7'', '
+    'erase_requested_on = current_date, full_name = null, phones = null, phone_key = null, version = version + 1 '
+    'where id = ''00000000-0000-4000-8000-0000000d0303''', 'only app.erase_contact erases a contact');
+  raise notice 'ok lien-he-da-xoa — trưởng nhóm xoá, không đọc lại tên và số, không sửa, không tự đặt dấu, sàn khác không thấy';
+end $$;
+rollback;
+
+-- 44. A removed listing (row 18b, hồ sơ sua-go-xoa-du-lieu, AC-6, AC-7; migration 044): Q may not remove P's listing; P
+--     removes the listing P keeps (positive control); after it the API role reads it nowhere and cannot change it,
+--     cannot set a removal mark by itself, and B's team lead, calling with A's listing id, finds nothing.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int; k text;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  select code into k from app.remove_listing('00000000-0000-4000-8000-0000000d0101', 1);
+  if k <> 'not-found' then raise exception 'HỎNG can-da-xoa: sàn B xoá căn của A ra %', k; end if;
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
+  select code into k from app.remove_listing('00000000-0000-4000-8000-0000000d0101', 1);
+  if k <> 'forbidden' then raise exception 'HỎNG can-da-xoa: Q xoá căn P giữ ra %', k; end if;
+  select count(*) into n from listings where id = '00000000-0000-4000-8000-0000000d0101';
+  if n <> 1 then raise exception 'HỎNG can-da-xoa: một lần gọi bị từ chối đã giấu căn của P'; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  select code into k from app.remove_listing('00000000-0000-4000-8000-0000000d0101', 1);
+  if k <> 'ok' then raise exception 'HỎNG can-da-xoa: đối chứng — P xoá căn mình giữ ra %', k; end if;
+  select count(*) into n from listings where id = '00000000-0000-4000-8000-0000000d0101';
+  if n <> 0 then raise exception 'HỎNG can-da-xoa: căn đã xoá còn đọc được'; end if;
+  update listings set list_price = 1, version = version + 1 where id = '00000000-0000-4000-8000-0000000d0101';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG can-da-xoa: sửa được căn đã xoá'; end if;
+  perform set_config('app.removing', 'on', true);
+  perform pg_temp.phai_loi('can-da-xoa',
+    'update listings set removed_at = now(), removed_by = ''00000000-0000-4000-8000-0000000000a2'', '
+    'version = version + 1 where id = ''00000000-0000-4000-8000-0000000d0102''', 'only app.remove_listing removes a listing');
+  raise notice 'ok can-da-xoa — người giữ căn xoá, căn rời mọi lối đọc, không sửa, không tự đặt dấu, sàn khác không thấy';
+end $$;
+rollback;
+
+-- 45. A removed contact found by its whole number (row 18b, hồ sơ sua-go-xoa-du-lieu, Hỏi-10, Hỏi-12; migration 045):
+--     an active contact is not answered; after A's team lead removes Chủ 03 the team lead finds it (positive control);
+--     P (a listing agent) may not ask; B's team lead with the same number finds nothing of A; once erased it is not
+--     answered any more.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+select pg_temp.dung_chu_nha();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000a7', 'truong-nhom-a@example.test', '[Tên] TN');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên] TN', '{TeamLead}');
+set local role quy_hang_app;
+do $$
+declare n int; k text; v uuid;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: liên hệ còn hoạt động bị trả như đã gỡ';
+  end if;
+  update contacts set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a7', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0303';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm không gỡ được Chủ 03'; end if;
+  v := app.removed_contact_for_phone('0900000013');
+  if v is distinct from '00000000-0000-4000-8000-0000000d0303' then
+    raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm tra số đủ của liên hệ đã gỡ ra %', v;
+  end if;
+  -- P may not ask.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform pg_temp.phai_loi('lien-he-da-go', 'select app.removed_contact_for_phone(''0900000013'')',
+    'eraseContactPersonalData does not allow this');
+  -- B's team lead with the same number: nothing of A.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: sàn B tra ra liên hệ đã gỡ của sàn A';
+  end if;
+  -- Erased, it is answered no more.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0303', 2, current_date - 1);
+  if k <> 'ok' then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm xoá liên hệ đã gỡ ra %', k; end if;
+  if app.removed_contact_for_phone('0900000013') is not null then
+    raise exception 'HỎNG lien-he-da-go: liên hệ đã xoá còn tra ra';
+  end if;
+  raise notice 'ok lien-he-da-go — trưởng nhóm tra ra liên hệ đã gỡ, đầu chủ không hỏi được, sàn khác không thấy, đã xoá thì thôi';
+end $$;
+rollback;
+
+-- 46. The erase and removal marks on insert (row 18b; security review of migration 044, MEDIUM-1; migration 045): the API
+--     role may not add a contact that already carries an erase mark, nor a listing that already carries a removal mark,
+--     with any person named; an ordinary contact and listing are still added (positive control).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.dung_chu_nha();
+set local role quy_hang_app;
+do $$
+declare n int;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform pg_temp.phai_loi('dau-xoa-khi-them',
+    'insert into contacts (company_id, contact_types, created_by, owner_member, removed_at, removed_by, erased_at, '
+    'erased_by, erase_requested_on) values (''00000000-0000-4000-8000-00000000000a'', ''{Seller}'', '
+    '''00000000-0000-4000-8000-0000000000a2'', ''00000000-0000-4000-8000-0000000000a2'', now(), '
+    '''00000000-0000-4000-8000-0000000000a3'', now(), ''00000000-0000-4000-8000-0000000000a3'', current_date)',
+    'only app.erase_contact erases a contact');
+  perform pg_temp.phai_loi('dau-xoa-khi-them',
+    'insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name, '
+    'removed_at, removed_by) values (''00000000-0000-4000-8000-0000000d0108'', ''00000000-0000-4000-8000-00000000000a'', '
+    '''Incomplete'', 3000000000, '
+    '''00000000-0000-4000-8000-0000000000a2'', ''[Tên]'', now(), ''00000000-0000-4000-8000-0000000000a3'')',
+    'only app.remove_listing removes a listing');
+  insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, owner_member)
+    values ('00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 09', '{Seller}', '0900000019', '0900000019',
+            '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a2');
+  insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+    values ('00000000-0000-4000-8000-0000000d0109', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000,
+            '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG dau-xoa-khi-them: đối chứng — đầu chủ không thêm được căn thường'; end if;
+  raise notice 'ok dau-xoa-khi-them — vai API không thêm dòng mang sẵn dấu xoá hay dấu gỡ, dòng thường vẫn thêm được';
 end $$;
 rollback;

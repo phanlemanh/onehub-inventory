@@ -126,6 +126,84 @@ describe("contacts over HTTP", () => {
     expect(queries).toEqual([]);
   });
 
+  // Row 18b, Hỏi-10 and Hỏi-12 (owner, 14/12): a team lead finds a removed contact by its whole number, to erase it.
+  function removedWorld(erase: string | null) {
+    const R = "44444444-4444-4444-8444-444444444444";
+    const seen: string[] = [];
+    const h = createContactsHandlers({
+      door: async () =>
+        ({ pool: {}, ctx: { userId: P, companyId: A }, scope: "company" }) as unknown as OpenedDoor,
+      withCompany: async (_pool, _ctx, fn) =>
+        fn({
+          query: async (text: string) => {
+            const q = text.replace(/\s+/g, " ").trim();
+            seen.push(q);
+            if (/app\.contact_for_phone/.test(q)) return { rows: [{ id: null }], rowCount: 1 };
+            if (/app\.allowed\('eraseContactPersonalData'\)/.test(q))
+              return { rows: [{ erase }], rowCount: 1 };
+            if (/app\.removed_contact_for_phone/.test(q)) return { rows: [{ id: R }], rowCount: 1 };
+            if (/app\.contact_members/.test(q)) return { rows: [], rowCount: 0 };
+            if (/from contacts c/.test(q) && /c\.removed_at is not null/.test(q))
+              return {
+                rows: [
+                  {
+                    id: R,
+                    full_name: "[Tên] Chủ 02",
+                    contact_types: ["Seller"],
+                    phone_tail: "012",
+                    phone_count: 1,
+                    created_by: P,
+                    created_at: "2026-12-01T00:00:00Z",
+                    owner_member: P,
+                    email: null,
+                    lead_source: null,
+                    notes: null,
+                    version: 4,
+                    updated_by: null,
+                    can_reveal: false,
+                    owner_listings: [],
+                  },
+                ],
+                rowCount: 1,
+              };
+            return { rows: [{ upd: "company", rem: "company", mrg: "company" }], rowCount: 1 };
+          },
+        } as unknown as DbClient),
+      now: () => 0,
+    });
+    return { h, seen, R };
+  }
+
+  it("tra số đã gỡ: a team lead's lookup of a removed contact answers its row beside a null id", async () => {
+    const { h, R } = removedWorld("company");
+    const body = (await (await h.lookup(post({ phone: "0900000012" }))).json()) as {
+      id: string | null;
+      removed?: { id: string; fullName: string; phoneTail: string; version: number };
+    };
+    expect(body.id).toBeNull();
+    expect(body.removed).toMatchObject({
+      id: R,
+      fullName: "[Tên] Chủ 02",
+      phoneTail: "012",
+      version: 4,
+    });
+    // Ids masked first, as for the plain lookup: a made-up id may hold ten digits in a row.
+    expect(
+      JSON.stringify(body).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "‹id›"),
+    ).not.toMatch(/\d{10}/);
+  });
+
+  it("tra số đã gỡ: without the company erase cell the removed lookup is never asked", async () => {
+    for (const erase of [null, "own"]) {
+      const { h, seen } = removedWorld(erase);
+      expect(await (await h.lookup(post({ phone: "0900000012" }))).json()).toEqual({ id: null });
+      expect(
+        seen.some((q) => /removed_contact_for_phone/.test(q)),
+        String(erase),
+      ).toBe(false);
+    }
+  });
+
   it("tra số: the 31st call in a minute → 429", async () => {
     const h = handlers();
     for (let i = 0; i < 30; i += 1)
@@ -398,6 +476,30 @@ describe("contacts over HTTP, the handlers' steps", () => {
     expect(own.writes()).toEqual([]);
   });
 
+  it("đã xoá: a save, a reveal, a removal and a merge on an erased contact → 409 erased, nothing written", async () => {
+    const gone = world(
+      [
+        [/and c\.id = \$1/, () => ({ rows: [] })],
+        [/full_name is null/, () => ({ rows: [{ id: L }] })],
+      ],
+      "company",
+    );
+    const answers = [
+      await gone.h.update(send("PATCH", { version: 3, fullName: "[Tên] Đổi" }), L),
+      await gone.h.reveal(send("POST"), L),
+      await gone.h.remove(send("DELETE"), L),
+      await gone.h.merge(send("POST", { from: L, version: 3 }), M),
+    ];
+    for (const res of answers) {
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "erased" });
+    }
+    expect(gone.writes()).toEqual([]);
+    // Control: a contact that is simply not there is not found.
+    const none = world([[/and c\.id = \$1/, () => ({ rows: [] })]], "company");
+    expect((await none.h.reveal(send("POST"), L)).status).toBe(404);
+  });
+
   it("xoá: 204 marks the row removed; an owner of listings → 409 with how many; gone → 404", async () => {
     const ok = world([[/and c\.id = \$1/, () => ({ rows: [row(L)] })]]);
     expect((await ok.h.remove(send("DELETE"), L)).status).toBe(204);
@@ -457,7 +559,7 @@ describe("contacts over HTTP, the handlers' steps", () => {
           }),
         ],
         [
-          /^select listing_id, contact_type from listing_owners/,
+          /^select lo\.listing_id, lo\.contact_type from listing_owners lo join listings l/,
           () => ({
             rows: [
               { listing_id: "y1", contact_type: "Seller" },
@@ -485,6 +587,8 @@ describe("contacts over HTTP, the handlers' steps", () => {
       4,
     ]);
     expect(close!.text).toMatch(/^update listing_owners set removed_at = now\(\)/);
+    // Only the links read through listings close: a removed listing's link stays (row 18b, Hỏi-9).
+    expect(close!.params).toEqual([M, P, ["y1", "y2"]]);
     expect(open!.text).toMatch(/^insert into listing_owners/);
     expect(open!.params.slice(1)).toEqual([A, L, "y2", "Landlord", P]);
     expect(rest).toEqual([]);

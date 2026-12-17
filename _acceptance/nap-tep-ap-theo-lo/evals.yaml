@@ -1,0 +1,76 @@
+schema_version: 1
+feature_slug: nap-tep-ap-theo-lo
+# Lệnh riêng của hồ sơ: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh <nhóm>; lệnh tự suy gốc kho từ vị trí của nó và in
+# dòng «repo root …». Bài cơ sở dữ liệu chạy trên Postgres của dãy (DB_LANE/DB_PORT, mặc định p/5573).
+# Chiều đỏ của mỗi phép đã chạy trên bản tạm của mã, trả lại từ HEAD sau mỗi lần (design.md, «Chiều đỏ đã chạy»); tệp đang
+# theo dõi không bị sửa trong lượt chấm.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh theo-lo
+    layer: backend-effect
+    paths: ["src/modules/company-config/store.ts", "src/modules/company-config/server.ts", "src/modules/imports/store.ts", "tests/db/nap-tep-ap-theo-lo.db.test.ts", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; ca «a 1,000-row file: pending units are looked up and custom field values written once a batch, not once a row»
+      xanh. Chiều đỏ: ba tệp mã của 9f331403 → «batch 2: pending units read by code: expected 168 to be less than or equal to
+      1»; ghi trường riêng từng tin rao → «custom field writes of the last batch: expected 1000 to be 1»; gom giữ ô cuối mỗi
+      tin rao → «listings carrying both new fields: expected +0 to be 1000».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh theo-lo
+    layer: backend-effect
+    paths: ["src/modules/company-config/store.ts", "src/modules/company-config/server.ts", "src/modules/imports/store.ts", "tests/db/nap-tep-ap-theo-lo.db.test.ts", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; cùng ca với E1 xanh, gồm khẳng định «ms reading pending units by code» của từng lô dưới nửa tổng thời gian lô 1.
+      Chiều đỏ trên bản truy vấn con theo mã (left join lateral … limit 1): «batch 3: ms reading pending units by code,
+      against 804 ms for batch 1: expected 2418.58… to be less than 402.10…».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh giong-truoc
+    layer: backend-effect
+    paths: ["src/modules/company-config/store.ts", "src/modules/company-config/server.ts", "src/modules/imports/store.ts", "tests/db/nap-tep-ap-giong-truoc.db.test.ts", "tests/fixtures/nhap-excel/ap-giong-truoc.json", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; ca «a 225-row file in two batches: same marks, same listings, same pending units as the code before» xanh: kết
+      quả đã chuẩn hoá (mã định danh theo thứ tự xuất hiện, ngày hôm nay) bằng đúng tệp mẫu. Chiều đỏ: bước Áp coi căn chờ đã
+      khớp là chưa khớp → «expected { marked: { …(9) }, …(6) } to deeply equal { marked: { …(9) }, …(6) }»; gom giữ ô cuối mỗi
+      tin rao → cùng câu ấy; câu tra gộp bỏ unit_key của căn chờ đã khớp → «lookup of «CHO-B»: expected … to deeply equal …».
+      Biến AP_GHI_MAU được đặt → exit 2 với «giong-truoc: AP_GHI_MAU is set».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh hai-san
+    layer: backend-effect
+    paths: ["src/modules/company-config/store.ts", "src/modules/company-config/server.ts", "src/modules/imports/store.ts", "tests/db/nap-tep-ap-giong-truoc.db.test.ts", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; ca «two companies with the same codes: the batch lookup answers each company with its own units only» xanh,
+      gồm phần nạp tệp của sàn A tới Áp. Chiều đỏ: câu tra chạy bằng kết nối chủ bảng thay vì withCompany → «expected {
+      source: 'company', … } to deeply equal { source: 'company', … }» (sàn A thấy mã riêng của sàn B); đoạn luật khớp chung
+      bỏ điều kiện còn dùng → «a retired pending unit: expected { source: 'pending', …(2) } to be null».
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh tra-tung-ma
+    layer: backend-effect
+    paths: ["src/modules/company-config/store.ts", "tests/db/them-can.db.test.ts", "tests/db/lop-rieng.db.test.ts", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; hai tệp bài them-can và lop-rieng xanh trọn (29 ca ngày 14/12), như trên main. Bài này canh câu tra từng mã của
+      Thêm căn và lớp riêng, không đo riêng điều kiện «còn dùng» (bản phá bỏ điều kiện ấy vẫn xanh 29/29 — E4 bắt nó).
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-ap-theo-lo/rang/chay.sh ap-that
+    layer: ui-observed
+    paths: ["src/modules/company-config/store.ts", "src/modules/company-config/server.ts", "src/modules/imports/store.ts", "tests/e2e-db/nhap-excel.spec.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-ap-theo-lo/rang/chay.sh"]
+    expected: >-
+      exit 0; «2 passed», hai dòng «✓ … nhap-excel.spec.ts:1293:1 … (<t>s)» và dòng «ap-that: 2/2 runs passed under a minute».
+      Lần chạy một phút trở lên in «(<t>m)» thì exit 1 với «DO ap-that: <k>/2 runs passed under a minute». Đo 14/12: mã cũ
+      1,8 phút và 1,8 phút; mã mới 21,3 s và 19,3 s.
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

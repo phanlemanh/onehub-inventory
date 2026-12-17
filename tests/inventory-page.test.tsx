@@ -36,6 +36,14 @@ vi.mock("../src/app/(app)/inventory-source", async () => {
 });
 // The role stand-in of row 4 asks for the session only when ?role= is given; there is none here.
 vi.mock("../src/modules/identity/server", () => ({ currentSession: async () => null }));
+// Row 18b: the page joins the sharing module's sent read to the unit record; none on the sample company.
+const askedSent = vi.hoisted(() => [] as string[][]);
+vi.mock("../src/modules/sharing/server", () => ({
+  sentListingIds: async (ids: string[]) => {
+    askedSent.push(ids);
+    return [];
+  },
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -202,5 +210,16 @@ describe("record-moi (row 1v, E4)", () => {
       (await staleOf({ record: "khong-con" })).staleLinkNote,
       "record-moi: id da xoa khong bao",
     ).toMatch(/\S/);
+  });
+
+  // S4-r6 t6 (row 18b, AC-9): a record turns to a unit's earlier listings, so the page asks about their links too.
+  it("ai xoá được căn: the sent read covers the earlier listings, not only the current ones", async () => {
+    const { sampleInventoryData } = await import("../src/app/(app)/inventory-sample-data");
+    const { current, earlier } = sampleInventoryData();
+    expect(earlier.length, "đối chứng: the sample has earlier listings").toBeGreaterThan(0);
+    askedSent.length = 0;
+    await staleOf({});
+    expect(askedSent).toHaveLength(1);
+    expect(new Set(askedSent[0])).toEqual(new Set([...current, ...earlier].map((l) => l.id)));
   });
 });

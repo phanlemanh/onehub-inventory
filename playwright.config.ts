@@ -79,6 +79,8 @@ export default defineConfig({
     env: {
       NEXT_DIST_DIR: join(CACHE, "next"),
       NEXT_TSCONFIG: join(CACHE, "tsconfig.json"),
+      // No dev indicator: its badge covered buttons at the bottom right of the page (next.config.ts).
+      E2E_DEV_INDICATOR: "off",
     },
   },
 });

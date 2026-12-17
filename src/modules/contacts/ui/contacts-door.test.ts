@@ -1,7 +1,7 @@
 // Row 13a (lien-he-tren-luoi): the browser door over /api/v1/contacts with a stand-in fetch. It keeps the list the
 // page read and every answer of a write; refusals become the screen's refusals; a typed number travels in a POST body
 // only, never in an address or the browser's storage; offline nothing is sent.
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ContactListItem } from "../contacts";
 
@@ -47,7 +47,36 @@ function fakeFetch(answer: (s: Sent) => { status: number; body?: unknown }) {
 
 const units = (id: string) => `unit-${id}`;
 
+/** A browser store of the test's own: this file runs without a page, which has none (S4-r11 t7). */
+function emptyStore() {
+  const held = new Map<string, string>();
+  return {
+    setItem: (k: string, v: string) => void held.set(k, String(v)),
+    getItem: (k: string) => held.get(k) ?? null,
+    removeItem: (k: string) => void held.delete(k),
+    text: () => [...held].flat().join(" "),
+  };
+}
+beforeEach(() => {
+  vi.stubGlobal("localStorage", emptyStore());
+  vi.stubGlobal("sessionStorage", emptyStore());
+  return () => vi.unstubAllGlobals();
+});
+/** Everything the browser's two stores hold, keys and values. */
+const stored = () =>
+  [globalThis.localStorage, globalThis.sessionStorage]
+    .map((s) => (s as unknown as ReturnType<typeof emptyStore>).text())
+    .join("");
+
 describe("httpContactsDoor", () => {
+  it("control: a number kept in either browser store is seen by the two checks on storage below", () => {
+    globalThis.localStorage.setItem("k", "0900000012");
+    expect(stored()).toContain("0900000012");
+    globalThis.localStorage.removeItem("k");
+    globalThis.sessionStorage.setItem("0900000012", "");
+    expect(stored()).toContain("0900000012");
+  });
+
   it("starts from the page's list, names the units of the listings a contact owns", () => {
     const door = httpContactsDoor([item("a", { ownerListings: ["l1", "l2"] })], units, {
       fetch: fakeFetch(() => ({ status: 200 })).f,
@@ -63,20 +92,52 @@ describe("httpContactsDoor", () => {
       { url: "/api/v1/contacts/lookup", method: "POST", body: { phone: "0900000012" } },
     ]);
     expect(globalThis.location?.href ?? "").not.toContain("900000012");
-    for (const store of [globalThis.localStorage, globalThis.sessionStorage].filter(Boolean))
-      for (let i = 0; i < store.length; i += 1)
-        expect(store.getItem(store.key(i)!) ?? "").not.toContain("900000012");
+    expect(stored()).toBe("");
   });
 
-  it("whole number: an unknown number or a refused lookup is no match", async () => {
+  it("whole number: an unknown number is no match; a lookup that failed says why, never no match (S4-r8 t6)", async () => {
     const none = httpContactsDoor([], units, {
       fetch: fakeFetch(() => ({ status: 200, body: { id: null } })).f,
     });
     expect(await none.lookup("0900000013")).toEqual({ kind: "none" });
-    const limited = httpContactsDoor([], units, {
-      fetch: fakeFetch(() => ({ status: 429, body: {} })).f,
+    for (const [status, why] of [
+      [429, "fault"],
+      [500, "fault"],
+      [401, "expired"],
+      [403, "forbidden"],
+    ] as const) {
+      const refused = httpContactsDoor([], units, {
+        fetch: fakeFetch(() => ({ status, body: {} })).f,
+      });
+      expect(await refused.lookup("0900000013"), String(status)).toEqual({ kind: "refused", why });
+    }
+    const unread = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: {} })).f,
     });
-    expect(await limited.lookup("0900000013")).toEqual({ kind: "none" });
+    expect(await unread.lookup("0900000013")).toEqual({ kind: "refused", why: "fault" });
+    const cut = httpContactsDoor([], units, {
+      fetch: () => Promise.reject(new TypeError("network")),
+    });
+    expect(await cut.lookup("0900000013")).toEqual({ kind: "refused", why: "fault" });
+    const away = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null } })).f,
+      online: () => false,
+    });
+    expect(await away.lookup("0900000013")).toEqual({ kind: "refused", why: "offline" });
+  });
+
+  it("whole number of a removed contact (row 18b, Hỏi-10): the team lead's answer is that contact's row, not in the list", async () => {
+    const removed = item("r", { fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 });
+    const door = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null, removed } })).f,
+    });
+    const found = await door.lookup("0900000012");
+    expect(found).toMatchObject({
+      kind: "removed",
+      row: { id: "r", fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 },
+    });
+    // The removed contact is not one of the grid's rows: only the erase may reach it.
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
   });
 
   it("an added contact heads the list; an edit sends the version it started from", async () => {
@@ -174,5 +235,142 @@ describe("httpContactsDoor", () => {
       body: { from: "b", version: 1 },
     });
     expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+  });
+});
+
+// Row 18b (AC-1): erasing a contact's name and numbers at that person's request. One POST of …/erase with the version
+// the grid holds and the day the request came; the contact then leaves the grid (Hỏi-4).
+describe("httpContactsDoor · erase (row 18b)", () => {
+  it("posts the version and the request day once, and the contact leaves the list", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 200, body: { version: 2 } }));
+    const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased" });
+    expect(sent).toEqual([
+      {
+        url: "/api/v1/contacts/a/erase",
+        method: "POST",
+        body: { version: 1, requestedOn: "2026-12-13" },
+      },
+    ]);
+    expect(door.rows().map((r) => r.id)).toEqual(["b"]);
+  });
+
+  // S4-r7 t7, t6: the number typed to reach a removed contact travels in the body only, and what the server says is left
+  // or not looked up reaches the screen.
+  it("erased with the typed number: it is in the body alone, and the answer's contacts and count come back", async () => {
+    const { f, sent } = fakeFetch(() => ({
+      status: 200,
+      body: { version: 2, left: [item("c", { version: 4 })], unchecked: 1 },
+    }));
+    const door = httpContactsDoor([item("b")], units, { fetch: f });
+    const got = await door.erase!("a", 1, "2026-12-13", "0900000012");
+    expect(got).toMatchObject({ kind: "erased", left: [{ id: "c", version: 4 }], unchecked: 1 });
+    expect(sent).toEqual([
+      {
+        url: "/api/v1/contacts/a/erase",
+        method: "POST",
+        body: { version: 1, requestedOn: "2026-12-13", phone: "0900000012" },
+      },
+    ]);
+    expect(stored()).toBe("");
+  });
+
+  it("refusals: a save meanwhile names who saved, an erased contact, a refusal; offline sends nothing", async () => {
+    const answers: { status: number; body: unknown }[] = [
+      {
+        status: 409,
+        body: { error: "conflict", by: "[Tên] Đồng nghiệp 02", latest: { version: 4 } },
+      },
+      // S4-r2 t1: the conflict is followed by one read of the list, which carries the colleague's save.
+      {
+        status: 200,
+        body: { contacts: [item("a", { version: 4, notes: "Chủ hẹn gọi lại sau Tết" })] },
+      },
+      { status: 403, body: { error: "forbidden" } },
+      { status: 400, body: { error: "invalid" } },
+      { status: 409, body: { error: "erased" } },
+    ];
+    const { f, sent } = fakeFetch(() => answers.shift()!);
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    expect(door.rows().find((r) => r.id === "a")?.version).toBe(1);
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({
+      kind: "refused",
+      why: "conflict",
+      by: "[Tên] Đồng nghiệp 02",
+      latest: 4,
+      // S4-r8: the record read again goes with the answer, so the box can show what the next press erases.
+      row: door.rows().find((r) => r.id === "a"),
+    });
+    // S4-r2 t1 (AC-6): the cached row becomes the record the server sent — the colleague's notes with the newer
+    // version — never the newer version on the old fields, which would let the next edit overwrite those notes.
+    const fresh = httpContactsDoor(
+      [item("a", { version: 4, notes: "Chủ hẹn gọi lại sau Tết" })],
+      units,
+      { fetch: f },
+    ).rows()[0];
+    expect(door.rows().find((r) => r.id === "a")).toEqual(fresh);
+    expect(sent.slice(0, 2).map((x) => `${x.method} ${x.url}`)).toEqual([
+      "POST /api/v1/contacts/a/erase",
+      "GET /api/v1/contacts",
+    ]);
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "forbidden" });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "invalid" });
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+    // S4-r6 t3: someone else erased this person already, so their name and number tail leave this screen too.
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "erased" });
+    expect(door.rows()).toEqual([]);
+    const quiet = fakeFetch(() => ({ status: 200 }));
+    const off = httpContactsDoor([item("a")], units, { fetch: quiet.f, online: () => false });
+    expect(await off.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "offline" });
+    expect(quiet.sent).toEqual([]);
+  });
+
+  // S4-r8, the class of t6: a 200 whose body could not be read is no answer, so it never reads as «none».
+  it("an answer that could not be read: the erase leaves the numbers unchecked, and a reveal is a fault", async () => {
+    const unread = () =>
+      httpContactsDoor([item("a", { phoneCount: 2 })], units, {
+        fetch: fakeFetch(() => ({ status: 200, body: {} })).f,
+      });
+    expect(await unread().erase!("a", 1, "2026-12-13")).toEqual({ kind: "erased", unread: true });
+    expect(await unread().reveal("a")).toEqual({ kind: "refused", why: "fault" });
+  });
+
+  // S4-r6 t3, the class: the rows this door holds are what the screen draws, so each command drops the erased person.
+  it("409 erased from any command drops that person's row; a merge names two, so the list says which one", async () => {
+    const erased = () => ({ status: 409, body: { error: "erased" } });
+    const input = { fullName: "[Tên] Đổi", contactTypes: [], phones: [] } as never;
+    const commands: Record<string, (d: ReturnType<typeof httpContactsDoor>) => Promise<unknown>> = {
+      update: (d) => d.update("a", 1, input),
+      rename: (d) => d.rename("a", 1, "[Tên] Đổi"),
+      remove: (d) => d.remove("a"),
+      reveal: (d) => d.reveal("a"),
+      erase: (d) => d.erase("a", 1, "2026-12-13"),
+    };
+    for (const [name, run] of Object.entries(commands)) {
+      const { f, sent } = fakeFetch(erased);
+      const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+      expect(await run(door), name).toEqual({ kind: "refused", why: "erased" });
+      expect(
+        door.rows().map((r) => r.id),
+        name,
+      ).toEqual(["b"]);
+      expect(sent, name).toHaveLength(1);
+    }
+    for (const [keep, gone] of [
+      ["a", "b"],
+      ["b", "a"],
+    ] as const) {
+      const { f } = fakeFetch((s) =>
+        s.method === "GET" ? { status: 200, body: { contacts: [item("b")] } } : erased(),
+      );
+      const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f });
+      expect(await door.merge(keep, gone)).toEqual({ kind: "refused", why: "erased" });
+      expect(door.rows().map((r) => r.id)).toEqual(["b"]);
+    }
+    // The list cannot be read: neither name is kept on a guess; a reload brings back the one still there.
+    const { f } = fakeFetch((s) => (s.method === "GET" ? { status: 503 } : erased()));
+    const door = httpContactsDoor([item("a"), item("b"), item("c")], units, { fetch: f });
+    await door.merge("a", "b");
+    expect(door.rows().map((r) => r.id)).toEqual(["c"]);
   });
 });

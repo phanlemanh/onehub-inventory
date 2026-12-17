@@ -188,11 +188,14 @@ describe("screens", () => {
         "/inventory",
         "/sent",
         "/proto/[slug]",
+        "/proto/can-cu-tra-gia",
         "/proto/ghi-cuoc-goi",
         "/proto/permitted-actions",
         "/login",
         // Row IA-1: the members and the company layer moved under the settings entry, beside the look of the app.
         "/settings/members",
+        // Row 18a: the handover of the locked members, beside the members.
+        "/settings/handover",
         "/settings/company-layer",
         // Row 19a: the permission table and the admin log, read only.
         "/settings/roles",

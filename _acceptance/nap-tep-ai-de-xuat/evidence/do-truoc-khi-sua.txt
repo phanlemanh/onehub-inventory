@@ -1,0 +1,138 @@
+# E4 — chiều đỏ, 2026-12-14T15:05:12Z
+# 1) mã trước cửa (50aee97); 2) bản sao bỏ rào, chạy (f); 3) bản sao nhật ký chép tên cột, chạy (d)
+     × (a) a role that imports asks; a role that does not gets 403 and Claude is never called (break pinned) 2497ms
+     × (b) the server picks the columns: a client list is refused, and the request carries the columns the tiers left open 2386ms
+     × (c) a refusal, a network error, a hang, a bad shape and no key each answer 200 with an empty list 2712ms
+     × (d) one log line per call, with counts and timing and nothing of the file 2395ms
+     × (e) the confirmed suggestions are learned by the import template, and the next file of that shape makes no call 2504ms
+     × (f) on the real company layer the guard drops the 21st custom field, a taken name and a held standard field; 19 fields keep it 2465ms
+     × reads the suggestion file only outside production, and no key means no client 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+TypeError: e.h.suggest is not a function
+     × (f) on the real company layer the guard drops the 21st custom field, a taken name and a held standard field; 19 fields keep it 2495ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ { index: 3, …(2) }, …(2) ] to deeply equal []
+      Tests  1 failed | 6 skipped (7)
+      Tests  1 passed | 6 skipped (7)
+     × (d) one log line per call, with counts and timing and nothing of the file 2417ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'header', 'inputTokens', …(5) ] to deeply equal [ 'inputTokens', 'kept', 'ms', …(3) ]
+      Tests  1 failed | 6 skipped (7)
+
+# E3 — chiều đỏ, 2026-12-14T15:13:38Z
+# 1) wizard và column-mapping về HEAD (chữ mới giữ); 2) bỏ chốt thế hệ tệp, chạy ca tệp cũ; 3) bỏ tự mở khối trường riêng, chạy (9)
+     × (1) one call per file: a choice and a new header row ask nothing more; a new file asks again; a settled file never asks 1099ms
+     × (2) each guess carries the mark, the field it names, its reason and its presses 1035ms
+     × (3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing 1032ms
+     × (4) an empty answer, a server error, no network and a hang each leave the step as the three tiers drew it 1031ms
+     × (5) a guess that comes after the person chose that column is not shown 1028ms
+     × (6) a new header row drops the guesses and asks nothing more; going back without a change keeps them 1035ms
+     × (7) on a tie row the tier's words stay and the press of the guessed field stands first 1027ms
+     × (8) a standard guess on a column kept as a custom field asks nothing more and sends nothing unless pressed 1028ms
+     × (9) the custom fold opens by itself when it holds a guess; the other folds stay closed 1028ms
+     × an answer for the first file that comes after a second file was chosen is never drawn on the second 1029ms
+     × two presses of «yes» for one standard field leave the second column for the preview to block 1032ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  11 failed (11)
+     × an answer for the first file that comes after a second file was chosen is never drawn on the second 148ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 10 skipped (11)
+      Tests  1 passed | 10 skipped (11)
+     × (9) the custom fold opens by itself when it holds a guess; the other folds stay closed 1109ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 10 skipped (11)
+
+# E1, E3 — chiều đỏ của các ca thêm khi đọc lại expected, 2026-12-15T11:18:54Z
+# tám bản sao, mỗi bản phá một chỗ mã; bản không phá: exit 0
+untouched exit 0
+
+## wizard keeps the guess when the shape changes — exit 1
+     × (6) a new header row drops the guesses and asks nothing more; going back without a change keeps them 44ms
+     × (6) another sheet of the same file drops the guesses and asks nothing more 50ms
+     Tests  2 failed | 12 passed (14)
+     AssertionError: expected [ 2, 1 ] to deeply equal [ +0, 1 ]
+     AssertionError: expected [ 2, 1 ] to deeply equal [ +0, 1 ]
+
+## a guess becomes a choice with no press — exit 1
+     × (2) each guess carries the mark, the field it names, its reason and its presses 1045ms
+     × (3) «yes» becomes the person's choice; «no» drops the mark and changes nothing; no press sends nothing 1040ms
+     × (5) a guess that comes after the person chose that column is not shown 1052ms
+     × (6) a new header row drops the guesses and asks nothing more; going back without a change keeps them 1075ms
+     × (6) another sheet of the same file drops the guesses and asks nothing more 1045ms
+     × (7) on a tie row the tier's words stay and the press of the guessed field stands first 1032ms
+     × (10) the person reaches Áp without a press, and the import carries no guess, whether the guess came or the door failed 1023ms
+     Tests  7 failed | 7 passed (14)
+     AssertionError: expected [ <span …(2)>…(2)</span>, …(2) ] to have a length of 4 but got 3
+     AssertionError: expected [ <span …(2)>…(2)</span>, …(2) ] to have a length of 4 but got 3
+
+## every fold opens when a guess is there — exit 1
+     × (9) the custom fold opens by itself when it holds a guess; the other folds stay closed 21ms
+     Tests  1 failed | 13 passed (14)
+     AssertionError: expected 'true' to be 'false' // Object.is equality
+
+## the file text goes into the system words — exit 1
+     × calls through the llm layer with the model name, no temperature, no forced tool, the file as data 5ms
+     × keeps a header or a cell written as an order in the data part, never in the system words 1ms
+     Tests  2 failed | 1045 passed (1047)
+     AssertionError: expected 'Bạn đọc tên cột và vài giá trị ví dụ …' to be 'Bạn đọc tên cột và vài giá trị ví dụ …' // Object.is equality
+     AssertionError: expected 'Bạn đọc tên cột và vài giá trị ví dụ …' to be 'Bạn đọc tên cột và vài giá trị ví dụ …' // Object.is equality
+
+## no redaction — exit 1
+     × masks a mobile with spaces 4ms
+     × masks a mobile with country code 0ms
+     × masks a mobile with dots 0ms
+     × masks a mobile with dashes 0ms
+     × masks a landline 0ms
+     × masks a account in one run 0ms
+     × masks a account in groups 0ms
+     × masks a account in groups starting with zero 0ms
+     × masks a account in dotted groups 0ms
+     × masks a account with spaced dashes 0ms
+     × masks a account with slashes 0ms
+     × masks a account with underscores 0ms
+     × masks a account with commas 0ms
+     × masks a account with two spaces between groups 0ms
+     … 977 more
+     Tests  991 failed | 56 passed (1047)
+     AssertionError: expected 'gọi 0900 000 012' to contain '[SĐT]'
+     AssertionError: expected '+84 900 000 012' to contain '[SĐT]'
+
+## no guard — exit 1
+     × drops an index that was not asked and keeps the rest 3ms
+     × drops a field outside the closed list and keeps the rest 0ms
+     × drops the unit code and keeps the rest 0ms
+     × drops a field another column holds and keeps the rest 0ms
+     × drops a kind outside the five and keeps the rest 2ms
+     × drops thirty-one options and keeps the rest 0ms
+     × drops the name of a live field and keeps the rest 0ms
+     × drops an empty reason and keeps the rest 0ms
+     × drops no meaning and keeps the rest 0ms
+     × drops the outcome the tiers already reached and keeps the rest 0ms
+     × drops an empty name and keeps the rest 0ms
+     × drops the twenty-first custom field and keeps the twentieth 0ms
+     × keeps one custom name once, for the first column 0ms
+     × keeps one standard field once, for the first column 0ms
+     … 2 more
+     Tests  16 failed | 1031 passed (1047)
+     AssertionError: expected [ 9, 1 ] to deeply equal [ 1 ]
+     AssertionError: expected [ 3, 1 ] to deeply equal [ 1 ]
+
+## the import sends the guesses nobody pressed — exit 1
+     × (10) the person reaches Áp without a press, and the import carries no guess, whether the guess came or the door failed 27ms
+     Tests  1 failed | 13 passed (14)
+     AssertionError: expected { …(3) } to deeply equal {}
+
+## the guessed field gets no press of its own on a tie — exit 1
+     × (7) on a tie row the tier's words stay and the press of the guessed field stands first 21ms
+     × (7) on a value tie the value tier's question stays and the press of the guessed field stands first 15ms
+     Tests  2 failed | 12 passed (14)
+     AssertionError: expected 'Đúng' to be 'Là Tầng' // Object.is equality
+     AssertionError: expected 'Đúng' to be 'Là Diện tích' // Object.is equality
+
+# After S4 round 7: the two race cases on the wizard as round 7 graded it, before the repair
+     × the column step cannot open on the first file while a second one is read, and the second is asked about once
+     × a first file whose read ends after the second one's never takes the screen back
+# Every guard taken away in turn, with its red case: ra-tung-rao.txt (table by criterion: ra-tung-rao.md)

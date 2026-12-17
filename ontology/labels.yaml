@@ -687,6 +687,11 @@ concepts:
     own: true
     pref: Không nghe máy
     en: No answer
+  OwnerFloorPrice:
+    kind: entity
+    own: true
+    pref: Giá đáy chủ nói
+    en: Owner's floor price
   ListingHistory:
     kind: surface
     own: true
@@ -751,6 +756,66 @@ concepts:
     own: true
     pref: Đổi vai
     en: Change roles
+  LockMember:
+    kind: action
+    own: true
+    pref: Khoá
+    en: Lock
+  ConfirmLock:
+    kind: action
+    own: true
+    pref: Xác nhận khoá
+    en: Confirm lock
+  UnlockMember:
+    kind: action
+    own: true
+    pref: Mở khoá
+    en: Unlock
+  MemberLocked:
+    kind: status
+    own: true
+    pref: Đã khoá
+    en: Locked
+  HandOverMember:
+    kind: action
+    own: true
+    pref: Bàn giao
+    en: Hand over
+  ConfirmHandover:
+    kind: action
+    own: true
+    pref: Xác nhận bàn giao
+    en: Confirm handover
+  ListHandovers:
+    kind: action
+    own: true
+    pref: Xem bàn giao
+    en: See handovers
+  UndoHandover:
+    kind: action
+    own: true
+    pref: Hoàn tác bàn giao
+    en: Undo handover
+  ConfirmUndoHandover:
+    kind: action
+    own: true
+    pref: Xác nhận hoàn tác
+    en: Confirm undo
+  MemberHandover:
+    kind: entity
+    own: true
+    pref: Lần bàn giao
+    en: Handover
+  ListingsReceiver:
+    kind: field
+    own: true
+    pref: Người nhận căn
+    en: Listings go to
+  ContactsReceiver:
+    kind: field
+    own: true
+    pref: Người nhận khách
+    en: Contacts go to
   Action:
     kind: entity
     own: true
@@ -872,6 +937,16 @@ concepts:
     own: true
     pref: Xoá tên và số
     en: Erase name and number
+  ErasedOnRequest:
+    kind: value
+    own: true
+    pref: Xoá theo yêu cầu
+    en: Erased on request
+  EraseRequestedOn:
+    kind: field
+    own: true
+    pref: Ngày nhận yêu cầu
+    en: Request received on
   AskListAgent:
     kind: action
     own: true

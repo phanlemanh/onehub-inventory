@@ -1,7 +1,7 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
 import { ROW_LIMIT, type ReadProblem } from "../read-file";
-import { label } from "@/modules/company-config";
+import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
@@ -63,6 +63,9 @@ export const IMPORT_COPY = {
   chooseAgentFirst: `Chưa chọn ${label("ListAgent").toLocaleLowerCase("vi")} — bạn chọn người giữ các căn này rồi bấm lại.`,
   /** «Áp» pressed while cells still block. */
   fixBlocksFirst: (n: number) => `Còn ${n} chỗ chặn — bạn sửa trước khi áp.`,
+  /** «Áp» pressed while a column has no field to go into: the column is named, the column step says why. */
+  columnsFirst: (names: string[]) =>
+    `${names.length > 1 ? "Các cột" : "Cột"} ${names.map((n) => `«${n}»`).join(", ")} chưa giữ được làm ${word("CustomField")} — bạn về bước Ghép cột xem lý do và sửa trước khi áp.`,
   /** «Áp» pressed while no row would become a unit. */
   nothingToApply: "Không dòng nào thành căn mới — bạn xem lại các dòng đã bỏ.",
   skipRow: "Bỏ dòng",
@@ -101,6 +104,12 @@ export const IMPORT_COPY = {
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
+  /**
+   * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 036, whose
+   * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
+   */
+  reopen: (written: number, total: number) =>
+    `${label("ImportRun")} này mở trước bản cập nhật cách ghép cột nên không ghi tiếp được. Đã ghi ${written}/${total} dòng và vẫn giữ. Tải lại trang rồi nạp lại tệp để ghi phần còn lại.`,
   phone: "Màn này dùng trên máy tính.",
 };
 
@@ -185,8 +194,94 @@ export const WHY_WORDS: Record<string, string> = {
   "same-target": "Hai cột cùng đi vào một chỗ",
   "no-unit-column": "Tệp chưa có cột mã",
   "owner-column": `Số và tên ${word("Seller")} hay ${word("Landlord")} chưa nhập ở đây — bỏ cột`,
-  "field-refused": `Không thêm được ${word("CustomField")} này: tên trống, trùng tên hay đã đủ 20 ${word("CustomField")} — chọn chỗ khác hoặc bỏ cột`,
+  "field-refused": `Không thêm được ${word("CustomField")} này: tên trống, trùng tên hay đã đủ ${FIELD_LIMIT} ${word("CustomField")} — chọn chỗ khác hoặc bỏ cột`,
   "code-too-long": "Mã dài quá 80 ký tự — sửa trong tệp rồi nạp lại",
   "target-retired": `${label("CustomField")} đã ngừng — chọn lại`,
   chosen: "Người chọn",
+};
+
+/** Row NT-B: the column step asks by what the product needs to know (option C the owner chose on 09/12). */
+export const MAPPING_COPY = {
+  title: "Sản phẩm cần biết gì, lấy từ cột nào",
+  intro: `Máy đã điền sẵn. Chỉ dòng vàng cần trả lời; cột còn lại tự giữ làm ${word("CustomField")} ở dưới.`,
+  heads: ["Sản phẩm cần biết", "Lấy từ cột", "Ví dụ trong tệp", "Máy đoán thế nào"] as const,
+  noColumn: "Tệp không có",
+  open: (n: number) => (n === 0 ? "Không còn câu nào" : `Còn ${n} câu`),
+  fixedTag: "Máy sửa",
+  // Row NT-E: the mark of a suggestion from Claude, beside the three tiers' own marks.
+  guessTag: "Máy đoán",
+  guessYes: "Đúng",
+  guessNo: "Không phải",
+  guessLine: (meaning: string, reason: string) => `${meaning} — ${reason}`,
+  askTag: "Cần người",
+  keepTag: "Giữ nguyên",
+  blockTag: "Chặn",
+  source: {
+    template: "nguồn: mẫu nhập",
+    dictionary: "nguồn: từ điển",
+    values: "nguồn: đọc giá trị",
+    chosen: "nguồn: người chốt",
+    composed: "nguồn: ghép",
+  },
+  composed: (tower: string, floor: string, stack: string) =>
+    `ghép từ ${tower} · ${floor} · ${stack}`,
+  borrowed: (sheet: string) => `tên lấy từ trang ${sheet}`,
+  why: {
+    "value-guess": "Giá trị trong cột khớp trường này",
+    "code-part": `Giá trị là phần đầu của mã căn — tạm ở ${word("CustomField")}`,
+    template: "Cột này đã ghép lần trước",
+    dictionary: "Tên cột khớp",
+    chosen: "Người chọn",
+    "no-unit-column": "Tệp chưa có cột mã căn — chọn cột",
+    "same-target": "Hai cột cùng đi vào chỗ này — chọn một",
+    "value-tie": (a: string, b: string) => `Giá trị hợp cả ${a} và ${b} — cột này là ${a}?`,
+    missing: "Tệp không có cột này",
+    "header-hint": (a: string) => `Tên cột gần với ${a} — cột này là ${a}?`,
+  },
+  yes: "Đúng",
+  otherIs: (name: string) => `Là ${name}`,
+  notThis: "Không phải",
+  othersHead: (n: number) => `${n} thông tin khác tệp không có`,
+  othersHint: "chọn cột nếu tệp có",
+  customHead: (n: number) => `${n} cột giữ làm ${word("CustomField")} của ${word("Company")}`,
+  customHint: "tên lấy theo cột, kiểu máy đoán",
+  overflow: (n: number) => `${n} cột vượt trần ${FIELD_LIMIT} ${word("CustomField")} — giữ chữ gốc`,
+  overflowTag: "Vượt trần — giữ chữ gốc",
+  ownerHead: (owner: number, seq: number) =>
+    [
+      owner > 0 ? `${owner} cột hồ sơ ${word("OwnersOfListing")}` : "",
+      seq > 0 ? `${seq} cột số thứ tự` : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  ownerHint: "không nhập ở bước này",
+  ownerLine: `Không nhập, không rời máy. Vào hồ sơ ${word("OwnersOfListing")} khi có bước nhập ${word("Contact")}.`,
+  seqLine: "Số thứ tự của dòng — bỏ.",
+  emptyLine: "Cột trống — bỏ.",
+  show: "bấm để xem",
+  hide: "bấm để gói lại",
+  dropColumn: "Bỏ cột",
+  // Row NT-B, S4-r1 t5: a column no rule could place, and an owner column a remembered template sends into a field.
+  unsure: `Máy chưa biết cột này là gì — giữ làm ${word("CustomField")} hay bỏ?`,
+  retired: `Cột này từng vào một ${word("CustomField")} nay đã bỏ — giữ làm ${word("CustomField")} mới hay bỏ?`,
+  keepAsCustom: `Giữ làm ${word("CustomField")}`,
+  ownerBlocked: `Cột hồ sơ ${word("OwnersOfListing")} từng được ghép vào một trường — không nhập được, bỏ cột để đi tiếp`,
+  // A column the company layer does not take as a custom field, or that shares one with another column.
+  refused: {
+    taken: (name: string) => `Tên «${name}» đã có chỗ khác dùng — giữ cột với tên khác hay bỏ cột?`,
+    full: `${label("Company")} đã đủ ${FIELD_LIMIT} ${word("CustomField")}, tính cả cột mới của tệp này — bỏ cột này để đi tiếp.`,
+    other: `Chưa giữ được cột này làm ${word("CustomField")} — giữ cột với tên khác hay bỏ cột?`,
+  },
+  sharedField: `Hai cột cùng vào một ${word("CustomField")} — giữ một cột với tên khác hay bỏ một cột.`,
+  sharedFieldFull: `Hai cột cùng vào một ${word("CustomField")} mà ${word("Company")} đã đủ ${FIELD_LIMIT} ${word("CustomField")} — bỏ một cột.`,
+  keepNamed: (name: string) => `Giữ với tên «${name}»`,
+  savedAs: (name: string) => `lưu tên «${name}»`,
+  guessCustom: (name: string, kind: string) => `${label("CustomField")} «${name}» · ${kind}`,
+  kinds: {
+    text: "Chữ",
+    number: "Số",
+    date: "Ngày",
+    single_select: "Chọn một",
+    boolean: "Có/không",
+  },
 };

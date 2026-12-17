@@ -1,0 +1,161 @@
+"use client";
+// Row 18b (sua-go-xoa-du-lieu, AC-1): the dialog that erases a person's name and numbers at their request, opened from
+// the last item of a contact's «…» on the Contacts screen. It says whom, the last three digits, that it cannot be
+// undone and what it does not sweep (Hỏi-2: the call notes), asks the day the request came (today at most, Vietnam's
+// day), and sends one POST of …/erase with the version the grid holds. No full number comes down to it: `phone` is the
+// one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
+// (S4-r7 t7): the grid hears `onMore` and opens the next.
+import { useId, useState } from "react";
+
+import { FieldMissing, FormDialog } from "@/components/candidate/form-dialog";
+import { RecordField } from "@/components/candidate/record-field";
+import { notifyResult } from "@/components/templates/notify";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Input } from "@/components/ui/input";
+
+import type { ContactRow } from "../contacts";
+import { maskedPhone } from "../phone";
+import { vnToday } from "../vn-day";
+
+import { CONTACTS_COPY as C } from "./contacts-copy";
+import type { ContactsDoor } from "./contacts-door";
+import { firstStep, restOf, unfinishedAfter, type EraseRest, type EraseStep } from "./erase-steps";
+
+/** The label words the dialog reads from the page: EraseContactPersonalData and EraseRequestedOn. */
+export interface EraseWords {
+  erase: string;
+  requestedOn: string;
+}
+
+export function EraseDialog({
+  words: w,
+  row,
+  door,
+  today = vnToday(new Date()),
+  step = firstStep(row),
+  onClose,
+  onErased,
+  onMore,
+  onAlready,
+}: {
+  words: EraseWords;
+  row: ContactRow;
+  door: ContactsDoor;
+  /** The latest day a request may be dated, YYYY-MM-DD; tests pass a fixed one. */
+  today?: string;
+  /** Where this contact stands in its request: the day and number it goes with, and who waits after it. */
+  step?: EraseStep;
+  onClose: () => void;
+  /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
+  onErased: (id: string) => void;
+  /** The contact was erased and something is left to do. */
+  onMore?: (rest: EraseRest) => void;
+  /** The contact had been erased before: by someone else, or by a send whose answer was lost. `requestedOn`: the day sent. */
+  onAlready?: (requestedOn: string) => void;
+}) {
+  const dayId = useId();
+  const [day, setDay] = useState(step.requestedOn ?? today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [refused, setRefused] = useState(false);
+  // What this dialog shows and the version it sends, always together: an erase cannot be undone, so a newer version is
+  // taken only with the name and number it holds (S4-r8; before it, S4-r1 t4 took the version alone).
+  const [seen, setSeen] = useState(row);
+
+  const missing = () =>
+    day === ""
+      ? [{ field: dayId, message: C.erase.dateMissing }]
+      : day > today
+        ? [{ field: dayId, message: C.erase.dateAfterToday }]
+        : [];
+
+  const submit = async () => {
+    // One send however fast the button is pressed: FormDialog sends nothing while `busy`.
+    if (busy || !door.erase) return;
+    setBusy(true);
+    setError(undefined);
+    const result = await (step.typed === undefined
+      ? door.erase(row.id, seen.version, day)
+      : door.erase(row.id, seen.version, day, step.typed));
+    setBusy(false);
+    if (result.kind === "erased") {
+      const rest = restOf({ ...step, row: seen }, result, day);
+      if (onMore && unfinishedAfter(step, rest)) {
+        onMore(rest);
+        return;
+      }
+      onErased(row.id);
+      notifyResult({ message: C.erase.done(w.erase) });
+      return;
+    }
+    if (result.why === "erased" && onAlready) {
+      onAlready(day);
+      return;
+    }
+    if (result.why === "conflict" && "by" in result) {
+      const { by, gone, latest, row: saved } = result;
+      if (gone === "merged") setError(C.erase.gone.merged(by));
+      else if (gone === "removed") {
+        // One version on is the removal alone: the name and number shown are still the ones kept.
+        const removalAlone = latest === seen.version + 1;
+        if (removalAlone) setSeen({ ...seen, version: latest });
+        setError(C.erase.gone[removalAlone ? "removed" : "editedThenRemoved"](by));
+      } else if (saved) {
+        setSeen(saved);
+        setError(C.erase.changed(by));
+      } else setError(C.erase.unread(by));
+    } else if (result.why === "offline") setError(C.erase.offline);
+    else if (result.why === "expired") setError(C.erase.expired);
+    else if (result.why === "erased") setError(C.erase.already(w.erase));
+    else if (result.why === "forbidden") {
+      setRefused(true);
+      setError(FRAME_COPY.refusedAction);
+    } else setError(C.erase.failed);
+  };
+
+  // How many numbers, as the grid says it: a contact merged into this one meanwhile shows here and nowhere else.
+  const numbers = [
+    maskedPhone(seen.phoneTail),
+    ...(seen.phoneCount > 1 ? [C.morePhones(seen.phoneCount - 1)] : []),
+  ].join(" ");
+
+  return (
+    <FormDialog
+      title={C.erase.title(w.erase)}
+      description={[
+        ...(step.follows ? [C.erase.sameNumber(step.waiting.length + 1, step.more)] : []),
+        C.erase.what(seen.fullName, numbers),
+      ].join(" ")}
+      submitLabel={w.erase}
+      busyLabel={C.erase.busy}
+      busy={busy}
+      open
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      onSubmit={() => void submit()}
+      formError={error}
+      refused={refused}
+      slot="contact-erase"
+      focusCancel
+      missing={missing}
+    >
+      <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">
+        {C.erase.notesReminder}
+      </p>
+      <RecordField
+        label={w.requestedOn}
+        mode="edit"
+        field="Contact.eraseRequestedOn"
+        htmlFor={dayId}
+      >
+        <Input
+          id={dayId}
+          type="date"
+          value={day}
+          max={today}
+          onChange={(e) => setDay(e.target.value)}
+        />
+        <FieldMissing field={dayId} />
+      </RecordField>
+    </FormDialog>
+  );
+}

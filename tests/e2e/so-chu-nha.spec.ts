@@ -166,7 +166,7 @@ test.describe("so-chu-nha", () => {
     expect(compact(await pageText())).not.toMatch(FULL_SAMPLE);
     await openMore(page, name);
     const items = page.getByRole("menuitem");
-    await expect(items).toHaveText([W.reveal, W.remove]);
+    await expect(items).toHaveText([W.reveal, label("Edit"), W.remove]);
     await items.first().click();
     const link = first.locator('a[href^="tel:"]').first();
     await expect(link).toBeVisible();
@@ -200,7 +200,7 @@ test.describe("so-chu-nha", () => {
     const ask = async () => {
       await openMore(page, name);
       const items = page.getByRole("menuitem");
-      await expect(items).toHaveText([W.reveal, W.remove]);
+      await expect(items).toHaveText([W.reveal, label("Edit"), W.remove]);
       await expect(items.last()).toHaveAttribute("data-variant", "destructive");
       await items.last().click();
     };

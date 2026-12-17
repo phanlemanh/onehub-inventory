@@ -467,14 +467,44 @@ async function pinnedToolbar(page: Page): Promise<void> {
       wide: buttons
         .filter((b) => b.getBoundingClientRect().width > 40)
         .map((b) => b.getAttribute("title") ?? b.innerText),
-      unnamed: buttons.filter((b) => !b.getAttribute("title")).length,
     };
   });
   if (g.count === 0) throw new Error("no toolbar button while pinned");
   if (g.lines > 1) throw new Error(`toolbar runs to ${g.lines} lines while pinned`);
   if (g.wide.length > 0)
     throw new Error(`toolbar buttons keep their words while pinned: ${g.wide.join(", ")}`);
-  if (g.unnamed > 0) throw new Error(`toolbar buttons without a hover hint: ${g.unnamed}`);
+  const unnamed = await hintless(page);
+  if (unnamed > 0) throw new Error(`toolbar buttons without a hover hint: ${unnamed}`);
+}
+
+/**
+ * How many shown toolbar buttons have no hover hint. A button has one when it carries a `title`, or when hovering it
+ * shows a tooltip reading the button's name: row VP10-3 gives «Toàn màn hình» the store's Tooltip (its design.md, the
+ * components table, approved at its scope gate), and two hints on one button would stack.
+ */
+async function hintless(page: Page): Promise<number> {
+  const buttons = page.locator('[data-slot="region-toolbar"] button:visible');
+  let missing = 0;
+  for (const button of await buttons.all()) {
+    if (await button.getAttribute("title")) continue;
+    const name = (await button.getAttribute("aria-label")) ?? "";
+    await button.hover();
+    const tip = page
+      .locator('[role="tooltip"], [data-slot="tooltip-content"]')
+      .filter({ hasText: name });
+    const shown =
+      name !== "" &&
+      (await tip
+        .first()
+        .waitFor({ timeout: 1500 })
+        .then(
+          () => true,
+          () => false,
+        ));
+    if (!shown) missing += 1;
+    await page.mouse.move(0, 0);
+  }
+  return missing;
 }
 
 test.describe("Hỏi-7 · pinned, the toolbar buttons keep only their icon", () => {

@@ -10,7 +10,7 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Bề rộng cột:** `max(độ dài nhãn, độ dài mẫu của kiểu) × 1ch + đệm hai bên`; cột `text`, `person` thay độ dài mẫu bằng chuỗi dài nhất vùng đang giữ, không quá độ dài đọc của kiểu, cộng 1ch dư
 - **Mật độ bảng:** Tổng bề rộng tối thiểu vượt vùng nội dung thì dày (`h-8`, `text-sm`), không thì thường (`h-12`, `text-base`)
 - **Mở hồ sơ cạnh bảng:** Có địa chỉ riêng; Esc đóng và trả tiêu điểm về dòng cũ; trên điện thoại mở toàn màn; từ 768 px là ngăn nổi bên phải rộng khoảng hai phần năm, từ ngay dưới thanh trên App Shell tới đáy, sát mép phải, nổi trên nội dung (nền lớp nổi, viền trái, bóng), không khoá bảng (quyết định 0024; chủ kho 2026-11-27 «Chốt cả bốn», thay cách hàng 3a đặt ngăn dưới thanh công cụ của vùng); khi ngăn nổi, thanh công cụ của vùng dừng cách ngăn 16 px; khi ngăn mở cạnh lưới, nổi hay ghim, nút của thanh công cụ chỉ còn hình, có tên đọc và chữ gợi ý (ghim: chủ kho 2026-11-27, Cổng Phạm vi khung-luoi-va-ngan-chi-tiet, Hỏi-7); đầu hồ sơ một dòng ở mọi khổ — tên bên trái, góc phải trên Chép đường dẫn, Ghim, Trước, Sau, Đóng, chỉ hình, có tên đọc và chữ gợi ý (chủ kho 2026-11-27 «Chốt một dòng», thay hai dòng của hàng 3e); lưới cao khít màn, đáy cách vùng làm việc 16 px, cột thứ hai không làm trang cuộn thừa (chủ kho 2026-11-27); nút Ghim (khi vùng làm việc từ 800 px) biến ngăn thành cột cạnh bảng, bảng nhường chỗ, vạch chia kéo được 320 px tới ba phần năm, ghim và độ rộng nhớ bằng cookie (hàng 3a, quyết định 0031)
-- **Thân hồ sơ căn:** Mỗi điều nói một lần: đầu hồ sơ có mã căn · toà; thân mở bằng trạng thái bên trái, giá bên phải ở mọi khổ, rồi «dự án · loại hình»; thuộc tính căn chỉ ở mục căn. Đủ thông tin thì một dòng có dấu tích; thiếu thì giữ thanh và số, tên phần thiếu bấm được (nhảy tới dòng ấy, mở «Sửa» của mục chứa nó), giá trị thiếu ghi «Chưa có» với chấm cảnh báo trước nhãn. Quá 14 ngày chưa xác nhận với chủ nhà thì thêm dòng cảnh báo. Cột nhãn cố định (96 px trên điện thoại, 112 px từ 768 px); lần chào đang xem ghi «đang xem», lần khác là đường dẫn có mũi tên; dưới 360 px mỗi lần hai dòng đều nhau (hàng 3h; chủ kho 2026-11-27 «Duyệt cả bốn nhóm»)
+- **Thân hồ sơ căn:** Mỗi điều nói một lần: đầu hồ sơ có mã căn · toà; thân mở bằng trạng thái bên trái, giá bên phải ở mọi khổ, rồi «dự án · loại hình»; thuộc tính căn chỉ ở mục căn. Đủ thông tin thì một dòng có dấu tích; thiếu thì giữ thanh và số, tên phần thiếu bấm được (nhảy tới dòng ấy, mở «Sửa» của mục chứa nó), giá trị thiếu ghi «Chưa có» với chấm cảnh báo trước nhãn. Quá 14 ngày chưa xác nhận với chủ nhà thì thêm dòng cảnh báo. Cột nhãn cố định (96 px trên điện thoại, 112 px từ 768 px); lần chào đang xem ghi «đang xem», lần khác là đường dẫn có mũi tên; lòng hồ sơ dưới 376 px thì mỗi lần hai dòng đều nhau, giá · ngày không cắt, ngày viết dd/mm/yy (hàng 3h; chủ kho 2026-11-27 «Duyệt cả bốn nhóm»; mốc 376 px của lòng hồ sơ ở hàng 1024, chủ kho 2026-12-16, lối a của Hỏi-1, thay mốc 414 px của màn hình ở VP10-3, chủ kho h-103)
 - **Chia trang:** Không chia trang: lưới cuộn liền một mạch (bảng cuộn ảo ReUI), tiêu đề đứng yên khi cuộn dọc, cột số dòng và hai cột đầu đứng yên khi cuộn ngang; vùng hẹp có cột «…» thì chỉ cột số dòng và cột đầu đứng yên, và cột số dòng, cột đầu cùng «…» chiếm không quá 70 % bề ngang (cột đầu không hẹp hơn tiêu đề và nút sắp xếp của nó, chữ dài cắt bằng «…»), để cột trượt dưới chúng còn chỗ đọc (hàng 13a, giám sát G-0712-60); chân bảng ghi số dòng (chốt ở Bảng hàng, «đọc như Sheet»)
 - **Tiêu điểm:** Hàng và cột dính không che ô đang chọn
 - **Đăng nhập:** Dán được mã, cho trình quản lý mật khẩu điền
@@ -77,12 +77,20 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   3. «nút thêm cuối hàng đầu trang trên điện thoại» (dựng ở lát 3).
   4. «ghi năm chỗ ngoài mô hình vào bản đồ chỗ đặt, thanh chọn nhiều dòng sau MVP»: chân hộp thoại, thông báo có nút,
      trạng thái trống và lỗi, tiêu đề cột, thanh trên.
-  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (dựng ở lát 3 cho mọi nút lưu; nút khe của hồ sơ căn đã theo).
+  5. «nút tắt và đổi chữ "Đang lưu…"» khi đang lưu (đã dựng ở lát 3 cho mọi nút lưu, hàng VP10-3; nút khe của hồ sơ căn đã theo).
   6. «tiêu điểm vào tên căn, chưa phím tắt Trước/Sau» — mở ngăn hồ sơ căn thì tiêu điểm vào tên căn.
   7. «chỉ hình cả khi ngăn ghim, dựng ở lát 1» — nút của thanh công cụ khi ngăn ghim (đã dựng ở lát 1).
-  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
-  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: dựng ở lát 3).
+  8. «chặn bỏ ghim cột Căn» (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
+  9. «hai nút lưu xuống hàng riêng» trên điện thoại (sổ ghi «lát 2»; giám sát dời sang lát 3, G-2911-44: đã dựng ở lát 3, hàng VP10-3).
+     Hai nút ở hàng ấy cùng họ với hàng công cụ: chữ cùng cỡ, có biểu tượng, nút phụ không khung không nền, nút chính màu
+     chính; hiện cao 36 px, vùng bấm 44 px tràn quanh nút (chủ kho 2026-12-13, «Lối 1 gọn, nút 36»).
   10. «nhận nút đóng ở góc vào kho, làm tay» — nút đóng ở góc của hộp thoại và ngăn đáy, đọc «Đóng» (đã dựng ở lát 1).
+- **Khung Lưới và thẻ điện thoại** D1, D2, D4 (chủ kho 2026-11-27, phiên BH, «Duyệt cả bốn nhóm»; dựng ở hàng VP10-3, áp
+  cho mọi màn Lưới): D1 «một lớp khung thay vì hai», không tiêu đề khung nhìn thấy (trình đọc màn hình vẫn có), «60 dòng»
+  chỉ ở chân bảng trên máy tính, thanh công cụ trái «Nhóm theo Toà», «Cột», phải nút góc nhìn rồi toàn màn hình chỉ hình có
+  chữ gợi ý, lưới cao thêm; D2 thanh cuộn ngang có «rãnh riêng 12px» dưới dòng cuối, mép phải mờ dần khi còn cột; D4 thẻ
+  điện thoại bỏ ô xám cho tới khi có ảnh, trạng thái cạnh mã căn, dòng 2 «toà · dự án» hết bề ngang, «vừa 320»; giá ở
+  cuối dòng 1 (Hỏi-4) và ô chọn 44 px góc trái trên khi chọn dòng (Hỏi-1), Cổng Phạm vi 2026-12-12.
 - **Nút đầu phần trên điện thoại** (chủ kho 2026-11-29, Cổng Phạm vi VP10 lát 2, «duyệt», lối X): dưới 768 px, đầu phần
   có từ hai nút thì mọi nút xuống một hàng dưới tên phần, mỗi nút 44 px; một nút thì giữ cạnh tên. Đếm số nút, không xét
   chữ có vừa hay không.

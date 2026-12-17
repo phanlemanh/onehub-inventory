@@ -1,0 +1,43 @@
+[
+  {
+    "index": 1,
+    "meaning": {
+      "standard": "Unit.livingArea"
+    },
+    "reason": "Số từ 38 đến 52 có phần lẻ, giống diện tích m²."
+  },
+  {
+    "index": 2,
+    "meaning": {
+      "standard": "Unit.directionFaces"
+    },
+    "reason": "Đông, Tây, Nam là hướng của căn."
+  },
+  {
+    "index": 3,
+    "meaning": {
+      "custom": {
+        "name": "Phí quản lý",
+        "kind": "number"
+      }
+    },
+    "reason": "Số tiền đóng mỗi tháng."
+  },
+  {
+    "index": 4,
+    "meaning": {
+      "custom": {
+        "name": "Ghi chú",
+        "kind": "text"
+      }
+    },
+    "reason": "Câu ghi tự do của người nhập."
+  },
+  {
+    "index": 5,
+    "meaning": {
+      "standard": "Listing.legalStatus"
+    },
+    "reason": "«Chờ sổ», «Đã có sổ» là tình trạng sổ của căn."
+  }
+]

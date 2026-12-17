@@ -1,0 +1,103 @@
+{
+ "feature_plain": "Khi nạp tệp, màn Ghép cột nói rõ cột nào không giữ được, vì sao, và bấm gì để đi tiếp; phần lớn ca trùng tên máy tự giữ, không hỏi.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ giữ cột giá cũ khi bạn chọn cột khác làm giá: cột cũ thành trường riêng tên «Giá chào (tệp)», màn nói ra tên ấy và không hỏi thêm câu nào."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ nói tên sẽ lưu khi tên ấy khác tên cột trong tệp."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ ghép cột y như trước với mọi tệp không có cột nào bị chặn; trang không tràn ngang ở 1024 và 1440."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG hỏi lòng vòng khi tệp có ba đến năm cột cùng tên: mỗi cột bấm giữ một lần là xong, mỗi cột một tên, chữ của cột nào nằm đúng trường của cột ấy."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG ghi «Giữ nguyên» cho một cột không giữ được: cột ấy thành một dòng «Chặn» trong bảng, nói đúng lý do, và được tính vào «Còn N câu»."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ luôn có lối đi tiếp ngay trên dòng bị chặn: giữ cột với tên khác, hoặc bỏ cột. Bấm xong là hết chặn."
+  },
+  {
+   "id": "AC-5",
+   "p": "Chặn nút Áp như hôm nay khi còn cột chưa xử, nhưng câu báo gọi tên từng cột và bảo quay về bước Ghép cột. Không gì được ghi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ lấy chữ «trường riêng» và «chủ nhà của căn» từ bảng nhãn của sản phẩm: đổi nhãn một chỗ thì cả màn Nạp tệp đổi theo."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG nới trần 20 trường riêng của một sàn. Việc giữ chữ gốc cho cột cũ khi sàn đã đầy là lối kia của Hỏi-3."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG cho gõ tên trường ngay ở bước này; đổi tên vẫn làm ở Cài đặt."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG sửa số trên nút «Tiếp (N)»: số ấy vẫn đếm câu của cả hai bước."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG sửa ba hạn chế bạn đã chọn để lại ở hàng trước: ghi chú phí của cột giá, tên kiểu trường viết hai nơi, cột «Số …» bị hỏi nhầm là Pháp lý."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG sửa chữ «chủ nhà» viết tay ở các màn khác."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi lối khiến một cột thành trường riêng: đổi cột, «Không phải», «Giữ làm trường riêng» (AC-1, AC-2, AC-3). Đủ vì đã đếm mọi chỗ trong mã dẫn tới đó."
+  },
+  {
+   "i": 1,
+   "p": "Mọi lý do một cột bị từ chối: trùng tên (bốn kiểu), tên trống, tên quá dài, sàn đầy, và các ca chồng nhau (AC-3, AC-4). Đủ vì lấy từ chính danh sách luật của máy chủ."
+  },
+  {
+   "i": 2,
+   "p": "Tệp có 2, 3, 4, 5 cột cùng tên, và hai tên dài giống nhau ở phần đầu (AC-2, AC-6)."
+  },
+  {
+   "i": 3,
+   "p": "Mọi nơi người nạp nhìn thấy: bảng, nhóm gập, số câu, nút Áp, và dữ liệu sau khi Áp (AC-1, AC-3, AC-5)."
+  },
+  {
+   "i": 4,
+   "p": "Các tệp thử và bài kiểm cũ vẫn cho kết quả như trước (AC-8)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Khi sàn đã đủ 20 trường riêng, hồ sơ tự quyết «chỉ có Bỏ cột» dù lối khác còn làm được, và việc này lệch lời bạn đã ký. Đã đưa thành Hỏi-3, có ảnh hai lối."
+  },
+  {
+   "i": 1,
+   "p": "Câu «cột hồ sơ chủ nhà» đổi chữ mà hồ sơ trình như luật buộc. Đã đưa thành Hỏi-2; riêng dòng «Chặn» nay dựa vào đúng câu của thiết kế bạn đã duyệt."
+  },
+  {
+   "i": 2,
+   "p": "Không phép kiểm nào chứng được chữ của từng cột nằm đúng trường sau khi bấm trên màn thật. Đã thêm: so từng dòng, từng cột trong cơ sở dữ liệu."
+  },
+  {
+   "i": 3,
+   "p": "Ca sàn đầy mới đo một kiểu; có kiểu bấm «giữ với tên khác» rồi lại bị chặn. Đã thêm các ca thiếu và sửa bản nháp đúng chỗ ấy."
+  },
+  {
+   "i": 4,
+   "p": "Hai phép kiểm nói «sẽ đỏ khi hỏng» mà không có lệnh chứng. Đã thêm chín lần cố ý làm hỏng trên một bản sao."
+  }
+ ]
+}

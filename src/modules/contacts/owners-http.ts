@@ -154,12 +154,14 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           const r = await rowsOf<{
             id: string;
             contact_id: string;
-            full_name: string;
+            full_name: string | null;
             contact_type: OwnerRow["contactType"];
-            phone_tail: string;
+            phone_tail: string | null;
+            version: number;
+            owner_member: string;
           }>(
             client,
-            `select lo.id, lo.contact_id, c.full_name, lo.contact_type, c.phone_tail
+            `select lo.id, lo.contact_id, c.full_name, lo.contact_type, c.phone_tail, c.version, c.owner_member
                from listing_owners lo join contacts c on c.id = lo.contact_id
               where lo.listing_id = $1 and lo.removed_at is null
               order by lo.created_at, lo.id`,
@@ -167,12 +169,19 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           );
           return {
             mine,
+            // Row 18b: an erased contact has no name (contacts_erased_empty, migration 044); its line stays, empty.
             owners: r.map((o) => ({
               id: o.id,
               contactId: o.contact_id,
-              fullName: o.full_name,
+              fullName: o.full_name ?? "",
               contactType: o.contact_type,
-              phoneTail: o.phone_tail,
+              phoneTail: o.full_name === null ? null : o.phone_tail,
+              ...(o.full_name === null ? { erased: true as const } : {}),
+              // Row 18b (AC-6): what an edit of the owner needs — the version it starts from, and whether the person
+              // reading is in charge of the contact (the own scope of updateContact, Hỏi-6). An erased owner has none.
+              ...(o.full_name === null
+                ? {}
+                : { contactVersion: o.version, inCharge: o.owner_member === door.ctx.userId }),
             })),
           };
         });

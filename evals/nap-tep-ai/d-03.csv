@@ -1,0 +1,8 @@
+Khu,Mã sản phẩm,Loại hình,Diện tích đất,Diện tích sàn,Số tầng,Hướng cửa,Đơn giá,Tổng giá,Phí bảo trì,Chủ nhà,Ghi chú
+Phố Đồi Thông,PĐT-A12,Nhà phố liền kề,"5x20 = 100m2","280 m2",3,Đông,"45 tr/m2","4,5 tỷ",,Ông Mẫu,
+Phố Đồi Thông,PĐT-A13,Nhà phố liền kề,100m2,280m2,3,Đông,45tr/m2,4.5 tỷ,2%,Ông Mẫu,Đã có sổ
+Phố Đồi Thông,PĐT-B07,Shophouse,"6x22 = 132m2","396 m2",4,Tây Nam,"62 tr/m2","8,2 tỷ",2%,Bà Thử,"Mặt đường 25m, cho thuê được"
+Phố Đồi Thông,PĐT-B09,Shophouse,132m2,396m2,4,Tây Nam,62tr/m2,8.2 tỷ,,Bà Thử,
+Biệt thự Ven Hồ,BTVH-01,Biệt thự đơn lập,"300 m2","420 m2",3,Nam,"90 tr/m2","27 tỷ",2%,Anh Thử,Vườn rộng
+Biệt thự Ven Hồ,BTVH-04,Biệt thự song lập,"200 m2","340 m2",3,Đông Nam,"85 tr/m2","17 tỷ",2%,,
+Biệt thự Ven Hồ,BTVH-11,Biệt thự song lập,200 m2,340 m2,3,Bắc,82 tr/m2,16.4 tỷ,,Mẫu,đang thương lượng
