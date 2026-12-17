@@ -596,26 +596,33 @@ describe("NT-K E2 — the calls of a company in one day", () => {
     ]);
   });
 
-  it("gives the last call of the day to one of ten that come at once, from two servers", async () => {
-    const e = await suggestWorld("cung_luc", good, "fake", { callsPerDay: 3, now: () => NOON });
-    await used(e, 2);
-    const cookie = await e.cookie("LA");
-    const pools = [createPool(e.w.db.appUrl), createPool(e.w.db.appUrl)];
-    const servers = pools.map((p) => e.handlersOn(p));
-    try {
-      const got = await Promise.all(
-        Array.from({ length: 10 }, (_, i) =>
-          servers[i % 2]!.suggest(req(`${URL_}/suggest`, "POST", fileBody(e), cookie)),
-        ),
-      );
-      const statuses = got.map((r) => r.status).toSorted();
-      expect(statuses).toEqual([200, ...Array.from({ length: 9 }, () => 429)]);
-      expect(e.fake.asked).toHaveLength(1);
-      expect(await daysOf(e)).toEqual([["2026-12-17", 3]]);
-    } finally {
-      await Promise.all(pools.map((p) => (p as unknown as pg.Pool).end()));
-    }
-  });
+  it.each([
+    ["two are used", "cung_luc", 2, 3],
+    ["nobody has asked yet today", "cung_luc_dau_ngay", 0, 1],
+  ])(
+    "gives the last call of the day to one of ten that come at once, from two servers, when %s",
+    async (_when, name, already, limit) => {
+      const e = await suggestWorld(name, good, "fake", { callsPerDay: limit, now: () => NOON });
+      // With none used there is no row of the day: the ten race to write the first one.
+      if (already > 0) await used(e, already);
+      const cookie = await e.cookie("LA");
+      const pools = [createPool(e.w.db.appUrl), createPool(e.w.db.appUrl)];
+      const servers = pools.map((p) => e.handlersOn(p));
+      try {
+        const got = await Promise.all(
+          Array.from({ length: 10 }, (_, i) =>
+            servers[i % 2]!.suggest(req(`${URL_}/suggest`, "POST", fileBody(e), cookie)),
+          ),
+        );
+        const statuses = got.map((r) => r.status).toSorted();
+        expect(statuses).toEqual([200, ...Array.from({ length: 9 }, () => 429)]);
+        expect(e.fake.asked).toHaveLength(1);
+        expect(await daysOf(e)).toEqual([["2026-12-17", limit]]);
+      } finally {
+        await Promise.all(pools.map((p) => (p as unknown as pg.Pool).end()));
+      }
+    },
+  );
 
   it("counts a call that fails, hangs or is refused, one each", async () => {
     let answer: Answer = good;
