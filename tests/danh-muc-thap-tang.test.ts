@@ -1,5 +1,6 @@
 // Row NT-G, eval E1 (AC-1, AC-2): the pure catalog file reader on files written beforehand, one pinned outcome per case.
 // No database: the reader turns a file into the shape load-sql.ts writes, or refuses the whole file with line and reason.
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -364,4 +365,59 @@ describe("catalog load statements write the four low-rise columns", () => {
       expect(s.values).toHaveLength(15);
     }
   });
+});
+
+describe("danh muc thap tang: the load command writes where the shared rule of dich-ghi.ts says", () => {
+  // Port 1 of this machine: a run that gets as far as a connection says it could not connect.
+  const HOSTED = {
+    MIGRATE_DATABASE_URL: "postgres://chu:mat-khau-gia@127.0.0.1:1/ban_that_gia",
+    DATABASE_URL: "postgres://vao:mat-khau-gia@127.0.0.1:1/ban_that_gia",
+  };
+  const run = (env: Record<string, string>) => {
+    const root = join(__dirname, "..");
+    const r = spawnSync(
+      join(root, "node_modules", ".bin", "tsx"),
+      ["--conditions=react-server", join(root, "db", "scripts", "nap-danh-muc.ts")],
+      {
+        cwd: root,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          DB: "",
+          DB_PORT: "1",
+          MIGRATE_DATABASE_URL: "",
+          DATABASE_URL: "",
+          ...env,
+        },
+      },
+    );
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+
+  it("refuses before any connection a run that names both a lane and a hosted database", () => {
+    const r = run({ ...HOSTED, DB: "ban_thu" });
+    expect(r.out).toContain("nap-danh-muc: từ chối: có cả DB lẫn MIGRATE_DATABASE_URL");
+    expect(r.out).not.toContain("không nối được");
+    expect(r.out).not.toContain("mat-khau-gia");
+    expect(r.code).toBe(2);
+  }, 30_000);
+
+  it("refuses a hosted run with no app connection, and a run that names no database", () => {
+    const ownerOnly = { MIGRATE_DATABASE_URL: HOSTED.MIGRATE_DATABASE_URL };
+    for (const env of [ownerOnly, {} as Record<string, string>]) {
+      const r = run(env);
+      expect(r.out).toContain("nap-danh-muc: cách dùng:");
+      expect(r.out).not.toContain("không nối được");
+      expect(r.code).toBe(2);
+    }
+  }, 30_000);
+
+  it("control: either target alone goes on to its connection", () => {
+    for (const env of [HOSTED, { DB: "ban_thu" }]) {
+      const r = run(env);
+      expect(r.out).toContain("nap-danh-muc: không nối được cơ sở dữ liệu");
+      expect(r.out).not.toContain("mat-khau-gia");
+      expect(r.code).toBe(1);
+    }
+  }, 30_000);
 });

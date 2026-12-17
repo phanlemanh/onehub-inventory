@@ -7,15 +7,16 @@
 // 2. Keys are minted once (rule prefixed-keys): a building or unit already in the catalog keeps its key, found by its
 //    UPI, so a second load adds no row. A unit already there whose attributes in the file differ is never overwritten;
 //    the command counts it («đã có, giữ nguyên: N», Review Focus 3).
-// 3. After the commit, when the app's connection is configured, matchAfterCatalogLoad matches each company's live,
+// 3. After the commit matchAfterCatalogLoad matches each company's live,
 //    unmatched pending units that have a project, through the door, withCompany, on the app's login role, as that
 //    company's earliest CompanyAdmin member. The owner connection only reads which companies have such units; it never
 //    writes a company row (SP-1). A company with no CompanyAdmin is skipped, one line each. A match pass that cannot run
 //    (the login role not signing in yet, e.g. during a password rotation) is one line and does not undo the load: the
 //    next load, the next import lookup or the «Khớp với danh mục» button matches those units.
 //
-// Connections, never printed: MIGRATE_DATABASE_URL (owner) and DATABASE_URL (the app's login role), or on a lane DB=<db>
-// with DB_PORT (owner postgres, login quy_hang_login, after `make db-login`). Exit 0 loaded, 1 refused or load failed,
+// Connections, never printed, by the one rule of dich-ghi.ts: MIGRATE_DATABASE_URL (owner) with DATABASE_URL (the app's
+// login role), or on a lane DB=<db> with DB_PORT (owner postgres, login quy_hang_login, after `make db-login`). A run
+// that names both, or a hosted run with only the owner, is refused before any connection. Exit 0 loaded, 1 refused or load failed,
 // 2 usage.
 //
 //   make nap-danh-muc DB=onehub_dev                       (DB_PORT, default 5560)
@@ -32,6 +33,8 @@ import { mintKey } from "../../src/modules/catalog/keys";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
 import type { SampleCatalog } from "../../src/modules/catalog/sample";
 import type { DbPool } from "../../src/modules/identity/with-company";
+
+import { writeTarget, type WriteTarget } from "./dich-ghi";
 
 /** The folder `make nap-danh-muc` and the deploy step read; the MAU sample is never in it. */
 export const DEFAULT_DIR = "db/danh-muc";
@@ -283,27 +286,10 @@ export async function matchAfterCatalogLoad(
 
 // ---- the command ---------------------------------------------------------------------------------------------------
 
-interface Connections {
-  owner: string;
-  app: string | null;
-}
-
-/** The owner's and the app's connection strings, from the environment; null when neither form is given. */
-function connections(env: NodeJS.ProcessEnv): Connections | null {
-  const hosted = env["MIGRATE_DATABASE_URL"]?.trim();
-  if (hosted) return { owner: hosted, app: env["DATABASE_URL"]?.trim() || null };
-  const db = env["DB"]?.trim();
-  if (!db || !/^[a-z0-9_]+$/.test(db)) return null;
-  const port = env["DB_PORT"] ?? "5560";
-  const lane = (who: string) => `postgres://${who}:local-only@127.0.0.1:${port}/${db}`;
-  return { owner: lane("postgres"), app: lane("quy_hang_login") };
-}
-
 /** `text` without the connection strings, nor their host, user or password. */
-function hide(text: unknown, conn: Connections): string {
+function hide(text: unknown, conn: WriteTarget): string {
   const parts: string[] = [];
-  for (const value of [conn.owner, conn.app]) {
-    if (!value) continue;
+  for (const value of [conn.ownerUrl, conn.loginUrl]) {
     parts.push(value);
     try {
       const u = new URL(value);
@@ -330,13 +316,9 @@ const why = (err: unknown): string =>
 
 const say = (text: string) => console.log(`nap-danh-muc: ${text}`);
 
-async function matchPass(conn: Connections, owner: pg.Client): Promise<number> {
-  if (!conn.app) {
-    say("không có kết nối của ứng dụng (DATABASE_URL) — chưa khớp căn chờ");
-    return 0;
-  }
+async function matchPass(conn: WriteTarget, owner: pg.Client): Promise<number> {
   const { createPool } = await import("../../src/modules/identity/server");
-  const app = createPool(conn.app) as DbPool & { end(): Promise<void> };
+  const app = createPool(conn.loginUrl) as DbPool & { end(): Promise<void> };
   try {
     const m = await matchAfterCatalogLoad(app, owner);
     for (const id of m.skipped) say(`bỏ qua sàn ${id} — sàn không có Quản trị sàn để khớp thay`);
@@ -366,12 +348,18 @@ async function main(): Promise<number> {
     say(`từ chối ${files} tệp — chưa ghi gì`);
     return 1;
   }
-  const conn = connections(process.env);
-  if (!conn) {
-    say("cách dùng: DB=<cơ sở dữ liệu> (DB_PORT), hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL");
+  let conn: WriteTarget;
+  try {
+    conn = writeTarget({
+      script: "make nap-danh-muc, DB là",
+      db: process.env["DB"],
+      env: process.env,
+    });
+  } catch (err) {
+    say(why(err));
     return 2;
   }
-  const owner = new pg.Client({ connectionString: conn.owner });
+  const owner = new pg.Client({ connectionString: conn.ownerUrl });
   try {
     await owner.connect();
     let w: CatalogWrite;
