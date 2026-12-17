@@ -6,13 +6,25 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
-lane() { DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}" "$@"; }
+# DATABASE_URL is blank, as in the trial run: a developer's .env.local never reaches a measure.
+lane() { DATABASE_URL= DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}" "$@"; }
+# One database eval at a time: the grading round starts them side by side, and two runs of one test file drop each
+# other's scratch database (E4 and E8 both run danh-muc.db.test.ts). The kernel holds the lock on descriptor 9 for as
+# long as this script or a child of it lives, so a killed run leaves no stale lock. The evals that wait declare
+# long_running.
+one_at_a_time() {
+  mkdir -p .acceptance-runs/thap-tang-danh-muc-bang-hang
+  exec 9>.acceptance-runs/thap-tang-danh-muc-bang-hang/csdl.lock
+  python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+}
 vdb() { lane npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 pwdb() {
   lane npx playwright test -c playwright.db.config.ts tests/e2e-db/thap-tang.spec.ts --reporter=list "$@"
 }
 
 only_added() { bash _acceptance/thap-tang-danh-muc-bang-hang/rang/bai-cu-chi-them.sh "$@"; }
+
+case "${1:-}" in E3 | E4 | E6 | E7 | E8 | E10) one_at_a_time ;; esac
 
 case "${1:-}" in
   E1) vt tests/danh-muc-thap-tang.test.ts ;;
