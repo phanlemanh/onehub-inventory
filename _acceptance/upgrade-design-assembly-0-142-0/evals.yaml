@@ -111,6 +111,7 @@ evals:
     cmd: node _acceptance/upgrade-design-assembly-0-142-0/rang/do.mjs changes
     layer: backend-effect
     paths: ["**"]
+    vung_toan_kho: "E12 đếm mọi tệp nhánh đổi so với main để chứng mọi tệp đều nằm trong ma trận; tệp nào đổi ở đâu cũng đổi kết quả đo"
     expected: "exit 0; dòng bắt đầu 'changes: from where it leaves main the branch changes' và có 'all in the matrix; 1 of them is the tool's, as the notes say, and the gate step is unchanged'. Chiều đỏ: E13"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E13
@@ -120,6 +121,7 @@ evals:
     long_running: 5
     layer: backend-effect
     paths: ["**"]
+    vung_toan_kho: "E13 là chiều đỏ của E12, chạy trên chính danh sách tệp nhánh đổi; tệp nào đổi ở đâu cũng đổi kết quả đo"
     expected: "exit 0; 'held: changes as it is (green)'; 'held: changes with main merged into the branch (green: changes: from where it leaves main the branch changes'; và 'held: changes with branch changes a file outside the matrix' với 'changes: the branch changes README.md, outside the matrix'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E14
