@@ -467,3 +467,11 @@ AssertionError: expected [ …(4) ] to have a length of 5 but got 4
 AssertionError: written value differs from preview: expected [ …(19) ] to deeply equal []
 AssertionError: written value differs from preview: expected [ …(19) ] to deeply equal []
       Tests  2 failed | 2 passed | 2 skipped (6)
+
+== E4 trên mã cũ (src/modules/imports của a2c25e29b, bài của 2d3db8144, commit tạm 69b640a02), máy mini 2026-12-17 13:17: thoát 1 ==
+bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E4
+ × tests/db/nhap-tep-gia-tri.db.test.ts > personal data stays out > in no text of any table of the company, whatever the request asks to remember 3193ms
+   → personal data found in: expected [ …(55) ] to deeply equal []
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: personal data found in: expected [ …(55) ] to deeply equal []
+      Tests  1 failed | 5 skipped (6)
