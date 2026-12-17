@@ -5,7 +5,7 @@
 // day), and sends one POST of …/erase with the version the grid holds. No full number comes down to it: `phone` is the
 // one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
 // (S4-r7 t7): the grid hears `onMore` and opens the next.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { FieldMissing, FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
@@ -48,9 +48,11 @@ export function EraseDialog({
   /**
    * The dialog closed without an erase heard. `doubt`: an erase was sent and no answer said what became of it (the
    * connection broke, or the server failed): it may have gone through, so who is due is read again (row 18e, AC-1). A
-   * close with nothing sent, or after an answer that said why nothing was done, sends nothing (row 18b).
+   * close with nothing sent, or after an answer that said why nothing was done, sends nothing (row 18b). `settled`: the
+   * box closed while its erase was still on its way, so its fate is unknown too; who is due is read once it settles, not
+   * before the server has done it (row 18e, S4-r3).
    */
-  onClose: (doubt: boolean) => void;
+  onClose: (doubt: boolean, settled?: Promise<unknown>) => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
   /** The contact was erased and something is left to do, or its answer could not be read. */
@@ -69,6 +71,10 @@ export function EraseDialog({
   // An erase was sent and its fate is unknown: a later answer that says why nothing was done does not clear it, since the
   // first send may still have gone through.
   const [doubt, setDoubt] = useState(false);
+  // The erase on its way, and whether the box closed before its answer came: a closed box hears nothing more, the grid
+  // reads who is due once the send settles (S4-r3).
+  const sending = useRef<Promise<unknown> | null>(null);
+  const closed = useRef(false);
 
   const missing = () =>
     day === ""
@@ -82,9 +88,14 @@ export function EraseDialog({
     if (busy || !door.erase) return;
     setBusy(true);
     setError(undefined);
-    const result = await (step.typed === undefined
-      ? door.erase(row.id, seen.version, day)
-      : door.erase(row.id, seen.version, day, step.typed));
+    const send =
+      step.typed === undefined
+        ? door.erase(row.id, seen.version, day)
+        : door.erase(row.id, seen.version, day, step.typed);
+    sending.current = send;
+    const result = await send;
+    sending.current = null;
+    if (closed.current) return;
     setBusy(false);
     if (result.kind === "erased") {
       const rest = restOf(result, day);
@@ -142,7 +153,13 @@ export function EraseDialog({
       busyLabel={C.erase.busy}
       busy={busy}
       open
-      onOpenChange={(open) => (open ? undefined : onClose(doubt))}
+      onOpenChange={(open) => {
+        if (open) return;
+        closed.current = true;
+        const settled = sending.current;
+        if (settled) onClose(true, settled);
+        else onClose(doubt);
+      }}
       onSubmit={() => void submit()}
       formError={error}
       refused={refused}

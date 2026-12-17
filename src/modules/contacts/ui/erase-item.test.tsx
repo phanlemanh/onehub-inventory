@@ -1152,6 +1152,71 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     expect(screen.getByRole("heading", { name: "[Tên] old-1" })).not.toBeNull();
   });
 
+  // S4-r3 of xoa-du-lieu-khong-sot (the owner's return at the Evidence Gate): «Thôi» or Esc pressed while the erase is
+  // still on its way. Its answer is then lost, but the server did it: who is due is read once the send settles, never
+  // before it (a read before the server marked anyone would miss them) and never skipped.
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» while the erase is on its way: who is due is read once the send settles",
+    async (way) => {
+      const R = ["r1", "r2"].map((id) => item(id));
+      const sent: string[] = [];
+      let done = false;
+      let release = () => {};
+      const gate = new Promise<void>((r) => (release = r));
+      const fetchStub = (async (url: string, init?: RequestInit) => {
+        const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
+        sent.push(what);
+        if (what === "POST /L/erase") {
+          await gate;
+          done = true;
+          throw new TypeError("the connection closed");
+        }
+        const rows = R.map((r) => ({ ...r, eraseDueOn: "2026-12-16" }));
+        return new Response(
+          JSON.stringify(
+            done
+              ? { contacts: [], due: { rows, more: false, since: "2026-12-16" } }
+              : { contacts: [item("L")] },
+          ),
+          { status: 200 },
+        );
+      }) as unknown as typeof fetch;
+      draw(
+        "TeamLead",
+        httpContactsDoor([item("L")], (id) => id, { fetch: fetchStub, online: () => true }),
+      );
+      await choose("[Tên] L");
+      await pressIn("[Tên] L", WORDS.erase!);
+      await waitFor(() => expect(sent).toEqual(["POST /L/erase"]));
+      const box = await boxOf("[Tên] L");
+      await act(async () => {
+        if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+        else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+      });
+      await waitFor(() => expect(box.isConnected).toBe(false));
+      // Give a read that must wait for the send the time to start too early.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent).toEqual(["POST /L/erase"]);
+      await act(async () => {
+        release();
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      await waitFor(() => expect(sent.filter((w) => w.startsWith("GET")).length).toBe(1));
+      expect(sent[0]).toBe("POST /L/erase");
+      const line = CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-16" });
+      await waitFor(() => expect(said()).toEqual([line]));
+      const muted = [...document.querySelectorAll("tbody tr")].filter((tr) =>
+        tr.querySelector("[data-row-muted]"),
+      );
+      expect(muted.map((tr) => /\[Tên\] r\d/.exec(tr.textContent ?? "")?.[0])).toEqual([
+        "[Tên] r1",
+        "[Tên] r2",
+      ]);
+    },
+  );
+
   // ---- Row 18e (xoa-du-lieu-khong-sot, E1, E2, E6, E8): who is due is read from the server ----
 
   /** L erased with its answer lost, then the box closed by `way`: the screen as the team lead sees it after. */

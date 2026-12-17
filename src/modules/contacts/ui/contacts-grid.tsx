@@ -1562,7 +1562,7 @@ export function ContactsGrid({
                 message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
               });
           }}
-          onClose={(doubt) => {
+          onClose={(doubt, settled) => {
             setErasing(null);
             // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
             refresh();
@@ -1581,9 +1581,14 @@ export function ContactsGrid({
             };
             // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone due: closing
             // sends nothing. Row 18e: an erase whose answer was lost may have gone through, or the screen may not know
-            // everyone due (closeNeedsReread): who is due is read again.
+            // everyone due (closeNeedsReread): who is due is read again. A box closed while its erase was on its way reads
+            // once that send settles, whatever its answer (S4-r3).
             if (!doubt && !closeNeedsReread(step)) said("held");
-            else void reread().then((line) => said(line === "failed" ? "held" : line));
+            else
+              void (settled ?? Promise.resolve())
+                .catch(() => undefined)
+                .then(reread)
+                .then((line) => said(line === "failed" ? "held" : line));
           }}
           onErased={() => {
             setErasing(null);
