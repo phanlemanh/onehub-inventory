@@ -4,6 +4,25 @@ import { isFloor } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 import { readPrice } from "@/modules/listings";
 
+/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
+export const FORMULA_ERRORS = [
+  "#REF!",
+  "#N/A",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NULL!",
+  "#NUM!",
+] as const;
+
+/**
+ * A cell that holds a formula's error, not a value: read as an empty cell and kept as written on the import's record
+ * (row NT-A, AC-7). Only the error spelled exactly, spaces around it aside: «#N/A còn» is text, not an error.
+ */
+export function isFormulaError(raw: string): boolean {
+  return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());
+}
+
 /** The day a column is read on: a day written without its year takes the year of it. */
 export interface ReadingDay {
   /** YYYY-MM-DD on the Vietnam calendar. */

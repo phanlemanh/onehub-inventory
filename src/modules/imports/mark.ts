@@ -22,6 +22,7 @@ import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from 
 import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
+import { cleanDraft, personalIn, withoutPersonal } from "./personal-cell";
 import {
   FILE_VALUE_OF,
   HEADER_DICTIONARY,
@@ -36,7 +37,7 @@ import {
   type Target,
 } from "./targets";
 
-export { readDate, readFloor, readNumber } from "./cell-readers";
+export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -138,25 +139,6 @@ export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
 
-/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
-export const FORMULA_ERRORS = [
-  "#REF!",
-  "#N/A",
-  "#VALUE!",
-  "#DIV/0!",
-  "#NAME?",
-  "#NULL!",
-  "#NUM!",
-] as const;
-
-/**
- * A cell that holds a formula's error, not a value: read as an empty cell and kept as written on the import's record
- * (row NT-A, AC-7). Only the error spelled exactly, spaces around it aside: «#N/A còn» is text, not an error.
- */
-export function isFormulaError(raw: string): boolean {
-  return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());
-}
-
 /** The mark of a cell holding a formula's error: empty, no question, kept as written. */
 export const FORMULA_ERROR_MARK: CellMark = { mark: "keep", value: null, why: "formula-error" };
 
@@ -232,7 +214,12 @@ function guessUnknown(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
   const unitCodes = unitAt ? rows.map((r) => r[unitAt.index] ?? "") : undefined;
-  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
+  // A cell with personal data says nothing of what its column holds, and never becomes a choice of it (row NT-C).
+  const cellsOf = (c: ColumnMatch) =>
+    withoutPersonal(
+      rows.map((r) => r[c.index] ?? ""),
+      c.header,
+    );
   // The first column whose whole name says price, and the first that says area, go before the rest: a question about
   // «Giá cọc» must not hold the field of «Giá bán (tỷ)» to its right. Only the first one, so a second area column
   // never takes the field from the first while the first is still a question.
@@ -262,6 +249,8 @@ function guessUnknown(
       Object.assign(c, { mark: "ask", why: "header-hint", candidates: [hint] });
       continue;
     }
+    // A column of nothing but personal data is not an empty one: it stays a question for the person (row NT-C).
+    if (g.kind === "empty" && rows.some((r) => (r[c.index] ?? "").trim() !== "")) continue;
     if (g.kind === "empty" || g.kind === "sequence") {
       Object.assign(c, {
         target: { skip: true },
@@ -279,8 +268,9 @@ function guessUnknown(
       Object.assign(c, { mark: "ask", why: "value-tie", candidates: g.targets });
       continue;
     }
-    const kind: FieldKind =
+    const guessed: FieldKind =
       g.kind === "code-part" ? (g.options.length ? "single_select" : "text") : g.fieldKind;
+    const { kind, options } = cleanDraft({ name: "", kind: guessed, options: g.options }, c.header);
     const base = c.header.trim() || `Cột ${c.index + 1}`;
     const ctx = {
       liveFields: [...layer.fields, ...drafts],
@@ -288,16 +278,16 @@ function guessUnknown(
       standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
     };
     const name = [base, `${base} (tệp)`].find((n) =>
-      checkFieldDraft({ name: n, kind, options: g.options }, ctx).every((p) => p === "field-limit"),
+      checkFieldDraft({ name: n, kind, options }, ctx).every((p) => p === "field-limit"),
     );
     if (!name) continue;
-    if (checkFieldDraft({ name, kind, options: g.options }, ctx).includes("field-limit")) {
+    if (checkFieldDraft({ name, kind, options }, ctx).includes("field-limit")) {
       Object.assign(c, { mark: "keep", why: "field-overflow" });
       continue;
     }
     drafts.push({ code: `new:${c.index}`, name });
     Object.assign(c, {
-      target: { newField: { name, kind, options: g.options } },
+      target: { newField: { name, kind, options } },
       mark: "fixed",
       why: g.kind === "code-part" ? "code-part" : "new-field",
     });
@@ -387,7 +377,11 @@ export function matchColumns(
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
     const f = fold(header);
-    const chosen = choices.columns[index];
+    const sent = choices.columns[index];
+    const chosen =
+      sent && "newField" in sent.target
+        ? { ...sent, target: { newField: cleanDraft(sent.target.newField, header) } }
+        : sent;
     const learnable = (target: Target) =>
       "standard" in target &&
       LABELABLE.has(TARGET_CONCEPT[target.standard]) &&
@@ -591,7 +585,9 @@ export interface ValueContext {
   layer: LayerView;
   /** Today on the Vietnam calendar, YYYY-MM-DD. */
   today: string;
-  choice?: ValueChoice;
+  choice?: ValueChoice | undefined;
+  /** The header of the cell's column: an address is due under one that names it (row NT-C). */
+  header?: string;
   /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
   facts?: ColumnFacts | undefined;
 }
@@ -629,9 +625,18 @@ function closedValue(
  * question as it was.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
-  const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
+  const kind = holds(target, ctx.layer);
+  const at = { header: ctx.header ?? "", amounts: kind === "price" || kind === "number" };
+  const personal = "skip" in target ? undefined : personalIn(raw, at)[0];
+  if (personal) return ask(personal);
+  const answerHolds = personalIn(ctx.choice?.value ?? "", { ...at, header: "" });
+  const read = {
+    ...ctx,
+    today: ctx.facts?.readOn ?? ctx.today,
+    choice: answerHolds.length > 0 ? undefined : ctx.choice,
+  };
   const written = readWritten(target, raw, read);
-  const answer = ctx.choice?.value;
+  const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
   const answered = readFitting(target, answer, read);
   return answered.mark === "ask" || answered.value === null

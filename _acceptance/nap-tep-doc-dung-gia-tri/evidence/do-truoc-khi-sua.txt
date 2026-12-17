@@ -143,3 +143,194 @@ AssertionError: expected null to be '2026-05-07' // Object.is equality
 AssertionError: answer key mismatch: expected [ …(324) ] to deeply equal []
 AssertionError: answer key mismatch: expected [ …(22) ] to deeply equal []
       Tests  59 failed | 39 passed (98)
+
+## E2 — tests/nhap-tep-gia-tri-dong.test.ts, 2026-12-17 09:04 (mã mark.ts và table.ts ở 0077d120c: chưa dò dữ liệu người, mã trùng còn chặn)
+
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > the matrix holds every column and every way of writing 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · 0900 000 001 asks and holds no value 5ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · 0900.000.001 asks and holds no value 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Pháp lý · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · 0900 000 001 asks and holds no value 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · 0900.000.001 asks and holds no value 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng ngày · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng có không · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chọn một · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · 0900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · 0900.000.001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · +84 900 000 001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · Nhà đẹp, gọi 0900000001 giờ hành chính asks and holds no value 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · 900000001 asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · Số 12 ngõ 34 phố [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · 12 đường [Tên], phường [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ghi chú · P. [Tên], Q. [Tên] asks and holds no value 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900 000 001» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «0900.000.001» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «+84 900 000 001» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «Nhà đẹp, gọi 0900000001 giờ hành chính» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «900000001» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «Số 12 ngõ 34 phố [Tên]» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «12 đường [Tên], phường [Tên]» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer never brings «P. [Tên], Q. [Tên]» back 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900 000 001» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «0900.000.001» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «+84 900 000 001» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «Nhà đẹp, gọi 0900000001 giờ hành chính» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «900000001» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «Số 12 ngõ 34 phố [Tên]» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «12 đường [Tên], phường [Tên]» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > an answer that is «P. [Tên], Q. [Tên]» is not taken 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900 000 001» makes no unit 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «0900.000.001» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «+84 900 000 001» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «Nhà đẹp, gọi 0900000001 giờ hành chính» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «900000001» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «Số 12 ngõ 34 phố [Tên]» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «12 đường [Tên], phường [Tên]» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code cell holding «P. [Tên], Q. [Tên]» makes no unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a code made of three columns is read for personal data cell by cell 2ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > personal data keeps its reason on a row whose unit already has a listing 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · «900.000.000» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · «900000000» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Giá chào · «4.650.000.000» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng số · «350.000.000» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Ngày check · «08/05/2026» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Diện tích · «75,2» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «view đường nội khu» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «căn góc 2 mặt đường» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «Đường 12m, hẻm 5m» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «Nhà ở xã hội» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «Tầng 5, 12, 18» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «Ngày 03.05.2026 10h» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Riêng chữ · «2 phòng, 1 ban công» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > Địa chỉ · «Số 12 ngõ 34 phố [Tên]» is not taken for personal data 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a unit code the catalog knows, or its forms read, is never examined 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a dropped column has no mark to ask about and keeps nothing 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > the options of a field the machine makes hold no personal data 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > the options a request sends are cleaned the same way 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > a column of nothing but phones is a question, never an empty column dropped in silence 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > personal data in a cell of another column > one line a column says how many cells, with none of their text 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > the matrix holds every group written before the code 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > the same text 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > two ways to write one catalog unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > new codes by case 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a pending unit 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > three rows 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > the first row left out 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a unit with an open listing 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > the second row picked 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > an answer outside the group 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > an answer that is no row 0ms
+ ✓ tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a paste into the grid still leaves the later row out for the same reason 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a word in the code column on 200 rows is one question and one listing 1ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a row left out asks nothing of its own cells 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > one unit code on several rows > a batch leaves out the rows the whole file left out, not its own 0ms
+ × tests/nhap-tep-gia-tri-dong.test.ts > the reasons a person is asked for, summed up > counts the new reasons only, with at most five row numbers each 0ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 116 ⎯⎯⎯⎯⎯⎯
+AssertionError: phone became a value: expected [ 'keep', '0900 000 001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '0900.000.001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '+84 900 000 001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '900000001', 'text' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ Array(3) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', 900000001, 'price-read' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'price-unread' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', 900000001, 'number-read' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'number-unread' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '0900 000 001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '0900.000.001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '+84 900 000 001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', '900000001', 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', 'P. [Tên], Q. [Tên]', …(1) ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'keep', 900000001, 'custom' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'wrong-kind' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'unknown-value' ] to deeply equal [ 'ask', null, 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', null, 'unknown-value' ] to deeply equal [ 'ask', null, 'address-in-cell' ]
+AssertionError: phone became a value: expected [ 'fixed', 'Nhà đẹp' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', '0900 000 001' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', '0900.000.001' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', '+84 900 000 001' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', …(1) ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', '900000001' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', 'Số 12 ngõ 34 phố [Tên]' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', …(1) ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', 'P. [Tên], Q. [Tên]' ] to deeply equal [ 'ask', null ]
+AssertionError: phone became a value: expected [ 'fixed', 'pending-new' ] to deeply equal [ 'ask', 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', 'not-in-catalog' ] to deeply equal [ 'ask', 'phone-in-cell' ]
+AssertionError: phone became a value: expected [ 'ask', 'not-in-catalog' ] to deeply equal [ 'ask', 'address-in-cell' ]
+AssertionError: phone became a value: expected { fate: 'create', …(1) } to deeply equal { fate: 'blocked', unit: null }
+AssertionError: expected [ 'already-listed', 'already-listed' ] to deeply equal [ 'already-listed', 'phone-in-cell' ]
+AssertionError: phone became a value: expected { name: 'Kiểu căn', …(2) } to deeply equal { name: 'Kiểu căn', …(2) }
+AssertionError: phone became a value: expected [ 'Căn giữa', 'Căn góc', …(1) ] to deeply equal [ 'Căn giữa', 'Căn góc' ]
+AssertionError: expected [ 'fixed', 'new-field' ] to deeply equal [ 'ask', 'unknown' ]
+AssertionError: expected [] to deeply equal [ { kind: 'personal', …(3) }, …(1) ]
+AssertionError: repeated code blocks the file: expected 1 to be +0 // Object.is equality
+AssertionError: repeated code blocks the file: expected 2 to be +0 // Object.is equality
+AssertionError: repeated code blocks the file: expected 199 to be +0 // Object.is equality
+AssertionError: expected [ { kind: 'value', …(5) } ] to deeply equal []
+TypeError: factsAt is not a function
+TypeError: askedReasonsOf is not a function
+      Tests  116 failed | 19 passed (135)

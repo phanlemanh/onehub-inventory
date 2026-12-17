@@ -216,7 +216,7 @@ const count = async (e: Env, sql: string, params: unknown[] = []) =>
   Number((await e.w.db.owner.query<{ n: string }>(sql, params)).rows[0]!.n);
 
 describe("can-va-dau (E6)", () => {
-  it("catalog codes keep or fixed, a missing code asks with the pending default, a repeat blocks, an empty code blocks", async () => {
+  it("catalog codes keep or fixed, a missing code asks with the pending default, a repeat asks, an empty code blocks", async () => {
     const e = await importWorld("can");
     const rows = [...rowsOf(e.codes), [e.codes[0]!, "", "", "", ""], ["", "", "", "", ""]];
     const p = await preview(e, "LA", rows, { ...CHOICES, units: {} });
@@ -226,7 +226,7 @@ describe("can-va-dau (E6)", () => {
       "keep:catalog",
       "keep:catalog",
       "ask:not-in-catalog",
-      "block:duplicate-unit",
+      "ask:duplicate-unit",
       "block:no-unit-code",
     ]);
   });
@@ -714,7 +714,11 @@ function askedKeys(headers: readonly string[], questions: readonly Question[]): 
         ? [`value|${fold(headers[q.column]!)}|${fold(q.raw)}`]
         : q.kind === "unit-many"
           ? [`unit|${fold(q.code)}`]
-          : q.codes.map((c) => `unit|${fold(c)}`),
+          : q.kind === "unit-repeated"
+            ? [`repeated|${fold(q.code)}`]
+            : q.kind === "personal"
+              ? [`personal|${fold(headers[q.column]!)}|${q.why}`]
+              : q.codes.map((c) => `unit|${fold(c)}`),
   );
 }
 
@@ -859,7 +863,7 @@ describe("can (E6)", () => {
       ["one code, two units", "DOI-01", "ask:many-units"],
       ["not anywhere", "ZZ-404", "ask:not-in-catalog"],
       ["a pending unit of A", "CHO-01", "keep:pending"],
-      ["the same unit again", e.codes[0]!, "block:duplicate-unit"],
+      ["the same unit again", e.codes[0]!, "ask:duplicate-unit"],
       ["empty", "", "block:no-unit-code"],
       ["already listed", e.codes[2]!, "ask:already-listed"],
     ];

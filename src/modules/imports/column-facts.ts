@@ -5,6 +5,7 @@
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
+import { personalIn } from "./personal-cell";
 import type { Target } from "./targets";
 
 export interface ColumnFacts {
@@ -14,6 +15,11 @@ export interface ColumnFacts {
   priceMedian?: number;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
   readOn?: string;
+  /**
+   * On the unit code column: the rows (0-based, of the table the facts are read with) left out because another row of the
+   * file was taken for the same unit.
+   */
+  leftRows?: number[];
 }
 
 /** How many times the middle price a price may be, or how small a part of it, before a person is asked. */
@@ -40,7 +46,9 @@ function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
   const words = wordsIn(header);
   const otherUnit = header.includes("$") || OTHER_UNIT_WORDS.some((w) => words.includes(` ${w} `));
   const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
+  const prices = cells
+    .filter((c) => personalIn(c, { header, amounts: true }).length === 0)
+    .flatMap((c) => readPriceCell(c, inBillions) ?? []);
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
     ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
@@ -85,14 +93,13 @@ export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
   ctx: { layer: LayerView; today: string; values: Choices["values"] },
-  /** A cell that holds no value of its column: a formula's error, or personal data. */
-  holdsNoValue: (column: ColumnMatch, raw: string) => boolean,
+  isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
     const cells = rows
       .map((r) => r[c.index] ?? "")
-      .filter((raw) => raw.trim() !== "" && !holdsNoValue(c, raw));
+      .filter((raw) => raw.trim() !== "" && !isError(raw));
     const kind = holds(c.target, ctx.layer);
     let facts: ColumnFacts = {};
     if (kind === "price") facts = priceFacts(c.header, cells);
@@ -106,4 +113,54 @@ export function withFacts(
     }
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;
   });
+}
+
+/** The columns a batch reads its rows by: the rows left out, counted from the first row of the batch. */
+export const factsAt = (
+  columns: readonly ColumnMatch[],
+  rowOffset: number,
+  count: number,
+): ColumnMatch[] =>
+  columns.map((c) =>
+    c.facts?.leftRows
+      ? {
+          ...c,
+          facts: {
+            ...c.facts,
+            leftRows: c.facts.leftRows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count),
+          },
+        }
+      : c,
+  );
+
+/** The rows of one unit the file names more than once, and the row taken for it. */
+export interface RepeatedUnit {
+  /** The key of the answer that picks another row (valueKey of the unit code column and the first row's code). */
+  key: string;
+  code: string;
+  rows: number[];
+  picked: number;
+}
+
+/**
+ * The units named on several rows, each with the row taken: the first one, unless the person picked another row of the
+ * same group. The answer is that row's number, counted from 1 right under the header.
+ */
+export function repeatedUnits(
+  named: readonly { row: number; id: string; code: string }[],
+  values: Choices["values"],
+  keyOf: (code: string) => string,
+): RepeatedUnit[] {
+  const groups = new Map<string, RepeatedUnit>();
+  for (const { row, id, code } of named) {
+    const g = groups.get(id);
+    if (g) g.rows.push(row);
+    else groups.set(id, { key: keyOf(code), code: code.trim(), rows: [row], picked: row });
+  }
+  return [...groups.values()]
+    .filter((g) => g.rows.length > 1)
+    .map((g) => {
+      const answer = Number(values[g.key]?.value ?? NaN) - 1;
+      return g.rows.includes(answer) ? { ...g, picked: answer } : g;
+    });
 }
