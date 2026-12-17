@@ -1,7 +1,7 @@
 ---
 slug: go-thanh-vien
-plan_approved_by:
-plan_approved_at:
+plan_approved_by: Manh Phan
+plan_approved_at: 2026-12-17
 ---
 
 # Kế hoạch — go-thanh-vien (hàng 18c)
