@@ -63,7 +63,10 @@ type Seen = "company" | "own" | null;
 // Row 18b (migration 044): app.erase_contact under eraseContactPersonalData and app.remove_listing under removeListing,
 // 2 doors × 4 roles — 8; (migration 045) app.removed_contact_for_phone × 4 roles — 4. Counted on the tree with #306
 // and #315 merged: 504 + 12.
-const DB_CELLS = 516; // row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row 18e (migration 049): app.removed_contact_for_phone is gone (− 4); app.removed_contacts_for_phone and
+// app.mark_same_number_for_erase under eraseContactPersonalData, 2 doors × 4 roles — 8; the erase mark column read by
+// viewContacts, 1 door × 4 roles — 4: 516 − 4 + 8 + 4.
+const DB_CELLS = 524; // row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1481,8 +1484,9 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
       });
     }
-    // Row 18b (migration 045): a removed contact of A found by its whole number; the team lead's cell only.
-    case "function app.removed_contact_for_phone(text)": {
+    // Row 18e (migration 049, replacing 045's app.removed_contact_for_phone): every removed contact of A found by its
+    // whole number; the team lead's cell only.
+    case "function app.removed_contacts_for_phone(text)": {
       await w.db.owner.query(
         `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
                                removed_at, removed_by)
@@ -1492,9 +1496,32 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         [w.A, w.id.LA],
       );
       return ownerFree(w, who, door, async (c) => {
-        const { rows } = await c.query("select app.removed_contact_for_phone('0900000068') as id");
-        if ((rows[0] as { id: string | null }).id !== "00000000-0000-4000-8000-0000000c0068")
-          throw new Error("removed_contact_for_phone: không tìm ra liên hệ đã gỡ");
+        const { rows } = await c.query("select app.removed_contacts_for_phone('0900000068') as id");
+        if (!rows.some((r) => (r as { id: string }).id === "00000000-0000-4000-8000-0000000c0068"))
+          throw new Error("removed_contacts_for_phone: không tìm ra liên hệ đã gỡ");
+      });
+    }
+    // Row 18e (migration 049): before an erase, the removed contacts keeping a number of the contact are marked; the
+    // team lead's cell only. The mark is tried inside a savepoint that is rolled back, so the fixture stays unmarked.
+    case "function app.mark_same_number_for_erase(uuid, text, date)": {
+      await w.db.owner.query(
+        `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                               removed_at, removed_by)
+         values ('00000000-0000-4000-8000-0000000c0069', $1, '[Tên] Chủ 69', '{Seller}', '0900000069', '0900000069',
+                 $2, $2, null, null),
+                ('00000000-0000-4000-8000-0000000c0070', $1, '[Tên] Chủ 70', '{Seller}', '0900000069', '0900000069',
+                 $2, $2, now(), $2)
+         on conflict (id) do nothing`,
+        [w.A, w.id.LA],
+      );
+      return ownerFree(w, who, door, async (c) => {
+        await c.query("savepoint mark_try");
+        const { rows } = await c.query(
+          "select app.mark_same_number_for_erase('00000000-0000-4000-8000-0000000c0069', null, current_date - 1) as id",
+        );
+        await c.query("rollback to savepoint mark_try");
+        if (!rows.some((r) => (r as { id: string }).id === "00000000-0000-4000-8000-0000000c0070"))
+          throw new Error("mark_same_number_for_erase: không đánh dấu liên hệ đã gỡ cùng số");
       });
     }
     case "function app.remove_listing(uuid, integer)": {
@@ -1715,7 +1742,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing and the eighteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing and the nineteen of viewContacts", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1725,6 +1752,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (created_at)",
       "table contacts select (created_by)",
       "table contacts select (email)",
+      "table contacts select (erase_due_on)",
       "table contacts select (full_name)",
       "table contacts select (id)",
       "table contacts select (lead_source)",
@@ -1816,8 +1844,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus row 14's app.my_reveals_today (privileged, REVIEWED_DEFINERS; migration 031): nineteen; plus row 18a's lock,
     // unlock and four handover functions (privileged, REVIEWED_DEFINERS; migration 038): twenty-five; plus
     // row 18b's app.erase_contact and app.remove_listing (privileged, REVIEWED_DEFINERS; migration 044): twenty-seven;
-    // plus row 18b's app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 045): twenty-eight.
-    expect(r.scanned).toBe(28);
+    // plus row 18b's app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 045): twenty-eight; row
+    // 18e's migration 049 drops it and adds app.removed_contacts_for_phone and app.mark_same_number_for_erase
+    // (privileged, REVIEWED_DEFINERS): twenty-nine.
+    expect(r.scanned).toBe(29);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -1987,7 +2017,11 @@ const REVIEWED_DEFINERS = [
   // (_acceptance/sua-go-xoa-du-lieu/decisions.jsonl d-20261213T220258Z-42, Hỏi-12 at d-20261214T012149Z-69).
   "app.erase_contact",
   "app.remove_listing",
-  "app.removed_contact_for_phone",
+  // Row 18e (migration 049): every removed contact of a number, replacing 045's app.removed_contact_for_phone, and the
+  // same-number mark before an erase — approved by the owner at Gate 1
+  // (_acceptance/xoa-du-lieu-khong-sot/decisions.jsonl xoa-du-lieu-khong-sot#d-20261217T020756Z-18).
+  "app.removed_contacts_for_phone",
+  "app.mark_same_number_for_erase",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

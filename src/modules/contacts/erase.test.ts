@@ -154,7 +154,8 @@ describe("xoá tên và số", () => {
 
   // S4-r1 t15: the stand-in database holds the person's name and numbers on every read of their row, so a log or an
   // answer that carried them would be seen; the control shows the same scan sees a planted line. S4-r10 t5: the whole
-  // numbers come from app.contact_phones alone, so that read answers them too, and the count below proves the command had them.
+  // numbers come from app.contact_phones alone, so that read answers them too. Row 18e: the command no longer asks it —
+  // the database compares the numbers inside app.mark_same_number_for_erase — so the server never holds them at all.
   it("dấu vết: câu trả lời và nhật ký không mang tên, số — kể cả khi mọi lần đọc dòng của người ấy trả tên, số", async () => {
     const PERSON = {
       id: L,
@@ -170,8 +171,10 @@ describe("xoá tên và số", () => {
     };
     const NUMBERS = ["0900000011", "0900000012"];
     let numbersRead = 0;
+    const marks: unknown[][] = [];
     const holding = {
       query: async (text: string, params: unknown[] = []) => {
+        if (/app\.mark_same_number_for_erase/.test(text)) marks.push(params);
         if (/app\.erase_contact/.test(text)) return { rows: [answer], rowCount: 1 };
         if (/select app\.contact_phones\(\$1\)/.test(text) && params[0] === L) {
           numbersRead += 1;
@@ -208,7 +211,11 @@ describe("xoá tên và số", () => {
       );
       texts.push(await res.text());
     }
-    expect(numbersRead, "lệnh xoá đã cầm số đầy đủ ở cả hai lượt").toBe(2);
+    expect(numbersRead, "lệnh xoá không cầm số đầy đủ ở lượt nào").toBe(0);
+    expect(marks, "the mark is asked twice, with no number when none was typed").toEqual([
+      [L, null, "2026-12-13"],
+      [L, null, "2026-12-13"],
+    ]);
     expect(logs.join("\n")).toMatch(/eraseContactPersonalData/);
     for (const s of [...texts, logs.join("\n")]) expect(carries(s), s).toBe(false);
     // The control: a line that carries either number, written the way a log would, is seen by the same scan.
