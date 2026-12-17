@@ -1,0 +1,17 @@
+{
+ "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
+ "base": "b2e1da01d2df4d6f61ef83b14e79f664df821595",
+ "den": "a25791bd56762dcc5afdf5acb8da63df6dd25bd2",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/nap-danh-muc.ts",
+   "dong": 362,
+   "chu": "  const owner = new pg.Client({ connectionString: conn.ownerUrl });"
+  }
+ ]
+}

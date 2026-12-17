@@ -319,8 +319,16 @@ test.describe("E11 · the «Hình ảnh» part and the ready line", () => {
 
 /** Removes the photo at `i` of the open tab through its «…»: at once, with «Hoàn tác» in the toast. */
 async function removeAt(page: Page, i: number) {
+  const id = await tiles(page).nth(i).getAttribute("data-photo-id");
+  expect(id, `tile ${i} has no data-photo-id`).toBeTruthy();
   await tiles(page).nth(i).locator('[data-slot="row-actions"]').click();
   await page.getByRole("menuitem", { name: "Xoá ảnh" }).click();
+  // The photo itself goes, not only a toast: the toast of an earlier removal may still be on the screen. The menu is
+  // pressed once; a press that removes nothing is a fault to see, never one to press again.
+  await expect(
+    tiles(page).and(page.locator(`[data-photo-id="${id}"]`)),
+    `one press on «Xoá ảnh» did not remove ${id}`,
+  ).toHaveCount(0);
   await expect(
     page.locator("[data-sonner-toast]").filter({ hasText: "Đã xoá ảnh" }).first(),
   ).toBeVisible();

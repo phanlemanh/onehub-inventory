@@ -2,7 +2,7 @@
 // the field kinds are a closed set of five, and the code generator's new object type gives real TypeScript types. Every
 // check runs on the real files and on a copy broken in exactly one place, with a pinned message.
 import { execFileSync } from "node:child_process";
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -190,16 +190,59 @@ function columnsOf(sql: string, table: string): string[] {
   );
 }
 
+/**
+ * The migrations after 010, in file order. Row NT-G (scope of G, 15/12): a later migration may add or drop a column of
+ * a layer table, so the guard reads each table as all migrations leave it, and holds the fence on those columns too.
+ */
+function laterMigrations(root: string): { file: string; sql: string }[] {
+  const first = MIGRATION.split("/").pop()!;
+  return readdirSync(join(root, "db/migrations"))
+    .filter((f) => f.endsWith(".sql") && f > first)
+    .sort()
+    .map((file) => ({ file, sql: readFileSync(join(root, "db/migrations", file), "utf8") }));
+}
+
+/** Columns of one layer table once every migration ran: its create in 010, then each later add or drop, in order. */
+function tableColumns(sql: string, later: { sql: string }[], table: string): string[] {
+  const cols = new Set(columnsOf(sql, table));
+  const change = new RegExp(
+    `alter table ${table} (add|drop) column (?:if (?:not )?exists )?([a-z_]+)`,
+    "g",
+  );
+  for (const m of later.flatMap((l) => [...l.sql.matchAll(change)]))
+    if (m[1] === "add") cols.add(m[2]!);
+    else cols.delete(m[2]!);
+  return [...cols];
+}
+
+/**
+ * Each computed column a later migration adds to a layer table and no later migration drops, with its file: the fence
+ * holds on the table as all migrations leave it.
+ */
+function laterComputed(sql: string, later: { file: string; sql: string }[]): string[] {
+  const tables = Object.values(TABLE_OF).join("|");
+  const add = new RegExp(
+    `alter table (${tables}) add column (?:if not exists )?([a-z_]+)[^;]*?generated always as \\(`,
+    "gi",
+  );
+  return later.flatMap(({ file, sql: text }) =>
+    [...text.matchAll(add)]
+      .filter((m) => tableColumns(sql, later, m[1]!).includes(m[2]!))
+      .map((m) => `a computed column exists: ${m[1]}.${m[2]} (${file})`),
+  );
+}
+
 /** Every failure of the migration against the model and the fence, as pinned lines. */
 export function migrationFailures(root: string): string[] {
   const out: string[] = [];
   const sql = readFileSync(join(root, MIGRATION), "utf8");
+  const later = laterMigrations(root);
   for (const name of LAYER_ENTITIES) {
     const e = readEntity(root, name);
     const props = Object.keys(e?.properties ?? {})
       .map(snake)
       .sort();
-    const cols = columnsOf(sql, TABLE_OF[name]).sort();
+    const cols = tableColumns(sql, later, TABLE_OF[name]).sort();
     if (props.join() !== cols.join())
       out.push(`columns differ from ${name}: ${cols.join()} vs ${props.join()}`);
   }
@@ -212,6 +255,7 @@ export function migrationFailures(root: string): string[] {
   if (/create table \w*(rule|workflow|formula)/i.test(sql))
     out.push("a rule, workflow or formula table exists");
   if (/generated always as \(/i.test(sql)) out.push("a computed column exists");
+  out.push(...laterComputed(sql, later));
   return out;
 }
 
@@ -256,6 +300,43 @@ describe("migration 010 matches the model and keeps the fence (E16)", () => {
     );
     try {
       expect(migrationFailures(dir)).toContain("the API role may delete from the company layer");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  /** A copy of the files the guard reads, with `edit` applied to its migration folder. */
+  const copyWith = (edit: (migrations: string) => void): string => {
+    const dir = tempDir("lop-rieng-mig-");
+    cpSync(join(ROOT, "ontology"), join(dir, "ontology"), { recursive: true });
+    cpSync(join(ROOT, "tools"), join(dir, "tools"), { recursive: true });
+    cpSync(join(ROOT, "db/migrations"), join(dir, "db/migrations"), { recursive: true });
+    edit(join(dir, "db/migrations"));
+    return dir;
+  };
+
+  it("red side of row NT-G: with migration 046 and without 047, the computed column of 046 is named", () => {
+    const dir = copyWith((m) => rmSync(join(m, "047_can_cho_khop_khoa_du_an_don.sql")));
+    try {
+      expect(migrationFailures(dir)).toContain(
+        "a computed column exists: company_pending_units.subdivision_type (046_can_cho_khop_du_an.sql)",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("break: a column a later migration adds without its property is named", () => {
+    const dir = copyWith((m) =>
+      writeFileSync(
+        join(m, "999_thu.sql"),
+        "alter table company_labels add column secret_notes text;\n",
+      ),
+    );
+    try {
+      expect(migrationFailures(dir).join("\n")).toMatch(
+        /^columns differ from CompanyLabel: .*secret_notes.* vs /m,
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

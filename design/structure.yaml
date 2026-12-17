@@ -275,3 +275,15 @@ rows:
     screen: contacts
     save: whole
     decided: "«Hỏi-12: khuyến nghị; Hỏi-13: khuyến nghị; Hỏi-14: khuyến nghị», 2026-12-14"
+  - entity: PendingUnit
+    task: assignPendingUnitProject
+    actions:
+      - assignPendingUnitProject
+    surface: dialog
+    mode: edit
+    screen: company-layer
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Giữ khuyến nghị — hàng chờ screens-layout-pendingunit-assignpendingunitproj», 2026-12-15"

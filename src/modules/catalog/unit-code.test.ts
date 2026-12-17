@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   isFloor,
   normaliseFloor,
+  readLowRiseCode,
   readUnitCode,
   UNIT_CODE_FORMS,
   type UnitCodeForm,
@@ -101,5 +102,45 @@ describe("tầng của danh mục mẫu", () => {
       (u) => typeof u.floor !== "string" || !isFloor(u.floor),
     );
     expect(bad.map((u) => u.upi)).toEqual([]);
+  });
+});
+
+describe("low-rise code <ROW>-<NUMBER> (NT-G)", () => {
+  it.each([
+    ["LK05-12", "LK05", "12"],
+    ["lk05-12", "LK05", "12"],
+    ["LK05 - 12", "LK05", "12"],
+    [" Lk05 -12 ", "LK05", "12"],
+    ["DL02-07", "DL02", "07"],
+    ["S1-05", "S1", "05"],
+    ["BT-3", "BT", "3"],
+    ["SH12A-101B", "SH12A", "101B"],
+  ])("reads «%s» as row %s, number %s", (code, row, number) =>
+    expect(readLowRiseCode(code)).toEqual({ row, number }),
+  );
+
+  it.each([
+    "",
+    "   ",
+    "LK05",
+    "LK05-",
+    "-12",
+    "LK05-12-3",
+    "LK05.12",
+    "ABCD1-2",
+    "LK0512-1",
+    "LK05-1234",
+  ])("does not read «%s»", (code) => expect(readLowRiseCode(code)).toBeNull());
+
+  it("does not read a value that is not text", () => {
+    expect(readLowRiseCode(null)).toBeNull();
+    expect(readLowRiseCode(undefined)).toBeNull();
+  });
+
+  it("no code of the eight apartment forms reads as low-rise, and a low-rise code fits no apartment form", () => {
+    expect(RIGHT.filter(([, code]) => readLowRiseCode(code) !== null)).toEqual([]);
+    expect(NEAR.filter(([, code]) => readLowRiseCode(code) !== null)).toEqual([]);
+    expect(readUnitCode("LK05-12")).toEqual({ refused: "khong-khop-khuon" });
+    expect(readUnitCode("S1-05")).toEqual({ refused: "khong-khop-khuon" });
   });
 });

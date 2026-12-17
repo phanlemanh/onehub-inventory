@@ -75,7 +75,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // again on the tree with #306 and #315 merged: 220 + 8.
 // Row NT-E: the column guess, POST /api/v1/imports/suggest, 1 door × 4 roles — 4. Its cells are those of
 // importListings in ontology/actions.yaml (ListAgent own, TeamLead company, the two other roles none).
-const API_CELLS = 232;
+// Row NT-G: assignPendingUnitProject, one door (POST /api/v1/company-layer/pending-units/assign) × 4 roles — 4.
+const API_CELLS = 236;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -332,6 +333,16 @@ async function apiWorld(suffix: string) {
       case "POST /api/v1/company-layer/pending-units/match":
         return layer.match(
           req(`${ORIGIN}/api/v1/company-layer/pending-units/match`, "POST", undefined, cookie),
+        );
+      // Row NT-G: a project the catalog does not have — allowed answers 422 after the door, and nothing is written.
+      case "POST /api/v1/company-layer/pending-units/assign":
+        return layer.assign(
+          req(
+            `${ORIGIN}/api/v1/company-layer/pending-units/assign`,
+            "POST",
+            { ids: ["00000000-0000-4000-8000-0000000000fe"], subdivisionKey: "khong-co-du-an" },
+            cookie,
+          ),
         );
       // Row 19: the default schedule, saved as it is — allowed answers 200 and writes nothing.
       case "GET /api/v1/company/fee-schedule":
