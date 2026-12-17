@@ -893,7 +893,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
   });
 
   // Typed, erased by someone else: the screen asks the server who is due rather than asking for numbers to be typed
-  // (row 18e; was: «Còn 1 số của người này chưa tra. Màn đang tra lại số…»).
+  // (row 18e; was: a line that told the team lead one number had not been looked up and was being looked up again).
   it("a person with one number, erased by someone else: the line says so and asks nothing to be typed; the server is read again", async () => {
     const sent = world([item("khac", { phoneTail: "022" })], [item("old-1")], {
       "old-1": () => [409, { error: "erased" }],
