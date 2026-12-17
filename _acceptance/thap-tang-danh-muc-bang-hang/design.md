@@ -51,9 +51,10 @@ khớp vào đó.
 
 ### 3. Bảng hàng lọc theo phân khu và dãy (TT2)
 
-- Thêm cột «Phân khu» (`Listing.complexName`, RESO `ComplexName`, nhãn `Complex` đã có) vào Bảng hàng, sau cột Dự án. Ô
-  lọc dưới tiêu đề như mọi cột (khuôn `luoi`). Giá trị lấy từ căn danh mục, hay từ căn danh mục mà căn chờ khớp đã khớp
-  (đường mượn của hàng `can-cho-khop-muon-du-an`).
+- Thêm cột «Phân khu» (`Listing.complexName`, RESO `ComplexName`, nhãn `Complex` đã có) vào Bảng hàng, ngay sau cột Xác
+  nhận lúc, cột chuẩn cuối (chủ kho 17/12: «Dời cột»), để khối chép theo thứ tự cột cũ vẫn vào đúng cột. Hồ sơ căn giữ
+  Phân khu cạnh Dự án. Ô lọc dưới tiêu đề như mọi cột (khuôn `luoi`). Giá trị lấy từ căn danh mục, hay từ căn danh mục mà
+  căn chờ khớp đã khớp (đường mượn của hàng `can-cho-khop-muon-du-an`).
 - Dãy đi trong cột Toà: ô lọc của cột ấy lọc được dãy. Chữ đầu cột: Hỏi-5. Có thêm cột Phân khu hay chỉ lọc qua cây nơi chốn: Hỏi-4.
 - Dưới 768 px: ngăn Lọc có thêm Phân khu, lọc đang chạy là chip, như các cột khác.
 - Cây nơi chốn (`place=`) đã dựng dự án → phân khu → toà từ danh mục; thấp tầng vào đó không cần mã mới, chỉ cần bài kiểm.

@@ -118,9 +118,10 @@ const KEYS: [string, number | "after-1", string][] = [
   ["ArrowDown", 2, "Listing.buildingName"],
   ["Tab", 2, "Listing.subdivisionName"],
   ["Shift+Tab", 2, "Listing.buildingName"],
-  ["End", 2, "Listing.lastConfirmedAt"],
+  // Row NT-G (the owner, 17/12: «Dời cột»): Phân khu is the last column shown.
+  ["End", 2, "Listing.complexName"],
   ["Home", 2, "Listing.unitNumber"],
-  ["Control+End", 60, "Listing.lastConfirmedAt"],
+  ["Control+End", 60, "Listing.complexName"],
   ["Control+Home", 1, "Listing.unitNumber"],
   ["PageDown", "after-1", "Listing.unitNumber"],
 ];
@@ -152,7 +153,7 @@ test.describe("sheet keys", () => {
     const s = await scroller(page);
     await s.evaluate((el) => (el.scrollTop += 40));
     await page.waitForTimeout(150);
-    await expect(assertFocus(page, "End", 2, "Listing.lastConfirmedAt")).rejects.toThrow(
+    await expect(assertFocus(page, "End", 2, "Listing.complexName")).rejects.toThrow(
       "focused cell out of view: End",
     );
   });

@@ -40,16 +40,11 @@ async function open(page: Page, scheme: Scheme, css?: string): Promise<void> {
 /** The mark's colour (the dot, farthest from the cell's ground) and the words' colour of each status badge. */
 async function seen(page: Page): Promise<Seen> {
   const out: Seen = { statuses: {} };
+  const mark = page.locator(`${BODY} tbody [data-slot="attribute-differs"]`).first();
+  if ((await mark.count()) > 0) out.mark = toLab(await wordsColour(mark));
   for (const s of STATUSES) {
     const badge = page.locator(`${BODY} tbody [data-status="${s}"]`).first();
     if ((await badge.count()) > 0) out.statuses[s] = toLab(await wordsColour(badge));
-  }
-  // The mark last, brought to the middle of the grid: at the right edge it lies under the fade that says more columns
-  // follow, and the fade pales it (row NT-G: one more column moved Diện tích there).
-  const mark = page.locator(`${BODY} tbody [data-slot="attribute-differs"]`).first();
-  if ((await mark.count()) > 0) {
-    await mark.evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest" }));
-    out.mark = toLab(await wordsColour(mark));
   }
   return out;
 }

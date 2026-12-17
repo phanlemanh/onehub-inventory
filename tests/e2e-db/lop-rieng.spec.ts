@@ -120,8 +120,6 @@ const STANDARD = [
   "Unit",
   "Building",
   "Subdivision",
-  // Row NT-G (Hỏi-4): Phân khu stands right after Dự án.
-  "Complex",
   "StandardStatus",
   "ListPrice",
   // Row 19: the company's Về tay column stands right after Giá chào.
@@ -134,6 +132,8 @@ const STANDARD = [
   "Financing",
   "OccupantType",
   "LastConfirmedAt",
+  // Row NT-G (the owner, 17/12: «Dời cột»): Phân khu stands right after the last standard column, before the own ones.
+  "Complex",
 ] as const;
 
 const region = (page: Page) => page.locator('[data-slot="data-region"]').first();

@@ -1,0 +1,19 @@
+# The new cases of tests/bang-hang-phan-khu.test.tsx on the order before the move (1e3742b7d: Phân khu right after Dự án).
+# Command: npx vitest run tests/bang-hang-phan-khu.test.tsx. Result lines only.
+     × rows carry the complex from the listing or its catalog unit; an apartment's cell is empty 4ms
+     × the complex column stands right after the last standard column, its header from the label table, with a filter box 140ms
+     × added on the add row, code and price: every word lands in its own column 71ms
+     × added on the add row, code and status: every word lands in its own column 62ms
+     × added on the add row, code, status and price: every word lands in its own column 60ms
+     × added on the add row, every column, with net to seller: every word lands in its own column 60ms
+     × added on the add row, every column, without net to seller: every word lands in its own column 62ms
+     × added on the add row, code and net to seller: every word lands in its own column 57ms
+     × pasted over a listed unit: the area becomes 75, never the bedrooms' 2, and the price its own word 114ms
+AssertionError: expected [ 'Listing.unitNumber', …(3) ] to deeply equal [ 'Listing.unitNumber', …(3) ]
+Error: no complex column
+Error: old block: «4,65 tỷ» of Listing.listPrice landed in Listing.standardStatus
+Error: old block: «Đang bán» of Listing.standardStatus landed in Listing.complexName
+Error: old block: «4,5 tỷ» of custom.netToSeller landed in Listing.listPrice
+Error: old block: the bedrooms landed in the area
+ Test Files  1 failed (1)
+      Tests  9 failed | 8 passed (17)
