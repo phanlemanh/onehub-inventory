@@ -10,10 +10,11 @@ DBT=tests/db/so-do-bo-nguoi-da-khoa.db.test.ts
 
 db() { npx vitest run -c vitest.db.config.ts "$DBT" -t "^$1 " --reporter=verbose; }
 
-# E3: row 20's two test files, untouched against the main branch, run whole.
+# E3: row 20's two test files, untouched since main b2e1da01 (the commit this row started from, row 20 merged in #339),
+# run whole. The base is pinned so the comparison does not empty itself after this branch merges.
+BASE20=b2e1da01d2df4d6f61ef83b14e79f664df821595
 e3() {
-  local base
-  base="$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main)"
+  local base="$BASE20"
   if ! git diff --quiet "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts; then
     echo "bai hang 20 bi sua"; git diff --stat "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts
     return 1
