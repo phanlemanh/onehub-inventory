@@ -99,7 +99,8 @@ Expected: exit 0, 11 ca đạt; dòng in số đếm không quá 60 cho mỗi b�
 
 Run: `bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E2`
 Expected: FAIL ở ca `luat-doc-ghi-theo-san`, gọi tên `listing_pending_units_insert_by_permission`. Ca ấy dừng ở luật sai đầu
-tiên theo tên bảng, nên không gọi tên luật thứ hai; lượt xanh ở Step 4 so chữ từng luật, đủ cả hai.
+tiên theo tên bảng, nên không gọi tên luật thứ hai; lượt xanh ở Step 4 so chữ từng luật, đủ cả hai. Hai bản phá `gan-can-danh-muc-luat-cu` và
+`gan-can-cho-luat-cu`, mỗi bản đổi một luật, chứng bộ cách ly gọi tên được từng luật.
 
 - [x] **Step 4: Đổi hai chữ ghim, chạy lại**
 

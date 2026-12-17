@@ -17,7 +17,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/gan-can-tra-mot-tin/rang/chay.sh E2
     paths: ["db/migrations/*.sql", "db/tests/cach-ly.sql", "db/tests/pha-thu/*.sql", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "_acceptance/gan-can-tra-mot-tin/rang/chay.sh"]
-    expected: "exit 0; bộ cách ly áp mọi migration rồi in ok cho mọi ca, dòng cuối đếm đủ ca, gồm các ca đọc và ghi chéo sàn của hai bảng liên kết; chữ hai luật ở danh sách luật thu hẹp khớp bản của 053. Chiều đỏ sẵn có: bản phá nhap-excel-moi-noi-mo làm đỏ ca «nhap-excel-moi-noi-cua-minh»."
+    expected: "exit 0; bộ cách ly áp mọi migration rồi in ok cho mọi ca, dòng cuối đếm đủ ca, gồm các ca đọc và ghi chéo sàn của hai bảng liên kết; chữ hai luật ở danh sách luật thu hẹp khớp bản của 053. Chiều đỏ sẵn có: bản phá nhap-excel-moi-noi-mo làm đỏ ca «nhap-excel-moi-noi-cua-minh». Chiều đỏ riêng từng luật: bản phá gan-can-danh-muc-luat-cu chỉ trả luật listing_units về bản 025, bản phá gan-can-cho-luat-cu chỉ trả luật listing_pending_units về bản 019; ca «luat-doc-ghi-theo-san» phải đỏ và gọi đúng tên luật của từng bản."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
