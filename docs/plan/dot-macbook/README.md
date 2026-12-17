@@ -9,6 +9,13 @@
   (`src/ai/**`).
 - Cụm 2, MacBook Pro, tức gói này: `18e` → `18c` và `20` → `20a`. Không hàng nào khai vùng trong bốn thư mục trên.
 
+Ngày 2026-12-18 chủ kho đưa thêm 13 hàng vào mốc «Ra mắt 21/12» («Ép cả 13 vào 21/12») và chia cho hai cụm:
+
+- Cụm 1 thêm `DT-1` tới `DT-8` (dãy giữ tươi và đưa hàng: hồ sơ căn, Thêm căn, ghi cuộc gọi, máy chủ của tin, danh mục,
+  ontology, migration).
+- Cụm 2 thêm `BH-1` tới `BH-5` (dãy bố cục Bảng hàng: cột trái, lưới, công cụ trên bảng, bề rộng cột). Năm hàng này vào
+  `src/modules/listings/**` và `src/components/candidate/**`, nhưng chỉ ở các tệp mà luật 28 kể tên.
+
 Chủ kho duyệt hàng, Cổng Đáng của từng hàng và quyền tự merge ở thẻ khởi tạo của `/dispatch:open macbook`, không phải ở
 đây.
 
