@@ -400,6 +400,41 @@ async function screenCopies(page: Page, w: World): Promise<string[]> {
 }
 
 /**
+ * Every notice the screen says from now on, in order, kept in the page: a notice leaves the screen after a few seconds,
+ * and a check made on a loaded machine may come later than that (S4-r2 of this record). What is said stays said.
+ */
+async function recordNotices(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const said: string[] = [];
+    const seen = new WeakSet<Element>();
+    const scan = () => {
+      for (const el of document.querySelectorAll("[data-sonner-toast]")) {
+        const text = el.textContent?.trim() ?? "";
+        if (seen.has(el) || text === "") continue;
+        seen.add(el);
+        said.push(text);
+      }
+    };
+    scan();
+    new MutationObserver(scan).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    (window as unknown as { __xdksSaid: string[] }).__xdksSaid = said;
+  });
+  return () => page.evaluate(() => [...(window as unknown as { __xdksSaid: string[] }).__xdksSaid]);
+}
+
+/**
+ * The erase box as it is at one instant, read in one step: its text, or null when no box is open. Never a count then a
+ * read: a box that closes between the two leaves the read waiting for a box that never comes back (S4-r2: the last
+ * erase of E9 at 1440 on a loaded machine).
+ */
+const boxNow = (page: Page) =>
+  eraseBox(page).evaluateAll((els) => (els.length === 0 ? null : (els[0]!.textContent ?? "")));
+
+/**
  * The team lead erases every due row in turn, from the first dim row's «…»: each box names one of R1–R4, its line counts
  * down by one, one dim row fewer each time, and «done» only once the server holds no mark. What a box shows is read
  * before its erase and checked after the «done» check of that erase, so a «done» said too early is the first thing a run
@@ -422,7 +457,8 @@ async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<vo
       await route.fulfill({ response: res, json: body });
     });
   }
-  const done = notice(page, SAID.erased);
+  const said = await recordNotices(page);
+  const doneSaid = async () => (await said()).filter((t) => t.includes(SAID.erased)).length;
   const seen: string[] = [];
   await dimRows(page)
     .first()
@@ -439,18 +475,26 @@ async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<vo
     const answered = page.waitForResponse(
       (r) => eraseUrl(new URL(r.url())) && r.request().method() === "POST",
     );
+    const saidBefore = (await said()).length;
     await eraseBox(page).getByRole("button", { name: W.erase }).click();
-    await answered;
+    const answer = await answered;
     log(`xoá ${name ?? "(?)"}`);
+    // An answer that is not 200 leaves the box open on its error: said here, with the status, not as a timeout.
+    expect(answer.status(), `answer to the erase of ${name}`).toBe(200);
     // Settled: the box moved to another contact, or it closed and the screen said what it did.
     await expect
-      .poll(async () => {
-        if ((await eraseBox(page).count()) === 0) return (await notice(page, "Đã xoá").count()) > 0;
-        return !((await eraseBox(page).textContent()) ?? "").includes(`${name} (`);
-      })
-      .toBe(true);
+      .poll(
+        async () => {
+          const box = await boxNow(page);
+          if (box === null)
+            return (await said()).length > saidBefore ? "settled" : "closed, nothing said";
+          return box.includes(`${name} (`) ? `box still on ${name}` : "settled";
+        },
+        { message: `the screen after erasing ${name}` },
+      )
+      .toBe("settled");
     const marked = Object.keys(await marks(w.company)).length;
-    if (marked > 0) expect(await done.count(), "done while someone is due").toBe(0);
+    if (marked > 0) expect(await doneSaid(), "done while someone is due").toBe(0);
 
     const left = 4 - i;
     expect(text, `line of box ${i + 1}`).toContain(CONTACTS_COPY.erase.sameNumber(left));
@@ -462,7 +506,7 @@ async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<vo
     expect(marked, `marks left after erasing ${name}`).toBe(left - 1);
     if (left > 1) await expect(eraseBox(page), `box ${i + 2} opens`).toBeVisible();
   }
-  await expect(done, "done once, after the last").toHaveCount(1);
+  await expect.poll(doneSaid, "done once, after the last").toBe(1);
   await expect(eraseBox(page)).toHaveCount(0);
   await expect(dimRows(page)).toHaveCount(0);
 }

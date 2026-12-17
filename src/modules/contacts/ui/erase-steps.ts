@@ -44,6 +44,20 @@ export interface EraseStep {
   requestedOn?: string;
   /** An answer before this one stopped at the server's limit. */
   more: boolean;
+  /**
+   * Row 18e: an erase of this request was answered «erased already», an answer that names nobody it marked (a colleague's
+   * erase, or one's own whose answer was lost): those waiting here may not be all who are due, until an erase answers.
+   */
+  unsure?: true;
+}
+
+/**
+ * Row 18e: whether closing `step` without an erase must read who is due from the server. Only when this screen may not
+ * know them all: an answer stopped at its limit, or one said «erased already». Otherwise what is drawn is what the server
+ * said, and closing sends nothing (row 18b). A send whose answer was lost is the dialog's to tell.
+ */
+export function closeNeedsReread(step: EraseStep): boolean {
+  return step.more || step.unsure === true;
 }
 
 /** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
@@ -143,7 +157,7 @@ export function restOf(
 
 /** `step` when its erase was answered «erased already»: the day that erase sent goes on to the contacts that wait. */
 export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): EraseStep {
-  return { ...step, ...(requestedOn ? { requestedOn } : {}) };
+  return { ...step, ...(requestedOn ? { requestedOn } : {}), unsure: true };
 }
 
 /**
@@ -159,8 +173,10 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   ];
   if (!row) return null;
   const requestedOn = rest?.requestedOn ?? step.requestedOn ?? row.eraseDueOn;
+  // An erase that answered names everyone due: what an earlier «erased already» left unknown is known again.
+  const { unsure: _unsure, ...told } = step;
   return {
-    ...step,
+    ...(rest ? told : step),
     row,
     waiting,
     follows: true,

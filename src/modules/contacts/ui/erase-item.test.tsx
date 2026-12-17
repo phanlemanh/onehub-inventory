@@ -940,6 +940,39 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     },
   );
 
+  // Row 18b's promise, kept by row 18e (S4-r2 of xoa-du-lieu-khong-sot): closing the box reads the server again only
+  // when an erase may have gone through unheard. Nothing sent, or an answer that said why nothing was done: no call.
+  it.each(["Thôi", "Esc"] as const)(
+    "«%s» on a box where nothing was sent, or where the answer said why nothing was done, sends nothing at all",
+    async (way) => {
+      const sent = world([item("a"), item("b")], [], { b: () => [400, { error: "invalid" }] });
+      const close = async (name: string) => {
+        const box = await boxOf(name);
+        await act(async () => {
+          if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
+          else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
+        });
+        await waitFor(() => expect(box.isConnected).toBe(false));
+      };
+      await choose("[Tên] a");
+      await close("[Tên] a");
+      // Give a read that should not happen the time to start.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent.map((s) => s.what)).toEqual([]);
+      await choose("[Tên] b");
+      await pressIn("[Tên] b", WORDS.erase!);
+      await boxOf(CONTACTS_COPY.erase.failed);
+      await close("[Tên] b");
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+      expect(sent.map((s) => s.what)).toEqual(["POST /b/erase"]);
+      expect(said()).toEqual([]);
+    },
+  );
+
   it("what an erase left stays when another number is typed, and comes first", async () => {
     const [b, c] = [item("old-1"), item("old-2")];
     world([item("a")], [b, c], { a: () => [200, { version: 2 }] }, { a: ["old-2"] });

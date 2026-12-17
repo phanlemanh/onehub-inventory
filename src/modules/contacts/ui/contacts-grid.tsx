@@ -91,6 +91,7 @@ import { EraseDialog } from "./erase-dialog";
 import {
   apartAfter,
   apartFound,
+  closeNeedsReread,
   firstStep,
   leftAt,
   heardAlready,
@@ -1561,23 +1562,28 @@ export function ContactsGrid({
                 message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
               });
           }}
-          onClose={() => {
+          onClose={(doubt) => {
             setErasing(null);
             // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
             refresh();
             const step = erasing;
-            // Row 18e: an erase may have gone through though its answer was lost; who is due is read again, and said.
-            void reread().then((line) => {
-              const left = line === "failed" ? (step.follows ? leftAt(step) : null) : line;
+            // What the screen holds (`"held"`: nothing read, or the read failed) or what the server said, said once.
+            const said = (line: Unfinished | null | "held") => {
+              const left = line === "held" ? (step.follows ? leftAt(step) : null) : line;
               if (left) notifyResult({ message: C.erase.unfinished(left) });
-              if (line === "failed" || !left) {
+              if (line === "held" || !left) {
                 // A colleague took the contact off the list while the box was open: the number in the filter finds it
                 // again, or the line asks for it.
                 const { id } = step.row;
                 const drawn = removedOf(id) !== undefined || door.rows().some((c) => c.id === id);
                 if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });
               }
-            });
+            };
+            // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone due: closing
+            // sends nothing. Row 18e: an erase whose answer was lost may have gone through, or the screen may not know
+            // everyone due (closeNeedsReread): who is due is read again.
+            if (!doubt && !closeNeedsReread(step)) said("held");
+            else void reread().then((line) => said(line === "failed" ? "held" : line));
           }}
           onErased={() => {
             setErasing(null);

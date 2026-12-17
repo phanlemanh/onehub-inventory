@@ -45,7 +45,12 @@ export function EraseDialog({
   today?: string;
   /** Where this contact stands in its request: the day and number it goes with, and who waits after it. */
   step?: EraseStep;
-  onClose: () => void;
+  /**
+   * The dialog closed without an erase heard. `doubt`: an erase was sent and no answer said what became of it (the
+   * connection broke, or the server failed): it may have gone through, so who is due is read again (row 18e, AC-1). A
+   * close with nothing sent, or after an answer that said why nothing was done, sends nothing (row 18b).
+   */
+  onClose: (doubt: boolean) => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
   /** The contact was erased and something is left to do, or its answer could not be read. */
@@ -61,6 +66,9 @@ export function EraseDialog({
   // What this dialog shows and the version it sends, always together: an erase cannot be undone, so a newer version is
   // taken only with the name and number it holds (S4-r8; before it, S4-r1 t4 took the version alone).
   const [seen, setSeen] = useState(row);
+  // An erase was sent and its fate is unknown: a later answer that says why nothing was done does not clear it, since the
+  // first send may still have gone through.
+  const [doubt, setDoubt] = useState(false);
 
   const missing = () =>
     day === ""
@@ -111,7 +119,10 @@ export function EraseDialog({
     else if (result.why === "forbidden") {
       setRefused(true);
       setError(FRAME_COPY.refusedAction);
-    } else setError(C.erase.failed);
+    } else {
+      setError(C.erase.failed);
+      if (result.why === "fault") setDoubt(true);
+    }
   };
 
   // How many numbers, as the grid says it: a contact merged into this one meanwhile shows here and nowhere else.
@@ -131,7 +142,7 @@ export function EraseDialog({
       busyLabel={C.erase.busy}
       busy={busy}
       open
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      onOpenChange={(open) => (open ? undefined : onClose(doubt))}
       onSubmit={() => void submit()}
       formError={error}
       refused={refused}
