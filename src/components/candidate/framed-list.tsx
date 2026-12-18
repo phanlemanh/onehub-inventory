@@ -48,6 +48,11 @@ const COL = {
   control: "flex shrink-0 justify-end @2xl:w-24",
   // Row 19: a control column as wide as what it holds (a number field, a switch and a «…»), for lists that ask it.
   controlFit: "flex shrink-0 items-center justify-end gap-3",
+  // Row 18c (the «…» rule, owner's option B): when the frame is narrow the control stays on the main part's line and
+  // the tags take the next one, so a row's «…» sits at the same place on every row; its touch target is 44px there.
+  mainBeside: "min-w-0 flex-1 @2xl:basis-0",
+  tagsBeside: "order-last basis-full @2xl:order-none @2xl:basis-auto",
+  controlBeside: "[&_[data-slot=row-actions]]:size-11 @2xl:[&_[data-slot=row-actions]]:size-7",
 };
 
 /** The initials of a name: first letters of its first and last words; a bracketed placeholder such as «[Tên]» is skipped. */
@@ -133,6 +138,7 @@ export function FramedList({
   footer,
   slot,
   controlWidth = "fixed",
+  controlBesideName = false,
   waiting,
   empty,
 }: {
@@ -149,6 +155,11 @@ export function FramedList({
   slot?: string;
   /** The end column's width: the same 6rem on every row (default), or as wide as each row's control (row 19). */
   controlWidth?: "fixed" | "fit";
+  /**
+   * Row 18c: when the frame is narrow, keep the control on the main part's line and put the tags on the next line,
+   * for a list whose control is the row's «…». Off by default: the other lists of the family wrap as before.
+   */
+  controlBesideName?: boolean;
   /**
    * While the rows are on their way (design/states.md «Chờ tải», row 14): this many grey rows in place of `rows`, in the
    * same frame, so nothing moves when the list arrives. The caller shows the frame only after a second.
@@ -194,7 +205,7 @@ export function FramedList({
             <div key={r.id} role="listitem" className="px-1" {...r.data}>
               <Item size="sm">
                 <div className="flex w-full flex-wrap items-center gap-3 @2xl:flex-nowrap @2xl:gap-4">
-                  <span data-part="main" className={COL.main}>
+                  <span data-part="main" className={controlBesideName ? COL.mainBeside : COL.main}>
                     {r.main}
                   </span>
                   {r.secondary !== undefined ? (
@@ -203,14 +214,19 @@ export function FramedList({
                     </span>
                   ) : null}
                   {r.tags !== undefined ? (
-                    <span data-part="tags" className={COL.tags}>
+                    <span
+                      data-part="tags"
+                      className={controlBesideName ? `${COL.tags} ${COL.tagsBeside}` : COL.tags}
+                    >
                       {r.tags}
                     </span>
                   ) : null}
                   {r.control !== undefined ? (
                     <span
                       data-part="control"
-                      className={controlWidth === "fit" ? COL.controlFit : COL.control}
+                      className={`${controlWidth === "fit" ? COL.controlFit : COL.control}${
+                        controlBesideName ? ` ${COL.controlBeside}` : ""
+                      }`}
                     >
                       {r.control}
                     </span>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 50 cases under the API role, using the door's own statements;
+#   2. db/tests/cach-ly.sql — 51 cases under the API role, using the door's own statements;
 #   3. thirteen break cases (forty-nine break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
@@ -82,6 +82,7 @@ CA_SQL=(
   dau-xoa-khi-them
   lien-he-da-go-moi
   luot-goi-ai-theo-san
+  go-thanh-vien-theo-san
 )
 CA_LENH=(
   ap-hai-lan

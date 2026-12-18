@@ -29,6 +29,7 @@ export function MembersList<M extends ListedMember>({
   lockedLabel,
   action,
   controlWidth = "fixed",
+  controlBesideName = false,
 }: {
   members: readonly M[];
   title: string;
@@ -43,11 +44,14 @@ export function MembersList<M extends ListedMember>({
   action: (m: M) => ReactNode;
   /** Row 18a: the end column as wide as each row's actions, when a row has more than one. */
   controlWidth?: "fixed" | "fit";
+  /** Row 18c: the row's «…» stays on the name's line when the frame is narrow; the tags take the next line. */
+  controlBesideName?: boolean;
 }) {
   return (
     <FramedList
       slot="members-frame"
       controlWidth={controlWidth}
+      controlBesideName={controlBesideName}
       title={title}
       count={count}
       rows={members.map((m) => ({

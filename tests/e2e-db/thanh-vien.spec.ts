@@ -177,7 +177,11 @@ test("danh-sach-khung", async ({ page }, info) => {
     await expect(r.locator('[data-part="secondary"]')).toContainText("Người mời:");
     const badges = await r.locator('[data-part="tags"] [data-slot="badge"]').allInnerTexts();
     expect(badges.sort()).toEqual(p.roles.map((x) => LABEL[x]).sort());
-    await expect(r.getByRole("button", { name: `${CHANGE} · ${p.name}` })).toBeVisible();
+    // Row 18c (option B): «Đổi vai» is an item of the row's «…», named «Việc với <tên>».
+    await r.getByRole("button", { name: `Việc với ${p.name}`, exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: CHANGE, exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
   }
   for (const role of ["searchbox", "tablist", "progressbar"] as const)
     await expect(page.getByRole(role)).toHaveCount(0);
@@ -471,8 +475,9 @@ test("chin-trang-thai", async ({ page }, info) => {
   // ST-roles-last-admin: the only admin cannot drop the role.
   await page
     .locator(`[data-member="${c.people["qt"]!.email}"]`)
-    .getByRole("button", { name: new RegExp(CHANGE) })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   const roles = page.locator('[data-slot="roles-dialog"]');
   await roles.getByRole("checkbox", { name: "Đầu chủ", exact: true }).check();
   await roles.getByRole("checkbox", { name: "Quản trị sàn", exact: true }).uncheck();

@@ -7,7 +7,7 @@ family: list-frame
 audience: staff
 status: built
 vao: listMembers
-nut: [inviteMember, changeMemberRoles, lockMember, unlockMember]
+nut: [inviteMember, changeMemberRoles, lockMember, unlockMember, removeMember]
 mo_san: [inviteMember, changeMemberRoles, lockMember]
 nut_chung: []
 hien: [Member]

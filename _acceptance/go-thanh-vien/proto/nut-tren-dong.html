@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nút trên dòng Thành viên — ba lối ở khổ 360</title>
+<style>
+  :root { --fg:#0a0a0a; --muted:#737373; --border:#e5e5e5; --soft:#fafafa; --primary:#0a5cff; --danger:#dc2626; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:20px; font:14px/1.45 Inter,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--fg); background:#f4f4f5; }
+  .wrap { display:flex; gap:24px; align-items:flex-start; }
+  .col { width:360px; flex:none; }
+  .cap { font-weight:600; margin:0 0 2px; font-size:15px; }
+  .why { color:#52525b; font-size:12.5px; min-height:54px; margin:0 0 8px; }
+  .phone { width:360px; height:760px; background:#fff; border:1px solid #d4d4d8; border-radius:18px; overflow:hidden; position:relative; }
+  .top { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid var(--border); font-weight:500; }
+  .crumb { display:flex; justify-content:space-between; align-items:center; padding:16px; }
+  .crumb span { color:var(--muted); }
+  .btn { font:inherit; font-size:13px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:5px 12px; white-space:nowrap; }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; font-weight:500; }
+  .frame { margin:0 16px; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .frame header { padding:12px 16px; background:var(--soft); border-bottom:1px solid var(--border); }
+  .frame h2 { margin:0; font-size:15px; } .frame header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .row { padding:12px 14px; border-top:1px solid var(--border); }
+  .row:first-child { border-top:0; }
+  .face { display:flex; gap:10px; align-items:center; min-width:0; }
+  .av { width:32px; height:32px; flex:none; border-radius:50%; background:#f4f4f5; display:grid; place-items:center; font-size:12px; color:var(--muted); }
+  .nm { font-weight:500; } .em { color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tags { display:flex; flex-wrap:wrap; gap:4px; }
+  .tag { font-size:11px; border:1px solid var(--border); border-radius:6px; padding:1px 6px; }
+  .tag.lock { background:#fef3c7; border-color:#fde68a; color:#92400e; }
+  /* A: today's wrapping */
+  .a .line { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
+  .a .line .tags { margin-right:auto; }
+  /* B/C: action stays on the name line */
+  .head { display:flex; align-items:center; gap:8px; }
+  .head .face { flex:1; }
+  .dots { width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:8px; border:0; background:none; font-size:20px; color:#3f3f46; letter-spacing:1px; }
+  .dots.on { background:#f4f4f5; }
+  .b .tags, .c .tags { margin:6px 0 0 42px; }
+  .c .head .btn { flex:none; }
+  .menu { position:absolute; right:22px; width:190px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.14); padding:4px; z-index:3; }
+  .menu div { padding:9px 10px; border-radius:6px; }
+  .menu hr { border:0; border-top:1px solid var(--border); margin:4px 0; }
+  .menu .red { color:var(--danger); }
+  .menu .first { background:#f4f4f5; }
+  .tab { position:absolute; bottom:0; left:0; right:0; height:52px; border-top:1px solid var(--border); background:#fff; display:flex; justify-content:space-around; align-items:center; color:var(--muted); font-size:11px; }
+  .verdict { margin-top:8px; font-size:12.5px; padding:8px 10px; border-radius:8px; }
+  .ok { background:#ecfdf5; color:#065f46; } .no { background:#fef2f2; color:#991b1b; } .mid { background:#fffbeb; color:#92400e; }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"></div>
+<script>
+const P = [
+  { i:'BA', n:'[Tên] BA', e:'ba@example.test', t:['Đầu khách'] },
+  { i:'LA', n:'[Tên] LA', e:'la@example.test', t:['Đầu chủ'], locked:true },
+  { i:'LC', n:'[Tên] LC', e:'lc@example.test', t:['Đầu chủ'] },
+  { i:'QT', n:'[Tên] QT', e:'qt@example.test', t:['Trưởng nhóm','Quản trị sàn'] },
+];
+const tags = p => '<div class="tags">' + (p.locked ? '<span class="tag lock">Đã khoá</span>' : '') + p.t.map(x => '<span class="tag">'+x+'</span>').join('') + '</div>';
+const face = p => '<div class="face"><div class="av">'+p.i+'</div><div style="min-width:0"><div class="nm">'+p.n+'</div><div class="em">'+p.e+'</div></div></div>';
+function rowA(p) {
+  const ctl = p.locked ? '<button class="btn">Đổi vai</button><button class="btn">Mở khoá</button><button class="btn">Gỡ khỏi sàn</button>' : '<button class="btn">Đổi vai</button><button class="btn">Khoá</button>';
+  return '<div class="row">'+face(p)+'<div class="line">'+tags(p)+ctl+'</div></div>';
+}
+function rowB(p, open) { return '<div class="row"><div class="head">'+face(p)+'<button class="dots'+(open?' on':'')+'" aria-label="Việc với '+p.n+'">···</button></div>'+tags(p)+'</div>'; }
+function rowC(p) { return '<div class="row"><div class="head">'+face(p)+'<button class="btn">Đổi vai</button><button class="dots">···</button></div>'+tags(p)+'</div>'; }
+function phone(kind) {
+  const rows = P.map(p => kind==='a' ? rowA(p) : kind==='c' ? rowC(p) : rowB(p, kind==='b2' && p.locked)).join('');
+  const menu = kind==='b2' ? '<div class="menu" style="top:318px"><div class="first">Đổi vai</div><div>Mở khoá</div><hr><div class="red">Gỡ khỏi sàn</div></div>' : '';
+  return '<div class="phone '+(kind==='b2'?'b':kind)+'"><div class="top"><span>☰</span><span>[Sàn canh]</span><span>⌕</span></div>'
+    + '<div class="crumb"><div><span>Cài đặt › </span><strong>Thành viên</strong></div><button class="btn primary">Mời người</button></div>'
+    + '<section class="frame"><header><h2>Thành viên</h2><p>4 người trong sàn</p></header>'+rows+'</section>'+menu
+    + '<div class="tab"><span>Hôm nay</span><span>Bảng hàng</span><span>Tài khoản</span></div></div>';
+}
+const cols = [
+  ['a','A · Như hôm nay, thêm nút chữ','Mỗi việc một nút chữ. Nút nằm cạnh nhãn khi vừa, rớt xuống trái khi nhãn dài; dòng đã khoá có ba nút.','no','Trái luật «…» của chủ kho (27/11): ba việc và có việc gỡ. Nút nhảy chỗ giữa các dòng.'],
+  ['b','B · Luật «…»: một nút «…» cạnh tên','Mọi dòng cùng một hình: tên bên trái, «…» ở mép phải ngay dòng tên, nhãn ở dòng dưới. Vùng bấm 44px.','ok','Máy khuyên. Đúng luật «…»; dòng không bao giờ dồn; thêm việc sau này không đổi hình.'],
+  ['b2','B · Bấm «…» trên dòng đã khoá','Việc thường trước, việc gỡ đứng cuối, chữ đỏ, sau một vạch; chọn nó mở hộp Gỡ đã duyệt.','ok','Khoá thay bằng Mở khoá theo trạng thái; vai không có quyền thì việc ấy không hiện.'],
+  ['c','C · Giữ «Đổi vai» thẳng, phần còn lại vào «…»','Việc hay dùng nhất hiện thẳng, các việc khác trong «…».','mid','Trái câu 2 của luật «…» (từ ba việc thì cả chỗ ấy dùng «…»). Tên dài bị cắt nhiều hơn.'],
+];
+document.getElementById('wrap').innerHTML = cols.map(([k,cap,why,v,txt]) => '<div class="col"><p class="cap">'+cap+'</p><p class="why">'+why+'</p>'+phone(k)+'<div class="verdict '+v+'">'+txt+'</div></div>').join('');
+</script>
+</body>
+</html>

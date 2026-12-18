@@ -36,6 +36,12 @@ export type SetRolesResult = "ok" | "not-member" | "last-admin" | "forbidden";
 export type LockResult =
   "ok" | "self" | "last-admin" | "not-member" | "already-locked" | "forbidden";
 export type UnlockResult = "ok" | "not-member" | "not-locked" | "forbidden";
+/**
+ * Row 18c, app.member_remove(): only a locked person who no longer holds an open listing or contact is removed; a
+ * person already removed, or of another company, is not a member.
+ */
+export type RemoveResult =
+  "ok" | "self" | "not-member" | "not-locked" | "still-holds" | "forbidden";
 
 /** Postgres «insufficient_privilege», raised by app.member_list() for a caller who is not a company admin. */
 const FORBIDDEN_SQLSTATE = "42501";
@@ -151,6 +157,21 @@ export async function unlockMember(
   return withCompany(deps.pool, ctx, async (client) => {
     const { rows } = await client.query("select app.member_unlock($1) as status", [userId]);
     return (rows[0] as { status: UnlockResult }).status;
+  });
+}
+
+/**
+ * Removes one locked member of the session's company who holds nothing any more (row 18c): their row stays for history,
+ * they leave the members list, and no door of the company opens for them until they are invited again.
+ */
+export async function removeMember(
+  deps: Pick<MembersDeps, "pool">,
+  ctx: CompanyContext,
+  userId: string,
+): Promise<RemoveResult> {
+  return withCompany(deps.pool, ctx, async (client) => {
+    const { rows } = await client.query("select app.member_remove($1) as status", [userId]);
+    return (rows[0] as { status: RemoveResult }).status;
   });
 }
 

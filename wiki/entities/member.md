@@ -35,6 +35,9 @@ nhiều sàn; mỗi sàn là một dòng riêng.
   mình; đọc thẳng bảng thành viên cũng theo luật ấy.
 - Mỗi sàn luôn còn ít nhất một Quản trị sàn.
 - Mỗi sàn giữ tên riêng của người; sàn khác không thấy, và mời một email đã có ở sàn khác trả lời như email mới.
+- Chỉ gỡ được người đã khoá và không còn căn hay khách nào đứng tên (`removeMember`, hàng 18c). Người đã gỡ rời danh sách
+  nhưng dòng còn đó để tên vẫn đúng trên lịch sử căn, khách và nhật ký; không căn hay khách nào gán được cho họ nữa.
+  Mời lại cùng email thì dòng ấy sống lại với vai mới.
 
 ## Where in the code
 
@@ -44,7 +47,9 @@ nhiều sàn; mỗi sàn là một dòng riêng.
   `src/modules/identity/require-action.ts`.
 - Logic và đường `/api/v1/members`: `src/modules/identity/members.ts`, `src/modules/identity/members-http.ts`; thư mời
   `src/modules/identity/invite-mail.ts`; danh sách vai `src/modules/identity/roles.ts`.
-- Màn Thành viên: `src/app/(app)/members/`. Bài kiểm: `tests/db/moi-nguoi.db.test.ts`, `tests/e2e-db/members.spec.ts`.
+- Gỡ khỏi sàn: `db/migrations/050_go_thanh_vien.sql` (cột `removed_at`, hàm `app.member_remove`, chốt chặn gán cho người
+  đã gỡ); cửa `POST /api/v1/members/[id]/remove`.
+- Màn Thành viên: `src/app/(app)/settings/members/`; mỗi dòng một nút «…» (Đổi vai, Khoá hay Mở khoá, Gỡ khỏi sàn). Bài kiểm: `tests/db/moi-nguoi.db.test.ts`, `tests/e2e-db/members.spec.ts`.
 
 ## History
 
@@ -59,3 +64,7 @@ Hàng 9c, 14/11/2026: màn Thành viên xếp lại theo khối ReUI `solution-u
 Hàng 18a, 14/12/2026: Quản trị sàn khoá được người đã nghỉ. Người bị khoá giữ dòng và lịch sử, nhưng không cửa nào của sàn
 ấy mở cho họ; sàn khác không đổi. Căn và khách của họ chuyển qua một [lần bàn giao](member-handover.md) (hồ sơ
 `_acceptance/khoa-nguoi-ban-giao/`).
+
+Hàng 18c, 18/12/2026: Quản trị sàn gỡ được người đã khoá ra khỏi sàn, khi người ấy không còn căn hay khách đứng tên. Mỗi
+dòng của màn Thành viên gom việc vào một nút «…» (chủ kho chọn lối B). Lần gỡ ghi một dòng nhật ký quản trị; mời lại cùng
+email đưa người trở về (hồ sơ `_acceptance/go-thanh-vien/`).
