@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: eeae0256e30cdf3d59db12995086de5a486b29c6
+verified_commit: 5ed4b473e6754126cc006fc56952c8911fa3ba15
 human_signoff: Manh Phan 2026-12-18
 ---
 
@@ -243,3 +243,7 @@ none — mọi eval chạy một lần, xác định, không có eval nhiều l�
 
 Round 1: có eval chưa đạt, trả về cho bước làm; vòng sửa là commit eeae0256 (nút xác nhận gỡ đổi thành «Xác nhận gỡ» và siết các phép đo của vòng 1).
 Round 2: E1 đến E17 và ba lệnh suite đều xanh trên commit eeae0256e30cdf3d59db12995086de5a486b29c6; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-18, do gộp main eea40a6f vào nhánh ở lượt gộp (sau chữ ký)
+run_id: repin-20261218T072912Z-60854
+sha: 5ed4b473e6754126cc006fc56952c8911fa3ba15 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E14 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ eeae025 (paths không giao phần đổi, không chạy lại): E1←minted-go-thanh-vien-E1-r2, E2←minted-go-thanh-vien-E2-r2, E3←minted-go-thanh-vien-E3-r2, E4←minted-go-thanh-vien-E4-r2, E5←minted-go-thanh-vien-E5-r2, E6←minted-go-thanh-vien-E6-r2, E7←minted-go-thanh-vien-E7-r2, E8←minted-go-thanh-vien-E8-r2, E9←minted-go-thanh-vien-E9-r2, E10←minted-go-thanh-vien-E10-r2, E11←minted-go-thanh-vien-E11-r2, E12←minted-go-thanh-vien-E12-r2, E15←minted-go-thanh-vien-E15-r2 · chạy lại theo phần đổi: E13 (vùng bị chạm: src/generated/ontology.ts), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E17 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
