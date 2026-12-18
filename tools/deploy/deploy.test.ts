@@ -688,8 +688,24 @@ describe("make deploy — green", () => {
       const ctx = await fresh(appEnv);
       const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "deploy", `ENV=${appEnv}`]);
       expectGreen(ctx, appEnv, r);
-      if (appEnv === "staging") expect(r.calls).toContain("cach-ly 2 bien");
-      else expect(r.calls.some((c) => c.startsWith("cach-ly"))).toBe(false);
+      expect(r.calls).toContain("cach-ly 2 bien");
+    });
+
+    it(`${appEnv}: bộ kiểm cách ly chạy trên chính cơ sở dữ liệu đích, sau vai-dang-nhap, trước vercel deploy`, async () => {
+      const ctx = await fresh(appEnv);
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).toBe(0);
+      const at = STEPS[appEnv].indexOf("cach-ly");
+      expect(at).toBeGreaterThan(STEPS[appEnv].indexOf("vai-dang-nhap"));
+      expect(at).toBeLessThan(STEPS[appEnv].indexOf("dung"));
+      expect(r.lines).toContain(`deploy ${appEnv}: cach-ly đạt`);
+      // The suite sees both connection strings, runs once, after the login password is set and before any vercel call.
+      const isolation = r.calls.flatMap((c, i) => (c.startsWith("cach-ly") ? [i] : []));
+      expect(isolation).toHaveLength(1);
+      expect(r.calls[isolation[0]!]).toBe("cach-ly 2 bien");
+      expect(isolation[0]!).toBeGreaterThan(r.calls.indexOf("psql vai"));
+      const firstVercel = r.calls.findIndex((c) => c.startsWith("vercel "));
+      expect(firstVercel).toBeGreaterThan(isolation[0]!);
     });
 
     it(`${appEnv}: promote chỉ sau kiem-nhanh đạt trên địa chỉ bản mới`, async () => {
@@ -948,7 +964,6 @@ const RED: RedCase[] = [
   {
     name: "bộ kiểm cách ly đỏ",
     step: "cach-ly",
-    envs: ["staging"],
     arrange: (ctx) => writeFileSync(join(ctx.fake, "cach-ly-do"), ""),
     reason: () => "bang khong ep luat dong: listing",
   },
@@ -1056,11 +1071,13 @@ describe("make deploy — ma trận bước đỏ", () => {
   }
 });
 
-// Lines before the domain check: every step but the last, the same count in both environments.
-const AT_DOMAIN_CHECK = STEPS.staging.indexOf("kiem-nhanh-ten-mien");
+// Lines before the domain check: every step but the last. Counted per environment (production has ban-thu-truoc).
+const atDomainCheck = (appEnv: Env): number => STEPS[appEnv].indexOf("kiem-nhanh-ten-mien");
+const AT_DOMAIN_CHECK = atDomainCheck("staging");
 
 describe("make deploy — lùi sau gắn tên miền về đúng bản tên miền trỏ tới trước khi gắn", () => {
   for (const appEnv of ["staging", "production"] as const) {
+    const AT_DOMAIN_CHECK = atDomainCheck(appEnv);
     const P = `deploy ${appEnv}`;
     const redLine = `${P}: kiem-nhanh-ten-mien ĐỎ — vai nối chưa đạt: không nối được`;
     const redAfter = (ctx: Ctx): Health => ({
@@ -1799,7 +1816,7 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       expect(checks).toHaveLength(4);
       const setAt = r.calls.indexOf("psql vai");
       expect(checks.filter(([, i]) => i > setAt)).toHaveLength(3);
-      // No later step runs before the role signs in: the isolation step (staging) and the first vercel call come after.
+      // No later step runs before the role signs in: the isolation step and the first vercel call come after.
       const lastCheck = checks.at(-1)![1];
       const nextStep = r.calls.findIndex(
         (c, i) => i > setAt && (c.startsWith("cach-ly") || c.startsWith("vercel ")),
@@ -2560,6 +2577,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
       "danh-muc",
       "bien",
       "vai-dang-nhap",
+      "cach-ly",
       "dung",
       "kiem-nhanh",
       "gan-ten-mien",

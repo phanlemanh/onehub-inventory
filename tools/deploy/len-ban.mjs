@@ -6,8 +6,10 @@
 //
 //   staging:    cau-hinh, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh, gan-ten-mien,
 //               kiem-nhanh-ten-mien
-//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, dung, kiem-nhanh, gan-ten-mien,
-//               kiem-nhanh-ten-mien
+//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh,
+//               gan-ten-mien, kiem-nhanh-ten-mien
+// The read-only isolation suite (db/scripts/cach-ly-dich.sh) runs on production too: the job already holds both
+// connection strings, so nobody keeps a key on a machine to check the real database (SP-1).
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
 // variables pushed to the Vercel project before the build; eight since row 15), so the first deploy no longer stops for a password
 // typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
@@ -81,6 +83,7 @@ export const STEPS = {
     "danh-muc",
     "bien",
     "vai-dang-nhap",
+    "cach-ly",
     "dung",
     "kiem-nhanh",
     "gan-ten-mien",
