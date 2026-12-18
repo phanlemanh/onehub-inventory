@@ -70,11 +70,11 @@ const isKind = (k: string): k is FieldKind => (FIELD_KINDS as readonly string[])
 const isSuggestable = (t: string): t is StandardTarget =>
   (SUGGESTABLE_TARGETS as readonly string[]).includes(t);
 
-/** The new fields the import will create for the columns other than `index`. */
-function newFieldsBesides(columns: readonly ColumnMatch[], index: number): string[] {
+/** The columns the import will make new fields of, as the three tiers leave them. */
+function newFieldColumns(columns: readonly ColumnMatch[]): { index: number; name: string }[] {
   return columns.flatMap((c) =>
-    c.index !== index && c.target && "newField" in c.target && c.why !== "field-refused"
-      ? [c.target.newField.name]
+    c.target && "newField" in c.target && c.why !== "field-refused"
+      ? [{ index: c.index, name: c.target.newField.name }]
       : [],
   );
 }
@@ -125,16 +125,25 @@ function customOf(
   draft: { name: string; kind: string; options?: string[] },
   index: number,
   ctx: GuardContext,
-  keptNames: readonly string[],
+  kept: readonly Suggestion[],
 ): SuggestedMeaning | null {
   if (!isKind(draft.kind)) return null;
   const options = draft.options ?? [];
-  const others = [...newFieldsBesides(ctx.columns, index), ...keptNames];
+  // Each column counts once against the limit of the company's fields: by the name of its guess once it holds one for a
+  // field of the company's own, else by the new field the tiers give it. A column with a guess for a standard field keeps
+  // its place, and every old name stays taken, for the person may take one guess and turn the other down.
+  const own = kept.flatMap((s) =>
+    "custom" in s.meaning ? [{ index: s.index, name: s.meaning.custom.name }] : [],
+  );
+  const besides = newFieldColumns(ctx.columns).filter((c) => c.index !== index);
+  const isRenamed = (c: { index: number }) => own.some((o) => o.index === c.index);
+  const others = [...besides.filter((c) => !isRenamed(c)), ...own].map((c) => c.name);
+  const oldNames = besides.filter(isRenamed).map((c) => c.name);
   const problems = checkFieldDraft(
     { name: draft.name, kind: draft.kind, options },
     {
       liveFields: [...ctx.layer.fields, ...others.map((name, i) => ({ code: `new:${i}`, name }))],
-      labels: ctx.layer.labels.map((l) => l.label),
+      labels: [...ctx.layer.labels.map((l) => l.label), ...oldNames],
       standardHeaders: STANDARD_HEADER_CONCEPTS.map((c) => label(c)),
     },
   );
@@ -152,7 +161,6 @@ function customOf(
 export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext): Suggestion[] {
   const askedAt = new Set(ctx.asked.map((a) => a.index));
   const out: Suggestion[] = [];
-  const keptNames: string[] = [];
   const keptStandards: string[] = [];
   for (const r of raw) {
     const column = ctx.columns.find((c) => c.index === r.index);
@@ -163,11 +171,10 @@ export function guardSuggestions(raw: readonly RawMeaning[], ctx: GuardContext):
       "standard" in r.meaning
         ? standardOf(r.meaning.standard, column, ctx.columns, keptStandards)
         : "custom" in r.meaning
-          ? customOf(r.meaning.custom, r.index, ctx, keptNames)
+          ? customOf(r.meaning.custom, r.index, ctx, out)
           : null;
     if (!meaning || sameAsOutcome(meaning, column)) continue;
-    if ("custom" in meaning) keptNames.push(meaning.custom.name);
-    else keptStandards.push(meaning.standard);
+    if ("standard" in meaning) keptStandards.push(meaning.standard);
     out.push({ index: r.index, meaning, reason });
   }
   return out;
@@ -240,6 +247,25 @@ export interface AskDeps {
   client(): LLMClient | null;
   log(line: AskLog): void;
   timeoutMs: number;
+  /** How many calls a company may make in one day; 0 turns the guess off. Absent: DEFAULT_CALLS_PER_DAY. */
+  callsPerDay?: number;
+  /** How many open columns one call may ask about, the first of the file. Absent: DEFAULT_MAX_COLUMNS. */
+  maxColumns?: number;
+  /** The clock that says which day a call belongs to. Absent: the real one. */
+  now?(): Date;
+}
+
+// Row NT-K (decision 0084): what the guess may cost. Forty columns take about 16 of the 20 seconds below.
+export const DEFAULT_CALLS_PER_DAY = 50;
+export const DEFAULT_MAX_COLUMNS = 40;
+/** The largest number the counter of the day can hold (a Postgres integer). */
+const LARGEST_LIMIT = 2_147_483_647;
+
+/** A limit set on the server: a whole number from `min`, and for anything else the default, so no slip means no limit. */
+export function limitOf(raw: string | undefined, min: number, fallback: number): number {
+  const text = raw?.trim() ?? "";
+  const value = /^[0-9]+$/.test(text) ? Number(text) : NaN;
+  return value >= min && value <= LARGEST_LIMIT ? value : fallback;
 }
 
 /** A call that takes longer than this is dropped and the screen runs on the three tiers (design 2.5). */
@@ -254,18 +280,24 @@ function outcomeOf(err: unknown, signal: AbortSignal): AskLog["outcome"] {
 
 /**
  * The guess for the columns the three tiers left open: one call, then the guard. Every failure gives an empty list, so
- * the screen behaves as it did before the guess (AC-7). No open column, no sure header row, or no client, means no call
- * and no log line.
+ * the screen behaves as it did before the guess (AC-7). No open column, no sure header row, no client, or a limit of no
+ * call a day, means no call and no log line.
+ *
+ * `beforeCall` runs only when a request is about to be sent: the door takes one call of the company's day there. What it
+ * throws reaches the caller, and nothing is sent.
  */
 export async function suggestFrom(
   read: { columns: readonly ColumnMatch[]; layer: LayerView },
   rows: readonly (readonly string[])[],
   deps: AskDeps,
+  beforeCall?: () => Promise<void>,
 ): Promise<Suggestion[]> {
-  const asked = requestOf(read.columns, rows);
+  if ((deps.callsPerDay ?? DEFAULT_CALLS_PER_DAY) < 1) return [];
+  const asked = requestOf(read.columns, rows).slice(0, deps.maxColumns ?? DEFAULT_MAX_COLUMNS);
   if (!asked.length) return [];
   const client = deps.client();
   if (!client) return [];
+  await beforeCall?.();
   const started = Date.now();
   const signal = AbortSignal.timeout(deps.timeoutMs);
   const line = { sent: asked.length, kept: 0, inputTokens: 0, outputTokens: 0 };
@@ -307,12 +339,14 @@ function fileClient(path: string): LLMClient {
   return { messages: { parse } } as unknown as LLMClient;
 }
 
-/** The real dependencies: Claude when the server has a key, a log line on the server console, the 20 s limit. */
+/** The real dependencies: Claude when the server has a key, a log line on the server console, the limits of the server. */
 export function defaultAskDeps(env: NodeJS.ProcessEnv = process.env): AskDeps {
   const fake = env["NODE_ENV"] !== "production" ? env["NAP_TEP_AI_GIA"] : undefined;
   return {
     client: () => (fake ? fileClient(fake) : env["ANTHROPIC_API_KEY"] ? makeClient() : null),
     log: (line) => console.info("[nap-tep-ai]", JSON.stringify(line)),
     timeoutMs: ASK_TIMEOUT_MS,
+    callsPerDay: limitOf(env["IMPORT_AI_CALLS_PER_DAY"], 0, DEFAULT_CALLS_PER_DAY),
+    maxColumns: limitOf(env["IMPORT_AI_MAX_COLUMNS"], 1, DEFAULT_MAX_COLUMNS),
   };
 }

@@ -1,0 +1,10 @@
+E4 chiều đỏ, 17/12/2026, Mac mini (DB_LANE=a, cổng 5583), cây e7e94bc5b: cùng bài, máy chủ cho phép 2 lời gọi (IMPORT_AI_CALLS_PER_DAY=2).
+Cùng cây, bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E4 (cho phép 1): 2/2 đạt, 14,7 giây; không có NAP_TEP_AI_GIA, như trong CI: 2/2 đạt.
+
+  ✘  1 [1440] › tests/e2e-db/nap-tep-ai-gioi-han.spec.ts:145:1 › het luot: the first file gets its guesses, the second meets 429 and still goes to Áp with no notice (2.4s)
+  -  2 [1440] › tests/e2e-db/nap-tep-ai-gioi-han.spec.ts:187:1 › doi chung: a preview that fails raises the banner the case above counts none of
+    Error: E4: the second file did not meet the limit
+    Expected: 429
+    Received: 200
+  1 failed
+  1 did not run

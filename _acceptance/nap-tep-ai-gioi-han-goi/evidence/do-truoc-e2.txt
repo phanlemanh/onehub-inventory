@@ -1,0 +1,23 @@
+E2 chiều đỏ, 17/12/2026, Mac mini (DB_LANE=a, cổng 5583): cây cb8e51c5b, có bài và bảng đếm, cửa chưa nối.
+Lệnh: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E2. Cùng lệnh ở cây 553d381d4 (đã nối): 26/26 đạt, 92 giây.
+
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > answers three calls, refuses the fourth without calling Claude, and leaves another company its own calls
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > starts a new day at midnight in Vietnam, through the door
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > gives the last call of the day to one of ten that come at once, from two servers
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > counts a call that fails, hangs or is refused, one each
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > counts nothing when there is nothing to ask, no sure header row, or no right to import
+ ✓ tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > counts nothing without a key, nor when the server allows no call a day
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > refuses at once when the limit is set below what the company has used, and leaves the count
+ × tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > answers 500 and calls nobody when the count cannot be written
+ ✓ tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > holds no connection while Claude thinks
+ ✓ tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > control: a count that is read and then written lets more than one of ten through
+ ✓ tests/db/nap-tep-ai-de-xuat.db.test.ts > NT-K E2 — the calls of a company in one day > control: a day read in UTC does not start at midnight in Vietnam
+AssertionError: expected { status: 200, body: { …(1) } } to deeply equal { status: 429, …(1) }
+AssertionError: expected [ 200, 200 ] to deeply equal [ 200, 429 ]
+AssertionError: expected [ 200, 200, 200, 200, 200, 200, …(4) ] to deeply equal [ 200, 429, 429, 429, 429, 429, …(4) ]
+AssertionError: expected [ [ 200, [], undefined ], …(2) ] to deeply equal [ Array(3) ]
+AssertionError: expected [ [], 1 ] to deeply equal [ [ [ '2026-12-17', 1 ] ], 1 ]
+AssertionError: expected 200 to be 429 // Object.is equality
+AssertionError: expected { status: 200, body: { …(1) } } to deeply equal { status: 500, …(1) }
+ Test Files  1 failed | 1 passed (2)
+      Tests  7 failed | 19 passed (26)

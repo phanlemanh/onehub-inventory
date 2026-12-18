@@ -126,7 +126,8 @@ export async function askColumnMeaning(
         },
         messages: [{ role: "user", content: JSON.stringify(request) }],
       },
-      { signal },
+      // One call is one request: a failed one is not sent again, so a call counted once is paid for once.
+      { signal, maxRetries: 0 },
     ),
   );
   const inputTokens = response.usage?.input_tokens ?? 0;
