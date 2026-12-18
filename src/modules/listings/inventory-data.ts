@@ -3,6 +3,8 @@
 // grid, the record, the top-bar search and the geography tree are built from it by one set of rules. Pure.
 import type { Listing } from "../../generated/ontology";
 
+import { readLowRiseCode, readUnitCode } from "../catalog";
+
 import { OPEN_STATUSES, type SampleKeeper } from "./sample";
 
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
@@ -20,6 +22,50 @@ export interface InventoryUnitRead {
   bedroomsTotal?: number;
   directionFaces?: string;
   propertySubType?: string;
+  /** Row BH-2: every active code of the unit, the shown one first; absent, the unit is found by what it shows. */
+  unitCodes?: string[];
+  /** Row BH-2: the unit's bare number as the catalog stores it («0501», «04»), found when typed alone. */
+  bareNumber?: string;
+}
+
+/** The codes the catalog keeps for one unit (#351), each list active codes only, in the order the rule below reads. */
+export interface UnitCodes {
+  /** The company's own codes for the unit, newest first. */
+  companyCodes?: readonly string[];
+  /** The catalog's original codes, without the project prefix, earliest seen first. */
+  catalogCodes?: readonly string[];
+}
+
+/** The code a unit shows, every active code it is found by, and its bare number. */
+export interface UnitCodeView {
+  shown: string;
+  codes: string[];
+  bare: string;
+}
+
+/**
+ * The code a catalog unit shows on the inventory (row BH-2, decisions 19 and 24): the company's newest active code,
+ * else the catalog's earliest active original code, else the stored unit number. Always a code someone stored, never one
+ * composed from the building and the number.
+ */
+export function unitCodeOf(unitNumber: string, codes: UnitCodes): UnitCodeView {
+  const all = [...new Set([...(codes.companyCodes ?? []), ...(codes.catalogCodes ?? [])])];
+  return { shown: all[0] ?? unitNumber, codes: all, bare: unitNumber };
+}
+
+/**
+ * The code a pending unit shows — its own, as the company's file wrote it — and the bare number the code readers find
+ * in it: floor and stack of an apartment code, the number of a low-rise one, nothing when neither reads it.
+ */
+export function pendingCodeOf(rawCode: string): UnitCodeView {
+  const lowRise = readLowRiseCode(rawCode);
+  const apartment = readUnitCode(rawCode);
+  const bare = lowRise
+    ? lowRise.number
+    : "floor" in apartment
+      ? `${apartment.floor}${apartment.stack}`
+      : "";
+  return { shown: rawCode, codes: [], bare };
 }
 
 export interface InventoryData {

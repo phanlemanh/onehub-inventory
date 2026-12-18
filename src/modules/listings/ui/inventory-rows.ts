@@ -37,7 +37,8 @@ export function inventoryStateFrom(
  * What the inventory grid reads of a unit: its UPI, what the catalog says of the five unit attributes and, when the unit
  * stands in one, the name of its complex (row NT-G).
  */
-export type InventoryUnit = Pick<Unit, "upi"> & CatalogAttributes & { complexName?: string };
+export type InventoryUnit = Pick<Unit, "upi"> &
+  CatalogAttributes & { complexName?: string; unitCodes?: readonly string[]; bareNumber?: string };
 
 /**
  * One grid row per listing. The unit attributes are the listing's effective ones (row 3h): its own value, else the
@@ -71,6 +72,10 @@ export function inventoryRows(input: {
       "Unit.directionFaces": e.directionFaces.value,
       "Unit.propertySubType": e.propertySubType.value,
       "Listing.lastConfirmedAt": l.lastConfirmedAt ?? null,
+      // Row BH-2: what the row is also found by — the unit's active codes and its bare number — never shown.
+      ...(unit?.unitCodes || unit?.bareNumber
+        ? { findBy: { codes: unit.unitCodes ?? [], bare: unit.bareNumber ?? "" } }
+        : {}),
     };
   });
 }

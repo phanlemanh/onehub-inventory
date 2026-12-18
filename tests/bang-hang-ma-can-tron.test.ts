@@ -9,8 +9,11 @@ import { describe, expect, it } from "vitest";
 import { typedColumn } from "../src/components/candidate/column-kind";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { filterRows } from "../src/components/candidate/grid-view";
+import type { Listing } from "../src/generated/ontology";
+import { pendingCodeOf, unitCodeOf } from "../src/modules/listings/inventory-data";
 import {
   findByCode,
+  inventoryRows,
   placeBesideCode,
   inventoryOpeningFor,
   searchSuggestions,
@@ -157,5 +160,45 @@ describe("khong lap toa (E4)", () => {
     expect(placeBesideCode("LK01-01", "LK0", P)).toBe(`LK0 · ${P}`);
     expect(placeBesideCode("1-05", "Toà 1", P)).toBe(P);
     expect(placeBesideCode("S1.01-0501", "S1.01", "")).toBe("");
+  });
+});
+
+describe("ma hien (E1, E10)", () => {
+  it("shows the newest company code, else the earliest original code, else the stored number", () => {
+    expect(
+      unitCodeOf("0501", { companyCodes: ["A-0501", "B-0501"], catalogCodes: ["S1.03-0501"] }),
+    ).toEqual({
+      shown: "A-0501",
+      codes: ["A-0501", "B-0501", "S1.03-0501"],
+      bare: "0501",
+    });
+    expect(unitCodeOf("01", { catalogCodes: ["LK01-01"] }).shown).toBe("LK01-01");
+    // The catalog does not yet give codes (#351): the stored number, as before; never a code composed from the building.
+    expect(unitCodeOf("0501", {})).toEqual({ shown: "0501", codes: [], bare: "0501" });
+  });
+
+  it("gives the same code on every read", () => {
+    const read = () =>
+      unitCodeOf("0501", { companyCodes: ["A-0501", "B-0501"], catalogCodes: ["S1.03-0501"] })
+        .shown;
+    if (read() !== read()) throw new Error("unit code not stable");
+  });
+
+  it("reads the bare number of a pending unit from its own code", () => {
+    expect(pendingCodeOf("S1.0105.01")).toEqual({ shown: "S1.0105.01", codes: [], bare: "501" });
+    // Not one of the eight apartment forms: no bare number, the code itself still finds it.
+    expect(pendingCodeOf("S1.01-0501")).toEqual({ shown: "S1.01-0501", codes: [], bare: "" });
+    expect(pendingCodeOf("LK09-03")).toEqual({ shown: "LK09-03", codes: [], bare: "03" });
+    expect(pendingCodeOf("căn góc 7")).toEqual({ shown: "căn góc 7", codes: [], bare: "" });
+  });
+
+  it("puts the active codes and the bare number on the grid row, never as a column", () => {
+    const [r] = inventoryRows({
+      listings: [{ id: "l1", unitNumber: "A-0501" } as Listing],
+      listingUnits: [{ listingId: "l1", upi: "u1" }],
+      units: [{ upi: "u1", unitCodes: ["A-0501", "S1.03-0501"], bareNumber: "0501" }],
+    });
+    expect(r!.findBy).toEqual({ codes: ["A-0501", "S1.03-0501"], bare: "0501" });
+    expect(r!["Listing.unitNumber"]).toBe("A-0501");
   });
 });

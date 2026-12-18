@@ -94,7 +94,7 @@ hạn); khớp đúng số trần thay vì «chứa» ở ô lọc (đổi luậ
 
 Hàng chỉ đổi chữ hiện ở cột Căn và cách tìm, không đổi quyền ai: ai đọc Bảng hàng hôm nay thì thấy mã trọn và tìm được
 bằng nó; sàn này không thấy, không tìm ra mã riêng của sàn khác (AC-8). Ô Quản trị sàn theo hàng `bang-hang-du-lieu-that`
-(xem chỉ đọc). Bảng chép lại sau Cổng Phạm vi cho bộ kiểm vai × màn đọc được, không đổi nghĩa.
+(xem chỉ đọc). Sửa sau Cổng Phạm vi: bảng chép lại cho bộ kiểm vai × màn đọc được, không đổi nghĩa; trình ở Cổng Bằng chứng.
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
