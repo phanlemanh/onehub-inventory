@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 36a0820d935c5683cc0557e6d2a9ef0700ef3595
+verified_commit: 6b13b4903460f17221cabf5a1e2a33560a59a79b
 human_signoff: Manh Phan 2026-12-18
 ---
 
@@ -170,3 +170,7 @@ none — every multi-run eval is uniform
 
 Round 1-2: lich su nam o cac round truoc, khong doc lai o round nay.
 Round 3: moi eval E1-E11 va ba lenh suite xanh, verdict PASS.
+
+### Re-pin lần 1 — 2026-12-18, do gộp main fe060583 (18c) và 9e3f87bc sau chữ ký Cổng 2
+run_id: repin-20261218T162638Z-46715
+sha: 6b13b4903460f17221cabf5a1e2a33560a59a79b · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 36a0820 (paths không giao phần đổi, không chạy lại): E1←minted-bang-hang-cot-trai-gap-E1-r3, E2←minted-bang-hang-cot-trai-gap-E2-r3, E3←minted-bang-hang-cot-trai-gap-E3-r3, E4←minted-bang-hang-cot-trai-gap-E4-r3, E5←minted-bang-hang-cot-trai-gap-E5-r3, E6←minted-bang-hang-cot-trai-gap-E6-r3, E7←minted-bang-hang-cot-trai-gap-E7-r3, E9←minted-bang-hang-cot-trai-gap-E9-r3 · chạy lại theo phần đổi: E8 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E10 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
