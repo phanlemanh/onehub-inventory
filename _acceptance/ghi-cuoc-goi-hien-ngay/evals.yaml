@@ -1,0 +1,98 @@
+schema_version: 1
+feature_slug: ghi-cuoc-goi-hien-ngay
+
+# Lệnh riêng của hồ sơ: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh <nhóm>
+# Postgres của dãy C cho việc dev: DB_LANE=c DB_PORT=5581. Lượt nặng của đợt dùng lane riêng cn:5582 (luật 5).
+# Máy chủ dev của dãy: PORT=3481.
+#
+# Nhóm của chay.sh:
+#   man       vitest · tests/ghi-cuoc-goi-hien-ngay.test.tsx        (chân hồ sơ đọc căn như đang lưu: trạng thái, phiên bản)
+#   e2e-db    playwright -c playwright.db.config.ts · tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts  (bốn khổ, hai ca)
+#   hai-chieu node _acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs
+#             Dựng một worktree tạm ở .acceptance-runs/ghi-cuoc-goi-hien-ngay/hai-chieu-<lượt>/ từ HEAD. Chiều xanh: bài
+#             vitest và bài e2e-db trên mã như ở HEAD. Chiều đỏ, trong bản sao: cặp 1 gỡ `useAsLastSaved` khỏi
+#             `CallFooter` (listing-record.tsx) — chân hồ sơ quay về đọc căn như trang tải lúc mở; cặp 2, chỉ khi hàng có
+#             sửa mã, hoàn hai tệp vùng về merge-base. Cây đang chấm không đổi byte nào.
+#
+# Ma trận viết trước:
+#   AC-1  nut-hien-8-o    hai ca vào «Đang bán» (căn có sẵn · căn vừa tạo) × bốn khổ 360 · 414 · 1024 · 1440
+#   AC-1  khong-giu-4-o   hai ca × khổ 360 · 1440: ListAgent không giữ căn không thấy nút; người giữ trong cùng lượt thấy
+#   AC-2  phien-ban-8-o   hai ca × bốn khổ: lần ghi «Không nghe máy» mang phiên bản máy chủ vừa trả, đúng một dòng cuộc gọi
+#   AC-3  nhan-va-nut-4-o căn vừa tạo × bốn khổ: nhãn «Đang bán» và nút
+#
+# Chiều đỏ (thông điệp ghim):
+#   cặp 1 (gỡ useAsLastSaved)   → e2e-db: «ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán»
+#                                 vitest: «ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ <n>, máy chủ đang ở <n+1>»
+#   cặp 2 (hoàn mã sửa của hàng) → đúng ca hàng đã sửa đỏ lại với thông điệp của ca ấy
+#   cặp 3 (phá nguồn nhãn của căn vừa tạo, chỗ phá chọn ở S3 khi đọc mã) → «ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán»
+#   cặp 4 (bỏ điều kiện người giữ của nút trong bản sao) → «ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi»
+#   Mỗi cặp in kết quả từng ô; E4 đòi số ô đỏ đúng bằng số ô của ma trận mà cặp ấy nhắm.
+#   Ca nào xanh trên main mà không cần sửa thì hàng không có cặp 2 cho ca ấy; hai-chieu.mjs in
+#   «ca <tên> xanh trên gốc nhánh — giữ làm lưới» và hồ sơ ghi một dòng sổ.
+
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/ready.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts]
+    expected: "exit 0; tám ô nut-hien-8-o xanh: ở mỗi khổ, Đầu chủ đăng nhập, mở hồ sơ căn mình giữ chưa «Đang bán», bấm «Đưa lên Đang bán», máy chủ lưu (cơ sở dữ liệu: standard_status = 'Active'), và nút «Ghi cuộc gọi» thấy được ở chân hồ sơ trong cùng lần mở, không page.reload(); bốn ô khong-giu-4-o xanh: ListAgent không giữ căn mở hồ sơ ấy thì không có nút gọi, người giữ trong cùng lượt thì có. Chiều đỏ: E4 cặp 1 và cặp 4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1U
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, `DB_LANE=cn DB_PORT=5582 npx playwright test -c playwright.db.config.ts <spec>`, nghe trên 127.0.0.1 ở cổng riêng của lượt, không phải 3470."
+      - "Đăng nhập Đầu chủ trên Postgres có dữ liệu mẫu; mở Bảng hàng ở 1440 rồi 360"
+      - "Mở hồ sơ một căn mình giữ, đủ điều kiện mà chưa «Đang bán»; chụp chân hồ sơ"
+      - "Bấm «Đưa lên Đang bán», chờ thông báo đã lưu; chụp chân hồ sơ, không tải lại trang"
+    expected: "trước khi bấm: chân hồ sơ không có nút gọi; sau khi lưu: nhãn trạng thái «Đang bán» và nút «Ghi cuộc gọi» ở chân hồ sơ, cùng một lần mở, ở cả hai khổ"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts]
+    expected: "exit 0; tám ô phien-ban-8-o xanh (căn có sẵn và căn vừa tạo × bốn khổ): sau AC-1 hoặc AC-3, chưa tải lại trang, Đầu chủ ghi «Không nghe máy» từ nút ấy; mạng thấy đúng một PATCH mang phiên bản bằng phiên bản máy chủ trả ở lần đưa lên «Đang bán»; không có thông báo xung đột; owner_calls có đúng một dòng mới cho căn. Chiều đỏ: E4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/draft-submit.ts, src/modules/listings/ui/record-parts/ready.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts]
+    expected: "exit 0; bốn ô nhan-va-nut-4-o xanh: Đầu chủ tạo một căn bằng «Thêm căn» với đủ điều kiện, ở hồ sơ của căn ấy bấm «Đưa lên Đang bán»; nhãn trạng thái là «Đang bán» và nút «Ghi cuộc gọi» thấy được, không page.reload(). Chiều đỏ: E4 cặp 1 (nút), cặp 3 (nhãn), và cặp 2 khi hàng sửa mã cho ca này"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh man
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, tests/ghi-cuoc-goi-hien-ngay.test.tsx]
+    expected: "exit 0; khi căn như đang lưu khác bản tải lúc mở (trạng thái từ một trạng thái chưa «Đang bán» sang «Đang bán», phiên bản n sang n+1), chân hồ sơ vẽ nút và đưa phiên bản n+1 cho ngăn kết quả; khi căn đang lưu không «Đang bán» thì không có nút. Chiều đỏ: E4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh hai-chieu
+    long_running: 30
+    layer: backend-effect
+    paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, tests/ghi-cuoc-goi-hien-ngay.test.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts, _acceptance/ghi-cuoc-goi-hien-ngay/rang/**]
+    expected: "exit 0; 'held: HEAD (green)'; cặp 1 (gỡ useAsLastSaved trong bản sao): bài e2e-db đỏ với 'ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán' và bài vitest đỏ với 'ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ'; mỗi cặp in kết quả từng ô và số ô đỏ bằng đúng số ô cặp nhắm (cặp 1: 8 nut-hien + 8 phien-ban; cặp 3: 4 nhan-va-nut với 'ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán'; cặp 4: 4 khong-giu với 'ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi'); cặp 2 khi hàng có sửa mã: ca đã sửa đỏ lại; ca xanh trên gốc nhánh có dòng 'ca <tên> xanh trên gốc nhánh — giữ làm lưới'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1K
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
