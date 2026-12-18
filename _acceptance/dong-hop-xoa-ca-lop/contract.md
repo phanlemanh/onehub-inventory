@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [contacts]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/dong-hop-xoa-ca-lop/design.md
@@ -128,3 +128,7 @@ ai đến hạn, báo «Đã xoá»; các bài 18b và 18e hiện có vẫn xanh
   điều kiện chỉ đọc, cùng cửa quyền với POST, không sửa `db/tests/cach-ly.sql`; chủ kho thấy ở Hỏi-1.
 - Design-pass (S1-D) bỏ qua có tên (dòng `descope` trong sổ): không khối, không màn mới.
 - Số giả theo khuôn `0900 000 0xx`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-2: bảng kiểm ở tầng mô phỏng không bắt được hộp im lặng khi gửi hỏng; bài trên trình duyệt thật vẫn kiểm phần này.
+  - Ngoài-4: phép «đỏ trên main» chỉ xét có đỏ hay không, không xét đỏ có đúng lý do.
+  - Ngoài-5: hỏi «đã xoá chưa» trên trình duyệt thật mới thử Trưởng nhóm và Đầu chủ; bốn vai đã thử ở tầng cơ sở dữ liệu.
