@@ -108,7 +108,7 @@ Chân ngành: `[NGÀNH: Salesforce — Change Record Owner]` (đổi chủ một
   xen giữa → AC-2, AC-3.
 - Trục quyền đi theo người giữ: mười thao tác «của tôi» theo người giữ căn [thước CE: `ontology/actions.yaml`, mọi
   dòng có ô `ListAgent: own` mà mô tả là «the unit one keeps»] → AC-4.
-- Trục vết: Lịch sử của căn | Nhật ký quản trị | bàn giao và hoàn tác của 18a → AC-6; Nhật ký quản trị → Later (Hỏi-3).
+- Trục vết: Lịch sử của căn | Nhật ký quản trị | bàn giao và hoàn tác của 18a → AC-6; Nhật ký quản trị → Later (Hỏi-7).
 - Trục khổ × trạng thái: 4 khổ × 6 trạng thái mới × sáng/tối → E11, ảnh người nhìn ở E16 (thuộc AC-1, AC-3).
 - `[GIẢ ĐỊNH]` mỗi sàn vài chục Đầu chủ nên hộp đổi người giữ dùng `Select`, không ô tìm (cùng giả định của 18a).
 
