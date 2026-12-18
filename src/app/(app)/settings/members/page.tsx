@@ -8,6 +8,7 @@ import { currentSession } from "@/modules/identity/server";
 
 import { MEMBERS_HREF } from "../routes";
 
+import { MEMBERS_COPY } from "./copy";
 import { MembersScreen } from "./members-screen";
 
 export const metadata: Metadata = { title: label("Member") };
@@ -37,6 +38,13 @@ export default async function Page() {
           locked: label("MemberLocked"),
           teamLead: label("TeamLead"),
           handOver: label("HandOverMember"),
+        },
+        remove: {
+          remove: label("RemoveMember"),
+          confirmRemove: label("ConfirmRemoveMember"),
+          stillHolds: MEMBERS_COPY.removeStillHolds(label("TeamLead")),
+          adminLog: label("AdminLog"),
+          unit: label("Unit"),
         },
         roles: Object.fromEntries(ROLES.map((r) => [r, label(r)])) as Record<
           (typeof ROLES)[number],

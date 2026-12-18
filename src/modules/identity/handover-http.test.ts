@@ -161,6 +161,15 @@ describe("handovers over HTTP", () => {
       expect(r.status, status).toBe(http);
       expect(await r.json()).toEqual({ error: status });
     }
+    // Row 18c: a giver removed from the company since answers 'removed' in the database: a named 404, never a 200.
+    const gone = world({
+      "select status, restored_listings": () => [
+        { status: "removed", restored_listings: 0, restored_contacts: 0, kept: 0 },
+      ],
+    });
+    const left = await gone.h.undo(req("POST", undefined, `/${H}/undo`), H);
+    expect(left.status).toBe(404);
+    expect(await left.json()).toEqual({ error: "not-member" });
     const bad = world({});
     const r = await bad.h.undo(req("POST", undefined, "/x/undo"), "x");
     expect(r.status).toBe(404);

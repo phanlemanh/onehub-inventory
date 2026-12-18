@@ -1,0 +1,21 @@
+{
+  "id": "chosen-members-2",
+  "kind": "chosen",
+  "item": "chosen:members",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the new words of the remove flow (menu item, dialog title, lead and three points, Thôi and Gỡ, busy, the still-holds, self and stale refusals, the toast) as text, not on a pack of the review command, which was not run before the browser round: none is wrong",
+      "where": "src/app/(app)/settings/members/copy.ts:51",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "widths-and-checks",
+      "what": "On a narrow frame the row «…» stands beside the name and the role tags go to a line below (FramedList controlBesideName, off by default for the other screens)",
+      "where": "src/components/candidate/framed-list.tsx:141",
+      "basis": "the owner chose option B, one «…» per row; a locked row with three text buttons overflowed at 360"
+    }
+  ],
+  "chosen_on": "2026-12-18",
+  "filed": "c36a632ee51f63e8"
+}
