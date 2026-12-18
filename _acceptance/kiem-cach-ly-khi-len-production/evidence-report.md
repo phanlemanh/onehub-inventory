@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ac3320eb31e633a166078e38315a7664ddc033b4
+verified_commit: 68c316abfdededf94dad75b4c424fd1bd53a7dd0
 human_signoff: Phan Le Manh 2026-12-18
 ---
 
@@ -149,3 +149,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval xanh, không eval nào đỏ; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-18, do gộp main 584c7dce7 sau chữ ký
+run_id: repin-20261218T105941Z-36205
+sha: 68c316abfdededf94dad75b4c424fd1bd53a7dd0 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: tools/deploy/deploy.test.ts), E2 (vùng bị chạm: tools/deploy/deploy.test.ts), E3 (vùng bị chạm: tools/deploy/deploy.test.ts), E4 (vùng bị chạm: tools/deploy/deploy.test.ts), E5 (vùng bị chạm: docs/van-hanh/dua-ban-len.md), E5b (vùng bị chạm: docs/van-hanh/dua-ban-len.md), E6 (vùng bị chạm: tools/deploy/deploy.test.ts), E8 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7 (lệnh trùng một suite chung — suite luôn chạy)
