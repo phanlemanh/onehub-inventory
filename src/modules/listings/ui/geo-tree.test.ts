@@ -141,6 +141,11 @@ describe("tree", () => {
     const [p1, p2] = geoSections(tree, { all: "Tất cả", emptyTitle: "", empty: "" });
     // Row BH-1 (the owner's trial): the project's own line is its name, and it opens the whole project.
     expect(p1!.items.map((i) => i.title)).toEqual([P1, "The Sapphire 1"]);
+    // The trial drops «Tất cả» from every group: it is not drawn anywhere in the column's entries.
+    const every = geoSections(tree, { all: "Tất cả", emptyTitle: "", empty: "" }).flatMap((s) =>
+      flattenLinks(s.items).map((l) => l.title),
+    );
+    expect(every).not.toContain("Tất cả");
     expect(p1!.items[0]!.href).toBe(geoHref(tree[0]!.key));
     expect([p1!.foldable, p2!.foldable]).toEqual([true, true]);
     expect(p1!.items[1]!.children!.map((i) => i.title)).toEqual([

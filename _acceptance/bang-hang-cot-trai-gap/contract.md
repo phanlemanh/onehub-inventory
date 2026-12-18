@@ -121,8 +121,10 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
     án — cả ba đỏ ở phép so dòng dự án (giám sát G-1812-33).
   - `src/modules/listings/ui/geo-tree.test.ts` (trong vùng `geo-tree*`): ca «nhóm rỗng» thêm hai khoá của dáng mới
     (`heading`, `foldable`) vào phép so bằng; ca «mục của cột» đổi «Tất cả» đầu nhóm thành dòng dự án mang tên dự án và
-    thêm hai phép so (đường dẫn của dòng dự án mở cả dự án; mọi nhóm gập được). Số ca 20/20, số `expect` 35/33
-    (`rang/bai-cu.sh`).
+    thêm hai phép so (đường dẫn của dòng dự án mở cả dự án; mọi nhóm gập được), cùng một phép so khẳng định «Tất cả»
+    không còn ở mục nào của cột (G-1812-49). Số ca 20 → 20, số `expect` 33 → 36 (nhánh chính → nay; `rang/bai-cu.sh`
+    in theo thứ tự «nay/nhánh chính»): không phép so nào bị bớt. Chiều đỏ 18/12 (`rang/do/geo-tree-*.txt`): dòng dự án
+    trở lại «Tất cả», thêm «Tất cả» cuối nhóm, nhóm không gập được, nhóm rỗng kiểu cũ — cả bốn đỏ.
 - Chiều đỏ bài đơn vị mới (`rang/do/`, 18/12, mỗi lần phá một chỗ mã rồi trả lại): dự án vẽ thành nhóm → «project … is a
   group, expected a line»; mở mọi nhánh → «default shows 24 entries, at most 0»; giữ chỗ người mở qua đổi nơi → «branch
   of D36-09 stayed folded»; nhánh không theo nơi đang mở → đỏ trước phép so ghim (không có mục để bấm), không phải câu
