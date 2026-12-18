@@ -93,9 +93,10 @@ async function onCatalogUnit(w: World, userId: string, name: string, code: strin
 
 /**
  * A company of this width with one list agent, the whole sample inventory, the MAU low-rise project, open listings on
- * S1.01-0501, S1.03-0501 (called A-0501 by the company), LK01-01 and LK01-02, and a pending unit with a 26-character code.
+ * S1.01-0501, S1.03-0501 (called A-0501 by the company), LK01-01 and LK01-02, and — unless `long` is false — two pending
+ * units with codes of 26 and 42 characters.
  */
-async function makeWorld(info: TestInfo, tag: string): Promise<World> {
+async function makeWorld(info: TestInfo, tag: string, long = true): Promise<World> {
   const stamp = `${tag}-${info.project.name}-${Date.now()}`;
   await seedLowRiseSample(owner);
   const companyId = (
@@ -126,7 +127,7 @@ async function makeWorld(info: TestInfo, tag: string): Promise<World> {
   w.ids[APT.company] = coded.id;
   for (const code of [LOW.code, LOW.other])
     w.ids[code] = (await onCatalogUnit(w, userId, name, code)).id;
-  for (const code of [LONG_CODE, OVERLONG_CODE]) {
+  for (const code of long ? [LONG_CODE, OVERLONG_CODE] : []) {
     const pending = (
       await one<{ id: string }>(
         "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id::text",
@@ -431,10 +432,13 @@ async function still(page: Page): Promise<void> {
   );
 }
 
-test("anh: the grid at 1440 light and 360 dark, the record at 1440", async ({ page }, info) => {
+test("anh: the grid, the filter, the search and the record at 1440 light, the cards at 360 dark", async ({
+  page,
+}, info) => {
   const dir = evidenceDir();
   test.skip(dir === null, "pictures are taken once, by `chay.sh anh`");
-  const w = await makeWorld(info, "anh");
+  // No over-long pending codes here: the pictures show the codes a company works with; E6 measures the long ones.
+  const w = await makeWorld(info, "anh", false);
   await signInWithCode(page, w.email);
   const dark = info.project.name === "360";
   await page.emulateMedia({ colorScheme: dark ? "dark" : "light" });
@@ -444,10 +448,28 @@ test("anh: the grid at 1440 light and 360 dark, the record at 1440", async ({ pa
   await chupAnh(page, {
     path: `${dir}/ma-tron-${info.project.name}-${dark ? "toi" : "sang"}.png`,
   });
-  if (info.project.name === "1440") {
-    await searchAndPick(page, LOW.code, LOW.code);
-    await expect(panel(page)).toHaveAttribute("data-record-id", w.ids[LOW.code]!);
-    await still(page);
-    await chupAnh(page, { path: `${dir}/ma-tron-ho-so-1440.png` });
-  }
+  if (info.project.name !== "1440") return;
+
+  // The unit filter given the whole code, with its chip.
+  await filterUnit(page, LOW.code);
+  await expect.poll(() => shownIds(page)).toEqual([w.ids[LOW.code]!]);
+  await still(page);
+  await chupAnh(page, { path: `${dir}/ma-tron-loc-1440-sang.png` });
+
+  // The top-bar search given the row: one suggestion per whole code.
+  await openInventory(page);
+  await page
+    .locator('[data-slot="app-shell-top-bar"]')
+    .getByRole("button", { name: "Gõ mã căn" })
+    .click();
+  await paletteInput(page).fill(LOW.row);
+  await expect(palette(page).getByRole("option").filter({ hasText: LOW.other })).toBeVisible();
+  await still(page);
+  await chupAnh(page, { path: `${dir}/ma-tron-tim-1440-sang.png` });
+
+  // The record the suggestion opens, titled by the whole code.
+  await palette(page).getByRole("option").filter({ hasText: LOW.code }).first().click();
+  await expect(panel(page)).toHaveAttribute("data-record-id", w.ids[LOW.code]!);
+  await still(page);
+  await chupAnh(page, { path: `${dir}/ma-tron-ho-so-1440-sang.png` });
 });
