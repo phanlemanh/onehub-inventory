@@ -18,6 +18,7 @@ import { askListAgentMessage } from "../messages";
 type TransactionKind = NonNullable<Parameters<typeof statusLabel>[1]>;
 import type { SampleKeeper } from "../sample";
 import { ASK_COPY, type AskWords } from "./ask-copy";
+import { ClaimFooter } from "./record-parts/claim-footer";
 import { RECORD_COPY } from "./record-copy";
 
 /**
@@ -25,7 +26,8 @@ import { RECORD_COPY } from "./record-copy";
  * message and opens the device's share sheet — the person picks where and presses send (SP-3). It shows when the
  * permission table lets the viewer see listings and the viewer does not keep the unit. When the listing's status or
  * the unit's keeper blocks it — sold, withdrawn, nobody keeps it — its place holds one quiet line saying why, never a
- * dimmed button (row 3h, C2; the shared button rule, sentence 2).
+ * dimmed button (row 3h, C2; the shared button rule, sentence 2). Row 18d: on an open unit nobody keeps, a person who
+ * may claim it gets the claim button (ClaimListing) there instead of the line.
  */
 export function AskListAgent({
   listing,
@@ -46,12 +48,14 @@ export function AskListAgent({
   const permitted = useActionPermission();
   const [failed, setFailed] = useState<string | null>(null);
   if (!permitted("viewListings", false) || keeper?.kind === "viewer") return null;
-  const blocked =
-    listing.status && detailsLocked(listing.status)
-      ? RECORD_COPY.blocked(words.unit, statusLabel(listing.status, listing.transaction), words.ask)
-      : keeper === null
-        ? ASK_COPY.unheld(words.unit, words.listAgent)
-        : null;
+  const locked = listing.status !== undefined && detailsLocked(listing.status);
+  if (keeper === null && !locked && permitted("claimListing", true))
+    return <ClaimFooter listingId={listing.id} unit={listing.unitNumber} />;
+  const blocked = locked
+    ? RECORD_COPY.blocked(words.unit, statusLabel(listing.status!, listing.transaction), words.ask)
+    : keeper === null
+      ? ASK_COPY.unheld(words.unit, words.listAgent)
+      : null;
   if (blocked !== null)
     return (
       <div data-slot="record-footer" className="border-t bg-background p-4">
