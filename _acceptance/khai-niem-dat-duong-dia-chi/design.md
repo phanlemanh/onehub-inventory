@@ -125,11 +125,11 @@ khái niệm của ta, không mang RESO.
 | LotShapeRegular · WidensToBack · NarrowsToBack · Irregular | Vuông vức · Nở hậu · Tóp hậu · Méo | Regular · Widens to back · Narrows to back · Irregular |
 | StreetName | Tên đường | Street name |
 | RoadFrontageType | Loại đường | Road frontage type |
-| RoadFrontageCityStreet · PrivateRoad (RESO) · CarAlley · MotorbikeAlley (của ta) | Mặt phố · Nội khu · Ngõ ô tô · Ngõ xe máy | City street · Private road · Car alley · Motorbike alley |
+| RoadFrontageCityStreet · PrivateRoad (RESO) · CarAlley · MotorbikeAlley (của ta) | Mặt phố · Đường nội khu · Ngõ ô tô · Ngõ xe máy | City street · Private road · Car alley · Motorbike alley |
 | RoadWidth | Độ rộng đường | Road width |
 | OpenSides | Số mặt thoáng | Open sides |
 | StreetNumber | Số nhà | Street number |
-| UnparsedAddress | Địa chỉ | Address |
+| UnparsedAddress | Địa chỉ căn | Address |
 | LowRise | Thấp tầng | Low-rise |
 | Apartment, Land | dùng lại «Căn hộ» (`SubTypeCondominium`) và «Đất» (`SubTypeLand`), không thêm mục | — |
 

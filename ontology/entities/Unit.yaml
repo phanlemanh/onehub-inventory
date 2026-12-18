@@ -34,6 +34,29 @@ properties:
   lotPosition: { type: enum, values: [Corner, Interior, EndUnit], display: select }
   lowRiseType:
     { type: enum, values: [Attached, SemiDetached, Quad, Shophouse, Detached], display: select }
+  # Row DT-4: lot, road and street number. LotSizeArea and BuildingAreaTotal follow RESO; lot width, lot depth, lot shape,
+  # road width and open sides are our own (RESO FrontageLength is text about a waterfront and LotSizeDimensions a free
+  # string; an export joins width and depth into LotSizeDimensions). Road type is RESO RoadFrontageType with two RESO
+  # values and two local ones, one value per unit (RESO allows several). The address is not stored: it is the street
+  # number plus the street name (rule address-is-a-name). Width, depth and road width are metres; they show nothing
+  # until row DT-8 adds a length display kind. None is required; the catalog load that fills them comes later.
+  lotSizeArea: { type: number, min: 0, display: area, reso: LotSizeArea }
+  buildingAreaTotal: { type: number, min: 0, display: area, reso: BuildingAreaTotal }
+  lotWidth: { type: number, min: 0, display: none }
+  lotDepth: { type: number, min: 0, display: none }
+  lotShape:
+    { type: enum, values: [Regular, WidensToBack, NarrowsToBack, Irregular], display: select }
+  streetName: { type: string, display: text, reso: StreetName }
+  roadFrontageType:
+    {
+      type: enum,
+      values: [City Street, Private Road, Car Alley, Motorbike Alley],
+      display: select,
+      reso: RoadFrontageType,
+    }
+  roadWidth: { type: number, min: 0, display: none }
+  openSides: { type: integer, min: 1, max: 3, display: count }
+  streetNumber: { type: string, display: text, reso: StreetNumber }
 
 rules:
   - id: floor-text
@@ -49,6 +72,16 @@ rules:
       SemiDetached: Single Family Residence
       Quad: Single Family Residence
       Detached: Single Family Residence
+  - id: address-is-a-name
+    description: >-
+      A unit's address (RESO UnparsedAddress) is a name made from its street number and its street name (its own, else
+      its row's); it can change (renumbering, a renamed street, a merged ward) and is never a key: the unit key never
+      changes with it, and no address is stored apart.
+  - id: street-number-internal
+    description: >-
+      The customer page never shows a unit's street number; it may show the street name. The redaction rule applies it
+      when a row brings the address to the customer page; the public field list does not carry streetNumber.
+    implemented_in: src/modules/sharing/public-unit.ts
 
 code:
   model: src/modules/catalog/
