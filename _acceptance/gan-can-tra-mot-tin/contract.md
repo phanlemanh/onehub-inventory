@@ -5,7 +5,7 @@ slug: gan-can-tra-mot-tin
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-17
 design_doc: docs/superpowers/specs/2026-12-17-gan-can-tra-mot-tin-design.md
@@ -69,3 +69,9 @@ tình trạng của lượt chậm, và báo chủ kho nếu không dựng đư�
   Bằng chứng phải nói vậy.
 - Phép đo E1 của hồ sơ chưa chạy lần nào. Luật cũ đã đỏ trong bài đo thử, dựng cùng một tình trạng; E1 phải đỏ như vậy trước
   khi viết migration.
+
+## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Bài thử phá quyền gắn căn chỉ nêu tên một phần các ô quyền bị mở thêm, nên một lỗi quyền sau này có thể lọt qua đúng bài thử ấy; người dùng không thấy khác, bài chiều xanh vẫn so đủ ma trận quyền.
+  - Ngoài-2: Cùng chỗ với Ngoài-1, thấy ở lượt chấm 1.

@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 015330569bb5f264d58f0427152b4a79b173db2d
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-18
 ---
 
 # Evidence Report: gan-can-tra-mot-tin
