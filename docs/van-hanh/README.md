@@ -81,7 +81,9 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
    Required reviewers là chủ kho, đặt một lần và máy không bao giờ đổi; Deployment branches and tags: nhánh `main` và thẻ
    khuôn `*v*`. Đặt biến không bí mật (Environment variables): ở cả hai — `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (dự án của
    môi trường ấy), `APP_URL`, `MAIL_FROM` (Hỏi-1), `SUPABASE_URL` (địa chỉ `https://<mã dự án>.supabase.co` của dự án
-   Supabase của môi trường ấy, cho kho ảnh); ở `production` thêm `STAGING_APP_URL`. Máy nhận lại: không biến mới.
+   Supabase của môi trường ấy, cho kho ảnh); ở `production` thêm `STAGING_APP_URL`. Ba biến tuỳ chọn của máy đoán cột
+   (`CLAUDE_MODEL`, `IMPORT_AI_CALLS_PER_DAY`, `IMPORT_AI_MAX_COLUMNS`) để trống thì ứng dụng dùng giá trị mặc định. Máy
+   nhận lại: không biến mới.
    - **Đạt khi:** Settings › Environments liệt hai môi trường; `production` ghi đúng một người duyệt là chủ kho; mỗi môi
      trường liệt đúng các tên biến trên.
    - **Đỏ thì:** không tạo được môi trường — tài khoản của máy thiếu quyền quản trị kho; máy báo chủ kho, không tìm lối
@@ -120,10 +122,11 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
    (`gh auth status` báo Logged in). Gõ `make dat-khoa` rồi dán từng thứ khi lệnh hỏi, chữ không hiện khi dán:
    khoá Vercel (việc 5, hỏi một lần cho cả hai môi trường), rồi cho mỗi môi trường chuỗi Session pooler (việc 4; chuỗi
    còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), khoá kho ảnh `photo-store` của dự án
-   Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua). Lệnh tự
-   sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật `VERCEL_TOKEN`,
-   `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
-   `VERCEL_AUTOMATION_BYPASS_SECRET` nếu có) ở cả hai môi trường.
+   Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua), khoá AI
+   đoán cột khi nạp tệp (tạo ở Claude Console › API Keys, bắt đầu bằng `sk-ant-`; Enter để bỏ qua, khi ấy nạp tệp chạy
+   không có máy đoán). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật
+   `VERCEL_TOKEN`, `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
+   `VERCEL_AUTOMATION_BYPASS_SECRET`, `ANTHROPIC_API_KEY` nếu có) ở cả hai môi trường.
    - **Đạt khi:** lệnh in `dat-khoa staging: xong` và `dat-khoa production: xong`; Settings › Environments của GitHub liệt
      đủ các tên ấy ở mỗi môi trường (GitHub chỉ hiện tên).
    - **Đỏ thì:** lệnh in `dat-khoa: <lý do>` và chưa đặt khoá nào — sửa đúng chỗ dòng ấy gọi tên rồi chạy lại; dòng `lỗi
@@ -187,6 +190,10 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              APP_URL: ${{ vars.APP_URL }}
              SUPABASE_URL: ${{ vars.SUPABASE_URL }}
              PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
+             ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+             CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+             IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
+             IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
              VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
      production:
@@ -213,6 +220,10 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
              SUPABASE_URL: ${{ vars.SUPABASE_URL }}
              PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
+             ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+             CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+             IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
+             IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
              VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
    ```
 
@@ -308,6 +319,27 @@ bước `cau-hinh` với dòng `thiếu biến SUPABASE_URL` hay `thiếu biến
 
 Xoay khoá kho ảnh: hàng `PHOTO_STORE_KEY` của bảng trong [xoay-khoa.md](xoay-khoa.md).
 
+## Máy đoán cột khi nạp tệp
+
+Khi nạp tệp, máy hỏi Claude xem mỗi cột chưa nhận ra ứng với mục nào. Mỗi lượt hỏi tốn tiền, nên có giới hạn theo sàn và theo ngày
+([quyết định 0084](../../wiki/decisions/0084-gioi-han-goi-ai-khi-nap-tep.md)). Hết lượt, hay chưa có khoá, thì nạp tệp vẫn
+chạy và người nạp tự chọn cột.
+
+**Đặt khoá lần đầu.** Chủ kho chạy `make dat-khoa` (việc 8). Khoá `ANTHROPIC_API_KEY` chỉ tới bản chạy ở lần đưa bản kế
+tiếp sau khi PR sửa `deploy.yml` đã gộp (việc 9, phần hai): trước đó tệp tự động triển khai chưa truyền khoá cho lệnh.
+
+**Tắt máy đoán mà không đụng khoá.** Máy đặt biến `IMPORT_AI_CALLS_PER_DAY=0` ở môi trường GitHub rồi đưa lại bản.
+
+Gõ chữ như `off` thì lệnh đưa bản lên dừng ở `cau-hinh` và gọi tên biến.
+
+**Về mặc định.** Máy gõ `50` vào biến `IMPORT_AI_CALLS_PER_DAY`, `40` vào `IMPORT_AI_MAX_COLUMNS`, hay gõ `claude-opus-5-5`
+vào `CLAUDE_MODEL`, rồi đưa lại bản. Đừng xoá biến: biến trống thì lệnh đưa bản lên bỏ qua, giá trị cũ trên Vercel còn nguyên.
+
+**Lùi bản thì giới hạn cũng lùi.** Lùi bản là chạy lại bản dựng trước, với khoá và giới hạn lúc bản ấy được dựng. Vừa tắt máy
+đoán mà lùi về bản trước đó thì máy đoán chạy lại: đưa một bản mới lên với `IMPORT_AI_CALLS_PER_DAY=0`.
+
+Nhật ký bước `bien` có một dòng `bỏ qua biến <tên> (trống)` cho mỗi biến để trống. Dòng ấy không phải lỗi.
+
 ## Bảng biến
 
 Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ kho» là máy của người vận hành, khi chạy lệnh bằng tay; giữ biến
@@ -322,6 +354,10 @@ Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ k
 | `RESEND_API_KEY`                  | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | Gửi thư mã đăng nhập và thư mời                                                                |
 | `PHOTO_STORE_KEY`                 | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | «Secret key» `sb_secret_…` của dự án Supabase: máy chủ cất và đọc byte ảnh của căn             |
 | `SUPABASE_URL`                    | GitHub, biến của mỗi môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel                 | Địa chỉ `https://<mã dự án>.supabase.co` của dự án Supabase, nơi kho ảnh nằm                   |
+| `ANTHROPIC_API_KEY`               | GitHub, khoá của mỗi môi trường (`make dat-khoa`), tuỳ chọn; đẩy sang Vercel khi có giá trị | Máy đoán cột khi nạp tệp gọi Claude. Không có khoá thì nạp tệp vẫn chạy, người nạp tự chọn cột |
+| `CLAUDE_MODEL`                    | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Mô hình máy đoán dùng; chưa từng đặt thì ứng dụng dùng `claude-opus-5-5`                       |
+| `IMPORT_AI_CALLS_PER_DAY`         | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số lượt đoán mỗi sàn được gọi trong một ngày, giờ Việt Nam; mặc định 50, `0` là tắt            |
+| `IMPORT_AI_MAX_COLUMNS`           | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số cột còn bỏ ngỏ một lượt được hỏi; mặc định 40, ít nhất 1                                    |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub, khoá của cả hai môi trường (`make dat-khoa`) — chỉ khi bật bảo vệ; máy chủ kho      | Lệnh kiểm nhanh đọc được địa chỉ riêng của bản mới                                             |
 | `VERCEL_ORG_ID`                   | GitHub, biến của cả hai môi trường (máy đặt); máy chủ kho                                   | Nhóm Vercel chứa hai dự án                                                                     |
 | `VERCEL_PROJECT_ID`               | GitHub, biến của mỗi môi trường (máy đặt, khác nhau); máy chủ kho                           | Dự án Vercel của môi trường                                                                    |

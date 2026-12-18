@@ -1,0 +1,11 @@
+# Đo trước khi sửa, 17/12/2026, lệnh: bash _acceptance/nap-tep-ai-gioi-han-goi/rang/chay.sh E1
+đọc 55 tệp, 0 tệp không đọc được
+đề xuất mất oan: [{"fields":0,"files":5,"guesses":13},{"fields":5,"files":17,"guesses":71},{"fields":8,"files":26,"guesses":142},{"fields":10,"files":29,"guesses":182},{"fields":12,"files":34,"guesses":191},{"fields":19,"files":0,"guesses":0}]
+ × tests/nap-tep-ai-de-xuat.test.ts > the limit of twenty fields > keeps every guess there is room for, on the 55 files and six sizes of company 1465ms
+ × tests/nap-tep-ai-de-xuat.test.ts > the limit of twenty fields > keeps all eight columns that already become new fields, in a company of ten 1ms
+ × tests/nap-tep-ai-de-xuat.test.ts > the limit of twenty fields > gives no place back to a column that becomes one more field 0ms
+AssertionError: expected [ Array(6) ] to deeply equal [ …(6) ]
+    1084|     console.info(`đề xuất mất oan: ${JSON.stringify(lost)}`);
+AssertionError: expected [ +0, 1, 2 ] to deeply equal [ +0, 1, 2, 3, 4, 5, 6, 7 ]
+AssertionError: expected [ [ +0 ], [ 2, +0 ] ] to deeply equal [ [ +0, 1 ], [ 2, +0 ] ]
+      Tests  3 failed | 1142 passed (1145)

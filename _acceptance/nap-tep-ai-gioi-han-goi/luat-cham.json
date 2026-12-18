@@ -1,0 +1,17 @@
+{
+ "ban": "d997b8bd3854734b2ce2cf6b0954920ba88b75f7",
+ "base": "a668d8b8973a2f64f84224adf42a3d9c6ece9ca5",
+ "den": "8f9deebddda2639e2a27c805934a1eed8630e2b3",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/luot-goi-ai-khong-ep.sql",
+   "dong": 4,
+   "chu": "alter table import_ai_call_days no force row level security;"
+  }
+ ]
+}
