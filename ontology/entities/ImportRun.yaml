@@ -94,19 +94,6 @@ rules:
       times over or under the middle price of its column, a cell Excel turned into a date, and a number with one group of
       three digits after a dot. The cell says which of these it is.
     implemented_in: src/modules/imports/mark.ts
-  - id: personal-data-stays-out
-    description: >-
-      A cell of a column that is not about a person surely holding a phone number (all its digits, its first zero, +84 or
-      0084, in one piece or grouped the usual way by one kind of space, dot or dash) or an address asks a person and is
-      never written to a listing, a field and its choices, a pending unit or what the company learned; the import keeps
-      the cell's place, its reason and its text with that part masked by the redaction rule. Any other cell that may
-      hold a phone number of nine digits or more (in words, a run the machine cannot read as a date, an hour or a sum; in
-      a price, number or date column, a phone-shaped cell not ending in 000; in the unit code column, an unknown code
-      with a phone-shaped group) asks «may be a phone number» and stays out unless the person presses «Đưa vào tin»; then
-      it is read as if this rule were not there. Columns of choices and the unit code column have no such button, and
-      the server ignores the press on a sure cell. Not found: a number written in words or split over cells, letters
-      between its digits, fewer than nine digits, or digits that read as a real full date.
-    implemented_in: src/modules/imports/personal-cell.ts
   - id: repeated-code-one-listing
     description: >-
       Rows that name one unit, however the code is written and whichever batch they stand in, make one listing: from the

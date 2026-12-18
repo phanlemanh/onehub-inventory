@@ -55,7 +55,7 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   bán»: chữ gốc giữ trong bản ghi lần nhập (`kept`, lý do `close-field`).
 - Chữ toà chỉ ghi lên căn chờ mới mà dòng tạo ra; dòng của căn đã có giữ chữ toà nguyên văn trong bản ghi lần nhập
   (`kept`, lý do `unit-attribute`).
-- Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp, trừ số điện thoại và địa chỉ đã che), `why` (lý do giữ) và, khi màn xem trước
+- Mỗi ô giữ chữ gốc (`kept`) mang `row`, `header`, `raw` (chữ như trong tệp), `why` (lý do giữ) và, khi màn xem trước
   đã hiện một giá trị cho ô ấy, `value` (giá trị máy đọc ra hay đáp án người gõ), để không mất điều màn đã hứa.
 - Giá trị người chọn cho một ô của trường chọn-một mới tạo khi nhập được ghi lên căn dù người không bấm «nhớ».
 - Bước Ghép cột đi theo trường chuẩn (hàng NT-B): mỗi trường sản phẩm cần biết một dòng, cột lạ gom về trường riêng.
@@ -74,14 +74,6 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Máy hỏi thay vì đoán khi giá lệch quá năm lần giá ở giữa cột (cột có từ năm giá), khi Excel đã đổi chữ thành ngày, và khi
   số có đúng một nhóm chấm ba chữ số («1.250»). Mỗi ô hỏi kèm lý do; câu trả lời chỉ sửa tệp này, sàn không học.
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
-- Ô của cột khác chắc có số điện thoại (đủ số 0 đầu, +84 hay 0084, viết liền hoặc chia cụm quen, ngăn bằng một loại dấu)
-  hay có địa chỉ thì không vào tin, trường riêng, căn chờ hay từ điển của sàn, và không có nút đưa vào. Ô còn có thể chứa
-  số điện thoại từ 9 chữ số (cụm số máy không nhận chắc là ngày, giờ hay tiền) thì hỏi người «có thể là số điện thoại»:
-  không trả lời thì ô không vào tin, bấm «Đưa vào tin» thì ô được đọc như khi không có luật này; cột chọn và cột mã căn
-  không có nút ấy, máy chủ tự xét lại và bỏ qua nút với ô chắc. Bản ghi lần nhập giữ vị trí, lý do và chữ đã che bằng luật
-  che chung (`src/modules/imports/personal-cell.ts`). Vì sao hỏi thay vì đoán: hai vòng chấm của NT-C cùng hỏng vì máy
-  tự đoán dãy số nào là số điện thoại (`_acceptance/nap-tep-doc-dung-gia-tri/`). Chưa nhận ra: số viết bằng chữ, tách ra
-  nhiều ô, có chữ cái chen giữa, dưới 9 chữ số, hay đọc ra một ngày đủ năm.
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
 - Không AI.
@@ -113,5 +105,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-12 — Sau lượt chấm 1 của NT-B: nghĩa cột ghim lúc mở cho mọi gói (migration 036); cột máy chưa biết và cột
   chủ nhà bị mẫu cũ đưa vào trường có dòng vàng để trả lời.
 - 2026-12-17 — Hàng NT-C «Nạp tệp đọc đúng giá trị» (`_acceptance/nap-tep-doc-dung-gia-tri/`): đơn vị giá theo cả cột,
-  ngày và số viết kiểu Việt, ô đáng ngờ hỏi kèm lý do, dữ liệu người không vào tin, mã căn trùng chọn một dòng thay vì
-  chặn tệp.
+  ngày và số viết kiểu Việt, ô đáng ngờ hỏi kèm lý do, mã căn trùng chọn một dòng thay vì chặn tệp. Số điện thoại và địa
+  chỉ trong ô tách sang hàng `nap-tep-so-dien-thoai-trong-o`; tới khi hàng ấy xong, ô có chúng vào tin như trước.
