@@ -158,30 +158,41 @@ function FoldRow({
   onPress: (() => void) | null;
   children: ReactNode;
 }) {
+  const hint = open ? COPY.closePlace(name) : COPY.openPlace(name);
   return (
     // The arrow is the sidebar's own action button: no fill whether the place is open or folded (owner, 2026-12-18), a
-    // fill only under the pointer. It stands over the row's right end, which the row keeps free for it. A control is at
-    // least 24 px (the repository's floor, and axe's target-size): the action's own 20 px box grows to 24 from here, as
-    // its contract takes no class, its centre kept where the arrow stood so the arrows still stand in one line (S4 r1).
+    // fill only under the pointer. It stands over the row's right end, which the row keeps free for it. Its box is the
+    // column's one button size, the 28 px of «Gập cột thứ hai» (the button keeper holds a place to one height, and a
+    // control is at least 24 px), set from here as the action's contract takes no class: square, centred in the 32 px
+    // row, so the arrows still stand in one line. Its name shows on hover, as every icon-only button's does (S4 r2).
     <div
       className={cn(
         "relative min-w-0",
-        "[&>[data-slot=place-fold]]:top-1 [&>[data-slot=place-fold]]:right-0.5 [&>[data-slot=place-fold]]:w-6",
+        "[&>[data-slot=place-fold]]:top-0.5 [&>[data-slot=place-fold]]:right-0 [&>[data-slot=place-fold]]:w-7",
       )}
     >
       <div className={cn("min-w-0", nested && onPress && "pr-7")}>{children}</div>
       {onPress ? (
-        <SidebarMenuAction
-          data-slot="place-fold"
-          aria-label={open ? COPY.closePlace(name) : COPY.openPlace(name)}
-          aria-expanded={open}
-          onClick={onPress}
-        >
-          <ChevronRightIcon
-            aria-hidden="true"
-            className={cn("transition-transform", open && "rotate-90")}
-          />
-        </SidebarMenuAction>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <SidebarMenuAction
+                data-slot="place-fold"
+                aria-label={hint}
+                aria-expanded={open}
+                onClick={onPress}
+              />
+            }
+          >
+            <ChevronRightIcon
+              aria-hidden="true"
+              className={cn("transition-transform", open && "rotate-90")}
+            />
+          </TooltipTrigger>
+          <TooltipContent side="right" role="tooltip">
+            {hint}
+          </TooltipContent>
+        </Tooltip>
       ) : null}
     </div>
   );

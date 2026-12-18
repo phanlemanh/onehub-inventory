@@ -255,13 +255,18 @@ test.describe("IA-3 on a computer", () => {
       expect(await columnWidth(page)).toBe(0);
       expect(Math.abs((await box(page, CONTENT)).width - before - width)).toBeLessThanOrEqual(2);
       await page.mouse.move(600, 600);
-      // The hint follows the keyboard's focus, not a script's: leave the fold and come back with the keys.
+      // The hint follows the keyboard's focus, not a script's: leave the fold and come back with the keys. Since BH-1 the
+      // key before the fold is a place's arrow, whose own hint is still fading out (closed, not yet gone) when the
+      // fold's opens: the open hint is the one read.
       await page.locator(FOLD).focus();
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
-      await expect(page.getByRole("tooltip")).toHaveText("Mở cột thứ hai", {
-        timeout: HINT_WITHIN_MS,
-      });
+      await expect(page.getByRole("tooltip").and(page.locator("[data-open]"))).toHaveText(
+        "Mở cột thứ hai",
+        {
+          timeout: HINT_WITHIN_MS,
+        },
+      );
     });
     await test.step("(d) a reload keeps it folded", async () => {
       await page.reload();
