@@ -1,0 +1,9 @@
+# Lines this row removes or changes, declared before the change (plan Global Constraints). One line each:
+# <file><TAB><the old line, verbatim, without its indent>. A line that occurs twice is declared twice.
+# No line here may carry expect, a time limit or a measured span.
+# Task 2 — the five tab clicks, replaced by openTab (tests/e2e/photo-tab.ts):
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Public"]').click();
+tests/e2e-db/anh-can-quyen.spec.ts	await internal.click();
+tests/e2e/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
