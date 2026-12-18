@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: cwv-nguoi-dung-that
-verdict: REJECT
-failed_evals: ["E2","E3","E7"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d241c710344dff71ca11276b7d68157b44d42d01
+verified_commit: f4a79bd8eae7326df5913dce095afcbc7bfd7abe
 human_signoff:
 ---
 
@@ -15,117 +15,116 @@ human_signoff:
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-2 | test | REJECT |
-| E3 | AC-3 | test | REJECT |
-| E4 | AC-4 | script | PASS |
-| E5 | AC-5 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 1) |
+| E2 | AC-2 | test | PASS |
+| E3 | AC-3 | test | PASS |
+| E4 | AC-4 | script | PASS (mang từ vòng 1) |
+| E5 | AC-5 | test | PASS (mang từ vòng 1) |
 | E6 | AC-6 | test | PASS |
-| E7 | AC-7 | test | REJECT |
+| E7 | AC-7 | test | PASS |
 
-bo test khong chay: eval do E2, E3, E7 (make check, npm run build, DATABASE_URL= make e2e).
+## Analyst
 
-Lenh fail khong gan eval: khong co. Ba lenh fail (E2, E3, E7) deu gan dung eval cua no.
+carried tu round 1 — baseline khong do lai round nay. Khong eval nao la khong-phan-biet: []. Lenh suite xanh-ca-hai-phia la regression-guard binh thuong, khong liet ke.
+
+## Variance
+
+none — every eval is deterministic (runs: 1), khong eval nao co pass_rate hon hop.
+
+## Judge panels
+
+Hop dong khong co judgment item; khong panel nao duoc de xuat, khong co human_override can dien.
 
 ## Evidence
 
 - eval: E1
   run_id: minted-cwv-nguoi-dung-that-E1-r1
   exit_code: 0
+  carried_from_round: 1
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
   verified_at: 2026-12-18T08:11:14Z
   output: |
-    bản phá thử moi-lan-an → đỏ với 'gui hon mot lo'
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2
-  run_id: minted-cwv-nguoi-dung-that-E2-r1
-  exit_code: 1
+  run_id: dem-ca-H9DoQI
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
-  verified_at: 2026-12-18T08:11:14Z
+  verified_at: 2026-12-18T08:25:40Z
   output: |
-    psql: database "bang_quyen_cwv_nguoi_dung_that" does not exist
-    DETAIL: It seems to have just been dropped or renamed.
-    lỗi khi áp 005_thoa_thuan_du_loai.sql — giao dịch đã huỷ, sổ không ghi tệp này
-    FAIL tests/db/cwv-nguoi-dung-that.db.test.ts (world → scratchDb → migrate, tests/db/helpers.ts:112)
-    TypeError: Cannot read properties of undefined (reading 'pool') tại dropWorld
-    Test Files 1 failed (1); Tests 9 skipped (9)
+    dem-ca: 3 ca đạt ở tests/db/cwv-nguoi-dung-that.db.test.ts
 
 - eval: E3
-  run_id: minted-cwv-nguoi-dung-that-E3-r1
-  exit_code: 1
+  run_id: minted-cwv-nguoi-dung-that-E3-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
-  verified_at: 2026-12-18T08:11:14Z
+  verified_at: 2026-12-18T08:25:40Z
   output: |
-    FAIL tests/db/cwv-nguoi-dung-that.db.test.ts
-    error: duplicate key value violates unique constraint "pg_database_datname_index"
-    Key (datname)=(bang_quyen_cwv_nguoi_dung_that) already exists. (tests/db/helpers.ts:137)
-    TypeError: Cannot read properties of undefined (reading 'pool') tại dropWorld
-    Test Files 1 failed (1); Tests 9 skipped (9)
+    dem-ca: 2 ca đạt ở tests/db/cwv-nguoi-dung-that.db.test.ts
 
 - eval: E4
   run_id: minted-cwv-nguoi-dung-that-E4-r1
   exit_code: 0
+  carried_from_round: 1
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
   verified_at: 2026-12-18T08:11:14Z
   output: |
-    bản phá thử khong-ep → đỏ với 'HỎNG so-do-toc-do-theo-san: bảng không ép row level security'
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-cwv-nguoi-dung-that-E5-r1
   exit_code: 0
+  carried_from_round: 1
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
   verified_at: 2026-12-18T08:11:14Z
   output: |
-    bản phá thử toast-khi-hong → đỏ với 'man doi khi gui hong'
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E6
-  run_id: minted-cwv-nguoi-dung-that-E6-r1
+  run_id: minted-cwv-nguoi-dung-that-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
-  verified_at: 2026-12-18T08:11:14Z
+  verified_at: 2026-12-18T08:25:40Z
   output: |
     dem-ca: 3 ca đạt ở tests/db/cwv-nguoi-dung-that.db.test.ts
 
 - eval: E7
-  run_id: minted-cwv-nguoi-dung-that-E7-r1
-  exit_code: 1
+  run_id: dem-ca-3hU5Eh
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/cwv-nguoi-dung-that/rang/chay.sh
-  verified_at: 2026-12-18T08:11:14Z
+  verified_at: 2026-12-18T08:25:40Z
   output: |
-    FAIL tests/db/cwv-nguoi-dung-that.db.test.ts
-    error: duplicate key value violates unique constraint "pg_database_datname_index"
-    Key (datname)=(bang_quyen_cwv_nguoi_dung_that) already exists. (tests/db/helpers.ts:137)
-    TypeError: Cannot read properties of undefined (reading 'pool') tại dropWorld
-    Test Files 1 failed (1); Tests 9 skipped (9)
+    dem-ca: 1 ca đạt ở tests/db/cwv-nguoi-dung-that.db.test.ts
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-cwv-nguoi-dung-that-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-18T08:25:40Z
+
+- cmd: npm run build
+  run_id: minted-cwv-nguoi-dung-that-SUITE-build-r2
+  exit_code: 0
+  verified_at: 2026-12-18T08:25:40Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-cwv-nguoi-dung-that-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-18T08:25:40Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
 
-## Analyst
-
-none — moi eval feature deu red tren baseline (co phan biet)
-
-Baseline khong do
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E1: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E2: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E3: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E4: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E5: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E6: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cwv-nguoi-dung-that/rang/chay.sh E7: bo qua baseline: tep _acceptance/cwv-nguoi-dung-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base e782a09f6a3c2fea8a12ec99c022c4f0eeb87fb8 — eval moi, chay tren code cu khong phan biet gi
-
-## Variance
-
-none — every multi-run eval is uniform
-
 ## Iterations
 
-Round 1: E2, E3, E7 failed — bai co so du lieu (tests/db/cwv-nguoi-dung-that.db.test.ts) khong dung duoc co so du lieu nhap: migrate bao khong thay database vua tao, va lan chay song song gap ten database da ton tai; moi ca bi bo qua. Returned to implementation.
+Round 1: E2, E3, E7 khong dat trong luot do (ghi trong run-log); E1, E4, E5, E6 dat. Tra ve trien khai.
+Round 2: E2, E3, E6, E7 chay lai va dat; E1, E4, E5 carry-forward tu round 1 (delta khong cham paths); make check, npm run build, DATABASE_URL= make e2e xanh. Verdict PASS.
