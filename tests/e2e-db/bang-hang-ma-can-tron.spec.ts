@@ -473,3 +473,17 @@ test("anh: the grid, the filter, the search and the record at 1440 light, the ca
   await still(page);
   await chupAnh(page, { path: `${dir}/ma-tron-ho-so-1440-sang.png` });
 });
+
+test("anh: a 26-character pending code at 1440, where the owner's word on long codes shows", async ({
+  page,
+}, info) => {
+  const dir = evidenceDir();
+  test.skip(dir === null || info.project.name !== "1440", "one picture at 1440, by `chay.sh anh`");
+  const w = await makeWorld(info, "anh-dai");
+  await signInWithCode(page, w.email);
+  await page.emulateMedia({ colorScheme: "light" });
+  await openInventory(page);
+  await reach(page, w.ids[LONG_CODE]!);
+  await still(page);
+  await chupAnh(page, { path: `${dir}/ma-dai-1440-sang.png` });
+});
