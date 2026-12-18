@@ -39,6 +39,14 @@ thêm kiểu hiển thị mét.
 tên đường, đổi được, không bao giờ là khoá. Luật `street-number-internal`: trang khách không hiện số nhà
 (`src/modules/sharing/public-unit.ts`).
 
+Mã căn (hàng BH-2). Luật `unit-code-shown`: mỗi căn hiện một mã trọn cho từng sàn — mã riêng đang dùng mới nhất của sàn
+ấy, không có thì mã gốc đầu tiên còn hiệu lực của danh mục, không có nữa thì số căn đã lưu; luôn là mã có người lưu, không
+bao giờ ghép từ toà và số. Căn chờ khớp hiện mã sàn gõ khi còn chờ, và mã của căn danh mục khi đã khớp. Mã riêng của một
+sàn không bao giờ tới sàn khác (cách ly theo sàn). Luật `unit-code-finds`: mọi mã đang dùng của căn — mã riêng và mã gốc —
+đều tìm ra căn, gõ hoa hay thường, có khoảng trắng hay gạch dài; mã đã thôi thì không ra. Số căn trần, có hay không số 0
+đầu, ra mọi căn mang số ấy và không mở hồ sơ nào. Hạn chế đã biết: chỗ tra mã phía máy chủ chưa đọc gạch dài như ô tìm,
+và lời báo lỗi khi chuyển căn còn gọi căn bằng số trần.
+
 Ba loại con (hàng DT-4): `Apartment` (căn hộ, `Condominium`), `LowRise` (thấp tầng, `Townhouse` hay `Single Family
 Residence`) và `Land` (đất nền, `Unimproved Land`). Mỗi loại khai luật trên `propertySubType` và danh sách trường
 (`fields`) một lần trong mô hình; sàn không tự viết bộ trường (ADR-0018).
@@ -48,11 +56,13 @@ Residence`) và `Land` (đất nền, `Unimproved Land`). Mỗi loại khai lu�
 `src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`; bốn cột thấp tầng ở
 `db/migrations/033_can_thap_tang.sql`; mười cột đất và đường ở `db/migrations/055_dat_duong_danh_muc.sql`). Bộ trường
 của ba loại con sinh thành `UNIT_FIELD_SETS` ở `src/generated/display.ts` (`tools/design_codegen.py`), hàm `isApartment`,
-`isLowRise`, `isLand` ở `src/generated/ontology.ts`.
+`isLowRise`, `isLand` ở `src/generated/ontology.ts`. Mã căn hiện ra: `unitCodeOf` và `pendingCodeOf` ở `src/modules/listings/inventory-data.ts`; tìm theo
+mã: `findByCode` và `searchSuggestions` ở `src/modules/listings/ui/inventory-rows.ts`.
 
 ## History
 
 Lấy từ từ vựng của Quỹ hàng khi dựng kho, 09/11/2026. Hàng 7d (12/11/2026): thêm khoá `unt_`, trục, phân khu; tầng đổi sang chữ. Hàng NT-F (10/12/2026): thêm bốn thuộc tính
 thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùng bốn cột không bắt buộc của chúng trong `catalog_units` (chủ kho chọn
 11/12); lần nạp danh mục điền chúng ở NT-G. Hàng DT-4 (18/12/2026): thêm đất, đường, số nhà, khái niệm địa chỉ
-và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`.
+và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`. Hàng BH-2 (19/12/2026): ghi hai luật
+mã căn `unit-code-shown` và `unit-code-finds`; thêm chỉ mục mã riêng theo căn (`db/migrations/060_chi_muc_ma_rieng_theo_can.sql`).
