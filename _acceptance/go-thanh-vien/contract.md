@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [members, handover]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-17
 design_doc: _acceptance/go-thanh-vien/design.md
@@ -141,3 +141,11 @@ Chân ngành: `[NGÀNH: Salesforce — Freeze rồi Deactivate user]`, `[NGÀNH:
 - Tệp ngoài vùng hàng mà S3 cần (giám sát khai trước S3): `db/migrations/050_*.sql`, `ontology/actions.yaml`,
   `ontology/entities/Member.yaml`, `ontology/labels.yaml`, `src/generated/**`, `tests/db/go-thanh-vien*.db.test.ts`,
   `tests/e2e-db/go-thanh-vien.spec.ts`, `tests/db/bang-quyen*.db.test.ts`, `db/tests/cach-ly.sql`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Phép kiểm «không còn chỗ nào đứng tên người đã gỡ» chỉ quét các cột có khai liên kết; một loại dữ liệu mới gắn với người mà không khai liên kết sẽ lọt qua.
+  - Ngoài-2: Bài kiểm hộp Gỡ chỉ so hai chữ nút khác nhau, chưa so chữ đầu, nên chưa bắt được nút mở hộp và nút xác nhận bắt đầu cùng một chữ.
+  - Ngoài-3: Bài chấm quyền của mục «Gỡ khỏi sàn» không ghim số ca phải qua, nên một ca bị bỏ đi mà bài vẫn xanh.
+  - Ngoài-4: Chữ nút xác nhận gỡ từng viết cứng ở lượt chấm 1; lượt 2 đã chuyển sang bảng nhãn, dòng này giữ vết.
+  - Ngoài-5: Chọn «Mở khoá» hai lần nhanh trong menu từng hiện báo nhầm «người khác vừa đổi dòng này»; lượt 2 đã chặn, dòng này giữ vết.
+  - Ngoài-6: Bấm «Mở khoá» khi lần đầu còn chạy từng gửi lần thứ hai; lượt 2 đã chặn, dòng này giữ vết.
+  - Ngoài-7: Bài kiểm khung danh sách chỉ xem tên class; nút «…» rơi xuống dòng dưới trên màn hẹp chỉ thấy được khi xem ảnh.
