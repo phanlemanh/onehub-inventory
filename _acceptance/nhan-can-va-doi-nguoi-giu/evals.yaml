@@ -1,0 +1,168 @@
+schema_version: 1
+feature_slug: nhan-can-va-doi-nguoi-giu
+# NHÁP soạn trước khi mở hàng (đỉnh 99b6a6c9e). Mọi lệnh chạy qua bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh <E>,
+# từ gốc kho, trên Postgres của dãy (DB_LANE/DB_PORT do đợt cấp). Mỗi bước đỏ khi lọc không ra ca nào (dem-ca.mjs như 18b).
+#
+# Bài cơ sở dữ liệu tests/db/nhan-can-doi-nguoi-giu.db.test.ts — viết trước, mỗi ca một `it` mang đúng tên dưới đây:
+#   nhan-can · hai-nguoi-cung-nhan · doi-nguoi-giu · doi-tu-ban-cu · quyen-theo-nguoi-giu · ai-lam-duoc ·
+#   chan-sua-thang · lich-su-nguoi-giu · hoan-tac-giu-can-da-doi · cach-ly-nguoi-giu
+# Fixture rút từ bên ghi thật: người qua app.member_invite, căn qua cửa thêm căn (add-listing) và cửa nạp tệp; căn chưa
+# ai giữ tạo bằng chính đường của Hỏi-1 (đổi người giữ về «Chưa ai giữ»), không insert tay vào listings.
+# Ma trận viết trước của ca 'quyen-theo-nguoi-giu': mười thao tác «của tôi» theo người giữ căn đọc từ ACTIONS
+# (src/generated/ontology) — dòng có ô ListAgent: own và mô tả «the unit one keeps» —, mỗi thao tác một cửa thật (hàm hẹp,
+# câu select/insert/update hay lời gọi API) viết trong tệp bài kiểm. Số assert = 2 người × 2 thời điểm × số thao tác,
+# đếm lúc chạy và in ra; ca đỏ khi số thao tác khác 10.
+# Ma trận viết trước của ca 'ai-lam-duoc': 7 người (P, Q, R đã khoá, K, T, S, B sàn khác) × 2 việc × 3 căn (X chưa ai
+# giữ, Y của P, Z đã bán) × 3 lớp (nút trên màn ở bài trình duyệt E8; API và vai API ở đây), kết cục ghi trước từng ô.
+# Ca phá thử ở tests/db/nhan-can-doi-nguoi-giu-pha.db.test.ts (như khoa-ban-giao-pha của 18a): mỗi ca dựng một cơ sở
+# riêng, thay đúng một hàm hay bỏ trigger bằng bản hỏng, rồi chạy ca tương ứng và đòi nó đỏ với thông điệp ghim:
+#   pha-thu-nhan-de-nguoi-giu (claim_listing bỏ điều kiện chưa ai giữ)
+#     → «nhan-can: nhận đè căn đã có người giữ»
+#   pha-thu-khong-khoa-dong (claim_listing bỏ for update)
+#     → «hai-nguoi-cung-nhan: hai người cùng thành người giữ»
+#   pha-thu-doi-bo-from (change_list_agent bỏ so người giữ đang thấy)
+#     → «doi-tu-ban-cu: bản cũ ghi đè người giữ mới»
+#   pha-thu-bo-trigger (bỏ listing_keeper_guard)
+#     → «chan-sua-thang: vai API đổi thẳng được người giữ»
+#   pha-thu-nguoi-nhan-da-khoa (change_list_agent bỏ kiểm locked_at)
+#     → «ai-lam-duoc: đổi được cho người đã khoá»
+# Bài trình duyệt có cơ sở dữ liệu tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts, bốn khổ 360 · 414 · 1024 · 1440:
+#   nhan-can-tren-man · nhan-can-tre · doi-nguoi-giu-tren-man · doi-nguoi-giu-xung-dot · nut-theo-vai · lich-su-tren-man
+# Bài trình duyệt không cơ sở dữ liệu tests/e2e/nhan-can-doi-nguoi-giu.spec.ts (bảng mẫu): bon-kho-sang-toi · axe
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E1
+    paths: [db/migrations/054_nhan_can_doi_nguoi_giu.sql, src/modules/listings/keeper.ts, src/app/api/v1/listings/**, tests/db/nhan-can-doi-nguoi-giu.db.test.ts]
+    expected: "exit 0; ca 'nhan-can': P gọi POST /api/v1/listings/<X>/claim → 200; dòng listings của X có list_agent_user_id = P, list_agent_full_name = tên trong sàn của P, version tăng 1; GET /api/v1/listings trả X với listAgentKey = P. Đối chứng dương: trước lời gọi X không có người giữ. Chiều đỏ (pha-thu-nhan-de-nguoi-giu): 'nhan-can: nhận đè căn đã có người giữ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: script
+    long_running: 50
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E2
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
+    expected: "exit 0; ca 'nhan-can-tren-man' ở bốn khổ: P đăng nhập, mở hồ sơ X, đáy có đúng một nút «Nhận căn» và không có dòng «Căn chưa có đầu chủ giữ»; bấm → đúng một POST .../claim, không hộp xác nhận, thông báo «Đã nhận căn <mã căn>.», đáy không còn nút «Nhận căn»; tải lại trang vẫn vậy; Q đăng nhập mở X thấy «Hỏi đầu chủ · <tên P>». Đối chứng: K, T, S mở X thấy dòng chữ nhạt, không nút. Chiều đỏ: nút còn sau tải lại thì ca in 'nhan-can-tren-man: căn đã nhận vẫn mời nhận'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E3
+    paths: [db/migrations/054_nhan_can_doi_nguoi_giu.sql, src/modules/listings/keeper.ts, tests/db/nhan-can-doi-nguoi-giu.db.test.ts]
+    expected: "exit 0; ca 'hai-nguoi-cung-nhan': hai kết nối, P và Q, mở giao dịch và gọi app.claim_listing(X) xen kẽ (Q gọi khi giao dịch của P còn mở), chạy 20 lần trên 20 căn chưa ai giữ: mỗi căn đúng một người giữ, người còn lại nhận 'taken' kèm tên người thắng; listing_events của mỗi căn có đúng một việc KeeperChanged. claim trên Y (P giữ) → 'taken', không dòng nào đổi. Chiều đỏ (pha-thu-khong-khoa-dong): 'hai-nguoi-cung-nhan: hai người cùng thành người giữ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-2
+    executor: script
+    long_running: 50
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E4
+    paths: [src/modules/listings/ui/**, tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
+    expected: "exit 0; ca 'nhan-can-tre': hai trang, P và Q, cùng mở X; P bấm «Nhận căn» trước; Q bấm sau → thông báo «<mã căn> vừa được <tên P> nhận.», hồ sơ đọc lại, đáy của Q thành «Hỏi đầu chủ · <tên P>»; dòng listings vẫn của P. Chiều đỏ: Q thấy «Đã nhận căn» thì ca in 'nhan-can-tre: người đến sau được báo đã nhận'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E5
+    paths: [db/migrations/054_nhan_can_doi_nguoi_giu.sql, src/modules/listings/keeper.ts, src/app/api/v1/listings/**, tests/db/nhan-can-doi-nguoi-giu.db.test.ts]
+    expected: "exit 0; ca 'doi-nguoi-giu': T gọi PATCH .../<Y>/list-agent {from: P, to: Q} → 200, Y thành của Q (cả tên), version tăng 1; {from: Q, to: null} → 200, Y chưa ai giữ (theo Hỏi-1); {from: null, to: Q} → 200; chọn đúng người đang giữ → 200, version không đổi, không việc lịch sử nào. Ca 'doi-tu-ban-cu': sau khi Y đã sang Q, gọi lại {from: P, to: R2} → 409 changed kèm tên Q, không dòng nào đổi; một lần sửa giá giữa hai lời gọi {from: Q, to: P} không làm lời gọi ấy hỏng. Chiều đỏ (pha-thu-doi-bo-from): 'doi-tu-ban-cu: bản cũ ghi đè người giữ mới'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-3
+    executor: script
+    long_running: 50
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E6
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
+    expected: "exit 0; ca 'doi-nguoi-giu-tren-man' ở bốn khổ: T mở hồ sơ Y, «…» có «Đổi người giữ…» đứng trước «Xoá căn»; hộp liệt đúng các Đầu chủ đang làm theo bảng viết trước (P đánh dấu đang giữ, không R, K, S) và mục «Chưa ai giữ»; nút «Đổi người giữ» tắt khi chọn P; chọn Q → đúng một PATCH mang from P → thông báo «Đã đổi người giữ <mã căn> sang <tên Q>.», đáy đọc «Hỏi đầu chủ · <tên Q>»; Esc đóng hộp không gửi gì, tiêu điểm về «…». Ca 'doi-nguoi-giu-xung-dot': hai trang của T, trang hai đổi trước, trang một gửi → dòng «<mã căn> vừa được đổi cho <tên>.» trong hộp, không dòng nào đổi. Chiều đỏ: hộp có R thì ca in 'doi-nguoi-giu-tren-man: hộp mời người đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E7
+    paths: [db/migrations/**, src/modules/listings/**, src/modules/contacts/**, src/app/api/v1/**, tests/db/nhan-can-doi-nguoi-giu.db.test.ts]
+    expected: "exit 0; ca 'quyen-theo-nguoi-giu' theo ma trận viết trước: với mỗi thao tác trong mười thao tác «của tôi» theo người giữ căn, gọi cửa thật của nó ở HAI lớp trên Y — lời gọi API (route thật, phiên thật) và câu lệnh dưới vai API trong cơ sở dữ liệu: trước khi đổi P được, Q bị từ chối; sau khi T đổi Y sang Q thì Q được, P bị từ chối. Mỗi ô từ chối ghim kết cục viết trước: API trả 403 với mã lỗi 'forbidden', vai API trả SQLSTATE 42501 hay 0 dòng theo bảng viết trước; số dòng bảng đích không đổi. Số thao tác đếm từ ACTIONS lúc chạy bằng 10 và số assert in ra bằng 80 (2 người × 2 thời điểm × 10 thao tác × 2 lớp). Liên hệ chủ nhà của Y: owner_member không đổi (theo Hỏi-4). Chiều đỏ: một thao tác vẫn cho P sau khi đổi ở một lớp thì ca in 'quyen-theo-nguoi-giu: người giữ cũ vẫn được <thao tác> ở <lớp>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E8
+    paths: [db/migrations/**, src/modules/listings/keeper.ts, src/app/api/v1/listings/**, ontology/actions.yaml, tests/db/nhan-can-doi-nguoi-giu.db.test.ts, tests/db/bang-quyen.db.test.ts]
+    expected: "exit 0; ca 'ai-lam-duoc' theo ma trận viết trước (7 người × 2 việc × 3 căn, lớp API và vai API): chỉ P, Q nhận được X; R (đã khoá) và người không phải Đầu chủ → forbidden; chỉ T đổi được; Z (đã bán), căn Đã cho thuê và căn Ngừng hẳn → 409 closed (theo Hỏi-6); đổi cho R → recipient-locked, cho K → recipient-not-list-agent, cho người sàn B → not-member; B gọi với mã X → 404; mỗi ca từ chối kiểm không dòng nào đổi. Ca 'chan-sua-thang': dưới vai API, phiên của K (updateListing toàn sàn), update listings set list_agent_user_id … → lỗi 42501, dòng không đổi; đối chứng: cùng phiên sửa giá được; dưới vai chủ bảng cùng câu update đổi được người giữ (phạm vi hẹp đã chọn, ghi trước). Quan hệ quyền: qua đúng hàm tính quyền mà API và bộ nút dùng, P với X (chưa ai giữ) được claimListing, P với Y (P đang giữ) và P với X' (Q giữ) bị từ chối. Ca 'cach-ly-nguoi-giu': gọi hai hàm với mã căn của sàn khác → not-found, không dòng nào ở sàn kia đổi. Bảng quyền: claimListing (ListAgent own), changeListAgent (TeamLead company) live, app.permissions khớp từng ô. Chiều đỏ (pha-thu-bo-trigger): 'chan-sua-thang: vai API đổi thẳng được người giữ'; (pha-thu-nguoi-nhan-da-khoa): 'ai-lam-duoc: đổi được cho người đã khoá'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-5
+    executor: script
+    long_running: 50
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E9
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
+    expected: "exit 0; ca 'nut-theo-vai' ở 1440 và 360: theo bảng viết trước người × căn, chỉ P, Q thấy «Nhận căn» trên X; chỉ T thấy «Đổi người giữ…» trên X, Y; không ai thấy hai việc ấy trên Z; K, S không thấy nút nào; R không đăng nhập được vào sàn. Chiều đỏ: một vai thấy nút ngoài bảng thì ca in 'nut-theo-vai: <vai> thấy <nút> trên <căn>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-6
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E10
+    paths: [db/migrations/**, src/modules/listings/events.ts, src/modules/listings/keeper.ts, src/modules/listings/ui/history-copy.ts, src/modules/listings/ui/record-parts/history.tsx, tests/db/nhan-can-doi-nguoi-giu.db.test.ts, tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
+    expected: "exit 0; ca 'lich-su-nguoi-giu': sau nhận X và đổi Y, listing_events có đúng một KeeperChanged mỗi việc, change mang from, to là mã người hay null và via claim hay change, không chuỗi tên nào của P, Q, T; lần nhận bị 'taken', lần đổi bị 'changed', lần hỏng giữa chừng (bộ ghi lịch sử ném lỗi) không để việc nào và người giữ không đổi. Ca 'hoan-tac-giu-can-da-doi': R giữ 3 căn, bị khoá, T bàn giao cho P (hàm 18a), T đổi tay 1 căn sang Q, T hoàn tác → 2 căn về R, căn của Q giữ nguyên, lần hoàn tác báo kept 1. Ca trình duyệt 'lich-su-tren-man': hồ sơ X hiện «Nhận căn» với «Bạn» cho P và vai «Đầu chủ» cho người khác. Chiều đỏ: còn việc khi lần ghi hỏng thì ca in 'lich-su-nguoi-giu: lần hỏng để lại việc'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    covers: [AC-1, AC-3]
+    executor: script
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E11
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e/nhan-can-doi-nguoi-giu.spec.ts, design/screens/inventory.yaml]
+    expected: "exit 0; ca 'bon-kho-sang-toi' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: bốn trạng thái mới (ST-inventory-nhan-can, ST-inventory-nhan-can-tre, ST-inventory-doi-nguoi-giu, ST-inventory-doi-nguoi-giu-xung-dot) hiện đúng câu của bảng trạng thái trong thiết kế; không chữ tràn, không ô vỡ dòng giữa từ; ca 'axe' không lỗi nghiêm trọng ở cả hai chế độ; python3 tools/proof_gate/check.py --root . thoát 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-5
+    covers: [AC-4, AC-5]
+    executor: script
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E12
+    paths: [db/**, src/**, tests/db/**]
+    expected: "exit 0; bộ cách ly của kho (db/scripts/cach-ly.sh) xanh trên Postgres của dãy với hai hàm và trigger mới; tests/product-invariants.test.ts xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-5
+    covers: [AC-5, AC-6]
+    executor: script
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E13
+    paths: [ontology/**, src/generated/**, tests/vong-doi-thao-tac.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/khoa-ban-giao.db.test.ts]
+    expected: "exit 0; make ontology; tests/vong-doi-thao-tac.test.ts với hai ô nhan, doi_nguoi_giu của Listing trỏ claimListing, changeListAgent; bảng quyền ở cơ sở dữ liệu và API; bài bàn giao 18a giữ nguyên, không ca nào bị sửa kỳ vọng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-1
+    covers: [AC-1, AC-3, AC-6]
+    executor: script
+    long_running: 50
+    cmd: config:executors.script.e2e
+    paths: [src/**, tests/e2e/**]
+    expected: "exit 0; trọn bộ e2e không cơ sở dữ liệu như CI; chỉ một kỳ vọng cũ đổi theo hợp đồng (ca dang-ban-chi-nguoi-giu của tests/e2e-db/bang-hang-that.spec.ts, vai Đầu chủ), có tên ở Notes"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-5
+    covers: [AC-4, AC-5]
+    executor: script
+    long_running: 50
+    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E15
+    paths: [db/migrations/**, tests/db/**, tests/e2e-db/**]
+    expected: "exit 0; trọn tests/db và tests/e2e-db trên Postgres của dãy với trigger mới đều xanh; bước soát (rang/chi-mot-ky-vong.mjs) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn trước hàng này: chỉ đúng ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts đổi kỳ vọng; ca cũ nào khác đổi một dòng expect hay bị xoá thì đỏ và in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'. Đối chứng dương: bản phá thử sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → bước soát đỏ đúng thông điệp ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

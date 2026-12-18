@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# NHÁP — grading commands of nhan-can-va-doi-nguoi-giu (row 18d), one case per eval id. Each case fails on zero tests run.
+# Written at the scope gate: the test files named here are written in S3; until then every case fails.
+# On opening the row: copy dem-ca.mjs from _acceptance/sua-go-xoa-du-lieu/rang/ and set DB_LANE/DB_PORT from the batch.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+export DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5591}"
+T=nhan-can-va-doi-nguoi-giu
+F=nhan-can-doi-nguoi-giu
+dem() {
+  mkdir -p ".acceptance-runs/$T"
+  local out; out="$(mktemp ".acceptance-runs/$T/dem-ca-XXXXXX")"
+  local code=0
+  npx vitest run "$@" --reporter=verbose --reporter=json --outputFile.json="$out" || code=$?
+  [ "$code" -eq 0 ] && { node "_acceptance/$T/rang/dem-ca.mjs" "$out" "$@" || code=$?; }
+  rm -f "$out"
+  return "$code"
+}
+V="dem --coverage.enabled=false"
+VDB="dem -c vitest.db.config.ts"
+PW="env DATABASE_URL= npx playwright test --workers=2"
+PWDB="npx playwright test -c playwright.db.config.ts"
+case "${1:-}" in
+  E1) $V src/modules/listings/keeper.test.ts -t "nhan-can" && $VDB tests/db/$F.db.test.ts -t "nhan-can" \
+      && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-nhan-de-nguoi-giu" ;;
+  E2) $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tren-man" ;;
+  E3) $VDB tests/db/$F.db.test.ts -t "hai-nguoi-cung-nhan" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-khong-khoa-dong" ;;
+  E4) $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre" ;;
+  E5) $V src/modules/listings/keeper.test.ts -t "doi-nguoi-giu" \
+      && $VDB tests/db/$F.db.test.ts -t "doi-nguoi-giu|doi-tu-ban-cu" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-doi-bo-from" ;;
+  E6) $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot" ;;
+  E7) $VDB tests/db/$F.db.test.ts -t "quyen-theo-nguoi-giu" ;;
+  E8) $VDB tests/db/$F.db.test.ts -t "ai-lam-duoc|chan-sua-thang|cach-ly-nguoi-giu" \
+      && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-bo-trigger|pha-thu-nguoi-nhan-da-khoa" ;;
+  E9) $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
+  E10) $VDB tests/db/$F.db.test.ts -t "lich-su-nguoi-giu|hoan-tac-giu-can-da-doi" \
+      && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
+  E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && python3 tools/proof_gate/check.py --root . ;;
+  E12) bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
+  E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts \
+      tests/boundaries.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
+      tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts ;;
+  E15) $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
+  *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
+esac
