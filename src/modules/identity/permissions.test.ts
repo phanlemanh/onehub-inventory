@@ -232,6 +232,8 @@ const API_DOORS = [
   "POST /api/v1/contacts/[id]/merge",
   // Row 18b: erasing a person's name and number, and removing a listing created by mistake.
   "POST /api/v1/contacts/[id]/erase",
+  // Row 18f: whether a contact was erased, asked read-only behind the erase's own door.
+  "GET /api/v1/contacts/[id]/erase",
   "POST /api/v1/web-vitals", // row 20a: recordWebVitals
   "DELETE /api/v1/listings/[id]",
 ];

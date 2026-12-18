@@ -322,6 +322,16 @@ async function eraseLWithAnswerCut(page: Page, w: World, log: Log): Promise<void
     },
     { times: 1 },
   );
+  // Row 18f: the question «erased?» (GET …/erase) that follows the lost answer is cut too, so the box stays open on
+  // «Chưa rõ…» and «Thôi» closes it, as this scene always did.
+  await page.route(
+    (u) => /^\/api\/v1\/contacts\/[^/]+\/erase$/.test(u.pathname),
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      log(`cắt câu hỏi đã xoá chưa: GET ${new URL(route.request().url()).pathname}`);
+      await route.abort("connectionclosed");
+    },
+  );
   if (pha("khong-doc-lai"))
     await page.route(
       (u) => u.pathname === "/api/v1/contacts",
@@ -336,7 +346,7 @@ async function eraseLWithAnswerCut(page: Page, w: World, log: Log): Promise<void
   await expect(eraseBox(page)).toContainText(L.name);
   await dayInput(page).fill(YESTERDAY);
   await eraseBox(page).getByRole("button", { name: W.erase }).click();
-  await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.failed);
+  await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.unknown);
   await eraseBox(page).getByRole("button", { name: SAID.cancel }).click();
   // The day was typed: leaving asks before it is dropped (S4-r11 t4).
   await page

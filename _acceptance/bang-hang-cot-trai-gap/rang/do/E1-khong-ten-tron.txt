@@ -1,0 +1,7 @@
+# phá: dòng dự án không mang tên trọn — second-column.tsx: render bản sao có title → render={anchorOf(whole)}
+     × the trial's column: «Bảng hàng», «Dự án», one line per project, complexes and buildings inside 71ms
+     × break: a complex left out of the tree is caught 17ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected null to be '[MAU] Dự án A' // Object.is equality
+AssertionError: expected [Function] to throw error including 'complex [MAU] Khu A2 missing' but got 'expected null to be \'[MAU] Dự án A\'…'
+      Tests  2 failed | 11 passed (13)

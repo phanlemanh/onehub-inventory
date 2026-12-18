@@ -1,0 +1,6 @@
+# phá: geo-tree.ts: các toà trong một phân khu đảo thứ tự
+[WebServer] ✓ Ready in 145ms
+[WebServer] ✓ Running next.config.ts took 15ms
+  ✘  1 [1440] › tests/e2e/app-shell.spec.ts:274:3 › App Shell on a computer › the second column holds the places of each screen (1.7s)
+    Error: expect(received).toEqual(expected) // deep equality
+  1 failed

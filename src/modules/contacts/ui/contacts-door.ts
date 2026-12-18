@@ -71,6 +71,9 @@ export type ContactLookup =
   | { kind: "none" }
   | { kind: "refused"; why: ContactRefusal };
 
+/** Row 18f: what the server said when asked whether a contact was erased. */
+export type ErasedCheck = "erased" | "not-erased" | "unknown";
+
 /** Row 18e: the removed contacts due to be erased, as the server read them for the grid (earliest day first). */
 export interface ContactDueRows {
   rows: ContactRow[];
@@ -107,6 +110,12 @@ export interface ContactsDoor {
    */
   erase?(id: string, version: number, requestedOn: string, phone?: string): Promise<ContactErased>;
   /**
+   * Row 18f: asks the server, read-only, whether the contact was erased (GET …/erase), after an erase whose answer was
+   * lost. Anything but a readable answer — no connection, a server error, an expired session, a refusal — is `unknown`,
+   * never «not erased». Optional, like `erase`: a door without it cannot tell, so a lost answer stays unknown.
+   */
+  checkErased?(id: string): Promise<ErasedCheck>;
+  /**
    * Row 18e: reads the list again (GET /api/v1/contacts) and holds its rows; answers who is due to be erased, which the
    * server tells a team lead only. Optional, like `erase`: a door without it never rereads.
    */
@@ -138,6 +147,8 @@ export function sampleContactsDoor(
   };
   const rows = new Map(seed.rows.map((r) => [r.id, { ...r }]));
   const phones = new Map(Object.entries(seed.phones).map(([id, p]) => [id, [...p]]));
+  // Row 18f: whom this sample erased, so asking after an erase says so.
+  const erasedHere = new Set<string>();
   const owner = (digits: string, except?: string) =>
     [...phones].find(([id, list]) => id !== except && rows.has(id) && list.includes(digits))?.[0];
   const write = (id: string | null, input: ContactInput): ContactWrite | null => {
@@ -259,7 +270,13 @@ export function sampleContactsDoor(
       // The sample keeps no history of its own: the erased contact leaves the list with its numbers.
       rows.delete(id);
       phones.delete(id);
+      erasedHere.add(id);
       return { kind: "erased" };
+    },
+    async checkErased(id) {
+      if (offline()) return "unknown";
+      asked("GET", `/${id}/erase`);
+      return erasedHere.has(id) ? "erased" : rows.has(id) ? "not-erased" : "unknown";
     },
     async reveal(id) {
       if (offline()) return { kind: "refused", why: "offline" };
@@ -322,7 +339,7 @@ export function hearingErased(
     if (got.kind === "refused" && got.why === "erased") onErased(ids);
     return got;
   };
-  const { erase } = door;
+  const { erase, checkErased } = door;
   return {
     ...door,
     update: (...a) => heard(door.update(...a), [a[0]]),
@@ -331,6 +348,7 @@ export function hearingErased(
     reveal: (...a) => heard(door.reveal(...a), a),
     merge: (...a) => heard(door.merge(...a), a),
     ...(erase ? { erase: (id, ...rest) => heard(erase(id, ...rest), [id]) } : {}),
+    ...(checkErased ? { checkErased } : {}),
   };
 }
 
@@ -498,6 +516,13 @@ export function httpContactsDoor(
         };
       }
       return { kind: "refused", why: r.why };
+    },
+    async checkErased(id) {
+      const r = await send(at(id, "/erase"), { method: "GET", cache: "no-store" });
+      if (!r.ok || typeof r.body.erased !== "boolean") return "unknown";
+      if (!r.body.erased) return "not-erased";
+      rows.delete(id);
+      return "erased";
     },
     async refresh() {
       const r = await send(BASE, { method: "GET", cache: "no-store" });

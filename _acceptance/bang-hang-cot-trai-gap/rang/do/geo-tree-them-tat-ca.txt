@@ -1,0 +1,10 @@
+# phá: geo-tree-them-tat-ca — src/modules/listings/ui/geo-tree.ts: «      ...project.children.map(linkOf),
+    ],» → «      ...project.children.map(linkOf),
+      { href: geoHref(project.key), title: words.all, keepAddress: PLACE_KEEPS },
+    ],»
+     × the second column's entries: the project's own line first, complexes holding their buildings, no counts 3ms
+     × every place keeps the open address's other filters, so a press before the page comes alive keeps them 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'Vinhomes Ocean Park 1', …(2) ] to deeply equal [ 'Vinhomes Ocean Park 1', …(1) ]
+AssertionError: expected [ { …(3) }, { …(4) }, { …(3) }, …(10) ] to have a length of 10 but got 13
+      Tests  2 failed | 31 passed (33)

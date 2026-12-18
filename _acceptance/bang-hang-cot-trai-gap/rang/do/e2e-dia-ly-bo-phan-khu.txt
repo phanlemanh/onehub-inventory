@@ -1,0 +1,4 @@
+# phá: geo-tree.ts: bỏ nơi đầu tiên trong mỗi dự án (The Sapphire 1)
+  ✘  1 [1440] › tests/e2e-db/dia-ly.spec.ts:236:1 › E4 four places: count and the one lit entry (1.5m)
+    Error: locator.click: Test timeout of 90000ms exceeded.
+  1 failed
