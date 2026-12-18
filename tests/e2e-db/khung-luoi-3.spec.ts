@@ -566,8 +566,10 @@ const CASES: readonly BusyCase[] = [
       await expect(page.locator('[data-state="ready"]')).toBeVisible();
       await page
         .locator(`[data-member="${w.witness.email}"]`)
-        .getByRole("button", { name: new RegExp(label("ChangeRoles")) })
+        .getByRole("button", { name: /^Việc với / })
         .click();
+      // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+      await page.getByRole("menuitem", { name: label("ChangeRoles"), exact: true }).click();
       const dialog = page.locator('[data-slot="roles-dialog"]');
       await dialog.getByRole("checkbox", { name: label("TeamLead"), exact: true }).click();
       return dialog.locator('button[type="submit"]');

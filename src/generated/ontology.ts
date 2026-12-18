@@ -502,6 +502,9 @@ export interface Member {
   /** ISO datetime */
   lockedAt?: string;
   lockedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
 }
 
 /** One handover in a company: a team lead hands every listing and every contact a locked person still holds to people still working, the listings to one list agent and the contacts to one member, in one transaction. It can be undone; undoing gives back only the rows the receivers have not changed since (row 18a). Our own. */
@@ -722,6 +725,9 @@ export interface LockMemberInput {
 export interface UnlockMemberInput {
 }
 
+export interface RemoveMemberInput {
+}
+
 export interface HandOverMemberInput {
 }
 
@@ -882,6 +888,8 @@ export interface ActionHandlers {
   lockMember(input: LockMemberInput, ctx: ActionContext): Promise<void>;
   /** Unlock a locked person of the company; they work again with the roles they had. */
   unlockMember(input: UnlockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Remove a locked person who holds nothing any more from the company; their row stays for history, no door of the company opens for them again until they are invited back. */
+  removeMember(input: RemoveMemberInput, ctx: ActionContext): Promise<void>;
   /** Hand every listing and every contact a locked person still holds to people still working, in one go. */
   handOverMember(input: HandOverMemberInput, ctx: ActionContext): Promise<void>;
   /** See the locked people whose listings and contacts wait for a handover, and their last handover. */
@@ -1175,6 +1183,30 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/members/[id]/unlock"],
       db: ["function app.member_unlock(uuid)"],
+    },
+  },
+  {
+    name: "removeMember",
+    description: "Remove a locked person who holds nothing any more from the company; their row stays for history, no door of the company opens for them again until they are invited back.",
+    entity: "Member",
+    kind: "delete",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/members/[id]/remove"],
+      db: ["function app.member_remove(uuid)"],
     },
   },
   {

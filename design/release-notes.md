@@ -2,6 +2,14 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-18: rule written: `structure:Member/remove`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Member/remove` written: surface dialog, mode edit
+- why: «Đồng ý»
+- screens to bring over: members
+
 ## 2026-12-15: rule written: `structure:PendingUnit/assignPendingUnitProject`
 
 <!-- design-assembly: rule -->

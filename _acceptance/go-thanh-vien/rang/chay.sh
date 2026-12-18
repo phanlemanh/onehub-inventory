@@ -74,6 +74,7 @@ PWRUN() {
 # Playwright exits 1 on "No tests found", so a grep that matches nothing is red on its own.
 PWDB() { PWRUN "$SPEC" "$@"; }
 # Round 4: the button guard walks the same dialogs as a role (opener and submit differ in the first word, rule AC-7).
+PWNUT() { PWRUN tests/e2e-db/may-giu-nut.spec.ts "$@"; }
 
 case "${1:-}" in
   E1) V src/modules/identity/members-http.test.ts -t "removes" && VDB "$MAIN" -t "go-ghi-dong" ;;

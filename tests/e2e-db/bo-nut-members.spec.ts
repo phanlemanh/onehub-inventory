@@ -260,8 +260,10 @@ test("tu-choi-403-cau-rieng", { tag: "@cho" }, async ({ page }, info) => {
   await expect(page.locator('[data-state="ready"]')).toBeVisible();
   await page
     .locator(`[data-member="${people["R"]!.email}"]`)
-    .getByRole("button", { name: new RegExp(CHANGE) })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   const roles = page.locator('[data-slot="roles-dialog"]');
   await roles.getByRole("checkbox", { name: "Trưởng nhóm", exact: true }).check();
   await dropAdmin(people["Q"]!.id);

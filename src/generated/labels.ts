@@ -144,6 +144,7 @@ export const LABELS = {
   ConfirmLock: {"pref": "Xác nhận khoá"},
   UnlockMember: {"pref": "Mở khoá"},
   MemberLocked: {"pref": "Đã khoá"},
+  RemoveMember: {"pref": "Gỡ khỏi sàn"},
   HandOverMember: {"pref": "Bàn giao"},
   ConfirmHandover: {"pref": "Xác nhận bàn giao"},
   ListHandovers: {"pref": "Xem bàn giao"},

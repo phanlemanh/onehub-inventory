@@ -58,7 +58,7 @@ evals:
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E3
     layer: backend-effect
     paths: [db/migrations/**, src/modules/identity/**, src/app/api/v1/members/**, tests/db/go-thanh-vien.db.test.ts, tests/db/go-thanh-vien-pha.db.test.ts]
-    expected: "exit 0; ca 'go-dong-moi-cua': [Tên] thuộc A và B, phiên đặt ở A, khoá rồi gỡ ở A; app.session_read trả company_id null; app.session_companies chỉ còn B; app.session_set_company(A) bị từ chối; xin mã và đổi mã chỉ chọn được B; dưới phiên B app.member_roles() trả đúng vai cũ; ma trận viết trước hai chiều (app.allowed false, cửa thật lỗi hay 0 dòng, số dòng không đổi) với số assert in ra > 0; GET /api/v1/listings bằng phiên của [Tên] đặt ở A trả không đủ quyền; app.member_unlock([Tên]) và POST /api/v1/members/<id>/unlock trả not-member, removed_at và locked_at không đổi. Đối chứng dương: cùng thao tác dưới phiên B được. Chiều đỏ (pha-thu-mo-khoa-nguoi-da-go): 'go-dong-moi-cua: mở khoá đưa người đã gỡ về'"
+    expected: "exit 0; ca 'go-dong-moi-cua': [Tên] thuộc A và B, phiên đặt ở A, khoá rồi gỡ ở A; app.session_read trả company_id null; app.session_companies chỉ còn B; app.session_set_company(A) bị từ chối; xin mã và đổi mã chỉ chọn được B; dưới phiên B app.member_roles() trả đúng vai cũ; ma trận viết trước hai chiều (app.allowed false, cửa thật lỗi hay 0 dòng, số dòng không đổi) với số assert in ra > 0; GET /api/v1/contacts bằng phiên của [Tên] đặt ở A bị chặn (401 chưa vào sàn nào, hay 403 không đủ quyền); app.member_unlock([Tên]) và POST /api/v1/members/<id>/unlock trả not-member, removed_at và locked_at không đổi. Đối chứng dương: cùng thao tác dưới phiên B được. Chiều đỏ (pha-thu-mo-khoa-nguoi-da-go): 'go-dong-moi-cua: mở khoá đưa người đã gỡ về'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -92,7 +92,7 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E7
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/go-thanh-vien.spec.ts, tests/e2e-db/may-giu-nut.spec.ts]
-    expected: "exit 0; ca 'nut-go-theo-vai': Quản trị sàn thấy «Gỡ khỏi sàn» chỉ trên dòng đã khoá, không trên dòng đang làm hay dòng của chính mình; Đầu chủ, Đầu khách và Trưởng nhóm (không kiêm Quản trị sàn) không thấy «Gỡ khỏi sàn» ở đâu; nút nằm trong PermittedAction removeMember; và bài gác nút (may-giu-nut) đi qua hộp Gỡ: chữ nút mở và nút xác nhận khác nhau. Chiều đỏ: một vai thấy nút thì ca in 'nut-go-theo-vai: <vai> thấy Gỡ khỏi sàn'"
+    expected: "exit 0; ca 'nut-go-theo-vai': Quản trị sàn thấy «Gỡ khỏi sàn» chỉ trên dòng đã khoá, không trên dòng đang làm hay dòng của chính mình; Đầu chủ, Đầu khách và Trưởng nhóm (không kiêm Quản trị sàn) không thấy «Gỡ khỏi sàn» ở đâu; hộp Gỡ đứng trong PermittedAction removeMember, và mục «Gỡ khỏi sàn» của «…» lọc theo cùng quyền ấy; và bài gác nút (may-giu-nut) đi qua hộp Gỡ: chữ nút mở và nút xác nhận khác nhau. Chiều đỏ: một vai thấy nút thì ca in 'nut-go-theo-vai: <vai> thấy Gỡ khỏi sàn'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -101,7 +101,7 @@ evals:
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E8
     layer: backend-effect
     paths: [db/migrations/050_*.sql, src/modules/identity/**, src/app/api/v1/handovers/**, tests/db/go-thanh-vien.db.test.ts, tests/db/go-thanh-vien-pha.db.test.ts]
-    expected: "exit 0; ca 'go-dong-ban-giao': [Tên] đã khoá, bàn giao 2 căn và 1 khách cho [Tên A] chưa hoàn tác; trước gỡ GET /api/v1/handovers có dòng [Tên] với hoàn tác được; sau gỡ không còn dòng [Tên]; app.member_hand_over_undo(lần ấy) trả removed và listings, contacts, member_handover_items không đổi; app.handover_recipients, danh sách chọn người giữ căn (nạp tệp, thêm căn) và app.contact_members không có [Tên]; ma trận viết trước các cửa ghi người giữ căn và người phụ trách khách (cửa thêm căn, cửa đổi người giữ căn, nạp tệp ghép người giữ theo email, cửa thêm liên hệ có người phụ trách, cửa đổi người phụ trách) gọi với mã [Tên] → từ chối, số dòng bảng đích không đổi; đối chứng dương: cùng cửa với [Tên A] đang làm → được; số assert in ra bằng số cửa × 2 và lớn hơn 0. Chiều đỏ (pha-thu-hoan-tac-sau-go): 'go-dong-ban-giao: hoàn tác đưa căn về người đã gỡ'; (pha-thu-gan-cho-nguoi-da-go): 'go-dong-ban-giao: gán được căn cho người đã gỡ'"
+    expected: "exit 0; ca 'go-dong-ban-giao': [Tên] đã khoá, bàn giao 2 căn và 1 khách cho [Tên A] chưa hoàn tác; trước gỡ GET /api/v1/handovers có dòng [Tên] với hoàn tác được; sau gỡ không còn dòng [Tên]; app.member_hand_over_undo(lần ấy) trả removed và listings, contacts, member_handover_items không đổi; app.handover_recipients, danh sách chọn người giữ căn (nạp tệp, thêm căn) và app.contact_members không có [Tên]; ma trận viết trước các cửa ghi người giữ căn và người phụ trách khách (cửa thêm căn, cửa đổi người giữ căn, nạp tệp gán người giữ là Đầu chủ được chọn cho lần nạp, cửa thêm liên hệ, người thêm chính là người phụ trách, cửa đổi người phụ trách) gọi với mã [Tên] → từ chối, số dòng bảng đích không đổi; đối chứng dương: cùng cửa với [Tên A] đang làm → được; số assert in ra bằng số cửa × 2 và lớn hơn 0. Chiều đỏ (pha-thu-hoan-tac-sau-go): 'go-dong-ban-giao: hoàn tác đưa căn về người đã gỡ'; (pha-thu-gan-cho-nguoi-da-go): 'go-dong-ban-giao: gán được căn cho người đã gỡ'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -156,9 +156,9 @@ evals:
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**]
     steps:
       - "Môi trường (sự kiện): ứng dụng chạy trên máy chấm với Postgres của dãy, đăng nhập bằng người mẫu của bài e2e-db; ảnh do ca 'axe-go-sang-toi' của tests/e2e-db/go-thanh-vien.spec.ts chụp vào _acceptance/go-thanh-vien/evidence/."
-      - "Open _acceptance/go-thanh-vien/evidence/: thanh-vien-go-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá với «Mở khoá» và «Gỡ khỏi sàn», hộp Gỡ), go-con-giu-1440-sang.png (hộp với câu còn căn hoặc khách), thanh-vien-sau-go-1440-sang.png (danh sách sau khi gỡ), nhat-ky-go-1440-sang.png (dòng gỡ trên Nhật ký quản trị)."
+      - "Open _acceptance/go-thanh-vien/evidence/: thanh-vien-go-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá với «…» đang mở, có «Mở khoá» và «Gỡ khỏi sàn»), thanh-vien-go-hop-{360,414,1024,1440}-{sang,toi}.png (hộp Gỡ), go-con-giu-1440-sang.png (hộp với câu còn căn hoặc khách), thanh-vien-sau-go-1440-sang.png (danh sách sau khi gỡ), nhat-ky-go-1440-sang.png (dòng gỡ trên Nhật ký quản trị)."
       - "Open design/patterns/danh-sach-khung.md (mục Khe và Mặt so) để so."
-    expected: "Màn Thành viên vẫn đúng khuôn Danh sách khung: dòng đã khoá mang hai việc cuối dòng thẳng hàng với cột việc của các dòng khác; hộp Gỡ cùng kiểu hộp Khoá, nút xác nhận «Gỡ» khác chữ nút mở; câu còn căn hoặc khách đọc được, không số; ở 360 phần chính lên dòng riêng, hai nút không tràn ngang; sáng và tối đều đọc được."
+    expected: "Màn Thành viên vẫn đúng khuôn Danh sách khung: mỗi dòng một nút «…» cuối dòng, thẳng hàng giữa các dòng; hộp Gỡ cùng kiểu hộp Khoá, nút xác nhận «Gỡ» khác chữ nút mở; câu còn căn hoặc khách đọc được, không số; ở 360 nút «…» cùng dòng với tên, nhãn vai xuống dòng dưới, không tràn ngang; sáng và tối đều đọc được."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E15
@@ -166,7 +166,7 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E15
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/go-thanh-vien.spec.ts]
-    expected: "exit 0; ca 'axe-go-sang-toi': axe không vi phạm nào ở các trạng thái của bảng trạng thái mà hàng thêm (dòng đã khoá với hai việc, hộp Gỡ, hộp Gỡ với câu còn giữ, danh sách sau gỡ), sáng và tối, và ca chụp đủ các ảnh E14 đòi. Chiều đỏ: thiếu một ảnh thì ca in 'axe-go-sang-toi: thiếu ảnh <tên>'"
+    expected: "exit 0; ca 'axe-go-sang-toi': axe không vi phạm nào ở các trạng thái của bảng trạng thái mà hàng thêm (dòng đã khoá với «…» đang mở, hộp Gỡ, hộp Gỡ với câu còn giữ, danh sách sau gỡ), sáng và tối, và ca chụp đủ các ảnh E14 đòi. Chiều đỏ: thiếu một ảnh thì ca in 'axe-go-sang-toi: thiếu ảnh <tên>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E16

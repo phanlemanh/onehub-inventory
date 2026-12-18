@@ -776,6 +776,11 @@ concepts:
     own: true
     pref: Đã khoá
     en: Locked
+  RemoveMember:
+    kind: action
+    own: true
+    pref: Gỡ khỏi sàn
+    en: Remove from company
   HandOverMember:
     kind: action
     own: true
