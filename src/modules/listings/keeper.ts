@@ -100,6 +100,23 @@ export async function changeListAgent(
   return result;
 }
 
+/** The keeper of an open or closed listing of the session's company, or "not-found" (removed, or another company's). */
+export async function readKeeper(
+  c: Queryable,
+  id: string,
+): Promise<{ userId: string; name: string } | null | "not-found"> {
+  const { rows } = await c.query(
+    "select list_agent_user_id, list_agent_full_name from listings where id = $1 and removed_at is null",
+    [id],
+  );
+  const row = rows[0] as
+    { list_agent_user_id: string | null; list_agent_full_name: string | null } | undefined;
+  if (!row) return "not-found";
+  return row.list_agent_user_id === null
+    ? null
+    : { userId: row.list_agent_user_id, name: row.list_agent_full_name ?? "" };
+}
+
 /** What the handlers need from the identity module: its shared door and its query door. */
 export interface KeeperDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -212,4 +229,32 @@ export function createChangeListAgentHandler(
       return { result, keeperId: body.to };
     },
   );
+}
+
+/**
+ * GET /api/v1/listings/[id]/list-agent: who keeps the unit now, read as the change box opens, so the box marks the
+ * keeper and sends that keeper as `from`. Behind the same door as the change. 200 `{ keeper }` · 404 · 403.
+ */
+export function createReadKeeperHandler(
+  deps: KeeperDeps,
+): (req: Request, id: string) => Promise<Response> {
+  return async (req, id) => {
+    let user = "-";
+    const out = (res: Response, result: string): Response => {
+      console.info(`[bang-hang] readListAgent user=${user} listing=${id} result=${result}`);
+      return res;
+    };
+    try {
+      const door = await deps.door(req, "changeListAgent");
+      if (typeof door === "string") return out(error(door), door);
+      user = door.ctx.userId;
+      if (!z.uuid().safeParse(id).success) return out(error("not-found"), "not-found");
+      const keeper = await deps.withCompany(door.pool, door.ctx, (c) => readKeeper(c, id));
+      if (keeper === "not-found") return out(error("not-found"), "not-found");
+      return out(Response.json({ keeper }), "ok");
+    } catch (err) {
+      console.error("[bang-hang] lỗi máy chủ:", err instanceof Error ? err.message : "không rõ");
+      return out(error("server-error"), "server-error");
+    }
+  };
 }

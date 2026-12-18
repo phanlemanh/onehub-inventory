@@ -13,9 +13,8 @@ import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
 import { detailsLocked } from "../edit-rules";
-import { UnkeptFoot } from "./record-parts/claim";
 import { useAsLastSaved } from "./listing-details-edit";
-import { RECORD_CALL_FOOTER } from "./record-parts/order";
+import { RECORD_CALL_FOOTER, RECORD_KEEPER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
 import type { AskWords } from "./ask-copy";
@@ -347,7 +346,7 @@ export function unkeptFoot(
 ) {
   if (keeper !== null || detailsLocked(view.status as ListingStandardStatus)) return ask;
   return (
-    <UnkeptFoot
+    <RECORD_KEEPER.Foot
       key={`claim:${view.id}`}
       listingId={view.id}
       unit={view.unitNumber}
@@ -465,6 +464,8 @@ export function listingRecord(
                   ...(full.sent ? { sent: full.sent } : {}),
                 }}
               />
+              {/* Row 18d: the change-keeper box the «…» item opens. */}
+              <RECORD_KEEPER.ChangeBox />
               <CopyLink id={view.id} />
             </>
           ) : (

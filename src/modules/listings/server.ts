@@ -20,7 +20,11 @@ import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createComparablesHandlers, type ComparablesHandlers } from "./comparables-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import { createRemoveListingHandler } from "./remove";
-import { createChangeListAgentHandler, createClaimHandler } from "./keeper";
+import {
+  createChangeListAgentHandler,
+  createClaimHandler,
+  createReadKeeperHandler,
+} from "./keeper";
 import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
 import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
@@ -157,6 +161,13 @@ export function removeListingHandler(): (req: Request, id: string) => Promise<Re
 
 let claimHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
 let changeKeeperHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
+let readKeeperHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
+
+/** Row 18d: GET /api/v1/listings/[id]/list-agent, who keeps a unit now, read as the change box opens. */
+export function readListAgentHandler(): (req: Request, id: string) => Promise<Response> {
+  readKeeperHandler ??= createReadKeeperHandler({ door: actionDoor, withCompany });
+  return readKeeperHandler;
+}
 
 /** Row 18d: POST /api/v1/listings/[id]/claim, a list agent taking a unit nobody keeps (app.claim_listing). */
 export function claimListingHandler(): (req: Request, id: string) => Promise<Response> {

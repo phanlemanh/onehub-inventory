@@ -83,7 +83,7 @@ export function claimWords(outcome: ClaimOutcome, unit: string): string {
  * The page's «read again»: the app router's refresh. A record drawn outside the app router (a check that renders the
  * inventory record alone) has none, and reads the whole page again instead.
  */
-function useReadAgain(): () => void {
+export function useReadAgain(): () => void {
   try {
     const router = useRouter();
     return () => router.refresh();

@@ -11,7 +11,6 @@ export const KEEPER_COPY = {
   /** The «…» item opens the box: the action's word and an ellipsis. */
   changeItem: () => `${label("ChangeListAgent")}…`,
   saving: "Đang lưu…",
-  cancel: "Thôi",
   nobody: () => label("NoListAgent"),
   keepingNow: () => lower(label("KeepingNow")),
   /** The box's title: the action and the unit. */
@@ -29,6 +28,12 @@ export const KEEPER_COPY = {
   closed: (unit: string) => `${unit} đã đóng, không ${lower(label("ChangeListAgent"))} được.`,
   gone: (unit: string) => `${unit} không còn trong kho.`,
   noListAgents: () => `${label("Company")} chưa có ${label("ListAgent")} nào đang làm.`,
+  /** The keeper chosen is the one who keeps it now (submit stays pressable, design/decisions.yaml submit-not-disabled). */
+  sameKeeper: (name: string | null, unit: string) =>
+    name === null
+      ? `${unit} đang ${lower(label("NoListAgent"))} — chọn một ${label("ListAgent")}.`
+      : `${name} đang giữ ${unit} — chọn người khác.`,
+  readFailed: (unit: string) => `Chưa đọc được người giữ ${unit}. Bạn thử lại sau.`,
   offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
   claimFailed: (unit: string) => `Chưa nhận được ${unit}. Bạn thử lại sau.`,
   changeFailed: (unit: string) => `Chưa đổi được người giữ ${unit}. Bạn thử lại sau.`,

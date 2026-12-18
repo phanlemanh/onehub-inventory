@@ -10,6 +10,7 @@ import {
   type KeeperCode,
   createChangeListAgentHandler,
   createClaimHandler,
+  createReadKeeperHandler,
 } from "./keeper";
 
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -21,12 +22,14 @@ let calls: { text: string; params: unknown[] }[];
 let answer: { code: string; keeper_name: string | null };
 let written: { listingId: string; drafts: unknown[] }[];
 let lines: string[];
+let stored: { list_agent_user_id: string | null; list_agent_full_name: string | null }[];
 
 const client = {
   query: async (text: string, params: unknown[] = []) => {
     calls.push({ text: text.replace(/\s+/g, " ").trim(), params });
     if (/app\.(claim_listing|change_list_agent)/.test(text)) return { rows: [answer], rowCount: 1 };
     if (/current_setting\('app\.user_id'/.test(text)) return { rows: [{ id: P }], rowCount: 1 };
+    if (/from listings where id/.test(text)) return { rows: stored, rowCount: stored.length };
     return { rows: [], rowCount: 0 };
   },
 } as unknown as DbClient;
@@ -60,6 +63,7 @@ beforeEach(() => {
   calls = [];
   written = [];
   lines = [];
+  stored = [{ list_agent_user_id: P, list_agent_full_name: "[Tên] P" }];
   answer = { code: "ok", keeper_name: "[Tên] P" };
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation((line: string) => {
@@ -179,5 +183,26 @@ describe("doi-nguoi-giu", () => {
   it("the door opens first: no right is 403 even with a broken body; a bad id is 404", async () => {
     expect((await change("{", "nope", "forbidden")).status).toBe(403);
     expect((await change({ from: P, to: Q }, "nope")).status).toBe(404);
+  });
+});
+
+describe("doc-nguoi-giu", () => {
+  const read = (id = X, refuse: "forbidden" | "unauthenticated" | null = null) =>
+    createReadKeeperHandler(deps(refuse))(
+      new Request(`http://x/api/v1/listings/${id}/list-agent`),
+      id,
+    );
+
+  it("answers who keeps the unit now, or nobody", async () => {
+    expect(await (await read()).json()).toEqual({ keeper: { userId: P, name: "[Tên] P" } });
+    stored = [{ list_agent_user_id: null, list_agent_full_name: null }];
+    expect(await (await read()).json()).toEqual({ keeper: null });
+  });
+
+  it("a removed unit, or one of another company, is 404; the door opens first", async () => {
+    stored = [];
+    expect((await read()).status).toBe(404);
+    expect((await read("nope", "forbidden")).status).toBe(403);
+    expect((await read("nope")).status).toBe(404);
   });
 });
