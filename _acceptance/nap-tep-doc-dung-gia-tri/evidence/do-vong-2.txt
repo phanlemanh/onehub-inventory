@@ -1,0 +1,16 @@
+# Hai phép đo AC-7 siết sau vòng chấm 2 (t7, t8). Studio, cơ sở dữ liệu của dãy L, mã nguồn như d4d849932.
+# Mỗi lượt phá chạy hai lần: bài E6 như lúc chấm vòng 2, rồi bài E6 đã siết.
+
+== bỏ ghim năm (mark.ts đọc ngày bằng hôm nay, bỏ readOn)
+bài cũ   Tests 4 passed | 2 skipped (6)      <- mù, đúng như finding t7
+bài mới  Tests 1 failed, ca giao thừa: written value differs from preview, 64 chỗ lệch
+         row 2 Ngày vào bảng: 2027-05-07, shown 2026-05-07
+
+== hai dòng đổi căn cho nhau (store.ts ghi GT-011 cho dòng của GT-012 và ngược lại)
+bài cũ   Tests 4 passed | 2 skipped (6)      <- mù, đúng như finding t8
+bài mới  Tests 2 failed, nhieu-lo.xlsx và ca giao thừa: written value differs from preview
+         row 11 Mã căn: GT-012, shown GT-011
+         row 12 Mã căn: GT-011, shown GT-012
+
+== mã không phá
+bài mới  Tests 4 passed | 2 skipped (6) · E1 114 passed · E7 2 passed (1024, 1440)
