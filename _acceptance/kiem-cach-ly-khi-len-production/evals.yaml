@@ -114,6 +114,7 @@ evals:
     cmd: config:executors.script.check
     layer: backend-effect
     paths: ["**"]
+    vung_toan_kho: "AC-7 hứa toàn kho còn xanh — make check cố ý đo cả kho"
     expected: >-
       exit 0 (make check của kho). Build và e2e chạy theo feature_loop.suite_keys của lượt chấm.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
