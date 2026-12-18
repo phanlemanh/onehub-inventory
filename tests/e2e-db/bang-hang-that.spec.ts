@@ -16,6 +16,8 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { cardCodes, isPhone, phoneCards, regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 
+import { reachPlace, walkPlaces } from "./cot-trai-mo";
+
 let owner: pg.Client;
 test.beforeAll(async () => {
   owner = new pg.Client({ connectionString: DB_URL });
@@ -273,16 +275,27 @@ test("cmdk-va-cay-theo-san: the search and the tree show only the signed-in comp
   const mine = DATA.current.slice(0, 3).map((l) => UNIT_OF.get(l.id)!);
   const others = DATA.current.slice(3).map((l) => UNIT_OF.get(l.id)!);
   const otherBuilding = others.find((u) => !mine.some((m) => m.buildingName === u.buildingName))!;
-  // The tree: links of the second column are the three listings' places; no building of [MAU] alone shows.
+  // The tree: links of the second column are the three listings' places; no building of [MAU] alone shows. Row BH-1
+  // folds each project and complex, one open at a time, so the checks run at every step of opening them all.
   const column = page.locator('[data-slot="app-shell-second-column"]');
-  await expect(
-    column.getByRole("link", { name: mine[0]!.buildingName, exact: true }),
-  ).toBeVisible();
-  await expect(
-    column.getByRole("link", { name: otherBuilding.buildingName, exact: true }),
-  ).toHaveCount(0);
-  // No count rides on a tree entry (row 2d): no badge in the column.
-  await expect(column.locator('[data-sidebar="menu-badge"]')).toHaveCount(0);
+  const mineLink = column.getByRole("link", { name: mine[0]!.buildingName, exact: true });
+  let mineSeen = false;
+  let steps = 0;
+  await walkPlaces(column, async () => {
+    steps++;
+    await expect(
+      column.getByRole("link", { name: otherBuilding.buildingName, exact: true }),
+    ).toHaveCount(0);
+    // No count rides on a tree entry (row 2d): no badge in the column.
+    await expect(column.locator('[data-sidebar="menu-badge"]')).toHaveCount(0);
+    if ((await mineLink.count()) > 0) {
+      await expect(mineLink).toBeVisible();
+      mineSeen = true;
+    }
+    return false;
+  });
+  expect(steps, "the walk opened at least one project").toBeGreaterThan(1);
+  expect(mineSeen, `${mine[0]!.buildingName} shows once its project is opened`).toBe(true);
   // The search: a code of [MAU] that [MAU-2] does not have finds nothing.
   const other = others.find((u) => !mine.some((m) => m.unitNumber === u.unitNumber))!;
   await page.keyboard.press("ControlOrMeta+k");
@@ -303,11 +316,10 @@ test("chuot-giua-the-moi: a middle click on a tree entry opens a new tab and lea
   await openInventory(page);
   const before = page.url();
   const building = UNIT_OF.get(DATA.current[0]!.id)!.buildingName;
+  const column = page.locator('[data-slot="app-shell-second-column"]');
+  const entry = await reachPlace(column, building);
   const opened = context.waitForEvent("page");
-  await page
-    .locator('[data-slot="app-shell-second-column"]')
-    .getByRole("link", { name: building, exact: true })
-    .click({ button: "middle" });
+  await entry.click({ button: "middle" });
   const tab = await opened;
   await tab.waitForLoadState();
   // The new tab opens the entry's own address: the grid filtered to that building; this tab stays where it was.

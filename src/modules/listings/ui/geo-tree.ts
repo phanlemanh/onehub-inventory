@@ -223,11 +223,25 @@ export function geoSections(
   tree: readonly GeoNode[],
   words: { all: string; emptyTitle: string; empty: string },
 ): NavSection[] {
-  if (tree.length === 0) return [{ title: words.emptyTitle, items: [], empty: words.empty }];
+  // No unit yet: the projects' group says so, drawn as the column with places is (row BH-1).
+  if (tree.length === 0)
+    return [
+      {
+        title: words.emptyTitle,
+        heading: words.emptyTitle,
+        foldable: true,
+        items: [],
+        empty: words.empty,
+      },
+    ];
+  // Each project, and each complex in it, folds under one heading (row BH-1, the owner's trial of 16/12): a company of
+  // many buildings reaches one without scrolling past all. The project's own line opens the whole project.
   return tree.map((project) => ({
     title: project.name,
+    foldable: true,
+    heading: words.emptyTitle,
     items: [
-      { href: geoHref(project.key), title: words.all, keepAddress: PLACE_KEEPS },
+      { href: geoHref(project.key), title: project.name, keepAddress: PLACE_KEEPS },
       ...project.children.map(linkOf),
     ],
   }));

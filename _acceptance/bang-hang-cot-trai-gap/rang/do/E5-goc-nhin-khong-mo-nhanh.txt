@@ -1,0 +1,5 @@
+# phá: second-column.tsx — cột bỏ nơi màn báo (follows={activeLink}), chỉ theo địa chỉ
+     × a saved view's place, told by the screen (its address carries the view only), opens its branch unlit 14ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Error: branch of [MAU] Phân khu 2.5 stayed folded
+      Tests  1 failed | 13 passed (14)

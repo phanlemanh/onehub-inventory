@@ -20,6 +20,12 @@ interface PlaceChange {
   pick: (href: string) => boolean;
   /** The open screen says which entries it takes in place; null when it leaves. */
   setPick: (pick: ((href: string) => boolean) | null) => void;
+  /**
+   * The entry whose place the screen shows when its address does not name it (a saved view open: its address carries
+   * the view only), or null. The column opens that entry's branch (row BH-1, AC-5); it does not light it.
+   */
+  shown: string | null;
+  setShown: (href: string | null) => void;
 }
 
 const NONE: PlaceChange = {
@@ -29,6 +35,8 @@ const NONE: PlaceChange = {
   reopen: () => undefined,
   pick: () => false,
   setPick: () => undefined,
+  shown: null,
+  setShown: () => undefined,
 };
 
 const PlaceChangeContext = createContext<PlaceChange>(NONE);
@@ -36,6 +44,7 @@ const PlaceChangeContext = createContext<PlaceChange>(NONE);
 export function PlaceChangeProvider({ children }: { children: ReactNode }) {
   const [changed, setChanged] = useState<PlaceChange["changed"]>(null);
   const [reopened, setReopened] = useState(0);
+  const [shown, setShown] = useState<string | null>(null);
   const picker = useRef<((href: string) => boolean) | null>(null);
   const value = useMemo(
     () => ({
@@ -50,8 +59,10 @@ export function PlaceChangeProvider({ children }: { children: ReactNode }) {
       setPick: (pick: ((href: string) => boolean) | null) => {
         picker.current = pick;
       },
+      shown,
+      setShown,
     }),
-    [changed, reopened],
+    [changed, reopened, shown],
   );
   return <PlaceChangeContext.Provider value={value}>{children}</PlaceChangeContext.Provider>;
 }

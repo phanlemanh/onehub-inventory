@@ -65,7 +65,7 @@ const SAID = {
   eraseTitle: "Xoá tên và số theo yêu cầu?",
   notUndone: "Việc này không hoàn tác được.",
   notesReminder:
-    "Ghi chú cuộc gọi ở các căn người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.",
+    "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
   dateAfterToday: "Ngày nhận yêu cầu không được sau hôm nay.",
   erased: "Đã xoá tên và số theo yêu cầu.",
   erasedOwner: "Xoá theo yêu cầu",
@@ -638,7 +638,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
   };
   /** Presses the erase in the open dialog once it names `name`; `left` is how many its first line says are left. */
   const eraseNamed = async (page: Page, name: string, left: number) => {
-    await expect(eraseBox(page)).toContainText(`liên hệ ${name} (`);
+    await expect(eraseBox(page)).toContainText(`Liên hệ ${name} (`);
     const line = eraseBox(page).getByText(/Còn \d+ liên hệ đã gỡ mang cùng số/);
     if (left === 0) await expect(line).toHaveCount(0);
     else await expect(line).toContainText(`Còn ${left} liên hệ đã gỡ mang cùng số`);

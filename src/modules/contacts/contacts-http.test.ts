@@ -851,3 +851,56 @@ describe("contacts over HTTP, the due rows of an erase", () => {
     expect(call?.params).toEqual(["0900000011"]);
   });
 });
+
+// Row 18f (dong-hop-xoa-ca-lop, AC-6, E6): GET …/erase asks, read-only, whether a contact was erased. Same door and the
+// same company erase cell as the erase itself; the answer is exactly {erased}, never a name, a number or who erased it.
+describe("contacts over HTTP, hỏi đã xoá chưa", () => {
+  const ask = () => new Request(`http://x/api/v1/contacts/${L}/erase`);
+  const checked = (cell: string | null, found: { erased: boolean } | null) =>
+    world([
+      [/app\.allowed\('eraseContactPersonalData'\)/, () => ({ rows: [{ erase: cell }] })],
+      [
+        /select \(full_name is null\) as erased from contacts where id = \$1/,
+        () => ({ rows: found ? [found] : [] }),
+      ],
+    ]);
+
+  it("hỏi đã xoá chưa: erased → {erased:true}, kept or removed → {erased:false}, exactly one key", async () => {
+    for (const erased of [true, false]) {
+      const w = checked("company", { erased });
+      const res = await w.h.erased(ask(), L);
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(JSON.parse(text)).toEqual({ erased });
+      expect(Object.keys(JSON.parse(text) as object)).toEqual(["erased"]);
+      expect(w.writes(), "a check writes nothing").toEqual([]);
+      expect(
+        w.seen.some((q) => /savepoint|app\.erase_contact|mark_same_number/.test(q.text)),
+        "a check never runs an erase step",
+      ).toBe(false);
+    }
+  });
+
+  it("hỏi đã xoá chưa: no such contact here (gone, or another company's) → 404 not-found", async () => {
+    const res = await checked("company", null).h.erased(ask(), L);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not-found" });
+    const bad = await checked("company", { erased: true }).h.erased(ask(), "not-an-id");
+    expect(bad.status).toBe(404);
+  });
+
+  it("hỏi đã xoá chưa: without the company erase cell → 403, the contact is never read", async () => {
+    for (const cell of [null, "own"]) {
+      const w = checked(cell, { erased: true });
+      const res = await w.h.erased(ask(), L);
+      expect(res.status, String(cell)).toBe(403);
+      expect(w.seen.some((q) => /full_name is null\) as erased/.test(q.text))).toBe(false);
+    }
+  });
+
+  it("hỏi đã xoá chưa: the door refuses → its code, no query", async () => {
+    const res = await handlers(true).erased(ask(), L);
+    expect(res.status).toBe(403);
+    expect(queries).toEqual([]);
+  });
+});
