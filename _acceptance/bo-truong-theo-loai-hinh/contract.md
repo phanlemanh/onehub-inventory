@@ -164,6 +164,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | `tests/sua-thong-tin-can.test.tsx` | 396 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 629 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 640, 644 | căn hộ đủ: «Đủ thông tin · 5/5» | «Đủ thông tin · 9/9» |
+  | `tests/ho-so-du-thong-tin.test.tsx` | 311 | đếm trên căn của danh mục | đếm trên căn như hồ sơ hiện: giá trị riêng thắng danh mục (3h) |
 - E1 đo `unitNumber` ở đầu hồ sơ, không ở phần căn (giám sát 18/12, sổ S3): phần căn của hồ sơ hiện đủ trường của bộ trừ
   mã căn, đúng thứ tự mô hình; mã căn xuất hiện đúng một lần trong hồ sơ, ở dòng «toà · mã căn» của đầu hồ sơ, giữ quyết
   định 3h «mã căn không nói hai lần». Bài 3h không đổi.
@@ -171,3 +172,10 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   hồ sơ; ẩn theo quyết định DT-4 `d-20261218T050416Z-11` (mặt tiền, chiều sâu, độ rộng đường khai `display: none` tới khi
   DT-8 thêm kiểu mét, rồi tự hiện); `propertyType` suy ra từ Loại hình, không có ô trên màn và giá trị khớp Loại hình.
   Không thêm nhãn mới.
+- Bài cũ đổi theo thứ tự của AC-1 (giám sát 18/12, sổ S3). Chỉ đổi mảng thứ tự; mọi nhãn, mọi giá trị và đủ mười ô vẫn
+  được soát. Dòng cũ là số dòng trên gốc của hàng (`0beff2993`).
+
+  | Tệp | Dòng cũ | Cũ | Mới |
+  | --- | --- | --- | --- |
+  | `tests/ho-so-du-thong-tin.test.tsx` (3b E3) | 102–110, 130–138 | Loại căn, Diện tích, Tầng, Hướng, Toà, Dự án, Loại hình | Loại căn, Toà, Loại hình, Diện tích, Hướng, Tầng, Trục, Dự án |
+  | `tests/sua-ca-ho-so.test.tsx` (3g E5) | 209–220 | giá, phòng ngủ, diện tích, tầng, hướng, loại hình, rồi bốn phần lần chào | giá, loại hình, diện tích, hướng, tầng, phòng ngủ, rồi bốn phần lần chào |

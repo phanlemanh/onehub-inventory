@@ -23,7 +23,7 @@ export function subtypeOf(propertySubType: string | null | undefined): UnitSubty
   return SUBTYPES.find((kind) => IS_SUBTYPE[kind](unit)) ?? null;
 }
 
-const SHARED: readonly UnitField[] = (UNIT_FIELD_SETS[SUBTYPES[0]] as readonly UnitField[]).filter(
+const SHARED: readonly UnitField[] = (UNIT_FIELD_SETS.Apartment as readonly UnitField[]).filter(
   (field) => SUBTYPES.every((kind) => (UNIT_FIELD_SETS[kind] as readonly string[]).includes(field)),
 );
 
@@ -84,7 +84,7 @@ export interface SubTypeGuess {
 
 const onlyValue = (values: readonly (string | null)[]): string | null => {
   const known = new Set(values.filter((value): value is string => Boolean(value)));
-  return known.size === 1 && values.every(Boolean) ? [...known][0] : null;
+  return known.size === 1 && values.every(Boolean) ? ([...known][0] ?? null) : null;
 };
 
 /** Rule unit-subtype-guess: the unit's own catalog value, else the one its stack shares, else the one its project shares. */

@@ -41,7 +41,7 @@ describe("unit field sets by property subtype", () => {
 
   it("shows only the shared part for a unit of no kind, and counts none of its fields", () => {
     const sets = Object.values(UNIT_FIELD_SETS) as readonly (readonly string[])[];
-    const shared = sets[0].filter((field) => sets.every((set) => set.includes(field)));
+    const shared = (sets[0] ?? []).filter((field) => sets.every((set) => set.includes(field)));
     expect(fieldsFor(null)).toEqual(shared);
     expect(shared).toContain("propertySubType");
     expect(countedFor(null)).toEqual([]);

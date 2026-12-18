@@ -105,14 +105,16 @@ const slotText = (root: ParentNode, slot: string) =>
 // ---- E3 · the unit block -----------------------------------------------------------------------------------------
 
 // Row 3h (A, owner «Duyệt cả bốn nhóm» 27/11): the unit code is said once, in the record's head, not in the unit block.
+// DT-7 (AC-1): the unit's fields in the model's order for its kind; all sample units are apartments.
 const UNIT_LABELS = [
   LABELS.unitKind,
-  LABELS.livingArea,
-  LABELS.floor,
-  LABELS.direction,
   LABELS.building,
-  LABELS.subdivision,
   LABELS.propertyType,
+  LABELS.livingArea,
+  LABELS.direction,
+  LABELS.floor,
+  label("Stack"),
+  LABELS.subdivision,
 ];
 
 /**
@@ -135,12 +137,13 @@ function unitBlockErrors(root: ParentNode, upi: string, rowId?: string): string[
   const got = blockRows(root, "listing-unit");
   const want = [
     unitKind(unit.bedroomsTotal) ?? EMPTY,
-    unit.livingArea === undefined ? EMPTY : formatArea(unit.livingArea),
-    unit.floor ?? EMPTY,
-    unit.directionFaces ?? EMPTY,
     unit.buildingName,
-    unit.subdivisionName ?? EMPTY,
     LABELS.propertyTypeValues[unit.propertySubType] ?? EMPTY,
+    unit.livingArea === undefined ? EMPTY : formatArea(unit.livingArea),
+    unit.directionFaces ?? EMPTY,
+    unit.floor ?? EMPTY,
+    unit.stack ?? EMPTY,
+    unit.subdivisionName ?? EMPTY,
   ];
   if (got.map((r) => r.label).join("|") !== UNIT_LABELS.join("|")) return ["unit block labels"];
   return got.flatMap((r, i) => (r.value === want[i] ? [] : [`unit block disagrees: ${r.label}`]));
