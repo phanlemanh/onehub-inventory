@@ -1,5 +1,5 @@
 // The grading bench's red direction of E2 (siet-bai-kiem-hai-phan-tu; supervisor's choice (b) under rule 44, 18/12).
-// Copied by ban-sao.mjs into the throwaway copy as tests/e2e/doc-ngay.spec.ts and run under `giu-ngan-800`. Two cases on
+// Copied by ban-sao.mjs into the throwaway copy as tests/e2e/doc-ngay.spec.ts (kept here as doc-ngay.pw.ts) and run under `giu-ngan-800`. Two cases on
 // the same page, the same condition and the same count: they differ only in how the internal tab is opened before the
 // grid is read.
 //   cu  — the read of the branch base, verbatim from tests/e2e-db/anh-can-quyen.spec.ts:104-105 at the merge-base: click

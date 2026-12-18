@@ -125,10 +125,11 @@ function main() {
       return 1;
     }
     console.log(`dieu kien: ${dieuKien} (${edits.length} chỗ sửa) · ban ${ban} · ${head.slice(0, 9)}`);
-    // The bench's own specs go in beside the tests: do-trung prints «TRUNG <condition> <ms>», doc-ngay is E2's red
-    // direction (the base's read against openTab).
-    for (const spec of readdirSync(HERE).filter((f) => f.endsWith(".spec.ts")))
-      copyFileSync(join(HERE, spec), join(copy, "tests/e2e", spec));
+    // The bench's own specs go in beside the tests as <name>.spec.ts: do-trung prints «TRUNG <condition> <ms>», doc-ngay
+    // is E2's red direction (the base's read against openTab). They are kept as *.pw.ts here so the repo's unit runner
+    // never loads them.
+    for (const spec of readdirSync(HERE).filter((f) => f.endsWith(".pw.ts")))
+      copyFileSync(join(HERE, spec), join(copy, "tests/e2e", spec.replace(/\.pw\.ts$/, ".spec.ts")));
     const run = spawnSync(command[0], command.slice(1), {
       cwd: copy,
       env: { ...process.env, DIEU_KIEN: dieuKien },
