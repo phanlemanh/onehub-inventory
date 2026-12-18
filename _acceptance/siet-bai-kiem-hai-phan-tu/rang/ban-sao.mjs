@@ -7,7 +7,7 @@
 // Exit: the command's own code; 1 when the copy or a condition cannot be set («điều kiện không đặt được: <tep>»);
 // 2 for wrong arguments.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,23 @@ import { DIEU_KIEN } from "./dieu-kien.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SLUG = "siet-bai-kiem-hai-phan-tu";
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** Below this many ms of overlap, a condition meant to hold two copies for 800 ms did not hold them. */
+const NGUONG_MS = 700;
+
+/** The overlap a TRUNG line of do-trung.spec.ts printed, or null. */
+export function trung(output, dieuKien) {
+  const m = output.match(new RegExp(`^TRUNG ${dieuKien} (\\d+)$`, "m"));
+  return m ? Number(m[1]) : null;
+}
+
+/** The bench's own verdict on a run: a message when an 800 ms condition held less than NGUONG_MS, else null. */
+export function khongGiu(output, dieuKien) {
+  if (!dieuKien.endsWith("-800")) return null;
+  const ms = trung(output, dieuKien);
+  if (ms === null || ms >= NGUONG_MS) return null;
+  return dieuKien.startsWith("giu-ngan") ? `không giữ được ngăn (${ms} ms)` : `không giữ được khối (${ms} ms)`;
+}
 
 /** The test files of the row's area: with --ban cu they are put back as the branch base had them. */
 export const BAI_TRONG_VUNG = [
@@ -108,7 +125,21 @@ function main() {
       return 1;
     }
     console.log(`dieu kien: ${dieuKien} (${edits.length} chỗ sửa) · ban ${ban} · ${head.slice(0, 9)}`);
-    const run = spawnSync(command[0], command.slice(1), { cwd: copy, stdio: "inherit" });
+    // The bench's own measure goes in beside the tests; it prints «TRUNG <condition> <ms>» when the command runs it.
+    copyFileSync(join(HERE, "do-trung.spec.ts"), join(copy, "tests/e2e/do-trung.spec.ts"));
+    const run = spawnSync(command[0], command.slice(1), {
+      cwd: copy,
+      env: { ...process.env, DIEU_KIEN: dieuKien },
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+    process.stdout.write(output);
+    const held = khongGiu(output, dieuKien);
+    if (held) {
+      console.error(held);
+      return 1;
+    }
     return run.status ?? 1;
   } finally {
     cleanUp();
