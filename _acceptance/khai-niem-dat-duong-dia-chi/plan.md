@@ -25,7 +25,7 @@ loại con, cột danh mục); `make gen`; trang wiki; cuối cùng ca phá hai 
 - Tên tệp và chú thích đầu migration bằng tiếng Việt, theo nếp của kho.
 - Không dữ liệu người thật; chữ tiếng Việt theo `design/language.md`.
 
-## Vùng tệp: chờ giám sát mở trước Task 2
+## Vùng tệp: giám sát đã mở ngày 18/12
 
 Vùng hiện khai của hàng có `ontology/glossary/**`, ba trang wiki, `PendingSubdivision.yaml`, `tools/design_codegen.py`,
 `tests/design-check.test.ts`, `db/migrations/055_*.sql`, `tests/db/danh-muc.db.test.ts`. Việc chắc chắn sửa thêm các tệp
@@ -37,7 +37,12 @@ dưới đây; xin giám sát mở đúng từng tệp (luật 31), không tự 
 - `src/generated/ontology.ts`, `src/generated/labels.ts`, `src/generated/display.ts` (chỉ `make gen`);
 - một tệp `wiki/log/` do `make log m="dt-4 …"` tạo.
 
-Task 1 chỉ chạm thư mục hồ sơ, làm được ngay.
+Giám sát đã mở đúng chín tệp trên bằng `hang vung` ngày 18/12. Tệp `wiki/log/` không cần khai, vì `make log` tạo tệp mới.
+PR đang mở chạm cùng tệp: #334 (`src/generated/ontology.ts`); #344 của MacBook (`modules.yaml`, `glossary.md`,
+`labels.yaml`, `relations.yaml`, hai tệp sinh); #342 (`labels.yaml`); #355 (`src/generated/ontology.ts`). Không ai giữ
+`Unit.yaml`, `Building.yaml`. Luật tránh xung đột:
+- sửa `labels.yaml`, `glossary.md`, `modules.yaml`, `relations.yaml` bằng cách thêm dòng, không sắp xếp lại;
+- trước khi xin s4: gộp `origin/main` mới nhất, rồi `make gen` và `make derived`; không gỡ xung đột bằng tay trong tệp sinh.
 
 ## Điểm soi khi chấm
 
