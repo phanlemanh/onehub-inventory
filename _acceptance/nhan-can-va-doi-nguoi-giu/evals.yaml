@@ -181,3 +181,12 @@ evals:
       - "Trưởng nhóm T đăng nhập; mở hồ sơ một căn P giữ; «…» → «Đổi người giữ…»; chụp hộp (360: ngăn dưới đáy) ở sáng và tối"
     expected: "trước khi nhận: đáy có đúng một nút chính «Nhận căn» đúng khuôn đáy hồ sơ; sau khi nhận: đáy có nút việc của người giữ («Ghi cuộc gọi»); hộp đổi người giữ đọc được, ô chọn và hai nút không bị che ở 360, người đang giữ được đánh dấu rõ, có mục «Chưa ai giữ»; ở cả hai khổ, sáng và tối"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E17
+    criterion: AC-3
+    covers: [AC-1, AC-3]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can. Chiều đỏ: một tệp record-parts mới đặt nút chính ngoài khe đáy của khuôn thì bước chấm in «lệch:» kèm tên tệp và thoát khác 0"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
