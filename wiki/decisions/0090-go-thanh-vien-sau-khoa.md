@@ -18,7 +18,7 @@ sources:
   ]
 ---
 
-# 0086 Gỡ thành viên chỉ sau khoá và bàn giao, giữ dòng để giữ tên
+# 0090 Gỡ thành viên chỉ sau khoá và bàn giao, giữ dòng để giữ tên
 
 ## Status
 

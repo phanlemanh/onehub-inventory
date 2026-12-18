@@ -84,7 +84,9 @@ case "${1:-}" in
   E5) VDB "$MAIN" "$BREAK" -t "go-khi-con-giu|pha-thu-go-bo-dem-khach|pha-thu-go-dem-can-da-xoa|pha-thu-go-dem-lien-he-da-go" ;;
   E6) V src/modules/identity/members-http.test.ts -t "remove refused" \
       && VDB "$MAIN" "$BREAK" -t "bien-go|pha-thu-go-nguoi-chua-khoa" ;;
-  E7) PWDB --grep "nut-go-theo-vai" && PWNUT --grep "hop Go duoc di qua" ;;
+  # Round 2 (finding t4 of round 1): the remove item's own filter, two ways on the same rows, before the browser.
+  E7) V "src/app/(app)/settings/members/remove-dialog.test.tsx" -t "remove item follows removeMember|no «…» and no remove item" \
+      && PWDB --grep "nut-go-theo-vai" && PWNUT --grep "hop Go duoc di qua" ;;
   E8) VDB "$MAIN" "$BREAK" -t "go-dong-ban-giao|pha-thu-hoan-tac-sau-go|pha-thu-gan-cho-nguoi-da-go" ;;
   E9) PWDB --grep "ban-giao-sau-go" ;;
   E10) VDB "$MAIN" "$BREAK" -t "moi-lai-nguoi-da-go|pha-thu-moi-lai-con-khoa" ;;

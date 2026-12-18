@@ -6,6 +6,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import {
+  ActionPermissionProvider,
+  type PermissionAction,
+} from "@/components/candidate/action-permission";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
@@ -36,7 +40,7 @@ const LOCK: LockLabels = {
 };
 const REMOVE: RemoveLabels = {
   remove: label("RemoveMember"),
-  confirmRemove: MEMBERS_COPY.confirmRemove,
+  confirmRemove: label("ConfirmRemoveMember"),
   stillHolds: MEMBERS_COPY.removeStillHolds(label("TeamLead")),
   adminLog: label("AdminLog"),
   unit: label("Unit"),
@@ -198,14 +202,25 @@ describe("hộp gỡ — the remove dialog (row 18c)", () => {
   });
 });
 
-function screenAs(roles: Role[]) {
+function screenAs(roles: Role[], denied?: PermissionAction) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => Response.json({ members: [WORKING, LOCKED] })),
   );
+  const members = <MembersScreen labels={LABELS} />;
   render(
     <SessionRoles roles={roles}>
-      <MembersScreen labels={LABELS} />
+      {denied ? (
+        // The row menus' permission rule with one action taken away, every other as the table gives the roles: the
+        // remove item's own filter is then seen to act (E7), not hidden behind a screen the role cannot open.
+        <ActionPermissionProvider
+          permitted={(action) => action !== denied && roles.includes("CompanyAdmin")}
+        >
+          {members}
+        </ActionPermissionProvider>
+      ) : (
+        members
+      )}
     </SessionRoles>,
   );
 }
@@ -257,9 +272,56 @@ describe("«…» của dòng thành viên — one menu per row (row 18c, option
       expect(screen.queryByRole("button", { name: new RegExp(word) }), word).toBeNull();
   });
 
-  it("a role without the members' actions gets no «…»", async () => {
-    screenAs(["TeamLead"]);
-    await screen.findByText(LOCKED.name);
-    expect(screen.queryByRole("button", { name: /^Việc với / })).toBeNull();
+  it("the remove item follows removeMember alone: taken from the table, it leaves a locked row's «…»", async () => {
+    screenAs(["CompanyAdmin"]);
+    expect((await menuOf(LOCKED.name)).map((i) => i.text)).toContain(REMOVE.remove);
+    cleanup();
+    screenAs(["CompanyAdmin"], "removeMember");
+    expect((await menuOf(LOCKED.name)).map((i) => i.text)).toEqual([
+      LABELS.changeRoles,
+      LOCK.unlock,
+    ]);
+    expect(screen.queryByText(REMOVE.remove)).toBeNull();
   });
+
+  it("the unlock item chosen twice while the first is on its way sends one unlock", async () => {
+    let release: () => void = () => {};
+    const unlocks: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          unlocks.push(url);
+          await new Promise<void>((r) => (release = r));
+          return Response.json({});
+        }
+        return Response.json({ members: [WORKING, LOCKED] });
+      }),
+    );
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <MembersScreen labels={LABELS} />
+      </SessionRoles>,
+    );
+    for (let i = 0; i < 2; i++) {
+      await menuOf(LOCKED.name);
+      fireEvent.click(screen.getByRole("menuitem", { name: LOCK.unlock }));
+    }
+    await waitFor(() => expect(unlocks).toHaveLength(1));
+    await act(async () => release());
+    expect(unlocks).toHaveLength(1);
+  });
+
+  it.each(["ListAgent", "BuyerAgent", "TeamLead"] as const)(
+    "%s, on the same rows the company admin sees remove on, gets no «…» and no remove item",
+    async (role) => {
+      screenAs(["CompanyAdmin"]);
+      expect((await menuOf(LOCKED.name)).map((i) => i.text)).toContain(REMOVE.remove);
+      cleanup();
+      screenAs([role]);
+      await screen.findByText(LOCKED.name);
+      expect(screen.queryByRole("button", { name: /^Việc với / })).toBeNull();
+      expect(screen.queryByText(REMOVE.remove)).toBeNull();
+    },
+  );
 });

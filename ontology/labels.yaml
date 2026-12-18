@@ -781,6 +781,11 @@ concepts:
     own: true
     pref: Gỡ khỏi sàn
     en: Remove from company
+  ConfirmRemoveMember:
+    kind: action
+    own: true
+    pref: Xác nhận gỡ
+    en: Confirm removal
   HandOverMember:
     kind: action
     own: true

@@ -49,7 +49,7 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E2
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/go-thanh-vien.spec.ts]
-    expected: "exit 0; ca 'go-tren-man-thanh-vien' ở bốn khổ: Quản trị sàn mở /settings/members, dòng [Tên] mang «Đã khoá» có «Mở khoá» và «Gỡ khỏi sàn»; bấm «Gỡ khỏi sàn» mở hộp, nút xác nhận «Gỡ»; xác nhận → dòng [Tên] không còn, số đếm đầu khung giảm một; tải lại trang vẫn không còn; Esc và «Thôi» trên hộp đóng hộp, không đổi gì, tiêu điểm về nút đã mở; bấm «Gỡ» hai lần nhanh → đúng một yêu cầu gỡ gửi đi, không lỗi hiện; khi yêu cầu gỡ bị chặn mạng (route.abort) hộp giữ mở với «Thử lại». Chiều đỏ: dòng còn sau tải lại thì ca in 'go-tren-man-thanh-vien: dòng người đã gỡ còn trên danh sách'"
+    expected: "exit 0; ca 'go-tren-man-thanh-vien' ở bốn khổ: Quản trị sàn mở /settings/members, dòng [Tên] mang «Đã khoá» có «Mở khoá» và «Gỡ khỏi sàn»; bấm «Gỡ khỏi sàn» mở hộp, nút xác nhận «Xác nhận gỡ»; xác nhận → dòng [Tên] không còn, số đếm đầu khung giảm một; tải lại trang vẫn không còn; Esc và «Thôi» trên hộp đóng hộp, không đổi gì, tiêu điểm về nút đã mở; bấm «Xác nhận gỡ» hai lần nhanh → đúng một yêu cầu gỡ gửi đi, không lỗi hiện; khi yêu cầu gỡ bị chặn mạng (route.abort) hộp giữ mở với «Thử lại». Chiều đỏ: dòng còn sau tải lại thì ca in 'go-tren-man-thanh-vien: dòng người đã gỡ còn trên danh sách'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -66,7 +66,7 @@ evals:
     executor: script
     cmd: bash _acceptance/go-thanh-vien/rang/chay.sh E4
     paths: ["src/app/(app)/settings/members/**", src/modules/identity/ui/**, tests/e2e-db/go-thanh-vien.spec.ts]
-    expected: "exit 0; ca 'loi-go-tren-hop' ở bốn khổ: [Tên] đã khoá còn 2 căn và 1 khách; Quản trị sàn bấm «Gỡ khỏi sàn» rồi «Gỡ» → hộp giữ mở và hiện đúng câu «Người này còn căn hoặc khách đứng tên. Nhờ Trưởng nhóm bàn giao trước.» lấy từ bảng nhãn sinh ra; không chữ số nào trong câu, không chuỗi 'still-holds', 'not-locked', 'not-member' nào trên màn; dòng [Tên] còn trên danh sách. Chiều đỏ: hộp hiện mã thô thì ca in 'loi-go-tren-hop: hộp hiện mã lỗi thô'"
+    expected: "exit 0; ca 'loi-go-tren-hop' ở bốn khổ: [Tên] đã khoá còn 2 căn và 1 khách; Quản trị sàn bấm «Gỡ khỏi sàn» rồi «Xác nhận gỡ» → hộp giữ mở và hiện đúng câu «Người này còn căn hoặc khách đứng tên. Nhờ Trưởng nhóm bàn giao trước.» lấy từ bảng nhãn sinh ra; không chữ số nào trong câu, không chuỗi 'still-holds', 'not-locked', 'not-member' nào trên màn; dòng [Tên] còn trên danh sách. Chiều đỏ: hộp hiện mã thô thì ca in 'loi-go-tren-hop: hộp hiện mã lỗi thô'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -158,7 +158,7 @@ evals:
       - "Môi trường (sự kiện): ứng dụng chạy trên máy chấm với Postgres của dãy, đăng nhập bằng người mẫu của bài e2e-db; ảnh do ca 'axe-go-sang-toi' của tests/e2e-db/go-thanh-vien.spec.ts chụp vào _acceptance/go-thanh-vien/evidence/."
       - "Open _acceptance/go-thanh-vien/evidence/: thanh-vien-go-{360,414,1024,1440}-{sang,toi}.png (dòng Đã khoá với «…» đang mở, có «Mở khoá» và «Gỡ khỏi sàn»), thanh-vien-go-hop-{360,414,1024,1440}-{sang,toi}.png (hộp Gỡ), go-con-giu-1440-sang.png (hộp với câu còn căn hoặc khách), thanh-vien-sau-go-1440-sang.png (danh sách sau khi gỡ), nhat-ky-go-1440-sang.png (dòng gỡ trên Nhật ký quản trị)."
       - "Open design/patterns/danh-sach-khung.md (mục Khe và Mặt so) để so."
-    expected: "Màn Thành viên vẫn đúng khuôn Danh sách khung: mỗi dòng một nút «…» cuối dòng, thẳng hàng giữa các dòng; hộp Gỡ cùng kiểu hộp Khoá, nút xác nhận «Gỡ» khác chữ nút mở; câu còn căn hoặc khách đọc được, không số; ở 360 nút «…» cùng dòng với tên, nhãn vai xuống dòng dưới, không tràn ngang; sáng và tối đều đọc được."
+    expected: "Màn Thành viên vẫn đúng khuôn Danh sách khung: mỗi dòng một nút «…» cuối dòng, thẳng hàng giữa các dòng; hộp Gỡ cùng kiểu hộp Khoá, nút xác nhận «Xác nhận gỡ» khác chữ nút mở; câu còn căn hoặc khách đọc được, không số; ở 360 nút «…» cùng dòng với tên, nhãn vai xuống dòng dưới, không tràn ngang; sáng và tối đều đọc được."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E15

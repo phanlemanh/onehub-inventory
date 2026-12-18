@@ -60,9 +60,6 @@ export const MEMBERS_COPY = {
   // A sentence, not a label (labels stay short): the team lead's word comes from the labels.
   removeStillHolds: (teamLead: string) =>
     `Người này còn căn hoặc khách đứng tên. Nhờ ${teamLead} bàn giao trước.`,
-  // The remove dialog's submit, a word of the dialog's frame as «Thôi» is: a label «Gỡ» would claim the verb the
-  // contacts screen writes in its own sentences (supervisor ruling G-1812-41).
-  confirmRemove: "Gỡ",
   removeSelf: "Bạn không tự gỡ chính mình được. Nhờ một người quản trị khác làm việc này.",
   removeStale: "Người này vừa được người khác gỡ hoặc mở khoá. Đóng hộp để thấy dòng mới.",
   removedDone: (name: string, company: string) => `Đã gỡ ${name} khỏi ${company}`,

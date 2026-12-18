@@ -34,16 +34,16 @@ chạm tới chúng.
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Chờ tải | đạt | tests/e2e-db/thanh-vien.spec.ts (chin-trang-thai, ST-members-loading); hộp Gỡ đang gửi hiện «Đang gỡ…», nút khoá (src/app/(app)/settings/members/remove-dialog.test.tsx) |
+| Chờ tải | đạt | tests/e2e-db/thanh-vien.spec.ts (chin-trang-thai, ST-members-loading); hộp Gỡ đang gửi hiện «Đang gỡ…», nút khoá (remove-dialog.test.tsx trong thư mục màn Thành viên) |
 | Trống | không áp | Người vào được màn là thành viên của sàn, nên danh sách luôn có ít nhất chính người ấy |
 | Không có dòng nào khớp | không áp | Màn không có ô tìm hay lọc (họ Danh sách khung, design/patterns/danh-sach-khung.md) |
 | Lỗi | đạt | tests/e2e-db/thanh-vien.spec.ts (ST-members-error, «Thử lại»); tests/e2e-db/go-thanh-vien.spec.ts (loi-go-tren-hop: lời từ chối của hộp Gỡ hiện thành câu dưới hộp); remove-dialog.test.tsx (mất mạng thì hộp giữ nguyên, nút «Thử lại») |
 | Một phần hỏng | không áp | Một lần đọc trả cả danh sách hoặc lỗi; không có phần nào tải riêng |
 | Chữ dài | đạt | tests/e2e-db/thanh-vien.spec.ts (chin-trang-thai và cot-thang-hang, tên dài cắt gọn); ở khổ hẹp «…» đứng cùng dòng tên (tests/framed-list.test.tsx) |
 | Không đủ quyền | đạt | tests/e2e-db/go-thanh-vien.spec.ts (nut-go-theo-vai: vai khác Quản trị sàn không thấy «…» hay «Gỡ khỏi sàn»); tests/e2e-db/may-giu-nut.spec.ts (hop Go duoc di qua) |
-| Xung đột khi lưu | đạt | Người còn căn hay khách: hộp nói «Nhờ Trưởng nhóm bàn giao trước», chỉ còn «Thôi» (go-thanh-vien.spec.ts loi-go-tren-hop, ảnh go-con-giu); người vừa được người khác gỡ hay mở khoá: câu «Đóng hộp để thấy dòng mới» (remove-dialog.test.tsx) |
+| Xung đột khi lưu | đạt | Người còn căn hay khách: hộp nói «Nhờ Trưởng nhóm bàn giao trước», chỉ còn «Thôi» (tests/e2e-db/go-thanh-vien.spec.ts loi-go-tren-hop, ảnh go-con-giu); người vừa được người khác gỡ hay mở khoá: câu «Đóng hộp để thấy dòng mới» (remove-dialog.test.tsx) |
 | Phiên hết hạn | đạt | tests/e2e-db/members.spec.ts (khong-du-quyen: không phiên thì về trang đăng nhập với lối quay lại) |
-| Mất mạng khi lưu | đạt | remove-dialog.test.tsx: gửi hỏng vì mạng giữ hộp mở, câu lỗi chung và nút «Thử lại»; bấm hai lần chỉ gửi một lần |
+| Mất mạng khi lưu | đạt | tests/e2e-db/go-thanh-vien.spec.ts (go-tren-man-thanh-vien: yêu cầu gỡ bị chặn mạng thì hộp giữ mở với «Thử lại»; bấm hai lần chỉ gửi một lần); remove-dialog.test.tsx: câu lỗi chung |
 | Link hết hạn | không áp | Trạng thái của trang khách; Thành viên là màn nội bộ |
 
 ### Khối
@@ -70,6 +70,31 @@ Hàng này dùng nút «…» của dòng có sẵn trong kho (RowActions, như 
 | Họ đề xuất | Lối      | Vì sao                                                                                |
 | ---------- | -------- | ------------------------------------------------------------------------------------- |
 | list-frame | theo mẫu | màn đã dựng ở hàng 18a theo màn mẫu members; hàng này chỉ bớt dòng, không đổi khuôn |
+
+### Ảnh cạnh màn mẫu
+
+Ca axe-go-sang-toi (E15) chụp cả hai màn trên cùng một sàn: một Quản trị sàn, một Trưởng nhóm, hai Đầu chủ đã khoá (một
+không giữ gì và đã gỡ, một còn giữ 2 căn 1 khách), một Đầu khách. Màn mẫu chụp lúc mở màn, trước khi gỡ.
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/ban-giao-sau-go-360-sang.png | evidence/thanh-vien-360-sang.png | [Sàn axe-go] Trưởng nhóm sau khi gỡ một Đầu chủ đã khoá; một Đầu chủ đã khoá còn giữ 2 căn 1 khách, sáng |
+| 414 | evidence/ban-giao-sau-go-414-sang.png | evidence/thanh-vien-414-sang.png | [Sàn axe-go] Trưởng nhóm sau khi gỡ một Đầu chủ đã khoá; một Đầu chủ đã khoá còn giữ 2 căn 1 khách, sáng |
+| 1024 | evidence/ban-giao-sau-go-1024-sang.png | evidence/thanh-vien-1024-sang.png | [Sàn axe-go] Trưởng nhóm sau khi gỡ một Đầu chủ đã khoá; một Đầu chủ đã khoá còn giữ 2 căn 1 khách, sáng |
+| 1440 | evidence/ban-giao-sau-go-1440-sang.png | evidence/thanh-vien-1440-sang.png | [Sàn axe-go] Trưởng nhóm sau khi gỡ một Đầu chủ đã khoá; một Đầu chủ đã khoá còn giữ 2 căn 1 khách, sáng |
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1024: khung viền tròn có đầu khung tên và câu đếm, dòng trong khung, cột Cài đặt bên trái như Thành viên |
+| Dòng và cột thẳng hàng | khác — có lý do | Chữ cái đầu, tên, dòng phụ bên trái và nhãn dưới tên như nhau; việc của dòng cùng ở mép phải, nhưng «…» của Thành viên đứng ngang tên (đặt ở hàng này để ba việc vừa khổ 360: src/components/candidate/framed-list.tsx, wiki/decisions/0090) còn nút «Bàn giao» vẫn ở dòng nhãn như hàng 18a dựng (_acceptance/khoa-nguoi-ban-giao/chung-minh-man.md) |
+| Việc trên dòng | khác — có lý do | Thành viên gom việc của dòng vào một «…» (chủ kho chọn lối B ở hàng này, wiki/decisions/0090); Bàn giao giữ một nút «Bàn giao» vì dòng chỉ có một việc (_acceptance/khoa-nguoi-ban-giao/chung-minh-man.md) |
+| Hộp mở từ màn | giống | ảnh 1440: hàng này không đổi hộp Bàn giao; hộp Gỡ cùng khuôn hộp Khoá (evidence/thanh-vien-go-hop-1440-sang.png) |
+| Trạng thái tải, lỗi, không đủ quyền | khác — có lý do | tests/e2e-db/go-thanh-vien.spec.ts (ban-giao-sau-go: người đã gỡ không còn dòng, màn rỗng có câu); tests/e2e-db/khoa-ban-giao.spec.ts (nut-theo-vai: vai không có quyền nhận trang «Không đủ quyền» của máy chủ) |
+| Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Bàn giao» như «Cài đặt › Thành viên»; nhãn «Đã khoá» cùng chữ, cùng kiểu trên hai màn |
+| Quyền theo vai | khác — có lý do | tests/e2e-db/khoa-ban-giao.spec.ts (nut-theo-vai: chỉ Trưởng nhóm mở được Bàn giao; Thành viên mở cho Quản trị sàn) — wiki/decisions/0083 |
+| Điện thoại | giống | ảnh 360: cùng khung một cột, việc cuối dòng vẫn trong màn, trang không cuộn ngang |
 
 ### Khối
 

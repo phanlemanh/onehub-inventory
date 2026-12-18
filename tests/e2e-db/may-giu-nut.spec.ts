@@ -7,7 +7,6 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
-import { MEMBERS_COPY } from "../../src/app/(app)/settings/members/copy";
 import { label } from "../../src/modules/company-config";
 
 import { loadRegister, SIGNED_OUT_SCREENS, skipReason } from "../../tools/e2e_templates/register";
@@ -303,7 +302,9 @@ test.describe("man Thanh vien co nguoi da khoa", () => {
       console.log(`hop Go da mo va doc @${kho}: ${opened.length}`);
       info.annotations.push({ type: "hop Go da mo va doc", description: String(opened.length) });
       expect(opened.length, "so hop Go da mo va doc").toBeGreaterThan(0);
-      expect([...new Set(opened.map((n) => n.mo_hop!.gui))]).toEqual([MEMBERS_COPY.confirmRemove]);
+      expect([...new Set(opened.map((n) => n.mo_hop!.gui))]).toEqual([
+        label("ConfirmRemoveMember"),
+      ]);
       expect(moTrungGui(opened).map((l) => l.thong_diep)).toEqual([]);
       const result = phanXu(xetLuat([...nuts, ...inside]), NGOAI_LE, LECH, TRANG_THAI, {
         lan: LAN,

@@ -32,7 +32,7 @@ const MEMBERS = "/settings/members";
 const HANDOVER = "/settings/handover";
 const ADMIN_LOG = "/settings/admin-log";
 const REMOVE = label("RemoveMember");
-const CONFIRM_REMOVE = MEMBERS_COPY.confirmRemove;
+const CONFIRM_REMOVE = label("ConfirmRemoveMember");
 const STILL_HOLDS = MEMBERS_COPY.removeStillHolds(label("TeamLead"));
 const UNLOCK = label("UnlockMember");
 const CHANGE = label("ChangeRoles");
@@ -127,7 +127,7 @@ const row = (page: Page, who: Person) => page.locator(`[data-member="${who.email
 const more = (page: Page, who: Person) =>
   page.getByRole("button", { name: `Việc với ${who.name}`, exact: true });
 const count = (page: Page) =>
-  page.locator('[data-slot="members-frame"] [data-slot="frame-description"]');
+  page.locator('[data-slot="members-frame"] [data-slot="frame-panel-description"]');
 
 /** The items of a row's «…», in order, with the red ones marked; the menu closes again. */
 async function items(page: Page, who: Person): Promise<{ text: string; danger: boolean }[]> {
@@ -289,10 +289,13 @@ test("nut-go-theo-vai", async ({ page }, info) => {
       (await items(page, c.p[who]!)).map((i) => i.text),
       `nut-go-theo-vai: dòng ${who} chưa khoá có Gỡ khỏi sàn`,
     ).not.toContain(REMOVE);
+  // The three roles cannot open the screen at all: the page says so, which is why nothing below can show. That the remove
+  // item follows its own permission on rows a role does see is measured two ways in remove-dialog.test.tsx (E7).
   for (const who of ["LA", "BA", "TL"]) {
     await signIn(page, c.p[who]!, MEMBERS);
     await expect(
-      page.locator('[data-state="ready"], [data-slot="page-state"]').first(),
+      page.locator('[data-slot="page-state"][data-kind="forbidden"]'),
+      `nut-go-theo-vai: ${who} không bị từ chối ở màn Thành viên`,
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /^Việc với / }),
@@ -397,6 +400,7 @@ test("axe-go-sang-toi", async ({ page }, info) => {
   const size = info.project.name;
   const c = await company(info, "axe-go", {
     AD: ["CompanyAdmin"],
+    TL: ["TeamLead"],
     LA: ["ListAgent"],
     LB: ["ListAgent"],
     BA: ["BuyerAgent"],
@@ -408,6 +412,11 @@ test("axe-go-sang-toi", async ({ page }, info) => {
   const wanted: string[] = [];
   const want = (shot: string, tones: string[] = ["sang", "toi"]) =>
     wanted.push(...tones.map((t) => join(SHOTS, `${shot}-${size}-${t}.png`)));
+
+  // The members screen as it opens, light only: the reference screen of the handover pair below (the proof file).
+  await expect(row(page, c.p["LA"]!)).toHaveCount(1);
+  drawn.push(...(await state(page, info, "màn Thành viên", "thanh-vien")));
+  want("thanh-vien", ["sang"]);
 
   // A locked row's «…», open: «Mở khoá» and «Gỡ khỏi sàn».
   await more(page, c.p["LA"]!).click();
@@ -448,6 +457,13 @@ test("axe-go-sang-toi", async ({ page }, info) => {
   ).toBeVisible();
   drawn.push(...(await state(page, info, "nhật ký với dòng gỡ", big ? "nhat-ky-go" : undefined)));
   if (big) want("nhat-ky-go");
+
+  // The handover screen after a remove, at every width: the person removed has no row, the one still holding does.
+  await signIn(page, c.p["TL"]!, HANDOVER);
+  await expect(page.locator(`[data-handover="${c.p["LB"]!.name}"]`)).toBeVisible();
+  await expect(page.locator(`[data-handover="${c.p["LA"]!.name}"]`)).toHaveCount(0);
+  drawn.push(...(await state(page, info, "màn Bàn giao sau gỡ", "ban-giao-sau-go")));
+  want("ban-giao-sau-go", ["sang"]);
 
   for (const file of wanted)
     expect(drawn.includes(file) && existsSync(file), `axe-go-sang-toi: thiếu ảnh ${file}`).toBe(

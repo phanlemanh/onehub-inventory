@@ -413,10 +413,14 @@ export function UnlockAction({
 }) {
   const router = useRouter();
   const ran = useRef(request);
+  // A second unlock request while the first is on its way sends nothing, as the remove dialog's submit.
+  const sending = useRef(false);
 
   useEffect(() => {
     if (request === ran.current) return;
     ran.current = request;
+    if (sending.current) return;
+    sending.current = true;
     void (async () => {
       try {
         const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/unlock`, {
@@ -432,6 +436,8 @@ export function UnlockAction({
           notify("screen", { message: lockRefusal(await errorCode(res), labels.companyAdmin) });
       } catch {
         notify("screen", { message: COPY.failed });
+      } finally {
+        sending.current = false;
       }
     })();
   }, [request, member, labels.companyAdmin, onUnlocked, router]);

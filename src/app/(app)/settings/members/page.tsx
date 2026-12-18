@@ -41,7 +41,7 @@ export default async function Page() {
         },
         remove: {
           remove: label("RemoveMember"),
-          confirmRemove: MEMBERS_COPY.confirmRemove,
+          confirmRemove: label("ConfirmRemoveMember"),
           stillHolds: MEMBERS_COPY.removeStillHolds(label("TeamLead")),
           adminLog: label("AdminLog"),
           unit: label("Unit"),

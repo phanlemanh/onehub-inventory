@@ -614,6 +614,8 @@ export async function bienGo(suffix: string, breakFile?: string): Promise<void> 
 interface Write {
   table: "listings" | "contacts";
   column: "list_agent_user_id" | "owner_member";
+  /** The kind of write: a new row naming the person, or a row changed to name them. */
+  op: "insert" | "update";
   run: (c: DbClient, target: string) => Promise<unknown>;
   /** Who calls the door: TL, or the person it names. */
   as?: "target";
@@ -675,6 +677,7 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     "thêm căn": {
       table: "listings",
       column: "list_agent_user_id",
+      op: "insert",
       run: (c, t) =>
         c.query(
           `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
@@ -685,6 +688,7 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     "đổi người giữ căn": {
       table: "listings",
       column: "list_agent_user_id",
+      op: "update",
       run: (c, t) =>
         c.query(
           `update listings set list_agent_user_id = $1, list_agent_full_name = '[Tên] Giữ', version = version + 1
@@ -695,6 +699,7 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     "nạp tệp (người giữ của lần nạp)": {
       table: "listings",
       column: "list_agent_user_id",
+      op: "insert",
       run: (c, t) =>
         c.query(
           `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name,
@@ -708,6 +713,7 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     "thêm liên hệ có người phụ trách": {
       table: "contacts",
       column: "owner_member",
+      op: "insert",
       as: "target",
       run: (c, t) => {
         const p = nextPhone();
@@ -721,6 +727,7 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     "đổi người phụ trách": {
       table: "contacts",
       column: "owner_member",
+      op: "update",
       run: (c, t) =>
         c.query("update contacts set owner_member = $1, version = version + 1 where id = $2", [
           t,
@@ -744,29 +751,92 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
       return `${(err as { code?: string }).code ?? ""} ${(err as Error).message}`;
     }
   };
+  // The matrix, written before the run and closed against the schema (finding t6 of round 1): every column of the
+  // schema that points at a person is named here, as a keeper (a person who holds a unit or a contact) or as a record
+  // (who did something, kept for history). A new column turns this red until it is classed. Each keeper column needs
+  // a door that adds a row naming the person and one that changes a row to name them, and the guard of 050 on both.
+  const KEEPERS = ["contacts.owner_member", "listings.list_agent_user_id"];
+  const RECORDS = PERSON_RECORD_COLUMNS;
+  const persons = await personColumns(w);
+  expect(persons, "go-dong-ban-giao: cột trỏ tới người chưa xếp loại").toEqual(
+    [...KEEPERS, ...RECORDS].sort(),
+  );
+  const planned = KEEPERS.flatMap((k) => [`${k}:insert`, `${k}:update`]).sort();
+  const tried = new Set<string>();
   const given: string[] = [];
   const closed: string[] = [];
-  let asserts = 0;
   for (const [name, d] of Object.entries(WRITES)) {
     const b = await count(d, w.id.LA);
     const got = await call(d, w.id.LA);
-    asserts += 1;
     // A door TL calls is refused by the guard of 050; the door [Tên] would call is closed with the company itself.
     const refused = d.as === "target" ? got !== "ok" : got === "23503 member-removed";
     if (!refused || JSON.stringify(await count(d, w.id.LA)) !== JSON.stringify(b))
       given.push(`${name}: ${got}`);
     const bx = await count(d, w.id.X);
     const gotX = await call(d, w.id.X);
-    asserts += 1;
     if (gotX !== "ok" || (await count(d, w.id.X)).mine !== bx.mine + 1)
       closed.push(`go-dong-ban-giao: cửa ${name} đóng với người đang làm: ${gotX}`);
+    else tried.add(`${d.table}.${d.column}:${d.op}`);
   }
-  const n = Object.keys(WRITES).length;
-  console.info(`go-dong-ban-giao: ${n} cửa ghi, ${asserts} assert`);
+  console.info(
+    `go-dong-ban-giao: ${Object.keys(WRITES).length} cửa ghi, ${tried.size}/${planned.length} ô của ma trận đã thử hai chiều`,
+  );
   expect(given.join("\n"), "go-dong-ban-giao: gán được căn cho người đã gỡ").toBe("");
   expect(closed).toEqual([]);
-  expect(n).toBeGreaterThan(0);
-  expect(asserts).toBe(2 * n);
+  const guarded = await guardedColumns(w);
+  expect(guarded, "go-dong-ban-giao: cột người giữ không có chốt của 050").toEqual(
+    KEEPERS.flatMap((k) => [`${k}:insert`, `${k}:update`]).sort(),
+  );
+  // Every cell of the matrix was tried both ways: refused for the removed person, written for the working one.
+  expect([...tried].sort(), "go-dong-ban-giao: ô của ma trận chưa thử").toEqual(planned);
+}
+
+/**
+ * Columns of the schema that point at a person without making them hold a unit or a contact: history, or the person's
+ * own things. Removal leaves them as they are (AC-1). Read against the catalog by go-dong-ban-giao.
+ */
+export const PERSON_RECORD_COLUMNS: string[] = [
+  // The person's own sign-in sessions and saved views (removal closes the sessions: the door list of E3).
+  "identity.sessions.user_id",
+  "saved_view.user_id",
+  // Who imported a file, and the keeper chosen for its run: every unit the run brings in names its keeper on
+  // listings.list_agent_user_id, which the guard of 050 holds (the import door of the matrix).
+  "import_runs.imported_by",
+  "import_runs.list_agent_user_id",
+  // Row 18a's handovers: who gave and who received, kept as history; the recipients are picked from
+  // app.handover_recipients, which leaves a removed person out (go-dong-ban-giao, above).
+  "member_handovers.contacts_to",
+  "member_handovers.from_user",
+  "member_handovers.listings_to",
+];
+
+/** Every column of the schema with a foreign key to a company member or a user, as `table.column`, sorted. */
+async function personColumns(w: World): Promise<string[]> {
+  const r = await w.db.owner.query<{ col: string }>(
+    `select distinct c.conrelid::regclass::text || '.' || a.attname as col
+       from pg_constraint c
+       join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+      where c.contype = 'f'
+        and c.confrelid in ('public.company_members'::regclass, 'identity.users'::regclass)
+        and a.attname <> 'company_id'
+        and c.conrelid <> 'public.company_members'::regclass
+      order by 1`,
+  );
+  return r.rows.map((x) => x.col);
+}
+
+/** The person columns the guard of 050 holds, as `table.column:insert|update`, sorted. */
+async function guardedColumns(w: World): Promise<string[]> {
+  const r = await w.db.owner.query<{ cell: string }>(
+    `select t.tgrelid::regclass::text || '.' || a.attname || ':' || op as cell
+       from pg_trigger t
+       join pg_proc p on p.oid = t.tgfoid and p.proname = 'member_not_removed_guard'
+       join pg_attribute a on a.attrelid = t.tgrelid and a.attnum = any (t.tgattr::int2[])
+       cross join lateral (values ('insert', (t.tgtype & 4) <> 0), ('update', (t.tgtype & 16) <> 0)) v (op, has)
+      where v.has and not t.tgisinternal
+      order by 1`,
+  );
+  return r.rows.map((x) => x.cell);
 }
 
 // ---- moi-lai-nguoi-da-go (E10, AC-6)
@@ -881,8 +951,18 @@ export async function nhatKyGo(suffix: string, breakFile?: string): Promise<void
     `${LABELS.RemoveMember.pref} ${LA_NAME}`,
   );
   expect(JSON.stringify(body)).not.toContain("member-removed");
+  // The log only grows (finding t7 of round 1): the same session reads it through the same door, so a refusal below is
+  // the table's grant and not a broken path; the refusal is pinned to the permission error itself.
+  const seen = await as(w, "CA", w.A, "select count(*)::int as n from admin_events");
+  expect(
+    (seen.rows[0] as { n: number }).n,
+    "nhat-ky-go: đối chứng — phiên đọc được nhật ký",
+  ).toBeGreaterThan(0);
   for (const sql of ["update admin_events set kind = kind", "delete from admin_events"])
-    await expect(as(w, "CA", w.A, sql), sql).rejects.toThrow();
+    await expect(
+      as(w, "CA", w.A, sql),
+      `nhat-ky-go: ${sql} không bị từ chối vì quyền`,
+    ).rejects.toThrow(/permission denied for table admin_events/);
 }
 
 // ---- cach-ly-go (E13, AC-8)
