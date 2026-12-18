@@ -216,7 +216,7 @@ const count = async (e: Env, sql: string, params: unknown[] = []) =>
   Number((await e.w.db.owner.query<{ n: string }>(sql, params)).rows[0]!.n);
 
 describe("can-va-dau (E6)", () => {
-  it("catalog codes keep or fixed, a missing code asks with the pending default, a repeat blocks, an empty code blocks", async () => {
+  it("catalog codes keep or fixed, a missing code asks with the pending default, a repeat asks, an empty code blocks", async () => {
     const e = await importWorld("can");
     const rows = [...rowsOf(e.codes), [e.codes[0]!, "", "", "", ""], ["", "", "", "", ""]];
     const p = await preview(e, "LA", rows, { ...CHOICES, units: {} });
@@ -226,7 +226,7 @@ describe("can-va-dau (E6)", () => {
       "keep:catalog",
       "keep:catalog",
       "ask:not-in-catalog",
-      "block:duplicate-unit",
+      "ask:duplicate-unit",
       "block:no-unit-code",
     ]);
   });
@@ -714,7 +714,9 @@ function askedKeys(headers: readonly string[], questions: readonly Question[]): 
         ? [`value|${fold(headers[q.column]!)}|${fold(q.raw)}`]
         : q.kind === "unit-many"
           ? [`unit|${fold(q.code)}`]
-          : q.codes.map((c) => `unit|${fold(c)}`),
+          : q.kind === "unit-repeated"
+            ? [`repeated|${fold(q.code)}`]
+            : q.codes.map((c) => `unit|${fold(c)}`),
   );
 }
 
@@ -859,7 +861,7 @@ describe("can (E6)", () => {
       ["one code, two units", "DOI-01", "ask:many-units"],
       ["not anywhere", "ZZ-404", "ask:not-in-catalog"],
       ["a pending unit of A", "CHO-01", "keep:pending"],
-      ["the same unit again", e.codes[0]!, "block:duplicate-unit"],
+      ["the same unit again", e.codes[0]!, "ask:duplicate-unit"],
       ["empty", "", "block:no-unit-code"],
       ["already listed", e.codes[2]!, "ask:already-listed"],
     ];
@@ -1849,8 +1851,6 @@ interface MatrixColumn {
   target: Choices["columns"][number]["target"] | "unit";
   input: Partial<Record<Mark, { raw: string; answer?: string | null }>>;
   notApplicable: Partial<Record<Mark, string>>;
-  /** For an answered cell whose answer the reading ignores (numbers, floors, dates): it keeps asking. */
-  answerIgnored?: boolean;
 }
 
 const closed = (
@@ -1890,7 +1890,6 @@ const reading = (
     ask: { raw: unread },
   },
   notApplicable: {},
-  answerIgnored: true,
 });
 const freeText = (keep: string, header: string, target: MatrixColumn["target"]) => ({
   header,
@@ -1942,7 +1941,6 @@ const MATRIX: MatrixColumn[] = [
       "chosen-as-written": { raw: "thoả thuận 3", answer: null },
       ask: { raw: "thoả thuận" },
     },
-    answerIgnored: false,
   },
   closed(label("FeeIncluded"), "KBP", "Included", "Phí", { standard: "Listing.feeInclusion" }),
   closed(label("StatusActive"), "dang ban", "Hold", "Trạng thái", {
@@ -1967,7 +1965,6 @@ const MATRIX: MatrixColumn[] = [
       "chosen-as-written": { raw: "chưa bán 3", answer: null },
       ask: { raw: "chưa bán" },
     },
-    answerIgnored: false,
   },
   reading("2026-11-10", "10/11/2026", "32/11/2026", "Ngày bán", { standard: "Listing.closeDate" }),
   closed(label("FurnishedFull"), label("FurnishedNone").toLowerCase(), "Partially", "Nội thất", {
@@ -2047,10 +2044,7 @@ function outcomeOf(
     }
     return { kept: askWhy ?? "?" };
   }
-  const asks =
-    mark === "ask" ||
-    mark === "chosen-as-written" ||
-    (col.answerIgnored && mark.startsWith("chosen"));
+  const asks = mark === "ask" || mark === "chosen-as-written";
   if (t === "unit") return created ? { write: "unit-link" } : { none: "row-listed" };
   if ("standard" in t) {
     const place = DESTINATION[t.standard];
@@ -2261,7 +2255,7 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
               ? "keep"
               : row.mark === "fixed"
                 ? "fixed"
-                : row.mark === "ask" || row.mark === "chosen-as-written" || col.answerIgnored
+                : row.mark === "ask" || row.mark === "chosen-as-written"
                   ? "ask"
                   : "fixed";
         return cell.mark === want
@@ -2388,15 +2382,19 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
         "a unit attribute other than direction: kept as written, no company spelling (G-2711-4)",
       "Giá chào": "a price is read, not a closed set: the answer is written, no spelling",
       "Giá bán": "a price is read, not a closed set: the answer is kept, no spelling",
+      // Row NT-C: an answer to a number or a day is taken, where it was thrown away without a word before.
+      "Diện tích": "a number is read, not a closed set: the answer is written, no spelling",
+      PN: "a number is read, not a closed set: the answer is written, no spelling",
+      Tầng: "a number is read, not a closed set: the answer is kept, no spelling",
+      "Ngày bán": "a day is read, not a closed set: the answer is kept, no spelling",
+      "Ngày check": "a day is read, not a closed set: the answer is written, no spelling",
       Phí: "not a closed set of the company layer (row 7e): the answer is written, no spelling",
       "Nội thất":
         "not a closed set of the company layer (row 7e): the answer is written, no spelling",
       "Người ở":
         "not a closed set of the company layer (row 7e): the answer is written, no spelling",
     };
-    const answered = MATRIX.filter((c) => !c.answerIgnored && c.input["chosen-remember"]).map(
-      (c) => c.header,
-    );
+    const answered = MATRIX.filter((c) => c.input["chosen-remember"]).map((c) => c.header);
     expect([...REMEMBERED, ...Object.keys(NOT_REMEMBERED)].sort()).toEqual([...answered].sort());
     const learnedNames = ((await res.json()) as { learned?: LearnedItem[] }).learned!.map((x) =>
       fold(x.name),

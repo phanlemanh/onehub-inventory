@@ -2,10 +2,7 @@
 // marks — keep · fixed (with a reason) · ask · block — and one target. Pure and safe in the browser: the screen and the
 // server call the same functions, so the numbers on the screen are the numbers the server writes. Unit codes are looked
 // up on the server (lookupInCompany) and passed in as `units`.
-import { isFloor } from "@/modules/catalog";
-
-import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { attributeFits, canMove, readPrice } from "@/modules/listings";
+import { attributeFits, canMove } from "@/modules/listings";
 import {
   NAME_LIMIT,
   PENDING_CODE_LIMIT,
@@ -21,6 +18,9 @@ import {
 } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
+import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
+import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
+import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
 
 import {
@@ -36,6 +36,8 @@ import {
   type StandardTarget,
   type Target,
 } from "./targets";
+
+export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -91,6 +93,8 @@ export interface ColumnMatch {
   problems?: FieldProblem[];
   /** The name this column takes when it is kept as a new custom field, set only when its own header is taken. */
   freeName?: string;
+  /** Row NT-C: what the whole file says about this column's cells, set only when one of them needs it. */
+  facts?: ColumnFacts;
 }
 
 /** The name a column gives its new custom field: its header, cut to what a field name may hold. */
@@ -134,25 +138,6 @@ export interface Choices {
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
-
-/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
-export const FORMULA_ERRORS = [
-  "#REF!",
-  "#N/A",
-  "#VALUE!",
-  "#DIV/0!",
-  "#NAME?",
-  "#NULL!",
-  "#NUM!",
-] as const;
-
-/**
- * A cell that holds a formula's error, not a value: read as an empty cell and kept as written on the import's record
- * (row NT-A, AC-7). Only the error spelled exactly, spaces around it aside: «#N/A còn» is text, not an error.
- */
-export function isFormulaError(raw: string): boolean {
-  return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());
-}
 
 /** The mark of a cell holding a formula's error: empty, no question, kept as written. */
 export const FORMULA_ERROR_MARK: CellMark = { mark: "keep", value: null, why: "formula-error" };
@@ -588,32 +573,9 @@ export interface ValueContext {
   layer: LayerView;
   /** Today on the Vietnam calendar, YYYY-MM-DD. */
   today: string;
-  choice?: ValueChoice;
-}
-
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DMY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** A day written YYYY-MM-DD or DD/MM/YYYY that really exists, as YYYY-MM-DD; null otherwise. */
-export function readDate(raw: string): string | null {
-  const t = raw.trim();
-  let y: number, m: number, d: number;
-  const iso = DATE.exec(t);
-  const dmy = DMY.exec(t);
-  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
-  else if (dmy) [y, m, d] = [Number(dmy[3]), Number(dmy[2]), Number(dmy[1])];
-  else return null;
-  const at = new Date(Date.UTC(y, m - 1, d));
-  if (at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return null;
-  return `${y}-${pad(m)}-${pad(d)}`;
-}
-
-/** A plain decimal as sheets write it: «75,2», «75.2», «75,2 m²»; null otherwise. */
-export function readNumber(raw: string): number | null {
-  const t = fold(raw).replace(/\s*(m2|m²)$/u, "");
-  if (!/^-?\d+([.,]\d+)?$/.test(t)) return null;
-  return Number(t.replace(",", "."));
+  choice?: ValueChoice | undefined;
+  /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
+  facts?: ColumnFacts | undefined;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -643,11 +605,40 @@ function closedValue(
 }
 
 /**
- * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit). A unit attribute's value
- * is one the write takes, by the same rule the write asks (attributeFits of the listings module, row 3h): a value it
- * would refuse — an area of 0, a bedroom count past what the column holds — is asked here, never shown and then lost.
+ * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit), by the facts of the whole
+ * column: the one door the preview, every batch and the cells of the new custom fields read a cell through. An answer of
+ * the person counts only for a cell that asks, and is read the way the column is; one that does not read leaves the
+ * question as it was.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
+  const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
+  const written = readWritten(target, raw, read);
+  // An answer typed for the column's own question says what the cell should have held.
+  const answer = read.choice?.value;
+  if (written.mark !== "ask" || !answer) return written;
+  const answered = readFitting(target, answer, read);
+  return answered.mark === "ask" || answered.value === null
+    ? written
+    : { mark: "fixed", value: answered.value, why: "chosen" };
+}
+
+/** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
+function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
+  const kind = holds(target, ctx.layer);
+  if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
+  const out = readFitting(target, raw, ctx);
+  const median = ctx.facts?.priceMedian;
+  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
+    ? ask("price-far")
+    : out;
+}
+
+/**
+ * A unit attribute's value is one the write takes, by the same rule the write asks (attributeFits of the listings module,
+ * row 3h): a value it would refuse — an area of 0, a bedroom count past what the column holds — is asked here, never
+ * shown and then lost.
+ */
+function readFitting(target: Target, raw: string, ctx: ValueContext): CellMark {
   const out = readValue(target, raw, ctx);
   const field = "standard" in target ? FILE_VALUE_OF[target.standard] : undefined;
   if (field && out.mark !== "ask" && out.value !== null && !attributeFits(field, out.value))
@@ -685,25 +676,24 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPrice(raw);
-      if (!p.ok)
-        return ctx.choice?.value
-          ? { mark: "fixed", value: Number(ctx.choice.value), why: "chosen" }
-          : ask("price-unread");
+      const p = readPriceCell(raw, ctx.facts?.priceUnit === "billion");
+      if (!p) return ask("price-unread");
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
         value: p.value,
-        why: "price-read",
+        why: p.why,
       };
     }
     if (s === "Unit.livingArea" || s === "Unit.bedroomsTotal") {
-      const n = readNumber(raw);
+      const read = readNumberText(raw);
+      if (read?.kind === "two-ways") return ask("number-two-ways");
+      const n = read?.value ?? null;
       if (n === null || n < 0 || (s === "Unit.bedroomsTotal" && !Number.isInteger(n)))
         return ask("number-unread");
       return { mark: String(n) === raw.trim() ? "keep" : "fixed", value: n, why: "number-read" };
     }
     if (s === "Listing.closeDate" || s === "Listing.lastConfirmedAt") {
-      const d = readDate(raw);
+      const d = readDate(raw, { readOn: ctx.today, notFuture: true });
       if (!d) return ask("date-unread");
       if (s === "Listing.lastConfirmedAt" && d > ctx.today) return ask("date-after-today");
       return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
@@ -721,8 +711,11 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
         };
   if (!field) return ask("field-retired");
   let value: string | number | boolean | null = raw.trim();
-  if (field.kind === "number") value = readNumber(raw);
-  else if (field.kind === "date") value = readDate(raw);
+  if (field.kind === "number") {
+    const read = readNumberText(raw);
+    if (read?.kind === "two-ways") return ask("number-two-ways");
+    value = read?.value ?? null;
+  } else if (field.kind === "date") value = readDate(raw, { readOn: ctx.today, notFuture: false });
   else if (field.kind === "boolean") {
     value = readYesNo(raw);
   } else if (field.kind === "single_select") {
@@ -763,15 +756,6 @@ export function markUnit(
     value: found.unitKeys[0]!,
     why: found.via,
   };
-}
-
-/** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */
-export function readFloor(raw: string): string | null {
-  const t = fold(raw)
-    .replace(/^(tang|lau|t)\s*/, "")
-    .replace(/^0+(?=\d)/, "")
-    .toUpperCase();
-  return isFloor(t) ? t : null;
 }
 
 /** Whether a header names the owner's name or phone (Hỏi-12): such a column can only be dropped. */

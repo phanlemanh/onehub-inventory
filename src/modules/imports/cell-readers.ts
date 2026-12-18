@@ -1,0 +1,152 @@
+// How one written cell reads as a day, a number, a price or a floor (rows 11 and NT-C): pure and safe in the browser, so
+// the preview and the write read a cell the same way. What has two readings, or none, is never guessed.
+import { isFloor } from "@/modules/catalog";
+import { fold } from "@/modules/company-config";
+import { readPrice } from "@/modules/listings";
+
+/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
+export const FORMULA_ERRORS = [
+  "#REF!",
+  "#N/A",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NULL!",
+  "#NUM!",
+] as const;
+
+/**
+ * A cell that holds a formula's error, not a value: read as an empty cell and kept as written on the import's record
+ * (row NT-A, AC-7). Only the error spelled exactly, spaces around it aside: «#N/A còn» is text, not an error.
+ */
+export function isFormulaError(raw: string): boolean {
+  return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());
+}
+
+/** The day a column is read on: a day written without its year takes the year of it. */
+export interface ReadingDay {
+  /** YYYY-MM-DD on the Vietnam calendar. */
+  readOn: string;
+  /** The column only holds days that have come: a day past `readOn` is one of the year before. */
+  notFuture: boolean;
+}
+
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DMY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/;
+const DM = /^(\d{1,2})[/.-](\d{1,2})$/;
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+/** «8-May», the way Excel shows a day it made out of «5/8» or «8-5». */
+const D_MONTH = new RegExp(`^(\\d{1,2})[- ](${MONTHS.join("|")})$`, "i");
+/** «May-08», the way Excel shows a month and a year. */
+const MONTH_Y = new RegExp(`^(${MONTHS.join("|")})[- ](\\d{2}|\\d{4})$`, "i");
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The day as YYYY-MM-DD when the calendar has it, null otherwise. */
+function realDay(y: number, m: number, d: number): string | null {
+  const at = new Date(Date.UTC(y, m - 1, d));
+  if (at.getUTCFullYear() !== y || at.getUTCMonth() !== m - 1 || at.getUTCDate() !== d) return null;
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+/** The day and the month of a day written without its year. */
+function dayAndMonth(text: string): [number, number] | null {
+  const dm = DM.exec(text);
+  if (dm) return [Number(dm[1]), Number(dm[2])];
+  const named = D_MONTH.exec(text);
+  return named ? [Number(named[1]), MONTHS.indexOf(named[2]!.toLowerCase()) + 1] : null;
+}
+
+/** Whether a cell is shaped like a day without a year, a real one or not. */
+export const isShortDate = (raw: string): boolean => dayAndMonth(raw.trim()) !== null;
+
+/**
+ * A day written YYYY-MM-DD, DD/MM/YYYY or DD/MM/YY that really exists, as YYYY-MM-DD; null otherwise. A day without its
+ * year («07/05», «8-May») reads only when the caller says on which day it is read.
+ */
+export function readDate(raw: string, at?: ReadingDay): string | null {
+  const t = raw.trim();
+  const iso = ISO.exec(t);
+  if (iso) return realDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const dmy = DMY.exec(t);
+  if (dmy) {
+    const year = Number(dmy[3]) + (dmy[3]!.length === 2 ? 2000 : 0);
+    return realDay(year, Number(dmy[2]), Number(dmy[1]));
+  }
+  const short = at ? dayAndMonth(t) : null;
+  if (!at || !short) return null;
+  const [d, m] = short;
+  const year = Number(at.readOn.slice(0, 4));
+  const day = realDay(year, m, d);
+  return day && at.notFuture && day > at.readOn ? realDay(year - 1, m, d) : day;
+}
+
+/** A cell that holds a day where a number or a unit code is due: Excel turned what was typed into a date. */
+export function isExcelDate(raw: string): boolean {
+  const t = raw.trim();
+  if (ISO.test(t) || (DMY.test(t) && /\d{4}$/.test(t))) return readDate(t) !== null;
+  return D_MONTH.test(t) || MONTH_Y.test(t);
+}
+
+type NumberText = { kind: "value"; value: number } | { kind: "two-ways"; decimal: number } | null;
+
+const DECIMAL = /^-?\d+([.,]\d+)?$/;
+/** One dot before three digits: «1.250» is 1250 to one person and 1.25 to another. */
+const ONE_GROUP = /^-?[1-9]\d{0,2}\.\d{3}$/;
+/** Dots between thousands, a comma before the decimals: «1.250.000», «1.250,5». */
+const GROUPED = /^-?[1-9]\d{0,2}(?:(?:\.\d{3}){2,}(?:,\d+)?|\.\d{3},\d+)$/;
+
+function numberText(t: string): NumberText {
+  if (ONE_GROUP.test(t)) return { kind: "two-ways", decimal: Number(t) };
+  if (GROUPED.test(t))
+    return { kind: "value", value: Number(t.replaceAll(".", "").replace(",", ".")) };
+  return DECIMAL.test(t) ? { kind: "value", value: Number(t.replace(",", ".")) } : null;
+}
+
+/** A number as sheets write it: «75,2», «75.2», «75,2 m²», «1.250,5»; «two-ways» when it has two readings. */
+export const readNumberText = (raw: string): NumberText =>
+  numberText(fold(raw).replace(/\s*(m2|m²)$/u, ""));
+
+/** The number a cell holds when it has one reading; null otherwise. */
+export function readNumber(raw: string): number | null {
+  const read = readNumberText(raw);
+  return read?.kind === "value" ? read.value : null;
+}
+
+const BILLION = 1_000_000_000;
+/** The bare numbers a column counted in billions may hold: past them the unit is not sure. */
+const inRange = (n: number) => n >= 1 && n <= 100;
+const WITH_BILLION = /^\d+(?:[.,]\d+)? ?(?:ty|t)(?: ?\d{1,3})?$/;
+
+/** Whether a cell is evidence that its column counts in billions: a number from 1 to 100, bare or with that unit. */
+export function saysBillions(raw: string): boolean {
+  const t = fold(raw);
+  const bare = numberText(t);
+  if (bare) return bare.kind === "value" && inRange(bare.value);
+  const price = WITH_BILLION.test(t) ? readPrice(raw) : null;
+  return price !== null && price.ok && inRange(price.value / BILLION);
+}
+
+/**
+ * A price as written, or a bare number of a column counted in billions. «4.650» in such a column is one price however it
+ * is read: 4.65 billion, or 4,650 million.
+ */
+export function readPriceCell(
+  raw: string,
+  inBillions: boolean,
+): { value: number; why: "price-read" | "price-billion" } | null {
+  const full = readPrice(raw);
+  if (full.ok) return { value: full.value, why: "price-read" };
+  const bare = inBillions ? numberText(fold(raw)) : null;
+  if (!bare) return null;
+  const n = bare.kind === "value" ? bare.value : bare.decimal;
+  return inRange(n) ? { value: Math.round(n * BILLION), why: "price-billion" } : null;
+}
+
+/** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */
+export function readFloor(raw: string): string | null {
+  const t = fold(raw)
+    .replace(/^(tang|lau|t)\s*/, "")
+    .replace(/^0+(?=\d)/, "")
+    .toUpperCase();
+  return isFloor(t) ? t : null;
+}
