@@ -154,6 +154,7 @@ evals:
   long_running: 30
   paths:
   - '**'
+  vung_toan_kho: 'make check là bộ kiểm chung của cả kho (lint, kiểm kiểu, kiểm đơn vị, ontology) — cố ý đo mọi tệp'
   expected: 'exit 0: lint, kiểm kiểu, kiểm ontology, ranh giới module, nhãn (tests/language.test.ts) và bộ kiểm đơn vị xanh'
   evidence_required:
   - run_id
@@ -168,6 +169,7 @@ evals:
   layer: backend-effect
   paths:
   - '**'
+  vung_toan_kho: 'phép đo kiểm không tệp nào ngoài vùng của hàng bị chạm, nên phải đọc mọi tệp đổi của nhánh'
   expected: 'exit 0; dòng ''khong-cham: 0 tệp đổi trong vùng cấm ngoài 4 ngoại lệ có tên; tools/ontology_codegen.py và tools/wiki_lint.py không đổi; tests/db/danh-muc.db.test.ts chỉ thêm đúng 13 tên cột;
     mọi mục nhãn cũ giữ nguyên năm khoá''. Đỏ khi một tệp vùng cấm đổi, một dòng cũ của ngoại lệ đổi, hay một mục nhãn cũ đổi khoá, kèm đường và khoá (E12)'
   evidence_required:
@@ -235,6 +237,9 @@ evals:
   criterion: AC-10
   executor: judgment
   inputs:
+  - _acceptance/khai-niem-dat-duong-dia-chi/design.md
+  - ontology/glossary.md
+  paths:
   - _acceptance/khai-niem-dat-duong-dia-chi/design.md
   - ontology/glossary.md
   question: Với mỗi khái niệm mới của bảng đối chiếu RESO trong design.md, định nghĩa ở ontology/glossary.md có một câu, đúng nghĩa trong thị trường Việt Nam, và cột «không nhầm với» chỉ đúng trường RESO
