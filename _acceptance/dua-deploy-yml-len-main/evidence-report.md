@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2b03cc38b4388f26f569e9539de3a050bd64a831
+verified_commit: e64f1b2a542c2165cee6cbd762d5da132e67a602
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -153,3 +153,7 @@ sha: 808af8c561772a5926a525f82fd346a9b9200303 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-09, do PR #259: deploy.yml gains SUPABASE_URL and PHOTO_STORE_KEY; runbook sign mark moved to cea25104 (G-0912-32)
 run_id: repin-20261209T092241Z-71964
 sha: 2b03cc38b4388f26f569e9539de3a050bd64a831 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-18, do dời mốc ký sổ tay sang 969538a35 cùng PR deploy.yml
+run_id: repin-20261218T115645Z-11060
+sha: e64f1b2a542c2165cee6cbd762d5da132e67a602 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E3b (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E6b (khoá làn đổi môi trường chạy eval so pin cũ), E6c (khoá làn đổi môi trường chạy eval so pin cũ)
