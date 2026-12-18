@@ -1,0 +1,157 @@
+{
+  "columns": [
+    {
+      "index": 0,
+      "header": "Mã căn",
+      "target": { "standard": "unitCode" },
+      "mark": "fixed",
+      "why": "header-dictionary",
+      "learnLabel": true
+    },
+    {
+      "index": 1,
+      "header": "Giá chào",
+      "target": { "standard": "Listing.listPrice" },
+      "mark": "keep",
+      "why": "standard-label",
+      "learnLabel": null,
+      "freeName": "Giá chào (tệp)"
+    },
+    {
+      "index": 2,
+      "header": "Diện tích",
+      "target": { "standard": "Unit.livingArea" },
+      "mark": "keep",
+      "why": "standard-label",
+      "learnLabel": null,
+      "freeName": "Diện tích (tệp)"
+    },
+    {
+      "index": 3,
+      "header": "Phòng ngủ",
+      "target": { "standard": "Unit.bedroomsTotal" },
+      "mark": "keep",
+      "why": "standard-label",
+      "learnLabel": null,
+      "freeName": "Phòng ngủ (tệp)"
+    },
+    {
+      "index": 4,
+      "header": "Ngày check",
+      "target": { "standard": "Listing.lastConfirmedAt" },
+      "mark": "fixed",
+      "why": "header-dictionary",
+      "learnLabel": true
+    },
+    {
+      "index": 5,
+      "header": "Ghi chú",
+      "target": { "newField": { "name": "Ghi chú", "kind": "text", "options": [] } },
+      "mark": "fixed",
+      "why": "new-field",
+      "learnLabel": null
+    },
+    {
+      "index": 6,
+      "header": "Mặt tiền",
+      "target": { "newField": { "name": "Mặt tiền", "kind": "number", "options": [] } },
+      "mark": "fixed",
+      "why": "new-field",
+      "learnLabel": null
+    }
+  ],
+  "cells": [
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "keep", "value": 4650000000, "why": "price-read" },
+      { "mark": "fixed", "value": 75.2, "why": "number-read" },
+      { "mark": "keep", "value": 2, "why": "number-read" },
+      { "mark": "fixed", "value": "2026-11-15", "why": "date-read" },
+      { "mark": "keep", "value": "Căn góc", "why": "custom" },
+      { "mark": "keep", "value": 5.5, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "fixed", "value": 4650000000, "why": "price-read" },
+      { "mark": "keep", "value": 68, "why": "number-read" },
+      { "mark": "keep", "value": 2, "why": "number-read" },
+      { "mark": "keep", "value": "2026-11-14", "why": "date-read" },
+      { "mark": "keep", "value": "view đường nội khu", "why": "custom" },
+      { "mark": "keep", "value": 6, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "fixed", "value": 3900000000, "why": "price-read" },
+      { "mark": "keep", "value": 55.5, "why": "number-read" },
+      { "mark": "keep", "value": 1, "why": "number-read" },
+      { "mark": "fixed", "value": "2026-11-13", "why": "date-read" },
+      { "mark": "keep", "value": null, "why": "empty" },
+      { "mark": "fixed", "value": 6.25, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "fixed", "value": 4100000000, "why": "price-read" },
+      { "mark": "fixed", "value": 81, "why": "number-read" },
+      { "mark": "keep", "value": 3, "why": "number-read" },
+      { "mark": "fixed", "value": "2026-11-12", "why": "date-read" },
+      { "mark": "keep", "value": "căn góc 2 mặt đường", "why": "custom" },
+      { "mark": "keep", "value": 7, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "fixed", "value": 5200000000, "why": "price-read" },
+      { "mark": "keep", "value": 90, "why": "number-read" },
+      { "mark": "keep", "value": 3, "why": "number-read" },
+      { "mark": "fixed", "value": "2026-11-11", "why": "date-read" },
+      { "mark": "keep", "value": "Nội thất cơ bản", "why": "custom" },
+      { "mark": "fixed", "value": 8.5, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "ask", "value": null, "why": "price-unread" },
+      { "mark": "fixed", "value": 62.3, "why": "number-read" },
+      { "mark": "keep", "value": 2, "why": "number-read" },
+      { "mark": "fixed", "value": "2026-11-10", "why": "date-read" },
+      { "mark": "keep", "value": "Căn góc", "why": "custom" },
+      { "mark": "keep", "value": 9, "why": "custom" }
+    ],
+    [
+      { "mark": "ask", "value": null, "why": "not-in-catalog" },
+      { "mark": "keep", "value": null, "why": "formula-error" },
+      { "mark": "keep", "value": 70, "why": "number-read" },
+      { "mark": "keep", "value": 2, "why": "number-read" },
+      { "mark": "keep", "value": null, "why": "empty" },
+      { "mark": "keep", "value": "Nhà ở xã hội", "why": "custom" },
+      { "mark": "keep", "value": 10, "why": "custom" }
+    ]
+  ],
+  "rows": [
+    { "fate": "create", "unit": { "newPending": "SA-01" } },
+    { "fate": "create", "unit": { "newPending": "SA-02" } },
+    { "fate": "create", "unit": { "newPending": "SA-03" } },
+    { "fate": "create", "unit": { "newPending": "SA-04" } },
+    { "fate": "create", "unit": { "newPending": "SA-05" } },
+    { "fate": "create", "unit": { "newPending": "SA-06" } },
+    { "fate": "create", "unit": { "newPending": "SA-07" } }
+  ],
+  "counts": { "keep": 27, "fixed": 14, "ask": 8, "block": 0 },
+  "createCount": 7,
+  "keptCount": 16,
+  "notCreatedCount": 0,
+  "canApply": true,
+  "questions": [
+    {
+      "kind": "value",
+      "key": "1|thoa thuan",
+      "column": 1,
+      "raw": "thoả thuận",
+      "cells": 1,
+      "why": "price-unread"
+    },
+    {
+      "kind": "unit-missing",
+      "codes": ["SA-01", "SA-02", "SA-03", "SA-04", "SA-05", "SA-06", "SA-07"],
+      "cells": 7
+    }
+  ]
+}

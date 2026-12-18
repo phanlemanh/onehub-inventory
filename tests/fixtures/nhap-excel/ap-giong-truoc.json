@@ -10,7 +10,10 @@
         "mark": "keep",
         "why": "template",
         "learnLabel": null,
-        "freeName": "Mã căn (tệp)"
+        "freeName": "Mã căn (tệp)",
+        "facts": {
+          "leftRows": [1, 4, 7, 10, 11, 12, 14, 215, 216, 217, 218, 219]
+        }
       },
       {
         "index": 1,
@@ -21,7 +24,10 @@
         "mark": "keep",
         "why": "template",
         "learnLabel": null,
-        "freeName": "Giá bán (tệp)"
+        "freeName": "Giá bán (tệp)",
+        "facts": {
+          "priceMedian": 7000000000
+        }
       },
       {
         "index": 2,
@@ -93,7 +99,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -174,7 +180,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -233,9 +239,9 @@
           "why": "not-in-catalog"
         },
         {
-          "mark": "fixed",
-          "value": 1000000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -255,14 +261,14 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
         {
-          "mark": "fixed",
-          "value": 1100000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -287,9 +293,9 @@
           "why": "no-unit-code"
         },
         {
-          "mark": "fixed",
-          "value": 1000000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -336,7 +342,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -363,7 +369,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -390,7 +396,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -422,9 +428,9 @@
           "why": "not-in-catalog"
         },
         {
-          "mark": "fixed",
-          "value": 1000000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -444,14 +450,14 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
         {
-          "mark": "fixed",
-          "value": 1300000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -5871,7 +5877,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -5898,14 +5904,14 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
         {
-          "mark": "fixed",
-          "value": 1200000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -5925,7 +5931,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -5952,7 +5958,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -5979,7 +5985,7 @@
       ],
       [
         {
-          "mark": "block",
+          "mark": "ask",
           "value": null,
           "why": "duplicate-unit"
         },
@@ -7492,15 +7498,23 @@
     ],
     "counts": {
       "keep": 883,
-      "fixed": 226,
-      "ask": 3,
-      "block": 13
+      "fixed": 220,
+      "ask": 21,
+      "block": 1
     },
     "createCount": 212,
-    "keptCount": 1,
+    "keptCount": 64,
     "notCreatedCount": 0,
     "canApply": false,
     "questions": [
+      {
+        "kind": "value",
+        "key": "1|1 ty",
+        "column": 1,
+        "raw": "1 tỷ",
+        "cells": 3,
+        "why": "price-far"
+      },
       {
         "kind": "value",
         "key": "1|khong ro",
@@ -7508,6 +7522,41 @@
         "raw": "không rõ",
         "cells": 1,
         "why": "price-unread"
+      },
+      {
+        "kind": "unit-repeated",
+        "key": "0|op1/s1.01-0501",
+        "code": "op1/S1.01-0501",
+        "rows": [0, 1, 10, 217],
+        "picked": 0
+      },
+      {
+        "kind": "unit-repeated",
+        "key": "0|rieng-01",
+        "code": "riENG-01",
+        "rows": [2, 11, 218],
+        "picked": 2
+      },
+      {
+        "kind": "unit-repeated",
+        "key": "0|cho-a",
+        "code": "CHO-A",
+        "rows": [3, 4, 215],
+        "picked": 3
+      },
+      {
+        "kind": "unit-repeated",
+        "key": "0|cho-b",
+        "code": "CHO-B",
+        "rows": [5, 12, 219],
+        "picked": 5
+      },
+      {
+        "kind": "unit-repeated",
+        "key": "0|khong-co-1",
+        "code": "KHONG-CO-1",
+        "rows": [6, 7, 14, 216],
+        "picked": 6
       },
       {
         "kind": "unit-missing",
@@ -7538,7 +7587,10 @@
         "mark": "keep",
         "why": "template",
         "learnLabel": null,
-        "freeName": "Giá bán (tệp)"
+        "freeName": "Giá bán (tệp)",
+        "facts": {
+          "priceMedian": 7000000000
+        }
       },
       {
         "index": 2,
@@ -7696,9 +7748,9 @@
           "why": "not-in-catalog"
         },
         {
-          "mark": "fixed",
-          "value": 1000000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -7750,9 +7802,9 @@
           "why": "not-in-catalog"
         },
         {
-          "mark": "fixed",
-          "value": 1000000000,
-          "why": "price-read"
+          "mark": "ask",
+          "value": null,
+          "why": "price-far"
         },
         {
           "mark": "keep",
@@ -14582,15 +14634,23 @@
     ],
     "counts": {
       "keep": 844,
-      "fixed": 213,
-      "ask": 3,
+      "fixed": 211,
+      "ask": 5,
       "block": 0
     },
     "createCount": 212,
-    "keptCount": 1,
+    "keptCount": 3,
     "notCreatedCount": 0,
     "canApply": true,
     "questions": [
+      {
+        "kind": "value",
+        "key": "1|1 ty",
+        "column": 1,
+        "raw": "1 tỷ",
+        "cells": 2,
+        "why": "price-far"
+      },
       {
         "kind": "value",
         "key": "1|khong ro",
@@ -14714,7 +14774,7 @@
       "row": 4,
       "company_id": "<id-3>",
       "standard_status": "Incomplete",
-      "list_price": "1000000000",
+      "list_price": null,
       "custom_fields": {
         "hang_rieng": "A",
         "ghi_chu_them": "thêm 6",
@@ -14744,7 +14804,7 @@
       "row": 6,
       "company_id": "<id-3>",
       "standard_status": "Incomplete",
-      "list_price": "1000000000",
+      "list_price": null,
       "custom_fields": {
         "hang_rieng": "B",
         "ghi_chu_them": "thêm 13",
@@ -17899,9 +17959,21 @@
       },
       "kept": [
         {
+          "raw": "1 tỷ",
+          "row": 4,
+          "why": "price-far",
+          "header": "Giá bán"
+        },
+        {
           "raw": "không rõ",
           "row": 5,
           "why": "price-unread",
+          "header": "Giá bán"
+        },
+        {
+          "raw": "1 tỷ",
+          "row": 6,
+          "why": "price-far",
           "header": "Giá bán"
         }
       ]

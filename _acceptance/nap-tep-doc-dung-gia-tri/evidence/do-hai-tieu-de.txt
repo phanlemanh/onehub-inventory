@@ -1,0 +1,38 @@
+// Temporary measure, never merged: how often the slow sample page holds two headings at once, and where the second is.
+import { test } from "@playwright/test";
+
+const PROTO = "/proto/khung-va-giao-dien";
+type Seen = { at: number; until: number | null; where: string[] };
+
+test("two headings at once on the slow page", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: { at: number; until: number | null; where: string[] }[] = [];
+    (window as unknown as { __h1: typeof seen }).__h1 = seen;
+    const look = () => {
+      const all = [...document.querySelectorAll("h1")];
+      const open = seen.at(-1);
+      if (all.length < 2) {
+        if (open && open.until === null) open.until = performance.now();
+        return;
+      }
+      if (open && open.until === null) return;
+      seen.push({
+        at: performance.now(),
+        until: null,
+        where: all.map((h) => {
+          const hidden = h.closest("[hidden]");
+          return hidden ? `hidden#${hidden.id}` : "shown";
+        }),
+      });
+    };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(PROTO);
+  await page.goto(`${PROTO}?state=slow`, { waitUntil: "commit" });
+  await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  const seen = await page.evaluate(() => (window as unknown as { __h1: Seen[] }).__h1);
+  console.log(
+    `H1 ${seen.length === 0 ? "one" : "TWO"} ${JSON.stringify(seen.map((s) => ({ ms: s.until === null ? null : +(s.until - s.at).toFixed(1), where: s.where })))}`,
+  );
+});

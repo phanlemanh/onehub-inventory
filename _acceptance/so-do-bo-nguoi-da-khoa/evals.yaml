@@ -1,0 +1,35 @@
+schema_version: 1
+feature_slug: so-do-bo-nguoi-da-khoa
+# Lệnh riêng của hồ sơ chạy qua rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Bài có cơ sở dữ liệu chạy
+# trên Postgres của dãy (DB_PORT; dãy V là 5593). Mỗi ca mang cặp hai chiều trên cùng dữ liệu mẫu: vật lành xanh, và
+# một đối chứng (đáp án khi bỏ lọc, mở khoá, chuỗi riêng cài vào đầu ra, câu ghi ngoài giao dịch) phải đỏ hay đổi số
+# với thông điệp ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh E1
+    paths: ["tools/so-do/**", "tests/db/so-do-bo-nguoi-da-khoa*.db.test.ts", "_acceptance/so-do-bo-nguoi-da-khoa/rang/**"]
+    expected: "exit 0; ca 'AC-1' của tests/db/so-do-bo-nguoi-da-khoa.db.test.ts xanh: BA bị CA khoá ở sàn A qua app.member_lock (kết quả 'ok', dấu locked_at có trên dòng — thiếu thì 'thieu dong ghi that: khoá'); khối sàn A in đúng 'Người có việc ≥ 3 ngày ở tuần hai  1 / 4 (25 %)', JSON co_viec 1 thanh_vien 4; đáp án khi bỏ lọc đếm thẳng từ dữ liệu (2 / 5) khác đáp án — trùng thì 'dap an khong phu thuoc loc'; sàn B (BA chưa khoá ở B, có việc 3 ngày ở B) in 1 / 3 — lệch thì 'so-do lech dap an'; mẫu số kỳ hôm nay của mọi sàn bằng số dòng company_members chưa khoá của sàn ấy — lệch thì 'mau so lech dinh nghia thanh vien'; mở khoá BA qua app.member_unlock thì sàn A in 2 / 5 (40 %), khoá lại in lại 1 / 4 (25 %)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh E2
+    paths: ["tools/so-do/**", "tests/db/so-do-bo-nguoi-da-khoa*.db.test.ts", "_acceptance/so-do-bo-nguoi-da-khoa/rang/**"]
+    expected: "exit 0; ca 'AC-2' xanh: DEN = 10 ngày trước; sàn E (X khoá qua app.member_lock rồi mốc khoá lùi về trước khi kỳ hết) in 0 / 1 (0 %), khác đáp án bỏ lọc đếm thẳng từ dữ liệu (1 / 2) — trùng thì 'khoa trong ky phai bi bo'; sàn D (Y khoá hôm nay, sau kỳ) in 1 / 2 (50 %) theo lối A của Hỏi-1 và kỳ hôm nay in 0 / 1 (0 %); chiều đỏ: hai kỳ của sàn D in cùng dòng thì ca đỏ với 'khoa sau ky van phai la thanh vien'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh E3
+    paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-bo-nguoi-da-khoa/rang/**"]
+    expected: "exit 0; mọi ca của tests/db/so-do-dot-bo-sheet.db.test.ts và tools/so-do/so-do.test.ts xanh; hai tệp ấy không đổi so với nhánh chính (git diff rỗng) — đổi thì lệnh thoát 1 với 'bai hang 20 bi sua'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh E4
+    paths: ["tools/so-do/**", "tests/db/so-do-bo-nguoi-da-khoa*.db.test.ts", "_acceptance/so-do-bo-nguoi-da-khoa/rang/**"]
+    expected: "exit 0; ca 'AC-4' xanh: số dòng và băm md5 mọi bảng ngoài lược đồ hệ thống trước và sau hai lần chạy (chữ, JSON) bằng nhau; đầu ra không chứa tên hay email nào của người mẫu, kể cả BA đã khoá; chiều đỏ: một câu insert ngoài giao dịch đổi băm và phép so báo 'bang doi sau lenh: <bảng>', chép email của BA vào đầu ra thì bộ quét báo 'lo du lieu rieng: email'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

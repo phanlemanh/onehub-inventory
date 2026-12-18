@@ -136,10 +136,9 @@ insert into luat_thu_hep values
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
   -- 025_gan_tin_can_cho_sang_can.sql (hàng 12) replaces 019's rule: as before, or updateListing company-wide on a
   -- listing whose pending link was just moved.
+  -- 053_gan_can_tra_mot_tin.sql: both link rules ask app.listing_kept_by_me instead of their own EXISTS over listings.
   ('listing_units', 'listing_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND (EXISTS ( SELECT
-   FROM listings l
-  WHERE ((l.id = listing_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
+   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
    FROM listing_pending_units p
   WHERE ((p.listing_id = listing_units.listing_id) AND (p.moved_at IS NOT NULL))))))'),
   ('listing_units', 'listing_units_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
@@ -153,9 +152,7 @@ insert into luat_thu_hep values
   ('listing_pending_units', 'listing_pending_units_read_by_permission',
    '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('listing_pending_units', 'listing_pending_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND (EXISTS ( SELECT
-   FROM listings l
-  WHERE ((l.id = listing_pending_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))))'),
+   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_pending_units', 'listing_pending_units_update_by_permission',
    '(app.allowed(''updateListing''::text) = ''company''::text)'),
   ('import_runs', 'import_runs_read_by_permission',
