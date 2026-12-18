@@ -11,7 +11,7 @@ evals:
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
-    criterion: AC-1
+    criterion: AC-1, AC-2, AC-5
     covers: [AC-1, AC-2, AC-5]
     executor: script
     layer: backend-effect
