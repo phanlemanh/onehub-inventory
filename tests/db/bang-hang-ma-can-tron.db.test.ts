@@ -14,6 +14,7 @@ import type { DbClient } from "@/modules/identity/server";
 import { withCompany } from "@/modules/identity/with-company";
 import type { InventoryData, InventoryUnitRead } from "@/modules/listings/inventory-data";
 import { readInventory } from "@/modules/listings/inventory-read";
+import { findByCode, inventoryRows, searchSuggestions } from "@/modules/listings/ui/inventory-rows";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
 import { seedSampleInventory } from "./can-mau";
@@ -78,6 +79,35 @@ describe("ma tron (E1)", () => {
     expect(shownFor(read, u.upi)).toBe("A-0501");
     if (!unitOf(read, u.upi).unitCodes?.includes(u.original))
       throw new Error("catalog code not carried");
+  });
+});
+
+describe("ma tron tren dong that (E1, E3)", () => {
+  it("the grid rows built from the real read carry the shape the unit tests use, and the finders work on them", async () => {
+    const w = await seeded("dong");
+    const u = await firstUnit(w, await readA(w));
+    await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", u.unitKey));
+    const read = await readA(w);
+    const rows = inventoryRows({
+      listings: read.current,
+      listingUnits: read.listingUnits,
+      units: read.units,
+    });
+    const id = read.listingUnits.find((x) => x.upi === u.upi)!.listingId;
+    const row = rows.find((r) => r.id === id)!;
+    expect(row["Listing.unitNumber"]).toBe("A-0501");
+    expect(row.findBy).toEqual({
+      codes: ["A-0501", u.original],
+      bare: unitOf(read, u.upi).bareNumber,
+    });
+    for (const typed of ["A-0501", u.original, u.original.replace("-", " – ").toLowerCase()]) {
+      const found = findByCode(rows, typed);
+      if (found.kind !== "mot" || found.rows[0]!.id !== id)
+        throw new Error(`unit code not found: «${typed}»`);
+    }
+    const bare = findByCode(rows, row.findBy!.bare!);
+    expect(bare.rows.map((r) => r.id)).toContain(id);
+    expect(searchSuggestions(rows, u.original).map((x) => x.value)).toContain("A-0501");
   });
 });
 
