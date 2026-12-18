@@ -1,0 +1,7 @@
+{
+  "feature_plain": "Mô hình dữ liệu nay có dự án chờ khớp của sàn, đất, đường, số nhà, khái niệm địa chỉ và ba loại con của căn (căn hộ, thấp tầng, đất nền) kèm bộ trường của từng loại, đối chiếu chuẩn RESO; danh mục chung có thêm 13 cột trống để lần nạp sau điền. Chưa có màn nào đổi.",
+  "decisions": [
+    {"id": "E13", "q": "Định nghĩa từ điển của 13 khái niệm mới đúng nghĩa thị trường chưa?", "why": "Hội đồng ba người đề xuất đạt: mỗi định nghĩa một câu, đúng nghĩa Việt Nam, cột «không nhầm với» chỉ đúng trường RESO gần mà khác nghĩa."}
+  ],
+  "analyst_plain": "Không phép đo nào xanh cả trên mã cũ lẫn mã mới; các phép đo của hàng là mới nên không có đối chứng trên mã cũ, thay vào đó phép thử hai chiều E12 cho thấy 9/9 phép đo đỏ đúng thông điệp khi cố ý phá."
+}

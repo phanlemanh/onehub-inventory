@@ -201,6 +201,23 @@ relations:
       belongs to its company from the moment it is written and never moves to another.
     lifecycle: { via: CompanyWorkArea }
   - from: Company
+    name: holds_pending_subdivisions
+    to: PendingSubdivision
+    cardinality: one-to-many
+    description: >-
+      The projects a company typed that the shared catalog does not have yet (row DT-4). A pending project belongs to its
+      company from the moment it is written and never moves to another.
+    lifecycle: { via: PendingSubdivision }
+  - from: PendingSubdivision
+    name: matched_to
+    to: Subdivision
+    cardinality: many-to-one
+    description: A pending project points to the catalog project it was matched with, once the catalog has it (row DT-4).
+    lifecycle:
+      attach: { later: "DT-5" }
+      detach: { later: "DT-5" }
+      reassign: { later: "DT-5" }
+  - from: Company
     name: holds_share_link
     to: ShareLink
     cardinality: one-to-many
