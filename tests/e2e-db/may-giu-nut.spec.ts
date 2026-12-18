@@ -14,6 +14,7 @@ import { diMan, doNut, gacGhi } from "../e2e/nut-cho-do";
 import {
   demNut,
   ghiCho,
+  type NutDo,
   ghiMau,
   ghiProblem,
   moTrungGui,
@@ -172,8 +173,57 @@ test.describe("man Ban giao co nguoi da khoa", () => {
   });
 });
 
+// Row 18c (option B): the members' dialogs open from an item of the row's «…», which the walk does not press. Open the
+// first row whose «…» offers `item`, choose it, read the dialog it opens as the walk reads a dialog, and give back the
+// dialog's buttons and one opener record for the item carrying the dialog's submit, for rule AC-7.
+async function hopTuMuc(
+  page: Page,
+  ngu: { man: string; vai: string; kho: string },
+  nuts: readonly NutDo[],
+  item: string,
+): Promise<{ inside: NutDo[]; openers: NutDo[] }> {
+  const rows = page.locator("[data-member]");
+  for (let i = 0; i < (await rows.count()); i += 1) {
+    const more = rows.nth(i).getByRole("button", { name: /^Việc với / });
+    if ((await more.count()) === 0) continue;
+    const ten = (await more.getAttribute("aria-label")) ?? "";
+    await more.click();
+    const choice = page.getByRole("menuitem", { name: item, exact: true });
+    await page.getByRole("menu").waitFor({ state: "visible" });
+    if ((await choice.count()) === 0) {
+      await page.keyboard.press("Escape");
+      await page.getByRole("menu").waitFor({ state: "hidden" });
+      continue;
+    }
+    await choice.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor({ state: "visible" });
+    const inside = await doNut(page, ngu, `hop:${item}`, '[role="dialog"]');
+    const gui = inside.find((n) => n.to === "dac" && n.cho === "chan-hop-thoai");
+    const base = nuts.find((n) => n.ten === ten);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    const openers =
+      base && gui
+        ? [
+            {
+              ...base,
+              trang_thai: `trinh-don:${ten}`,
+              ten: item,
+              chu: item,
+              ba_cham: null,
+              mo_hop: { gui: gui.chu || gui.ten },
+            },
+          ]
+        : [];
+    return { inside, openers };
+  }
+  return { inside: [], openers: [] };
+}
+
 // Row 18a, E6 (round 5): the lock dialog of the members screen is walked, not only free of findings. The walk says how
 // many lock dialogs it opened and read, needs at least one, and each one submits with the confirm word (rule AC-7).
+// Row 18c (option B): the dialog opens from the «Khoá» item of the row's «…», so the walk chooses that item.
 test.describe("CompanyAdmin tren man Thanh vien", () => {
   test.use({ storageState: roleSession("CompanyAdmin") });
 
@@ -184,14 +234,16 @@ test.describe("CompanyAdmin tren man Thanh vien", () => {
     expect(members?.expect, "man Thanh vien mo cho Quan tri san").toBe("duoc-vao");
     const writes = gacGhi(page);
     await moTrang(page, members!.route);
-    const nuts = await diMan(page, { man: "members", vai: "CompanyAdmin", kho });
+    const ngu = { man: "members", vai: "CompanyAdmin", kho };
+    const nuts = await diMan(page, ngu);
     const lock = label("LockMember");
-    const opened = nuts.filter((n) => n.mo_hop !== null && (n.chu || n.ten).startsWith(lock));
+    const { inside, openers: opened } = await hopTuMuc(page, ngu, nuts, lock);
     console.log(`hop Khoa da mo va doc @${kho}: ${opened.length}`);
     info.annotations.push({ type: "hop Khoa da mo va doc", description: String(opened.length) });
     expect(opened.length, "so hop Khoa da mo va doc").toBeGreaterThan(0);
     expect([...new Set(opened.map((n) => n.mo_hop!.gui))]).toEqual([label("ConfirmLock")]);
-    const result = phanXu(xetLuat(nuts), NGOAI_LE, LECH, TRANG_THAI, {
+    expect(moTrungGui(opened).map((l) => l.thong_diep)).toEqual([]);
+    const result = phanXu(xetLuat([...nuts, ...inside]), NGOAI_LE, LECH, TRANG_THAI, {
       lan: LAN,
       di: new Set([`members|CompanyAdmin|${kho}`]),
     });
@@ -199,6 +251,72 @@ test.describe("CompanyAdmin tren man Thanh vien", () => {
       [],
     );
     expect(ghiProblem(writes)).toBeNull();
+  });
+});
+
+// Row 18c (go-thanh-vien, E7): the remove dialog of the members screen is walked. The sample company has no locked
+// member, so this company has one: its admin opens the locked row's «…», chooses «Gỡ khỏi sàn», and the dialog's
+// buttons are judged; the dialog submits with «Gỡ», a first word apart from the item that opens it (rule AC-7).
+test.describe("man Thanh vien co nguoi da khoa", () => {
+  test("hop Go duoc di qua", async ({ page }, info) => {
+    test.setTimeout(300_000);
+    const kho = info.project.name.replace(/^vai-/, "");
+    const owner = new pg.Client({ connectionString: DB_URL });
+    await owner.connect();
+    try {
+      const stamp = `${kho}-${Date.now()}`;
+      const company = (
+        await owner.query<{ id: string }>("insert into companies (name) values ($1) returning id", [
+          "[Sàn giữ nút gỡ]",
+        ])
+      ).rows[0]!.id;
+      const person = async (key: string, roles: string[]) => {
+        const email = `${key}-giu-nut-go-${stamp}@example.test`;
+        const name = `[Tên] ${key.toUpperCase()}`;
+        const id = (
+          await owner.query<{ id: string }>(
+            "insert into identity.users (email, name) values ($1, $2) returning id",
+            [email, name],
+          )
+        ).rows[0]!.id;
+        await owner.query(
+          "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, $4)",
+          [company, id, name, roles],
+        );
+        return { email, id, name };
+      };
+      const qa = await person("qa", ["CompanyAdmin"]);
+      const lx = await person("lx", ["ListAgent"]);
+      await owner.query(
+        "update company_members set locked_at = now(), locked_by = $2 where company_id = $1 and user_id = $3",
+        [company, qa.id, lx.id],
+      );
+      await page.context().clearCookies();
+      await signInWithCode(page, qa.email);
+      const writes = gacGhi(page);
+      await moTrang(page, "/settings/members");
+      const ngu = { man: "members", vai: "CompanyAdmin", kho };
+      const nuts = await diMan(page, ngu);
+      const remove = label("RemoveMember");
+      const { inside, openers: opened } = await hopTuMuc(page, ngu, nuts, remove);
+      console.log(`hop Go da mo va doc @${kho}: ${opened.length}`);
+      info.annotations.push({ type: "hop Go da mo va doc", description: String(opened.length) });
+      expect(opened.length, "so hop Go da mo va doc").toBeGreaterThan(0);
+      expect([...new Set(opened.map((n) => n.mo_hop!.gui))]).toEqual([
+        label("ConfirmRemoveMember"),
+      ]);
+      expect(moTrungGui(opened).map((l) => l.thong_diep)).toEqual([]);
+      const result = phanXu(xetLuat([...nuts, ...inside]), NGOAI_LE, LECH, TRANG_THAI, {
+        lan: LAN,
+        di: new Set([`members|CompanyAdmin|${kho}`]),
+      });
+      expect([...result.do.map((l) => `${l.thong_diep} [${l.trang_thai}]`), ...result.so]).toEqual(
+        [],
+      );
+      expect(ghiProblem(writes)).toBeNull();
+    } finally {
+      await owner.end();
+    }
   });
 });
 

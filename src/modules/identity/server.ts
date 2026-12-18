@@ -49,6 +49,7 @@ export {
   type LockResult,
   type MemberRow,
   type MembersDeps,
+  type RemoveResult,
   type UnlockResult,
 } from "./members";
 export { requireAction } from "./require-action";

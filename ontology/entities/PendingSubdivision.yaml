@@ -1,0 +1,37 @@
+name: PendingSubdivision
+description: >-
+  A project (dự án) a company has typed that the shared catalog does not have yet, kept with the company's own words;
+  matched to the catalog's project (`Subdivision`) when the catalog has it. Belongs to that company only; the catalog
+  never changes. Our own concept; RESO has none. Not `PendingComplex`: in this model `Complex` is a phân khu, and the
+  project level is `Subdivision` (row DT-4).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  name: { type: string, required: true, max: 120, display: text }
+  subdivisionKey: { type: ref, target: Subdivision, display: none }
+  matchedAt: { type: datetime, display: datetime }
+  createdAt: { type: datetime, required: true, display: none }
+  retiredAt: { type: datetime, display: none }
+
+rules:
+  - id: pending-subdivision-one-spelling
+    description: >-
+      A company has one pending project for one normalised spelling of the name it typed (accents dropped, spaces
+      collapsed, lower case). It is matched once: from then on it points to one catalog project, and every pending unit
+      of that pending project carries that catalog project. The typed name stays on the matched row as the company's
+      own name for that project.
+
+# The table, its row level security, its write door and the link from a pending unit come with roadmap row DT-5
+# (/new-migration); nothing writes a pending project before then.
+lifecycle:
+  create: { later: "DT-5" }
+  query: { later: "DT-5" }
+  update: { later: "DT-5" }
+  delete: { later: "DT-5" }
+
+code:
+  model: src/modules/company-config/
+  tests: tests/
+wiki: wiki/entities/pending-subdivision.md

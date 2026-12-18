@@ -125,6 +125,11 @@ concepts:
     own: true
     pref: Căn chờ khớp
     en: Pending unit
+  PendingSubdivision:
+    kind: entity
+    own: true
+    pref: Dự án chờ khớp
+    en: Pending project
   ImportTemplate:
     kind: entity
     own: true
@@ -776,6 +781,16 @@ concepts:
     own: true
     pref: Đã khoá
     en: Locked
+  RemoveMember:
+    kind: action
+    own: true
+    pref: Gỡ khỏi sàn
+    en: Remove from company
+  ConfirmRemoveMember:
+    kind: action
+    own: true
+    pref: Xác nhận gỡ
+    en: Confirm removal
   HandOverMember:
     kind: action
     own: true
@@ -1488,6 +1503,107 @@ concepts:
     own: true
     pref: Đơn lập
     en: Detached
+  # Row DT-4: lot, road, street number and address (RESO where RESO has the concept).
+  LotSizeArea:
+    kind: field
+    reso: LotSizeArea
+    pref: Diện tích đất
+    en: Lot size area
+  BuildingAreaTotal:
+    kind: field
+    reso: BuildingAreaTotal
+    pref: Diện tích sàn
+    en: Total floor area
+  LotWidth:
+    kind: field
+    own: true
+    pref: Mặt tiền
+    en: Lot width
+  LotDepth:
+    kind: field
+    own: true
+    pref: Chiều sâu
+    en: Lot depth
+  LotShape:
+    kind: field
+    own: true
+    pref: Hình dạng lô
+    en: Lot shape
+  LotShapeRegular:
+    kind: value
+    own: true
+    pref: Vuông vức
+    en: Regular
+  LotShapeWidensToBack:
+    kind: value
+    own: true
+    pref: Nở hậu
+    en: Widens to back
+  LotShapeNarrowsToBack:
+    kind: value
+    own: true
+    pref: Tóp hậu
+    en: Narrows to back
+  LotShapeIrregular:
+    kind: value
+    own: true
+    pref: Méo
+    en: Irregular
+  StreetName:
+    kind: field
+    reso: StreetName
+    pref: Tên đường
+    en: Street name
+  RoadFrontageType:
+    kind: field
+    reso: RoadFrontageType
+    pref: Loại đường
+    en: Road frontage type
+  RoadFrontageCityStreet:
+    kind: value
+    reso: RoadFrontageType.CityStreet
+    pref: Mặt phố
+    en: City street
+  RoadFrontagePrivateRoad:
+    kind: value
+    reso: RoadFrontageType.PrivateRoad
+    pref: Đường nội khu
+    en: Private road
+  RoadFrontageCarAlley:
+    kind: value
+    own: true
+    pref: Ngõ ô tô
+    en: Car alley
+  RoadFrontageMotorbikeAlley:
+    kind: value
+    own: true
+    pref: Ngõ xe máy
+    en: Motorbike alley
+  RoadWidth:
+    kind: field
+    own: true
+    pref: Độ rộng đường
+    en: Road width
+  OpenSides:
+    kind: field
+    own: true
+    pref: Số mặt thoáng
+    en: Open sides
+  StreetNumber:
+    kind: field
+    reso: StreetNumber
+    pref: Số nhà
+    en: Street number
+  UnparsedAddress:
+    kind: field
+    reso: UnparsedAddress
+    pref: Địa chỉ căn
+    en: Address
+  LowRise:
+    kind: value
+    own: true
+    pref: Thấp tầng
+    en: Low-rise
   ListingContractDate:
     kind: field
     reso: ListingContractDate

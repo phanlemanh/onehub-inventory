@@ -599,8 +599,11 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // removed contact of a number (migration 045: app.removed_contact_for_phone; owner's choice at Hỏi-12, same
     // ledger d-20261214T012149Z-69), which row 18e's migration 049 replaces with every removed contact of a number and
     // the same-number mark before an erase (app.removed_contacts_for_phone, app.mark_same_number_for_erase; approved
-    // by the owner at Gate 1, _acceptance/xoa-du-lieu-khong-sot/decisions.jsonl d-20261217T020756Z-18): 27 − 1 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(28);
+    // by the owner at Gate 1, _acceptance/xoa-du-lieu-khong-sot/decisions.jsonl d-20261217T020756Z-18): 27 − 1 + 2,
+    // and row 18c's removal of a member and its write guard (migration 050: app.member_remove, and
+    // app.member_not_removed_guard, run by trigger only, execute revoked from public; in the plan the owner approved at
+    // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2.
+    expect(await checkIdentityRoleNarrow(w)).toBe(30);
   });
 });
 

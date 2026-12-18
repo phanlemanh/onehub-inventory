@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bản bấm thử — Gỡ thành viên (hàng 18c)</title>
+<style>
+  :root { --bg:#fff; --fg:#0a0a0a; --muted:#737373; --border:#e5e5e5; --soft:#fafafa; --primary:#0a5cff; --danger:#dc2626; --badge:#f4f4f5; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:14px/1.45 Inter, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
+  .bar { position:sticky; top:0; z-index:20; background:#111827; color:#fff; padding:8px 16px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; }
+  .bar b { margin-right:6px; }
+  .bar button { font:inherit; border:1px solid #374151; background:#1f2937; color:#fff; border-radius:6px; padding:4px 8px; cursor:pointer; }
+  .bar button.on { background:#2563eb; border-color:#2563eb; }
+  .app { display:flex; min-height:calc(100vh - 40px); }
+  nav.rail { width:56px; border-right:1px solid var(--border); background:var(--soft); }
+  nav.col2 { width:220px; border-right:1px solid var(--border); padding:20px 12px; color:var(--muted); font-size:13px; }
+  nav.col2 div { padding:6px 10px; border-radius:6px; }
+  nav.col2 .h { font-size:11px; text-transform:uppercase; letter-spacing:.04em; margin-top:14px; }
+  nav.col2 .cur { background:#e8efff; color:var(--fg); font-weight:500; }
+  main { flex:1; padding:24px 32px; min-width:0; }
+  .crumb { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .crumb span { color:var(--muted); } .crumb strong { font-weight:600; }
+  .btn { font:inherit; font-size:13px; border:1px solid var(--border); background:#fff; border-radius:6px; padding:5px 12px; cursor:pointer; white-space:nowrap; }
+  .btn:hover { background:var(--soft); }
+  .btn.primary { background:var(--primary); border-color:var(--primary); color:#fff; font-weight:500; }
+  .btn.danger { background:var(--danger); border-color:var(--danger); color:#fff; font-weight:500; }
+  .btn[aria-busy="true"] { opacity:.7; cursor:progress; }
+  .frame { border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .frame header { padding:14px 16px; background:var(--soft); border-bottom:1px solid var(--border); }
+  .frame header h2 { margin:0; font-size:15px; } .frame header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .row { display:grid; grid-template-columns:36px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) auto; gap:12px; align-items:center; padding:12px 16px; border-top:1px solid var(--border); }
+  .row:first-of-type { border-top:0; }
+  .av { width:32px; height:32px; border-radius:50%; background:var(--badge); display:grid; place-items:center; font-size:12px; color:var(--muted); }
+  .name { font-weight:500; } .sub { color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:var(--badge); color:#52525b; margin-left:6px; vertical-align:1px; }
+  .badge.locked { background:#fef3c7; color:#92400e; }
+  .ctl { display:flex; gap:6px; justify-content:flex-end; }
+  .dots { width:32px; height:32px; display:grid; place-items:center; border:0; background:none; border-radius:6px; font-size:18px; letter-spacing:1px; color:#3f3f46; cursor:pointer; }
+  .dots:hover, .dots[aria-expanded="true"] { background:#f4f4f5; }
+  .menu { position:absolute; right:0; top:36px; min-width:180px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.14); padding:4px; z-index:10; }
+  .menu button { display:block; width:100%; text-align:left; font:inherit; border:0; background:none; padding:8px 10px; border-radius:6px; cursor:pointer; }
+  .menu button:hover { background:#f4f4f5; } .menu .red { color:var(--danger); } .menu hr { border:0; border-top:1px solid var(--border); margin:4px 0; }
+  .ctl { position:relative; }
+  .row.gone { animation:out .25s ease forwards; } @keyframes out { to { opacity:0; } }
+  .scrim { position:fixed; inset:0; background:rgba(0,0,0,.35); backdrop-filter:blur(3px); display:none; place-items:center; z-index:30; padding:16px; }
+  .scrim.open { display:grid; }
+  .dlg { width:100%; max-width:400px; background:#fff; border-radius:12px; border:1px solid var(--border); box-shadow:0 20px 40px rgba(0,0,0,.15); }
+  .dlg .b { padding:16px; } .dlg h3 { margin:0 0 4px; font-size:16px; font-weight:600; display:flex; justify-content:space-between; }
+  .dlg h3 button { border:0; background:none; font-size:18px; cursor:pointer; color:var(--muted); }
+  .dlg p { margin:0; color:var(--muted); } .dlg ul { margin:12px 0 0; padding-left:20px; } .dlg li { margin:6px 0; }
+  .dlg .f { border-top:1px solid var(--border); background:var(--soft); padding:12px 16px; display:flex; justify-content:flex-end; gap:8px; border-radius:0 0 12px 12px; }
+  .msg { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:13px; }
+  .msg.held { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; }
+  .msg.err { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .note { margin-top:16px; color:var(--muted); font-size:12px; }
+  @media (max-width: 672px) {
+    nav.rail, nav.col2 { display:none; } main { padding:16px; }
+    .row { grid-template-columns:32px minmax(0,1fr) 44px; }
+    .row .seen { display:none; } .row .role { grid-column:2; grid-row:2; }
+    .row .ctl { grid-column:3; grid-row:1; } .dots { width:44px; height:44px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <b>Bản bấm thử · hàng 18c</b>
+  <button data-s="ready" class="on">1 · Danh sách</button>
+  <button data-s="menu">2 · Mở «…»</button>
+  <button data-s="dialog">3 · Hộp Gỡ</button>
+  <button data-s="held">4 · Còn căn, khách</button>
+  <button data-s="error">5 · Lỗi mạng</button>
+  <button data-s="done">6 · Đã gỡ</button>
+  <button data-s="lead">7 · Trưởng nhóm xem</button>
+</div>
+<div class="app">
+  <nav class="rail"></nav>
+  <nav class="col2">
+    <div class="h">Của mình</div><div>Hồ sơ của tôi</div>
+    <div class="h">Sàn</div><div class="cur">Thành viên</div><div>Bảng quyền</div><div>Nhật ký quản trị</div><div>Bàn giao</div>
+  </nav>
+  <main>
+    <div class="crumb"><div><span>Cài đặt › </span><strong>Thành viên</strong></div><button class="btn primary" id="invite">Mời người</button></div>
+    <section class="frame">
+      <header><h2>Thành viên</h2><p id="count">5 người trong sàn</p></header>
+      <div id="list"></div>
+    </section>
+    <p class="note">Dữ liệu giả, không có máy chủ. Bấm thử trực tiếp hoặc dùng các nút trên thanh đen để nhảy tới từng trạng thái.</p>
+  </main>
+</div>
+<div class="scrim" id="scrim" role="presentation">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+    <div class="b">
+      <h3 id="dt"><span>Gỡ khỏi sàn · [Tên] LA</span><button aria-label="Đóng" id="x">×</button></h3>
+      <p>Bạn sắp gỡ [Tên] LA khỏi [Sàn axe]. Sau bước này:</p>
+      <ul>
+        <li>[Tên] LA rời danh sách Thành viên; tên vẫn hiện đúng trên lịch sử căn, khách và Nhật ký quản trị.</li>
+        <li>Muốn [Tên] LA quay lại thì mời lại cùng email, với vai mới.</li>
+        <li>Căn và khách đã bàn giao ở lại với người nhận.</li>
+      </ul>
+      <div class="msg held" id="held" hidden>Người này còn căn hoặc khách đứng tên. Nhờ Trưởng nhóm bàn giao trước.</div>
+      <div class="msg err" id="err" hidden><span>Chưa gỡ được vì mất kết nối. Chưa có gì thay đổi.</span><button class="btn" id="retry">Thử lại</button></div>
+    </div>
+    <div class="f"><button class="btn" id="cancel">Thôi</button><button class="btn danger" id="confirm">Gỡ</button></div>
+  </div>
+</div>
+<script>
+  const people = [
+    { id:'qt', n:'[Tên] QT', s:'qt@example.test · 0900 000 001', role:'Quản trị sàn', seen:'—' },
+    { id:'tn', n:'[Tên] TN', s:'tn@example.test · 0900 000 002', role:'Trưởng nhóm', seen:'[Tên] QT' },
+    { id:'la', n:'[Tên] LA', s:'la@example.test · 0900 000 003', role:'Đầu chủ', seen:'[Tên] QT', locked:true },
+    { id:'lb', n:'[Tên] LB', s:'lb@example.test · 0900 000 004', role:'Đầu khách', seen:'—' },
+    { id:'tu', n:'[Tên] TU', s:'tu@example.test · 0900 000 005', role:'Đầu chủ · Đầu khách', seen:'[Tên] QT' },
+  ];
+  let gone = false, viewer = 'admin', mode = 'ok', opener = null;
+  const $ = id => document.getElementById(id);
+  function render() {
+    const rows = people.filter(p => !(gone && p.id === 'la'));
+    $('count').textContent = rows.length + ' người trong sàn';
+    $('invite').style.visibility = viewer === 'admin' ? 'visible' : 'hidden';
+    $('list').innerHTML = rows.map(p => {
+      let ctl = '';
+      if (viewer === 'admin') ctl = '<button class="dots" aria-haspopup="menu" aria-expanded="false" aria-label="Việc với '+p.n+'" data-more="'+p.id+'">···</button>'
+        + '<div class="menu" role="menu" hidden><button role="menuitem">Đổi vai</button>'
+        + (p.locked ? '<button role="menuitem">Mở khoá</button><hr><button role="menuitem" class="red" data-remove="'+p.id+'">Gỡ khỏi sàn</button>'
+                    : '<button role="menuitem">Khoá</button>') + '</div>';
+      return '<div class="row" data-id="'+p.id+'"><div class="av">'+p.n.slice(-2)+'</div>'
+        + '<div><div class="name">'+p.n+(p.locked?'<span class="badge locked">Đã khoá</span>':'')+'</div><div class="sub">'+p.s+'</div></div>'
+        + '<div class="seen sub">Người mời: '+p.seen+'</div><div class="role">'+p.role+'</div><div class="ctl">'+ctl+'</div></div>';
+    }).join('');
+    document.querySelectorAll('[data-more]').forEach(b => b.onclick = e => { e.stopPropagation(); const m = b.nextElementSibling; const open = m.hidden; closeMenus(); m.hidden = !open; b.setAttribute('aria-expanded', open); });
+    document.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => { const more = b.closest('.ctl').querySelector('.dots'); closeMenus(); openDlg(more); });
+  }
+  function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.hidden = true); document.querySelectorAll('.dots').forEach(d => d.setAttribute('aria-expanded','false')); }
+  document.addEventListener('click', closeMenus);
+  function openDlg(btn) { opener = btn; $('held').hidden = true; $('err').hidden = true; $('confirm').hidden = false; setBusy(false); $('scrim').classList.add('open'); $('cancel').focus(); }
+  function closeDlg() { $('scrim').classList.remove('open'); if (opener && document.body.contains(opener)) opener.focus(); }
+  function setBusy(b) { const c = $('confirm'); c.setAttribute('aria-busy', b); c.disabled = b; c.textContent = b ? 'Đang gỡ…' : 'Gỡ'; }
+  function confirmRemove() {
+    if ($('confirm').disabled) return;
+    setBusy(true);
+    setTimeout(() => {
+      setBusy(false);
+      if (mode === 'held') { $('held').hidden = false; $('confirm').hidden = true; $('cancel').focus(); return; }
+      if (mode === 'error') { $('err').hidden = false; mode = 'ok'; return; }
+      $('scrim').classList.remove('open');
+      const r = document.querySelector('[data-id="la"]'); if (r) r.classList.add('gone');
+      setTimeout(() => { gone = true; render(); $('invite').focus(); }, 260);
+    }, 600);
+  }
+  $('confirm').onclick = confirmRemove; $('retry').onclick = () => { $('err').hidden = true; confirmRemove(); };
+  $('cancel').onclick = closeDlg; $('x').onclick = closeDlg;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('scrim').classList.contains('open')) closeDlg(); });
+  function scene(s) {
+    document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+    gone = false; viewer = 'admin'; mode = 'ok'; $('scrim').classList.remove('open'); render();
+    const btn = document.querySelector('[data-more="la"]');
+    if (s === 'menu') { btn.click(); }
+    if (s === 'dialog') openDlg(btn);
+    if (s === 'held') { mode = 'held'; openDlg(btn); $('held').hidden = false; $('confirm').hidden = true; }
+    if (s === 'error') { openDlg(btn); $('err').hidden = false; }
+    if (s === 'done') { gone = true; render(); }
+    if (s === 'lead') { viewer = 'lead'; render(); }
+  }
+  document.querySelectorAll('#bar button').forEach(b => b.onclick = () => scene(b.dataset.s));
+  const q = new URLSearchParams(location.search).get('s'); scene(q || 'ready');
+</script>
+</body>
+</html>

@@ -129,6 +129,20 @@ async function signIn(page: Page, who: Person, to: string): Promise<void> {
 const button = (page: Page, action: string, who: Person) =>
   page.getByRole("button", { name: `${action} · ${who.name}`, exact: true });
 const dialog = (page: Page) => page.getByRole("dialog");
+/** Row 18c (option B): a member's lock and unlock are items of the row's «…», named «Việc với <tên>». */
+const more = (page: Page, who: Person) =>
+  page.getByRole("button", { name: `Việc với ${who.name}`, exact: true });
+async function chooseItem(page: Page, action: string, who: Person): Promise<void> {
+  await more(page, who).click();
+  await page.getByRole("menuitem", { name: action, exact: true }).click();
+}
+/** The row's «…» offers this action; the menu closes again. */
+async function offers(page: Page, action: string, who: Person): Promise<void> {
+  await more(page, who).click();
+  await expect(page.getByRole("menuitem", { name: action, exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+}
 const locked = (page: Page) => page.locator('[data-slot="member-locked"]');
 // A page the session's roles may not open is refused on the server, by the shared page state.
 const refusedPage = (page: Page) => page.locator('[data-slot="page-state"][data-kind="forbidden"]');
@@ -194,7 +208,7 @@ test("khoa-tren-man-thanh-vien", async ({ page }, info) => {
   const c = await company(info, "khoa", { AD: ["CompanyAdmin"], LA: ["ListAgent"] });
   await signIn(page, c.p["AD"]!, MEMBERS);
   await expect(locked(page)).toHaveCount(0);
-  await button(page, LOCK, c.p["LA"]!).click();
+  await chooseItem(page, LOCK, c.p["LA"]!);
   const points = dialog(page).locator('[data-slot="lock-points"] li');
   await expect(points).toHaveCount(3);
   const said = (await points.allInnerTexts()).join(" ");
@@ -207,7 +221,7 @@ test("khoa-tren-man-thanh-vien", async ({ page }, info) => {
       locked(page),
       "khoa-tren-man-thanh-vien: dòng không mang nhãn Đã khoá",
     ).toHaveCount(1);
-    await expect(button(page, UNLOCK, c.p["LA"]!)).toBeVisible();
+    await offers(page, UNLOCK, c.p["LA"]!);
   }
 });
 
@@ -216,7 +230,7 @@ test("khoa-tren-man-thanh-vien", async ({ page }, info) => {
 test("loi-khoa-tren-hop", async ({ page }, info) => {
   const c = await company(info, "tu-khoa", { AD: ["CompanyAdmin"], AE: ["CompanyAdmin"] });
   await signIn(page, c.p["AD"]!, MEMBERS);
-  await button(page, LOCK, c.p["AD"]!).click();
+  await chooseItem(page, LOCK, c.p["AD"]!);
   await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();
   await expect(dialog(page).locator('[data-slot="form-error"]')).toHaveText(MEMBERS_COPY.lockSelf);
   const text = await page.locator("body").innerText();
@@ -237,9 +251,10 @@ test("nut-theo-vai", { tag: "@cho" }, async ({ page }, info) => {
     await expect(
       page.locator('[data-state="ready"], [data-slot="page-state"]').first(),
     ).toBeVisible();
+    // Row 18c (option B): lock and unlock live in the row's «…», so a role without them has no «…» at all.
     for (const action of [LOCK, UNLOCK])
       await expect(
-        page.getByRole("button", { name: new RegExp(`^${action} · `) }),
+        page.getByRole("button", { name: /^Việc với / }),
         `nut-theo-vai: ${who} thấy ${action}`,
       ).toHaveCount(0);
   }
@@ -261,9 +276,9 @@ test("mo-khoa-tren-man", async ({ page }, info) => {
   await lock(c, "AD", "LA");
   await signIn(page, c.p["AD"]!, MEMBERS);
   await expect(locked(page)).toHaveCount(1);
-  await button(page, UNLOCK, c.p["LA"]!).click();
+  await chooseItem(page, UNLOCK, c.p["LA"]!);
   await expect(locked(page)).toHaveCount(0);
-  await expect(button(page, LOCK, c.p["LA"]!)).toBeVisible();
+  await offers(page, LOCK, c.p["LA"]!);
   await page.context().clearCookies();
   try {
     await signInWithCode(page, c.p["LA"]!.email);
@@ -502,8 +517,8 @@ test("cot-thang-hang-thanh-vien", async ({ page }, info) => {
   await lock(c, "AD", "LA");
   await signIn(page, c.p["AD"]!, MEMBERS);
   await expect(locked(page)).toHaveCount(1);
-  await expect(button(page, UNLOCK, c.p["LA"]!)).toBeVisible();
-  await expect(button(page, LOCK, c.p["BA"]!)).toBeVisible();
+  await offers(page, UNLOCK, c.p["LA"]!);
+  await offers(page, LOCK, c.p["BA"]!);
   inLine(
     await partEdges(page, "[data-member]"),
     ["secondary", "tags", "control"],
@@ -566,7 +581,7 @@ test("axe-sang-toi", async ({ page }, info) => {
   await signIn(page, c.p["AD"]!, MEMBERS);
   await expect(locked(page)).toHaveCount(1);
   await state(page, info, "members, dòng Đã khoá");
-  await button(page, LOCK, c.p["LA"]!).click();
+  await chooseItem(page, LOCK, c.p["LA"]!);
   await expect(dialog(page)).toBeVisible();
   drawn.push(...(await state(page, info, "members, hộp Khoá", "thanh-vien-khoa")));
   await dialog(page).getByRole("button", { name: CONFIRM_LOCK, exact: true }).click();

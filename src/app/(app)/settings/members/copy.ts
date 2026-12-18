@@ -46,6 +46,23 @@ export const MEMBERS_COPY = {
   lockStale: "Người này vừa được người khác khoá hoặc mở lại. Đóng hộp để thấy dòng mới.",
   lockedDone: (locked: string, name: string) => `${locked}: ${name}`,
   unlockedDone: (name: string) => `Đã mở lại ${name}`,
+  // Row 18c: the remove dialog says three things and no count, as the scope gate's clickable version showed them; the
+  // sentence of a person who still holds units or contacts is removeStillHolds, passed in as a label of the dialog.
+  removeLead: (name: string, company: string) =>
+    `Bạn sắp gỡ ${name} khỏi ${company}. Sau bước này:`,
+  removePoints: (name: string, members: string, adminLog: string, unit: string) =>
+    [
+      `${name} rời danh sách ${members}; tên vẫn hiện đúng trên lịch sử căn, khách và ${adminLog}.`,
+      `Muốn ${name} quay lại thì mời lại cùng email, với vai mới.`,
+      `${unit} và khách đã bàn giao ở lại với người nhận.`,
+    ] as const,
+  removing: "Đang gỡ…",
+  // A sentence, not a label (labels stay short): the team lead's word comes from the labels.
+  removeStillHolds: (teamLead: string) =>
+    `Người này còn căn hoặc khách đứng tên. Nhờ ${teamLead} bàn giao trước.`,
+  removeSelf: "Bạn không tự gỡ chính mình được. Nhờ một người quản trị khác làm việc này.",
+  removeStale: "Người này vừa được người khác gỡ hoặc mở khoá. Đóng hộp để thấy dòng mới.",
+  removedDone: (name: string, company: string) => `Đã gỡ ${name} khỏi ${company}`,
 } as const;
 
 /** The sentence a refused lock or unlock shows, by the server's code; anything else is the general failure. */
@@ -54,5 +71,12 @@ export function lockRefusal(code: string | undefined, admin: string): string {
   if (code === "last-admin") return MEMBERS_COPY.lockLastAdmin(admin);
   if (code === "already-locked" || code === "not-locked" || code === "not-member")
     return MEMBERS_COPY.lockStale;
+  return MEMBERS_COPY.failed;
+}
+
+/** Row 18c: the sentence a refused remove shows, by the server's code (still-holds has its own, from the labels). */
+export function removeRefusal(code: string | undefined): string {
+  if (code === "self") return MEMBERS_COPY.removeSelf;
+  if (code === "not-locked" || code === "not-member") return MEMBERS_COPY.removeStale;
   return MEMBERS_COPY.failed;
 }
