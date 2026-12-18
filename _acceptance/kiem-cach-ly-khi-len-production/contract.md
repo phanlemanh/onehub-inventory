@@ -5,7 +5,7 @@ slug: kiem-cach-ly-khi-len-production
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, docs]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-18-kiem-cach-ly-khi-len-production-design.md
@@ -85,4 +85,7 @@ Không quét không gian tiêu chí: dòng sổ `descope` «bỏ coverage-scan»
   kế tiếp sau khi gộp — kết quả đọc ở nhật ký job (`deploy production: cach-ly đạt`). (2) Đường nền hạ tầng chưa đo lúc
   mở vòng: khoá `s4` của Studio do dãy khác giữ, không chạy bộ nặng. (3) Lượt đầu trên production đỏ ở `cach-ly` (ca phiên
   vai đăng nhập chưa từng đo ở đó) thì bản đang chạy giữ nguyên; làm theo hàng `cach-ly` của bảng «Đỏ thì làm gì» (AC-5).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Bài kiểm xác nhận bước kiểm cách ly nhận đủ hai chuỗi kết nối, chưa so chúng đúng là của môi trường đang lên bản.
+  - Ngoài-2: Bài kiểm chống lộ mật khẩu chưa ghim dấu che trong đầu ra; nó có thể xanh cả khi bộ kiểm giả không in chuỗi kết nối.
 - SP-1: vòng chạm bộ kiểm của SP-1 (đưa nó lên production), không sửa luật dòng, vai hay cửa `withCompany`.

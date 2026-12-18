@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: ac3320eb31e633a166078e38315a7664ddc033b4
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-18
 ---
 
 # Evidence Report: kiem-cach-ly-khi-len-production
