@@ -167,3 +167,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 - E1 đo `unitNumber` ở đầu hồ sơ, không ở phần căn (giám sát 18/12, sổ S3): phần căn của hồ sơ hiện đủ trường của bộ trừ
   mã căn, đúng thứ tự mô hình; mã căn xuất hiện đúng một lần trong hồ sơ, ở dòng «toà · mã căn» của đầu hồ sơ, giữ quyết
   định 3h «mã căn không nói hai lần». Bài 3h không đổi.
+- E1 xếp mọi trường của bộ vào đúng một nhóm (giám sát 18/12, sổ S3): hiện ở phần căn theo thứ tự mô hình; mã căn ở đầu
+  hồ sơ; ẩn theo quyết định DT-4 `d-20261218T050416Z-11` (mặt tiền, chiều sâu, độ rộng đường khai `display: none` tới khi
+  DT-8 thêm kiểu mét, rồi tự hiện); `propertyType` suy ra từ Loại hình, không có ô trên màn và giá trị khớp Loại hình.
+  Không thêm nhãn mới.
