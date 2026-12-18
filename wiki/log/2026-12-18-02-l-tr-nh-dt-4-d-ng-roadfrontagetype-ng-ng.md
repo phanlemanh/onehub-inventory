@@ -1,0 +1,1 @@
+Lộ trình: DT-4 dùng roadFrontageType đúng nghĩa RESO và UnparsedAddress theo nguyên tắc đặt tên trường của chủ kho 18/12; DT-8 ghi roadFrontageType; thêm hàng DT-9 cho dự án thấp tầng không có cấp dãy (từ OOS-8 của DT-4), chưa gắn mốc
