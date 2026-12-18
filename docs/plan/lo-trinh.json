@@ -3491,7 +3491,7 @@
         "tests/chep-cho-khach-luat-an.test.ts",
         "tests/support/send-units.ts"
       ],
-      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Giữ luật bất biến số 3 của AGENTS.md: dữ liệu công khai dựng từ luật che, không ẩn ở giao diện. Nên xong trước khi DT-8 đưa số nhà và đường lên màn"
+      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Giữ luật bất biến số 3 của AGENTS.md: dữ liệu công khai dựng từ luật che, không ẩn ở giao diện"
     },
     {
       "ma": "NT-H",
