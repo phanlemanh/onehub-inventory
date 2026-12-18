@@ -2,8 +2,10 @@
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
 #   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E1|E2|E3|E4|E5|E6|E7>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
-# (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
+# (DB_LANE / DB_PORT, as `make db-up`), default lane c/5581 as the bench of ghi-cuoc-goi-hien-ngay: the grading round
+# runs this script with neither set. Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
+export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}"
 cd "$(dirname "$0")/../../.."
 B="node _acceptance/siet-bai-kiem-hai-phan-tu/rang/ban-sao.mjs"
 fail=0
