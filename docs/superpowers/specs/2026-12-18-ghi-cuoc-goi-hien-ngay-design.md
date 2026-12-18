@@ -24,7 +24,7 @@ và khi ấy khối footer không vẽ nút.
 ## Cách làm
 
 1. Viết bài kiểm trước, cho đúng hai ca của issue, ở bốn khổ, có đăng nhập và Postgres thật (`tests/e2e-db/`): đưa căn
-   có sẵn lên «Đang bán» rồi ghi một cuộc gọi «Không nghe máy»; tạo căn bằng «Thêm căn» rồi đưa lên «Đang bán». Cộng một
+   có sẵn lên «Đang bán» rồi ghi một cuộc gọi «Giữ giá» (ở 1440 ghi thêm «Không nghe máy»); tạo căn bằng «Thêm căn» rồi đưa lên «Đang bán». Cộng một
    bài vitest cho chân hồ sơ: căn như đang lưu khác bản tải lúc mở thì nút hiện và lần ghi mang phiên bản mới.
 2. Chạy bài trên `main`. Ca nào xanh thì giữ bài làm lưới, không sửa mã cho ca ấy.
 3. Ca nào đỏ thì sửa ở chỗ chân hồ sơ đọc căn, trong hai tệp vùng của hàng (`listing-record.tsx`,
@@ -44,3 +44,10 @@ không đổi byte nào.
 - Các nút khác của hồ sơ đọc bản tải lúc mở: issue chỉ nêu nút gọi; thấy lệch thì ghi thành hàng riêng.
 - Đổi chữ, vị trí hay luật hiện của nút (hàng 14 và 14a giữ nguyên). Mở ghi cuộc gọi ở mọi trạng thái là hàng DT-2.
 - Màn mới hay đổi màn: không có, nên hồ sơ không khai màn, không có đặc tả UX và không có bản bấm được.
+
+## Đổi sau khi viết bài (S3, giám sát duyệt theo luật 44)
+
+Ở 360, 414 và 1024, nút gọi mở bảng kết quả chứ không mở chế độ gọi. Ở bảng ấy, «Không nghe máy» không ghi gì (Hỏi-3 của
+hàng 14, `CALL_COPY.noAnswer`), nên không có lần ghi nào mang phiên bản để đo. Vì vậy AC-2 đo bằng «Giữ giá», kết quả ghi
+qua cửa có phiên bản ở cả hai đường. «Không nghe máy» vẫn được đo ở 1440, nơi chế độ gọi thêm đúng một dòng cuộc gọi.
+Bảng kết quả không thêm dòng cuộc gọi cho «Giữ giá». Đó là cách `main` vốn chạy, hàng này không đổi.

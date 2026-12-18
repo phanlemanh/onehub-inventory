@@ -25,6 +25,7 @@ const PINNED = {
   version: "lần ghi mang phiên bản cũ",
   label: "nhãn chưa đổi thành Đang bán",
   notKeeper: "người không giữ căn thấy nút gọi",
+  noAnswer: "«Không nghe máy» ở 1440 không thêm đúng một dòng cuộc gọi",
 };
 
 /** A break: one exact text replaced in one file (it must occur exactly once). */
@@ -33,7 +34,7 @@ const PAIRS = [
     n: 1,
     name: "chân hồ sơ đọc căn như trang đọc lúc mở (bỏ useAsLastSaved)",
     edits: [[RECORD, "listing={useAsLastSaved(props.listing)}", "listing={props.listing}"]],
-    red: [/^nut-hien:/, /^phien-ban:/, /^nhan-va-nut:/, /^man:shows the button/],
+    red: [/^nut-hien:/, /^phien-ban:/, /^khong-nghe-may:/, /^nhan-va-nut:/, /^man:shows the button/],
   },
   {
     n: 3,
@@ -116,6 +117,7 @@ const pinnedOf = (name) =>
   : name.startsWith("phien-ban:") ? PINNED.version
   : name.startsWith("nhan-va-nut:") ? PINNED.label
   : name.startsWith("khong-giu:") ? PINNED.notKeeper
+  : name.startsWith("khong-nghe-may:") ? PINNED.noAnswer
   : null;
 
 /** What is wrong with one pair's run against its target, or nothing. Pair 2 (red: null) targets the cells red. */

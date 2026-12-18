@@ -17,7 +17,8 @@ feature_slug: ghi-cuoc-goi-hien-ngay
 # Ma trận viết trước:
 #   AC-1  nut-hien-8-o    hai ca vào «Đang bán» (căn có sẵn · căn vừa tạo) × bốn khổ 360 · 414 · 1024 · 1440
 #   AC-1  khong-giu-4-o   hai ca × khổ 360 · 1440: ListAgent không giữ căn không thấy nút; người giữ trong cùng lượt thấy
-#   AC-2  phien-ban-8-o   hai ca × bốn khổ: lần ghi «Không nghe máy» mang phiên bản máy chủ vừa trả, đúng một dòng cuộc gọi
+#   AC-2  phien-ban-8-o   hai ca × bốn khổ: lần ghi «Giữ giá» mang phiên bản máy chủ vừa trả, phiên bản tăng một, không xung đột
+#   AC-2  khong-nghe-may-2-o hai ca × 1440: ghi tiếp «Không nghe máy» ở chế độ gọi: đúng một dòng cuộc gọi, phiên bản đang có
 #   AC-3  nhan-va-nut-4-o căn vừa tạo × bốn khổ: nhãn «Đang bán» và nút
 #
 # Chiều đỏ (thông điệp ghim):
@@ -59,7 +60,7 @@ evals:
     cmd: bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh e2e-db
     layer: backend-effect
     paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-mode*.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts]
-    expected: "exit 0; tám ô phien-ban-8-o xanh (căn có sẵn và căn vừa tạo × bốn khổ): sau AC-1 hoặc AC-3, chưa tải lại trang, Đầu chủ ghi «Không nghe máy» từ nút ấy; mạng thấy đúng một PATCH mang phiên bản bằng phiên bản máy chủ trả ở lần đưa lên «Đang bán»; không có thông báo xung đột; owner_calls có đúng một dòng mới cho căn. Chiều đỏ: E4"
+    expected: "exit 0; tám ô phien-ban-8-o xanh (căn có sẵn và căn vừa tạo × bốn khổ): sau AC-1 hoặc AC-3, chưa tải lại trang, Đầu chủ ghi «Giữ giá» từ nút ấy (chế độ gọi ở khổ rộng, bảng kết quả ở khổ hẹp); mạng thấy đúng một PATCH mang phiên bản bằng phiên bản máy chủ có sau lần đưa lên «Đang bán», máy chủ trả 200 và phiên bản của căn tăng một (không xung đột). Hai ô khong-nghe-may-2-o xanh (hai ca × 1440): ghi tiếp «Không nghe máy» ở chế độ gọi, đúng một PATCH mang phiên bản đang có, owner_calls thêm đúng một dòng. «Không nghe máy» không đo ở 360/414/1024 vì bảng kết quả không ghi gì cho kết quả ấy (Hỏi-3 hàng 14). Chiều đỏ: E4"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3

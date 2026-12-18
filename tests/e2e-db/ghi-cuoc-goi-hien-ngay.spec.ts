@@ -1,7 +1,8 @@
 // Row DT-1 (ghi-cuoc-goi-hien-ngay, issue 325, _acceptance/ghi-cuoc-goi-hien-ngay/evals.yaml E1, E2, E3), signed in, on
 // the lane's Postgres, at the four widths: the list agent keeping a unit moves it «Đang bán» from its record and, in the
-// same opening, without a reload, sees «Ghi cuộc gọi» at the record's foot and saves «Giữ giá» with the version
-// the server answered. Two ways in: a unit already in the company (sample unit 1604, ready and not on offer) and a
+// same opening, without a reload, sees «Ghi cuộc gọi» at the record's foot and saves «Giữ giá» with the version the
+// server answered; at 1440 «Không nghe máy» then adds one call row. Two ways in: a unit already in the company (sample
+// unit 1604, ready and not on offer) and a
 // unit just made with «Thêm căn» (made ready by taking back a withdrawn listing's details). At 360 and 1440 another
 // list agent who does not keep the unit opens it and sees no call button. Each cell is a soft check with its own
 // pinned sentence and one annotation «o <cell> xanh|do», which the two-way measure (rang/hai-chieu.mjs) counts.
@@ -38,6 +39,7 @@ export const PINNED = {
     `ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ ${String(sent)}, máy chủ đang ở ${server}`,
   label: "ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán",
   notKeeper: "ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi",
+  noAnswer: "ghi-cuoc-goi-hien-ngay: «Không nghe máy» ở 1440 không thêm đúng một dòng cuộc gọi",
 } as const;
 
 /** The withdrawn listing whose details «Lấy lại thông tin» carries into the new one, so it is ready at once. */
@@ -128,12 +130,17 @@ async function openNotOnOffer(page: Page, w: World, c: Case, upi: string | null)
 }
 
 /**
- * «Giữ giá» from the record's foot: the call mode (G, then Ctrl+Enter) where the work area has room, the call result
- * panel (G, then «Lưu») where it has not. «Không nghe máy» is not used: on the panel it writes nothing (Hỏi-3 of row 14,
- * CALL_COPY.noAnswer), so it carries no version to measure. Returns the version each write to the listing carried and
+ * An outcome from the record's foot, by its key: the call mode (the key, then Ctrl+Enter) where the work area has room,
+ * the call result panel (the key, then «Lưu») where it has not. «Không nghe máy» (K) is measured only in the call mode:
+ * on the panel it writes nothing (Hỏi-3 of row 14, CALL_COPY.noAnswer). Returns the version each write to the listing
+ * carried and
  * the answers' statuses.
  */
-async function callKeep(page: Page, id: string): Promise<{ sent: unknown[]; statuses: number[] }> {
+async function callWith(
+  page: Page,
+  id: string,
+  key: "g" | "k",
+): Promise<{ sent: unknown[]; statuses: number[] }> {
   const sent: unknown[] = [];
   const statuses: number[] = [];
   const isWrite = (r: { method(): string; url(): string }) =>
@@ -156,7 +163,7 @@ async function callKeep(page: Page, id: string): Promise<{ sent: unknown[]; stat
     await expect(mode.or(sheet).first()).toBeVisible();
     const inMode = await mode.isVisible();
     if (inMode) await expect(page.locator('[data-slot="call-result"]').first()).toBeFocused();
-    await page.keyboard.press("g");
+    await page.keyboard.press(key);
     if (inMode) await page.keyboard.press("Control+Enter");
     else await sheet.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
     await expect(mode).toHaveCount(0);
@@ -223,7 +230,7 @@ for (const c of ["can-co-san", "can-moi"] as const) {
     let versionProblem: string | null = PINNED.shown;
     if (shown) {
       const calls = await callCount(id);
-      const { sent, statuses } = await callKeep(page, id);
+      const { sent, statuses } = await callWith(page, id, "g");
       const after = (await listingRow(id)).version;
       info.annotations.push({
         type: "goi",
@@ -235,6 +242,24 @@ for (const c of ["can-co-san", "can-moi"] as const) {
           : PINNED.version(sent.join(","), server);
     }
     cell(info, `phien-ban:${c}`, versionProblem);
+
+    // khong-nghe-may (1440, the call mode): «Không nghe máy» adds exactly one call row, with the version the listing has.
+    if (info.project.name === "1440") {
+      let noAnswerProblem: string | null = PINNED.noAnswer;
+      if (!versionProblem) {
+        const now = (await listingRow(id)).version;
+        const calls = await callCount(id);
+        const { sent, statuses } = await callWith(page, id, "k");
+        noAnswerProblem =
+          sent.length === 1 &&
+          sent[0] === now &&
+          statuses[0] === 200 &&
+          (await callCount(id)) === calls + 1
+            ? null
+            : PINNED.noAnswer;
+      }
+      cell(info, `khong-nghe-may:${c}`, noAnswerProblem);
+    }
     await context.close();
 
     // khong-giu: another list agent sees the unit on offer and no call button (P saw it above: the positive control).
