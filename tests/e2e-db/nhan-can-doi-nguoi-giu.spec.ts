@@ -389,31 +389,18 @@ test("doi-nguoi-giu-tren-man: the «…» item right before the removal; the box
 
 // ---- E6 · doi-nguoi-giu-tu-choi -----------------------------------------------------------------------------------
 
-/**
- * Presses the box's submit with Q chosen, after `meanwhile` changed the world; the sentence shows, nothing changes.
- * A refusal that reads the page again (closed, keeper-change.tsx) waits for that read, so it cannot land after the next
- * step changed the world: the box stands inside the record, which a late read of a removed unit closes.
- */
+/** Presses the box's submit with Q chosen, after `meanwhile` changed the world; the sentence shows, nothing changes. */
 async function refusedAfter(
   page: Page,
   w: World,
   what: string,
   meanwhile: () => Promise<unknown>,
   sentence: string,
-  readsAgain = false,
 ): Promise<void> {
   await meanwhile();
   const before = await digest(w.company);
-  const reread = readsAgain
-    ? page.waitForResponse((r) => {
-        const h = r.request().headers();
-        // The refresh, not a prefetch of a link.
-        return h["rsc"] === "1" && !h["next-router-prefetch"] && r.status() === 200;
-      })
-    : null;
   await submitOf(page).click();
   await expect(box(page).locator('[data-slot="form-error"]'), what).toHaveText(sentence);
-  if (reread) await reread;
   await expect(box(page), `${what}: hộp vẫn mở`).toBeVisible();
   expect(await digest(w.company), `${what}: không dòng nào đổi`).toBe(before);
   expect((await keeperOf(w.y)).keeper, `${what}: Y vẫn của P`).toBe(w.people.P.id);
@@ -463,9 +450,13 @@ test("doi-nguoi-giu-tu-choi: Q locked, Q no longer a list agent, Y sold, Y remov
         "standard_status = 'Closed', close_price = coalesce(list_price, 1), close_date = current_date",
       ),
     KEEPER_COPY.closed(Y.unit),
-    true,
   );
   await listing("standard_status = 'Active', close_price = null, close_date = null");
+  // A closed refusal reads the page again (keeper-change.tsx), so the record now shows Y as sold while the world says
+  // otherwise. Open the record and the box again on Y as it is, so the last step starts from what a person would see.
+  await openRecord(page, w.y);
+  await openBox(page, Y.unit);
+  await choose(page, PEOPLE.Q.name);
   await refusedAfter(
     page,
     w,
