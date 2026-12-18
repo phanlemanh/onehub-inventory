@@ -1,0 +1,161 @@
+// Row BH-2 (bang-hang-ma-can-tron): a unit shows its full stored code, and the code is found however it is written.
+//   «ma tron» (E3, AC-4/5) — the Căn filter, ⌘K and the record opening read the full code; a bare number still finds.
+//   «cach viet» (E10, AC-10) — dashes, spaces and leading zeros do not stop a code; a retired code no longer finds;
+//     two low-rise units with one code in two projects are told apart by the project.
+// The rows are the grid rows the inventory reader gives: the shown code in `Listing.unitNumber`, every active code of
+// the unit and its bare number in `findBy`, which no column shows.
+import { describe, expect, it } from "vitest";
+
+import { typedColumn } from "../src/components/candidate/column-kind";
+import type { GridRow } from "../src/components/candidate/data-region";
+import { filterRows } from "../src/components/candidate/grid-view";
+import {
+  findByCode,
+  placeBesideCode,
+  inventoryOpeningFor,
+  searchSuggestions,
+} from "../src/modules/listings/ui/inventory-rows";
+
+const APARTMENT = "Apartment";
+const TOWNHOUSE = "Townhouse";
+
+function row(
+  id: string,
+  shown: string,
+  codes: string[],
+  bare: string,
+  building: string,
+  project: string,
+  subType: string,
+): GridRow {
+  return {
+    id,
+    "Listing.unitNumber": shown,
+    "Listing.buildingName": building,
+    "Listing.subdivisionName": project,
+    "Unit.propertySubType": subType,
+    findBy: { codes, bare },
+  };
+}
+
+// r3 had a second company code «B-0501» that was retired: it is not among its active codes.
+const rows: GridRow[] = [
+  row("r1", "S1.01-0501", ["S1.01-0501"], "0501", "S1.01", "[MAU] Dự án A", APARTMENT),
+  row("r2", "S1.02-0501", ["S1.02-0501"], "0501", "S1.02", "[MAU] Dự án A", APARTMENT),
+  row("r3", "A-0501", ["A-0501", "S1.03-0501"], "0501", "S1.03", "[MAU] Dự án A", APARTMENT),
+  row("r4", "LK01-01", ["LK01-01"], "01", "LK01", "[MAU] Dự án B", TOWNHOUSE),
+  row("r5", "LK02-01", ["LK02-01"], "01", "LK02", "[MAU] Dự án B", TOWNHOUSE),
+  row("r6", "LK01-04", ["LK01-04"], "04", "LK01", "[MAU] Dự án B", TOWNHOUSE),
+  row("r7", "LK01-04", ["LK01-04"], "04", "LK01", "[MAU] Dự án C", TOWNHOUSE),
+  row("r8", "S1.05-1201", ["S1.05-1201"], "1201", "S1.05", "[MAU] Dự án A", APARTMENT),
+];
+
+const ids = (found: readonly GridRow[]) => found.map((r) => r.id);
+const unitColumn = typedColumn({ field: "Listing.unitNumber", header: "Căn" });
+const filtered = (typed: string) =>
+  ids(filterRows(rows, [unitColumn], { "Listing.unitNumber": typed }));
+
+describe("ma tron (E3)", () => {
+  it("finds a unit by its full code, and a bare number finds every unit with it", () => {
+    const one = findByCode(rows, "LK01-01");
+    expect(one.kind).toBe("mot");
+    expect(ids(one.rows)).toEqual(["r4"]);
+    const bare = findByCode(rows, "0501");
+    if (bare.kind === "khong") throw new Error("bare number not found");
+    expect(bare.kind).toBe("nhieu");
+    expect(ids(bare.rows)).toEqual(["r1", "r2", "r3"]);
+  });
+
+  it("finds a unit shown by its company code through its catalog code", () => {
+    const found = findByCode(rows, "S1.03-0501");
+    if (found.kind !== "mot") throw new Error("catalog code not carried");
+    expect(ids(found.rows)).toEqual(["r3"]);
+  });
+
+  it("filters the Căn column on the full code, by «contains»", () => {
+    expect(filtered("S1.01-0501")).toEqual(["r1"]);
+    expect(filtered("s1.01-0501 ")).toEqual(["r1"]);
+    expect(filtered("0501")).toEqual(["r1", "r2", "r3"]);
+    expect(filtered("ZZ")).toEqual([]);
+    // Hỏi-3, the recommended answer the owner approved: an old view on «01» now keeps every code that contains it.
+    const wide = filtered("01");
+    if (wide.length !== rows.length)
+      throw new Error(`old view widened unexpectedly: ${wide.join(",")}`);
+  });
+
+  it("suggests full codes in ⌘K", () => {
+    expect(searchSuggestions(rows, "LK01-01")[0]).toMatchObject({ kind: "unit", value: "LK01-01" });
+    const bare = searchSuggestions(rows, "0501").filter((s) => s.kind === "unit");
+    expect(bare.map((s) => s.value)).toEqual(["S1.01-0501", "S1.02-0501", "A-0501"]);
+    expect(bare.map((s) => s.buildings)).toEqual([["S1.01"], ["S1.02"], ["S1.03"]]);
+    expect(searchSuggestions(rows, "S1.03").map((s) => s.value)).toContain("A-0501");
+  });
+
+  it("opens the record only when the code finds one unit", () => {
+    expect(inventoryOpeningFor(rows, { code: "0501" }).recordId).toBeNull();
+    expect(inventoryOpeningFor(rows, { code: "LK01-01" }).recordId).toBe("r4");
+  });
+});
+
+describe("cach viet (E10)", () => {
+  it("reads a code whatever dash, spacing or case it is written with", () => {
+    for (const typed of ["S1.01 – 0501", "S1.01—0501", "s1.01-0501", " S1.01 - 0501 "]) {
+      const found = findByCode(rows, typed);
+      if (found.kind !== "mot") throw new Error(`unit code not read: «${typed}»`);
+      expect(ids(found.rows)).toEqual(["r1"]);
+    }
+    expect(filtered("S1.01 – 0501")).toEqual(["r1"]);
+  });
+
+  it("reads a bare number without its leading zero", () => {
+    expect(ids(findByCode(rows, "501").rows)).toEqual(["r1", "r2", "r3"]);
+  });
+
+  it("finds by every active code and not by a retired one", () => {
+    expect(ids(findByCode(rows, "A-0501").rows)).toEqual(["r3"]);
+    // Positive control: the same row with the retired code still active finds it.
+    const before = rows.map((r) =>
+      r.id === "r3"
+        ? { ...r, findBy: { codes: ["A-0501", "B-0501", "S1.03-0501"], bare: "0501" } }
+        : r,
+    );
+    expect(ids(findByCode(before, "B-0501").rows)).toEqual(["r3"]);
+    if (findByCode(rows, "B-0501").kind !== "khong") throw new Error("retired code still found");
+    expect(searchSuggestions(rows, "B-05")).toEqual([]);
+  });
+
+  it("tells two low-rise units with one code apart by their project", () => {
+    const twins = searchSuggestions(rows, "LK01-04").filter((s) => s.kind === "unit");
+    if (twins.length !== 2 || twins[0]!.project === twins[1]!.project)
+      throw new Error("low-rise twins indistinguishable");
+    expect(twins.map((s) => s.project)).toEqual(["[MAU] Dự án B", "[MAU] Dự án C"]);
+    expect(twins.map((s) => s.buildings)).toEqual([[], []]);
+  });
+});
+
+describe("khong lap toa (E4)", () => {
+  const P = "[MAU] Dự án B";
+  // Seven rows written ahead: the shown code, the building, what the card and the record title show beside the code.
+  const TABLE: [string, string, string, string][] = [
+    ["catalog low-rise", "LK01-01", "LK01", P],
+    ["pending matched to it", "LK01-01", "LK01", P],
+    ["pending, its own building text", "LK09-03", "lk09", P],
+    ["pending, building is a name", "S1.01-0501", "Sapphire 1", `Sapphire 1 · ${P}`],
+    ["no building", "LK05-02", "", P],
+    ["company code not built on the building", "A-0501", "S1.01", `S1.01 · ${P}`],
+    ["bare number", "1009", "A1.01", `A1.01 · ${P}`],
+  ];
+
+  it.each(TABLE)("%s", (_case, code, building, want) => {
+    const got = placeBesideCode(code, building, P);
+    if (got !== want && got === P) throw new Error("building dropped from code without building");
+    if (got !== want && got.includes(building)) throw new Error("building repeats code");
+    expect(got).toBe(want);
+  });
+
+  it("drops a building only at a whole part of the code", () => {
+    expect(placeBesideCode("LK01-01", "LK0", P)).toBe(`LK0 · ${P}`);
+    expect(placeBesideCode("1-05", "Toà 1", P)).toBe(P);
+    expect(placeBesideCode("S1.01-0501", "S1.01", "")).toBe("");
+  });
+});

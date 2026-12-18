@@ -90,6 +90,16 @@ hạn); khớp đúng số trần thay vì «chứa» ở ô lọc (đổi luậ
 - «nhập lại cùng mã thì tin cũ và tin mới hiện một kiểu» — E1 · AC-2.
 - «ở 1440 cột Về tay vẫn nằm trong khung nhìn đầu» — E6 · AC-7.
 
+## Vai × Màn
+
+Hàng chỉ đổi chữ hiện ở cột Căn và cách tìm, không đổi quyền ai: ai đọc Bảng hàng hôm nay thì thấy mã trọn và tìm được
+bằng nó; sàn này không thấy, không tìm ra mã riêng của sàn khác (AC-8). Ô Quản trị sàn theo hàng `bang-hang-du-lieu-that`
+(xem chỉ đọc). Bảng chép lại sau Cổng Phạm vi cho bộ kiểm vai × màn đọc được, không đổi nghĩa.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — đọc và tìm mọi căn của sàn bằng mã trọn, mã gốc hay số căn | được — như Đầu chủ | được — như Đầu chủ | được — như Đầu chủ, chỉ đọc |
+
 ## Out of scope
 
 - Cột Đường của căn thấp tầng (mục chờ BHH1; khái niệm tên đường ở hàng DT-4).

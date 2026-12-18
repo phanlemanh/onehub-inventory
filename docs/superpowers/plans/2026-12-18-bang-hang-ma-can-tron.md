@@ -18,7 +18,7 @@
 - Typed codes compare after `foldText`, trimming, `–`/`—` → `-`, no spaces around `-`; a digits-only typed text also matches the bare number with leading zeros dropped («501» = «0501»). Dots are kept.
 - Column filter on Căn stays «contains» on the folded text (Hỏi-3).
 - Building beside a code is dropped only when the shown code starts with the building's code or name, folded.
-- Căn column width follows the longest shown code, capped at 14 ch; longer codes cut with «…» and read whole on hover and in the record title.
+- Căn column width follows the longest shown code through the grid's existing rule (cap 16 ch, decision d-…-27); longer codes cut with «…» and read whole in the record title.
 - Low-rise search suggestions carry the project name, apartments the building and project.
 - Every read stays inside `withCompany`; no new `Pool`/`Client` (SP-1). 5,000 listings keep the row-10 time bound.
 - Labels only from `ontology/labels.yaml`; test data uses `[Tên]` and `0900 000 0xx`.
@@ -46,14 +46,14 @@
 
 **Interfaces — Produces:**
 
-- `export function unitCodeKey(text: string): string` (inventory-rows): fold + trim + dash variants to `-` + drop spaces around `-`.
-- `export const UNIT_CODES_KEY = "unit.codes"` and `UNIT_BARE_KEY = "unit.bare"`: hidden GridRow keys (string[] of active codes; bare number string).
-- `findByCode(rows, typed)`: a row matches when `unitCodeKey` of the shown code or any `UNIT_CODES_KEY` entry equals the typed key, or the typed text is digits only and equals `UNIT_BARE_KEY` with leading zeros dropped.
+- `export function foldCode(text: string): string` (grid-view, shared): fold + trim + dash variants to `-` + drop spaces around `-`.
+- `GridRow.findBy?: { codes?: readonly string[]; bare?: string }` (data-region): what a row is also found by, never shown.
+- `findByCode(rows, typed)`: a row matches when `foldCode` of the shown code or any `findBy.codes` entry equals the typed key, or the typed text is digits only and equals `findBy.bare` with leading zeros dropped.
 - `SearchSuggestion` gains `project?: string`; low-rise suggestions (row `Listing.propertySubType` low-rise, `isLowRiseType` from catalog) set `project` and leave `buildings` empty.
-- `TypedColumn` gains `match?: "code"`; when set, the text branch of `columnMatches` compares `unitCodeKey` values with `includes`.
+- The text branch of `columnMatches` compares `foldCode` values with `includes`, for every text column (decision d-…-26).
 
-- [ ] Step 1: tests — `findByCode(rows,"S1.01 – 0501")` → mot; `"501"` → nhieu (three …0501 rows); `"S1.03-0501"` → mot (row shown «A-0501»); retired code absent from `UNIT_CODES_KEY` → khong; two «LK01-04» rows of two projects → `searchSuggestions` returns two entries whose `project` differ; Căn filter `"s1.01 –0501"` keeps the S1.01-0501 row only; filter `"01"` keeps LK01-01, LK02-01, S1.01-0501 (Hỏi-3).
-- [ ] Step 2: run `npx vitest run tests/bang-hang-ma-can-tron.test.ts` → FAIL (unitCodeKey undefined).
+- [ ] Step 1: tests — `findByCode(rows,"S1.01 – 0501")` → mot; `"501"` → nhieu (three …0501 rows); `"S1.03-0501"` → mot (row shown «A-0501»); retired code absent from `findBy.codes` → khong; two «LK01-04» rows of two projects → `searchSuggestions` returns two entries whose `project` differ; Căn filter `"s1.01 –0501"` keeps the S1.01-0501 row only; filter `"01"` keeps LK01-01, LK02-01, S1.01-0501 (Hỏi-3).
+- [ ] Step 2: run `npx vitest run tests/bang-hang-ma-can-tron.test.ts` → FAIL (findBy codes not read).
 - [ ] Step 3: implement as Interfaces says; set `match: "code"` on the Căn column in `inventoryColumns`.
 - [ ] Step 4: same command → PASS; `npx vitest run tests/inventory.test.tsx tests/loi-vao-ho-so.test.tsx` → PASS (only cases added).
 - [ ] Step 5: commit `feat(listings): find a unit by any active code, any dash or spacing`.
@@ -63,26 +63,21 @@
 **Files:** Modify `src/modules/listings/ui/inventory-rows.ts`; Test `tests/bang-hang-ma-can-tron.test.ts` («khong lap toa»).
 **Evals:** E4. **Independent:** yes.
 
-**Produces:** `export function placeBesideCode(code: string, building: string, place: string): string` — returns `place` alone when `unitCodeKey(code)` starts with `unitCodeKey(building)` (or the building's code: the part of `building` after a leading «Toà »/«[MAU] Toà »… is not parsed; compare against the building text and against its last whitespace-separated word), else `[building, place]` joined by « · », skipping empties.
+**Produces:** `export function placeBesideCode(code: string, building: string, place: string): string` — returns `place` alone when `foldCode(code)` starts with `foldCode(building)` (or the building's code: the part of `building` after a leading «Toà »/«[MAU] Toà »… is not parsed; compare against the building text and against its last whitespace-separated word), else `[building, place]` joined by « · », skipping empties.
 
 - [ ] Step 1: table test, seven rows from evals E4 (LK01-01/LK01 → place; matched pending as catalog; «LK09-03»/«lk09» → place; «S1.01-0501»/«Sapphire 1» → «Sapphire 1 · place»; no building → place; «A-0501»/«S1.01» → «S1.01 · place»; «1009»/«A1.01» → «A1.01 · place»), message 'building dropped from code without building'.
 - [ ] Step 2–4: fail, implement, pass.
 - [ ] Step 5: commit `feat(listings): drop the building beside a code only when the code says it`.
 
-### Task 3: Căn column width up to 14 ch
+### Task 3: Căn column width (no new code)
 
-**Files:** Modify `src/components/candidate/data-region.tsx` (first text column width); Test `tests/bang-hang-ma-can-tron.test.ts` (width function), e2e in Task 6.
-**Evals:** E6. **Independent:** yes.
-
-**Produces:** `export function codeColumnCh(codes: readonly string[]): number` = clamp(longest length + opener room, existing text minimum, 14 + opener room). Record before/after measurement at 1440 in the task's commit message (G-1812-38).
-
-- [ ] Step 1: tests — `codeColumnCh(["0501"])` equals today's text minimum; `["S1.01-0501"]` → 10 + room; a 26-char code → 14 + room.
-- [ ] Step 2–4: fail, implement, pass; cell keeps `truncate` and `title` with the whole code.
-- [ ] Step 5: commit `feat(grid): size the unit column to its longest code, capped at 14 ch`.
+The shared grid's `fittedWidthCh` (column-kind.ts) already sizes a text column to its longest value, capped at the text
+reading length (16 ch): codes up to 14 read whole, longer ones cut with «…». Decision d-…-27 keeps that rule instead of a
+second cap. Proof is E6 in Task 6 (Về tay in view at 1440 with a 26-character code).
 
 ### Task 4: Catalog picks the shown code; readInventory carries it (waits on #351)
 
-**Files:** Modify `src/modules/catalog/read-units.ts` (#351); Modify `src/modules/listings/inventory-read.ts`; Modify `src/modules/listings/inventory-data.ts` (boundary request); Modify `src/modules/listings/ui/inventory-rows.ts` (`inventoryRows` fills `UNIT_CODES_KEY`, `UNIT_BARE_KEY`); Test `tests/db/bang-hang-ma-can-tron.db.test.ts` («ma tron», «mot kieu», «cach ly», «nhieu ma»).
+**Files:** Modify `src/modules/catalog/read-units.ts` (#351); Modify `src/modules/listings/inventory-read.ts`; Modify `src/modules/listings/inventory-data.ts` (boundary request); Modify `src/modules/listings/ui/inventory-rows.ts` (`inventoryRows` fills `findBy`); Test `tests/db/bang-hang-ma-can-tron.db.test.ts` («ma tron», «mot kieu», «cach ly», «nhieu ma»).
 **Evals:** E1, E2, E10. **Independent:** no (needs Task 1 keys).
 
 **Produces:** `CatalogUnitRead` gains `unitCode?: string` (shown code per the order) and `unitCodes: string[]` (every active company and original code, prefix dropped). Company codes are read through the caller's `withCompany` client, so RLS keeps them to that company. `readInventory`: catalog listing → `unitNumber = unit.unitCode ?? unit.unitNumber`, bare = catalog `unitNumber`; matched pending → the matched unit's `unitCode`; waiting pending → its raw code, bare from `readLowRiseCode`/`readUnitCode` when they read it.
@@ -114,5 +109,5 @@
 
 ## Self-review
 
-- Spec coverage: AC-1/2/3 → Task 4; AC-4/5 → Task 1; AC-6 → Tasks 2, 5; AC-7 → Task 3; AC-8 → Task 4; AC-9 → Task 6; AC-10 → Tasks 1, 4.
+- Spec coverage: AC-1/2/3 → Task 4; AC-4/5 → Task 1; AC-6 → Tasks 2, 5; AC-7 → Tasks 3, 6; AC-8 → Task 4; AC-9 → Task 6; AC-10 → Tasks 1, 4.
 - Fallbacks if #351/#352 are refused: Task 4 → catalog units keep the bare number (AC-1 catalog part, AC-2, AC-3 become named limits); Task 5 → AC-6 becomes a named limit.

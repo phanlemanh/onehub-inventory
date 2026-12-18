@@ -1,7 +1,13 @@
 // Pure parts of the inventory grid (roadmap row 2): rows, columns and the state a URL asks for. Safe on the server.
 import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
 
-import { STATUS_ORDER, foldText, type ColumnFilters } from "@/components/candidate/grid-view";
+import {
+  STATUS_ORDER,
+  foldCode,
+  foldText,
+  type ColumnFilters,
+} from "@/components/candidate/grid-view";
+import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
 import type { DisplayKind } from "@/generated/display";
 import type { Listing, ListingUnit, Unit } from "@/generated/ontology";
@@ -271,7 +277,43 @@ export function inventoryStatusHref(status: string): string {
  * Text compared the way a person types it: no spaces at the ends, letter case and Vietnamese marks ignored, through the
  * grid's one folding rule (row 2e, AC-11), so «dong» finds «Đông» here as in the column filter.
  */
-const codeKey = (text: string): string => foldText(text.trim());
+const DIGITS = /^\d+$/;
+const noLeadingZero = (digits: string): string => digits.replace(/^0+(?=\d)/, "");
+
+/** The codes a row is found by, folded: the shown code first, then every active code of its unit. */
+function codesOf(r: GridRow): string[] {
+  const all = [String(r["Listing.unitNumber"] ?? ""), ...(r.findBy?.codes ?? [])];
+  return [...new Set(all.map(foldCode).filter((c) => c !== ""))];
+}
+
+/** Whether a typed bare number (digits only) is the row's bare unit number, leading zeros aside: «501» = «0501». */
+function bareMatches(r: GridRow, key: string, whole: boolean): boolean {
+  const bare = r.findBy?.bare ?? "";
+  if (!DIGITS.test(key) || !DIGITS.test(bare)) return false;
+  return whole
+    ? noLeadingZero(bare) === noLeadingZero(key)
+    : noLeadingZero(bare).startsWith(noLeadingZero(key)) || bare.startsWith(key);
+}
+
+/** Whether the row is a low-rise unit: its project, not its row, tells two units with one code apart. */
+const isLowRise = (r: GridRow): boolean =>
+  (LOW_RISE_SUB_TYPES as readonly unknown[]).includes(r["Unit.propertySubType"]);
+
+/**
+ * What stands beside a unit code on the phone card and in the record title (row BH-2, AC-6): the building and the
+ * place, joined by « · », except the building when the code already starts with it — its whole text or its last word,
+ * folded, and only at a whole part of the code («LK01» in «LK01-01», never «LK0»). One rule for every kind of unit.
+ */
+export function placeBesideCode(code: string, building: string, place: string): string {
+  const folded = foldCode(code);
+  const words = building.trim().split(/\s+/);
+  const says = [building, words[words.length - 1] ?? ""]
+    .map(foldCode)
+    .some(
+      (b) => b !== "" && folded.startsWith(b) && !/[\p{L}\p{N}]/u.test(folded.charAt(b.length)),
+    );
+  return [says ? "" : building.trim(), place].filter((part) => part !== "").join(" · ");
+}
 
 /** What a typed unit code finds among the inventory rows (row 3f): one unit, a code in several buildings, or nothing. */
 export type CodeMatch =
@@ -279,11 +321,14 @@ export type CodeMatch =
   | { kind: "nhieu"; rows: GridRow[] }
   | { kind: "khong"; rows: [] };
 
-/** The rows whose unit code is the typed code, whole — never a prefix — in the order the rows come. */
+/**
+ * The rows whose unit has the typed code, whole — never a prefix — in the order the rows come: the shown code, any
+ * other active code of the unit, or, for digits only, its bare number (row BH-2, AC-10).
+ */
 export function findByCode(rows: readonly GridRow[], typed: string): CodeMatch {
-  const key = codeKey(typed);
+  const key = foldCode(typed);
   if (key === "") return { kind: "khong", rows: [] };
-  const found = rows.filter((r) => codeKey(String(r["Listing.unitNumber"] ?? "")) === key);
+  const found = rows.filter((r) => codesOf(r).includes(key) || bareMatches(r, key, true));
   if (found.length === 0) return { kind: "khong", rows: [] };
   return found.length === 1 ? { kind: "mot", rows: found } : { kind: "nhieu", rows: found };
 }
@@ -327,8 +372,10 @@ export interface SearchSuggestion {
   kind: SearchKind;
   /** The text put in the column filter. */
   value: string;
-  /** For a unit code: the buildings it is in, in the order the rows come. */
+  /** For an apartment code: the buildings it is in, in the order the rows come. Empty for a low-rise code. */
   buildings: string[];
+  /** For a low-rise code: the project it is in (row BH-2) — two projects may each have a «LK01-04». */
+  project?: string;
 }
 
 /** The search parameter of the inventory address for each kind (read by `inventoryOpeningFor` through the page). */
@@ -347,20 +394,27 @@ export const SEARCH_LIMIT = 8;
  * subdivisions that contain the text. A code typed whole comes before the codes it starts.
  */
 export function searchSuggestions(rows: readonly GridRow[], typed: string): SearchSuggestion[] {
-  const key = codeKey(typed);
+  const key = foldCode(typed);
   if (key === "") return [];
+  const place = foldText(typed.trim());
   const units = new Map<string, SearchSuggestion>();
   const places: SearchSuggestion[] = [];
   const seen = new Set<string>();
   for (const r of rows) {
     const code = String(r["Listing.unitNumber"] ?? "").trim();
-    if (code && codeKey(code).startsWith(key)) {
-      const found = units.get(codeKey(code));
-      const building = String(r["Listing.buildingName"] ?? "");
-      if (found) {
-        if (!found.buildings.includes(building)) found.buildings.push(building);
-      } else units.set(codeKey(code), { kind: "unit", value: code, buildings: [building] });
+    if (!code || !(codesOf(r).some((c) => c.startsWith(key)) || bareMatches(r, key, false)))
+      continue;
+    const project = isLowRise(r) ? String(r["Listing.subdivisionName"] ?? "") : undefined;
+    const id = project === undefined ? foldCode(code) : `${foldCode(code)}|${project}`;
+    const found = units.get(id);
+    if (project !== undefined) {
+      if (!found) units.set(id, { kind: "unit", value: code, buildings: [], project });
+      continue;
     }
+    const building = String(r["Listing.buildingName"] ?? "");
+    if (found) {
+      if (!found.buildings.includes(building)) found.buildings.push(building);
+    } else units.set(id, { kind: "unit", value: code, buildings: [building] });
   }
   for (const [kind, field] of [
     ["building", "Listing.buildingName"],
@@ -368,14 +422,14 @@ export function searchSuggestions(rows: readonly GridRow[], typed: string): Sear
   ] as const) {
     for (const r of rows) {
       const text = String(r[field] ?? "").trim();
-      if (text && codeKey(text).includes(key) && !seen.has(`${kind}|${text}`)) {
+      if (text && foldText(text).includes(place) && !seen.has(`${kind}|${text}`)) {
         seen.add(`${kind}|${text}`);
         places.push({ kind, value: text, buildings: [] });
       }
     }
   }
   const unitList = [...units.values()].sort(
-    (a, b) => Number(codeKey(b.value) === key) - Number(codeKey(a.value) === key),
+    (a, b) => Number(foldCode(b.value) === key) - Number(foldCode(a.value) === key),
   );
   return [...unitList, ...places].slice(0, SEARCH_LIMIT);
 }
