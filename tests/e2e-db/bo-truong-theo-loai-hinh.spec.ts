@@ -28,6 +28,7 @@ import { DB_URL } from "../../playwright.db.config";
 import { UNIT_FIELD_SETS } from "../../src/generated/display";
 import type { ConceptCode } from "../../src/generated/labels";
 import type { Role } from "../../src/generated/ontology";
+import { EMPTY } from "../../src/lib/format";
 import { DIRECTION_VALUES } from "../../src/modules/catalog";
 import { label } from "../../src/modules/company-config";
 import { unitSectionFields, type UnitField } from "../../src/modules/listings/field-set";
@@ -415,10 +416,22 @@ function watchWrites(page: Page): Request[] {
   return sent;
 }
 
-/** Types a code in the draft and waits until the draft chose that one unit (its rows are drawn). */
-async function chooseInDraft(page: Page, code: string, pending = false): Promise<void> {
-  await codeInput(page).fill(code);
-  const row = pending ? "Listing.unitNumber" : "Listing.buildingName";
+/**
+ * Types a code in the draft and waits until the draft chose that one unit (its rows are drawn). A bare low-rise code
+ * finds no unit without a project (catalog/resolve.ts, «needs project»): as a person does today, the draft takes it
+ * from the near codes of a neighbour in its row, `<unit> · <row> · <complex>`.
+ */
+async function chooseInDraft(
+  page: Page,
+  code: string,
+  how: "catalog" | "pending" | "low-rise" = "catalog",
+): Promise<void> {
+  if (how === "low-rise") {
+    const [row, unit] = code.split("-") as [string, string];
+    await codeInput(page).fill(`${row}-${unit === "01" ? "02" : "01"}`);
+    await page.getByRole("option", { name: new RegExp(`^${unit} · ${row} · `) }).click();
+  } else await codeInput(page).fill(code);
+  const row = how === "pending" ? "Listing.unitNumber" : "Listing.buildingName";
   await expect(draftUnit(page).locator(`[data-field="${row}"]`)).toBeVisible();
 }
 
@@ -452,7 +465,7 @@ test("AC-2 · fields by type", async ({ page }, info) => {
   // The new-unit draft: each unit chosen by its code, before the company has a listing on it.
   for (const c of cases) {
     await openDraft(page);
-    await chooseInDraft(page, c.unit.code);
+    await chooseInDraft(page, c.unit.code, c.kind === "condominium" ? "catalog" : "low-rise");
     expect(kindFieldsWrong(c.kind, "draft", await keysIn(draftUnit(page)))).toBeNull();
     if (c.answers)
       expect(
@@ -505,7 +518,7 @@ test("AC-3 · the draft of a pending unit typed with a one-type row reads the to
   await signInWithCode(page, w.people.ListAgent!.email);
   await openInventory(page);
   await openDraft(page);
-  await chooseInDraft(page, code, true);
+  await chooseInDraft(page, code, "pending");
   // Read before anyone presses the select: the choice that follows the catalog, with the machine's town house.
   const wanted = `${label("SourceCatalog")} · ${subWord("Townhouse")}`;
   await expect
@@ -541,7 +554,7 @@ test("AC-4 · change the type", async ({ page }, info) => {
   // The draft: the machine filled an apartment; the town house redraws the fields before any write.
   const writes = watchWrites(page);
   await openDraft(page);
-  await chooseInDraft(page, code, true);
+  await chooseInDraft(page, code, "pending");
   await expect(draftUnit(page).locator('[data-field="Unit.floor"]')).toBeVisible();
   await choose(page, draftType(page), subWord("Townhouse"));
   await expect
@@ -616,7 +629,8 @@ test("AC-6 · unknown type opens", async ({ page }, info) => {
   let r = await tryRecord(page, id);
   expect(openWrong(code, r !== null)).toBeNull();
   expect(await keysIn(unitPart(r!))).toEqual(unitSectionFields(null).map(keyOf));
-  await expect(typeRow(r!).locator("dd")).toHaveAttribute("data-empty", "");
+  // An empty unit value reads the empty mark of the unit part (unit-fields.ts, shownValue), not «Chưa có».
+  await expect(typeRow(r!).locator("dd")).toHaveText(EMPTY);
   await editType(page, r!, "Condominium");
   r = await openRecord(page, id);
   await expect(typeRow(r).locator("dd")).toContainText(subWord("Condominium"));
@@ -624,7 +638,7 @@ test("AC-6 · unknown type opens", async ({ page }, info) => {
   // A listing written before this row, with no type, opens the same way.
   const old = await tryRecord(page, earlier);
   expect(openWrong(before, old !== null)).toBeNull();
-  await expect(typeRow(old!).locator("dd")).toHaveAttribute("data-empty", "");
+  await expect(typeRow(old!).locator("dd")).toHaveText(EMPTY);
 
   // Break: a record that throws on a missing type.
   expect(openWrong(code, false)).toBe(`record of ${code} failed to open`);
@@ -636,8 +650,14 @@ test("AC-8 · roles", async ({ page }, info) => {
   only(info, ["1440", "360"]);
   test.setTimeout(240_000);
   const w = await makeWorld(info, "ac8", ["ListAgent", "BuyerAgent", "CompanyAdmin"]);
-  const id = await openListing(w, { upi: (await lowRise(TOWN_CODE)).upi });
+  // One listing for each role, on its own town house: a write one role was let through never changes what the next
+  // role opens.
+  const of = {
+    BuyerAgent: await openListing(w, { upi: (await lowRise(TOWN_CODE)).upi }),
+    CompanyAdmin: await openListing(w, { upi: (await lowRise(TOWN_DRAFT_CODE)).upi }),
+  } as const;
   for (const role of ["BuyerAgent", "CompanyAdmin"] as const) {
+    const id = of[role];
     await signInWithCode(page, w.people[role]!.email);
     const r = await openRecord(page, id);
     const keys = await keysIn(unitPart(r));
@@ -647,9 +667,11 @@ test("AC-8 · roles", async ({ page }, info) => {
       data: { version, change: { field: "unitAttributes", propertySubType: "Condominium" } },
     });
     expect.soft(viewerWrong(keys, editButtons, answer.status()), role).toBeNull();
+    expect
+      .soft((await listingRow(id)).property_sub_type, `${role}: the listing's own type`)
+      .toBeNull();
     await page.context().clearCookies();
   }
-  expect((await listingRow(id)).property_sub_type, "the listing's own type").toBeNull();
 
   // Break: the edit opened to a viewer.
   expect(viewerWrong(LOW_RISE_ONLY, 1, 403)).toBe("listing viewer can edit the type");
@@ -720,7 +742,7 @@ test("anh · pictures of the records and drafts by type", async ({ page }, info)
   if (PICTURES["ban-nhap-nha-pho"]?.[width]) {
     await openInventory(page);
     await openDraft(page);
-    await chooseInDraft(page, TOWN_DRAFT_CODE);
+    await chooseInDraft(page, TOWN_DRAFT_CODE, "low-rise");
     await picture(page, info, dir!, "ban-nhap-nha-pho");
     await dropDraft(page);
   }
