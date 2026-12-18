@@ -14,10 +14,11 @@ const CSS_CU = '@import "../styles/onehub.css";';
  * animation and Playwright's fake clock does not drive CSS. `from` says when that animation starts: `load` (the
  * window's load event), `real` (as soon as the real element is on the page). `early` puts the block in before the
  * real element exists (at DOMContentLoaded, while a slow page still waits for its server), as a bare `tag` carrying
- * the page title, and starts the animation once the real element shows. `ms: null` keeps the copy for good.
+ * the page title, and starts the animation once the real element shows. `ms: null` keeps the copy for good. `lo: true`
+ * takes the `invisible` class off the copy: the content the page will swap in shows before its 1 s step.
  */
-function blockScript({ sel, hidden, ms, from, tag = null }) {
-  const config = JSON.stringify({ sel, hidden, ms, from, tag });
+function blockScript({ sel, hidden, ms, from, tag = null, lo = false }) {
+  const config = JSON.stringify({ sel, hidden, ms, from, tag, lo });
   const source = `(() => {
   const C = ${config};
   const style = document.createElement("style");
@@ -73,7 +74,9 @@ function blockScript({ sel, hidden, ms, from, tag = null }) {
     return;
   }
   whenReal(() => {
-    put(real().cloneNode(true));
+    const copy = real().cloneNode(true);
+    if (C.lo) [copy, ...copy.querySelectorAll(".invisible")].forEach((el) => el.classList.remove("invisible"));
+    put(copy);
     if (C.from === "load" && document.readyState !== "complete")
       addEventListener("load", clock, { once: true });
     else clock();
@@ -116,6 +119,9 @@ export const DIEU_KIEN = {
   ],
   "khoi-khung-800": blockScript({ sel: SKELETON, hidden: true, ms: 800, from: "load" }),
   "khoi-khung-7s": blockScript({ sel: SKELETON, hidden: true, ms: 7000, from: "load" }),
+  // The hidden block's skeleton is shown early (no `invisible`), and the block stays 3 s: long enough to be there when
+  // cho-tai reads at 500 ms, short of the 5 s swap limit, so the only fault is the early skeleton.
+  "khoi-khung-lo-som": blockScript({ sel: SKELETON, hidden: true, ms: 3000, from: "load", lo: true }),
   "hai-khung-ngoai": blockScript({ sel: SKELETON, hidden: false, ms: null, from: "real" }),
   "khoi-h1-800": blockScript({ sel: "h1", hidden: true, ms: 800, from: "real" }),
   "khoi-h1-muon": blockScript({ sel: "h1", hidden: true, ms: 800, from: "early", tag: "h1" }),

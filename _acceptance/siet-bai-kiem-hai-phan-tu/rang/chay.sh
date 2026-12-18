@@ -1,12 +1,27 @@
 #!/usr/bin/env bash
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
-#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay>
+#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
 # (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 B="node _acceptance/siet-bai-kiem-hai-phan-tu/rang/ban-sao.mjs"
 fail=0
+# <label> <pinned message> <command…>: the command must fail, and its output must carry the pinned message.
+red_with() {
+  local label=$1 msg=$2; shift 2
+  local out; out=$("$@" 2>&1); local code=$?
+  grep -v "^\[WebServer\]" <<<"$out" | grep -E "Error|cho-tai:|resolved to|trang chua|passed|failed" | head -14
+  if [ $code -ne 0 ] && grep -qF -- "$msg" <<<"$out"; then echo "đạt: $label đỏ với «$msg»"
+  elif [ $code -eq 0 ]; then echo "KHÔNG đạt: $label xanh — phép đo không phân biệt"; fail=1
+  else echo "KHÔNG đạt: $label đỏ mà không có «$msg»"; fail=1; fi
+}
+# The three skeleton tests of grid and behavior, and the cho-tai check of one screen (the region recipe of the suite).
+SKEL_FILES="tests/e2e/grid.spec.ts tests/e2e/behavior.spec.ts"
+SKEL_GREP="loading shows nothing|skeleton check fails when|loading has three steps"
+CHO_TAI="inventory vung vung cho-tai$"
+SCREENS=tests/e2e/screens/screens.spec.ts
+PWF=(--project=360 --retries=0 --reporter=line --grep-invert "cham man")
 expect() { # <want: do|xanh> <label> <command…>
   local want=$1 label=$2; shift 2
   local out; out=$("$@" 2>&1); local code=$?
@@ -42,6 +57,40 @@ case "${1:-}" in
     for dk in giu-ngan-800 khoi-khung-800 khoi-h1-800 khoi-h1-muon hai-khung-ngoai hai-h1; do
       $B --ban moi --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -E "^TRUNG|không giữ"
     done ;;
-  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay>" >&2; exit 2 ;;
+  E4) # Plan Task 3 step 6: under a hidden block that keeps a skeleton copy 800 ms past load, the base's reads are red
+      # because of the copy, the branch's are green; the 145-case run on the mini is read from its evidence file.
+    expect xanh "đo trùng, khoi-khung-800" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test tests/e2e/do-trung.spec.ts --project=360 --retries=0
+    $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test tests/e2e/do-trung.spec.ts --project=360 --retries=0 2>&1 | grep -E "^TRUNG"
+    red_with "bản cũ, ba bài khung chờ, khoi-khung-800" "resolved to 2 elements" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
+    red_with "bản cũ, cho-tai, khoi-khung-800" "cho-tai: khung cho khong hien" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    expect xanh "bản mới, ba bài khung chờ, khoi-khung-800" $B --ban moi --dieu-kien khoi-khung-800 -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
+    expect xanh "bản mới, cho-tai, khoi-khung-800" $B --ban moi --dieu-kien khoi-khung-800 -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    f=_acceptance/siet-bai-kiem-hai-phan-tu/evidence/cho-tai-145-mini.txt
+    if [ ! -f "$f" ]; then echo "KHÔNG đạt: thiếu $f"; fail=1
+    else
+      cat "$f"
+      val() { sed -n "s/^$1: //p" "$f" | head -1; }
+      read -r cu_sha cu_tong cu_do <<<"$(val cu)"; read -r moi_sha moi_tong moi_do <<<"$(val moi)"
+      if ! grep -qi mini <<<"$(val may)"; then echo "KHÔNG đạt: tên máy «$(val may)» không phải mini"; fail=1; fi
+      if [ "$(val lenh-cu)" != "$(val lenh-moi)" ] || [ -z "$(val lenh-cu)" ]; then echo "KHÔNG đạt: hai lượt không cùng một lệnh"; fail=1; fi
+      if [ "$cu_sha" != b2e1da01d ] || [ "$cu_tong" != 145 ] || [ "$cu_do" != 19 ]; then echo "KHÔNG đạt: dòng bản cũ không phải 19 trên 145 ở b2e1da01d"; fail=1; fi
+      if [ "${moi_do:-x}" != 0 ] || [ "${moi_tong:-0}" -lt 145 ]; then echo "KHÔNG đạt: bản mới $moi_do đỏ trên $moi_tong"; fail=1
+      else echo "đạt: bản mới 0 đỏ trên $moi_tong ở $moi_sha (bản cũ $cu_do trên $cu_tong)"; fi
+      if ! git diff --quiet "$moi_sha" HEAD -- tools/e2e_templates 2>/dev/null; then echo "KHÔNG đạt: tools/e2e_templates đã đổi sau $moi_sha"; fail=1; fi
+    fi ;;
+  E5) # Plan Task 3 step 5: every break of cho-tai is red with its pinned message, the three early-skeleton scenes too,
+      # and the skeleton tests of grid and behavior fail on two skeletons outside a block and on a block that stays.
+    expect xanh "e2e-templates.test.ts" npx vitest run tools/e2e_templates/e2e-templates.test.ts --coverage.enabled=false
+    expect xanh "cho-tai và bốn ca phá (khung không hiện, hai khung, khối 7 s, hiện sớm một khung)" $B --ban moi --dieu-kien khong -- \
+      npx playwright test $SCREENS -g "inventory vung (pha )?vung cho-tai" "${PWF[@]}"
+    expect xanh "hiện sớm, khung ngoài trong lúc khối ẩn còn 800 ms" $B --ban moi --dieu-kien khoi-khung-800 -- \
+      npx playwright test $SCREENS -g "inventory vung pha vung cho-tai: bo do tre" "${PWF[@]}"
+    red_with "hiện sớm, khung trong khối ẩn" "cho-tai: hien chi bao truoc 1 giay" $B --ban moi --dieu-kien khoi-khung-lo-som -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    red_with "bản mới, cho-tai, hai khung ngoài" "cho-tai: hai khung cho cung luc" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    red_with "bản cũ, cho-tai, hai khung ngoài" "cho-tai: khung cho khong hien" $B --ban cu --dieu-kien hai-khung-ngoai -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    red_with "bản mới, ba bài khung chờ, hai khung ngoài" "resolved to 2 elements" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
+    red_with "bản mới, cho-tai, khối 7 s" "cho-tai: trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
+    red_with "bản mới, ba bài khung chờ, khối 7 s" "trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}" ;;
+  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5>" >&2; exit 2 ;;
 esac
 exit $fail
