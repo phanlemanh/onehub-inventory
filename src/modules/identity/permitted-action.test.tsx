@@ -25,8 +25,8 @@ afterEach(() => cleanup());
 // viewAdminLog: 4 × 47 × 2 = 376. Row 14a (ghi-cuoc-goi) adds recordOwnerCall: 376 → 384 = 4 × 48 × 2.
 // Row 18a (khoa-nguoi-ban-giao) adds lockMember, unlockMember, handOverMember, undoHandover: 384 → 416 = 4 × 52 × 2,
 // and listHandovers in its S3 (migration 039): 416 → 424 = 4 × 53 × 2. Row NT-G adds assignPendingUnitProject:
-// 424 → 432 = 4 × 54 × 2.
-const CELLS_WRITTEN_BEFORE = 432;
+// 424 → 432 = 4 × 54 × 2. Row 18c (go-thanh-vien) adds removeMember: 432 → 440 = 4 × 55 × 2.
+const CELLS_WRITTEN_BEFORE = 440;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

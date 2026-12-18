@@ -11,6 +11,8 @@ properties:
   invitedAt: { type: datetime }
   lockedAt: { type: datetime }
   lockedBy: { type: uuid }
+  removedAt: { type: datetime }
+  removedBy: { type: uuid }
 
 rules:
   - id: roles-from-register
@@ -25,6 +27,9 @@ rules:
   - id: locked-opens-no-door
     description: A locked person keeps their row and history, but no door of that company opens for them; other companies are untouched.
     implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
+  - id: removed-after-lock-and-handover
+    description: Only a locked person who holds no open listing and no open contact is removed; the row stays for history, every door stays shut, no listing or contact can be given to them, and an invitation to the same e-mail brings the row back.
+    implemented_in: db/migrations/050_go_thanh_vien.sql
   - id: name-per-company
     description: Each company keeps its own name for the person; another company never sees it.
     implemented_in: db/migrations/003_moi_nguoi_gan_vai.sql
@@ -41,9 +46,7 @@ vong_doi:
   them: { co: inviteMember }
   xem: { co: listMembers }
   sua: { co: changeMemberRoles }
-  go:
-    hang: "18c"
-    ly_do: "Removing a person from the company; row 18a locks instead (the owner's word at 18a's scope gate, Hỏi-1)."
+  go: { co: removeMember }
   rieng:
     khoa: { co: lockMember }
     mo_khoa: { co: unlockMember }

@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 57d21bfa15c7. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 3c17309244f2. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -15,7 +15,7 @@ Written from the design ledgers at 57d21bfa15c7. Do not change it here: change a
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
 - **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
-- **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, waiting, empty
+- **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose

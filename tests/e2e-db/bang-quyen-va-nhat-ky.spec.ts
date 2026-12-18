@@ -110,8 +110,10 @@ test("ghi đổi vai", async ({ page }, info) => {
   const ba = c.people.BuyerAgent;
   await page
     .locator(`[data-member="${ba.email}"]`)
-    .getByRole("button", { name: /Đổi vai/ })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: "Đổi vai", exact: true }).click();
   const dialog = page.locator('[data-slot="roles-dialog"]');
   await dialog.getByRole("checkbox", { name: "Trưởng nhóm", exact: true }).check();
   await dialog.getByRole("button", { name: "Lưu" }).click();

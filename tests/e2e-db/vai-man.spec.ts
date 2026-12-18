@@ -153,6 +153,36 @@ async function checkButtons(page: Page, p: Pair, size: Size): Promise<void> {
   console.log(`${stepName(p, size, "nut")} — ${got.length} quyet dinh, ${shown.size} hien`);
 }
 
+/** The actions that live in a member row's «…» (row 18c, option B), not as buttons of their own. */
+const ROW_MENU = new Set(["changeMemberRoles", "lockMember"]);
+
+/**
+ * A row action's real control: an item of some row's «…» when the role may take it, of none otherwise. Rows differ
+ * (one's own row, a locked row), so every row's «…» is opened until the item shows.
+ */
+async function rowMenuStep(
+  page: Page,
+  p: Pair,
+  size: Size,
+  action: string,
+  labelled: RegExp,
+): Promise<void> {
+  const step = stepName(p, size, `nut that ${action}`);
+  const want = p.shownAtOpen.includes(action);
+  const more = page.getByRole("button", { name: /^Việc với / });
+  if (want) await expect(more.first(), step).toBeVisible();
+  let found = 0;
+  for (let i = 0; i < (await more.count()); i++) {
+    await more.nth(i).click();
+    await expect(page.getByRole("menu"), step).toBeVisible();
+    found += await page.getByRole("menuitem", { name: labelled }).count();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu"), step).toHaveCount(0);
+    if (want && found > 0) break;
+  }
+  if (want ? found === 0 : found > 0) throw new Error(step);
+}
+
 async function allowedStep(page: Page, p: Pair, size: Size): Promise<void> {
   await page.goto(p.route);
   await expect(
@@ -171,7 +201,13 @@ async function allowedStep(page: Page, p: Pair, size: Size): Promise<void> {
     const name = BUTTON_NAME[action];
     if (!name) throw new Error(stepName(p, size, `chua co ten nut ${action}`));
     // A row's button carries the row's name after the label («Đổi vai · [Tên] …»): match the label at the start.
-    const real = page.getByRole("button", { name: new RegExp(`^${name}( ·|$)`) });
+    const labelled = new RegExp(`^${name}( ·|$)`);
+    if (ROW_MENU.has(action)) {
+      // Row 18c (option B): the row's actions are items of its «…»; open the first row's «…» to find the real one.
+      await rowMenuStep(page, p, size, action, labelled);
+      continue;
+    }
+    const real = page.getByRole("button", { name: labelled });
     if (p.shownAtOpen.includes(action))
       await expect(real.first(), stepName(p, size, `nut that ${action}`)).toBeVisible();
     else await expect(real, stepName(p, size, `nut that ${action}`)).toHaveCount(0);
