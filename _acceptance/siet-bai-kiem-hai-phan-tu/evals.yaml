@@ -48,7 +48,7 @@ evals:
     criterion: AC-6
     executor: test
     cmd: bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh E6
-    long_running: 15
+    long_running: 30
     paths: ["tests/e2e/frame.spec.ts", "src/app/(app)/**", "src/components/templates/**", "_acceptance/siet-bai-kiem-hai-phan-tu/rang/**"]
     expected: "exit 0; h1 thứ hai trong khối ẩn, còn 800 ms sau khi h1 thật có mặt (in số ms hai bản cùng có mặt), ở :282 thử cả hai mốc (có sẵn từ đầu; tới sau khi bài bắt đầu chờ và trước sự kiện load), ở :154 có sẵn từ đầu: bản ở gốc nhánh đỏ với 'resolved to 2 elements', bản mới xanh; hai h1 cùng hiện và không mất: bản mới đỏ với cùng lý do; tiêu đề tới 12 giây sau khi bài tới bước chờ tiêu đề thì bản mới đỏ như bản cũ. Chạy thường bản mới --repeat-each=5 ở bốn khổ, 6 luồng, --retries=0: 0 failed, và in 'chạy thường chỉ chứng không hỏng thêm' vì bản cũ cũng 0 đỏ trên 480 lần ở b2e1da01d. Ca chèn khối ẩn mới là phần chứng minh: bản cũ không đỏ ở ca ấy, hoặc đỏ vì lý do khác, thì thoát 1 với 'phép đo không phân biệt'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

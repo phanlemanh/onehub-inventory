@@ -2,10 +2,12 @@
 // Copied by ban-sao.mjs into the throwaway copy as tests/e2e/doc-ngay.spec.ts (kept here as doc-ngay.pw.ts) and run under `giu-ngan-800`. Two cases on
 // the same page, the same condition and the same count: they differ only in how the internal tab is opened before the
 // grid is read.
-//   cu  — the read of the branch base, verbatim from tests/e2e-db/anh-can-quyen.spec.ts:104-105 at the merge-base: click
-//         the tab, count the tiles at once (the `tiles` locator of tests/e2e-db/anh-can-the-gioi.ts, also verbatim).
+//   cu  — the read of the branch base: its three lines (find the tab, click it, count the tiles at once) are verbatim
+//         from tests/e2e-db/anh-can-quyen.spec.ts at the merge-base, and the `tiles` locator from
+//         tests/e2e-db/anh-can-the-gioi.ts; `chay.sh doc-ngay` checks each line against `git show` of the base first.
 //   moi — the same count after `openTab` (tests/e2e/photo-tab.ts).
-// Each reads the internal tab's own count on its button first, and expects the grid to show exactly that many tiles.
+// The check is the bench's own, not the base's: the grid must show exactly the count on the tab's button. The base
+// only asked `count() > 0`, which stays green under a held tab (that wrong green is E1's case, not this one's).
 import { expect, test, type Page } from "@playwright/test";
 
 import { openTab } from "./photo-tab";
@@ -34,10 +36,10 @@ async function openPhotoRecord(page: Page): Promise<number> {
 test("doc-ngay cu: the base's read counts the grid right after the click", async ({ page }) => {
   const want = await openPhotoRecord(page);
   expect(want).toBeGreaterThan(0);
-  // Verbatim from tests/e2e-db/anh-can-quyen.spec.ts at the branch base.
+  // The three lines of the base's read, verbatim (checked by chay.sh doc-ngay); the result goes into `got`.
   const internal = part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]');
   await internal.click();
-  const got = await tiles(page).count();
+  const got = (await tiles(page).count());
   expect(got, "doc-ngay: số ô của ngăn Nội bộ").toBe(want);
 });
 

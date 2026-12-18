@@ -70,6 +70,22 @@ case "${1:-}" in
       expect xanh "đo trùng, $dk" $B --ban cu --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project="$project" --retries=0
     done ;;
   doc-ngay) # E2's red direction (supervisor (b), 18/12): under a held tab the base's read counts wrong, openTab's does not.
+    # The case's copy of the base's read must be the base's own lines (finding of S4 round 1): each is looked up in the
+    # files at the merge-base and in the case.
+    base=$(git merge-base HEAD origin/main)
+    goc_q=$(git show "$base:tests/e2e-db/anh-can-quyen.spec.ts"); goc_g=$(git show "$base:tests/e2e-db/anh-can-the-gioi.ts")
+    ca=_acceptance/siet-bai-kiem-hai-phan-tu/rang/doc-ngay.pw.ts
+    while IFS='|' read -r tep dong; do
+      [ "$tep" = q ] && goc=$goc_q || goc=$goc_g
+      if grep -qF -- "$dong" <<<"$goc" && grep -qF -- "$dong" "$ca"; then echo "nguyên văn gốc nhánh: $dong"
+      else echo "KHÔNG đạt: dòng đọc của ca doc-ngay cu không khớp gốc nhánh ${base:0:9}: $dong"; fail=1; fi
+    done <<'DONG'
+q|const internal = part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]');
+q|await internal.click();
+q|(await tiles(page).count())
+g|const tiles = (page: Page) =>
+g|  part(page).locator('[data-slot="tabs-content"]:visible [data-slot="photo-tile"]');
+DONG
     for i in 1 2 3; do
       out=$($B --ban moi --dieu-kien giu-ngan-800 -- npx playwright test tests/e2e/doc-ngay.spec.ts --project=1440 --retries=0 --reporter=line 2>&1)
       grep -v "^\[WebServer\]" <<<"$out" | grep -E "doc-ngay|Expected|Received|resolved to|passed|failed" | head -12
@@ -147,7 +163,11 @@ case "${1:-}" in
       if [ "$cu_sha" != b2e1da01d ] || [ "$cu_tong" != 145 ] || [ "$cu_do" != 19 ]; then echo "KHÔNG đạt: dòng bản cũ không phải 19 trên 145 ở b2e1da01d"; fail=1; fi
       if [ "${moi_do:-x}" != 0 ] || [ "${moi_tong:-0}" -lt 145 ]; then echo "KHÔNG đạt: bản mới $moi_do đỏ trên $moi_tong"; fail=1
       else echo "đạt: bản mới 0 đỏ trên $moi_tong ở $moi_sha (bản cũ $cu_do trên $cu_tong)"; fi
-      if ! git diff --quiet "$moi_sha" HEAD -- tools/e2e_templates 2>/dev/null; then echo "KHÔNG đạt: tools/e2e_templates đã đổi sau $moi_sha"; fail=1; fi
+      # The mini's run stands for HEAD only when nothing E4 measures changed since its commit: every path of E4 in
+      # evals.yaml but this bench, which the run does not use (finding of S4 round 1: the guard saw one path of four).
+      for pth in tools/e2e_templates src/components/candidate tests/e2e/grid.spec.ts tests/e2e/behavior.spec.ts; do
+        if ! git diff --quiet "$moi_sha" HEAD -- "$pth" 2>/dev/null; then echo "KHÔNG đạt: $pth đã đổi sau $moi_sha — chạy lại lượt 145 ca ở HEAD"; fail=1; fi
+      done
     fi ;;
   E5) # Plan Task 3 step 5: every break of cho-tai is red with its pinned message, the three early-skeleton scenes too,
       # and the skeleton tests of grid and behavior fail on two skeletons outside a block and on a block that stays.
@@ -165,19 +185,24 @@ case "${1:-}" in
   E6) # Plan Task 4: a second h1 in a hidden block, kept 800 ms past the real one — there from the start (khoi-h1-800),
       # or arriving after the test starts waiting and before load (khoi-h1-muon, :282 only) — turns the base's heading
       # reads red with «resolved to 2 elements»; the branch's stay green. Two shown h1 stay red; a title 12 s late too.
-    for dk in khoi-h1-800 khoi-h1-muon; do
-      $B --ban moi --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -E "^TRUNG|không giữ"
-    done
+    # The hold is gated like E1 and E2: a missing or short TRUNG line fails the step (finding of S4 round 1).
+    held moi khoi-h1-800; held moi khoi-h1-muon
     for c in "khoi-h1-800|$T154" "khoi-h1-800|$T282" "khoi-h1-muon|$T282"; do
       IFS='|' read -r dk g <<<"$c"
       red_with "bản cũ, «$g», $dk" "resolved to 2 elements" $B --ban cu --dieu-kien "$dk" -- npx playwright test $FRAME -g "$g" "${PWF1440[@]}"
       expect xanh "bản mới, «$g», $dk" $B --ban moi --dieu-kien "$dk" -- npx playwright test $FRAME -g "$g" "${PWF1440[@]}"
     done
     red_n 2 "bản mới, hai bài tiêu đề, hai-h1" "resolved to 2 elements" $B --ban moi --dieu-kien hai-h1 -- npx playwright test $FRAME -g "$T154|$T282" "${PWF1440[@]}"
-    for ban in cu moi; do
+    # A late title counts only when it goes red at the 10 s heading wait: the base at its toHaveText, the branch at its
+    # TITLE_MS wait for load, and only when the bench printed that the condition was set (finding of S4 round 1).
+    for c in "cu|toHaveText(expected) failed" "moi|waitForLoadState: Timeout 10000ms exceeded"; do
+      IFS='|' read -r ban msg <<<"$c"
       out=$($B --ban $ban --dieu-kien tieu-de-12s -- npx playwright test $FRAME -g "$T282" "${PWF1440[@]}" 2>&1); code=$?
-      grep -v "^\[WebServer\]" <<<"$out" | grep -E "Error|Timed out|passed|failed" | head -6
-      if [ $code -ne 0 ]; then echo "đạt: bản $ban, «$T282», tieu-de-12s đỏ"; else echo "KHÔNG đạt: bản $ban, «$T282», tieu-de-12s xanh — phép đo không phân biệt"; fail=1; fi
+      grep -v "^\[WebServer\]" <<<"$out" | grep -E "dieu kien:|Error|Timed out|Timeout|passed|failed" | head -8
+      if ! grep -qF "dieu kien: tieu-de-12s" <<<"$out"; then echo "KHÔNG đạt: bản $ban, tieu-de-12s không đặt được điều kiện"; fail=1
+      elif [ $code -ne 0 ] && grep -qF -- "$msg" <<<"$out" && grep -qE "10000 ?ms" <<<"$out"; then echo "đạt: bản $ban, «$T282», tieu-de-12s đỏ với «$msg»"
+      elif [ $code -eq 0 ]; then echo "KHÔNG đạt: bản $ban, «$T282», tieu-de-12s xanh — phép đo không phân biệt"; fail=1
+      else echo "KHÔNG đạt: bản $ban, «$T282», tieu-de-12s đỏ mà không có «$msg» ở hạn 10000 ms — phép đo không phân biệt"; fail=1; fi
     done
     expect xanh "bản mới, chạy thường $FRAME --repeat-each=5, bốn khổ, 6 luồng" $B --ban moi --dieu-kien khong -- \
       npx playwright test $FRAME --repeat-each=5 --workers=6 --retries=0 --reporter=line --grep-invert "cham man"
