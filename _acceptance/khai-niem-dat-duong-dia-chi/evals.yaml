@@ -6,19 +6,19 @@ feature_slug: khai-niem-dat-duong-dia-chi
 #     PendingUnit.yaml không đổi (liên kết là cột trên bảng của sàn, DT-5).
 #   Đất (AC-2), Unit, 5: lotSizeArea (reso LotSizeArea, area), buildingAreaTotal (reso BuildingAreaTotal, area), lotWidth,
 #     lotDepth (own, none), lotShape (own; Regular, WidensToBack, NarrowsToBack, Irregular).
-#   Đường (AC-3): Building 3 — streetName (reso StreetName), roadType (own; MainStreet, InternalRoad, CarAlley,
-#     MotorbikeAlley), roadWidth (own, none); Unit 4 — ba thuộc tính ấy và openSides (own, integer 1–3); luật street-of-row.
-#   Địa chỉ (AC-4): Unit.streetNumber (reso StreetNumber); glossary UnitAddress own; luật address-is-a-name,
+#   Đường (AC-3): Building 3 — streetName (reso StreetName), roadFrontageType (reso RoadFrontageType; City Street,
+#     Private Road, Car Alley, Motorbike Alley), roadWidth (own, none); Unit 4 — ba thuộc tính ấy và openSides (own, integer 1–3); luật street-of-row.
+#   Địa chỉ (AC-4): Unit.streetNumber (reso StreetNumber); glossary UnparsedAddress (reso UnparsedAddress); luật address-is-a-name,
 #     street-number-internal.
 #   Loại con (AC-5): Apartment ← Condominium; LowRise ← Townhouse, Single Family Residence; Land ← Unimproved Land;
 #     danh sách trường theo khuyến nghị Hỏi-2 (bản thiết kế §4).
-#   Hiển thị: lotShape select, streetName text, roadType select, roadWidth none, openSides count, streetNumber text.
-#   Khái niệm own, 9: PendingSubdivision, LotWidth, LotDepth, LotShape, RoadType, RoadWidth, OpenSides, UnitAddress, LowRise
+#   Hiển thị: lotShape select, streetName text, roadFrontageType select, roadWidth none, openSides count, streetNumber text.
+#   Khái niệm own, 7: PendingSubdivision, LotWidth, LotDepth, LotShape, RoadWidth, OpenSides, LowRise
 #     (Apartment và Land dùng lại nhãn SubTypeCondominium «Căn hộ», SubTypeLand «Đất»).
-#   Nhãn giá trị, 8 mục: 4 hình dạng lô, 4 loại đường. Mọi thuộc tính mới không bắt buộc (trừ name, companyId, id, createdAt
+#   Nhãn giá trị, 8 mục: 4 hình dạng lô (own), 4 loại đường (2 reso RoadFrontageType, 2 own). Mọi thuộc tính mới không bắt buộc (trừ name, companyId, id, createdAt
 #     của PendingSubdivision).
-#   Tên RESO cấm (AC-6, cùng 0 pref mới trùng): FrontageLength, FrontageType, RoadFrontageType, RoadSurfaceType, CrossStreet, LotSizeDimensions.
-#   Kiểu sinh mới (AC-7): PendingSubdivision, UnitLotShape, UnitRoadType, BuildingRoadType, isApartment, isLowRise, isLand,
+#   Tên RESO cấm (AC-6, cùng 0 pref mới trùng): FrontageLength, FrontageType, RoadSurfaceType, CrossStreet, LotSizeDimensions.
+#   Kiểu sinh mới (AC-7): PendingSubdivision, UnitLotShape, UnitRoadFrontageType, BuildingRoadFrontageType, isApartment, isLowRise, isLand,
 #     UNIT_FIELD_SETS (display.ts, do tools/design_codegen.py sinh).
 #   E11 chép nếp rang/cot-danh-muc.sh của NT-F (cơ sở tạm, áp hai lần, vai quy_hang_app đọc không ghi); chạy ở mini qua Bàn M6.
 #   Không chạm (AC-8): src/app/ src/modules/ src/components/ src/lib/ design/ tools/; ngoại lệ có tên: tools/design_codegen.py,
@@ -85,7 +85,7 @@ evals:
   paths:
   - ontology/**
   - _acceptance/khai-niem-dat-duong-dia-chi/rang/**
-  expected: 'exit 0; dòng ''dia-chi: Unit.streetNumber mang reso StreetNumber, không bắt buộc; UnitAddress ở glossary và nhãn, own: true, định nghĩa nói tên gọi và không là khoá; Unit không có thuộc tính
+  expected: 'exit 0; dòng ''dia-chi: Unit.streetNumber mang reso StreetNumber, không bắt buộc; UnparsedAddress ở glossary và nhãn, reso UnparsedAddress, định nghĩa nói tên gọi và không là khoá; Unit không có thuộc tính
     địa chỉ lưu riêng; luật address-is-a-name có; luật street-number-internal trỏ src/modules/sharing/public-unit.ts và tệp ấy không cho streetNumber ra''. Đỏ khi Unit có thuộc tính address, định nghĩa
     thiếu «không là khoá», một luật thiếu, hay danh sách cho phép của trang khách có streetNumber (E12)'
   evidence_required:
@@ -121,8 +121,8 @@ evals:
   paths:
   - ontology/**
   - _acceptance/khai-niem-dat-duong-dia-chi/rang/**
-  expected: 'exit 0; dòng ''reso: 0 khái niệm mới mang tên RESO cấm (FrontageLength, FrontageType, RoadFrontageType, RoadSurfaceType, CrossStreet, LotSizeDimensions); reso đúng 4/4; own 9/9 khái niệm và
-    8/8 nhãn giá trị; 0 nhãn mới trùng pref''. Đỏ khi một khái niệm mới mang tên cấm, thiếu cả reso lẫn own, hay một pref mới trùng pref đã có, kèm khái niệm và tên (E12)'
+  expected: 'exit 0; dòng ''reso: 0 khái niệm mới mang tên RESO cấm (FrontageLength, FrontageType, RoadSurfaceType, CrossStreet, LotSizeDimensions); reso đúng 6/6 khái niệm và 2/2 nhãn giá trị; own 7/7
+    khái niệm và 6/6 nhãn giá trị; 0 nhãn mới trùng pref''. Đỏ khi một khái niệm mới mang tên cấm, thiếu cả reso lẫn own, hay một pref mới trùng pref đã có, kèm khái niệm và tên (E12)'
   evidence_required:
   - run_id
   - exit_code

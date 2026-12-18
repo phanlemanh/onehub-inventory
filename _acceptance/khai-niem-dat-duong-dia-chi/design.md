@@ -28,11 +28,11 @@ Ngày 18/12 người phản biện đã đọc trên dd.reso.org bốn trường
 | Chiều sâu | `lotDepth` | căn | của ta; khi xuất ghép `LotSizeDimensions` | `LotSizeDimensions` (chuỗi tự do) |
 | Hình dạng lô | `lotShape` | căn | của ta | `LotFeatures` (danh sách đặc điểm) |
 | Tên đường | `streetName` | dãy, căn ghi đè | `StreetName` | `CrossStreet` (đường cắt gần nhất, để chỉ lối) |
-| Loại đường | `roadType` | dãy, căn ghi đè | của ta | `RoadFrontageType` (nhiều giá trị cùng lúc, tập giá trị Mỹ như City Street, Alley, Private Road; `bat_khi` cấm), `RoadSurfaceType` (chất mặt đường) |
+| Loại đường | `roadFrontageType` | dãy, căn ghi đè | `RoadFrontageType` (một giá trị; hai giá trị RESO, hai giá trị địa phương) | `RoadFrontageType` (nhiều giá trị cùng lúc, tập giá trị Mỹ như City Street, Alley, Private Road; `bat_khi` cấm), `RoadSurfaceType` (chất mặt đường) |
 | Độ rộng đường | `roadWidth` | dãy, căn ghi đè | của ta | lộ giới pháp lý |
 | Số mặt thoáng | `openSides` | căn | của ta | vị trí lô của ta (`lotPosition`, NT-F); RESO không có trường số mặt thoáng |
 | Số nhà | `streetNumber` | căn | `StreetNumber` | `UnitNumber` (số căn trong toà, mã lô) |
-| Địa chỉ của căn | `UnitAddress` | khái niệm từ điển | của ta | `UnparsedAddress` (RESO lưu chuỗi; ta ghép, không lưu) |
+| Địa chỉ của căn | `UnparsedAddress` | khái niệm từ điển | `UnparsedAddress` (ta ghép từ số nhà và tên đường, không lưu riêng) | `UnparsedAddress` (RESO lưu chuỗi; ta ghép, không lưu) |
 | Căn hộ, Thấp tầng, Đất nền | loại con `Apartment`, `LowRise`, `Land` | căn | ghép từ `PropertySubType` | `PropertyType` (Residential, Land) |
 
 ## 3. Mô hình
@@ -98,8 +98,8 @@ Trường chung của mọi loại: `buildingName`, `unitNumber`, `propertyType`
 | Loại con | Luật | Trường riêng |
 |---|---|---|
 | Căn hộ `Apartment` | `propertySubType == "Condominium"` | `floor`, `stack`, `bedroomsTotal` |
-| Thấp tầng `LowRise` | `Townhouse` hoặc `Single Family Residence` | `stories`, `finishLevel`, `lotPosition`, `lowRiseType`, `bedroomsTotal`, `lotSizeArea`, `buildingAreaTotal`, `lotWidth`, `lotDepth`, `lotShape`, `streetName`, `roadType`, `roadWidth`, `openSides`, `streetNumber` |
-| Đất nền `Land` | `propertySubType == "Unimproved Land"` | `lotPosition`, `lotSizeArea`, `lotWidth`, `lotDepth`, `lotShape`, `streetName`, `roadType`, `roadWidth`, `openSides`, `streetNumber` |
+| Thấp tầng `LowRise` | `Townhouse` hoặc `Single Family Residence` | `stories`, `finishLevel`, `lotPosition`, `lowRiseType`, `bedroomsTotal`, `lotSizeArea`, `buildingAreaTotal`, `lotWidth`, `lotDepth`, `lotShape`, `streetName`, `roadFrontageType`, `roadWidth`, `openSides`, `streetNumber` |
+| Đất nền `Land` | `propertySubType == "Unimproved Land"` | `lotPosition`, `lotSizeArea`, `lotWidth`, `lotDepth`, `lotShape`, `streetName`, `roadFrontageType`, `roadWidth`, `openSides`, `streetNumber` |
 
 - Căn chưa rõ loại con không thuộc loại nào và chỉ có trường chung. Hiện `propertySubType` bắt buộc, nên trường hợp này chỉ
   có khi DT-7 cho thêm căn chưa rõ loại.
@@ -124,12 +124,12 @@ khái niệm của ta, không mang RESO.
 | LotShape | Hình dạng lô | Lot shape |
 | LotShapeRegular · WidensToBack · NarrowsToBack · Irregular | Vuông vức · Nở hậu · Tóp hậu · Méo | Regular · Widens to back · Narrows to back · Irregular |
 | StreetName | Tên đường | Street name |
-| RoadType | Loại đường | Road type |
-| RoadMainStreet · InternalRoad · CarAlley · MotorbikeAlley | Mặt phố · Nội khu · Ngõ ô tô · Ngõ xe máy | Main street · Internal road · Car alley · Motorbike alley |
+| RoadFrontageType | Loại đường | Road frontage type |
+| RoadFrontageCityStreet · PrivateRoad (RESO) · CarAlley · MotorbikeAlley (của ta) | Mặt phố · Nội khu · Ngõ ô tô · Ngõ xe máy | City street · Private road · Car alley · Motorbike alley |
 | RoadWidth | Độ rộng đường | Road width |
 | OpenSides | Số mặt thoáng | Open sides |
 | StreetNumber | Số nhà | Street number |
-| UnitAddress | Địa chỉ | Address |
+| UnparsedAddress | Địa chỉ | Address |
 | LowRise | Thấp tầng | Low-rise |
 | Apartment, Land | dùng lại «Căn hộ» (`SubTypeCondominium`) và «Đất» (`SubTypeLand`), không thêm mục | — |
 

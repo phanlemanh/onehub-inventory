@@ -53,14 +53,15 @@ Source input: `docs/plan/lo-trinh.json` hàng DT-4 · issue #327 mục 2–5 ·
 
   `livingArea` giữ nghĩa diện tích ở và không đổi.
 - AC-3: Given câu trả lời Hỏi-3, When đọc glossary, nhãn, `Building` và `Unit`, Then:
-  - Dãy (`Building`) có tên đường (`streetName`, RESO `StreetName`, `text`), loại đường (`roadType`, của ta, `select`) và
+  - Dãy (`Building`) có tên đường (`streetName`, RESO `StreetName`, `text`), loại đường (`roadFrontageType`, RESO `RoadFrontageType`, `select`) và
     độ rộng đường (`roadWidth`, của ta, `none`).
   - Căn có cùng ba thuộc tính, không bắt buộc, và số mặt thoáng (`openSides`, của ta, số nguyên 1–3, `count`).
-  - Loại đường có bốn giá trị `MainStreet`, `InternalRoad`, `CarAlley`, `MotorbikeAlley`, mỗi giá trị một mục nhãn.
+  - Loại đường có bốn giá trị `City Street` (RESO), `Private Road` (RESO), `Car Alley`, `Motorbike Alley` (hai giá trị địa phương, RESO cho thêm vì trường là «open with enumerations»), mỗi giá trị một mục nhãn. Mỗi căn và mỗi dãy giữ một giá trị; RESO cho nhiều
+    giá trị, ta xuất thành danh sách một phần tử.
   - Luật `street-of-row` nói đường của dãy áp cho mọi căn trong dãy, căn chỉ ghi khi khác dãy.
 - AC-4: Given câu trả lời Hỏi-5, When đọc glossary, nhãn và `Unit`, Then:
   - Căn có số nhà (`streetNumber`, RESO `StreetNumber`, `text`, không bắt buộc).
-  - Glossary có địa chỉ của căn (`UnitAddress`, của ta). Định nghĩa nói địa chỉ là một tên gọi ghép từ số nhà và tên
+  - Glossary có địa chỉ của căn (`UnparsedAddress`, RESO `UnparsedAddress`). Định nghĩa nói địa chỉ là một tên gọi ghép từ số nhà và tên
     đường, có thể đổi, không bao giờ là khoá.
   - Luật `address-is-a-name` nói khoá của căn không đổi khi địa chỉ đổi.
   - Luật `street-number-internal` nói trang khách không bao giờ hiện số nhà, và trỏ danh sách cho phép của
@@ -73,14 +74,14 @@ Source input: `docs/plan/lo-trinh.json` hàng DT-4 · issue #327 mục 2–5 ·
   - `tools/design_codegen.py` xuất hằng `UNIT_FIELD_SETS` vào `src/generated/display.ts`. Khi một trường không là thuộc
     tính của `Unit`, nó dừng và in `<Loại>: unknown field <tên>`.
 - AC-6: Given nhánh của hàng, When soát tên RESO của các khái niệm mới, Then:
-  - Không khái niệm mới nào mang `FrontageLength`, `FrontageType`, `RoadFrontageType`, `RoadSurfaceType`, `CrossStreet`
-    hay `LotSizeDimensions`.
-  - Bốn khái niệm có RESO mang đúng tên: `LotSizeArea`, `BuildingAreaTotal`, `StreetName`, `StreetNumber`.
-  - Chín khái niệm và tám nhãn giá trị còn lại mang `own: true`.
+  - Không khái niệm mới nào mang `FrontageLength`, `FrontageType`, `RoadSurfaceType`, `CrossStreet` hay `LotSizeDimensions`.
+  - Sáu khái niệm có RESO mang đúng tên: `LotSizeArea`, `BuildingAreaTotal`, `StreetName`, `StreetNumber`,
+    `RoadFrontageType`, `UnparsedAddress`; hai nhãn giá trị `City Street`, `Private Road` mang `reso` của `RoadFrontageType`.
+  - Bảy khái niệm và sáu nhãn giá trị còn lại mang `own: true`.
   - Không nhãn mới nào trùng `pref` với nhãn đã có.
 - AC-7: Given ontology của nhánh, When chạy hai bộ sinh và `make check`, Then:
   - Ba tệp sinh trùng từng byte với đầu ra.
-  - Tệp sinh xuất đủ các kiểu mới của ma trận: `PendingSubdivision`, `UnitLotShape`, `UnitRoadType`, `BuildingRoadType`,
+  - Tệp sinh xuất đủ các kiểu mới của ma trận: `PendingSubdivision`, `UnitLotShape`, `UnitRoadFrontageType`, `BuildingRoadFrontageType`,
     ba hàm loại con, `UNIT_FIELD_SETS`.
   - `make check` xanh, kể cả kiểm ontology, ranh giới module, nhãn và kiểu.
 - AC-8: Given diff của nhánh so với chỗ rời nhánh chính, When liệt kê tệp đổi và so `ontology/labels.yaml`, Then:
@@ -130,8 +131,7 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   - lần nạp danh mục điền đất và đường (nạp bổ sung sau NT-G).
 - Never:
   - `FrontageLength` cho mặt tiền;
-  - `RoadFrontageType` cho loại đường;
-  - địa chỉ làm khoá hay làm trường lưu riêng;
+    - địa chỉ làm khoá hay làm trường lưu riêng;
   - bộ trường thành luật cho sàn tự viết (ADR-0018);
   - `PendingComplex` cho dự án chờ khớp (`Complex` là phân khu);
   - sửa tệp repo-setup cấp để có bộ trường.
@@ -158,8 +158,15 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
 - Đường thứ hai của căn góc; số thửa và tờ bản đồ.
 - Lần nạp danh mục điền đất và đường cho căn thấp tầng đã nạp ở NT-G.
 - Mã căn và tên gọi riêng của sàn cho toà và căn (`CompanyCatalogAlias` không đổi).
+- Dự án thấp tầng không có cấp dãy và mã căn ngoài khuôn dãy-số (như `ThoiDai-LK-5M-155` của King Park): hàng riêng cho
+  bộ đọc mã và lần nạp danh mục.
 
 ## Notes
+
+- Nguyên tắc chủ kho chốt ở Cổng Phạm vi 18/12: khái niệm RESO có thì dùng đúng tên RESO, khác chữ thì chỉnh nhãn (mỗi sàn
+  chỉnh nhãn riêng trong Cài đặt); RESO thiếu mà mọi sàn cần thì mô hình thêm trường của ta; chỉ một sàn cần thì sàn thêm
+  trường riêng trong Cài đặt. Theo đó loại đường dùng `RoadFrontageType` và địa chỉ dùng `UnparsedAddress`; câu giao của
+  hàng nêu `RoadFrontageType` như tên cấm, nay dùng nó đúng nghĩa của RESO.
 
 - Năm câu lên thẻ:
   - Hỏi-1: tên hiển thị, gồm nghĩa của «diện tích xây dựng»;
@@ -174,7 +181,7 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   - AC-2, AC-3, AC-4 chỉ còn glossary và nhãn: `Unit` và `Building` không có thuộc tính đất, đường hay số nhà;
   - AC-5: thấp tầng và đất nền chưa có trường đất, đường, số nhà;
   - AC-6 và E6: số khái niệm mang RESO và `own` đếm lại;
-  - AC-7 và E7: bỏ `UnitLotShape`, `UnitRoadType`, `BuildingRoadType`;
+  - AC-7 và E7: bỏ `UnitLotShape`, `UnitRoadFrontageType`, `BuildingRoadFrontageType`;
   - AC-9 và E10: trang `unit.md`, `building.md` không nói thuộc tính mới;
   - DT-8 được mở vùng `ontology/**`.
 - Tiêu chí 11 chỉ có khi chủ kho chọn Hỏi-4 (a). Số 10 của lộ trình là ước lượng.
