@@ -164,3 +164,6 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | `tests/sua-thong-tin-can.test.tsx` | 396 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 629 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 640, 644 | căn hộ đủ: «Đủ thông tin · 5/5» | «Đủ thông tin · 9/9» |
+- E1 đo `unitNumber` ở đầu hồ sơ, không ở phần căn (giám sát 18/12, sổ S3): phần căn của hồ sơ hiện đủ trường của bộ trừ
+  mã căn, đúng thứ tự mô hình; mã căn xuất hiện đúng một lần trong hồ sơ, ở dòng «toà · mã căn» của đầu hồ sơ, giữ quyết
+  định 3h «mã căn không nói hai lần». Bài 3h không đổi.
