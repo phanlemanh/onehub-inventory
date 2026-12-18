@@ -128,7 +128,7 @@ export async function createListings(
 }
 
 /**
- * Row DT-7 (AC-4, Hỏi-5 a): the unit values a person typed in the «Thêm căn» draft, on the listing just added in the same
+ * Row DT-7 (AC-4, Hỏi-5 a): the unit values a person typed in the new-unit draft, on the listing just added in the same
  * transaction: each becomes an own value with its source «Typed», over whatever an earlier listing brought back.
  */
 export async function setTypedValues(

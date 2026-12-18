@@ -179,3 +179,10 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | --- | --- | --- | --- |
   | `tests/ho-so-du-thong-tin.test.tsx` (3b E3) | 102–110, 130–138 | Loại căn, Diện tích, Tầng, Hướng, Toà, Dự án, Loại hình | Loại căn, Toà, Loại hình, Diện tích, Hướng, Tầng, Trục, Dự án |
   | `tests/sua-ca-ho-so.test.tsx` (3g E5) | 209–220 | giá, phòng ngủ, diện tích, tầng, hướng, loại hình, rồi bốn phần lần chào | giá, loại hình, diện tích, hướng, tầng, phòng ngủ, rồi bốn phần lần chào |
+- Hai bài cơ sở dữ liệu cũ của hàng 12 thêm khoá theo kiểu trên dây của kết quả tìm căn (sổ S3, AC-2). Chỉ thêm dòng,
+  không xoá dòng nào; phép chặn khoá lạ vẫn chạy trên mọi khoá.
+
+  | Tệp | Dòng cũ | Cũ | Mới |
+  | --- | --- | --- | --- |
+  | `tests/db/them-can.db.test.ts` | sau `propertySubType: true` của `FOUND_KEYS` | 18 khoá | thêm 16 khoá theo loại (`propertyType` … `streetNumber`) |
+  | `tests/db/them-can-tren-luoi.db.test.ts` | sau `propertySubType: true` của `NEAR_KEYS` | các khoá của `NearUnit` | thêm cùng 16 khoá |

@@ -42,6 +42,17 @@ import {
   type RecordLabels,
   type UnitAttributeWords,
 } from "../src/modules/listings/ui";
+import { DraftUnitFields } from "../src/modules/listings/ui/draft-unit-fields";
+import { draftUnitValues } from "../src/modules/listings/ui/draft-unit-values";
+import { chooseUnit, startManual } from "../src/modules/listings/ui/record-parts/draft-rules";
+import {
+  readDraft,
+  resetDraft,
+  updateDraft,
+  useDraft,
+} from "../src/modules/listings/ui/record-parts/draft-state";
+import { requestOf } from "../src/modules/listings/ui/record-parts/draft-submit";
+import type { FoundUnit } from "../src/modules/listings/unit-search-types";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
@@ -442,9 +453,12 @@ function Record({ api, data }: { api: DetailsEditApi; data: ListingRecordData })
   );
 }
 
-const input = (key: string) =>
-  document.querySelector<HTMLInputElement>(`input[data-edit-field="${key}"]`);
-const trigger = (key: string) => document.querySelector<HTMLElement>(`[data-edit-field="${key}"]`)!;
+/** The attribute that names an input: the record's edit state, or the «Thêm căn» draft. */
+type Place = "data-edit-field" | "data-draft-field";
+const input = (key: string, at: Place = "data-edit-field") =>
+  document.querySelector<HTMLInputElement>(`input[${at}="${key}"]`);
+const trigger = (key: string, at: Place = "data-edit-field") =>
+  document.querySelector<HTMLElement>(`[${at}="${key}"]`)!;
 const startEdit = () =>
   act(async () =>
     fireEvent.click(document.querySelector<HTMLElement>('[data-slot="record-edit"]')!),
@@ -455,10 +469,15 @@ const pressSave = () =>
   act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
 
 /** Picks the option named `name` in the select of `key`, as a person does. */
-async function choose(key: string, name: string) {
-  await act(async () => fireEvent.click(trigger(key)));
+async function choose(key: string, name: string, at: Place = "data-edit-field") {
+  await act(async () => fireEvent.click(trigger(key, at)));
   const option = await waitFor(() => {
-    const o = screen.getAllByRole("option").find((x) => x.textContent === name);
+    // Only the list this select opened: another select may offer the same words («Theo danh mục»).
+    const list = document.getElementById(trigger(key, at).getAttribute("aria-controls") ?? "");
+    const options = list
+      ? [...list.querySelectorAll('[role="option"]')]
+      : screen.getAllByRole("option");
+    const o = options.find((x) => x.textContent === name);
     if (!o) throw new Error(`no option «${name}»`);
     return o;
   });
@@ -480,12 +499,12 @@ interface Typed {
 }
 
 /** What the edit state shows of the three values typed at the start; null where the input is not drawn. */
-const typedNow = (): Typed => ({
-  livingArea: input("livingArea")?.value ?? null,
-  floor: input("floor")?.value ?? null,
+const typedNow = (at: Place = "data-edit-field"): Typed => ({
+  livingArea: input("livingArea", at)?.value ?? null,
+  floor: input("floor", at)?.value ?? null,
   direction:
-    document.querySelector('[data-edit-field="directionFaces"] [data-slot="select-value"]')
-      ?.textContent ?? null,
+    document.querySelector(`[${at}="directionFaces"] [data-slot="select-value"]`)?.textContent ??
+    null,
 });
 
 /** What is wrong with the edit state after a switch, or null. `floorShown` says whether the kind shows Tầng. */
@@ -589,5 +608,123 @@ describe("E6 · switching keeps values (record edit state)", () => {
     expect(savedWrong([change as unknown as ListingChange], "LowRise")).toBe(
       "hidden field floor sent on save",
     );
+  });
+});
+
+// ---- E1 and E6 · the «Thêm căn» draft --------------------------------------------------------------------------------
+
+/** A catalog unit the search found, of `subType`, with a value in every field (the draft reads these). */
+function foundUnit(subType: string | null, extra: Partial<FoundUnit> = {}): FoundUnit {
+  const kind = subtypeOf(subType);
+  return {
+    kind: "unit",
+    unitKey: "k1",
+    upi: "u1",
+    unitNumber: "1206",
+    buildingName: "S1.05",
+    floor: "12",
+    livingArea: 70,
+    bedroomsTotal: 2,
+    directionFaces: DIRECTION_VALUES[0]!,
+    subdivisionName: "[MAU] DA1",
+    ...KIND_VALUES,
+    ...(kind ? { propertyType: TYPE_OF[kind] } : {}),
+    ...extra,
+    propertySubType: subType,
+  } as FoundUnit;
+}
+
+/** The draft's unit rows as the unit slot draws them, over the one draft store. */
+function DraftRows(): ReactNode {
+  const draft = useDraft();
+  return (
+    <div data-slot="listing-unit">
+      <DraftUnitFields draft={draft} labels={LABELS} building={!draft.manual} />
+    </div>
+  );
+}
+
+function openDraft(unit: FoundUnit | null) {
+  resetDraft();
+  act(() => updateDraft((s) => (unit ? chooseUnit(s, unit, "1206") : startManual(s, "X-01"))));
+  render(<DraftRows />);
+}
+
+describe("E1 · one field set (draft)", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it.each(KINDS)("%s: the draft draws the record's rows, in the model's order", (subType, kind) => {
+    openDraft(foundUnit(subType));
+    const draft = shownKeys(document.body);
+    cleanup();
+    const record = shownKeys(openRecord(recordOf(subType)).root);
+    expect(draft).toEqual(unitSectionFields(kind).map(keyOf));
+    expect(draft).toEqual(record);
+  });
+});
+
+describe("E6 · switching keeps values (draft)", () => {
+  afterEach(() => act(() => resetDraft()));
+  const at = "data-draft-field" as const;
+  const typeDraft = (key: string, text: string) =>
+    act(async () => fireEvent.change(input(key, at)!, { target: { value: text } }));
+
+  it("Căn hộ → Nhà phố → Căn hộ keeps every value; «Lưu căn» sends only the town house's fields", async () => {
+    openDraft(foundUnit("Condominium", { floor: null as never, livingArea: null as never }));
+    await typeDraft("livingArea", "72,5");
+    await typeDraft("floor", "12");
+    await choose("directionFaces", DIRECTION, at);
+    expect(switchWrong(typedNow(at), true, "typing")).toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Townhouse, at);
+    expect(switchWrong(typedNow(at), false, "Condominium → Townhouse")).toBeNull();
+    expect(shownKeys(document.body)).toContain("Unit.stories");
+    await choose("propertySubType", WORDS.subTypes.Condominium, at);
+    expect(switchWrong(typedNow(at), true, "Townhouse → Condominium")).toBeNull();
+
+    await choose("propertySubType", WORDS.subTypes.Townhouse, at);
+    const sent = draftUnitValues(readDraft());
+    expect(sent).toEqual({
+      ok: true,
+      values: { propertySubType: "Townhouse", livingArea: 72.5, directionFaces: DIRECTION },
+    });
+    const body = requestOf(readDraft(), { code: "1206" }, sent.ok ? sent.values : {});
+    expect(body.ok && body.body.unitAttributes).toEqual({
+      propertySubType: "Townhouse",
+      livingArea: 72.5,
+      directionFaces: DIRECTION,
+    });
+  });
+
+  it("a unit made by hand: chưa rõ, then Căn hộ, then chưa rõ and Căn hộ again keeps all three", async () => {
+    openDraft(null);
+    expect(input("floor", at)).toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Condominium, at);
+    await typeDraft("livingArea", "72,5");
+    await typeDraft("floor", "12");
+    await choose("directionFaces", DIRECTION, at);
+    await choose("propertySubType", WORDS.sources.Catalog, at);
+    expect(switchWrong(typedNow(at), false, "Condominium → no kind")).toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Condominium, at);
+    expect(switchWrong(typedNow(at), true, "no kind → Condominium")).toBeNull();
+  });
+
+  it("a wrong value in a field the kind shows stays under its input; one the kind hides does not stop the save", () => {
+    act(() =>
+      updateDraft((s) => ({
+        ...chooseUnit(s, foundUnit("Condominium"), "1206"),
+        unitValues: { floor: "tầng 0", bedroomsTotal: "abc" },
+      })),
+    );
+    expect(draftUnitValues(readDraft()).ok).toBe(false);
+    act(() =>
+      updateDraft((s) => ({
+        ...s,
+        unitValues: { ...s.unitValues, propertySubType: "Unimproved Land", floor: "" },
+      })),
+    );
+    expect(draftUnitValues(readDraft())).toEqual({
+      ok: true,
+      values: { propertySubType: "Unimproved Land" },
+    });
   });
 });

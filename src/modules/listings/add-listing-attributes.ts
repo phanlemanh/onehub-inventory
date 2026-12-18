@@ -1,5 +1,5 @@
 // Row DT-7 (_acceptance/bo-truong-theo-loai-hinh, AC-4, AC-5, Hỏi-2 a, Hỏi-5 a): which of the unit values typed in the
-// «Thêm căn» draft a new listing keeps. Each must pass the save door's rule for its attribute; then only the fields of
+// new-unit draft a new listing keeps. Each must pass the save door's rule for its attribute; then only the fields of
 // the unit's kind stay — the kind typed in the draft, else the catalog unit's — so a value typed under another kind and
 // hidden since is dropped, never refused. The draft runs the same rule before it sends. Pure and browser-safe.
 import type { AddListingBody } from "./add-listing-body";
