@@ -91,6 +91,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   matchPendingUnits: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
   // Row NT-G (thap-tang-danh-muc-bang-hang, scope gate 14/12): the same roles as matchPendingUnits.
   assignPendingUnitProject: { ListAgent: "company", TeamLead: "company", CompanyAdmin: "company" },
+  // Row 18d (nhan-can-va-doi-nguoi-giu, scope gate 18/12): a list agent takes a unit nobody keeps for themself; the team
+  // lead changes who keeps any open unit.
+  claimListing: { ListAgent: "own" },
+  changeListAgent: { TeamLead: "company" },
   // Row 13 (Hỏi-1, owner 2026-12-05): the owner of a unit, seen, recorded and removed by the agent keeping it and the
   // team lead; the buyer's agent and the company admin never see the owner's number.
   viewOwnerPhone: { ListAgent: "own", TeamLead: "company" },
@@ -225,6 +229,10 @@ const API_DOORS = [
   // Row 18b: erasing a person's name and number, and removing a listing created by mistake.
   "POST /api/v1/contacts/[id]/erase",
   "DELETE /api/v1/listings/[id]",
+  // Row 18d: taking a unit nobody keeps, and reading and changing who keeps a unit.
+  "POST /api/v1/listings/[id]/claim",
+  "GET /api/v1/listings/[id]/list-agent",
+  "PATCH /api/v1/listings/[id]/list-agent",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -275,13 +283,13 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 55 × 15 = 825 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1)", () => {
+  it("every live action × every set of roles gets the widest scope: 57 × 15 = 855 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
     // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData, 765 → 795 = 53 × 15. Row NT-G: assignPendingUnitProject, 795 → 810 = 54 × 15.
-    // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15.
-    expect(r.count).toBe(825);
+    // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15. Row 18d: claimListing and changeListAgent, 825 → 855 = 57 × 15.
+    expect(r.count).toBe(855);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

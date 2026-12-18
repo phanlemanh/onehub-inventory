@@ -2013,7 +2013,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["PATCH /api/v1/listings/[id]/list-agent"],
+      api: ["GET /api/v1/listings/[id]/list-agent", "PATCH /api/v1/listings/[id]/list-agent"],
       db: ["function app.change_list_agent(uuid, uuid, uuid)"],
     },
   },

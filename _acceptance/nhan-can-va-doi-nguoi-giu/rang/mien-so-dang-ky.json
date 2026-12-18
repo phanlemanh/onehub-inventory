@@ -1,0 +1,94 @@
+{
+  "nguon": "G 18/12 (luật 31, luật 44): tám sổ đăng ký của kho ghi hai hàm đặc quyền mới của migration 054 (app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid)), ba đường API và hai hàng quyền; mỗi dòng dẫn nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22. Cặp dòng tính trên main lúc gộp: gộp main lần nữa thì viết lại các cặp cho khớp.",
+  "muc": [
+    {
+      "file": "tests/db/bang-quyen.db.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "const DB_CELLS = 552; // row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4"
+      ],
+      "them": [
+        "// Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors",
+        "// × 4 roles — 8.",
+        "const DB_CELLS = 560; // row 18d: + 8 (2 functions × 4 roles); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4",
+        "    // Row 18d (migration 054): take a unit of A nobody keeps; the claim is one's own, so a list agent's cell is own.",
+        "    case \"function app.claim_listing(uuid)\": {",
+        "      await w.db.owner.query(",
+        "        `insert into listings (id, company_id, standard_status, list_price)",
+        "         values ('00000000-0000-4000-8000-0000000d1801', $1, 'Active', 3000000000)",
+        "         on conflict (id) do nothing`,",
+        "        [w.A],",
+        "      );",
+        "      return asPerson(w, who, w.A, async (c) => {",
+        "        const { rows } = await c.query(\"select code from app.claim_listing($1)\", [",
+        "          \"00000000-0000-4000-8000-0000000d1801\",",
+        "        ]);",
+        "        const k = (rows[0] as { code: string }).code;",
+        "        return (k === \"ok\" ? \"own\" : k === \"forbidden\" ? null : `?${k}`) as Seen;",
+        "      });",
+        "    }",
+        "    // Row 18d (migration 054): move the unit LA keeps to nobody; any unit of the company, so the cell is company.",
+        "    case \"function app.change_list_agent(uuid, uuid, uuid)\": {",
+        "      const f = await ownerFixture(w);",
+        "      return asPerson(w, who, w.A, async (c) => {",
+        "        const { rows } = await c.query(\"select code from app.change_list_agent($1, $2, null)\", [",
+        "          f.listing[\"LA\"],",
+        "          w.id.LA,",
+        "        ]);",
+        "        const k = (rows[0] as { code: string }).code;",
+        "        return (k === \"ok\" ? \"company\" : k === \"forbidden\" ? null : `?${k}`) as Seen;",
+        "      });",
+        "    }",
+        "  // Row 18d (migration 054): app.claim_listing(uuid), a list agent takes a unit nobody keeps, and",
+        "  // app.change_list_agent(uuid, uuid, uuid), a team lead changes who keeps a unit — in the plan the owner approved at",
+        "  // Gate 1.5 (_acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22).",
+        "  \"app.claim_listing\",",
+        "  \"app.change_list_agent\","
+      ]
+    },
+    {
+      "file": "tests/db/bang-quyen.db.test.ts",
+      "ca": "quan-tri-nguoi-qua-bang › no function the API role may run checks the admin role by itself; the three ask app.allowed and behave as before",
+      "bo": [
+        "    // migration 050; its guard trigger function is not the API role's): thirty.",
+        "    expect(r.scanned).toBe(30);"
+      ],
+      "them": [
+        "    // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and",
+        "    // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the",
+        "    // caller): thirty-two.",
+        "    expect(r.scanned).toBe(32);"
+      ]
+    },
+    {
+      "file": "tests/db/dang-nhap.db.test.ts",
+      "ca": "dang-nhap (Postgres của dãy) › vai-ham-danh-tinh-hep",
+      "bo": [
+        "    // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2.",
+        "    expect(await checkIdentityRoleNarrow(w)).toBe(30);"
+      ],
+      "them": [
+        "    // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2, and row 18d's claim of a unit nobody keeps and change of",
+        "    // who keeps a unit (migration 054: app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid); in the plan the",
+        "    // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2.",
+        "    expect(await checkIdentityRoleNarrow(w)).toBe(32);"
+      ]
+    },
+    {
+      "file": "db/tests/cach-ly.sql",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');"
+      ],
+      "them": [
+        "  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),",
+        "  -- 054_nhan_can_doi_nguoi_giu.sql (hàng 18d): app.claim_listing(uuid), a list agent takes one unkept listing of the",
+        "  -- session's company for himself; app.change_list_agent(uuid, uuid, uuid), a team lead moves one listing from the keeper",
+        "  -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned",
+        "  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).",
+        "  ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),",
+        "  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');"
+      ]
+    }
+  ]
+}

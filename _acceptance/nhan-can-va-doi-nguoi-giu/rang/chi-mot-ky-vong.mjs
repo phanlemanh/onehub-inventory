@@ -7,16 +7,22 @@
 //   - ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts: được đổi (hợp đồng, Hỏi đã duyệt);
 //   - ba ca G miễn theo luật 31 (E13 và E15 đã duyệt mâu thuẫn): chỉ đúng các cặp dòng cũ → mới ghi trước dưới đây;
 //     ca ấy đổi bất kỳ dòng nào khác thì đỏ;
+//   - các ca của sổ đăng ký kho G miễn theo luật 31 và 44 (18/12): đúng các túi dòng bỏ và thêm ghi trước trong
+//     mien-so-dang-ky.json (hai hàm của migration 054, ba đường API, hai hàng quyền, số đếm theo main lúc gộp);
+//     db/tests/cach-ly.sql cũng được soát, để danh sách hàm đặc quyền chỉ thêm đúng hai hàm ấy;
 //   - mọi ca cũ khác: đổi một dòng mã (không tính dòng trống và dòng chú thích) hay bị xoá thì đỏ.
 // Đỏ in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'.
 //
 // Hai đối chứng chạy cùng lượt, trên bản sao ở .acceptance-runs/ (không đụng cây làm việc):
 //   - dương: sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → phải đỏ đúng thông điệp;
-//   - âm của danh sách miễn: sửa một dòng khác trong một ca được miễn → phải đỏ.
+//   - âm của danh sách miễn: sửa một dòng khác trong một ca được miễn → phải đỏ;
+//   - âm của sổ đăng ký: thêm một hàm thứ ba vào REVIEWED_DEFINERS, thêm một hàm thứ ba vào cach-ly.sql, hay đổi một
+//     số đếm khác cặp (dang-nhap 32 → 33) → mỗi bản phải đỏ.
 // Đối chứng không đỏ → thoát 2. Lượt thật đỏ → thoát 1. Xanh → thoát 0.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
@@ -51,6 +57,15 @@ const EXEMPT = [
     them: ['      "changeListAgent",', '      "claimListing",'],
   },
 ];
+
+/** Các ca của sổ đăng ký kho (G 18/12), cùng khuôn với EXEMPT, đọc từ tệp ghi trước. */
+const REGISTRY = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "mien-so-dang-ky.json"), "utf8"),
+).muc;
+EXEMPT.push(...REGISTRY);
+
+/** Tệp ngoài tests/** mà lượt soát cũng đọc: danh sách hàm đặc quyền của bộ cách ly. */
+const WATCH_MORE = ["db/tests/cach-ly.sql"];
 
 const BLOCK = /^(\s*)[^\s}].*(?:=>|function\s*\([^)]*\))\s*\{\s*$|^(\s*)[^\s}].*\(\{\s*$/;
 const OPEN = /^(\s*)(describe|it|test)(\.\w+)?\(\s*(["'`])((?:\\.|(?!\4).)*)\4/;
@@ -154,8 +169,12 @@ function base() {
 
 /** The real run: every tests/** file that existed at the base and changed since. */
 function realRun(at) {
-  const existed = new Set(git("ls-tree", "-r", "--name-only", at, "--", "tests").split("\n"));
-  const changed = git("diff", "--name-only", at, "--", "tests").split("\n").filter(Boolean);
+  const existed = new Set(
+    git("ls-tree", "-r", "--name-only", at, "--", "tests", ...WATCH_MORE).split("\n"),
+  );
+  const changed = git("diff", "--name-only", at, "--", "tests", ...WATCH_MORE)
+    .split("\n")
+    .filter(Boolean);
   const reds = [];
   for (const file of changed) {
     if (!existed.has(file)) continue;
@@ -192,6 +211,26 @@ function control(at, file, from, to) {
   return checkFile(file, oldText, newText, diff);
 }
 
+/** A control on the branch's own text: the file as it stands now, changed by `edit`, diffed with the base. */
+function controlNow(at, file, edit) {
+  const dir = join(ROOT, ".acceptance-runs", "nhan-can-va-doi-nguoi-giu", "chi-mot-ky-vong");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const oldText = git("show", `${at}:${file}`);
+  const now = readFileSync(join(ROOT, file), "utf8");
+  const newText = edit(now);
+  if (newText === now) throw new Error(`đối chứng: không phá được ${file}`);
+  writeFileSync(join(dir, "cu"), oldText);
+  writeFileSync(join(dir, "moi"), newText);
+  let diff = "";
+  try {
+    execFileSync("git", ["diff", "--no-index", "-U0", "cu", "moi"], { cwd: dir, encoding: "utf8" });
+  } catch (err) {
+    diff = String(err.stdout ?? "");
+  }
+  return checkFile(file, oldText, newText, diff);
+}
+
 const at = base();
 let exit = 0;
 
@@ -217,7 +256,37 @@ const negativeOk = negative.some((m) => m.includes("the seven real gaps"));
 console.log(`đối chứng âm (dòng khác trong ca được miễn): ${negativeOk ? "đỏ đúng" : "KHÔNG đỏ"}`);
 for (const m of negative) console.log(`  ${m}`);
 
-if (!positiveOk || !negativeOk) exit = 2;
+const registryControls = [
+  {
+    name: "hàm thứ ba trong REVIEWED_DEFINERS",
+    file: "tests/db/bang-quyen.db.test.ts",
+    edit: (t) => t.replace('  "app.change_list_agent",\n];', '  "app.change_list_agent",\n  "app.ham_thu_ba",\n];'),
+  },
+  {
+    name: "hàm thứ ba trong cach-ly.sql",
+    file: "db/tests/cach-ly.sql",
+    edit: (t) =>
+      t.replace(
+        "'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');",
+        "'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),\n  ('app.ham_thu_ba', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');",
+      ),
+  },
+  {
+    name: "số đếm khác cặp (dang-nhap 32 → 33)",
+    file: "tests/db/dang-nhap.db.test.ts",
+    edit: (t) => t.replace("checkIdentityRoleNarrow(w)).toBe(32)", "checkIdentityRoleNarrow(w)).toBe(33)"),
+  },
+];
+let registryOk = true;
+for (const c of registryControls) {
+  const reds = controlNow(at, c.file, c.edit);
+  const ok = reds.length > 0;
+  registryOk &&= ok;
+  console.log(`đối chứng âm (${c.name}): ${ok ? "đỏ đúng" : "KHÔNG đỏ"}`);
+  for (const m of reds) console.log(`  ${m}`);
+}
+
+if (!positiveOk || !negativeOk || !registryOk) exit = 2;
 
 const reds = realRun(at);
 console.log(`lượt thật từ ${at.slice(0, 9)}: ${reds.length === 0 ? "xanh" : `${reds.length} ca đỏ`}`);
