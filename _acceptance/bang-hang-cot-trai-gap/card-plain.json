@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Cột trái của Bảng hàng dựng theo bản thử anh đã chốt: mỗi dự án một dòng gập được, mũi tên không nền, nên Đầu chủ tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn.",
+  "feature_plain": "Ở cột trái của Bảng hàng, đầu chủ gập và mở từng dự án, từng phân khu bằng mũi tên nhỏ bên phải tên, để tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn.",
   "will_do": [
     {
       "id": "AC-1",
@@ -107,5 +107,6 @@
       "i": 4,
       "p": "Chưa nói đường dẫn mang nhiều nơi ở hai dự án thì mở nhánh nào. Đã ghi: một mục sáng như trước, cột mở nhánh của mục ấy; bài đo ghim ca này."
     }
-  ]
+  ],
+  "analyst_plain": ""
 }
