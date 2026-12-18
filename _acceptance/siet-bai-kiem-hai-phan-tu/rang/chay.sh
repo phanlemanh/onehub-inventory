@@ -16,6 +16,15 @@ red_with() {
   elif [ $code -eq 0 ]; then echo "KHÔNG đạt: $label xanh — phép đo không phân biệt"; fail=1
   else echo "KHÔNG đạt: $label đỏ mà không có «$msg»"; fail=1; fi
 }
+# red_with, and the run must also report exactly <n> failed tests: a message alone does not show that every test went red.
+red_n() {
+  local n=$1 label=$2 msg=$3; shift 3
+  local out; out=$("$@" 2>&1); local code=$?
+  grep -v "^\[WebServer\]" <<<"$out" | grep -E "Error|cho-tai:|resolved to|trang chua|passed|failed" | head -14
+  if [ $code -ne 0 ] && grep -qF -- "$msg" <<<"$out" && grep -qE "^ *$n failed" <<<"$out"; then echo "đạt: $label đỏ $n bài với «$msg»"
+  elif [ $code -eq 0 ]; then echo "KHÔNG đạt: $label xanh — phép đo không phân biệt"; fail=1
+  else echo "KHÔNG đạt: $label không đỏ đủ $n bài với «$msg» (nhận: $(grep -E "^ *[0-9]+ (failed|passed)" <<<"$out" | tr -s ' \n' ' '))"; fail=1; fi
+}
 # The three skeleton tests of grid and behavior, and the cho-tai check of one screen (the region recipe of the suite).
 SKEL_FILES="tests/e2e/grid.spec.ts tests/e2e/behavior.spec.ts"
 SKEL_GREP="loading shows nothing|skeleton check fails when|loading has three steps"
@@ -61,7 +70,7 @@ case "${1:-}" in
       # because of the copy, the branch's are green; the 145-case run on the mini is read from its evidence file.
     expect xanh "đo trùng, khoi-khung-800" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test tests/e2e/do-trung.spec.ts --project=360 --retries=0
     $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test tests/e2e/do-trung.spec.ts --project=360 --retries=0 2>&1 | grep -E "^TRUNG"
-    red_with "bản cũ, ba bài khung chờ, khoi-khung-800" "resolved to 2 elements" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
+    red_n 3 "bản cũ, ba bài khung chờ, khoi-khung-800" "resolved to 2 elements" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
     red_with "bản cũ, cho-tai, khoi-khung-800" "cho-tai: khung cho khong hien" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
     expect xanh "bản mới, ba bài khung chờ, khoi-khung-800" $B --ban moi --dieu-kien khoi-khung-800 -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
     expect xanh "bản mới, cho-tai, khoi-khung-800" $B --ban moi --dieu-kien khoi-khung-800 -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
@@ -88,9 +97,9 @@ case "${1:-}" in
     red_with "hiện sớm, khung trong khối ẩn" "cho-tai: hien chi bao truoc 1 giay" $B --ban moi --dieu-kien khoi-khung-lo-som -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
     red_with "bản mới, cho-tai, hai khung ngoài" "cho-tai: hai khung cho cung luc" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
     red_with "bản cũ, cho-tai, hai khung ngoài" "cho-tai: khung cho khong hien" $B --ban cu --dieu-kien hai-khung-ngoai -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
-    red_with "bản mới, ba bài khung chờ, hai khung ngoài" "resolved to 2 elements" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
+    red_n 3 "bản mới, ba bài khung chờ, hai khung ngoài" "resolved to 2 elements" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
     red_with "bản mới, cho-tai, khối 7 s" "cho-tai: trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
-    red_with "bản mới, ba bài khung chờ, khối 7 s" "trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}" ;;
+    red_n 3 "bản mới, ba bài khung chờ, khối 7 s" "trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}" ;;
   *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5>" >&2; exit 2 ;;
 esac
 exit $fail

@@ -181,9 +181,10 @@ test.describe("grid", () => {
     await page.goto(`${GRID}?state=loading`);
     const skeleton = page.locator(SHOWN_SKELETON);
     await skeleton.waitFor({ state: "attached" });
+    // Before suaTrang: it waits up to 20 s for the streamed parts to be swapped in, longer than the swap limit.
+    await blocksGone(page);
     await suaTrang(skeleton, (el) => el.classList.remove("invisible"));
     await expect(assertSkeletonHiddenEarly(page)).rejects.toThrow("skeleton shown before 1s");
-    await blocksGone(page);
   });
 
   test("error explains and retries", async ({ page }) => {

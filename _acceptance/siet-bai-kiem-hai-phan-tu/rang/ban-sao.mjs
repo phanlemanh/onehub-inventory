@@ -106,6 +106,13 @@ function main() {
     // A copy-on-write clone: Turbopack does not follow a linked node_modules.
     const clone = process.platform === "darwin" ? ["-cR"] : ["-a", "--reflink=auto"];
     execFileSync("cp", [...clone, join(ROOT, "node_modules"), join(copy, "node_modules")]);
+    // A fresh worktree has none of the derived files git ignores (the one-file ledger of screens among them), and the
+    // bench calls Playwright directly, not through `make e2e` which writes them first: write them here.
+    const derived = spawnSync("make", ["design-role-table"], { cwd: copy, encoding: "utf8" });
+    if (derived.status !== 0) {
+      console.error(`điều kiện không đặt được: make design-role-table — ${derived.stderr || derived.stdout}`);
+      return 1;
+    }
     if (ban === "cu") {
       const base = git(ROOT, "merge-base", "HEAD", "origin/main");
       const atBase = BAI_TRONG_VUNG.filter((f) => {
