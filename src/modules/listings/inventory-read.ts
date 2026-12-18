@@ -208,11 +208,23 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       !units.some((u) => u.upi === r.upi)
     ) {
       const m = r.pending_unit_key ? matched.get(r.pending_unit_key) : undefined;
-      const code = pendingCodeOf(r.pending_code);
+      // Row BH-2 (AC-1, AC-2): matched, it shows the catalog unit's code, as a listing on that unit does, and is still
+      // found by the code the company typed; waiting, it shows that typed code.
+      const own = pendingCodeOf(r.pending_code);
+      const code = m
+        ? (() => {
+            const c = unitCodeOf(m.unitNumber, {
+              ...(m.companyCodes ? { companyCodes: m.companyCodes } : {}),
+              ...(m.catalogCodes ? { catalogCodes: m.catalogCodes } : {}),
+            });
+            return { ...c, codes: [...new Set([...c.codes, r.pending_code])] };
+          })()
+        : own;
       units.push({
         upi: r.upi,
         unitNumber: code.shown,
         ...(code.bare ? { bareNumber: code.bare } : {}),
+        ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),

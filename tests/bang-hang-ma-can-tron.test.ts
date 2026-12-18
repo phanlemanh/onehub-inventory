@@ -21,6 +21,7 @@ import {
   inventoryOpeningFor,
   searchSuggestions,
 } from "../src/modules/listings/ui/inventory-rows";
+import { gridView, storedView } from "../src/modules/listings/ui/saved-view-api";
 
 const APARTMENT = "Apartment";
 const TOWNHOUSE = "Townhouse";
@@ -118,6 +119,109 @@ describe("ma tron (E3)", () => {
     expect(inventoryOpeningFor(rows, { code: "0501" }).recordId).toBeNull();
     expect(inventoryOpeningFor(rows, { code: "LK01-01" }).recordId).toBe("r4");
   });
+});
+
+// E3's matrix, written before it is measured: every way of typing a code × every place it is typed. The places are the
+// Căn column filter, an old address `/inventory?unit=…` (inventoryOpeningFor: its filter and the record it opens), a
+// saved view whose Căn filter holds the text (stored and opened again), the finder the record opening uses (findByCode)
+// and the unit suggestions of ⌘K. The column filter, the address and the saved view filter the same column by «contains»
+// on the code the row shows (Hỏi-3); the finder and ⌘K also read every active code and the bare number.
+// «S1.03-0501» is the original code of the unit shown as «A-0501»: the address opens that unit's record, while its column
+// filter keeps no row — the column reads the code it shows (finding t7 of round 1, carried to the evidence gate).
+const UNIT_FIELD = "Listing.unitNumber";
+const MATRIX: {
+  typed: string;
+  filter: string[];
+  find: "mot" | "nhieu" | "khong";
+  found: string[];
+  suggest: string[];
+  opens: string | null;
+}[] = [
+  {
+    typed: "S1.01-0501",
+    filter: ["r1"],
+    find: "mot",
+    found: ["r1"],
+    suggest: ["S1.01-0501"],
+    opens: "r1",
+  },
+  {
+    typed: "s1.01-0501 ",
+    filter: ["r1"],
+    find: "mot",
+    found: ["r1"],
+    suggest: ["S1.01-0501"],
+    opens: "r1",
+  },
+  {
+    typed: "S1.01 – 0501",
+    filter: ["r1"],
+    find: "mot",
+    found: ["r1"],
+    suggest: ["S1.01-0501"],
+    opens: "r1",
+  },
+  {
+    typed: "0501",
+    filter: ["r1", "r2", "r3"],
+    find: "nhieu",
+    found: ["r1", "r2", "r3"],
+    suggest: ["S1.01-0501", "S1.02-0501", "A-0501"],
+    opens: null,
+  },
+  {
+    typed: "501",
+    filter: ["r1", "r2", "r3"],
+    find: "nhieu",
+    found: ["r1", "r2", "r3"],
+    suggest: ["S1.01-0501", "S1.02-0501", "A-0501"],
+    opens: null,
+  },
+  { typed: "S1.03-0501", filter: [], find: "mot", found: ["r3"], suggest: ["A-0501"], opens: "r3" },
+  { typed: "A-0501", filter: ["r3"], find: "mot", found: ["r3"], suggest: ["A-0501"], opens: "r3" },
+  {
+    typed: "LK01-01",
+    filter: ["r4"],
+    find: "mot",
+    found: ["r4"],
+    suggest: ["LK01-01"],
+    opens: "r4",
+  },
+  {
+    typed: "01",
+    filter: ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"],
+    find: "nhieu",
+    found: ["r4", "r5"],
+    suggest: ["LK01-01", "LK02-01", "S1.05-1201"],
+    opens: null,
+  },
+  { typed: "ZZ", filter: [], find: "khong", found: [], suggest: [], opens: null },
+];
+
+describe("ma tran go x cho (E3)", () => {
+  for (const cell of MATRIX)
+    it(`«${cell.typed}» in every place`, () => {
+      const column = filtered(cell.typed);
+      if (cell.typed === "01" && JSON.stringify(column) !== JSON.stringify(cell.filter))
+        throw new Error(`old view widened unexpectedly: ${column.join(",")}`);
+      expect(column).toEqual(cell.filter);
+      const address = inventoryOpeningFor(rows, { code: cell.typed });
+      expect(ids(filterRows(rows, [unitColumn], address.filters))).toEqual(cell.filter);
+      expect(address.recordId).toBe(cell.opens);
+      const view = gridView(
+        storedView({ filters: { [UNIT_FIELD]: cell.typed }, sort: [], grouped: false, hidden: [] }),
+      );
+      expect(ids(filterRows(rows, [unitColumn], view.filters))).toEqual(cell.filter);
+      const found = findByCode(rows, cell.typed);
+      if (cell.typed === "0501" && found.kind === "khong") throw new Error("bare number not found");
+      expect(found.kind).toBe(cell.find);
+      expect(ids(found.rows)).toEqual(cell.found);
+      expect(
+        searchSuggestions(rows, cell.typed)
+          .filter((s) => s.kind === "unit")
+          .map((s) => s.value),
+      ).toEqual(cell.suggest);
+    });
 });
 
 describe("cach viet (E10)", () => {

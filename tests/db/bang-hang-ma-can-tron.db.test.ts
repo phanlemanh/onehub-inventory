@@ -17,7 +17,7 @@ import { readInventory } from "@/modules/listings/inventory-read";
 import { findByCode, inventoryRows, searchSuggestions } from "@/modules/listings/ui/inventory-rows";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
-import { seedSampleInventory } from "./can-mau";
+import { seedLowRiseSample, seedSampleInventory } from "./can-mau";
 
 // The catalog's server door is imported by the read; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -57,10 +57,94 @@ async function firstUnit(w: World, read: InventoryData) {
 
 const unitOf = (read: InventoryData, upi: string): InventoryUnitRead =>
   read.units.find((u) => u.upi === upi)!;
-const shownFor = (read: InventoryData, upi: string): string | undefined => {
-  const id = read.listingUnits.find((x) => x.upi === upi)?.listingId;
-  return read.current.find((l) => l.id === id)?.unitNumber;
-};
+/** The code the unit's current listing shows (a unit with an earlier listing has two links; the current one counts). */
+const shownFor = (read: InventoryData, upi: string): string | undefined =>
+  read.current.find((l) => read.listingUnits.some((x) => x.listingId === l.id && x.upi === upi))
+    ?.unitNumber;
+
+/** The catalog unit whose active original code (without the project prefix) is `code`. */
+async function catalogUnit(w: World, code: string): Promise<{ upi: string; unitKey: string }> {
+  const { rows } = await w.db.owner.query<{ upi: string; unit_key: string }>(
+    `select u.upi, u.unit_key from catalog_units u join catalog_aliases a on a.object_key = u.unit_key
+      where a.kind = 'ma_goc' and a.retired_at is null and regexp_replace(a.value, '^[^/]*/', '') = $1 limit 1`,
+    [code],
+  );
+  if (!rows[0]) throw new Error(`no catalog unit with the original code ${code}`);
+  return { upi: rows[0].upi, unitKey: rows[0].unit_key };
+}
+
+/** A listing of `company` kept by `userId`, written as the owner (a fixture). */
+async function listingOf(
+  w: World,
+  company: string,
+  userId: string,
+  status: string,
+): Promise<string> {
+  const { rows } = await w.db.owner.query<{ id: string }>(
+    `insert into listings (id, company_id, standard_status, withdrawn_reason, list_price, list_agent_user_id,
+                           list_agent_full_name)
+     values (gen_random_uuid(), $1, $2, case when $2 = 'Withdrawn' then 'owner_changed_mind' end, 9000000000, $3,
+             '[Tên] LA') returning id::text`,
+    [company, status, userId],
+  );
+  return rows[0]!.id;
+}
+
+/**
+ * The catalog unit `code`, offered by `company`: the sample's open listing on it when there is one, otherwise a new open
+ * listing. With `earlier`, also a withdrawn listing on it, so the unit has an earlier listing.
+ */
+async function offer(
+  w: World,
+  company: string,
+  userId: string,
+  code: string,
+  opts: { earlier?: boolean } = {},
+): Promise<{ upi: string; unitKey: string }> {
+  const unit = await catalogUnit(w, code);
+  const open = await w.db.owner.query(
+    "select 1 from listing_units where company_id = $1 and upi = $2 and open",
+    [company, unit.upi],
+  );
+  if (open.rowCount === 0) {
+    const id = await listingOf(w, company, userId, "Active");
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [id, company, unit.upi],
+    );
+  }
+  if (opts.earlier) {
+    const id = await listingOf(w, company, userId, "Withdrawn");
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, false)",
+      [id, company, unit.upi],
+    );
+  }
+  return unit;
+}
+
+/** A pending unit of company A typed `code`, matched to `unitKey` when given, with one listing on it; returns its upi. */
+async function pendingOffer(
+  w: World,
+  code: string,
+  unitKey?: string,
+  open = true,
+): Promise<string> {
+  const { rows } = await w.db.owner.query<{ id: string }>(
+    `insert into company_pending_units (company_id, raw_code, unit_key, matched_at)
+     values ($1, $2, $3::text, case when $3::text is null then null else now() end) returning id::text`,
+    [w.A, code, unitKey ?? null],
+  );
+  const pendingId = rows[0]!.id;
+  const id = await listingOf(w, w.A, w.id.LA, open ? "Active" : "Withdrawn");
+  await w.db.owner.query(
+    "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)",
+    [id, w.A, pendingId, open],
+  );
+  return `pending:${pendingId}`;
+}
+
+const MATCHED_PIN = "matched pending unit shows typed code";
 
 describe("ma tron (E1)", () => {
   it("shows a catalog unit by its original code, without the project prefix", async () => {
@@ -134,6 +218,20 @@ describe("cach ly (E2)", () => {
     );
     if (leaked || found) throw new Error("company code reached another company");
   });
+
+  // The promise of E2 in full: both companies offer S1.03-0501; A reads its own code, B reads the original one and no
+  // string of B's whole read holds A's code.
+  it("company A reads its own code, company B the original code, on the same unit", async () => {
+    const w = await seeded("cach_ly_hai");
+    const a = await offer(w, w.A, w.id.LA, "S1.03-0501");
+    await offer(w, w.B, w.id.Y, "S1.03-0501");
+    await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", a.unitKey));
+    const ofA = await readA(w);
+    const ofB = await readB(w);
+    expect(shownFor(ofA, a.upi)).toBe("A-0501");
+    expect(shownFor(ofB, a.upi)).toBe("S1.03-0501");
+    if (JSON.stringify(ofB).includes("A-0501")) throw new Error("company code leaked");
+  });
 });
 
 describe("nhieu ma (E10)", () => {
@@ -157,5 +255,114 @@ describe("nhieu ma (E10)", () => {
     if (unitOf(after, u.upi).unitCodes?.includes("A-0501"))
       throw new Error("retired code still found");
     expect(unitOf(after, u.upi).unitCodes).toContain(u.original);
+  });
+});
+
+// The six rows E1 writes before it measures (AC-1, AC-2): every kind of unit the grid shows, with the code each shows,
+// the bare number the readers find in it, and the codes it is found by. E1-0501 stands for the named tower: the sample's
+// floors start at 5, so no unit E1-0101 exists.
+describe("ma tron, bang sau dong (E1)", () => {
+  it("each kind of unit shows its whole code, read through withCompany from the real database", async () => {
+    const w = await seeded("sau_dong");
+    await seedLowRiseSample(w.db.owner);
+    const apt = await offer(w, w.A, w.id.LA, "S1.01-0501");
+    const tower = await offer(w, w.A, w.id.LA, "E1-0501");
+    const low = await offer(w, w.A, w.id.LA, "LK01-01");
+    const waiting = await pendingOffer(w, "Z9-77");
+    const target = await catalogUnit(w, "S1.01-0502");
+    const matched = await pendingOffer(w, "s1.01-0502", target.unitKey);
+    const coded = await offer(w, w.A, w.id.LA, "S1.03-0501");
+    await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", coded.unitKey));
+    const read = await readA(w);
+    const table: {
+      upi: string;
+      shown: string;
+      bare?: string;
+      codes?: string[];
+      pin: string;
+    }[] = [
+      {
+        upi: apt.upi,
+        shown: "S1.01-0501",
+        bare: "0501",
+        codes: ["S1.01-0501"],
+        pin: "catalog unit shows bare number",
+      },
+      { upi: tower.upi, shown: "E1-0501", bare: "0501", pin: "named tower prefixes the code" },
+      { upi: low.upi, shown: "LK01-01", bare: "01", pin: "catalog unit shows bare number" },
+      { upi: waiting, shown: "Z9-77", pin: "waiting pending unit lost its code" },
+      { upi: matched, shown: "S1.01-0502", pin: MATCHED_PIN },
+      {
+        upi: coded.upi,
+        shown: "A-0501",
+        codes: ["A-0501", "S1.03-0501"],
+        pin: "catalog code not carried",
+      },
+    ];
+    for (const row of table) {
+      const unit = unitOf(read, row.upi);
+      if (shownFor(read, row.upi) !== row.shown || unit.unitNumber !== row.shown)
+        throw new Error(`${row.pin}: «${shownFor(read, row.upi)}», expected «${row.shown}»`);
+      if (row.bare !== undefined) expect(unit.bareNumber).toBe(row.bare);
+      if (row.codes !== undefined && JSON.stringify(unit.unitCodes) !== JSON.stringify(row.codes))
+        throw new Error(`${row.pin}: ${JSON.stringify(unit.unitCodes)}`);
+    }
+    // The matched pending unit is still found by the code the company typed, and by the catalog unit's codes.
+    expect(unitOf(read, matched).unitCodes).toEqual(["S1.01-0502", "s1.01-0502"]);
+  });
+
+  it("a matched pending unit shows the company code its catalog unit carries", async () => {
+    const w = await seeded("cho_rieng");
+    const target = await offer(w, w.A, w.id.LA, "S1.03-0501");
+    await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", target.unitKey));
+    const matched = await pendingOffer(w, "S1.03 0501", target.unitKey);
+    const read = await readA(w);
+    if (shownFor(read, matched) !== "A-0501") throw new Error(MATCHED_PIN);
+    expect(unitOf(read, matched).unitCodes).toEqual(["A-0501", "S1.03-0501", "S1.03 0501"]);
+  });
+});
+
+// AC-2 on a pair the read does not build alike by construction: an earlier listing on a matched pending unit and the new
+// listing on the catalog unit it matched are two units (two upis), and must still read one string.
+describe("mot kieu, cap that (E1)", () => {
+  it("the earlier listing on a matched pending unit and the new one on its catalog unit show one code", async () => {
+    const w = await seeded("kieu_cap");
+    const unit = await offer(w, w.A, w.id.LA, "S1.01-0502", { earlier: true });
+    const pending = await pendingOffer(w, "s1.01-0502", unit.unitKey, false);
+    const read = await readA(w);
+    const earlierOnUnit = read.earlier.filter(
+      (l) => read.listingUnits.find((x) => x.listingId === l.id)?.upi === unit.upi,
+    );
+    expect(earlierOnUnit.length).toBeGreaterThan(0);
+    for (const l of earlierOnUnit) expect(l.unitNumber).toBe("S1.01-0502");
+    if (shownFor(read, pending) !== shownFor(read, unit.upi))
+      throw new Error(
+        `${MATCHED_PIN}: «${shownFor(read, pending)}» beside «${shownFor(read, unit.upi)}»`,
+      );
+    expect(shownFor(read, unit.upi)).toBe("S1.01-0502");
+  });
+});
+
+// E10 on the real database, not on the text of the query: two original codes from two sources, the earlier seen first;
+// a retired original code no longer finds the unit.
+describe("nhieu ma goc (E10)", () => {
+  it("orders active original codes by first seen and drops a retired one", async () => {
+    const w = await seeded("nhieu_goc");
+    const u = await offer(w, w.A, w.id.LA, "S1.01-0501");
+    const { rows } = await w.db.owner.query<{ id: string }>(
+      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+       values ($1, 'ma_goc', 'op1/S1.01-0501B', 'NGUON-HAI', now()) returning id::text`,
+      [u.unitKey],
+    );
+    const before = await readA(w);
+    expect(unitOf(before, u.upi).unitCodes).toEqual(["S1.01-0501", "S1.01-0501B"]);
+    expect(shownFor(before, u.upi)).toBe("S1.01-0501");
+    await w.db.owner.query("update catalog_aliases set retired_at = now() where id::text = $1", [
+      rows[0]!.id,
+    ]);
+    const after = await readA(w);
+    if (unitOf(after, u.upi).unitCodes?.includes("S1.01-0501B"))
+      throw new Error("retired code still found");
+    expect(unitOf(after, u.upi).unitCodes).toEqual(["S1.01-0501"]);
   });
 });

@@ -1,0 +1,61 @@
+
+ RUN  v5.1.0 /Users/manhphan/dev/onehub-inventory/.claude/worktrees/nang-kit-3-8-0-719877
+
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a catalog unit by its original code, without the project prefix 9200ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a company code, and carries the original code to find the unit by 10349ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron tren dong that (E1, E3) > the grid rows built from the real read carry the shape the unit tests use, and the finders work on them 12267ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > mot kieu (E1) > shows one code for the current and the earlier listings of a unit 13720ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > cach ly (E2) > company B never sees a code company A gave the same unit 12865ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > cach ly (E2) > company A reads its own code, company B the original code, on the same unit 12543ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > nhieu ma (E10) > shows the newest active company code on every read; a retired code no longer finds 13269ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > each kind of unit shows its whole code, read through withCompany from the real database 14411ms
+   → matched pending unit shows typed code: «s1.01-0502», expected «S1.01-0502»
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > a matched pending unit shows the company code its catalog unit carries 13744ms
+   → matched pending unit shows typed code
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > mot kieu, cap that (E1) > the earlier listing on a matched pending unit and the new one on its catalog unit show one code 12559ms
+   → matched pending unit shows typed code: «s1.01-0502» beside «S1.01-0502»
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > nhieu ma goc (E10) > orders active original codes by first seen and drops a retired one 14778ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > each kind of unit shows its whole code, read through withCompany from the real database
+Error: matched pending unit shows typed code: «s1.01-0502», expected «S1.01-0502»
+ ❯ tests/db/bang-hang-ma-can-tron.db.test.ts:305:15
+    303|       const unit = unitOf(read, row.upi);
+    304|       if (shownFor(read, row.upi) !== row.shown || unit.unitNumber !==…
+    305|         throw new Error(`${row.pin}: «${shownFor(read, row.upi)}», exp…
+       |               ^
+    306|       if (row.bare !== undefined) expect(unit.bareNumber).toBe(row.bar…
+    307|       if (row.codes !== undefined && JSON.stringify(unit.unitCodes) !=…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > a matched pending unit shows the company code its catalog unit carries
+Error: matched pending unit shows typed code
+ ❯ tests/db/bang-hang-ma-can-tron.db.test.ts:320:53
+    318|     const matched = await pendingOffer(w, "S1.03 0501", target.unitKey…
+    319|     const read = await readA(w);
+    320|     if (shownFor(read, matched) !== "A-0501") throw new Error(MATCHED_…
+       |                                                     ^
+    321|     expect(unitOf(read, matched).unitCodes).toEqual(["A-0501", "S1.03-…
+    322|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/db/bang-hang-ma-can-tron.db.test.ts > mot kieu, cap that (E1) > the earlier listing on a matched pending unit and the new one on its catalog unit show one code
+Error: matched pending unit shows typed code: «s1.01-0502» beside «S1.01-0502»
+ ❯ tests/db/bang-hang-ma-can-tron.db.test.ts:339:13
+    337|     for (const l of earlierOnUnit) expect(l.unitNumber).toBe("S1.01-05…
+    338|     if (shownFor(read, pending) !== shownFor(read, unit.upi))
+    339|       throw new Error(
+       |             ^
+    340|         `${MATCHED_PIN}: «${shownFor(read, pending)}» beside «${shownF…
+    341|       );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 8 passed (11)
+   Start at  19:12:37
+   Duration  140.15s (tests 100%)

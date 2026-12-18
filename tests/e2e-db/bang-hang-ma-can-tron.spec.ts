@@ -38,6 +38,8 @@ const UNIT_HEADER = "Căn";
 const APT = { plain: "S1.01-0501", coded: "S1.03-0501", company: "A-0501", bare: "0501" } as const;
 /** Low-rise units of the MAU low-rise project, row LK01. */
 const LOW = { code: "LK01-01", other: "LK01-02", row: "LK01", bare: "01" } as const;
+/** The MAU low-rise project the LK01 row stands in (tests/fixtures/danh-muc/mau-thap-tang.json). */
+const LOW_PROJECT = "[MAU] Khu thấp tầng";
 /** A pending code the company typed, 26 characters: longer than the unit column's cap of 16. */
 const LONG_CODE = "MAU-PHANKHU-A-LIENKE-01-09";
 /** A pending code longer than the unit column holds with no room to spare: 42 characters. */
@@ -255,6 +257,8 @@ test("ma tron: column, filter, search, address and card read the whole code", as
         .textContent()) ?? ""
     ).trim();
     if (place.includes(LOW.row)) throw new Error(REPEAT_PIN);
+    // Positive control: the line still names the project.
+    expect(place, "card place names the project").toContain(LOW_PROJECT);
   }
 
   // The unit filter given the whole code keeps that one row.
@@ -281,6 +285,17 @@ test("ma tron: column, filter, search, address and card read the whole code", as
     .poll(() => shownIds(page))
     .toEqual(expect.arrayContaining([w.ids[APT.plain]!, w.ids[APT.company]!]));
   await expect(panel(page)).toHaveCount(0);
+  // The grid is filtered, not merely holding the two rows: the low-rise units are gone, and every unit shown reads 0501.
+  const filteredIds = await shownIds(page);
+  if (filteredIds.includes(w.ids[LOW.code]!) || filteredIds.includes(w.ids[LOW.other]!))
+    throw new Error("address did not filter the grid");
+  const codes = await (
+    isPhone(page)
+      ? page.locator('[data-slot="phone-card"] [data-slot="listing-card-unit"]')
+      : region(page).locator(`tbody td[data-col-id="${UNIT_FIELD}"]`)
+  ).allTextContents();
+  expect(codes.length).toBeGreaterThan(0);
+  for (const code of codes) expect(code.trim(), "unit shown under ?unit=0501").toContain(APT.bare);
 
   // The original code still finds the unit the company calls A-0501.
   await openInventory(page);
@@ -359,6 +374,33 @@ async function checkWidths(page: Page, longIds: readonly string[]): Promise<void
   if (!(await netInFrame(page))) throw new Error(NET_PIN);
 }
 
+/**
+ * Walks the whole table from top to bottom, checking the unit cells of every window the table draws, and returns how many
+ * rows it measured against how many rows the grid says it holds (the table draws only the rows in view).
+ */
+async function checkEveryRow(
+  page: Page,
+  longIds: readonly string[],
+): Promise<{ measured: number; total: number }> {
+  const total = Number(
+    /(\d+) dòng/.exec((await region(page).textContent()) ?? "")?.[1] ?? Number.NaN,
+  );
+  await body(page).evaluate((el) => el.scrollTo(0, 0));
+  const seen = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    await page.waitForTimeout(60);
+    await checkWidths(page, longIds);
+    for (const c of await unitCells(page)) if (c.id && !c.id.startsWith("nhom:")) seen.add(c.id);
+    const end = await body(page).evaluate((el) => {
+      const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+      el.scrollBy(0, el.clientHeight * 0.6);
+      return atEnd;
+    });
+    if (end) break;
+  }
+  return { measured: seen.size, total };
+}
+
 test("1440: every unit code shows whole, «Về tay» stays in the frame; a long one is cut where room runs out", async ({
   page,
 }, info) => {
@@ -369,7 +411,9 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   const overId = w.ids[OVERLONG_CODE]!;
   const longIds = [longId, overId];
   await openInventory(page);
-  await checkWidths(page, longIds);
+  // Every cell of the column, not the first window only: the walk measures each row the grid holds.
+  const walk = await checkEveryRow(page, longIds);
+  expect(walk.measured, `rows measured of ${walk.total}`).toBe(walk.total);
 
   // The two pending codes at the end of the data. The owner's word (d-20261218T073850Z-31): a code reads whole where
   // the grid has room, and is cut with «…» only where room runs out. At 1440 each reads whole or ends with «…», as the
