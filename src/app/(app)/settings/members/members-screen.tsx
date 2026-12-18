@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
+
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageSkeleton } from "@/components/templates/page-skeleton";
@@ -12,7 +14,13 @@ import { MEMBERS_BASE_PATH } from "@/modules/identity";
 import { MembersList, PermittedAction } from "@/modules/identity/ui";
 
 import { MEMBERS_COPY as COPY } from "./copy";
-import { InviteDialog, LOCK_SLOT, LockDialog, RolesDialog, UnlockButton } from "./member-dialogs";
+import {
+  InviteDialog,
+  LockDialog,
+  RemoveDialog,
+  RolesDialog,
+  UnlockAction,
+} from "./member-dialogs";
 
 export interface Member {
   userId: string;
@@ -40,6 +48,22 @@ export interface MembersLabels {
   roles: Record<Role, string>;
   /** Row 18a: the words of locking a member; a screen given none marks and offers no lock. */
   lock?: LockLabels;
+  /** Row 18c: the words of removing a member from the company; a screen given none offers no remove. */
+  remove?: RemoveLabels;
+}
+
+/** Row 18c: the concept names the remove item and its dialog use, from label() in the page. */
+export interface RemoveLabels {
+  /** The red, last item of a locked row's «…», and the dialog's title. */
+  remove: string;
+  /** The dialog's submit: a word apart from the item that opens it (button guard, rule AC-7). */
+  confirmRemove: string;
+  /** The sentence of a person who still holds units or contacts. */
+  stillHolds: string;
+  /** Where the history of the company's people is kept, named in the dialog. */
+  adminLog: string;
+  /** The word for a unit, which opens the dialog's third point. */
+  unit: string;
 }
 
 /** Row 18a: the concept names the lock dialog and the locked tag use, from label() in the page. */
@@ -117,45 +141,6 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
       </div>
     );
 
-  const changeRoles = (m: Member) => (
-    <PermittedAction action="changeMemberRoles">
-      <RolesDialog
-        member={m}
-        labels={labels}
-        onSaved={() => {
-          notifyResult({ message: COPY.rolesChanged(m.name) });
-          reload();
-        }}
-      />
-    </PermittedAction>
-  );
-
-  // Row 18a (Hỏi-A, kept by the owner): «lock» opens a dialog from the row; a locked row offers «unlock», one step.
-  const lockAction = (m: Member, lock: LockLabels) =>
-    m.locked ? (
-      <PermittedAction action="unlockMember">
-        <span className={LOCK_SLOT}>
-          <UnlockButton member={m} labels={labels} lock={lock} onUnlocked={reload} />
-        </span>
-      </PermittedAction>
-    ) : (
-      <PermittedAction action="lockMember">
-        <span className={LOCK_SLOT}>
-          <LockDialog member={m} labels={labels} lock={lock} onLocked={reload} />
-        </span>
-      </PermittedAction>
-    );
-  const { lock } = labels;
-  const rowAction = (m: Member) =>
-    lock ? (
-      <>
-        {changeRoles(m)}
-        {lockAction(m, lock)}
-      </>
-    ) : (
-      changeRoles(m)
-    );
-
   return (
     <div className="flex flex-col gap-6" data-state="ready">
       {header}
@@ -168,9 +153,105 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
         }
         roleLabels={labels.roles}
         lockedLabel={labels.lock?.locked}
-        action={rowAction}
-        controlWidth={lock ? "fit" : "fixed"}
+        action={(m) => <MemberActions member={m} labels={labels} onDone={reload} />}
+        controlBesideName
       />
     </div>
+  );
+}
+
+type Open = "roles" | "lock" | "remove" | null;
+
+/**
+ * Row 18c (the «…» rule, design/behaviors.md; owner's option B): the things a person can do to one member sit in one
+ * «…» at the end of the row — change roles, then lock (a working member) or unlock (a locked one), then, apart and in
+ * red, remove from the company (a locked member only). Each item opens its own dialog, or unlocks in one step; each
+ * dialog stands in the permission door of its action, and an action the session may not run is not in the menu.
+ */
+function MemberActions({
+  member,
+  labels,
+  onDone,
+}: {
+  member: Member;
+  labels: MembersLabels;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState<Open>(null);
+  const [unlock, setUnlock] = useState(0);
+  const { lock, remove } = labels;
+  const show = (which: Exclude<Open, null>) => (next: boolean) => setOpen(next ? which : null);
+
+  const actions: RecordAction[] = [
+    { action: "changeMemberRoles", label: labels.changeRoles, onSelect: () => setOpen("roles") },
+    ...(lock && !member.locked
+      ? [{ action: "lockMember", label: lock.lock, onSelect: () => setOpen("lock") } as const]
+      : []),
+    ...(lock && member.locked
+      ? [
+          {
+            action: "unlockMember",
+            label: lock.unlock,
+            onSelect: () => setUnlock((n) => n + 1),
+          } as const,
+        ]
+      : []),
+    ...(remove && member.locked
+      ? [
+          {
+            action: "removeMember",
+            label: remove.remove,
+            danger: true,
+            onSelect: () => setOpen("remove"),
+          } as const,
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <RowActions actions={actions} mine={false} title={member.name} />
+      <PermittedAction action="changeMemberRoles">
+        <RolesDialog
+          member={member}
+          labels={labels}
+          open={open === "roles"}
+          onOpenChange={show("roles")}
+          onSaved={() => {
+            notifyResult({ message: COPY.rolesChanged(member.name) });
+            onDone();
+          }}
+        />
+      </PermittedAction>
+      {lock && !member.locked ? (
+        <PermittedAction action="lockMember">
+          <LockDialog
+            member={member}
+            labels={labels}
+            lock={lock}
+            open={open === "lock"}
+            onOpenChange={show("lock")}
+            onLocked={onDone}
+          />
+        </PermittedAction>
+      ) : null}
+      {lock && member.locked ? (
+        <PermittedAction action="unlockMember">
+          <UnlockAction member={member} labels={labels} request={unlock} onUnlocked={onDone} />
+        </PermittedAction>
+      ) : null}
+      {remove && member.locked ? (
+        <PermittedAction action="removeMember">
+          <RemoveDialog
+            member={member}
+            labels={labels}
+            remove={remove}
+            open={open === "remove"}
+            onOpenChange={show("remove")}
+            onRemoved={onDone}
+          />
+        </PermittedAction>
+      ) : null}
+    </>
   );
 }

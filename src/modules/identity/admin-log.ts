@@ -24,16 +24,18 @@ export type AdminEventKind =
   | "member-roles"
   | "member-locked"
   | "member-unlocked"
+  | "member-removed"
   | "handover"
   | "handover-undone"
   | "config"
   | "phone-reveal";
-/** Row 18a: who leaves or comes back, and whose units and contacts move, are people work — the «Vai» filter keeps them. */
+/** Rows 18a, 18c: who leaves, is removed or comes back, and whose units and contacts move, are people work — the «Vai» filter keeps them. */
 const PEOPLE_KINDS = [
   "member-invited",
   "member-roles",
   "member-locked",
   "member-unlocked",
+  "member-removed",
   "handover",
   "handover-undone",
 ] as const;
@@ -179,6 +181,8 @@ export function logSentence(e: AdminLogEntry, names: ReadonlyMap<string, string>
       return `${word("LockMember")} ${personName(e.subjectUser, names)}`;
     case "member-unlocked":
       return `${word("UnlockMember")} ${personName(e.subjectUser, names)}`;
+    case "member-removed":
+      return `${word("RemoveMember")} ${personName(e.subjectUser, names)}`;
     case "handover":
       return handoverSentence(e, names);
     case "handover-undone":
