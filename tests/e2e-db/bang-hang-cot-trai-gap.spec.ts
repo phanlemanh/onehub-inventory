@@ -283,6 +283,10 @@ async function picture(page: Page, name: string): Promise<void> {
   if (!PICTURES) return;
   mkdirSync(PICTURES, { recursive: true });
   await page.mouse.move(900, 600);
+  // An arrow turns as its branch opens: the picture waits until nothing moves, or it shows an arrow half turned.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   await chupAnh(page, { path: `${PICTURES}/${name}.png` });
 }
 
