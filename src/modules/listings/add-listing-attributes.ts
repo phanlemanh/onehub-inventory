@@ -1,0 +1,23 @@
+// Row DT-7 (_acceptance/bo-truong-theo-loai-hinh, AC-4, AC-5, Hỏi-2 a, Hỏi-5 a): which of the unit values typed in the
+// «Thêm căn» draft a new listing keeps. Each must pass the save door's rule for its attribute; then only the fields of
+// the unit's kind stay — the kind typed in the draft, else the catalog unit's — so a value typed under another kind and
+// hidden since is dropped, never refused. The draft runs the same rule before it sends. Pure and browser-safe.
+import type { AddListingBody } from "./add-listing-body";
+import { keepOnSave, subtypeOf } from "./field-set";
+import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
+
+export type TypedUnitAttributes = Partial<UnitAttributeValues>;
+
+export type TypedAttributesRead = { ok: true; values: TypedUnitAttributes } | { ok: false };
+
+/** The values a new listing keeps of `typed`, for a unit whose catalog subtype is `catalogSubType`; not ok on a bad one. */
+export function typedAttributesFor(
+  typed: AddListingBody["unitAttributes"],
+  catalogSubType: string | null,
+): TypedAttributesRead {
+  if (!typed) return { ok: true, values: {} };
+  for (const field of UNIT_ATTRIBUTE_FIELDS)
+    if (typed[field] !== undefined && !attributeFits(field, typed[field])) return { ok: false };
+  const kind = subtypeOf(typed.propertySubType ?? catalogSubType);
+  return { ok: true, values: keepOnSave(typed as TypedUnitAttributes, kind) };
+}
