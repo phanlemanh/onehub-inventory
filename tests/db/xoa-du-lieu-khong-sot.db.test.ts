@@ -719,6 +719,9 @@ const SCAN_TABLES: readonly string[] = [
   "public.company_value_aliases",
   "public.contact_phone_reveals",
   "public.contacts",
+  // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
+  // a contact has nothing to remove here (migration 052).
+  "public.import_ai_call_days",
   "public.import_runs",
   "public.listing_events",
   "public.listing_owners",
