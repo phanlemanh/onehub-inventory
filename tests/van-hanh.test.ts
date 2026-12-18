@@ -112,6 +112,59 @@ const TOOL_VERSIONS: { label: string; pattern: RegExp }[] = [
   { label: "Node 24", pattern: /\bNode 24\b/ },
 ];
 
+/** Row NT-K: what the runbook must tell the operator about the AI column guess — one gap each, named when absent. */
+const AI_GUESS_NEEDS: { gap: string; file: string; pattern: RegExp }[] = [
+  ...["ANTHROPIC_API_KEY", "CLAUDE_MODEL", "IMPORT_AI_CALLS_PER_DAY", "IMPORT_AI_MAX_COLUMNS"].map(
+    (name) => ({
+      gap: `bảng biến thiếu ${name}`,
+      file: "README.md",
+      pattern: new RegExp(`^\\| \`${name}\` \\|`),
+    }),
+  ),
+  {
+    gap: "bảng xoay khoá thiếu ANTHROPIC_API_KEY",
+    file: "xoay-khoa.md",
+    pattern: /^\| `ANTHROPIC_API_KEY`/,
+  },
+  {
+    gap: "thiếu cách tắt: IMPORT_AI_CALLS_PER_DAY=0",
+    file: "README.md",
+    pattern: /Tắt .*`IMPORT_AI_CALLS_PER_DAY=0`/,
+  },
+  {
+    gap: "thiếu cách về mặc định: gõ 50",
+    file: "README.md",
+    pattern: /Về mặc định.*gõ `50`/,
+  },
+  {
+    gap: "thiếu cách về mô hình mặc định: gõ claude-opus-5-5",
+    file: "README.md",
+    pattern: /Về mặc định.*gõ `claude-opus-5-5`/,
+  },
+  {
+    gap: "thiếu câu lùi bản đưa giới hạn cũ trở lại",
+    file: "README.md",
+    pattern: /Lùi bản .*giới hạn .*lúc bản ấy được dựng/,
+  },
+  {
+    gap: "thiếu câu khoá chỉ tới bản chạy sau khi PR sửa deploy.yml đã gộp",
+    file: "README.md",
+    pattern: /chỉ tới bản chạy .*sau khi PR sửa `deploy\.yml` đã gộp/,
+  },
+];
+
+const squeezed = (part: string) => part.replace(/\s+/g, " ").trim();
+
+/** The gaps of AI_GUESS_NEEDS: each is looked for in one table row or one paragraph, with its spaces squeezed. */
+export function aiGuessGaps(root: string): string[] {
+  return AI_GUESS_NEEDS.filter(
+    ({ file, pattern }) =>
+      !read(root, RUNBOOK, file)
+        .split(/\n(?=\||\n)/)
+        .some((part) => pattern.test(squeezed(part))),
+  ).map(({ gap }) => gap);
+}
+
 function runbookFiles(root: string): string[] {
   return readdirSync(join(root, RUNBOOK))
     .filter((f) => f.endsWith(".md"))
@@ -248,6 +301,26 @@ describe("runbook docs/van-hanh (AC-9)", () => {
     const declared = envExampleNames(ROOT);
     expect(names.filter((n) => !declared.has(n))).toEqual([]);
   });
+
+  it("NT-K E5: the table, the key rotation and the off switch of the AI column guess are in the runbook", () => {
+    expect(aiGuessGaps(ROOT)).toEqual([]);
+  });
+
+  it.each(AI_GUESS_NEEDS.map((n) => [n.gap, n] as const))(
+    "NT-K E5 break: a copy without it names the gap — %s",
+    (gap, need) => {
+      const root = runbookCopy();
+      const file = join(root, RUNBOOK, need.file);
+      const text = readFileSync(file, "utf8");
+      const cut = text
+        .split(/\n(?=\||\n)/)
+        .filter((part) => !need.pattern.test(squeezed(part)))
+        .join("\n");
+      expect(cut).not.toBe(text);
+      writeFileSync(file, cut);
+      expect(aiGuessGaps(root)).toContain(gap);
+    },
+  );
 
   it("break: a copy that mentions a target nobody defined names the target and the file", () => {
     const root = tempDir("van-hanh-");
