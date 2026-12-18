@@ -1,0 +1,84 @@
+{
+  "feature_plain": "Sản phẩm có sẵn tên, nhãn và kiểu dữ liệu cho dự án chờ khớp, đất, đường, địa chỉ và bộ trường theo loại hình, để các hàng màn hình sau dùng chung, không mỗi hàng tự đặt.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ có khái niệm «dự án chờ khớp» riêng của từng sàn: một cách viết một dự án, khớp một lần thì mọi căn chờ của nó theo dự án danh mục; chưa có bảng hay màn (DT-5 làm)."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ có năm thông tin đất của căn: diện tích đất, diện tích sàn, mặt tiền, chiều sâu, hình dạng lô (bốn kiểu)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ có tên đường, loại đường (mặt phố, nội khu theo RESO; ngõ ô tô, ngõ xe máy thêm cho Việt Nam) và độ rộng đường cho dãy, căn chỉ ghi khi khác dãy, cùng số mặt thoáng của căn (1 tới 3)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ có số nhà của căn; địa chỉ (tên RESO) chỉ là tên gọi ghép từ số nhà và đường, không bao giờ là khoá, và trang khách không bao giờ hiện số nhà."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ khai một lần bộ trường của căn hộ, thấp tầng và đất nền; bộ sinh dừng ngay khi bộ trường nhắc một trường không có thật."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ dùng đúng tên RESO cho sáu khái niệm có trong RESO (kể cả loại đường và địa chỉ), ghi «của ta» cho phần RESO thiếu, và không nhãn mới nào trùng nhãn cũ."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ sinh lại kiểu dữ liệu cho mọi khái niệm mới và cả bộ kiểm của kho xanh."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG đổi màn hay mã nghiệp vụ nào; chỉ có các ngoại lệ đã kê (bộ sinh bộ trường, và cột danh mục nếu chọn Hỏi-4 (a)), nhãn cũ giữ nguyên."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ có trang wiki cho dự án chờ khớp, và trang của căn, dãy nói các thông tin mới."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ định nghĩa mỗi khái niệm mới bằng một câu đúng nghĩa thị trường Việt Nam, kèm trường RESO dễ nhầm (máy chấm bằng phán xét)."
+    },
+    {
+      "id": "AC-11",
+      "p": "Sẽ thêm cột cho các thông tin mới vào danh mục căn và dãy, chặn giá trị sai, chỉ đọc với vai API — chỉ khi anh chọn Hỏi-4 (a)."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không đưa đất, đường, số nhà lên tin rao ở hàng này: DT-8 làm, dùng đúng tên ở đây."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không hiện mét cho mặt tiền, chiều sâu, độ rộng đường: DT-8, màn đầu tiên hiện chúng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không có bảng, màn hay nút cho dự án chờ khớp (DT-5), màn đọc bộ trường (DT-7), màn nhập đất và đường (DT-8)."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không có phường, xã, tỉnh của dự án, cũng không tìm căn theo địa chỉ (để sau)."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không có đường thứ hai của căn góc, số thửa hay tờ bản đồ."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Không điền đất và đường cho căn thấp tầng đã nạp ở NT-G; nạp bổ sung sau."
+    },
+    {
+      "id": "OOS-7",
+      "p": "Không đổi mã căn và tên gọi riêng của sàn cho toà, căn."
+    },
+    {
+      "id": "OOS-8",
+      "p": "Không đọc mã căn của dự án thấp tầng không có cấp dãy (như King Park); để hàng riêng cho bộ đọc mã và lần nạp danh mục."
+    }
+  ],
+  "scope_plain": "Hàng này chỉ đặt tên và kiểu; mọi màn và dữ liệu thật đi ở các hàng sau:"
+}
