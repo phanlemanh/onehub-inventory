@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
-#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6>
+#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6|E7>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
 # (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
@@ -125,6 +125,9 @@ case "${1:-}" in
     expect xanh "bản mới, chạy thường $FRAME --repeat-each=5, bốn khổ, 6 luồng" $B --ban moi --dieu-kien khong -- \
       npx playwright test $FRAME --repeat-each=5 --workers=6 --retries=0 --reporter=line --grep-invert "cham man"
     echo "chạy thường chỉ chứng không hỏng thêm: bản cũ cũng 0 đỏ trên 480 lần ở b2e1da01d" ;;
-  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6>" >&2; exit 2 ;;
+  E7) # Plan Task 5: the diff guard names each of its eleven breaks, then passes the branch as it is.
+    node _acceptance/siet-bai-kiem-hai-phan-tu/rang/kiem-diff.mjs --tu-thu || fail=1
+    node _acceptance/siet-bai-kiem-hai-phan-tu/rang/kiem-diff.mjs || fail=1 ;;
+  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6|E7>" >&2; exit 2 ;;
 esac
 exit $fail
