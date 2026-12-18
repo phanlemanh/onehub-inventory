@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
-#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5>
+#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
 # (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
@@ -14,7 +14,7 @@ red_with() {
   grep -v "^\[WebServer\]" <<<"$out" | grep -E "Error|cho-tai:|resolved to|trang chua|passed|failed" | head -14
   if [ $code -ne 0 ] && grep -qF -- "$msg" <<<"$out"; then echo "đạt: $label đỏ với «$msg»"
   elif [ $code -eq 0 ]; then echo "KHÔNG đạt: $label xanh — phép đo không phân biệt"; fail=1
-  else echo "KHÔNG đạt: $label đỏ mà không có «$msg»"; fail=1; fi
+  else echo "KHÔNG đạt: $label đỏ mà không có «$msg» — phép đo không phân biệt"; fail=1; fi
 }
 # red_with, and the run must also report exactly <n> failed tests: a message alone does not show that every test went red.
 red_n() {
@@ -31,6 +31,11 @@ SKEL_GREP="loading shows nothing|skeleton check fails when|loading has three ste
 CHO_TAI="inventory vung vung cho-tai$"
 SCREENS=tests/e2e/screens/screens.spec.ts
 PWF=(--project=360 --retries=0 --reporter=line --grep-invert "cham man")
+PWF1440=(--project=1440 --retries=0 --reporter=line --grep-invert "cham man")
+# The two heading tests of the frame (plan Task 4: frame.spec.ts :154 and :282).
+FRAME=tests/e2e/frame.spec.ts
+T154="marks the current screen and names the tab"
+T282="slow screen shows no indicator before 1s"
 expect() { # <want: do|xanh> <label> <command…>
   local want=$1 label=$2; shift 2
   local out; out=$("$@" 2>&1); local code=$?
@@ -100,6 +105,26 @@ case "${1:-}" in
     red_n 3 "bản mới, ba bài khung chờ, hai khung ngoài" "resolved to 2 elements" $B --ban moi --dieu-kien hai-khung-ngoai -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}"
     red_with "bản mới, cho-tai, khối 7 s" "cho-tai: trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SCREENS -g "$CHO_TAI" "${PWF[@]}"
     red_n 3 "bản mới, ba bài khung chờ, khối 7 s" "trang chua thay xong" $B --ban moi --dieu-kien khoi-khung-7s -- npx playwright test $SKEL_FILES -g "$SKEL_GREP" "${PWF[@]}" ;;
-  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5>" >&2; exit 2 ;;
+  E6) # Plan Task 4: a second h1 in a hidden block, kept 800 ms past the real one — there from the start (khoi-h1-800),
+      # or arriving after the test starts waiting and before load (khoi-h1-muon, :282 only) — turns the base's heading
+      # reads red with «resolved to 2 elements»; the branch's stay green. Two shown h1 stay red; a title 12 s late too.
+    for dk in khoi-h1-800 khoi-h1-muon; do
+      $B --ban moi --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -E "^TRUNG|không giữ"
+    done
+    for c in "khoi-h1-800|$T154" "khoi-h1-800|$T282" "khoi-h1-muon|$T282"; do
+      IFS='|' read -r dk g <<<"$c"
+      red_with "bản cũ, «$g», $dk" "resolved to 2 elements" $B --ban cu --dieu-kien "$dk" -- npx playwright test $FRAME -g "$g" "${PWF1440[@]}"
+      expect xanh "bản mới, «$g», $dk" $B --ban moi --dieu-kien "$dk" -- npx playwright test $FRAME -g "$g" "${PWF1440[@]}"
+    done
+    red_n 2 "bản mới, hai bài tiêu đề, hai-h1" "resolved to 2 elements" $B --ban moi --dieu-kien hai-h1 -- npx playwright test $FRAME -g "$T154|$T282" "${PWF1440[@]}"
+    for ban in cu moi; do
+      out=$($B --ban $ban --dieu-kien tieu-de-12s -- npx playwright test $FRAME -g "$T282" "${PWF1440[@]}" 2>&1); code=$?
+      grep -v "^\[WebServer\]" <<<"$out" | grep -E "Error|Timed out|passed|failed" | head -6
+      if [ $code -ne 0 ]; then echo "đạt: bản $ban, «$T282», tieu-de-12s đỏ"; else echo "KHÔNG đạt: bản $ban, «$T282», tieu-de-12s xanh — phép đo không phân biệt"; fail=1; fi
+    done
+    expect xanh "bản mới, chạy thường $FRAME --repeat-each=5, bốn khổ, 6 luồng" $B --ban moi --dieu-kien khong -- \
+      npx playwright test $FRAME --repeat-each=5 --workers=6 --retries=0 --reporter=line --grep-invert "cham man"
+    echo "chạy thường chỉ chứng không hỏng thêm: bản cũ cũng 0 đỏ trên 480 lần ở b2e1da01d" ;;
+  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6>" >&2; exit 2 ;;
 esac
 exit $fail

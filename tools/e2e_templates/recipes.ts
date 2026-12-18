@@ -716,7 +716,8 @@ export const REGION: Recipe[] = [
         message: /cho-tai: hai khung cho cung luc/,
         apply: async ({ page }) => {
           await suaCacPhanTu(page.locator('[data-slot="region-skeleton"]'), (els) => {
-            document.body.appendChild(els[0].cloneNode(true));
+            // No skeleton to copy: the break changes nothing, and the runner says the check stayed green.
+            if (els[0]) document.body.appendChild(els[0].cloneNode(true));
           });
         },
       },

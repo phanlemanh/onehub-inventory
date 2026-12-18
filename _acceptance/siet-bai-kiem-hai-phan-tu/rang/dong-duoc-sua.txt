@@ -16,3 +16,5 @@ tools/e2e_templates/recipes.ts	const skeleton = page.locator('[data-slot="region
 tools/e2e_templates/recipes.ts	} catch {
 tools/e2e_templates/recipes.ts	fail("cho-tai: khung cho khong hien");
 tools/e2e_templates/recipes.ts	if ((await skeleton.evaluate((el) => getComputedStyle(el).visibility)) !== "hidden") {
+# Task 4 — the frame imports blocksGone for the slow screen's heading (tests/e2e/frame.spec.ts :282):
+tests/e2e/frame.spec.ts	import { openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";
