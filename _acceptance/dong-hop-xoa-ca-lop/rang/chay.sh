@@ -27,7 +27,7 @@ case "${1:-}" in
   E4) $V $TABLE -t "lúc còn treo" ;;
   E5) $V $TABLE -t "phép hỏi không trả lời|lúc đang hỏi" ;;
   E6) $V src/modules/contacts/contacts-http.test.ts -t "hỏi đã xoá chưa" \
-      && $VDB tests/db/$T.db.test.ts -t "hỏi đã xoá chưa" \
+      && $VDB tests/db/dong-hop-xoa.db.test.ts -t "hỏi đã xoá chưa" \
       && $PWDB tests/e2e-db/dong-hop-xoa.spec.ts --grep "hỏi đã xoá chưa" ;;
   E7) $V $TABLE tests/dong-hop-xoa-mo-hinh.test.ts ;;
   E7-do) node "_acceptance/$T/rang/do-tren-main.mjs" ;;
