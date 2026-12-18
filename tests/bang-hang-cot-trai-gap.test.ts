@@ -391,6 +391,21 @@ describe("E5 — the column follows the place", () => {
     expect(openProjects()).toEqual(["[MAU] Dự án 3"]);
   });
 
+  it("coming back to an earlier place follows it again, not the fold made there before (S4 round 1)", () => {
+    // Open D12-03, open project 3 by its arrow, move to D36-09, then come back to D12-03 (browser Back, or its name).
+    where.search = searchOf(nodeIn(big, "D12-03").key);
+    const { again } = draw(big);
+    press("[MAU] Dự án 3");
+    expect(openProjects()).toEqual(["[MAU] Dự án 3"]);
+    where.search = searchOf(nodeIn(big, "D36-09").key);
+    again();
+    where.search = searchOf(nodeIn(big, "D12-03").key);
+    again();
+    checkOwnGone("[MAU] Dự án 3", "[MAU] Dự án 1");
+    checkFollows("D12-03");
+    expect(openProjects()).toEqual(["[MAU] Dự án 1"]);
+  });
+
   it("a saved view's place, told by the screen (its address carries the view only), opens its branch unlit", () => {
     where.search = "view=v1";
     // The inventory screen tells the column the place the open view shows, as inventory-grid.tsx does.

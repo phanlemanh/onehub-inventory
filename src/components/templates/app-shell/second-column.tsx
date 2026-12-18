@@ -160,8 +160,15 @@ function FoldRow({
 }) {
   return (
     // The arrow is the sidebar's own action button: no fill whether the place is open or folded (owner, 2026-12-18), a
-    // fill only under the pointer. It stands over the row's right end, which the row keeps free for it.
-    <div className="relative min-w-0">
+    // fill only under the pointer. It stands over the row's right end, which the row keeps free for it. A control is at
+    // least 24 px (the repository's floor, and axe's target-size): the action's own 20 px box grows to 24 from here, as
+    // its contract takes no class, its centre kept where the arrow stood so the arrows still stand in one line (S4 r1).
+    <div
+      className={cn(
+        "relative min-w-0",
+        "[&>[data-slot=place-fold]]:top-1 [&>[data-slot=place-fold]]:right-0.5 [&>[data-slot=place-fold]]:w-6",
+      )}
+    >
       <div className={cn("min-w-0", nested && onPress && "pr-7")}>{children}</div>
       {onPress ? (
         <SidebarMenuAction
@@ -219,6 +226,13 @@ function FoldedPlaces({
   };
   const here = follows?.href;
   const [own, setOwn] = useState<{ here: string | undefined; at: OpenBranch } | null>(null);
+  // A fold made at one place is dropped once the place changes, not only set aside: coming back to that place (Back,
+  // or its name) follows it again instead of bringing the old fold back (S4 round 1 of BH-1).
+  const [seen, setSeen] = useState(here);
+  if (seen !== here) {
+    setSeen(here);
+    if (own !== null) setOwn(null);
+  }
   const open = own !== null && own.here === here ? own.at : followed;
   useEffect(() => {
     nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });

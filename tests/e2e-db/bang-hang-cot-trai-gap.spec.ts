@@ -783,7 +783,10 @@ test(
       await page.waitForFunction(() =>
         document.getAnimations().every((a) => a.playState !== "running"),
       );
+      // The tags name WCAG 2.2 AA too: axe leaves target-size off unless asked, and the 20 px arrows of S4 round 1
+      // passed here while the views screen's scan, which asks for it, caught them.
       const result = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .include('[data-slot="app-shell-second-column"], [data-mobile="true"]')
         .analyze();
       const bad = result.violations.filter(
