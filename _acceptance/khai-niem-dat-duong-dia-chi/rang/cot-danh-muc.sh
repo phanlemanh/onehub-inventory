@@ -44,9 +44,10 @@ tap=$(node --input-type=module -e "
   for (const [k, v] of Object.entries(T)) console.log(k + '=' + [...v].sort().join(','));
 ")
 
-# Is the insert of <value> into <table>.<col> refused by a check, on a temp copy of the table without its not-nulls?
+# Is the insert of <value> into <table>.<col> refused by the check named <constraint>, on a temp copy of the table without
+# its not-nulls? A refusal by any other constraint does not count.
 tu_choi() {
-  pg_cmd "$db" "do \$\$ declare c text; begin
+  pg_cmd "$db" "do \$\$ declare c text; cn text; begin
     create temp table t_dt4 (like $1 including constraints) on commit drop;
     for c in select column_name from information_schema.columns where table_name = 't_dt4' and is_nullable = 'NO' loop
       execute format('alter table t_dt4 alter column %I drop not null', c);
@@ -54,12 +55,25 @@ tu_choi() {
     begin
       insert into t_dt4 ($2) values ($3);
       raise exception 'khong tu choi';
-    exception when check_violation then null;
+    exception when check_violation then
+      get stacked diagnostics cn = constraint_name;
+      if cn <> '$4' then raise exception 'rang buoc khac: %', cn; end if;
     end;
   end \$\$" >/dev/null 2>&1
 }
 
-tong=0 khong_null=0 doc=0 ghi=0 am=0
+# Is the insert of <value> into <table>.<col> accepted, on the same kind of temp copy?
+nhan() {
+  pg_cmd "$db" "do \$\$ declare c text; begin
+    create temp table t_dt4 (like $1 including constraints) on commit drop;
+    for c in select column_name from information_schema.columns where table_name = 't_dt4' and is_nullable = 'NO' loop
+      execute format('alter table t_dt4 alter column %I drop not null', c);
+    end loop;
+    insert into t_dt4 ($2) values ($3);
+  end \$\$" >/dev/null 2>&1
+}
+
+tong=0 khong_null=0 doc=0 ghi=0 am=0 nhan_dung=0 so_nhan=0
 tap_thay="" tap_sai=""
 while read -r t c kieu loai arg; do
   [ -n "$t" ] || continue
@@ -84,10 +98,16 @@ while read -r t c kieu loai arg; do
       if [ "$thay" != "$can" ]; then tap_sai="$tap_sai $arg"; loi+=("tập giá trị sai ở $t.$c: ${thay:-không có} (cần $can)"); fi
       ;;
     min0)
-      if tu_choi "$t" "$c" "-1"; then am=$((am + 1)); else loi+=("số âm không bị từ chối: $t.$c"); fi
+      if tu_choi "$t" "$c" "-1" "${t}_$c"; then am=$((am + 1)); else loi+=("số âm không bị từ chối: $t.$c"); fi
+      so_nhan=$((so_nhan + 1))
+      if nhan "$t" "$c" "0"; then nhan_dung=$((nhan_dung + 1)); else loi+=("0 không được nhận: $t.$c"); fi
       ;;
     between)
-      for v in 0 4; do tu_choi "$t" "$c" "$v" || loi+=("$c nhận $v: $t.$c"); done
+      for v in 0 4; do tu_choi "$t" "$c" "$v" "${t}_$c" || loi+=("$c nhận $v: $t.$c"); done
+      for v in 1 3; do
+        so_nhan=$((so_nhan + 1))
+        if nhan "$t" "$c" "$v"; then nhan_dung=$((nhan_dung + 1)); else loi+=("$c không nhận $v: $t.$c"); fi
+      done
       ;;
   esac
 done <<<"$cot"
@@ -107,4 +127,4 @@ if [ ${#loi[@]} -gt 0 ]; then
   printf '%s\n' "${loi[@]}" >&2
   exit 1
 fi
-echo "cot-danh-muc: $khong_null/$tong cột không bắt buộc; $khop/$so_tap tập giá trị khớp; số âm bị từ chối $am/$so_am; open_sides 0 và 4 bị từ chối; vai API đọc $doc/$tong không ghi $ghi/$tong; áp lần hai 0 migration; bài danh mục xanh"
+echo "cot-danh-muc: $khong_null/$tong cột không bắt buộc; $khop/$so_tap tập giá trị khớp; số âm bị từ chối $am/$so_am; open_sides 0 và 4 bị từ chối; giá trị biên được nhận $nhan_dung/$so_nhan; vai API đọc $doc/$tong không ghi $ghi/$tong; áp lần hai 0 migration; bài danh mục xanh"
