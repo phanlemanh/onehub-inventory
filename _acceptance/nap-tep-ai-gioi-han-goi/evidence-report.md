@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8f9deebddda2639e2a27c805934a1eed8630e2b3
+verified_commit: 01afa09132f024edbe2487a8928688e1a8b8e7d2
 human_signoff: Phan Le Manh 2026-12-18
 ---
 
@@ -115,3 +115,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: mọi eval E1 đến E6 và hai lệnh suite đều đạt; không có eval hỏng.
+
+### Re-pin lần 1 — 2026-12-18, do hoá cũ do gộp nhánh chính có #335 sau chữ ký
+run_id: repin-20261218T054622Z-75342
+sha: 01afa09132f024edbe2487a8928688e1a8b8e7d2 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 8f9deeb (paths không giao phần đổi, không chạy lại): E3←minted-nap-tep-ai-gioi-han-goi-E3-r1, E5←minted-nap-tep-ai-gioi-han-goi-E5-r1 · chạy lại theo phần đổi: E1 (mục paths không chứng được: tests/fixtures/nhap-excel/*), E2 (vùng bị chạm: src/modules/imports/cell-readers.ts), E4 (vùng bị chạm: src/modules/imports/cell-readers.ts), E6 (lệnh trùng một suite chung — suite luôn chạy)
