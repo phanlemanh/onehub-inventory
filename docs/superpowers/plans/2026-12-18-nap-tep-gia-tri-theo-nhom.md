@@ -32,9 +32,9 @@ nút cho mọi cách viết của nhóm, `store.ts` nhớ từng cách viết. T
 - Chữ người thấy lấy từ `ontology/labels.yaml` hay `imports/ui/copy.ts`; nhãn ≤ 17 ký tự; không chữ nhãn trong chú thích
   mã và tên bài.
 - Không đổi `db/`, không migration. Mọi ghi qua `/api/v1`. Không gọi AI.
-- Vùng: chỉ các tệp liệt ở «File Structure». Ba tệp chưa có trong vùng của hàng, đã xin giám sát mở thêm trước S3:
-  `src/modules/company-config/index.ts` (xuất `groupKey` qua cửa module), `src/modules/imports/guess.ts` (`choicesOf`),
-  `src/modules/imports/column-facts.ts` (`spellingOf`). Tệp khác phải hỏi giám sát trước.
+- Vùng: chỉ các tệp liệt ở «File Structure». Giám sát đã mở thêm ba tệp (luật 31, 18/12): `imports/guess.ts`,
+  `imports/column-facts.ts`, và `company-config/index.ts` — ở tệp sau CHỈ thêm một dòng xuất `groupKey`, đặt xa `label()`
+  và `LabelOptions` (DT-7 đang sửa chỗ ấy, gộp trước NT-C2; NT-C2 gộp main lại theo luật 21). Tệp khác phải hỏi giám sát.
 - Trong đợt: bài cơ sở dữ liệu, e2e và trọn bộ kiểm chạy trên máy phụ qua kit (`xin s4` / khe `phu`), không trên Studio
   khi dãy khác đang chấm. Trên Studio chỉ chạy vitest từng tệp và `node tools/typecheck_own.mjs`.
 
