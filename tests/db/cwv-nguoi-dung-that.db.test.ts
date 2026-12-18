@@ -39,7 +39,8 @@ let deps: WebVitalsDeps;
 let cookieOf: (who: Person, choose?: boolean) => Promise<string>;
 
 beforeAll(async () => {
-  w = await world("cwv_nguoi_dung_that");
+  // One database per process: the acceptance run starts E2, E3, E6 and E7 on this file at the same time (S4 round 1).
+  w = await world(`cwv_nguoi_dung_that_p${process.pid}`);
   const code = captureSender();
   const login: LoginDeps = { pool: w.pool, secret: "test-secret-cwv", sender: code.sender };
   const auth = createAuthHandlers(() => login);
@@ -502,6 +503,10 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
 
 describe("AC-7 — lệnh vẫn chỉ đọc và chỉ in số", () => {
   it("every table, web_vital_samples included, is the same after the command; the output holds nothing private", async () => {
+    // Run on its own (E7 picks this case alone), the earlier cases have written nothing: give the table rows of its own
+    // through the write door, so «the same after the command» is measured on a table that holds samples.
+    if ((await count(w.db.owner, "select count(*) as n from web_vital_samples")) === 0)
+      await postAt("LA", "A", T0, [s("LCP", 2000, "phone"), s("CLS", 0.1, "desktop")]);
     expect(await count(w.db.owner, "select count(*) as n from web_vital_samples")).toBeGreaterThan(
       0,
     );
