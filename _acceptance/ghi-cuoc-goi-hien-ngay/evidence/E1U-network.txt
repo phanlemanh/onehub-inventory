@@ -1,0 +1,14 @@
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/owners
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/photos
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/events
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/owners
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/events
+200 PATCH http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea
+200 GET http://127.0.0.1:4317/api/v1/listings/b5a8fb15-4533-537b-93b6-39fba72a11ea/events
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/owners
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/owners
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/photos
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/events
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/events
+200 PATCH http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff
+200 GET http://127.0.0.1:4317/api/v1/listings/b41d5524-52e5-5df0-a1ff-49896b33c4ff/events
