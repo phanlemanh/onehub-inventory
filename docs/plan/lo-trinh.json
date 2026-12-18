@@ -3213,6 +3213,29 @@
       "ghi_chu": "Đứng sau BH-4 vì lối trả về mặc định nằm trong Hiển thị. Hỏi ở Cổng 1, chủ kho chưa có lời: bề rộng đã kéo nhớ theo máy hay lưu vào góc nhìn. Không dùng được chế độ kéo cột có sẵn của ReUI: mã cột của kho có dấu chấm nên mọi cột thành rộng bằng nhau mà không báo lỗi. BH-1, BH-2, BH-4 và BH-5 cùng sửa src/modules/listings/ui nên chạy lần lượt, không song song; thứ tự giám sát đợt xếp ngày 17/12: BH-1, BH-2, BH-3, BH-4, BH-5. Hàng 18d cũng chạm vùng ấy (nhận căn và đổi người giữ căn), và các hàng DT-1, DT-2, DT-3, DT-5 tới DT-8 của đợt dung-thu-1512 cũng vậy. Mốc «Ra mắt» 21/12, cụm MacBook Pro: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
     },
     {
+      "ma": "BH-6",
+      "cau_giao": "Đầu chủ lọc Bảng hàng theo người giữ, hoặc xem cột «Người giữ», để tìm ngay các căn «Chưa ai giữ» mà không phải mở từng hồ sơ",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Cổng Phạm vi của hàng 18d, Hỏi-7: chủ kho trả lời «duyệt» ngày 18/12 (commit 7f9df7445 trên nhánh claude/18d-nhan-can-doi-nguoi-giu, decisions.jsonl mục 19), nhận khuyến nghị cắt bốn việc ra hàng sau và mở một hàng cho lọc «Chưa ai giữ» trên Bảng hàng. 18d cho Đầu chủ nhận căn chưa ai giữ, nhưng chưa có lối tìm những căn ấy trên bảng",
+      "hang": "T2",
+      "dung_tren": [
+        "18d"
+      ],
+      "slug": "bang-hang-loc-nguoi-giu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: chọn lọc «Chưa ai giữ» thì bảng chỉ còn căn chưa ai giữ, kể cả khi đã có lọc khác; lọc theo một người giữ cụ thể; lọc nằm trên địa chỉ trang để gửi và tải lại được; mỗi vai chỉ thấy căn vai ấy vốn được xem; nhãn lấy từ ontology/labels.yaml",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/listings/inventory-read.ts",
+        "src/modules/listings/inventory-data.ts",
+        "src/modules/listings/ui/inventory-grid.tsx",
+        "src/modules/listings/ui/inventory-rows.ts",
+        "ontology/labels.yaml"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Ba việc khác chủ kho cũng cho để sau ở Hỏi-7 của 18d, ghi ở đây làm mục chờ, chưa có mã: (1) Đầu chủ tự trả căn mình đang giữ; (2) nhận hay đổi người giữ cho nhiều căn một lần; (3) ghi lần nhận và lần đổi người giữ vào Nhật ký quản trị"
+    },
+    {
       "ma": "DT-1",
       "cau_giao": "Đầu chủ đưa căn mình giữ lên «Đang bán» và thấy nút «Ghi cuộc gọi» ngay ở chân hồ sơ, không phải tải lại trang",
       "vai": "Đầu chủ",
@@ -3449,6 +3472,28 @@
       "ghi_chu": "Tách từ OOS-8 của DT-4. Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Hỏi ở Cổng 1: căn không có dãy đứng dưới đâu (toà mặc định của dự án, hay thẳng dưới dự án hoặc phân khu), và tên đường của căn ấy ghi ở đâu khi không có dãy để giữ. Cùng vùng src/modules/listings với các hàng BH và DT nên chạy lần lượt, không song song"
     },
     {
+      "ma": "DT-10",
+      "cau_giao": "Phép đo «số nhà không lộ ra trang khách» đọc chính phần trang khách nhận được, nên một trường nội bộ mới lọt ra ngoài thì phép đo đỏ ngay",
+      "vai": "nen",
+      "tieu_chi": 4,
+      "vi_sao": "Cổng Bằng chứng của hàng DT-4 (PR #358), mục Ngoài-7: chủ kho chọn «mở hợp đồng mới» ngày 18/12 (decisions.jsonl của _acceptance/khai-niem-dat-duong-dia-chi, mục 30 và 37). Phép đo E4 của DT-4 chỉ đọc hằng PUBLIC_UNIT_FIELDS trong src/modules/sharing/public-unit.ts, còn hàm dựng trang khách không đọc hằng ấy: số nhà lộ ra ở một hàng sau, như DT-8, thì không phép đo nào bắt",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-4"
+      ],
+      "slug": "do-dau-ra-trang-khach",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phép đo dựng phần trang khách thật từ một căn có đủ số nhà, tên đường và trường nội bộ, rồi đọc đầu ra; thêm một trường nội bộ vào đầu ra thì phép đo đỏ, bỏ ra thì xanh; trang khách và bản chép cho khách đều được đo; danh sách trường công khai và hàm dựng là một chỗ, không hai",
+      "nhom": "phat-khach",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/sharing/public-unit.ts",
+        "src/modules/sharing/customer-copy.ts",
+        "tests/chep-cho-khach-luat-an.test.ts",
+        "tests/support/send-units.ts"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Giữ luật bất biến số 3 của AGENTS.md: dữ liệu công khai dựng từ luật che, không ẩn ở giao diện. Nên xong trước khi DT-8 đưa số nhà và đường lên màn"
+    },
+    {
       "ma": "NT-H",
       "cau_giao": "Đầu chủ nạp một bảng tính viết bằng Excel 365 và thấy ô lỗi kiểu mới (#SPILL!, #CALC! và các lỗi khác Excel 365 ghi) được coi như ô lỗi công thức của NT-A — ô trống có dấu, giữ nguyên chữ lỗi — thay vì thành chữ thường sinh câu hỏi hay căn thừa",
       "vai": "Đầu chủ",
@@ -3626,6 +3671,26 @@
         "vitest.db.config.ts"
       ],
       "bat_khi": "Trên cùng một commit, trên máy phụ: lượt chia phần từ 730 giây trở xuống, và từng bài cho cùng kết quả với lượt một tiến trình — tập bài bằng nhau, không bài nào mất; một bài gác đỏ khi tổng số bài của các phần khác số bài của lượt một tiến trình; bài đỏ ở lượt chia phần mà xanh ở lượt một tiến trình được chạy riêng trước khi kết luận; `make ci-db` và `.github/workflows/` không đổi; số giây của hai cách nằm trong hồ sơ"
+    },
+    {
+      "ma": "CM-6",
+      "cau_giao": "Bộ kiểm của kho thôi đỏ chập chờn ở ba chỗ đã biết, và mọi ca cùng lớp được quét một lượt chứ không vá từng ca",
+      "vai": "nen",
+      "tieu_chi": 5,
+      "vi_sao": "Sổ đợt Studio 18/12 ghi ba lớp chập chờn làm đỏ CI và lượt chấm: (1) tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts E8 ở 1440 đỏ 2/10 trên main, vì bài chụp «before» khi lịch sử của căn chưa tải xong, không chờ [data-history=\"loading\"] rời đi; (2) tests/cong-chay.test.ts đỏ hiếm khi chạy chung với tests/chay-lai-ci.test.ts, vì bài sau nạp config Playwright mà không đặt E2E_PORT và E2E_DB_PORT nên trùng cổng; (3) các ca vitest sát trần 20 giây trên runner CI, như tests/vong-doi-thao-tac.test.ts dòng 1031 (21,2 giây ở #359) và src/modules/company-config/ui/layer-screen.test.tsx. Mỗi lần đỏ tốn một lượt chạy lại",
+      "hang": "T2",
+      "slug": "don-bai-chap-chon",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: E8 chờ lịch sử về rồi mới chụp «before» và chạy 20 lượt liền ở 1440 không đỏ; tests/chay-lai-ci.test.ts đặt E2E_PORT và E2E_DB_PORT trước khi nạp config; đo thời gian từng ca vitest trên runner CI, ca nào quá 10 giây thì làm nhanh lại hoặc tách nhỏ, không nới trần; quét cả lớp theo quyết định 0056; không bỏ hay làm yếu bài nào",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts",
+        "tests/cong-chay.test.ts",
+        "tests/chay-lai-ci.test.ts",
+        "tests/vong-doi-thao-tac.test.ts",
+        "src/modules/company-config/ui/layer-screen.test.tsx"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
     }
   ],
   "chan_troi": [
