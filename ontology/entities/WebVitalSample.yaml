@@ -40,6 +40,22 @@ rules:
     description: A batch is checked whole before it is written; one bad number refuses the batch and writes no row.
     implemented_in: src/modules/metrics/web-vitals-http.ts
 
+# Lifecycle (row 20a). The browser sends a sample on its own through recordWebVitals; no screen adds, shows, changes or
+# removes one. The owner's answer: «Đồng ý: không ai thêm, xem, sửa hay gỡ mẫu bằng tay» (Manh Phan, 2026-12-18).
+lifecycle:
+  create:
+    {
+      never: "Không ai thêm mẫu bằng tay: trình duyệt tự gửi qua recordWebVitals, trên không màn nào.",
+      decided_by: "Manh Phan, 2026-12-18",
+    }
+  query:
+    {
+      never: "Không màn nào hiện mẫu; chỉ lệnh số đo đọc tổng, bằng quyền chủ cơ sở dữ liệu (Hỏi-3).",
+      decided_by: "Manh Phan, 2026-12-18",
+    }
+  update: { never: "Không ai sửa một mẫu.", decided_by: "Manh Phan, 2026-12-18" }
+  delete: { never: "Không ai gỡ một mẫu bằng tay.", decided_by: "Manh Phan, 2026-12-18" }
+
 code:
   model: src/modules/metrics/
   tests: tests/db/cwv-nguoi-dung-that.db.test.ts
