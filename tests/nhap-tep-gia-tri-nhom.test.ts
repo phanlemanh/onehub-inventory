@@ -57,3 +57,112 @@ describe("a cell reads by the group of its spelling (AC-1)", () => {
     ]);
   });
 });
+
+const SELECT_LAYER: LayerView = {
+  ...BASE,
+  fields: [
+    {
+      code: "hoan_thien",
+      name: "Hoàn thiện",
+      kind: "single_select",
+      options: ["Thô", "Cơ bản", "Đầy đủ", "Cao cấp"],
+    },
+  ],
+};
+
+const valueQuestions = (headers: string[], rows: string[][], layer: LayerView = BASE) =>
+  markTable({ headers, rows }, ctx(rows, layer), NO_CHOICES).questions.flatMap((q) =>
+    q.kind === "value" ? [q] : [],
+  );
+
+const column = (cells: string[]) => cells.map((c, i) => [`A-${i}`, c]);
+const times = (raw: string, n: number) => Array.from({ length: n }, () => raw);
+
+describe("one question for each group of spellings (AC-2)", () => {
+  // Matrix: spelling shapes × kinds of closed column (standard set, own single choice).
+  const shapes: [string, string[], string, number, number][] = [
+    [
+      "case, marks and spaces",
+      ["Sổ hồng", "Sổ hồng", "Sổ hồng", "SỔ HỒNG", "sổ hồng.", "Sổ-hồng", "Sổ-hồng"],
+      "Sổ hồng",
+      7,
+      3, // «SỔ HỒNG» shares the answer key of «Sổ hồng»
+    ],
+    ["a tie keeps the first spelling met", ["Lk-góc", "LK GÓC"], "Lk-góc", 2, 2],
+    ["a trailing space is the same spelling", ["LK ", "LK"], "LK", 2, 1],
+  ];
+  const kinds: [string, string, LayerView][] = [
+    ["standard set", subTypeHeader, BASE],
+    ["own single choice", "Hoàn thiện", SELECT_LAYER],
+  ];
+  for (const [kindName, header, layer] of kinds)
+    for (const [shapeName, cells, lead, total, spellings] of shapes)
+      it(`${kindName}: ${shapeName}`, () => {
+        const qs = valueQuestions(["Mã căn", header], column(cells), layer);
+        expect(qs).toHaveLength(1);
+        expect(qs[0]).toMatchObject({ raw: lead, cells: total });
+        expect(qs[0]!.spellings ?? []).toHaveLength(spellings);
+        expect(qs[0]!.spellings![0]!.raw).toBe(lead);
+        expect(new Set(qs[0]!.spellings!.map((s) => s.raw)).size).toBe(spellings);
+        expect(qs[0]!.options!.length).toBeGreaterThan(0);
+      });
+
+  it("no word is dropped: a longer spelling and a doubt stay their own questions", () => {
+    const qs = valueQuestions(
+      ["Mã căn", "Hoàn thiện"],
+      column(["Thô ráp", "Bàn giao thô ráp", "LK", "LK GÓC", "Cơ bản?"]),
+      SELECT_LAYER,
+    );
+    expect(qs.map((q) => q.raw)).toEqual([
+      "Thô ráp",
+      "Bàn giao thô ráp",
+      "LK",
+      "LK GÓC",
+      "Cơ bản?",
+    ]);
+  });
+
+  it("the same spelling in two columns makes two questions", () => {
+    const rows = [["A-1", "LK", "LK"]];
+    const qs = valueQuestions(["Mã căn", subTypeHeader, "Hoàn thiện"], rows, SELECT_LAYER);
+    expect(qs.map((q) => q.column)).toEqual([1, 2]);
+  });
+
+  it("the options of a standard set are its words, in the set's order", () => {
+    const qs = valueQuestions(["Mã căn", subTypeHeader], column(["LK"]));
+    expect(qs[0]!.options).toEqual([
+      { value: "Condominium", label: label("SubTypeCondominium") },
+      { value: "Townhouse", label: label("SubTypeTownhouse") },
+      { value: "Single Family Residence", label: label("SubTypeSingleFamily") },
+      { value: "Unimproved Land", label: label("SubTypeLand") },
+    ]);
+  });
+
+  it("each spelling answers by its own key", () => {
+    const qs = valueQuestions(["Mã căn", subTypeHeader], column(["LK", "lk.", "L-K"]));
+    expect(qs).toHaveLength(2);
+    const lk = qs.find((q) => q.raw === "LK")!;
+    expect(lk.spellings!.map((s) => s.key)).toEqual(["1|lk", "1|lk."]);
+    expect(lk.key).toBe("1|lk");
+  });
+
+  it("six spellings of a group are all carried", () => {
+    const cells = [...times("LK", 3), "Lk", "lk.", "LK-", "-LK", "(LK)"];
+    const qs = valueQuestions(["Mã căn", subTypeHeader], column(cells));
+    expect(qs).toHaveLength(1);
+    expect(qs[0]!.spellings!.map((s) => s.cells)).toEqual([4, 1, 1, 1, 1]);
+  });
+
+  it("a doubt keeps its own question with no options", () => {
+    const rows = [
+      ["A-1", "45000"],
+      ["A-2", "45.000"],
+    ];
+    const qs = valueQuestions(["Mã căn", "Giá"], rows);
+    expect(qs.length).toBeGreaterThan(0);
+    for (const q of qs) {
+      expect(q.spellings).toBeUndefined();
+      expect(q.options).toBeUndefined();
+    }
+  });
+});

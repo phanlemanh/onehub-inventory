@@ -2,7 +2,7 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold } from "@/modules/company-config";
+import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
 import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
@@ -21,11 +21,27 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { DESTINATION } from "./targets";
+import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
 
-/** One spelling of a column the machine asks about. */
+/** One spelling of a value in a file: what the cells wrote, the key its answer goes under, and how many cells. */
+export interface ValueSpelling {
+  raw: string;
+  key: string;
+  cells: number;
+}
+
+/** A value a button may give, and the word the person reads on it. */
+export interface ValueOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * The spellings of one value of a column the machine asks about (row NT-C2): `raw` and `key` are the leading spelling's,
+ * `cells` counts the whole group.
+ */
 export interface ValueQuestion {
   kind: "value";
   key: string;
@@ -33,6 +49,36 @@ export interface ValueQuestion {
   raw: string;
   cells: number;
   why: string;
+  /**
+   * Every spelling of the group, the one on most cells first (a tie keeps the first met). Only on a question of a closed
+   * column: a free column or a doubt asks one spelling with a typed answer, shaped as before row NT-C2.
+   */
+  spellings?: ValueSpelling[];
+  /** The values a button may give, in the column's order; only with `spellings`. */
+  options?: ValueOption[];
+}
+
+/** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
+const GROUPED_WHY = new Set(["unknown-value", "kept-as-written"]);
+
+/** The values a closed column takes, for its buttons: a standard set, the directions, or an own single choice. */
+function optionsOf(target: ColumnMatch["target"], layer: LayerView): ValueOption[] {
+  if (!target) return [];
+  if ("standard" in target) {
+    const concepts = VALUE_CONCEPTS[target.standard];
+    if (concepts)
+      return Object.entries(concepts).map(([value, concept]) => ({ value, label: label(concept) }));
+    if (target.standard === "Unit.directionFaces")
+      return (valueSetOf(target.standard, []) ?? []).map((v) => ({ value: v, label: v }));
+    return [];
+  }
+  if ("custom" in target) {
+    const field = layer.fields.find((f) => f.code === target.custom);
+    return field?.kind === "single_select"
+      ? field.options.map((o) => ({ value: o, label: o }))
+      : [];
+  }
+  return [];
 }
 
 export type Question =
@@ -314,8 +360,17 @@ export function keptCellsOf(
   return out;
 }
 
+/** The group's spellings by cells, most first (a stable sort keeps the first met on a tie); the question takes the lead. */
+function leadingFirst(q: ValueQuestion): ValueQuestion {
+  const { spellings: met = [], options = [], ...one } = q;
+  if (options.length === 0) return one;
+  const spellings = [...met].sort((a, b) => b.cells - a.cells);
+  const lead = spellings[0]!;
+  return { ...one, raw: lead.raw, key: lead.key, spellings, options };
+}
+
 /**
- * Questions grouped: per column, per (column, folded spelling), per code naming several units, per unit on several rows,
+ * Questions grouped: per column, per (column, group of spellings) on a closed column or (column, folded spelling) elsewhere, per code naming several units, per unit on several rows,
  * one for missing codes. A row left out for its repeated code asks nothing more.
  */
 export function questionsOf(
@@ -357,21 +412,30 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
-      const key = `${j}|${fold(raw)}`;
+      const options = GROUPED_WHY.has(cell.why) ? optionsOf(column.target, ctx.layer) : [];
+      const spellingKey = `${j}|${fold(raw)}`;
+      const key = options.length > 0 ? `${j}|${groupKey(raw)}` : spellingKey;
       const q = values.get(key) ?? {
         kind: "value",
-        key,
+        key: spellingKey,
         column: j,
         raw: raw.trim(),
         cells: 0,
         why: cell.why,
+        spellings: [],
+        options,
       };
+      const met = q.spellings ?? [];
+      const spelling = met.find((x) => x.key === spellingKey);
+      if (spelling) spelling.cells += 1;
+      else met.push({ raw: raw.trim(), key: spellingKey, cells: 1 });
+      q.spellings = met;
       q.cells += 1;
       values.set(key, q);
     }),
   );
   out.push(
-    ...values.values(),
+    ...[...values.values()].map(leadingFirst),
     ...many.values(),
     ...repeated.map((g) => ({ kind: "unit-repeated" as const, ...g })),
   );
