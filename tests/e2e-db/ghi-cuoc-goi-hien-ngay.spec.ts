@@ -223,7 +223,11 @@ for (const c of ["can-co-san", "can-moi"] as const) {
       const status = (
         await panel(page).locator('[data-slot="record-status"]').first().textContent()
       )?.trim();
-      cell(info, "nhan-va-nut:can-moi", status === ON_OFFER && shown ? null : PINNED.label);
+      cell(
+        info,
+        "nhan-va-nut:can-moi",
+        status !== ON_OFFER ? PINNED.label : shown ? null : PINNED.shown,
+      );
     }
 
     // phien-ban: one write, with the version the server answered, taken by the server (one version on, no conflict).

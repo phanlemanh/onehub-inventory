@@ -47,7 +47,7 @@
 - Produces: `export function CallFooter(props)` từ `listing-record.tsx`, chữ ký không đổi.
 
 - [ ] **Step 1: Viết test.** Dựng `CallFooter` với phiên của một ListAgent, `keeper: { kind: "viewer" }`, căn tải lúc mở ở trạng thái chưa «Đang bán», `version: 3`. Bọc trong `DetailsEditContext.Provider` với `saved(id)` trả căn `standardStatus: "Active"`, `version: 4`. Ba ca:
-  - có ngữ cảnh, bản lưu mới hơn → thấy nút `CALL_COPY.open`; mở ngăn kết quả, ghi «Không nghe máy» bằng `door` giả → `door` nhận `version: 4`, không phải 3 (thông điệp ghim thứ hai).
+  - có ngữ cảnh, bản lưu mới hơn → thấy nút `CALL_COPY.open`; mở chế độ gọi, ghi «Giữ giá» qua `fetch` giả → `door` nhận `version: 4`, không phải 3 (thông điệp ghim thứ hai).
   - có ngữ cảnh, `saved` trả căn chưa «Đang bán» → không có nút.
   - không ngữ cảnh → đọc căn như tải lúc mở, không có nút.
 - [ ] **Step 2: Chạy** `bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh man`. Trên `main` dự kiến XANH (hàng 18b). Ghi kết quả vào sổ (Task 5).
@@ -68,7 +68,8 @@
 
 - [ ] **Step 1: Viết bài.** Dữ liệu: một căn của P đủ điều kiện mà chưa «Đang bán» (cập nhật thẳng `standard_status` bằng client chủ sở hữu bảng, như `world()`), và một ListAgent Q không giữ căn. Mỗi dự án Playwright là một khổ (`co-phien-360/414/1024/1440`).
   - `nut-hien:<ca>` (8 ô): mở hồ sơ, bấm `READY_COPY.button`, chờ DB `standard_status = 'Active'`, rồi `expect(nút).toBeVisible(…, "<thông điệp 1>")`, không `reload`.
-  - `phien-ban:<ca>` (8 ô): nối tiếp, ghi «Không nghe máy»; bắt đúng một PATCH, `version` gửi đi = `version` máy chủ trả ở lần đưa lên; không có thông báo xung đột; `owner_calls` thêm đúng một dòng (thông điệp 2).
+  - `phien-ban:<ca>` (8 ô): nối tiếp, ghi «Giữ giá» (chế độ gọi ở khổ rộng, bảng kết quả ở khổ hẹp); bắt đúng một PATCH, `version` gửi đi = `version` máy chủ có sau lần đưa lên; máy chủ trả 200, phiên bản tăng một (thông điệp 2).
+  - `khong-nghe-may:<ca>` (2 ô, chỉ 1440): ghi tiếp «Không nghe máy» ở chế độ gọi; đúng một PATCH mang phiên bản đang có; `owner_calls` thêm đúng một dòng. Ở bảng kết quả «Không nghe máy» không ghi gì (Hỏi-3 hàng 14), nên không đo ở khổ hẹp (dòng sổ `d-20261218T015816Z-11`).
   - `khong-giu:<ca>` (4 ô, chỉ 360 và 1440): Q mở cùng hồ sơ → không có nút (thông điệp 4); P cùng lượt → có nút (đối chứng dương).
   - `nhan-va-nut:can-moi` (4 ô): tạo căn bằng «Thêm căn», ở hồ sơ của nó bấm `READY_COPY.button` → nhãn trạng thái là `statusLabel("Active")` (thông điệp 3) và có nút.
 - [ ] **Step 2: Chạy** `DB_LANE=c DB_PORT=5581 bash _acceptance/ghi-cuoc-goi-hien-ngay/rang/chay.sh e2e-db` sau `make db-up DB_LANE=c DB_PORT=5581`. Ghi ô nào đỏ, ô nào xanh trên `main`.

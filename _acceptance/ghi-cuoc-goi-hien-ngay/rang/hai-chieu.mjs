@@ -29,18 +29,34 @@ const PINNED = {
 };
 
 /** A break: one exact text replaced in one file (it must occur exactly once). */
+// `pinned`: the sentence every targeted cell must carry, by cell name (a cell red for another reason does not count).
 const PAIRS = [
   {
     n: 1,
     name: "chân hồ sơ đọc căn như trang đọc lúc mở (bỏ useAsLastSaved)",
     edits: [[RECORD, "listing={useAsLastSaved(props.listing)}", "listing={props.listing}"]],
     red: [/^nut-hien:/, /^phien-ban:/, /^khong-nghe-may:/, /^nhan-va-nut:/, /^man:shows the button/],
+    pinned: () => PINNED.shown,
+  },
+  {
+    n: "1b",
+    name: "chân hồ sơ đọc trạng thái như vừa lưu, phiên bản như trang đọc lúc mở",
+    edits: [
+      [
+        RECORD,
+        "listing={useAsLastSaved(props.listing)}",
+        "listing={{ ...useAsLastSaved(props.listing), version: props.listing.version }}",
+      ],
+    ],
+    red: [/^phien-ban:/, /^khong-nghe-may:/, /^man:shows the button/],
+    pinned: (name) => (name.startsWith("khong-nghe-may:") ? PINNED.noAnswer : PINNED.version),
   },
   {
     n: 3,
     name: "nhãn trạng thái đọc căn như trang đọc lúc mở",
     edits: [[FULL, "standardStatus: savedStatus,", "standardStatus: read.standardStatus,"]],
     red: [/^nhan-va-nut:/],
+    pinned: () => PINNED.label,
   },
   {
     n: 4,
@@ -53,6 +69,7 @@ const PAIRS = [
       ],
     ],
     red: [/^khong-giu:/, /^man:shows no button to a list agent who does not keep/],
+    pinned: () => PINNED.notKeeper,
   },
 ];
 
@@ -63,7 +80,7 @@ function pairTwo() {
   const base = git("merge-base", "HEAD", "origin/main");
   const changed = git("diff", "--name-only", base, "HEAD", "--", RECORD, FOOT).split("\n").filter(Boolean);
   if (changed.length === 0) return null;
-  return { n: 2, name: `hai tệp sửa trả về gốc nhánh ${base.slice(0, 9)}`, base, files: changed, red: null };
+  return { n: 2, name: `hai tệp sửa trả về gốc nhánh ${base.slice(0, 9)}`, base, files: changed, red: null, pinned: () => null };
 }
 
 function run(cwd, cmd, args, env = {}) {
@@ -112,14 +129,6 @@ function edit(cwd, [file, from, to]) {
   writeFileSync(path, text.replace(from, to));
 }
 
-const pinnedOf = (name) =>
-  name.startsWith("nut-hien:") ? PINNED.shown
-  : name.startsWith("phien-ban:") ? PINNED.version
-  : name.startsWith("nhan-va-nut:") ? PINNED.label
-  : name.startsWith("khong-giu:") ? PINNED.notKeeper
-  : name.startsWith("khong-nghe-may:") ? PINNED.noAnswer
-  : null;
-
 /** What is wrong with one pair's run against its target, or nothing. Pair 2 (red: null) targets the cells red. */
 function judge(pair, got) {
   const problems = [];
@@ -128,7 +137,7 @@ function judge(pair, got) {
     const targeted = pair.red === null ? c.red : pair.red.some((r) => r.test(name));
     if (targeted && !c.red) problems.push(`${key}: xanh, phải đỏ`);
     if (!targeted && c.red) problems.push(`${key}: đỏ, phải xanh — ${c.text.split("\n")[0]}`);
-    const pinned = pinnedOf(name);
+    const pinned = pair.pinned(name);
     if (targeted && c.red && pinned && !c.text.includes(pinned)) problems.push(`${key}: đỏ mà không mang câu «${pinned}»`);
   }
   return problems;
