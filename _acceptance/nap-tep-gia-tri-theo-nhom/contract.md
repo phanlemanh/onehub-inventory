@@ -99,6 +99,16 @@ Số «hôm nay» đo trên `d7b6deb3a`. Ngưỡng [đề xuất], chủ kho ch�
 | Câu hỏi giá trị, Pháp lý | 0 | 0 (không thêm câu nào) | E4 | AC-6 |
 | Ô mất | 0 | 0 | E4 đếm độc lập | AC-7 |
 
+Mỗi thước một dòng (số từ đâu · AC nào bảo đảm):
+
+- Câu hỏi giá trị ở Loại căn, `dang-that.xlsx`, lần nạp hai: hôm nay 6 → 0 · số từ E4 · AC-3, AC-4.
+- Câu hỏi giá trị ở Hoàn thiện lần đầu, sàn B có trường bốn lựa chọn: hôm nay 11 → ≤ 9 · số từ E4 · AC-1, AC-2.
+- Câu hỏi giá trị ở Hoàn thiện lần nạp hai, sàn B: hôm nay 11 → 0 · số từ E4 · AC-4.
+- Lựa chọn của trường Hoàn thiện tạo mới, sàn A trống: hôm nay 13 → bằng số nhóm theo AC-1 · số từ E4 · AC-5.
+- Cách viết pháp lý khác nhau ghi vào tin (53 cách viết): hôm nay 52 → bằng số nhóm (bảng mẫu 20) · số từ E4 · AC-6.
+- Câu hỏi giá trị ở Pháp lý: hôm nay 0 → 0 · số từ E4 · AC-6.
+- Ô mất: hôm nay 0 → 0 · E4 đếm độc lập · AC-7.
+
 «Chữ thừa» của ô cơ hội (Cổng 0) đọc là dấu câu và ký hiệu không mang nghĩa (Hỏi-1). Chữ khác nhau một từ («Thô» và «Bàn
 giao thô») vẫn là hai nhóm: hiểu chúng cùng nghĩa là việc của NT-J; vế ấy của ngưỡng Cổng 0 không đo ở hàng này.
 
