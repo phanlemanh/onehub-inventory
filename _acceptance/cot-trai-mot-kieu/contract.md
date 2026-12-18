@@ -5,7 +5,7 @@ slug: cot-trai-mot-kieu
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
-screens: [inventory, contacts, settings]
+screens: []
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-18
@@ -86,13 +86,10 @@ bảng này khi ấy.
 
 ## Vai × Màn
 
-Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đổi trên màn mà hợp đồng chạm.
-
-| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
-|---|---|---|---|---|
-| inventory | được — tên nhóm in hoa (AC-1) | được — như Đầu chủ | được — như Đầu chủ | được — như Đầu chủ khi vai mở Bảng hàng |
-| contacts | được khi bảng quyền cho xem liên hệ — kiểu mới (AC-1…AC-3) | như Đầu chủ | như Đầu chủ | như Đầu chủ |
-| settings | được — nhóm Cá nhân (AC-1, AC-2) | như Đầu chủ | như Đầu chủ | được — thêm nhóm Sàn theo quyền (AC-4) |
+Hàng không khai màn: nó đổi khuôn App Shell (cột trái dùng chung), không đổi màn nào và không quyết vai nào vào màn nào.
+Mọi màn có cột trái mang khuôn ấy — Bảng hàng, Liên hệ, và các chỗ của Cài đặt (Hồ sơ của tôi, Giao diện, Các sàn của
+tôi, Thành viên, Bàn giao, Bảng quyền, Nhật ký quản trị, lớp sàn, Nạp tệp). Ai thấy mục nào của cột vẫn như trước, đo ở
+AC-4 cho bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn) và phiên không vai; ba màn được đo ở AC-1…AC-6.
 
 ## Out of scope
 
