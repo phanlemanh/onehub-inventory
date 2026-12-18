@@ -2,7 +2,7 @@
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
 #   2. db/tests/cach-ly.sql — 50 cases under the API role, using the door's own statements;
-#   3. thirteen break cases (forty-seven break files), each file on its own scratch database: the suite must go red with the
+#   3. thirteen break cases (forty-nine break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
@@ -128,7 +128,8 @@ pha_thu_tep() {
       anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
-        nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo ;;
+        nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo \
+        gan-can-danh-muc-luat-cu gan-can-cho-luat-cu ;;
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
@@ -166,6 +167,10 @@ pha_thu_ghim() {
     nhap-excel-xoa-mo) printf '%s\n' "HỎNG nhap-excel-theo-san" "HỎNG luat-doc-ghi-theo-san: listings" ;;
     nhap-excel-can-cho-cheo-san) printf '%s\n' "HỎNG nhap-excel-can-cho-theo-san: câu chạy được" ;;
     nhap-excel-moi-noi-mo) printf '%s\n' "HỎNG nhap-excel-moi-noi-cua-minh: câu chạy được" ;;
+    gan-can-danh-muc-luat-cu)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listing_units — luật listing_units_insert_by_permission kiểm không đúng dạng cho phép" ;;
+    gan-can-cho-luat-cu)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listing_pending_units — luật listing_pending_units_insert_by_permission kiểm không đúng dạng cho phép" ;;
     luat-doc-mo | luat-doc-mo-hoac-true)
       printf '%s\n' "HỎNG chua-dat-san-khong-thay-gi: agreements" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-doc-mo-khac-san) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
