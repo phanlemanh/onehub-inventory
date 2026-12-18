@@ -749,16 +749,18 @@ export const REGION: Recipe[] = [
               });
               document.body.appendChild(clock);
             };
-            const root = document.documentElement;
-            if (root.hasAttribute("data-hydrated")) place();
-            else {
-              const watch = new MutationObserver(() => {
-                if (!root.hasAttribute("data-hydrated")) return;
-                watch.disconnect();
-                place();
-              });
-              watch.observe(root, { attributes: true, attributeFilter: ["data-hydrated"] });
-            }
+            // An init script runs before <html> exists, so watch the document itself, the whole tree.
+            const hydrated = () => document.documentElement?.hasAttribute("data-hydrated") === true;
+            const watch = new MutationObserver(() => {
+              if (!hydrated()) return;
+              watch.disconnect();
+              place();
+            });
+            watch.observe(document, {
+              subtree: true,
+              attributes: true,
+              attributeFilter: ["data-hydrated"],
+            });
           });
         },
       },
