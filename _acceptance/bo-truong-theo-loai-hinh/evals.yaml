@@ -132,7 +132,7 @@ evals:
     ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
     cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E13
     paths: ["src/modules/listings/**", "db/migrations/**", "tests/e2e-db/them-can.spec.ts", "tests/e2e-db/them-can-tren-luoi.spec.ts", "tests/e2e-db/khuon-tao-moi.spec.ts", "tests/e2e-db/thap-tang.spec.ts", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts"]
-    expected: "exit 0; trình duyệt cũ có cơ sở dữ liệu của hàng 12, 12b, khuôn tạo mới và NT-G xanh không đổi phép so; ca «AC-8 · roles» mới: Đầu khách và Quản trị sàn mở hồ sơ nhà phố → thấy bốn trường thấp tầng, không có nút sửa, gọi thẳng cửa sửa loại hình → 403. Chiều đỏ: mở nút sửa cho Đầu khách cho 'listing viewer can edit the type'."
+    expected: "exit 0; trình duyệt cũ có cơ sở dữ liệu của hàng 12, 12b, khuôn tạo mới và NT-G xanh không đổi phép so; ca «AC-8 · roles» mới, quyền như hôm nay: Đầu khách và Quản trị sàn mở hồ sơ nhà phố → thấy bốn trường thấp tầng; Đầu khách có nút sửa, gọi thẳng cửa sửa loại hình → 200 và đọc lại bảng lần chào: loại hình riêng mới, nguồn Typed; Quản trị sàn không có nút sửa, cửa sửa → 403 và loại hình riêng của lần chào vẫn trống. Chiều đỏ: mở nút sửa cho Quản trị sàn cho 'company admin can edit the type'; cửa sửa chặn Đầu khách cho 'buyer agent lost the edit of the type'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14

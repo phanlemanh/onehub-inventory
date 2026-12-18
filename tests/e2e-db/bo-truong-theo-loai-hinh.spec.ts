@@ -158,11 +158,30 @@ const typeSourceWrong = (source: string): string | null =>
 const openWrong = (code: string, opened: boolean): string | null =>
   opened ? null : `record of ${code} failed to open`;
 
-/** E13: a viewer reads the four low-rise fields, has no edit button and is refused a type change. */
-function viewerWrong(keys: readonly string[], editButtons: number, status: number): string | null {
-  const missing = LOW_RISE_ONLY.find((k) => !keys.includes(k));
-  if (missing) return `viewer record lacks low-rise field ${missing}`;
-  return editButtons > 0 || status !== 403 ? "listing viewer can edit the type" : null;
+/** What a role met on a town house's record and at the save door, and what the listing holds after. */
+interface RoleSeen {
+  keys: readonly string[];
+  editButtons: number;
+  status: number;
+  ownType: string | null;
+  ownSource: string | null;
+}
+
+/**
+ * E13, rights as today (the owner's answer to h-160, «a»): both roles read the four low-rise fields; a buyer agent holds
+ * updateListing, so it has the edit and its type change is written as its own, «Typed»; a company admin does not, so it
+ * has no edit, the door answers 403 and the listing keeps no own type.
+ */
+function roleWrong(role: "BuyerAgent" | "CompanyAdmin", seen: RoleSeen): string | null {
+  const missing = LOW_RISE_ONLY.find((k) => !seen.keys.includes(k));
+  if (missing) return `${role} record lacks low-rise field ${missing}`;
+  if (role === "BuyerAgent") {
+    const kept =
+      seen.status === 200 && seen.ownType === "Condominium" && seen.ownSource === "Typed";
+    return seen.editButtons > 0 && kept ? null : "buyer agent lost the edit of the type";
+  }
+  const refused = seen.editButtons === 0 && seen.status === 403 && seen.ownType === null;
+  return refused ? null : "company admin can edit the type";
 }
 
 // ---- fixtures, as the database owner -------------------------------------------------------------------------------
@@ -341,8 +360,13 @@ async function apartmentTower(): Promise<{ project: string; building: string }> 
 }
 
 const listingRow = (id: string) =>
-  one<{ standard_status: string; property_sub_type: string | null; version: number }>(
-    "select standard_status, property_sub_type, version from listings where id = $1",
+  one<{
+    standard_status: string;
+    property_sub_type: string | null;
+    property_sub_type_source: string | null;
+    version: number;
+  }>(
+    "select standard_status, property_sub_type, property_sub_type_source, version from listings where id = $1",
     [id],
   );
 
@@ -666,16 +690,47 @@ test("AC-8 · roles", async ({ page }, info) => {
     const answer = await page.request.patch(`/api/v1/listings/${id}`, {
       data: { version, change: { field: "unitAttributes", propertySubType: "Condominium" } },
     });
-    expect.soft(viewerWrong(keys, editButtons, answer.status()), role).toBeNull();
-    expect
-      .soft((await listingRow(id)).property_sub_type, `${role}: the listing's own type`)
-      .toBeNull();
+    const after = await listingRow(id);
+    const seen: RoleSeen = {
+      keys,
+      editButtons,
+      status: answer.status(),
+      ownType: after.property_sub_type,
+      ownSource: after.property_sub_type_source,
+    };
+    expect.soft(roleWrong(role, seen), role).toBeNull();
     await page.context().clearCookies();
   }
 
-  // Break: the edit opened to a viewer.
-  expect(viewerWrong(LOW_RISE_ONLY, 1, 403)).toBe("listing viewer can edit the type");
-  expect(viewerWrong(LOW_RISE_ONLY, 0, 200)).toBe("listing viewer can edit the type");
+  // Break: the edit opened to a company admin; the edit taken from a buyer agent, at the button or at the door.
+  const admin: RoleSeen = {
+    keys: LOW_RISE_ONLY,
+    editButtons: 0,
+    status: 403,
+    ownType: null,
+    ownSource: null,
+  };
+  expect(roleWrong("CompanyAdmin", admin)).toBeNull();
+  expect(roleWrong("CompanyAdmin", { ...admin, editButtons: 1 })).toBe(
+    "company admin can edit the type",
+  );
+  expect(roleWrong("CompanyAdmin", { ...admin, status: 200, ownType: "Condominium" })).toBe(
+    "company admin can edit the type",
+  );
+  const buyer: RoleSeen = {
+    keys: LOW_RISE_ONLY,
+    editButtons: 1,
+    status: 200,
+    ownType: "Condominium",
+    ownSource: "Typed",
+  };
+  expect(roleWrong("BuyerAgent", buyer)).toBeNull();
+  expect(roleWrong("BuyerAgent", { ...buyer, editButtons: 0 })).toBe(
+    "buyer agent lost the edit of the type",
+  );
+  expect(roleWrong("BuyerAgent", { ...buyer, status: 403, ownType: null, ownSource: null })).toBe(
+    "buyer agent lost the edit of the type",
+  );
 });
 
 // ---- pictures of E10, only with BO_TRUONG_ANH=1 -------------------------------------------------------------------------

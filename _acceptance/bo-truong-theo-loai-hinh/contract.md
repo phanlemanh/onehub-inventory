@@ -65,8 +65,9 @@ trường theo loại hình của DT-4 (chưa có).
 - AC-8: Given các màn và đường đã có chạm căn (Bảng hàng với các cột hôm nay, dòng thêm căn cuối bảng, dán từ Sheet, Nạp
   tệp, chép cho khách, «Gắn sang căn khác»), When hàng này xong, Then chúng làm như trước; bài cũ của hàng 3b, 3h, 12, 12b
   và NT-G xanh — bài cũ chỉ được đổi ở chỗ đếm mức đủ theo Hỏi-1, mỗi bài đổi ghi ở Notes; Đầu khách và Quản trị sàn thấy
-  bộ trường như Đầu chủ nhưng không sửa được, như quyền hôm nay; axe không có lỗi nặng mới ở bốn khổ, sáng và tối; không
-  nhãn nào viết cứng trong `src/`.
+  bộ trường như Đầu chủ; quyền sửa giữ như hôm nay: Đầu khách có `updateListing` nên đổi được loại hình và giá trị ấy được
+  ghi, Quản trị sàn không có nên không sửa được (cửa sửa trả 403); axe không có lỗi nặng mới ở bốn khổ, sáng và tối;
+  không nhãn nào viết cứng trong `src/`.
 
 ## Vai × Màn
 
@@ -74,7 +75,7 @@ Hàng này không đổi vai nào vào màn nào; khối ghi ai gặp phần đ�
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| inventory | được — bản nháp «Thêm căn» và hồ sơ căn theo loại hình, đổi được loại hình (AC-1…8) | được — xem bộ trường theo loại hình, không sửa (AC-1, AC-2, AC-7) | được — như Đầu chủ (AC-1…8) | được — xem như Đầu khách khi vai mở Bảng hàng (AC-2, AC-7) |
+| inventory | được — bản nháp «Thêm căn» và hồ sơ căn theo loại hình, đổi được loại hình (AC-1…8) | được — xem bộ trường theo loại hình, đổi được loại hình như quyền `updateListing` hôm nay (AC-1, AC-2, AC-7, AC-8) | được — như Đầu chủ (AC-1…8) | được — xem như Đầu khách khi vai mở Bảng hàng (AC-2, AC-7) |
 
 ## Coverage
 
