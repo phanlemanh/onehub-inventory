@@ -748,6 +748,10 @@ function filledTypeWrong(shown: string | null, subType: string): string | null {
     : `pending unit filled ${subType} reads «${shown}», expected «${want}»`;
 }
 
+/** What is wrong with the unit values a draft sends when the filled type was not touched, or null (Hỏi-4 a). */
+const storedTypeWrong = (values: Readonly<Record<string, unknown>>): string | null =>
+  "propertySubType" in values ? "machine-filled type stored as Typed" : null;
+
 const typeShown = (): string | null =>
   document.querySelector(`[data-draft-field="propertySubType"] [data-slot="select-value"]`)
     ?.textContent ?? null;
@@ -759,6 +763,15 @@ describe("E3 · the type the machine fills (draft)", () => {
     openDraft(pendingUnit("Townhouse"));
     expect(filledTypeWrong(typeShown(), "Townhouse")).toBeNull();
     expect(shownKeys(document.body)).toContain("Unit.stories");
+  });
+
+  it("saving a pending unit with the filled type untouched sends no type: the record reads it again", () => {
+    openDraft(pendingUnit("Townhouse"));
+    const sent = draftUnitValues(readDraft());
+    expect(storedTypeWrong(sent.ok ? sent.values : {})).toBeNull();
+    expect(storedTypeWrong({ propertySubType: "Townhouse" })).toBe(
+      "machine-filled type stored as Typed",
+    );
   });
 
   it("control: a pending unit the machine could not fill reads the catalog choice alone", () => {

@@ -106,7 +106,7 @@ const MATRIX: Case[] = [
     unit: unitWith(null, []),
     have: 0,
     need: 6,
-    missing: [...PARTS, "propertySubType"],
+    missing: ["propertySubType", ...PARTS],
   },
   {
     name: "no kind, every field typed",
@@ -122,9 +122,15 @@ const MATRIX: Case[] = [
     unit: unitWith("Other", [...APARTMENT]),
     have: 4,
     need: 6,
-    missing: ["financing", "propertySubType"],
+    missing: ["propertySubType", "financing"],
   },
 ];
+
+/** What is wrong with the missing parts of a unit with no kind, or null: the type comes first (Hỏi-3 a). */
+const firstMissingWrong = (missing: readonly string[]): string | null =>
+  missing[0] === "propertySubType"
+    ? null
+    : "property subtype not the first missing part of a unit with no kind";
 
 describe("completeness by type", () => {
   it("has the written matrix: four kinds × four cases, plus three without a kind", () => {
@@ -140,6 +146,14 @@ describe("completeness by type", () => {
       have,
       need,
     ]);
+  });
+
+  it("names the type as the first missing part of a unit with no kind (Hỏi-3 a)", () => {
+    for (const unit of [unitWith(null, []), unitWith("Other", [...APARTMENT])])
+      expect(firstMissingWrong(completeness({}, unit).missing)).toBeNull();
+    expect(firstMissingWrong([...PARTS, "propertySubType"])).toBe(
+      "property subtype not the first missing part of a unit with no kind",
+    );
   });
 
   it("does not count a field of the apartment set for a townhouse", () => {

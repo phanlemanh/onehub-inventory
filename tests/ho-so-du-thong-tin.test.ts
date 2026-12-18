@@ -321,8 +321,8 @@ function completenessErrors(rule: typeof completeness): string[] {
       }
     });
     const got = rule(listing as never);
-    // DT-7 (Hỏi-1 a): no unit is given, so its kind is the sixth part, named last.
-    want.push("propertySubType");
+    // DT-7 (Hỏi-1 a, Hỏi-3 a): no unit is given, so its kind is the sixth part, named first.
+    want.unshift("propertySubType");
     if (got.need !== 6 || got.have !== 6 - want.length) errors.push(`completeness count: ${mask}`);
     else if (got.missing.join() !== want.join()) {
       const sameSet = [...got.missing].sort().join() === [...want].sort().join();

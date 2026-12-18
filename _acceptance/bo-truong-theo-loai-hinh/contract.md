@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: approved
+status: implemented
 design_doc: _acceptance/bo-truong-theo-loai-hinh/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
@@ -150,14 +150,14 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   mới có thể cần: một nguồn cho «máy điền theo dãy hay dự án» nếu chủ kho chọn chữ riêng ở Hỏi-4; câu cho trường bị ẩn khi
   lưu nếu Hỏi-2 chọn báo trước khi lưu. Mỗi nhãn mới ≤ 17 ký tự, vào `ontology/labels.yaml` (DT-4 hoặc vùng được cấp).
 - Bài cũ đổi theo Hỏi-1 (AC-8, E12). Chỉ đổi chỗ đếm mức đủ. Dòng cũ là số dòng trên gốc của hàng
-  (`0beff2993`). Căn không đưa vào thì không rõ loại hình, nên «Loại hình» là phần thứ sáu còn thiếu. Căn hộ đủ trường
+  (`0beff2993`). Căn không đưa vào thì không rõ loại hình, nên «Loại hình» là phần thứ sáu còn thiếu, đứng đầu danh sách phần thiếu (Hỏi-3). Căn hộ đủ trường
   đếm 9/9.
 
   | Tệp | Dòng cũ | Cũ | Mới |
   | --- | --- | --- | --- |
-  | `tests/ghi-cuoc-goi-luat.test.ts` | 120 | đầu Gọi có mốc: thiếu `financing` | thiếu `financing`, `propertySubType` |
-  | `tests/ghi-cuoc-goi-luat.test.ts` | 123 | đầu Gọi không mốc: thiếu năm phần | thiếu năm phần và `propertySubType` |
-  | `tests/ho-so-du-thong-tin.test.ts` | 324 | 32 tổ hợp: cần 5, có `5 - thiếu` | thêm `propertySubType` vào phần thiếu; cần 6, có `6 - thiếu` |
+  | `tests/ghi-cuoc-goi-luat.test.ts` | 120 | đầu Gọi có mốc: thiếu `financing` | thiếu `propertySubType`, `financing` (Loại hình đầu, Hỏi-3) |
+  | `tests/ghi-cuoc-goi-luat.test.ts` | 123 | đầu Gọi không mốc: thiếu năm phần | thiếu `propertySubType` rồi năm phần |
+  | `tests/ho-so-du-thong-tin.test.ts` | 324 | 32 tổ hợp: cần 5, có `5 - thiếu` | thêm `propertySubType` vào đầu phần thiếu; cần 6, có `6 - thiếu` |
   | `tests/ho-so-du-thong-tin.test.tsx` | 12 | nhập `completeness` | nhập thêm `isListingPart`, `MISSING_PART_CONCEPT` để gọi tên phần thiếu của căn |
   | `tests/ho-so-du-thong-tin.test.tsx` | 311 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/ho-so-du-thong-tin.test.tsx` | 315, 321, 327 | mẫu số cố định 5 | mẫu số `c.need` |

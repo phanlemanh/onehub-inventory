@@ -30,7 +30,7 @@ vdb() {
 }
 # The browser cases of this row on the lane's database; `-g` picks the eval's cases by their title.
 pwdb() {
-  DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL=" " \
+  DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
     npx playwright test -c playwright.db.config.ts tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts --reporter=list "$@"
 }
 
@@ -53,7 +53,7 @@ case "${1:-}" in
   E2) pwdb -g "AC-2" ;;
   E3)
     pinned 10 vt tests/bo-truong-theo-loai-hinh.test.ts -t "E3|guess"
-    pinned 3 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E3"
+    pinned 4 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E3"
     pwdb -g "AC-3" --project=1440
     ;;
   E4) pwdb -g "AC-4" --project=1440 --project=360 ;;
@@ -61,7 +61,7 @@ case "${1:-}" in
   E6) pinned 8 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E6" ;;
   E7) pinned 2 vdb "E7" ;;
   E8) pinned 3 vdb "E8" ;;
-  E9) pinned 41 vt tests/bo-truong-theo-loai-hinh-du.test.ts ;;
+  E9) pinned 42 vt tests/bo-truong-theo-loai-hinh-du.test.ts ;;
   E11) pwdb -g "AC-6" --project=1440 --project=360 ;;
   E12)
     node "$R/doi-bai-cu.mjs" --thu
@@ -69,7 +69,7 @@ case "${1:-}" in
     pinned 383 vt "${OLD_UNIT[@]}"
     ;;
   E13)
-    DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL=" " \
+    DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
       npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can.spec.ts \
       tests/e2e-db/them-can-tren-luoi.spec.ts tests/e2e-db/khuon-tao-moi.spec.ts tests/e2e-db/thap-tang.spec.ts \
       --reporter=list

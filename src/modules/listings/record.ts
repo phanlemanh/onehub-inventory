@@ -63,10 +63,10 @@ export function completeness(
 ): Completeness {
   const kind = subtypeOf(unit.propertySubType);
   const counted = countedFor(kind);
-  const parts: readonly MissingPart[] = [
-    ...COMPLETENESS_PARTS,
-    ...(kind ? counted : (["propertySubType"] as const)),
-  ];
+  // A unit with no kind names the type first (Hỏi-3 a): it decides which other unit fields count.
+  const parts: readonly MissingPart[] = kind
+    ? [...COMPLETENESS_PARTS, ...counted]
+    : ["propertySubType", ...COMPLETENESS_PARTS];
   const valueOf = (part: MissingPart): unknown =>
     part === "propertySubType" ? null : isListingPart(part) ? listing[part] : unit[part];
   const missing = parts.filter((part) => !hasValue(valueOf(part)));
