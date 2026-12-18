@@ -274,6 +274,8 @@ test.describe("E8 · the record only reads", () => {
       "Căn",
       "Toà",
       "Dự án",
+      // Row NT-G (Hỏi-4): the complex, between the project and the state.
+      "Phân khu",
       "Trạng thái",
       "Giá chào",
       "Về tay",

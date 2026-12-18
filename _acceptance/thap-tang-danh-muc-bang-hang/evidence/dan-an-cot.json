@@ -1,0 +1,225 @@
+[
+ {
+  "fields": [
+   "Listing.unitNumber",
+   "Listing.buildingName",
+   "Listing.subdivisionName",
+   "Listing.standardStatus",
+   "Listing.listPrice",
+   "custom.netToSeller",
+   "Unit.livingArea",
+   "Unit.bedroomsTotal",
+   "Listing.furnished",
+   "Listing.legalStatus",
+   "Listing.financing",
+   "Listing.occupantType",
+   "Listing.lastConfirmedAt"
+  ]
+ },
+ {
+  "name": "ma + gia",
+  "cells": [
+   "<mã>",
+   "",
+   "",
+   "",
+   "4,65 tỷ"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà»; «Dự án»; «Về tay»; «Diện tích»; «Phòng ngủ»; «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nS1.05-1204\n4,65 tỷ\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Incomplete",
+   "list_price": "4650000000",
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "ad80b4e6-a44b-4467-803d-fdc7fbf379c1",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op1:s1.05:1204",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "ma + trang thai",
+  "cells": [
+   "<mã>",
+   "",
+   "",
+   "Đang bán"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà»; «Dự án»; «Về tay»; «Diện tích»; «Phòng ngủ»; «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nE1-1406\nĐang bán\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Active",
+   "list_price": null,
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "c486fab9-27cb-4eee-8146-2cd1b67e79c8",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op2:e1:1406",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "ma + trang thai + gia",
+  "cells": [
+   "<mã>",
+   "",
+   "",
+   "Đang bán",
+   "4,65 tỷ"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà»; «Dự án»; «Về tay»; «Diện tích»; «Phòng ngủ»; «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nS1.03-1002\nĐang bán\n4,65 tỷ\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Active",
+   "list_price": "4650000000",
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "6f4fc6da-35fe-4025-89c5-e1cfe8fdae0e",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op1:s1.03:1002",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "du cot, co ve tay",
+  "cells": [
+   "<mã>",
+   "[Toà]",
+   "[Dự án]",
+   "Đang bán",
+   "4,65 tỷ",
+   "4,5 tỷ",
+   "75",
+   "2"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà» (đã dán «[Toà]»); «Dự án» (đã dán «[Dự án]»); «Về tay» (đã dán «4,5 tỷ»); «Diện tích» (đã dán «75»); «Phòng ngủ» (đã dán «2»); «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nC1-0506\n[Toà]\n[Dự án]\nĐang bán\n4,65 tỷ\n4,5 tỷ\n75\n2\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Active",
+   "list_price": "4650000000",
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "871e97a7-59c2-425e-887f-dca983c05be4",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op3:c1:0506",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "du cot, khong ve tay",
+  "cells": [
+   "<mã>",
+   "[Toà]",
+   "[Dự án]",
+   "Đang bán",
+   "4,65 tỷ",
+   "",
+   "75",
+   "2"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà» (đã dán «[Toà]»); «Dự án» (đã dán «[Dự án]»); «Về tay»; «Diện tích» (đã dán «75»); «Phòng ngủ» (đã dán «2»); «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nS1.05-0703\n[Toà]\n[Dự án]\nĐang bán\n4,65 tỷ\n75\n2\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Active",
+   "list_price": "4650000000",
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "a966de51-a0e8-4095-8d14-d060ba663474",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op1:s1.05:0703",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "ma + ve tay",
+  "cells": [
+   "<mã>",
+   "",
+   "",
+   "",
+   "",
+   "4,5 tỷ"
+  ],
+  "blocked": "0",
+  "preview": "Thêm căn từ 1 dòng dán\n\n1 dòng sẽ thêm\n\nKhông ghi các cột: «Toà»; «Dự án»; «Về tay» (đã dán «4,5 tỷ»); «Diện tích»; «Phòng ngủ»; «Nội thất»; «Pháp lý»; «Tài chính»; «Hiện trạng»; «Xác nhận lúc» — các cột này lấy từ danh mục hay do máy ghi.\n\nSẽ thêm\n1\nSẽ tạo căn chờ khớp\n0\nBị chặn\n0\nCăn\nToà\nDự án\nTrạng thái\nGiá chào\nVề tay\nDiện tích\nPhòng ngủ\nNội thất\nPháp lý\nTài chính\nHiện trạng\nXác nhận lúc\nSẽ thêm\nS1.01-1404\n4,5 tỷ\nÁp 1 dòng\nThôi\nĐóng",
+  "wrote": {
+   "standard_status": "Incomplete",
+   "list_price": null,
+   "list_agent_user_id": "5015335b-af90-49ad-9b24-95fbaa431f27",
+   "list_agent_full_name": "[Tên] ListAgent 1",
+   "import_run_id": "9556732f-85c9-4f9f-8e42-c957fa3af173",
+   "legal_status": null,
+   "furnished": null,
+   "financing": null,
+   "occupant_type": null,
+   "custom_fields": {},
+   "living_area": null,
+   "unit_upi": "urn:onehub:upi:mau:op1:s1.01:1404",
+   "unit_open": true,
+   "pending_unit_id": null,
+   "pending_open": null,
+   "raw_code": null,
+   "building_text": null,
+   "unit_text": null
+  }
+ },
+ {
+  "name": "dong da co: ma + trang thai + gia",
+  "preview": "Dán vào 1 căn\n\n2 ô sẽ đổi · 1 ô bị bỏ · 2 ô giữ nguyên\n\nSẽ đổi · 2\nCăn 0905 · Trạng thái\nĐang giao dịch\n→\nthành\nĐang bán\nCăn 0905 · Giá chào\n5,71 tỷ\n→\nthành\n4,65 tỷ\nBị bỏ · 1\nCăn 0905 · Căn\n«<mã>» — thuộc tính căn — không sửa trên bảng\nThôi\nÁp 2 ô\nĐóng"
+ },
+ {
+  "name": "dong da co: du cot, co ve tay",
+  "preview": "Dán vào 1 căn\n\n4 ô sẽ đổi · 4 ô bị bỏ\n\nSẽ đổi · 4\nCăn 0905 · Trạng thái\nĐang giao dịch\n→\nthành\nĐang bán\nCăn 0905 · Giá chào\n5,71 tỷ\n→\nthành\n4,65 tỷ\nCăn 0905 · Diện tích\n96,8 m²\n→\nthành\n75 m²\nCăn 0905 · Phòng ngủ\n3\n→\nthành\n2\nBị bỏ · 4\nCăn 0905 · Căn\n«<mã>» — thuộc tính căn — không sửa trên bảng\nCăn 0905 · Toà\n«[Toà]» — thuộc tính căn — không sửa trên bảng\nCăn 0905 · Dự án\n«[Dự án]» — thuộc tính căn — không sửa trên bảng\nCăn 0905 · Về tay\n«4,5 tỷ» — cột máy tính từ các cột khác — không dán được\nThôi\nÁp 4 ô\nĐóng"
+ }
+]

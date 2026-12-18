@@ -1,0 +1,12 @@
+{
+  "project": { "slug": "mau-e1-trung-ma", "name": "[MAU] Khu thấp tầng trùng mã" },
+  "rows": [
+    {
+      "code": "LK01",
+      "units": [
+        { "number": "12", "type": "Attached", "stories": 3 },
+        { "number": "12", "type": "Attached", "stories": 4 }
+      ]
+    }
+  ]
+}

@@ -763,10 +763,12 @@ insert into ham_cho_phep values
   -- supervisor's five rules, G 14/12). Cases 43 and 44 hold them.
   ('app.erase_contact', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
   ('app.remove_listing', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261213T220258Z-42'),
-  -- 045_tra_lien_he_da_go.sql (hàng 18b, Hỏi-10 and Hỏi-12): the id of a removed, not erased contact of the session's
-  -- company that keeps a whole number, for a team lead only; no name or number returned (the owner chose it, 2026-12-14).
-  -- Case 45 holds it.
-  ('app.removed_contact_for_phone', 'quy_hang_identity', 'sua-go-xoa-du-lieu#d-20261214T012149Z-69');
+  -- 049_xoa_du_lieu_khong_sot.sql (hàng 18e; replaces 045's app.removed_contact_for_phone, which 049 drops): the ids of
+  -- every removed, not erased contact of the session's company that keeps a whole number, and the mark of every such
+  -- contact that keeps a whole number of a contact about to be erased, for a team lead only; ids only, no name or number
+  -- (the owner approved it at Gate 1, 2026-12-17). Cases 45 and 47 hold them.
+  ('app.removed_contacts_for_phone', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18'),
+  ('app.mark_same_number_for_erase', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18');
 do $$
 declare r record; k int := 0;
 begin
@@ -868,6 +870,9 @@ insert into company_pending_units (company_id, raw_code)
   values ('00000000-0000-4000-8000-00000000000a', 'SA5-12.08');
 insert into company_import_templates (company_id, name, signature, columns)
   values ('00000000-0000-4000-8000-00000000000a', 'Mẫu A', '{ma can}', '[{"target":"Listing.unitNumber"}]');
+-- Row NT-G (migrations 046, 047): the pending unit of A carries a project of the shared catalog.
+insert into catalog_nodes (slug, node_type, name) values ('khu-cach-ly', 'project', '[Khu cách ly]');
+update company_pending_units set subdivision_key = 'khu-cach-ly';
 set local role quy_hang_app;
 create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
   select array[(select count(*) from company_labels)::int, (select count(*) from company_fields)::int,
@@ -876,7 +881,32 @@ create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
 $f$;
 do $$
 declare n int[]; cau text; bang text;
+        khoa text; dong int;
 begin
+  -- Row NT-G: the project of a pending unit is its company's own. First, so a table left without its row rule is named
+  -- by the column: B's admin, who may assign projects in B, neither reads A's project nor changes it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if exists (select 1 from company_pending_units where subdivision_key is not null) then
+    raise exception 'HỎNG lop-rieng-theo-san: column readable across companies — company_pending_units.subdivision_key';
+  end if;
+  update company_pending_units set subdivision_key = null;
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG lop-rieng-theo-san: column writable across companies — company_pending_units.subdivision_key (% dòng)', dong;
+  end if;
+  -- Positive control: A's admin reads the project, untouched, and may write it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select subdivision_key into khoa from company_pending_units;
+  if khoa is distinct from 'khu-cach-ly' then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A đọc dự án của căn chờ ra %', khoa;
+  end if;
+  update company_pending_units set subdivision_key = 'khu-cach-ly';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A ghi dự án cho % căn chờ', dong;
+  end if;
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   n := pg_temp.dem_lop_rieng();
@@ -2806,10 +2836,10 @@ begin
 end $$;
 rollback;
 
--- 45. A removed contact found by its whole number (row 18b, hồ sơ sua-go-xoa-du-lieu, Hỏi-10, Hỏi-12; migration 045):
---     an active contact is not answered; after A's team lead removes Chủ 03 the team lead finds it (positive control);
---     P (a listing agent) may not ask; B's team lead with the same number finds nothing of A; once erased it is not
---     answered any more.
+-- 45. A removed contact found by its whole number (row 18b, hồ sơ sua-go-xoa-du-lieu, Hỏi-10, Hỏi-12; migration 045,
+--     replaced by app.removed_contacts_for_phone of migration 049, row 18e): an active contact is not answered; after A's
+--     team lead removes Chủ 03 the team lead finds exactly it (positive control); P (a listing agent) may not ask; B's
+--     team lead with the same number finds nothing of A; once erased it is not answered any more.
 begin;
 select pg_temp.dung_hai_san();
 select pg_temp.them_quan_tri_a();
@@ -2820,29 +2850,29 @@ insert into company_members (company_id, user_id, name, roles)
   values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên] TN', '{TeamLead}');
 set local role quy_hang_app;
 do $$
-declare n int; k text; v uuid;
+declare n int; k text; v uuid[];
 begin
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
-  if app.removed_contact_for_phone('0900000013') is not null then
+  if exists (select from app.removed_contacts_for_phone('0900000013')) then
     raise exception 'HỎNG lien-he-da-go: liên hệ còn hoạt động bị trả như đã gỡ';
   end if;
   update contacts set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a7', version = version + 1
    where id = '00000000-0000-4000-8000-0000000d0303';
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm không gỡ được Chủ 03'; end if;
-  v := app.removed_contact_for_phone('0900000013');
-  if v is distinct from '00000000-0000-4000-8000-0000000d0303' then
+  select array_agg(x) into v from app.removed_contacts_for_phone('0900000013') x;
+  if v is distinct from array['00000000-0000-4000-8000-0000000d0303'::uuid] then
     raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm tra số đủ của liên hệ đã gỡ ra %', v;
   end if;
   -- P may not ask.
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
-  perform pg_temp.phai_loi('lien-he-da-go', 'select app.removed_contact_for_phone(''0900000013'')',
+  perform pg_temp.phai_loi('lien-he-da-go', 'select app.removed_contacts_for_phone(''0900000013'')',
     'eraseContactPersonalData does not allow this');
   -- B's team lead with the same number: nothing of A.
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
-  if app.removed_contact_for_phone('0900000013') is not null then
+  if exists (select from app.removed_contacts_for_phone('0900000013')) then
     raise exception 'HỎNG lien-he-da-go: sàn B tra ra liên hệ đã gỡ của sàn A';
   end if;
   -- Erased, it is answered no more.
@@ -2850,7 +2880,7 @@ begin
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
   select code into k from app.erase_contact('00000000-0000-4000-8000-0000000d0303', 2, current_date - 1);
   if k <> 'ok' then raise exception 'HỎNG lien-he-da-go: đối chứng — trưởng nhóm xoá liên hệ đã gỡ ra %', k; end if;
-  if app.removed_contact_for_phone('0900000013') is not null then
+  if exists (select from app.removed_contacts_for_phone('0900000013')) then
     raise exception 'HỎNG lien-he-da-go: liên hệ đã xoá còn tra ra';
   end if;
   raise notice 'ok lien-he-da-go — trưởng nhóm tra ra liên hệ đã gỡ, đầu chủ không hỏi được, sàn khác không thấy, đã xoá thì thôi';
@@ -2890,5 +2920,81 @@ begin
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'HỎNG dau-xoa-khi-them: đối chứng — đầu chủ không thêm được căn thường'; end if;
   raise notice 'ok dau-xoa-khi-them — vai API không thêm dòng mang sẵn dấu xoá hay dấu gỡ, dòng thường vẫn thêm được';
+end $$;
+rollback;
+
+-- 47. Every removed contact of a number, and the marks before an erase (row 18e, hồ sơ xoa-du-lieu-khong-sot; migration
+--     049): A's team lead removes Chủ 03 while Chủ 04, removed earlier, keeps the same number, and finds both (positive
+--     control — the 045 function answered the newest alone); P may call neither function; B's team lead with that number
+--     finds nothing of A, and a mark asked in B on B's own contact with that number typed marks nothing of A; the API
+--     role cannot set the mark itself; A's team lead marking with that number typed marks both (positive control).
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+select pg_temp.dung_chu_nha();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000a7', 'truong-nhom-a@example.test', '[Tên] TN');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên] TN', '{TeamLead}');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, removed_at, removed_by)
+  values ('00000000-0000-4000-8000-0000000d0304', '00000000-0000-4000-8000-00000000000a', '[Tên] Chủ 04', '{Seller}',
+          '0900000013', '0900000013', '00000000-0000-4000-8000-0000000000a2', now() - interval '1 day',
+          '00000000-0000-4000-8000-0000000000a7');
+set local role quy_hang_app;
+do $$
+declare n int; v uuid[];
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  update contacts set removed_at = now(), removed_by = '00000000-0000-4000-8000-0000000000a7', version = version + 1
+   where id = '00000000-0000-4000-8000-0000000d0303';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG lien-he-da-go-moi: đối chứng — trưởng nhóm không gỡ được Chủ 03'; end if;
+  select array_agg(x order by x) into v from app.removed_contacts_for_phone('0900000013') x;
+  if v is distinct from array['00000000-0000-4000-8000-0000000d0303'::uuid, '00000000-0000-4000-8000-0000000d0304'] then
+    raise exception 'HỎNG lien-he-da-go-moi: đối chứng — trưởng nhóm tra số ra % thay vì cả Chủ 03 và Chủ 04', v;
+  end if;
+  -- The API role never sets the mark itself.
+  perform pg_temp.phai_loi('lien-he-da-go-moi',
+    'update contacts set erase_due_on = current_date where id = ''00000000-0000-4000-8000-0000000d0301''',
+    'only app.mark_same_number_for_erase marks a contact');
+  -- P may call neither function.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform pg_temp.phai_loi('lien-he-da-go-moi', 'select app.removed_contacts_for_phone(''0900000013'')',
+    'eraseContactPersonalData does not allow this');
+  perform pg_temp.phai_loi('lien-he-da-go-moi',
+    'select app.mark_same_number_for_erase(''00000000-0000-4000-8000-0000000d0301'', ''0900000013'', current_date - 1)',
+    'eraseContactPersonalData does not allow this');
+  -- B's team lead with A's number: nothing of A found, nothing of A marked.
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  if exists (select from app.removed_contacts_for_phone('0900000013')) then
+    raise exception 'HỎNG lien-he-da-go-moi: sàn B tra ra liên hệ đã gỡ của sàn A';
+  end if;
+  if exists (select from app.mark_same_number_for_erase('00000000-0000-4000-8000-0000000d0302', '0900000013',
+                                                        current_date - 1)) then
+    raise exception 'HỎNG lien-he-da-go-moi: sàn B đánh dấu ra liên hệ đã gỡ của sàn A';
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  if exists (select from contacts where company_id = '00000000-0000-4000-8000-00000000000a' and erase_due_on is not null)
+  then
+    raise exception 'HỎNG lien-he-da-go-moi: sàn B đánh dấu liên hệ của sàn A';
+  end if;
+end $$;
+set local role quy_hang_app;
+do $$
+declare v uuid[];
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a7', true);
+  select array_agg(x order by x) into v
+    from app.mark_same_number_for_erase('00000000-0000-4000-8000-0000000d0301', '0900000013', current_date - 1) x;
+  if v is distinct from array['00000000-0000-4000-8000-0000000d0303'::uuid, '00000000-0000-4000-8000-0000000d0304'] then
+    raise exception 'HỎNG lien-he-da-go-moi: đối chứng — trưởng nhóm đánh dấu ra % thay vì cả Chủ 03 và Chủ 04', v;
+  end if;
+  raise notice 'ok lien-he-da-go-moi — trưởng nhóm tra ra và đánh dấu mọi liên hệ đã gỡ cùng số, đầu chủ không gọi được, sàn khác không thấy và không đánh dấu, vai API không tự đặt dấu';
 end $$;
 rollback;

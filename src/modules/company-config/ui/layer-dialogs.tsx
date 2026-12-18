@@ -51,8 +51,8 @@ export async function send(path: string, method: "POST" | "PATCH", body?: unknow
   }
 }
 
-/** The store's select in the form: the five kinds, the concepts, the fields and their values. */
-function Choice({
+/** The store's select in the form: the five kinds, the concepts, the fields and their values, the projects. */
+export function Choice({
   id,
   value,
   onChange,
@@ -89,7 +89,7 @@ function Choice({
 }
 
 /** One field of a layer form: label, control, and the refusal that belongs to it under it. */
-function Row({
+export function Row({
   id,
   text,
   error,
@@ -116,7 +116,7 @@ function Row({
  * The frame every layer form shares: FormDialog, its busy and refused states, and a reload of the frame after a 403
  * so the buttons follow the permission table again (row 9e).
  */
-function LayerForm({
+export function LayerForm({
   slot,
   trigger,
   open,

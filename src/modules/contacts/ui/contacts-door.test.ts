@@ -126,15 +126,17 @@ describe("httpContactsDoor", () => {
     expect(await away.lookup("0900000013")).toEqual({ kind: "refused", why: "offline" });
   });
 
-  it("whole number of a removed contact (row 18b, Hỏi-10): the team lead's answer is that contact's row, not in the list", async () => {
+  // Row 18e: was «that contact's row» (the newest one alone); now every removed contact of the number.
+  it("whole number of a removed contact (row 18b, Hỏi-10): the team lead's answer is every removed contact's row, not in the list", async () => {
     const removed = item("r", { fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 });
     const door = httpContactsDoor([item("a")], units, {
-      fetch: fakeFetch(() => ({ status: 200, body: { id: null, removed } })).f,
+      fetch: fakeFetch(() => ({ status: 200, body: { id: null, removed: [removed] } })).f,
     });
     const found = await door.lookup("0900000012");
     expect(found).toMatchObject({
       kind: "removed",
-      row: { id: "r", fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 },
+      rows: [{ id: "r", fullName: "[Tên] Chủ 02", phoneTail: "012", version: 4 }],
+      more: false,
     });
     // The removed contact is not one of the grid's rows: only the erase may reach it.
     expect(door.rows().map((r) => r.id)).toEqual(["a"]);
@@ -257,14 +259,23 @@ describe("httpContactsDoor · erase (row 18b)", () => {
 
   // S4-r7 t7, t6: the number typed to reach a removed contact travels in the body only, and what the server says is left
   // or not looked up reaches the screen.
-  it("erased with the typed number: it is in the body alone, and the answer's contacts and count come back", async () => {
+  // Row 18e: was «and count» (unchecked); the server no longer counts numbers it could not read, it compares them.
+  it("erased with the typed number: it is in the body alone, and the answer's due contacts come back with their day", async () => {
     const { f, sent } = fakeFetch(() => ({
       status: 200,
-      body: { version: 2, left: [item("c", { version: 4 })], unchecked: 1 },
+      body: {
+        version: 2,
+        left: [item("c", { version: 4, eraseDueOn: "2026-12-13" })],
+        more: true,
+      },
     }));
     const door = httpContactsDoor([item("b")], units, { fetch: f });
     const got = await door.erase!("a", 1, "2026-12-13", "0900000012");
-    expect(got).toMatchObject({ kind: "erased", left: [{ id: "c", version: 4 }], unchecked: 1 });
+    expect(got).toEqual({
+      kind: "erased",
+      left: [expect.objectContaining({ id: "c", version: 4, eraseDueOn: "2026-12-13" })],
+      more: true,
+    });
     expect(sent).toEqual([
       {
         url: "/api/v1/contacts/a/erase",
@@ -372,5 +383,92 @@ describe("httpContactsDoor · erase (row 18b)", () => {
     const door = httpContactsDoor([item("a"), item("b"), item("c")], units, { fetch: f });
     await door.merge("a", "b");
     expect(door.rows().map((r) => r.id)).toEqual(["c"]);
+  });
+});
+
+// Row 18e (xoa-du-lieu-khong-sot, E1, E2): who is due to be erased is the server's to say, so the door reads it again.
+describe("httpContactsDoor · refresh (row 18e)", () => {
+  const due = (id: string, on: string) => item(id, { fullName: `[Tên] ${id}`, eraseDueOn: on });
+
+  it("câu trả lời bị mất: an erase whose fetch rejects answers fault, and refresh() reads due rows from GET", async () => {
+    const sent: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      const what = `${init?.method ?? "GET"} ${String(url)}`;
+      sent.push(what);
+      // The erase reached the server, which did it; the answer never came back.
+      if (what.endsWith("/erase")) throw new TypeError("the connection closed");
+      return new Response(
+        JSON.stringify({
+          contacts: [item("b")],
+          due: {
+            rows: [due("r1", "2026-12-16"), due("r4", "2026-12-16")],
+            more: false,
+            since: "2026-12-16",
+          },
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const door = httpContactsDoor([item("a"), item("b")], units, { fetch: f, online: () => true });
+    expect(await door.erase!("a", 1, "2026-12-16")).toEqual({ kind: "refused", why: "fault" });
+    const got = await door.refresh!();
+    expect(got).toEqual({
+      ok: true,
+      due: {
+        rows: [
+          expect.objectContaining({ id: "r1", eraseDueOn: "2026-12-16" }),
+          expect.objectContaining({ id: "r4", eraseDueOn: "2026-12-16" }),
+        ],
+        more: false,
+        since: "2026-12-16",
+      },
+    });
+    // The rows held are the server's now: «a», erased though its answer was lost, is gone.
+    expect(door.rows().map((r) => r.id)).toEqual(["b"]);
+    expect(sent).toEqual(["POST /api/v1/contacts/a/erase", "GET /api/v1/contacts"]);
+    // A list without due rows, and a read that fails, are told apart.
+    const none = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({ status: 200, body: { contacts: [] } })).f,
+    });
+    expect(await none.refresh!()).toEqual({ ok: true, due: null });
+    const failed = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch(() => ({ status: 503 })).f,
+    });
+    expect(await failed.refresh!()).toEqual({ ok: false });
+    expect(
+      failed.rows().map((r) => r.id),
+      "a failed read keeps the rows held",
+    ).toEqual(["a"]);
+  });
+
+  it("whole number of removed contacts: the lookup answers every row", async () => {
+    const door = httpContactsDoor([], units, {
+      fetch: fakeFetch(() => ({
+        status: 200,
+        body: { id: null, removed: [item("r1"), item("r4")], more: true },
+      })).f,
+    });
+    expect(await door.lookup("0900000011")).toEqual({
+      kind: "removed",
+      rows: [expect.objectContaining({ id: "r1" }), expect.objectContaining({ id: "r4" })],
+      more: true,
+    });
+  });
+
+  it("nothing of the screen in localStorage or sessionStorage after refresh", async () => {
+    const door = httpContactsDoor([item("a")], units, {
+      fetch: fakeFetch(() => ({
+        status: 200,
+        body: {
+          contacts: [item("a")],
+          due: { rows: [due("r1", "2026-12-16")], more: false, since: "2026-12-16" },
+        },
+      })).f,
+    });
+    expect((await door.refresh!()).ok).toBe(true);
+    expect(stored(), "nothing of the screen kept in the browser").toBe("");
+    // Control of the same check: the store is the one the door would write to.
+    globalThis.sessionStorage.setItem("due", "[Tên] r1");
+    expect(stored()).toContain("[Tên] r1");
   });
 });

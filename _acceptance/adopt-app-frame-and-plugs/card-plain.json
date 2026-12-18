@@ -1,0 +1,4 @@
+{
+  "feature_plain": "Kho có thêm trang mẫu cho khung ứng dụng, viết theo đúng khung đang chạy, và ghi ba công cụ thiết kế chủ kho đã chọn. Người dùng sản phẩm không thấy gì đổi. Từ khi gộp, mọi hồ sơ chạm src/app/(app)/layout.tsx phải khai một eval khuôn; thiếu thì lượt chấm dừng và nêu tên nhóm app-frame.",
+  "scope_plain": "Những việc dưới đây không làm trong lần này; không việc nào đổi màn hình người dùng."
+}

@@ -1,0 +1,110 @@
+
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts (26 tests | 2 failed | 24 skipped) 11077ms
+   ❯ tu khop (E7) (14)
+     × tu khop: the pass after a load never acts as a locked admin: the next admin matches, a company with only a locked one is skipped 5295ms
+     × tu khop: an apartment with no floor is still found by its codes alone; a low-rise unit with no low-rise type is not 5779ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/db/danh-muc-thap-tang.db.test.ts > tu khop (E7) > tu khop: the pass after a load never acts as a locked admin: the next admin matches, a company with only a locked one is skipped
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts:1294:26
+    1292|
+    1293|     const pass = await matchAfterCatalogLoad(w.pool, o);
+    1294|     expect(pass.matched).toBe(1);
+       |                          ^
+    1295|     expect(pass.skipped).toEqual([E]);
+    1296|     expect((await pendingRow(w, inB)).unit_key).not.toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/db/danh-muc-thap-tang.db.test.ts > tu khop (E7) > tu khop: an apartment with no floor is still found by its codes alone; a low-rise unit with no low-rise type is not
+AssertionError: expected [] to deeply equal [ 'unt_01M6YSNJ00AANXKHEXRNRMRJKF' ]
+
+- Expected
++ Received
+
+- [
+-   "unt_01M6YSNJ00AANXKHEXRNRMRJKF",
+- ]
++ []
+
+ ❯ tests/db/danh-muc-thap-tang.db.test.ts:1323:65
+    1321|       apartment.unit_key,
+    1322|     ]);
+    1323|     expect((await resolveUnitCode(o, apartment.code)).unitKeys).toEqua…
+       |                                                                 ^
+    1324|     expect((await resolveUnitCode(o, "RIENG CAN HO")).unitKeys).toEqua…
+    1325|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 24 skipped (26)
+   Start at  10:08:29
+   Duration  13.98s (tests 82%, transform 14%, import 4%)
+
+---- nơi ghi (writeTarget), trước khi sửa ----
+
+
+ ❯ tests/danh-muc-thap-tang.test.ts (20 tests | 2 failed | 17 skipped) 1213ms
+   ❯ danh muc thap tang: the load command writes where the shared rule of dich-ghi.ts says (3)
+     × refuses before any connection a run that names both a lane and a hosted database 360ms
+     × refuses a hosted run with no app connection, and a run that names no database 272ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/danh-muc-thap-tang.test.ts > danh muc thap tang: the load command writes where the shared rule of dich-ghi.ts says > refuses before any connection a run that names both a lane and a hosted database
+AssertionError: expected 'nap-danh-muc: không nối được cơ sở dữ…' to contain 'nap-danh-muc: từ chối: có cả DB lẫn M…'
+
+- Expected
++ Received
+
+- nap-danh-muc: từ chối: có cả DB lẫn MIGRATE_DATABASE_URL
++ nap-danh-muc: không nối được cơ sở dữ liệu — connect ECONNREFUSED ***
++
+
+ ❯ tests/danh-muc-thap-tang.test.ts:399:19
+    397|   it("refuses before any connection a run that names both a lane and a…
+    398|     const r = run({ ...HOSTED, DB: "ban_thu" });
+    399|     expect(r.out).toContain("nap-danh-muc: từ chối: có cả DB lẫn MIGRA…
+       |                   ^
+    400|     expect(r.out).not.toContain("không nối được");
+    401|     expect(r.out).not.toContain("mat-khau-gia");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/danh-muc-thap-tang.test.ts > danh muc thap tang: the load command writes where the shared rule of dich-ghi.ts says > refuses a hosted run with no app connection, and a run that names no database
+AssertionError: expected 'nap-danh-muc: không nối được cơ sở dữ…' to contain 'nap-danh-muc: cách dùng:'
+
+- Expected
++ Received
+
+- nap-danh-muc: cách dùng:
++ nap-danh-muc: không nối được cơ sở dữ liệu — connect ECONNREFUSED ***
++
+
+ ❯ tests/danh-muc-thap-tang.test.ts:408:21
+    406|     for (const env of [{ MIGRATE_DATABASE_URL: HOSTED.MIGRATE_DATABASE…
+    407|       const r = run(env);
+    408|       expect(r.out).toContain("nap-danh-muc: cách dùng:");
+       |                     ^
+    409|       expect(r.out).not.toContain("không nối được");
+    410|       expect(r.code).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed | 17 skipped (20)
+   Start at  10:25:03
+   Duration  1.52s (tests 95%, transform 3%, import 1%)

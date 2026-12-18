@@ -16,6 +16,7 @@ import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
 import type { CompanyLayer } from "../store";
 
+import { useAssignPick } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
 import { useLayerCellEdit } from "./layer-cell-edit";
 import {
@@ -121,11 +122,14 @@ function partGrid(
       return {
         columns: [
           typedColumn({ field: "PendingUnit.rawCode", header: C.col.code }),
+          // Row NT-G: the project the unit belongs to, by its name; empty until someone gives it one.
+          typedColumn({ field: "PendingUnit.subdivisionKey", header: C.col.project }),
           customColumn({ code: "state", header: C.col.state, kind: "text" }),
         ],
         rows: layer.pendingUnits.map((p) => ({
           id: p.id,
           "PendingUnit.rawCode": p.rawCode,
+          "PendingUnit.subdivisionKey": p.subdivisionName ?? p.subdivisionKey,
           "custom.state": p.matchedAt ? C.matchedState : C.waiting,
         })),
       };
@@ -216,6 +220,14 @@ export function CompanyLayerScreen({
       : forced === "partial"
         ? { ...full, rows: full.rows.slice(0, Math.ceil(full.rows.length / 2)) }
         : full;
+  // Row NT-G: a person who may give pending units a project ticks them on the grid and presses from the strip.
+  const assignPick = useAssignPick({
+    on: part === "pending-units" && permitted("assignPendingUnitProject"),
+    rowIds: grid.rows.map((r) => r.id),
+    projects: layer?.projects ?? [],
+    unitWord: label("Unit").toLocaleLowerCase("vi"),
+    done,
+  });
 
   const rowActions = (row: GridRow): RecordAction[] => {
     const name = rowName(part, row);
@@ -266,6 +278,7 @@ export function CompanyLayerScreen({
         headAction={head}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
         cellEdit={useLayerCellEdit(part, layer, done)}
+        {...(assignPick ? { rowSelection: assignPick } : {})}
       />
       {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
     </div>
@@ -278,6 +291,7 @@ const EMPTY: CompanyLayer = {
   aliases: [],
   pendingUnits: [],
   templates: [],
+  projects: [],
 };
 
 function rowName(part: GridPart, row: GridRow): string {

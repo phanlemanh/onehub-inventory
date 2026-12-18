@@ -191,6 +191,8 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
+  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  eraseDueOn?: string;
 }
 
 /** A mark that one person revealed the full numbers of one contact on the Contacts screen, at one moment, inside one company. It never holds the number or the name: usage is logged, content is not (row 13a). Our own; the reveal from a listing's «Chủ nhà» part is OwnerPhoneReveal. */
@@ -349,6 +351,7 @@ export interface Listing {
   /** id of Company */
   companyId: string;
   subdivisionName?: string;
+  complexName?: string;
   buildingName: string;
   unitNumber?: string;
   standardStatus: ListingStandardStatus;
@@ -584,6 +587,8 @@ export interface PendingUnit {
   rawCode: string;
   buildingText?: string;
   unitText?: string;
+  /** id of Subdivision */
+  subdivisionKey?: string;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -780,6 +785,12 @@ export interface SetFeeScheduleInput {
 export interface MatchPendingUnitsInput {
 }
 
+export interface AssignPendingUnitProjectInput {
+  ids: string;
+  /** id of Subdivision */
+  subdivisionKey: string;
+}
+
 export interface ViewListingsInput {
 }
 
@@ -913,6 +924,8 @@ export interface ActionHandlers {
   setFeeSchedule(input: SetFeeScheduleInput, ctx: ActionContext): Promise<void>;
   /** Match the company's pending units with units the shared catalog now has; the catalog never changes. */
   matchPendingUnits(input: MatchPendingUnitsInput, ctx: ActionContext): Promise<void>;
+  /** Say which project some of the company's pending units belong to, then match them inside that project. */
+  assignPendingUnitProject(input: AssignPendingUnitProjectInput, ctx: ActionContext): Promise<void>;
   /** See the listings of the company. */
   viewListings(input: ViewListingsInput, ctx: ActionContext): Promise<void>;
   /** Add a listing. */
@@ -1702,6 +1715,42 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "assignPendingUnitProject",
+    description: "Say which project some of the company's pending units belong to, then match them inside that project.",
+    entity: "PendingUnit",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          type: "string",
+          format: "uuid",
+        },
+        subdivisionKey: {
+          type: "string",
+          description: "id of Subdivision",
+        },
+      },
+      additionalProperties: false,
+      required: ["ids", "subdivisionKey"],
+    },
+    scope: {
+      ListAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/company-layer/pending-units/assign"],
+      db: ["table company_pending_units update"],
+    },
+  },
+  {
     name: "viewListings",
     description: "See the listings of the company.",
     entity: "Listing",
@@ -1950,7 +1999,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
-      db: ["table import_runs insert", "function app.import_list_agents()"],
+      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update"],
     },
   },
   {
@@ -2000,7 +2049,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/batches"],
-      db: ["table import_runs update"],
+      db: ["table import_runs update", "table company_pending_units update"],
     },
   },
   {
@@ -2203,7 +2252,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/contacts", "POST /api/v1/contacts/lookup"],
-      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "function app.contact_for_phone(text)", "function app.contact_members()"],
+      db: ["table contacts select (id)", "table contacts select (company_id)", "table contacts select (full_name)", "table contacts select (contact_types)", "table contacts select (created_by)", "table contacts select (created_at)", "table contacts select (version)", "table contacts select (updated_at)", "table contacts select (updated_by)", "table contacts select (removed_at)", "table contacts select (removed_by)", "table contacts select (merged_into)", "table contacts select (phone_tail)", "table contacts select (phone_count)", "table contacts select (owner_member)", "table contacts select (email)", "table contacts select (lead_source)", "table contacts select (notes)", "table contacts select (erase_due_on)", "function app.contact_for_phone(text)", "function app.contact_members()"],
     },
   },
   {
@@ -2329,7 +2378,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase"],
-      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contact_for_phone(text)"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
     },
   },
 ];

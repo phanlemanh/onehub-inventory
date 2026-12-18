@@ -9,3 +9,6 @@ export * from "./resolve";
 export * from "./directions";
 // Row 12: codes one keystroke away from a typed code that finds no unit.
 export * from "./near";
+// Row NT-G: the low-rise sub-type rule and the reader of a public catalog file (pure; the load runs on the server).
+export * from "./low-rise";
+export * from "./catalog-file";

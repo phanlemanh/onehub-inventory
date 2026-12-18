@@ -10,6 +10,7 @@ properties:
   rawCode: { type: string, required: true, max: 80, display: text }
   buildingText: { type: string, display: text }
   unitText: { type: string, display: text }
+  subdivisionKey: { type: ref, target: Subdivision, display: text }
   unitKey: { type: ref, target: Unit, display: none }
   matchedAt: { type: datetime, display: datetime }
   createdAt: { type: datetime, required: true, display: none }
@@ -19,7 +20,10 @@ rules:
   - id: pending-unit-matches-once
     description: >-
       Matching looks the typed code up in the catalog; exactly one unit found sets the unit key, none or several leave
-      it pending. The unit key always points to a unit the catalog has.
+      it pending. The unit key always points to a unit the catalog has. A low-rise code (row-number, no floor) matches
+      only inside the pending unit's project (`subdivisionKey`); a pending unit without a project never matches a
+      low-rise unit. A matched unit is never re-pointed. Matching runs when a person presses «Khớp với danh mục», when
+      a project is assigned, when an import brings the code again, and after a catalog load.
     implemented_in: src/modules/company-config/store.ts
 
 code:
@@ -37,3 +41,4 @@ vong_doi:
   go: { co: retireCompanyLayer }
   rieng:
     khop: { co: matchPendingUnits }
+    gan_du_an: { co: assignPendingUnitProject }

@@ -55,6 +55,12 @@ export interface ContactRow {
   canReveal: boolean;
   /** Raised by one on every saved edit; an edit names the version it started from. */
   version: number;
+  /**
+   * Row 18e: a removed contact that keeps a number of someone a team lead erased at that person's request, marked by the
+   * database in that erase with the day of the request (YYYY-MM-DD); it stays until this contact is erased too. Only on
+   * such rows, and only for the company erase cell.
+   */
+  eraseDueOn?: string;
 }
 
 /**
@@ -74,11 +80,23 @@ export interface ContactMember {
   name: string;
 }
 
+/**
+ * Row 18e: the removed contacts of the company still due to be erased (`eraseDueOn`), earliest day first, at most 50;
+ * `more` when others stay; `since` the earliest day of all of them.
+ */
+export interface ContactDue {
+  rows: ContactListItem[];
+  more: boolean;
+  since: string;
+}
+
 /** The answer of GET /api/v1/contacts. */
 export interface ContactList {
   contacts: ContactListItem[];
   /** The members a team lead may put in charge; absent for anyone without updateContact for the company. */
   team?: ContactMember[];
+  /** Row 18e: the due rows, only for the company erase cell and only when there is one. */
+  due?: ContactDue;
   /** What the viewer may do besides reading. */
   may: {
     add: boolean;

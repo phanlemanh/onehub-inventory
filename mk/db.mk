@@ -2,7 +2,7 @@
 DB_LANE ?= main
 DB_PORT ?= 5560
 DB_NAME := onehub-inventory-db-$(DB_LANE)
-.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai
+.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai nap-danh-muc
 
 db-up: ## Start this lane's Postgres (DB_LANE, DB_PORT)
 	docker run -d --rm --name $(DB_NAME) -e POSTGRES_PASSWORD=local-only -p 127.0.0.1:$(DB_PORT):5432 postgres:16
@@ -20,6 +20,12 @@ db-sample: ## Load the sample inventory into DB=<database> on this lane (migrate
 tin-rao-doc-lai: ## After row 3h: older imports' kept unit attributes become own values from a file; an import read is marked, so a run again changes nothing (DB=<database>, or MIGRATE_DATABASE_URL with DATABASE_URL)
 	@test -n "$(DB)$$MIGRATE_DATABASE_URL" || { echo "cách dùng: make tin-rao-doc-lai DB=<cơ sở dữ liệu>, hoặc MIGRATE_DATABASE_URL"; exit 1; }
 	DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/doc-lai-tep.ts $(DB)
+
+# Row NT-G: reads only db/danh-muc/ (the MAU low-rise sample lives in tests/fixtures/danh-muc/ and never goes this way).
+# Under tsx with the react-server condition, like tin-rao-doc-lai: the match pass loads the company layer's server code.
+nap-danh-muc: ## Load the public catalog files of db/danh-muc/ as the owner, then match pending units that have a project (DB=<database>, or MIGRATE_DATABASE_URL with DATABASE_URL)
+	@test -n "$(DB)$$MIGRATE_DATABASE_URL" || { echo "cách dùng: make nap-danh-muc DB=<cơ sở dữ liệu>, hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL"; exit 1; }
+	DB=$(DB) DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/nap-danh-muc.ts db/danh-muc
 
 db-down: ## Stop and remove this lane's Postgres
 	docker rm -f $(DB_NAME)
