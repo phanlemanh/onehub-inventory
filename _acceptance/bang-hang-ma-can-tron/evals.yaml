@@ -12,6 +12,30 @@ evals:
     expected: "exit 0; ca «ma tron» của tests/db/bang-hang-ma-can-tron.db.test.ts trên Postgres của dãy Q (DB_LANE q, cổng 5597) dựng sàn mẫu bằng bộ nạp thật rồi gọi readInventory dưới withCompany của sàn, viết trước bảng kết cục đủ 6 dòng và so từng dòng: căn hộ danh mục → «S1.01-0501»; toà tên «[MAU] Toà E1» → «E1-0101» (không «[MAU] Toà E1-0101»); thấp tầng danh mục → «LK01-01»; căn chờ chưa khớp gõ «Z9-77» → «Z9-77»; căn chờ đã khớp vào S1.01-0502 mà sàn gõ «s1.01-0502» → «S1.01-0502»; căn có mã riêng «A-0501» → «A-0501» và dòng ấy mang theo mã gốc «S1.03-0501» (đối chứng: dòng không có mã riêng không mang mã gốc thứ hai; thông điệp ghim 'catalog code not carried'). Ca «mot kieu»: lần chào cũ trên căn chờ đã khớp và lần chào mới trên chính căn danh mục ấy → hai chuỗi bằng nhau từng ký tự. Đối chứng dương: số căn trần của mỗi dòng vẫn đọc được (0501, 0101, 01). Chiều đỏ: chạy ca trên mã trước khi sửa → dòng căn hộ danh mục đọc «0501» (thông điệp ghim 'catalog unit shows bare number'); nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  # E1b, E1c — sửa sau Cổng Phạm vi (G-1812-99, 2026-12-18): lưới trước khi gộp của main 9b848e5 đọc layer theo criterion,
+  # nên AC-2 và AC-3 (cross-layer) cần một eval backend-effect đứng tên chúng. Cùng lệnh E1, lời hứa không đổi.
+  - id: E1b
+    criterion: AC-2
+    covers: [AC-2]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E1
+    long_running: 40
+    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts]
+    expected: "exit 0; như E1, phần AC-2: ca «mot kieu, cap that» dựng một lần chào cũ trên căn chờ đã khớp vào S1.01-0502 (sàn gõ «s1.01-0502») và lần chào trên chính căn danh mục ấy, đọc qua readInventory dưới withCompany → hai chuỗi bằng nhau từng ký tự, «S1.01-0502» (thông điệp ghim 'matched pending unit shows typed code'). Chiều đỏ: bộ đọc trước bản sửa t5 → «s1.01-0502» cạnh «S1.01-0502»; nhật ký evidence/do-truoc-khi-sua-r2-db.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1c
+    criterion: AC-3
+    covers: [AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E1
+    long_running: 40
+    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts]
+    expected: "exit 0; như E1, phần AC-3: căn S1.03-0501 có mã riêng «A-0501» ghi bằng addCompanyUnitCode → readInventory dưới withCompany hiện «A-0501» và mang theo mã gốc «S1.03-0501» để tìm (thông điệp ghim 'catalog code not carried'); căn chờ đã khớp vào căn ấy cũng hiện «A-0501». Chiều đỏ: bỏ mã riêng khỏi bộ đọc → dòng đọc «S1.03-0501»; bỏ mã gốc đi kèm → dòng chỉ mang [\"A-0501\"]; nhật ký evidence/do-dot-bien-ac2-ac3.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
   - id: E2
     criterion: AC-8
     covers: [AC-8]
