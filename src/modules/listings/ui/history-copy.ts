@@ -22,7 +22,9 @@ export const HISTORY_COPY = {
     StatusChanged: "Đổi trạng thái",
     DetailsChanged: "Đổi thông tin",
     OwnerConfirmed: "Xác nhận với chủ nhà",
-  } satisfies Record<ListingEventKind, string>,
+  } satisfies Record<Exclude<ListingEventKind, "KeeperChanged">, string>,
+  /** Row 18d (Hỏi-3): a keeper change reads as the action that made it, claim or change; never a person's name. */
+  keeper: (via: unknown, w: Word) => (via === "claim" ? w("ClaimListing") : w("ChangeListAgent")),
   /** A call to the owner (row 14a): «Gọi chủ nhà · <outcome>», its note under it. */
   call: (outcome: string) => `Gọi chủ nhà · ${outcome}`,
   note: (text: string) => `«${text}»`,

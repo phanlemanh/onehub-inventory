@@ -16,6 +16,9 @@ nut:
   - updateListing
   - activateListing
   - removeListing
+  # Row 18d: the claim button at the foot of an unkept unit's record and the change-keeper item of the record's «…».
+  - claimListing
+  - changeListAgent
   - viewOwnerPhone
   - updateContact
   - addListingOwner

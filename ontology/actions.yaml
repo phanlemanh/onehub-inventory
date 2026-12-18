@@ -458,6 +458,30 @@ actions:
     doors:
       api: ["PATCH /api/v1/listings/[id]"]
 
+  # Row 18d (nhan-can-va-doi-nguoi-giu), cells chosen by the owner at its scope gate on 2026-12-18: a listing agent takes
+  # a unit nobody keeps for themself (own scope, like activateListing), and the team lead changes who keeps any open unit
+  # at an ordinary time. Two privileged functions write the keeper (migration 054); a trigger refuses the API role
+  # writing the keeper columns directly. Each change is one KeeperChanged event in the unit's history.
+  - name: claimListing
+    description: Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet).
+    entity: Listing
+    kind: command
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/listings/[id]/claim"]
+      db: ["function app.claim_listing(uuid)"]
+
+  - name: changeListAgent
+    description: Change who keeps a listing, or leave it to nobody.
+    entity: Listing
+    kind: command
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api: ["PATCH /api/v1/listings/[id]/list-agent"]
+      db: ["function app.change_list_agent(uuid, uuid, uuid)"]
+
   # Row 15 (anh-va-san-sang-ban), cells chosen by the owner at its scope gate on 2026-12-05 (Hỏi-7): the agent keeping
   # the unit and the team lead add, change and remove the photos and see the Private tab; the Public tab is read with
   # viewListings. One action of the scope gate split into three of the same cells (supervisor's ruling 05/12, the

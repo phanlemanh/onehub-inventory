@@ -765,9 +765,9 @@ describe("bang-da-duyet", () => {
       go: "removeListing",
       sua_ngoai_gia: "hang 3g",
       dua_len_ban: "activateListing",
-      // Row 18a's scope gate (Hỏi-1) moved these two cells to row 18c, the same milestone.
-      nhan: "hang 18c",
-      doi_nguoi_giu: "hang 18c",
+      // Row 18a's scope gate (Hỏi-1) moved these two cells to row 18c; row 18d built them (scope gate 18/12).
+      nhan: "claimListing",
+      doi_nguoi_giu: "changeListAgent",
       // Row 3h (tin-rao-giu-gia-tri-rieng, design §2): the company edits its own values of the unit attributes.
       sua_thuoc_tinh_can: "updateListing",
     },
@@ -931,9 +931,9 @@ describe("bang-da-duyet", () => {
           Cell
         > & { rieng: Record<"sua_ngoai_gia" | "nhan" | "doi_nguoi_giu" | "gop", Cell> };
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
-    // Row 18a's scope gate (Hỏi-1) moved these two gaps to row 18c.
-    expect(life("Listing").rieng.nhan.hang).toBe("18c");
-    expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18c");
+    // Row 18a's scope gate (Hỏi-1) moved these two gaps to row 18c; row 18d closed them with live actions.
+    expect(life("Listing").rieng.nhan.co).toBe("claimListing");
+    expect(life("Listing").rieng.doi_nguoi_giu.co).toBe("changeListAgent");
     // Row 13a closed these two gaps: the cells now point at the live actions.
     expect(life("Contact").xem.co).toBe("viewContacts");
     expect(life("Contact").rieng.gop.co).toBe("mergeContacts");
@@ -1044,6 +1044,16 @@ describe("xem-theo-vai", () => {
     breakFile(dir, ent("Member"), (t) => t.replace("  sua: { co: changeMemberRoles }\n", ""));
     expect(run(dir, "--report").status).toBe(0);
     expect(run(dir, "--check").status).toBe(1);
+  });
+});
+
+// Row 18d (nhan-can-va-doi-nguoi-giu): claiming a unit nobody keeps and changing who keeps one are live actions now.
+describe("nhan-va-doi-nguoi-giu", () => {
+  it("Listing's claim and change-keeper cells point at claimListing and changeListAgent", () => {
+    const rieng = (table(ROOT).entities.Listing?.vong_doi as { rieng?: Record<string, unknown> })
+      .rieng;
+    expect(rieng?.nhan).toEqual({ co: "claimListing" });
+    expect(rieng?.doi_nguoi_giu).toEqual({ co: "changeListAgent" });
   });
 });
 
