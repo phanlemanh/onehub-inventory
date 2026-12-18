@@ -371,8 +371,14 @@ describe("cach ly (E2)", () => {
   it("company B never sees a code company A gave the same unit", async () => {
     const w = await seeded("cach_ly");
     const u = await firstUnit(w, await readA(w));
+    // Round 2, finding t9 (shape 4): B offers the same unit, and A does read its own code — so «B never sees it» is
+    // measured on a unit B reads, after a code that is really there.
+    await offerUnit(w, w.B, w.id.Y, u);
     await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", u.unitKey));
+    if (shownFor(await readA(w), u.upi) !== "A-0501") throw new Error("company code not written");
     const ofB = await readB(w);
+    if (!ofB.units.some((x) => x.upi === u.upi))
+      throw new Error("company B does not read the unit");
     const leaked = [...ofB.current, ...ofB.earlier].some((l) => l.unitNumber === "A-0501");
     const found = ofB.units.some(
       (x) => x.unitNumber === "A-0501" || x.unitCodes?.includes("A-0501"),

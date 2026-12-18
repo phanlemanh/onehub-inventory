@@ -43,8 +43,9 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E2
     long_running: 40
-    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts, tests/db/bang-hang-that.db.test.ts]
-    expected: "exit 0; ca «cach ly» của tests/db/bang-hang-ma-can-tron.db.test.ts: hai sàn trên cùng căn S1.01-0501, sàn A có mã riêng «A-0501» → readInventory của sàn B trả «S1.01-0501» và không chuỗi nào trong kết quả của B chứa «A-0501» (đối chứng dương: sàn A trả «A-0501»; thông điệp ghim 'company code leaked'); cả bộ tests/db/bang-hang-that.db.test.ts (gồm ca 5.000 lần chào trong trần thời gian của hàng 10) xanh, không ca nào bị sửa kỳ vọng; grep src/modules/listings/inventory-read.ts không có Pool hay Client mới (SP-1)."
+    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts, tests/db/bang-hang-that.db.test.ts, db/migrations/060_chi_muc_ma_rieng_theo_can.sql]
+    # Sửa sau Cổng Phạm vi (G-1812-119, phát hiện t4 vòng 2): ca 5.000 căn có mã riêng và chỉ mục 060; trình ở Cổng Bằng chứng.
+    expected: "exit 0; ca «cach ly» của tests/db/bang-hang-ma-can-tron.db.test.ts: hai sàn trên cùng căn S1.01-0501, sàn A có mã riêng «A-0501» → readInventory của sàn B trả «S1.01-0501» và không chuỗi nào trong kết quả của B chứa «A-0501» (đối chứng dương: sàn A trả «A-0501»; thông điệp ghim 'company code leaked'); cả bộ tests/db/bang-hang-that.db.test.ts (gồm ca 5.000 lần chào trong trần thời gian của hàng 10) xanh, không ca nào bị sửa kỳ vọng; ca «nam-nghin-can-ma-rieng» (sửa sau Cổng Phạm vi): 5.000 lần chào mà mọi căn đều có mã riêng của sàn đọc dưới 1,5 s và mỗi dòng hiện mã riêng của nó (đối chứng dương: «MR-1», «MR-5000», đủ 5.000 mã khác nhau; thông điệp ghim 'company code lookup too slow'), chiều đỏ: bỏ chỉ mục của db/migrations/060_chi_muc_ma_rieng_theo_can.sql → khoảng 2.500 ms, nhật ký evidence/do-chi-muc-ma-rieng.txt; grep src/modules/listings/inventory-read.ts không có Pool hay Client mới (SP-1), sau khi kiểm tệp ấy đúng là bộ đọc và mẫu grep bắt được một kết nối mới."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3

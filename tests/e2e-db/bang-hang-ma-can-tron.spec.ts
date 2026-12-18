@@ -333,7 +333,15 @@ async function unitCells(page: Page) {
             leaf.scrollWidth > leaf.clientWidth + 1 ||
             textWidth > leafRect.width + 1 ||
             leafRect.right > cellRect.right + 1,
-          ellipsis: style.textOverflow === "ellipsis",
+          // Round 2, finding t8 (shape 1): «…» is what the browser draws, not the style declared. It draws it only when
+          // the text box clips (overflow hidden or clip), does not wrap, holds more text than room, and stays inside
+          // its cell — a box that lets the text spill out shows no «…» whatever its text-overflow says.
+          ellipsis:
+            style.textOverflow === "ellipsis" &&
+            (style.overflowX === "hidden" || style.overflowX === "clip") &&
+            (style.whiteSpace === "nowrap" || style.whiteSpace === "pre") &&
+            leaf.scrollWidth > leaf.clientWidth + 1 &&
+            leafRect.right <= cellRect.right + 1,
           // What a failing check prints: the cell's, the text box's and the text's widths, and how the text is laid out.
           sizes: {
             td: Math.round(cellRect.width),
@@ -463,6 +471,15 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   await expect(panel(page)).toHaveAttribute("data-record-id", overId);
   expect(((await panelTitle(page).textContent()) ?? "").trim()).toContain(OVERLONG_CODE);
   await closeRecord(page);
+  // Control for «…»: the same over-long cell with its text box let to spill — text-overflow still says ellipsis, the
+  // browser draws none, and the measure says so.
+  await themKieu(page, {
+    content: `tbody tr[data-row-id="${overId}"] td[data-col-id="${UNIT_FIELD}"] [data-record-open] * { overflow: visible !important; }`,
+  });
+  const spilled = (await unitCells(page)).find((c) => c.id === overId);
+  expect(spilled!.sizes.textOverflow, "control keeps the declared ellipsis").toBe("ellipsis");
+  expect(spilled!.ellipsis, "a spilling box draws no «…»").toBe(false);
+  expect(spilled!.cut, "the spilling code is still too long for its cell").toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
 
   // Control: the unit column held to 6 characters, the check above goes red with its pin.

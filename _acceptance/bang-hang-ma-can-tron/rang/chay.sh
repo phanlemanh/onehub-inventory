@@ -28,7 +28,19 @@ case "${1:-}" in
     vdb tests/db/bang-hang-ma-can-tron.db.test.ts -t "cach ly"
     only_added tests/db/bang-hang-that.db.test.ts
     vdb tests/db/bang-hang-that.db.test.ts
-    if grep -nE 'new (pg\.)?(Pool|Client)\(' src/modules/listings/inventory-read.ts; then
+    # SP-1 (round 2, finding t10): the reader is the file it is (it holds readInventory), and the pattern is shown to
+    # catch a new connection before its silence counts.
+    sp1_file=src/modules/listings/inventory-read.ts
+    sp1_pat='new (pg\.)?(Pool|Client)\('
+    grep -q 'export async function readInventory' "$sp1_file" || {
+      echo "SP-1: $sp1_file is not the inventory reader" >&2
+      exit 1
+    }
+    [ "$(printf 'new Pool(\nnew pg.Client(\n' | grep -cE "$sp1_pat")" = 2 ] || {
+      echo "SP-1: the pattern catches no new connection" >&2
+      exit 1
+    }
+    if grep -nE "$sp1_pat" "$sp1_file"; then
       echo "SP-1: a new connection in inventory-read.ts" >&2
       exit 1
     fi

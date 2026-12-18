@@ -23,6 +23,8 @@ import {
   searchSuggestions,
   suggestionKey,
 } from "../src/modules/listings/ui/inventory-rows";
+import { readFilterAddress, writeFilterAddress } from "../src/modules/listings/ui/filter-address";
+import { QUERY_WORD } from "../src/modules/listings/ui/query-words";
 import { gridView, storedView } from "../src/modules/listings/ui/saved-view-api";
 
 import sampleRows from "./bang-hang-ma-can-tron.dong-mau.json";
@@ -106,7 +108,7 @@ describe("ma tron (E3)", () => {
 // E3's matrix, written before it is measured: every way of typing a code × every place it is typed. The places are the
 // Căn column filter, an old address `/inventory?unit=…` (inventoryOpeningFor: its filter and the record it opens), a
 // saved view whose Căn filter holds the text (stored and opened again), the finder the record opening uses (findByCode)
-// and the unit suggestions of ⌘K. The column filter, the address and the saved view filter the same column by «contains»
+// the unit suggestions of ⌘K, and (round 2, t5) the `filter=` address the grid writes. The column filter, the address and the saved view filter the same column by «contains»
 // on the code the row shows (Hỏi-3); the finder and ⌘K also read every active code and the bare number.
 // «S1.03-0501» is the original code of the unit shown as «A-0501»: the address opens that unit's record, while its column
 // filter keeps no row — the column reads the code it shows (finding t7 of round 1, carried to the evidence gate).
@@ -190,6 +192,14 @@ describe("ma tran go x cho (E3)", () => {
       const address = inventoryOpeningFor(rows, { code: cell.typed });
       expect(ids(filterRows(rows, [unitColumn], address.filters))).toEqual(cell.filter);
       expect(address.recordId).toBe(cell.opens);
+      // Round 2, finding t5: the `filter=` address, written by the grid and read back as the page does.
+      const written = writeFilterAddress(new URLSearchParams(), { [UNIT_FIELD]: cell.typed }, [
+        unitColumn,
+      ]);
+      const back = readFilterAddress(written.getAll(QUERY_WORD.filter), [unitColumn]);
+      if (back.dropped !== 0 || back.filters[UNIT_FIELD] === undefined)
+        throw new Error(`filter address lost the code: «${cell.typed}»`);
+      expect(ids(filterRows(rows, [unitColumn], back.filters))).toEqual(cell.filter);
       const view = gridView(
         storedView({ filters: { [UNIT_FIELD]: cell.typed }, sort: [], grouped: false, hidden: [] }),
       );
@@ -216,6 +226,50 @@ describe("cach viet (E10)", () => {
     expect(filtered("S1.01 – 0501")).toEqual(["r1"]);
   });
 
+  // Round 2, finding t6 (shape 5): the sweep is over every active code of every row the reader gave, each in every
+  // spelling, through both the finder and ⌘K — not a few points.
+  const spellings = (code: string) => [
+    code,
+    code.toLowerCase(),
+    ` ${code} `,
+    code.replace("-", " – "),
+    code.replace("-", "—"),
+    code.replace("-", " - "),
+  ];
+  const active = rows.flatMap((r) =>
+    (r.findBy?.codes ?? []).map((code) => ({ id: r.id, code, shown: String(r[UNIT_FIELD]) })),
+  );
+
+  it("every active code, in every spelling, reaches its unit through the finder and ⌘K", () => {
+    // Positive control: the sweep covers a company code and the original code behind it.
+    if (!active.some((a) => a.code === "A-0501") || !active.some((a) => a.code === "S1.03-0501"))
+      throw new Error("sweep lost the company code or its original code");
+    for (const { id, code, shown } of active)
+      for (const typed of spellings(code)) {
+        const found = ids(findByCode(rows, typed).rows);
+        if (!found.includes(id)) throw new Error(`unit code not read: «${typed}» for ${code}`);
+        const twins = rows.filter((r) => r.findBy?.codes?.includes(code)).map((r) => r.id);
+        expect(found).toEqual(twins);
+        const suggested = searchSuggestions(rows, typed).filter((s) => s.kind === "unit");
+        if (!suggested.some((s) => s.value === shown))
+          throw new Error(`⌘K does not suggest «${shown}» for «${typed}»`);
+      }
+  });
+
+  it("every bare number, with or without its leading zeros, reaches its units through the finder and ⌘K", () => {
+    for (const r of rows) {
+      const bare = r.findBy?.bare ?? "";
+      if (bare === "") throw new Error(`row ${r.id} has no bare number`);
+      for (const typed of [bare, bare.replace(/^0+/, "")]) {
+        if (!ids(findByCode(rows, typed).rows).includes(r.id))
+          throw new Error(`bare number not found: «${typed}» for ${r.id}`);
+        const suggested = searchSuggestions(rows, typed).filter((s) => s.kind === "unit");
+        if (!suggested.some((s) => s.value === r[UNIT_FIELD]))
+          throw new Error(`⌘K does not suggest «${String(r[UNIT_FIELD])}» for «${typed}»`);
+      }
+    }
+  });
+
   it("reads a bare number without its leading zero", () => {
     expect(ids(findByCode(rows, "501").rows)).toEqual(["r1", "r2", "r3"]);
   });
@@ -230,6 +284,12 @@ describe("cach viet (E10)", () => {
     );
     expect(ids(findByCode(before, "B-0501").rows)).toEqual(["r3"]);
     if (findByCode(rows, "B-0501").kind !== "khong") throw new Error("retired code still found");
+    // Positive control for ⌘K too: while «B-0501» is active it suggests the unit.
+    expect(
+      searchSuggestions(before, "B-05")
+        .filter((s) => s.kind === "unit")
+        .map((s) => s.value),
+    ).toEqual(["A-0501"]);
     expect(searchSuggestions(rows, "B-05")).toEqual([]);
   });
 
