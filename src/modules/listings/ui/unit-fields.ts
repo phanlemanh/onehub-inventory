@@ -68,6 +68,8 @@ export interface UnitFieldWords {
   known: Partial<Readonly<Record<SectionField, string>>>;
   /** The words of each property subtype. */
   subTypeValues: Readonly<Record<string, string>>;
+  /** Fields kept even with no value: the edit state draws an input for each one the kind shows. */
+  keep?: readonly SectionField[];
 }
 
 /** The value of a field as the record writes it; null when it has none. */
@@ -97,7 +99,9 @@ export function unitFieldRows(
   const rows: UnitFieldRow[] = [];
   for (const field of unitSectionFields(kind) as readonly SectionField[]) {
     const value = valueText(field, unit[field], words);
-    if (value === null && !counted.includes(field) && field !== "propertySubType") continue;
+    const kept =
+      field === "propertySubType" || counted.includes(field) || words.keep?.includes(field);
+    if (value === null && !kept) continue;
     const label =
       field === "buildingName" && kind === "LowRise"
         ? words.word("Building", { alt: true })

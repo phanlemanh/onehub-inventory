@@ -433,8 +433,10 @@ export function ListingRecordFull({
       </>
     );
   };
-  // DT-7 (AC-7): counted by the unit's kind, with the one rule the call mode reads too.
-  const done = completeness(picked, unit);
+  // DT-7 (AC-7): counted by the unit's kind, with the one rule the call mode reads too; recounted at once when the edit
+  // state chooses another kind.
+  const shownUnit = edit.subType !== undefined ? { ...unit, propertySubType: edit.subType } : unit;
+  const done = completeness(picked, shownUnit);
   const partWord = (part: MissingPart): string =>
     isListingPart(part)
       ? labels.parts[part]
@@ -623,8 +625,9 @@ export function ListingRecordFull({
       {value}
     </RecordField>
   );
-  // DT-7 (AC-1, AC-2): the fields of the unit's kind, in the model's order (record-parts/unit-fields.ts).
-  const fieldRows = unitFieldRows(unit, {
+  // DT-7 (AC-1, AC-2): the fields of the unit's kind, in the model's order (unit-fields.ts); a kind chosen in the edit
+  // state changes them at once.
+  const fieldRows = unitFieldRows(shownUnit, {
     word: (code, options) => (options?.alt ? undefined : slotWords?.[code]) || label(code, options),
     known: {
       buildingName: labels.building,
@@ -635,6 +638,7 @@ export function ListingRecordFull({
       propertySubType: labels.propertyType,
     },
     subTypeValues: labels.propertyTypeValues,
+    ...(edit.editing ? { keep: UNIT_ATTRIBUTE_FIELDS } : {}),
   }).filter((row) => row.field !== "bedroomsTotal" || words);
   const isAttribute = (field: string): field is UnitAttributeField =>
     (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field);

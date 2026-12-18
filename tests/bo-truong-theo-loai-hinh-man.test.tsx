@@ -1,0 +1,593 @@
+// @vitest-environment jsdom
+// Row DT-7 (_acceptance/bo-truong-theo-loai-hinh), the unit record of each kind on the real components. E1 (record
+// part): every field of the kind's set falls in exactly one group (unit section in the model's order, unit number in
+// the record's head, hidden while the model gives it no display, property type derived from the subtype); E6 (record
+// part): choosing another kind in the edit state changes the inputs at once, typed values survive, and a field the
+// chosen kind does not show is not saved (Hỏi-2 a). Each check is a function run on the real record; its break case
+// runs it on a copy and pins the message of evals.yaml. The draft «Thêm căn» side of E1 and E6 is row DT-7 task 5.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { ReactNode } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import {
+  sampleInventoryListings,
+  sampleInventoryRows,
+  sampleRecords,
+} from "../src/app/(app)/inventory-sample-rows";
+import type { WriteOutcome } from "../src/components/candidate/use-change";
+import type { Listing, Unit } from "../src/generated/ontology";
+import { label } from "../src/modules/company-config";
+import { DIRECTION_VALUES, sampleUnits } from "../src/modules/catalog";
+import { SessionRoles } from "../src/modules/identity/ui";
+import { applyChange, sampleId, type ListingChange } from "../src/modules/listings";
+import {
+  ALL_UNIT_FIELDS,
+  fieldsFor,
+  placeOf,
+  subtypeOf,
+  unitSectionFields,
+  type UnitField,
+  type UnitSubtype,
+} from "../src/modules/listings/field-set";
+import {
+  DetailsEditProvider,
+  ListingRecordFull,
+  listingRecord,
+  listingView,
+  type DetailsEditApi,
+  type InventoryField,
+  type ListingRecordData,
+  type RecordLabels,
+  type UnitAttributeWords,
+} from "../src/modules/listings/ui";
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
+
+beforeAll(() => {
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(cleanup);
+
+const WORDS: UnitAttributeWords = {
+  names: {
+    livingArea: label("LivingArea"),
+    floor: label("UnitFloorLocation"),
+    bedroomsTotal: label("BedroomsTotal"),
+    directionFaces: label("DirectionFaces"),
+    propertySubType: label("PropertySubType"),
+  },
+  subTypes: {
+    Condominium: label("SubTypeCondominium"),
+    Townhouse: label("SubTypeTownhouse"),
+    "Single Family Residence": label("SubTypeSingleFamily"),
+    "Unimproved Land": label("SubTypeLand"),
+  },
+  sources: {
+    Typed: label("SourceTyped"),
+    File: label("SourceFile"),
+    Catalog: label("SourceCatalog"),
+  },
+  catalog: label("Catalog"),
+  differs: label("DiffersFromCatalog"),
+  revert: label("RevertToCatalog"),
+  edit: label("Edit"),
+  unit: label("Unit"),
+};
+
+const LABELS: RecordLabels = {
+  unit: label("Unit"),
+  unitKind: label("UnitKind"),
+  livingArea: label("LivingArea"),
+  bedrooms: label("BedroomsTotal"),
+  floor: label("UnitFloorLocation"),
+  direction: label("DirectionFaces"),
+  building: label("Building"),
+  subdivision: label("Subdivision"),
+  propertyType: label("PropertySubType"),
+  listPrice: label("ListPrice"),
+  completeness: label("Completeness"),
+  currentListing: label("CurrentListing"),
+  viewedListing: label("ViewedListing"),
+  listingsOfUnit: label("ListingsOfUnit"),
+  edit: label("Edit"),
+  parts: {
+    listPrice: label("ListPrice"),
+    furnished: label("Furnished"),
+    legalStatus: label("LegalStatus"),
+    financing: label("Financing"),
+    occupantType: label("OccupantType"),
+  },
+  furnishedValues: {
+    Furnished: label("FurnishedFull"),
+    Partially: label("FurnishedPartial"),
+    Unfurnished: label("FurnishedNone"),
+  },
+  occupantValues: {
+    Owner: label("OccupantOwner"),
+    Tenant: label("OccupantTenant"),
+    Vacant: label("OccupantVacant"),
+  },
+  propertyTypeValues: WORDS.subTypes,
+  attributes: WORDS,
+};
+
+const HEADERS: Record<InventoryField, string> = {
+  "Listing.unitNumber": label("Unit"),
+  "Listing.buildingName": label("Building"),
+  "Listing.subdivisionName": label("Subdivision"),
+  "Listing.standardStatus": label("StandardStatus"),
+  "Listing.listPrice": label("ListPrice"),
+  "Unit.livingArea": label("LivingArea"),
+  "Unit.bedroomsTotal": label("BedroomsTotal"),
+  "Listing.lastConfirmedAt": label("LastConfirmedAt"),
+};
+
+const NOW = new Date("2026-12-18T03:00:00Z");
+const rows = sampleInventoryRows();
+const records = sampleRecords(NOW);
+const listings = sampleInventoryListings();
+/** An open listing, the newest of its unit, with no own attribute (sample.ts). */
+const PLAIN = sampleId(1, 2);
+const ROW = rows.find((r) => r.id === PLAIN)!;
+
+/** A value for every field a kind may carry beyond the first ones, so every row of every set has something to show. */
+const KIND_VALUES = {
+  stack: "A",
+  stories: 3,
+  finishLevel: "Finished",
+  lotPosition: "Corner",
+  lowRiseType: "Attached",
+  lotSizeArea: 80,
+  buildingAreaTotal: 240,
+  lotWidth: 5,
+  lotDepth: 16,
+  lotShape: "Regular",
+  streetName: "[Tên đường]",
+  roadFrontageType: "City Street",
+  roadWidth: 12,
+  openSides: 2,
+  streetNumber: "12",
+} as const;
+
+/** The property type the model's rule gives a subtype (Land ⇔ Unimproved Land); undefined for a unit of no kind. */
+const TYPE_OF: Readonly<Record<UnitSubtype, Unit["propertyType"]>> = {
+  Apartment: "Residential",
+  LowRise: "Residential",
+  Land: "Land",
+};
+
+/** The sample record of PLAIN, made a unit of `subType` with a value in every field. */
+function recordOf(
+  subType: string | null,
+  extra: Partial<ListingRecordData["unit"]> = {},
+): ListingRecordData {
+  const base = records[PLAIN]!;
+  const kind = subtypeOf(subType);
+  return {
+    ...base,
+    unit: {
+      ...base.unit,
+      livingArea: 70,
+      directionFaces: DIRECTION_VALUES[0]!,
+      floor: "12",
+      bedroomsTotal: 2,
+      ...KIND_VALUES,
+      ...(kind ? { propertyType: TYPE_OF[kind] } : {}),
+      ...extra,
+      propertySubType: subType,
+    },
+  };
+}
+
+/** The record as the inventory grid opens the row: its head and its body, both drawn by the real code. */
+function openRecord(data: ListingRecordData): { title: string; root: HTMLElement } {
+  const opened = listingRecord(HEADERS, { records: { [PLAIN]: data }, labels: LABELS }).render(ROW);
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <DetailsEditProvider api={null}>{opened.body}</DetailsEditProvider>
+    </SessionRoles>,
+  );
+  return { title: String(opened.title), root: document.body };
+}
+
+const keyOf = (field: UnitField) =>
+  field === "buildingName" ? "Listing.buildingName" : `Unit.${field}`;
+const unitSection = (root: Element) => root.querySelector('[data-slot="listing-unit"]');
+/** The set fields the unit section draws, in its order (the kind of unit and the project are not fields of a set). */
+const shownKeys = (root: Element): string[] =>
+  [...(unitSection(root)?.querySelectorAll("[data-field]") ?? [])]
+    .map((el) => el.getAttribute("data-field")!)
+    .filter((key) => key !== "Unit.unitKind" && key !== "Listing.subdivisionName");
+
+type Group = "unit" | "head" | "hidden" | "derived";
+
+interface Placed {
+  field: string;
+  groups: Group[];
+}
+
+/** Which groups each field of `fields` falls in on the opened record (E1 a–d), by what the screen shows. */
+function placeFields(
+  fields: readonly string[],
+  opened: { title: string; root: Element },
+  data: ListingRecordData,
+): Placed[] {
+  const shown = shownKeys(opened.root);
+  const everywhere = [...opened.root.querySelectorAll("[data-field]")].map((el) =>
+    el.getAttribute("data-field"),
+  );
+  const number = data.unit.unitNumber;
+  return fields.map((field) => {
+    const key = field === "buildingName" ? "Listing.buildingName" : `Unit.${field}`;
+    const groups: Group[] = [];
+    if (shown.includes(key)) groups.push("unit");
+    if (
+      field === "unitNumber" &&
+      opened.title.split(number).length === 2 &&
+      !shown.some((k) => k.endsWith(".unitNumber"))
+    )
+      groups.push("head");
+    const known = (ALL_UNIT_FIELDS as readonly string[]).includes(field);
+    if (known && placeOf(field as UnitField) === "hidden" && !everywhere.includes(key))
+      groups.push("hidden");
+    if (field === "propertyType" && !everywhere.includes(key)) groups.push("derived");
+    return { field, groups };
+  });
+}
+
+/** What is wrong with the record of a `kind` unit against E1, or null. `fields` is the set; a test may widen it. */
+function recordGroupsWrong(
+  kind: UnitSubtype | null,
+  opened: { title: string; root: Element },
+  data: ListingRecordData,
+  fields: readonly string[] = fieldsFor(kind),
+): string | null {
+  const name = kind ?? "no kind";
+  const want = unitSectionFields(kind).map(keyOf);
+  if (shownKeys(opened.root).join() !== want.join())
+    return `record unit fields of ${name} differ from the model`;
+  const type = data.unit.propertyType;
+  if (kind && type !== undefined && type !== TYPE_OF[kind])
+    return `propertyType ${type} does not follow ${name}`;
+  for (const placed of placeFields(fields, opened, data)) {
+    if (placed.field === "unitNumber" && !placed.groups.includes("head"))
+      return "unit number not in the record head";
+    if (placed.groups.length === 0) return `field ${placed.field} of ${name} in no group`;
+    if (placed.groups.length > 1) return `field ${placed.field} of ${name} in two groups`;
+  }
+  return null;
+}
+
+/** The table E1 prints: every field of the set and the group it fell in. */
+const groupTable = (kind: UnitSubtype | null, placed: readonly Placed[]) =>
+  [
+    `E1 · ${kind ?? "no kind"}`,
+    ...placed.map((p) => `  ${p.field.padEnd(18)} ${p.groups.join("+") || "—"}`),
+  ].join("\n");
+
+const KINDS: readonly (readonly [string | null, UnitSubtype | null])[] = [
+  ["Condominium", "Apartment"],
+  ["Townhouse", "LowRise"],
+  ["Single Family Residence", "LowRise"],
+  ["Unimproved Land", "Land"],
+  [null, null],
+];
+
+describe("E1 · one field set (record)", () => {
+  it.each(KINDS)("%s: every field of the set in exactly one group", (subType, kind) => {
+    const data = recordOf(subType);
+    const opened = openRecord(data);
+    console.info(groupTable(kind, placeFields(fieldsFor(kind), opened, data)));
+    expect(recordGroupsWrong(kind, opened, data)).toBeNull();
+  });
+
+  it("the building reads «Dãy» for a low-rise unit and «Toà» for an apartment (Hỏi-6 a)", () => {
+    const buildingWord = () =>
+      unitSection(document.body)?.querySelector(
+        '[data-field="Listing.buildingName"] [data-slot="record-row-label"]',
+      )?.textContent;
+    openRecord(recordOf("Townhouse"));
+    expect(buildingWord()).toBe(label("Building", { alt: true }));
+    cleanup();
+    openRecord(recordOf("Condominium"));
+    expect(buildingWord()).toBe(label("Building"));
+    expect(label("Building", { alt: true })).not.toBe(label("Building"));
+  });
+
+  it("the sample catalog's property types follow their subtypes", () => {
+    for (const unit of sampleUnits()) {
+      const kind = subtypeOf(unit.propertySubType);
+      expect(kind && TYPE_OF[kind], `${unit.upi}`).toBe(unit.propertyType);
+    }
+  });
+
+  it("break: the old order written by hand", () => {
+    const data = recordOf("Condominium");
+    const opened = openRecord(data);
+    const section = unitSection(opened.root)!;
+    const rowsOf = [...section.querySelectorAll("[data-field]")];
+    rowsOf[1]!.parentElement!.insertBefore(rowsOf[2]!, rowsOf[1]!);
+    expect(recordGroupsWrong("Apartment", opened, data)).toBe(
+      "record unit fields of Apartment differ from the model",
+    );
+  });
+
+  it("break: the unit number gone from the record's head", () => {
+    const data = recordOf("Condominium");
+    const opened = openRecord(data);
+    expect(recordGroupsWrong("Apartment", { ...opened, title: "A" }, data)).toBe(
+      "unit number not in the record head",
+    );
+  });
+
+  it("break: a field added to the set with no group", () => {
+    const data = recordOf("Condominium");
+    const opened = openRecord(data);
+    const widened = [...fieldsFor("Apartment"), "fakeField"];
+    expect(recordGroupsWrong("Apartment", opened, data, widened)).toBe(
+      "field fakeField of Apartment in no group",
+    );
+  });
+
+  it("break: a property type that does not follow the subtype", () => {
+    const data = recordOf("Condominium", { propertyType: "Land" });
+    const opened = openRecord(data);
+    expect(recordGroupsWrong("Apartment", opened, data)).toBe(
+      "propertyType Land does not follow Apartment",
+    );
+  });
+});
+
+// ---- E1 · no second field list in the screens -------------------------------------------------------------------------
+
+const UI_DIR = join(__dirname, "../src/modules/listings/ui");
+const filesOf = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory()
+      ? filesOf(path)
+      : /\.tsx?$/.test(name) && !/\.test\./.test(name)
+        ? [path]
+        : [];
+  });
+
+/** Where a file of the screens writes its own list of the set's fields (three or more names in one array), or null. */
+/** Lists of another concept that name some of the same fields: the grid's columns (row 2), not the unit section. */
+const OTHER_LISTS = [
+  "src/modules/listings/ui/attribute-cells.ts",
+  "src/modules/listings/ui/inventory-rows.ts",
+];
+
+function secondListWrong(files: readonly { path: string; text: string }[]): string | null {
+  const names = new Set<string>(ALL_UNIT_FIELDS);
+  for (const { path, text } of files) {
+    if (OTHER_LISTS.some((other) => path.endsWith(other))) continue;
+    for (const match of text.matchAll(/\[([^[\]]*)\]/g)) {
+      const quoted = [...match[1]!.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]!);
+      if (quoted.filter((q) => names.has(q)).length >= 3) {
+        const line = text.slice(0, match.index).split("\n").length;
+        return `second field list at ${path.replace(/^.*\/src\//, "src/")}:${line}`;
+      }
+    }
+  }
+  return null;
+}
+
+describe("E1 · one field list", () => {
+  const files = filesOf(UI_DIR).map((path) => ({ path, text: readFileSync(path, "utf8") }));
+
+  it("src/modules/listings/ui writes no list of the unit's fields of its own", () => {
+    expect(files.length).toBeGreaterThan(20);
+    expect(secondListWrong(files)).toBeNull();
+  });
+
+  it("break: a second list of the unit's fields", () => {
+    const bad = {
+      path: "/x/src/modules/listings/ui/bad.ts",
+      text: 'const A = 1;\nconst F = ["livingArea", "floor", "stack"];',
+    };
+    expect(secondListWrong([...files, bad])).toBe(
+      "second field list at src/modules/listings/ui/bad.ts:2",
+    );
+  });
+});
+
+// ---- E6 · switching keeps values (record edit state) -------------------------------------------------------------------
+
+function fakeApi() {
+  const saved = new Map<string, Listing>();
+  const writes: ListingChange[] = [];
+  const api: DetailsEditApi = {
+    write: async (id, change, at): Promise<WriteOutcome> => {
+      writes.push(change);
+      const next = applyChange(saved.get(id) ?? listings.find((l) => l.id === id)!, change, at);
+      if (next.ok) saved.set(id, next.listing);
+      return next.ok ? "saved" : "fault";
+    },
+    saved: (id) => saved.get(id),
+    refusal: () => null,
+    changed: () => {},
+    tick: 0,
+  };
+  return { api, writes };
+}
+
+function Record({ api, data }: { api: DetailsEditApi; data: ListingRecordData }): ReactNode {
+  return (
+    <SessionRoles roles={["ListAgent"]}>
+      <DetailsEditProvider api={api}>
+        <ListingRecordFull view={listingView(ROW, HEADERS)} data={data} labels={LABELS} />
+      </DetailsEditProvider>
+    </SessionRoles>
+  );
+}
+
+const input = (key: string) =>
+  document.querySelector<HTMLInputElement>(`input[data-edit-field="${key}"]`);
+const trigger = (key: string) => document.querySelector<HTMLElement>(`[data-edit-field="${key}"]`)!;
+const startEdit = () =>
+  act(async () =>
+    fireEvent.click(document.querySelector<HTMLElement>('[data-slot="record-edit"]')!),
+  );
+const type = (key: string, text: string) =>
+  act(async () => fireEvent.change(input(key)!, { target: { value: text } }));
+const pressSave = () =>
+  act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
+
+/** Picks the option named `name` in the select of `key`, as a person does. */
+async function choose(key: string, name: string) {
+  await act(async () => fireEvent.click(trigger(key)));
+  const option = await waitFor(() => {
+    const o = screen.getAllByRole("option").find((x) => x.textContent === name);
+    if (!o) throw new Error(`no option «${name}»`);
+    return o;
+  });
+  await act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseDown(option, { button: 0 });
+    fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseUp(option, { button: 0 });
+    fireEvent.click(option);
+  });
+}
+
+const DIRECTION = "Đông Nam";
+
+interface Typed {
+  livingArea: string | null;
+  floor: string | null;
+  direction: string | null;
+}
+
+/** What the edit state shows of the three values typed at the start; null where the input is not drawn. */
+const typedNow = (): Typed => ({
+  livingArea: input("livingArea")?.value ?? null,
+  floor: input("floor")?.value ?? null,
+  direction:
+    document.querySelector('[data-edit-field="directionFaces"] [data-slot="select-value"]')
+      ?.textContent ?? null,
+});
+
+/** What is wrong with the edit state after a switch, or null. `floorShown` says whether the kind shows Tầng. */
+function switchWrong(now: Typed, floorShown: boolean, step: string): string | null {
+  if (now.livingArea !== "72,5") return `area lost after ${step}`;
+  if (now.direction !== DIRECTION) return `direction lost after ${step}`;
+  if (floorShown && now.floor !== "12") return `floor lost after ${step}`;
+  if (!floorShown && now.floor !== null) return `floor shown after ${step}`;
+  return null;
+}
+
+/** What is wrong with the one change a save sent for a unit chosen as `kind`, or null (Hỏi-2 a). */
+function savedWrong(writes: readonly ListingChange[], kind: UnitSubtype): string | null {
+  if (writes.length !== 1) return `${writes.length} writes on one save`;
+  const sent = (writes[0] as { unitAttributes?: Record<string, unknown> }).unitAttributes ?? {};
+  for (const field of Object.keys(sent))
+    if (!(fieldsFor(kind) as readonly string[]).includes(field))
+      return `hidden field ${field} sent on save`;
+  return null;
+}
+
+describe("E6 · switching keeps values (record edit state)", () => {
+  it("Căn hộ → Nhà phố hides Tầng and keeps the rest; back to Căn hộ shows 12 again; the save leaves Tầng out", async () => {
+    const { api, writes } = fakeApi();
+    render(
+      <Record
+        api={api}
+        data={recordOf("Condominium", { floor: null, livingArea: null, directionFaces: null })}
+      />,
+    );
+    await startEdit();
+    await type("livingArea", "72,5");
+    await type("floor", "12");
+    await choose("directionFaces", DIRECTION);
+    expect(switchWrong(typedNow(), true, "typing")).toBeNull();
+
+    await choose("propertySubType", WORDS.subTypes.Townhouse);
+    expect(switchWrong(typedNow(), false, "Condominium → Townhouse")).toBeNull();
+    expect(shownKeys(document.body)).not.toContain("Unit.floor");
+    expect(shownKeys(document.body)).toContain("Unit.stories");
+
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    expect(switchWrong(typedNow(), true, "Townhouse → Condominium")).toBeNull();
+
+    await choose("propertySubType", WORDS.subTypes.Townhouse);
+    await pressSave();
+    expect(savedWrong(writes, "LowRise")).toBeNull();
+    const sent = (writes[0] as { unitAttributes?: Record<string, unknown> }).unitAttributes;
+    expect(sent).toEqual({
+      propertySubType: "Townhouse",
+      livingArea: 72.5,
+      directionFaces: DIRECTION,
+    });
+  });
+
+  it("a unit of no kind: chưa rõ hides Tầng, Căn hộ brings all three back", async () => {
+    const { api } = fakeApi();
+    render(
+      <Record
+        api={api}
+        data={recordOf(null, { floor: null, livingArea: null, directionFaces: null })}
+      />,
+    );
+    await startEdit();
+    expect(input("floor")).toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    await type("livingArea", "72,5");
+    await type("floor", "12");
+    await choose("directionFaces", DIRECTION);
+    await choose("propertySubType", WORDS.sources.Catalog);
+    expect(switchWrong(typedNow(), false, "Condominium → no kind")).toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    expect(switchWrong(typedNow(), true, "no kind → Condominium")).toBeNull();
+  });
+
+  it("a wrong value typed in a field the chosen kind hides does not stop the save", async () => {
+    const { api, writes } = fakeApi();
+    render(<Record api={api} data={recordOf("Condominium")} />);
+    await startEdit();
+    await type("bedroomsTotal", "abc");
+    await choose("propertySubType", WORDS.subTypes["Unimproved Land"]);
+    await pressSave();
+    expect(savedWrong(writes, "Land")).toBeNull();
+  });
+
+  it("break: a switch that drops the hidden value", () => {
+    expect(
+      switchWrong(
+        { livingArea: "72,5", floor: "", direction: DIRECTION },
+        true,
+        "Townhouse → Condominium",
+      ),
+    ).toBe("floor lost after Townhouse → Condominium");
+  });
+
+  it("break: a save that sends the hidden field", () => {
+    const change = {
+      field: "record",
+      unitAttributes: { propertySubType: "Townhouse", floor: "12" },
+    };
+    expect(savedWrong([change as unknown as ListingChange], "LowRise")).toBe(
+      "hidden field floor sent on save",
+    );
+  });
+});
