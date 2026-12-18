@@ -10,6 +10,8 @@ import {
   guessSubType,
   keepOnSave,
   subtypeOf,
+  type SubTypeGuess,
+  type UnitAroundRead,
 } from "../src/modules/listings/field-set";
 
 const SUBTYPE_OF = {
@@ -127,5 +129,117 @@ describe("the guess for a pending unit, from its building and its project (Hỏi
   it("guesses nothing for a unit with no project, or a project the catalog has no unit of", () => {
     expect(guessAround(AROUND, null, "Dãy A")).toBeNull();
     expect(guessAround(AROUND, "p9", "Dãy A")).toBeNull();
+  });
+});
+
+// ---- E3 · type the machine fills (the matrix, written before the code) ------------------------------------------------
+
+type Guesser = (
+  around: readonly UnitAroundRead[],
+  project: string | null,
+  building: string | null,
+) => SubTypeGuess | null;
+
+const CATALOG: readonly UnitAroundRead[] = [
+  { subdivisionKey: "mix", buildingName: "Dãy NP", propertySubType: "Townhouse" },
+  { subdivisionKey: "mix", buildingName: "Dãy NP", propertySubType: "Townhouse" },
+  { subdivisionKey: "mix", buildingName: "Dãy Lẫn", propertySubType: "Townhouse" },
+  { subdivisionKey: "mix", buildingName: "Dãy Lẫn", propertySubType: "Townhouse" },
+  { subdivisionKey: "mix", buildingName: "Dãy Lẫn", propertySubType: "Single Family Residence" },
+  { subdivisionKey: "mix", buildingName: "Toà S1", propertySubType: "Condominium" },
+  { subdivisionKey: "one", buildingName: "Toà A", propertySubType: "Condominium" },
+  { subdivisionKey: "one", buildingName: "Toà B", propertySubType: "Condominium" },
+];
+
+interface GuessCase {
+  name: string;
+  project: string | null;
+  building: string | null;
+  want: string | null;
+  from?: SubTypeGuess["from"];
+}
+
+/** Each pending unit of the matrix and what the rule of Hỏi-4 a answers for it. */
+const CASES: readonly GuessCase[] = [
+  {
+    name: "project of one type",
+    project: "one",
+    building: null,
+    want: "Condominium",
+    from: "project",
+  },
+  { name: "project of two types", project: "mix", building: null, want: null },
+  { name: "row of one type", project: "mix", building: "Dãy NP", want: "Townhouse", from: "stack" },
+  { name: "row of two types", project: "mix", building: "Dãy Lẫn", want: null },
+  {
+    name: "row typed without accents",
+    project: "mix",
+    building: "day np",
+    want: "Townhouse",
+    from: "stack",
+  },
+  {
+    name: "row unknown, project of one type",
+    project: "one",
+    building: "Toà Z",
+    want: "Condominium",
+    from: "project",
+  },
+  { name: "no project", project: null, building: "Dãy NP", want: null },
+];
+
+/** What is wrong with a guesser over the matrix, or null. */
+function guessCasesWrong(guess: Guesser): string | null {
+  for (const c of CASES) {
+    const got = guess(CATALOG, c.project, c.building);
+    if (c.want === null && got)
+      return c.building
+        ? `mixed row ${c.building} filled ${got.value}, expected none`
+        : `project ${c.project} filled ${got.value}, expected none`;
+    if (c.want !== null && !got)
+      return c.from === "project"
+        ? `project ${c.project} of one type left empty`
+        : `row ${c.building} left empty`;
+    if (got && (got.value !== c.want || got.from !== c.from))
+      return `${c.name}: ${got.value} from ${got.from}, expected ${c.want} from ${c.from}`;
+  }
+  return null;
+}
+
+/** The most common subtype of a list, the rule Hỏi-4 b would have taken. */
+const mostCommon = (values: readonly (string | null)[]): string | null => {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+};
+
+describe("E3 · type the machine fills", () => {
+  it("a catalog unit of each type, or a pending unit matched to one, keeps its own type", () => {
+    for (const own of ["Condominium", "Townhouse", "Single Family Residence", "Unimproved Land"])
+      expect(guessSubType({ own, stack: ["Condominium"], project: ["Condominium"] })).toEqual({
+        value: own,
+        from: "catalog",
+      });
+  });
+
+  it("a pending unit: the matrix of Hỏi-4 a", () => {
+    expect(guessCasesWrong(guessAround)).toBeNull();
+  });
+
+  it("break: the most common type instead of the shared one fills a mixed row", () => {
+    const common: Guesser = (around, project, building) => {
+      const row = around.filter((u) => u.subdivisionKey === project && u.buildingName === building);
+      const value = mostCommon(row.map((u) => u.propertySubType));
+      return value ? { value, from: "stack" } : guessAround(around, project, building);
+    };
+    expect(guessCasesWrong(common)).toBe("mixed row Dãy Lẫn filled Townhouse, expected none");
+  });
+
+  it("break: skipping the project leaves a project of one type empty", () => {
+    const rowOnly: Guesser = (around, project, building) => {
+      const guess = guessAround(around, project, building);
+      return guess?.from === "project" ? null : guess;
+    };
+    expect(guessCasesWrong(rowOnly)).toBe("project one of one type left empty");
   });
 });
