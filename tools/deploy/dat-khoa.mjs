@@ -8,7 +8,8 @@
 //                                        still says [YOUR-PASSWORD] the command asks the password and puts it in),
 //                                        RESEND_API_KEY, PHOTO_STORE_KEY (Supabase › API Keys › a «Secret key»,
 //                                        sb_secret_…; row 15, decision 0064), VERCEL_AUTOMATION_BYPASS_SECRET
-//                                        (optional)
+//                                        (optional), ANTHROPIC_API_KEY (optional, Claude Console; row NT-K, decision
+//                                        0084: without it the import answers without the column guess)
 //   generated when absent, or with --xoay: AUTH_SECRET (48 random bytes, base64url), LOGIN_DB_PASSWORD (40 letters
 //                                        and digits)
 //
@@ -27,7 +28,7 @@ import { photoStoreKeyProblem } from "./kiem-nhanh.mjs";
 export const ENVS = ["staging", "production"];
 export const SHARED = ["VERCEL_TOKEN"];
 export const PER_ENV = ["MIGRATE_DATABASE_URL", "RESEND_API_KEY", "PHOTO_STORE_KEY"];
-export const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET"];
+export const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", "ANTHROPIC_API_KEY"];
 export const GENERATED = ["AUTH_SECRET", "LOGIN_DB_PASSWORD"];
 const PLACEHOLDER = "[YOUR-PASSWORD]";
 const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -52,6 +53,10 @@ export function problem(name, value) {
   if (name === "VERCEL_TOKEN") return /\s/.test(value) ? "VERCEL_TOKEN: có khoảng trắng" : null;
   if (name === "RESEND_API_KEY")
     return value.startsWith("re_") ? null : "RESEND_API_KEY: không bắt đầu bằng re_";
+  if (name === "ANTHROPIC_API_KEY") {
+    if (!value.startsWith("sk-ant-")) return "ANTHROPIC_API_KEY: không bắt đầu bằng sk-ant-";
+    return /\s/.test(value) ? "ANTHROPIC_API_KEY: có khoảng trắng" : null;
+  }
   if (name === "PHOTO_STORE_KEY") {
     // One rule with the deploy check (kiem-nhanh.mjs), written in this file's `NAME: reason` style.
     return photoStoreKeyProblem(value)?.replace(/^PHOTO_STORE_KEY /, "PHOTO_STORE_KEY: ") ?? null;
@@ -208,6 +213,14 @@ export async function datKhoa(
         env,
         "VERCEL_AUTOMATION_BYPASS_SECRET",
         await ask(`${env} · VERCEL_AUTOMATION_BYPASS_SECRET (tuỳ chọn; để trống thì bỏ qua): `),
+        false,
+      );
+      take(
+        env,
+        "ANTHROPIC_API_KEY",
+        await ask(
+          `${env} · ANTHROPIC_API_KEY (tuỳ chọn, khoá AI đoán cột khi nạp tệp; để trống thì bỏ qua): `,
+        ),
         false,
       );
     }
