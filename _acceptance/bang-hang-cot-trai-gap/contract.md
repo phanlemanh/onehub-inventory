@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/bang-hang-cot-trai-gap/design.md
@@ -157,3 +157,12 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   unlit»; chiều đỏ (cột chỉ theo địa chỉ) ở `rang/do/E5-goc-nhin-khong-mo-nhanh.txt`.
 - Hai sửa nhỏ khác cùng lượt: nút gập cột ở thanh biểu tượng giữ con trỏ ngay từ lúc nhấn (kéo nhanh không còn rơi khỏi
   vùng 28 px); mã toà của công ty lớn trong bài trình duyệt dùng dấu chấm, vì tệp danh mục không nhận gạch nối.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-2: tài liệu hành vi và wiki vẫn tả cột trái kiểu cũ (mỗi dự án một nhóm có «Tất cả»), chưa tả kiểu gập mới.
+  - Ngoài-5: bài kiểm «các cột khác không đổi» chỉ đếm mũi tên trên Liên hệ, không so mục và nhóm, và không mở Cài đặt.
+  - Ngoài-6: bài kiểm ngăn điện thoại không so trạng thái mở với cột máy tính ở một đường dẫn có nơi.
+  - Ngoài-7: bài kiểm cột theo nơi đang mở khi đi sang màn khác rồi quay lại chỉ xét dự án kia gập, không xét nhánh của nơi mở.
+  - Ngoài-8: bài kiểm «toà không có mũi tên» dựa vào tên đọc được của mũi tên, không dựa vào chính phần tử mũi tên.
+  - Ngoài-9: bài kiểm trên trình duyệt không so thứ tự các dự án ở cột trái.
+  - Ngoài-10: phép kiểm bài cũ không bị nới chỉ đếm số ca và số phép so, không so từng phép so.
+  - Ngoài-11: phép kiểm «không hiện số» trong bài App Shell chỉ chạy khi nhánh cuối cùng đang mở.
