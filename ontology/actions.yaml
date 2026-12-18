@@ -746,7 +746,8 @@ actions:
     # Row 18b (sua-go-xoa-du-lieu, Hỏi-1, Hỏi-8): empties the personal fields in place, with the merge chain, through one
     # privileged function; the row and every row pointing at it stay.
     doors:
-      api: ["POST /api/v1/contacts/[id]/erase"]
+      # Row 18f (dong-hop-xoa-ca-lop, G-1812-8): GET asks, read-only, whether the contact was erased, behind this door.
+      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"]
       # Hỏi-10 and Hỏi-12 (owner, 2026-12-14): a removed contact is reached by its whole number, an id only. Row 18e
       # (xoa-du-lieu-khong-sot): migration 049 replaces 045's function with one that answers every removed contact of the
       # number, and marks the removed contacts of the same numbers before the erase.
