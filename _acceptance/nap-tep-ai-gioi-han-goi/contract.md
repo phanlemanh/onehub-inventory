@@ -5,7 +5,7 @@ slug: nap-tep-ai-gioi-han-goi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, cli]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-17
 design_doc: docs/superpowers/specs/2026-12-17-nap-tep-ai-gioi-han-goi-design.md
@@ -58,3 +58,10 @@ Bỏ quét hình thái, theo dòng `descope` «bỏ coverage-scan» trong `decis
 - Câu báo «hết lượt hôm nay» trên màn, và ngưỡng riêng cho từng sàn.
 - Siết bài kiểm canh dữ liệu gửi AI: hàng NT-K2.
 - Nghĩa của giá trị trong cột: hàng NT-J.
+
+## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Bài kiểm cho trường hợp AI trả lời quá chậm không báo đỏ nếu sau này ai đó bật lại việc tự gửi lại; hôm nay mỗi lần hỏi vẫn chỉ tính một lượt, và ca lỗi, ca từ chối vẫn có bài kiểm chặt.
+  - Ngoài-2: Bài kiểm cách ly số lượt giữa các sàn chạy một bản chép tay của câu đếm lượt; câu thật đổi sau này thì bài kiểm có thể vẫn xanh trên bản chép cũ.
+  - SP-1 (chấp nhận có tên): Tệp phá thử `db/tests/pha-thu/luot-goi-ai-khong-ep.sql` cố ý tắt cách ly bắt buộc của bảng đếm lượt trên cơ sở dữ liệu thử, để chứng bộ kiểm cách ly báo đỏ; bảng thật vẫn bật cách ly bắt buộc.
