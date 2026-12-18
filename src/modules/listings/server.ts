@@ -20,6 +20,7 @@ import { createEventsHandlers, type EventsHandlers } from "./events-http";
 import { createComparablesHandlers, type ComparablesHandlers } from "./comparables-read";
 import { createListingsHandlers, type ListingsHandlers } from "./listings-http";
 import { createRemoveListingHandler } from "./remove";
+import { createChangeListAgentHandler, createClaimHandler } from "./keeper";
 import { postgresPhotoStore, photoStoreFromEnv, type PhotoStore } from "./photo-store";
 import { createPhotoHandlers, type PhotoHandlers } from "./photos-http";
 import type { SavedView, SavedViewScreen } from "./saved-view";
@@ -152,6 +153,21 @@ let removeHandler: ((req: Request, id: string) => Promise<Response>) | undefined
 export function removeListingHandler(): (req: Request, id: string) => Promise<Response> {
   removeHandler ??= createRemoveListingHandler({ door: actionDoor, withCompany });
   return removeHandler;
+}
+
+let claimHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
+let changeKeeperHandler: ((req: Request, id: string) => Promise<Response>) | undefined;
+
+/** Row 18d: POST /api/v1/listings/[id]/claim, a list agent taking a unit nobody keeps (app.claim_listing). */
+export function claimListingHandler(): (req: Request, id: string) => Promise<Response> {
+  claimHandler ??= createClaimHandler({ door: actionDoor, withCompany });
+  return claimHandler;
+}
+
+/** Row 18d: PATCH /api/v1/listings/[id]/list-agent, the team lead changing who keeps a unit (app.change_list_agent). */
+export function changeListAgentHandler(): (req: Request, id: string) => Promise<Response> {
+  changeKeeperHandler ??= createChangeListAgentHandler({ door: actionDoor, withCompany });
+  return changeKeeperHandler;
 }
 
 let historyHandlers: EventsHandlers | undefined;
