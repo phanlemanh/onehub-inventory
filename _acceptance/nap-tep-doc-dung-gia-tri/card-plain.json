@@ -1,0 +1,160 @@
+{
+ "feature_plain": "Đầu chủ nạp tệp đang dùng: «12» trong cột giá là 12 tỷ, «07/05» là 7 tháng 5, «8,5» là tám phẩy năm. Ô máy không chắc mang dấu «Cần người» kèm lý do, thay vì đọc sai hay chặn cả tệp. Phần hỏi khi một dãy số có thể là số điện thoại đã tách sang việc riêng, nên bản này không có nó.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiểu số trần trong cột giá là tỷ khi hơn nửa cột là số từ 1 tới 100: «12» là 12 tỷ, «4,65» là 4,65 tỷ. «450» hay «4650» trong cột ấy thì hỏi, máy không tự chia. Tên cột nói triệu, m², thuê hay đô la thì máy đọc như hôm nay."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ nói rõ khi Excel đã đổi một ô giá, ô số hay mã căn thành ngày, và hỏi người. Máy không đoán số gốc. Dòng có mã căn bị đổi như vậy không thành tin, mọi ô được giữ."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ đọc ngày trước tháng: «07/05» là 7 tháng 5, «07/05/26» là 7 tháng 5 năm 2026. Sẽ đọc «8,5» là tám phẩy năm và «1.250,5» là một nghìn hai trăm năm mươi phẩy năm. Số hiểu được hai cách như «1.250» thì hỏi."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ chặn số điện thoại và địa chỉ lọt vào ô ghi chú, giá, số hay mã căn. Ô chắc là số điện thoại thì không vào tin. Ô máy không chắc thì hỏi: không trả lời thì ô ở ngoài tin, bấm «Đưa vào tin» thì ô vào tin. Khi chưa ai bấm, không số nào từ 9 chữ số có ở tin, trường riêng, từ điển của sàn hay bản ghi lần nhập."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ ghi đúng như bản xem trước, kể cả tệp hơn 200 dòng. Bộ tệp thử có đáp án viết tay phải đúng mọi ô giá, ngày và số, không ô nào mất. Tệp không có ô thuộc các luật mới đọc ra y như cũ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG nhận ngay một giá xa các giá khác trong cột: hơn 5 lần hoặc dưới 1/5 giá ở giữa, khi cột có từ 5 giá. Ô ấy hỏi người và chưa có giá cho tới khi có câu trả lời."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG chặn cả tệp vì một mã căn có ở hai dòng. Màn nêu các số dòng, lấy sẵn dòng đầu, một nút để đổi. Sau khi Áp, căn có đúng một tin; dòng kia còn trong bản ghi lần nhập."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG gộp các cách viết khác nhau của cùng một giá trị; hàng NT-C2 (hỏi một lần mỗi nhóm) làm."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG dò số điện thoại viết bằng chữ, chẻ qua hai ô, có chữ cái chen giữa, hay dưới 9 chữ số."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG hỏi với số mất số 0 đầu hay chỉ có 84 mà tận cùng 000 và viết như tiền, hoặc đọc ra đúng một ngày: máy coi là tiền, là ngày."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG phân biệt được mã 10 chữ số viết liền có dạng di động, như một mã số thuế 03…: máy coi là số điện thoại, không có nút đưa vào tin."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG dò số điện thoại trong tên cột và tên tệp."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG thêm bước trả lời vào hộp dán của Bảng hàng: dòng có ô bị hỏi không được thêm, hộp nêu lý do."
+  },
+  {
+   "id": "OOS-7",
+   "p": "KHÔNG tách phần chữ còn lại của ô có số điện thoại để đưa vào tin; hàng NT-C3 (tách ô nhiều nghĩa) làm."
+  },
+  {
+   "id": "OOS-8",
+   "p": "KHÔNG đoán số gốc của ô Excel đã đổi thành ngày."
+  },
+  {
+   "id": "OOS-9",
+   "p": "KHÔNG dò được ngày mà Excel kiểu Mỹ đã đảo ngày và tháng trước khi lưu: tệp không còn dấu vết."
+  },
+  {
+   "id": "OOS-10",
+   "p": "KHÔNG dò lại số điện thoại trong các lần nhập cũ."
+  },
+  {
+   "id": "OOS-11",
+   "p": "KHÔNG nạp lại tệp để cập nhật căn đã có tin; việc này để sau đợt."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ sửa cách đọc từng ô và gắn dấu. Không thêm bước, không thêm màn, không đổi cấu trúc cơ sở dữ liệu.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Cách viết giá: có đơn vị, số trần trong và ngoài 1–100, đủ số đồng, «4.650». Đủ khi bảng ca E1 xanh (AC-1 giá theo tỷ)."
+  },
+  {
+   "i": 1,
+   "p": "Tỉ lệ số trần trong cột: dưới nửa, đúng nửa, quá nửa, tên cột nói đơn vị khác. Đủ khi bảng ca E1 xanh (AC-1 giá theo tỷ)."
+  },
+  {
+   "i": 2,
+   "p": "Độ lệch của giá: trong ngưỡng, đúng ngưỡng, quá ngưỡng hai phía, cột quá ít giá. Đủ khi bảng ca E1 xanh (AC-2 giá lệch xa)."
+  },
+  {
+   "i": 3,
+   "p": "Loại cột: giá, số, ngày, mã căn, trường riêng, cột mới, cột bỏ. Đủ khi bảng ca E1 và E2 xanh (AC-3 Excel đổi ngày, AC-4 ngày và số, AC-5 dữ liệu người)."
+  },
+  {
+   "i": 4,
+   "p": "Cách viết số điện thoại: di động và số bàn, đủ hay mất số 0, có hay không có mã nước, chín dấu ngăn, mọi cách cắt cụm, hai số liền nhau. Đủ khi không tổ hợp nào vào tin trên hai lưới thử, một lưới do người đọc độc lập viết (AC-5)."
+  },
+  {
+   "i": 5,
+   "p": "Câu trả lời cho ô không chắc: chưa trả lời, đưa vào tin, gửi lựa chọn ấy cho một ô chắc là số điện thoại, đổi ý (AC-5)."
+  },
+  {
+   "i": 6,
+   "p": "Nơi số điện thoại có thể nằm lại. Đủ khi E4 quét mọi bảng của sàn mà không thấy (AC-5 dữ liệu người)."
+  },
+  {
+   "i": 7,
+   "p": "Mã trùng: cùng chữ, khác chữ, căn mới, căn đã có tin, khác lô ghi, dòng đã bỏ. Đủ khi E2 và E5 xanh (AC-6 mã trùng)."
+  },
+  {
+   "i": 8,
+   "p": "Nơi kiểm: luật đọc, màn, máy chủ thật, trình duyệt ở 1024 và 1440. Đủ khi E1 tới E8 xanh (mọi tiêu chí)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Số mất số 0 đầu nằm một mình trong cột giá sẽ thành 900 triệu đồng của tin. Đã sửa: ô như vậy bị hỏi."
+  },
+  {
+   "i": 1,
+   "p": "Hai số điện thoại viết liền bằng dấu chấm bị đọc thành một khoản tiền. Đã sửa: khoản tiền không được chứa cụm có dạng số điện thoại."
+  },
+  {
+   "i": 2,
+   "p": "Khi máy bỏ ngày và giờ ra khỏi dãy số, nó bỏ luôn chữ số của số điện thoại. Đã sửa: chỉ bỏ khi ngày, giờ đứng tách riêng."
+  },
+  {
+   "i": 3,
+   "p": "Nút giữ ô không có nghĩa ở cột giá, cột chọn và mã căn. Đã sửa: cột giá đọc ô như thường; cột chọn và mã căn không có nút."
+  },
+  {
+   "i": 4,
+   "p": "Chữ thường như số hợp đồng bị coi chắc là số điện thoại và không đưa lại được. Đã sửa: chỉ số viết liền hay chia cụm quen mới là chắc."
+  },
+  {
+   "i": 5,
+   "p": "Phép đo không nhìn vào cột giá và cột số của tin, nên số lọt vào đó vẫn báo đạt. Đã sửa."
+  },
+  {
+   "i": 6,
+   "p": "Rời một ô trống cũng bị hiểu là đồng ý đưa vào tin. Đã sửa: chỉ bấm nút mới tính."
+  },
+  {
+   "i": 7,
+   "p": "Hộp dán vào Bảng hàng không có bước trả lời, nên dòng có ô không chắc bị để lại. Ghi thành điều không làm ở hàng này."
+  },
+  {
+   "i": 8,
+   "p": "Tên nút «Giữ chữ gốc» dễ hiểu nhầm là ô ở ngoài tin. Đã đổi thành «Đưa vào tin»."
+  },
+  {
+   "i": 9,
+   "p": "Số điện thoại trong tên cột không được nhắc tới. Ghi thành điều không làm ở hàng này."
+  }
+ ]
+}

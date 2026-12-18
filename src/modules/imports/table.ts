@@ -1,8 +1,11 @@
 // A whole file marked (row 11, nhap-excel): the column matches, a mark for every cell, the rows that become listings,
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
+import { readUnitCode } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 
+import { isExcelDate } from "./cell-readers";
+import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
@@ -18,11 +21,25 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { DESTINATION, type Target } from "./targets";
+import { DESTINATION } from "./targets";
+
+export { factsAt, type ColumnFacts } from "./column-facts";
+
+/** One spelling of a column the machine asks about. */
+export interface ValueQuestion {
+  kind: "value";
+  key: string;
+  column: number;
+  raw: string;
+  cells: number;
+  why: string;
+}
 
 export type Question =
   | { kind: "column"; column: number; header: string; why: string }
-  | { kind: "value"; key: string; column: number; raw: string; cells: number; why: string }
+  | ValueQuestion
+  /** Row NT-C: one unit on several rows (0-based), and the row taken for it. */
+  | ({ kind: "unit-repeated" } & RepeatedUnit)
   | { kind: "unit-many"; code: string; unitKeys: string[]; cells: number }
   | { kind: "unit-missing"; codes: string[]; cells: number };
 
@@ -69,19 +86,89 @@ const unitColumn = (columns: readonly ColumnMatch[]) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === "unitCode")
     ?.index ?? -1;
 
+/** The unit a row names: the mark of its code, the unit it stands for and one id for every way of writing it. */
+interface UnitRead {
+  mark: CellMark;
+  unit: RowOutcome["unit"];
+  id: string | null;
+}
+
+/**
+ * Row NT-C: a code nobody knows and no form of the catalog reads is examined before it makes a pending unit: a day Excel
+ * made of it names no unit.
+ */
+function notACode(code: string): string | null {
+  if ("form" in readUnitCode(code)) return null;
+  return isExcelDate(code) ? "excel-date" : null;
+}
+
+function readUnit(code: string, ctx: TableContext, choices: Choices): UnitRead {
+  const found = ctx.units.get(fold(code));
+  const unknown = !found || found.kind === "none";
+  const choice = choices.units[fold(code)];
+  const skipped = choice !== undefined && "skipRow" in choice;
+  const why = unknown && !skipped && code.trim() !== "" ? notACode(code) : null;
+  if (why) return { mark: { mark: "ask", value: null, why }, unit: null, id: null };
+  const mark = markUnit(code, found, choice);
+  if (mark.why === "not-in-catalog" || mark.why === "pending-new")
+    return { mark, unit: { newPending: code.trim() }, id: `new:${fold(code)}` };
+  if (typeof mark.value !== "string") return { mark, unit: null, id: null };
+  if (mark.why === "pending") return { mark, unit: { pendingUnitId: mark.value }, id: mark.value };
+  return found?.kind === "catalog"
+    ? { mark, unit: { unitKey: mark.value }, id: mark.value }
+    : { mark, unit: null, id: null };
+}
+
+const asksAs = (why: string, value: CellMark["value"] = null): CellMark => ({
+  mark: "ask",
+  value,
+  why,
+});
+
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
 export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
-  const columns = ctx.columns
+  const matched = ctx.columns
     ? ctx.columns.map((c) => ({ ...c }))
-    : matchColumns(input.headers, ctx.layer, choices, input.rows);
+    : withFacts(
+        matchColumns(input.headers, ctx.layer, choices, input.rows),
+        input.rows,
+        { layer: ctx.layer, today: ctx.today, values: choices.values },
+        isFormulaError,
+      );
   // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
-  const table = { headers: input.headers, rows: composedRows(columns, input.rows) };
-  const unitAt = unitColumn(columns);
+  const table = { headers: input.headers, rows: composedRows(matched, input.rows) };
+  const unitAt = unitColumn(matched);
+  const skips = new Set(choices.skipRows);
+  const units = table.rows.map((raw, r): UnitRead | null => {
+    const column = matched[unitAt];
+    const code = raw[unitAt] ?? "";
+    if (!column || column.mark === "block" || skips.has(r)) return null;
+    if (isFormulaError(code)) return { mark: { ...FORMULA_ERROR_MARK }, unit: null, id: null };
+    return readUnit(code, ctx, choices);
+  });
+  // Row NT-C: one unit named on several rows makes one listing. The whole file decides which row, once; a batch reads
+  // the rows left out from the facts pinned when the import opened. A unit that has an open listing keeps its own reason.
+  const named = units.flatMap((u, row) =>
+    u?.id && !ctx.listed.has(u.id) ? [{ row, id: u.id, code: table.rows[row]![unitAt]! }] : [],
+  );
+  const repeated = repeatedUnits(named, choices.values, (code) => valueKey(unitAt, code));
+  const leftRows = ctx.columns
+    ? (matched[unitAt]?.facts?.leftRows ?? [])
+    : repeated.flatMap((g) => g.rows.filter((r) => r !== g.picked)).toSorted((a, b) => a - b);
+  const columns =
+    ctx.columns || leftRows.length === 0
+      ? matched
+      : matched.map((c) => (c.index === unitAt ? { ...c, facts: { ...c.facts, leftRows } } : c));
+  const left = new Set(leftRows);
+  const at = (t: string) =>
+    columns.findIndex((c) => c.target && "standard" in c.target && c.target.standard === t);
+  const statusAt = at("Listing.standardStatus");
+  const reasonAt = at("Listing.withdrawnReason");
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
   table.rows.forEach((raw, r) => {
-    if (choices.skipRows?.includes(r)) {
+    if (skips.has(r)) {
       cells.push(columns.map(() => ({ mark: "keep", value: null, why: "row-skipped" })));
       rows.push({ fate: "skipped", unit: null });
       return;
@@ -89,60 +176,38 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     const row: CellMark[] = columns.map((c) => {
       const text = raw[c.index] ?? "";
       if (c.mark === "block") return { mark: "block", value: null, why: c.why };
+      if (c.index === unitAt) return units[r]!.mark;
       if (isFormulaError(text)) return { ...FORMULA_ERROR_MARK };
-      if (!c.target)
-        return text.trim() === ""
-          ? { mark: "keep", value: null, why: "empty" }
-          : c.why === "field-overflow"
-            ? { mark: "keep", value: null, why: "field-overflow" }
-            : { mark: "ask", value: null, why: c.why };
-      if (c.index === unitAt)
-        return markUnit(text, ctx.units.get(fold(text)), choices.units[fold(text)]);
-      return markValue(c.target as Target, text, {
+      if (!c.target) {
+        if (text.trim() === "") return { mark: "keep", value: null, why: "empty" };
+        return c.why === "field-overflow"
+          ? { mark: "keep", value: null, why: "field-overflow" }
+          : asksAs(c.why);
+      }
+      return markValue(c.target, text, {
         layer: ctx.layer,
         today: ctx.today,
         choice: choices.values[valueKey(c.index, text)],
+        facts: c.facts,
       });
     });
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks.
-    const at = (t: string) =>
-      columns.findIndex((c) => c.target && "standard" in c.target && c.target.standard === t);
-    const statusAt = at("Listing.standardStatus");
-    const reasonAt = at("Listing.withdrawnReason");
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
-      row[statusAt] = { mark: "ask", value: null, why: "status-needs" };
-    let fate: RowOutcome["fate"] = "create";
-    let unit: RowOutcome["unit"] = null;
-    if (unitAt >= 0) {
-      const code = raw[unitAt] ?? "";
-      const u = row[unitAt]!;
-      const found = ctx.units.get(fold(code));
-      if (u.why === "row-skipped") fate = "skipped";
-      else if (u.why === "not-in-catalog" || u.why === "pending-new")
-        unit = { newPending: code.trim() };
-      else if (u.why === "pending" && typeof u.value === "string")
-        unit = { pendingUnitId: u.value };
-      else if (typeof u.value === "string" && found?.kind === "catalog")
-        unit = { unitKey: u.value };
-      const id =
-        unit &&
-        ("unitKey" in unit
-          ? unit.unitKey
-          : "pendingUnitId" in unit
-            ? unit.pendingUnitId
-            : `new:${fold(unit.newPending)}`);
-      if (fate === "create" && id) {
-        if (seen.has(id)) row[unitAt] = { mark: "block", value: null, why: "duplicate-unit" };
-        else if (ctx.listed.has(id)) {
-          fate = "listed";
-          for (let i = 0; i < row.length; i += 1)
-            if (i !== unitAt && (raw[i] ?? "").trim() !== "")
-              row[i] = { mark: "ask", value: null, why: "already-listed" };
-          row[unitAt] = { mark: "ask", value: u.value, why: "already-listed" };
-        }
-        seen.add(id);
-      }
+      row[statusAt] = asksAs("status-needs");
+    const { mark, unit, id } = units[r] ?? { mark: null, unit: null, id: null };
+    let fate: RowOutcome["fate"] = mark?.why === "row-skipped" ? "skipped" : "create";
+    if (fate === "create" && id) {
+      // Inside a batch two codes may have become one unit since the file was opened: the later row is left out too.
+      if (left.has(r) || seen.has(id)) {
+        row[unitAt] = asksAs("duplicate-unit");
+        fate = "blocked";
+      } else if (ctx.listed.has(id)) {
+        fate = "listed";
+        for (let i = 0; i < row.length; i += 1)
+          if (i !== unitAt && (raw[i] ?? "").trim() !== "") row[i] = asksAs("already-listed");
+        row[unitAt] = asksAs("already-listed", mark!.value);
+      } else seen.add(id);
     }
     if (row.some((c) => c.mark === "block")) fate = fate === "skipped" ? "skipped" : "blocked";
     if (fate === "create" && !unit) fate = "blocked";
@@ -160,10 +225,10 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     createCount: rows.filter((r) => r.fate === "create").length,
     keptCount,
     notCreatedCount: rows.filter(
-      (r, i) => notCreated(r, cells[i]!) && !errorUnitRow(cells[i]!, unitAt),
+      (r, i) => r.fate === "blocked" && cells[i]![unitAt]?.why === "many-units",
     ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
-    questions: questionsOf(table, columns, cells, unitAt, ctx),
+    questions: questionsOf(table, columns, cells, unitAt, ctx, repeated),
   };
 }
 
@@ -190,8 +255,8 @@ export function formulaErrorsOf(
 }
 
 /**
- * A row the write leaves out because its unit is unresolved: a code naming several units, unanswered, or a unit code
- * cell that holds a formula's error.
+ * A row the write leaves out because its unit is unresolved: a code naming several units, unanswered, a unit code cell
+ * that holds a formula's error or a day, or a unit another row of the file was taken for.
  */
 const notCreated = (row: RowOutcome, cells: readonly CellMark[]) =>
   row.fate === "blocked" && !cells.some((c) => c.mark === "block");
@@ -249,25 +314,30 @@ export function keptCellsOf(
   return out;
 }
 
-/** Questions grouped: per column, per (column, folded spelling), per code naming several units, one for missing codes. */
+/**
+ * Questions grouped: per column, per (column, folded spelling), per code naming several units, per unit on several rows,
+ * one for missing codes. A row left out for its repeated code asks nothing more.
+ */
 export function questionsOf(
   table: TableInput,
   columns: readonly ColumnMatch[],
   cells: readonly (readonly CellMark[])[],
   unitAt: number,
   ctx: TableContext,
+  repeated: readonly RepeatedUnit[],
 ): Question[] {
   const out: Question[] = [];
   for (const c of columns)
     if (c.mark === "ask" || c.mark === "block")
       out.push({ kind: "column", column: c.index, header: c.header, why: c.why });
-  const values = new Map<string, Extract<Question, { kind: "value" }>>();
+  const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
-      if (cell.mark !== "ask" || (columns[j]!.mark !== "keep" && columns[j]!.mark !== "fixed"))
-        return;
+      const column = columns[j]!;
+      if (row[unitAt]?.why === "duplicate-unit") return;
+      if (cell.mark !== "ask" || (column.mark !== "keep" && column.mark !== "fixed")) return;
       const raw = table.rows[r]![j] ?? "";
       if (j === unitAt) {
         const found = ctx.units.get(fold(raw));
@@ -300,7 +370,37 @@ export function questionsOf(
       values.set(key, q);
     }),
   );
-  out.push(...values.values(), ...many.values());
+  out.push(
+    ...values.values(),
+    ...many.values(),
+    ...repeated.map((g) => ({ kind: "unit-repeated" as const, ...g })),
+  );
   if (missing.codes.length > 0) out.push({ kind: "unit-missing", ...missing });
   return out;
+}
+
+/** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
+export const ASKED_REASONS = [
+  "price-far",
+  "excel-date",
+  "number-two-ways",
+  "duplicate-unit",
+] as const;
+export type AskedReason = (typeof ASKED_REASONS)[number];
+export const isAskedReason = (why: string): why is AskedReason =>
+  (ASKED_REASONS as readonly string[]).includes(why);
+
+/** How many row numbers the summary of one reason names. */
+const ROWS_NAMED = 5;
+
+/** How many cells ask for each of those reasons, and the first rows (0-based) that hold one; none, no line. */
+export function askedReasonsOf(
+  table: Pick<MarkedTable, "cells">,
+): { why: AskedReason; cells: number; rows: number[] }[] {
+  return ASKED_REASONS.flatMap((why) => {
+    const perRow = table.cells.map((row) => row.filter((c) => c.why === why).length);
+    const cells = perRow.reduce((sum, n) => sum + n, 0);
+    const rows = perRow.flatMap((n, r) => (n > 0 ? [r] : [])).slice(0, ROWS_NAMED);
+    return cells > 0 ? [{ why, cells, rows }] : [];
+  });
 }

@@ -2,6 +2,7 @@
 // one transaction opened read only as the table owner (scope gate Hỏi-1, option A), fixed count queries grouped by
 // company, and only the company name, the dates, the labels and the numbers reach the output. Link sends and opens are
 // not recorded since row 16a (chep-cho-khach) — the command says so instead of printing a count (re-signed 17/12).
+// Members locked when the period ends are in neither side of the active-member rate (row 20b, so-do-bo-nguoi-da-khoa).
 //
 //   make so-do DB=<lane database>            (DB_PORT, default 5560)
 //   MIGRATE_DATABASE_URL=… make so-do        (a hosted database)
@@ -125,9 +126,14 @@ const SQL_LISTINGS = `
     from listings
    where standard_status = 'Active' and removed_at is null
    group by company_id`;
+// A member of the period: joined before it ended and not locked when it ended (row 20b). For a period ending today this
+// is `locked_at is null`, the definition the rest of the repository uses (migration 038); for a past period someone
+// locked after it ended still counts (scope gate Hỏi-1, option A). The numerator joins on the same condition.
+const MEMBER_AT_END = (m, end) =>
+  `${m}.created_at < ${end} and (${m}.locked_at is null or ${m}.locked_at >= ${end})`;
 const SQL_MEMBERS = `
   select company_id::text as id, count(*)::int as thanh_vien
-    from company_members where created_at < $1 group by company_id`;
+    from company_members m where ${MEMBER_AT_END("m", "$1")} group by company_id`;
 const SQL_ACTIVE = `
   with viec as (
     select company_id, actor_user_id as u, occurred_at as t
@@ -139,7 +145,7 @@ const SQL_ACTIVE = `
     select v.company_id, v.u,
            count(distinct (v.t at time zone 'Asia/Ho_Chi_Minh')::date) as n
       from viec v
-      join company_members m on m.company_id = v.company_id and m.user_id = v.u and m.created_at < $2
+      join company_members m on m.company_id = v.company_id and m.user_id = v.u and ${MEMBER_AT_END("m", "$2")}
      group by v.company_id, v.u
   )
   select company_id::text as id, (count(*) filter (where n >= 3))::int as co_viec
