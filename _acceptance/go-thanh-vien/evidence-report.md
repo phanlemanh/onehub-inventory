@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5ed4b473e6754126cc006fc56952c8911fa3ba15
+verified_commit: 2a1ef6cbf79ea03f6a3eea98007e10591bd334a9
 human_signoff: Manh Phan 2026-12-18
 ---
 
@@ -247,3 +247,7 @@ Round 2: E1 đến E17 và ba lệnh suite đều xanh trên commit eeae0256e30c
 ### Re-pin lần 1 — 2026-12-18, do gộp main eea40a6f vào nhánh ở lượt gộp (sau chữ ký)
 run_id: repin-20261218T072912Z-60854
 sha: 5ed4b473e6754126cc006fc56952c8911fa3ba15 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E14 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ eeae025 (paths không giao phần đổi, không chạy lại): E1←minted-go-thanh-vien-E1-r2, E2←minted-go-thanh-vien-E2-r2, E3←minted-go-thanh-vien-E3-r2, E4←minted-go-thanh-vien-E4-r2, E5←minted-go-thanh-vien-E5-r2, E6←minted-go-thanh-vien-E6-r2, E7←minted-go-thanh-vien-E7-r2, E8←minted-go-thanh-vien-E8-r2, E9←minted-go-thanh-vien-E9-r2, E10←minted-go-thanh-vien-E10-r2, E11←minted-go-thanh-vien-E11-r2, E12←minted-go-thanh-vien-E12-r2, E15←minted-go-thanh-vien-E15-r2 · chạy lại theo phần đổi: E13 (vùng bị chạm: src/generated/ontology.ts), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E17 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Re-pin lần 2 — 2026-12-18, do gộp main 584c7dce (#334, 052) và sửa phép đếm hàm vai danh tính 28→30
+run_id: repin-20261218T120015Z-90079
+sha: 2a1ef6cbf79ea03f6a3eea98007e10591bd334a9 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E14 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5ed4b47 (paths không giao phần đổi, không chạy lại): E1←minted-go-thanh-vien-E1-r2, E2←minted-go-thanh-vien-E2-r2, E4←minted-go-thanh-vien-E4-r2, E5←minted-go-thanh-vien-E5-r2, E6←minted-go-thanh-vien-E6-r2, E7←minted-go-thanh-vien-E7-r2, E8←minted-go-thanh-vien-E8-r2, E9←minted-go-thanh-vien-E9-r2, E10←minted-go-thanh-vien-E10-r2, E11←minted-go-thanh-vien-E11-r2, E12←minted-go-thanh-vien-E12-r2, E15←minted-go-thanh-vien-E15-r2 · chạy lại theo phần đổi: E3 (vùng bị chạm: db/migrations/052_dem_luot_goi_ai.sql), E13 (vùng bị chạm: ontology/actions.yaml), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E17 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
