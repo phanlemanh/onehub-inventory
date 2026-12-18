@@ -17,7 +17,7 @@ Hàng sau đọc từ đây:
 
 Ngày 18/12 người phản biện đã đọc trên dd.reso.org bốn trường: `RoadFrontageType`, `BuildingAreaTotal`, `CrossStreet`,
 `RoadSurfaceType`. Sáu tên còn lại (`StreetName`, `StreetNumber`, `LotSizeArea`, `LotSizeDimensions`, `FrontageLength`,
-`FrontageType`) phải đọc lại khi mở hàng, ghi ngày đọc.
+`FrontageType`) đã đọc trên dd.reso.org ngày 18/12, khi kiểm mã căn và dãy cho chủ kho (`nhap-dt4/kiem-ma-can-day.md`), cùng `UnparsedAddress`.
 
 | Khái niệm | Tên mã | Cấp | RESO | Không nhầm với |
 |---|---|---|---|---|
@@ -28,11 +28,11 @@ Ngày 18/12 người phản biện đã đọc trên dd.reso.org bốn trường
 | Chiều sâu | `lotDepth` | căn | của ta; khi xuất ghép `LotSizeDimensions` | `LotSizeDimensions` (chuỗi tự do) |
 | Hình dạng lô | `lotShape` | căn | của ta | `LotFeatures` (danh sách đặc điểm) |
 | Tên đường | `streetName` | dãy, căn ghi đè | `StreetName` | `CrossStreet` (đường cắt gần nhất, để chỉ lối) |
-| Loại đường | `roadFrontageType` | dãy, căn ghi đè | `RoadFrontageType` (một giá trị; hai giá trị RESO, hai giá trị địa phương) | `RoadFrontageType` (nhiều giá trị cùng lúc, tập giá trị Mỹ như City Street, Alley, Private Road; `bat_khi` cấm), `RoadSurfaceType` (chất mặt đường) |
+| Loại đường | `roadFrontageType` | dãy, căn ghi đè | `RoadFrontageType` (một giá trị; hai giá trị RESO, hai giá trị địa phương) | `FrontageType` (loại mặt tiền giáp nước), `RoadSurfaceType` (chất mặt đường) |
 | Độ rộng đường | `roadWidth` | dãy, căn ghi đè | của ta | lộ giới pháp lý |
 | Số mặt thoáng | `openSides` | căn | của ta | vị trí lô của ta (`lotPosition`, NT-F); RESO không có trường số mặt thoáng |
 | Số nhà | `streetNumber` | căn | `StreetNumber` | `UnitNumber` (số căn trong toà, mã lô) |
-| Địa chỉ của căn | `UnparsedAddress` | khái niệm từ điển | `UnparsedAddress` (ta ghép từ số nhà và tên đường, không lưu riêng) | `UnparsedAddress` (RESO lưu chuỗi; ta ghép, không lưu) |
+| Địa chỉ của căn | `UnparsedAddress` | khái niệm từ điển | `UnparsedAddress` (ta ghép từ số nhà và tên đường, không lưu riêng) | một trường địa chỉ lưu riêng; khoá của căn (`unitKey`) |
 | Căn hộ, Thấp tầng, Đất nền | loại con `Apartment`, `LowRise`, `Land` | căn | ghép từ `PropertySubType` | `PropertyType` (Residential, Land) |
 
 ## 3. Mô hình
