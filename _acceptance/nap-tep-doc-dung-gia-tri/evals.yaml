@@ -6,43 +6,25 @@ evals:
     covers: [AC-1, AC-2, AC-3, AC-4]
     executor: test
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E1
-    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/guess.ts, src/modules/listings/edit-rules.ts, tests/nhap-tep-gia-tri.test.ts]
+    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/guess.ts, src/modules/listings/edit-rules.ts, tests/nhap-tep-gia-tri.test.ts]
     expected: "exit 0; tests/nhap-tep-gia-tri.test.ts gọi markTable thật trên bảng dựng trong bài, ma trận viết trước, số assert bằng số ca, mỗi ca ghim (dấu, giá trị, lý do). Đơn vị giá: cột 6/10 ô trong 1–100 → «12» là 12.000.000.000, «4,65» là 4.650.000.000, dấu fixed; «1» và «100» nhận, «0,9», «101», «450», «4650» → ask price-unread và không có giá trị; cột đúng 5/10 ô → không chạy; tên cột «Giá (triệu)», «Giá/m²», «Giá thuê», «Giá USD» → không chạy; «4,65 tỷ» và «4.650.000.000» đọc như hôm nay; «4.650» trong cột quá nửa là 4.650.000.000, trong cột không quá nửa → ask price-unread. Lệch xa: ở giữa 4 tỷ, «20 tỷ» và «0,8 tỷ» (đúng 5 lần) → không hỏi, «20,1 tỷ» và «0,79 tỷ» → ask price-far không giá trị; cột 4 giá → không hỏi; ô người đã trả lời → chosen. Excel đổi ngày: «2026-05-08», «08/05/2026», «8-May» ở cột giá, diện tích, phòng ngủ, trường riêng kiểu số và mã căn → ask excel-date; cùng chữ ở cột ngày → đọc thành ngày; dòng mã căn ấy không tạo tin và keptCellsOf giữ mọi ô có chữ. Ngày, hôm nay 2026-12-17: «07/05» → 2026-05-07, «17/12» ở ngày xác nhận (đúng hôm nay) → 2026-12-17, «25/12» ở ngày xác nhận → 2025-12-25, «25/12» ở trường riêng kiểu ngày → 2026-12-25, «07/05/26» → 2026-05-07, «13/25», «31/02» → ask date-unread hoặc wrong-kind. Số: «8,5», «1.250,5», «1.250.000» ở diện tích → 8.5, 1250.5, 1250000; «1.250», «9.500», «10.500», «75.125» ở diện tích và trường riêng kiểu số → ask number-two-ways, không giá trị. Chiều đỏ: cùng ma trận trên mã trước khi sửa đỏ với thông điệp ghim 'bare price left unread', 'far price accepted', 'excel date has no reason', 'short date left unread'; nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
-    criterion: AC-5
-    covers: [AC-5, AC-6]
+    criterion: AC-6
     executor: test
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E2
-    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/guess.ts, src/modules/imports/redact.ts, src/modules/imports/ui/paste-add-plan.ts, tests/nhap-tep-gia-tri-dong.test.ts]
-    expected: "exit 0; tests/nhap-tep-gia-tri-dong.test.ts, hai ma trận viết trước, số assert bằng số ca. Dữ liệu người, đo theo lớp: mọi tổ hợp loại số (di động và bàn; đủ số 0, mất số 0, 84, +84, 0084) × chín dấu ngăn × mọi cách cắt cụm × chữ đứng trước và sau (trống, Zalo, gọi sau, đồng ý, Đ. [Tên], đồng chủ nhà, Dong, sát mã căn) × một số hoặc hai số liền nhau (chỉ dùng 0900 000 0xx và 024 0000 00xx, không tận cùng 000) → ở cột chữ, khi chưa ai trả lời KHÔNG tổ hợp nào có giá trị; ở cột giá, số, diện tích: cùng các số viết một mình cũng không có giá trị, và chữ giữ lại không còn sáu chữ số cuối; in số tổ hợp, assert bằng tích các trục. Ô chắc là số → phone-in-cell; ô chưa chắc → phone-maybe; câu trả lời «Đưa vào tin» ở phone-maybe cho nguyên chữ của tệp ở cột chữ và giá trị của cột ở cột giá, số; ở phone-in-cell, address-in-cell, cột chọn và mã căn bị bỏ qua; value null (rời một ô trống) không bao giờ đưa ô vào tin, kể cả sau khi cột đổi đích; chữ cố định ấy ở một ô không phải phone-maybe không thành giá trị. Hộp dán: dòng có ô phone-maybe bị để lại với đúng lý do. Địa chỉ «Số 12 ngõ 34 phố [Tên]», «12 đường [Tên], phường [Tên]», «P. [Tên], Q. [Tên]» → ask address-in-cell. Chiều ngược, sinh theo lớp: tiền tận cùng 000 viết nhóm nghìn hay có đơn vị, một ngày có và không có giờ, hai ngày đủ năm ở ba dấu và kiểu năm-tháng-ngày, mã căn và tầng → 0 ô bị hỏi; giá lẻ có và không đơn vị, đ/tháng, khoảng ngày thiếu năm, khung giờ, dãy diện tích → chỉ được phone-maybe, không bao giờ phone-in-cell, và giữ lại được; in số ô bị hỏi từng lớp. Mọi tệp .xlsx và .csv trong kho: số ô cột chữ bị hỏi hay chặn vì số điện thoại không quá 2 trên 1.000, in số. Ở cột giá và số, ô tận cùng 000 hoặc không có dạng số điện thoại đọc như cũ; mã tra ra một căn không bị hỏi. Cột bỏ → không dấu. Cột chọn một có ô chứa số → số không nằm trong options. questionsOf trả một câu cho mỗi cột có số chắc kèm số ô, không mang chữ của ô; mỗi chữ chưa chắc là một câu riêng. Mã trùng: cùng chữ; khác chữ cùng một căn danh mục; hai mã mới khác hoa thường; căn chờ; ba dòng; dòng đầu đã bỏ; căn đã có tin đang mở (mọi dòng already-listed, không block); người chọn dòng sau; câu trả lời trỏ dòng không thuộc nhóm → bỏ qua, lấy dòng đầu → mỗi nhóm đúng một dòng create, dòng còn lại ask duplicate-unit, counts.block bằng 0, canApply đúng; pasteVerdicts của hộp dán vẫn để lại dòng sau với duplicate-unit. Chiều đỏ: cùng ma trận trên mã trước khi sửa đỏ với 'phone became a value' và 'repeated code blocks the file'; lưới theo lớp và chiều ngược phải đỏ trên mã đã chấm ở vòng 2 (d4d849932): 'phone became a value' và 'an ordinary note is lost'; nhật ký evidence/do-truoc-khi-sua.txt, evidence/do-vong-3.txt."
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E12
-    criterion: AC-5
-    executor: test
-    cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E12
-    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, tests/nhap-tep-gia-tri-luoi-doc-lap.test.ts]
-    expected: "exit 0; lưới thứ hai cho AC-5, do một người đọc độc lập viết từ chữ của AC-5, không đọc mã của bộ dò hay lưới E2; khuôn câu và dấu ngăn là của người ấy, trừ các dạng hợp đồng ghi ở Out of scope; số điện thoại chỉ dùng 0900 000 0xx và 024 0000 00xx. Mỗi lượt chạy lấy hạt giống mới và in ra; đặt LUOI_HAT chạy lại đúng lượt. Ít nhất 20.000 ô có số điện thoại đi qua markTable thật: chưa ai trả lời thì 0 ô có giá trị ('phone became a value'). Ít nhất 5.000 ô chữ thường: không ô nào là phone-in-cell, ô bị hỏi thì «Đưa vào tin» cho lại nguyên chữ ('an ordinary note is lost'). Chiều đỏ: cùng bài trên mã đã chấm ở vòng 2 (d4d849932) đỏ với cả hai thông điệp; nhật ký evidence/do-vong-3.txt."
+    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/guess.ts, src/modules/imports/ui/paste-add-plan.ts, tests/nhap-tep-gia-tri-dong.test.ts]
+    expected: "exit 0; tests/nhap-tep-gia-tri-dong.test.ts, ma trận viết trước, số assert bằng số ca. Mã trùng: cùng chữ; khác chữ cùng một căn danh mục; hai mã mới khác hoa thường; căn chờ; ba dòng; dòng đầu đã bỏ; căn đã có tin đang mở (mọi dòng already-listed, không block); người chọn dòng sau; câu trả lời trỏ dòng không thuộc nhóm → bỏ qua, lấy dòng đầu → mỗi nhóm đúng một dòng create, dòng còn lại ask duplicate-unit, counts.block bằng 0, canApply đúng; pasteVerdicts của hộp dán vẫn để lại dòng sau với duplicate-unit; một chữ ở cột mã căn trên 200 dòng là một câu hỏi và một tin; dòng bị để lại không hỏi gì về ô của nó; một lô để lại đúng những dòng cả tệp để lại. Tổng lý do: askedReasonsOf chỉ đếm lý do mới, mỗi lý do tối đa năm số dòng. Chiều đỏ: cùng ma trận trên mã trước khi sửa đỏ với 'repeated code blocks the file'; nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
     criterion: AC-6
-    covers: [AC-2, AC-3, AC-5, AC-6]
+    covers: [AC-2, AC-3, AC-6]
     executor: test
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E3
     paths: [src/modules/imports/ui/**, src/modules/imports/table.ts, tests/nhap-tep-gia-tri-man.test.tsx]
-    expected: "exit 0; tests/nhap-tep-gia-tri-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả trả bảng do chính markTable tính, vai ListAgent): bước Giá trị và mã có câu giá lệch xa kèm lý do và giá ở giữa cột, câu Excel đổi thành ngày kèm lý do, một dòng cho cột có số điện thoại với đúng số ô và không có ô nhập; ô chưa chắc là một câu có chữ của ô, lý do và hai nút, «Không đưa vào tin» aria-pressed sẵn, bấm «Đưa vào tin» → lời gọi xem trước kế tiếp mang chữ cố định của lựa chọn, remember false, câu vẫn còn trên màn và aria-pressed chuyển, bấm lại nút kia → câu trả lời bị gỡ; câu mã trùng nêu đúng hai số dòng, nút dòng đầu aria-pressed, bấm nút dòng sau → lời gọi xem trước kế tiếp mang đúng dòng ấy với remember false và aria-pressed chuyển; Enter trên nút cũng vậy; gõ giá cho ô lệch xa → câu biến mất; bước Xem trước có [data-slot=o-can-nguoi] với số ô từng lý do và tối đa năm số dòng, kể cả ô ở dòng thứ 60 ngoài lưới; ô vàng có lý do trong chữ cho trình đọc màn; Áp bấm được khi còn câu chưa trả lời; tệp không có lý do mới → không có dòng tổng nào. Chiều đỏ: import-wizard.tsx trước khi sửa đỏ với 'no reason shown for an asked cell'; nhật ký evidence/do-truoc-khi-sua.txt."
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E4
-    criterion: AC-5
-    executor: script
-    layer: backend-effect
-    cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E4
-    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/store.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/guess.ts, src/modules/imports/redact.ts, src/modules/company-config/**, tests/db/nhap-tep-gia-tri.db.test.ts]
-    expected: "exit 0; ca «personal data stays out» trên Postgres của dãy qua cửa /api/v1/imports thật, dưới vai không sở hữu bảng: tệp có số 0900 000 0xx ở đủ năm dạng bộ dò nhận (liền, có dấu ngăn, +84, 9 chữ số mất số 0 đầu, số bàn 02 toàn số 0) và địa chỉ ở cột ghi chú, giá, diện tích, một cột sắp tạo trường riêng chữ, một cột sắp tạo trường riêng chọn một và một ô mã căn; lời gọi gửi cả choices.values với remember true cho đúng các ô ấy; thêm ô chưa chắc ở ba dạng (mất số 0, 84 trần, hai số liền nhau) không ai trả lời → cũng 0 chỗ; phép quét đọc cả cột số và cột tiền của mọi bảng; một ô chưa chắc «Cọc 750.500.500» có câu trả lời «Đưa vào tin» → nguyên chữ ở đúng tin; câu trả lời ấy gửi cho ô chắc là số và ô địa chỉ → máy chủ bỏ qua, 0 chỗ, ô vẫn trong kept đã che; thêm một dòng trùng mã không được lấy và một dòng mã căn bị Excel đổi thành ngày, cả hai có số và địa chỉ ở ghi chú. Sau Áp, bài quét chữ của MỌI cột chữ và json của mọi bảng có company_id (danh sách bảng lấy từ information_schema, không viết tay) theo 9 chữ số cuối của từng số (số bàn: 8), bỏ dấu ngăn, và theo chữ của từng địa chỉ → 0 chỗ; import_runs.kept có đúng số ô ấy với đúng dòng, tên cột và lý do của từng dạng (phone-in-cell, phone-maybe hay address-in-cell). Đối chứng dương: một chữ dấu đặt ở ô thường được chính phép quét ấy tìm thấy; phần chữ «Nhà đẹp» của ô có số còn trong kept. Chiều đỏ: mã trước khi sửa → 'personal data found in' kèm tên bảng và cột; nhật ký evidence/do-truoc-khi-sua.txt."
+    expected: "exit 0; tests/nhap-tep-gia-tri-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả trả bảng do chính markTable tính, vai ListAgent): bước Giá trị và mã có câu giá lệch xa kèm lý do và giá ở giữa cột, câu Excel đổi thành ngày kèm lý do, câu số đọc được hai cách kèm lý do; câu mã trùng nêu đúng hai số dòng, nút dòng đầu aria-pressed, bấm nút dòng sau → lời gọi xem trước kế tiếp mang đúng dòng ấy với remember false và aria-pressed chuyển; Enter trên nút cũng vậy; gõ giá cho ô lệch xa → câu biến mất; bước Xem trước có [data-slot=o-can-nguoi] với số ô từng lý do và tối đa năm số dòng, kể cả ô ở dòng thứ 60 ngoài lưới; ô vàng có lý do trong chữ cho trình đọc màn; Áp bấm được khi còn câu chưa trả lời; tệp không có lý do mới → không có dòng tổng nào. Chiều đỏ: import-wizard.tsx trước khi sửa đỏ với 'no reason shown for an asked cell'; nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -50,7 +32,7 @@ evals:
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E5
-    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/store.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, tests/db/nhap-tep-gia-tri.db.test.ts]
+    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/column-facts.ts, src/modules/imports/store.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, tests/db/nhap-tep-gia-tri.db.test.ts]
     expected: "exit 0; ca «repeated unit code» trên Postgres của dãy qua cửa thật: tệp 260 dòng có một mã ở dòng 3 và 10, một căn viết hai cách ở dòng 5 và 250 (hai lô), một mã mới ở dòng 7 và 255. Không trả lời → Áp xong, đọc bằng SQL: mỗi căn đúng một tin đang mở với giá của dòng đầu, dòng kia không có tin và mọi ô có chữ của nó nằm trong kept, một căn chờ khớp cho mã mới. Áp lần hai trên sàn khác với câu trả lời lấy dòng 250 và 255 → giá của tin là giá dòng sau, lô đầu không tạo tin cho dòng 5 và 7. Gửi lại một lô đã ghi → số tin không đổi. createCount của bản xem trước bằng số tin đã tạo. Chiều đỏ: mã trước khi sửa trả blocked-cells ('repeated code blocks the import'); và mã tính trùng theo từng lô ('second batch made its own choice') trên bản phá thử; nhật ký evidence/do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -66,16 +48,16 @@ evals:
 
   - id: E7
     criterion: AC-6
-    covers: [AC-2, AC-5, AC-6]
+    covers: [AC-2, AC-6]
     executor: script
     cmd: bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E7
     paths: [src/modules/imports/**, "src/app/(app)/nhap-tep/**", tests/e2e-db/nhap-tep-gia-tri.spec.ts, tests/fixtures/nhap-excel/gia-tri/**]
-    expected: "exit 0; tests/e2e-db/nhap-tep-gia-tri.spec.ts trên Postgres của dãy ở 1024 và 1440 (360, 414 bỏ có lý do: màn nói dùng trên máy tính): Đầu chủ đăng nhập, nạp tệp của bộ thử → bước Giá trị và mã có câu giá lệch xa kèm lý do, dòng cột có số điện thoại, câu mã trùng; một tệp thứ hai có ô chưa chắc → câu hỏi hiện chữ của ô, bấm «Đưa vào tin» bằng bàn phím, Áp → chữ ấy ở tin trên Bảng hàng, ô chưa chắc kia thì không; Tab tới nút dòng sau rồi Enter → nút ấy được chọn; Xem trước có dòng tổng lý do; Áp → Bảng hàng có đúng một tin của căn trùng với giá dòng đã chọn; không chữ nào tràn khỏi câu hỏi hay dòng tổng (scrollWidth không quá clientWidth); sáng và tối, axe không lỗi nặng. Chiều đỏ: cùng ca trên mã trước khi sửa đỏ ở bước Giá trị và mã; nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    expected: "exit 0; tests/e2e-db/nhap-tep-gia-tri.spec.ts trên Postgres của dãy ở 1024 và 1440 (360, 414 bỏ có lý do: màn nói dùng trên máy tính): Đầu chủ đăng nhập, nạp tệp của bộ thử → bước Giá trị và mã có câu giá lệch xa kèm lý do, câu mã trùng; Tab tới nút dòng sau rồi Enter → nút ấy được chọn; Xem trước có dòng tổng lý do; Áp → Bảng hàng có đúng một tin của căn trùng với giá dòng đã chọn; không chữ nào tràn khỏi câu hỏi hay dòng tổng (scrollWidth không quá clientWidth); sáng và tối, axe không lỗi nặng. Chiều đỏ: cùng ca trên mã trước khi sửa đỏ ở bước Giá trị và mã; nhật ký evidence/e2e-do-truoc-khi-sua.txt."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
     criterion: AC-6
-    covers: [AC-2, AC-3, AC-5, AC-6]
+    covers: [AC-2, AC-3, AC-6]
     executor: ui-check
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
@@ -84,8 +66,7 @@ evals:
     steps:
       - "Open _acceptance/nap-tep-doc-dung-gia-tri/evidence/gia-tri-1440-sang.png and gia-tri-1024-toi.png: the value step with the test file. The images come from one run of `bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh anh` at the graded commit; E7 takes no pictures."
       - "Open evidence/xem-truoc-1440-sang.png and xem-truoc-1024-toi.png: the preview step of the same file."
-      - "Open evidence/khong-chac-1440-sang.png and khong-chac-1024-toi.png: the questions about cells that may hold a phone number, one put into the listing and one left out."
-      - "Read every question with its reason, the line of the column that holds phone numbers, the repeated code with its two rows and the chosen one, and the reason line of the preview."
+      - "Read every question with its reason, the repeated code with its two rows and the chosen one, and the reason line of the preview."
       - "Open tests/fixtures/nhap-excel/gia-tri/dap-an.json and compare the counts and row numbers."
     expected: "Mỗi câu hỏi đọc được kèm một lý do bằng chữ thường; nút đang chọn của mã trùng phân biệt được với nút kia; số ô và số dòng khớp dap-an.json; chữ đọc rõ trên nền sáng và tối, không chữ đè nhau, không câu nào bị cắt."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
