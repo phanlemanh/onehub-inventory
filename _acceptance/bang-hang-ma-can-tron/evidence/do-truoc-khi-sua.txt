@@ -29,3 +29,7 @@ Error: building repeats code
 Error: catalog unit shows bare number
 AssertionError: expected '0905' to be 'A-0501' // Object.is equality
 AssertionError: expected '0905' to be 'B-0501' // Object.is equality
+
+# Đỏ trước khi sửa — ô tìm App Shell (searchRowsOf), src/app/(app)/inventory-view.ts của 96e14c1c, 2026-12-18T05:55:47Z
+ × tests/bang-hang-ma-can-tron.test.ts > ma tron (E3) > ⌘K in the App Shell reads the rows it is handed with their codes and kind 2ms
+Error: search rows drop codes

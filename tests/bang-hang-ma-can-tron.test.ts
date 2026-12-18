@@ -6,6 +6,7 @@
 // the unit and its bare number in `findBy`, which no column shows.
 import { describe, expect, it } from "vitest";
 
+import { searchRowsOf } from "../src/app/(app)/inventory-view";
 import { typedColumn } from "../src/components/candidate/column-kind";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { filterRows } from "../src/components/candidate/grid-view";
@@ -94,6 +95,23 @@ describe("ma tron (E3)", () => {
     expect(bare.map((s) => s.value)).toEqual(["S1.01-0501", "S1.02-0501", "A-0501"]);
     expect(bare.map((s) => s.buildings)).toEqual([["S1.01"], ["S1.02"], ["S1.03"]]);
     expect(searchSuggestions(rows, "S1.03").map((s) => s.value)).toContain("A-0501");
+  });
+
+  it("⌘K in the App Shell reads the rows it is handed with their codes and kind", () => {
+    // The App Shell hands the search a slim copy of the rows (searchRowsOf); the copy must keep what finds a unit.
+    const slim = searchRowsOf(rows);
+    const byOriginal = searchSuggestions(slim, "S1.03-0501").map((s) => s.value);
+    const byBare = searchSuggestions(slim, "0501").filter((s) => s.kind === "unit");
+    // «01» also suggests «S1.05-1201» (its code holds «01»); the low-rise units are the ones that carry their project.
+    const lowRise = searchSuggestions(slim, "01").filter(
+      (s) => s.kind === "unit" && s.value.startsWith("LK"),
+    );
+    if (!byOriginal.includes("A-0501") || byBare.length !== 3 || lowRise.length === 0)
+      throw new Error("search rows drop codes");
+    expect(lowRise.map((s) => [s.value, s.project])).toEqual([
+      ["LK01-01", "[MAU] Dự án B"],
+      ["LK02-01", "[MAU] Dự án B"],
+    ]);
   });
 
   it("opens the record only when the code finds one unit", () => {
