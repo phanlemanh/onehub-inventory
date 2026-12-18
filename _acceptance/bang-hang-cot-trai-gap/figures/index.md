@@ -2,9 +2,10 @@
 
 | Điểm | Đếm | Hình |
 |---|---|---|
-| Hình mẫu · cột trái theo bản thử chủ kho chốt 16/12 | một lối (bản thử đã chốt), bốn khung hành vi | ban-thu-cot-trai.jpg |
-| Hỏi-1 · CT3 làm trong hàng này không | dưới ngưỡng: một câu cắt phạm vi, không luồng trên màn | — |
-| (cũ) lúc mở trang cột gập sẵn tới đâu | bản thử đã trả lời (giám sát G-1812-30) — câu bỏ khỏi thẻ | hoi-1-B-A.jpg (giữ làm vết) |
+| Hỏi-1 · giữ cách gập của bản thử | hành vi: chuỗi bốn khung trên màn thật | ban-thu-cot-trai.jpg |
+| Mũi tên không nền (ý chủ kho 18/12) | ba khung: mở và gập, rê chuột, tối | mui-ten-trong-suot.jpg |
+| Hỏi-2 · CT3 làm trong hàng này không | dưới ngưỡng: một câu cắt phạm vi, không luồng trên màn | — |
+| (cũ) lối A, B của câu gập sẵn trước bản thử | thay bởi Hỏi-1 | hoi-1-B-A.jpg (giữ làm vết) |
 
 ## Đề bài hình ban-thu-cot-trai
 

@@ -1,13 +1,13 @@
 {
-  "feature_plain": "Cột trái của Bảng hàng dựng theo bản thử anh đã chốt: mỗi dự án một dòng gập được, mỗi lúc một dự án và một phân khu mở, nên Đầu chủ tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn.",
+  "feature_plain": "Cột trái của Bảng hàng dựng theo bản thử anh đã chốt: mỗi dự án một dòng gập được, mũi tên không nền, nên Đầu chủ tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn.",
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ dựng cột như bản thử: «Tất cả hàng» trên cùng, nhãn «Dự án», mỗi dự án một dòng có biểu tượng, bấm tên dự án là mở cả dự án; bên trong vẫn đủ phân khu và toà; không ô tìm, không số."
+      "p": "Sẽ dựng cột như bản thử: nhóm «Bảng hàng» với «Tất cả hàng», nhãn «Dự án», mỗi dự án một dòng có biểu tượng, bấm tên dự án là mở cả dự án; bên trong vẫn đủ phân khu và toà; không ô tìm, không số."
     },
     {
       "id": "AC-2",
-      "p": "Sẽ có mũi tên bên phải tên dự án và phân khu: bấm thì mở hay gập mà lưới không đổi; mở dự án hay phân khu khác thì cái đang mở tự gập; bấm tên một nơi thì mở nơi ấy và nhánh của nó."
+      "p": "Sẽ có mũi tên bên phải tên dự án và phân khu, không nền cả khi mở lẫn khi gập (chỉ có nền khi rê chuột): bấm thì mở hay gập mà lưới không đổi; mở dự án hay phân khu khác thì cái đang mở tự gập; bấm tên một nơi thì mở nơi ấy và nhánh của nó."
     },
     {
       "id": "AC-3",
@@ -31,13 +31,13 @@
     },
     {
       "id": "AC-9",
-      "p": "Sẽ giữ nguyên cột trái của Liên hệ và Cài đặt; Bảng hàng không thêm lỗi truy cập nặng nào."
+      "p": "Sẽ giữ nguyên cột trái của Liên hệ và Cài đặt; sàn chưa có căn vẽ cùng kiểu với sàn có căn; Bảng hàng không thêm lỗi truy cập nặng nào."
     }
   ],
   "wont_do": [
     {
       "id": "AC-4",
-      "p": "Sẽ KHÔNG bày gì ngoài nhánh của nơi đang mở lúc mở trang: không nơi thì chỉ «Tất cả hàng» và tên các dự án — sàn ba dự án × tám phân khu không cuộn ở màn 1440 × 900; mở từ đường dẫn thì nhánh của nơi ấy mở sẵn và cột cuộn tới nó."
+      "p": "Sẽ KHÔNG bày gì ngoài nhánh của nơi đang mở lúc mở trang: không nơi thì chỉ «Tất cả hàng» và tên các dự án — sàn ba dự án × tám phân khu không cuộn ở màn 1440 × 900; mở từ đường dẫn thì nhánh của nơi ấy mở sẵn và cột cuộn tới nó; đường dẫn nhiều nơi thì một mục sáng như trước và cột mở nhánh của mục ấy."
     },
     {
       "id": "OOS-1",
@@ -53,7 +53,7 @@
     },
     {
       "id": "OOS-4",
-      "p": "KHÔNG làm việc biến nơi thành phạm vi riêng thay ô lọc và dải «Đang lọc» — theo câu hỏi duy nhất trên thẻ."
+      "p": "KHÔNG làm việc biến nơi thành phạm vi riêng thay ô lọc và dải «Đang lọc» — theo Hỏi-2."
     },
     {
       "id": "OOS-5",
@@ -89,23 +89,23 @@
   "gap_probe_plain": [
     {
       "i": 0,
-      "p": "Câu hỏi cũ về mặc định chưa tính dự án không có phân khu. Đã sửa khi ấy; nay câu hỏi đã bỏ vì bản thử trả lời, ca dự án không phân khu vẫn có trong bài đo."
+      "p": "Cách gập (một dự án mở mỗi lúc, mở trang gập cả, không nhớ) đang ghi là máy quyết dựa vào lời anh 21:52, nhưng câu ấy chốt kiểu cột chứ không nói cách gập. Đã đưa thành Hỏi-1 trên thẻ, khuyên giữ như bản thử."
     },
     {
       "i": 1,
-      "p": "Lời hứa «cột không cuộn» chưa có bài đo trên sàn lớn. Đã sửa: bài trình duyệt dựng sàn ba dự án × tám phân khu và đo chiều cao cột — vẫn giữ với cách gập của bản thử."
+      "p": "Bảng hàng sẽ khác Liên hệ, Cài đặt ở hai điểm tới khi BH-3 vào. Đã ghi: BH-1 chỉ ra bản phát hành cùng BH-3, giám sát giữ thứ tự."
     },
     {
       "i": 2,
-      "p": "Lý do không nhớ chỗ gập chưa vững. Nay theo bản thử: không nhớ gì qua tải lại hay khi rời Bảng hàng."
+      "p": "Bảng trạng thái còn tả sàn trống theo kiểu cũ. Đã sửa theo kiểu mới và thêm ảnh sàn trống vào bài chấm bằng mắt."
     },
     {
       "i": 3,
-      "p": "Ghi chép viện lời anh sai chỗ và tả mũi tên hai kiểu. Nay thành phần và mũi tên chép đúng bản thử, căn cứ là lời anh chốt bản thử."
+      "p": "Bài đo mũi tên chỉ đo «không nền», chưa đo «có nền khi rê chuột». Đã thêm bước ấy và ghim đúng nút được đo."
     },
     {
       "i": 4,
-      "p": "Chưa nói khi người gập chính nhánh đang mở rồi quay lại thì sao. Nay theo bản thử: tới Bảng hàng thì cột theo nơi đang mở, bài đo có bước ấy."
+      "p": "Chưa nói đường dẫn mang nhiều nơi ở hai dự án thì mở nhánh nào. Đã ghi: một mục sáng như trước, cột mở nhánh của mục ấy; bài đo ghim ca này."
     }
   ]
 }

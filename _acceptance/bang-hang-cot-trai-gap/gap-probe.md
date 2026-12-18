@@ -1,22 +1,22 @@
 ---
 slug: bang-hang-cot-trai-gap
-at: 2026-12-18T01:30:00Z
+at: 2026-12-18T02:48:35Z
 verdict: findings
-p0: 0
-p1: 3
-p2: 2
+p0: 1
+p1: 4
+p2: 0
 ---
+
+# Phản biện context sạch — bang-hang-cot-trai-gap (lần hai, trên bản viết lại theo bản thử)
+
+Chạy lại theo giám sát G-1812-33 sau khi hồ sơ viết lại theo bản thử chủ kho chốt 16/12. Lần một: `gap-probe-vong-1.md`.
+
 ## Findings
+
 | Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
 |---|---|---|---|---|---|
-| P1 | design, contract, evals | Hỏi-1 và AC-4 chỉ tính dự án có phân khu; lối A mở sẵn mọi dự án nên dự án không phân khu bày mọi dãy; fixture E4 chỉ có phân khu. | Tệp thật nạp không gán phân khu: một dự án hơn 60 dãy đứng thẳng; chủ kho chọn A, mọi bài xanh, cột vẫn bày mọi dãy. | Hỏi-1 nói hệ quả của A và B khi dự án không phân khu; AC-4 và E4 thêm ca ấy, chiều đỏ ghim 'default shows <n> entries, at most <m>'. | Sửa. Hỏi-1 nêu hệ quả của cả hai lối (mọi lối đều bày hết khi dự án có một mình và không phân khu; chữa ở bước nạp tệp). AC-4 thêm ca ba dự án không phân khu × 20 dãy; E4 thêm hai cây không phân khu và cây một dự án. Lời khuyên đổi sang B (sổ d-…-14 thay d-…-7). |
-| P1 | contract, evals | AC-4 đòi không cuộn ở 1440 × 900 trên sàn 3×8×15 mà không bài trình duyệt nào đo trên sàn ấy; ước lượng lối A đã sát 900 px. | Bản cài lối A xanh ở đơn vị và e2e sàn mẫu, sàn thật 3×8×15 vẫn cuộn. | E4 e2e dựng đúng sàn trên Postgres dãy H, in hai số, chiều đỏ 'column scrolls at 1440x900: <s>/<c>'; A không vừa thì sửa AC trước Cổng Phạm vi. | Sửa. Đo lại bằng ảnh: mỗi dòng 32 px, A ở 3×8 là 27 dòng cộng ba nhãn, vượt chiều cao cột — A không vừa. Lời khuyên Hỏi-1 đổi sang B; AC-4 giữ vế không cuộn cho B và bỏ nó nếu chủ kho chọn A. E4 e2e dựng sàn 3×8×15 trên Postgres dãy H, in hai số, chiều đỏ ghim như đề nghị. |
-| P1 | design, contract, sổ d-…-5 | Câu trích của dòng sổ nhớ gập chỉ trong thẻ không quyết lựa chọn; nhớ bằng cookie vẫn thoả câu trích. | Chủ kho đọc OOS-3 như luật đã buộc, không thấy lối nhớ qua tải lại. | Dòng sổ mới thay d-…-5: chi-nguoi thành Hỏi-3, hoặc một-lối nêu được lối chết. | Sửa bằng một-lối (sổ d-…-12 thay d-…-5): khoá gập là đường dẫn mang tên dự án, phân khu — lưu trên thiết bị là giữ dữ liệu sàn trên máy, AGENTS.md cấm tới khi có chế độ ngoại tuyến; lưu trên máy chủ cần migration, hàng cấm. Bề rộng cột nhớ được vì chỉ là một con số. OOS-3 và design ghi lý do; chiều đỏ E5 giữ. |
-| P2 | design, sổ d-…-3 | Câu trích «dùng lại … add @reui/c-sidebar-2 nhưng cho gập» làm căn cứ cho việc không cài khối; sổ và design tả mũi tên khác nhau. | Chủ kho tưởng cách dựng là lời mình; người chấm E11 không biết mũi tên phải là phần tử nào. | Dòng sổ mới; sổ và design một tên cho mũi tên; E11 ghi ảnh chuẩn. | Sửa. Sổ d-…-11 thay d-…-3 bằng một-lối: cài khối là đặt khung trang thứ hai thay App Shell của mọi màn, trái lời «Để không thay đổi» và khuôn app-frame; App Shell đã đúng dáng thanh biểu tượng + cột thứ hai của khối. Design dùng một tên: SidebarGroupAction cạnh dự án, SidebarMenuAction cạnh phân khu. E11 thêm bước trỏ ảnh chuẩn ở evidence/design-pass. |
-| P2 | design, contract, evals | «Nhánh của nơi đang mở luôn mở sẵn» đụng «chỗ người tự gập giữ nguyên khi quay lại» khi người gập chính nhánh đang mở; E5 né ca này. | Hai bản cài làm ngược nhau đều qua E5. | AC-5 thêm một câu quyết; E5 thêm bước (e) và chiều đỏ. | Sửa. Sổ d-…-13 (mục tiêu, trích ô cơ hội): tới Bảng hàng thì nhánh của nơi đang mở luôn mở, trong lúc ở Bảng hàng người gập được nó. AC-5 và design mục 3 ghi câu ấy; E5 thêm bước (e), chiều đỏ 'open place <tên> hidden after return'. |
-
-## Sau G-1812-30 (18/12)
-
-Giám sát giao bản thử chủ kho chốt 16/12 làm hình mẫu. Thiết kế, AC-1, AC-2, AC-4, AC-5 và các eval tương ứng viết lại theo
-bản thử; câu cũ về mặc định gập bỏ khỏi thẻ. Năm finding trên đã xử trước khi đổi; finding 0 và 1 (dự án không phân khu,
-bài đo không cuộn) vẫn còn hiệu lực và vẫn có trong E4. Chưa chạy lại phản biện context sạch trên bản viết lại.
+| P0 | design | Ba dòng sổ ghi cách gập (một dự án mở mỗi lúc, mở trang gập cả, không nhớ) là máy quyết, trỏ câu 21:52 — câu ấy chốt kiểu cột, không nói cách gập; Hỏi-1 bị bỏ khỏi thẻ. | Chủ kho ký mà không thấy câu nào về cách gập; người dùng gặp hành vi không ai chọn. | Đưa Hỏi-1 trở lại thẻ với khuyến nghị theo bản thử và lối khác. | human-gate1: Hỏi-1 trở lại thẻ (khuyên giữ như bản thử); sổ thay dòng -19, -21 bằng dòng chờ người. |
+| P1 | design | Hai chỗ lệch IA giữa Bảng hàng và Liên hệ, Cài đặt giao cho BH-3 mà không ghi ai nhận rủi ro phát hành hai kiểu cột. | BH-3 trễ, bản 21/12 ra hai kiểu cột trái. | Ghi điều kiện phát hành hay hỏi chủ kho. | fixed: sổ và Notes ghi BH-1 chỉ ra bản phát hành cùng BH-3 (căn cứ lời 21:52); báo giám sát giữ thứ tự. |
+| P1 | design | Mục Biên và trạng thái ST-inventory-empty còn ghi nhóm «Phân khu», trái mục 6 và AC-9. | Người làm theo bảng trạng thái vẽ kiểu cũ; E9 đỏ ở Cổng Bằng chứng. | Sửa hai chỗ; E11 thêm khung sàn trống. | fixed: hai chỗ sửa theo AC-9; E11 thêm trong-1440-sang.png. |
+| P1 | evals | E2 chỉ đo nền trong suốt (vế âm), không đo nền khi rê chuột, không ghim phần tử đọc. | Đọc nhầm phần tử thì luôn trong suốt; bỏ nền khi rê chuột vẫn xanh. | Ghim data-slot, thêm bước dương và chiều đỏ. | fixed: E2 đọc đúng phần tử data-slot=place-fold, thêm bước rê chuột và chiều đỏ 'fold of <tên> has no hover fill'. |
+| P1 | contract | Luật một dự án mở không nói đường dẫn nhiều nơi ở hai dự án thì mở nhánh nào. | Bài chọn theo mã; nơi đang lọc bị giấu mà bài xanh. | Ghi luật vào AC-4; E4 ghim ca hai nơi. | fixed: AC-4 ghi một mục sáng như trước (mục sau cùng trong cột), cột mở nhánh của nó; E4 ghim ca hai dự án với hai chiều đỏ; luật này nằm trong Hỏi-1. |

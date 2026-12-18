@@ -27,17 +27,18 @@ Source input: hàng BH-1 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
 ## Criteria
 
 - **AC-1** — Given Bảng hàng của một sàn có nhiều dự án, phân khu và toà, When mở trang, Then cột trái theo bản thử chủ kho
-  đã chốt: «Tất cả hàng» trên cùng, rồi nhãn «Dự án» với mỗi dự án một dòng có biểu tượng; bấm tên dự án mở cả dự án; bên
+  đã chốt: nhóm «Bảng hàng» với «Tất cả hàng» trên cùng, rồi nhãn «Dự án» với mỗi dự án một dòng có biểu tượng; bấm tên dự án mở cả dự án; bên
   trong dự án là phân khu và toà đứng thẳng dưới dự án, bên trong phân khu là toà hay dãy của nó; không có ô tìm trong cột,
   không mục nào mang số.
 - **AC-2** — Given cột trái của Bảng hàng, When bấm mũi tên cạnh một dự án hay một phân khu, Then phần bên trong ẩn hay hiện,
-  mũi tên đổi hướng; nơi đang mở, lưới và đường dẫn không đổi, trang không tải lại; mở một dự án (hay phân khu) khác thì cái
+  mũi tên đổi hướng và không có nền ở cả hai trạng thái (chỉ có nền khi rê chuột); nơi đang mở, lưới và đường dẫn không đổi, trang không tải lại; mở một dự án (hay phân khu) khác thì cái
   đang mở tự gập; bấm tên một nơi thì mở nơi ấy và nhánh của nó. Toà, dãy và dự án không có gì bên trong thì không có mũi tên.
 - **AC-3** — Given cột trái, When dùng bàn phím, Then Tab tới được mũi tên của mỗi dự án và phân khu, Enter hay Space gập và
   mở, `aria-expanded` đúng với trạng thái, tên đọc được là «Gập <tên>» hay «Mở <tên>», tiêu điểm ở lại mũi tên sau khi bấm.
 - **AC-4** — Given một đường dẫn Bảng hàng (không nơi, một dự án, một phân khu, một toà trong phân khu, nhiều nơi), When mở
   nó trong thẻ mới, Then ngay lần vẽ đầu dự án và phân khu chứa nơi đang mở đã mở, nơi ấy sáng và cột cuộn tới nó, mọi dự án
-  khác gập. Mở trang không nơi trên sàn ba dự án × tám phân khu × mười lăm dãy thì cột chỉ bày «Tất cả hàng» và tên ba dự
+  khác gập; đường dẫn nhiều nơi thì một mục sáng như trước (mục sau cùng trong cột) và cột mở nhánh của mục ấy, các nơi khác
+  vẫn lọc lưới. Cách gập này theo Hỏi-1. Mở trang không nơi trên sàn ba dự án × tám phân khu × mười lăm dãy thì cột chỉ bày «Tất cả hàng» và tên ba dự
   án, không cuộn ở 1440 × 900.
 - **AC-5** — Given cột đang mở trên Bảng hàng, When nơi đang mở đổi trong trang (bấm ở cột, lọc ô Dự án và Toà ra đúng một
   nơi, mở một góc nhìn mang nơi), Then cột theo nơi mới: dự án và phân khu của nó mở, cái người đã tự mở hay gập trước đó
@@ -54,8 +55,9 @@ Source input: hàng BH-1 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
   `dang-nhap-giu-du-bo-loc` xanh. Bài cũ chỉ được đổi đường bấm, bước mở nhánh, và — ở chỗ bài so dáng «mỗi dự án một nhóm
   có mục Tất cả» — đổi sang dáng của bản thử với cùng sức so; không bỏ ca nào, không nới phép so nào khác; mỗi bài đổi ghi ở
   Notes.
-- **AC-9** — Given các màn khác có cột trái (Liên hệ, Cài đặt) và Bảng hàng, When mở ở bốn khổ, sáng và tối, Then cột trái
-  của màn khác không có mũi tên nào và giữ như trước; trên Bảng hàng axe không có lỗi nặng mới; tệp của khung theo đúng
+- **AC-9** — Given các màn khác có cột trái (Liên hệ, Cài đặt), Bảng hàng và Bảng hàng của sàn chưa có căn, When mở ở bốn khổ, sáng và tối, Then cột trái
+  của màn khác không có mũi tên nào và giữ như trước; Bảng hàng của sàn chưa có căn vẽ cùng kiểu với sàn có căn (nhóm «Bảng
+  hàng», nhãn «Dự án», câu trống); trên Bảng hàng axe không có lỗi nặng mới; tệp của khung theo đúng
   khuôn `app-frame`.
 
 ## Coverage
@@ -100,7 +102,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - **OOS-2** — Ô tìm trong cột trái: chủ kho bỏ («không cần ô search vì trùng với header»).
 - **OOS-3** — Nhớ trạng thái gập qua lần tải lại, khi rời Bảng hàng hay sang máy khác: bản thử không nhớ; lưu trên máy giữ
   tên dự án, phân khu của sàn trên thiết bị (kho cấm tới khi có chế độ ngoại tuyến); lưu trên máy chủ cần migration.
-- **OOS-4** — CT3, nơi thành phạm vi riêng thay ô lọc và chip «Đang lọc»: theo Hỏi-1 ở Cổng Phạm vi; khuyên tách hàng riêng.
+- **OOS-4** — CT3, nơi thành phạm vi riêng thay ô lọc và chip «Đang lọc»: theo Hỏi-2 ở Cổng Phạm vi; khuyên tách hàng riêng.
 - **OOS-5** — Gập ở cột trái của Liên hệ và Cài đặt: chỉ nhóm khai `foldable` mới gập.
 - **OOS-6** — Ô tìm ở thanh trên tìm cả phân khu và tự mở nơi (có trong cùng commit của bản thử): ngoài vùng BH-1, giám sát
   xếp vào hàng khác.
@@ -108,8 +110,12 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ## Notes
 
 - Hàng không có migration, không đọc hay ghi dữ liệu mới; ba luật sản phẩm không bị chạm (gập chỉ ở giao diện).
+- Phát hành: BH-1 chỉ ra bản phát hành cùng BH-3 (một kiểu cột trái cho cả ứng dụng, lời chủ kho 16/12 21:52); gộp vào
+  nhánh chính trước BH-3 thì được. Giám sát giữ thứ tự này.
 - Hình mẫu đã chốt: bản thử ở nhánh `claude/ban-thu-bo-cuc-bang-hang`, commit `211e91f0` và `a1d0c1de` (chủ kho 16/12
   21:52 «Chốt như bản thử»; giám sát G-1812-30). Ảnh màn thật của bản dựng theo nó: `figures/ban-thu-cot-trai.jpg`.
 - Bài cũ đổi (giám sát cấp vùng G-1812-25): mỗi bài đổi ghi ở đây trước Cổng Bằng chứng.
   - `tests/dia-ly.test.tsx`: ca E1 so «mỗi dự án một nhóm có mục Tất cả» đổi sang dáng bản thử (nhãn «Dự án», ba dòng dự án
-    đúng thứ tự, không số, phân khu chứa đúng bốn dãy khi mở); các ca khác chỉ thêm bước mở dự án và phân khu cần bấm.
+    đúng thứ tự, không số, phân khu chứa đúng bốn dãy khi mở); ca «nhóm phẳng» so một danh sách phẳng, không danh sách
+    con; các ca khác chỉ thêm bước mở dự án và phân khu cần bấm. Chiều đỏ đã chạy 18/12: đảo thứ tự, bớt một, thêm một dự
+    án — cả ba đỏ ở phép so dòng dự án (giám sát G-1812-33).
