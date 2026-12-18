@@ -6,6 +6,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import pg from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -28,7 +29,13 @@ import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
-import { withCompany } from "@/modules/identity/with-company";
+import {
+  createPool,
+  withCompany,
+  type DbClient,
+  type DbPool,
+} from "@/modules/identity/with-company";
+import { TAKE_CALL_SQL, takeCall } from "@/modules/imports/call-days";
 
 import { EMPTY_LAYER } from "../../evals/nap-tep-ai/ban-lam";
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -79,7 +86,12 @@ const parsed = (columns: unknown[]) =>
     parsed_output: { columns },
   });
 
-async function suggestWorld(suffix: string, answer: Answer, client: "fake" | "none" = "fake") {
+async function suggestWorld(
+  suffix: string,
+  answer: Answer,
+  client: "fake" | "none" = "fake",
+  over: Partial<AskDeps> = {},
+) {
   const w = await world(`nap_tep_ai_${suffix}`);
   worlds.push(w);
   for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
@@ -98,11 +110,20 @@ async function suggestWorld(suffix: string, answer: Answer, client: "fake" | "no
     client: () => (client === "fake" ? fake.client : null),
     log: (line) => logs.push(line),
     timeoutMs: 50,
+    ...over,
   };
   const h = createImportsHandlers({ door, withCompany, ask });
-  const cookies = new Map<Person, string>();
-  const cookie = async (who: Person): Promise<string> => {
-    const have = cookies.get(who);
+  /** The same handlers over another pool, as a second server of the product runs them. */
+  const handlersOn = (pool: DbPool) =>
+    createImportsHandlers({
+      door: (r, action) => openDoor(() => pool, tokenFrom(r), action),
+      withCompany,
+      ask,
+    });
+  const cookies = new Map<string, string>();
+  const cookie = async (who: Person, company = w.A): Promise<string> => {
+    const key = `${who} ${company}`;
+    const have = cookies.get(key);
     if (have) return have;
     const email = w.email[who];
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
@@ -115,14 +136,14 @@ async function suggestWorld(suffix: string, answer: Answer, client: "fake" | "no
     );
     const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
     const json = (await res.json()) as { company: { id: string } | null };
-    if (json.company?.id !== w.A)
+    if (json.company?.id !== company)
       await auth.chooseCompany(
-        req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: w.A }, c),
+        req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: company }, c),
       );
-    cookies.set(who, c);
+    cookies.set(key, c);
     return c;
   };
-  return { w, h, cookie, codes, fake, logs };
+  return { w, h, handlersOn, cookie, codes, fake, logs };
 }
 type Env = Awaited<ReturnType<typeof suggestWorld>>;
 
@@ -506,5 +527,254 @@ describe("NT-E E4 — POST /api/v1/imports/suggest", () => {
     ).not.toBeNull();
     expect(defaultAskDeps({ NODE_ENV: "development" }).client()).toBeNull();
     expect(defaultAskDeps({ NODE_ENV: "production" }).timeoutMs).toBe(20_000);
+  });
+});
+
+// Row NT-K (nap-tep-ai-gioi-han-goi), E2: a company makes so many calls a day, counted in the database before each call.
+describe("NT-K E2 — the calls of a company in one day", () => {
+  const good: Answer = () => parsed(ANSWER);
+  const NOON = new Date("2026-12-17T05:00:00Z");
+  const before = new Date("2026-12-17T16:59:59Z");
+  const midnight = new Date("2026-12-17T17:00:00Z");
+
+  const daysOf = async (e: Env, company = e.w.A) =>
+    (
+      await e.w.db.owner.query<{ day: string; calls: number }>(
+        "select day::text as day, calls from import_ai_call_days where company_id = $1 order by day",
+        [company],
+      )
+    ).rows.map((r) => [r.day, r.calls]);
+  const used = (e: Env, calls: number, day = "2026-12-17") =>
+    e.w.db.owner.query(
+      "insert into import_ai_call_days (company_id, day, calls) values ($1, $2, $3)",
+      [e.w.A, day, calls],
+    );
+  const times = async (n: number, ask: () => Promise<{ status: number }>) => {
+    const out: number[] = [];
+    for (let i = 0; i < n; i += 1) out.push((await ask()).status);
+    return out;
+  };
+
+  it("answers three calls, refuses the fourth without calling Claude, and leaves another company its own calls", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const e = await suggestWorld("tran", good, "fake", { callsPerDay: 3, now: () => NOON });
+    expect(await times(3, () => suggest(e, "LA", fileBody(e)))).toEqual([200, 200, 200]);
+    // Another member of the company spends from the same count.
+    expect(await suggest(e, "TL", fileBody(e))).toEqual({
+      status: 429,
+      body: { error: "rate-limited" },
+    });
+    expect(e.fake.asked).toHaveLength(3);
+    expect(await daysOf(e)).toEqual([["2026-12-17", 3]]);
+    // A spent day is no fault of the server: nothing is written to its error log.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+
+    await e.w.db.owner.query(
+      "update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2",
+      [e.w.B, e.w.id.Y],
+    );
+    const other = await e.h.suggest(
+      req(`${URL_}/suggest`, "POST", fileBody(e), await e.cookie("Y", e.w.B)),
+    );
+    expect([other.status, e.fake.asked.length]).toEqual([200, 4]);
+    expect([await daysOf(e), await daysOf(e, e.w.B)]).toEqual([
+      [["2026-12-17", 3]],
+      [["2026-12-17", 1]],
+    ]);
+  });
+
+  it("starts a new day at midnight in Vietnam, through the door", async () => {
+    let now = before;
+    const e = await suggestWorld("ngay_moi", good, "fake", { callsPerDay: 1, now: () => now });
+    expect(await times(2, () => suggest(e, "LA", fileBody(e)))).toEqual([200, 429]);
+    now = midnight;
+    expect(await times(2, () => suggest(e, "LA", fileBody(e)))).toEqual([200, 429]);
+    expect(await daysOf(e)).toEqual([
+      ["2026-12-17", 1],
+      ["2026-12-18", 1],
+    ]);
+  });
+
+  it.each([
+    ["two are used", "cung_luc", 2, 3],
+    ["nobody has asked yet today", "cung_luc_dau_ngay", 0, 1],
+  ])(
+    "gives the last call of the day to one of ten that come at once, from two servers, when %s",
+    async (_when, name, already, limit) => {
+      const e = await suggestWorld(name, good, "fake", { callsPerDay: limit, now: () => NOON });
+      // With none used there is no row of the day: the ten race to write the first one.
+      if (already > 0) await used(e, already);
+      const cookie = await e.cookie("LA");
+      const pools = [createPool(e.w.db.appUrl), createPool(e.w.db.appUrl)];
+      const servers = pools.map((p) => e.handlersOn(p));
+      try {
+        const got = await Promise.all(
+          Array.from({ length: 10 }, (_, i) =>
+            servers[i % 2]!.suggest(req(`${URL_}/suggest`, "POST", fileBody(e), cookie)),
+          ),
+        );
+        const statuses = got.map((r) => r.status).toSorted();
+        expect(statuses).toEqual([200, ...Array.from({ length: 9 }, () => 429)]);
+        expect(e.fake.asked).toHaveLength(1);
+        expect(await daysOf(e)).toEqual([["2026-12-17", limit]]);
+      } finally {
+        await Promise.all(pools.map((p) => (p as unknown as pg.Pool).end()));
+      }
+    },
+  );
+
+  it("counts a call that fails, hangs or is refused, one each", async () => {
+    let answer: Answer = good;
+    const e = await suggestWorld("loi_van_tinh", (i, s) => answer(i, s), "fake", {
+      now: () => NOON,
+    });
+    const failures: Answer[] = [
+      () => Promise.reject(new Error("ECONNRESET")),
+      (_i, signal) =>
+        new Promise((_r, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+      () => Promise.reject(new LLMRefusedError("no")),
+    ];
+    const counts: unknown[] = [];
+    for (const f of failures) {
+      answer = f;
+      const r = await suggest(e, "LA", fileBody(e));
+      counts.push([r.status, r.body.suggestions, (await daysOf(e))[0]?.[1]]);
+    }
+    expect(counts).toEqual([
+      [200, [], 1],
+      [200, [], 2],
+      [200, [], 3],
+    ]);
+    expect(e.logs.map((l) => l.outcome)).toEqual(["error", "timeout", "refused"]);
+  });
+
+  it("counts nothing when there is nothing to ask, no sure header row, or no right to import", async () => {
+    const e = await suggestWorld("khong_tinh", good, "fake", { now: () => NOON });
+    const settled = Object.fromEntries(ASKED.map((i) => [i, { target: { skip: true as const } }]));
+    const noColumn = fileBody(e, { ...BASE, columns: { ...BASE.columns, ...settled } });
+    const [first, ...rest] = rowsOf(e.codes);
+    const unitCode = { 0: { target: { standard: "unitCode" as const } } };
+    const noHeader = {
+      headers: first!,
+      rows: rest,
+      choices: { ...BASE, columns: { ...BASE.columns, ...unitCode } },
+    };
+    for (const body of [noColumn, noHeader])
+      expect(await suggest(e, "LA", body)).toEqual({ status: 200, body: { suggestions: [] } });
+    for (const who of ["BA", "CA"] as const)
+      expect((await suggest(e, who, fileBody(e))).status).toBe(403);
+    expect([await daysOf(e), e.fake.asked]).toEqual([[], []]);
+    // Control: the same company, with something to ask, spends one call.
+    expect((await suggest(e, "LA", fileBody(e))).status).toBe(200);
+    expect([await daysOf(e), e.fake.asked.length]).toEqual([[["2026-12-17", 1]], 1]);
+  });
+
+  it("counts nothing without a key, nor when the server allows no call a day", async () => {
+    const noKey = await suggestWorld("khong_khoa_dem", good, "none", { now: () => NOON });
+    const off = await suggestWorld("tat", good, "fake", { callsPerDay: 0, now: () => NOON });
+    for (const e of [noKey, off]) {
+      expect(await suggest(e, "LA", fileBody(e))).toEqual({
+        status: 200,
+        body: { suggestions: [] },
+      });
+      expect([await daysOf(e), e.fake.asked]).toEqual([[], []]);
+    }
+  });
+
+  it("refuses at once when the limit is set below what the company has used, and leaves the count", async () => {
+    const e = await suggestWorld("ha_tran", good, "fake", { callsPerDay: 3, now: () => NOON });
+    await used(e, 5);
+    expect((await suggest(e, "LA", fileBody(e))).status).toBe(429);
+    expect([await daysOf(e), e.fake.asked]).toEqual([[["2026-12-17", 5]], []]);
+  });
+
+  it("answers 500 and calls nobody when the count cannot be written", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const e = await suggestWorld("dem_hong", good, "fake", { now: () => NOON });
+    await e.w.db.owner.query("alter table import_ai_call_days rename to import_ai_call_days_gone");
+    expect(await suggest(e, "LA", fileBody(e))).toEqual({
+      status: 500,
+      body: { error: "server-error" },
+    });
+    expect([e.fake.asked, errors.mock.calls.length]).toEqual([[], 1]);
+    errors.mockRestore();
+  });
+
+  it("holds no connection while Claude thinks", async () => {
+    let finish = () => {};
+    const slow: Answer = () =>
+      new Promise((resolve) => {
+        finish = () => void good([], new AbortController().signal).then(resolve);
+      });
+    const e = await suggestWorld("khong_giu", slow, "fake", { timeoutMs: 30_000, now: () => NOON });
+    const cookie = await e.cookie("LA");
+    const single = new pg.Pool({ connectionString: e.w.db.appUrl, max: 1 });
+    const one = single as unknown as DbPool;
+    try {
+      const waiting = e
+        .handlersOn(one)
+        .suggest(req(`${URL_}/suggest`, "POST", fileBody(e), cookie));
+      await vi.waitFor(() => expect(e.fake.asked).toHaveLength(1), { timeout: 10_000 });
+      const ctx = { userId: e.w.id.LA, companyId: e.w.A };
+      const other = withCompany(one, ctx, (c) => c.query("select 1")).then(() => "free");
+      const late = new Promise((r) => setTimeout(() => r("held by the call to Claude"), 5_000));
+      const seen = await Promise.race([other, late]);
+      finish();
+      expect([seen, (await waiting).status]).toEqual(["free", 200]);
+      await other;
+    } finally {
+      await single.end();
+    }
+  });
+
+  // The two measures above can fail: the same steps, on a way of taking a call that is wrong, say so.
+  type Take = (c: DbClient, limit: number, now: Date) => Promise<boolean>;
+  const winners = async (e: Env, take: Take) => {
+    const ctx = { userId: e.w.id.LA, companyId: e.w.A };
+    const got = await Promise.all(
+      Array.from({ length: 10 }, () => withCompany(e.w.pool, ctx, (c) => take(c, 3, NOON))),
+    );
+    return got.filter(Boolean).length;
+  };
+  const acrossMidnight = async (e: Env, take: Take) => {
+    const ctx = { userId: e.w.id.LA, companyId: e.w.A };
+    const out: boolean[] = [];
+    for (const now of [before, before, midnight])
+      out.push(await withCompany(e.w.pool, ctx, (c) => take(c, 1, now)));
+    return out;
+  };
+
+  it("control: a count that is read and then written lets more than one of ten through", async () => {
+    let reads = 0;
+    let open = () => {};
+    const allRead = new Promise<void>((r) => (open = r));
+    const readThenWrite: Take = async (c, limit) => {
+      const { rows } = await c.query("select calls from import_ai_call_days");
+      const calls = (rows[0] as { calls: number }).calls;
+      reads += 1;
+      if (reads === 10) open();
+      await allRead;
+      if (calls >= limit) return false;
+      await c.query("update import_ai_call_days set calls = $1", [calls + 1]);
+      return true;
+    };
+    const sound = await suggestWorld("dua_dung", good);
+    await used(sound, 2);
+    expect(await winners(sound, takeCall)).toBe(1);
+    const broken = await suggestWorld("dua_hong", good);
+    await used(broken, 2);
+    expect(await winners(broken, readThenWrite)).toBeGreaterThan(1);
+  });
+
+  it("control: a day read in UTC does not start at midnight in Vietnam", async () => {
+    const utc = TAKE_CALL_SQL.replace("Asia/Ho_Chi_Minh", "UTC");
+    expect(utc).not.toBe(TAKE_CALL_SQL);
+    const inUtc: Take = async (c, limit, now) =>
+      (await c.query(utc, [now.toISOString(), limit])).rowCount === 1;
+    const sound = await suggestWorld("ngay_dung", good);
+    expect(await acrossMidnight(sound, takeCall)).toEqual([true, false, true]);
+    const broken = await suggestWorld("ngay_hong", good);
+    expect(await acrossMidnight(broken, inUtc)).toEqual([true, false, false]);
   });
 });
