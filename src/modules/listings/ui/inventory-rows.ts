@@ -365,7 +365,8 @@ export function inventoryOpeningFor(
     return {
       filters: {
         "Listing.unitNumber": code,
-        ...(project ? { "Listing.subdivisionName": project } : {}),
+        // The project as a whole name, never typed text: «contains» would keep «Ocean Park 2» for «Ocean Park».
+        ...(project ? { "Listing.subdivisionName": [project] } : {}),
       },
       recordId: inProject.length === 1 ? inProject[0]!.id : null,
     };

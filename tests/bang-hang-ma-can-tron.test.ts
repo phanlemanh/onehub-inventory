@@ -25,39 +25,18 @@ import {
 } from "../src/modules/listings/ui/inventory-rows";
 import { gridView, storedView } from "../src/modules/listings/ui/saved-view-api";
 
-const APARTMENT = "Apartment";
-const TOWNHOUSE = "Townhouse";
+import sampleRows from "./bang-hang-ma-can-tron.dong-mau.json";
 
-function row(
-  id: string,
-  shown: string,
-  codes: string[],
-  bare: string,
-  building: string,
-  project: string,
-  subType: string,
-): GridRow {
-  return {
-    id,
-    "Listing.unitNumber": shown,
-    "Listing.buildingName": building,
-    "Listing.subdivisionName": project,
-    "Unit.propertySubType": subType,
-    findBy: { codes, bare },
-  };
-}
-
-// r3 had a second company code «B-0501» that was retired: it is not among its active codes.
-const rows: GridRow[] = [
-  row("r1", "S1.01-0501", ["S1.01-0501"], "0501", "S1.01", "[MAU] Dự án A", APARTMENT),
-  row("r2", "S1.02-0501", ["S1.02-0501"], "0501", "S1.02", "[MAU] Dự án A", APARTMENT),
-  row("r3", "A-0501", ["A-0501", "S1.03-0501"], "0501", "S1.03", "[MAU] Dự án A", APARTMENT),
-  row("r4", "LK01-01", ["LK01-01"], "01", "LK01", "[MAU] Dự án B", TOWNHOUSE),
-  row("r5", "LK02-01", ["LK02-01"], "01", "LK02", "[MAU] Dự án B", TOWNHOUSE),
-  row("r6", "LK01-04", ["LK01-04"], "04", "LK01", "[MAU] Dự án B", TOWNHOUSE),
-  row("r7", "LK01-04", ["LK01-04"], "04", "LK01", "[MAU] Dự án C", TOWNHOUSE),
-  row("r8", "S1.05-1201", ["S1.05-1201"], "1201", "S1.05", "[MAU] Dự án A", APARTMENT),
-];
+// The rows are not written here: the database case «ma tron, tep mau» builds them from the real read (inventoryRows over
+// readInventory, on the sample catalog plus a second low-rise project) and keeps them in this file; it fails when the read
+// no longer gives them. r1–r3 share the bare number 0501, r3 shows the company code «A-0501» over its original code
+// «S1.03-0501» (a second company code «B-0501» was retired, so it is not among its codes), r4 and r5 share 01, r6 and r7
+// are the two «LK01-04» of two low-rise projects, r8 is «S1.05-1201».
+const rows: GridRow[] = sampleRows as GridRow[];
+const LOW_RISE = "[MAU] Khu thấp tầng";
+const SECOND_LOW_RISE = "[MAU] Khu thấp tầng hai";
+if (rows.map((r) => r.id).join() !== "r1,r2,r3,r4,r5,r6,r7,r8")
+  throw new Error("sample rows file is not the reader's eight rows");
 
 const ids = (found: readonly GridRow[]) => found.map((r) => r.id);
 const unitColumn = typedColumn({ field: "Listing.unitNumber", header: "Căn" });
@@ -113,8 +92,8 @@ describe("ma tron (E3)", () => {
     if (!byOriginal.includes("A-0501") || byBare.length !== 3 || lowRise.length === 0)
       throw new Error("search rows drop codes");
     expect(lowRise.map((s) => [s.value, s.project])).toEqual([
-      ["LK01-01", "[MAU] Dự án B"],
-      ["LK02-01", "[MAU] Dự án B"],
+      ["LK01-01", LOW_RISE],
+      ["LK02-01", SECOND_LOW_RISE],
     ]);
   });
 
@@ -258,7 +237,7 @@ describe("cach viet (E10)", () => {
     const twins = searchSuggestions(rows, "LK01-04").filter((s) => s.kind === "unit");
     if (twins.length !== 2 || twins[0]!.project === twins[1]!.project)
       throw new Error("low-rise twins indistinguishable");
-    expect(twins.map((s) => s.project)).toEqual(["[MAU] Dự án B", "[MAU] Dự án C"]);
+    expect(twins.map((s) => s.project)).toEqual([LOW_RISE, SECOND_LOW_RISE]);
     expect(twins.map((s) => s.buildings)).toEqual([[], []]);
   });
 

@@ -7,8 +7,20 @@
 //   «cach ly» (E2, AC-8) — company B never sees, nor finds by, a code company A gave the same catalog unit.
 //   «nhieu ma» (E10, AC-10) — two company codes, one retired: two reads show the same code, the newest active one, and
 //     the retired code is no longer among the codes the unit is found by.
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  mintKey,
+  readCatalogFile,
+  SAMPLE_ALIAS_SOURCE,
+  SAMPLE_EPOCH_MS,
+  SAMPLE_UPI_PREFIX,
+  type KeyPrefix,
+} from "@/modules/catalog";
 import { addCompanyUnitCode, retireCompanyUnitCode } from "@/modules/catalog/company-alias";
 import type { DbClient } from "@/modules/identity/server";
 import { withCompany } from "@/modules/identity/with-company";
@@ -16,8 +28,9 @@ import type { InventoryData, InventoryUnitRead } from "@/modules/listings/invent
 import { readInventory } from "@/modules/listings/inventory-read";
 import { findByCode, inventoryRows, searchSuggestions } from "@/modules/listings/ui/inventory-rows";
 
+import { writeCatalog } from "../../db/scripts/nap-danh-muc";
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
-import { seedLowRiseSample, seedSampleInventory } from "./can-mau";
+import { LOW_RISE_SAMPLE_FILE, seedLowRiseSample, seedSampleInventory } from "./can-mau";
 
 // The catalog's server door is imported by the read; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -101,7 +114,17 @@ async function offer(
   code: string,
   opts: { earlier?: boolean } = {},
 ): Promise<{ upi: string; unitKey: string }> {
-  const unit = await catalogUnit(w, code);
+  return offerUnit(w, company, userId, await catalogUnit(w, code), opts);
+}
+
+/** `offer` for a catalog unit already found (two projects can hold one code). */
+async function offerUnit(
+  w: World,
+  company: string,
+  userId: string,
+  unit: { upi: string; unitKey: string },
+  opts: { earlier?: boolean } = {},
+): Promise<{ upi: string; unitKey: string }> {
   const open = await w.db.owner.query(
     "select 1 from listing_units where company_id = $1 and upi = $2 and open",
     [company, unit.upi],
@@ -192,6 +215,144 @@ describe("ma tron tren dong that (E1, E3)", () => {
     const bare = findByCode(rows, row.findBy!.bare!);
     expect(bare.rows.map((r) => r.id)).toContain(id);
     expect(searchSuggestions(rows, u.original).map((x) => x.value)).toContain("A-0501");
+  });
+});
+
+// E3's rows (AC-4/5/10): the unit tests of tests/bang-hang-ma-can-tron.test.ts run on grid rows that this case builds
+// from the real read and keeps in tests/bang-hang-ma-can-tron.dong-mau.json — never rows written by hand in the shape the
+// reader gives. The case fails when the read no longer gives the kept rows ('sample rows drifted from the reader'); to
+// take a deliberate change of the reader, run it once with BH2_GHI_DONG_MAU=1, which writes the file, and commit it.
+const SAMPLE_ROWS_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "bang-hang-ma-can-tron.dong-mau.json",
+);
+const SECOND_LOW_RISE = "[MAU] Khu thấp tầng hai";
+
+/**
+ * A second MAU low-rise project, read and written by the catalog's own reader and writer: rows LK01 (unit 04, the twin
+ * of the first project's LK01-04) and LK02 (unit 01). Keys from a counter after a first letter the first sample does
+ * not use. Returns the upis of its units.
+ */
+async function seedSecondLowRise(w: World): Promise<string[]> {
+  const first = JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")) as {
+    complexes: { slug: string }[];
+    rows: { code: string; complex: string; units: { number: string }[] }[];
+  };
+  const lk01 = first.rows.find((r) => r.code === "LK01")!;
+  const file = {
+    ...first,
+    project: { slug: "mau-thap-tang-hai", name: SECOND_LOW_RISE },
+    complexes: [{ slug: "mau-thap-tang-hai-phan-khu", name: "[MAU] Phân khu hai" }],
+    rows: [
+      {
+        ...lk01,
+        complex: "mau-thap-tang-hai-phan-khu",
+        units: lk01.units.filter((u) => u.number === "04"),
+      },
+      {
+        ...lk01,
+        code: "LK02",
+        complex: "mau-thap-tang-hai-phan-khu",
+        units: lk01.units.filter((u) => u.number === "01"),
+      },
+    ],
+  };
+  let n = 0;
+  const mint = (prefix: KeyPrefix) => {
+    let left = ++n;
+    const random = [30];
+    for (let i = 0; i < 15; i++) {
+      random.push(10 + (left % 22));
+      left = Math.floor(left / 22);
+    }
+    return mintKey(prefix, SAMPLE_EPOCH_MS, random);
+  };
+  const read = readCatalogFile(file, SAMPLE_ALIAS_SOURCE, {
+    mint,
+    firstSeen: new Date(SAMPLE_EPOCH_MS).toISOString(),
+  });
+  if (!read.ok) throw new Error(`second low-rise sample refused: ${JSON.stringify(read.errors)}`);
+  const upi = (u: string) => u.replace(/^urn:onehub:upi:/, SAMPLE_UPI_PREFIX);
+  const catalog = {
+    ...read.catalog,
+    buildings: read.catalog.buildings.map((b) => ({ ...b, upi: upi(b.upi) })),
+    units: read.catalog.units.map((u) => ({ ...u, upi: upi(u.upi) })),
+  };
+  await writeCatalog(w.db.owner, catalog);
+  return catalog.units.map((u) => u.upi);
+}
+
+/** The catalog unit with the original code `code` inside (`among`) or outside the units `upis`. */
+async function catalogUnitAmong(
+  w: World,
+  code: string,
+  upis: string[],
+  among: boolean,
+): Promise<{ upi: string; unitKey: string }> {
+  const { rows } = await w.db.owner.query<{ upi: string; unit_key: string }>(
+    `select u.upi, u.unit_key from catalog_units u join catalog_aliases a on a.object_key = u.unit_key
+      where a.kind = 'ma_goc' and a.retired_at is null and regexp_replace(a.value, '^[^/]*/', '') = $1
+        and (u.upi = any($2::text[])) = $3 limit 1`,
+    [code, upis, among],
+  );
+  if (!rows[0])
+    throw new Error(`no catalog unit ${code} ${among ? "in" : "outside"} the second project`);
+  return { upi: rows[0].upi, unitKey: rows[0].unit_key };
+}
+
+/** The fields of a grid row the unit tests read; the listing id becomes the row's role. */
+const SAMPLE_FIELDS = [
+  "Listing.unitNumber",
+  "Listing.buildingName",
+  "Listing.subdivisionName",
+  "Unit.propertySubType",
+  "findBy",
+] as const;
+
+describe("ma tron, tep mau (E3)", () => {
+  it("the unit tests' rows are the rows the real read gives", async () => {
+    const w = await seeded("mau");
+    await seedLowRiseSample(w.db.owner);
+    const second = await seedSecondLowRise(w);
+    const roles: [string, { upi: string; unitKey: string }][] = [
+      ["r1", await offer(w, w.A, w.id.LA, "S1.01-0501")],
+      ["r2", await offer(w, w.A, w.id.LA, "S1.02-0501")],
+      ["r3", await offer(w, w.A, w.id.LA, "S1.03-0501")],
+      ["r4", await offerUnit(w, w.A, w.id.LA, await catalogUnitAmong(w, "LK01-01", second, false))],
+      ["r5", await offerUnit(w, w.A, w.id.LA, await catalogUnitAmong(w, "LK02-01", second, true))],
+      ["r6", await offerUnit(w, w.A, w.id.LA, await catalogUnitAmong(w, "LK01-04", second, false))],
+      ["r7", await offerUnit(w, w.A, w.id.LA, await catalogUnitAmong(w, "LK01-04", second, true))],
+      ["r8", await offer(w, w.A, w.id.LA, "S1.05-1201")],
+    ];
+    // r3: the company code «A-0501», and a second one «B-0501» given then retired.
+    const r3 = roles[2]![1];
+    await asAdminA(w, (c) => addCompanyUnitCode(c, "A-0501", r3.unitKey));
+    const retired = await asAdminA(w, (c) => addCompanyUnitCode(c, "B-0501", r3.unitKey));
+    await asAdminA(w, (c) => retireCompanyUnitCode(c, retired!));
+    const read = await readA(w);
+    const rows = inventoryRows({
+      listings: read.current,
+      listingUnits: read.listingUnits,
+      units: read.units,
+    });
+    const sample = roles.map(([role, unit]) => {
+      const id = read.current.find((l) =>
+        read.listingUnits.some((x) => x.listingId === l.id && x.upi === unit.upi),
+      )!.id;
+      const row = rows.find((r) => r.id === id)!;
+      return {
+        id: role,
+        ...Object.fromEntries(SAMPLE_FIELDS.map((f) => [f, row[f] ?? null])),
+      };
+    });
+    if (process.env.BH2_GHI_DONG_MAU === "1")
+      writeFileSync(SAMPLE_ROWS_FILE, `${JSON.stringify(sample, null, 2)}\n`);
+    const kept: unknown = JSON.parse(readFileSync(SAMPLE_ROWS_FILE, "utf8"));
+    if (JSON.stringify(kept) !== JSON.stringify(sample))
+      throw new Error(
+        `sample rows drifted from the reader:\n${JSON.stringify(sample)}\nkept:\n${JSON.stringify(kept)}`,
+      );
   });
 });
 
