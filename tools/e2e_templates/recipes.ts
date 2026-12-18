@@ -5,6 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { suaCacPhanTu, suaTrang, themKieu } from "../../tests/e2e/sua-trang";
+import { blocksGone, SHOWN_SKELETON } from "./settle";
 
 export interface Ctx {
   page: Page;
@@ -649,11 +650,13 @@ export const REGION: Recipe[] = [
       });
     },
     async check({ page }) {
-      const skeleton = page.locator('[data-slot="region-skeleton"]');
+      // The skeleton a person sees: not the copy in a hidden streamed block the page swaps in later (CM-5).
+      const skeleton = page.locator(SHOWN_SKELETON);
       try {
         await skeleton.waitFor({ state: "attached", timeout: SHORT });
-      } catch {
-        fail("cho-tai: khung cho khong hien");
+      } catch (error) {
+        if ((await skeleton.count()) >= 2) fail("cho-tai: hai khung cho cung luc");
+        fail(`cho-tai: khung cho khong hien — ${String(error).split("\n")[0]}`);
       }
       // The region arms its 1 s timer once hydrated; on a busy machine that is after the skeleton is attached. Wait,
       // in real time, until it is armed, so the fake clock never runs ahead of it.
@@ -666,12 +669,21 @@ export const REGION: Recipe[] = [
         await page.waitForTimeout(100);
       }
       await page.clock.runFor(500);
-      if ((await skeleton.evaluate((el) => getComputedStyle(el).visibility)) !== "hidden") {
+      // Every skeleton, the one in a hidden block too, stays out of sight before 1 s.
+      const early = await page
+        .locator('[data-slot="region-skeleton"]')
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).visibility));
+      if (early.some((v) => v !== "hidden")) {
         fail("cho-tai: hien chi bao truoc 1 giay");
       }
       await page.clock.runFor(600);
       if ((await skeleton.evaluate((el) => getComputedStyle(el).visibility)) !== "visible") {
         fail("cho-tai: khong co khung cho sau 1 giay");
+      }
+      try {
+        await blocksGone(page);
+      } catch {
+        fail("cho-tai: trang chua thay xong");
       }
     },
     breaks: [
@@ -693,6 +705,52 @@ export const REGION: Recipe[] = [
               'data-slot="region-skeleton-bo"',
             );
             return route.fulfill({ response, body });
+          });
+        },
+      },
+      {
+        // CM-5 (siet-bai-kiem-hai-phan-tu): a second skeleton outside any hidden streamed block, as a page that drew
+        // its loading state twice would show.
+        name: "hai khung cho cung luc",
+        message: /cho-tai: hai khung cho cung luc/,
+        before: async ({ page }) => {
+          await page.addInitScript(() => {
+            const copyOnce = new MutationObserver(() => {
+              const first = document.querySelector('[data-slot="region-skeleton"]');
+              if (!first) return;
+              copyOnce.disconnect();
+              document.body.appendChild(first.cloneNode(true));
+            });
+            copyOnce.observe(document.documentElement, { childList: true, subtree: true });
+          });
+        },
+      },
+      {
+        // CM-5: a hidden streamed block (`<div hidden id="S:…">`) that stays 7 s. The swap is timed by a real CSS
+        // animation, which the fake clock does not drive.
+        name: "khoi an khong mat",
+        message: /cho-tai: trang chua thay xong/,
+        withinMs: 15_000,
+        before: async ({ page }) => {
+          await page.addInitScript(() => {
+            document.addEventListener("DOMContentLoaded", () => {
+              const block = document.createElement("div");
+              block.hidden = true;
+              block.id = "S:9";
+              document.body.appendChild(block);
+              const style = document.createElement("style");
+              style.textContent =
+                "@keyframes khoi-an-giu { from { opacity: 1 } to { opacity: 1 } }";
+              document.head.appendChild(style);
+              const clock = document.createElement("i");
+              clock.style.cssText =
+                "position:fixed;left:-9999px;top:0;width:1px;height:1px;animation:khoi-an-giu 7000ms linear";
+              clock.addEventListener("animationend", () => {
+                block.remove();
+                clock.remove();
+              });
+              document.body.appendChild(clock);
+            });
           });
         },
       },

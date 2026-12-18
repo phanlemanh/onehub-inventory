@@ -573,6 +573,28 @@ describe("ca pha hang 1f giu nguyen", () => {
   });
 });
 
+describe("ca pha moi cua cho-tai (CM-5)", () => {
+  // siet-bai-kiem-hai-phan-tu, plan Task 3: the skeleton is read outside a hidden streamed block, and the check waits
+  // for every such block to go. Two breaks prove each side; row 1f's fifteen stay as they are (above).
+  const NEW: readonly (readonly [string, string])[] = [
+    ["hai khung cho cung luc", "cho-tai: hai khung cho cung luc"],
+    ["khoi an khong mat", "cho-tai: trang chua thay xong"],
+  ];
+
+  it("cho-tai holds both new breaks with their pinned messages", () => {
+    const choTai = REGION.find((r) => r.id === "cho-tai");
+    const now = (choTai?.breaks ?? []).map((b) => [b.name, pinned(b, "man-thu").source]);
+    for (const row of NEW) expect(now).toContainEqual(row);
+  });
+
+  it("the block that stays is given time past the 5-second swap limit", () => {
+    const stays = REGION.find((r) => r.id === "cho-tai")?.breaks.find(
+      (b) => b.name === "khoi an khong mat",
+    );
+    expect(stays?.withinMs).toBe(15_000);
+  });
+});
+
 describe("sổ sai thì đỏ", () => {
   for (const [name, change] of [
     ["a screen without route", (t: string) => t.replace("    route: /sent\n", "")],
