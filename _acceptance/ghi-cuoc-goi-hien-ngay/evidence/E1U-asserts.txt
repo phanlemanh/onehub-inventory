@@ -1,0 +1,2 @@
+360: before status="Chưa đủ để rao" callButtons=0 readyBtn=1 | after status="Đang bán" callButtons=1 callText="Ghi cuộc gọi" noReloadMarker=1 url=true
+1440: before status="Chưa đủ để rao" callButtons=0 readyBtn=1 | after status="Đang bán" callButtons=1 callText="Ghi cuộc gọi" noReloadMarker=1 url=true

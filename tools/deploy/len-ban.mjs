@@ -6,11 +6,13 @@
 //
 //   staging:    cau-hinh, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh, gan-ten-mien,
 //               kiem-nhanh-ten-mien
-//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, dung, kiem-nhanh, gan-ten-mien,
-//               kiem-nhanh-ten-mien
+//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh,
+//               gan-ten-mien, kiem-nhanh-ten-mien
+// The read-only isolation suite (db/scripts/cach-ly-dich.sh) runs on production too: the job already holds both
+// connection strings, so nobody keeps a key on a machine to check the real database (SP-1).
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
-// variables pushed to the Vercel project before the build; eight since row 15), so the first deploy no longer stops for a password
-// typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
+// variables pushed to the Vercel project before the build; eight since row 15, and up to four optional ones of the AI
+// column guess since row NT-K), so the first deploy no longer stops for a password typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
 // vai-dang-nhap: a Vercel failure while the login password is being rotated never changes the database password, so
 // the running deployment keeps its connection.
 // Row NT-G (Hỏi-7) added danh-muc right after migration: db/scripts/nap-danh-muc.ts loads the public catalog files of
@@ -29,6 +31,8 @@
 //                          (plain) and a «Secret key», sb_secret_… (encrypted), pushed to the Vercel project as they are
 //   APP_URL              — the public address of ENV (the domain)
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
+// Optional, pushed to the Vercel project when set and left as they are there when blank (row NT-K, decision 0084):
+//   ANTHROPIC_API_KEY (encrypted), CLAUDE_MODEL, IMPORT_AI_CALLS_PER_DAY, IMPORT_AI_MAX_COLUMNS (plain)
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), DANH_MUC_CMD (catalog load command, given the folder as its last argument; default
 // tsx on db/scripts/nap-danh-muc.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
@@ -81,6 +85,7 @@ export const STEPS = {
     "danh-muc",
     "bien",
     "vai-dang-nhap",
+    "cach-ly",
     "dung",
     "kiem-nhanh",
     "gan-ten-mien",
@@ -120,6 +125,40 @@ export const VERCEL_VARS = [
   ["SUPABASE_URL", "plain"],
   ["PHOTO_STORE_KEY", "encrypted"],
 ];
+
+/**
+ * Row NT-K (decision 0084): the key and the limits of the import's column guess. The app runs without them, so a blank
+ * one is skipped, never sent: an empty value would overwrite the one a running project holds.
+ */
+export const OPTIONAL_VERCEL_VARS = [
+  ["ANTHROPIC_API_KEY", "encrypted"],
+  ["CLAUDE_MODEL", "plain"],
+  ["IMPORT_AI_CALLS_PER_DAY", "plain"],
+  ["IMPORT_AI_MAX_COLUMNS", "plain"],
+];
+
+/** The smallest value of each limit, and the largest one the app's counter holds (src/modules/imports/suggest.ts limitOf). */
+const AI_LIMITS = [
+  ["IMPORT_AI_CALLS_PER_DAY", 0, ", 0 là tắt"],
+  ["IMPORT_AI_MAX_COLUMNS", 1, ""],
+];
+const LARGEST_AI_LIMIT = 2_147_483_647;
+
+/**
+ * The reason a limit that has a value is not one the app will use, or null. The app reads such a value as the default,
+ * so «off» would leave the guess running; the deploy stops instead and names the variable. A limit is not a secret.
+ */
+export function aiLimitProblem(env) {
+  for (const [name, min, note] of AI_LIMITS) {
+    const text = env[name]?.trim();
+    if (!text) continue;
+    const value = /^[0-9]+$/.test(text) ? Number(text) : NaN;
+    if (!(value >= min && value <= LARGEST_AI_LIMIT)) {
+      return `${name} phải là số nguyên từ ${min} tới ${LARGEST_AI_LIMIT}${note}`;
+    }
+  }
+  return null;
+}
 
 /** Variables a production build refuses to start with (src/modules/identity/config.ts FORBIDDEN_IN_PRODUCTION). */
 export const FORBIDDEN_ON_VERCEL = [
@@ -486,10 +525,12 @@ export function confirmedKeys(reply) {
 }
 
 /**
- * Writes the app's variables (VERCEL_VARS) to the Production environment of ENV's Vercel project, before the build pulls them.
+ * Writes the app's variables (VERCEL_VARS, and each of OPTIONAL_VERCEL_VARS that has a value) to the Production
+ * environment of ENV's Vercel project, before the build pulls them. A blank optional variable is left as it is on Vercel
+ * and named on stderr, so the step lines on stdout stay one per step.
  * Red, before anything is written, when the listing has no `envs` array or the project holds a variable a production
  * build refuses to start with. Red
- * after the write, still before the build, when Vercel's reply refuses a variable or does not confirm them all.
+ * after the write, still before the build, when Vercel's reply refuses a variable or does not confirm all it was sent.
  */
 async function stepVercelVars(appEnv, env) {
   const project = encodeURIComponent(env["VERCEL_PROJECT_ID"]);
@@ -509,7 +550,17 @@ async function stepVercelVars(appEnv, env) {
     SUPABASE_URL: env["SUPABASE_URL"],
     PHOTO_STORE_KEY: env["PHOTO_STORE_KEY"],
   };
-  const body = VERCEL_VARS.map(([key, type]) => ({
+  const sent = [...VERCEL_VARS];
+  for (const [key, type] of OPTIONAL_VERCEL_VARS) {
+    if (env[key]) {
+      value[key] = env[key];
+      sent.push([key, type]);
+      continue;
+    }
+    const left = keys.has(key) ? "giá trị cũ trên Vercel còn nguyên" : "Vercel chưa có giá trị";
+    process.stderr.write(`deploy ${appEnv}: bỏ qua biến ${key} (trống) — ${left}\n`);
+  }
+  const body = sent.map(([key, type]) => ({
     key,
     value: value[key],
     type,
@@ -519,7 +570,7 @@ async function stepVercelVars(appEnv, env) {
   const refused = refusedItems(reply);
   if (refused.length) throw new Red(`Vercel từ chối ghi biến ${refused.join(", ")}`);
   const confirmed = confirmedKeys(reply);
-  const missing = VERCEL_VARS.map(([key]) => key).filter((key) => !confirmed.has(key));
+  const missing = sent.map(([key]) => key).filter((key) => !confirmed.has(key));
   if (missing.length) throw new Red(`Vercel không xác nhận đã ghi biến ${missing.join(", ")}`);
 }
 
@@ -702,6 +753,10 @@ export async function lenBan(
       const photo =
         photoStoreKeyProblem(env["PHOTO_STORE_KEY"]) ?? supabaseUrlProblem(env["SUPABASE_URL"]);
       if (photo) throw new Red(photo);
+      const limit = aiLimitProblem(env);
+      if (limit) throw new Red(limit);
+      // Trimmed here, so what is sent and what redact() hides are the same text.
+      for (const [name] of OPTIONAL_VERCEL_VARS) env = { ...env, [name]: env[name]?.trim() ?? "" };
       const login = loginUrl(env["MIGRATE_DATABASE_URL"], env["LOGIN_DB_PASSWORD"]);
       if (!login) {
         throw new Red(

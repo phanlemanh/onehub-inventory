@@ -7,11 +7,18 @@ import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { REQUIRED } from "./len-ban.mjs";
+import { OPTIONAL_VERCEL_VARS, REQUIRED } from "./len-ban.mjs";
 
 const ROOT = resolve(__dirname, "../..");
 const RUNBOOK = join(ROOT, "docs", "van-hanh");
-const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET"];
+/** Row NT-K: the AI key and its limits — passed by both jobs, skipped by the command while they are blank. */
+const AI_VARS = [
+  "ANTHROPIC_API_KEY",
+  "CLAUDE_MODEL",
+  "IMPORT_AI_CALLS_PER_DAY",
+  "IMPORT_AI_MAX_COLUMNS",
+];
+const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", ...AI_VARS];
 const JOBS = ["staging", "production"] as const;
 const GONE = ["LOGIN_DATABASE_URL", "Environment Variables", "alter role quy_hang_login password"];
 
@@ -90,4 +97,28 @@ describe("E8 · khối deploy.yml của sổ tay khớp biến lệnh đưa bả
     expect(extra).not.toBe(block);
     expect(blockFindings(extra)).toEqual(["khối deploy.yml thừa LOGIN_DATABASE_URL ở production"]);
   });
+
+  it("NT-K E5 · bốn biến của máy đoán là đúng bốn biến lệnh đưa bản lên biết; chỉ khoá AI đọc từ khoá bí mật", () => {
+    expect(OPTIONAL_VERCEL_VARS.map(([name]) => name)).toEqual(AI_VARS);
+    const block = deployBlock(README);
+    for (const job of JOBS) {
+      const env = deployEnv(block, job);
+      expect(AI_VARS.map((name) => env.get(name))).toEqual([
+        "secrets.ANTHROPIC_API_KEY",
+        "vars.CLAUDE_MODEL",
+        "vars.IMPORT_AI_CALLS_PER_DAY",
+        "vars.IMPORT_AI_MAX_COLUMNS",
+      ]);
+    }
+  });
+
+  it.each(AI_VARS)(
+    "NT-K E5 · chiều đỏ: bỏ %s khỏi việc staging thì hàm so gọi đúng tên ấy",
+    (name) => {
+      const block = deployBlock(README);
+      const without = block.replace(new RegExp(`^\\s+${name}: .*\\n`, "m"), "");
+      expect(without).not.toBe(block);
+      expect(blockFindings(without)).toEqual([`khối deploy.yml thiếu ${name} ở staging`]);
+    },
+  );
 });

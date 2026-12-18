@@ -64,7 +64,7 @@ const TEN = [
   "[MAU] Toà C1",
 ];
 const FOUR: [string, string, number][] = [
-  [P1, FRAME_COPY.secondColumn.all, 36],
+  [P1, P1, 36],
   [P1, "The Sapphire 1", 36],
   [P1, "S1.03", 10],
   [P2, "[MAU] Toà E1", 12],
@@ -137,15 +137,35 @@ async function signIn(page: Page, email: string, next = "/inventory") {
 
 const region = (page: Page) => page.locator('[data-slot="data-region"]');
 const column = (page: Page) => page.locator('[data-slot="app-shell-second-column"]');
-const group = (scope: Locator, title: string) =>
-  scope.locator('[data-sidebar="group"]').filter({
-    has: scope
-      .page()
-      .locator('[data-sidebar="group-label"]', { hasText: new RegExp(`^${esc(title)}$`) }),
+// Row BH-1 (the owner's trial of 16/12): one line per project under one «Dự án» head, its places inside it, folded until
+// opened. A project's whole is its own line, so the old «Tất cả» of a project names the project.
+const group = (scope: Locator, project: string) =>
+  scope.locator('[data-slot="place-project"]').filter({
+    has: scope.page().getByRole("link", { name: project, exact: true }),
   });
 const place = (scope: Locator, project: string, name: string) =>
-  group(scope, project).getByRole("link", { name, exact: true });
-const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  group(scope, project).getByRole("link", {
+    name: name === FRAME_COPY.secondColumn.all ? project : name,
+    exact: true,
+  });
+/** The place's entry once its project and complex are opened by their arrows, as a person reaches it. */
+async function reach(scope: Locator, project: string, name: string): Promise<Locator> {
+  const entry = place(scope, project, name);
+  const open = async (n: string) => {
+    const arrow = scope.getByRole("button", {
+      name: FRAME_COPY.secondColumn.openPlace(n),
+      exact: true,
+    });
+    if ((await arrow.count()) > 0) await arrow.click();
+  };
+  if ((await entry.count()) > 0) return entry;
+  await open(project);
+  const complex = flat(TREE).find(
+    (n) => n.children.some((c) => c.name === name) && n.name !== project,
+  );
+  if (complex && (await entry.count()) === 0) await open(complex.name);
+  return entry;
+}
 
 async function settled(page: Page) {
   await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
@@ -180,6 +200,9 @@ function checkLit(lit: readonly string[], name: string): void {
   if (lit.length !== 1 || lit[0] !== name) throw new Error(`nut khong sang: ${name}`);
 }
 
+/** The project holding the place called `name`. */
+const projectOf = (name: string) =>
+  TREE.find((p) => flat(p.children).some((n) => n.name === name))?.name ?? name;
 const flat = (nodes: readonly GeoNode[]): GeoNode[] =>
   nodes.flatMap((n) => [n, ...flat(n.children)]);
 const nodeOf = (name: string) => flat(TREE).find((n) => n.name === name)!;
@@ -216,7 +239,7 @@ test("E4 four places: count and the one lit entry", async ({ page }, info) => {
   expect(FOUR).toHaveLength(4);
   checkLit(await litNames(column(page)), ALL);
   for (const [project, name, count] of FOUR) {
-    await place(column(page), project, name).click();
+    await (await reach(column(page), project, name)).click();
     await expect.poll(() => footerCount(page)).toBe(count);
     await expect(place(column(page), project, name)).toHaveAttribute("aria-current", "true");
     checkLit(await litNames(column(page)), name);
@@ -233,7 +256,7 @@ test("E4 four places: count and the one lit entry", async ({ page }, info) => {
 test("E7 the tree follows the filter boxes", async ({ page }, info) => {
   atWidth(info, "1440");
   await signIn(page, await person(info, "e7"));
-  await place(column(page), P1, "The Sapphire 1").click();
+  await (await reach(column(page), P1, "The Sapphire 1")).click();
   await expect.poll(() => footerCount(page)).toBe(36);
   await checkSame(page, nodeOf("The Sapphire 1"));
   const box = region(page).getByLabel("Lọc cột Toà");
@@ -248,7 +271,7 @@ test("E7 the tree follows the filter boxes", async ({ page }, info) => {
     .locator('[data-slot="filter-strip"]')
     .getByRole("button", { name: "Xoá tất cả" })
     .click();
-  await expect.poll(() => litNames(column(page))).toEqual([FRAME_COPY.secondColumn.all]);
+  await expect.poll(() => litNames(column(page))).toEqual([P1]);
   await expect(place(column(page), P1, FRAME_COPY.secondColumn.all)).toHaveAttribute(
     "aria-current",
     "true",
@@ -269,17 +292,18 @@ test("E8 a place keeps the other filters", async ({ page }, info) => {
   const want = ROWS.filter(
     (r) => r["Listing.standardStatus"] === "Active" && r["Listing.buildingName"] === "S1.03",
   ).length;
-  await place(column(page), P1, "S1.03").click();
+  await (await reach(column(page), P1, "S1.03")).click();
   await expect.poll(() => footerCount(page)).toBe(want);
   // The status box itself, read on the screen after the pick (Hỏi-2): still «Đang bán».
   checkKept(await statusBox(page).textContent());
   expect(() => checkKept("Chọn")).toThrow("mat loc khac");
-  // Every place of the matrix still shows: projects as their group, the others as an entry of the column.
+  // Every place of the matrix still shows: projects as their line, the others as an entry once their branch is open.
   for (const name of TEN) {
+    const project = name === P1 || name === P2 || name === P3 ? name : projectOf(name);
     const n =
-      name === P1 || name === P2 || name === P3
+      name === project
         ? await group(column(page), name).count()
-        : await column(page).getByRole("link", { name, exact: true }).count();
+        : await (await reach(column(page), project, name)).count();
     if (n === 0) throw new Error(`noi bien mat: ${name}`);
   }
   expect(TEN).toHaveLength(10);
@@ -292,7 +316,8 @@ test("E8 a press before the page comes alive keeps the other filters", async ({ 
   await signIn(page, await person(info, "e8-som"));
   const scripts = "**/_next/static/**/*.js";
   await page.route(scripts, (r) => r.abort());
-  await page.goto("/inventory?status=Active");
+  // Row BH-1: no script runs, so no arrow opens; start on S1.02, whose branch the server draws open with S1.03 in it.
+  await page.goto(`/inventory?status=Active&place=${encodeURIComponent(nodeOf("S1.02").key)}`);
   // Not alive: no script ran, so the root carries no hydration mark.
   expect(await page.locator("html[data-hydrated]").count()).toBe(0);
   const s103 = place(column(page), P1, "S1.03");
@@ -344,7 +369,7 @@ test("«Tất cả hàng» after a pick drops the place; a status entry changes 
   await signIn(page, await person(info, "tat-ca"));
   await page.goto("/inventory", { waitUntil: "networkidle" });
   await settled(page);
-  await place(column(page), P1, "S1.03").click();
+  await (await reach(column(page), P1, "S1.03")).click();
   await expect.poll(() => footerCount(page)).toBe(10);
   // The pick is really on before the press: the address names the place and the building box holds it.
   await expect.poll(() => new URL(page.url()).searchParams.get("place") ?? "").toContain("S1.03");
@@ -362,7 +387,7 @@ test("«Tất cả hàng» after a pick drops the place; a status entry changes 
   const active = ROWS.filter(
     (r) => r["Listing.standardStatus"] === "Active" && r["Listing.buildingName"] === "S1.03",
   ).length;
-  await place(column(page), P1, "S1.03").click();
+  await (await reach(column(page), P1, "S1.03")).click();
   await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
   // VP11-3 (AC-10): a status changes only the status filter; the place stays picked and its entry stays lit. Row IA-3:
   // the status is a chip above the grid, no longer an entry of the column.
@@ -392,7 +417,7 @@ test("a modified click opens a new tab; this tab keeps its place and a later pic
   await signIn(page, await person(info, "kem-phim"));
   await page.goto("/inventory", { waitUntil: "networkidle" });
   await settled(page);
-  await place(column(page), P1, "S1.03").click();
+  await (await reach(column(page), P1, "S1.03")).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("place") ?? "").toContain("S1.03");
   const vung = () => new URL(page.url()).searchParams.get("place") ?? "";
   for (const target of [
@@ -404,7 +429,7 @@ test("a modified click opens a new tab; this tab keeps its place and a later pic
     await (await opened).close();
     checkTabKept(await footerCount(page), vung(), await litNames(column(page)));
   }
-  await place(column(page), P1, "S1.02").click();
+  await (await reach(column(page), P1, "S1.02")).click();
   await expect.poll(() => vung()).toContain("S1.02");
   await page.reload({ waitUntil: "networkidle" });
   await settled(page);
@@ -423,7 +448,7 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
   atWidth(info, "1440");
   const email = await person(info, "e9");
   await signIn(page, email);
-  await place(column(page), P1, "The Sapphire 1").click();
+  await (await reach(column(page), P1, "The Sapphire 1")).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("place"))
     .toBe(nodeOf("The Sapphire 1").key);
@@ -480,7 +505,7 @@ test("E9 reload, a copied link, a saved view, an unknown place", async ({
 test("IA-3 · a saved place opens from the «Góc nhìn» button, lit there", async ({ page }, info) => {
   atWidth(info, "1440");
   await signIn(page, await person(info, "ia3"));
-  await place(column(page), P1, "The Sapphire 1").click();
+  await (await reach(column(page), P1, "The Sapphire 1")).click();
   await expect
     .poll(() => new URL(page.url()).searchParams.get("place"))
     .toBe(nodeOf("The Sapphire 1").key);
@@ -521,10 +546,13 @@ test("E11 phone sheet closes on a pick", { tag: "@cho" }, async ({ page }, info)
   await openSheet(page);
   const sheet = page.locator('[data-mobile="true"]');
   const labels = await sheet.locator('[data-sidebar="group-label"]').allTextContents();
-  // Row IA-3: the projects follow the screen's own group («Tất cả hàng»); the statuses left the column.
-  expect(labels[0]).toBe(label("Inventory"));
-  expect(labels.indexOf(P1)).toBeGreaterThan(labels.indexOf(label("Inventory")));
-  await place(sheet, P2, "[MAU] Toà E1").click();
+  // Row IA-3: the projects follow the screen's own group («Tất cả hàng»); the statuses left the column. Row BH-1: the
+  // projects stand as lines, in order, under one «Dự án» head.
+  expect(labels.map((l) => l.trim())).toEqual([label("Inventory"), label("Subdivision")]);
+  const lines = await sheet.locator('[data-slot="place-project"] > div a').allTextContents();
+  // The projects' order follows the catalog as the database returns it: the three lines, each once.
+  expect(lines.map((l) => l.trim()).sort()).toEqual([P1, P2, P3].sort());
+  await (await reach(sheet, P2, "[MAU] Toà E1")).click();
   await expect(sheet).toBeHidden();
   // Below 768 px the rows are cards (row 2b): count the cards and read the building on each.
   await expect.poll(async () => (await cardPlaces(page)).length).toBe(12);
@@ -549,13 +577,19 @@ function checkCards(places: readonly string[], count: number, building: string):
     throw new Error("the khong theo toa");
 }
 
-/** Project names drawn whole; throws naming the first one cut. */
+/**
+ * Project names read whole; throws naming the first one that is not. Row BH-1 (owner, 2026-12-18: «Giữ dáng bản thử,
+ * tên trọn khi rê chuột»): a long name is cut in its line as in the trial, and the line itself carries the whole name,
+ * which the pointer reads. Until BH-1 the name stood whole in a group head.
+ */
 async function checkWhole(scope: Locator): Promise<void> {
   for (const p of [P1, P2, P3]) {
-    const cut = await scope
-      .locator('[data-sidebar="group-label"]', { hasText: new RegExp(`^${esc(p)}$`) })
-      .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
-    if (cut) throw new Error(`ten bi cat: ${p}`);
+    const line = group(scope, p).getByRole("link", { name: p, exact: true });
+    const read = await line.evaluate((el) => ({
+      title: el.getAttribute("title"),
+      text: (el.textContent ?? "").trim(),
+    }));
+    if (read.title !== p || read.text !== p) throw new Error(`ten bi cat: ${p}`);
   }
 }
 
@@ -563,12 +597,10 @@ test("E11 project names show whole at 1024 and 1440", async ({ page }, info) => 
   atWidth(info, "1024", "1440");
   await signIn(page, await person(info, "e11w"));
   await checkWhole(column(page));
-  // Break: a copy of the column 120px wide cuts the names.
+  // Break: a line that lost its whole name, as a cut name with nothing to read it by.
   await suaTrang(column(page), (el) => {
-    el.style.width = "120px";
-    el.querySelectorAll<HTMLElement>('[data-sidebar="group-label"]').forEach((l) => {
-      l.style.whiteSpace = "nowrap";
-      l.style.overflow = "hidden";
+    el.querySelectorAll<HTMLElement>('[data-slot="place-project"] a').forEach((a) => {
+      a.removeAttribute("title");
     });
   });
   await expect(checkWhole(column(page))).rejects.toThrow(/ten bi cat: /);
@@ -590,7 +622,7 @@ async function seriousViolations(page: Page): Promise<string[]> {
 test("E12 axe at 1440, light and dark", async ({ page }, info) => {
   atWidth(info, "1440");
   await signIn(page, await person(info, "e12"));
-  await place(column(page), P1, "The Sapphire 1").click();
+  await (await reach(column(page), P1, "The Sapphire 1")).click();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page).toHaveTitle(/\S/);
@@ -609,11 +641,20 @@ test("E12 axe on the phone sheet, light and dark", { tag: "@cho" }, async ({ pag
   }
 });
 
-/** Tab from the column's first entry until S1.01 has focus; throws when it never does. */
+/**
+ * Tab from the column's first entry until `name` has focus, pressing Enter on the folded arrow of P1 and of The Sapphire
+ * 1 on the way (row BH-1: S1.01 stands inside them); throws when it never does.
+ */
 async function tabTo(page: Page, name: string, presses = 40): Promise<void> {
   await column(page).getByRole("link", { name: ALL }).focus();
+  const via = [P1, "The Sapphire 1"].map((n) => FRAME_COPY.secondColumn.openPlace(n));
   for (let i = 0; i < presses; i++) {
-    if ((await page.evaluate(() => document.activeElement?.textContent?.trim())) === name) return;
+    const at = await page.evaluate(() => ({
+      text: document.activeElement?.textContent?.trim(),
+      label: document.activeElement?.getAttribute("aria-label") ?? "",
+    }));
+    if (at.text === name) return;
+    if (via.includes(at.label)) await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
   }
   throw new Error("khong toi duoc bang phim");

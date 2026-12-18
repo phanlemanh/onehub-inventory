@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { Badge } from "@/components/reui/badge";
@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import type { Role } from "@/generated/ontology";
 import { MEMBER_NAME_MAX, MEMBERS_BASE_PATH, ROLES } from "@/modules/identity";
 
-import { lockRefusal, MEMBERS_COPY as COPY } from "./copy";
-import type { LockLabels, Member, MembersLabels } from "./members-screen";
+import { lockRefusal, MEMBERS_COPY as COPY, removeRefusal } from "./copy";
+import type { LockLabels, Member, MembersLabels, RemoveLabels } from "./members-screen";
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +35,21 @@ function useRefusal(): { refused: () => void; onClose: () => void; is: boolean }
       router.refresh();
     },
   };
+}
+
+/**
+ * Row 18c (the «…» rule): a dialog opened from an item of the row's «…» is given `open` and `onOpenChange` and has no
+ * button of its own; without them it keeps its own button and state, as before.
+ */
+type Opened = { open?: boolean; onOpenChange?: (open: boolean) => void };
+function useOpened(given: Opened): [boolean, (open: boolean) => void, boolean] {
+  const [own, setOwn] = useState(false);
+  const controlled = given.open !== undefined;
+  return [
+    controlled ? given.open! : own,
+    (next) => (controlled ? given.onOpenChange?.(next) : setOwn(next)),
+    controlled,
+  ];
 }
 
 /** Four checkboxes in register order; the set is what is checked. */
@@ -203,13 +218,20 @@ export function RolesDialog({
   member,
   labels,
   onSaved,
+  ...given
 }: {
   member: Member;
   labels: MembersLabels;
   onSaved: () => void;
-}) {
-  const [open, setOpen] = useState(false);
+} & Opened) {
+  const [open, setOpen, controlled] = useOpened(given);
   const [roles, setRoles] = useState<Role[]>(member.roles);
+  // Opened from the row's «…» (row 18c): start from the member's roles as the list shows them now.
+  const [shown, setShown] = useState(open);
+  if (open !== shown) {
+    setShown(open);
+    if (open) setRoles(member.roles);
+  }
   const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
@@ -245,16 +267,20 @@ export function RolesDialog({
   return (
     <FormDialog
       slot="roles-dialog"
-      trigger={{
-        render: (
-          <Button
-            variant="outline"
-            size="sm"
-            aria-label={`${labels.changeRoles} · ${member.name}`}
-          />
-        ),
-        label: labels.changeRoles,
-      }}
+      {...(controlled
+        ? {}
+        : {
+            trigger: {
+              render: (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${labels.changeRoles} · ${member.name}`}
+                />
+              ),
+              label: labels.changeRoles,
+            },
+          })}
       title={labels.changeRoles}
       description={COPY.rolesDescription(member.name)}
       submitLabel={COPY.save}
@@ -264,7 +290,10 @@ export function RolesDialog({
       onOpenChange={(next) => {
         setOpen(next);
         if (next) setRoles(member.roles);
-        else refusal.onClose();
+        else {
+          refusal.onClose();
+          setRoles(member.roles);
+        }
         setErrors({});
       }}
       onSubmit={() => void submit()}
@@ -293,13 +322,14 @@ export function LockDialog({
   labels,
   lock,
   onLocked,
+  ...given
 }: {
   member: Member;
   labels: MembersLabels;
   lock: LockLabels;
   onLocked: () => void;
-}) {
-  const [open, setOpen] = useState(false);
+} & Opened) {
+  const [open, setOpen, controlled] = useOpened(given);
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
@@ -327,17 +357,21 @@ export function LockDialog({
   return (
     <FormDialog
       slot="lock-dialog"
-      trigger={{
-        render: (
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            aria-label={`${lock.lock} · ${member.name}`}
-          />
-        ),
-        label: lock.lock,
-      }}
+      {...(controlled
+        ? {}
+        : {
+            trigger: {
+              render: (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  aria-label={`${lock.lock} · ${member.name}`}
+                />
+              ),
+              label: lock.lock,
+            },
+          })}
       title={`${lock.lock} · ${member.name}`}
       description={COPY.lockLead(member.name)}
       submitLabel={lock.confirmLock}
@@ -363,55 +397,137 @@ export function LockDialog({
 }
 
 /**
- * The lock and unlock buttons sit in one slot width (the button fills it), so a locked row's control column is as wide as any other row's and the
- * members' columns stay in line (round 2 of row 18a, E15). One width for the pair, never one per label.
+ * Row 18a: «Unlock» is one step, no dialog; the result is a toast, a refusal a banner with its sentence. Row 18c: it is an
+ * item of the row's «…», so it has no button of its own — each new `request` (a count the item raises) runs it once.
  */
-export const LOCK_SLOT = "flex min-w-20";
-
-/** Row 18a: «Unlock» is one step, no dialog; the result is a toast, a refusal a banner with its sentence. */
-export function UnlockButton({
+export function UnlockAction({
   member,
   labels,
-  lock,
+  request,
   onUnlocked,
 }: {
   member: Member;
   labels: MembersLabels;
-  lock: LockLabels;
+  request: number;
   onUnlocked: () => void;
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const ran = useRef(request);
+  // A second unlock request while the first is on its way sends nothing, as the remove dialog's submit.
+  const sending = useRef(false);
 
-  async function unlock() {
+  useEffect(() => {
+    if (request === ran.current) return;
+    ran.current = request;
+    if (sending.current) return;
+    sending.current = true;
+    void (async () => {
+      try {
+        const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/unlock`, {
+          method: "POST",
+        });
+        if (res.ok) {
+          notifyResult({ message: COPY.unlockedDone(member.name) });
+          onUnlocked();
+        } else if (res.status === 403) {
+          notify("screen", { message: FRAME_COPY.refusedAction });
+          router.refresh();
+        } else
+          notify("screen", { message: lockRefusal(await errorCode(res), labels.companyAdmin) });
+      } catch {
+        notify("screen", { message: COPY.failed });
+      } finally {
+        sending.current = false;
+      }
+    })();
+  }, [request, member, labels.companyAdmin, onUnlocked, router]);
+
+  return null;
+}
+
+/**
+ * Row 18c: «Remove from the company» of one locked member, from the last, red item of the row's «…». The dialog says
+ * three things and no count. A person who still holds units or contacts gets the sentence of the labels and only
+ * «Thôi» (there is nothing to try again until a team lead hands them over); a failed send keeps the dialog open with
+ * «Thử lại»; a second press while the first is on its way sends nothing.
+ */
+export function RemoveDialog({
+  member,
+  labels,
+  remove,
+  open,
+  onOpenChange,
+  onRemoved,
+}: {
+  member: Member;
+  labels: MembersLabels;
+  remove: RemoveLabels;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemoved: () => void;
+}) {
+  const [error, setError] = useState<string | undefined>();
+  const [held, setHeld] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const refusal = useRefusal();
+
+  async function submit() {
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     try {
-      const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/unlock`, { method: "POST" });
+      const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/remove`, { method: "POST" });
       if (res.ok) {
-        notifyResult({ message: COPY.unlockedDone(member.name) });
-        onUnlocked();
+        onOpenChange(false);
+        setError(undefined);
+        notifyResult({ message: COPY.removedDone(member.name, labels.company) });
+        onRemoved();
       } else if (res.status === 403) {
-        notify("screen", { message: FRAME_COPY.refusedAction });
-        router.refresh();
-      } else notify("screen", { message: lockRefusal(await errorCode(res), labels.companyAdmin) });
+        refusal.refused();
+        setError(FRAME_COPY.refusedAction);
+      } else {
+        const code = await errorCode(res);
+        if (code === "still-holds") {
+          setHeld(true);
+          setError(remove.stillHolds);
+        } else setError(removeRefusal(code));
+      }
     } catch {
-      notify("screen", { message: COPY.failed });
+      setError(COPY.failed);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="w-full"
-      disabled={busy}
-      aria-label={`${lock.unlock} · ${member.name}`}
-      onClick={() => void unlock()}
-      data-slot="unlock-member"
+    <FormDialog
+      slot="remove-dialog"
+      title={`${remove.remove} · ${member.name}`}
+      description={COPY.removeLead(member.name, labels.company)}
+      submitLabel={remove.confirmRemove}
+      busyLabel={COPY.removing}
+      busy={busy}
+      open={open}
+      onOpenChange={(next) => {
+        onOpenChange(next);
+        if (!next) {
+          refusal.onClose();
+          setHeld(false);
+        }
+        setError(undefined);
+      }}
+      onSubmit={() => void submit()}
+      formError={error}
+      refused={refusal.is || held}
+      focusCancel
     >
-      {lock.unlock}
-    </Button>
+      <ul className="flex list-disc flex-col gap-2 ps-5 text-sm" data-slot="remove-points">
+        {COPY.removePoints(member.name, labels.title, remove.adminLog, remove.unit).map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+    </FormDialog>
   );
 }

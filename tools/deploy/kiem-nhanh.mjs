@@ -27,6 +27,8 @@ export const SECRET_NAMES = [
   "RESEND_API_KEY",
   // Row 15 (decision 0064): the Supabase «Secret key» of the photo store.
   "PHOTO_STORE_KEY",
+  // Row NT-K (decision 0084): the key of the import's column guess.
+  "ANTHROPIC_API_KEY",
 ];
 
 /** Supabase prints its secret API keys with this prefix; a publishable key starts with sb_publishable_. */

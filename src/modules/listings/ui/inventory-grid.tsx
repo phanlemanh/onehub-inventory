@@ -67,7 +67,7 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { useListingCellEdit } from "./use-listing-cell-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
-import type { GeoNode } from "./geo-tree";
+import { geoHref, type GeoNode } from "./geo-tree";
 import { StatusStrip, focusChip, litStatus } from "./status-strip";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
@@ -287,6 +287,13 @@ export function InventoryGrid({
     active: !openView,
     openId: openView?.id ?? null,
   });
+  // BH-1 AC-5: a saved view's address carries the view only; the second column opens the branch of the place it shows.
+  const { setShown } = place;
+  const shownHref = openView && geo.place ? geoHref(geo.place) : null;
+  useEffect(() => {
+    setShown(shownHref);
+  }, [shownHref, setShown]);
+  useEffect(() => () => setShown(null), [setShown]);
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
   const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));

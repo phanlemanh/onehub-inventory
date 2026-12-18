@@ -7,7 +7,7 @@
 // «place= kept after both place chips were removed».
 import { existsSync, readFileSync } from "node:fs";
 
-import { type Locator, type Page, type TestInfo } from "@playwright/test";
+import { type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL, OUTBOX } from "../../playwright.db.config";
@@ -18,6 +18,8 @@ import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
+
+import { reachPlaceIn } from "./cot-trai-mo";
 
 // The same rows and catalog the screen reads (as tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts).
 const UNITS = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
@@ -106,15 +108,13 @@ async function signIn(page: Page, email: string, next = "/inventory"): Promise<v
 const region = (page: Page) => page.locator('[data-slot="data-region"]');
 const column = (page: Page) => page.locator('[data-slot="app-shell-second-column"]');
 const strip = (page: Page) => region(page).locator('[data-slot="filter-strip"]');
-const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const group = (scope: Locator, title: string) =>
-  scope.locator('[data-sidebar="group"]').filter({
-    has: scope
-      .page()
-      .locator('[data-sidebar="group-label"]', { hasText: new RegExp(`^${esc(title)}$`) }),
-  });
-const place = (page: Page) =>
-  group(column(page), P1).getByRole("link", { name: BUILDING, exact: true });
+// Row BH-1: the column has one line per project, folded; the building shows once P1 and its complex are opened.
+const place = (page: Page) => column(page).getByRole("link", { name: BUILDING, exact: true });
+const reachBuilding = (page: Page) => reachPlaceIn(column(page), P1, BUILDING);
+const litBuilding = (page: Page) =>
+  column(page)
+    .locator('a[aria-current="true"]')
+    .filter({ hasText: new RegExp(`^${BUILDING}$`) });
 const params = (page: Page) => new URL(page.url()).searchParams;
 
 /**
@@ -160,8 +160,10 @@ test("AC-1 · removing the Toà and Dự án chips takes the building off the ad
   await page.evaluate(() => {
     (window as unknown as { __inPlace?: boolean }).__inPlace = true;
   });
-  await place(page).click();
+  await (await reachBuilding(page)).click();
   await expect(place(page)).toHaveAttribute("aria-current", "true");
+  // The positive control of the not-lit checks below: the same reader finds the lit building now.
+  await expect(litBuilding(page)).toHaveCount(1);
   await expect.poll(() => params(page).get("place") ?? "").toContain(BUILDING);
   expect(
     await page.evaluate(() => (window as unknown as { __inPlace?: boolean }).__inPlace),
@@ -187,10 +189,11 @@ test("AC-1 · removing the Toà and Dự án chips takes the building off the ad
     })
     .toBe(false);
   // The column lights what it lights on a fresh open: the screen's first entry, «Tất cả …», and not the building.
+  // Row BH-1: with no place open the column folds again, so the building's entry may be gone; it must not be lit.
   await expect(
-    place(page),
+    litBuilding(page),
     "the building stayed lit after both place chips were removed",
-  ).not.toHaveAttribute("aria-current", "true");
+  ).toHaveCount(0);
   await expect(column(page).locator('a[aria-current="true"]')).toHaveAttribute(
     "href",
     "/inventory",
@@ -204,7 +207,7 @@ test("AC-1 · removing the Toà and Dự án chips takes the building off the ad
   expect(after, "a place chip came back after the reload").not.toContain("Toà");
   expect(after, "a place chip came back after the reload").not.toContain("Dự án");
   expect(await footerCount(page)).toBe(ALL);
-  await expect(place(page)).not.toHaveAttribute("aria-current", "true");
+  await expect(litBuilding(page)).toHaveCount(0);
 });
 
 // ---- AC-2, AC-3: the keep rule still holds while the place filters are untouched --------------------------------------

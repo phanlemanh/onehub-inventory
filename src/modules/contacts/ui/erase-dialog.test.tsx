@@ -13,8 +13,9 @@ import type { ContactRow } from "../contacts";
 import { maskedPhone } from "../phone";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
-import type { ContactErased, ContactsDoor } from "./contacts-door";
+import type { ContactErased, ContactsDoor, ErasedCheck } from "./contacts-door";
 import { EraseDialog, type EraseWords } from "./erase-dialog";
+import type { Fate } from "./erase-steps";
 
 const notified = vi.hoisted(() => [] as { message: string }[]);
 vi.mock("@/components/templates/notify", () => ({
@@ -35,15 +36,27 @@ const ROW = {
   ownerOf: ["S1.05-1260"],
 } as unknown as ContactRow;
 
-function fakeDoor(answer: () => Promise<ContactErased>) {
+/**
+ * A door whose erase answers `answer`. Row 18f: after a lost answer (fault) the dialog asks the server; `check` is what
+ * this server says — by default «not erased», the server that did nothing, as a refusal (fault) here means.
+ */
+function fakeDoor(
+  answer: () => Promise<ContactErased>,
+  check: () => Promise<ErasedCheck> = async () => "not-erased",
+) {
   const calls: [string, number, string][] = [];
+  const checks: string[] = [];
   const door = {
     erase: vi.fn(async (id: string, version: number, requestedOn: string) => {
       calls.push([id, version, requestedOn]);
       return answer();
     }),
+    checkErased: vi.fn(async (id: string) => {
+      checks.push(id);
+      return check();
+    }),
   } as unknown as ContactsDoor;
-  return { door, calls };
+  return { door, calls, checks };
 }
 
 function show(door: ContactsDoor, onClose = vi.fn(), onErased = vi.fn()) {
@@ -244,5 +257,110 @@ describe("erase dialog (row 18b, AC-1)", () => {
       C.erase.gone.editedThenRemoved(BY),
     );
     expect(versions).toEqual([ROW.version, ROW.version]);
+  });
+});
+
+// Row 18f (dong-hop-xoa-ca-lop, AC-1, AC-3, AC-5, AC-8): a lost answer is not «not sent». The dialog asks the server and
+// hands the grid one fate however it closes.
+describe("erase dialog, a lost answer (row 18f)", () => {
+  const lost = async (): Promise<ContactErased> => ({ kind: "refused", why: "fault" });
+  /** What the grid hears when the box closes: a fate, or the promise of one. */
+  const fateHeard = async (onClose: ReturnType<typeof vi.fn>): Promise<Fate> => {
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    return await (onClose.mock.calls[0]![0] as Fate | Promise<Fate>);
+  };
+
+  it("mất câu trả lời rồi hỏi ra đã xoá: the box hands over as erased, says done, never «Chưa gửi được»", async () => {
+    const { door, checks } = fakeDoor(lost, async () => "erased");
+    const { onErased } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await waitFor(() => expect(onErased).toHaveBeenCalledWith("c-1"));
+    expect(checks).toEqual(["c-1"]);
+    expect(notified.map((n) => n.message)).toEqual([C.erase.done(WORDS.erase)]);
+    expect(screen.queryByText(C.erase.failed)).toBeNull();
+  });
+
+  it("hỏi ra chưa xoá: the line is «Chưa gửi được», «Thôi» hands over refused and shown", async () => {
+    const { door } = fakeDoor(lost, async () => "not-erased");
+    const { onClose, onErased } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await screen.findByText(C.erase.failed);
+    fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+    expect(await fateHeard(onClose)).toEqual({ kind: "refused", shown: true });
+    expect(onErased).not.toHaveBeenCalled();
+  });
+
+  it("hỏi không được: the box says «Chưa rõ…», and closing hands over unknown", async () => {
+    const { door } = fakeDoor(lost, async () => "unknown");
+    const { onClose } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await screen.findByText(C.erase.unknown);
+    expect(screen.queryByText(C.erase.failed)).toBeNull();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(await fateHeard(onClose)).toEqual({ kind: "unknown" });
+  });
+
+  it("một lần gửi khi đang hỏi: pressing again while the server is asked sends nothing more", async () => {
+    let answer: (c: ErasedCheck) => void = () => {};
+    const { door, calls, checks } = fakeDoor(lost, () => new Promise((r) => (answer = r)));
+    show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await waitFor(() => expect(checks).toEqual(["c-1"]));
+    const busy = screen.getByRole("button", { name: C.erase.busy });
+    fireEvent.click(busy);
+    fireEvent.click(busy);
+    expect(calls).toHaveLength(1);
+    await act(async () => answer("not-erased"));
+    await screen.findByText(C.erase.failed);
+  });
+
+  it("hỏi nói chưa xoá rồi Thử lại: a second erase is sent, and its answer is the one that counts", async () => {
+    let n = 0;
+    const { door, calls } = fakeDoor(async () =>
+      (n += 1) === 1 ? { kind: "refused", why: "fault" } : { kind: "erased" },
+    );
+    const { onErased } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await screen.findByText(C.erase.failed);
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
+    await waitFor(() => expect(onErased).toHaveBeenCalledWith("c-1"));
+    expect(calls).toHaveLength(2);
+    expect(notified.map((x) => x.message)).toEqual([C.erase.done(WORDS.erase)]);
+  });
+
+  it("đóng lúc đang hỏi: the box hands over the promise, which settles with what the server said", async () => {
+    let answer: (c: ErasedCheck) => void = () => {};
+    const { door, checks } = fakeDoor(lost, () => new Promise((r) => (answer = r)));
+    const { onClose } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    await waitFor(() => expect(checks).toEqual(["c-1"]));
+    fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    const handed = onClose.mock.calls[0]![0] as Promise<Fate>;
+    expect(handed).toBeInstanceOf(Promise);
+    await act(async () => answer("erased"));
+    expect(await handed).toEqual({ kind: "erased" });
+    expect(notified, "a closed box says nothing itself").toEqual([]);
+  });
+
+  it("đóng lúc còn treo rồi bị từ chối: the promise settles refused, not shown", async () => {
+    let answer: (a: ContactErased) => void = () => {};
+    const { door } = fakeDoor(() => new Promise((r) => (answer = r)));
+    const { onClose } = show(door);
+    await screen.findByRole("dialog");
+    fireEvent.click(send());
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    await act(async () => answer({ kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp 02" }));
+    expect(await (onClose.mock.calls[0]![0] as Promise<Fate>)).toEqual({
+      kind: "refused",
+      shown: false,
+    });
   });
 });
