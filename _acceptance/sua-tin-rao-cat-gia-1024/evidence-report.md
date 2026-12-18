@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 73ff93d77eabddefcf71d5472ea33aa00fcf3dbe
+verified_commit: cdeb10cffdaf58fa8ab22c022117a517479aa253
 human_signoff:
 ---
 
@@ -145,3 +145,7 @@ none — every multi-run eval is uniform
 
 Round 1: tat ca eval xanh; con muc trong hop dong ve nhat ky e2e tron bo duoc dan lam bang chung (E9) trong khi nhat ky do khong xanh. Tra ve cho trien khai.
 Round 2: E1-E5, E8, E9 chay lai tren 73ff93d77, xanh; E9 chay lai trong bo e2e cua kho va xanh; make check va npm run build xanh. E6, E7 mang tu round 1 (delta khong cham paths cua eval).
+
+### Re-pin lần 1 — 2026-12-18, do DT-7 đổi chỗ đếm mức đủ và mốc so E5 của 1024 (chủ kho «Cho dời»), sau khi gộp main 9e3f87bca
+run_id: repin-20261218T184326Z-49415
+sha: cdeb10cffdaf58fa8ab22c022117a517479aa253 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh)
