@@ -57,7 +57,9 @@ export const unitInput = (page: Page, field: string): Locator =>
 export async function expectCatalogValue(page: Page, field: string, value: string): Promise<void> {
   const input = unitInput(page, field);
   if (field === "propertySubType" || field === "directionFaces") {
-    await expect(input).toHaveText(`${label("SourceCatalog")} · ${value}`);
+    await expect(input.locator('[data-slot="select-value"]')).toHaveText(
+      `${label("SourceCatalog")} · ${value}`,
+    );
     return;
   }
   await expect(input).toHaveAttribute("placeholder", value);
