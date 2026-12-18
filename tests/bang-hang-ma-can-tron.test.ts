@@ -10,6 +10,8 @@ import { typedColumn } from "../src/components/candidate/column-kind";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { filterRows } from "../src/components/candidate/grid-view";
 import type { Listing } from "../src/generated/ontology";
+import { listingRecord, listingView } from "../src/modules/listings/ui/listing-record";
+import { INVENTORY_FIELDS, type InventoryHeaders } from "../src/modules/listings/ui/inventory-rows";
 import { pendingCodeOf, unitCodeOf } from "../src/modules/listings/inventory-data";
 import {
   findByCode,
@@ -154,6 +156,32 @@ describe("khong lap toa (E4)", () => {
     if (got !== want && got === P) throw new Error("building dropped from code without building");
     if (got !== want && got.includes(building)) throw new Error("building repeats code");
     expect(got).toBe(want);
+  });
+
+  it("the phone card and the record title use the rule", () => {
+    const headers = Object.fromEntries(
+      INVENTORY_FIELDS.map((f) => [f, `H ${f}`]),
+    ) as unknown as InventoryHeaders;
+    const lk: GridRow = {
+      id: "lk",
+      "Listing.unitNumber": "LK01-01",
+      "Listing.buildingName": "LK01",
+      "Listing.subdivisionName": P,
+      "Listing.standardStatus": "Active",
+    };
+    const title = listingRecord(headers).render(lk).title;
+    if (title === "LK01-01 · LK01" || listingView(lk, headers).place.includes("LK01"))
+      throw new Error("building repeats code");
+    expect(title).toBe("LK01-01");
+    expect(listingView(lk, headers).place).toBe(P);
+    const kept = {
+      ...lk,
+      id: "a",
+      "Listing.unitNumber": "A-0501",
+      "Listing.buildingName": "S1.01",
+    };
+    expect(listingRecord(headers).render(kept).title).toBe("A-0501 · S1.01");
+    expect(listingView(kept, headers).place).toBe(`S1.01 · ${P}`);
   });
 
   it("drops a building only at a whole part of the code", () => {

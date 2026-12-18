@@ -6,8 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
-# DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane Q has its own Postgres (rule 5).
-lane() { DATABASE_URL= DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5597}" "$@"; }
+# DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane Q has its own Postgres (rule 5) on 5617;
+# 5597 is held by lane H.
+lane() { DATABASE_URL= DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5617}" "$@"; }
 # One database eval at a time: the grading round starts them side by side, and two runs of one test file drop each
 # other's scratch database. The kernel holds the lock on descriptor 9 while this script or a child of it lives.
 one_at_a_time() {

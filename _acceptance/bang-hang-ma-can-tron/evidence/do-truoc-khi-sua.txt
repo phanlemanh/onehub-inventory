@@ -15,3 +15,17 @@ Error: unit code not read: «S1.01 – 0501»
 AssertionError: expected [] to deeply equal [ 'r1', 'r2', 'r3' ]
 AssertionError: expected [] to deeply equal [ 'r3' ]
 Error: low-rise twins indistinguishable
+
+# Đỏ trước khi sửa — Task 5 (thẻ và tựa hồ sơ), listing-record.tsx của 8add47e8, 2026-12-18T05:04:50Z
+ × tests/bang-hang-ma-can-tron.test.ts > khong lap toa (E4) > the phone card and the record title use the rule 3ms
+Error: building repeats code
+
+# Đỏ trước khi sửa — Task 4 (CSDL), read-units.ts của 8add47e8, 2026-12-18T05:26:34Z
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a catalog unit by its original code, without the project prefix 3793ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a company code, and carries the original code to find the unit by 4300ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > mot kieu (E1) > shows one code for the current and the earlier listings of a unit 4554ms
+ ✓ tests/db/bang-hang-ma-can-tron.db.test.ts > cach ly (E2) > company B never sees a code company A gave the same unit 4339ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > nhieu ma (E10) > shows the newest active company code on every read; a retired code no longer finds 4785ms
+Error: catalog unit shows bare number
+AssertionError: expected '0905' to be 'A-0501' // Object.is equality
+AssertionError: expected '0905' to be 'B-0501' // Object.is equality
