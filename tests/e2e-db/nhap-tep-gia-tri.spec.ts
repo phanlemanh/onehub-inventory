@@ -1,11 +1,10 @@
-// E7 of row NT-C (nap-tep-doc-dung-gia-tri; AC-2, AC-5, AC-6) on this lane's Postgres: a list agent imports a file whose
+// E7 of row NT-C (nap-tep-doc-dung-gia-tri; AC-2, AC-6) on this lane's Postgres: a list agent imports a file whose
 // cells raise doubts, reads why each one asks, picks the row of a repeated unit by keyboard, and finds that row's price
 // on the inventory.
 //   bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E7
 // The screen says it is for a computer below 768 px, so the widths are 1024 and 1440. The words are written out here,
 // not imported: on the code before the row this file loads and fails at the step, not at a missing name.
-// A second file holds two notes that may be phone numbers: one is put in by keyboard and reaches its listing, the other
-// stays out. With GIA_TRI_ANH=1 (chay.sh anh) it also takes the six pictures E8 reads.
+// With GIA_TRI_ANH=1 (chay.sh anh) it also takes the four pictures E8 reads.
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -37,8 +36,8 @@ const KEY = (
 const SCHEMES = ["light", "dark"] as const;
 
 /** A company of this width's own with one list agent, and the shared catalog. */
-async function makeAgent(width: string, tag = "gia-tri"): Promise<string> {
-  const email = `${tag}-${width}-${RUN}@example.test`;
+async function makeAgent(width: string): Promise<string> {
+  const email = `gia-tri-${width}-${RUN}@example.test`;
   const name = `[Tên] Giá trị ${width}`;
   const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
@@ -46,7 +45,7 @@ async function makeAgent(width: string, tag = "gia-tri"): Promise<string> {
     (await db.query<{ id: string }>(text, values)).rows[0]!.id;
   try {
     const company = await idOf("insert into companies (name) values ($1) returning id", [
-      `[Sàn thử ${tag} ${width}]`,
+      `[Sàn thử gia-tri ${width}]`,
     ]);
     const user = await idOf(
       "insert into identity.users (email, name) values ($1, $2) returning id",
@@ -134,22 +133,19 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await next(page).click();
   await next(page).click();
 
-  // Step 3: a far price with its reason, the line of the column with personal data, the repeated unit.
+  // Step 3: a far price with its reason, the repeated unit.
   const far = page.locator("fieldset").filter({ hasText: "«500 triệu» ở cột Giá chào" });
   await expect(far).toBeVisible();
   await expect(far.locator('[data-slot="ly-do"]')).toContainText("Xa các giá khác trong cột");
   const questions = page.locator("fieldset").filter({ has: page.getByRole("textbox") });
   expect(await questions.count()).toBeGreaterThan(4);
   await expect(questions.locator('[data-slot="ly-do"]')).toHaveCount(await questions.count());
-  await expect(
-    page.locator('[data-slot="du-lieu-nguoi"]').filter({ hasText: "số điện thoại" }),
-  ).toContainText("Cột Ghi chú: 2 ô có số điện thoại");
   const repeated = page.locator('[data-slot="ma-trung"]').filter({ hasText: "GT-003" });
   await expect(repeated).toContainText("Mã GT-003 có ở dòng 3 và 10");
   const first = repeated.getByRole("button", { name: "Dòng 3", exact: true });
   const later = repeated.getByRole("button", { name: "Dòng 10", exact: true });
   await expect(first).toHaveAttribute("aria-pressed", "true");
-  const ASKED = 'fieldset, [data-slot="du-lieu-nguoi"], [data-slot="ma-trung"]';
+  const ASKED = 'fieldset, [data-slot="ma-trung"]';
   await settledInBothSchemes(page, "gia-tri", ASKED, width);
 
   // Step 4 as the file opens, the state E8 compares with the hand-written key: the first row of each code is taken.
@@ -173,9 +169,6 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await next(page).click();
   await expect(sum.locator('[data-why="price-far"]')).toHaveText("2 ô giá lệch xa (dòng 30, 40)");
   await expect(left).toHaveText("3 dòng trùng mã (dòng 3, 250, 255)");
-  await expect(sum.locator('[data-why="phone-in-cell"]')).toHaveText(
-    "2 ô có số điện thoại (dòng 60, 210)",
-  );
   await settledInBothSchemes(page, null, '[data-slot="o-can-nguoi"]', width);
 
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
@@ -196,76 +189,4 @@ test("doubtful values: each question says why, the picked row of a repeated unit
   await expect(rows).toHaveCount(1);
   await expect(rows.locator("[data-record-open]")).toHaveText("GT-003");
   await expect(rows.locator('td[data-col-id="Listing.listPrice"]')).toContainText("4,3 tỷ");
-});
-
-test("a note that may be a phone number: put in by keyboard it reaches its listing, left alone it stays out", async ({
-  page,
-}, info) => {
-  const width = info.project.name;
-  test.skip(width !== "1024" && width !== "1440", "the import is for a computer: 1024 and 1440");
-  test.setTimeout(180_000);
-  await signInWithCode(page, await makeAgent(width, "khong-chac"));
-  await page.goto("/nhap-tep");
-  await waitReady(page);
-  await page.getByLabel(C.drop).setInputFiles(join(DIR, "khong-chac.csv"));
-  await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
-  await next(page).click();
-  await next(page).click();
-
-  // Each doubt is a question of its own, with the cell's words and why it asks; nothing pressed means out.
-  const doubt = (text: string) =>
-    page.locator('[data-slot="khong-chac"]').filter({ hasText: text });
-  const putIn = doubt("Cọc 750.500.500");
-  const leftOut = doubt("Cọc 320.500.500 khi ký");
-  for (const box of [putIn, leftOut]) {
-    await expect(box.locator('[data-slot="ly-do"]')).toHaveText(
-      "Có thể là số điện thoại, máy không chắc. Không chọn gì thì ô không vào tin.",
-    );
-    await expect(box.getByRole("button", { name: "Không đưa vào tin" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-  }
-  // By keyboard: Tab from «Không đưa vào tin» to «Đưa vào tin», Enter.
-  await putIn.getByRole("button", { name: "Không đưa vào tin" }).focus();
-  await page.keyboard.press("Tab");
-  const take = putIn.getByRole("button", { name: "Đưa vào tin", exact: true });
-  await expect(take).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(take).toHaveAttribute("aria-pressed", "true");
-  await expect(leftOut.getByRole("button", { name: "Đưa vào tin", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "false",
-  );
-  await settledInBothSchemes(page, "khong-chac", '[data-slot="khong-chac"]', width);
-
-  await next(page).click();
-  await expect(page.locator('[data-slot="o-can-nguoi"] [data-why="phone-maybe"]')).toHaveText(
-    "1 ô có thể là số điện thoại (dòng 2)",
-  );
-  await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
-  await expect(page.locator('[data-state="xong"]')).toContainText(C.done(3), { timeout: 60_000 });
-
-  // On the inventory the note put in is the file's own text; the one left alone is nowhere.
-  await page.goto("/inventory");
-  await waitReady(page);
-  await regionReady(page);
-  const body = page.locator('[data-slot="data-region-body"]');
-  await expect(body.getByText("Cọc 750.500.500", { exact: true })).toHaveCount(1);
-  await expect(body).not.toContainText("320.500.500");
-  const db = new pg.Client({ connectionString: ownerUrl() });
-  await db.connect();
-  try {
-    const { rows } = await db.query<{ notes: string }>(
-      `select string_agg(l.custom_fields::text, ' ') as notes from listings l
-         join company_members m on m.company_id = l.company_id
-         join identity.users u on u.id = m.user_id
-        where u.email = $1`,
-      [`khong-chac-${width}-${RUN}@example.test`],
-    );
-    expect(rows[0]!.notes, "an ordinary note is lost").toContain("Cọc 750.500.500");
-    expect(rows[0]!.notes.replace(/\D/g, ""), "phone became a value").not.toContain("320500500");
-  } finally {
-    await db.end();
-  }
 });

@@ -716,9 +716,7 @@ function askedKeys(headers: readonly string[], questions: readonly Question[]): 
           ? [`unit|${fold(q.code)}`]
           : q.kind === "unit-repeated"
             ? [`repeated|${fold(q.code)}`]
-            : q.kind === "personal"
-              ? [`personal|${fold(headers[q.column]!)}|${q.why}`]
-              : q.codes.map((c) => `unit|${fold(c)}`),
+            : q.codes.map((c) => `unit|${fold(c)}`),
   );
 }
 

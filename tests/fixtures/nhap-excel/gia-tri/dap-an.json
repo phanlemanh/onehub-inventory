@@ -57,8 +57,6 @@
         { "why": "price-far", "cells": 2, "rows": [30, 40] },
         { "why": "excel-date", "cells": 1, "rows": [20] },
         { "why": "number-two-ways", "cells": 2, "rows": [48, 205] },
-        { "why": "phone-in-cell", "cells": 2, "rows": [60, 210] },
-        { "why": "address-in-cell", "cells": 1, "rows": [70] },
         { "why": "duplicate-unit", "cells": 3, "rows": [10, 250, 255] }
       ]
     },

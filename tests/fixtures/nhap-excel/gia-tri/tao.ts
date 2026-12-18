@@ -61,7 +61,7 @@ put(205, AREA, 75.125);
 put(56, DAY, "13/25");
 put(57, DAY, "17/12");
 put(58, DAY, "25/12");
-// Personal data in a cell that is not about a person.
+// Sample phone numbers and an address in a note: row NT-C reads them as plain words (AC-5 moved to its own row).
 put(60, NOTE, "Nhà đẹp, gọi 0900 000 001");
 put(70, NOTE, "Số 12 ngõ 34 phố [Tên]");
 put(210, NOTE, "Nhà đẹp, gọi 0900.000.002");
