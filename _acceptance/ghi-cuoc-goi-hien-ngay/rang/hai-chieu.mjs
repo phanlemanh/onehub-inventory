@@ -41,12 +41,15 @@ const PAIRS = [
   {
     n: "1b",
     name: "chân hồ sơ đọc trạng thái như vừa lưu, phiên bản như trang đọc lúc mở",
+    // Both version sources: the record foot's listing (the call result panel) and the full record's picked listing (the
+    // call mode, where the work area has room).
     edits: [
       [
         RECORD,
         "listing={useAsLastSaved(props.listing)}",
         "listing={{ ...useAsLastSaved(props.listing), version: props.listing.version }}",
       ],
+      [FULL, "version: picked.version ?? 1,", "version: read.version ?? 1,"],
     ],
     red: [/^phien-ban:/, /^khong-nghe-may:/, /^man:shows the button/],
     pinned: (name) => (name.startsWith("khong-nghe-may:") ? PINNED.noAnswer : PINNED.version),
@@ -130,8 +133,11 @@ function edit(cwd, [file, from, to]) {
 }
 
 /** What is wrong with one pair's run against its target, or nothing. Pair 2 (red: null) targets the cells red. */
-function judge(pair, got) {
+function judge(pair, got, held) {
   const problems = [];
+  // A cell HEAD had that this run never reached is not green: the test stopped before it.
+  for (const key of held.keys())
+    if (!got.has(key)) problems.push(`${key}: không chạy tới ô này trong lượt phá`);
   for (const [key, c] of got) {
     const name = key.split("@")[0];
     const targeted = pair.red === null ? c.red : pair.red.some((r) => r.test(name));
@@ -161,6 +167,7 @@ try {
   mkdirSync(join(home, "head"), { recursive: true });
   const held = cells(tree, join(home, "head"));
   report("held: HEAD", held);
+  if (![...held.values()].some((c) => c.red)) console.log("held: HEAD (green)");
   if ([...held.values()].some((c) => c.red)) {
     ok = false;
     console.log("HEAD không xanh: phép đo dừng trước các cặp phá.");
@@ -178,7 +185,7 @@ try {
       const got = cells(tree, out);
       execFileSync("git", ["checkout", "HEAD", "--", "."], { cwd: tree });
       report(`cặp ${pair.n} (${pair.name})`, got);
-      const problems = judge(pair, got);
+      const problems = judge(pair, got, held);
       for (const p of problems) console.log(`  SAI ${p}`);
       if (problems.length > 0) ok = false;
     }

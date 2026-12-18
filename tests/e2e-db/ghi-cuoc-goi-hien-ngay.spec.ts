@@ -166,9 +166,15 @@ async function callWith(
     await page.keyboard.press(key);
     if (inMode) await page.keyboard.press("Control+Enter");
     else await sheet.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
-    await expect(mode).toHaveCount(0);
-    await expect(sheet).toHaveCount(0);
+    // The server answered, then either the call closed or it stays open with its problem line (a refused version).
     await expect.poll(() => statuses.length).toBeGreaterThan(0);
+    const problem = page.locator('[data-slot="call-problem"]').filter({ visible: true });
+    await expect
+      .poll(
+        async () =>
+          (await mode.count()) + (await sheet.count()) === 0 || (await problem.count()) > 0,
+      )
+      .toBe(true);
   } finally {
     page.off("request", onRequest);
     page.off("response", onResponse);

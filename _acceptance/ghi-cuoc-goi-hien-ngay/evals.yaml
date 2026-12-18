@@ -22,8 +22,9 @@ feature_slug: ghi-cuoc-goi-hien-ngay
 #   AC-3  nhan-va-nut-4-o căn vừa tạo × bốn khổ: nhãn «Đang bán» và nút
 #
 # Chiều đỏ (thông điệp ghim):
-#   cặp 1 (gỡ useAsLastSaved)   → e2e-db: «ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán»
-#                                 vitest: «ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ <n>, máy chủ đang ở <n+1>»
+#   cặp 1 (gỡ useAsLastSaved)   → mọi ô nhắm (e2e-db và vitest): «ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán»
+#   cặp 1b (trạng thái như vừa lưu, phiên bản như trang đọc lúc mở) → nút vẫn hiện, lần ghi mang phiên bản cũ:
+#                                 «ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ <n>, máy chủ đang ở <n+1>»
 #   cặp 2 (hoàn mã sửa của hàng) → đúng ca hàng đã sửa đỏ lại với thông điệp của ca ấy
 #   cặp 3 (phá nguồn nhãn của căn vừa tạo, chỗ phá chọn ở S3 khi đọc mã) → «ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán»
 #   cặp 4 (bỏ điều kiện người giữ của nút trong bản sao) → «ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi»
@@ -87,7 +88,7 @@ evals:
     long_running: 30
     layer: backend-effect
     paths: [src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, tests/ghi-cuoc-goi-hien-ngay.test.tsx, tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts, _acceptance/ghi-cuoc-goi-hien-ngay/rang/**]
-    expected: "exit 0; 'held: HEAD (green)'; cặp 1 (gỡ useAsLastSaved trong bản sao): bài e2e-db đỏ với 'ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán' và bài vitest đỏ với 'ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ'; mỗi cặp in kết quả từng ô và số ô đỏ bằng đúng số ô cặp nhắm (cặp 1: 8 nut-hien + 8 phien-ban; cặp 3: 4 nhan-va-nut với 'ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán'; cặp 4: 4 khong-giu với 'ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi'); cặp 2 khi hàng có sửa mã: ca đã sửa đỏ lại; ca xanh trên gốc nhánh có dòng 'ca <tên> xanh trên gốc nhánh — giữ làm lưới'"
+    expected: "exit 0; 'held: HEAD (green)'; mỗi cặp in từng ô, mọi ô cặp nhắm đỏ với đúng câu ghim của cặp và mọi ô khác xanh. Cặp 1 (gỡ useAsLastSaved): 8 nut-hien + 8 phien-ban + 2 khong-nghe-may + 4 nhan-va-nut + ca vitest «shows the button», cùng câu 'ghi-cuoc-goi-hien-ngay: nút Ghi cuộc gọi chưa hiện sau khi đưa lên Đang bán'. Cặp 1b (phiên bản như trang đọc lúc mở): 8 phien-ban + ca vitest với 'ghi-cuoc-goi-hien-ngay: lần ghi mang phiên bản cũ', 2 khong-nghe-may với câu của ô ấy. Cặp 3: 4 nhan-va-nut với 'ghi-cuoc-goi-hien-ngay: nhãn chưa đổi thành Đang bán'. Cặp 4: 4 khong-giu + ca vitest người không giữ với 'ghi-cuoc-goi-hien-ngay: người không giữ căn thấy nút gọi'. Cặp 2 khi hàng có sửa mã: ca đã sửa đỏ lại; ca xanh trên gốc nhánh có dòng 'ca <tên> xanh trên gốc nhánh — giữ làm lưới'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E1K
