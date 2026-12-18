@@ -1,0 +1,6 @@
+# phá: E1-du-an-thanh-nhom — src/modules/listings/ui/geo-tree.ts: «    foldable: true,
+    heading: words.emptyTitle,» → «»
+     × the trial's column: «Bảng hàng», «Dự án», one line per project, complexes and buildings inside 51ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Error: project [MAU] Dự án A is a group, expected a line
+      Tests  1 failed | 12 skipped (13)

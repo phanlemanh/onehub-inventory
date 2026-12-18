@@ -1,9 +1,10 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import Link from "next/link";
+import { Building2Icon, ChevronRightIcon, LayoutListIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { Badge } from "@/components/reui/badge";
@@ -13,6 +14,10 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
@@ -39,6 +44,7 @@ import {
   linkHref,
   type NavItem,
   type NavLink,
+  type NavSection,
 } from "../nav-menu";
 import { usePlaceChange } from "./place-change";
 
@@ -129,6 +135,217 @@ export function groupedSearch(params: Pick<URLSearchParams, "keys" | "getAll">):
   return gathered.toString();
 }
 
+/** A place and, when it holds others, the arrow that opens them without leaving the open place (row BH-1). */
+function FoldRow({
+  name,
+  open,
+  onPress,
+  nested = false,
+  children,
+}: {
+  name: string;
+  open: boolean;
+  /** A complex in a project: its sub-list row keeps no room for an action by itself, so the row keeps it. */
+  nested?: boolean;
+  /** Absent, the place holds nothing and has no arrow. */
+  onPress: (() => void) | null;
+  children: ReactNode;
+}) {
+  return (
+    // The arrow is the sidebar's own action button: no fill whether the place is open or folded (owner, 2026-12-18), a
+    // fill only under the pointer. It stands over the row's right end, which the row keeps free for it.
+    <div className="relative min-w-0">
+      <div className={cn("min-w-0", nested && onPress && "pr-7")}>{children}</div>
+      {onPress ? (
+        <SidebarMenuAction
+          data-slot="place-fold"
+          aria-label={open ? COPY.closePlace(name) : COPY.openPlace(name)}
+          aria-expanded={open}
+          onClick={onPress}
+        >
+          <ChevronRightIcon
+            aria-hidden="true"
+            className={cn("transition-transform", open && "rotate-90")}
+          />
+        </SidebarMenuAction>
+      ) : null}
+    </div>
+  );
+}
+
+/** Where the open place stands: its project's name and the complex holding it, or nothing. */
+interface OpenBranch {
+  project: string | null;
+  complex: string | null;
+}
+
+/**
+ * The inventory's places in the rows of ReUI's `c-sidebar-2` (row BH-1, the owner's trial of 16/12): one line per
+ * project under one heading, its complexes inside it, their buildings inside them. Pressing a name shows that place
+ * and opens it; the arrow opens it without leaving the open place. One project and one complex are open at a time, so
+ * the column stays short however much the company sells. What the person opened holds until the open place changes;
+ * then the column follows the open place again.
+ */
+function FoldedPlaces({
+  title,
+  heading,
+  sections,
+  active,
+  anchorOf,
+  markOf,
+}: {
+  title: string;
+  heading: string;
+  sections: readonly NavSection[];
+  active: NavLink | undefined;
+  anchorOf: (link: NavLink) => ReactElement;
+  markOf: (link: NavLink) => ReactNode;
+}) {
+  const nav = useRef<HTMLElement>(null);
+  const holds = (link: NavLink) => active !== undefined && flattenLinks([link]).includes(active);
+  const followed: OpenBranch = {
+    project: sections.find((s) => s.foldable && s.items.some(holds))?.title ?? null,
+    complex: sections.flatMap((s) => s.items).find((l) => l.children && holds(l))?.href ?? null,
+  };
+  const here = active?.href;
+  const [own, setOwn] = useState<{ here: string | undefined; at: OpenBranch } | null>(null);
+  const open = own !== null && own.here === here ? own.at : followed;
+  useEffect(() => {
+    nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  }, [here]);
+  const plain = sections.filter((s) => !s.foldable).flatMap((s) => s.items);
+  const projects = sections.filter((s) => s.foldable && s.items.length > 0);
+  return (
+    <nav ref={nav} aria-label={title} className="flex flex-col">
+      {plain.length > 0 ? (
+        // The screen's own group keeps its head, as every other column's groups do (design/ia.md C-3).
+        <SidebarGroup>
+          <SidebarGroupLabel>{title}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {plain.map((link) => (
+                <SidebarMenuItem key={link.href}>
+                  <SidebarMenuButton isActive={link === active} render={anchorOf(link)}>
+                    <LayoutListIcon aria-hidden="true" />
+                    <span>{link.title}</span>
+                    {markOf(link)}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ) : null}
+      <SidebarGroup>
+        <SidebarGroupLabel>{heading}</SidebarGroupLabel>
+        <SidebarGroupContent>
+          {projects.length === 0 ? (
+            // No unit yet: the same sentence the column has always said, under the same head (row 2c).
+            <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
+              {sections.find((x) => x.empty)?.empty}
+            </p>
+          ) : null}
+          <SidebarMenu>
+            {projects.map(({ title: name = "", items: [whole, ...places] }) => {
+              const opened = open.project === name;
+              return whole ? (
+                <SidebarMenuItem key={name} data-slot="place-project">
+                  <FoldRow
+                    name={name}
+                    open={opened}
+                    onPress={
+                      places.length > 0
+                        ? () =>
+                            setOwn({ here, at: { project: opened ? null : name, complex: null } })
+                        : null
+                    }
+                  >
+                    <SidebarMenuButton
+                      isActive={whole === active}
+                      render={anchorOf(whole)}
+                      // Pressing the open project again unfolds it, when its arrow had folded it.
+                      onClick={() => setOwn(null)}
+                    >
+                      <Building2Icon aria-hidden="true" />
+                      <span>{name}</span>
+                      {markOf(whole)}
+                    </SidebarMenuButton>
+                  </FoldRow>
+                  {opened && places.length > 0 ? (
+                    <PlaceList
+                      places={places}
+                      active={active}
+                      open={open.complex}
+                      anchorOf={anchorOf}
+                      markOf={markOf}
+                      onOpen={(complex) => setOwn({ here, at: { project: name, complex } })}
+                    />
+                  ) : null}
+                </SidebarMenuItem>
+              ) : null;
+            })}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
+    </nav>
+  );
+}
+
+/** The complexes and loose buildings of the open project, or the buildings of the open complex (row BH-1). */
+function PlaceList({
+  places,
+  active,
+  open,
+  anchorOf,
+  markOf,
+  onOpen,
+}: {
+  places: readonly NavLink[];
+  active: NavLink | undefined;
+  /** The address of the place that shows what it holds. */
+  open: string | null;
+  anchorOf: (link: NavLink) => ReactElement;
+  markOf: (link: NavLink) => ReactNode;
+  onOpen: (place: string | null) => void;
+}) {
+  return (
+    // The list's own right margin and padding are taken back, so the arrows of every level stand in one line.
+    <div className="-mr-6">
+      <SidebarMenuSub>
+        {places.map((place) => {
+          const inside = place.children ?? [];
+          const opened = open === place.href;
+          return (
+            <SidebarMenuSubItem key={place.href}>
+              <FoldRow
+                nested
+                name={place.title}
+                open={opened}
+                onPress={inside.length > 0 ? () => onOpen(opened ? null : place.href) : null}
+              >
+                <SidebarMenuSubButton isActive={place === active} render={anchorOf(place)}>
+                  <span className="truncate">{place.title}</span>
+                  {markOf(place)}
+                </SidebarMenuSubButton>
+              </FoldRow>
+              {opened && inside.length > 0 ? (
+                <PlaceList
+                  places={inside}
+                  active={active}
+                  open={null}
+                  anchorOf={anchorOf}
+                  markOf={markOf}
+                  onOpen={onOpen}
+                />
+              ) : null}
+            </SidebarMenuSubItem>
+          );
+        })}
+      </SidebarMenuSub>
+    </div>
+  );
+}
+
 /** The places inside the open screen, or a sentence when it has none. */
 export function SecondColumnNav({
   items,
@@ -151,68 +368,76 @@ export function SecondColumnNav({
   const links = sections.flatMap((s) => flattenLinks(s.items));
   const openIndex = openLinkIndex(links, pathname, search);
   const activeLink = links[openIndex];
+  const anchorOf = (link: NavLink) => (
+    <Link
+      // With the open address's other parameters where the entry keeps them (VP5): a press before the page
+      // comes alive opens the same place as one after it.
+      href={linkHref(link, pathname, search)}
+      aria-current={link === activeLink ? "true" : undefined}
+      title={link.trailing ? link.title : undefined}
+      onClick={(event) => {
+        // A modified or non-primary click opens the entry elsewhere (new tab, window): this screen stays as it is.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+          return;
+        // Pressing the open entry again opens its place afresh, unsaved changes dropped (row 2c).
+        if (link === activeLink) place.reopen();
+        // The open screen may take the entry in place (row 2d), keeping what else it shows.
+        else if (place.pick(link.href)) event.preventDefault();
+        if (isMobile) setOpenMobile(false);
+      }}
+    />
+  );
+  const markOf = (link: NavLink) => {
+    const changed = place.changed?.href === link.href ? place.changed.mark : null;
+    return changed ? (
+      <Badge data-slot="place-changed" variant="warning-light" className="ml-auto shrink-0">
+        {changed}
+      </Badge>
+    ) : null;
+  };
+  const folding = sections.find((s) => s.foldable);
+  if (folding)
+    return (
+      <FoldedPlaces
+        title={entry.title}
+        heading={folding.heading ?? entry.title}
+        sections={sections}
+        active={activeLink}
+        anchorOf={anchorOf}
+        markOf={markOf}
+      />
+    );
   const entryOf = (link: NavLink) => {
     const active = link === activeLink;
-    const changed = place.changed?.href === link.href ? place.changed.mark : null;
     const button = (
-      <SidebarMenuSubButton
-        isActive={active}
-        render={
-          <Link
-            // With the open address's other parameters where the entry keeps them (VP5): a press before the page
-            // comes alive opens the same place as one after it.
-            href={linkHref(link, pathname, search)}
-            aria-current={active ? "true" : undefined}
-            title={link.trailing ? link.title : undefined}
-            onClick={(event) => {
-              // A modified or non-primary click opens the entry elsewhere (new tab, window): this screen stays as it is.
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                event.button !== 0
-              )
-                return;
-              // Pressing the open entry again opens its place afresh, unsaved changes dropped (row 2c).
-              if (active) place.reopen();
-              // The open screen may take the entry in place (row 2d), keeping what else it shows.
-              else if (place.pick(link.href)) event.preventDefault();
-              if (isMobile) setOpenMobile(false);
-            }}
-          />
-        }
-      >
+      <SidebarMenuSubButton isActive={active} render={anchorOf(link)}>
         <span className="truncate">{link.title}</span>
-        {changed ? (
-          <Badge data-slot="place-changed" variant="warning-light" className="ml-auto shrink-0">
-            {changed}
-          </Badge>
-        ) : null}
+        {markOf(link)}
       </SidebarMenuSubButton>
+    );
+    const row = link.trailing ? (
+      // The «…» stands beside the entry, shown on hover, keyboard focus, touch and the open entry.
+      <div className="group/place flex min-w-0 items-center gap-0.5">
+        <div className="min-w-0 flex-1">{button}</div>
+        <div
+          data-slot="second-column-trailing"
+          className={cn(
+            "shrink-0 opacity-0 group-focus-within/place:opacity-100 group-hover/place:opacity-100 pointer-coarse:opacity-100 has-[[aria-expanded=true]]:opacity-100",
+            active && "opacity-100",
+          )}
+        >
+          {link.trailing}
+        </div>
+      </div>
+    ) : (
+      button
     );
     return (
       <SidebarMenuSubItem key={`${link.href}-${link.title}`}>
-        {link.trailing ? (
-          // The «…» stands beside the entry, shown on hover, keyboard focus, touch and the open entry.
-          <div className="group/place flex min-w-0 items-center gap-0.5">
-            <div className="min-w-0 flex-1">{button}</div>
-            <div
-              data-slot="second-column-trailing"
-              className={cn(
-                "shrink-0 opacity-0 group-focus-within/place:opacity-100 group-hover/place:opacity-100 pointer-coarse:opacity-100 has-[[aria-expanded=true]]:opacity-100",
-                active && "opacity-100",
-              )}
-            >
-              {link.trailing}
-            </div>
-          </div>
-        ) : (
-          button
-        )}
+        {row}
         {link.children?.length ? (
           // The places inside this one (row 2d): one nested list of the same entries.
-          <SidebarMenuSub>{link.children.map(entryOf)}</SidebarMenuSub>
+          <SidebarMenuSub>{link.children.map((child) => entryOf(child))}</SidebarMenuSub>
         ) : null}
       </SidebarMenuSubItem>
     );
@@ -228,7 +453,7 @@ export function SecondColumnNav({
                 {section.empty}
               </p>
             ) : null}
-            <SidebarMenuSub>{section.items.map(entryOf)}</SidebarMenuSub>
+            <SidebarMenuSub>{section.items.map((link) => entryOf(link))}</SidebarMenuSub>
           </SidebarGroupContent>
         </SidebarGroup>
       ))}
@@ -367,6 +592,10 @@ export function SecondColumn({
   const [width, setWidth] = useColumnWidth(initialWidth);
   // The width while a drag runs, written to the cookie only when it ends.
   const [dragWidth, setDragWidth] = useState<number | null>(null);
+  // A drag that starts on the fold «|» changes the width as the edge does (row BH-1, CT2: «Cho kéo luôn»); the press
+  // that ends it is then not a fold.
+  const railDrag = useRef<{ x: number; width: number; moved: boolean } | null>(null);
+  const railDragged = useRef(false);
   const pathname = usePathname();
   const permitted = useActionPermission();
   const entry = currentEntry(items, roles, pathname, permitted);
@@ -421,7 +650,36 @@ export function SecondColumn({
             name it (AC-8 L2, VP10 L6). */}
         <div
           data-slot="second-column-rail-target"
-          className="group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer items-center"
+          className={cn(
+            "group/rail fixed top-(--second-column-middle) z-30 flex h-12 w-7 -translate-y-1/2 cursor-pointer touch-none items-center",
+            open && "cursor-col-resize",
+          )}
+          onPointerDown={(event) => {
+            railDragged.current = false;
+            if (!open || event.button !== 0) return;
+            railDrag.current = { x: event.clientX, width: shownWidth, moved: false };
+          }}
+          onPointerMove={(event) => {
+            const start = railDrag.current;
+            if (!start) return;
+            const dx = event.clientX - start.x;
+            if (!start.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+            if (!start.moved) event.currentTarget.setPointerCapture(event.pointerId);
+            start.moved = true;
+            setDragWidth(clampColumnWidth(start.width + dx));
+          }}
+          onPointerUp={(event) => {
+            const start = railDrag.current;
+            railDrag.current = null;
+            if (!start?.moved) return;
+            railDragged.current = true;
+            setDragWidth(null);
+            setWidth(clampColumnWidth(start.width + event.clientX - start.x));
+          }}
+          onPointerCancel={() => {
+            railDrag.current = null;
+            setDragWidth(null);
+          }}
           onClick={(event) => {
             // Only a press on the target's own empty part is handed on. The hint renders through a portal, so its
             // click bubbles here in React although it is outside this box in the page.
@@ -440,7 +698,14 @@ export function SecondColumn({
                     data-slot="second-column-rail"
                     aria-label={hint}
                     aria-expanded={open}
-                    onClick={() => setOpen(!open)}
+                    onClick={() => {
+                      // The click that ends a drag of the «|» is not a fold.
+                      if (railDragged.current) {
+                        railDragged.current = false;
+                        return;
+                      }
+                      setOpen(!open);
+                    }}
                   />
                 }
               >

@@ -17,6 +17,7 @@ import { flattenLinks, linkHref, type NavLink } from "../../../components/templa
 
 import {
   geoFiltersFor,
+  geoHref,
   geoSections,
   geoTree,
   placeFor,
@@ -121,24 +122,34 @@ describe("tree", () => {
       emptyTitle: "[nhóm rỗng]",
       empty: "[câu sàn rỗng]",
     };
+    // Row BH-1: the empty company's group is drawn as the column with places is, under the same head.
     expect(geoSections([], words)).toEqual([
-      { title: "[nhóm rỗng]", items: [], empty: words.empty },
+      {
+        title: "[nhóm rỗng]",
+        heading: "[nhóm rỗng]",
+        foldable: true,
+        items: [],
+        empty: words.empty,
+      },
     ]);
     const full = geoSections(tree, words);
     expect(full.map((s) => s.title)).toEqual([P1, P2, P3]);
     expect(full.some((s) => s.empty)).toBe(false);
   });
 
-  it("the second column's entries: «Tất cả» first, complexes holding their buildings, no counts", () => {
+  it("the second column's entries: the project's own line first, complexes holding their buildings, no counts", () => {
     const [p1, p2] = geoSections(tree, { all: "Tất cả", emptyTitle: "", empty: "" });
-    expect(p1!.items.map((i) => i.title)).toEqual(["Tất cả", "The Sapphire 1"]);
+    // Row BH-1 (the owner's trial): the project's own line is its name, and it opens the whole project.
+    expect(p1!.items.map((i) => i.title)).toEqual([P1, "The Sapphire 1"]);
+    expect(p1!.items[0]!.href).toBe(geoHref(tree[0]!.key));
+    expect([p1!.foldable, p2!.foldable]).toEqual([true, true]);
     expect(p1!.items[1]!.children!.map((i) => i.title)).toEqual([
       "S1.01",
       "S1.02",
       "S1.03",
       "S1.05",
     ]);
-    expect(p2!.items.map((i) => i.title)).toEqual(["Tất cả", E1]);
+    expect(p2!.items.map((i) => i.title)).toEqual([P2, E1]);
     expect(JSON.stringify(p1)).not.toMatch(/"count"/);
   });
 });
