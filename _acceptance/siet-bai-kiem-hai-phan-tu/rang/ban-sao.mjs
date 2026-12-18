@@ -7,7 +7,7 @@
 // Exit: the command's own code; 1 when the copy or a condition cannot be set («điều kiện không đặt được: <tep>»);
 // 2 for wrong arguments.
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -125,8 +125,10 @@ function main() {
       return 1;
     }
     console.log(`dieu kien: ${dieuKien} (${edits.length} chỗ sửa) · ban ${ban} · ${head.slice(0, 9)}`);
-    // The bench's own measure goes in beside the tests; it prints «TRUNG <condition> <ms>» when the command runs it.
-    copyFileSync(join(HERE, "do-trung.spec.ts"), join(copy, "tests/e2e/do-trung.spec.ts"));
+    // The bench's own specs go in beside the tests: do-trung prints «TRUNG <condition> <ms>», doc-ngay is E2's red
+    // direction (the base's read against openTab).
+    for (const spec of readdirSync(HERE).filter((f) => f.endsWith(".spec.ts")))
+      copyFileSync(join(HERE, spec), join(copy, "tests/e2e", spec));
     const run = spawnSync(command[0], command.slice(1), {
       cwd: copy,
       env: { ...process.env, DIEU_KIEN: dieuKien },

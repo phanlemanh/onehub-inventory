@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
-#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung>
+#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
 # (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
@@ -30,10 +30,18 @@ case "${1:-}" in
       if [ $code -ne 0 ] && grep -q "resolved to 2 elements" <<<"$out"; then echo "đạt: $dk đỏ vì hai bản"; else echo "KHÔNG đạt: $dk (mã $code, không thấy «resolved to 2 elements»)"; fail=1; fi
       expect xanh "đo trùng, $dk" $B --ban cu --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project="$project" --retries=0
     done ;;
+  doc-ngay) # E2's red direction (supervisor (b), 18/12): under a held tab the base's read counts wrong, openTab's does not.
+    for i in 1 2 3; do
+      out=$($B --ban moi --dieu-kien giu-ngan-800 -- npx playwright test tests/e2e/doc-ngay.spec.ts --project=1440 --retries=0 --reporter=line 2>&1)
+      grep -v "^\[WebServer\]" <<<"$out" | grep -E "doc-ngay|Expected|Received|resolved to|passed|failed" | head -12
+      grep -q "doc-ngay cu" <<<"$(grep -A1 -E '^\s+[0-9]+\) ' <<<"$out")" && c=do || c=xanh
+      grep -q "doc-ngay moi" <<<"$(grep -A1 -E '^\s+[0-9]+\) ' <<<"$out")" && m=do || m=xanh
+      if [ $c = do ] && [ $m = xanh ]; then echo "đạt: lần $i — cũ đỏ, mới xanh"; else echo "KHÔNG đạt: lần $i — cũ $c, mới $m"; fail=1; fi
+    done ;;
   do-trung) # The overlap of every condition that has a measure, on the branch as it is.
     for dk in giu-ngan-800 khoi-khung-800 khoi-h1-800 khoi-h1-muon hai-khung-ngoai hai-h1; do
       $B --ban moi --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -E "^TRUNG|không giữ"
     done ;;
-  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung>" >&2; exit 2 ;;
+  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay>" >&2; exit 2 ;;
 esac
 exit $fail
