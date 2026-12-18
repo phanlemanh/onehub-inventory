@@ -729,7 +729,9 @@ export const REGION: Recipe[] = [
         withinMs: 15_000,
         before: async ({ page }) => {
           await page.addInitScript(() => {
-            document.addEventListener("DOMContentLoaded", () => {
+            // Placed once the page carries its hydrated mark (data-hydrated): a node put in the body before then
+            // is a hydration mismatch. The block then stays 7 s, past the 5 s swap limit the check allows.
+            const place = () => {
               const block = document.createElement("div");
               block.hidden = true;
               block.id = "S:9";
@@ -746,7 +748,17 @@ export const REGION: Recipe[] = [
                 clock.remove();
               });
               document.body.appendChild(clock);
-            });
+            };
+            const root = document.documentElement;
+            if (root.hasAttribute("data-hydrated")) place();
+            else {
+              const watch = new MutationObserver(() => {
+                if (!root.hasAttribute("data-hydrated")) return;
+                watch.disconnect();
+                place();
+              });
+              watch.observe(root, { attributes: true, attributeFilter: ["data-hydrated"] });
+            }
           });
         },
       },
