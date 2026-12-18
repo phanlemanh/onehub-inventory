@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-17-nap-tep-doc-dung-gia-tri-design.md
@@ -77,3 +77,14 @@ Trục suy từ bốn mã GT4–GT7 và nơi dữ liệu đi qua; không chạy 
 - Không migration. Không sửa `imports-http.ts`, `suggest.ts`, `redact.ts`.
 - Tệp ngoài vùng của hàng cần xin giám sát trước bước làm: liệt ở bảng cuối của thiết kế.
 - AC-5 tách sang hàng nap-tep-so-dien-thoai-trong-o sau vòng 3 (tach-bo-do.md); chờ chủ kho duyệt ở Cổng Bằng chứng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Màn nạp tệp còn dùng chữ «tin» cho tin rao, trong khi sổ nhãn gọi khái niệm ấy là «Hàng»; hàng nap-tep-so-dien-thoai-trong-o nhận việc sửa.
+  - Ngoài-4: Cách đo hai số liền nhau trong một ô thuộc bộ dò số điện thoại đã tách; bản này không mang phép đo ấy.
+  - Ngoài-5: Ca cơ sở dữ liệu cho hai số liền nhau thuộc bộ dò đã tách; bản này không mang ca ấy.
+  - Ngoài-6: Ca «ô chưa chắc không ai trả lời» thuộc bộ dò đã tách; bản này không mang ca ấy.
+  - Ngoài-7: Lưới số điện thoại theo cột giá, số, diện tích thuộc bộ dò đã tách; bản này không mang lưới ấy.
+  - Ngoài-9: Người gõ «4,65» để trả lời một ô giá lệch xa ở cột viết «x tỷ» thì câu trả lời bị bỏ qua, không báo; ô vẫn hỏi lại.
+  - Ngoài-10: Luật suy năm cho ngày thiếu năm, và ngày máy đọc tệp, chưa có trong mô hình dữ liệu; chúng chỉ nằm trong mã.
+  - Ngoài-11: Ghi chú thường bị coi là địa chỉ là lỗi của bộ dò đã tách; bản này không thay ô nào bằng «[địa chỉ]».
+  - Ngoài-12: Bài kiểm «sàn không học cách viết mã căn» chạy khi không bật ghi nhớ, nên chưa chứng được rằng sàn không học khi có bật.
+  - Ngoài-13: Bài kiểm phím Enter và Space trên hai nút câu hỏi chỉ kiểm nút có nhận tiêu điểm, chưa kiểm phím bấm có tác dụng.
