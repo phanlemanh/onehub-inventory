@@ -218,8 +218,9 @@ const REFUSALS: { code: string; status: number; said: string }[] = [
     said: KEEPER_COPY.recipientNotListAgent(CHOSEN.name),
   },
   { code: "closed", status: 409, said: KEEPER_COPY.closed(KEPT.unit) },
-  { code: "not-found", status: 404, said: KEEPER_COPY.gone(KEPT.unit) },
   { code: "server-error", status: 500, said: KEEPER_COPY.changeFailed(KEPT.unit) },
+  // Last: a unit gone leaves only «Thôi» in the box (keeper-change.tsx treats it as a refusal), so nothing is pressed after.
+  { code: "not-found", status: 404, said: KEEPER_COPY.gone(KEPT.unit) },
 ];
 
 test("bon-kho-sang-toi: the six new states say their sentence, nothing spills, no word breaks, no sideways scroll, light and dark", async ({

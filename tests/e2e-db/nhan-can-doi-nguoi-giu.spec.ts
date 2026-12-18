@@ -153,11 +153,11 @@ async function openRecord(page: Page, listing: string): Promise<void> {
   await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
 }
 
-const shown = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
-const claimButton = (page: Page) => shown(page, '[data-slot="claim-listing"]');
-const askButton = (page: Page) => shown(page, '[data-slot="ask-list-agent"]');
-const quietLine = (page: Page) => shown(page, '[data-slot="ask-locked-reason"]');
-const callButton = (page: Page) => shown(page, '[data-slot="record-call-open"]');
+const visibleSlot = (page: Page, sel: string) => page.locator(sel).filter({ visible: true });
+const claimButton = (page: Page) => visibleSlot(page, '[data-slot="claim-listing"]');
+const askButton = (page: Page) => visibleSlot(page, '[data-slot="ask-list-agent"]');
+const quietLine = (page: Page) => visibleSlot(page, '[data-slot="ask-locked-reason"]');
+const callButton = (page: Page) => visibleSlot(page, '[data-slot="record-call-open"]');
 const notice = (page: Page, text: string) =>
   page.locator("[data-sonner-toast]").filter({ hasText: text });
 const box = (page: Page) => page.locator('[data-slot="keeper-change"]');
@@ -274,7 +274,11 @@ test("nhan-can-tren-man: control first (K, T, S see the quiet line and no button
   await expect(quietLine(page)).toHaveCount(0);
   await claimButton(page).click();
   await expect(notice(page, KEEPER_COPY.claimed(X.unit))).toBeVisible();
-  await expect(page.getByRole("dialog"), "không hộp xác nhận").toHaveCount(0);
+  // The unit record is itself a non-modal dialog (record-panel.tsx): no other dialog may open.
+  await expect(
+    page.getByRole("dialog").filter({ hasNot: page.locator('[data-slot="listing-record"]') }),
+    "không hộp xác nhận",
+  ).toHaveCount(0);
   await expect(page.getByRole("alertdialog"), "không hộp xác nhận").toHaveCount(0);
   await expect(claimButton(page)).toHaveCount(0);
   // Written before: X is on offer (Active), so the keeper's foot is the call button.
@@ -452,7 +456,19 @@ test("doi-nguoi-giu-tu-choi: Q locked, Q no longer a list agent, Y sold, Y remov
     page,
     w,
     "căn đã xoá",
-    () => listing("removed_at = now(), removed_by = $2", [w.people.T.id]),
+    // Only app.remove_listing sets the removal mark (listing_remove_guard, migration 044): the scene sets it with the
+    // triggers off for this one statement, as xoa-du-lieu-khong-sot.spec.ts does.
+    async () => {
+      await owner.query("begin");
+      try {
+        await owner.query("set local session_replication_role = replica");
+        await listing("removed_at = now(), removed_by = $2", [w.people.T.id]);
+        await owner.query("commit");
+      } catch (err) {
+        await owner.query("rollback");
+        throw err;
+      }
+    },
     KEEPER_COPY.gone(Y.unit),
   );
 });

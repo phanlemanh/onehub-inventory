@@ -319,6 +319,9 @@ function ChangeBody({
     <FormDialog
       open
       onOpenChange={(open) => (open ? undefined : close())}
+      // The dialog takes its opening state before the keeper is read, so the chooser appearing would count as a change:
+      // ask before closing only when the person chose someone other than the keeper read.
+      askBeforeDiscard={ready !== null && to !== from}
       title={KEEPER_COPY.title(at.unitNumber)}
       description={KEEPER_COPY.change()}
       submitLabel={KEEPER_COPY.change()}

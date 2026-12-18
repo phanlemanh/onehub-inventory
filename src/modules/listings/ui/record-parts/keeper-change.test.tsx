@@ -199,6 +199,17 @@ describe("the box", () => {
     expect(notifyResult).not.toHaveBeenCalled();
   });
 
+  it("closing a box nobody changed closes it at once, with no question", async () => {
+    const change = openBox({ keeper: P, agents: [P, Q] });
+    await screen.findByText(`[Tên] P (${KEEPER_COPY.keepingNow()})`);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.confirm.cancel }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it("a unit removed meanwhile is said in the box, which stays open; the page reads again only when it closes", async () => {
     const change = vi.fn(async (): Promise<ChangeOutcome> => ({ kind: "gone" }));
     openBox({ keeper: P, agents: [P, Q] }, change);

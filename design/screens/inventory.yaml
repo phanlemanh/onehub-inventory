@@ -8,6 +8,8 @@ vao: null
 # Row 19b: part 3 of the unit record (slot record-net) shows the line «Về tay … · theo mức từ <ngày>: …», with «mức cũ»
 # when the schedule it used is no longer in force; composed by the page from the company's fee schedule versions.
 # Row 18b (Hỏi-6): the owner part of the unit record draws the Edit item of the owner's contact (updateContact).
+# Row 18d: the claim button at the foot of an unkept unit's record (claimListing) and the change-keeper item of the
+# record's «…» (changeListAgent).
 nut:
   - saveView
   - editView
@@ -16,7 +18,6 @@ nut:
   - updateListing
   - activateListing
   - removeListing
-  # Row 18d: the claim button at the foot of an unkept unit's record and the change-keeper item of the record's «…».
   - claimListing
   - changeListAgent
   - viewOwnerPhone

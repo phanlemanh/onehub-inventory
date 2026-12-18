@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActionPermissionProvider } from "@/components/candidate/action-permission";
 import type { Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
-import { actionVisibility } from "@/modules/identity/permissions";
+import { actionVisibility } from "@/modules/identity";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { AskListAgent } from "../ask-list-agent";
