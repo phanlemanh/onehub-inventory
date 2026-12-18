@@ -1,5 +1,5 @@
 {
- "feature_plain": "Đầu chủ nạp tệp đang dùng: «12» trong cột giá là 12 tỷ, «07/05» là 7 tháng 5, «8,5» là tám phẩy năm. Ô nào máy không chắc thì mang dấu «Cần người» kèm lý do, thay vì đọc sai hay chặn cả tệp.",
+ "feature_plain": "Đầu chủ nạp tệp đang dùng: «12» trong cột giá là 12 tỷ, «07/05» là 7 tháng 5, «8,5» là tám phẩy năm. Ô máy không chắc mang dấu «Cần người» kèm lý do, thay vì đọc sai hay chặn cả tệp. Phần hỏi khi một dãy số có thể là số điện thoại đã tách sang việc riêng, nên bản này không có nó.",
  "will_do": [
   {
    "id": "AC-1",
