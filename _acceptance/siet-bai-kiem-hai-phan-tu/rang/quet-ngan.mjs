@@ -13,6 +13,9 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "../../..");
 const DOOR = "tests/e2e/photo-tab.ts";
+// The read-only places, by file and variable: exactly these two, each reading the locked mark (data-locked). The
+// approved wording counted one; the second, in anh-can-quyen.spec.ts, was there before this row (decision log).
+const READS = ["tests/e2e/anh-can.spec.ts locked", "tests/e2e-db/anh-can-quyen.spec.ts internal"];
 const BY_SELECTOR = /tabs-trigger"\]\[data-tab/;
 // The two tab words come from ontology/labels.yaml (PhotoPublic, PhotoPrivate) through PHOTO_COPY.tab.
 const BY_ROLE = /getByRole\(\s*["']tab["'][^)]*(Gửi được|Nội bộ|PhotoPublic|PhotoPrivate|PHOTO_COPY)/;
@@ -45,7 +48,7 @@ export function sweep(root) {
         name !== undefined &&
         lines.some((l) => l.includes(`expect(${name}).toHaveAttribute("data-locked"`));
       if (used.length && !provenLocked) return used.forEach((j) => clicks.push(`${file}:${j + 1}: ${lines[j].trim()} (${at})`));
-      reads.push({ at, text: text.trim(), locked, pressed: used.length > 0 });
+      reads.push({ at, key: `${file} ${name ?? "(không biến)"}`, text: text.trim(), locked, pressed: used.length > 0 });
     });
   }
   return { clicks, reads };
@@ -60,15 +63,19 @@ function report({ clicks, reads }) {
   console.log(`cú bấm ngăn ảnh ngoài photo-tab.ts: ${clicks.length}`);
   for (const r of reads) {
     console.log(`chỉ đọc: ${r.at}${r.locked ? ` (ngăn khoá${r.pressed ? ", bấm để thấy nó không mở" : ""})` : ""} · ${r.text}`);
-    if (!r.locked) {
+    if (!READS.includes(r.key)) {
+      console.log(`KHÔNG đạt: chỗ chỉ đọc ngoài hai nơi đã khai — ${r.at}`);
+      fail = 1;
+    } else if (!r.locked) {
       console.log(`KHÔNG đạt: ${r.at} đọc ngăn ảnh mà không phải ngăn khoá`);
       fail = 1;
     }
   }
-  if (!reads.some((r) => r.at.startsWith("tests/e2e/anh-can.spec.ts:") && r.locked)) {
-    console.log("KHÔNG đạt: không thấy chỗ đọc ngăn khoá ở tests/e2e/anh-can.spec.ts");
-    fail = 1;
-  }
+  for (const want of READS)
+    if (!reads.some((r) => r.key === want)) {
+      console.log(`KHÔNG đạt: thiếu chỗ chỉ đọc đã khai — ${want}`);
+      fail = 1;
+    }
   if (!fail) console.log("đạt: không bài nào bấm ngăn ảnh ngoài openTab");
   return fail;
 }
@@ -96,6 +103,24 @@ const BREAKS = [
   ],
 ];
 
+/** The reads that must be red: a third read-only place, and one of the two missing. [name, file, old, new, quote]. */
+const READ_BREAKS = [
+  [
+    "chỗ chỉ đọc thứ ba",
+    "tests/e2e-db/anh-can.spec.ts",
+    'await openTab(part(page), "Private");',
+    'const extra = part(page).locator(\'[data-slot="tabs-trigger"][data-tab="Public"]\');\n  await extra.getAttribute("data-locked");\n  await openTab(part(page), "Private");',
+    "chỗ chỉ đọc ngoài hai nơi đã khai — tests/e2e-db/anh-can.spec.ts:",
+  ],
+  [
+    "thiếu một trong hai chỗ",
+    "tests/e2e-db/anh-can-quyen.spec.ts",
+    'const internal = part(page).locator(\'[data-slot="tabs-trigger"][data-tab="Private"]\');',
+    'const internal = part(page).locator(\'[data-slot="photo-tab-private"]\');',
+    "thiếu chỗ chỉ đọc đã khai — tests/e2e-db/anh-can-quyen.spec.ts internal",
+  ],
+];
+
 const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8" });
 
 function tuThu() {
@@ -120,6 +145,28 @@ function tuThu() {
       if (hit) console.log(`đạt: ca «${name}» đỏ — ${hit}`);
       else {
         console.log(`KHÔNG đạt: ca «${name}» không bị nêu ở ${file}:${line}`);
+        fail = 1;
+      }
+    }
+    for (const [name, file, old, neu, quote] of READ_BREAKS) {
+      git(copy, "checkout", "--", ".");
+      const path = join(copy, file);
+      const text = readFileSync(path, "utf8");
+      if (!text.includes(old)) {
+        console.log(`KHÔNG đạt: ca «${name}» không đặt được — không thấy chỗ sửa trong ${file}`);
+        fail = 1;
+        continue;
+      }
+      writeFileSync(path, text.replace(old, neu));
+      const log = console.log;
+      const said = [];
+      console.log = (line) => said.push(String(line));
+      const red = report(sweep(copy));
+      console.log = log;
+      const hit = said.find((l) => l.includes(quote));
+      if (red && hit) console.log(`đạt: ca «${name}» đỏ — ${hit.replace(/^KHÔNG đạt: /, "")}`);
+      else {
+        console.log(`KHÔNG đạt: ca «${name}» không đỏ đúng chỗ (${said.filter((l) => l.startsWith("KHÔNG")).join(" | ") || "xanh"})`);
         fail = 1;
       }
     }
