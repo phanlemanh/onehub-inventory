@@ -3,10 +3,10 @@ schema_version: 1
 slug: so-do-bo-nguoi-da-khoa
 feature: Lệnh số đo đợt bỏ Sheet không đếm người đã nghỉ và bị khoá vào mẫu số thành viên, để tỉ lệ người có việc ở sàn từng khoá người không bị kéo thấp
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build
+decided_by: Manh Phan
+decided_at: 2026-12-18T04:50:32Z
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
