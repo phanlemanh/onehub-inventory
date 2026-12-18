@@ -1,0 +1,38 @@
+{
+  "feature_plain": "Trước khi bật AI cho sàn thật: mỗi bài kiểm canh dữ liệu gửi cho AI khi nạp tệp được thử phá một lần, hai luật gửi dữ liệu được ghi vào tài liệu nghiệp vụ, và hoàn tác một lần nạp tệp lớn không còn chạm hạn 300 giây.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ thử luật che tên trên đủ 16 họ, ba cách gõ, sau mọi kính ngữ; bỏ một họ khỏi luật thì bài đỏ và gọi tên họ ấy."},
+    {"id": "AC-2", "p": "Sẽ thử số điện thoại và số tài khoản viết thành nhóm với mọi dấu ngăn ở mọi khe; giá trị chữ số lạ lấy từ nguồn độc lập với bảng của luật."},
+    {"id": "AC-3", "p": "Sẽ cho «Ghi chú / Note» đi ra nguyên chữ ở tên cột, và chứng mọi tên người vẫn bị che như trước ở cả tên cột lẫn ô."},
+    {"id": "AC-4", "p": "Sẽ phủ đủ 20 kết cục của bước chọn cột gửi đi; thêm kết cục thứ 21 mà quên khai thì máy báo lỗi ngay."},
+    {"id": "AC-5", "p": "Sẽ đòi mỗi từ được gửi nguyên chữ có nguồn ngoài chính danh sách từ; thêm một từ không nguồn thì bài đỏ gọi tên từ."},
+    {"id": "AC-6", "p": "Sẽ ghi hai luật «cái gì được gửi cho AI» và «khi nào cột số là giá hay diện tích» vào tài liệu nghiệp vụ, trỏ đúng chỗ trong mã."},
+    {"id": "AC-7", "p": "Sẽ làm hoàn tác lần nạp tạo 1.600 căn chờ xong dưới ngưỡng ở Hỏi-1, kết quả giống hôm nay, không đụng dữ liệu sàn khác."},
+    {"id": "AC-8", "p": "Sẽ có phép đo bảng quyền riêng cho việc hỏi AI khi nạp tệp, canh đủ mọi tệp quyết định quyền."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG sửa chuyện giá chín chữ số và ngày kèm giờ bị che như số tài khoản: anh/chị đã ký mở việc riêng sau đợt."},
+    {"id": "OOS-2", "p": "KHÔNG làm bảy mục nhỏ không về dữ liệu người (nhóm C của NT-E)."},
+    {"id": "OOS-3", "p": "KHÔNG làm lại bốn mục anh/chị đã ghi giới hạn đã biết ở NT-E."},
+    {"id": "OOS-4", "p": "KHÔNG tăng tốc bước xem trước cho tệp lớn."},
+    {"id": "OOS-5", "p": "KHÔNG đổi ngưỡng cấu hình, không đổi trần 20 trường, không bật AI cho công ty khách."},
+    {"id": "OOS-6", "p": "KHÔNG làm nghĩa của giá trị (NT-J) và tách ô nhiều nghĩa (NT-C3) ở đây."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Họ của tên: đủ 16 họ, ba cách gõ, sau mọi kính ngữ, đứng riêng và trong câu (AC-1)."},
+    {"i": 1, "p": "Số người: điện thoại, tài khoản và đối chứng không phải số người, với mọi dấu ngăn ở mọi khe và cả chữ số lạ (AC-2)."},
+    {"i": 2, "p": "Tên cột: mọi tên của bộ tệp thử, tên có «chú, cô, anh…» theo sau là từ thường, và tên người (AC-3)."},
+    {"i": 3, "p": "Bước chọn cột gửi đi: đủ 20 kết cục (AC-4)."},
+    {"i": 4, "p": "Nguồn của từ được gửi: từng nhóm từ, cụm tiêu đề, từ của trường số, và từ không nguồn (AC-5)."},
+    {"i": 5, "p": "Tệp quyết định quyền: tệp có trong danh sách canh và tệp lọt ngoài (AC-8)."},
+    {"i": 6, "p": "Hoàn tác: 400, 800, 1.600 căn chờ, gồm căn chờ còn tin khác và căn chờ đã khớp danh mục (AC-7)."},
+    {"i": 7, "p": "Lớp đo: hàm thuần, tài liệu nghiệp vụ, và cơ sở dữ liệu qua cửa API thật (mọi tiêu chí)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Cách sửa «Ghi chú / Note» có thể bớt che tên người trong ô, nếu tên trùng một từ thường như «Nam». Đã thành Hỏi-3 (khuyên chỉ sửa ở tên cột) và thêm bài thử tên người ở cả ô."},
+    {"i": 1, "p": "Bài thử họ và dấu ngăn đọc chính bảng của luật, nên xoá một họ khỏi luật thì bài cũng mất ca. Đã sửa: bài giữ danh sách riêng và đòi khớp hai chiều."},
+    {"i": 2, "p": "Hứa bộ kiểm rò rỉ và cách ly vẫn xanh mà không phép đo nào chạy chúng; hoàn tác chỉ thử một sàn. Đã thêm phép đo E9 và ca hai sàn."},
+    {"i": 3, "p": "Bản so «trước khi sửa» của 245 tên không rõ sinh từ đâu. Đã sửa: sinh từ mã gốc nhánh và máy dựng lại để so."},
+    {"i": 4, "p": "Danh sách tệp quyền máy tự dựng không có đối chứng, thiếu phần module căn. Đã thêm đối chứng theo năm nhóm và thêm phần ấy."}
+  ]
+}
