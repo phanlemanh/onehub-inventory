@@ -9,6 +9,7 @@ import {
   checkCustomValue,
   checkFieldDraft,
   fold,
+  groupKey,
   label,
   templateSignature,
   valueSetOf,
@@ -580,6 +581,16 @@ export interface ValueContext {
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
 
+/** A short spelling of the dictionary whose group is the cell's: «dn.» finds the entry «dn». */
+function shortByGroup(
+  dictionary: Record<string, string> | undefined,
+  g: string,
+): string | undefined {
+  if (!dictionary) return undefined;
+  for (const [key, value] of Object.entries(dictionary)) if (groupKey(key) === g) return value;
+  return undefined;
+}
+
 /** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
 function closedValue(
   field: string,
@@ -588,14 +599,14 @@ function closedValue(
   raw: string,
   ctx: ValueContext,
 ): CellMark {
-  const f = fold(raw);
+  const g = groupKey(raw);
   for (const [value, word] of Object.entries(set)) {
     if (raw.trim() === word) return { mark: "keep", value, why: "standard" };
-    if (fold(word) === f) return { mark: "fixed", value, why: "standard-folded" };
+    if (groupKey(word) === g) return { mark: "fixed", value, why: "standard-folded" };
   }
-  const short = dictionary?.[f];
+  const short = dictionary?.[fold(raw)] ?? shortByGroup(dictionary, g);
   if (short) return { mark: "fixed", value: short, why: "short-spelling" };
-  const own = ctx.layer.aliases.find((a) => a.field === field && fold(a.raw) === f);
+  const own = ctx.layer.aliases.find((a) => a.field === field && groupKey(a.raw) === g);
   if (own) return { mark: "fixed", value: own.value, why: "company-alias" };
   if (ctx.choice)
     return ctx.choice.value === null
