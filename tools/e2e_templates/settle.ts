@@ -165,4 +165,9 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   // Row 19a: E10U's pictures open the phone sheet to show the settings column at 360.
   "tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts": ["ảnh cạnh màn mẫu"],
+  "tests/e2e-db/bang-hang-cot-trai-gap.spec.ts": [
+    "AC-7 · phone sheet",
+    "AC-9 · other columns unchanged and the empty company",
+    "AC-9 · axe with a complex open and a project folded",
+  ],
 };

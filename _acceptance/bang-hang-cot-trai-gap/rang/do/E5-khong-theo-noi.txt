@@ -1,0 +1,5 @@
+# phá: E5-khong-theo-noi — src/components/templates/app-shell/second-column.tsx: «    project: sections.find((s) => s.foldable && s.items.some(holds))?.title ?? null,» → «    project: null,»
+     × a person's fold holds until the place changes, then the column follows the new place 70ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Error: Unable to fire a "click" event - please provide a DOM element.
+      Tests  1 failed | 12 skipped (13)
