@@ -41,10 +41,10 @@ cho ca ấy. Cả hai ca đều xanh trên `main` thì hàng chỉ giữ bài ki
 
 ## Vai × Màn
 
-| Vai | Màn | Lối vào | Kỳ vọng |
-|---|---|---|---|
-| ListAgent giữ căn | inventory (hồ sơ căn) | `/inventory?record=<căn>` | mở được; nút hiện ngay sau khi đưa lên «Đang bán» |
-| ListAgent không giữ căn | inventory (hồ sơ căn) | `/inventory?record=<căn>` | mở được; không có nút gọi (như hàng 14, không đổi) |
+Hợp đồng không khai màn sản phẩm (`screens: []`): vòng sửa chỗ hồ sơ căn đọc căn như lần lưu cuối, không dựng màn mới và
+không đổi ai vào màn nào. Trên Bảng hàng (`inventory`), hồ sơ căn mở bằng `/inventory?record=<căn>`: ListAgent giữ căn mở
+được và thấy nút «Ghi cuộc gọi» ngay sau khi đưa căn lên «Đang bán»; ListAgent không giữ căn mở được và không có nút gọi,
+như hàng 14, không đổi.
 
 ## Đường đo
 
