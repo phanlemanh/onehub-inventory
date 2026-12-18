@@ -16,14 +16,18 @@ luật che chỉ thử 2 trên 16 họ, bài tên cột chạy 29 trên 227 tên
 vào, không sửa tệp nguồn), rồi đòi bài đỏ với lời gọi tên chỗ hỏng. Bàn chấm `rang/chay.sh` chạy thêm các ca phá trên bản
 sao cây ở những chỗ không truyền được (kiểu, ontology).
 
-**AC-1, AC-2 — luật che.** Bài sinh ca từ `VIET_SURNAMES` × ba cách gõ × kính ngữ, xét hai vế: có «[Tên]» và không còn từ gốc
+**AC-1, AC-2 — luật che.** Bài giữ một danh sách độc lập viết sẵn (16 họ, các dấu ngăn luật phải nhận) và đòi nó bằng hai
+chiều với bảng của luật, rồi sinh ca từ danh sách độc lập × ba cách gõ × kính ngữ; lần phá thử sửa chính bảng của luật trên
+bản sao cây. Các ca xét hai vế: có «[Tên]» và không còn từ gốc
 (so `fold`). Bài dấu ngăn sinh ca từ bảng dấu của luật × mỗi khe, kèm đối chứng dương; giá trị chữ số lạ lấy từ `\p{Nd}` và
 `Number` của bộ máy, không đọc `unicode-numerals.ts`, nên một chữ số sai trong bảng làm bài đỏ.
 
 **AC-3 — tên cột và «Ghi chú / Note».** Danh sách tên cột lấy bằng cách dựng lời gọi thật trên bộ tệp thử. Sửa luật kính
-ngữ trong `redact.ts`: chữ hoa sau «chú, cô, anh…» chỉ là tên khi không phải một từ thường của từ điển tiêu đề (ví dụ
-«Note»). Đây là đổi điều rời máy: che ít đi ở tên cột, không bớt che tên người. Bài so 245 tên người với bản chép cố định để
-chứng không dạng nào hở mới. Hỏi-2 hỏi có cần đo AI thật lại không.
+ngữ: chữ hoa sau «chú, cô, anh…» không là tên khi nó là một từ thường của từ điển tiêu đề (ví dụ «Note»). Đây là đổi điều
+rời máy. Phạm vi là Hỏi-3: máy khuyên chỉ áp ở `headerToSend` (tên cột), để «Liên hệ chú Nam 0900 000 0xx» trong ô vẫn ra
+«chú [Tên]» dù «Nam» là từ chỉ hướng của từ điển. Bài đặt 245 tên người và mọi tên riêng trùng từ của từ điển tiêu đề ở cả
+tên cột lẫn ô, so với bản chép sinh bằng hàm của commit gốc nhánh (bàn chấm dựng lại bản chép trên cây tạm và so). Hỏi-2
+hỏi có cần đo AI thật lại không.
 
 **AC-4 — 20 kết cục.** Bảng `Record<ColumnWhy, "sent" | "kept">` trong bài; thêm kết cục thứ 21 mà không khai thì kiểm kiểu
 đỏ.
@@ -37,8 +41,9 @@ ghi: nêu ở mô tả PR. `make gen` có thể vẽ lại `src/generated/ontolo
 
 **AC-7 — hoàn tác.** `undoImport` (`store.ts`) hỏi từng căn chờ một câu, ép `::text` nên không dùng chỉ mục. Đổi thành một
 câu cho cả danh sách (`id = any($1::uuid[])`), chống-nối một lần trên `listing_pending_units` để biết căn chờ nào còn tin
-khác, giữ nguyên luật căn chờ đã khớp danh mục. Bài mới `tests/db/hoan-tac-lan-nhap-lon.db.test.ts` đo ba cỡ qua cửa API thật
-và so kết quả với bản chụp lấy trên mã cũ. Dự kiến không migration; nếu cần chỉ mục mới thì xin số ở G.
+khác, giữ nguyên luật căn chờ đã khớp danh mục. Bài mới `tests/db/hoan-tac-lan-nhap-lon.db.test.ts` đo ba cỡ qua cửa API thật,
+so kết quả với bản chụp lấy trên mã cũ, và có ca hai công ty (B có căn chờ cùng mã, tin đang mở). E9 chạy bộ kiểm rò rỉ
+và bộ kiểm cách ly. Dự kiến không migration; nếu cần chỉ mục mới thì xin số ở G.
 
 **AC-8 — bảng quyền riêng.** Bài `paths` đọc các tệp quyền mà bảng chạy qua (cửa identity, `ontology/actions.yaml`,
 `ontology/roles.yaml`, migration khai chính sách hay hàm quyền, cửa module khác mà bài bảng quyền dựng) và đòi mỗi tệp khớp

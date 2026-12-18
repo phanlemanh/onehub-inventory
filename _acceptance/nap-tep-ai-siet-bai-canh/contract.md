@@ -65,8 +65,12 @@ thì bài đỏ và thông báo lỗi gọi tên chỗ hỏng. Lần phá thử 
 - AC-3 (KC5, KC6): Given mọi tên cột mà bộ tệp thử (`tests/fixtures/nhap-excel/**` cùng 55 tệp của NT-E) gửi đi trong lời
   gọi, When bài về tên cột chạy, Then tên nào không chứa dữ liệu người đi ra nguyên chữ — bài chạy trên **toàn bộ** tên cột
   bộ tệp gửi (hôm nay 227 tên, bài chỉ chạy 29), danh sách tên lấy bằng cách dựng lời gọi thật, không chép tay; «Ghi chú /
-  Note», «Ghi chú/Note», «Ghi chú - Note» đi ra nguyên chữ; mọi ca của bộ 245 tên người vẫn bị che như trước. [Hỏi-2] Phá
-  thử: bài trên mã hôm nay đỏ ở «Ghi chú / Note» ('masked a header word'); che thêm một từ thường (ví dụ «Note») → bài đỏ.
+  Note», «Ghi chú/Note», «Ghi chú - Note» đi ra nguyên chữ ở tên cột; chỗ sửa áp [theo Hỏi-3; khuyến nghị: chỉ tên cột,
+  `headerToSend`], nên luật che ô (`redactCell`) giữ nguyên; mọi ca của bộ 245 tên người vẫn bị che như trước ở cả tên cột lẫn
+  ô, và mọi tên riêng trùng một từ của từ điển tiêu đề («Nam», «Đông», «Mai»…) đứng sau mọi kính ngữ vẫn bị che ở ô. Bản chép
+  «trước khi sửa» sinh bằng `redactCell` và `headerToSend` của commit gốc nhánh, không viết tay. [Hỏi-2] Phá thử: bài trên mã
+  hôm nay đỏ ở «Ghi chú / Note» ('masked a header word'); che thêm một từ thường (ví dụ «Note») → bài đỏ; cho ngoại lệ chạy cả
+  ở ô → bài đỏ gọi tên «chú Nam».
 - AC-4 (KC9): Given 20 kết cục của ba tầng đoán (`ColumnWhy`), When bài «columns sent» chạy, Then mỗi kết cục có đúng một
   lời đáp gửi hay không gửi, khai trong một bảng kiểu `Record<ColumnWhy, "sent" | "kept">` để thêm kết cục thứ 21 mà không
   khai là lỗi kiểu; bài chạy cả 20 qua `columnsToAsk` thật, có ca `same-target`, `no-unit-column`, `field-refused`. Phá
@@ -87,7 +91,8 @@ thì bài đỏ và thông báo lỗi gọi tên chỗ hỏng. Lần phá thử 
   tăng đều theo N (tỉ số t(1.600)/t(400) dưới ngưỡng [Hỏi-1]; tăng theo bình phương cho tỉ số 16, hôm nay 16,0), và kết quả
   hoàn tác **không đổi** so với hôm nay: cùng `removed`, `kept`, `keptCodes`, `retired`, cùng dòng `company_pending_units` bị
   đặt `retired_at` (căn chờ còn tin khác của lần nhập khác, căn chờ đã khớp danh mục `unit_key is not null` vẫn giữ); bộ
-  kiểm rò rỉ (NT-E E2) và bộ kiểm cách ly vẫn xanh.
+  kiểm rò rỉ (NT-E E2) và bộ kiểm cách ly vẫn xanh. Hai công ty: công ty B có căn chờ cùng mã và tin đang mở; hoàn tác ở A
+  để nguyên mọi dòng của B và cho kết quả của A giống hệt bản chụp.
 - AC-8 (KC7) (cross-layer): Given bảng quyền của Nạp tệp gọi AI (Đầu chủ và Trưởng nhóm được hỏi AI, Đầu khách và Quản trị
   sàn bị từ chối) chạy qua cửa `/api/v1/imports` thật, When phép đo bảng quyền của hồ sơ này chạy, Then nó chạy bảng quyền
   ấy trên Postgres của dãy dưới vai không sở hữu bảng, và `paths` của nó kể **mọi** tệp quyết định quyền mà bảng chạy qua:
@@ -124,6 +129,8 @@ Hàng này không có màn, không đổi vai nào vào màn nào.
 | Hoàn tác 1.600 căn chờ | 287,8 giây | [Hỏi-1; đề xuất ≤ 15 giây trên Postgres của dãy] | E7 | AC-7 |
 | t(1.600) / t(400) | 16,0 | [Hỏi-1; đề xuất ≤ 6] | E7 | AC-7 |
 | Kết quả hoàn tác khác hôm nay | — | 0 khác | E7 (so với bản chụp mã cũ) | AC-7 |
+| Dòng của công ty khác đổi sau hoàn tác | — | 0 | E7 (ca hai công ty) | AC-7 |
+| Bộ kiểm rò rỉ (NT-E E2) và bộ kiểm cách ly | xanh | xanh | E9 | AC-7, AC-3 |
 
 ## Phép đo dự kiến (tên định đặt; `rang/chay.sh` của hồ sơ chạy)
 
@@ -136,6 +143,7 @@ Hàng này không có màn, không đổi vai nào vào màn nào.
 | E5 | AC-5 | `tests/nap-tep-ai-cho-qua.test.ts` «where the words come from», `tests/nap-tep-ai-ro-ri.test.ts` (c) | từ không nguồn |
 | E6 | AC-6 | `make ontology` + bài đọc `ImportRun.yaml` | thiếu luật; `implemented_in` sai |
 | E7 | AC-7 | `tests/db/hoan-tac-lan-nhap-lon.db.test.ts` (backend-effect, Postgres của dãy, chạy trên máy phụ) | quá ngưỡng; tỉ số; kết quả khác bản chụp |
+| E9 | AC-7, AC-3 | bộ kiểm rò rỉ của NT-E (`tests/nap-tep-ai-ro-ri.test.ts`) + bộ kiểm cách ly (`db/scripts/cach-ly.sh` trên Postgres của dãy) | lọt chuỗi gieo; dòng của sàn khác đọc được |
 | E8 | AC-8 | `tests/db/nap-tep-ai-de-xuat.db.test.ts` (khối quyền) + `tests/nap-tep-ai-siet-bai.test.ts` (bài `paths`) | tệp quyền ngoài `paths`; vai sai |
 
 E7 dựng lại từ bài đo 16/12: `ntg-do-tep-lon.db.test.ts.txt` ở thư mục ghi chú của dãy NT-G
