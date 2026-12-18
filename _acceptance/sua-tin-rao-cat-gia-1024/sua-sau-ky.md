@@ -26,3 +26,5 @@ DT-7. Hai nguồn thay đổi của hai tệp bài cũ từ `d6a708b56`:
 - DT-7 AC-1: phần căn theo thứ tự mô hình của loại hình, và mức đủ đếm theo loại (Hỏi-1 a).
 
 Ghim lại hồ sơ này và `ho-so-du-thong-tin` trong cùng một lượt, trước khi trình PR DT-7.
+
+Mốc mới là `b6a640db6`: commit cuối của DT-7 chạm hai tệp bài cũ (bài trình duyệt cũ tìm lần chào thiếu phần có đưa căn vào, sổ DT-7 `d-20261218T163641Z-27`). E5 xanh trên mốc ấy ngày 2026-12-18, sau khi gộp main `9e3f87bca`.
