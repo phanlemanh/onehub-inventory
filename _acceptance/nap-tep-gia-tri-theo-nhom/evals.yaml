@@ -7,7 +7,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E1
     paths: [src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/targets.ts, tests/nhap-tep-gia-tri-nhom.test.ts]
-    expected: "exit 0; tests/nhap-tep-gia-tri-nhom.test.ts gọi markTable thật trên bảng dựng trong bài, ma trận viết trước (cách viết khác × loại cột), số assert bằng tích các trục. Gộp: «Sổ hồng», «SỔ HỒNG», «sổ  hồng.», «Sổ-hồng» một nhóm; «Thô» / «Bàn giao thô» hai nhóm; «LK» / «LK GÓC» hai nhóm; mỗi nhóm đúng một câu, số ô bằng tổng ô của các cách viết, cách viết đầu là cách viết nhiều ô nhất (hoà thì cách viết gặp trước). Giáp NT-C: ô có dãy số chưa chắc, giá lệch xa, Excel đổi thành ngày, số đọc hai cách không vào nhóm và giữ câu của NT-C. Trường riêng chọn một tạo mới: số lựa chọn bằng số nhóm. Chữ tự do chuẩn: ô của nhóm nhận cách viết nhiều ô nhất, dấu fixed, không câu. Chiều đỏ: đổi khoá nhóm về fold() trần thì «sổ hồng.» thành câu riêng ('variant asked apart'); bỏ điều kiện lý do thì ô dãy số chưa chắc vào nhóm ('personal cell grouped')."
+    expected: "exit 0; tests/nhap-tep-gia-tri-nhom.test.ts gọi markTable thật trên bảng dựng trong bài, ma trận viết trước (cách viết khác × loại cột), số assert bằng tích các trục. Gộp: «Sổ hồng», «SỔ HỒNG», «sổ  hồng.», «Sổ-hồng» một nhóm; «Thô» / «Bàn giao thô» hai nhóm; «LK» / «LK GÓC» hai nhóm; mỗi nhóm đúng một câu, số ô bằng tổng ô của các cách viết, cách viết đầu là cách viết nhiều ô nhất (hoà thì cách viết gặp trước). Giáp NT-C: ô có dãy số chưa chắc, giá lệch xa, Excel đổi thành ngày, số đọc hai cách không vào nhóm và giữ câu của NT-C. Trường riêng chọn một tạo mới: số lựa chọn bằng số nhóm. Chữ tự do chuẩn: ô của nhóm nhận cách viết nhiều ô nhất, dấu fixed, không câu. Dấu mang nghĩa: «Sổ hồng?» và «Sổ hồng» là hai nhóm, «> 2 tỷ» và «< 2 tỷ» hai nhóm, kèm đối chứng dương «Sổ hồng.» vẫn chung nhóm với «Sổ hồng». Chiều đỏ: đổi khoá nhóm về fold() trần thì «sổ hồng.» thành câu riêng ('variant asked apart'); bỏ điều kiện lý do thì ô dãy số chưa chắc vào nhóm ('personal cell grouped'); khoá bỏ cả «?» thì «Sổ hồng?» vào nhóm «Sổ hồng» ('meaningful mark dropped')."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -16,7 +16,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E2
     paths: [src/modules/imports/ui/**, src/modules/imports/table.ts, tests/nhap-tep-gia-tri-nhom-man.test.tsx]
-    expected: "exit 0; dựng ImportWizard thật (jsdom, fetch giả trả bảng do markTable tính, vai ListAgent): câu nhóm nêu cách viết đầu, tối đa ba cách viết khác, số ô; mỗi giá trị của cột là một nút, thêm «Giữ chữ gốc», không có ô nhập; bấm một nút → lời gọi xem trước kế tiếp mang câu trả lời cho mọi cách viết của nhóm với remember true, nút ấy aria-pressed; bấm «Giữ chữ gốc» → value null, remember false. Chiều đỏ: trả ô nhập cũ thì bài không tìm thấy nút ('typed answer box')."
+    expected: "exit 0; dựng ImportWizard thật (jsdom, fetch giả trả bảng do markTable tính, vai ListAgent): câu nhóm nêu cách viết đầu, tối đa ba cách viết khác, số ô; mỗi giá trị của cột là một nút, thêm «Giữ chữ gốc», không có ô nhập; bảng có một nhóm sáu cách viết (màn chỉ hiện bốn): bấm một nút → lời gọi xem trước kế tiếp mang đúng sáu khoá valueKey, mỗi khoá giá trị đã chọn và remember true, nút ấy aria-pressed; bấm «Giữ chữ gốc» → value null, remember false. Chiều đỏ: trả ô nhập cũ thì bài không tìm thấy nút ('typed answer box'); chỉ gửi khoá của các cách viết đang hiện thì thiếu hai khoá ('hidden spelling unanswered')."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -26,7 +26,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E3
     paths: [src/modules/imports/**, src/modules/company-config/**, tests/db/nhap-tep-gia-tri-nhom.db.test.ts]
-    expected: "exit 0; trên Postgres của dãy qua cửa /api/v1/imports thật, vai không sở hữu bảng: Áp tệp có một nhóm ở mỗi cột tập đóng (trạng thái, loại căn, phí, nội thất, người ở, trường riêng chọn một) với câu trả lời → đọc bằng SQL: company_value_aliases có đúng mỗi cách viết của nhóm, đúng sàn; «Giữ chữ gốc» không có dòng; cách viết hơn 40 ký tự hay mang dấu số điện thoại không có dòng. Nạp lần hai cùng sàn → 0 câu giá trị; sàn khác → hỏi lại đủ. Hoàn tác lần đầu → các dòng ấy retired. Bộ kiểm cách ly vẫn xanh. Chiều đỏ: bỏ bốn cột khỏi tập nhớ thì lần hai hỏi lại ('asked again after answer')."
+    expected: "exit 0; trên Postgres của dãy qua cửa /api/v1/imports thật, vai không sở hữu bảng: Áp tệp có một nhóm ở mỗi cột tập đóng (trạng thái, loại căn, phí, nội thất, người ở, trường riêng chọn một) với câu trả lời → đọc bằng SQL: company_value_aliases có đúng mỗi cách viết của nhóm, đúng sàn; «Giữ chữ gốc» không có dòng; cách viết hơn 40 ký tự hay mang dấu số điện thoại không có dòng. Nạp lần hai cùng sàn → 0 câu giá trị; nạp lần hai một tệp có cách viết mới chỉ khác dấu câu («LK.» khi từ điển có «LK») → 0 câu ở nhóm ấy; sàn khác → hỏi lại đủ. Trường riêng chọn một tạo từ tệp: đọc SQL từng ô (số assert bằng số ô) mang lựa chọn của nhóm mình, và mỗi cách viết phụ có một dòng company_value_aliases trỏ tới lựa chọn ấy. Hoàn tác lần đầu → các dòng ấy retired. Bộ kiểm cách ly vẫn xanh. Chiều đỏ: bỏ bốn cột khỏi tập nhớ thì lần hai hỏi lại ('asked again after answer'); đọc từ điển theo fold trần thì «LK.» bị hỏi lại ('variant asked after answer')."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -36,7 +36,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E4
     paths: [src/modules/imports/**, tests/db/nhap-tep-gia-tri-nhom.db.test.ts, tests/fixtures/nhap-excel/gia-tri-nhom/**, tests/fixtures/nhap-excel/ghep-cot/dang-that.xlsx]
-    expected: "exit 0; ca «group thresholds»: dang-that.xlsx và tệp mới gia-tri-nhom/phap-ly-hoan-thien.xlsx (53 cách viết pháp lý, 26 cách viết hoàn thiện, viết tay, đáp án nhóm viết tay ở dap-an.json, không sinh từ mã) đọc bằng readTable thật, qua cửa xem trước rồi Áp hai lần ở một sàn. In bảng thước (câu hỏi giá trị theo cột và lần, số lựa chọn của trường tạo mới, số cách viết pháp lý khác nhau trong tin, số ô mất) và assert từng ô bằng ngưỡng đã ký ở Cổng Phạm vi. Mọi ô có chữ thành giá trị của tin hoặc có trong bản ghi lần nhập. Tệp sach.csv của NT-C đọc ra giống bản chụp trước khi sửa. Chiều đỏ: cùng bài trên mã trước khi sửa in đúng số «hôm nay» của bảng và đỏ."
+    expected: "exit 0; ca «group thresholds»: dang-that.xlsx và tệp mới gia-tri-nhom/phap-ly-hoan-thien.xlsx (53 cách viết pháp lý, 26 cách viết hoàn thiện, viết tay, đáp án nhóm viết tay ở dap-an.json, không sinh từ mã) đọc bằng readTable thật, qua cửa xem trước rồi Áp hai lần ở mỗi sàn trong hai sàn: sàn A trống (cột Hoàn thiện thành trường riêng mới tạo: đo số lựa chọn) và sàn B có sẵn trường riêng «Hoàn thiện» bốn lựa chọn, dựng qua /api/v1 (đo câu Hoàn thiện lần đầu và lần hai). In bảng thước (câu hỏi giá trị theo cột và lần, số lựa chọn của trường tạo mới, số cách viết pháp lý khác nhau trong tin, số ô mất) và assert từng ô bằng ngưỡng đã ký ở Cổng Phạm vi. Mọi ô có chữ thành giá trị của tin hoặc có trong bản ghi lần nhập. Tệp sach.csv của NT-C đọc ra giống bản chụp trước khi sửa. Chiều đỏ: cùng bài trên mã trước khi sửa in đúng số «hôm nay» của bảng và đỏ."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -56,7 +56,7 @@ evals:
     layer: ui-observed
     paths: ["src/modules/imports/ui/**"]
     steps:
-      - "Open evidence/nhom-1440-sang.png and nhom-1024-toi.png: the value step of phap-ly-hoan-thien.xlsx, from one run of `bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh anh` at the graded commit."
+      - "Open evidence/nhom-1440-sang.png and nhom-1024-toi.png: the value step of phap-ly-hoan-thien.xlsx on company B (custom field «Hoàn thiện» with four options), first import, with one button of the first group pressed, from one run of `bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh anh` at the graded commit."
       - "Read each group question: its spellings, its cell count, its buttons, the pressed one."
       - "Compare the counts with tests/fixtures/nhap-excel/gia-tri-nhom/dap-an.json."
     expected: "Mỗi câu nhóm đọc được, nút đang chọn phân biệt được, số ô khớp đáp án, chữ rõ trên nền sáng và tối, không câu bị cắt."

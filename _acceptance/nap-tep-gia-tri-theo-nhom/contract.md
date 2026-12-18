@@ -40,9 +40,10 @@ lần sau cùng dạng không hỏi. Không dùng AI (nghĩa chữ viết tắt,
 ## Criteria
 
 - AC-1: Given một cột có đích, When máy gộp chữ của cột, Then hai chữ chung một nhóm khi chỉ khác hoa thường, dấu thanh,
-  dấu cách thừa, hay dấu câu và ký hiệu («Sổ hồng», «SỔ HỒNG», «sổ  hồng.» là một nhóm); chữ khác nhau một từ trở lên là hai
-  nhóm («Thô» và «Bàn giao thô», «LK» và «LK GÓC»); ô có thể chứa dữ liệu người (lý do của NT-C) không vào nhóm nào và giữ
-  câu hỏi của NT-C. [Hỏi-1]
+  dấu cách thừa, hay dấu câu và ký hiệu không mang nghĩa («Sổ hồng», «SỔ HỒNG», «sổ  hồng.», «Sổ-hồng» là một nhóm); chữ khác
+  nhau một từ trở lên là hai nhóm («Thô» và «Bàn giao thô», «LK» và «LK GÓC»); dấu mang nghĩa (`? < > + ~ ≤ ≥ % =`) giữ
+  nhóm riêng («Sổ hồng?» khác «Sổ hồng»); ô có thể chứa dữ liệu người hay câu nghi ngờ khác của NT-C không vào nhóm nào và
+  giữ câu của NT-C. [Hỏi-1]
 - AC-2: Given một nhóm chưa đọc ra giá trị ở cột có tập giá trị đóng (trạng thái, lý do ngừng, hướng, loại căn, phí, nội
   thất, người ở, hay trường riêng chọn một), When người mở bước Giá trị và mã, Then nhóm là đúng một câu: cách viết nhiều ô
   nhất, tối đa ba cách viết khác, số ô; trả lời bằng nút chọn trong các giá trị của cột hoặc «Giữ chữ gốc», không ô gõ tay;
@@ -51,10 +52,12 @@ lần sau cùng dạng không hỏi. Không dùng AI (nghĩa chữ viết tắt,
   liệu người) vào từ điển của sàn với giá trị đã chọn, ở mọi cột tập đóng mà nạp tệp hỏi, kể cả bốn cột hôm nay không
   nhớ: Loại căn, Phí, Nội thất, Người ở [Hỏi-3]; «Giữ chữ gốc» không vào từ điển; hoàn tác
   lần nhập gỡ đúng các chữ lần ấy thêm; sàn khác không đọc được (bộ kiểm cách ly). (cross-layer)
-- AC-4: Given cùng tệp nạp lần hai ở cùng sàn, When máy đọc, Then không còn câu hỏi giá trị nào cho nhóm đã trả lời; ở sàn
+- AC-4: Given cùng tệp nạp lần hai ở cùng sàn, hay một tệp cùng dạng có cách viết mới chỉ khác chữ đã nhớ ở hoa thường, dấu
+  thanh, dấu cách hay dấu câu không mang nghĩa, When máy đọc, Then không còn câu hỏi giá trị nào cho nhóm đã trả lời; ở sàn
   khác cùng tệp hỏi lại như lần đầu. (cross-layer)
 - AC-5: Given cột thành trường riêng chọn một mới tạo từ tệp, When máy dựng lựa chọn, Then mỗi nhóm là một lựa chọn mang
   cách viết nhiều ô nhất, mọi ô của nhóm nhận lựa chọn ấy, và sau Áp các cách viết khác vào từ điển của sàn như AC-3.
+  (cross-layer)
 - AC-6: Given cột chữ tự do có đích chuẩn (Pháp lý, Tài chính), When máy đọc, Then [theo Hỏi-2; khuyến nghị] ô của một nhóm
   ghi vào tin bằng cách viết nhiều ô nhất của nhóm, dấu «Máy sửa», không hỏi; nhóm chỉ có một cách viết giữ nguyên.
 - AC-7: Given bộ tệp thử theo dạng tệp thật có đáp án viết tay (`dang-that.xlsx` và một tệp mới có 53 cách viết pháp lý, 26
@@ -95,6 +98,9 @@ Số «hôm nay» đo trên `d7b6deb3a`. Ngưỡng [đề xuất], chủ kho ch�
 | Cách viết pháp lý khác nhau ghi vào tin (53 cách viết) | 52 | = số nhóm theo AC-1 (bảng mẫu: 20) | E4 | AC-6 |
 | Câu hỏi giá trị, Pháp lý | 0 | 0 (không thêm câu nào) | E4 | AC-6 |
 | Ô mất | 0 | 0 | E4 đếm độc lập | AC-7 |
+
+«Chữ thừa» của ô cơ hội (Cổng 0) đọc là dấu câu và ký hiệu không mang nghĩa (Hỏi-1). Chữ khác nhau một từ («Thô» và «Bàn
+giao thô») vẫn là hai nhóm: hiểu chúng cùng nghĩa là việc của NT-J; vế ấy của ngưỡng Cổng 0 không đo ở hàng này.
 
 Giảm từ 11 xuống 9 ở lần đầu là ít: phần lớn biến thể còn lại là viết tắt («HT», «HTCB», «SH»), chỉ AI hay người hiểu
 được. Lợi chính của hàng là lần hai 0 câu và trả lời bằng nút.

@@ -10,31 +10,34 @@ còn câu hỏi nào». Hôm nay (đo trên mã NT-C):
 
 - Một câu hỏi giá trị là một chữ đã `fold` (bỏ dấu, hoa thường, dấu cách thừa). «Thô» và «Thô.» là hai câu.
 - Ô trả lời là ô gõ tay, trong khi cột tập đóng chỉ nhận một trong vài giá trị.
-- Câu trả lời ở Loại căn, Phí, Nội thất, Người ở không được nhớ (`learnAtEnd` bỏ mọi trường `Unit.*` trừ hướng;
-  `valueSetOf` không nhận chúng). Tệp dạng thật hỏi 6 câu Loại căn mỗi lần nạp.
+- Câu trả lời ở Loại căn (`Unit.propertySubType`), Phí (`Listing.feeInclusion`), Nội thất (`Listing.furnished`), Người ở
+  (`Listing.occupantType`) không được nhớ: `valueSetOf` không nhận cả bốn, và `learnAtEnd` còn bỏ mọi trường `Unit.*` trừ
+  hướng. Tệp dạng thật hỏi 6 câu Loại căn mỗi lần nạp.
 - Cột chữ tự do có đích chuẩn (Pháp lý) không hỏi gì: 53 cách viết thành 52 chữ trong tin.
 
 ## Phương án
 
 1. **Khoá nhóm.** Một hàm thuần `groupKey(raw)` cạnh `fold` trong `company-config/rules.ts`: `fold`, rồi mọi ký tự dấu câu
-   và ký hiệu (Unicode `P`, `S`) thành dấu cách, gộp dấu cách, cắt hai đầu. «Sổ-hồng.» → «so hong»; «LK-XK» → «lk xk»,
-   khác «LK». Không bỏ từ nào (Hỏi-1).
+   và ký hiệu (Unicode `P`, `S`) thành dấu cách, trừ các dấu mang nghĩa `? < > + ~ ≤ ≥ % =`; gộp dấu cách, cắt hai đầu.
+   «Sổ-hồng.» → «so hong»; «LK-XK» → «lk xk», khác «LK»; «Sổ hồng?» giữ nhóm riêng, «> 2 tỷ» khác «< 2 tỷ». Không bỏ từ
+   nào (Hỏi-1).
 2. **Câu nhóm.** `questionsOf` (`imports/table.ts`) gom các câu `unknown-value` cùng cột theo khoá nhóm thành một câu:
    cách viết nhiều ô nhất đứng đầu (hoà thì gặp trước), tối đa ba cách viết khác, tổng ô, và các giá trị của cột. Câu
    nghi ngờ của NT-C (`isAskedReason`) không vào nhóm.
 3. **Trả lời bằng nút.** `ValueBox` (`imports/ui/value-questions.tsx`) vẽ câu nhóm bằng một nút mỗi giá trị cộng
    «Giữ chữ gốc». Bấm một nút ghi cùng câu trả lời vào khoá `valueKey` của mọi cách viết trong nhóm, `remember: true`;
    «Giữ chữ gốc» ghi `value: null, remember: false`. Câu nghi ngờ giữ ô nhập như nay.
-4. **Nhớ.** `STANDARD_VALUE_SETS` thêm bốn trường tập đóng của căn (Hỏi-3); bộ lọc `Unit.*` trong `learnAtEnd`
-   (`imports/store.ts`, chỉ hàm này) thôi loại chúng. Từ điển vẫn lưu từng cách viết (≤ 40 ký tự) và đọc theo `fold` như
-   nay; không migration.
+4. **Nhớ.** `STANDARD_VALUE_SETS` thêm bốn trường tập đóng ấy (Hỏi-3); bộ lọc `Unit.*` trong `learnAtEnd`
+   (`imports/store.ts`, chỉ hàm này) thôi loại `Unit.propertySubType`. Từ điển vẫn lưu từng cách viết (≤ 40 ký tự),
+   không migration. Lần nạp đọc từ điển theo khoá nhóm: `closedValue` (`imports/mark.ts`) so `groupKey` của chữ trong ô với
+   `groupKey` của chữ đã nhớ, nên «LK.» ở lần sau khớp «LK» đã nhớ. Màn lớp riêng 7e không đổi.
 5. **Trường riêng chọn một mới tạo.** Lựa chọn dựng theo nhóm: mỗi nhóm một lựa chọn mang cách viết nhiều ô nhất; sau Áp
    các cách viết khác vào từ điển như mục 4.
 6. **Chữ tự do có đích chuẩn** (Pháp lý, Tài chính): ô của một nhóm nhiều cách viết ghi cách viết nhiều ô nhất, dấu
    «Máy sửa», không hỏi (Hỏi-2).
 
-Lối bỏ: đọc từ điển theo khoá nhóm (một dòng từ điển cho cả nhóm). Nó đổi cách màn lớp riêng 7e và mọi lần nạp hiểu chữ đã
-nhớ, ngoài vùng hàng này; hàng giữ cách đọc theo `fold`.
+Lối bỏ: lưu một dòng từ điển cho cả nhóm. Nó đổi cột `rawFold` và luật «một cặp cho mỗi chữ đã gập» của
+`CompanyValueAlias`, đòi migration và đổi màn 7e; lưu từng cách viết và đọc theo khoá nhóm cho cùng kết quả ở nạp tệp.
 
 ## Đường đo
 
