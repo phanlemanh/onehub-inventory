@@ -135,3 +135,33 @@ function kindFields(r: Row): Partial<Pick<Unit, KindField>> {
   }
   return out as Partial<Pick<Unit, KindField>>;
 }
+
+/** A catalog unit as the subtype guess reads it: its project, its building and its subtype. */
+export interface UnitAround {
+  subdivisionKey: string;
+  buildingName: string;
+  propertySubType: string | null;
+}
+
+/**
+ * Row DT-7 (rule unit-subtype-guess, Hỏi-4 a): every catalog unit of these projects, read once, so the guess for a unit
+ * that waits for the catalog can look at its building and its project.
+ */
+export async function readUnitsAround(
+  client: QueryClient,
+  projects: readonly string[],
+): Promise<UnitAround[]> {
+  if (projects.length === 0) return [];
+  const { rows } = await client.query(
+    `select subdivision_key, building_name, property_sub_type
+       from catalog_units where subdivision_key = any($1::text[])`,
+    [[...new Set(projects)]],
+  );
+  return (
+    rows as { subdivision_key: string; building_name: string; property_sub_type: string | null }[]
+  ).map((r) => ({
+    subdivisionKey: r.subdivision_key,
+    buildingName: r.building_name,
+    propertySubType: r.property_sub_type,
+  }));
+}

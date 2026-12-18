@@ -7,7 +7,9 @@ export { catalogLoadStatements, type Statement } from "./load-sql";
 export {
   readCatalogUnits,
   readCatalogUnitsByKey,
+  readUnitsAround,
   type CatalogUnitRead,
+  type UnitAround,
   type QueryClient,
 } from "./read-units";
 // Row 11 (nhap-excel): a company code learned while importing a file, and its undo.

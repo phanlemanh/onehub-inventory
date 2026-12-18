@@ -26,6 +26,7 @@ import {
 import { readPrice } from "./edit-rules";
 import { openListingRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
+import { guessPendingSubType } from "./subtype-guess-read";
 import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 
 export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
@@ -150,6 +151,8 @@ export async function addListing(
 
   // A pending unit matched to the catalog since names the same place as its catalog unit: an open listing on either
   // one refuses the add (Listing rule one-open-listing-per-unit, unit-search-place.ts).
+  // A pending unit has no catalog value: the kind the draft showed is the one the machine guessed (Hỏi-4 a).
+  if (!("upi" in target)) catalogSubType = await guessPendingSubType(c, target.pendingUnitId);
   const typed = typedAttributesFor(body.unitAttributes, catalogSubType);
   if (!typed.ok) return { kind: "invalid", why: "unit-attribute" };
 

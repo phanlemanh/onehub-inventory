@@ -6,6 +6,7 @@ import { UNIT_COMPLETENESS_FIELDS, UNIT_FIELD_SETS } from "../src/generated/disp
 import {
   countedFor,
   fieldsFor,
+  guessAround,
   guessSubType,
   keepOnSave,
   subtypeOf,
@@ -96,5 +97,35 @@ describe("the machine's guess of a property subtype", () => {
       guessSubType({ own: null, stack: [], project: ["Condominium", "Townhouse"] }),
     ).toBeNull();
     expect(guessSubType({ own: null, stack: [null], project: [] })).toBeNull();
+  });
+});
+
+describe("the guess for a pending unit, from its building and its project (Hỏi-4 a)", () => {
+  const AROUND = [
+    { subdivisionKey: "p1", buildingName: "Dãy A", propertySubType: "Townhouse" },
+    { subdivisionKey: "p1", buildingName: "Dãy A", propertySubType: "Townhouse" },
+    { subdivisionKey: "p1", buildingName: "Toà S1", propertySubType: "Condominium" },
+    { subdivisionKey: "p2", buildingName: "Toà S1", propertySubType: "Condominium" },
+  ];
+
+  it("takes its building's shared subtype, the name written in another case or without accents", () => {
+    expect(guessAround(AROUND, "p1", "day a")).toEqual({ value: "Townhouse", from: "stack" });
+    expect(guessAround(AROUND, "p1", "toà  s1")).toEqual({ value: "Condominium", from: "stack" });
+  });
+
+  it("falls back to its project only when every unit of the project shares one", () => {
+    expect(guessAround(AROUND, "p2", null)).toEqual({ value: "Condominium", from: "project" });
+    expect(guessAround(AROUND, "p2", "Toà khác")).toEqual({
+      value: "Condominium",
+      from: "project",
+    });
+    // p1 mixes town houses and apartments: no guess without the building.
+    expect(guessAround(AROUND, "p1", null)).toBeNull();
+    expect(guessAround(AROUND, "p1", "Dãy Z")).toBeNull();
+  });
+
+  it("guesses nothing for a unit with no project, or a project the catalog has no unit of", () => {
+    expect(guessAround(AROUND, null, "Dãy A")).toBeNull();
+    expect(guessAround(AROUND, "p9", "Dãy A")).toBeNull();
   });
 });

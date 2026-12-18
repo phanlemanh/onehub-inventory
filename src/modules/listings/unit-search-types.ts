@@ -52,6 +52,8 @@ export type FoundUnit =
       rawCode: string;
       buildingText?: string;
       unitText?: string;
+      /** Row DT-7: the subtype the machine fills from its project or building (Hỏi-4 a); absent when none tells. */
+      propertySubType?: string;
       openListingId?: string;
       previous?: PreviousListing;
     };

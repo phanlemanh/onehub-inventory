@@ -11,6 +11,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 import { readCatalogUnitsByKey } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
+import { guessPendingSubTypes } from "./subtype-guess-read";
 import { latestClosedOnPlace, openListingsOf } from "./unit-search-place";
 import {
   SEARCH_CODE_LIMIT,
@@ -28,6 +29,9 @@ interface PendingRow {
   raw_code: string;
   building_text: string | null;
   unit_text: string | null;
+  subdivision_key: string | null;
+  /** Row DT-7: the subtype the machine fills for it (Hỏi-4 a), when its project or building tells one. */
+  guess?: string;
 }
 
 /** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
@@ -40,11 +44,18 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text from company_pending_units
+    `select id::text, raw_code, building_text, unit_text, subdivision_key from company_pending_units
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
-  const byId = new Map((rows as PendingRow[]).map((r) => [r.id, r]));
+  const read = rows as PendingRow[];
+  const guesses = await guessPendingSubTypes(
+    c,
+    read.map((r) => ({ id: r.id, project: r.subdivision_key, building: r.building_text })),
+  );
+  const byId = new Map(
+    read.map((r) => [r.id, guesses.has(r.id) ? { ...r, guess: guesses.get(r.id)! } : r]),
+  );
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
@@ -54,6 +65,7 @@ const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   rawCode: p.raw_code,
   ...(p.building_text ? { buildingText: p.building_text } : {}),
   ...(p.unit_text ? { unitText: p.unit_text } : {}),
+  ...(p.guess ? { propertySubType: p.guess } : {}),
   ...(open ? { openListingId: open } : {}),
 });
 

@@ -6,6 +6,7 @@ import type { Listing } from "../../generated/ontology";
 import { SOURCE_OF, UNIT_ATTRIBUTE_FIELDS, type AttributeSource } from "./unit-attributes";
 import { readCatalogUnits, readCatalogUnitsByKey } from "../catalog/server";
 import type { DbClient } from "../identity/server";
+import { guessPendingSubTypes } from "./subtype-guess-read";
 
 import {
   keeperOf,
@@ -52,6 +53,8 @@ interface Row {
   pending_building: string | null;
   /** Row 3h: the catalog unit a pending unit was matched to (matchPendingUnits), by its key; null while it waits. */
   pending_unit_key: string | null;
+  /** Row DT-7: the project of a pending unit, from which the machine guesses its subtype (Hỏi-4 a); read lists only. */
+  pending_project?: string | null;
 }
 
 /** Prefix of the unit key of a listing on a pending unit (row 11): it has no UPI until the catalog matches it. */
@@ -87,10 +90,11 @@ export const LISTING_FROM = `
 const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
-           null::text as pending_unit_key
+           null::text as pending_unit_key, null::text as pending_project
       from listings l join listing_units u on u.listing_id = l.id
     union all
-    select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key
+    select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
+           cpu.subdivision_key
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
@@ -177,6 +181,15 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
+  // Row DT-7 (Hỏi-4 a): a pending unit that waits takes the subtype its building, else its project, shares.
+  const guesses = await guessPendingSubTypes(
+    client,
+    listingRows.flatMap((r) =>
+      r.upi.startsWith(PENDING_UNIT) && !r.pending_unit_key
+        ? [{ id: r.upi, project: r.pending_project ?? null, building: r.pending_building }]
+        : [],
+    ),
+  );
   // A pending unit is shown by the company's own code and the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
   for (const r of listingRows)
@@ -197,6 +210,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),
         ...(m?.directionFaces !== undefined ? { directionFaces: m.directionFaces } : {}),
         ...(m?.propertySubType ? { propertySubType: m.propertySubType } : {}),
+        ...(!m && guesses.has(r.upi) ? { propertySubType: guesses.get(r.upi)! } : {}),
       });
     }
   const unitByUpi = new Map(units.map((u) => [u.upi, u]));

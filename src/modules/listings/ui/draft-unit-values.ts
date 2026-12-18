@@ -12,7 +12,8 @@ import { ATTRIBUTE_NONE, readAttributeDraft, type AttributesDraft } from "./unit
 
 /** The chosen catalog unit's subtype, the value the draft follows until the person chooses one. */
 export function catalogSubTypeOf(s: Pick<DraftState, "chosen">): string | null {
-  return s.chosen?.kind === "unit" ? (s.chosen.propertySubType ?? null) : null;
+  // A pending unit has no catalog value: the machine's guess from its project or building stands in (Hỏi-4 a).
+  return s.chosen?.propertySubType ?? null;
 }
 
 /** The subtype the person chose in the draft; undefined while it follows the catalog. */

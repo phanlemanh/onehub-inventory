@@ -95,3 +95,41 @@ export function guessSubType(input: SubTypeGuessInput): SubTypeGuess | null {
   const project = onlyValue(input.project);
   return project ? { value: project, from: "project" } : null;
 }
+
+/** A catalog unit as the guess reads it (the catalog module's UnitAround, by shape). */
+export interface UnitAroundRead {
+  subdivisionKey: string;
+  buildingName: string;
+  propertySubType: string | null;
+}
+
+/** A building's name as people write it: case, accents and spaces folded. */
+const foldBuilding = (name: string): string =>
+  name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/đ/gi, "d")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/**
+ * Rule unit-subtype-guess for a unit with no catalog value of its own (a pending unit with a project, Hỏi-4 a): the
+ * subtype every unit of its building shares, else the one every unit of its project shares; none for no project.
+ */
+export function guessAround(
+  around: readonly UnitAroundRead[],
+  project: string | null,
+  building: string | null,
+): SubTypeGuess | null {
+  if (!project) return null;
+  const inProject = around.filter((unit) => unit.subdivisionKey === project);
+  const stack = building
+    ? inProject.filter((unit) => foldBuilding(unit.buildingName) === foldBuilding(building))
+    : [];
+  return guessSubType({
+    own: null,
+    stack: stack.map((unit) => unit.propertySubType),
+    project: inProject.map((unit) => unit.propertySubType),
+  });
+}
