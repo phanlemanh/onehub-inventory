@@ -1,0 +1,263 @@
+// @vitest-environment jsdom
+// E3 of row NT-C (nap-tep-doc-dung-gia-tri; AC-2, AC-3, AC-6): the import screen says why a cell asks, lets a
+// person pick the row of a repeated unit, and sums the new reasons up at the preview. The reader and markTable are
+// real; the server is a fake that answers each preview with markTable's own table and records every call.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { SessionRoles } from "@/modules/identity/ui";
+import { markTable, type Choices, type LayerView } from "@/modules/imports";
+import { ImportWizard } from "@/modules/imports/ui";
+import { IMPORT_COPY as C, PASTE_ADD_COPY } from "@/modules/imports/ui/copy";
+
+const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+const MISSING = "no reason shown for an asked cell";
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+type Body = { headers: string[]; rows: string[][]; choices: Choices };
+function server() {
+  const calls: { url: string; body: Body }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (!init?.method || init.method === "GET") return Response.json([]);
+      const body = JSON.parse(String(init.body)) as Body;
+      calls.push({ url, body });
+      if (url.endsWith("/preview"))
+        return Response.json(
+          markTable(
+            body,
+            { layer: LAYER, today: "2026-12-17", units: new Map(), listed: new Set() },
+            body.choices,
+          ),
+        );
+      if (url === "/api/v1/imports") return Response.json({ id: "run-1" }, { status: 201 });
+      if (url.endsWith("/batches")) return Response.json({ created: 1, done: true, learned: [] });
+      return Response.json({}, { status: 404 });
+    }),
+  );
+  return {
+    calls,
+    previews: () => calls.filter((c) => c.url.endsWith("/preview")).map((c) => c.body),
+  };
+}
+
+const csv = (rows: readonly (readonly string[])[]) =>
+  rows.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\n");
+
+/** Opens the screen on a file and goes to one of its steps, counted from 1. */
+async function open(rows: readonly (readonly string[])[], step: number) {
+  const s = server();
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <ImportWizard />
+    </SessionRoles>,
+  );
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText(C.drop), {
+      target: { files: [new File([csv(rows)], "tep.csv")] },
+    });
+  });
+  await waitFor(() => expect(s.previews()).toHaveLength(1));
+  await goTo(step);
+  return s;
+}
+async function goTo(step: number) {
+  await act(async () => {
+    fireEvent.click(screen.getAllByRole("tab")[step - 1]!);
+  });
+}
+
+const HEAD = ["Mã căn", "Giá chào", "Diện tích", "Ghi chú"];
+/** Sixty-two rows: a price far from the rest, an area Excel made a day and a repeated code. */
+const FILE = [
+  HEAD,
+  ...Array.from({ length: 62 }, (_, i) => {
+    const row = i + 1;
+    return [
+      row === 40 ? "S1.01-0912" : `S1.01-09${String(row).padStart(2, "0")}`,
+      row === 5 ? "46,5 tỷ" : "4,6 tỷ",
+      row === 7 ? "08/05/2026" : "75,2",
+      `ghi chú ${row}`,
+    ];
+  }),
+];
+
+const fieldsetOf = (text: string) => {
+  const found = [...document.querySelectorAll("fieldset")].find((f) =>
+    f.querySelector("legend")?.textContent?.includes(text),
+  );
+  if (!found) throw new Error(`no question about ${text}`);
+  return found;
+};
+const reasonIn = (box: Element) => box.querySelector("[data-slot=ly-do]")?.textContent ?? "";
+const rowButton = (box: HTMLElement, n: number) =>
+  within(box).getByRole("button", { name: `Dòng ${n}` });
+const repeated = () => document.querySelector("[data-slot=ma-trung]") as HTMLElement;
+const pressed = () =>
+  within(repeated())
+    .getAllByRole("button")
+    .map((b) => `${b.textContent}:${b.getAttribute("aria-pressed")}`);
+
+describe("the questions say why", () => {
+  it("a price far from its column names the middle price", async () => {
+    await open(FILE, 3);
+    expect(reasonIn(fieldsetOf("46,5 tỷ")), MISSING).toBe(
+      "Xa các giá khác trong cột (ở giữa là 4,6 tỷ)",
+    );
+  });
+
+  it("a number Excel turned into a day says so", async () => {
+    await open(FILE, 3);
+    expect(reasonIn(fieldsetOf("08/05/2026")), MISSING).toContain("Excel đã đổi");
+  });
+
+  it("a number read two ways says so; a text the machine cannot read says what to type", async () => {
+    await open([HEAD, ["A-1", "4 tỷ", "1.250", ""], ["A-2", "chưa rõ", "75", ""]], 3);
+    expect(reasonIn(fieldsetOf("1.250")), MISSING).toContain("hai cách");
+    expect(reasonIn(fieldsetOf("chưa rõ")), MISSING).toContain("gõ kèm đơn vị");
+  });
+
+  it("a price typed for the far cell goes as an answer for this file, and the question leaves", async () => {
+    const s = await open(FILE, 3);
+    const input = within(fieldsetOf("46,5 tỷ")).getByRole("textbox");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "4,65 tỷ" } });
+      fireEvent.blur(input);
+    });
+    await waitFor(() => expect(s.previews()).toHaveLength(2));
+    expect(Object.values(s.previews()[1]!.choices.values)).toEqual([
+      { value: "4,65 tỷ", remember: false },
+    ]);
+    await waitFor(() => expect(() => fieldsetOf("46,5 tỷ")).toThrow());
+  });
+
+  it("an answer to an old reason is still remembered for the company", async () => {
+    const s = await open([HEAD, ["A-1", "chưa rõ", "75", ""]], 3);
+    const input = within(fieldsetOf("chưa rõ")).getByRole("textbox");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "4 tỷ" } });
+      fireEvent.blur(input);
+    });
+    await waitFor(() => expect(s.previews()).toHaveLength(2));
+    expect(Object.values(s.previews()[1]!.choices.values)).toEqual([
+      { value: "4 tỷ", remember: true },
+    ]);
+  });
+});
+
+describe("the row of a repeated unit", () => {
+  it("names both rows, the first one taken, and says once how rows are counted", async () => {
+    await open(FILE, 3);
+    expect(repeated(), MISSING).not.toBeNull();
+    expect(repeated().querySelector("legend")!.textContent).toBe(
+      "Mã S1.01-0912 có ở dòng 12 và 40 — lấy dòng nào?",
+    );
+    expect(pressed()).toEqual(["Dòng 12:true", "Dòng 40:false"]);
+    expect(screen.getAllByText(/đếm từ dòng ngay dưới tiêu đề/)).toHaveLength(1);
+  });
+
+  it("a press sends that row for this file only, moves the mark and keeps the focus", async () => {
+    const s = await open(FILE, 3);
+    const button = rowButton(repeated(), 40);
+    button.focus();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    await waitFor(() => expect(pressed()).toEqual(["Dòng 12:false", "Dòng 40:true"]));
+    expect(s.previews()[1]!.choices.values).toEqual({
+      "0|s1.01-0912": { value: "40", remember: false },
+    });
+    expect(document.activeElement).toBe(rowButton(repeated(), 40));
+  });
+
+  it("the rows are real buttons, so Enter and Space press them", async () => {
+    await open(FILE, 3);
+    for (const b of within(repeated()).getAllByRole("button")) {
+      expect(b.tagName).toBe("BUTTON");
+      expect(b.hasAttribute("disabled")).toBe(false);
+      expect(b.tabIndex).toBe(0);
+    }
+  });
+
+  it("two hundred repeated rows show eight buttons and the count of the others", async () => {
+    await open([HEAD, ...Array.from({ length: 200 }, () => ["đã bán", "4 tỷ", "75", ""])], 3);
+    expect(within(repeated()).getAllByRole("button")).toHaveLength(8);
+    expect(repeated().textContent).toContain("và 192 dòng nữa");
+  });
+});
+
+describe("the preview sums the reasons up", () => {
+  const items = () =>
+    [...document.querySelectorAll("[data-slot=o-can-nguoi] [data-why]")].map((e) => e.textContent);
+
+  it("says how many cells each reason holds and the first rows, past the rows the list shows too", async () => {
+    await open(FILE, 4);
+    expect(items(), MISSING).toEqual([
+      "1 ô giá lệch xa (dòng 5)",
+      "1 ô Excel đổi thành ngày (dòng 7)",
+      "1 dòng trùng mã (dòng 40)",
+    ]);
+  });
+
+  it("names five rows at most", async () => {
+    await open([HEAD, ...Array.from({ length: 9 }, (_, i) => [`A-${i}`, "4 tỷ", "1.250", ""])], 4);
+    expect(items(), MISSING).toEqual(["9 ô số đọc được hai cách (dòng 1, 2, 3, 4, 5…)"]);
+  });
+
+  it("an asked cell says its reason on hover and to a screen reader", async () => {
+    await open(FILE, 4);
+    const cell = document
+      .querySelectorAll("div[role=listitem]")[4]!
+      .querySelector('[data-why="price-far"]') as HTMLElement;
+    expect(cell, MISSING).not.toBeNull();
+    expect(cell.title).toBe("Cần người — Xa các giá khác trong cột (ở giữa là 4,6 tỷ)");
+    expect(cell.querySelector(".sr-only")!.textContent).toContain("Xa các giá khác trong cột");
+  });
+
+  it("Áp is open while questions are left", async () => {
+    const s = await open(FILE, 4);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Áp 61 dòng/ }));
+    });
+    await waitFor(() => expect(s.calls.some((c) => c.url === "/api/v1/imports")).toBe(true));
+  });
+
+  it("a file with none of the new reasons has no summary and no row to pick", async () => {
+    await open([HEAD, ["A-1", "4 tỷ", "75", "căn góc"], ["A-2", "chưa rõ", "75", ""]], 4);
+    expect(document.querySelector("[data-slot=o-can-nguoi]")).toBeNull();
+    expect(document.querySelector("[role=listitem] .sr-only")).toBeNull();
+    await goTo(3);
+    expect(document.querySelector("[data-slot=ma-trung]")).toBeNull();
+    expect(screen.queryByText(/đếm từ dòng ngay dưới tiêu đề/)).toBeNull();
+  });
+});
+
+describe("the paste dialog has no question step", () => {
+  it("has its own words for every new reason", () => {
+    for (const why of ["price-far", "excel-date", "number-two-ways", "duplicate-unit"])
+      expect(PASTE_ADD_COPY.why[why], why).toBeTruthy();
+  });
+});
