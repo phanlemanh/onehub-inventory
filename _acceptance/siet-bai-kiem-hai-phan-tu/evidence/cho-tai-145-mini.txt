@@ -1,8 +1,8 @@
+# Bàn M6 trên Mac mini, lượt cho-tai ×3 của E4 (siet-bai-kiem-hai-phan-tu). Mỗi lượt ở worktree mới, cây sạch, máy chỉ chạy việc ấy.
 may: mini-m6-02
-lenh: DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure
-ban cu: b2e1da01d2df4d6f61ef83b14e79f664df821595, 2026-12-17 23:43 +07, 6,0 phut, 145 ca, 126 dat, 19 do
-  vung cho-tai: 10 do (contacts 360 3/3, 414 3/3; inventory 360 2/3, 414 2/3)
-  pha vung cho-tai: 9 do (contacts 360 3/3, 414 3/3; inventory 360 0/3, 414 3/3)
-  1024, 1440: 0 do
-  19/19 trace: «resolved to 2 elements», ban thu hai trong khoi an S:0, ca hai khung data-shown=false
-ban moi: chua do
+lenh-cu: DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure
+lenh-moi: DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure
+cu: b2e1da01d 145 19
+moi: 161459caa 241 0
+# moi: 2026-12-18 05:50:40Z → 06:01:13Z (633 s), 241 passed, 0 failed, 0 flaky, 0 skipped; gac-hydration 0 cảnh báo.
+# Nhật ký trên mini: /Users/manhpl/dev/worktrees.noindex/ban-m6-logs/cm5-161459caa/cho-tai.log
