@@ -582,9 +582,13 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     removed: ContactListItem[],
     answers: Record<string, Answer>,
     marks: Record<string, string[]> = {},
+    /** Row 18f: the question «erased?» after a lost answer is lost too. */
+    checkLost = false,
   ) {
     const sent: Sent[] = [];
     const gone = new Set<string>();
+    // Row 18f: whom the server erased, so GET …/erase answers as contacts-http.ts does.
+    const erased = new Set<string>();
     const due = new Map<string, string>();
     const dueRows = () =>
       removed
@@ -603,7 +607,10 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
           ...(rows.length > 0 ? { due: { rows, more: false, since: rows[0]!.eraseDueOn } } : {}),
         },
       ];
-      if (what === "POST /lookup") {
+      if (id && what.startsWith("GET ")) {
+        if (checkLost) throw new TypeError("the connection closed");
+        answer = [200, { erased: erased.has(id) }];
+      } else if (what === "POST /lookup") {
         const all = removed.filter((c) => !gone.has(c.id));
         answer = [200, all.length > 0 ? { id: null, removed: all } : { id: null }];
       } else if (id) {
@@ -611,6 +618,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
         const done = got === "lost" || got[0] === 200;
         if (done || (got[1] as { error?: string }).error === "erased") {
           gone.add(id);
+          erased.add(id);
           for (const m of marks[id] ?? [])
             if (!gone.has(m) && !(due.get(m)! <= String(body.requestedOn)))
               due.set(m, String(body.requestedOn));
@@ -634,7 +642,9 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     );
     return sent;
   }
-  const erases = (sent: Sent[]) => sent.filter((s) => s.what.endsWith("/erase"));
+  // Row 18f: the read-only GET …/erase that asks after a lost answer is not an erase.
+  const erases = (sent: Sent[]) =>
+    sent.filter((s) => s.what.startsWith("POST ") && s.what.endsWith("/erase"));
   const choose = async (name: string) => {
     expect(await itemsOf(name)).toContain(WORDS.erase);
     await act(async () => {
@@ -836,6 +846,8 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
         },
       },
       { a: ["old-1"] },
+      // Row 18f: the server cannot be asked either, so the box stays open to press again.
+      true,
     );
     await choose("[Tên] a");
     fireEvent.change(await screen.findByLabelText(WORDS.requestedOn!), {
@@ -843,7 +855,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
     });
     await pressIn("[Tên] a", WORDS.erase!);
     await waitFor(async () =>
-      expect((await boxOf("[Tên] a")).textContent).toContain(CONTACTS_COPY.erase.failed),
+      expect((await boxOf("[Tên] a")).textContent).toContain(CONTACTS_COPY.erase.unknown),
     );
     expect(said()).toEqual([]);
     await pressIn("[Tên] a", "Thử lại");
@@ -1190,6 +1202,8 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
       const fetchStub = (async (url: string, init?: RequestInit) => {
         const what = `${init?.method ?? "GET"} ${String(url).replace("/api/v1/contacts", "")}`;
         sent.push(what);
+        // Row 18f: asked after the lost answer, the server says what it did.
+        if (what === "GET /L/erase") return new Response(JSON.stringify({ erased: done }));
         if (what === "POST /L/erase") {
           await gate;
           done = true;
@@ -1227,9 +1241,11 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
         release();
         await new Promise((r) => setTimeout(r, 20));
       });
-      await waitFor(() => expect(sent.filter((w) => w.startsWith("GET")).length).toBe(1));
-      expect(sent[0]).toBe("POST /L/erase");
-      const line = CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-16" });
+      // Row 18f: one read of the list, after the send settled and the server was asked.
+      await waitFor(() => expect(sent.filter((w) => w === "GET ").length).toBe(1));
+      expect(sent.slice(0, 2)).toEqual(["POST /L/erase", "GET /L/erase"]);
+      // Row 18f (design D3): the server said the erase went through, so the line says so before who is left.
+      const line = `${CONTACTS_COPY.erase.thisOne} ${CONTACTS_COPY.erase.unfinished({ left: 2, more: false, since: "2026-12-16" })}`;
       await waitFor(() => expect(said()).toEqual([line]));
       const muted = [...document.querySelectorAll("tbody tr")].filter((tr) =>
         tr.querySelector("[data-row-muted]"),
@@ -1298,6 +1314,8 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
         done = true;
         throw new TypeError("the connection closed");
       }
+      // Row 18f: the question «erased?» after the lost answer is lost too, so the box stays open and says so.
+      if (what === "GET /L/erase") throw new TypeError("the connection closed");
       const rows = R.map((r) => ({ ...r, eraseDueOn: "2026-12-16" }));
       return new Response(
         JSON.stringify(
@@ -1318,7 +1336,7 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
       target: { value: "2026-12-16" },
     });
     await pressIn("[Tên] L", WORDS.erase!);
-    const box = await boxOf(CONTACTS_COPY.erase.failed);
+    const box = await boxOf(CONTACTS_COPY.erase.unknown);
     await act(async () => {
       if (way === "Esc") fireEvent.keyDown(box, { key: "Escape" });
       else fireEvent.click(within(box).getByRole("button", { name: "Thôi" }));
@@ -1337,7 +1355,8 @@ describe("còn liên hệ cùng số: the screen goes through every contact with
   }
   async function checkLostAnswer(way: "Thôi" | "Esc", wrap?: (d: ContactsDoor) => ContactsDoor) {
     await lostThenClosed(way, wrap);
-    const line = CONTACTS_COPY.erase.unfinished({ left: 4, more: false, since: "2026-12-16" });
+    // Row 18f (design D3): nobody could say whether L was erased, so the line says so before who is due.
+    const line = `${CONTACTS_COPY.erase.unknown} ${CONTACTS_COPY.erase.unfinished({ left: 4, more: false, since: "2026-12-16" })}`;
     await waitFor(() => expect(said(), "R1 not drawn after Thôi").toEqual([line]));
     expect(line).toContain("4 ");
     expect(line).toContain("16/12");

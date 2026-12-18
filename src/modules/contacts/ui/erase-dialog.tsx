@@ -4,7 +4,9 @@
 // undone and what it does not sweep (Hỏi-2: the call notes), asks the day the request came (today at most, Vietnam's
 // day), and sends one POST of …/erase with the version the grid holds. No full number comes down to it: `phone` is the
 // one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
-// (S4-r7 t7): the grid hears `onMore` and opens the next.
+// (S4-r7 t7): the grid hears `onMore` and opens the next. Row 18f: an answer that was lost (no connection, a server
+// error) is not «not sent»: the dialog asks the server whether the erase went through, and however it closes it hands
+// the grid one fate (erase-steps.ts, `closeOutcome`), never a guess.
 import { useId, useRef, useState } from "react";
 
 import { FieldMissing, FormDialog } from "@/components/candidate/form-dialog";
@@ -18,8 +20,38 @@ import { maskedPhone } from "../phone";
 import { vnToday } from "../vn-day";
 
 import { CONTACTS_COPY as C } from "./contacts-copy";
-import type { ContactsDoor } from "./contacts-door";
-import { firstStep, restOf, unfinishedAfter, type EraseRest, type EraseStep } from "./erase-steps";
+import type { ContactErased, ContactsDoor, ErasedCheck } from "./contacts-door";
+import {
+  firstStep,
+  restOf,
+  unfinishedAfter,
+  type EraseRest,
+  type EraseStep,
+  type Fate,
+} from "./erase-steps";
+
+/** One send and, when its answer was lost, what the server said when asked (row 18f). */
+interface Sent {
+  result: ContactErased;
+  check?: ErasedCheck;
+}
+
+/**
+ * The fate a send leaves, `before` being the fate of earlier sends. `shown`: the dialog is still open to say why the
+ * server did nothing. Nothing sent (offline) changes nothing.
+ */
+function fateOf({ result, check }: Sent, before: Fate, shown: boolean): Fate {
+  if (result.kind === "erased") return { kind: "erased" };
+  if (result.why === "erased") return { kind: "already" };
+  if (result.why === "offline") return before;
+  if (result.why === "fault")
+    return check === "erased"
+      ? { kind: "erased" }
+      : check === "not-erased"
+        ? { kind: "refused", shown }
+        : { kind: "unknown" };
+  return { kind: "refused", shown };
+}
 
 /** The label words the dialog reads from the page: EraseContactPersonalData and EraseRequestedOn. */
 export interface EraseWords {
@@ -46,13 +78,11 @@ export function EraseDialog({
   /** Where this contact stands in its request: the day and number it goes with, and who waits after it. */
   step?: EraseStep;
   /**
-   * The dialog closed without an erase heard. `doubt`: an erase was sent and no answer said what became of it (the
-   * connection broke, or the server failed): it may have gone through, so who is due is read again (row 18e, AC-1). A
-   * close with nothing sent, or after an answer that said why nothing was done, sends nothing (row 18b). `settled`: the
-   * box closed while its erase was still on its way, so its fate is unknown too; who is due is read once it settles, not
-   * before the server has done it (row 18e, S4-r3).
+   * The dialog closed, by «Thôi», Esc, the corner «Đóng» or a press outside: one way (row 18f, AC-8). `fate` is what
+   * became of its sends; a promise when the box closed while a send, or the question after a lost answer, was still on
+   * its way: the grid says the outcome once it settles, not before the server has done it (row 18e, S4-r3).
    */
-  onClose: (doubt: boolean, settled?: Promise<unknown>) => void;
+  onClose: (fate: Fate | Promise<Fate>) => void;
   /** The contact was erased and nothing of the request is left: it leaves the grid (Hỏi-4). */
   onErased: (id: string) => void;
   /** The contact was erased and something is left to do, or its answer could not be read. */
@@ -68,12 +98,10 @@ export function EraseDialog({
   // What this dialog shows and the version it sends, always together: an erase cannot be undone, so a newer version is
   // taken only with the name and number it holds (S4-r8; before it, S4-r1 t4 took the version alone).
   const [seen, setSeen] = useState(row);
-  // An erase was sent and its fate is unknown: a later answer that says why nothing was done does not clear it, since the
-  // first send may still have gone through.
-  const [doubt, setDoubt] = useState(false);
-  // The erase on its way, and whether the box closed before its answer came: a closed box hears nothing more, the grid
-  // reads who is due once the send settles (S4-r3).
-  const sending = useRef<Promise<unknown> | null>(null);
+  // Row 18f: what became of the sends so far, and the send (with its question after a lost answer) on its way. A closed
+  // box hears nothing more; the grid hears the fate once it settles (S4-r3).
+  const fate = useRef<Fate>({ kind: "none" });
+  const sending = useRef<Promise<Sent> | null>(null);
   const closed = useRef(false);
 
   const missing = () =>
@@ -88,15 +116,25 @@ export function EraseDialog({
     if (busy || !door.erase) return;
     setBusy(true);
     setError(undefined);
-    const send =
-      step.typed === undefined
-        ? door.erase(row.id, seen.version, day)
-        : door.erase(row.id, seen.version, day, step.typed);
+    const erase = door.erase;
+    const send = (async (): Promise<Sent> => {
+      const result =
+        step.typed === undefined
+          ? await erase(row.id, seen.version, day)
+          : await erase(row.id, seen.version, day, step.typed);
+      if (result.kind !== "refused" || result.why !== "fault") return { result };
+      // The answer was lost: ask the server, read-only, whether the erase went through (row 18f, design D1).
+      return { result, check: door.checkErased ? await door.checkErased(row.id) : "unknown" };
+    })();
     sending.current = send;
-    const result = await send;
+    const sent = await send;
     sending.current = null;
     if (closed.current) return;
+    fate.current = fateOf(sent, fate.current, true);
     setBusy(false);
+    // The server, asked, said the erase went through: as an erase whose answer could not be read (row 18e).
+    const result: ContactErased =
+      sent.check === "erased" ? { kind: "erased", unread: true } : sent.result;
     if (result.kind === "erased") {
       const rest = restOf(result, day);
       // Row 18e: an answer that could not be read leaves the grid to read who is due from the server.
@@ -130,10 +168,8 @@ export function EraseDialog({
     else if (result.why === "forbidden") {
       setRefused(true);
       setError(FRAME_COPY.refusedAction);
-    } else {
-      setError(C.erase.failed);
-      if (result.why === "fault") setDoubt(true);
-    }
+    } else if (fate.current.kind === "unknown") setError(C.erase.unknown);
+    else setError(C.erase.failed);
   };
 
   // How many numbers, as the grid says it: a contact merged into this one meanwhile shows here and nowhere else.
@@ -156,9 +192,9 @@ export function EraseDialog({
       onOpenChange={(open) => {
         if (open) return;
         closed.current = true;
+        const before = fate.current;
         const settled = sending.current;
-        if (settled) onClose(true, settled);
-        else onClose(doubt);
+        onClose(settled ? settled.then((sent) => fateOf(sent, before, false)) : before);
       }}
       onSubmit={() => void submit()}
       formError={error}

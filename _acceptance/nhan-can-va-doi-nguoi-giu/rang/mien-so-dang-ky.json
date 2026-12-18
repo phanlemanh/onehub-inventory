@@ -1,11 +1,11 @@
 {
-  "nguon": "G 18/12 (luật 31, luật 44): tám sổ đăng ký của kho ghi hai hàm đặc quyền mới của migration 054 (app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid)), ba đường API và hai hàng quyền; mỗi dòng dẫn nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22. Cặp dòng tính trên main lúc gộp: gộp main lần nữa thì viết lại các cặp cho khớp. Tệp 3 (bang-quyen-api) và tệp 5 (khoa-ban-giao-scene): G 18/12 (luật 44) miễn đúng túi dòng thêm và đúng cặp API_CELLS 240 → 252. Tệp tests/db/go-thanh-vien-scene.ts của hồ sơ 18c đã ký: G 18/12 (luật 31 và 44) cho đổi đúng một cửa «đổi người giữ căn» sang app.change_list_agent dưới vai TL, lý do 054; cửa ấy nhận recipient-locked, các cửa khác giữ 23503.",
+  "nguon": "G 18/12 (luật 31, luật 44): tám sổ đăng ký của kho ghi hai hàm đặc quyền mới của migration 054 (app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid)), ba đường API và hai hàng quyền; mỗi dòng dẫn nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22. Cặp dòng tính trên main lúc gộp: gộp main lần nữa thì viết lại các cặp cho khớp. Tệp 3 (bang-quyen-api) và tệp 5 (khoa-ban-giao-scene): G 18/12 (luật 44) miễn đúng túi dòng thêm và đúng cặp API_CELLS 240 → 252; gộp main 7517c3d72 (#355, hàng 18f thêm 4 ô API) lúc 19/12 viết lại cặp thành 244 → 256. Tệp tests/db/go-thanh-vien-scene.ts của hồ sơ 18c đã ký: G 18/12 (luật 31 và 44) cho đổi đúng một cửa «đổi người giữ căn» sang app.change_list_agent dưới vai TL, lý do 054; cửa ấy nhận recipient-locked, các cửa khác giữ 23503.",
   "muc": [
     {
       "file": "tests/db/bang-quyen-api.db.test.ts",
       "ca": "(ngoài ca)",
       "bo": [
-        "const API_CELLS = 240;"
+        "const API_CELLS = 244;"
       ],
       "them": [
         "import type { ActionName } from \"@/modules/identity/permissions\";",
@@ -16,7 +16,7 @@
         "} from \"@/modules/listings/keeper\";",
         "// Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH",
         "// /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.",
-        "const API_CELLS = 252;",
+        "const API_CELLS = 256;",
         "  // Row 18d: taking a unit nobody keeps, and reading and changing who keeps it (its own handlers, not listings-http).",
         "  const keeperDeps = {",
         "    door: (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action),",
