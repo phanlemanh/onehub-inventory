@@ -3298,7 +3298,7 @@
         "NT-F"
       ],
       "slug": "khai-niem-dat-duong-dia-chi",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: từ điển, nhãn và thực thể có dự án chờ khớp của sàn; đất (diện tích đất theo RESO LotSizeArea, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô); đường (tên đường theo RESO StreetName, loại đường, độ rộng, số mặt thoáng); địa chỉ là một tên gọi của căn; bộ trường của từng loại hình khai một lần; khái niệm RESO không có thì ghi là của ta, và không dùng lại tên RESO cho nghĩa khác (FrontageLength, RoadFrontageType); make gen sinh kiểu mới, make ontology xanh; không đổi bảng hay màn nào",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: từ điển, nhãn và thực thể có dự án chờ khớp của sàn; đất (diện tích đất theo RESO LotSizeArea, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô); đường (tên đường theo RESO StreetName; loại đường là roadFrontageType, đúng nghĩa RESO RoadFrontageType, với giá trị City Street, Private Road và hai giá trị địa phương Car Alley, Motorbike Alley; độ rộng; số mặt thoáng); địa chỉ là một tên gọi của căn, theo RESO UnparsedAddress; bộ trường của từng loại hình khai một lần; khái niệm RESO không có thì ghi là của ta, và không dùng lại tên RESO cho nghĩa khác (FrontageLength); make gen sinh kiểu mới, make ontology xanh; không đổi bảng hay màn nào",
       "nhom": "nen",
       "dot": "dung-thu-1512",
       "phu": [
@@ -3313,7 +3313,7 @@
         "src/generated/**",
         "wiki/entities/**"
       ],
-      "ghi_chu": "Theo nếp hàng NT-F: chỉ ontology và từ điển. Là chỗ duy nhất của khái niệm tên đường và bộ trường theo loại hình; BHH1, BHH2, DT-7, DT-8 và 3i đọc từ đây. NT-G đã duyệt Cổng 1 và sắp chấm nên không nới NT-G: danh mục thấp tầng đã nạp phải nạp bổ sung đất và đường sau. Bộ trường theo loại hình nằm trong rào ADR-0018: khai trong mô hình, không thành bộ luật cho sàn tự viết. Số thửa và tờ bản đồ: issue để sau. Hỏi ở Cổng 1: tên hiển thị của từng khái niệm; bộ trường của từng loại hình; tên đường ghi theo căn hay theo dãy (issue nêu theo dãy, đầu bài bố cục khuyên theo căn). Cùng vùng ontology/** với DT-2 và NT-K2. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Theo nếp hàng NT-F: chỉ ontology và từ điển. Nguyên tắc đặt tên trường, chủ kho chốt 18/12 tại phiên NT-G: RESO có thì dùng đúng tên RESO, khác chữ thì chỉnh nhãn, mỗi sàn chỉnh nhãn riêng trong Cài đặt; RESO thiếu mà mọi sàn cần thì mô hình thêm trường của ta; chỉ một sàn cần thì sàn thêm trường riêng trong Cài đặt. Là chỗ duy nhất của khái niệm tên đường và bộ trường theo loại hình; BHH1, BHH2, DT-7, DT-8 và 3i đọc từ đây. NT-G đã duyệt Cổng 1 và sắp chấm nên không nới NT-G: danh mục thấp tầng đã nạp phải nạp bổ sung đất và đường sau. Bộ trường theo loại hình nằm trong rào ADR-0018: khai trong mô hình, không thành bộ luật cho sàn tự viết. Số thửa và tờ bản đồ: issue để sau. Hỏi ở Cổng 1: tên hiển thị của từng khái niệm; bộ trường của từng loại hình; tên đường ghi theo căn hay theo dãy (issue nêu theo dãy, đầu bài bố cục khuyên theo căn). Cùng vùng ontology/** với DT-2 và NT-K2. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
     },
     {
       "ma": "DT-5",
@@ -3409,7 +3409,7 @@
         "DT-7"
       ],
       "slug": "dat-va-duong-thap-tang",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: căn thấp tầng có diện tích đất, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô, loại đường, độ rộng và số mặt thoáng, nhập và xem ở Thêm căn và hồ sơ; ô «Diện tích» giữ nghĩa cũ; giá trị riêng của tin kèm nguồn và đứng trên giá trị danh mục như các trường của hàng 3h; đường của dãy áp cho mọi căn trong dãy, căn chỉ ghi khi khác; căn hộ không đổi; bộ kiểm cách ly xanh",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: căn thấp tầng có diện tích đất, diện tích xây dựng, mặt tiền, chiều sâu, hình dạng lô, loại đường (roadFrontageType), độ rộng và số mặt thoáng, nhập và xem ở Thêm căn và hồ sơ; ô «Diện tích» giữ nghĩa cũ; giá trị riêng của tin kèm nguồn và đứng trên giá trị danh mục như các trường của hàng 3h; đường của dãy áp cho mọi căn trong dãy, căn chỉ ghi khi khác; căn hộ không đổi; bộ kiểm cách ly xanh",
       "nhom": "dua-hang",
       "dot": "dung-thu-1512",
       "phu": [
@@ -3424,6 +3424,29 @@
         "tests/db/**"
       ],
       "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (DTH2, DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+    },
+    {
+      "ma": "DT-9",
+      "cau_giao": "Đầu chủ nạp danh mục và tìm căn của dự án thấp tầng không có cấp dãy, có mã căn ngoài khuôn dãy-số (ví dụ ThoiDai-LK-5M-155), và mỗi căn ấy vào đúng dự án, mở được như căn thấp tầng có dãy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Mục OOS-8 của hồ sơ khai-niem-dat-duong-dia-chi (hàng DT-4), từ lượt kiểm mã căn và dãy chủ kho yêu cầu ngày 18/12: thị trường có dự án thấp tầng không có cấp dãy, mã căn gồm phân khu, loại, mặt tiền và số. Bộ đọc mã căn của NT-G chỉ nhận khuôn hai phần dãy-số và mỗi căn bắt buộc có toà, nên danh mục của dự án ấy không nạp được và căn chờ khớp của nó không khớp. Ghi chép kiểm: .acceptance-runs/dieu-phoi-studio/nhap-dt4/kiem-ma-can-day.md trên máy điều phối",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-G",
+        "DT-4"
+      ],
+      "slug": "ma-can-khong-co-day",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: bộ đọc mã căn nhận mã ngoài khuôn dãy-số của dự án thấp tầng không có cấp dãy, còn mã dãy-số vẫn đọc như cũ; lần nạp danh mục đưa căn của dự án ấy vào danh mục mà không bịa ra cấp dãy; căn chờ khớp của dự án ấy khớp được; tìm và mở căn bằng mã đầy đủ; căn hộ và căn thấp tầng có dãy không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "db/migrations/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Tách từ OOS-8 của DT-4. Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Hỏi ở Cổng 1: căn không có dãy đứng dưới đâu (toà mặc định của dự án, hay thẳng dưới dự án hoặc phân khu), và tên đường của căn ấy ghi ở đâu khi không có dãy để giữ. Cùng vùng src/modules/listings với các hàng BH và DT nên chạy lần lượt, không song song"
     },
     {
       "ma": "NT-H",
