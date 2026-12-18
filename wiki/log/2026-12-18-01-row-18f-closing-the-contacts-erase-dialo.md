@@ -1,0 +1,1 @@
+Row 18f: closing the Contacts erase dialog in any way says the true outcome — a read-only GET /api/v1/contacts/[id]/erase answers {erased} after a lost answer, and the close table (225 cells) runs on the grid — _acceptance/dong-hop-xoa-ca-lop

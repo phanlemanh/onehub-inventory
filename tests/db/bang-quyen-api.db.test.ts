@@ -76,8 +76,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row NT-E: the column guess, POST /api/v1/imports/suggest, 1 door × 4 roles — 4. Its cells are those of
 // importListings in ontology/actions.yaml (ListAgent own, TeamLead company, the two other roles none).
 // Row NT-G: assignPendingUnitProject, one door (POST /api/v1/company-layer/pending-units/assign) × 4 roles — 4.
+// Row 18f: GET /api/v1/contacts/[id]/erase, the read-only "was it erased" of eraseContactPersonalData, 1 door × 4
+// roles — 4.
 // Row 18c: removeMember, one door (POST /api/v1/members/[id]/remove) × 4 roles — 4.
-const API_CELLS = 240;
+const API_CELLS = 244;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -493,6 +495,12 @@ async function apiWorld(suffix: string) {
             { version: 1, requestedOn: "2026-12-01" },
             cookie,
           ),
+          NO_CONTACT,
+        );
+      // Row 18f: the same contact nobody has, read-only — allowed answers 404 after the door, refused answers 403.
+      case "GET /api/v1/contacts/[id]/erase":
+        return contacts.erased(
+          req(`${contactsAt}/${NO_CONTACT}/erase`, "GET", undefined, cookie),
           NO_CONTACT,
         );
       case "DELETE /api/v1/listings/[id]":
