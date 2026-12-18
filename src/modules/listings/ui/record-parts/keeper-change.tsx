@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { failureOfStatus } from "@/lib/write-failure";
+import { PermittedAction } from "@/modules/identity/ui";
 
 import { useReadAgain } from "./claim";
 import { KEEPER_COPY } from "./keeper-copy";
@@ -355,14 +356,18 @@ export function ChangeKeeperDialog({
 }) {
   const at = useSyncExternalStore(subscribe, readTarget, () => null);
   if (!at) return null;
+  // The box writes, so it stands inside the one door of action buttons (row 9e): only a session the permission table
+  // gives changeListAgent sees it.
   return (
-    <ChangeBody
-      key={at.listingId}
-      at={at}
-      onClose={() => setTarget(null)}
-      read={read}
-      change={change}
-    />
+    <PermittedAction action="changeListAgent">
+      <ChangeBody
+        key={at.listingId}
+        at={at}
+        onClose={() => setTarget(null)}
+        read={read}
+        change={change}
+      />
+    </PermittedAction>
   );
 }
 

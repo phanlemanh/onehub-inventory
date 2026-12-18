@@ -1,0 +1,227 @@
+#!/usr/bin/env node
+// E15 (nhan-can-va-doi-nguoi-giu): chỉ một kỳ vọng cũ đổi theo hợp đồng.
+//
+// Đọc git diff từ gốc nhánh (merge-base với origin/main, hoặc BASE=<commit>) của mọi tệp tests/** đã có trước hàng này.
+// Mỗi dòng đổi được gán cho ca chứa nó: «describe › it», hoặc «describe › (thân)» cho dòng nằm trong describe mà ngoài
+// mọi it. Luật:
+//   - ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts: được đổi (hợp đồng, Hỏi đã duyệt);
+//   - ba ca G miễn theo luật 31 (E13 và E15 đã duyệt mâu thuẫn): chỉ đúng các cặp dòng cũ → mới ghi trước dưới đây;
+//     ca ấy đổi bất kỳ dòng nào khác thì đỏ;
+//   - mọi ca cũ khác: đổi một dòng mã (không tính dòng trống và dòng chú thích) hay bị xoá thì đỏ.
+// Đỏ in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'.
+//
+// Hai đối chứng chạy cùng lượt, trên bản sao ở .acceptance-runs/ (không đụng cây làm việc):
+//   - dương: sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → phải đỏ đúng thông điệp;
+//   - âm của danh sách miễn: sửa một dòng khác trong một ca được miễn → phải đỏ.
+// Đối chứng không đỏ → thoát 2. Lượt thật đỏ → thoát 1. Xanh → thoát 0.
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
+
+/** Ca được đổi tự do theo hợp đồng đã duyệt (Cổng 1). */
+const CONTRACT = [{ file: "tests/e2e-db/bang-hang-that.spec.ts", ca: /dang-ban-chi-nguoi-giu/ }];
+
+/** Ba ca G miễn theo dòng (luật 31, 18/12): dòng cũ bỏ đi và dòng mới thêm vào, nguyên văn, ghi trước. */
+const EXEMPT = [
+  {
+    file: "tests/vong-doi-thao-tac.test.ts",
+    ca: "bang-da-duyet › (thân)",
+    bo: ['      nhan: "hang 18c",', '      doi_nguoi_giu: "hang 18c",'],
+    them: ['      nhan: "claimListing",', '      doi_nguoi_giu: "changeListAgent",'],
+  },
+  {
+    file: "tests/vong-doi-thao-tac.test.ts",
+    ca: "bang-da-duyet › the seven real gaps of the 14/11 review each point to the row approved for it",
+    bo: [
+      '    expect(life("Listing").rieng.nhan.hang).toBe("18c");',
+      '    expect(life("Listing").rieng.doi_nguoi_giu.hang).toBe("18c");',
+    ],
+    them: [
+      '    expect(life("Listing").rieng.nhan.co).toBe("claimListing");',
+      '    expect(life("Listing").rieng.doi_nguoi_giu.co).toBe("changeListAgent");',
+    ],
+  },
+  {
+    file: "tests/vai-man-nut-sinh.test.ts",
+    ca: "doc-giao-dien-mo-dun › inventory: saved-view buttons, the cell edit (row 4), Nạp tệp (row 11), Thêm căn (VP10-4) and the photo buttons (row 15) found in the code, other listing buttons declared ahead",
+    bo: [],
+    them: ['      "changeListAgent",', '      "claimListing",'],
+  },
+];
+
+const BLOCK = /^(\s*)[^\s}].*(?:=>|function\s*\([^)]*\))\s*\{\s*$|^(\s*)[^\s}].*\(\{\s*$/;
+const OPEN = /^(\s*)(describe|it|test)(\.\w+)?\(\s*(["'`])((?:\\.|(?!\4).)*)\4/;
+
+/** The case of every line (1-based): «describe › it», «describe › (thân)», or "(ngoài ca)". */
+export function casesOf(text) {
+  const stack = [];
+  const out = [null];
+  for (const line of text.split("\n")) {
+    const open = OPEN.exec(line);
+    // Playwright's test.describe groups like describe.
+    if (open)
+      stack.push({
+        indent: open[1].length,
+        kind: open[3] === ".describe" ? "describe" : open[2],
+        title: open[5],
+      });
+    // An untitled call block (beforeAll, a helper's callback) is tracked too, so its «});» does not close the case
+    // around it.
+    else if (BLOCK.test(line)) stack.push({ indent: /^\s*/.exec(line)[0].length, kind: "block", title: "" });
+    const describes = stack.filter((s) => s.kind === "describe").map((s) => s.title);
+    const test = [...stack].reverse().find((s) => s.kind === "it" || s.kind === "test");
+    out.push(
+      test
+        ? [...describes, test.title].join(" › ")
+        : describes.length
+          ? `${describes.join(" › ")} › (thân)`
+          : "(ngoài ca)",
+    );
+    const close = /^(\s*)\}\)/.exec(line);
+    if (close && stack.length && stack.at(-1).indent === close[1].length) stack.pop();
+  }
+  return out;
+}
+
+const titlesOf = (text) =>
+  new Set(casesOf(text).filter((c) => c && c !== "(ngoài ca)" && !c.endsWith("(thân)")));
+
+const isCode = (line) => {
+  const t = line.trim();
+  return t !== "" && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*");
+};
+
+/** Removed and added lines of a -U0 diff, with their line numbers in the old and the new file. */
+export function changedLines(diff) {
+  const removed = [];
+  const added = [];
+  let oldAt = 0;
+  let newAt = 0;
+  for (const line of diff.split("\n")) {
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      oldAt = Number(hunk[1]);
+      newAt = Number(hunk[2]);
+      continue;
+    }
+    if (line.startsWith("---") || line.startsWith("+++")) continue;
+    if (line.startsWith("-")) removed.push({ at: oldAt++, text: line.slice(1) });
+    else if (line.startsWith("+")) added.push({ at: newAt++, text: line.slice(1) });
+  }
+  return { removed, added };
+}
+
+const sameBag = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+/** The cases of one file that changed outside the contract and the exemptions. */
+export function checkFile(file, oldText, newText, diff) {
+  const red = new Set();
+  const oldCase = casesOf(oldText);
+  const newCase = casesOf(newText);
+  const allowed = (ca) => CONTRACT.some((c) => c.file === file && c.ca.test(ca));
+  const newTitles = titlesOf(newText);
+  for (const ca of titlesOf(oldText)) if (!newTitles.has(ca) && !allowed(ca)) red.add(ca);
+  const { removed, added } = changedLines(diff);
+  const byCase = new Map();
+  const note = (ca, side, text) => {
+    if (!byCase.has(ca)) byCase.set(ca, { bo: [], them: [] });
+    byCase.get(ca)[side].push(text);
+  };
+  for (const r of removed) note(oldCase[r.at] ?? "(ngoài ca)", "bo", r.text);
+  for (const a of added) note(newCase[a.at] ?? "(ngoài ca)", "them", a.text);
+  for (const [ca, { bo, them }] of byCase) {
+    if (allowed(ca)) continue;
+    const exempt = EXEMPT.find((e) => e.file === file && e.ca === ca);
+    if (exempt) {
+      if (!sameBag(bo, exempt.bo) || !sameBag(them, exempt.them)) red.add(ca);
+      continue;
+    }
+    // A case (or a describe body) that is new in this branch is free; an old one may change only blank and comment
+    // lines. Lines outside every case count as old.
+    if (ca !== "(ngoài ca)" && !new Set(casesOf(oldText)).has(ca)) continue;
+    if ([...bo, ...them].some(isCode)) red.add(ca);
+  }
+  return [...red].map((ca) => `chi-mot-ky-vong: ${file} › ${ca} đổi ngoài hợp đồng`);
+}
+
+function base() {
+  if (process.env.BASE) return process.env.BASE;
+  return git("merge-base", "HEAD", "origin/main").trim();
+}
+
+/** The real run: every tests/** file that existed at the base and changed since. */
+function realRun(at) {
+  const existed = new Set(git("ls-tree", "-r", "--name-only", at, "--", "tests").split("\n"));
+  const changed = git("diff", "--name-only", at, "--", "tests").split("\n").filter(Boolean);
+  const reds = [];
+  for (const file of changed) {
+    if (!existed.has(file)) continue;
+    const oldText = git("show", `${at}:${file}`);
+    // A removed file reads as empty: every old case of it is gone.
+    const newText = existsSync(join(ROOT, file)) ? readFileSync(join(ROOT, file), "utf8") : "";
+    const diff = git("diff", "-U0", at, "--", file);
+    reds.push(...checkFile(file, oldText, newText, diff));
+  }
+  return reds;
+}
+
+/** A control: the same check on a copy whose one line is broken, diffed with git --no-index. */
+function control(at, file, from, to) {
+  const dir = join(ROOT, ".acceptance-runs", "nhan-can-va-doi-nguoi-giu", "chi-mot-ky-vong");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const oldText = git("show", `${at}:${file}`);
+  const lines = oldText.split("\n");
+  const cases = casesOf(oldText);
+  // Break a line inside a real case (not a helper outside every case), so the control names a case.
+  const index = lines.findIndex((l, i) => from(l) && !/(\(ngoài ca\)|\(thân\))$/.test(cases[i + 1] ?? ""));
+  if (index === -1) throw new Error(`đối chứng: không thấy dòng để phá trong ${file}`);
+  lines[index] = to(lines[index]);
+  const newText = lines.join("\n");
+  writeFileSync(join(dir, "cu"), oldText);
+  writeFileSync(join(dir, "moi"), newText);
+  let diff = "";
+  try {
+    execFileSync("git", ["diff", "--no-index", "-U0", "cu", "moi"], { cwd: dir, encoding: "utf8" });
+  } catch (err) {
+    diff = String(err.stdout ?? "");
+  }
+  return checkFile(file, oldText, newText, diff);
+}
+
+const at = base();
+let exit = 0;
+
+const positive = control(
+  at,
+  "tests/e2e-db/so-chu-nha.spec.ts",
+  (l) => l.includes("expect(") && l.includes("toBeVisible"),
+  (l) => l.replace("toBeVisible()", "toBeHidden()"),
+);
+const positiveOk = positive.some((m) =>
+  /^chi-mot-ky-vong: tests\/e2e-db\/so-chu-nha\.spec\.ts › (?!\(ngoài ca\)).+ đổi ngoài hợp đồng$/.test(m),
+);
+console.log(`đối chứng dương (so-chu-nha): ${positiveOk ? "đỏ đúng" : "KHÔNG đỏ"}`);
+for (const m of positive) console.log(`  ${m}`);
+
+const negative = control(
+  at,
+  "tests/vong-doi-thao-tac.test.ts",
+  (l) => l.includes('expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");'),
+  (l) => l.replace('"3g"', '"3h"'),
+);
+const negativeOk = negative.some((m) => m.includes("the seven real gaps"));
+console.log(`đối chứng âm (dòng khác trong ca được miễn): ${negativeOk ? "đỏ đúng" : "KHÔNG đỏ"}`);
+for (const m of negative) console.log(`  ${m}`);
+
+if (!positiveOk || !negativeOk) exit = 2;
+
+const reds = realRun(at);
+console.log(`lượt thật từ ${at.slice(0, 9)}: ${reds.length === 0 ? "xanh" : `${reds.length} ca đỏ`}`);
+for (const m of reds) console.log(m);
+console.log("ghi chú: src/modules/identity/permission-table.test.ts nằm ngoài tests/**, bước soát này không đọc nó.");
+if (exit === 0 && reds.length > 0) exit = 1;
+process.exit(exit);

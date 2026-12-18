@@ -16,6 +16,8 @@ import {
   keeperItems,
   openChangeKeeper,
 } from "./keeper-change";
+import { SessionRoles } from "@/modules/identity/ui";
+
 import { KEEPER_COPY } from "./keeper-copy";
 
 const notifyResult = vi.fn();
@@ -144,7 +146,11 @@ describe("the box", () => {
     choices: KeeperChoices | null,
     change = vi.fn(async (): Promise<ChangeOutcome> => ({ kind: "ok" })),
   ) => {
-    render(<ChangeKeeperDialog read={async () => choices} change={change} />);
+    render(
+      <SessionRoles roles={["TeamLead"]}>
+        <ChangeKeeperDialog read={async () => choices} change={change} />
+      </SessionRoles>,
+    );
     act(() => openChangeKeeper({ listingId: X, unitNumber: "A-12.05" }));
     return change;
   };
@@ -200,5 +206,17 @@ describe("the box", () => {
     const change = openBox(null);
     expect(await screen.findByText(KEEPER_COPY.readFailed("A-12.05"))).toBeTruthy();
     expect(change).not.toHaveBeenCalled();
+  });
+});
+
+describe("who sees the box", () => {
+  it("a session without changeListAgent never sees it, even when the store is set", () => {
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        <ChangeKeeperDialog read={async () => ({ keeper: P, agents: [P] })} />
+      </SessionRoles>,
+    );
+    act(() => openChangeKeeper({ listingId: X, unitNumber: "A-12.05" }));
+    expect(document.querySelector('[data-slot="keeper-change"]')).toBeNull();
   });
 });

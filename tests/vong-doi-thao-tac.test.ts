@@ -765,7 +765,7 @@ describe("bang-da-duyet", () => {
       go: "removeListing",
       sua_ngoai_gia: "hang 3g",
       dua_len_ban: "activateListing",
-      // Row 18a's scope gate (Hỏi-1) moved these two cells to row 18c; row 18d built them (scope gate 18/12).
+      // Row 18a's scope gate (Hỏi-1) moved these two cells to row 18c, the same milestone.
       nhan: "claimListing",
       doi_nguoi_giu: "changeListAgent",
       // Row 3h (tin-rao-giu-gia-tri-rieng, design §2): the company edits its own values of the unit attributes.
@@ -931,7 +931,7 @@ describe("bang-da-duyet", () => {
           Cell
         > & { rieng: Record<"sua_ngoai_gia" | "nhan" | "doi_nguoi_giu" | "gop", Cell> };
     expect(life("Listing").rieng.sua_ngoai_gia.hang).toBe("3g");
-    // Row 18a's scope gate (Hỏi-1) moved these two gaps to row 18c; row 18d closed them with live actions.
+    // Row 18a's scope gate (Hỏi-1) moved these two gaps to row 18c.
     expect(life("Listing").rieng.nhan.co).toBe("claimListing");
     expect(life("Listing").rieng.doi_nguoi_giu.co).toBe("changeListAgent");
     // Row 13a closed these two gaps: the cells now point at the live actions.
