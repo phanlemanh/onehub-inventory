@@ -78,6 +78,12 @@ relations:
     cardinality: one-to-many
     description: A company holds the lines of its admin log (row 19a).
   - from: Company
+    name: holds_web_vital_sample
+    to: WebVitalSample
+    cardinality: one-to-many
+    description: A company holds the speed numbers its people's browsers measured (row 20a).
+    lifecycle: { via: WebVitalSample }
+  - from: Company
     name: holds_unit_link
     to: ListingUnit
     cardinality: one-to-many
