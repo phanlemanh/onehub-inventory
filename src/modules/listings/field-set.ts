@@ -6,6 +6,8 @@ import { isApartment, isLand, isLowRise, type Unit } from "../../generated/ontol
 
 export type UnitSubtype = keyof typeof UNIT_FIELD_SETS;
 export type UnitField = (typeof UNIT_FIELD_SETS)[UnitSubtype][number];
+/** A field of the unit that some kind counts towards completeness (DT-7, Hỏi-1 a). */
+export type CountedUnitField = (typeof UNIT_COMPLETENESS_FIELDS)[UnitSubtype][number];
 
 const SUBTYPES = Object.keys(UNIT_FIELD_SETS) as UnitSubtype[];
 const IS_SUBTYPE: Readonly<Record<UnitSubtype, (unit: Unit) => boolean>> = {
@@ -31,7 +33,7 @@ export function fieldsFor(subtype: UnitSubtype | null): readonly UnitField[] {
 }
 
 /** The fields of a kind counted towards completeness; a unit of no kind counts none (its kind is what is missing). */
-export function countedFor(subtype: UnitSubtype | null): readonly UnitField[] {
+export function countedFor(subtype: UnitSubtype | null): readonly CountedUnitField[] {
   return subtype ? UNIT_COMPLETENESS_FIELDS[subtype] : [];
 }
 

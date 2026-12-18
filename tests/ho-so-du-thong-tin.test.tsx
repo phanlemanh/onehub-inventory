@@ -9,7 +9,13 @@ import { sampleInventoryRows, sampleRecords } from "../src/app/(app)/inventory-s
 import { EMPTY, formatArea, formatMoney } from "../src/lib/format";
 import { label } from "../src/modules/company-config";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
-import { completeness, effectiveAttributes, unitKind } from "../src/modules/listings";
+import {
+  completeness,
+  effectiveAttributes,
+  isListingPart,
+  MISSING_PART_CONCEPT,
+  unitKind,
+} from "../src/modules/listings";
 import {
   ListingRecordFull,
   RECORD_COPY,
@@ -308,28 +314,30 @@ describe("E5 · the listing block", () => {
 // ---- E6 · the completeness bar -----------------------------------------------------------------------------------
 
 function completenessBarErrors(root: ParentNode, data: ListingRecordData, at = 0): string[] {
-  const c = completeness(data.listings[at]!);
+  const c = completeness(data.listings[at]!, data.unit);
   const errors: string[] = [];
   // Row 3h (B): a complete listing says it on one line, with no bar.
   if (c.missing.length === 0) {
-    if (slotText(root, "listing-completeness-count") !== RECORD_COPY.completeLine(c.have, 5))
+    if (slotText(root, "listing-completeness-count") !== RECORD_COPY.completeLine(c.have, c.need))
       errors.push("completeness count");
     if (root.querySelector('[data-slot="listing-completeness"] [role="progressbar"]'))
       errors.push("completeness bar on a complete listing");
     return errors;
   }
-  if (slotText(root, "listing-completeness-count") !== `${c.have}/5`)
+  if (slotText(root, "listing-completeness-count") !== `${c.have}/${c.need}`)
     errors.push("completeness count");
   const bar = root.querySelector('[data-slot="listing-completeness"] [role="progressbar"]');
   if (
     !bar ||
     bar.getAttribute("aria-valuenow") !== String(c.have) ||
-    bar.getAttribute("aria-valuemax") !== "5"
+    bar.getAttribute("aria-valuemax") !== String(c.need)
   )
     errors.push("completeness bar value");
   if (!bar?.getAttribute("aria-label") && !bar?.getAttribute("aria-labelledby"))
     errors.push("completeness bar name");
-  const want = RECORD_COPY.lacking(c.missing.map((p) => LABELS.parts[p]));
+  const want = RECORD_COPY.lacking(
+    c.missing.map((p) => (isListingPart(p) ? LABELS.parts[p] : label(MISSING_PART_CONCEPT[p]))),
+  );
   if (slotText(root, "listing-completeness-missing") !== want)
     errors.push("completeness missing line");
   return errors;

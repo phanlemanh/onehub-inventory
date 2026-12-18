@@ -33,7 +33,14 @@ import type {
 
 import { detailsLocked } from "../edit-rules";
 import type { Keeper } from "../inventory-data";
-import { completeness, unitKind, type CompletenessPart } from "../record";
+import {
+  completeness,
+  isListingPart,
+  MISSING_PART_CONCEPT,
+  unitKind,
+  type CompletenessPart,
+  type MissingPart,
+} from "../record";
 import { OPEN_STATUSES } from "../sample";
 import {
   effectiveAttributes,
@@ -424,7 +431,12 @@ export function ListingRecordFull({
       </>
     );
   };
-  const done = completeness(picked);
+  // DT-7 (AC-7): counted by the unit's kind, with the one rule the call mode reads too.
+  const done = completeness(picked, data.unit);
+  const partWord = (part: MissingPart): string =>
+    isListingPart(part)
+      ? labels.parts[part]
+      : slotWords?.[MISSING_PART_CONCEPT[part]] || label(MISSING_PART_CONCEPT[part]);
   const open = OPEN_STATUSES.includes(picked.standardStatus);
   // (A) Under the status and the price: the project and the kind of property; the record's head names unit and building.
   const place = [
@@ -435,7 +447,7 @@ export function ListingRecordFull({
     .join(" · ");
   // (B) A missing part pressed in «Còn thiếu»: the record turns to its edit state with the focus on that part's input
   // when the person may edit it (VP10-4); otherwise its line comes into view and takes the focus.
-  const jump = (part: CompletenessPart) => {
+  const jump = (part: MissingPart) => {
     if (edit.editing) {
       document.getElementById(`record-edit-${part}`)?.focus();
       return;
@@ -446,8 +458,11 @@ export function ListingRecordFull({
       price.current?.focus();
       return;
     }
+    // A part of the listing is in the offer section; a field of the unit, or its kind, in the unit section (DT-7).
     const line = top.current?.querySelector<HTMLElement>(
-      `[data-slot="listing-offer"] [data-field="Listing.${part}"] dt`,
+      isListingPart(part)
+        ? `[data-slot="listing-offer"] [data-field="Listing.${part}"] dt`
+        : `[data-field="Unit.${part}"] dt`,
     );
     line?.scrollIntoView({ block: "nearest" });
     line?.focus();
@@ -571,7 +586,7 @@ export function ListingRecordFull({
                   data-part={part}
                   onClick={() => jump(part)}
                 >
-                  {labels.parts[part]}
+                  {partWord(part)}
                 </Button>
                 {i < done.missing.length - 1 ? ", " : null}
               </span>
@@ -817,6 +832,7 @@ export function ListingRecordFull({
           unitName={[data.unit.buildingName, data.unit.unitNumber].filter(Boolean).join(" · ")}
           w={(code) => slotWords?.[code] || label(code)}
           many={data.listings.length > 1}
+          unit={data.unit}
           readsHistory={keeper !== undefined && slotWords !== undefined}
         />
       ) : (
