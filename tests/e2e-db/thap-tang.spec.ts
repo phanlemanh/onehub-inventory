@@ -14,7 +14,6 @@ import { type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
-import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
 import { LAYER_COPY, layerPartHref } from "../../src/modules/company-config/ui/copy";
@@ -22,6 +21,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import * as sample from "../db/can-mau";
 import { closePhoneSheet, isPhone, phoneFilterBox, regionReady } from "../e2e/phone-list";
 import { chupAnh } from "../e2e/sua-trang";
+import { reachPlaceIn } from "./cot-trai-mo";
 import { signInWithCode } from "./dang-nhap-vai";
 
 // ---- pinned messages ------------------------------------------------------------------------------------------------
@@ -424,23 +424,26 @@ test("list agent assigns a project, then filters the inventory by complex and ro
 
   // The place tree at 1440: project → complex → row.
   if (info.project.name !== "1440") return;
+  // Row BH-1: one line per project, folded, one complex open at a time; the rows show as their complex is opened.
   const column = page.locator('[data-slot="app-shell-second-column"]');
-  const group = column.locator('[data-sidebar="group"]').filter({
-    has: page.locator('[data-sidebar="group-label"]', { hasText: PROJECT.name }),
+  const projectItem = column.locator('[data-sidebar="menu-item"]').filter({
+    has: page.getByRole("link", { name: PROJECT.name, exact: true }),
   });
   const complexItem = (name: string) =>
-    group.locator('[data-sidebar="menu-sub-item"]').filter({
+    projectItem.locator('[data-sidebar="menu-sub-item"]').filter({
       has: page.getByRole("link", { name, exact: true }),
     });
+  await reachPlaceIn(column, PROJECT.name, "LK01");
   await expect(
     complexItem(COMPLEX_A).getByRole("link", { name: "LK01", exact: true }),
   ).toBeVisible();
+  await reachPlaceIn(column, PROJECT.name, "BT01");
   await expect(
     complexItem(COMPLEX_B).getByRole("link", { name: "BT01", exact: true }),
   ).toBeVisible();
   if (evidenceDir()) {
-    // The whole project lit in the tree for the picture of E11.
-    const whole = group.getByRole("link", { name: FRAME_COPY.secondColumn.all, exact: true });
+    // The whole project lit in the tree for the picture of E11: the project's own line is its «all».
+    const whole = column.getByRole("link", { name: PROJECT.name, exact: true });
     await whole.click();
     await expect(whole).toHaveAttribute("aria-current", "true");
     await picture(page, info, "bang-hang-cay");

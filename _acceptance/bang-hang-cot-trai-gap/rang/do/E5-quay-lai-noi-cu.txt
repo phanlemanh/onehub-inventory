@@ -1,0 +1,7 @@
+Chiều đỏ của ca «coming back to an earlier place follows it again» (S4 vòng 1, finding trong hợp đồng AC-5).
+Chạy trên mã trước bản sửa (second-column.tsx chưa bỏ chỗ gập cũ khi nơi đổi), 2026-12-18:
+  npx vitest run tests/bang-hang-cot-trai-gap.test.ts -t "coming back"
+  × coming back to an earlier place follows it again, not the fold made there before (S4 round 1)
+  Error: own fold of [MAU] Dự án 3 survived a place change
+  Tests  1 failed | 14 skipped (15)
+Sau bản sửa: Tests 15 passed (15).

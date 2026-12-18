@@ -1,0 +1,107 @@
+schema_version: 1
+feature_slug: bang-hang-cot-trai-gap
+# Lệnh riêng của hồ sơ: rang/chay.sh E<n>. Bài trình duyệt có cơ sở dữ liệu chạy trên Postgres của dãy H
+# (DB_LANE=h, DB_PORT=5597). Mỗi eval có chiều đỏ ghim thông điệp; rang/chay.sh phá-thử ở S3 ghi vào rang/do/.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E1
+    paths: ["src/components/templates/app-shell/**", "src/components/templates/nav-items.ts", "src/modules/listings/ui/geo-tree*", "tests/bang-hang-cot-trai-gap*.test.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; đơn vị «three levels» (jsdom, cột dựng bằng SecondColumnNav thật từ geoSections(geoTree(...)) của một cây viết sẵn có dự án có phân khu và dự án có toà đứng thẳng): nhóm «Bảng hàng» với «Tất cả hàng» trên cùng, nhãn «Dự án» một lần, mỗi dự án một dòng đúng thứ tự, mỗi dòng dự án là liên kết mở cả dự án; mở dự án thì phân khu và toà đứng thẳng nằm ngay dưới, mở phân khu thì có đúng các toà của nó; cột không có phần tử role=searchbox hay input nào; không mục nào có chữ số đứng riêng (đếm theo tên viết sẵn, tên toà có số như «S1.01» không tính). e2e «AC-1» ở 1440 sáng trên sàn mẫu của dãy H: cùng các điều trên màn thật. Chiều đỏ: thêm số căn vào mục cho 'entry <tên> shows a count'; thêm ô tìm cho 'column has a search box'; bỏ phân khu khỏi cây cho 'complex <tên> missing'; vẽ lại mỗi dự án một nhóm cho 'project <tên> is a group, expected a line'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E2
+    paths: ["src/components/templates/app-shell/**", "tests/bang-hang-cot-trai-gap*.test.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; e2e «AC-2 · fold by mouse» ở 1024 và 1440: bấm mũi tên một dự án đang gập → phân khu của nó hiện, aria-expanded=true, mũi tên xoay; bấm mũi tên một phân khu → các toà của nó hiện; bấm mũi tên một dự án khác → dự án ấy mở và dự án trước gập; bấm lại mũi tên dự án đang mở → gập; màu nền tính được (getComputedStyle của chính phần tử data-slot=place-fold) lúc mở và lúc gập, chuột ở ngoài, đều trong suốt, và rê chuột lên nó thì khác trong suốt (in cả hai giá trị); suốt các bước đường dẫn, số dòng của lưới và mục đang sáng không đổi, dấu window.__bh1 gắn trước khi bấm vẫn còn (không tải lại); bấm tên một phân khu → đường dẫn mang place của phân khu ấy và phân khu ấy mở; toà và dự án không có gì bên trong không có phần tử data-slot=place-fold. Chiều đỏ: mũi tên là liên kết cho 'fold changed the address'; nút có nền khi mở cho 'fold of <tên> has a fill when open'; bỏ nền khi rê chuột cho 'fold of <tên> has no hover fill'; hai dự án cùng mở cho 'projects <a> and <b> open together'; mũi tên ở toà cho 'building <tên> has a fold'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E3
+    paths: ["src/components/templates/app-shell/**", "src/components/templates/frame-copy.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; e2e «AC-3 · fold by keyboard» ở 1440: Tab từ «Tất cả hàng» tới được mũi tên của mỗi dự án, và của mỗi phân khu khi dự án của nó mở, Enter mở, Space gập, aria-expanded khớp sau mỗi phím, document.activeElement vẫn là mũi tên ấy; tên đọc được (accessible name) bằng FRAME_COPY.secondColumn.closePlace(tên) khi mở và openPlace(tên) khi gập. Chiều đỏ: mũi tên tabIndex=-1 cho 'fold of <tên> not reachable by Tab'; tên không đổi theo trạng thái cho 'fold of <tên> reads <a>, expected <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E4
+    paths: ["src/components/templates/app-shell/**", "src/modules/listings/ui/geo-tree*", "tests/bang-hang-cot-trai-gap*.test.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; đơn vị «default folds» (jsdom): cây ba dự án × tám phân khu × mười lăm dãy (360 dãy), không nơi → 0 mục bên trong các dự án, cột bày «Tất cả hàng» và ba tên dự án; cây ba dự án không phân khu × hai mươi dãy, không nơi → 0 mục bên trong; place của một dãy trong phân khu thứ năm của dự án hai → dự án hai và phân khu ấy mở, dãy ấy aria-current, dự án khác và phân khu khác gập; năm đường dẫn (không nơi, dự án, phân khu, toà trong phân khu, hai nơi) mỗi đường một ca; ca hai nơi ở hai dự án: đúng một mục aria-current là nơi đứng sau trong cột, chỉ dự án và phân khu của nó mở, dự án kia gập — chiều đỏ mở cả hai dự án cho 'projects <a> and <b> open together', sáng hai mục cho 'two entries lit'. e2e «AC-4 · open from an address» trên Postgres dãy H dựng đúng sàn ba dự án × tám phân khu × mười lăm dãy: năm đường dẫn ấy mở trong thẻ mới, nhánh của nơi mở sẵn ngay lần vẽ đầu (đọc HTML máy chủ trả về, trước khi trang sống), nơi ấy sáng và nằm trong khung nhìn của cột; ở 1440 × 900 không nơi, cột in hai số scrollHeight/clientHeight và scrollHeight ≤ clientHeight. Chiều đỏ: mọi nhánh mở sẵn cho 'default shows <n> entries, at most <m>' (đơn vị) và 'column scrolls at 1440x900: <scrollHeight>/<clientHeight>' (e2e); nhánh đang mở gập cho 'open place <tên> hidden at first paint'; bỏ cuộn tới nơi cho 'open place <tên> out of view'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E5
+    paths: ["src/components/templates/app-shell/**", "src/modules/listings/ui/use-geo-place*", "src/modules/listings/ui/use-filter-address*", "tests/bang-hang-cot-trai-gap*.test.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; đơn vị «column follows the place» (jsdom): mở phân khu A bằng mũi tên khi nơi đang mở ở phân khu B → A mở, B gập; đổi nơi sang một dãy trong dự án khác → dự án và phân khu của nơi mới mở, A gập; gập dự án đang mở bằng mũi tên rồi bấm lại tên dự án ấy → mở lại. e2e «AC-5 · place changes in the page» ở 1440: (a) gõ trọn tên một toà trong phân khu đang gập vào ô lọc Toà → toà ấy sáng ở cột và dự án, phân khu của nó mở; (b) mở một góc nhìn của sàn mẫu mang nơi → nhánh của nơi ấy mở; (c) mở bằng mũi tên một dự án khác, sang Liên hệ bằng thanh biểu tượng, quay lại Bảng hàng → cột theo nơi đang mở, dự án kia gập; (d) tải lại → như (c); (e) gõ dở tên trong ô lọc Toà, chưa ra đúng một nơi → cột không đổi. Chiều đỏ: bỏ theo nơi mới cho 'branch of <tên> stayed folded'; giữ cái người mở qua lần đổi nơi cho 'own fold of <tên> survived a place change'; đổi cột khi lọc chưa ra một nơi cho 'column changed on partial filter <chữ>'; lưu gập vào cookie cho 'reload kept fold of <tên>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E6
+    paths: ["src/components/templates/app-shell/**", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts"]
+    expected: "exit 0; e2e «AC-6 · drag the fold» ở 1024 và 1440: nhấn chuột ở vạch «|» (data-slot=second-column-rail-target), kéo sang phải 60 px → cột rộng thêm 60 ± 2 và data-state vẫn open; kéo 400 px → 320 ± 1; sang trái 400 px → 192 ± 1; tải lại → bề rộng như lúc rời; nhấn rồi thả không kéo (dưới 3 px) → data-state=closed; bấm lại → open. Bài AC-6, AC-7, AC-8 cũ của tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts (nút gập 28 × 48, kéo mép, lỗi gập của chủ kho) xanh không đổi phép so. Chiều đỏ: bỏ phần kéo ở vạch cho 'rail drag left the column at <w>'; kéo xong lại gập cho 'rail drag folded the column'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E7
+    paths: ["src/components/templates/app-shell/**", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; e2e «AC-7 · phone sheet» ở 360 và 414 (bài đếm đúng 2 ca): mở ngăn cột trái → các mũi tên có mặt, trạng thái gập ban đầu bằng ở 1440 với cùng đường dẫn; bấm mũi tên một dự án rồi một phân khu → các toà hiện, ngăn vẫn mở (không đóng); bấm một toà → ngăn đóng, danh sách thẻ căn chỉ có căn của toà ấy; mũi tên cao ≥ 24 px kể cả vùng bấm. Chiều đỏ: mũi tên đóng ngăn cho 'fold closed the sheet'; ngăn khác luật mặc định cho 'sheet default differs from desktop at <tên>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E8
+    paths: ["src/components/templates/**", "src/modules/listings/ui/**", "src/app/(app)/**", "tests/e2e-db/dia-ly.spec.ts", "tests/e2e-db/goc-nhin.spec.ts", "tests/e2e-db/dang-nhap-giu-du-bo-loc.spec.ts", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "tests/e2e/app-shell.spec.ts", "tests/cot-thu-hai-chi-noi-chon.test.tsx", "tests/dia-ly.test.tsx"]
+    expected: "exit 0; trên Postgres của dãy H: tests/e2e-db/dia-ly.spec.ts, goc-nhin.spec.ts, dang-nhap-giu-du-bo-loc.spec.ts xanh; tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts và app-shell.spec.ts xanh; đơn vị dia_ly, tests/cot-thu-hai-chi-noi-chon.test.tsx, tests/dia-ly.test.tsx xanh. Bài đếm: với mỗi tệp bài cũ đổi so với merge-base với main, số ca (test( và test.describe) không ít hơn main và số dòng expect( không ít hơn main — in 'old test <tệp>: cases <n>/<m>, expects <k>/<l>'; mỗi tệp đổi có một dòng ở Notes của hợp đồng. Chiều đỏ: xoá một ca của dia-ly.spec.ts cho 'old test tests/e2e-db/dia-ly.spec.ts lost cases'; đổi đường place= cho 'dia chi mat noi'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/bang-hang-cot-trai-gap/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-cot-trai-gap/rang/chay.sh E9
+    paths: ["src/components/templates/**", "src/app/(app)/nav.ts", "tests/e2e-db/bang-hang-cot-trai-gap*.spec.ts"]
+    expected: "exit 0; e2e «AC-9 · other columns unchanged» ở 360, 414, 1024, 1440: trên Liên hệ và Cài đặt cột trái (hay ngăn) không có phần tử data-slot=place-fold, mục và nhóm như trên main (tên viết sẵn từ navFor của kho); Bảng hàng của sàn chưa có căn có nhãn nhóm «Bảng hàng», nhãn «Dự án» và câu trống, không có mục nào kiểu cũ (menu-sub ở cấp một); axe trên Bảng hàng ở 1440 và 360, sáng và tối, với một phân khu mở và một dự án gập: 0 lỗi serious hay critical. Chiều đỏ: khai foldable cho nhóm của Liên hệ cho 'contacts column has a fold'; sàn trống vẽ kiểu cũ cho 'empty inventory column drawn the old way'; mũi tên không tên cho axe 'button-name'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/app-frame.md", "src/components/templates/app-shell.tsx", "src/app/(app)/layout.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm app-frame"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-2
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: ["src/components/templates/app-shell/**", "src/modules/listings/ui/geo-tree*"]
+    steps:
+      - "Open _acceptance/bang-hang-cot-trai-gap/evidence/sau/ : mo-trang-1440-sang.png (Bảng hàng không nơi), mo-trang-1440-toi.png, phan-khu-mo-1440-sang.png (một dự án và một phân khu vừa mở), duong-dan-day-1440-sang.png (mở từ đường dẫn của một dãy trong phân khu), keo-vach-1440-sang.png (kéo vạch «|» rộng thêm), ngan-360-sang.png (ngăn điện thoại, một phân khu mở), trong-1440-sang.png (sàn chưa có căn)."
+      - "Open the matching frames in evidence/truoc/ (same screen on main 40b7a75f)."
+      - "Reference: _acceptance/bang-hang-cot-trai-gap/figures/ban-thu-cot-trai.jpg (the owner's trial of 16/12, branch claude/ban-thu-bo-cuc-bang-hang, commits 211e91f0 and a1d0c1de)."
+    expected: "Sau: giống bản thử trong figures/ban-thu-cot-trai.jpg — nhóm «Bảng hàng» với «Tất cả hàng» trên cùng, nhãn «Dự án», mỗi dự án một dòng có biểu tượng toà nhà; mũi tên không nền ở cả hai trạng thái; mở trang không nơi thì chỉ tên các dự án; mũi tên nhỏ bên phải tên dự án và phân khu, chỉ xuống khi mở và sang phải khi gập, các mũi tên thẳng một cột; toà không có mũi tên; mở từ đường dẫn thì nhánh của dãy mở sẵn và dãy sáng; không số, không ô tìm; tên dài cắt bằng «…» không chạy dưới mũi tên; đọc được ở sáng và tối; kéo vạch thì cột rộng hơn mà không gập; ngăn điện thoại có cùng dòng và mũi tên; sàn chưa có căn có cùng nhóm «Bảng hàng» và nhãn «Dự án» như sàn có căn. Trước: mọi toà của mọi dự án bày thẳng, không mũi tên."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
