@@ -5,7 +5,9 @@ slug: khai-niem-dat-duong-dia-chi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-18
 design_doc: _acceptance/khai-niem-dat-duong-dia-chi/design.md
 ---
 
