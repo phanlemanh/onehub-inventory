@@ -5,7 +5,7 @@ slug: so-do-bo-nguoi-da-khoa
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [cli]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/so-do-bo-nguoi-da-khoa/design.md
@@ -75,3 +75,6 @@ Bỏ quét hình thái bằng kỹ năng — dòng `descope` «bỏ coverage-sca
 ## Notes
 
 - Cổng Đáng: chủ kho quyết «Làm 20b ngay» trong chat với giám sát đợt macbook ngày 18/12/2026; chữ `build` trong `opportunity.md` do chủ kho tự ghi ở Cổng Phạm vi.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Người bị khoá đúng khoảnh khắc kỳ kết thúc vẫn tính là thành viên của kỳ ấy; chỉ ca kiểm sàn F giữ biên này.
+  - Ngoài-2: Tỉ lệ kỳ hôm nay của sàn có người bị khoá trong kỳ chỉ được kiểm ở một sàn mẫu (sàn E).
