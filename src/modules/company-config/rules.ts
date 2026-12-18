@@ -19,6 +19,8 @@ export const TEXT_VALUE_LIMIT = 500;
 export const NAME_LIMIT = 40;
 /** Longest code of a pending unit, as the file wrote it. */
 export const PENDING_CODE_LIMIT = 80;
+/** Pending units one request may give a project (row NT-G): the door refuses more, so the screen sends more in turns. */
+export const ASSIGN_AT_ONCE = 200;
 
 export type FieldKind = CustomField["kind"];
 export const FIELD_KINDS: readonly FieldKind[] = [

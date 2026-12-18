@@ -136,10 +136,9 @@ insert into luat_thu_hep values
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
   -- 025_gan_tin_can_cho_sang_can.sql (hàng 12) replaces 019's rule: as before, or updateListing company-wide on a
   -- listing whose pending link was just moved.
+  -- 053_gan_can_tra_mot_tin.sql: both link rules ask app.listing_kept_by_me instead of their own EXISTS over listings.
   ('listing_units', 'listing_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND (EXISTS ( SELECT
-   FROM listings l
-  WHERE ((l.id = listing_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
+   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
    FROM listing_pending_units p
   WHERE ((p.listing_id = listing_units.listing_id) AND (p.moved_at IS NOT NULL))))))'),
   ('listing_units', 'listing_units_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
@@ -153,9 +152,7 @@ insert into luat_thu_hep values
   ('listing_pending_units', 'listing_pending_units_read_by_permission',
    '(app.allowed(''viewListings''::text) = ''company''::text)'),
   ('listing_pending_units', 'listing_pending_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND (EXISTS ( SELECT
-   FROM listings l
-  WHERE ((l.id = listing_pending_units.listing_id) AND ((l.list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))))'),
+   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_pending_units', 'listing_pending_units_update_by_permission',
    '(app.allowed(''updateListing''::text) = ''company''::text)'),
   ('import_runs', 'import_runs_read_by_permission',
@@ -870,6 +867,9 @@ insert into company_pending_units (company_id, raw_code)
   values ('00000000-0000-4000-8000-00000000000a', 'SA5-12.08');
 insert into company_import_templates (company_id, name, signature, columns)
   values ('00000000-0000-4000-8000-00000000000a', 'Mẫu A', '{ma can}', '[{"target":"Listing.unitNumber"}]');
+-- Row NT-G (migrations 046, 047): the pending unit of A carries a project of the shared catalog.
+insert into catalog_nodes (slug, node_type, name) values ('khu-cach-ly', 'project', '[Khu cách ly]');
+update company_pending_units set subdivision_key = 'khu-cach-ly';
 set local role quy_hang_app;
 create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
   select array[(select count(*) from company_labels)::int, (select count(*) from company_fields)::int,
@@ -878,7 +878,32 @@ create function pg_temp.dem_lop_rieng() returns int[] language sql as $f$
 $f$;
 do $$
 declare n int[]; cau text; bang text;
+        khoa text; dong int;
 begin
+  -- Row NT-G: the project of a pending unit is its company's own. First, so a table left without its row rule is named
+  -- by the column: B's admin, who may assign projects in B, neither reads A's project nor changes it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  if exists (select 1 from company_pending_units where subdivision_key is not null) then
+    raise exception 'HỎNG lop-rieng-theo-san: column readable across companies — company_pending_units.subdivision_key';
+  end if;
+  update company_pending_units set subdivision_key = null;
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG lop-rieng-theo-san: column writable across companies — company_pending_units.subdivision_key (% dòng)', dong;
+  end if;
+  -- Positive control: A's admin reads the project, untouched, and may write it.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select subdivision_key into khoa from company_pending_units;
+  if khoa is distinct from 'khu-cach-ly' then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A đọc dự án của căn chờ ra %', khoa;
+  end if;
+  update company_pending_units set subdivision_key = 'khu-cach-ly';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG lop-rieng-theo-san: đối chứng — quản trị sàn A ghi dự án cho % căn chờ', dong;
+  end if;
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   n := pg_temp.dem_lop_rieng();

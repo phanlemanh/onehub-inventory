@@ -27,8 +27,11 @@ export function inventoryStateFrom(
     : "ready";
 }
 
-/** What the inventory grid reads of a unit: its UPI and what the catalog says of the five unit attributes. */
-export type InventoryUnit = Pick<Unit, "upi"> & CatalogAttributes;
+/**
+ * What the inventory grid reads of a unit: its UPI, what the catalog says of the five unit attributes and, when the unit
+ * stands in one, the name of its complex (row NT-G).
+ */
+export type InventoryUnit = Pick<Unit, "upi"> & CatalogAttributes & { complexName?: string };
 
 /**
  * One grid row per listing. The unit attributes are the listing's effective ones (row 3h): its own value, else the
@@ -52,6 +55,8 @@ export function inventoryRows(input: {
       "Listing.unitNumber": l.unitNumber ?? null,
       "Listing.buildingName": l.buildingName ?? null,
       "Listing.subdivisionName": l.subdivisionName ?? null,
+      // Row NT-G: the listing's complex, else the one of the catalog unit its link points at.
+      [COMPLEX_FIELD]: l.complexName ?? unit?.complexName ?? null,
       "Listing.standardStatus": l.standardStatus,
       "Listing.listPrice": l.listPrice ?? null,
       "Unit.livingArea": e.livingArea.value,
@@ -83,6 +88,17 @@ export const INVENTORY_FIELDS = [
   "Listing.lastConfirmedAt",
 ] as const;
 export type InventoryField = (typeof INVENTORY_FIELDS)[number];
+
+/** The complex column (row NT-G): the catalog unit's complex, right after the project column. */
+export const COMPLEX_FIELD = "Listing.complexName" as const;
+
+/**
+ * Headers of the inventory columns as the page gives them: the eight standard ones, and the complex's (row NT-G). With
+ * the complex's header the grid has the complex column; the inventory page always gives it.
+ */
+export type InventoryHeaders = Readonly<Record<InventoryField, string>> & {
+  readonly [COMPLEX_FIELD]?: string;
+};
 
 /** A company's own column as the inventory receives it: code, the company's name for it, and its display kind. */
 export interface InventoryCustomColumn {
@@ -119,12 +135,13 @@ export interface InventoryFeeHeaders {
 }
 
 /**
- * The eight columns of the inventory grid, in order, with the headers the page gives, then the company's own columns
- * in the order given (row 7e: never before a standard column). With fee headers (row 19), the net-to-seller column
- * comes right after the list price, and the fee inclusion column after the eight standard ones.
+ * The columns of the inventory grid, in order, with the headers the page gives, then the company's own columns in the
+ * order given (row 7e: never before a standard column). With the complex's header (row NT-G), the complex column comes
+ * right after the project. With fee headers (row 19), the net-to-seller column comes right after the list price, and
+ * the fee inclusion column after the standard ones.
  */
 export function inventoryColumns(
-  headers: Readonly<Record<InventoryField, string>>,
+  headers: InventoryHeaders,
   custom: readonly InventoryCustomColumn[] = [],
   fees?: InventoryFeeHeaders,
   /** Row 3g (Hỏi-3 «lối C»): the four details as columns after the bedrooms, in Quỹ hàng's order. */
@@ -137,6 +154,9 @@ export function inventoryColumns(
 ): TypedColumn[] {
   const standard = INVENTORY_FIELDS.flatMap((field) => {
     const column = typedColumn({ field, header: headers[field] });
+    const complex = headers[COMPLEX_FIELD];
+    if (complex !== undefined && field === "Listing.subdivisionName")
+      return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
     if (fees && field === "Listing.listPrice")
       return [
         column,

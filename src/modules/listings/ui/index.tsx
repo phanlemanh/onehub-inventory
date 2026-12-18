@@ -1,6 +1,7 @@
 // UI door of the listings module: the inventory grid (roadmap row 2, _acceptance/bang-hang-ban-doc).
 export { InventoryGrid } from "./inventory-grid";
 export {
+  COMPLEX_FIELD,
   INVENTORY_FIELDS,
   INVENTORY_GROUP_BY,
   findByCode,
@@ -26,6 +27,7 @@ export {
   type CodeMatch,
   type InventoryAsk,
   type InventoryField,
+  type InventoryHeaders,
   type InventoryState,
   type InventoryUnit,
 } from "./inventory-rows";

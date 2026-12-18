@@ -19,6 +19,7 @@ const store = vi.hoisted(() => ({
   renameTemplate: vi.fn(),
   retireItem: vi.fn(),
   matchPendingUnits: vi.fn(),
+  assignPendingUnitProject: vi.fn(),
 }));
 
 vi.mock("./store", () => ({
@@ -175,5 +176,56 @@ describe("than-yeu-cau", () => {
     const res = await handlers.retire(req(), "pending-units", "p9");
     expect(res.status).toBe(200);
     expect(store.retireItem.mock.calls[0]!.slice(1)).toEqual(["pending-units", "p9"]);
+  });
+});
+
+// Row NT-G (thap-tang-danh-muc-bang-hang, AC-6): the assign-project action has its own door, checks the body, and turns an unknown
+// project into 422.
+describe("gan-du-an", () => {
+  const ID = "0b9e7c5a-3f1d-4e2a-9c8b-1a2b3c4d5e6f";
+
+  it("opens assignPendingUnitProject and passes the ids and the project to the store", async () => {
+    const { handlers, opened } = make();
+    store.assignPendingUnitProject.mockResolvedValue({ assigned: 1, matched: 1, waiting: 0 });
+    const res = await handlers.assign(req({ ids: [ID], subdivisionKey: "mau-thap-tang" }));
+    expect(opened).toEqual(["assignPendingUnitProject"]);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ assigned: 1, matched: 1, waiting: 0 });
+    expect(store.assignPendingUnitProject.mock.calls[0]![1]).toEqual({
+      ids: [ID],
+      subdivisionKey: "mau-thap-tang",
+    });
+  });
+
+  it("a role without the action is refused before the store is touched", async () => {
+    const { handlers } = make("forbidden");
+    const res = await handlers.assign(req({ ids: [ID], subdivisionKey: "mau-thap-tang" }));
+    expect(res.status).toBe(403);
+    expect(store.assignPendingUnitProject).not.toHaveBeenCalled();
+  });
+
+  it("an unknown project is 422", async () => {
+    const { handlers } = make();
+    store.assignPendingUnitProject.mockResolvedValue({ problem: "project-unknown" });
+    const res = await handlers.assign(req({ ids: [ID], subdivisionKey: "khong-co" }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ error: "project-unknown" });
+  });
+
+  it("the body holds 1 to 200 uuids and a project, nothing else", async () => {
+    const { handlers } = make();
+    const many = Array.from({ length: 201 }, () => ID);
+    for (const body of [
+      { ids: [], subdivisionKey: "p" },
+      { ids: many, subdivisionKey: "p" },
+      { ids: ["not-a-uuid"], subdivisionKey: "p" },
+      { ids: [ID] },
+      { ids: [ID], subdivisionKey: "" },
+      { ids: [ID], subdivisionKey: "p", companyId: "c2" },
+      "not json",
+    ]) {
+      expect((await handlers.assign(req(body))).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(store.assignPendingUnitProject).not.toHaveBeenCalled();
   });
 });
