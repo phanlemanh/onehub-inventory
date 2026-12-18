@@ -1,0 +1,3026 @@
+[
+  {
+    "code": "S1.01-0501",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-0502",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-0503",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-0504",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-0505",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-0506",
+    "tower": "S1.01",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-0601",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-0602",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-0603",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-0604",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-0605",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-0606",
+    "tower": "S1.01",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-0701",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-0702",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-0703",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-0704",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-0705",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-0706",
+    "tower": "S1.01",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-0801",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-0802",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-0803",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-0804",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-0805",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-0806",
+    "tower": "S1.01",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-0901",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-0902",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-0903",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-0904",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-0905",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-0906",
+    "tower": "S1.01",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1001",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1002",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1003",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1004",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1005",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1006",
+    "tower": "S1.01",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1101",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1102",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1103",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1104",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1105",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1106",
+    "tower": "S1.01",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1201",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1202",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1203",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1204",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1205",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1206",
+    "tower": "S1.01",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1301",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1302",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1303",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1304",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1305",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1306",
+    "tower": "S1.01",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1401",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1402",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1403",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1404",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1405",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1406",
+    "tower": "S1.01",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1501",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1502",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1503",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1504",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1505",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1506",
+    "tower": "S1.01",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.01-1601",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.01-1602",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.01-1603",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.01-1604",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.01-1605",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.01-1606",
+    "tower": "S1.01",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-0501",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-0502",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-0503",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-0504",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-0505",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-0506",
+    "tower": "S1.02",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-0601",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-0602",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-0603",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-0604",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-0605",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-0606",
+    "tower": "S1.02",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-0701",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-0702",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-0703",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-0704",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-0705",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-0706",
+    "tower": "S1.02",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-0801",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-0802",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-0803",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-0804",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-0805",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-0806",
+    "tower": "S1.02",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-0901",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-0902",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-0903",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-0904",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-0905",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-0906",
+    "tower": "S1.02",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1001",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1002",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1003",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1004",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1005",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1006",
+    "tower": "S1.02",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1101",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1102",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1103",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1104",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1105",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1106",
+    "tower": "S1.02",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1201",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1202",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1203",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1204",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1205",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1206",
+    "tower": "S1.02",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1301",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1302",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1303",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1304",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1305",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1306",
+    "tower": "S1.02",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1401",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1402",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1403",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1404",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1405",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1406",
+    "tower": "S1.02",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1501",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1502",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1503",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1504",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1505",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1506",
+    "tower": "S1.02",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.02-1601",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.02-1602",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.02-1603",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.02-1604",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.02-1605",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.02-1606",
+    "tower": "S1.02",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-0501",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-0502",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-0503",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-0504",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-0505",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-0506",
+    "tower": "S1.03",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-0601",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-0602",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-0603",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-0604",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-0605",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-0606",
+    "tower": "S1.03",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-0701",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-0702",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-0703",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-0704",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-0705",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-0706",
+    "tower": "S1.03",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-0801",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-0802",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-0803",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-0804",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-0805",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-0806",
+    "tower": "S1.03",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-0901",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-0902",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-0903",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-0904",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-0905",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-0906",
+    "tower": "S1.03",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1001",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1002",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1003",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1004",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1005",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1006",
+    "tower": "S1.03",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1101",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1102",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1103",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1104",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1105",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1106",
+    "tower": "S1.03",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1201",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1202",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1203",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1204",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1205",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1206",
+    "tower": "S1.03",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1301",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1302",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1303",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1304",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1305",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1306",
+    "tower": "S1.03",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1401",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1402",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1403",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1404",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1405",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1406",
+    "tower": "S1.03",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1501",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1502",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1503",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1504",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1505",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1506",
+    "tower": "S1.03",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.03-1601",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.03-1602",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.03-1603",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.03-1604",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.03-1605",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.03-1606",
+    "tower": "S1.03",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-0501",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-0502",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-0503",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-0504",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-0505",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-0506",
+    "tower": "S1.05",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-0601",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-0602",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-0603",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-0604",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-0605",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-0606",
+    "tower": "S1.05",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-0701",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-0702",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-0703",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-0704",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-0705",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-0706",
+    "tower": "S1.05",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-0801",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-0802",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-0803",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-0804",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-0805",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-0806",
+    "tower": "S1.05",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-0901",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-0902",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-0903",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-0904",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-0905",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-0906",
+    "tower": "S1.05",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1001",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1002",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1003",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1004",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1005",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1006",
+    "tower": "S1.05",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1101",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1102",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1103",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1104",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1105",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1106",
+    "tower": "S1.05",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1201",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1202",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1203",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1204",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1205",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1206",
+    "tower": "S1.05",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1301",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1302",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1303",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1304",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1305",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1306",
+    "tower": "S1.05",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1401",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1402",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1403",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1404",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1405",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1406",
+    "tower": "S1.05",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1501",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1502",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1503",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1504",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1505",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1506",
+    "tower": "S1.05",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "S1.05-1601",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "S1.05-1602",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "S1.05-1603",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "S1.05-1604",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "S1.05-1605",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "S1.05-1606",
+    "tower": "S1.05",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-0501",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-0502",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-0503",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-0504",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-0505",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-0506",
+    "tower": "[MAU] Toà E1",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-0601",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-0602",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-0603",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-0604",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-0605",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-0606",
+    "tower": "[MAU] Toà E1",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-0701",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-0702",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-0703",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-0704",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-0705",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-0706",
+    "tower": "[MAU] Toà E1",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-0801",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-0802",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-0803",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-0804",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-0805",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-0806",
+    "tower": "[MAU] Toà E1",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-0901",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-0902",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-0903",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-0904",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-0905",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-0906",
+    "tower": "[MAU] Toà E1",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1001",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1002",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1003",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1004",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1005",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1006",
+    "tower": "[MAU] Toà E1",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1101",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1102",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1103",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1104",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1105",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1106",
+    "tower": "[MAU] Toà E1",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1201",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1202",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1203",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1204",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1205",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1206",
+    "tower": "[MAU] Toà E1",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1301",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1302",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1303",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1304",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1305",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1306",
+    "tower": "[MAU] Toà E1",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1401",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1402",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1403",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1404",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1405",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1406",
+    "tower": "[MAU] Toà E1",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1501",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1502",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1503",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1504",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1505",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1506",
+    "tower": "[MAU] Toà E1",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "E1-1601",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "E1-1602",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "E1-1603",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "E1-1604",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "E1-1605",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "E1-1606",
+    "tower": "[MAU] Toà E1",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-0501",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-0502",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-0503",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-0504",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-0505",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-0506",
+    "tower": "[MAU] Toà C1",
+    "floor": "5",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-0601",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-0602",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-0603",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-0604",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-0605",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-0606",
+    "tower": "[MAU] Toà C1",
+    "floor": "6",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-0701",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-0702",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-0703",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-0704",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-0705",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-0706",
+    "tower": "[MAU] Toà C1",
+    "floor": "7",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-0801",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-0802",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-0803",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-0804",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-0805",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-0806",
+    "tower": "[MAU] Toà C1",
+    "floor": "8",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-0901",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-0902",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-0903",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-0904",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-0905",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-0906",
+    "tower": "[MAU] Toà C1",
+    "floor": "9",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1001",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1002",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1003",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1004",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1005",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1006",
+    "tower": "[MAU] Toà C1",
+    "floor": "10",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1101",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1102",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1103",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1104",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1105",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1106",
+    "tower": "[MAU] Toà C1",
+    "floor": "11",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1201",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1202",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1203",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1204",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1205",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1206",
+    "tower": "[MAU] Toà C1",
+    "floor": "12",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1301",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1302",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1303",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1304",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1305",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1306",
+    "tower": "[MAU] Toà C1",
+    "floor": "13",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1401",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1402",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1403",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1404",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1405",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1406",
+    "tower": "[MAU] Toà C1",
+    "floor": "14",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1501",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1502",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1503",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1504",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1505",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1506",
+    "tower": "[MAU] Toà C1",
+    "floor": "15",
+    "stack": "06",
+    "area": 110.4
+  },
+  {
+    "code": "C1-1601",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "01",
+    "area": 54.2
+  },
+  {
+    "code": "C1-1602",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "02",
+    "area": 68.5
+  },
+  {
+    "code": "C1-1603",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "03",
+    "area": 75
+  },
+  {
+    "code": "C1-1604",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "04",
+    "area": 82.3
+  },
+  {
+    "code": "C1-1605",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "05",
+    "area": 96.8
+  },
+  {
+    "code": "C1-1606",
+    "tower": "[MAU] Toà C1",
+    "floor": "16",
+    "stack": "06",
+    "area": 110.4
+  }
+]

@@ -629,12 +629,12 @@ test("dau-xem-truoc: the import's preview marks only the area that differs from 
     await chupAnh(page, { path: `${ANH}/E8-360.png` });
     return;
   }
-  // Two catalog units with a code and an area: the first row's area differs, the second's is the catalog's own.
+  // Two catalog apartments (a low-rise unit's code needs its project) with a code and an area: the first row's area differs, the second's is the catalog's own.
   const units = (
     await owner.query<{ code: string; living_area: number }>(
       `select a.value as code, u.living_area::float8 as living_area
          from catalog_aliases a join catalog_units u on u.unit_key = a.object_key
-        where a.kind = 'ma_goc' and u.living_area is not null
+        where a.kind = 'ma_goc' and u.living_area is not null and u.property_sub_type = 'Condominium'
         order by a.value limit 2`,
     )
   ).rows;

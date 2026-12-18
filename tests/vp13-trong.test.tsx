@@ -51,7 +51,14 @@ function designTable(): Record<GridPart, { add: string; other: string }> {
   return out;
 }
 
-const EMPTY = { labels: [], fields: [], aliases: [], pendingUnits: [], templates: [] };
+const EMPTY = {
+  labels: [],
+  fields: [],
+  aliases: [],
+  pendingUnits: [],
+  templates: [],
+  projects: [],
+};
 
 function serve(ok: boolean) {
   vi.stubGlobal(

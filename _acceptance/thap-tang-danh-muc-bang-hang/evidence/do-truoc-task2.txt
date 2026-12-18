@@ -1,0 +1,31 @@
+## E1 — trước khi sửa (cây fbc8067dc ngoài kho)
+
+Lệnh: `npx vitest run tests/danh-muc-thap-tang.test.ts --coverage.enabled=false --reporter=verbose`, chạy trong /private/tmp/claude-501/s/929622556373/scratchpad/truoc-sua (git archive fbc8067dc, node_modules nối tắt) sau khi chép vào đó tests/danh-muc-thap-tang.test.ts và sáu tệp tests/fixtures/danh-muc/*.json của nhánh.
+Mã thoát: 1. Thông điệp ghim: `no catalog file reader` (module catalog trước khi sửa không có readCatalogFile, lowRiseSubType).
+
+```
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > is not refused and reads one project, two complexes, three rows, six units
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > makes each row a building keyed from <project>-<row> in lower case, with a valid catalog key
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > leaves floor and stack empty and sets unit number, the four low-rise columns and the sub-type
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > writes the original code <project>/<ROW>-<NUMBER> of every unit as a ma_goc alias with the given source
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > is deterministic and keeps the catalog hierarchy rules
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a good low-rise file (control) > reads a row with no complex straight under its project
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > loai-la → refused with its pinned reason and no rows
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > trung-ma → refused with its pinned reason and no rows
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > day-khong-du-an → refused with its pinned reason and no rows
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > co-tang → refused with its pinned reason and no rows
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > cot-la → refused with its pinned reason and no rows
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > refuses a key outside the file shape at any level
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > refuses a row whose complex is not one of the project's
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > refuses values the catalog tables would refuse, before any database
+ × tests/danh-muc-thap-tang.test.ts > catalog file reader: a wrong file is refused whole, with line and reason > refuses a file that is not an object
+ × tests/danh-muc-thap-tang.test.ts > low-rise sub-type rule (low-rise-type-sub-type) > pairs attached and shophouse with Townhouse, the other three with Single Family Residence
+ × tests/danh-muc-thap-tang.test.ts > catalog load statements write the four low-rise columns > fills them for a low-rise unit and leaves them null for a sample apartment
+
+Error: no catalog file reader
+ Test Files  1 failed (1)
+      Tests  17 failed (17)
+```
+
+## E1 — chạy lại 15/12 sau khi đổi cách cấp khoá (bộ đọc nhận hàm cấp khoá)
+Tests  17 failed (17) · Error: no catalog file reader (13 dòng)

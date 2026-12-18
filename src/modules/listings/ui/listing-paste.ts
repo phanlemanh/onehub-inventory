@@ -34,6 +34,7 @@ const UNIT_FACTS: readonly FieldKey[] = [
   "Listing.unitNumber",
   "Listing.buildingName",
   "Listing.subdivisionName",
+  "Listing.complexName",
   "Unit.livingArea",
   "Unit.bedroomsTotal",
   "Unit.floor",
