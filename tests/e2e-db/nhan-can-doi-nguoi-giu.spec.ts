@@ -368,7 +368,7 @@ test("doi-nguoi-giu-tren-man: the «…» item right before the removal; the box
   // pressing it says why under the field and sends nothing.
   await openBox(page, Y.unit);
   await submitOf(page).click();
-  await expect(box(page).locator('[data-slot="field-missing"]')).toHaveText(
+  await expect(box(page).locator('[data-slot="record-field-error"]')).toHaveText(
     KEEPER_COPY.sameKeeper(PEOPLE.P.name, Y.unit),
   );
   expect(writes, "chọn đúng người đang giữ: không gửi gì").toEqual([]);

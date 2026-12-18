@@ -20,7 +20,9 @@ export const KEEPER_COPY = {
   claimed: (unit: string) => `Đã ${lower(label("ClaimListing"))} ${unit}.`,
   claimedLate: (unit: string, name: string) => `${unit} vừa được ${name} nhận.`,
   changed: (unit: string, name: string | null) =>
-    `Đã ${lower(label("ChangeListAgent"))} ${unit} sang ${name ?? lower(label("NoListAgent"))}.`,
+    name === null
+      ? `Đã để ${unit} ${lower(label("NoListAgent"))}.`
+      : `Đã ${lower(label("ChangeListAgent"))} ${unit} sang ${name}.`,
   changedMeanwhile: (unit: string, name: string) => `${unit} vừa được đổi cho ${name}.`,
   recipientLocked: (name: string) => `${name} vừa bị khoá — chọn người khác.`,
   recipientNotListAgent: (name: string) =>
@@ -31,7 +33,7 @@ export const KEEPER_COPY = {
   /** The keeper chosen is the one who keeps it now (submit stays pressable, design/decisions.yaml submit-not-disabled). */
   sameKeeper: (name: string | null, unit: string) =>
     name === null
-      ? `${unit} đang ${lower(label("NoListAgent"))} — chọn một ${label("ListAgent")}.`
+      ? `${label("NoListAgent")} ${unit} — chọn một ${label("ListAgent")}.`
       : `${name} đang giữ ${unit} — chọn người khác.`,
   readFailed: (unit: string) => `Chưa đọc được người giữ ${unit}. Bạn thử lại sau.`,
   offline: "Chưa gửi được — kiểm tra mạng rồi bấm lại.",
