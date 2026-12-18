@@ -18,7 +18,7 @@
 //   - âm của danh sách miễn: sửa một dòng khác trong một ca được miễn → phải đỏ;
 //   - âm của sổ đăng ký: thêm một hàm thứ ba vào REVIEWED_DEFINERS, thêm một hàm thứ ba vào cach-ly.sql, hay đổi một
 //     số đếm khác cặp (dang-nhap 32 → 33), sửa một dòng cũ trong vùng được miễn của bang-quyen-api, hay sửa một expect
-//     cũ của nó → mỗi bản phải đỏ.
+//     cũ của nó, hay cho một cửa khác của ca 18c nhận recipient-locked → mỗi bản phải đỏ.
 // Đối chứng không đỏ → thoát 2. Lượt thật đỏ → thoát 1. Xanh → thoát 0.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -290,6 +290,12 @@ const registryControls = [
     name: "expect cũ sửa (bang-quyen-api, r.total)",
     file: "tests/db/bang-quyen-api.db.test.ts",
     edit: (t) => t.replace("expect(r.total).toBe(API_CELLS);", "expect(r.total).toBeGreaterThan(0);"),
+  },
+  {
+    name: "cửa khác của 18c nhận recipient-locked (go-thanh-vien-scene)",
+    file: "tests/db/go-thanh-vien-scene.ts",
+    edit: (t) =>
+      t.replace('    "nạp tệp (người giữ của lần nạp)": {\n', '    "nạp tệp (người giữ của lần nạp)": {\n      refusedAs: "app recipient-locked",\n'),
   },
 ];
 let registryOk = true;
