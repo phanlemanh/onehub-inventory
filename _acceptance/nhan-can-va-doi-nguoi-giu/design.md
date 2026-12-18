@@ -107,8 +107,12 @@ với `origin/main` lúc ấy: PR 337 (NT-G) và các PR vào trước có thể
 - Hỏi-3 · Lịch sử ghi gì: khuyên một việc, không tên người.
 - Hỏi-4 · Liên hệ chủ nhà có đi theo căn không: khuyên không.
 - Hỏi-5 · Nút «Nhận căn» đặt ở đâu: khuyên đáy hồ sơ.
+- Hỏi-6 · Căn đã đóng có đổi người giữ không: khuyên chỉ căn đang mở.
+- Hỏi-7 · Cắt bốn việc ra hàng sau: lọc hay cột «Người giữ» trên Bảng hàng, Đầu chủ tự trả căn, nhận hay đổi nhiều căn
+  một lần, ghi Nhật ký quản trị. Khuyên cắt cả bốn và mở ngay một hàng cho lọc «Chưa ai giữ»; giá: tới khi hàng ấy xong,
+  Đầu chủ tìm căn chưa ai giữ bằng cách mở từng hồ sơ.
 
-Khuyến nghị, lối khác và giá của từng câu: `decisions-nhap.jsonl`.
+Khuyến nghị, lối khác và giá của từng câu: `decisions.jsonl` của hồ sơ.
 
 ## Vùng tệp đề xuất
 
@@ -169,6 +173,8 @@ Khuyến nghị, lối khác và giá của từng câu: `decisions-nhap.jsonl`.
 | ST-inventory-nhan-can-tre | inventory | thông báo «<mã căn> vừa được <tên> nhận.»; đáy thành «Hỏi đầu chủ · <tên>» | hỏi người giữ |
 | ST-inventory-doi-nguoi-giu | inventory | hộp «Đổi người giữ <mã căn>»: ô chọn Đầu chủ, người đang giữ đánh dấu, mục «Chưa ai giữ» | «Đổi người giữ» hay «Thôi» |
 | ST-inventory-doi-nguoi-giu-xung-dot | inventory | trong hộp, một dòng trên hai nút: «<mã căn> vừa được đổi cho <tên>.» | đóng hộp, mở lại |
+| ST-inventory-doi-nguoi-giu-tu-choi | inventory | trong hộp, một dòng trên hai nút theo mã: `recipient-locked` «<tên> vừa bị khoá — chọn người khác.»; `recipient-not-list-agent` «<tên> không còn là Đầu chủ — chọn người khác.»; `closed` «<mã căn> đã đóng, không đổi người giữ được.»; `not-found` «<mã căn> không còn trong kho.»; lỗi máy chủ «Chưa đổi được người giữ <mã căn>. Bạn thử lại sau.» | chọn người khác, hay «Thôi» |
+| ST-inventory-doi-nguoi-giu-het-dau-chu | inventory | hộp chỉ có mục «Chưa ai giữ», một dòng «Sàn chưa có Đầu chủ nào đang làm.» | «Đổi người giữ» về «Chưa ai giữ», hay «Thôi» |
 | ST-inventory-ho-so-khong-quyen | inventory | không nút «Nhận căn», «…» không có «Đổi người giữ…» | — |
 | ST-inventory-ho-so-khoa | inventory | căn Đã bán, Ngừng hẳn: không nút nhận, không mục đổi | — |
 <!-- UX-STATE-TABLE>>> -->

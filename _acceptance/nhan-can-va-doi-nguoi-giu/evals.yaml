@@ -18,7 +18,8 @@ feature_slug: nhan-can-va-doi-nguoi-giu
 # riêng, thay đúng một hàm hay bỏ trigger bằng bản hỏng, rồi chạy ca tương ứng và đòi nó đỏ với thông điệp ghim:
 #   pha-thu-nhan-de-nguoi-giu (claim_listing bỏ điều kiện chưa ai giữ)
 #     → «nhan-can: nhận đè căn đã có người giữ»
-#   pha-thu-khong-khoa-dong (claim_listing bỏ for update)
+#   pha-thu-khong-khoa-dong (claim_listing thay bằng thân hỏng định sẵn: đọc người giữ không khoá, pg_sleep(0.2), rồi
+#     update không điều kiện — phân biệt được với mọi bản đúng, kể cả bản update có điều kiện `list_agent_user_id is null`)
 #     → «hai-nguoi-cung-nhan: hai người cùng thành người giữ»
 #   pha-thu-doi-bo-from (change_list_agent bỏ so người giữ đang thấy)
 #     → «doi-tu-ban-cu: bản cũ ghi đè người giữ mới»
@@ -45,7 +46,7 @@ evals:
     long_running: 50
     cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E2
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
-    expected: "exit 0; ca 'nhan-can-tren-man' ở bốn khổ: P đăng nhập, mở hồ sơ X, đáy có đúng một nút «Nhận căn» và không có dòng «Căn chưa có đầu chủ giữ»; bấm → đúng một POST .../claim, không hộp xác nhận, thông báo «Đã nhận căn <mã căn>.», đáy không còn nút «Nhận căn»; tải lại trang vẫn vậy; Q đăng nhập mở X thấy «Hỏi đầu chủ · <tên P>». Đối chứng: K, T, S mở X thấy dòng chữ nhạt, không nút. Chiều đỏ: nút còn sau tải lại thì ca in 'nhan-can-tren-man: căn đã nhận vẫn mời nhận'"
+    expected: "exit 0; ca 'nhan-can-tren-man' ở bốn khổ: P đăng nhập, mở hồ sơ X, đáy có đúng một nút «Nhận căn» và không có dòng «Căn chưa có đầu chủ giữ»; bấm → đúng một POST .../claim, không hộp xác nhận, thông báo «Đã nhận căn <mã căn>.», đáy không còn nút «Nhận căn»; tải lại trang vẫn vậy; Q đăng nhập mở X thấy «Hỏi đầu chủ · <tên P>». Vế dương: sau khi nhận và sau tải lại, đáy của P có đúng nút việc của người giữ theo trạng thái của X ghi trước trong bảng ca (X Đang bán: «Ghi cuộc gọi»). Đối chứng, chạy TRƯỚC lần nhận: K, T, S mở X thấy dòng chữ nhạt, không nút. Chiều đỏ: nút còn sau tải lại thì ca in 'nhan-can-tren-man: căn đã nhận vẫn mời nhận'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -72,7 +73,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E5
     paths: [db/migrations/054_nhan_can_doi_nguoi_giu.sql, src/modules/listings/keeper.ts, src/app/api/v1/listings/**, tests/db/nhan-can-doi-nguoi-giu.db.test.ts]
-    expected: "exit 0; ca 'doi-nguoi-giu': T gọi PATCH .../<Y>/list-agent {from: P, to: Q} → 200, Y thành của Q (cả tên), version tăng 1; {from: Q, to: null} → 200, Y chưa ai giữ (theo Hỏi-1); {from: null, to: Q} → 200; chọn đúng người đang giữ → 200, version không đổi, không việc lịch sử nào. Ca 'doi-tu-ban-cu': sau khi Y đã sang Q, gọi lại {from: P, to: R2} → 409 changed kèm tên Q, không dòng nào đổi; một lần sửa giá giữa hai lời gọi {from: Q, to: P} không làm lời gọi ấy hỏng. Chiều đỏ (pha-thu-doi-bo-from): 'doi-tu-ban-cu: bản cũ ghi đè người giữ mới'"
+    expected: "exit 0; ca 'doi-nguoi-giu': T gọi PATCH .../<Y>/list-agent {from: P, to: Q} → 200, Y thành của Q (cả tên), version tăng 1; {from: Q, to: null} → 200, Y chưa ai giữ (theo Hỏi-1); {from: null, to: Q} → 200; chọn đúng người đang giữ → 200, version không đổi, không việc lịch sử nào. Ca 'doi-tu-ban-cu': sau khi Y đã sang Q, gọi lại {from: P, to: P} → 409 changed kèm tên Q, không dòng nào đổi; một lần sửa giá giữa hai lời gọi {from: Q, to: P} không làm lời gọi ấy hỏng. Chiều đỏ (pha-thu-doi-bo-from): 'doi-tu-ban-cu: bản cũ ghi đè người giữ mới'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -81,7 +82,7 @@ evals:
     long_running: 50
     cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E6
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts]
-    expected: "exit 0; ca 'doi-nguoi-giu-tren-man' ở bốn khổ: T mở hồ sơ Y, «…» có «Đổi người giữ…» đứng trước «Xoá căn»; hộp liệt đúng các Đầu chủ đang làm theo bảng viết trước (P đánh dấu đang giữ, không R, K, S) và mục «Chưa ai giữ»; nút «Đổi người giữ» tắt khi chọn P; chọn Q → đúng một PATCH mang from P → thông báo «Đã đổi người giữ <mã căn> sang <tên Q>.», đáy đọc «Hỏi đầu chủ · <tên Q>»; Esc đóng hộp không gửi gì, tiêu điểm về «…». Ca 'doi-nguoi-giu-xung-dot': hai trang của T, trang hai đổi trước, trang một gửi → dòng «<mã căn> vừa được đổi cho <tên>.» trong hộp, không dòng nào đổi. Chiều đỏ: hộp có R thì ca in 'doi-nguoi-giu-tren-man: hộp mời người đã khoá'"
+    expected: "exit 0; ca 'doi-nguoi-giu-tren-man' ở bốn khổ: T mở hồ sơ Y, «…» có «Đổi người giữ…» đứng trước «Xoá căn»; hộp liệt đúng các Đầu chủ đang làm theo bảng viết trước (P đánh dấu đang giữ, không R, K, S) và mục «Chưa ai giữ»; nút «Đổi người giữ» tắt khi chọn P; chọn Q → đúng một PATCH mang from P → thông báo «Đã đổi người giữ <mã căn> sang <tên Q>.», đáy đọc «Hỏi đầu chủ · <tên Q>»; Esc đóng hộp không gửi gì, tiêu điểm về «…». Ca 'doi-nguoi-giu-tu-choi' ở 1440 và 360: Q bị khoá giữa lúc mở hộp và lúc bấm → câu «<tên Q> vừa bị khoá — chọn người khác.»; Q thôi là Đầu chủ → «<tên Q> không còn là Đầu chủ — chọn người khác.»; Y vừa sang Đã bán → «<mã căn> đã đóng, không đổi người giữ được.»; Y vừa bị xoá → «<mã căn> không còn trong kho.»; mỗi lần không gì đổi, hộp vẫn mở. Ca 'het-dau-chu': sàn không còn Đầu chủ đang làm → hộp chỉ có «Chưa ai giữ» và dòng «Sàn chưa có Đầu chủ nào đang làm.». Ca 'doi-nguoi-giu-xung-dot': hai trang của T, trang hai đổi trước, trang một gửi → dòng «<mã căn> vừa được đổi cho <tên>.» trong hộp, không dòng nào đổi. Chiều đỏ: hộp có R thì ca in 'doi-nguoi-giu-tren-man: hộp mời người đã khoá'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -126,7 +127,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E11
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", tests/e2e/nhan-can-doi-nguoi-giu.spec.ts, design/screens/inventory.yaml]
-    expected: "exit 0; ca 'bon-kho-sang-toi' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: bốn trạng thái mới (ST-inventory-nhan-can, ST-inventory-nhan-can-tre, ST-inventory-doi-nguoi-giu, ST-inventory-doi-nguoi-giu-xung-dot) hiện đúng câu của bảng trạng thái trong thiết kế; không chữ tràn, không ô vỡ dòng giữa từ; ca 'axe' không lỗi nghiêm trọng ở cả hai chế độ; python3 tools/proof_gate/check.py --root . thoát 0"
+    expected: "exit 0; ca 'bon-kho-sang-toi' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: sáu trạng thái mới (ST-inventory-nhan-can, ST-inventory-nhan-can-tre, ST-inventory-doi-nguoi-giu, ST-inventory-doi-nguoi-giu-xung-dot, ST-inventory-doi-nguoi-giu-tu-choi, ST-inventory-doi-nguoi-giu-het-dau-chu) hiện đúng câu của bảng trạng thái trong thiết kế; không chữ tràn, không ô vỡ dòng giữa từ; ca 'axe' không lỗi nghiêm trọng ở cả hai chế độ; python3 tools/proof_gate/check.py --root . thoát 0"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E12
@@ -166,3 +167,17 @@ evals:
     paths: [db/migrations/**, tests/db/**, tests/e2e-db/**]
     expected: "exit 0; trọn tests/db và tests/e2e-db trên Postgres của dãy với trigger mới đều xanh; bước soát (rang/chi-mot-ky-vong.mjs) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn trước hàng này: chỉ đúng ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts đổi kỳ vọng; ca cũ nào khác đổi một dòng expect hay bị xoá thì đỏ và in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'. Đối chứng dương: bản phá thử sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → bước soát đỏ đúng thông điệp ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-1
+    covers: [AC-1, AC-3]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", design/screens/inventory.yaml]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, server do bộ chạy spec của kho dựng trên Postgres của lượt (playwright.db.config.ts), cổng riêng của lượt, không phải 3470."
+      - "Đầu chủ P đăng nhập; mở hồ sơ một căn Đang bán chưa ai giữ ở 1440 rồi 360, sáng rồi tối; chụp đáy hồ sơ"
+      - "P bấm «Nhận căn»; chụp đáy hồ sơ sau thông báo"
+      - "Trưởng nhóm T đăng nhập; mở hồ sơ một căn P giữ; «…» → «Đổi người giữ…»; chụp hộp (360: ngăn dưới đáy) ở sáng và tối"
+    expected: "trước khi nhận: đáy có đúng một nút chính «Nhận căn» đúng khuôn đáy hồ sơ; sau khi nhận: đáy có nút việc của người giữ («Ghi cuộc gọi»); hộp đổi người giữ đọc được, ô chọn và hai nút không bị che ở 360, người đang giữ được đánh dấu rõ, có mục «Chưa ai giữ»; ở cả hai khổ, sáng và tối"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]

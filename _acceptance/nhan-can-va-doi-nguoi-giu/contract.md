@@ -43,10 +43,11 @@ thẻ; người trả khác thì câu ấy đổi trước khi dựng.
 - AC-1: Given P mở hồ sơ căn X (đang mở, chưa ai giữ), When P bấm «Nhận căn» ở đáy hồ sơ (theo Hỏi-5), Then:
   - đúng một POST `/api/v1/listings/[X]/claim`, không hộp xác nhận;
   - dòng `listings` của X có người giữ là P và tên trong sàn của P, `version` + 1;
-  - thông báo «Đã nhận căn <mã căn>.»; đáy hồ sơ thôi hiện dòng «Căn chưa có đầu chủ giữ» và hiện việc của người giữ;
+  - thông báo «Đã nhận căn <mã căn>.»; đáy hồ sơ thôi hiện dòng «Căn chưa có đầu chủ giữ» và hiện đúng việc của người giữ
+    theo trạng thái của X, ghi trước trong bảng (căn Đang bán: «Ghi cuộc gọi»), cả sau khi tải lại;
   - Q mở X thấy «Hỏi đầu chủ · <tên P>».
 
-  Đối chứng: K, T và S mở X vẫn thấy dòng chữ nhạt, không có nút. (cross-layer)
+  Đối chứng, trước khi P nhận: K, T và S mở X thấy dòng chữ nhạt, không có nút. (cross-layer)
 - AC-2: Given P và Q cùng mở X, When cả hai bấm «Nhận căn» gần như cùng lúc, Then đúng một người thành người giữ. Người
   đến sau nhận 409 `taken`, thấy «<mã căn> vừa được <tên người giữ> nhận.», hồ sơ đọc lại. Lịch sử có đúng một việc nhận.
   When gọi thẳng claim trên Y (P đang giữ), Then 409 `taken` và không dòng nào đổi. (cross-layer)
@@ -59,7 +60,11 @@ thẻ; người trả khác thì câu ấy đổi trước khi dựng.
   - Y thành của Q (cả tên); thông báo «Đã đổi người giữ <mã căn> sang <tên Q>.».
 
   When T gửi từ bản cũ, sau khi người khác vừa đổi người giữ, Then 409 `changed`, câu «<mã căn> vừa được đổi cho <tên>.»,
-  không gì đổi. Một lần sửa giá xen giữa không chặn việc đổi người giữ. (cross-layer)
+  không gì đổi. Một lần sửa giá xen giữa không chặn việc đổi người giữ.
+
+  When người được chọn vừa bị khoá (409 `recipient-locked`), không còn là Đầu chủ (409 `recipient-not-list-agent`), căn vừa
+  đóng (409 `closed`) hay vừa bị xoá (404 `not-found`), Then hộp hiện đúng câu của bảng trạng thái cho mã ấy, không gì
+  đổi. Sàn không còn Đầu chủ đang làm thì hộp chỉ còn «Chưa ai giữ». (cross-layer)
 - AC-4: Given Y do P giữ, When T đổi người giữ Y sang Q, Then mọi quyền «của tôi» theo người giữ căn đi theo, ở API và
   dưới vai API trong cơ sở dữ liệu. Các quyền ấy: ghi cuộc gọi, đưa lên «Đang bán», thêm, đổi, xoá ảnh, xem ảnh Nội bộ, xem
   và mở số chủ nhà, ghi và gỡ chủ nhà, xoá căn. Ma trận viết trước một dòng mỗi thao tác:
@@ -99,11 +104,12 @@ Chân ngành: `[NGÀNH: Salesforce — Change Record Owner]` (đổi chủ một
   `Listing.yaml`] → AC-1, AC-3.
 - Trục người × việc × lớp: 7 người × 2 việc × (màn, API, vai API) [thước CE: bảng quyền × bốn vai × hai sàn] → AC-5.
 - Trục trạng thái căn: chưa ai giữ | của mình | của người khác × đang mở | đã bán | đã cho thuê | ngừng hẳn | đã xoá → AC-1, AC-5.
-- Trục đồng thời: hai người nhận | đổi từ bản cũ | sửa giá xen giữa | khoá người nhận xen giữa → AC-2, AC-3.
+- Trục đồng thời: hai người nhận | đổi từ bản cũ | sửa giá xen giữa | khoá người nhận xen giữa | căn đóng hay bị xoá
+  xen giữa → AC-2, AC-3.
 - Trục quyền đi theo người giữ: mười thao tác «của tôi» theo người giữ căn [thước CE: `ontology/actions.yaml`, mọi
   dòng có ô `ListAgent: own` mà mô tả là «the unit one keeps»] → AC-4.
 - Trục vết: Lịch sử của căn | Nhật ký quản trị | bàn giao và hoàn tác của 18a → AC-6; Nhật ký quản trị → Later (Hỏi-3).
-- Trục khổ × trạng thái: 4 khổ × 4 trạng thái mới × sáng/tối → E10 (thuộc AC-1, AC-3).
+- Trục khổ × trạng thái: 4 khổ × 6 trạng thái mới × sáng/tối → E11, ảnh người nhìn ở E16 (thuộc AC-1, AC-3).
 - `[GIẢ ĐỊNH]` mỗi sàn vài chục Đầu chủ nên hộp đổi người giữ dùng `Select`, không ô tìm (cùng giả định của 18a).
 
 ## Vai × Màn
@@ -126,12 +132,12 @@ Ngưỡng của ô cơ hội (Cổng Đáng 17/12):
 
 ## Out of scope
 
-- Lọc hay cột «Người giữ» trên Bảng hàng để tìm căn chưa ai giữ: hàng riêng (người tìm căn chưa ai giữ hôm nay phải mở
-  từng hồ sơ).
-- Đầu chủ tự trả căn mình giữ về «chưa ai giữ».
-- Nhận hay đổi nhiều căn một lần.
+- Lọc hay cột «Người giữ» trên Bảng hàng để tìm căn chưa ai giữ (theo Hỏi-7): hàng riêng; người tìm căn chưa ai giữ hôm
+  nay phải mở từng hồ sơ.
+- Đầu chủ tự trả căn mình giữ về «chưa ai giữ» (theo Hỏi-7).
+- Nhận hay đổi nhiều căn một lần (theo Hỏi-7).
 - Duyệt yêu cầu nhận căn (theo Hỏi-2: ai bấm trước được ngay).
-- Ghi lần nhận và đổi vào Nhật ký quản trị (theo Hỏi-3).
+- Ghi lần nhận và đổi vào Nhật ký quản trị (theo Hỏi-7; Hỏi-3 chỉ quyết Lịch sử của căn).
 - Chuyển người phụ trách liên hệ chủ nhà theo căn (theo Hỏi-4).
 - Ghi lần bàn giao của hàng 18a vào Lịch sử của từng căn (đã ngoài phạm vi ở 18a, giữ nguyên).
 - Gỡ thành viên khỏi sàn (hàng 18c).
