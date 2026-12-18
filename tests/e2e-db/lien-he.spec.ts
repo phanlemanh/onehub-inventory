@@ -18,6 +18,7 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
+import { sampleCodeOf } from "./ma-can-mau";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -519,7 +520,8 @@ test.describe("lien-he (Postgres của dãy)", () => {
     await expect(preview).toContainText(L.name);
     await expect(preview).toContainText(`${label("Seller")}, ${label("Buyer")}`);
     await expect(preview).toContainText("•••• ••• 031, •••• ••• 033");
-    await expect(preview).toContainText(`${X.unitNumber}, ${Y.unitNumber}`);
+    // The units L and M own, by the whole codes the screens show (row BH-2), worked out from the sample catalog.
+    await expect(preview).toContainText(`${sampleCodeOf(X.id)}, ${sampleCodeOf(Y.id)}`);
     expect(traffic.sent).toEqual([]);
     await box.getByRole("button", { name: W.merge }).click();
     await expect(box).toBeHidden();
