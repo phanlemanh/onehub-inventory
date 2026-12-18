@@ -250,7 +250,12 @@ insert into luat_thu_hep values
   ('owner_floor_prices', 'owner_floor_prices_read_by_permission',
    '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('owner_floor_prices', 'owner_floor_prices_insert_by_permission',
-   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))');
+   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
+  -- 052_dem_luot_goi_ai.sql (hàng NT-K): the company's count of AI calls is read, opened and raised only by a person who
+  -- may import files in the company.
+  ('import_ai_call_days', 'import_ai_call_days_read_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
+  ('import_ai_call_days', 'import_ai_call_days_insert_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
+  ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -711,8 +716,9 @@ end $$;
 --     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names) and row 14
 --     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today), row 18a (khoa-nguoi-ban-giao#d-20261213T220250Z-25,
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
---     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing). A 28th function needs
---     the owner's word first.
+--     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
+--     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). A further function needs the owner's word
+--     first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -765,7 +771,12 @@ insert into ham_cho_phep values
   -- contact that keeps a whole number of a contact about to be erased, for a team lead only; ids only, no name or number
   -- (the owner approved it at Gate 1, 2026-12-17). Cases 45 and 47 hold them.
   ('app.removed_contacts_for_phone', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18'),
-  ('app.mark_same_number_for_erase', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18');
+  ('app.mark_same_number_for_erase', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18'),
+  -- 050_go_thanh_vien.sql (hàng 18c): removes one locked member of the session's company who holds no open listing and
+  -- no open contact; and the trigger guard that refuses a removed member as a listing's keeper or a contact's owner
+  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-17). Case 48 holds them.
+  ('app.member_remove', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
+  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');
 do $$
 declare r record; k int := 0;
 begin
@@ -2993,5 +3004,134 @@ begin
     raise exception 'HỎNG lien-he-da-go-moi: đối chứng — trưởng nhóm đánh dấu ra % thay vì cả Chủ 03 và Chủ 04', v;
   end if;
   raise notice 'ok lien-he-da-go-moi — trưởng nhóm tra ra và đánh dấu mọi liên hệ đã gỡ cùng số, đầu chủ không gọi được, sàn khác không thấy và không đánh dấu, vai API không tự đặt dấu';
+end $$;
+rollback;
+
+-- 48. The count of AI calls of a company in one day (row NT-K, hồ sơ nap-tep-ai-gioi-han-goi, AC-2; migration 052): A's
+--     list agent reads A's row alone and raises it with the product's own statement (positive control); a row under B's
+--     id is refused; A's change leaves B's row as it was; only the count may change, never the day or the company, and no
+--     row is deleted; A's company admin, who may not import, reads nothing and writes nothing; a session with no company
+--     reads nothing.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into import_ai_call_days (company_id, day, calls) values
+  ('00000000-0000-4000-8000-00000000000a', '2026-12-17', 3),
+  ('00000000-0000-4000-8000-00000000000b', '2026-12-17', 7);
+set local role quy_hang_app;
+do $$
+declare n int; k int;
+begin
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*), min(calls) into n, k from import_ai_call_days;
+  if n <> 1 or k <> 3 then
+    raise exception 'HỎNG luot-goi-ai-theo-san: đầu chủ A đọc % dòng, số nhỏ nhất %, cần đúng dòng của A', n, k;
+  end if;
+  perform pg_temp.phai_loi('luot-goi-ai-theo-san',
+    'insert into import_ai_call_days (company_id, day, calls) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''2026-12-18'', 1)', 'row-level security');
+  insert into import_ai_call_days as d (company_id, day, calls) values (app.current_company_id(), '2026-12-17', 1)
+    on conflict (company_id, day) do update set calls = d.calls + 1 where d.calls < 50 returning calls into k;
+  if k is distinct from 4 then
+    raise exception 'HỎNG luot-goi-ai-theo-san: đối chứng — đầu chủ A lấy một lượt ra %', k;
+  end if;
+  -- With no condition at all: every row the rules let A change.
+  update import_ai_call_days set calls = 50;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG luot-goi-ai-theo-san: câu sửa của A đụng % dòng', n; end if;
+  perform pg_temp.phai_loi('luot-goi-ai-theo-san', 'update import_ai_call_days set day = ''2026-12-19''',
+    'permission denied for table import_ai_call_days');
+  perform pg_temp.phai_loi('luot-goi-ai-theo-san',
+    'update import_ai_call_days set company_id = ''00000000-0000-4000-8000-00000000000b''',
+    'permission denied for table import_ai_call_days');
+  perform pg_temp.phai_loi('luot-goi-ai-theo-san', 'delete from import_ai_call_days',
+    'permission denied for table import_ai_call_days');
+  -- A's company admin holds no importListings.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  select count(*) into n from import_ai_call_days;
+  if n <> 0 then raise exception 'HỎNG luot-goi-ai-theo-san: quản trị A đọc % dòng', n; end if;
+  perform pg_temp.phai_loi('luot-goi-ai-theo-san',
+    'insert into import_ai_call_days (company_id, day, calls) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''2026-12-18'', 1)', 'row-level security');
+  update import_ai_call_days set calls = 1;
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'HỎNG luot-goi-ai-theo-san: quản trị A sửa được % dòng', n; end if;
+  -- B's row is as it was.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*), min(calls) into n, k from import_ai_call_days;
+  if n <> 1 or k <> 7 then
+    raise exception 'HỎNG luot-goi-ai-theo-san: dòng của B còn % dòng, số %, cần 1 dòng số 7', n, k;
+  end if;
+  perform set_config('app.company_id', '', true);
+  select count(*) into n from import_ai_call_days;
+  if n <> 0 then raise exception 'HỎNG luot-goi-ai-theo-san: phiên chưa chọn sàn đọc % dòng', n; end if;
+  raise notice 'ok luot-goi-ai-theo-san — đọc, thêm, tăng số đếm, không đổi ngày hay sàn, không xoá, người không nạp tệp, sàn khác';
+end $$;
+rollback;
+
+-- 49. Removing a member (row 18c, hồ sơ go-thanh-vien, AC-8; migration 050): B's company admin cannot remove A's locked
+--     list agent P, and P's row in A does not change; the API role cannot set the removal mark itself; A's company admin
+--     removes P (positive control); afterwards no listing of A can be given to P.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a7', 'da-nghi-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+set local role quy_hang_app;
+do $$
+declare v_status text;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_lock('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: đối chứng — quản trị A không khoá được người của A';
+  end if;
+  perform pg_temp.phai_loi('go-thanh-vien-theo-san',
+    'update company_members set removed_at = now(), removed_by = ''00000000-0000-4000-8000-0000000000a1'' '
+    'where user_id = ''00000000-0000-4000-8000-0000000000a7''', 'permission denied for table company_members');
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  v_status := app.member_remove('00000000-0000-4000-8000-0000000000a7');
+  if v_status <> 'not-member' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: quản trị B gỡ người của A (%)', v_status;
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  if exists (select from company_members where user_id = '00000000-0000-4000-8000-0000000000a7'
+                                            and removed_at is not null) then
+    raise exception 'HỎNG go-thanh-vien-theo-san: dòng của A mang dấu gỡ sau lời gọi từ sàn B';
+  end if;
+end $$;
+set local role quy_hang_app;
+do $$
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_remove('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: đối chứng — quản trị A không gỡ được người đã khoá của A';
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  perform pg_temp.phai_loi('go-thanh-vien-theo-san',
+    'insert into listings (company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''Incomplete'', 3000000000, '
+    '''00000000-0000-4000-8000-0000000000a7'', ''[Tên]'')', 'member-removed');
+  raise notice 'ok go-thanh-vien-theo-san — chỉ quản trị của sàn gỡ được người của sàn, vai API không tự đặt dấu gỡ, không căn nào gán được cho người đã gỡ';
 end $$;
 rollback;

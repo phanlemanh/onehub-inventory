@@ -844,12 +844,13 @@ describe("bang-da-duyet", () => {
       go: "removeListingPhoto",
     },
     // Row 18a's scope gate (Hỏi-1): removing a person moved to row 18c; row 18a locks and unlocks instead, and its S3
-    // puts both buttons on the members' rows (Hỏi-A, kept by the owner).
+    // puts both buttons on the members' rows (Hỏi-A, kept by the owner). Row 18c (go-thanh-vien, Gate 1 of 2026-12-17)
+    // turns the removal cell live: removeMember.
     Member: {
       them: "inviteMember",
       xem: "listMembers",
       sua: "changeMemberRoles",
-      go: "hang 18c",
+      go: "removeMember",
       khoa: "lockMember",
       mo_khoa: "unlockMember",
     },

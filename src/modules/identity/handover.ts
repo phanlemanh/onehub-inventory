@@ -52,7 +52,7 @@ export type HandOverResult =
 
 export type UndoResult =
   | { status: "ok"; restored: { listings: number; contacts: number }; kept: number }
-  | { status: "not-handed-over" | "forbidden" };
+  | { status: "not-handed-over" | "forbidden" | "not-member" };
 
 const iso = (v: unknown): string => new Date(v as string).toISOString();
 
@@ -145,6 +145,9 @@ export async function undoHandover(
       restored_contacts: number;
       kept: number;
     };
+    // Row 18c: the giver was removed from the company since (migration 050 answers 'removed'): nothing comes back,
+    // and the screen says the person is no longer in the list, as for any other member who left it.
+    if (r.status === "removed") return { status: "not-member" };
     if (r.status !== "ok") return { status: r.status as "not-handed-over" | "forbidden" };
     return {
       status: "ok",

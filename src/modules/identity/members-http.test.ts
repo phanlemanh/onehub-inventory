@@ -142,14 +142,15 @@ describe("members over HTTP", () => {
         await h.setRoles(req("PUT", { roles: ["ListAgent"] }, `/${R}/roles`), R),
         await h.lock(req("POST", undefined, `/${R}/lock`), R),
         await h.unlock(req("POST", undefined, `/${R}/unlock`), R),
+        await h.remove(req("POST", undefined, `/${R}/remove`), R),
       ];
       for (const res of answers) {
         expect(res.status, `${roles.join("+") || "không vai"}`).toBe(403);
         expect(await res.text()).toBe('{"error":"forbidden"}');
       }
-      expect(pool.seen.filter((t) => /member_(list|invite|set_roles|lock|unlock)/.test(t))).toEqual(
-        [],
-      );
+      expect(
+        pool.seen.filter((t) => /member_(list|invite|set_roles|lock|unlock|remove)/.test(t)),
+      ).toEqual([]);
     }
   });
 
@@ -274,6 +275,35 @@ describe("members over HTTP", () => {
       expect(res.status, status).toBe(http);
       expect(await res.json()).toEqual(code ? { error: code } : { ok: true });
     }
+  });
+
+  it("removes a locked member who holds nothing, through app.member_remove (row 18c)", async () => {
+    const { h, pool } = world({ "select app.member_remove": () => [{ status: "ok" }] });
+    const res = await h.remove(req("POST", undefined, `/${R}/remove`), R);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(pool.seen.filter((t) => t.startsWith("select app.member_remove"))).toHaveLength(1);
+  });
+
+  it("remove refused: maps each refusal of the database to one named code, never the raw answer (row 18c)", async () => {
+    const codes: [string, number][] = [
+      ["self", 409],
+      ["not-locked", 409],
+      ["still-holds", 409],
+      ["not-member", 404],
+      ["forbidden", 403],
+    ];
+    for (const [status, http] of codes) {
+      const { h } = world({ "select app.member_remove": () => [{ status }] });
+      const res = await h.remove(req("POST", undefined, `/${R}/remove`), R);
+      expect(res.status, status).toBe(http);
+      expect(await res.json()).toEqual({ error: status });
+    }
+    const { h, pool } = world({});
+    const res = await h.remove(req("POST", undefined, "/x/remove"), "x");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not-member" });
+    expect(pool.seen.filter((t) => /member_remove/.test(t))).toEqual([]);
   });
 
   it("answers not-member for an id that is not a uuid, without asking the database", async () => {

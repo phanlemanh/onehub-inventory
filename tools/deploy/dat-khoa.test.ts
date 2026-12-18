@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { tempDir } from "../../tests/support/temp-dir";
 import { FORMAT, generate } from "./dat-khoa.mjs";
+import { redact } from "./kiem-nhanh.mjs";
 
 const DAT_KHOA = join(resolve(__dirname), "dat-khoa.mjs");
 const DEPLOY_MK = resolve(__dirname, "../../mk/deploy.mk");
@@ -48,6 +49,8 @@ const TOKEN = "vcpMocToken0123456789";
 const RESEND = "re_MocResend0123456789";
 // Row 15 (decision 0064): the photo store's Supabase «Secret key». An obviously fake value.
 const PHOTO = "sb_secret_test_0000";
+// Row NT-K: the key of the import's column guess. Joined from two parts, so no secret scanner reads a key here.
+const AI = ["sk-ant-", "moc-bi-mat-ANTHROPIC_API_KEY"].join("");
 const PW = "Moc@Pass:w/rd#9";
 const POOLER = (pw: string) =>
   `postgresql://postgres.abcdefghijklmnopqrst:${pw}@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`;
@@ -196,6 +199,7 @@ describe("E1 · đặt đúng sáu khoá, giá trị chỉ qua đầu vào chu�
       POOLER(encodeURIComponent(PW)),
       RESEND,
       PHOTO,
+      "",
       "",
       POOLER("[YOUR-PASSWORD]"),
       PW,
@@ -406,4 +410,67 @@ describe("E3 · đầu vào sai thì không đặt khoá nào", () => {
     const r = await run(ctx, ["staging"], GOOD);
     expect(r.code).toBe(0);
   });
+});
+
+// Row NT-K, AC-7: the AI key of the import's column guess. Optional, asked last in each environment.
+describe("khoá AI: hỏi ở mỗi môi trường, để trống được, không bao giờ in ra", () => {
+  const aiSets = (r: Run) =>
+    r.sets.filter((c) => c.argv[2] === "ANTHROPIC_API_KEY").map((c) => [c.argv[4], c.stdin]);
+
+  it("đặt khoá riêng cho bản thử và bản chính thức, giá trị chỉ qua đường nhập chuẩn", async () => {
+    const ctx = fresh();
+    const other = `${AI}-2`;
+    const r = await run(ctx, ["all"], [...GOOD, AI, ...GOOD.slice(1), other]);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(aiSets(r)).toEqual([
+      ["staging", AI],
+      ["production", other],
+    ]);
+    expect(r.lines.filter((l) => l.includes("ANTHROPIC_API_KEY"))).toEqual([
+      "dat-khoa staging: đặt ANTHROPIC_API_KEY",
+      "dat-khoa production: đặt ANTHROPIC_API_KEY",
+    ]);
+    expect(argvLeaks(r.calls, { AI })).toEqual([]);
+    expect(outputLeaks(r.stdout + r.stderr, { AI })).toEqual([]);
+  });
+
+  it("để trống: không đặt khoá, lệnh vẫn xong; đã có sẵn thì giữ", async () => {
+    const ctx = fresh();
+    const none = await run(ctx, ["staging"], [...GOOD, ""]);
+    expect(none.code, none.stdout + none.stderr).toBe(0);
+    expect(none.stderr).toContain("staging · ANTHROPIC_API_KEY (tuỳ chọn");
+    expect([aiSets(none), none.lines.at(-1)]).toEqual([[], "dat-khoa staging: xong"]);
+    expect(none.stdout).not.toContain("ANTHROPIC_API_KEY");
+
+    await run(ctx, ["staging"], ["", "", "", "", "", AI]);
+    const again = await run(ctx, ["staging"], ["", "", "", "", "", ""]);
+    expect([again.code, aiSets(again)]).toEqual([0, []]);
+    expect(again.lines).toContain("dat-khoa staging: giữ ANTHROPIC_API_KEY");
+    expect(store(ctx.fake, "staging")["ANTHROPIC_API_KEY"]).toBe(AI);
+  });
+
+  for (const [value, why] of [
+    [AI.replace("ant", "other"), "không bắt đầu bằng sk-ant-"],
+    [AI.replace("moc-", "moc "), "có khoảng trắng"],
+  ] as const)
+    it(`sai dạng (${why}): chưa khoá nào được đặt`, async () => {
+      const ctx = fresh();
+      const r = await run(ctx, ["staging"], [...GOOD, value]);
+      expect([r.code, r.sets]).toEqual([1, []]);
+      expect(r.lines).toContain(`dat-khoa: ANTHROPIC_API_KEY: ${why}`);
+      expect(outputLeaks(r.stdout + r.stderr, { value })).toEqual([]);
+    });
+
+  it("đứt đúng ở khoá AI: dừng, gọi tên khoá, không lộ giá trị", async () => {
+    const ctx = fresh();
+    writeFileSync(join(ctx.fake, "fail-set-5"), "");
+    const r = await run(ctx, ["staging"], [...GOOD, AI]);
+    expect(r.code).toBe(1);
+    expect(r.sets.at(-1)!.argv[2]).toBe("ANTHROPIC_API_KEY");
+    expect(r.lines.join("\n")).toContain("staging: lỗi khi đặt ANTHROPIC_API_KEY");
+    expect(outputLeaks(r.stdout + r.stderr, { AI })).toEqual([]);
+  });
+
+  it("nhật ký của lệnh đưa bản lên che khoá AI", () =>
+    expect(redact(`x ${AI} y`, { ANTHROPIC_API_KEY: AI })).toBe("x *** y"));
 });

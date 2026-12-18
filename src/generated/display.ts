@@ -4,6 +4,8 @@ export type DisplayKind = "money" | "area" | "count" | "date" | "datetime" | "pe
 export const FIELD_DISPLAY = {
   "AdminEvent.at": "datetime",
   "Building.buildingName": "text",
+  "Building.roadFrontageType": "select",
+  "Building.streetName": "text",
   "CatalogAlias.value": "text",
   "CompanyCatalogAlias.value": "text",
   "CompanyLabel.concept": "text",
@@ -93,6 +95,8 @@ export const FIELD_DISPLAY = {
   "OwnerFloorPrice.netAmount": "money",
   "OwnerFloorPrice.statedOn": "date",
   "OwnerPhoneReveal.revealedAt": "datetime",
+  "PendingSubdivision.matchedAt": "datetime",
+  "PendingSubdivision.name": "text",
   "PendingUnit.buildingText": "text",
   "PendingUnit.matchedAt": "datetime",
   "PendingUnit.rawCode": "text",
@@ -108,17 +112,24 @@ export const FIELD_DISPLAY = {
   "Stack.stackCode": "text",
   "Subdivision.name": "text",
   "Unit.bedroomsTotal": "count",
+  "Unit.buildingAreaTotal": "area",
   "Unit.buildingName": "text",
   "Unit.directionFaces": "text",
   "Unit.finishLevel": "select",
   "Unit.floor": "text",
   "Unit.livingArea": "area",
   "Unit.lotPosition": "select",
+  "Unit.lotShape": "select",
+  "Unit.lotSizeArea": "area",
   "Unit.lowRiseType": "select",
+  "Unit.openSides": "count",
   "Unit.propertySubType": "select",
   "Unit.propertyType": "select",
+  "Unit.roadFrontageType": "select",
   "Unit.stack": "text",
   "Unit.stories": "count",
+  "Unit.streetName": "text",
+  "Unit.streetNumber": "text",
   "Unit.unitNumber": "text",
 } as const satisfies Record<string, DisplayKind>;
 
@@ -139,3 +150,10 @@ export const KIND_SAMPLE_LENGTH: Readonly<Record<DisplayKind, number>> = {
 };
 
 export const CELL_PADDING_CH = 2;
+
+// The fields a screen shows for each subtype of Unit (ontology subtypes.*.fields).
+export const UNIT_FIELD_SETS = {
+  Apartment: ["buildingName", "unitNumber", "propertyType", "propertySubType", "livingArea", "directionFaces", "floor", "stack", "bedroomsTotal"],
+  LowRise: ["buildingName", "unitNumber", "propertyType", "propertySubType", "livingArea", "directionFaces", "stories", "finishLevel", "lotPosition", "lowRiseType", "bedroomsTotal", "lotSizeArea", "buildingAreaTotal", "lotWidth", "lotDepth", "lotShape", "streetName", "roadFrontageType", "roadWidth", "openSides", "streetNumber"],
+  Land: ["buildingName", "unitNumber", "propertyType", "propertySubType", "livingArea", "directionFaces", "lotPosition", "lotSizeArea", "lotWidth", "lotDepth", "lotShape", "streetName", "roadFrontageType", "roadWidth", "openSides", "streetNumber"],
+} as const;

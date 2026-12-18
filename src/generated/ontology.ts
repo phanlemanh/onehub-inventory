@@ -55,6 +55,8 @@ export interface Agreement {
   specialTerms: boolean;
 }
 
+export type BuildingRoadFrontageType = "City Street" | "Private Road" | "Car Alley" | "Motorbike Alley";
+
 /** A tower (toà) of the shared catalog, under a complex when one is known, otherwise directly under its project; no companyId. Keyed like onehub-invest buildings. In a low-rise project the same level is a row of houses (dãy, row NT-F): a row is a Building, and its houses are its units. */
 export interface Building {
   buildingKey: string;
@@ -64,6 +66,9 @@ export interface Building {
   complexKey?: string;
   buildingName: string;
   upi: string;
+  streetName?: string;
+  roadFrontageType?: BuildingRoadFrontageType;
+  roadWidth?: number;
 }
 
 export type CatalogAliasKind = "ma_goc" | "ten";
@@ -502,6 +507,9 @@ export interface Member {
   /** ISO datetime */
   lockedAt?: string;
   lockedBy?: string;
+  /** ISO datetime */
+  removedAt?: string;
+  removedBy?: string;
 }
 
 /** One handover in a company: a team lead hands every listing and every contact a locked person still holds to people still working, the listings to one list agent and the contacts to one member, in one transaction. It can be undone; undoing gives back only the rows the receivers have not changed since (row 18a). Our own. */
@@ -577,6 +585,22 @@ export interface OwnerPhoneReveal {
   userId: string;
   /** ISO datetime */
   revealedAt: string;
+}
+
+/** A project (dự án) a company has typed that the shared catalog does not have yet, kept with the company's own words; matched to the catalog's project (`Subdivision`) when the catalog has it. Belongs to that company only; the catalog never changes. Our own concept; RESO has none. Not `PendingComplex`: in this model `Complex` is a phân khu, and the project level is `Subdivision` (row DT-4). */
+export interface PendingSubdivision {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  name: string;
+  /** id of Subdivision */
+  subdivisionKey?: string;
+  /** ISO datetime */
+  matchedAt?: string;
+  /** ISO datetime */
+  createdAt: string;
+  /** ISO datetime */
+  retiredAt?: string;
 }
 
 /** A unit a company has that the shared catalog does not have yet, kept with the code the company typed; usable at once and matched to the catalog's unit when the catalog has it. Belongs to that company only; the catalog never changes. */
@@ -657,6 +681,10 @@ export type UnitLotPosition = "Corner" | "Interior" | "EndUnit";
 
 export type UnitLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophouse" | "Detached";
 
+export type UnitLotShape = "Regular" | "WidensToBack" | "NarrowsToBack" | "Irregular";
+
+export type UnitRoadFrontageType = "City Street" | "Private Road" | "Car Alley" | "Motorbike Alley";
+
 /** A physical apartment, house or plot in the shared catalog; shared by every company, so it has no company_id. */
 export interface Unit {
   unitKey: string;
@@ -682,6 +710,31 @@ export interface Unit {
   finishLevel?: UnitFinishLevel;
   lotPosition?: UnitLotPosition;
   lowRiseType?: UnitLowRiseType;
+  lotSizeArea?: number;
+  buildingAreaTotal?: number;
+  lotWidth?: number;
+  lotDepth?: number;
+  lotShape?: UnitLotShape;
+  streetName?: string;
+  roadFrontageType?: UnitRoadFrontageType;
+  roadWidth?: number;
+  openSides?: number;
+  streetNumber?: string;
+}
+
+/** An apartment in a tower: the catalog unit whose PropertySubType is Condominium. */
+export function isApartment(e: Unit): boolean {
+  return e.propertySubType === "Condominium";
+}
+
+/** A low-rise house (attached house, shophouse, villa): PropertySubType Townhouse or Single Family Residence. */
+export function isLowRise(e: Unit): boolean {
+  return (e.propertySubType === "Townhouse") || (e.propertySubType === "Single Family Residence");
+}
+
+/** A plot of land with no house to sell: PropertySubType Unimproved Land. */
+export function isLand(e: Unit): boolean {
+  return e.propertySubType === "Unimproved Land";
 }
 
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
@@ -720,6 +773,9 @@ export interface LockMemberInput {
 }
 
 export interface UnlockMemberInput {
+}
+
+export interface RemoveMemberInput {
 }
 
 export interface HandOverMemberInput {
@@ -882,6 +938,8 @@ export interface ActionHandlers {
   lockMember(input: LockMemberInput, ctx: ActionContext): Promise<void>;
   /** Unlock a locked person of the company; they work again with the roles they had. */
   unlockMember(input: UnlockMemberInput, ctx: ActionContext): Promise<void>;
+  /** Remove a locked person who holds nothing any more from the company; their row stays for history, no door of the company opens for them again until they are invited back. */
+  removeMember(input: RemoveMemberInput, ctx: ActionContext): Promise<void>;
   /** Hand every listing and every contact a locked person still holds to people still working, in one go. */
   handOverMember(input: HandOverMemberInput, ctx: ActionContext): Promise<void>;
   /** See the locked people whose listings and contacts wait for a handover, and their last handover. */
@@ -1175,6 +1233,30 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/members/[id]/unlock"],
       db: ["function app.member_unlock(uuid)"],
+    },
+  },
+  {
+    name: "removeMember",
+    description: "Remove a locked person who holds nothing any more from the company; their row stays for history, no door of the company opens for them again until they are invited back.",
+    entity: "Member",
+    kind: "delete",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/members/[id]/remove"],
+      db: ["function app.member_remove(uuid)"],
     },
   },
   {
@@ -1999,7 +2081,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
-      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update"],
+      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update", "table import_ai_call_days select", "table import_ai_call_days insert", "table import_ai_call_days update (calls)"],
     },
   },
   {
