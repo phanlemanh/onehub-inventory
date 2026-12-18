@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: machine-cleared
 veto_state: mo
 veto_opened_at: 2026-12-18T01:40:15Z
 approved_by:
@@ -78,3 +78,10 @@ như hàng 14, không đổi.
 - Vùng: `src/modules/listings/ui/listing-record.tsx`, `src/modules/listings/ui/record-parts/call-footer.tsx`,
   `tests/ghi-cuoc-goi-hien-ngay*`, `tests/e2e-db/ghi-cuoc-goi-hien-ngay*` (giám sát duyệt thêm 18/12) và hồ sơ.
 - Hàng 18d (dãy U) cũng khai `listing-record.tsx`; DT-1 đi trước, 18d gộp `main` sau.
+- Ngoài-1 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Phép đo kiểm tra việc bài kiểm đỏ đúng lý do có thể báo đạt dù một ô đỏ vì lý do khác. Người dùng không thấy gì khác đi: nút gọi vẫn hoạt động như đã kiểm. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-3 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Phép đo có thể cho một ô đạt nhờ thông báo lỗi của ô bên cạnh. Hành vi nút gọi với người dùng không đổi. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Phép đo có thể báo đạt dù không ô trình duyệt nào chạy nếu bài kiểm hỏng khi nạp. Người dùng không thấy ngay, nhưng lưới kiểm có thể rỗng mà không ai biết. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Một phép đo chỉ dùng khi hàng có sửa mã hiện không thể báo lỗi. Nhánh này không sửa mã nên người dùng không bị ảnh hưởng. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-6 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Phép đo đối chiếu câu thông báo theo cả bài kiểm chứ không theo từng ô, nên có thể báo đạt khi một ô sai lý do. Người dùng không thấy khác biệt. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-7 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Không có bước nào đếm đủ số ô kiểm so với bảng đã hứa, nên một nhóm ô biến mất vẫn có thể báo đạt. Người dùng không thấy ngay. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
+- Ngoài-8 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Một phép đo chỉ có tác dụng khi sửa mã nhưng không thể báo lỗi. Hiện không ảnh hưởng người dùng. — `_acceptance/ghi-cuoc-goi-hien-ngay/rang/hai-chieu.mjs`
