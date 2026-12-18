@@ -427,7 +427,7 @@ const CA_PHA = [
   {
     lenh: "sinh",
     tep: "ontology/entities/Unit.yaml",
-    pha: edit(/(\n {4}LowRise:\n[\s\S]*?fields:\n {8}\[\n)/, `$1          ${M.TRUONG_LA.field},\n`),
+    pha: edit(/(\n {2}LowRise:\n[\s\S]*?fields:\n {6}\[\n)/, `$1        ${M.TRUONG_LA.field},\n`),
     ghim: M.TRUONG_LA.message,
   },
 ];

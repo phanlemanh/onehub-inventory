@@ -58,6 +58,76 @@ properties:
   openSides: { type: integer, min: 1, max: 3, display: count }
   streetNumber: { type: string, display: text, reso: StreetNumber }
 
+# Row DT-4: the three kinds of unit and the fields a screen shows for each, declared once here (ADR-0018: a company does
+# not write its own). Each list is the whole set: the shared fields first, then the kind's own. tools/design_codegen.py
+# writes them to UNIT_FIELD_SETS and stops on a field that is not a property. A unit with no subtype has the shared
+# fields only.
+subtypes:
+  Apartment:
+    description: "An apartment in a tower: the catalog unit whose PropertySubType is Condominium."
+    rule: 'propertySubType == "Condominium"'
+    fields:
+      [
+        buildingName,
+        unitNumber,
+        propertyType,
+        propertySubType,
+        livingArea,
+        directionFaces,
+        floor,
+        stack,
+        bedroomsTotal,
+      ]
+  LowRise:
+    description: "A low-rise house (attached house, shophouse, villa): PropertySubType Townhouse or Single Family Residence."
+    rule: 'propertySubType == "Townhouse" or propertySubType == "Single Family Residence"'
+    fields:
+      [
+        buildingName,
+        unitNumber,
+        propertyType,
+        propertySubType,
+        livingArea,
+        directionFaces,
+        stories,
+        finishLevel,
+        lotPosition,
+        lowRiseType,
+        bedroomsTotal,
+        lotSizeArea,
+        buildingAreaTotal,
+        lotWidth,
+        lotDepth,
+        lotShape,
+        streetName,
+        roadFrontageType,
+        roadWidth,
+        openSides,
+        streetNumber,
+      ]
+  Land:
+    description: "A plot of land with no house to sell: PropertySubType Unimproved Land."
+    rule: 'propertySubType == "Unimproved Land"'
+    fields:
+      [
+        buildingName,
+        unitNumber,
+        propertyType,
+        propertySubType,
+        livingArea,
+        directionFaces,
+        lotPosition,
+        lotSizeArea,
+        lotWidth,
+        lotDepth,
+        lotShape,
+        streetName,
+        roadFrontageType,
+        roadWidth,
+        openSides,
+        streetNumber,
+      ]
+
 rules:
   - id: floor-text
     description: The floor is text in the RESO UnitFloorLocation sense, digits with an optional letter (7, 15A), no leading zero.
