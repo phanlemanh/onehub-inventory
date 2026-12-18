@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: khai-niem-dat-duong-dia-chi
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 0fbeaf7158bbb3ccfd3290ab4a158faed0a93387
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-18
 ---
 
 # Evidence Report: khai-niem-dat-duong-dia-chi
@@ -162,7 +162,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
     - domain-correctness: PASS — Cả 13 khái niệm mới trong bảng §2 của design.md đều có mục trong glossary.md, dòng 70 đến 82. Apartment và Land dùng lại khái niệm có sẵn nên không cần mục mới. Mỗi định nghĩa là một câu, dùng đúng chữ thị trường Việt Nam (mặt tiền, nở hậu, tóp hậu, ngõ ô tô, số nhà 12/3, lộ giới). Cột «không nhầm với» khớp các trường RESO design.md nêu. Judge không truy cập được dd.reso.org nên không đối chiếu nghĩa từng trường RESO; phần đó dựa vào lời design.md nói người phản biện đã đọc ngày 18/12.
     - operational-feasibility: PASS — Cả 13 khái niệm có mục trong glossary.md (dòng 70–82), mỗi mục một câu, dù dòng PendingSubdivision dài và ngắt bằng dấu chấm phẩy. Nghĩa khớp thị trường Việt Nam. Căn hộ và Đất nền không bị thêm mục, đúng như design. Judge không tra được dd.reso.org nên tin theo design và hiểu biết của mình.
     - spec-alignment: PASS — Cả 13 khái niệm của bảng §2 có mục ở glossary.md dòng 70-82, mỗi định nghĩa một câu, dùng cách nói thị trường Việt Nam. Cột «không nhầm với» chứa đúng các trường RESO bảng đối chiếu nêu. Lưu ý «diện tích xây dựng» ở Việt Nam hay chỉ diện tích chiếm đất; glossary đã rào lại bằng «khi nói tổng sàn», nên không coi là lỗi.
-  human_override:  # chi nguoi ghi
+  human_override: "Đạt — Phan Le Manh 2026-12-18"
 
 ## Known limits
 
