@@ -1,12 +1,13 @@
 ---
 schema_version: 2
+feature_slug: nap-tep-doc-dung-gia-tri
 verdict: REJECT
-failed_evals: [E8]
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d4d849932f4397e7114eebabd69db8e71a2b9f02
+verified_commit: ed83b8c1c1fd281db694fe73f6d76fa0a1ab7065
 human_signoff:
 ---
 
@@ -14,18 +15,19 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là `ui-check:E8`, đã gắn eval E8.
+Vòng 3. Mọi eval khai báo (E1 đến E12) đều xanh, nhưng lệnh suite `make check` đỏ ở một bài không gắn eval nào (tests/tin-rao-gia-tri-rieng.test.ts), nên verdict tổng là REJECT.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | test | PASS |
 | E2 | AC-5 | test | PASS |
+| E12 | AC-5 | test | PASS |
 | E3 | AC-6 | test | PASS |
 | E4 | AC-5 | script | PASS |
 | E5 | AC-6 | script | PASS |
 | E6 | AC-7 | script | PASS |
 | E7 | AC-6 | script | PASS |
-| E8 | AC-6 | ui-check | FAIL |
+| E8 | AC-6 | ui-check | PASS |
 | E9 | AC-7 | test | PASS |
 | E10 | AC-6 | script | PASS |
 | E11 | AC-7 | script | PASS |
@@ -33,128 +35,132 @@ Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là `ui-c
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-doc-dung-gia-tri-E1-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  494ms (transform 38%, import 32%, tests 29%, worker 1%)
+    Duration  728ms (transform 47%, import 32%, tests 20%)
 
 - eval: E2
-  run_id: minted-nap-tep-doc-dung-gia-tri-E2-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  11.72s (tests 92%, transform 4%, import 3%)
+    Duration  182.02s (tests 100%)
+
+- eval: E12
+  run_id: minted-nap-tep-doc-dung-gia-tri-E12-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
+  verified_at: 2026-12-18T00:14:04Z
+  output: |
+    Duration  2.68s (import 96%, transform 3%)
 
 - eval: E3
-  run_id: minted-nap-tep-doc-dung-gia-tri-E3-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  7.09s (tests 35%, transform 29%, import 23%, environment 13%)
+    Duration  6.77s (tests 40%, transform 25%, import 25%, environment 10%)
 
 - eval: E4
-  run_id: minted-nap-tep-doc-dung-gia-tri-E4-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  17.91s (tests 92%, transform 5%, import 3%)
+    Duration  20.01s (tests 98%, import 1%, transform 1%)
 
 - eval: E5
-  run_id: minted-nap-tep-doc-dung-gia-tri-E5-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  25.25s (tests 96%, import 2%, transform 2%)
+    Duration  25.72s (tests 96%, transform 3%, import 1%)
 
 - eval: E6
-  run_id: minted-nap-tep-doc-dung-gia-tri-E6-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  35.49s (tests 97%, import 1%, transform 1%)
+    Duration  34.26s (tests 96%, transform 2%, import 1%)
 
 - eval: E7
-  run_id: minted-nap-tep-doc-dung-gia-tri-E7-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    2 passed (42.4s)
-
-- eval: E8
-  run_id: 20261217115758
-  exit_code: 1
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-17T11:57:58Z
-  screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-c-doc-dung-gia-tri-f19383/.acceptance-runs/nap-tep-doc-dung-gia-tri/s4-ui/20261217115758/E8-step1.png
-  observed: |
-    Frames read (copied from evidence): E8-step1.png = gia-tri-1440-sang (light), E8-step1-toi.png = gia-tri-1024-toi (dark), E8-step2.png = xem-truoc-1440-sang, E8-step2-toi.png = xem-truoc-1024-toi.
-
-    Value step (both themes): 7 questions each with a fieldset legend «value» ở cột X · 1 ô plus a plain-text reason: 2026-05-08 (Excel đã đổi chữ gốc thành ngày), 45 and 500 triệu (Xa các giá khác trong cột, ở giữa là 4,65 tỷ), 450 (Chưa đọc ra số tiền), 1.250 and 75.125 (Đọc được hai cách), 13/25 (Chưa đọc ra ngày). No overlapping text, no question clipped. Phone line: "Cột Ghi chú: 2 ô có số điện thoại — không vào tin, bản ghi che phần này"; address line: 1 ô. Repeated codes: GT-003 (dòng 3 và 10), op1/S1.01-0501 (5 và 250), GT-007 (7 và 255), each with two buttons. Selected button is distinguishable: GT-003 shows Dòng 10 selected with a ring (Dòng 3 plain), Dòng 5 and Dòng 7 tinted (light blue on light, navy with blue text on dark) against plain Dòng 250/255. Next button reads Tiếp (13). At 1024 dark the last line "Giữ nguyên mã … · 256 ô" wraps with a lone "ô" on the second line (not cut). Text readable on both backgrounds.
-
-    Preview step: counters Giữ nguyên 761, Máy sửa 530, Cần người 269, Chặn 0. Reason list: 2 ô giá lệch xa (dòng 30, 40); 1 ô Excel đổi thành ngày (dòng 20); 2 ô số đọc được hai cách (dòng 48, 205); 2 ô có số điện thoại (dòng 60, 210); 1 ô có địa chỉ (dòng 70); 3 dòng trùng mã (dòng 3, 250, 255). Table of 50 rows, tinted cells for doubtful values. Table is clipped at the right edge: at 1440 the Ghi chú column text is cut («view đường nội», «căn góc 2 mặt c»); at 1024 the table stops at Diện tích and a digit of Phòng ngủ is half cut. Apply button: «Áp 257 dòng · 539 ô giữ chữ gốc».
-
-    Compare with dap-an.json (nhieu-lo.xlsx, 260 rows): price-far 2 cells rows 30,40 OK; excel-date 1 row 20 OK; number-two-ways 2 rows 48,205 OK; phone 2 rows 60,210 OK; address 1 row 70 OK; ask cells total 7 + 2 + 1 + 3 = 13 = Tiếp (13) OK; repeated pairs [3,10],[5,250],[7,255] OK. MISMATCH: dap-an duplicate-unit rows [10,250,255] and left [10,250,255], but the picture and preview line say rows 3,250,255 (the run presses Dòng 10, so row 3 is left). Explainable by the interaction in the spec but not equal to dap-an. Also the pictures are dated 13:18, while src commits 9a1ebb9e1 (17:14) and 9a2901365 (17:24) changed phone/sum reading afterwards, so they do not come from the graded commit as the step requires.
-  network_observed: n-a (driver)
-  output: |
-    PASS: opened all 4 frames; every question has a plain-text reason (7 of 7); selected repeated-code button distinguishable in light and dark; counts 13 / rows 30,40 / 20 / 48,205 / 60,210 / 70 / pairs 3-10, 5-250, 7-255 match dap-an.json.
-    FAIL: duplicate rows shown 3,250,255 vs dap-an duplicate-unit/left 10,250,255 (row 3 vs 10; chosen by the keyboard step in the spec).
-    FAIL: pictures (mtime 13:18) predate src commits at 17:14 and 17:24, so not from the graded commit HEAD d4d849932.
-    NOTE: preview table clipped at right edge (Ghi chú / Phòng ngủ columns).
+    4 passed (50.8s)
 
 - eval: E9
-  run_id: minted-nap-tep-doc-dung-gia-tri-E9-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
-    Duration  26.50s (tests 77%, import 14%, environment 5%, transform 5%)
+    Duration  25.70s (tests 77%, import 13%, transform 6%, environment 4%)
 
 - eval: E10
-  run_id: minted-nap-tep-doc-dung-gia-tri-E10-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E10-r3
   exit_code: 0
-  baseline: n-a
+  baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
     3 tệp giao diện ngoài bản đồ
 
 - eval: E11
-  run_id: minted-nap-tep-doc-dung-gia-tri-E11-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-E11-r3
   exit_code: 0
-  baseline: n-a
+  baseline: red
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+
+- eval: E8
+  run_id: minted-nap-tep-doc-dung-gia-tri-E8-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-18T00:14:04Z
+  screenshot: evidence/E8-step1-gia-tri-1440-sang.png
+  observed: |
+    gia-tri-1440-sang: light theme, step 3 "Giá trị và mã", nhieu-lo.xlsx 260 dòng. Seven questions, each with a legend (value, column, 1 ô) and a grey reason line, e.g. «2026-05-08» Giá chào "Excel đã đổi chữ gốc thành ngày", «45»/«500 triệu» "Xa các giá khác trong cột (ở giữa là 4,65 tỷ)", «450» "Chưa đọc ra số tiền", «1.250» and «75.125» Diện tích "Đọc được hai cách", «13/25» Ngày check "Chưa đọc ra ngày". Two lines for the Ghi chú column: 2 ô có số điện thoại, 1 ô có địa chỉ, both "không vào tin, bản ghi che phần này". Three repeated codes: GT-003 dòng 3 và 10, op1/S1.01-0501 dòng 5 và 250, GT-007 dòng 7 và 255, each with buttons Dòng X / Dòng Y; the first (3, 5, 7) is shaded pale blue, the other plain. Final line: "Giữ nguyên mã ... 256 ô"; button "Tiếp (13)". No overlap, nothing clipped. gia-tri-1024-toi: same content in dark theme; selected Dòng buttons are dark navy vs unselected dark grey, text white and legible; the last line wraps to two lines without clipping. xem-truoc-1440-sang / 1024-toi: step 4 "Xem trước", chips Giữ nguyên 761, Máy sửa 530, Cần người 269, Chặn 0; "Cần người:" bullets: 2 ô giá lệch xa (dòng 30, 40), 1 ô Excel đổi thành ngày (dòng 20), 2 ô số đọc được hai cách (dòng 48, 205), 2 ô có số điện thoại (dòng 60, 210), 1 ô có địa chỉ (dòng 70), 3 dòng trùng mã (dòng 10, 250, 255) - matches dap-an.json. Table with "Bỏ dòng" per row, doubt cells shaded (GT-020 2026-05-08, GT-030 45, GT-040 500 triệu, GT-045 450, GT-048 1.250); button "Áp 257 dòng · 538 ô giữ chữ gốc". At 1024 the table is cut at the right edge; text is readable in both themes. khong-chac-1440-sang / 1024-toi: file khong-chac.csv 3 dòng; two questions «Cọc 750.500.500» and «Cọc 320.500.500 khi ký» in Ghi chú, each with reason "Có thể là số điện thoại, máy không chắc. Không chọn gì thì ô không vào tin." and buttons «Không đưa vào tin» / «Đưa vào tin»; first has «Đưa vào tin» selected (filled with a ring), second has «Không đưa vào tin» selected; line "Giữ nguyên mã ... KC-001, KC-002, KC-003 · 3 ô"; "Tiếp (3)". Legible on light and dark, no overlap, nothing cut.
+  network_observed: n-a (driver)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-doc-dung-gia-tri-SUITE-make_check-r2
-  exit_code: 0
-  verified_at: 2026-12-17T11:57:58Z
+  run_id: minted-nap-tep-doc-dung-gia-tri-SUITE-make_check-r3
+  exit_code: 2
+  verified_at: 2026-12-18T00:14:04Z
+  output: |
+    Test Files  1 failed | 388 passed (389)
+    Tests  1 failed | 8082 passed | 2 skipped (8085)
+    FAIL tests/tin-rao-gia-tri-rieng.test.ts > xem-truoc-bang-ghi (G-2811-91) > at every edge of the five attributes, what the preview shows is what the write takes
+    AssertionError: bedroomsTotal «2147483647»: expected 'ask' not to be 'ask'
+    tests/tin-rao-gia-tri-rieng.test.ts:581
 
 - cmd: npm run build
-  run_id: minted-nap-tep-doc-dung-gia-tri-SUITE-build-r2
+  run_id: minted-nap-tep-doc-dung-gia-tri-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-17T11:57:58Z
+  verified_at: 2026-12-18T00:14:04Z
 
 ## Known limits
 
@@ -162,12 +168,21 @@ Lệnh fail không gắn eval nào: không có. Lệnh duy nhất fail là `ui-c
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay
+Eval không phân biệt (xanh trên cả HEAD lẫn baseline):
+- E10 (`config:executors.design.khuon`): bước chấm khuôn xanh cả trên code cũ, nên chỉ là regression-guard có chủ ý, không chứng minh tính năng mới.
 
-Eval không phân biệt (xanh trên cả HEAD lẫn baseline, chứng minh harness chứ không phải feature; nên viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý):
-- E10 (`design-floor-khuon.mjs --kiem`): bước chấm khuôn không in dòng «lệch:» nào.
+Lệnh fail không gắn eval: `make check` (tests/tin-rao-gia-tri-rieng.test.ts, ca «at every edge of the five attributes, what the preview shows is what the write takes»: ô bedroomsTotal «2147483647» được xem trước là `ask` trong khi bài đòi không phải `ask`). Đây là nguyên nhân REJECT; không eval nào khai báo bao phủ bài này.
 
-Baseline không đo: mọi eval ghi `baseline: n-a` vì round này không đo lại (evals.yaml không đổi từ lần đo baseline cuối ở round 1).
+Baseline khong do
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E12: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-doc-dung-gia-tri/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 3b016c4a11dc6aa474f6fe7ce9ec6eff36d85524 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -175,5 +190,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: lịch sử round 1 xem các section Iterations cũ và review-findings; baseline được đo ở round này trở về trước. Returned to implementation.
-Round 2: E8 failed — khung ảnh ui-check không phải từ commit được chấm (ảnh có trước hai commit src sau đó) và dòng trùng mã hiện 3,250,255 thay vì 10,250,255 của dap-an.json; bảng xem trước bị cắt ở mép phải. Returned to implementation.
+Round 1-2: lịch sử nằm trong run-log và các review-findings của các vòng trước (vòng 2 chấm ở d4d849932).
+Round 3: mọi eval E1 đến E12 xanh; `make check` đỏ ở tests/tin-rao-gia-tri-rieng.test.ts (bedroomsTotal «2147483647» bị hỏi mà bài đòi không hỏi), lệnh này không gắn eval nào. Verdict REJECT, chuyển người quyết (sau vòng 3 leo thang).

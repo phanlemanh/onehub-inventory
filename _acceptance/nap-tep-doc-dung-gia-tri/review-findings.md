@@ -1,27 +1,68 @@
-# Review findings: nap-tep-doc-dung-gia-tri (round 2)
+# Review findings: nap-tep-doc-dung-gia-tri (round 3)
 
 ## Trong hợp đồng
 
-- **Số có mã nước 84 đứng trước «đồng …» hay «Đ.» vẫn thành giá trị của tin (SP-3, AC-5), và không nằm trong giới hạn đã khai** — `src/modules/imports/personal-cell.ts:132` · high · AC: AC-5
-  `if (span.amount) return false;` đứng trước nhánh WITH_COUNTRY, nên cờ «có đơn vị tiền/diện tích theo sau» loại cả số 84xxxxxxxxx, không chỉ chín chữ số thiếu số 0. UNIT_AFTER (dòng 57) nhận «đồng», «dong», «đ» không phân biệt hoa thường, qua mọi dấu ngăn. Vì vậy chữ thường («đồng ý», «đồng chủ nhà») và chữ tắt của Đường («Đ.») bị hiểu là đơn vị tiền.  Đã chạy markTable thật với cột trường riêng kiểu chữ: - «Zalo 84900000001 đồng ý gặp» trả mark keep, value là nguyên chữ, dòng create. - «LH 84 900 000 001 Đ. [Tên]» cũng trả keep nguyên chữ, dòng create. - personalIn cũng trả [] với «Zalo 84 900 000 001 (đồng chủ nhà)» và «84900000001 đ». - Đối chứng: «+84900000001 đồng ý» và «0900000001 đồng ý» được nhận đúng.  Số vì vậy được ghi vào custom_fields của tin, cả sàn đọc được. learnsPersonal và cleanDraft dùng chung luật này nên cũng lọt.  Ba nơi khai giới hạn (đầu tệp này, luật personal-data-stays-out trong ontology/entities/ImportRun.yaml, wiki/entities/import-run.md) chỉ miễn trường hợp đứng trước đơn vị cho «chín chữ số thiếu số 0 đầu». Luật ontology còn khẳng định số được tìm thấy «with or without the country code». Ma trận AROUND của E2 chỉ thử chữ theo sau là «gọi sau 18h» và «; [Tên]» nên vẫn xanh.  Đây là cùng dáng lỗi đã nêu ở vòng 1 (t1, t5). Quyết định 0056: L2 chặn vòng khi lộ dữ liệu cá nhân, L3 đòi quét cả lớp.
-- **Số điện thoại bàn mất số 0 đầu («2400000001») không bị dò và không được khai là giới hạn** — `src/modules/imports/personal-cell.ts:50` · medium · AC: AC-5
-  ZERO_LOST = /^[35789]\d{8}$/ chỉ nhận di động mất số 0. LANDLINE đòi phải có «02» ở đầu. Số bàn 024… mà Excel đọc thành số sẽ mất số 0 đầu, còn 10 chữ số bắt đầu bằng 2, và không nhánh nào nhận.  Đã chạy markTable với cột trường riêng kiểu chữ: ô «2400000001» và ô «Zalo 2400000001» đều trả mark keep, value nguyên số, dòng create. personalIn cũng trả [] với «24 0000 0001».  Đây là đúng tình huống Excel bỏ số 0 mà luật đã xử cho di động. Danh sách «Declared limits» ở đầu tệp, luật personal-data-stays-out của ontology và wiki/entities/import-run.md chỉ nói «nine digits without their first zero», không nhắc số bàn mất số 0. Người đọc ontology sẽ tin là số này được chặn. Trong E2, STARTS chỉ có «02400000001» còn đủ số 0, và bài số mất số 0 chỉ thử «900000001».
-- **Bản sửa vòng 1 làm số tiền chấm nhóm nghìn trong ghi chú («Cọc 350.500.500», «350.500.500 đ/tháng») bị coi là số điện thoại, cả ô không vào tin** — `src/modules/imports/personal-cell.ts:139` · medium · AC: AC-5
-  Nhánh cuối của isPhone chỉ loại chín chữ số khi tận cùng «000», hoặc khi có đơn vị theo sau mà không có «/». Số tiền viết chuẩn bằng dấu chấm giữa các nhóm nghìn (inThousands) nhưng không tròn nghìn đồng thì rơi vào phone-in-cell. UNIT_AFTER cố ý loại «đ/», nên «đ/tháng», «VNĐ/tháng» cũng không cứu được.  Đã so personalIn ở bản f3a9ba148 (vòng 1) với bản hiện tại, cột Ghi chú. Các chữ sau trước trả [], nay trả phone-in-cell: - «Cọc 350.500.500» - «Cọc 350.500.500, còn lại 3 tỷ» - «350.500.500 đ/tháng» - «350.500.500 VNĐ/tháng» - «0.35 - 0.5 - 0.7 - 0.89» - «2026-05-03 2026-06-03» (hai ngày kiểu ISO, vì groupsInDates không biết dạng năm đứng trước)  markTable trả {mark: ask, value: null, why: phone-in-cell} cho «Cọc 350.500.500», «Thuê 350.500.500 đ/tháng» và «Từ 2026-05-03 2026-06-03». Ô loại này không nhận câu trả lời của người, nên ghi chú mất khỏi tin và số bị che trong bản ghi.  AC-5 đòi «giá, ngày, diện tích và mã căn thật không bị dò nhầm». Ma trận ngược của E2 chỉ sinh giá tận cùng 000 và ngày có ngày đứng trước. Các ca tận cùng 500 đều kèm đơn vị không có «/», hoặc là số từ một tỷ. Vì vậy bài vẫn xanh.
-- **Hai số điện thoại mất số 0 đầu viết liền nhau («900000001/900000002», «900000001-900000002») hay đứng sau mã căn («Căn 1205-900000001») không bị dò, thành giá trị của tin (trái AC-5)** — `src/modules/imports/personal-cell.ts:139` · high · AC: AC-5
-  isPhone loại mọi cụm chín chữ số mất số 0 đầu khi span.touched đúng, tức khi một số khác của cùng run đứng sát mà dấu ngăn không có khoảng trắng. Hai số điện thoại ngăn bằng «/», «-» hay «,» vì vậy loại lẫn nhau.  Đã chạy markTable thật ở HEAD, cột «Ghi chú» ghép vào trường riêng kiểu chữ: - «LH 900000001/900000002» ra {mark: keep, value: nguyên chữ, why: custom}, fate create. - «900000001-900000002» ra keep với nguyên chữ. - «Căn 1205-900000001» ra keep với nguyên chữ. personalIn cũng trả [] với «LH 900.000.001/900.000.002» và «900000001,900000002». Cùng hai số ấy có khoảng trắng quanh dấu («900 000 001 - 900 000 002») thì bị dò.  Hậu quả: cả hai số được ghi vào custom_fields của tin. learnsPersonal và cleanDraft dùng cùng luật nên cũng không chặn ở từ điển và lựa chọn của trường.  Dạng này không nằm trong giới hạn đã khai ở đầu tệp hay ở luật personal-data-stays-out của ontology/entities/ImportRun.yaml. Các giới hạn ở đó chỉ nói năm cụm trở lên, một chữ số đứng riêng ở đầu, trước đơn vị tiền hay diện tích, và tận cùng 00 sau một số khác. Bài E2 chỉ thử mỗi ô một số mất số 0, nên không đỏ.
-- **Khoảng ngày và khung giờ trong ghi chú nay bị nhận nhầm là số điện thoại, cả ô không vào tin và chữ gốc bị che (trái AC-5, lỗi mới của lần sửa sau vòng 1)** — `src/modules/imports/personal-cell.ts:131` · medium · AC: AC-5
-  Luật mới gọi là điện thoại mọi cụm ghép lại thành 10 chữ số có đầu 03/05/07/08/09, hoặc 02, trừ khi cụm bắt đầu trong một ngày mà groupsInDates nhận ra. groupsInDates không biết ngày kiểu năm-tháng-ngày, không biết khoảng ngày mà đầu kia thiếu năm, và không biết giờ viết bằng dấu chấm.  Đã chạy markTable ở HEAD, cột «Ghi chú» là trường riêng kiểu chữ. Các ô sau đều ra {mark: ask, value: null, why: phone-in-cell}: - «Thuê 2026-05-07 - 2026-06-01» (05+07+2026+06 = 0507202606) - «Thuê 03.05-10.05.26» (0305100526) - «Xem nhà 08.30-11.30 14.00-17.30» (0830113014) - «84 - 2.500.000.000» (diện tích và giá, khớp WITH_COUNTRY; isMoney không loại vì dấu ngăn khác nhau) personalIn cũng bắt nhầm «Thuê 05.06 - 05.07.26» và «03-05-2026-03-05-2027».  Chạy cùng các chữ ấy trên personal-cell.ts của vòng 1 (75f102051) thì personalIn trả [] cho tất cả, nên đây là hồi quy của vòng này.  Hậu quả: cả ghi chú không vào tin. Bản ghi lần nhập chỉ còn chữ đã che («Thuê [SĐT]», «[STK]»), nên không lấy lại được từ bản ghi. AC-5 đòi «giá, ngày, diện tích và mã căn thật không bị dò nhầm». Bài chiều ngược của E2 chỉ thử từng ngày đơn và vài khoảng ngày khác, nên không thấy.
-- **Số điện thoại đầu 84 đứng trước chữ «Dong» hay «Đ» bị coi là số tiền và lọt vào tin** — `src/modules/imports/personal-cell.ts:132` · low · AC: AC-5
-  UNIT_AFTER nhận «dong» và «đ», không phân biệt hoa thường, sau bất kỳ dấu nào không phải chữ, số hay «/». Câu `if (span.amount) return false` lại đứng trước phép thử WITH_COUNTRY, nên một số đủ mã nước 84 cũng bị bỏ qua chỉ vì chữ đứng sau nó.  Đã chạy markTable ở HEAD: ô ghi chú «Zalo 84900000001 - Dong» (tên người gõ không dấu) ra {mark: keep, value: nguyên chữ}, fate create. personalIn cũng trả [] với «84900000001 (Dong)». Số vì vậy được ghi vào tin.  Giới hạn đã khai chỉ nói «nine digits without their first zero … before a unit of money or area». Số có mã nước 84 không thuộc giới hạn ấy; ontology còn ghi số điện thoại được tìm «with or without the country code».
-- **Hình dạng 4 (không có đối chứng phân biệt, không thể đỏ): ca giao thừa ghim năm bằng «07/05» ở cột ngày xác nhận, bỏ ghim readOn vẫn ra cùng kết quả** — `tests/db/nhap-tep-gia-tri.db.test.ts:612` · high · AC: AC-7
-  Ca «a file opened before midnight of New Year's Eve…» (dòng 590-613, E6, AC-7) tuyên đo việc lô ghi lúc 00:10 ngày 01/01/2027 giữ năm của ngày mở. Dòng 612 đòi `["1: 2026-05-07", "2: 2026-05-07"]` trên cột «Ngày check» (Listing.lastConfirmedAt, loại past-day, notFuture: true).  Với cột này readDate (src/modules/imports/cell-readers.ts:78-80) tự lùi một năm khi ngày ở tương lai. Nếu mất ghim, lô 2 đọc với today = 2027-01-01: «07/05» thành 2027-05-07, lớn hơn today, nên lùi về 2026-05-07. Kết quả có ghim và không ghim giống hệt nhau, nên assert không phân biệt được hai trường hợp.  Đã chạy thử: đọc nhieu-lo.xlsx ở 2026-12-31, lấy lô 2 (dòng 201-260) ở 2027-01-01, một lần với cột đã ghim, một lần xoá riêng `readOn`. Toàn bộ cells của lô 2 trùng nhau từng byte. Vì vậy writtenAsPreviewed (dòng 601) cũng không đỏ.  Nhật ký đỏ không chứng minh được điều này. Ở bản phá «mỗi lô không đọc cột đã ghim» trong evidence/do-truoc-khi-sua.txt, ca giao thừa đỏ với đúng 19 chỗ lệch như ca nhieu-lo.xlsx không đổi đồng hồ. Phần đỏ ấy đến từ ghim đơn vị giá, giá giữa và dòng trùng, không từ năm.  Bài đơn vị tests/nhap-tep-gia-tri.test.ts:374-378 («a short day keeps the year of the day the import opened») mắc đúng lỗi này: cột CONFIRMED, «07/05», mong 2026-05-07 và không ghim cũng ra 2026-05-07.  Ca phân biệt được là trường riêng kiểu ngày: «07/05» đọc ngày 2026-12-31 ra 2026-05-07, đọc ngày 2027-01-01 ra 2027-05-07 (đã chạy). «01/01» ở cột xác nhận cũng phân biệt được. Không bài nào dùng hai ca này qua giao thừa, nên vế «kể cả lô ghi sau nửa đêm giao thừa» của AC-7 chưa được đo.
-- **Hình dạng 5 (tuyên mọi ô, miễn im lặng một cột): mã căn của tin không được so với bản xem trước, phép so vẫn là null === null** — `tests/db/nhap-tep-gia-tri.db.test.ts:518` · medium · AC: AC-7
-  writtenAsPreviewed tuyên so mọi giá trị ghi với bản xem trước và có chốt «No column passes by having nothing to compare» (dòng 524-530). Với cột «Mã căn», `place` và `code` đều undefined, nên dòng 513 cho written = null, dòng 514 cho shown = null, và phép so ở dòng 515 luôn bằng nhau.  Chốt mới cũng không báo: dòng 527 loại «Mã căn» và «Toà» khỏi danh sách `silent` bằng biến `unit`. Dòng 518 lại tính ô mã căn là «đã thành giá trị» chỉ vì tin của dòng ấy tồn tại (`l !== undefined && header === "Mã căn"`), không xem tin gắn với căn nào.  listingsOf đã đọc sẵn `unit` (upi hoặc pending_unit_id, dòng 397), và bản xem trước có `m.rows[i].unit`, nhưng hàm không dùng cả hai. Bài E5 cũng chỉ kiểm các `unit` khác nhau đôi một (dòng 436-437), không kiểm đúng căn của dòng.  Hệ quả: nếu một lô gắn giá của dòng này vào căn của dòng khác mà các căn vẫn khác nhau, E5 và E6 vẫn xanh. Đây là cùng dáng lỗi với Diện tích và Phòng ngủ ở vòng 1; bản sửa vá hai cột ấy và miễn cột còn lại. E7 chỉ chạm một mã (GT-003).
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **New import copy hard-codes «tin» for the Listing concept, a word labels.yaml lists under avoid**
+  Người dùng thấy gì: Trên màn nạp tệp, vài câu chữ dùng từ «tin» trong khi sổ nhãn của sản phẩm muốn gọi là «Hàng». Người dùng thấy cách gọi chưa thống nhất với các màn khác.
+  Căn cứ: Chỉ là lệch cách gọi, không mất hay lộ dữ liệu, người dùng vẫn hiểu; chủ kho cần quyết giữ chữ đã ký hay đổi theo sổ nhãn, sửa về sau rẻ.
+  file: `src/modules/imports/ui/copy.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Fix ed83b8c1c places isRowMade between notCreated and its doc comment, and keptCell's new parameter shadows the export**
+  Người dùng thấy gì: Không ảnh hưởng gì người dùng; chỉ là chú thích và tên biến trong mã đặt chưa gọn.
+  Căn cứ: Không có hậu quả nào cho người dùng, không mất hay lộ dữ liệu; dọn lúc nào cũng được khi chạm lại phần này.
+  file: `src/modules/imports/table.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Bản sửa vòng 3 (ô nghi đã bấm «Đưa vào tin» trên dòng không ra tin thì vẫn che) không che ô nghi có dáng một số tiền trọn ô ở cột chữ, nên số còn nguyên trong bản ghi**
+  Người dùng thấy gì: Khi người dùng bấm «Đưa vào tin» cho một ô có dãy 9 chữ số trông như số tiền ở dòng không tạo ra hàng, dãy số đó vẫn nằm nguyên trong bản ghi lần nhập. Nếu dãy đó thật ra là số điện thoại thì số của người ngoài có thể còn trong bản ghi.
+  Căn cứ: Có thể lộ số điện thoại cá nhân vào bản ghi và người dùng không tự gỡ được; chỉ xảy ra khi người đã chủ động bấm cho dòng bị bỏ, nên cần chủ kho quyết có đưa vào hợp đồng hay không.
+  file: `src/modules/imports/table.ts`
+  severity: high
+  Đề xuất: new-contract
+
+- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): trục «hai số liền nhau» của lưới E2 chỉ tìm sáu chữ số cuối của số thứ nhất, không tìm số thứ hai**
+  Người dùng thấy gì: Bài kiểm tra chưa chứng minh được rằng số thứ hai trong ô có hai số liền nhau cũng bị che. Nếu có lỗi ở đó, bài vẫn báo xanh.
+  Căn cứ: Không có lỗi nào được thấy ở sản phẩm, chỉ là phép đo yếu; bổ sung phép đo sau là việc rẻ.
+  file: `tests/nhap-tep-gia-tri-dong.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): ca E4 «hai số liền nhau» chỉ quét số thứ hai**
+  Người dùng thấy gì: Bài kiểm tra trên cơ sở dữ liệu chưa tìm số thứ nhất của ô có hai số liền nhau, nên nếu số đó lọt vào kho thì chưa chắc bị phát hiện.
+  Căn cứ: Chưa thấy dữ liệu nào bị lộ, chỉ là kiểm tra chưa phủ hết; thêm phép đo sau là việc rẻ.
+  file: `tests/db/nhap-tep-gia-tri.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): E4 tuyên «ô chưa chắc ở ba dạng không ai trả lời → 0 chỗ», nhưng mọi ô chưa chắc ở lô 1 đều có câu trả lời**
+  Người dùng thấy gì: Bài kiểm tra chưa thử đủ tình huống người dùng không trả lời câu hỏi về ô chưa chắc, nên một lỗi riêng ở tình huống đó có thể không bị bắt.
+  Căn cứ: Không có hậu quả đã thấy với người dùng, chỉ là kiểm tra chưa đủ rộng; bổ sung sau là việc rẻ.
+  file: `tests/db/nhap-tep-gia-tri.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): «ở cột giá, số, diện tích» chỉ quét toàn lưới với tiêu đề «Giá chào» và không kiểm chữ giữ lại**
+  Người dùng thấy gì: Bài kiểm tra chỉ thử kỹ ở cột giá, còn cột số và cột diện tích thử ít hơn, nên lỗi riêng ở hai loại cột này có thể lọt.
+  Căn cứ: Chưa thấy lỗi thật nào với người dùng; chỉ là phép đo hẹp, bổ sung sau rẻ.
+  file: `tests/nhap-tep-gia-tri-dong.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assert âm tính đứng một mình, không đối chứng dương): «is no value of a cell that holds no doubt» chỉ đòi value khác PUT_IN_LISTING**
+  Người dùng thấy gì: Bài kiểm tra chỉ xác nhận câu trả lời «Đưa vào tin» không biến thành giá trị, chưa xác nhận ô giữ nguyên chữ cũ. Người dùng chưa thấy ảnh hưởng nào.
+  Căn cứ: Không có hậu quả đã thấy cho người dùng và không lộ dữ liệu; khả năng lỗi thấp nên không đáng mở thêm việc.
+  file: `tests/nhap-tep-gia-tri-dong.test.ts`
+  severity: low
+  Đề xuất: wont-fix
 
 - **Gõ «4,65» để trả lời ô giá lệch xa bị bỏ qua không báo khi cột viết «x tỷ» (r1 · tệp đã đổi)**
   Người dùng thấy gì: Khi cột giá viết «x tỷ», người dùng gõ «4,65» để sửa ô giá lệch thì máy không nhận và không báo gì, tin ra không có giá nếu bấm Áp. Gõ «4,65 tỷ» thì được.
@@ -51,7 +92,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 1 (đo cấu trúc thay vì đầu ra): bài «Enter and Space press them» chỉ kiểm tagName và tabIndex (r1)**
+- **Hình dạng 1 (đo cấu trúc thay vì đầu ra): bài «Enter and Space press them» chỉ kiểm tagName và tabIndex (r1 · tệp đã đổi)**
   Người dùng thấy gì: Chưa có phép kiểm tự động cho việc bấm phím Space để chọn dòng ở bước chọn mã trùng. Người dùng bàn phím có thể gặp lỗi mà không ai phát hiện sớm.
   Căn cứ: Phím Enter đã được thử trên trình duyệt thật, rủi ro nhỏ và người dùng vẫn có chuột; bổ sung bài kiểm tra sau rẻ.
   file: `tests/nhap-tep-gia-tri-man.test.tsx`
