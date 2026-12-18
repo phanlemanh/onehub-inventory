@@ -290,6 +290,20 @@ async function picture(page: Page, name: string): Promise<void> {
   await chupAnh(page, { path: `${PICTURES}/${name}.png` });
 }
 
+/** The pointer resting on an arrow: its hover fill and its hint, the corner of the screen around the column. */
+async function hoverPicture(page: Page, name: string): Promise<void> {
+  if (!PICTURES) return;
+  mkdirSync(PICTURES, { recursive: true });
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  await chupAnh(page, {
+    path: `${PICTURES}/${name}.png`,
+    clip: { x: 0, y: 0, width: 640, height: 320 },
+  });
+}
+
 // ---- AC-1 -----------------------------------------------------------------------------------------------------------
 
 test("AC-1 · three levels on the sample company", async ({ page }, info) => {
@@ -354,6 +368,7 @@ test("AC-2 · fold by mouse", async ({ page }, info) => {
     .not.toBe(openFill)
     .then(() => fillOf(p1));
   checkHoverFill(P1, hoverFill);
+  if (info.project.name === "1440") await hoverPicture(page, "mui-ten-ro-chuot-1440-sang");
   info.annotations.push({ type: "fill", description: `open ${openFill} · hover ${hoverFill}` });
   await still();
   await arrowOf(col, SAPPHIRE).click();
