@@ -5,7 +5,7 @@ slug: khai-niem-dat-duong-dia-chi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: _acceptance/khai-niem-dat-duong-dia-chi/design.md
@@ -191,3 +191,10 @@ Quét bằng `morphological-scan` (khuôn entity-feature, dựng lại trục ch
   - `tools/design_codegen.py`, `tests/design-check.test.ts`;
   - `wiki/log/*-dt-4-*.md` (`make log` mở đầu câu bằng «dt-4 …»);
   - của AC-11: `db/migrations/055_*.sql`, `tests/db/danh-muc.db.test.ts`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: E11 có thể báo xanh mà không kiểm cột nào nếu bước đọc ma trận cột hỏng.
+  - Ngoài-2: phép đo số nhà chỉ đọc danh sách trường được phép, không đọc thứ trang khách thật sự hiện.
+  - Ngoài-3: giới hạn «chỉ phần bộ trường» của hai tệp được phép sửa một phần chưa được đo.
+  - Ngoài-5: migration 055 dùng `add column if not exists`, nên một cột trùng tên thêm tay từ trước sẽ bị bỏ qua lặng lẽ.
+  - Ngoài-6: dòng ghim của E12 từng ngắn hơn dòng kịch bản in ra (đã sửa trong lượt chấm lại).
+  - Ngoài-8: E11 từng chỉ thử giá trị bị từ chối (đã thêm vế nhận trong lượt chấm lại).
