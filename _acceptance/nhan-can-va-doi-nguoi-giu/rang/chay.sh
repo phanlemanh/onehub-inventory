@@ -28,7 +28,7 @@ case "${1:-}" in
   E4) $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre" ;;
   E5) $V src/modules/listings/keeper.test.ts -t "doi-nguoi-giu" \
       && $VDB tests/db/$F.db.test.ts -t "doi-nguoi-giu|doi-tu-ban-cu" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-doi-bo-from" ;;
-  E6) $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot" ;;
+  E6) $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
   E7) $VDB tests/db/$F.db.test.ts -t "quyen-theo-nguoi-giu" ;;
   E8) $VDB tests/db/$F.db.test.ts -t "ai-lam-duoc|chan-sua-thang|cach-ly-nguoi-giu" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-bo-trigger|pha-thu-nguoi-nhan-da-khoa" ;;
