@@ -5,7 +5,7 @@ slug: siet-bai-kiem-hai-phan-tu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-17-siet-bai-kiem-hai-phan-tu-design.md
