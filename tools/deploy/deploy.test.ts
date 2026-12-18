@@ -215,6 +215,7 @@ const dir = process.env.FAKE_DIR;
 const vars = ["MIGRATE_DATABASE_URL", "LOGIN_DATABASE_URL"].filter((n) => process.env[n]).length;
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " cach-ly " + vars + " bien\\n");
 console.log("ok bang-cong-ty-ep-luat-dong");
+if (fs.existsSync(path.join(dir, "cach-ly-in-bien"))) { console.error("psql: không nối được " + process.env.MIGRATE_DATABASE_URL + " · " + process.env.LOGIN_DATABASE_URL); }
 if (fs.existsSync(path.join(dir, "cach-ly-do"))) { console.log("bang khong ep luat dong: listing"); process.exit(1); }
 console.log("ok vai-supabase-khong-quyen\\nok vai-dang-nhap-khong-chu\\nok phien-dang-nhap-khong-thay-dong\\ncach-ly-dich: 4 ca đạt");
 `;
@@ -694,8 +695,24 @@ describe("make deploy — green", () => {
       const ctx = await fresh(appEnv);
       const r = await run(ctx, "make", ["-s", "-f", DEPLOY_MK, "deploy", `ENV=${appEnv}`]);
       expectGreen(ctx, appEnv, r);
-      if (appEnv === "staging") expect(r.calls).toContain("cach-ly 2 bien");
-      else expect(r.calls.some((c) => c.startsWith("cach-ly"))).toBe(false);
+      expect(r.calls).toContain("cach-ly 2 bien");
+    });
+
+    it(`${appEnv}: bộ kiểm cách ly chạy trên chính cơ sở dữ liệu đích, sau vai-dang-nhap, trước vercel deploy`, async () => {
+      const ctx = await fresh(appEnv);
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).toBe(0);
+      const at = STEPS[appEnv].indexOf("cach-ly");
+      expect(at).toBeGreaterThan(STEPS[appEnv].indexOf("vai-dang-nhap"));
+      expect(at).toBeLessThan(STEPS[appEnv].indexOf("dung"));
+      expect(r.lines).toContain(`deploy ${appEnv}: cach-ly đạt`);
+      // The suite sees both connection strings, runs once, after the login password is set and before any vercel call.
+      const isolation = r.calls.flatMap((c, i) => (c.startsWith("cach-ly") ? [i] : []));
+      expect(isolation).toHaveLength(1);
+      expect(r.calls[isolation[0]!]).toBe("cach-ly 2 bien");
+      expect(isolation[0]!).toBeGreaterThan(r.calls.indexOf("psql vai"));
+      const firstVercel = r.calls.findIndex((c) => c.startsWith("vercel "));
+      expect(firstVercel).toBeGreaterThan(isolation[0]!);
     });
 
     it(`${appEnv}: promote chỉ sau kiem-nhanh đạt trên địa chỉ bản mới`, async () => {
@@ -972,7 +989,6 @@ const RED: RedCase[] = [
   {
     name: "bộ kiểm cách ly đỏ",
     step: "cach-ly",
-    envs: ["staging"],
     arrange: (ctx) => writeFileSync(join(ctx.fake, "cach-ly-do"), ""),
     reason: () => "bang khong ep luat dong: listing",
   },
@@ -1032,6 +1048,23 @@ const RED: RedCase[] = [
   },
 ];
 
+describe("E6 · bộ kiểm cách ly đỏ in chuỗi kết nối — dòng in vẫn che", () => {
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E6 · ${appEnv}: bộ kiểm in lại hai chuỗi kết nối rồi đỏ → dừng ở cach-ly, không giá trị mốc nào lộ`, async () => {
+      const ctx = await fresh(appEnv);
+      writeFileSync(join(ctx.fake, "cach-ly-in-bien"), "");
+      writeFileSync(join(ctx.fake, "cach-ly-do"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      // The fake suite really printed both strings: the run's raw stderr carries the redaction placeholder, not empty.
+      expect(r.stderr).toContain("psql: không nối được ");
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở cach-ly — tên miền không đổi`);
+      expect(r.vercel).toEqual([]);
+      expectNoMarker(ctx, r);
+    });
+  }
+});
+
 describe("make deploy — ma trận bước đỏ", () => {
   for (const appEnv of ["staging", "production"] as const) {
     for (const c of RED.filter((x) => !x.envs || x.envs.includes(appEnv))) {
@@ -1080,11 +1113,13 @@ describe("make deploy — ma trận bước đỏ", () => {
   }
 });
 
-// Lines before the domain check: every step but the last, the same count in both environments.
-const AT_DOMAIN_CHECK = STEPS.staging.indexOf("kiem-nhanh-ten-mien");
+// Lines before the domain check: every step but the last. Counted per environment (production has ban-thu-truoc).
+const atDomainCheck = (appEnv: Env): number => STEPS[appEnv].indexOf("kiem-nhanh-ten-mien");
+const AT_DOMAIN_CHECK = atDomainCheck("staging");
 
 describe("make deploy — lùi sau gắn tên miền về đúng bản tên miền trỏ tới trước khi gắn", () => {
   for (const appEnv of ["staging", "production"] as const) {
+    const AT_DOMAIN_CHECK = atDomainCheck(appEnv);
     const P = `deploy ${appEnv}`;
     const redLine = `${P}: kiem-nhanh-ten-mien ĐỎ — vai nối chưa đạt: không nối được`;
     const redAfter = (ctx: Ctx): Health => ({
@@ -1823,7 +1858,7 @@ describe("vai-dang-nhap-khong-dat-lai · vai đăng nhập không đặt lại k
       expect(checks).toHaveLength(4);
       const setAt = r.calls.indexOf("psql vai");
       expect(checks.filter(([, i]) => i > setAt)).toHaveLength(3);
-      // No later step runs before the role signs in: the isolation step (staging) and the first vercel call come after.
+      // No later step runs before the role signs in: the isolation step and the first vercel call come after.
       const lastCheck = checks.at(-1)![1];
       const nextStep = r.calls.findIndex(
         (c, i) => i > setAt && (c.startsWith("cach-ly") || c.startsWith("vercel ")),
@@ -2743,6 +2778,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
       "danh-muc",
       "bien",
       "vai-dang-nhap",
+      "cach-ly",
       "dung",
       "kiem-nhanh",
       "gan-ten-mien",
