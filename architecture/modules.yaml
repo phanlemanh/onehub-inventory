@@ -21,6 +21,7 @@ modules:
         ImportTemplate,
         FeeItem,
         CompanyWorkArea,
+        PendingSubdivision,
       ]
     depends_on: [identity, catalog] # row 7e: the shared action door and withCompany; the catalog's code lookup, decision 0029
   - name: agreements

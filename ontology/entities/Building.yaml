@@ -11,6 +11,16 @@ properties:
   complexKey: { type: ref, target: Complex, display: none }
   buildingName: { type: string, required: true, display: text, reso: BuildingName }
   upi: { type: string, required: true, unique: true, display: none }
+  # Row DT-4: the road of a row of houses; a unit writes its own only when it differs (rule street-of-row).
+  streetName: { type: string, display: text, reso: StreetName }
+  roadFrontageType:
+    {
+      type: enum,
+      values: [City Street, Private Road, Car Alley, Motorbike Alley],
+      display: select,
+      reso: RoadFrontageType,
+    }
+  roadWidth: { type: number, min: 0, display: none }
 
 rules:
   - id: prefixed-keys
@@ -18,6 +28,10 @@ rules:
       Building, stack and unit keys are bld_, stk_, unt_ plus 26 Crockford base32 characters, minted once and never
       derived from content.
     implemented_in: src/modules/catalog/keys.ts
+  - id: street-of-row
+    description: >-
+      The road of a row (street name, road type, road width) applies to every unit in the row; a unit writes its own
+      only when it differs. A screen reads the unit's value first, then the row's (row DT-8).
 
 code:
   model: src/modules/catalog/
