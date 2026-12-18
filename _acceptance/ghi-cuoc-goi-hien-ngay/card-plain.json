@@ -1,0 +1,26 @@
+{
+  "feature_plain": "Đầu chủ đưa căn mình giữ lên «Đang bán» là thấy ngay nút «Ghi cuộc gọi» ở chân hồ sơ và ghi được cuộc gọi, không phải tải lại trang — cả với căn vừa tạo bằng «Thêm căn».",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ hiện nút «Ghi cuộc gọi» ngay khi Đầu chủ đưa căn mình giữ lên «Đang bán», ở cả bốn khổ màn; người không giữ căn vẫn không thấy nút."},
+    {"id": "AC-2", "p": "Sẽ cho ghi cuộc gọi ngay sau đó mà không báo xung đột, ở cả căn có sẵn lẫn căn vừa tạo."},
+    {"id": "AC-3", "p": "Sẽ đổi nhãn thành «Đang bán» và hiện nút ngay với căn vừa tạo bằng «Thêm căn»."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa các nút khác của hồ sơ; nếu thấy lệch thì ghi thành hàng riêng."},
+    {"id": "OOS-2", "p": "Không đổi chữ, chỗ đặt hay luật hiện của nút gọi."},
+    {"id": "OOS-3", "p": "Không tái hiện trên dữ liệu thật trong lượt chấm: việc ấy thuộc phiên nghiệm thu, và #325 chỉ đóng sau phiên ấy."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Hai đường vào «Đang bán» (căn có sẵn, căn vừa tạo), mỗi đường một bài kiểm có đăng nhập ở bốn khổ, đo cả nút lẫn lần ghi (AC-1, AC-2, AC-3)."},
+    {"i": 1, "p": "Ai mở hồ sơ: người giữ thấy nút, người không giữ không thấy — đo ở 360 và 1440, có người giữ trong cùng lượt làm đối chứng (AC-1)."},
+    {"i": 2, "p": "Chân hồ sơ đọc đúng trạng thái và phiên bản như vừa lưu — một bài đo riêng cho phần đọc (AC-1, AC-2, AC-3)."},
+    {"i": 3, "p": "Không quét thêm các đường khác vào «Đang bán» (dán bảng tính, đổi hàng loạt): issue chỉ nêu hai đường."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Chỗ sửa cho căn vừa tạo từng bị ghi là «chỉ một lối»; nay chỗ sửa chọn sau khi bài kiểm chỉ ra gốc, và gốc nằm ngoài vùng thì xin giám sát nới vùng trước — đã sửa."},
+    {"i": 1, "p": "Quyết định «xanh trên dữ liệu mẫu thì đóng #325» chưa có căn cứ; nay #325 chỉ đóng sau phiên nghiệm thu trên bản dùng thử — đã sửa."},
+    {"i": 2, "p": "Lần ghi cuộc gọi bằng phiên bản vừa lưu mới đo ở căn có sẵn; nay đo cả căn vừa tạo, tám ô — đã sửa."},
+    {"i": 3, "p": "Phép đo hai chiều chỉ đòi thông điệp có mặt và nhãn của căn vừa tạo không có lối phá; nay đếm từng ô đỏ và thêm lối phá nhãn — đã sửa."},
+    {"i": 4, "p": "Luật «người không giữ căn không thấy nút» chưa ai đo; nay có bốn ô kèm lối phá riêng — đã sửa."}
+  ]
+}
