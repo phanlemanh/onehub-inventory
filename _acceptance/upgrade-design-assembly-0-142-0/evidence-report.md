@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: cd21d2818ea17e77737fdfc4b044484f3173082c
+verified_commit: a7ef24678b2c0f0571ceef51e5331ce16fd1c650
 human_signoff:
 ---
 
@@ -212,3 +212,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: all 15 evals passed on cd21d2818ea1; no judgment item, no variance. Findings outside the contract are listed in review-findings.md for Gate 2.
+
+### Re-pin lần 1 — 2026-12-18, do chạy lại vì máy: origin/main trên máy phụ đã lên 40b7a75f6; main 40b7a75f6 (PR 347, 349) gộp vào nhánh sau lượt chấm
+run_id: repin-20261217T234311Z-39951
+sha: a7ef24678b2c0f0571ceef51e5331ce16fd1c650 · suites: 3 lệnh exit 0 · evals: 15/15 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ cd21d28 (paths không giao phần đổi, không chạy lại): E2←r1-l2-1-20261217220800, E3←bmjb3glt7, E4←minted-upgrade-design-assembly-0-142-0-E4-r1, E5←minted-upgrade-design-assembly-0-142-0-E5-r1, E6←minted-upgrade-design-assembly-0-142-0-E6-r1, E7←minted-upgrade-design-assembly-0-142-0-E7-r1, E8←minted-upgrade-design-assembly-0-142-0-E8-r1, E9←minted-upgrade-design-assembly-0-142-0-E9-r1, E10←minted-upgrade-design-assembly-0-142-0-E10-r1, E11←minted-upgrade-design-assembly-0-142-0-E11-r1, E14←minted-upgrade-design-assembly-0-142-0-E14-r1, E15←r1-l15-1-20261217220800 · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E12 (vùng bị chạm: _acceptance/bang-hang-cot-trai-gap/du-bao.json), E13 (vùng bị chạm: _acceptance/bang-hang-cot-trai-gap/du-bao.json)
