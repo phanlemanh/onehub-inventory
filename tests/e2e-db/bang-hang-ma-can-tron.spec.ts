@@ -7,8 +7,10 @@
 //     the original code «S1.03-0501» opens the unit the company calls «A-0501». Red side: before the change the column
 //     reads the bare number → 'grid shows bare number'.
 //   1440 (E6, AC-7): at 1440 × 900 no cell of the unit column is cut, and the «Về tay» header ends inside the grid's
-//     frame; a pending unit typed with 26 characters at the end of the data is cut with «…» and the frame still holds
-//     «Về tay». Control: the unit column held to 6 characters by a style in the test → 'unit code cut'.
+//     frame, with two pending codes the company typed at the end of the data. The owner's word: a code reads whole
+//     where the grid has room and is cut with «…» only where room runs out — at 1024 × 768 the 26-character code still
+//     reads whole and the 42-character one is cut, its record title whole. Control: the unit column held to 6
+//     characters by a style in the test → 'unit code cut'.
 // Fixtures are written as the database owner; everything the person does goes through the screen.
 import { type Locator, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
@@ -36,8 +38,14 @@ const UNIT_HEADER = "Căn";
 const APT = { plain: "S1.01-0501", coded: "S1.03-0501", company: "A-0501", bare: "0501" } as const;
 /** Low-rise units of the MAU low-rise project, row LK01. */
 const LOW = { code: "LK01-01", other: "LK01-02", row: "LK01", bare: "01" } as const;
-/** A pending code the company typed, 26 characters, the longest the grid meets in the round. */
+/** A pending code the company typed, 26 characters: it still fits the unit column with no room to spare. */
 const LONG_CODE = "MAU-PHANKHU-A-LIENKE-01-09";
+/**
+ * A pending code longer than the unit column holds even with no room to spare: 42 characters. The column's cap is 16
+ * characters of «0» plus the cell's padding, which a 26-character code of capitals and hyphens still fits (measured at
+ * 1024 × 768: the column 169 px, LONG_CODE 150 px).
+ */
+const OVERLONG_CODE = "MAU-PHANKHU-A-LIENKE-01-09-GOC-DONG-NAM-XA";
 
 // ---- fixtures, as the database owner ----------------------------------------------------------------------------------
 
@@ -122,18 +130,20 @@ async function makeWorld(info: TestInfo, tag: string): Promise<World> {
   w.ids[APT.company] = coded.id;
   for (const code of [LOW.code, LOW.other])
     w.ids[code] = (await onCatalogUnit(w, userId, name, code)).id;
-  const pending = (
-    await one<{ id: string }>(
-      "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id::text",
-      [companyId, LONG_CODE],
-    )
-  ).id;
-  const long = await listing(companyId, userId, name);
-  await owner.query(
-    "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
-    [long, companyId, pending],
-  );
-  w.ids[LONG_CODE] = long;
+  for (const code of [LONG_CODE, OVERLONG_CODE]) {
+    const pending = (
+      await one<{ id: string }>(
+        "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id::text",
+        [companyId, code],
+      )
+    ).id;
+    const id = await listing(companyId, userId, name);
+    await owner.query(
+      "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+      [id, companyId, pending],
+    );
+    w.ids[code] = id;
+  }
   return w;
 }
 
@@ -299,6 +309,17 @@ async function unitCells(page: Page) {
             el.scrollWidth > el.clientWidth + 1 ||
             el.scrollWidth > (td as HTMLElement).clientWidth + 1,
           ellipsis: style.textOverflow === "ellipsis",
+          // What a failing check prints: the cell's and the text's widths, and how the text is laid out.
+          sizes: {
+            td: Math.round(td.getBoundingClientRect().width),
+            el: Math.round(el.getBoundingClientRect().width),
+            scroll: el.scrollWidth,
+            client: el.clientWidth,
+            display: style.display,
+            whiteSpace: style.whiteSpace,
+            overflow: style.overflow,
+            height: Math.round(el.getBoundingClientRect().height),
+          },
         };
       }),
     );
@@ -325,31 +346,46 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   test.skip(info.project.name !== "1440", "the widths of E6 are measured at 1440 × 900");
   const w = await makeWorld(info, "rong");
   await signInWithCode(page, w.email);
-  await openInventory(page);
-  await checkWidths(page, w.ids[LONG_CODE]!);
-
-  // The 26-character pending code at the end of the data: the frame still holds «Về tay». At 1440 the grid has room to
-  // spare and gives it to the column that cuts (spreadSpareCh), so the code may read whole; cut, it ends with «…»
-  // (decision d-20261218T070027Z-30, shown at the evidence gate).
   const longId = w.ids[LONG_CODE]!;
-  await reach(page, longId);
-  await checkWidths(page, longId);
-  const long = (await unitCells(page)).find((c) => c.id === longId);
-  expect(long, "long pending row drawn").toBeTruthy();
-  if (long!.cut) expect(long!.ellipsis, "long code ends with …").toBe(true);
-  else expect(long!.text).toBe(LONG_CODE);
+  const overId = w.ids[OVERLONG_CODE]!;
+  await openInventory(page);
+  await checkWidths(page, overId);
 
-  // With no room to spare (1024 × 768) the long code is cut with «…», and its record title still reads it whole.
+  // The two pending codes at the end of the data. The owner's word (d-20261218T073850Z-31): a code reads whole where
+  // the grid has room, and is cut with «…» only where room runs out. At 1440 the 26-character one reads whole; the
+  // 42-character one may read whole too (the grid gives spare room to a column that cuts) or end with «…».
+  await reach(page, longId);
+  await checkWidths(page, overId);
+  await reach(page, overId);
+  await checkWidths(page, overId);
+  const over = (await unitCells(page)).find((c) => c.id === overId);
+  expect(over, "over-long pending row drawn").toBeTruthy();
+  if (over!.cut) expect(over!.ellipsis, "over-long code ends with …").toBe(true);
+  else expect(over!.text).toBe(OVERLONG_CODE);
+
+  // With no room to spare (1024 × 768): the 26-character code still reads whole, the 42-character one is cut with «…»,
+  // and its record title reads it whole.
   await page.setViewportSize({ width: 1024, height: 768 });
   await openInventory(page);
   await reach(page, longId);
-  const narrow = (await unitCells(page)).find((c) => c.id === longId);
-  expect(narrow, "long pending row drawn at 1024").toBeTruthy();
-  expect(narrow!.cut, "long code cut at 1024").toBe(true);
-  expect(narrow!.ellipsis, "long code ends with … at 1024").toBe(true);
-  await region(page).locator(`tbody tr[data-row-id="${longId}"] [data-record-open]`).click();
-  await expect(panel(page)).toHaveAttribute("data-record-id", longId);
-  expect(((await panelTitle(page).textContent()) ?? "").trim()).toContain(LONG_CODE);
+  const long = (await unitCells(page)).find((c) => c.id === longId);
+  expect(long, "long pending row drawn at 1024").toBeTruthy();
+  if (long!.cut) throw new Error(`${CUT_PIN}: ${LONG_CODE} ${JSON.stringify(long!.sizes)}`);
+  await reach(page, overId);
+  const narrow = (await unitCells(page)).find((c) => c.id === overId);
+  expect(narrow, "over-long pending row drawn at 1024").toBeTruthy();
+  const frame = await body(page).evaluate((el) => ({
+    frame: Math.round(el.getBoundingClientRect().width),
+    table: Math.round(el.querySelector("table")?.getBoundingClientRect().width ?? 0),
+  }));
+  expect(
+    narrow!.cut,
+    `over-long code cut at 1024 ${JSON.stringify({ ...narrow!.sizes, ...frame })}`,
+  ).toBe(true);
+  expect(narrow!.ellipsis, "over-long code ends with … at 1024").toBe(true);
+  await region(page).locator(`tbody tr[data-row-id="${overId}"] [data-record-open]`).click();
+  await expect(panel(page)).toHaveAttribute("data-record-id", overId);
+  expect(((await panelTitle(page).textContent()) ?? "").trim()).toContain(OVERLONG_CODE);
   await closeRecord(page);
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -358,7 +394,7 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   await themKieu(page, {
     content: `td[data-col-id="${UNIT_FIELD}"], th[data-col-id="${UNIT_FIELD}"], td[data-col-id="${UNIT_FIELD}"] [data-record-open] { width: 6ch !important; max-width: 6ch !important; min-width: 0 !important; }`,
   });
-  await expect(checkWidths(page, w.ids[LONG_CODE]!)).rejects.toThrow(CUT_PIN);
+  await expect(checkWidths(page, overId)).rejects.toThrow(CUT_PIN);
 });
 
 // ---- pictures (E7), only with MA_TRON_ANH=1 ----------------------------------------------------------------------------
