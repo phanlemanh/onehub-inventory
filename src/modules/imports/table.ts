@@ -5,7 +5,7 @@ import { readUnitCode } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
-import { holds, repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
+import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
@@ -21,12 +21,11 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { isPersonalWhy, keptText, personalIn, type PersonalKind } from "./personal-cell";
 import { DESTINATION } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
 
-/** One spelling of a column the machine asks about; `putIn` is there when it may be a phone: whether a person took it in. */
+/** One spelling of a column the machine asks about. */
 export interface ValueQuestion {
   kind: "value";
   key: string;
@@ -34,14 +33,11 @@ export interface ValueQuestion {
   raw: string;
   cells: number;
   why: string;
-  putIn?: boolean;
 }
 
 export type Question =
   | { kind: "column"; column: number; header: string; why: string }
   | ValueQuestion
-  /** Row NT-C: cells of a column that hold personal data; their text is never shown or answered. */
-  | { kind: "personal"; column: number; why: PersonalKind; cells: number }
   /** Row NT-C: one unit on several rows (0-based), and the row taken for it. */
   | ({ kind: "unit-repeated" } & RepeatedUnit)
   | { kind: "unit-many"; code: string; unitKeys: string[]; cells: number }
@@ -98,31 +94,20 @@ interface UnitRead {
 }
 
 /**
- * Row NT-C: a code nobody knows and no form of the catalog reads is examined before it makes a pending unit: personal
- * data and a day Excel made of it name no unit. A code composed from three columns is examined in those columns.
+ * Row NT-C: a code nobody knows and no form of the catalog reads is examined before it makes a pending unit: a day Excel
+ * made of it names no unit.
  */
-function notACode(code: string, raw: readonly string[], column: ColumnMatch): string | null {
+function notACode(code: string): string | null {
   if ("form" in readUnitCode(code)) return null;
-  const from = column.composed;
-  const texts = from ? [from.tower, from.floor, from.stack].map((i) => raw[i] ?? "") : [code];
-  const personal = texts.flatMap((t) =>
-    personalIn(t, { header: column.header, amounts: false, code: true }),
-  );
-  return personal[0] ?? (isExcelDate(code) ? "excel-date" : null);
+  return isExcelDate(code) ? "excel-date" : null;
 }
 
-function readUnit(
-  code: string,
-  raw: readonly string[],
-  column: ColumnMatch,
-  ctx: TableContext,
-  choices: Choices,
-): UnitRead {
+function readUnit(code: string, ctx: TableContext, choices: Choices): UnitRead {
   const found = ctx.units.get(fold(code));
   const unknown = !found || found.kind === "none";
   const choice = choices.units[fold(code)];
   const skipped = choice !== undefined && "skipRow" in choice;
-  const why = unknown && !skipped && code.trim() !== "" ? notACode(code, raw, column) : null;
+  const why = unknown && !skipped && code.trim() !== "" ? notACode(code) : null;
   if (why) return { mark: { mark: "ask", value: null, why }, unit: null, id: null };
   const mark = markUnit(code, found, choice);
   if (mark.why === "not-in-catalog" || mark.why === "pending-new")
@@ -159,7 +144,7 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     const code = raw[unitAt] ?? "";
     if (!column || column.mark === "block" || skips.has(r)) return null;
     if (isFormulaError(code)) return { mark: { ...FORMULA_ERROR_MARK }, unit: null, id: null };
-    return readUnit(code, input.rows[r]!, column, ctx, choices);
+    return readUnit(code, ctx, choices);
   });
   // Row NT-C: one unit named on several rows makes one listing. The whole file decides which row, once; a batch reads
   // the rows left out from the facts pinned when the import opened. A unit that has an open listing keeps its own reason.
@@ -195,8 +180,6 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       if (isFormulaError(text)) return { ...FORMULA_ERROR_MARK };
       if (!c.target) {
         if (text.trim() === "") return { mark: "keep", value: null, why: "empty" };
-        const personal = personalIn(text, { header: c.header, amounts: false })[0];
-        if (personal) return asksAs(personal);
         return c.why === "field-overflow"
           ? { mark: "keep", value: null, why: "field-overflow" }
           : asksAs(c.why);
@@ -205,7 +188,6 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         layer: ctx.layer,
         today: ctx.today,
         choice: choices.values[valueKey(c.index, text)],
-        header: c.header,
         facts: c.facts,
       });
     });
@@ -223,8 +205,7 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       } else if (ctx.listed.has(id)) {
         fate = "listed";
         for (let i = 0; i < row.length; i += 1)
-          if (i !== unitAt && (raw[i] ?? "").trim() !== "" && !isPersonalWhy(row[i]!.why))
-            row[i] = asksAs("already-listed");
+          if (i !== unitAt && (raw[i] ?? "").trim() !== "") row[i] = asksAs("already-listed");
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
@@ -275,54 +256,13 @@ export function formulaErrorsOf(
 
 /**
  * A row the write leaves out because its unit is unresolved: a code naming several units, unanswered, a unit code cell
- * that holds a formula's error, a day or personal data, or a unit another row of the file was taken for.
+ * that holds a formula's error or a day, or a unit another row of the file was taken for.
  */
-/** Whether row r of the table makes a listing: the rule keptCellsOf keeps a left-out row's cells by. */
-export const isRowMade = (table: Pick<MarkedTable, "cells" | "rows">, r: number): boolean =>
-  !notCreated(table.rows[r]!, table.cells[r]!);
-
 const notCreated = (row: RowOutcome, cells: readonly CellMark[]) =>
   row.fate === "blocked" && !cells.some((c) => c.mark === "block");
 
 /** The tower text a pending unit holds; a longer one is also kept whole as written. */
 const PENDING_BUILDING_LIMIT = 80;
-
-/**
- * A cell kept as written on the import: its place in the file, its text as written and why it was kept. `value` is
- * what the preview showed for it when it showed one (read by the machine, or the person's answer), so nothing the
- * preview promised is lost even where the cell has no place on the listing (ruling G-2811-78, after VP11 S4-r8 t7).
- * An asked cell has none. Added beside `raw`, never instead of it.
- */
-export interface Kept {
-  row: number;
-  header: string;
-  raw: string;
-  why: string;
-  value?: string | number | boolean;
-}
-
-/**
- * A kept cell, with the preview's value when the cell has one. Personal data in it is masked and no value goes with it
- * (row NT-C, AC-5): the record says where the cell stands and why it was kept, never the number or the address.
- */
-export function keptCell(
-  row: number,
-  header: string,
-  raw: string,
-  why: string,
-  cell: CellMark,
-  isRowMade = true,
-): Kept {
-  const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
-  // A cell that may hold a phone is the person's to keep once they pressed «Đưa vào tin», not because it has a value:
-  // a price typed in its place says nothing of the digits the file wrote there. On a row that makes no listing the
-  // press takes nothing in, so the record masks it like any doubt (the owner's choice at round 3, 18/12).
-  const isPutIn = cell.putIn === true && isRowMade && personal.every((k) => k === "phone-maybe");
-  if (personal.length > 0 && !isPutIn) return { row, header, raw: keptText(raw, personal), why };
-  return cell.value === null
-    ? { row, header, raw, why }
-    : { row, header, raw, why, value: cell.value };
-}
 
 /**
  * Every cell an import keeps as written on its record, by row and column, with its reason: the one rule the preview
@@ -352,8 +292,6 @@ export function keptCellsOf(
       const why = (w: string) => out.push({ row: r, col: j, why: w });
       // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
       if (cell.why === "formula-error") return why("formula-error");
-      // Personal data keeps its reason on any row and in any column, so the write masks its text (row NT-C, AC-5).
-      if (isPersonalWhy(cell.why)) return why(cell.why);
       // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
       if (cell.why === "field-overflow") return why("field-overflow");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");
@@ -377,8 +315,8 @@ export function keptCellsOf(
 }
 
 /**
- * Questions grouped: per column, per (column, folded spelling), per column and kind of personal data, per code naming
- * several units, per unit on several rows, one for missing codes. A row left out for its repeated code asks nothing more.
+ * Questions grouped: per column, per (column, folded spelling), per code naming several units, per unit on several rows,
+ * one for missing codes. A row left out for its repeated code asks nothing more.
  */
 export function questionsOf(
   table: TableInput,
@@ -395,33 +333,11 @@ export function questionsOf(
   const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
-  const personal = new Map<string, Extract<Question, { kind: "personal" }>>();
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
-      // A doubt about a phone is a question of its own where «Đưa vào tin» means something, in a column the person has
-      // settled; else a line of its column, so no cell kept out goes unsaid.
-      const isSettled = column.mark === "keep" || column.mark === "fixed";
-      const isDoubt =
-        isSettled &&
-        (cell.putIn ||
-          (cell.why === "phone-maybe" &&
-            j !== unitAt &&
-            column.target !== null &&
-            holds(column.target, ctx.layer) !== "choice"));
-      if (isPersonalWhy(cell.why) && !isDoubt) {
-        const key = `${j}|${cell.why}`;
-        const q = personal.get(key) ?? { kind: "personal", column: j, why: cell.why, cells: 0 };
-        q.cells += 1;
-        personal.set(key, q);
-        return;
-      }
       if (row[unitAt]?.why === "duplicate-unit") return;
-      if (
-        (cell.mark !== "ask" && !cell.putIn) ||
-        (column.mark !== "keep" && column.mark !== "fixed")
-      )
-        return;
+      if (cell.mark !== "ask" || (column.mark !== "keep" && column.mark !== "fixed")) return;
       const raw = table.rows[r]![j] ?? "";
       if (j === unitAt) {
         const found = ctx.units.get(fold(raw));
@@ -448,8 +364,7 @@ export function questionsOf(
         column: j,
         raw: raw.trim(),
         cells: 0,
-        why: cell.mark === "ask" ? cell.why : "phone-maybe",
-        ...(isDoubt ? { putIn: cell.putIn ?? false } : {}),
+        why: cell.why,
       };
       q.cells += 1;
       values.set(key, q);
@@ -457,7 +372,6 @@ export function questionsOf(
   );
   out.push(
     ...values.values(),
-    ...personal.values(),
     ...many.values(),
     ...repeated.map((g) => ({ kind: "unit-repeated" as const, ...g })),
   );
@@ -470,9 +384,6 @@ export const ASKED_REASONS = [
   "price-far",
   "excel-date",
   "number-two-ways",
-  "phone-in-cell",
-  "phone-maybe",
-  "address-in-cell",
   "duplicate-unit",
 ] as const;
 export type AskedReason = (typeof ASKED_REASONS)[number];

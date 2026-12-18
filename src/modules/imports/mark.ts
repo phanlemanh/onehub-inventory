@@ -22,7 +22,7 @@ import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from 
 import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
-import { cleanDraft, personalIn, PUT_IN_LISTING, withoutPersonal } from "./personal-cell";
+
 import {
   FILE_VALUE_OF,
   HEADER_DICTIONARY,
@@ -38,7 +38,6 @@ import {
 } from "./targets";
 
 export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
-export { PUT_IN_LISTING } from "./personal-cell";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -215,12 +214,7 @@ function guessUnknown(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
   const unitCodes = unitAt ? rows.map((r) => r[unitAt.index] ?? "") : undefined;
-  // A cell with personal data says nothing of what its column holds, and never becomes a choice of it (row NT-C).
-  const cellsOf = (c: ColumnMatch) =>
-    withoutPersonal(
-      rows.map((r) => r[c.index] ?? ""),
-      c.header,
-    );
+  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
   // The first column whose whole name says price, and the first that says area, go before the rest: a question about
   // «Giá cọc» must not hold the field of «Giá bán (tỷ)» to its right. Only the first one, so a second area column
   // never takes the field from the first while the first is still a question.
@@ -250,8 +244,6 @@ function guessUnknown(
       Object.assign(c, { mark: "ask", why: "header-hint", candidates: [hint] });
       continue;
     }
-    // A column of nothing but personal data is not an empty one: it stays a question for the person (row NT-C).
-    if (g.kind === "empty" && rows.some((r) => (r[c.index] ?? "").trim() !== "")) continue;
     if (g.kind === "empty" || g.kind === "sequence") {
       Object.assign(c, {
         target: { skip: true },
@@ -269,9 +261,8 @@ function guessUnknown(
       Object.assign(c, { mark: "ask", why: "value-tie", candidates: g.targets });
       continue;
     }
-    const guessed: FieldKind =
+    const kind: FieldKind =
       g.kind === "code-part" ? (g.options.length ? "single_select" : "text") : g.fieldKind;
-    const { kind, options } = cleanDraft({ name: "", kind: guessed, options: g.options }, c.header);
     const base = c.header.trim() || `Cột ${c.index + 1}`;
     const ctx = {
       liveFields: [...layer.fields, ...drafts],
@@ -279,16 +270,16 @@ function guessUnknown(
       standardHeaders: STANDARD_HEADER_CONCEPTS.map((x) => label(x)),
     };
     const name = [base, `${base} (tệp)`].find((n) =>
-      checkFieldDraft({ name: n, kind, options }, ctx).every((p) => p === "field-limit"),
+      checkFieldDraft({ name: n, kind, options: g.options }, ctx).every((p) => p === "field-limit"),
     );
     if (!name) continue;
-    if (checkFieldDraft({ name, kind, options }, ctx).includes("field-limit")) {
+    if (checkFieldDraft({ name, kind, options: g.options }, ctx).includes("field-limit")) {
       Object.assign(c, { mark: "keep", why: "field-overflow" });
       continue;
     }
     drafts.push({ code: `new:${c.index}`, name });
     Object.assign(c, {
-      target: { newField: { name, kind, options } },
+      target: { newField: { name, kind, options: g.options } },
       mark: "fixed",
       why: g.kind === "code-part" ? "code-part" : "new-field",
     });
@@ -378,11 +369,7 @@ export function matchColumns(
   const drafts: { code: string; name: string }[] = [];
   const out: ColumnMatch[] = headers.map((header, index) => {
     const f = fold(header);
-    const sent = choices.columns[index];
-    const chosen =
-      sent && "newField" in sent.target
-        ? { ...sent, target: { newField: cleanDraft(sent.target.newField, header) } }
-        : sent;
+    const chosen = choices.columns[index];
     const learnable = (target: Target) =>
       "standard" in target &&
       LABELABLE.has(TARGET_CONCEPT[target.standard]) &&
@@ -580,8 +567,6 @@ export interface CellMark {
    * server's preview); the file's value is still the one written.
    */
   catalog?: string | number;
-  /** Row NT-C: the cell may hold a phone number and the person put it into the listing; it stays a question to undo. */
-  putIn?: true;
 }
 
 export interface ValueContext {
@@ -589,8 +574,6 @@ export interface ValueContext {
   /** Today on the Vietnam calendar, YYYY-MM-DD. */
   today: string;
   choice?: ValueChoice | undefined;
-  /** The header of the cell's column: an address is due under one that names it (row NT-C). */
-  header?: string;
   /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
   facts?: ColumnFacts | undefined;
 }
@@ -625,26 +608,12 @@ function closedValue(
  * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit), by the facts of the whole
  * column: the one door the preview, every batch and the cells of the new custom fields read a cell through. An answer of
  * the person counts only for a cell that asks, and is read the way the column is; one that does not read leaves the
- * question as it was. A cell that surely holds personal data takes no answer. One that may hold a phone takes «Đưa vào
- * tin», and then reads as any other cell, its column's own question too; a cell of a closed set never does.
+ * question as it was.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
-  const kind = holds(target, ctx.layer);
-  const at = { header: ctx.header ?? "", amounts: kind !== null && kind !== "choice" };
-  const personal = "skip" in target ? undefined : personalIn(raw, at)[0];
-  const putIn = ctx.choice?.value === PUT_IN_LISTING;
-  if (personal && (personal !== "phone-maybe" || kind === "choice" || !ctx.choice?.value))
-    return ask(personal);
-  const answerHolds = personalIn(ctx.choice?.value ?? "", { ...at, header: "" });
-  const read = {
-    ...ctx,
-    today: ctx.facts?.readOn ?? ctx.today,
-    choice: putIn || answerHolds.length > 0 ? undefined : ctx.choice,
-  };
+  const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
   const written = readWritten(target, raw, read);
-  if (personal && putIn) return { ...written, putIn };
-  // An answer typed for the column's own question says what the cell should have held; without one the doubt stands.
-  if (personal && (written.mark !== "ask" || !read.choice)) return ask(personal);
+  // An answer typed for the column's own question says what the cell should have held.
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
   const answered = readFitting(target, answer, read);

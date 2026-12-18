@@ -39,16 +39,7 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { learnsPersonal, learnsPersonalCode } from "./personal-cell";
-import {
-  factsAt,
-  isRowMade,
-  keptCell,
-  keptCellsOf,
-  markTable,
-  type Kept,
-  type MarkedTable,
-} from "./table";
+import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -59,13 +50,32 @@ import {
   type Target,
 } from "./targets";
 
-export type { Kept } from "./table";
-
 export const BATCH_ROWS = 200;
 
 export interface ImportTable {
   headers: string[];
   rows: string[][];
+}
+
+/**
+ * A cell kept as written on the import: its place in the file, its text as written and why it was kept. `value` is
+ * what the preview showed for it when it showed one (read by the machine, or the person's answer), so nothing the
+ * preview promised is lost even where the cell has no place on the listing (ruling G-2811-78, after VP11 S4-r8 t7).
+ * An asked cell has none. Added beside `raw`, never instead of it.
+ */
+export interface Kept {
+  row: number;
+  header: string;
+  raw: string;
+  why: string;
+  value?: string | number | boolean;
+}
+
+/** A kept cell, with the preview's value when the cell has one. */
+function keptCell(row: number, header: string, raw: string, why: string, cell: CellMark): Kept {
+  return cell.value === null
+    ? { row, header, raw, why }
+    : { row, header, raw, why, value: cell.value };
 }
 
 export interface StoredLearned extends LearnedIds {
@@ -411,17 +421,12 @@ export async function writeBatch(
         input.rows[k.row]![k.col] ?? "",
         k.why,
         marked.cells[k.row]![k.col]!,
-        isRowMade(marked, k.row),
       ),
     );
   for (let r = 0; r < marked.rows.length; r += 1) {
     const outcome = marked.rows[r]!;
     const cells = marked.cells[r]!;
-    // A tower cell that asks (it holds personal data) is kept by the rule above and names no tower of a pending unit.
-    const buildingRaw =
-      buildingAt === undefined || cells[buildingAt]!.mark === "ask"
-        ? ""
-        : (input.rows[r]![buildingAt] ?? "");
+    const buildingRaw = buildingAt === undefined ? "" : (input.rows[r]![buildingAt] ?? "");
     /** A tower text the rule counted as going onto a new pending unit, kept after all when that unit already exists. */
     const keepBuilding = () => {
       if (
@@ -580,7 +585,6 @@ async function learnAtEnd(
     const raw =
       input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
       rest.join("|");
-    if (learnsPersonal(raw) || learnsPersonal(v.value)) continue;
     if (field) aliases.push({ field, raw: raw.trim().slice(0, 40), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
@@ -611,7 +615,6 @@ async function learnAtEnd(
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
     const raw = key.split("|").slice(1).join("|");
-    if (learnsPersonal(raw) || learnsPersonal(v.value)) continue;
     const more = await learnFromImport(
       run,
       { ...none, aliases: [{ field: code, raw, value: v.value }] },
@@ -640,7 +643,6 @@ async function learnAtEnd(
       layer: cellLayer,
       today: today(),
       choice: input.choices.values[valueKey(col!, raw)],
-      header: marked.columns[col!]!.header,
       facts: marked.columns[col!]!.facts,
     });
     if (m.value === null) continue;
@@ -660,7 +662,6 @@ async function learnAtEnd(
         composedRows(marked.columns, input.rows)
           .map((r) => r[unitAt(marked)] ?? "")
           .find((x) => fold(x) === code) ?? code;
-      if (learnsPersonalCode(raw)) continue;
       const id = await addCompanyUnitCode(c, raw, choice.unitKey);
       if (id) {
         learned.unitCodeIds.push(id);

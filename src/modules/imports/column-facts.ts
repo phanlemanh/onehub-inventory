@@ -5,8 +5,7 @@
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import { personalIn } from "./personal-cell";
-import { VALUE_CONCEPTS, type Target } from "./targets";
+import type { Target } from "./targets";
 
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
@@ -48,9 +47,7 @@ function medianOf(values: readonly number[]): number {
 function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
   const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
   const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells
-    .filter((c) => personalIn(c, { header, amounts: true }).length === 0)
-    .flatMap((c) => readPriceCell(c, inBillions) ?? []);
+  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
     ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
@@ -61,13 +58,13 @@ function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
 }
 
 /**
- * What a target holds that has its own way of reading: «past-day» never lies after the day the column is read on,
- * «choice» takes one value of a closed set. Null is words.
+ * What a target holds that has its own way of reading: «past-day» never lies after the day the column is read on. Null is
+ * anything else.
  */
 export function holds(
   target: Target | null,
   layer: LayerView,
-): "price" | "number" | "past-day" | "day" | "choice" | null {
+): "price" | "number" | "past-day" | "day" | null {
   if (!target || "skip" in target) return null;
   if ("standard" in target)
     switch (target.standard) {
@@ -80,16 +77,13 @@ export function holds(
       case "Listing.closeDate":
       case "Listing.lastConfirmedAt":
         return "past-day";
-      case "Unit.directionFaces":
-        return "choice";
       default:
-        return VALUE_CONCEPTS[target.standard] ? "choice" : null;
+        return null;
     }
   const kind =
     "newField" in target
       ? target.newField.kind
       : layer.fields.find((f) => f.code === target.custom)?.kind;
-  if (kind === "single_select") return "choice";
   return kind === "number" ? "number" : kind === "date" ? "day" : null;
 }
 

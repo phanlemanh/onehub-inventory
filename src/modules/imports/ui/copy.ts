@@ -6,7 +6,6 @@ import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
-import type { PersonalKind } from "../personal-cell";
 import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
@@ -17,9 +16,6 @@ const ASKED_CELLS: Record<AskedReason, string> = {
   "price-far": "ô giá lệch xa",
   "excel-date": "ô Excel đổi thành ngày",
   "number-two-ways": "ô số đọc được hai cách",
-  "phone-in-cell": "ô có số điện thoại",
-  "phone-maybe": "ô có thể là số điện thoại",
-  "address-in-cell": "ô có địa chỉ",
   "duplicate-unit": "dòng trùng mã",
 };
 /** The same reasons as a sentence beside the cell, saying what to type where an answer helps. */
@@ -27,9 +23,6 @@ const ASKED_WHY: Record<AskedReason, string> = {
   "price-far": "Xa các giá khác trong cột",
   "excel-date": "Excel đã đổi chữ gốc thành ngày — gõ lại đúng như lúc đầu",
   "number-two-ways": "Đọc được hai cách — gõ liền nếu là hàng nghìn, gõ dấu phẩy nếu là phần lẻ",
-  "phone-in-cell": "Có số điện thoại — không vào tin, bản ghi che phần này",
-  "phone-maybe": "Có thể là số điện thoại, máy không chắc. Không chọn gì thì ô không vào tin.",
-  "address-in-cell": "Có địa chỉ — không vào tin, bản ghi che phần này",
   "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
 };
 
@@ -123,11 +116,6 @@ export const IMPORT_COPY = {
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
   askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
     `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,
-  personalCells: (col: string, why: PersonalKind, n: number) =>
-    `Cột ${col}: ${n} ${ASKED_CELLS[why]} — không vào tin, bản ghi che phần này`,
-  /** A cell that may hold a phone number: out of the listing until the person takes it in. */
-  leaveOut: "Không đưa vào tin",
-  putIn: "Đưa vào tin",
   /** One unit on several rows: which row becomes its listing. */
   repeatedUnit: (code: string, rows: readonly number[], hidden: number) => {
     const named = rowList(rows);
@@ -221,9 +209,6 @@ export const PASTE_ADD_COPY = {
     "price-far": `${label("ListPrice")} xa các dòng khác`,
     "excel-date": "Excel đã đổi một ô thành ngày",
     "number-two-ways": "có số đọc được hai cách",
-    "phone-in-cell": "có số điện thoại trong ô",
-    "phone-maybe": "có dãy số có thể là số điện thoại",
-    "address-in-cell": "có địa chỉ trong ô",
   } as Readonly<Record<string, string>>,
   /** Any other reason: a cell the import could not read. */
   whyOther: "có ô không đọc được — sửa trong Sheet rồi dán lại",
