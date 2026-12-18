@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/bang-hang-cot-trai-gap/design.md
@@ -129,3 +129,31 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   group, expected a line»; mở mọi nhánh → «default shows 24 entries, at most 0»; giữ chỗ người mở qua đổi nơi → «branch
   of D36-09 stayed folded»; nhánh không theo nơi đang mở → đỏ trước phép so ghim (không có mục để bấm), không phải câu
   ghim — ghi đúng như vậy.
+- Bài trình duyệt cũ đổi dáng phép so (sửa sau Cổng Phạm vi, giám sát G-1812-49; số theo «nhánh chính → nay»):
+  - `tests/e2e/app-shell.spec.ts` (ca 28 → 28, `expect` 82 → 84): cột mặc định so «Tất cả hàng» + ba dòng dự án gập; ca
+    «second column holds the places» mở lần lượt từng dự án và phân khu, so trọn danh sách theo thứ tự (dự án mở chứa phân
+    khu và toà, các dự án khác gập); ngăn điện thoại mở từng nhánh và thấy đủ nơi; ca tên nơi ở đầu màn thêm bước mở nhánh.
+    Bộ đọc thanh biểu tượng chỉ đọc danh sách của thanh: thanh bên nay còn chứa bản cột của ngăn điện thoại, mà dòng dự án
+    cũng là dòng thanh bên.
+  - `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts` (ca 23 → 23, `expect` 75 → 75): mặc định như trên; mỗi khổ và giao diện,
+    mỗi nhánh mở lần lượt phải ra đúng danh sách (cùng phép «chỉ có nơi, không số, không góc nhìn»); phép «mọi mục cùng một
+    kiểu» nay xét từng tầng (dòng dự án một kiểu, nơi bên trong một kiểu); phép «cột vừa khung 1440» đo khi nhánh dài nhất
+    đang mở; chọn toà thêm bước mở nhánh; trong ngăn điện thoại chỉ đọc mục của cột, không đọc mục của thanh biểu tượng.
+  - `tests/e2e-db/dia-ly.spec.ts` (ca 14 → 14, `expect` 70 → 70): «nhóm theo tên dự án» thành dòng dự án; «Tất cả» của một dự
+    án là chính dòng dự án; mọi lần bấm nơi đi qua bước mở dự án và phân khu; E8 «mọi nơi vẫn hiện» mở nhánh trước khi đếm;
+    ca «bấm trước khi trang chạy» bắt đầu ở địa chỉ đang mở S1.02 (máy chủ vẽ sẵn nhánh có S1.03, vì chưa có mã chạy thì
+    mũi tên không mở được); ngăn điện thoại so trọn hai nhãn «Bảng hàng», «Dự án» và đủ ba dòng dự án, mỗi dòng một lần
+    (bài cũ chỉ xét nhãn đầu và vị trí dự án đầu; thứ tự dự án không so vì danh mục đọc từ cơ sở dữ liệu chưa giữ thứ tự —
+    lượt chạy 18/12 ở 360 ra P1, P3, P2; đã báo giám sát, ngoài vùng hàng này); bàn phím đi
+    qua mũi tên của dự án và phân khu tới S1.01. E11 «tên dự án hiện trọn»: theo lời chủ kho 18/12 «Giữ dáng bản thử, tên
+    trọn khi rê chuột» (sổ quyết định dòng 34) dòng dự án cắt tên dài như bản thử và mang tên trọn để rê chuột đọc; phép so
+    đổi thành «dòng dự án đọc được tên trọn», chiều đỏ là dòng mất tên trọn.
+  - Chiều đỏ mỗi tệp chạy một lần ở 1440 (`rang/do/`): app-shell — các toà trong một phân khu đảo thứ tự → đỏ ở phép so
+    trọn danh sách; cot-thu-hai — ba dự án đảo thứ tự → đỏ «column lists …, expected …»; dia-ly — bỏ nơi đầu tiên của mỗi
+    dự án → đỏ do không tìm thấy The Sapphire 1 để bấm (hết giờ chờ, không phải thông điệp ghim).
+- Lượt chạy trình duyệt 18/12 tìm ra AC-5 (b) chưa đạt: mở một góc nhìn đã lưu thì địa chỉ chỉ mang mã góc nhìn (OOS-7 của
+  `chuan-hoa-he-design-3`), cột không biết nơi nên nhánh vẫn gập. Sửa: màn Bảng hàng báo cho cột nơi góc nhìn đang hiện, cột
+  mở nhánh ấy nhưng không làm sáng (mục sáng vẫn theo địa chỉ). Ca đơn vị mới «a saved view's place … opens its branch
+  unlit»; chiều đỏ (cột chỉ theo địa chỉ) ở `rang/do/E5-goc-nhin-khong-mo-nhanh.txt`.
+- Hai sửa nhỏ khác cùng lượt: nút gập cột ở thanh biểu tượng giữ con trỏ ngay từ lúc nhấn (kéo nhanh không còn rơi khỏi
+  vùng 28 px); mã toà của công ty lớn trong bài trình duyệt dùng dấu chấm, vì tệp danh mục không nhận gạch nối.

@@ -4,7 +4,14 @@ import type { CSSProperties, ReactElement, ReactNode } from "react";
 import Link from "next/link";
 import { Building2Icon, ChevronRightIcon, LayoutListIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { Badge } from "@/components/reui/badge";
@@ -191,6 +198,7 @@ function FoldedPlaces({
   heading,
   sections,
   active,
+  follows,
   anchorOf,
   markOf,
 }: {
@@ -198,21 +206,23 @@ function FoldedPlaces({
   heading: string;
   sections: readonly NavSection[];
   active: NavLink | undefined;
+  /** The place whose branch opens: the open entry, or the place a saved view shows (its address names no place). */
+  follows: NavLink | undefined;
   anchorOf: (link: NavLink) => ReactElement;
   markOf: (link: NavLink) => ReactNode;
 }) {
   const nav = useRef<HTMLElement>(null);
-  const holds = (link: NavLink) => active !== undefined && flattenLinks([link]).includes(active);
+  const holds = (link: NavLink) => follows !== undefined && flattenLinks([link]).includes(follows);
   const followed: OpenBranch = {
     project: sections.find((s) => s.foldable && s.items.some(holds))?.title ?? null,
     complex: sections.flatMap((s) => s.items).find((l) => l.children && holds(l))?.href ?? null,
   };
-  const here = active?.href;
+  const here = follows?.href;
   const [own, setOwn] = useState<{ here: string | undefined; at: OpenBranch } | null>(null);
   const open = own !== null && own.here === here ? own.at : followed;
   useEffect(() => {
     nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
-  }, [here]);
+  }, [active?.href]);
   const plain = sections.filter((s) => !s.foldable).flatMap((s) => s.items);
   const projects = sections.filter((s) => s.foldable && s.items.length > 0);
   return (
@@ -262,7 +272,10 @@ function FoldedPlaces({
                   >
                     <SidebarMenuButton
                       isActive={whole === active}
-                      render={anchorOf(whole)}
+                      // A long name is cut, as in the trial; the pointer reads it whole (owner, 2026-12-18).
+                      render={cloneElement(anchorOf(whole) as ReactElement<{ title?: string }>, {
+                        title: name,
+                      })}
                       // Pressing the open project again unfolds it, when its arrow had folded it.
                       onClick={() => setOwn(null)}
                     >
@@ -396,17 +409,29 @@ export function SecondColumnNav({
     ) : null;
   };
   const folding = sections.find((s) => s.foldable);
-  if (folding)
+  if (folding) {
+    // The open entry is a place: its branch opens. Otherwise (the whole inventory, a saved view) the place the screen
+    // says it shows, when it says one.
+    const inPlaces = (link: NavLink | undefined) =>
+      link !== undefined &&
+      sections.some((s) => s.foldable && flattenLinks(s.items).includes(link));
+    const shown = place.shown
+      ? sections
+          .flatMap((s) => (s.foldable ? flattenLinks(s.items) : []))
+          .find((l) => l.href === place.shown)
+      : undefined;
     return (
       <FoldedPlaces
         title={entry.title}
         heading={folding.heading ?? entry.title}
         sections={sections}
         active={activeLink}
+        follows={inPlaces(activeLink) ? activeLink : (shown ?? activeLink)}
         anchorOf={anchorOf}
         markOf={markOf}
       />
     );
+  }
   const entryOf = (link: NavLink) => {
     const active = link === activeLink;
     const button = (
@@ -658,13 +683,15 @@ export function SecondColumn({
             railDragged.current = false;
             if (!open || event.button !== 0) return;
             railDrag.current = { x: event.clientX, width: shownWidth, moved: false };
+            // Held from the press: a quick drag leaves the 28 px target in one move, and its moves must still come here.
+            // The click that ends a press without a drag then lands on this box, which hands it to the fold below.
+            event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
             const start = railDrag.current;
             if (!start) return;
             const dx = event.clientX - start.x;
             if (!start.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
-            if (!start.moved) event.currentTarget.setPointerCapture(event.pointerId);
             start.moved = true;
             setDragWidth(clampColumnWidth(start.width + dx));
           }}

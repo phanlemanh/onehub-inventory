@@ -13,13 +13,16 @@
 //   E5 «column follows the place» — what a person opened holds until the place changes, then the column follows it.
 //     Breaks: «branch of <tên> stayed folded», «own fold of <tên> survived a place change».
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
-import { createElement, type ComponentProps, type ReactNode } from "react";
+import { createElement, useEffect, type ComponentProps, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { navFor } from "../src/app/(app)/nav";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { AppShell } from "../src/components/templates/app-shell";
-import { PlaceChangeProvider } from "../src/components/templates/app-shell/place-change";
+import {
+  PlaceChangeProvider,
+  usePlaceChange,
+} from "../src/components/templates/app-shell/place-change";
 import { FRAME_COPY } from "../src/components/templates/frame-copy";
 import { label } from "../src/modules/company-config";
 import { SessionRoles } from "../src/modules/identity/ui";
@@ -174,6 +177,8 @@ function checkThreeLevels(tree: readonly GeoNode[]): void {
   expect(lines().map((li) => li.querySelector("a")?.textContent)).toEqual(tree.map((p) => p.name));
   for (const p of tree) {
     expect(lineOf(p.name)!.querySelector("a")!.getAttribute("href")).toBe(geoHref(p.key));
+    // A long name is cut in its line as in the trial; the line carries it whole for the pointer (owner, 2026-12-18).
+    expect(lineOf(p.name)!.querySelector("a")!.getAttribute("title")).toBe(p.name);
     if (!p.children.length) continue;
     if (openProjects()[0] !== p.name) press(p.name);
     for (const c of p.children) {
@@ -384,6 +389,20 @@ describe("E5 — the column follows the place", () => {
     expect(openProjects()).toEqual([]);
     fireEvent.click(within(lineOf("[MAU] Dự án 3")!).getByRole("link", { name: "[MAU] Dự án 3" }));
     expect(openProjects()).toEqual(["[MAU] Dự án 3"]);
+  });
+
+  it("a saved view's place, told by the screen (its address carries the view only), opens its branch unlit", () => {
+    where.search = "view=v1";
+    // The inventory screen tells the column the place the open view shows, as inventory-grid.tsx does.
+    const Screen = () => {
+      const { setShown } = usePlaceChange();
+      useEffect(() => setShown(geoHref(nodeIn(big, "[MAU] Phân khu 2.5").key)), [setShown]);
+      return null;
+    };
+    render(shellOf(navFor({ geography: geoSections(big, WORDS) }), createElement(Screen)));
+    checkFollows("[MAU] Phân khu 2.5");
+    expect(shown("D25-07")).toBe(true);
+    expect(lit()).toEqual([ALL]);
   });
 
   it("break: a branch left folded and a person's fold kept are caught", () => {

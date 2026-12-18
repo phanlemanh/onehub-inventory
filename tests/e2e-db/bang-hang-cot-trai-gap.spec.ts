@@ -60,7 +60,7 @@ const BIG_PROJECTS = [1, 2, 3].map((p) => ({
   complexes: [1, 2, 3, 4, 5, 6, 7, 8].map((c) => ({
     slug: `bh1-du-an-${p}-phan-khu-${c}`,
     name: `[MAU] Phân khu ${p}.${c}`,
-    rows: Array.from({ length: 15 }, (_, d) => `D${p}${c}-${String(d + 1).padStart(2, "0")}`),
+    rows: Array.from({ length: 15 }, (_, d) => `D${p}${c}.${String(d + 1).padStart(2, "0")}`),
   })),
 }));
 // geoTree drops a place with no row; the screen's tree has one listing per row of houses, so count each once.
@@ -213,6 +213,16 @@ const arrowOf = (scope: Locator, name: string) =>
   });
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const entry = (scope: Locator, name: string) => scope.getByRole("link", { name, exact: true });
+/** The entry of `name` inside `project`, once the project and the complex holding it are opened by their arrows. */
+async function entryIn(scope: Locator, project: string, name: string): Promise<Locator> {
+  const open = async (n: string) => {
+    const arrow = scope.getByRole("button", { name: COPY.openPlace(n), exact: true });
+    if ((await arrow.count()) > 0) await arrow.click();
+  };
+  if ((await entry(scope, name).count()) === 0) await open(project);
+  if ((await entry(scope, name).count()) === 0) await open(SAPPHIRE);
+  return entry(scope, name);
+}
 
 /** The head of every group, the project lines and which of them are open, the lit entries. */
 async function reading(scope: Locator) {
@@ -284,7 +294,10 @@ test("AC-1 · three levels on the sample company", async ({ page }, info) => {
   const col = column(page);
   const r = await reading(col);
   expect(r.heads).toEqual([label("Inventory"), label("Subdivision")]);
-  expect(r.projects).toEqual([P1, P2, P3].map((name) => ({ name, open: false })));
+  // The projects' order follows the catalog as the database returns it (no order is kept there yet): read the names as a
+  // set, and every line folded.
+  expect(r.projects.map((p) => p.name).sort()).toEqual([P1, P2, P3].sort());
+  expect(r.projects.every((p) => !p.open)).toBe(true);
   expect(r.lit).toEqual([ALL]);
   await checkNoCountNoSearch(col);
   for (const p of [P1, P2, P3]) {
@@ -457,8 +470,8 @@ test("AC-4 · open from an address", async ({ page }, info) => {
   await signIn(page, await person(info, "ac4", "big"));
   const p2 = bigNode("[MAU] Dự án 2");
   const c25 = bigNode("[MAU] Phân khu 2.5");
-  const d2507 = bigNode("D25-07");
-  const d1302 = bigNode("D13-02");
+  const d2507 = bigNode("D25.07");
+  const d1302 = bigNode("D13.02");
   const cases: { search: string; open: string[]; lit: string; first: GeoNode | null }[] = [
     { search: "", open: [], lit: ALL, first: null },
     {
@@ -513,7 +526,7 @@ test("AC-4 · open from an address", async ({ page }, info) => {
     "column scrolls at 1440x900: 2400/780",
   );
   expect(() => checkFirstPaint("<nav></nav>", d2507)).toThrow(
-    "open place D25-07 hidden at first paint",
+    "open place D25.07 hidden at first paint",
   );
 });
 
@@ -537,21 +550,38 @@ test("AC-5 · the place changes in the page", async ({ page }, info) => {
   await signIn(page, await person(info, "ac5"));
   const col = column(page);
   const box = page.locator('[data-slot="data-region"]').getByLabel("Lọc cột Toà");
-  // (e) a part of a name finds no one place: the column does not change.
+  // (e) a filter that lets through no one place's rows (two of the four buildings of The Sapphire 1): the column does
+  // not change. «S1.0» would not do: it lets through exactly the project's rows, so it is that place.
   const before = await reading(col);
-  await box.fill("S1.0");
+  const some = "S1.01, S1.02";
+  await box.fill(some);
   await page.waitForTimeout(500);
   const partial = await reading(col);
   if (JSON.stringify(partial.projects) !== JSON.stringify(before.projects))
-    throw new Error("column changed on partial filter S1.0");
+    throw new Error(`column changed on partial filter ${some}`);
   // (a) the whole name of a building in a folded complex: it lights and its branch opens.
   await box.fill("S1.03");
   await expect.poll(async () => (await reading(col)).lit).toEqual(["S1.03"]);
   checkFollows((await reading(col)).projects, P1, "S1.03");
   await expect(entry(col, "S1.03")).toBeVisible();
-  // (b) a saved view carrying a place opens its branch.
+  // (b) a saved view carrying a place opens its branch. The sample company keeps no view: save one on The Sapphire 1,
+  // as dia-ly.spec E9 does, then come back to the whole inventory and open it.
   await page.goto("/inventory");
   await settled(page);
+  await (await entryIn(col, P1, SAPPHIRE)).click();
+  await page.waitForURL((u) => u.searchParams.has("place"));
+  await page
+    .locator('[data-slot="data-region"]')
+    .getByRole("button", { name: label("AddSavedView") })
+    .click();
+  const dialog = page.locator('[data-slot="view-name-dialog"]');
+  await dialog.getByLabel("Tên").fill("Sapphire");
+  await dialog.getByLabel("Tên").press("Enter");
+  await page.waitForURL((u) => u.searchParams.has("view"));
+  await page.goto("/inventory");
+  await settled(page);
+  if ((await reading(col)).projects.some((p) => p.open))
+    throw new Error("whole inventory opened a branch");
   await page.locator('[data-slot="views-button"]:visible').click();
   await page
     .locator('[data-slot="views-list"]')
@@ -559,6 +589,10 @@ test("AC-5 · the place changes in the page", async ({ page }, info) => {
     .click();
   await page.waitForURL((u) => u.searchParams.has("place") || u.searchParams.has("view"));
   await settled(page);
+  // The view's address carries the view only: the screen tells the column the place it shows.
+  await expect
+    .poll(async () => (await reading(col)).projects.find((p) => p.name === P1)?.open ?? false)
+    .toBe(true);
   checkFollows((await reading(col)).projects, P1, SAPPHIRE);
   // (c) a project opened by hand, away to Liên hệ and back by the rail: the column follows the place again.
   await page.goto("/inventory");
@@ -661,9 +695,19 @@ test("AC-7 · phone sheet", { tag: "@cho" }, async ({ page }, info) => {
   const s = sheet(page);
   const r = await reading(s);
   checkSameDefault(r.projects);
-  expect(r.projects.map((p) => p.name)).toEqual([P1, P2, P3]);
+  // The sheet draws the same lines in the same order as the computer's column of this page (drawn, hidden, below 768).
+  expect(r.projects.map((p) => p.name)).toEqual(
+    (await reading(column(page))).projects.map((p) => p.name),
+  );
+  expect(r.projects.map((p) => p.name).sort()).toEqual([P1, P2, P3].sort());
   const arrow = arrowOf(s, P1);
-  const h = (await arrow.boundingBox())!.height;
+  // The press area: the sidebar's action button widens it on a phone with a box around it (its «::after»).
+  const h = await arrow.evaluate((e) => {
+    const box = e.getBoundingClientRect().height;
+    const after = getComputedStyle(e, "::after");
+    if (after.display === "none" || after.content === "none") return box;
+    return box - parseFloat(after.top) - parseFloat(after.bottom);
+  });
   expect(h).toBeGreaterThanOrEqual(24);
   await arrow.click();
   checkSheetOpen(await s.isVisible());
@@ -724,14 +768,14 @@ test(
     atWidth(info, "360", "1440");
     await signIn(page, await person(info, "ac9-axe"));
     const phone = info.project.name === "360";
+    // One open sheet for both schemes: the complex open, the other projects folded.
+    if (phone) await openSheet(page);
+    const scope = phone ? sheet(page) : column(page);
+    await arrowOf(scope, P1).click();
+    await arrowOf(scope, SAPPHIRE).click();
+    await expect(entry(scope, "S1.01")).toBeVisible();
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      if (phone) await openSheet(page);
-      const scope = phone ? sheet(page) : column(page);
-      if ((await arrowOf(scope, P1).getAttribute("aria-expanded")) !== "true")
-        await arrowOf(scope, P1).click();
-      if ((await arrowOf(scope, SAPPHIRE).getAttribute("aria-expanded")) !== "true")
-        await arrowOf(scope, SAPPHIRE).click();
       await page.waitForFunction(() =>
         document.getAnimations().every((a) => a.playState !== "running"),
       );
@@ -743,7 +787,6 @@ test(
       );
       expect(bad.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
       if (scheme === "dark" && !phone) await picture(page, "mo-trang-1440-toi");
-      if (phone) await page.keyboard.press("Escape");
     }
   },
 );

@@ -1,0 +1,7 @@
+# phá: geo-tree.ts: ba dự án đảo thứ tự
+[WebServer] ✓ Ready in 155ms
+[WebServer] ✓ Running next.config.ts took 17ms
+  ✘  1 [1440] › tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts:726:3 › IA-3 · the column and the chips › AC-1 · column holds places only @cho (1.2s)
+    Error: column lists «Tất cả hàng, Vinhomes Ocean Park 3 – The Crown, Vinhomes Ocean Park 2 – The Empire, Vinhomes Ocean Park 1», expected «Tất cả hàng, Vinhomes Ocean Park 1, Vinhomes Ocean Park 2 – The Empire, Vinhomes Ocean Park 3 – The Crown»
+    > 476 |     throw new Error(`column lists «${got.join(", ")}», expected «${want.join(", ")}»`);
+  1 failed

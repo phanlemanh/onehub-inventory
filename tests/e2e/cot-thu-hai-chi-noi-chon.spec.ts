@@ -2,7 +2,7 @@
 // move to a toolbar button, and the fold handle works like the Verve template
 // (_acceptance/cot-thu-hai-chi-noi-chon/evals.yaml). Sample company, no database. Each measuring check has a twin that
 // feeds it a wrong reading and must fail with the pinned message, so a check that never runs cannot pass silently.
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 
 import { STATUS_ORDER } from "../../src/components/candidate/grid-view";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -379,17 +379,46 @@ const ALL_LISTINGS = `${FRAME_COPY.secondColumn.all} ${LABELS.Listing.pref.toLoc
 const STRIP = '[data-slot="status-strip"]';
 const STATUS_FIELD = "Listing.standardStatus";
 
-/** The column's entries on the sample company: «Tất cả hàng», then per project «Tất cả», its complex and buildings. */
-const SAMPLE_PLACES: readonly string[] = [
-  ALL_LISTINGS,
-  ...SAMPLE_SUBDIVISIONS.flatMap((s) => [
-    FRAME_COPY.secondColumn.all,
-    ...(s.complex ? [s.complex.name] : []),
-    ...s.buildings.map((b) => b.name),
-  ]),
-];
+/**
+ * The column's entries on the sample company as it opens: «Tất cả hàng», then one folded line per project (row BH-1,
+ * the owner's trial of 16/12: no «Tất cả» per project).
+ */
+const SAMPLE_PLACES: readonly string[] = [ALL_LISTINGS, ...SAMPLE_SUBDIVISIONS.map((s) => s.name)];
+/** The entries with project `i` and its complex open: every project in order, the open one holding its places. */
+function placesWithOpen(i: number): string[] {
+  return [
+    ALL_LISTINGS,
+    ...SAMPLE_SUBDIVISIONS.flatMap((s, j) =>
+      j !== i
+        ? [s.name]
+        : [s.name, ...(s.complex ? [s.complex.name] : []), ...s.buildings.map((b) => b.name)],
+    ),
+  ];
+}
+/** Opens project `i` and its complex by their arrows, as a person reaches a building. */
+async function openBranch(scope: Locator, i: number): Promise<void> {
+  const s = SAMPLE_SUBDIVISIONS[i]!;
+  const open = (name: string) =>
+    scope.getByRole("button", { name: FRAME_COPY.secondColumn.openPlace(name), exact: true });
+  await open(s.name).click();
+  if (s.complex) await open(s.complex.name).click();
+}
+/** AC-1 on every branch: each project opened in turn lists its places and nothing else. */
+async function assertEveryBranch(page: Page, scope: string): Promise<void> {
+  for (const i of SAMPLE_SUBDIVISIONS.keys()) {
+    await openBranch(page.locator(scope).first(), i);
+    assertPlacesOnly(await readColumn(page, scope), placesWithOpen(i));
+  }
+}
 
-type Entry = { slot: string | null; text: string; href: string | null; numbers: string[] };
+/** One entry; `depth` counts the place lists it stands in (0: «Tất cả hàng» and the project lines). */
+type Entry = {
+  slot: string | null;
+  text: string;
+  href: string | null;
+  numbers: string[];
+  depth?: number;
+};
 type ColumnReading = { groups: string[]; entries: Entry[] };
 
 /** The second column's group titles and entries, inside `scope` (the column, or the phone's navigation sheet). */
@@ -401,8 +430,20 @@ async function readColumn(page: Page, scope: string): Promise<ColumnReading> {
       groups: [...el.querySelectorAll('[data-slot="sidebar-group-label"]')].map((n) =>
         (n.textContent ?? "").trim(),
       ),
-      entries: [...el.querySelectorAll("a[data-slot^='sidebar-menu-sub']")].map((a) => ({
+      // Row BH-1: «Tất cả hàng» and the project lines are the column's own rows, the places inside them its sub-rows.
+      entries: [
+        ...el.querySelectorAll(
+          // The column's own rows only: in the phone sheet the rail's entries are sidebar rows as well.
+          "a[data-slot^='sidebar-menu-sub'], nav:has([data-slot='place-project']) a[data-slot='sidebar-menu-button']",
+        ),
+      ].map((a) => ({
         slot: a.getAttribute("data-slot"),
+        depth: (() => {
+          let n = 0;
+          for (let p = a.parentElement; p && p !== el; p = p.parentElement)
+            if (p.getAttribute("data-sidebar") === "menu-sub") n += 1;
+          return n;
+        })(),
         text: (a.textContent ?? "").trim(),
         href: a.getAttribute("href"),
         // A count would stand as its own element (a badge, a span) holding only digits.
@@ -423,8 +464,13 @@ function assertPlacesOnly(reading: ColumnReading, want: readonly string[]): void
     if (e.href?.includes("status=")) throw new Error("column has a non-place entry ?status=");
     if (e.numbers.length > 0) throw new Error(`column entry «${e.text}» shows a count`);
   }
-  const slots = new Set(reading.entries.map((e) => e.slot));
-  if (slots.size > 1) throw new Error(`column entries differ in kind: ${[...slots].join(", ")}`);
+  // Every entry of one level is the same kind of row (row BH-1: the project lines one kind, the places inside another).
+  for (const depth of new Set(reading.entries.map((e) => e.depth ?? 0))) {
+    const slots = new Set(
+      reading.entries.filter((e) => (e.depth ?? 0) === depth).map((e) => e.slot),
+    );
+    if (slots.size > 1) throw new Error(`column entries differ in kind: ${[...slots].join(", ")}`);
+  }
   const got = reading.entries.map((e) => e.text);
   if (got.join("|") !== want.join("|"))
     throw new Error(`column lists «${got.join(", ")}», expected «${want.join(", ")}»`);
@@ -655,6 +701,9 @@ async function toolbarTops(page: Page): Promise<number[]> {
 }
 
 async function pickPlace(page: Page, name: string): Promise<void> {
+  // Row BH-1: a building stands inside its folded project and complex; open the branch holding it first.
+  const i = SAMPLE_SUBDIVISIONS.findIndex((s) => s.buildings.some((b) => b.name === name));
+  if (i >= 0) await openBranch(page.locator(COLUMN), i);
   const entry = page.locator(COLUMN).getByRole("link", { name, exact: true });
   await entry.click();
   await expect(entry).toHaveAttribute("aria-current", "true");
@@ -683,7 +732,10 @@ test.describe("IA-3 · the column and the chips", () => {
         await atWidth(page, width);
         await expect(page.locator(COLUMN)).toHaveAttribute("data-state", "open");
         assertPlacesOnly(await readColumn(page, COLUMN), SAMPLE_PLACES);
+        await assertEveryBranch(page, COLUMN);
         if (width === 1440) {
+          // Measured with the longest branch open, as the old check measured every place listed at once.
+          await openBranch(page.locator(COLUMN), 0);
           const { scrollHeight, clientHeight } = await columnScroll(page);
           assertColumnFits(scrollHeight, clientHeight);
         }
@@ -695,6 +747,7 @@ test.describe("IA-3 · the column and the chips", () => {
       await atWidth(page, width);
       await openSheet(page);
       assertPlacesOnly(await readColumn(page, '[data-mobile="true"]'), SAMPLE_PLACES);
+      await assertEveryBranch(page, '[data-mobile="true"]');
       measured += 1;
     }
     assertCount(measured, 6);
