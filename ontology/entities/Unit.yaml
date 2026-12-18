@@ -163,7 +163,7 @@ rules:
     description: >-
       Every active code of a unit (the company's and the catalog's original ones) finds it, whatever the case, the
       spaces or the kind of dash it is typed with; a retired code no longer finds it. Its bare number, with or without
-      leading zeros, finds every unit that carries it and opens none. Row BH-2.
+      leading zeros, finds every unit that carries it; it opens a record only when exactly one unit carries it. Row BH-2.
     implemented_in: src/modules/listings/ui/inventory-rows.ts
 
 code:

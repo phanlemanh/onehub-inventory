@@ -44,7 +44,7 @@ Mã căn (hàng BH-2). Luật `unit-code-shown`: mỗi căn hiện một mã tr�
 bao giờ ghép từ toà và số. Căn chờ khớp hiện mã sàn gõ khi còn chờ, và mã của căn danh mục khi đã khớp. Mã riêng của một
 sàn không bao giờ tới sàn khác (cách ly theo sàn). Luật `unit-code-finds`: mọi mã đang dùng của căn — mã riêng và mã gốc —
 đều tìm ra căn, gõ hoa hay thường, có khoảng trắng hay gạch dài; mã đã thôi thì không ra. Số căn trần, có hay không số 0
-đầu, ra mọi căn mang số ấy và không mở hồ sơ nào. Hạn chế đã biết: chỗ tra mã phía máy chủ chưa đọc gạch dài như ô tìm,
+đầu, ra mọi căn mang số ấy; chỉ mở hồ sơ khi đúng một căn mang số ấy. Hạn chế đã biết: chỗ tra mã phía máy chủ chưa đọc gạch dài như ô tìm,
 và lời báo lỗi khi chuyển căn còn gọi căn bằng số trần.
 
 Ba loại con (hàng DT-4): `Apartment` (căn hộ, `Condominium`), `LowRise` (thấp tầng, `Townhouse` hay `Single Family
