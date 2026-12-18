@@ -12,6 +12,8 @@ import { Fragment, type ComponentProps, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
+import { detailsLocked } from "../edit-rules";
+import { UnkeptFoot } from "./record-parts/claim";
 import { useAsLastSaved } from "./listing-details-edit";
 import { RECORD_CALL_FOOTER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
@@ -337,6 +339,23 @@ function callable(
 }
 
 /** The call button at the record's foot, saving against the listing as the grid last saved it (row 18b, S4-r6 t7). */
+/** The foot of the record when the viewer does not keep the unit: the claim button on an open unit nobody keeps (row 18d). */
+export function unkeptFoot(
+  view: { id: string; unitNumber: string; status: unknown },
+  keeper: Keeper | null,
+  ask: ReactNode,
+) {
+  if (keeper !== null || detailsLocked(view.status as ListingStandardStatus)) return ask;
+  return (
+    <UnkeptFoot
+      key={`claim:${view.id}`}
+      listingId={view.id}
+      unit={view.unitNumber}
+      fallback={ask}
+    />
+  );
+}
+
 function CallFooter(props: ComponentProps<typeof RECORD_CALL_FOOTER.Component>) {
   return <RECORD_CALL_FOOTER.Component {...props} listing={useAsLastSaved(props.listing)} />;
 }
@@ -402,18 +421,24 @@ export function listingRecord(
               unitName={[building, view.unitNumber].filter((part) => part !== "").join(" · ")}
             />
           ) : (
-            <AskListAgent
-              key={view.id}
-              listing={{
-                id: view.id,
-                unitNumber: view.unitNumber,
-                buildingName: building,
-                status: view.status as ListingStandardStatus,
-                ...(view.transaction ? { transaction: view.transaction } : {}),
-              }}
-              keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
-              words={words}
-            />
+            // Row 18d: an open unit nobody keeps offers the claim button to a person who may claim it; everyone else
+            // keeps the ask foot and its quiet line.
+            unkeptFoot(
+              view,
+              full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id),
+              <AskListAgent
+                key={view.id}
+                listing={{
+                  id: view.id,
+                  unitNumber: view.unitNumber,
+                  buildingName: building,
+                  status: view.status as ListingStandardStatus,
+                  ...(view.transaction ? { transaction: view.transaction } : {}),
+                }}
+                keeper={full?.keepers ? (full.keepers[view.id] ?? null) : sampleKeeperOf(view.id)}
+                words={words}
+              />,
+            )
           )
         ) : undefined,
         // Row 3f: the record's link, so a colleague opens the same listing on the inventory.

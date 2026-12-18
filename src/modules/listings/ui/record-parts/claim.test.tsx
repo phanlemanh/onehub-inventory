@@ -12,7 +12,8 @@ import { actionVisibility } from "@/modules/identity/permissions";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { AskListAgent } from "../ask-list-agent";
-import { type ClaimOutcome, ClaimFooter, claimOverHttp, claimWords } from "./claim-footer";
+import { unkeptFoot } from "../listing-record";
+import { type ClaimOutcome, ClaimFooter, UnkeptFoot, claimOverHttp, claimWords } from "./claim";
 import { KEEPER_COPY } from "./keeper-copy";
 
 const refresh = vi.fn();
@@ -42,12 +43,19 @@ function asRoles(roles: readonly Role[], ui: React.ReactElement) {
 const foot = (roles: readonly Role[], status = "Active") =>
   asRoles(
     roles,
-    <AskListAgent
-      listing={{ id: X, unitNumber: "A-12.05", buildingName: "[Tên] toà", status: status as never }}
-      keeper={null}
-      words={WORDS}
-    />,
+    status === "Active" ? (
+      <UnkeptFoot listingId={X} unit="A-12.05" fallback={ask(status)} />
+    ) : (
+      ask(status)
+    ),
   );
+const ask = (status: string) => (
+  <AskListAgent
+    listing={{ id: X, unitNumber: "A-12.05", buildingName: "[Tên] toà", status: status as never }}
+    keeper={null}
+    words={WORDS}
+  />
+);
 const claimButton = () => screen.queryByRole("button", { name: KEEPER_COPY.claim() });
 
 beforeEach(() => {
@@ -72,12 +80,28 @@ describe("who gets the claim button", () => {
     }
   });
 
-  it("a sold or withdrawn unit offers no claim, even to a list agent", () => {
+  it("a sold or withdrawn unit, or one someone keeps, keeps the ask foot, even for a list agent", () => {
+    const view = (status: string) => ({ id: X, unitNumber: "A-12.05", status });
     for (const status of ["Closed", "Withdrawn"]) {
       cleanup();
-      foot(["ListAgent"], status);
+      asRoles(["ListAgent"], <>{unkeptFoot(view(status), null, ask(status))}</>);
       expect(claimButton(), status).toBeNull();
+      expect(document.querySelector('[data-slot="ask-locked-reason"]'), status).not.toBeNull();
     }
+    cleanup();
+    asRoles(
+      ["ListAgent"],
+      <>{unkeptFoot(view("Active"), { kind: "other", name: "[Tên] Q" }, ask("Active"))}</>,
+    );
+    expect(claimButton()).toBeNull();
+  });
+
+  it("control: the record's chooser on an open unit nobody keeps gives a list agent the button", () => {
+    asRoles(
+      ["ListAgent"],
+      <>{unkeptFoot({ id: X, unitNumber: "A-12.05", status: "Active" }, null, ask("Active"))}</>,
+    );
+    expect(claimButton()).not.toBeNull();
   });
 });
 

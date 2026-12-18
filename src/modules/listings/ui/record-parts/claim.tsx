@@ -6,7 +6,9 @@
 // the new keeper again, so the foot becomes the ask button with that name.
 import { HandIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+
+import { useActionPermission } from "@/components/candidate/action-permission";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
@@ -141,4 +143,22 @@ export function ClaimFooter({
       )}
     </div>
   );
+}
+
+/**
+ * The foot of an open unit nobody keeps: the claim button for a person the permission table lets claim it, otherwise
+ * `fallback` (the ask foot, which says in one quiet line that nobody keeps the unit).
+ */
+export function UnkeptFoot({
+  listingId,
+  unit,
+  fallback,
+}: {
+  listingId: string;
+  unit: string;
+  fallback: ReactNode;
+}) {
+  const permitted = useActionPermission();
+  if (!permitted("claimListing", true)) return <>{fallback}</>;
+  return <ClaimFooter listingId={listingId} unit={unit} />;
 }
