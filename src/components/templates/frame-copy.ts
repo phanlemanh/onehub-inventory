@@ -83,6 +83,9 @@ export const FRAME_COPY = {
     collapse: "Gập cột thứ hai",
     expand: "Mở cột thứ hai",
     resize: "Đổi bề rộng cột thứ hai",
+    /** The arrow beside a project or a complex that hides or shows the places inside it (row BH-1). */
+    openPlace: (name: string) => `Mở ${name}`,
+    closePlace: (name: string) => `Gập ${name}`,
   },
   appError: {
     title: "Ứng dụng chưa mở được",

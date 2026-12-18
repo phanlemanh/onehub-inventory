@@ -1,0 +1,6 @@
+# phá: E4-mo-moi-nhanh — src/components/templates/app-shell/second-column.tsx: «              const opened = open.project === name;» → «              const opened = true;»
+     × no place: 3 × 8 × 15 and 3 × 20 show only «Tất cả hàng» and the project names 74ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/bang-hang-cot-trai-gap.test.ts > E4 — default folds > no place: 3 × 8 × 15 and 3 × 20 show only «Tất cả hàng» and the project names
+Error: default shows 24 entries, at most 0
+      Tests  1 failed | 12 skipped (13)
