@@ -1,0 +1,71 @@
+schema_version: 1
+feature_slug: nap-tep-ai-siet-bai-canh
+# Every tightened test has a break trial in code: break exactly what it guards and it goes red naming the break.
+# A red counts only with its pinned reason. The bench rang/chay.sh runs each step; break trials run on a throwaway copy.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E1
+    paths: ["src/modules/imports/redact.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-ai-de-xuat.test.ts", "tests/nap-tep-ai-siet-bai.test.ts", "tests/support/name-forms.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; bài luật che chạy đủ 16 họ của VIET_SURNAMES, mỗi họ ba cách gõ (hoa đầu, hoa cả, không dấu), đứng sau mọi kính ngữ: mỗi ca ra «[Tên]» và không còn từ nào của tên gốc trong chuỗi gửi (so theo fold, từng từ). In số ca. Chiều đỏ trên bản sao: bỏ một họ khỏi danh sách → đỏ, lời đỏ gọi tên họ ấy; luật trả «[Tên] Mẫu» (giữ một từ của tên) → đỏ với 'original word survived'. Ca phá nào không đỏ, hay đỏ với lời khác, thì thoát 1 và in lời nhận được."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E2
+    paths: ["src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "tests/nap-tep-ai-de-xuat.test.ts", "tests/nap-tep-ai-siet-bai.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; bài dấu ngăn: số điện thoại và số tài khoản viết thành nhóm ra đúng dấu che («[SĐT]» hay «[STK]»), thử mọi dấu ngăn luật nhận ở mỗi khe giữa hai nhóm; đối chứng dương cùng dạng nhóm mà không phải số người («75,5», «A-12-05») đi ra nguyên chữ; giá trị chữ số lạ (ngoài 0–9) lấy từ nguồn của bộ máy (\\p{Nd} và Number/Intl), không đọc unicode-numerals.ts. In số ca theo dấu và khe. Chiều đỏ trên bản sao: bỏ một dấu khỏi bảng dấu ngăn → đỏ, lời đỏ gọi tên dấu và khe; làm lệch một chữ số trong bảng của luật → đỏ, lời đỏ gọi tên chữ số ấy, trong khi bài cũ ở gốc nhánh vẫn xanh trên cùng bản lệch (in 'bài cũ xanh oan'). Ca phá không đỏ đúng lời thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E3
+    paths: ["src/modules/imports/redact.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/known-words.ts", "tests/nap-tep-ai-cho-qua.test.ts", "tests/nap-tep-ai-siet-bai.test.ts", "tests/fixtures/nhap-excel/**", "evals/nap-tep-ai/**", "tests/support/name-forms.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; bài tên cột dựng danh sách tên bằng lời gọi thật (suggestFrom với khách giả) trên mọi tệp của tests/fixtures/nhap-excel/ và evals/nap-tep-ai/, không chép tay; in số tên (hôm nay 227) và mọi tên không chứa dữ liệu người đi ra nguyên chữ; «Ghi chú / Note», «Ghi chú/Note», «Ghi chú - Note» đi ra nguyên chữ; 245 tên người của bộ thử đặt vào tên cột vẫn bị che như trước (so với bản chép cố định trong tệp thử). Chiều đỏ: bài chạy trên mã ở gốc nhánh đỏ ở «Ghi chú / Note» với 'masked a header word'; bản sao che thêm từ «Note» → đỏ gọi tên từ ấy. Ca phá không đỏ đúng lời thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E4
+    paths: ["src/modules/imports/mark.ts", "src/modules/imports/suggest.ts", "tests/nap-tep-ai-de-xuat.test.ts", "tests/nap-tep-ai-siet-bai.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; bài «columns sent» khai một bảng Record<ColumnWhy, \"sent\" | \"kept\"> đủ 20 kết cục và chạy cả 20 qua columnsToAsk thật, có ca same-target, no-unit-column, field-refused; make typecheck xanh. Chiều đỏ trên bản sao: đổi một kết cục «kept» thành gửi trong columnsToAsk → đỏ gọi tên kết cục; xoá một dòng của bảng → kiểm kiểu đỏ (thiếu khoá). Ca phá không đỏ thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E5
+    paths: ["src/modules/imports/known-words.ts", "src/modules/imports/send-rule.ts", "ontology/labels.yaml", "ontology/entities/**", "tests/nap-tep-ai-cho-qua.test.ts", "tests/nap-tep-ai-ro-ri.test.ts", "tests/nap-tep-ai-siet-bai.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; mỗi từ của WORD_GROUPS, HEADER_PHRASES và NUMBER_FIELD_WORDS có nguồn ngoài chính danh sách (nhãn trong ontology/labels.yaml, tên khái niệm trong ontology, hay một dòng lý do viết tay trong bài); bộ đọc độc lập của tests/nap-tep-ai-ro-ri.test.ts (c) không đọc NUMBER_FIELD_WORDS. In số từ theo nhóm. Chiều đỏ trên bản sao: thêm «Hoa» vào NUMBER_FIELD_WORDS → đỏ với 'word without a source: Hoa'; cho bộ đọc rò rỉ lấy lại NUMBER_FIELD_WORDS → bài nguồn của bộ đọc đỏ. Ca phá không đỏ đúng lời thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E6
+    paths: ["ontology/entities/ImportRun.yaml", "src/modules/imports/send-rule.ts", "src/modules/imports/redact.ts", "src/modules/imports/guess.ts", "tests/nap-tep-ai-siet-bai.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; make ontology xanh; ontology/entities/ImportRun.yaml có hai luật mới ở rules, mỗi luật có id, description và implemented_in; bài đọc YAML xác nhận mỗi tệp implemented_in có thật và có tên hàm luật khai (send-rule.ts, redact.ts cho luật gửi; guess.ts cho luật cột số). Chiều đỏ trên bản sao: implemented_in trỏ tệp không có → bài đỏ gọi tên tệp; bỏ một trong hai luật → bài đỏ gọi tên luật thiếu."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E7
+    long_running: 30
+    paths: ["src/modules/imports/store.ts", "src/app/api/v1/imports/**", "db/migrations/**", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; tests/db/hoan-tac-lan-nhap-lon.db.test.ts trên Postgres của dãy (DB_LANE, DB_PORT theo máy chạy) qua cửa /api/v1/imports thật dưới vai không sở hữu bảng: hoàn tác lần nhập tạo 400, 800, 1.600 căn chờ, in bảng giây ba cỡ và tỉ số t(1.600)/t(400); t(1.600) và tỉ số dưới ngưỡng duyệt ở Hỏi-1; kết quả hoàn tác (removed, kept, keptCodes, retired, các dòng company_pending_units bị đặt retired_at, căn chờ còn tin khác và căn chờ đã khớp danh mục giữ nguyên) giống hệt bản chụp lấy bằng cùng bài trên mã ở gốc nhánh. Chiều đỏ: bài chạy trên mã ở gốc nhánh đỏ vì vượt ngưỡng hay tỉ số (in số giây); bản sao bỏ điều kiện «còn tin khác» → đỏ vì kết quả khác bản chụp, gọi tên căn chờ. Ca phá không đỏ đúng lời thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E8
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "src/modules/identity/**", "ontology/actions.yaml", "ontology/roles.yaml", "db/migrations/**", "src/modules/company-config/**", "src/modules/catalog/**", "src/generated/ontology.ts", "tests/db/helpers.ts", "tests/db/nap-tep-ai-de-xuat.db.test.ts", "tests/db/bang-quyen-api.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/nap-tep-ai-siet-bai.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    expected: "exit 0; trên Postgres của dãy, qua cửa /api/v1/imports thật dưới vai không sở hữu bảng: Đầu chủ và Trưởng nhóm POST /suggest → 200, Đầu khách và Quản trị sàn → 403 và khách giả không được gọi; bài paths dựng bằng máy danh sách tệp quyết định quyền mà bảng chạy qua (cửa identity, ontology/actions.yaml, ontology/roles.yaml, tệp db/migrations khai chính sách hàng hay hàm quyền của bảng chạm, cửa module khác mà bang-quyen-api.db.test.ts dựng) và đòi mỗi tệp khớp một glob trong paths của eval này; in danh sách. Chiều đỏ trên bản sao: bỏ một glob quyền khỏi paths → bài paths đỏ gọi tên tệp; đổi Trưởng nhóm thành bị từ chối trong bảng → bảng đỏ gọi tên vai. Ca phá không đỏ đúng lời thì thoát 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
