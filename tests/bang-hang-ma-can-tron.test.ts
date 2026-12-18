@@ -19,7 +19,9 @@ import {
   inventoryRows,
   placeBesideCode,
   inventoryOpeningFor,
+  searchHref,
   searchSuggestions,
+  suggestionKey,
 } from "../src/modules/listings/ui/inventory-rows";
 import { gridView, storedView } from "../src/modules/listings/ui/saved-view-api";
 
@@ -59,6 +61,7 @@ const rows: GridRow[] = [
 
 const ids = (found: readonly GridRow[]) => found.map((r) => r.id);
 const unitColumn = typedColumn({ field: "Listing.unitNumber", header: "Căn" });
+const projectColumn = typedColumn({ field: "Listing.subdivisionName", header: "Dự án" });
 const filtered = (typed: string) =>
   ids(filterRows(rows, [unitColumn], { "Listing.unitNumber": typed }));
 
@@ -257,6 +260,29 @@ describe("cach viet (E10)", () => {
       throw new Error("low-rise twins indistinguishable");
     expect(twins.map((s) => s.project)).toEqual(["[MAU] Dự án B", "[MAU] Dự án C"]);
     expect(twins.map((s) => s.buildings)).toEqual([[], []]);
+  });
+
+  // Round 1, finding t6: the palette keyed and valued its items by kind and code, so the two «LK01-04» were one item to
+  // React and to the palette, and picking either filtered both projects and opened no record.
+  it("gives low-rise twins two items, each going to its own unit", () => {
+    const twins = searchSuggestions(rows, "LK01-04").filter((s) => s.kind === "unit");
+    const keys = twins.map(suggestionKey);
+    if (new Set(keys).size !== twins.length) throw new Error("low-rise twins indistinguishable");
+    const hrefs = twins.map((s) => searchHref(s.kind, s.value, s.project));
+    expect(new Set(hrefs).size).toBe(2);
+    for (const [i, href] of hrefs.entries()) {
+      const query = new URLSearchParams(href.split("?")[1]);
+      const opening = inventoryOpeningFor(rows, {
+        code: query.get("unit") ?? undefined,
+        subdivision: query.get("subdivision") ?? undefined,
+      });
+      expect(opening.recordId).toBe(["r6", "r7"][i]);
+      expect(ids(filterRows(rows, [unitColumn, projectColumn], opening.filters))).toEqual([
+        ["r6", "r7"][i],
+      ]);
+    }
+    // An apartment code keeps its address as before: the code only.
+    expect(searchHref("unit", "S1.01-0501")).toBe("/inventory?unit=S1.01-0501");
   });
 });
 

@@ -356,10 +356,18 @@ export function inventoryOpeningFor(
 ): { filters: ColumnFilters; recordId: string | null } {
   const code = ask.code?.trim();
   if (code) {
-    const match = findByCode(rows, code);
+    // A low-rise code comes with its project (row BH-2, AC-10): two projects may each have a «LK01-04».
+    const project = ask.subdivision?.trim();
+    const found = findByCode(rows, code).rows;
+    const inProject = project
+      ? found.filter((r) => r["Listing.subdivisionName"] === project)
+      : found;
     return {
-      filters: { "Listing.unitNumber": code },
-      recordId: match.kind === "mot" ? match.rows[0]!.id : null,
+      filters: {
+        "Listing.unitNumber": code,
+        ...(project ? { "Listing.subdivisionName": project } : {}),
+      },
+      recordId: inProject.length === 1 ? inProject[0]!.id : null,
     };
   }
   const building = ask.building?.trim();
@@ -439,7 +447,17 @@ export function searchSuggestions(rows: readonly GridRow[], typed: string): Sear
   return [...unitList, ...places].slice(0, SEARCH_LIMIT);
 }
 
-/** The inventory address a search opens: the typed or chosen text in the column of its kind. */
-export function searchHref(kind: SearchKind, value: string): string {
-  return `/inventory?${new URLSearchParams({ [SEARCH_PARAM[kind]]: value.trim() })}`;
+/**
+ * The inventory address a search opens: the typed or chosen text in the column of its kind; a low-rise code also names
+ * its project, so one of two units with the same code in two projects opens alone (row BH-2, AC-10).
+ */
+export function searchHref(kind: SearchKind, value: string, project?: string): string {
+  const query = new URLSearchParams({ [SEARCH_PARAM[kind]]: value.trim() });
+  if (kind === "unit" && project?.trim()) query.set(SEARCH_PARAM.subdivision, project.trim());
+  return `/inventory?${query}`;
+}
+
+/** One suggestion's own key in the palette: two projects may each give a «LK01-04», and each is its own item. */
+export function suggestionKey(s: SearchSuggestion): string {
+  return [s.kind, s.value, s.project ?? ""].join("|");
 }
