@@ -1,0 +1,67 @@
+schema_version: 1
+feature_slug: cot-trai-mot-kieu
+# Lệnh riêng của hồ sơ: rang/chay.sh E<n>, dựng ở S3 (sau khi BH-1 gộp). Bài trình duyệt chạy trên sàn mẫu, không cần cơ
+# sở dữ liệu, trừ E4 (vai thật). Mỗi eval có chiều đỏ ghim thông điệp; S3 phá thử rồi ghi vào rang/do/.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E1
+    paths: ["src/components/templates/app-shell/**", "src/app/(app)/nav.ts", "ontology/labels.yaml", "tests/cot-trai-mot-kieu*.test.tsx", "tests/e2e/cot-trai-mot-kieu*.spec.ts"]
+    expected: "exit 0; đơn vị (jsdom, SecondColumnNav thật với các nhóm của NAV): mọi tên nhóm cột trái có textContent đúng bằng label() của nhãn (không đổi chữ), nằm trong phần tử mang lớp uppercase bên trong SidebarGroupLabel. e2e ở 1440 sáng trên Bảng hàng, Liên hệ, Cài đặt: mỗi tên nhóm có getComputedStyle textTransform=uppercase và fontSize=12px, accessible name bằng chữ của nhãn; git diff merge-base với main trên ontology/labels.yaml rỗng. Chiều đỏ: bỏ lớp uppercase cho 'group head <tên> not in capitals'; sửa chữ nhãn thành chữ hoa cho 'group head <tên> text changed'; đổi cỡ chữ cho 'group head <tên> is <n>px, expected 12px'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E2
+    paths: ["src/components/templates/app-shell/**", "src/components/templates/nav-items.ts", "src/app/(app)/nav.ts", "tests/cot-trai-mot-kieu*.test.tsx", "tests/e2e/cot-trai-mot-kieu*.spec.ts"]
+    expected: "exit 0; đơn vị: mọi mục cấp một của NAV (Bảng hàng, Liên hệ, Cài đặt cho vai thấy đủ) có icon; mục cấp một vẽ bằng SidebarMenuButton, không bằng SidebarMenuSubButton. e2e ở 1440 và 1024 sáng: với mỗi cột, phần tử đầu tiên của mỗi mục cấp một là svg hay chấm aria-hidden; mép trái (getBoundingClientRect().left) của các phần tử ấy lệch nhau ≤ 1 px và lệch mép trái chữ tên nhóm ≤ 1 px (in cả hai số); không mục cấp một nào nằm trong phần tử có border-left khác 0 (sidebar-menu-sub); không mục nào có chữ số đứng riêng (trừ chữ số nằm trong tên viết sẵn của sàn mẫu). Chiều đỏ: bỏ icon một mục Cài đặt cho 'entry <tên> has no icon'; đặt mục Liên hệ lại trong danh sách con cho 'entry <tên> sits <n>px off the column edge' và 'entry <tên> has a vertical line'; thêm số liên hệ vào mục cho 'entry <tên> shows a count'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E3
+    paths: ["src/app/(app)/nav.ts", "src/modules/contacts/ui/contacts-copy.ts", "tests/cot-trai-mot-kieu*.test.tsx", "tests/e2e/cot-trai-mot-kieu*.spec.ts"]
+    expected: "exit 0; đơn vị: nhóm thứ hai của mục Liên hệ có title = label('ContactTypes'); src/ không còn chữ «Theo loại»; bốn mục theo CONTACT_TYPES, href = contactsTypeHref(t), mỗi mục một chấm, bốn lớp màu khác nhau, mỗi lớp là bg-chart-<n>. e2e ở 1440 sáng và tối: bốn chấm có backgroundColor tính được khác nhau đôi một và khác nền cột (in giá trị); bấm «Người mua» → địa chỉ bằng contactsTypeHref('Buyer'), mục ấy aria-current. Chiều đỏ: trả lại chữ «Theo loại» cho 'contacts group reads <chữ>, expected Loại liên hệ'; hai loại cùng màu cho 'dots of <a> and <b> share a color'; đảo thứ tự cho 'contact types out of order'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E4
+    paths: ["src/app/(app)/nav.ts", "src/components/templates/nav-items.ts", "tests/cot-trai-mot-kieu*.test.tsx", "tests/app-shell.test.tsx", "tests/vai-man-so-man.test.ts"]
+    expected: "exit 0; đơn vị: với mỗi vai trong bốn vai và tập vai rỗng, danh sách (mục dải, nhóm, href theo thứ tự) mà cột trái của ba màn hiện ra bằng đúng bảng ghim lấy từ main trước hàng này (tệp ghim trong tests, sinh một lần ở S3 trên merge-base, in số mục mỗi vai); tests/app-shell.test.tsx và tests/vai-man-so-man.test.ts xanh không đổi; next.config.ts vẫn chuyển /settings tới /settings/profile. Chiều đỏ: bỏ action của một mục Cài đặt cho 'role <vai> sees <href> it did not see before'; đổi thứ tự hai mục cho 'role <vai> order changed at <href>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E5
+    paths: ["src/components/templates/app-shell/**", "src/app/(app)/nav.ts", "tests/e2e/cot-trai-mot-kieu*.spec.ts"]
+    expected: "exit 0; e2e ở 360, 414 (mở ngăn ☰), 1024, 1440 × sáng, tối trên ba màn (24 ca, bài đếm đúng 24): phép so của E1 và E2 đúng ở mọi ca; mục của trang đang mở có data-active=true; ở tối mỗi biểu tượng và chấm có màu tính được khác nền cột; axe trên ba màn không có lỗi serious/critical mới so với main (in danh sách quy tắc). Chụp 24 ảnh vào evidence/sau/ cho bài chấm bằng mắt. Chiều đỏ: ẩn icon ở khổ nhỏ cho 'entry <tên> has no icon at 360'; chấm đen ở tối cho 'dot of <tên> invisible in dark'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E6
+    paths: ["src/components/templates/**", "src/app/(app)/**", "tests/cot-thu-hai-chi-noi-chon.test.tsx", "tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "tests/e2e/app-shell.spec.ts", "tests/e2e-db/khuon-tao-moi.spec.ts", "tests/e2e-db/mot-cho-cai-dat.spec.ts", "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts", "tests/e2e-db/dia-ly.spec.ts", "tests/dia-ly.test.tsx"]
+    expected: "exit 0; đơn vị: một mục có children vẽ con bằng SidebarMenuSub (giữ lồng), con không có icon; câu trống của nhóm (data-slot=second-column-empty) và nhãn «đã đổi» (data-slot=place-changed) vẫn hiện như cũ. Bài cũ xanh: tests/cot-thu-hai-chi-noi-chon.test.tsx, tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts, tests/e2e/app-shell.spec.ts, tests/e2e-db/{khuon-tao-moi,mot-cho-cai-dat,ho-so-va-cac-san-cua-toi,dia-ly}.spec.ts, tests/dia-ly.test.tsx. Bài đếm: với mỗi tệp bài cũ đổi so với merge-base, số ca và số dòng expect( không ít hơn main — in 'old test <tệp>: cases <n>/<m>, expects <k>/<l>'; diff của mỗi tệp đổi chỉ chạm chuỗi bộ chọn (in số dòng đổi không phải bộ chọn, phải bằng 0); mỗi tệp đổi có một dòng ở Notes của hợp đồng. Chiều đỏ: xoá một ca cho 'old test <tệp> lost cases'; đổi một chữ được so cho 'old test <tệp> changed more than selectors'; làm phẳng con cho 'child entries of <tên> lost their nesting'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
+    cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E7
+    paths: ["design/ia.md", "design/language.md", "design/decisions.yaml", "eslint.config.js", "src/**", "tests/cot-trai-mot-kieu*.test.ts*"]
+    expected: "exit 0; bài kiểm của kho (tests/cot-trai-mot-kieu-luat.test.ts, chạy trong make test): (a) design/ia.md dòng C-2 có cụm «cách chia chính của màn» và giữ «một trang» … «không có cột», dòng C-3 nói tên nhóm in hoa, biểu tượng hay chấm, một lề, không số; (b) design/decisions.yaml có mục second-column-only-places đã sửa và mục mới cho kiểu cột trái mang tên Manh Phan và ngày 2026-12-16 cùng lời «Chốt như bản thử»; (c) design/language.md dòng «Viết hoa» nêu ngoại lệ tên nhóm cột trái; (d) lớp uppercase (và text-transform: uppercase) xuất hiện trong src/ ở đúng một chỗ, là tên nhóm cột trái trong src/components/templates/app-shell/ (in danh sách chỗ tìm được); (e) eslint.config.js không đổi khối shadcn/no-restyle so với main và make lint xanh không có eslint-disable mới cho luật ấy. Chiều đỏ: thêm uppercase vào nhãn nhóm của lưới cho 'uppercase outside the left column: <tệp>'; xoá dòng ngoại lệ ở language.md cho 'language.md has no exception for left-column heads'; thêm eslint-disable shadcn/no-restyle cho 'no-restyle disabled at <tệp>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
