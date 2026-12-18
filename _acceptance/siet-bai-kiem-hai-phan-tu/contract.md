@@ -99,6 +99,7 @@ Các ngưỡng là điều kiện «Bật khi» của hàng CM-5.
 
 ## Notes
 
+- Thẻ Cổng Bằng chứng: mục đầu tiên là dòng sổ `d-20261218T031033Z-14` — giám sát chọn theo uỷ quyền luật 44: `:349` không nhạy với lớp lỗi này (`toHaveCount` tự chờ), chỉ sửa cho đồng bộ; hướng đỏ của E2 nay do ca `doc-ngay` trong bàn chấm gánh. Số đo: `:349` bản cũ xanh dưới giữ 833 ms; dưới giữ 60 s bản cũ đỏ nhưng `openTab` bản mới cũng đỏ sau 5 s.
 - Câu «người dùng không thấy» dựa trên 15 trace của bài ngăn ảnh, 22 trace của khung chờ và phép đo `h1` của Bàn M6. Không phải mọi máy và mọi màn.
 - Cách giữ ngăn để dựng ca đỏ (AC-1, AC-2, AC-3) mới đọc từ mã của `@base-ui/react` 1.9.0, chưa chạy. Không dựng được ca đỏ ấy thì dừng và báo giám sát; không thay
   bằng phép đo yếu hơn.
