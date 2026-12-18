@@ -195,7 +195,9 @@ test("doi-vai-thanh-ben", { tag: "@cho" }, async ({ page }, info) => {
   await signIn(page, people["P"]!.email);
   await openMembers(page);
   const r = row(page, people["R"]!.email);
-  await r.getByRole("button", { name: new RegExp(CHANGE) }).click();
+  await r.getByRole("button", { name: /^Việc với / }).click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   let dialog = page.locator('[data-slot="roles-dialog"]');
   await dialog.getByRole("checkbox", { name: "Quản trị sàn", exact: true }).check();
   await dialog.getByRole("button", { name: "Lưu" }).click();
@@ -208,8 +210,10 @@ test("doi-vai-thanh-ben", { tag: "@cho" }, async ({ page }, info) => {
   await signIn(page, people["P"]!.email);
   await openMembers(page);
   await row(page, people["R"]!.email)
-    .getByRole("button", { name: new RegExp(CHANGE) })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   dialog = page.locator('[data-slot="roles-dialog"]');
   await dialog.getByRole("checkbox", { name: "Quản trị sàn", exact: true }).uncheck();
   await dialog.getByRole("button", { name: "Lưu" }).click();
@@ -222,8 +226,10 @@ test("doi-vai-thanh-ben", { tag: "@cho" }, async ({ page }, info) => {
   await signIn(page, people["P"]!.email);
   await openMembers(page);
   await row(page, people["P"]!.email)
-    .getByRole("button", { name: new RegExp(CHANGE) })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   dialog = page.locator('[data-slot="roles-dialog"]');
   await dialog.getByRole("checkbox", { name: "Đầu chủ", exact: true }).check();
   await dialog.getByRole("checkbox", { name: "Quản trị sàn", exact: true }).uncheck();
@@ -395,8 +401,10 @@ test("axe-sang-toi", async ({ page }, info) => {
   await axeClean(page, "invite-invalid");
   await page.keyboard.press("Escape");
   await row(page, people["R"]!.email)
-    .getByRole("button", { name: new RegExp(CHANGE) })
+    .getByRole("button", { name: /^Việc với / })
     .click();
+  // Row 18c (option B): «Đổi vai» is an item of the row's «…».
+  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();
   await expect(page.locator('[data-slot="roles-dialog"]')).toBeVisible();
   await axeClean(page, "roles-open");
   await page.keyboard.press("Escape");

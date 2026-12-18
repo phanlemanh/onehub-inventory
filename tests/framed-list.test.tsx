@@ -144,4 +144,44 @@ describe("FramedList waiting and empty (row 14)", () => {
     expect(document.querySelector('[data-slot="framed-list-empty"]')).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
+
+  // Row 18c (G-1712-44): the new placement is off by default, so the other lists of the family keep every class they
+  // had; when a list asks for it, the control stays on the main part's line and the tags take the next line.
+  it("keeps the old classes when controlBesideName is not asked (row 18c)", () => {
+    render(
+      <FramedList
+        title="Khung"
+        rows={[{ id: "a", main: "Một", tags: <span>nhãn</span>, control: <button>Chỉnh</button> }]}
+      />,
+    );
+    const row = screen.getByRole("listitem");
+    const cls = (part: string) => row.querySelector(`[data-part="${part}"]`)!.className;
+    expect(cls("main")).toBe("min-w-0 basis-full @2xl:basis-0 @2xl:flex-1");
+    expect(cls("tags")).toBe("me-auto flex min-w-0 shrink-0 flex-wrap gap-1 @2xl:me-0 @2xl:w-72");
+    expect(cls("control")).toBe("flex shrink-0 justify-end @2xl:w-24");
+  });
+
+  it("puts the control beside the main part and the tags on the next line when asked (row 18c)", () => {
+    render(
+      <FramedList
+        title="Khung"
+        controlBesideName
+        rows={[{ id: "a", main: "Một", tags: <span>nhãn</span>, control: <button>Chỉnh</button> }]}
+      />,
+    );
+    const row = screen.getByRole("listitem");
+    const cls = (part: string) => row.querySelector(`[data-part="${part}"]`)!.className.split(" ");
+    // A main part that takes the whole line would push the control under it.
+    expect(cls("main")).not.toContain("basis-full");
+    expect(cls("main")).toContain("flex-1");
+    expect(cls("tags")).toEqual(
+      expect.arrayContaining(["order-last", "basis-full", "@2xl:order-none"]),
+    );
+    expect(cls("control")).toEqual(
+      expect.arrayContaining([
+        "[&_[data-slot=row-actions]]:size-11",
+        "@2xl:[&_[data-slot=row-actions]]:size-7",
+      ]),
+    );
+  });
 });

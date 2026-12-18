@@ -72,6 +72,17 @@ const IA1_NAV_NEW =
   '  const line = text.split("\\n").find((l) => l.includes("href: MEMBERS_HREF"));';
 
 /**
+ * Row 18c (go-thanh-vien, option B chosen by the owner, supervisor ruling G-1812-39): every action of a member row moved
+ * into the row's «…», so «Đổi vai» is found by opening «Việc với <name>» and choosing its menu item. The button lookup
+ * swaps word for word, and each swap brings exactly these two added lines, once; nothing else changes.
+ */
+export const ROW_18C_BUTTON_OLD = '.getByRole("button", { name: new RegExp(CHANGE) })';
+export const ROW_18C_BUTTON_NEW = '.getByRole("button", { name: /^Việc với / })';
+export const ROW_18C_ADDED = [
+  "  // Row 18c (option B): «Đổi vai» is an item of the row's «…».",
+  '  await page.getByRole("menuitem", { name: CHANGE, exact: true }).click();',
+];
+/**
  * Row sua-sau-gop-19a (supervisor ruling G-1012-6): the database test of row 9 lists every grant the identity role
  * holds, and route A, chosen by the owner at the scope gate of 10/12 (Hỏi-1, seal d-20261210T020121Z-15) as he signed
  * it at row 19a's Hỏi-8 (d-20261209T081725Z-38), lets that role read and add rows to admin_events. These three added
@@ -122,6 +133,13 @@ export function beyondLocator(diff: string): string[] {
   // The shared door's import is allowed once, and only alongside the one line it serves.
   const importAt = added.indexOf(SHELL_WAIT_IMPORT);
   if (importAt >= 0 && removed.includes(SHELL_WAIT_OLD)) added.splice(importAt, 1);
+  // Row 18c's two added lines, once for each swapped button lookup.
+  const swaps18c = removed.filter((r) => r.includes(ROW_18C_BUTTON_OLD)).length;
+  for (const line of ROW_18C_ADDED)
+    for (let n = 0; n < swaps18c; n++) {
+      const at = added.indexOf(line);
+      if (at >= 0) added.splice(at, 1);
+    }
   // Row IA-1's one added line, wherever it stands.
   for (let at = added.indexOf(IA1_OPEN_SETTINGS); at >= 0; at = added.indexOf(IA1_OPEN_SETTINGS))
     added.splice(at, 1);
@@ -135,7 +153,9 @@ export function beyondLocator(diff: string): string[] {
         (r.includes(VP13_SUBMIT_OLD) && r.replace(VP13_SUBMIT_OLD, VP13_SUBMIT_NEW) === a) ||
         (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW) ||
         (ia1Address(r) !== r && ia1Address(r) === a) ||
-        (r === IA1_NAV_OLD && a === IA1_NAV_NEW));
+        (r === IA1_NAV_OLD && a === IA1_NAV_NEW) ||
+        (r.includes(ROW_18C_BUTTON_OLD) &&
+          r.replace(ROW_18C_BUTTON_OLD, ROW_18C_BUTTON_NEW) === a));
     if (!allowed) bad.push(r);
   });
   added.slice(removed.length).forEach((a) => bad.push(a));
@@ -160,6 +180,24 @@ describe("row 9 tests keep their words (row 9c)", () => {
       expect(beyondRow19a(git(["diff", "-U0", from!, "--", file]))).toEqual([]);
     },
   );
+
+  it("row 18c's button swap and its two added lines pass, word for word; one line more, or the lines alone, is caught", () => {
+    const swap = [
+      "--- a/x",
+      "+++ b/x",
+      `-  await r${ROW_18C_BUTTON_OLD}.click();`,
+      `+  await r${ROW_18C_BUTTON_NEW}.click();`,
+      ...ROW_18C_ADDED.map((l) => `+${l}`),
+    ];
+    expect(beyondLocator(swap.join("\n"))).toEqual([]);
+    expect(beyondLocator([...swap, `+${ROW_18C_ADDED[1]}`].join("\n"))).toEqual([ROW_18C_ADDED[1]]);
+    expect(beyondLocator([...swap, "+  await page.waitForTimeout(1);"].join("\n"))).toEqual([
+      "  await page.waitForTimeout(1);",
+    ]);
+    expect(
+      beyondLocator(["--- a/x", "+++ b/x", ...ROW_18C_ADDED.map((l) => `+${l}`)].join("\n")),
+    ).toEqual(ROW_18C_ADDED);
+  });
 
   const row19a = ["--- a/x", "+++ b/x", ...ROW_19A_IDENTITY_GRANTS.map((l) => `+${l}`)];
 
