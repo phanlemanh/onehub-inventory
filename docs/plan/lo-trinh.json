@@ -143,7 +143,8 @@
         "DT-5",
         "DT-6",
         "DT-7",
-        "DT-8"
+        "DT-8",
+        "BH-6"
       ]
     }
   ],
@@ -3233,7 +3234,7 @@
         "src/modules/listings/ui/inventory-rows.ts",
         "ontology/labels.yaml"
       ],
-      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Ba việc khác chủ kho cũng cho để sau ở Hỏi-7 của 18d, ghi ở đây làm mục chờ, chưa có mã: (1) Đầu chủ tự trả căn mình đang giữ; (2) nhận hay đổi người giữ cho nhiều căn một lần; (3) ghi lần nhận và lần đổi người giữ vào Nhật ký quản trị"
+      "ghi_chu": "Cụm Mac Studio, dãy U, chạy sau 18d. Cùng vùng src/modules/listings/ui với BH-1…BH-5 của cụm MacBook, xem luật 28 trong docs/plan/dot-macbook/LUAT-rieng.md: Studio hỏi MacBook trên issue #243 trước khi mở hàng. Vùng là dự kiến, Cổng Phạm vi chốt lại. Ba việc khác chủ kho cũng cho để sau ở Hỏi-7 của 18d, ghi ở đây làm mục chờ, chưa có mã: (1) Đầu chủ tự trả căn mình đang giữ; (2) nhận hay đổi người giữ cho nhiều căn một lần; (3) ghi lần nhận và lần đổi người giữ vào Nhật ký quản trị"
     },
     {
       "ma": "DT-1",
