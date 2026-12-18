@@ -382,22 +382,33 @@ async function checkEveryRow(
   page: Page,
   longIds: readonly string[],
 ): Promise<{ measured: number; total: number }> {
-  const total = Number(
-    /(\d+) dòng/.exec((await region(page).textContent()) ?? "")?.[1] ?? Number.NaN,
-  );
-  await body(page).evaluate((el) => el.scrollTo(0, 0));
+  const countText =
+    (await region(page).locator('[data-slot="region-footer-count"]').textContent()) ?? "";
+  const total = Number(/^\s*([\d.]+) dòng/.exec(countText)?.[1]?.replace(/\./g, "") ?? Number.NaN);
+  // The element that scrolls the rows: the region body, or the first element inside it that has rows to scroll.
+  const scroll = (to: "top" | "next") =>
+    body(page).evaluate((root, step) => {
+      const all = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
+      const el = all.find((x) => x.scrollHeight > x.clientHeight + 1) ?? root;
+      if (step === "top") {
+        el.scrollTo(0, 0);
+        return false;
+      }
+      const before = el.scrollTop;
+      el.scrollBy(0, el.clientHeight * 0.6);
+      return el.scrollTop === before;
+    }, to);
+  await scroll("top");
   const seen = new Set<string>();
   for (let i = 0; i < 400; i++) {
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(80);
     await checkWidths(page, longIds);
     for (const c of await unitCells(page)) if (c.id && !c.id.startsWith("nhom:")) seen.add(c.id);
-    const end = await body(page).evaluate((el) => {
-      const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
-      el.scrollBy(0, el.clientHeight * 0.6);
-      return atEnd;
-    });
-    if (end) break;
+    if (await scroll("next")) break;
   }
+  // Back to the top, where the next step finds its rows by scrolling down.
+  await scroll("top");
+  await page.waitForTimeout(80);
   return { measured: seen.size, total };
 }
 
