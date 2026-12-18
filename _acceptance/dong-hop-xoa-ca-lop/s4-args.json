@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-18T06:12:23Z",
-  "generated_sha": "fdf175eecdd2b671c26e4b90b135f00e84b5dd21",
+  "generated_at": "2026-12-18T06:21:27Z",
+  "generated_sha": "9be65356c1ba5b365a8ddc782c62b158d1dbf5d3",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "dong-hop-xoa-ca-lop",
-  "round": 1,
+  "round": 2,
   "riskTier": "T3",
   "evals": [
     {
@@ -424,13 +424,34 @@
   "templatePath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/pensive-keller-594512/_acceptance/dong-hop-xoa-ca-lop/contract.md",
-  "invokedAt": "2026-12-18T06:12:23Z",
-  "invokedSha": "fdf175eecdd2b671c26e4b90b135f00e84b5dd21",
+  "invokedAt": "2026-12-18T06:21:27Z",
+  "invokedSha": "9be65356c1ba5b365a8ddc782c62b158d1dbf5d3",
   "vungVat": [
     "_acceptance/dong-hop-xoa-ca-lop/card-plain.json",
     "_acceptance/dong-hop-xoa-ca-lop/card.html",
     "_acceptance/dong-hop-xoa-ca-lop/design-floor.json",
     "_acceptance/dong-hop-xoa-ca-lop/evals.yaml",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-network.txt",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1024.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1440.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-360.png",
@@ -446,6 +467,7 @@
     "_acceptance/dong-hop-xoa-ca-lop/rang/dem-ca.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/do-tren-main.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/khong-noi.mjs",
+    "_acceptance/dong-hop-xoa-ca-lop/s4-args.json",
     "_acceptance/gan-can-tra-mot-tin/card-plain.json",
     "_acceptance/gan-can-tra-mot-tin/card.html",
     "_acceptance/gan-can-tra-mot-tin/evals.yaml",
@@ -597,9 +619,12 @@
     "_acceptance/dong-hop-xoa-ca-lop/decisions.jsonl",
     "_acceptance/dong-hop-xoa-ca-lop/design.md",
     "_acceptance/dong-hop-xoa-ca-lop/duong-nen.md",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence-report.md",
     "_acceptance/dong-hop-xoa-ca-lop/figures/index.md",
     "_acceptance/dong-hop-xoa-ca-lop/gap-probe.md",
     "_acceptance/dong-hop-xoa-ca-lop/plan.md",
+    "_acceptance/dong-hop-xoa-ca-lop/review-findings.md",
+    "_acceptance/dong-hop-xoa-ca-lop/run-log.jsonl",
     "_acceptance/dong-hop-xoa-ca-lop/usage-report.md",
     "_acceptance/gan-can-tra-mot-tin/contract.md",
     "_acceptance/gan-can-tra-mot-tin/decisions.jsonl",
@@ -653,6 +678,28 @@
     "_acceptance/dong-hop-xoa-ca-lop/design.md",
     "_acceptance/dong-hop-xoa-ca-lop/duong-nen.md",
     "_acceptance/dong-hop-xoa-ca-lop/evals.yaml",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence-report.md",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-network.txt",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1024.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1440.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-360.png",
@@ -671,6 +718,9 @@
     "_acceptance/dong-hop-xoa-ca-lop/rang/dem-ca.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/do-tren-main.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/khong-noi.mjs",
+    "_acceptance/dong-hop-xoa-ca-lop/review-findings.md",
+    "_acceptance/dong-hop-xoa-ca-lop/run-log.jsonl",
+    "_acceptance/dong-hop-xoa-ca-lop/s4-args.json",
     "_acceptance/dong-hop-xoa-ca-lop/usage-report.md",
     "_acceptance/gan-can-tra-mot-tin/card-plain.json",
     "_acceptance/gan-can-tra-mot-tin/card.html",
@@ -845,6 +895,27 @@
     "_acceptance/dong-hop-xoa-ca-lop/card.html",
     "_acceptance/dong-hop-xoa-ca-lop/design-floor.json",
     "_acceptance/dong-hop-xoa-ca-lop/evals.yaml",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-network.txt",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1024.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-1440.png",
     "_acceptance/dong-hop-xoa-ca-lop/evidence/contacts-360.png",
@@ -860,6 +931,7 @@
     "_acceptance/dong-hop-xoa-ca-lop/rang/dem-ca.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/do-tren-main.mjs",
     "_acceptance/dong-hop-xoa-ca-lop/rang/khong-noi.mjs",
+    "_acceptance/dong-hop-xoa-ca-lop/s4-args.json",
     "_acceptance/gan-can-tra-mot-tin/card-plain.json",
     "_acceptance/gan-can-tra-mot-tin/card.html",
     "_acceptance/gan-can-tra-mot-tin/evals.yaml",
@@ -990,15 +1062,240 @@
   ],
   "coEvalPaths": true,
   "evalsHash": "7a15bfbf54d8699e089f1133b6a21f4f95f87f221beaedbb0cea7a3bc80cfaf4",
-  "runBaseline": true,
+  "runBaseline": false,
+  "carriedAnalyst": {
+    "fromRound": 1,
+    "nonDiscriminating": [
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
+        "evals": [
+          "E13"
+        ]
+      },
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-s4.mjs\" --root .",
+        "evals": [
+          "E16"
+        ]
+      }
+    ]
+  },
+  "carriedEvals": [
+    {
+      "id": "E1",
+      "runId": "minted-dong-hop-xoa-ca-lop-E1-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E1"
+    },
+    {
+      "id": "E2",
+      "runId": "minted-dong-hop-xoa-ca-lop-E2-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E2"
+    },
+    {
+      "id": "E3",
+      "runId": "minted-dong-hop-xoa-ca-lop-E3-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E3"
+    },
+    {
+      "id": "E4",
+      "runId": "minted-dong-hop-xoa-ca-lop-E4-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E4"
+    },
+    {
+      "id": "E5",
+      "runId": "minted-dong-hop-xoa-ca-lop-E5-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E5"
+    },
+    {
+      "id": "E7",
+      "runId": "minted-dong-hop-xoa-ca-lop-E7-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E7"
+    },
+    {
+      "id": "E7d",
+      "runId": "minted-dong-hop-xoa-ca-lop-E7d-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E7-do"
+    },
+    {
+      "id": "E8",
+      "runId": "minted-dong-hop-xoa-ca-lop-E8-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E8"
+    },
+    {
+      "id": "E9",
+      "runId": "minted-dong-hop-xoa-ca-lop-E9-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E9"
+    },
+    {
+      "id": "E10",
+      "runId": "minted-dong-hop-xoa-ca-lop-E10-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E10"
+    },
+    {
+      "id": "E14",
+      "runId": "minted-dong-hop-xoa-ca-lop-E14-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E14"
+    },
+    {
+      "id": "E15",
+      "runId": "minted-dong-hop-xoa-ca-lop-E15-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E15"
+    },
+    {
+      "id": "E17",
+      "runId": "minted-dong-hop-xoa-ca-lop-E17-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E17"
+    },
+    {
+      "id": "E18",
+      "runId": "minted-dong-hop-xoa-ca-lop-E18-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E18"
+    },
+    {
+      "id": "E11",
+      "runId": "20261218061223",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "ui-check:E11",
+      "screenshot": "evidence/E11-dong-da-xoa-360-sang.png",
+      "observed": "Opened all 20 frames (5 states x 360/1440 x sang/toi): E11-dong-da-xoa, E11-dong-con-nguoi, E11-dong-chua-xoa, E11-dong-chua-ro, E11-hop-chua-ro. The notice after closing reads in full, no ellipsis, no clipping, no overflow, in all 16 notice frames; the «Chưa rõ…» line in the box sits above «Thử lại» / «Thôi» and is legible in light and dark.\nThe «còn người» frames show exactly 2 head rows ([Tên] Chủ 35 and [Tên] Chủ 34, footer «2 / 3 dòng») and the notice says «Còn 2 liên hệ…»; caveat: the two head rows are not visibly dimmed in the pixels (code marks them muted). No frame shows two contradicting notices.",
+      "networkObserved": "n-a (driver)"
+    },
+    {
+      "id": "E12",
+      "runId": "minted-dong-hop-xoa-ca-lop-E12-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E12"
+    },
+    {
+      "id": "E13",
+      "runId": "minted-dong-hop-xoa-ca-lop-E13-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root ."
+    },
+    {
+      "id": "E16",
+      "runId": "minted-dong-hop-xoa-ca-lop-E16-r1",
+      "fromRound": 1,
+      "verifiedAt": "2026-12-18T06:12:23Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-s4.mjs\" --root ."
+    }
+  ],
+  "carriedFindings": [
+    {
+      "file": "src/modules/contacts/ui/erase-dialog.tsx",
+      "title": "Unrelated refusal on a retry erases the earlier 'unknown' outcome, so the screen can say 'not erased' after an erase that may have gone through",
+      "severity": "medium",
+      "plain": "Nếu lần xoá đầu không rõ kết quả, rồi người dùng bấm lại và bị báo hết phiên hoặc không đủ quyền, màn có thể báo «Chưa xoá» dù tên và số của liên hệ có thể đã được xoá thật. Người dùng sẽ tưởng dữ liệu cá nhân còn nguyên trong khi nó có thể đã mất.",
+      "can_cu": "Lời báo sai về việc xoá dữ liệu cá nhân là hậu quả khá nặng, nhưng chỉ xảy ra khi một lần xoá đã không rõ kết quả rồi lại bị từ chối ở lần bấm sau, và tải lại trang là thấy sự thật; sửa gọn nhưng cần quy định rõ trong một hợp đồng riêng.",
+      "proposal": "new-contract",
+      "fromRound": 1,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/contacts/ui/dong-hop-xoa.test.tsx",
+      "title": "Hình dạng 4 (chỉ khẳng định phủ định, không có đối chứng dương): các ô «hộp còn mở» của E3 chỉ đòi «không gì xảy ra», không ghim lời trong hộp",
+      "severity": "medium",
+      "plain": "Bài kiểm tra ở tầng bảng không bắt được trường hợp hộp xoá im lặng, không hiện lý do và không có nút «Thử lại» khi lần gửi hỏng. Việc này vẫn được kiểm ở bài trên trình duyệt thật.",
+      "can_cu": "Người dùng không bị ảnh hưởng trực tiếp vì bài trình duyệt thật đã kiểm phần này; chỉ là lưới bảo vệ ở tầng bảng mỏng hơn lời hứa, và bổ sung sau cũng rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 1,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/contacts/ui/dong-hop-xoa.test.tsx",
+      "title": "Hình dạng 5 (tuyên quét lớp nhưng ma trận có ô trùng): ô «chờ trong hộp» chạy đúng như ô «Thôi sau câu trả lời»",
+      "severity": "medium",
+      "plain": "Một số ô trong bảng kiểm tra chạy trùng nhau nên số ô tuyên bố nhiều hơn số trường hợp khác nhau thật. Người dùng không thấy gì khác đi trên màn.",
+      "can_cu": "Không ảnh hưởng người dùng và không làm lọt lỗi nào; chỉ làm con số báo cáo hơi đẹp hơn thực tế, còn gỡ trùng thì tốn công đổi cả bảng đã được chủ kho chốt.",
+      "proposal": "wont-fix",
+      "fromRound": 1,
+      "tepDoi": false
+    },
+    {
+      "file": "_acceptance/dong-hop-xoa-ca-lop/rang/do-tren-main.mjs",
+      "title": "Hình dạng 4 (không ghim thông điệp): phép «đỏ trên main» (E7d) coi mọi trạng thái khác passed là đỏ, không xét lý do đỏ",
+      "severity": "medium",
+      "plain": "Phép kiểm «bài đỏ khi bỏ bản sửa» chỉ xét có đỏ hay không, không xét đỏ có đúng lý do. Một bài có thể đỏ vì lỗi khác mà vẫn được tính là chứng minh bản sửa.",
+      "can_cu": "Không ảnh hưởng người dùng; chỉ làm bằng chứng «bài này bắt đúng lỗi» yếu hơn, ghi lại như hạn chế đã biết là đủ.",
+      "proposal": "known-limits",
+      "fromRound": 1,
+      "tepDoi": false
+    },
+    {
+      "file": "tests/e2e-db/dong-hop-xoa.spec.ts",
+      "title": "Hình dạng 5 (tuyên lớp, đo điểm): E6 hứa bốn phiên thật T, P, K, S nhưng bài e2e chỉ có T và P",
+      "severity": "low",
+      "plain": "Trên trình duyệt thật chỉ thử với Trưởng nhóm và Đầu chủ, chưa thử Đầu khách và Quản trị sàn khi hỏi «đã xoá chưa». Hai vai này vẫn được kiểm ở tầng dữ liệu.",
+      "can_cu": "Quyền của cả bốn vai đã được kiểm ở tầng cơ sở dữ liệu nên nguy cơ lộ dữ liệu thấp; thêm hai phiên thật vào bài trình duyệt là việc nhỏ có thể làm sau.",
+      "proposal": "known-limits",
+      "fromRound": 1,
+      "tepDoi": false
+    }
+  ],
+  "deltaFiles": [
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-chua-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-con-nguoi-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-dong-da-xoa-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-1440-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-sang.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-hop-chua-ro-360-toi.png",
+    "_acceptance/dong-hop-xoa-ca-lop/evidence/E11-network.txt",
+    "_acceptance/dong-hop-xoa-ca-lop/rang/chay.sh",
+    "_acceptance/dong-hop-xoa-ca-lop/s4-args.json"
+  ],
   "thuocChup": {
-    "sha": "fdf175eecdd2b671c26e4b90b135f00e84b5dd21",
+    "sha": "9be65356c1ba5b365a8ddc782c62b158d1dbf5d3",
     "n": 784,
-    "digest": "142b09310079cf958eeba592f06f3eec962bf98aaab3ff3846b1a24ad4a48317",
+    "digest": "0fd37d85b402e2a0d89c80e0030881be5d859dc0bcb4ebd26246044fff140cbf",
     "tep": {
       "_acceptance/config.yaml": "5689f888700bca0b7bad51c26728e8164b3ea5be90f679ef8b0f7483a2f3a937",
       "_acceptance/dong-hop-xoa-ca-lop/evals.yaml": "7a15bfbf54d8699e089f1133b6a21f4f95f87f221beaedbb0cea7a3bc80cfaf4",
-      "_acceptance/dong-hop-xoa-ca-lop/rang/chay.sh": "993b247782fd8400505ba4610f69c43e7165931405fad3884716fc5f74922c61",
+      "_acceptance/dong-hop-xoa-ca-lop/rang/chay.sh": "de082e00b64662dbad2f26b142ed4b660f28ff8a04afd42b9d5e226ecbacfad8",
       "_acceptance/dong-hop-xoa-ca-lop/rang/dem-ca.mjs": "dd2325250e8cc74f16f49c6209ffbd88ce258e888e1f81114d86cbfd3dcc6d23",
       "_acceptance/dong-hop-xoa-ca-lop/rang/do-tren-main.mjs": "fe20fab96041514cef91e75772b176d94d551bff4504511bcc7e7e70761a4144",
       "_acceptance/dong-hop-xoa-ca-lop/rang/khong-noi.mjs": "27459f62a577a57aec9f18dfaea519a48cd5043da68451cbac1a3325043aad88",
@@ -1783,7 +2080,7 @@
     }
   },
   "cayChup": {
-    "sha": "fdf175eecdd2b671c26e4b90b135f00e84b5dd21",
+    "sha": "9be65356c1ba5b365a8ddc782c62b158d1dbf5d3",
     "ban": {},
     "chuaTheoDoi": []
   }
