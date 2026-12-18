@@ -1,0 +1,24 @@
+# Chiều đỏ của các bài đo vòng 3 trên mã đã chấm ở vòng 2 (d4d849932), 2026-12-17T21:55:37Z
+## E2 (lưới theo lớp, đủ mọi tổ hợp)
+  17     160|     expect([cell.mark, cell.value, cell.why], "phone became a value").…
+  10     224|       expect(out, "phone became a value").toEqual([]);
+   6     265|     expect([cell.mark, cell.value], "phone became a value").toEqual(["…
+   4 AssertionError: phone became a value: expected [ 'keep', …(2) ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+   2 AssertionError: phone became a value: expected [ 'keep', '900000001/900000002', …(1) ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+   2 AssertionError: phone became a value: expected [ '0/900000001', …(19) ] to deeply equal []
+   1 ⎯⎯⎯⎯⎯⎯ Failed Tests 508 ⎯⎯⎯⎯⎯⎯
+   1 AssertionError: phone became a value: expected { mark: 'ask', value: null, …(1) } to deeply equal { mark: 'ask', value: null, …(1) }
+   1 AssertionError: phone became a value: expected [ 'keep', '09:00:00:00:01', 'text' ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '09:00:00:00:01', 'custom' ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '09:00 000 001', 'text' ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+   1 AssertionError: phone became a value: expected [ 'keep', '09:00 000 001', 'custom' ] to deeply equal [ 'ask', null, 'phone-maybe' ]
+## E12 (lưới độc lập)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: phone became a value: 3351 of 25000 cells, seed 20261218 (LUOI_HAT=20261218 repeats it)
+AssertionError: phone is not asked: 3351 of 25000 cells, seed 20261218 (LUOI_HAT=20261218 repeats it)
+AssertionError: an ordinary note is lost: 51 of 7000 cells, seed 20261218 (LUOI_HAT=20261218 repeats it)
+AssertionError: an ordinary note is asked against (d): 4 of 7000 cells, seed 20261218 (LUOI_HAT=20261218 repeats it)
+      Tests  4 failed | 1 passed (5)
+## E2, dòng «an ordinary note is lost» (chạy riêng, không LUOI_DAY_DU)
+AssertionError: an ordinary note is lost: two whole days: expected [ '2026-02-01 - 2027-02-01', …(9) ] to deeply equal []
+## Trên mã vòng 3 (e3b44bcd5) cả hai bài xanh: E2 850/850, E12 5/5 ở 40 hạt ngẫu nhiên và các hạt từng đỏ.

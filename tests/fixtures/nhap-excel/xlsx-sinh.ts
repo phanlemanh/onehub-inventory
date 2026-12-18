@@ -3,6 +3,8 @@
 // A row of `formatted` is a <row> tag that carries only a style, the way Excel keeps rows someone once formatted; a row of
 // `styledCells` holds cells that carry a style and no value. `filesReversed` names the sheet files against workbook order,
 // and `prefix` writes every spreadsheet tag with a namespace prefix (x:row, x:c, x:v), as some writers do.
+// A cell {date: "YYYY-MM-DD"} is a real date of Excel: a serial number with a date style (row NT-C). The style part is
+// written only for a book that holds one, so every other book keeps its bytes.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
@@ -13,9 +15,11 @@ import { crc32 } from "node:zlib";
 
 import { deflateSync, strToU8, Zip, type ZipInputFile } from "fflate";
 
+export type SheetCell = string | number | null | { date: string };
+
 export type SheetSpec = {
   name: string;
-  rows: readonly (readonly (string | number | null)[])[];
+  rows: readonly (readonly SheetCell[])[];
   /** Rows after the data that carry a style and no cell value. */
   formatted?: number;
   /** Rows after the data whose cells carry a style and no value. */
@@ -31,6 +35,10 @@ export type BookOptions = {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const col = (i: number) => String.fromCharCode(65 + i);
+/** The number Excel keeps for a day: days since 30/12/1899. */
+const serialOf = (day: string) =>
+  (Date.parse(`${day}T00:00:00Z`) - Date.UTC(1899, 11, 30)) / 86_400_000;
+const DATE_STYLE = 1;
 
 function sheetXml(spec: SheetSpec, prefix: string): string {
   const x = prefix ? `${prefix}:` : "";
@@ -43,6 +51,8 @@ function sheetXml(spec: SheetSpec, prefix: string): string {
       .map((v, i) => {
         if (v === null) return "";
         const ref = `${col(i)}${r}`;
+        if (typeof v === "object")
+          return `<${x}c r="${ref}" s="${DATE_STYLE}"><${x}v>${serialOf(v.date)}</${x}v></${x}c>`;
         return typeof v === "number"
           ? `<${x}c r="${ref}"><${x}v>${v}</${x}v></${x}c>`
           : `<${x}c r="${ref}" t="inlineStr"><${x}is><${x}t xml:space="preserve">${esc(v)}</${x}t></${x}is></${x}c>`;
@@ -67,6 +77,13 @@ function sheetXml(spec: SheetSpec, prefix: string): string {
   );
 }
 
+/** Two cell styles: the plain one, and Excel's built-in short date (number format 14). */
+const STYLES =
+  '<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<fonts count="1"><font/></fonts><fills count="1"><fill/></fills><borders count="1"><border/></borders>' +
+  '<cellStyleXfs count="1"><xf/></cellStyleXfs>' +
+  '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14" applyNumberFormat="1"/></cellXfs></styleSheet>';
+
 /** The bytes of a workbook with these sheets. */
 export function xlsxOf(sheets: readonly SheetSpec[], options: BookOptions = {}): Uint8Array {
   const prefix = options.prefix ?? "";
@@ -89,12 +106,18 @@ export function xlsxOf(sheets: readonly SheetSpec[], options: BookOptions = {}):
         `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${fileOf(i)}.xml"/>`,
     )
     .join("");
+  const dated = sheets.some((s) =>
+    s.rows.some((row) => row.some((c) => c !== null && typeof c === "object")),
+  );
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(
       '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
         '<Default Extension="xml" ContentType="application/xml"/>' +
         '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        (dated
+          ? '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+          : "") +
         `${types}</Types>`,
     ),
     "_rels/.rels": strToU8(
@@ -109,8 +132,12 @@ export function xlsxOf(sheets: readonly SheetSpec[], options: BookOptions = {}):
     ),
     "xl/_rels/workbook.xml.rels": strToU8(
       '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        (dated
+          ? '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+          : "") +
         `${rels}</Relationships>`,
     ),
+    ...(dated ? { "xl/styles.xml": strToU8(STYLES) } : {}),
   };
   const order = sheets.map((s, i) => [s, i] as const);
   if (options.filesReversed) order.reverse();

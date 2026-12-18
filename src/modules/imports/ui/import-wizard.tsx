@@ -32,7 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
 import type { UnitAttributeValues } from "@/modules/listings";
@@ -47,11 +46,13 @@ import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
 import { hasColumnsToAsk, type Suggestion } from "../suggestion";
 import type { BookSheet, Shape } from "../shape";
-import { formulaErrorsOf, type MarkedTable } from "../table";
+import { formulaErrorsOf, isAskedReason, type MarkedTable } from "../table";
 import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
+import { AskedReasons } from "./asked-reasons";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
 import { ColumnMapping } from "./column-mapping";
 import { ReadFromFile } from "./read-from-file";
+import { ValueQuestions } from "./value-questions";
 
 const MARK_VARIANT: Record<
   Mark,
@@ -483,68 +484,7 @@ export function ImportWizard({
               />
             ) : null}
             {step === 3 && marked ? (
-              <div className="flex flex-col gap-3">
-                {marked.questions.filter((q) => q.kind !== "column").length === 0 ? (
-                  <p>{C.noQuestion}</p>
-                ) : null}
-                {marked.questions.map((q) =>
-                  q.kind === "value" ? (
-                    <fieldset
-                      key={q.key}
-                      className="flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3"
-                    >
-                      <legend className="px-1 text-sm wrap-break-word">
-                        {C.inColumn(q.raw, marked.columns[q.column]!.header, q.cells)}
-                      </legend>
-                      <Input
-                        aria-label={q.raw}
-                        defaultValue={choices.values[q.key]?.value ?? ""}
-                        onBlur={(e) =>
-                          choose({
-                            ...choices,
-                            values: {
-                              ...choices.values,
-                              [q.key]: { value: e.target.value.trim() || null, remember: true },
-                            },
-                          })
-                        }
-                      />
-                    </fieldset>
-                  ) : q.kind === "unit-many" ? (
-                    <fieldset
-                      key={q.code}
-                      className="flex min-w-0 flex-wrap gap-2 rounded-xl border px-4 py-3"
-                    >
-                      <legend className="px-1 text-sm wrap-break-word">
-                        {C.inColumn(q.code, label("Unit"), q.cells)}
-                      </legend>
-                      {q.unitKeys.map((k) => (
-                        <Button
-                          key={k}
-                          size="sm"
-                          variant="outline"
-                          onClick={() =>
-                            choose({
-                              ...choices,
-                              units: {
-                                ...choices.units,
-                                [q.code.toLowerCase()]: { unitKey: k, remember: true },
-                              },
-                            })
-                          }
-                        >
-                          {k}
-                        </Button>
-                      ))}
-                    </fieldset>
-                  ) : q.kind === "unit-missing" ? (
-                    <p
-                      key="missing"
-                      className="rounded-xl border px-4 py-3 text-sm wrap-break-word"
-                    >{`${C.pendingDefault}: ${q.codes.slice(0, 5).join(", ")}${q.codes.length > 5 ? "…" : ""} · ${C.cells(q.cells)}`}</p>
-                  ) : null,
-                )}
-              </div>
+              <ValueQuestions marked={marked} choices={choices} choose={choose} />
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">
@@ -624,6 +564,7 @@ export function ImportWizard({
                     </span>
                   ))}
                 </div>
+                <AskedReasons marked={marked} />
                 {marked.notCreatedCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
@@ -688,11 +629,18 @@ export function ImportWizard({
                           ) : null;
                         // Row NT-A, AC-7: a formula's error shows empty, its mark says it is kept as written.
                         const error = cell?.why === "formula-error";
+                        // Row NT-C: a cell asked for one of its reasons says it, on hover and to a screen reader.
+                        const why =
+                          cell?.mark === "ask" && isAskedReason(cell.why)
+                            ? C.askedWhy(cell.why, c.facts?.priceMedian)
+                            : null;
+                        const mark = cell ? MARK_WORDS[cell.mark] : "";
                         return (
                           <span
                             key={c.index}
                             data-o-loi={error || undefined}
-                            title={error ? C.formulaErrorMark : cell ? MARK_WORDS[cell.mark] : ""}
+                            data-why={why ? cell?.why : undefined}
+                            title={error ? C.formulaErrorMark : why ? `${mark} — ${why}` : mark}
                             className={`w-40 shrink-0 truncate px-3 py-2 ${differs ? "flex items-center gap-1" : ""} ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
                           >
                             {error ? null : differs ? (
@@ -701,6 +649,7 @@ export function ImportWizard({
                               r[c.index]
                             )}
                             {differs}
+                            {why ? <span className="sr-only">{` ${mark}: ${why}`}</span> : null}
                           </span>
                         );
                       })}
