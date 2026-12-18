@@ -710,18 +710,13 @@ export const REGION: Recipe[] = [
       },
       {
         // CM-5 (siet-bai-kiem-hai-phan-tu): a second skeleton outside any hidden streamed block, as a page that drew
-        // its loading state twice would show.
+        // its loading state twice would show. Put in once the page is hydrated: a copy added while the HTML is still
+        // read is dropped when React hydrates the body, and the check would then see one skeleton.
         name: "hai khung cho cung luc",
         message: /cho-tai: hai khung cho cung luc/,
-        before: async ({ page }) => {
-          await page.addInitScript(() => {
-            const copyOnce = new MutationObserver(() => {
-              const first = document.querySelector('[data-slot="region-skeleton"]');
-              if (!first) return;
-              copyOnce.disconnect();
-              document.body.appendChild(first.cloneNode(true));
-            });
-            copyOnce.observe(document.documentElement, { childList: true, subtree: true });
+        apply: async ({ page }) => {
+          await suaCacPhanTu(page.locator('[data-slot="region-skeleton"]'), (els) => {
+            document.body.appendChild(els[0].cloneNode(true));
           });
         },
       },
