@@ -319,20 +319,39 @@ async function checkWidths(page: Page, longId: string): Promise<void> {
   if (!(await netInFrame(page))) throw new Error(NET_PIN);
 }
 
-test("1440: every unit code shows whole, «Về tay» stays in the frame", async ({ page }, info) => {
+test("1440: every unit code shows whole, «Về tay» stays in the frame; a long one is cut where room runs out", async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== "1440", "the widths of E6 are measured at 1440 × 900");
   const w = await makeWorld(info, "rong");
   await signInWithCode(page, w.email);
   await openInventory(page);
   await checkWidths(page, w.ids[LONG_CODE]!);
 
-  // The 26-character pending code at the end of the data: cut with «…», the frame still holds «Về tay».
-  await reach(page, w.ids[LONG_CODE]!);
-  await checkWidths(page, w.ids[LONG_CODE]!);
-  const long = (await unitCells(page)).find((c) => c.id === w.ids[LONG_CODE]);
+  // The 26-character pending code at the end of the data: the frame still holds «Về tay». At 1440 the grid has room to
+  // spare and gives it to the column that cuts (spreadSpareCh), so the code may read whole; cut, it ends with «…»
+  // (decision d-20261218T070027Z-30, shown at the evidence gate).
+  const longId = w.ids[LONG_CODE]!;
+  await reach(page, longId);
+  await checkWidths(page, longId);
+  const long = (await unitCells(page)).find((c) => c.id === longId);
   expect(long, "long pending row drawn").toBeTruthy();
-  expect(long!.cut, "long code cut").toBe(true);
-  expect(long!.ellipsis, "long code ends with …").toBe(true);
+  if (long!.cut) expect(long!.ellipsis, "long code ends with …").toBe(true);
+  else expect(long!.text).toBe(LONG_CODE);
+
+  // With no room to spare (1024 × 768) the long code is cut with «…», and its record title still reads it whole.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openInventory(page);
+  await reach(page, longId);
+  const narrow = (await unitCells(page)).find((c) => c.id === longId);
+  expect(narrow, "long pending row drawn at 1024").toBeTruthy();
+  expect(narrow!.cut, "long code cut at 1024").toBe(true);
+  expect(narrow!.ellipsis, "long code ends with … at 1024").toBe(true);
+  await region(page).locator(`tbody tr[data-row-id="${longId}"] [data-record-open]`).click();
+  await expect(panel(page)).toHaveAttribute("data-record-id", longId);
+  expect(((await panelTitle(page).textContent()) ?? "").trim()).toContain(LONG_CODE);
+  await closeRecord(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Control: the unit column held to 6 characters, the check above goes red with its pin.
   await openInventory(page);

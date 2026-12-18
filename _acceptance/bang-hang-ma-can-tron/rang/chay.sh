@@ -39,7 +39,7 @@ case "${1:-}" in
     ;;
   E4) vt tests/bang-hang-ma-can-tron.test.ts -t "khong lap toa" ;;
   E5) pwdb --project=360 --project=1440 -g "ma tron" ;;
-  E6) pwdb --project=1440 -g "1440" ;;
+  E6) pwdb --project=1440 -g "every unit code shows whole" ;;
   E10)
     vdb tests/db/bang-hang-ma-can-tron.db.test.ts -t "nhieu ma"
     vt tests/bang-hang-ma-can-tron.test.ts -t "cach viet"
