@@ -235,6 +235,32 @@ describe("the box", () => {
     expect(readAgain).toHaveBeenCalledTimes(1);
   });
 
+  it("a unit closed, then removed, before the next press: the box says the removal and stays open", async () => {
+    const outcomes: ChangeOutcome[] = [{ kind: "closed" }, { kind: "gone" }];
+    const change = vi.fn(async (): Promise<ChangeOutcome> => outcomes.shift()!);
+    openBox({ keeper: P, agents: [P, Q] }, change);
+    await screen.findByText(`[Tên] P (${KEEPER_COPY.keepingNow()})`);
+    await act(async () => fireEvent.click(screen.getByRole("combobox")));
+    const option = await screen.findByRole("option", { name: "[Tên] Q" });
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    await act(async () => {
+      fireEvent.pointerDown(option, { pointerType: "mouse" });
+      fireEvent.mouseDown(option);
+      fireEvent.pointerUp(option, { pointerType: "mouse" });
+      fireEvent.mouseUp(option);
+      fireEvent.click(option);
+    });
+    send();
+    expect(await screen.findByText(KEEPER_COPY.closed("A-12.05"))).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
+    });
+    expect(await screen.findByText(KEEPER_COPY.gone("A-12.05"))).toBeTruthy();
+    expect(screen.queryByText(KEEPER_COPY.closed("A-12.05"))).toBeNull();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
   it("sending nobody on a unit nobody keeps asks for a list agent and sends nothing", async () => {
     const change = openBox({ keeper: null, agents: [P] });
     await screen.findByText(`${KEEPER_COPY.nobody()} (${KEEPER_COPY.keepingNow()})`);
