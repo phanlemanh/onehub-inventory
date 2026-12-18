@@ -163,6 +163,8 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | `tests/ho-so-du-thong-tin.test.tsx` | 315, 321, 327 | mẫu số cố định 5 | mẫu số `c.need` |
   | `tests/ho-so-du-thong-tin.test.tsx` | 332 | tên phần thiếu lấy từ năm nhãn của lần chào | thêm nhãn trường căn qua `label` |
   | `tests/sua-thong-tin-can.test.tsx` | 396 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
+  | `tests/e2e/ho-so-can.spec.ts` | 1040 | thẻ căn trên điện thoại có 8 trường | 9 trường: bộ trường căn hộ theo AC-1 thêm «Trục» |
+  | `tests/e2e/ho-so-can-khuon.moc.json` (bản chuẩn của E3) | `listing-completeness`, `listing-unit` của tám khổ | «Mức đủ thông tin 3/5», phần căn theo thứ tự cũ | «7/9» (Hỏi-1), phần căn theo thứ tự mô hình (AC-1), cao thêm 28 px; mọi phần khác giữ nguyên |
   | `tests/e2e/ho-so-du-thong-tin.spec.ts` | 48 | lần chào thiếu phần tìm bằng `completeness(lần chào)` | `completeness(lần chào, căn)`: căn không đưa vào thì thiếu Loại hình, mọi lần chào đều «thiếu» |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 629 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 640, 644 | căn hộ đủ: «Đủ thông tin · 5/5» | «Đủ thông tin · 9/9» |
