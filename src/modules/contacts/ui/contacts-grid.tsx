@@ -91,7 +91,7 @@ import { EraseDialog } from "./erase-dialog";
 import {
   apartAfter,
   apartFound,
-  closeNeedsReread,
+  closeOutcome,
   firstStep,
   leftAt,
   heardAlready,
@@ -100,6 +100,7 @@ import {
   withDue,
   type EraseRest,
   type EraseStep,
+  type Fate,
   type RemovedRows,
   type Unfinished,
 } from "./erase-steps";
@@ -1562,7 +1563,7 @@ export function ContactsGrid({
                 message: endUnfinished(C.erase.thisOne, unfinishedAfter(erasing, rest)),
               });
           }}
-          onClose={(doubt, settled) => {
+          onClose={(fate) => {
             setErasing(null);
             // A conflict gave the door's row the newer version: the grid reads it, so opening again sends that one.
             refresh();
@@ -1579,37 +1580,38 @@ export function ContactsGrid({
                 if (!drawn && !askAgain()) notifyResult({ message: C.erase.leftList });
               }
             };
-            // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone due: closing
-            // sends nothing. Row 18e: an erase whose answer was lost may have gone through, or the screen may not know
-            // everyone due (closeNeedsReread): who is due is read again. A box closed while its erase was on its way reads
-            // once that send settles, whatever its answer (S4-r3).
-            if (!doubt && !closeNeedsReread(step)) said("held");
-            else if (settled)
-              // A box closed while its erase was on its way (S4-r3): once it settles, an erase that went through is said
-              // as one whose answer was lost after it went through, «done» only when nobody is due (S4-r4); any other end
-              // reads who is due as a lost answer does.
-              void settled
-                .then(
-                  (r) => (r as { kind?: string } | undefined)?.kind === "erased",
-                  () => false,
-                )
-                .then(async (erased) => {
-                  if (!erased) {
-                    const line = await reread();
-                    said(line === "failed" ? "held" : line);
-                    return;
-                  }
-                  setRemoved((r) => apartAfter(r, step, null));
-                  refresh();
-                  const line = await reread();
-                  notifyResult({
-                    message:
-                      line === null
-                        ? C.erase.done(eraseWords.erase)
-                        : afterReread(C.erase.thisOne, line, leftOf(step)),
-                  });
-                });
-            else void reread().then((line) => said(line === "failed" ? "held" : line));
+            // Row 18f (design D2, D3): every way of closing hands one fate, and one rule says what to read and say.
+            const apply = (end: Fate) => {
+              const { reread: again, say } = closeOutcome(end, step);
+              if (say === "held") {
+                // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone
+                // due: closing sends nothing. Row 18e: the screen may not know everyone due: who is due is read again.
+                if (!again) said("held");
+                else void reread().then((line) => said(line === "failed" ? "held" : line));
+                return;
+              }
+              if (say === "done-or-left" || say === "already") {
+                setRemoved((r) => apartAfter(r, step, null));
+                refresh();
+              }
+              void reread().then((line) => {
+                if (say === "done-or-left" && line === null) {
+                  notifyResult({ message: C.erase.done(eraseWords.erase) });
+                  return;
+                }
+                const head =
+                  say === "done-or-left"
+                    ? C.erase.thisOne
+                    : say === "already"
+                      ? C.erase.already(w.erase)
+                      : say === "not-erased"
+                        ? C.erase.notErased(eraseWords.erase)
+                        : C.erase.unknown;
+                notifyResult({ message: afterReread(head, line, leftOf(step)) });
+              });
+            };
+            if (fate instanceof Promise) void fate.then(apply, () => apply({ kind: "unknown" }));
+            else apply(fate);
           }}
           onErased={() => {
             setErasing(null);

@@ -106,6 +106,11 @@ export interface ContactsHandlers {
   merge(req: Request, id: string): Promise<Response>;
   /** Row 18b: erase the contact's name and number at that person's request (POST /api/v1/contacts/[id]/erase). */
   erase(req: Request, id: string): Promise<Response>;
+  /**
+   * Row 18f: whether the contact was erased (GET /api/v1/contacts/[id]/erase), read-only, behind the erase's own door and
+   * company cell: exactly {erased}, so a screen whose erase answer was lost says the true outcome instead of guessing.
+   */
+  erased(req: Request, id: string): Promise<Response>;
 }
 
 /** One usage line: who did what on which contact, and how it ended. Never a name, never a number. */
@@ -773,6 +778,23 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           ...(left.length > 0 ? { left } : {}),
           ...(more ? { more } : {}),
         });
+      }),
+
+    // Row 18f (G-1812-8): one read under the API role, the mark absent() reads, nothing written. A contact of another
+    // company is not seen at all, so it is not found, as for every command.
+    erased: (req, id) =>
+      guarded(req, "eraseContactPersonalData", id, async (_door, run) => {
+        const erased = await run(async (client) => {
+          if (!(await erasesForCompany(client))) throw new Refused("forbidden");
+          const [found] = await rowsOf<{ erased: boolean }>(
+            client,
+            "select (full_name is null) as erased from contacts where id = $1",
+            [id],
+          );
+          if (!found) throw new Refused("not-found");
+          return found.erased;
+        });
+        return Response.json({ erased });
       }),
   };
 }

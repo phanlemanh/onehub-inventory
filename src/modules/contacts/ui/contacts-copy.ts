@@ -46,7 +46,7 @@ export const CONTACTS_COPY = {
   erase: {
     title: (verb: string) => `${verb} theo yêu cầu?`,
     what: (name: string, tail: string) =>
-      `Tên và mọi số ghi ở ${contact} ${name} (${tail}) bị xoá; việc đã làm với người này vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
+      `${LABELS.Contact.pref} ${name} (${tail}). Các việc đã làm vẫn giữ trong lịch sử. Việc này không hoàn tác được.`,
     /**
      * S4-r7 t7: the next removed contact with the same number, opened in turn; `n` counts it and those after it, `more`
      * says that others stay beside them which the server did not name.
@@ -94,7 +94,8 @@ export const CONTACTS_COPY = {
     /** S4-r7 t8: the record of a removed contact, reached by its whole number, holds nothing to read or edit. */
     removedRecord: `Đã gỡ khỏi danh sách ${LABELS.Contact.pref}. Ở đây chỉ còn việc xoá tên và số theo yêu cầu.`,
     /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
-    notesReminder: `Ghi chú cuộc gọi ở các ${LABELS.Unit.pref.toLocaleLowerCase("vi")} người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.`,
+    notesReminder:
+      "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
     dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
     dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
     busy: "Đang gửi…",
@@ -104,6 +105,15 @@ export const CONTACTS_COPY = {
       `${LABELS.Contact.pref} này đã được ${verb.toLocaleLowerCase("vi")} từ trước.`,
     expired: "Chưa xoá được — phiên đăng nhập đã hết; bạn đăng nhập lại rồi bấm lần nữa.",
     failed: "Chưa gửi được. Máy chủ đang gặp lỗi; bấm lại sau ít phút.",
+    /** Row 18f, Hỏi-3: the box closed before its answer, and the erase did not happen. */
+    notErased: (verb: string = LABELS.EraseContactPersonalData.pref) =>
+      `Chưa ${verb.toLocaleLowerCase("vi")} của ${contact} này.`,
+    /**
+     * Row 18f, Hỏi-2, shortened by the owner on 18/12: the answer was lost and the server could not say whether the erase
+     * went through. The plain verb reads right under any company's name for the erase in the title.
+     */
+    unknown:
+      "Chưa rõ đã xoá chưa vì máy chủ không trả lời. Tải lại trang: dòng còn trên danh sách là chưa xoá.",
   },
   /** S4-r8 t6: a whole number that could not be looked up; the grid beside it shows no row, which is not «nobody». */
   lookupFailed: {
