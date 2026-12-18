@@ -1,0 +1,38 @@
+{
+  "feature_plain": "Mỗi lần đưa bản lên production, lệnh tự kiểm lại dữ liệu các sàn có tách nhau trên cơ sở dữ liệu thật hay không, trước khi dựng bản; không ai phải cầm khoá trên máy.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ thêm bước kiểm cách ly vào các bước lên production, ngay sau bước đặt mật khẩu vai đăng nhập và trước bước dựng bản; bản thử giữ nguyên."},
+    {"id": "AC-2", "p": "Sẽ chạy bộ kiểm cách ly đúng một lần mỗi lượt, trên cả hai môi trường, với hai chuỗi kết nối job đã có, trước mọi lệnh đẩy bản lên Vercel."},
+    {"id": "AC-3", "p": "Sẽ dừng lượt lên production ngay ở bước kiểm cách ly khi bộ kiểm báo đỏ: không dựng bản, tên miền vẫn trỏ bản đang chạy."},
+    {"id": "AC-4", "p": "Sẽ giữ đúng mọi ca đỏ và ca lùi bản cũ ở cả hai môi trường, dù production nay có thêm một bước."},
+    {"id": "AC-5", "p": "Sẽ sửa sổ tay đưa bản: bước 5 kể đủ mười một dòng đạt; hàng xử lý khi cách ly đỏ chỉ vào dự án của đúng môi trường đang đỏ."},
+    {"id": "AC-6", "p": "Sẽ không để lộ khoá nào ra nhật ký, kể cả khi bộ kiểm đỏ và in lại chuỗi kết nối."},
+    {"id": "AC-8", "p": "Sẽ chứng bộ kiểm thật chỉ đọc: chạy trên cơ sở dữ liệu thử, số cơ sở và số dòng mọi bảng trước bằng sau."},
+    {"id": "AC-7", "p": "Sẽ giữ toàn kho xanh: kiểm chung, dựng bản và kiểm trên trình duyệt."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa quy trình GitHub hay luật quản trị kho: job production đã có đủ biến."},
+    {"id": "OOS-2", "p": "Không chạy bộ cách ly đầy đủ (tạo và xoá cơ sở nháp) trên Supabase thật."},
+    {"id": "OOS-3", "p": "Không đổi lệnh kiểm cách ly chạy tay, cũng không đổi cách giữ mật khẩu trên máy chủ kho."},
+    {"id": "OOS-4", "p": "Không đổi thứ tự bước của bản thử."}
+  ],
+  "scope_plain": "Bốn việc cố ý để ngoài:",
+  "coverage_plain": [
+    {"i": 0, "p": "Không chạy lưới quét tiêu chí vì không gian nhỏ (thêm một bước vào thứ tự sẵn có), nên các trục được kê tay đủ ở dưới."},
+    {"i": 1, "p": "Bảng trục:"},
+    {"i": 2, "p": "Cả bản thử lẫn production đều có bước mới đúng chỗ (AC-1, AC-2, AC-4)."},
+    {"i": 3, "p": "Bước mới có cả ca xanh đi tiếp lẫn ca đỏ dừng lại (AC-2, AC-3)."},
+    {"i": 4, "p": "Đứng sau bước đặt mật khẩu và trước khi dựng bản (AC-1, AC-2)."},
+    {"i": 5, "p": "Các ca đỏ và ca lùi bản cũ không lệch vì có thêm bước (AC-4)."},
+    {"i": 6, "p": "Người vận hành đọc sổ tay thấy đúng các dòng (AC-5)."},
+    {"i": 7, "p": "Không lộ khoá, cả lúc xanh lẫn lúc đỏ (AC-6)."},
+    {"i": 8, "p": "Bộ kiểm thật không ghi gì vào cơ sở dữ liệu (AC-8)."},
+    {"i": 9, "p": "Toàn kho vẫn xanh (AC-7)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Lý do máy ghi cho lựa chọn «đỏ thì chặn lên production» không thật sự quyết được việc ấy. Đã xử lý: chuyển thành câu hỏi Hỏi-1 cho anh, máy khuyên chặn."},
+    {"i": 1, "p": "Chưa có bài kiểm cho trường hợp bộ kiểm đỏ và in lại chuỗi kết nối, chỗ dễ lộ mật khẩu nhất. Đã xử lý: thêm bài kiểm, và đã thử bỏ lớp che để thấy bài ấy báo đỏ."},
+    {"i": 2, "p": "Tính chỉ đọc của bộ kiểm thật mới là lời hứa trên giấy. Đã xử lý: thêm phép đo chạy bộ thật trên cơ sở dữ liệu thử, đếm trước và sau."},
+    {"i": 3, "p": "Con số «30 bảng, ba ca đạt trên production» chưa có tệp làm chứng, và chưa ghi cách gỡ nếu lượt đầu đỏ oan. Đã xử lý: thêm tệp làm chứng và ghi cách gỡ vào phần giới hạn."}
+  ]
+}
