@@ -1,5 +1,5 @@
 {
- "feature_plain": "Máy tự đo tốc độ mà người làm ở mỗi sàn thật sự gặp (tải trang, phản hồi khi bấm, màn có nhảy không), và lệnh số đo của đợt in ba số ấy theo từng sàn.",
+ "feature_plain": "Trình duyệt của người dùng thật tự gửi ba số tốc độ (tải xong, phản hồi khi bấm, độ xô lệch màn) về đúng sàn của họ, không mang tên hay nội dung màn; lệnh số đo in số điển hình (p75) của từng sàn và từng khổ máy.",
  "will_do": [
   {
    "id": "AC-1",
@@ -116,5 +116,6 @@
    "i": 4,
    "p": "Người làm hai sàn đổi sàn giữa chừng chưa có tiêu chí nào. Đã ghi rõ ngoài phạm vi."
   }
- ]
+ ],
+ "analyst_plain": ""
 }
