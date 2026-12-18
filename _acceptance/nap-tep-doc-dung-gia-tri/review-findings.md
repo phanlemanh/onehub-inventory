@@ -1,63 +1,61 @@
-# Review findings: nap-tep-doc-dung-gia-tri (round 3)
+# Review findings: nap-tep-doc-dung-gia-tri (round 4)
 
 ## Trong hợp đồng
-
-(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **New import copy hard-codes «tin» for the Listing concept, a word labels.yaml lists under avoid**
+- **New import copy hard-codes «tin» for the Listing concept, a word labels.yaml lists under avoid (r3 · tệp đã đổi)**
   Người dùng thấy gì: Trên màn nạp tệp, vài câu chữ dùng từ «tin» trong khi sổ nhãn của sản phẩm muốn gọi là «Hàng». Người dùng thấy cách gọi chưa thống nhất với các màn khác.
   Căn cứ: Chỉ là lệch cách gọi, không mất hay lộ dữ liệu, người dùng vẫn hiểu; chủ kho cần quyết giữ chữ đã ký hay đổi theo sổ nhãn, sửa về sau rẻ.
   file: `src/modules/imports/ui/copy.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Fix ed83b8c1c places isRowMade between notCreated and its doc comment, and keptCell's new parameter shadows the export**
+- **Fix ed83b8c1c places isRowMade between notCreated and its doc comment, and keptCell's new parameter shadows the export (r3 · tệp đã đổi)**
   Người dùng thấy gì: Không ảnh hưởng gì người dùng; chỉ là chú thích và tên biến trong mã đặt chưa gọn.
   Căn cứ: Không có hậu quả nào cho người dùng, không mất hay lộ dữ liệu; dọn lúc nào cũng được khi chạm lại phần này.
   file: `src/modules/imports/table.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Bản sửa vòng 3 (ô nghi đã bấm «Đưa vào tin» trên dòng không ra tin thì vẫn che) không che ô nghi có dáng một số tiền trọn ô ở cột chữ, nên số còn nguyên trong bản ghi**
+- **Bản sửa vòng 3 (ô nghi đã bấm «Đưa vào tin» trên dòng không ra tin thì vẫn che) không che ô nghi có dáng một số tiền trọn ô ở cột chữ, nên số còn nguyên trong bản ghi (r3 · tệp đã đổi)**
   Người dùng thấy gì: Khi người dùng bấm «Đưa vào tin» cho một ô có dãy 9 chữ số trông như số tiền ở dòng không tạo ra hàng, dãy số đó vẫn nằm nguyên trong bản ghi lần nhập. Nếu dãy đó thật ra là số điện thoại thì số của người ngoài có thể còn trong bản ghi.
   Căn cứ: Có thể lộ số điện thoại cá nhân vào bản ghi và người dùng không tự gỡ được; chỉ xảy ra khi người đã chủ động bấm cho dòng bị bỏ, nên cần chủ kho quyết có đưa vào hợp đồng hay không.
   file: `src/modules/imports/table.ts`
   severity: high
   Đề xuất: new-contract
 
-- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): trục «hai số liền nhau» của lưới E2 chỉ tìm sáu chữ số cuối của số thứ nhất, không tìm số thứ hai**
+- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): trục «hai số liền nhau» của lưới E2 chỉ tìm sáu chữ số cuối của số thứ nhất, không tìm số thứ hai (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra chưa chứng minh được rằng số thứ hai trong ô có hai số liền nhau cũng bị che. Nếu có lỗi ở đó, bài vẫn báo xanh.
   Căn cứ: Không có lỗi nào được thấy ở sản phẩm, chỉ là phép đo yếu; bổ sung phép đo sau là việc rẻ.
   file: `tests/nhap-tep-gia-tri-dong.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): ca E4 «hai số liền nhau» chỉ quét số thứ hai**
+- **Hình dạng 3 (đo một giá trị trong khi lời hứa là quan hệ giữa các giá trị): ca E4 «hai số liền nhau» chỉ quét số thứ hai (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra trên cơ sở dữ liệu chưa tìm số thứ nhất của ô có hai số liền nhau, nên nếu số đó lọt vào kho thì chưa chắc bị phát hiện.
   Căn cứ: Chưa thấy dữ liệu nào bị lộ, chỉ là kiểm tra chưa phủ hết; thêm phép đo sau là việc rẻ.
   file: `tests/db/nhap-tep-gia-tri.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): E4 tuyên «ô chưa chắc ở ba dạng không ai trả lời → 0 chỗ», nhưng mọi ô chưa chắc ở lô 1 đều có câu trả lời**
+- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): E4 tuyên «ô chưa chắc ở ba dạng không ai trả lời → 0 chỗ», nhưng mọi ô chưa chắc ở lô 1 đều có câu trả lời (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra chưa thử đủ tình huống người dùng không trả lời câu hỏi về ô chưa chắc, nên một lỗi riêng ở tình huống đó có thể không bị bắt.
   Căn cứ: Không có hậu quả đã thấy với người dùng, chỉ là kiểm tra chưa đủ rộng; bổ sung sau là việc rẻ.
   file: `tests/db/nhap-tep-gia-tri.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): «ở cột giá, số, diện tích» chỉ quét toàn lưới với tiêu đề «Giá chào» và không kiểm chữ giữ lại**
+- **Hình dạng 5 (tuyên cả lớp nhưng chỉ có một ca điểm): «ở cột giá, số, diện tích» chỉ quét toàn lưới với tiêu đề «Giá chào» và không kiểm chữ giữ lại (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra chỉ thử kỹ ở cột giá, còn cột số và cột diện tích thử ít hơn, nên lỗi riêng ở hai loại cột này có thể lọt.
   Căn cứ: Chưa thấy lỗi thật nào với người dùng; chỉ là phép đo hẹp, bổ sung sau rẻ.
   file: `tests/nhap-tep-gia-tri-dong.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assert âm tính đứng một mình, không đối chứng dương): «is no value of a cell that holds no doubt» chỉ đòi value khác PUT_IN_LISTING**
+- **Hình dạng 4 (assert âm tính đứng một mình, không đối chứng dương): «is no value of a cell that holds no doubt» chỉ đòi value khác PUT_IN_LISTING (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm tra chỉ xác nhận câu trả lời «Đưa vào tin» không biến thành giá trị, chưa xác nhận ô giữ nguyên chữ cũ. Người dùng chưa thấy ảnh hưởng nào.
   Căn cứ: Không có hậu quả đã thấy cho người dùng và không lộ dữ liệu; khả năng lỗi thấp nên không đáng mở thêm việc.
   file: `tests/nhap-tep-gia-tri-dong.test.ts`
