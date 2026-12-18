@@ -22,7 +22,7 @@ import { RECORD_SECTION_HEADER } from "@/components/candidate/record-section";
 import { TypedCell } from "@/components/candidate/typed-cell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { EMPTY, formatArea, formatMoney, statusLabel } from "@/lib/format";
+import { EMPTY, formatMoney, statusLabel } from "@/lib/format";
 import { label } from "@/modules/company-config";
 import type {
   Listing,
@@ -46,6 +46,7 @@ import {
   effectiveAttributes,
   type EffectiveAttribute,
   type OwnAttributes,
+  UNIT_ATTRIBUTE_FIELDS,
   type UnitAttributeField,
   type UnitAttributeValues,
 } from "../unit-attributes";
@@ -67,6 +68,7 @@ import {
   useCallModeOf,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
+import { shownValue, unitFieldRows } from "./unit-fields";
 import type { RecordPartProps } from "./record-parts/types";
 import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
@@ -432,7 +434,7 @@ export function ListingRecordFull({
     );
   };
   // DT-7 (AC-7): counted by the unit's kind, with the one rule the call mode reads too.
-  const done = completeness(picked, data.unit);
+  const done = completeness(picked, unit);
   const partWord = (part: MissingPart): string =>
     isListingPart(part)
       ? labels.parts[part]
@@ -621,29 +623,33 @@ export function ListingRecordFull({
       {value}
     </RecordField>
   );
+  // DT-7 (AC-1, AC-2): the fields of the unit's kind, in the model's order (record-parts/unit-fields.ts).
+  const fieldRows = unitFieldRows(unit, {
+    word: (code, options) => (options?.alt ? undefined : slotWords?.[code]) || label(code, options),
+    known: {
+      buildingName: labels.building,
+      livingArea: labels.livingArea,
+      floor: labels.floor,
+      directionFaces: labels.direction,
+      bedroomsTotal: labels.bedrooms,
+      propertySubType: labels.propertyType,
+    },
+    subTypeValues: labels.propertyTypeValues,
+  }).filter((row) => row.field !== "bedroomsTotal" || words);
+  const isAttribute = (field: string): field is UnitAttributeField =>
+    (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field);
   frame["listing-unit"] = (
     <Section slot="listing-unit" title={labels.unit} action={report}>
       {edit.editing ? (
         <div data-slot="record-edit-unit" className="flex flex-col gap-2">
           {readText("Unit.unitKind", labels.unitKind, shown(unitKind(unit.bedroomsTotal)))}
-          {edit.field("bedroomsTotal")}
-          {edit.field("livingArea") ??
-            readText(
-              "Unit.livingArea",
-              labels.livingArea,
-              unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
-            )}
-          {edit.field("floor") ?? readText("Unit.floor", labels.floor, shown(unit.floor))}
-          {edit.field("directionFaces") ??
-            readText("Unit.directionFaces", labels.direction, shown(unit.directionFaces))}
-          {readText("Listing.buildingName", labels.building, shown(unit.buildingName))}
+          {fieldRows.map((row) =>
+            row.field === "bedroomsTotal"
+              ? edit.field("bedroomsTotal")
+              : ((isAttribute(row.field) ? edit.field(row.field) : null) ??
+                readText(row.key, row.label, shownValue(row))),
+          )}
           {readText("Listing.subdivisionName", labels.subdivision, shown(unit.subdivisionName))}
-          {edit.field("propertySubType") ??
-            readText(
-              "Unit.propertySubType",
-              labels.propertyType,
-              shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
-            )}
         </div>
       ) : (
         <Rows
@@ -653,49 +659,16 @@ export function ListingRecordFull({
               label: labels.unitKind,
               value: shown(unitKind(unit.bedroomsTotal)),
             },
-            ...(words
-              ? [
-                  {
-                    key: "Unit.bedroomsTotal",
-                    label: labels.bedrooms,
-                    value: shown(unit.bedroomsTotal),
-                    after: after("bedroomsTotal", attrs.bedroomsTotal),
-                  },
-                ]
-              : []),
-            {
-              key: "Unit.livingArea",
-              label: labels.livingArea,
-              value: unit.livingArea === null ? EMPTY : formatArea(unit.livingArea),
-              after: after("livingArea", attrs.livingArea),
-            },
-            {
-              key: "Unit.floor",
-              label: labels.floor,
-              value: shown(unit.floor),
-              after: after("floor", attrs.floor),
-            },
-            {
-              key: "Unit.directionFaces",
-              label: labels.direction,
-              value: shown(unit.directionFaces),
-              after: after("directionFaces", attrs.directionFaces),
-            },
-            {
-              key: "Listing.buildingName",
-              label: labels.building,
-              value: shown(unit.buildingName),
-            },
+            ...fieldRows.map((row) => ({
+              key: row.key,
+              label: row.label,
+              value: shownValue(row),
+              ...(isAttribute(row.field) ? { after: after(row.field, attrs[row.field]) } : {}),
+            })),
             {
               key: "Listing.subdivisionName",
               label: labels.subdivision,
               value: shown(unit.subdivisionName),
-            },
-            {
-              key: "Unit.propertySubType",
-              label: labels.propertyType,
-              value: shown(unit.propertySubType && labels.propertyTypeValues[unit.propertySubType]),
-              after: after("propertySubType", attrs.propertySubType),
             },
           ]}
         />
@@ -832,7 +805,7 @@ export function ListingRecordFull({
           unitName={[data.unit.buildingName, data.unit.unitNumber].filter(Boolean).join(" · ")}
           w={(code) => slotWords?.[code] || label(code)}
           many={data.listings.length > 1}
-          unit={data.unit}
+          unit={unit}
           readsHistory={keeper !== undefined && slotWords !== undefined}
         />
       ) : (

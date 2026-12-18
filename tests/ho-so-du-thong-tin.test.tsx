@@ -314,7 +314,16 @@ describe("E5 · the listing block", () => {
 // ---- E6 · the completeness bar -----------------------------------------------------------------------------------
 
 function completenessBarErrors(root: ParentNode, data: ListingRecordData, at = 0): string[] {
-  const c = completeness(data.listings[at]!, data.unit);
+  // DT-7: counted on the unit as the record shows it, its own values winning over the catalog's (row 3h).
+  const e = effectiveAttributes(data.listings[at]!.own ?? {}, data.unit);
+  const c = completeness(data.listings[at]!, {
+    ...data.unit,
+    livingArea: e.livingArea.value,
+    floor: e.floor.value,
+    bedroomsTotal: e.bedroomsTotal.value,
+    directionFaces: e.directionFaces.value,
+    propertySubType: e.propertySubType.value,
+  });
   const errors: string[] = [];
   // Row 3h (B): a complete listing says it on one line, with no bar.
   if (c.missing.length === 0) {

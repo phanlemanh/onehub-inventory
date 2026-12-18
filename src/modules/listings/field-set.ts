@@ -1,7 +1,7 @@
 // Row DT-7 (_acceptance/bo-truong-theo-loai-hinh): the one place that answers which kind a unit is, which fields its
 // screens show, which fields its completeness counts, and which property subtype the machine guesses. Every list
 // comes from the generated constants of ontology/entities/Unit.yaml; none is written here. Safe in the browser.
-import { UNIT_COMPLETENESS_FIELDS, UNIT_FIELD_SETS } from "../../generated/display";
+import { FIELD_DISPLAY, UNIT_COMPLETENESS_FIELDS, UNIT_FIELD_SETS } from "../../generated/display";
 import { isApartment, isLand, isLowRise, type Unit } from "../../generated/ontology";
 
 export type UnitSubtype = keyof typeof UNIT_FIELD_SETS;
@@ -31,6 +31,24 @@ const SHARED: readonly UnitField[] = (UNIT_FIELD_SETS[SUBTYPES[0]] as readonly U
 export const ALL_UNIT_FIELDS: readonly UnitField[] = [
   ...new Set(SUBTYPES.flatMap((kind) => UNIT_FIELD_SETS[kind] as readonly UnitField[])),
 ];
+
+/**
+ * Where a screen puts a field of a set (DT-7 E1, supervisor 18/12): in the unit section; the unit number in the record's
+ * head («toà · mã căn», row 3h); nowhere while the model declares no display for it (DT-4 d-20261218T050416Z-11, the
+ * three lengths until DT-8); and the property type nowhere either, as it follows from the subtype.
+ */
+export type FieldPlace = "unit" | "head" | "hidden" | "derived";
+
+export function placeOf(field: UnitField): FieldPlace {
+  if (field === "unitNumber") return "head";
+  if (field === "propertyType") return "derived";
+  return `Unit.${field}` in FIELD_DISPLAY ? "unit" : "hidden";
+}
+
+/** The fields of a kind its unit section shows, in the model's order. */
+export function unitSectionFields(subtype: UnitSubtype | null): readonly UnitField[] {
+  return fieldsFor(subtype).filter((field) => placeOf(field) === "unit");
+}
 
 /** The fields a screen shows for a kind, in the model's order; a unit of no kind shows the part every kind shares. */
 export function fieldsFor(subtype: UnitSubtype | null): readonly UnitField[] {
