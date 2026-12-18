@@ -39,7 +39,7 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { keptCellsOf, markTable, type MarkedTable } from "./table";
+import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -399,7 +399,9 @@ export async function writeBatch(
   const skipRows = (input.choices.skipRows ?? [])
     .filter((r) => r >= input.rowOffset && r < input.rowOffset + input.rows.length)
     .map((r) => r - input.rowOffset);
-  const marked = await previewImport(c, input, { ...input.choices, skipRows }, run.columns);
+  // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
+  const pinned = factsAt(run.columns, input.rowOffset, input.rows.length);
+  const marked = await previewImport(c, input, { ...input.choices, skipRows }, pinned);
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
@@ -455,7 +457,7 @@ export async function writeBatch(
       const code = outcome.unit.newPending;
       const known = learned.pendingUnits.find((p) => fold(p.rawCode) === fold(code));
       if (known) {
-        // Not reachable for a file the preview passed (a repeated code blocks it); kept for safety, as written.
+        // Not reachable for a file the preview passed (one row is taken for each unit); kept for safety, as written.
         keepBuilding();
         unit = { pendingUnitId: known.id };
       } else {
@@ -578,6 +580,8 @@ async function learnAtEnd(
     const t = marked.columns[Number(col)]?.target;
     if (!t) continue;
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
+    // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
+    if (field === "unitCode") continue;
     const raw =
       input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
       rest.join("|");
@@ -639,6 +643,7 @@ async function learnAtEnd(
       layer: cellLayer,
       today: today(),
       choice: input.choices.values[valueKey(col!, raw)],
+      facts: marked.columns[col!]!.facts,
     });
     if (m.value === null) continue;
     const id = listingIdOf(runId, row!);

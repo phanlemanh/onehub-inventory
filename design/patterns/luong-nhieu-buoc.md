@@ -20,6 +20,10 @@ ngoai_le:
     ly_do: "Khối «Đọc từ tệp» (hàng NT-A) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: nút trang, nút gộp, bản xem nhanh mười dòng; chỉ có một tiêu đề vùng nhỏ cho trình đọc màn, không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai ngoại lệ này ở lượt chấm 1; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
   - tep: src/modules/imports/ui/column-mapping.tsx
     ly_do: "Bảng ghép cột theo trường chuẩn (hàng NT-B) — một vùng trong thân bước «Ghép cột» do ImportWizard vẽ: bảng bốn cột, dòng vàng và ba dòng gập; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai ngoại lệ này trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/value-questions.tsx
+    ly_do: "Các câu hỏi về giá trị và mã (hàng NT-C) — một vùng trong thân bước «Giá trị và mã» do ImportWizard vẽ: câu hỏi kèm lý do, dòng dữ liệu người, nút chọn dòng của mã trùng; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/asked-reasons.tsx
+    ly_do: "Dòng tổng các ô cần người theo lý do (hàng NT-C) — một vùng trong thân bước «Xem trước» do ImportWizard vẽ: một danh sách chữ dưới bốn số đếm; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 
