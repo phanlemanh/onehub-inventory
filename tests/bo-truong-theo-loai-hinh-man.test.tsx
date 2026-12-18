@@ -785,3 +785,23 @@ describe("E3 · the type the machine fills (draft)", () => {
     );
   });
 });
+
+describe("E9 · a missing field of the kind pressed in «Còn thiếu» (S4 round 1)", () => {
+  it("Số tầng has no input: the record keeps reading and brings its line into view", async () => {
+    const data = recordOf("Townhouse");
+    const { stories: _none, ...unit } = data.unit;
+    render(<Record api={fakeApi().api} data={{ ...data, unit }} />);
+    const pressed = document.querySelector<HTMLElement>(
+      '[data-slot="missing-part"][data-part="stories"]',
+    );
+    expect(pressed, "«Còn thiếu» names Số tầng").not.toBeNull();
+    const line = document.querySelector<HTMLElement>('[data-field="Unit.stories"] dt')!;
+    const seen = vi.spyOn(line, "scrollIntoView");
+    await act(async () => fireEvent.click(pressed!));
+    expect(
+      document.querySelector('[data-record-mode="edit"]'),
+      "no edit state for a field without an input",
+    ).toBeNull();
+    expect(seen, "the line of Số tầng comes into view").toHaveBeenCalled();
+  });
+});

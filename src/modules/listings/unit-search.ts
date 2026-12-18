@@ -30,6 +30,8 @@ interface PendingRow {
   building_text: string | null;
   unit_text: string | null;
   subdivision_key: string | null;
+  /** The catalog unit the pending unit was matched to, if any. */
+  unit_key: string | null;
   /** Row DT-7: the subtype the machine fills for it (Hỏi-4 a), when its project or building tells one. */
   guess?: string;
 }
@@ -44,14 +46,19 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text, subdivision_key from company_pending_units
+    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key from company_pending_units
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
   const read = rows as PendingRow[];
   const guesses = await guessPendingSubTypes(
     c,
-    read.map((r) => ({ id: r.id, project: r.subdivision_key, building: r.building_text })),
+    read.map((r) => ({
+      id: r.id,
+      project: r.subdivision_key,
+      building: r.building_text,
+      unitKey: r.unit_key,
+    })),
   );
   const byId = new Map(
     read.map((r) => [r.id, guesses.has(r.id) ? { ...r, guess: guesses.get(r.id)! } : r]),

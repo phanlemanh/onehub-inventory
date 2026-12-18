@@ -169,6 +169,11 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 629 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 640, 644 | căn hộ đủ: «Đủ thông tin · 5/5» | «Đủ thông tin · 9/9» |
   | `tests/ho-so-du-thong-tin.test.tsx` | 311 | đếm trên căn của danh mục | đếm trên căn như hồ sơ hiện: giá trị riêng thắng danh mục (3h) |
+  | `tests/e2e-db/them-can-ban-nhap.ts` | 81, 84 | `chooseSole` chờ dòng chỉ đọc «Tầng» của căn đã chọn | chờ ô «Tầng» của căn đã chọn: Hỏi-5 (a) cho bản nháp nhập Loại hình và giá trị căn, bám danh mục tới khi gõ |
+  | `tests/e2e-db/them-can.spec.ts` | 182–184 | dòng chỉ đọc «Tầng», «Diện tích», «Loại hình» mang giá trị danh mục | ô của chúng mang đúng giá trị ấy khi chưa gõ: chữ gợi ý của ô, «Theo danh mục · Căn hộ» của ô chọn (Hỏi-5) |
+  | `tests/e2e-db/them-can.spec.ts` | 780, 1330 | gõ mã ba toà: không có dòng «Tầng» | không có ô «Tầng»: chưa căn nào được chọn (Hỏi-5) |
+  | `tests/e2e-db/them-can.spec.ts` | 818, 1324 | chọn một căn: dòng «Tầng» hiện | ô «Tầng» hiện (Hỏi-5) |
+  | `tests/e2e-db/sua-go-xoa-du-lieu.spec.ts` | 35, 1339 | mã căn đã xoá vẫn chỉ đúng căn: dòng «Tầng» hiện | ô «Tầng» hiện (Hỏi-5) |
 - E1 đo `unitNumber` ở đầu hồ sơ, không ở phần căn (giám sát 18/12, sổ S3): phần căn của hồ sơ hiện đủ trường của bộ trừ
   mã căn, đúng thứ tự mô hình; mã căn xuất hiện đúng một lần trong hồ sơ, ở dòng «toà · mã căn» của đầu hồ sơ, giữ quyết
   định 3h «mã căn không nói hai lần». Bài 3h không đổi.

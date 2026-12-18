@@ -54,7 +54,7 @@ import {
 import { useListingDetails, useListingPrice, useListingStatus } from "./listing-details-edit";
 
 import type { ListingView } from "./listing-record";
-import { useRecordEdit, type EditKey } from "./listing-record-edit";
+import { isEditKey, useRecordEdit } from "./listing-record-edit";
 import { RECORD_COPY, STALE_CONFIRMATION_DAYS, confirmationSentence } from "./record-copy";
 import { AttributeDiffersMark } from "./attribute-differs-mark";
 import { attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
@@ -450,13 +450,15 @@ export function ListingRecordFull({
     .filter((part): part is string => Boolean(part))
     .join(" · ");
   // (B) A missing part pressed in «Còn thiếu»: the record turns to its edit state with the focus on that part's input
-  // when the person may edit it (VP10-4); otherwise its line comes into view and takes the focus.
+  // when the person may edit it (VP10-4); otherwise, and for a field of the kind that has no input (DT-7: stories, lot
+  // size, read from the catalog), its line comes into view and takes the focus.
   const jump = (part: MissingPart) => {
-    if (edit.editing) {
+    const editable = isEditKey(part);
+    if (edit.editing && editable) {
       document.getElementById(`record-edit-${part}`)?.focus();
       return;
     }
-    if (edit.start(part as EditKey)) return;
+    if (!edit.editing && editable && edit.start(part)) return;
     if (part === "listPrice") {
       price.current?.scrollIntoView({ block: "nearest" });
       price.current?.focus();

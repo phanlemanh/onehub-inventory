@@ -561,6 +561,55 @@ test("AC-3 · the draft of a pending unit typed with a one-type row reads the to
   );
 });
 
+/** E3 (S4 round 1): a pending unit matched to a catalog unit reads that unit's own type, never its row's guess. */
+function matchedWrong(shown: string, wanted: string): string | null {
+  return shown === wanted
+    ? null
+    : `matched pending unit read ${shown}, expected its catalog unit's ${wanted}`;
+}
+
+test("AC-3 · a pending unit matched to a catalog apartment keeps the apartment, draft and add door alike", async ({
+  page,
+}, info) => {
+  only(info, ["1440"]);
+  const w = await makeWorld(info, "ac3k", ["ListAgent"]);
+  const flat = await apartment(1);
+  const code = `ZZ-${w.stamp}-KHOP`;
+  // Typed with the one-type row of town houses, so a guess around it would say Townhouse; matched to an apartment.
+  const pendingId = await pendingUnit(w, code, {
+    building: ONE_TYPE_ROW,
+    project: LOW_RISE.project.slug,
+  });
+  await one(
+    `update company_pending_units set unit_key = (select unit_key from catalog_units where upi = $2), matched_at = now()
+      where id = $1::uuid returning id`,
+    [pendingId, flat.upi],
+  );
+  await signInWithCode(page, w.people.ListAgent!.email);
+  await openInventory(page);
+  await openDraft(page);
+  await chooseInDraft(page, code, "pending");
+  const wanted = `${label("SourceCatalog")} · ${subWord("Condominium")}`;
+  await expect
+    .poll(async () => matchedWrong((await draftType(page).innerText()).trim(), wanted))
+    .toBeNull();
+  // The add door keeps what the draft keeps for that type: a floor typed for the apartment is saved.
+  await page.locator("#draft-unit-floor").fill("7");
+  await saveButton(page).click();
+  await expect(recordPanel(page)).toBeVisible();
+  const id = await recordPanel(page).getAttribute("data-record-id");
+  const saved = await one<{ floor: string | null }>("select floor from listings where id = $1", [
+    id,
+  ]);
+  expect(saved.floor, "the floor typed for the matched apartment").toBe("7");
+
+  // Break: the row's guess read in place of the catalog unit's own type.
+  const guessed = `${label("SourceCatalog")} · ${subWord("Townhouse")}`;
+  expect(matchedWrong(guessed, wanted)).toBe(
+    `matched pending unit read ${guessed}, expected its catalog unit's ${wanted}`,
+  );
+});
+
 // ---- AC-4 · E4 -------------------------------------------------------------------------------------------------------
 
 test("AC-4 · change the type", async ({ page }, info) => {

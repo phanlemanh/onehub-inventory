@@ -101,6 +101,9 @@ const FIELD_OF: Record<EditKey, string> = {
   occupantType: "Listing.occupantType",
 };
 
+/** Whether a part «Còn thiếu» names has an input in the edit state: the kind's own fields (stories, lot size) have none. */
+export const isEditKey = (key: string): key is EditKey => key in FIELD_OF;
+
 /** The inputs of each part a record change names, in the record's order (the server names the part it refused). */
 const KEYS_OF: Record<RecordPart, readonly EditKey[]> = {
   listPrice: ["listPrice"],

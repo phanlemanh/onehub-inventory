@@ -3,6 +3,7 @@
 // broken input next to the real one (each returns the pinned sentence of evals.yaml, or nothing).
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
+import { label } from "../../src/modules/company-config";
 import { openListingRefusal } from "../../src/modules/listings/messages";
 
 import { pageReady } from "../e2e/sua-trang";
@@ -43,6 +44,25 @@ export const readRow = (page: Page, field: string): Locator =>
   page.locator(
     `[data-slot="draft-unit"] [data-field="${field}"][data-read-only] [data-slot="record-field-text"]`,
   );
+/**
+ * One value of the chosen unit that the draft keeps (row DT-7, Hỏi-5 a): an input, or a choice for the kind and the
+ * direction, that shows the catalog's value until something is typed. Before DT-7 these were read rows (`readRow`).
+ */
+export const unitInput = (page: Page, field: string): Locator =>
+  page.locator(`[data-slot="draft-unit"] #draft-unit-${field}`);
+/**
+ * The catalog's value as the draft shows it on an untouched unit value: the input's placeholder, or the choice's
+ * «Theo danh mục · <value>» (src/modules/listings/ui/draft-unit-fields.tsx).
+ */
+export async function expectCatalogValue(page: Page, field: string, value: string): Promise<void> {
+  const input = unitInput(page, field);
+  if (field === "propertySubType" || field === "directionFaces") {
+    await expect(input).toHaveText(`${label("SourceCatalog")} · ${value}`);
+    return;
+  }
+  await expect(input).toHaveAttribute("placeholder", value);
+  await expect(input).toHaveValue("");
+}
 /** The error right under one value of the draft (T8). */
 export const fieldError = (page: Page, field: string): Locator =>
   draftPanel(page).locator(`[data-field="${field}"] [data-slot="record-field-error"]`);
@@ -78,10 +98,12 @@ export async function dropDraft(page: Page): Promise<void> {
   await expect(panel(page)).toHaveCount(0);
 }
 
-/** Types a code that names one unit and waits until the draft chose it (its read rows show). */
+/** Types a code that names one unit and waits until the draft chose it (its unit values show). */
 export async function chooseSole(page: Page, code: string, pending = false): Promise<void> {
   await codeInput(page).fill(code);
-  await expect(readRow(page, pending ? "Listing.unitNumber" : "Unit.floor")).toBeVisible();
+  await expect(
+    pending ? readRow(page, "Listing.unitNumber") : unitInput(page, "floor"),
+  ).toBeVisible();
 }
 
 /** Types a code the catalog does not have and takes «Tạo căn tay» (or the near group's last row). */
