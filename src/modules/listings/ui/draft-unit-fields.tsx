@@ -56,6 +56,9 @@ export function DraftUnitFields({ draft, labels, building }: FieldsProps): React
       : {}),
     propertySubType: subType,
   };
+  // What each input follows until something is typed: the catalog unit's values, and for the subtype the one the machine
+  // filled, which a pending unit has too (Hỏi-4 a).
+  const followed = { ...catalog, propertySubType: catalogSubTypeOf(draft) };
   const rows = unitFieldRows(unit, {
     word: (code, options) => label(code, options),
     known: {
@@ -79,7 +82,7 @@ export function DraftUnitFields({ draft, labels, building }: FieldsProps): React
             field={row.field}
             draft={draft}
             labels={labels}
-            catalogValue={catalog?.[row.field] ?? null}
+            catalogValue={followed[row.field] ?? null}
           />
         ) : (
           <RecordField key={row.key} label={row.label} mode="draft" field={row.key} readOnly>

@@ -728,3 +728,47 @@ describe("E6 · switching keeps values (draft)", () => {
     });
   });
 });
+
+// ---- E3 · the draft of a pending unit shows the type the machine filled ---------------------------------------------
+
+/** A pending unit the machine filled as `subType` from its row or project (Hỏi-4 a). */
+const pendingUnit = (subType: string | undefined): FoundUnit => ({
+  kind: "pending",
+  pendingId: "p1",
+  rawCode: "LK01-09",
+  buildingText: "LK01",
+  ...(subType ? { propertySubType: subType } : {}),
+});
+
+/** What is wrong with the type select of a draft before anyone presses, or null. */
+function filledTypeWrong(shown: string | null, subType: string): string | null {
+  const want = `${WORDS.sources.Catalog} · ${WORDS.subTypes[subType as keyof typeof WORDS.subTypes]}`;
+  return shown === want
+    ? null
+    : `pending unit filled ${subType} reads «${shown}», expected «${want}»`;
+}
+
+const typeShown = (): string | null =>
+  document.querySelector(`[data-draft-field="propertySubType"] [data-slot="select-value"]`)
+    ?.textContent ?? null;
+
+describe("E3 · the type the machine fills (draft)", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it("a pending unit filled as a town house reads the town house in its type box, and draws its rows", () => {
+    openDraft(pendingUnit("Townhouse"));
+    expect(filledTypeWrong(typeShown(), "Townhouse")).toBeNull();
+    expect(shownKeys(document.body)).toContain("Unit.stories");
+  });
+
+  it("control: a pending unit the machine could not fill reads the catalog choice alone", () => {
+    openDraft(pendingUnit(undefined));
+    expect(typeShown()).toBe(WORDS.sources.Catalog);
+  });
+
+  it("break: the box without the filled type is named", () => {
+    expect(filledTypeWrong(WORDS.sources.Catalog, "Townhouse")).toBe(
+      `pending unit filled Townhouse reads «${WORDS.sources.Catalog}», expected «${WORDS.sources.Catalog} · ${WORDS.subTypes.Townhouse}»`,
+    );
+  });
+});

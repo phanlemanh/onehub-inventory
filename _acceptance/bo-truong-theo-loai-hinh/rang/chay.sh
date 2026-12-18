@@ -53,6 +53,7 @@ case "${1:-}" in
   E2) pwdb -g "AC-2" ;;
   E3)
     pinned 10 vt tests/bo-truong-theo-loai-hinh.test.ts -t "E3|guess"
+    pinned 3 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E3"
     pwdb -g "AC-3" --project=1440
     ;;
   E4) pwdb -g "AC-4" --project=1440 --project=360 ;;
