@@ -2,7 +2,7 @@
 // sign in through the real sign-in handlers of row 8 and post batches to the real write door of the metrics module,
 // through the identity module's shared door; the database is this lane's Postgres. Each check returns its failures as
 // pinned lines, so the same check runs on the real table (no failure) and on a broken copy (the pinned line).
-import type pg from "pg";
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { openDoor } from "@/modules/identity/action-door";
@@ -18,7 +18,10 @@ import {
 } from "@/modules/metrics/web-vitals-http";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
-import { count } from "./helpers";
+import { count, laneVar } from "./helpers";
+
+// @ts-expect-error — a plain ESM tool without types, like tools/deploy
+import * as soDo from "../../tools/so-do/so-do.mjs";
 
 const ORIGIN = "http://127.0.0.1:3486";
 const URL = `${ORIGIN}/api/v1/web-vitals`;
@@ -255,5 +258,290 @@ describe("AC-3 — cửa từ chối mà không ghi", () => {
     };
     const failures = await runMatrix(broken);
     expect(failures.some((f) => f.startsWith("ghi mot phan lo"))).toBe(true);
+  });
+});
+
+// ---- AC-6, AC-7 · `make so-do` reads the speed samples ---------------------------------------------------------------
+
+type Sink = { write(s: string): void };
+const soDoMain = soDo.main as (
+  env: Record<string, string>,
+  out: Sink,
+  err: Sink,
+) => Promise<number>;
+const soDoPeriod = soDo.period as (a: { tu?: string; den?: string }) => unknown;
+const readMeasures = soDo.readMeasures as (
+  c: pg.ClientBase,
+  p: unknown,
+  sql?: string,
+) => Promise<unknown[]>;
+const soDoRender = soDo.render as (m: unknown[], p: unknown, json: boolean) => string;
+const withReadOnly = soDo.withReadOnly as <T>(
+  c: pg.ClientBase,
+  fn: (c: pg.ClientBase) => Promise<T>,
+) => Promise<T>;
+const SQL_CWV = soDo.SQL_CWV as string;
+
+const TU = "2026-11-17";
+const DEN = "2026-11-30";
+/** Inside the period. */
+const T0 = new Date("2026-11-25T05:00:00Z");
+/** 23:30 of DEN in Vietnam: counted. */
+const LAST = new Date("2026-11-30T16:30:00Z");
+/** 00:30 of the day after DEN in Vietnam: not counted. */
+const AFTER = new Date("2026-11-30T17:30:00Z");
+/** 23:30 of the day before TU in Vietnam: not counted. */
+const BEFORE = new Date("2026-11-16T16:30:00Z");
+
+async function soDoRun(extra: Record<string, string> = {}) {
+  let out = "";
+  let err = "";
+  const code = await soDoMain(
+    { DB: w.db.name, DB_PORT: laneVar("DB_PORT"), TU, DEN, ...extra },
+    { write: (x) => void (out += x) },
+    { write: (x) => void (err += x) },
+  );
+  return { code, out, err };
+}
+
+/** Posts one batch through the real write door as `who`, then dates its rows `at` (as the owner: the clock is the fixture). */
+async function postAt(who: Person, into: "A" | "B", at: Date, samples: object[]) {
+  const before = (
+    await w.db.owner.query<{ id: string }>("select id::text as id from web_vital_samples")
+  ).rows.map((r) => r.id);
+  const h = createWebVitalsHandlers(deps);
+  const cookie = into === "A" ? await cookieOf(who) : await cookieOf(who, false);
+  const r = await h.record(req(URL, "POST", JSON.stringify({ samples }), cookie));
+  if (r.status !== 204) throw new Error(`ghi số đo của ${who} trả ${r.status}`);
+  await w.db.owner.query(
+    "update web_vital_samples set recorded_at = $1 where not (id::text = any($2::text[]))",
+    [at, before],
+  );
+}
+
+const s = (metric: string, value: number, formFactor: string) => ({
+  metric,
+  value,
+  screen: "inventory",
+  formFactor,
+});
+
+/** The speed lines of one company's text block, from its LCP line to the end. */
+function speedLines(out: string, name: string): string {
+  const b = out
+    .trimEnd()
+    .split("\n\n")
+    .find((x) => x.startsWith(`${name} · `));
+  if (!b) throw new Error(`không có khối của ${name}`);
+  const lines = b.split("\n");
+  return lines.slice(lines.findIndex((l) => l.startsWith("  LCP p75"))).join("\n");
+}
+
+type V = [number | null, number];
+type MetricAnswer = { all: V; phone: V; tablet: V; desktop: V };
+const NONE: V = [null, 0];
+const fmt = (key: string, [p75, n]: V) =>
+  p75 === null
+    ? `— · ${n} lần đo`
+    : key === "cls"
+      ? `${p75.toFixed(2).replace(".", ",")} · ${n} lần đo`
+      : `${String(p75).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} ms · ${n} lần đo`;
+
+/** The speed lines the answer says the command prints. */
+function expectedSpeed(a: Record<"lcp" | "inp" | "cls", MetricAnswer>): string {
+  const label = { lcp: "LCP", inp: "INP", cls: "CLS" } as const;
+  const ff = [
+    ["phone", "điện thoại"],
+    ["tablet", "máy tính bảng"],
+    ["desktop", "máy tính"],
+  ] as const;
+  return (["lcp", "inp", "cls"] as const)
+    .flatMap((k) => [
+      `  ${`${label[k]} p75 (người dùng thật)`.padEnd(34, " ")}${fmt(k, a[k].all)}`,
+      ...ff.map(([f, l]) => `    ${l.padEnd(32, " ")}${fmt(k, a[k][f])}`),
+    ])
+    .join("\n");
+}
+
+/** Whether the printed speed lines equal the answer; the message the eval pins when they do not. */
+function sameCwv(got: string, want: string): string | null {
+  return got === want ? null : `cwv lech dap an\n--- đáp án\n${want}\n--- lệnh in\n${got}`;
+}
+
+// The answer, written before the command: percentile_disc(0.75) is the first value whose rank reaches 75 %.
+// A LCP [1000, 2000, 3000 at 23:30 of DEN, 4000, 5000] → 4000; phone [4000, 5000] → 5000; desktop [1000, 2000, 3000] → 3000.
+// A INP desktop [100, 200, 300, 400] → 300 (an even count: percentile_cont would give 325). A CLS phone [0.01, 0.05, 0.2] → 0.2.
+// B LCP desktop [1500]; no INP, no CLS. Outside the period: LCP 50000 at 00:30 after DEN, 40000 at 23:30 before TU.
+const ANSWER_A = {
+  lcp: { all: [4000, 5] as V, phone: [5000, 2] as V, tablet: NONE, desktop: [3000, 3] as V },
+  inp: { all: [300, 4] as V, phone: NONE, tablet: NONE, desktop: [300, 4] as V },
+  cls: { all: [0.2, 3] as V, phone: [0.2, 3] as V, tablet: NONE, desktop: NONE },
+};
+const ANSWER_B = {
+  lcp: { all: [1500, 1] as V, phone: NONE, tablet: NONE, desktop: [1500, 1] as V },
+  inp: { all: NONE, phone: NONE, tablet: NONE, desktop: NONE },
+  cls: { all: NONE, phone: NONE, tablet: NONE, desktop: NONE },
+};
+
+describe("AC-6 — lệnh số đo in ba số theo sàn, đúng đáp án", () => {
+  beforeAll(async () => {
+    await postAt("LA", "A", T0, [
+      s("LCP", 1000, "desktop"),
+      s("LCP", 2000, "desktop"),
+      s("LCP", 4000, "phone"),
+      s("LCP", 5000, "phone"),
+      s("INP", 100, "desktop"),
+      s("INP", 200, "desktop"),
+      s("INP", 300, "desktop"),
+      s("INP", 400, "desktop"),
+    ]);
+    await postAt("TL", "A", T0, [
+      s("CLS", 0.01, "phone"),
+      s("CLS", 0.05, "phone"),
+      s("CLS", 0.2, "phone"),
+    ]);
+    await postAt("LA", "A", LAST, [s("LCP", 3000, "desktop")]);
+    await postAt("LA", "A", AFTER, [s("LCP", 50000, "desktop")]);
+    await postAt("LA", "A", BEFORE, [s("LCP", 40000, "desktop")]);
+    await postAt("Y", "B", T0, [s("LCP", 1500, "desktop")]);
+  });
+
+  it("text and JSON equal the answer for both companies, overall and per device width", async () => {
+    const text = await soDoRun();
+    expect(text.code).toBe(0);
+    expect(sameCwv(speedLines(text.out, "[Sàn A]"), expectedSpeed(ANSWER_A))).toBeNull();
+    expect(sameCwv(speedLines(text.out, "[Sàn B]"), expectedSpeed(ANSWER_B))).toBeNull();
+    const json = JSON.parse((await soDoRun({ JSON: "1" })).out) as {
+      san: {
+        ten: string;
+        cwv: Record<
+          string,
+          { p75: number | null; so_lan: number; theo_kho: Record<string, unknown> }
+        >;
+      }[];
+    };
+    const a = json.san.find((x) => x.ten === "[Sàn A]")!.cwv;
+    expect(a["inp"]).toEqual({
+      p75: 300,
+      so_lan: 4,
+      theo_kho: {
+        phone: { p75: null, so_lan: 0 },
+        tablet: { p75: null, so_lan: 0 },
+        desktop: { p75: 300, so_lan: 4 },
+      },
+    });
+    expect([a["lcp"]!.p75, a["lcp"]!.so_lan, a["cls"]!.p75]).toEqual([4000, 5, 0.2]);
+    const b = json.san.find((x) => x.ten === "[Sàn B]")!.cwv;
+    expect([b["inp"]!.p75, b["inp"]!.so_lan, b["cls"]!.p75, b["cls"]!.so_lan]).toEqual([
+      null,
+      0,
+      null,
+      0,
+    ]);
+  });
+
+  it("red: an answer off by one unit, and p75 computed with percentile_cont, are both named «cwv lech dap an»", async () => {
+    const text = (await soDoRun()).out;
+    const off = { ...ANSWER_A, inp: { ...ANSWER_A.inp, all: [301, 4] as V } };
+    expect(sameCwv(speedLines(text, "[Sàn A]"), expectedSpeed(off))).toMatch(/^cwv lech dap an/);
+    const c = new pg.Client({ connectionString: w.db.url });
+    await c.connect();
+    try {
+      const p = soDoPeriod({ tu: TU, den: DEN });
+      const cont = SQL_CWV.replace("percentile_disc", "percentile_cont");
+      expect(cont).not.toBe(SQL_CWV);
+      const m = await withReadOnly(c, (t) => readMeasures(t, p, cont));
+      const got = speedLines(soDoRender(m, p, false), "[Sàn A]");
+      expect(got).toContain("325 ms · 4 lần đo");
+      expect(sameCwv(got, expectedSpeed(ANSWER_A))).toMatch(/^cwv lech dap an/);
+    } finally {
+      await c.end();
+    }
+  });
+
+  it("a sample added to B leaves A's block the same, byte for byte", async () => {
+    const before = await soDoRun();
+    const blockOf = (out: string, name: string) =>
+      out
+        .trimEnd()
+        .split("\n\n")
+        .find((x) => x.startsWith(`${name} · `));
+    await postAt("Y", "B", T0, [s("INP", 250, "phone")]);
+    const after = await soDoRun();
+    expect(blockOf(after.out, "[Sàn A]")).toBe(blockOf(before.out, "[Sàn A]"));
+    expect(blockOf(after.out, "[Sàn B]")).not.toBe(blockOf(before.out, "[Sàn B]"));
+    expect(speedLines(after.out, "[Sàn B]")).toContain(
+      `  ${"INP p75 (người dùng thật)".padEnd(34, " ")}250 ms · 1 lần đo`,
+    );
+  });
+});
+
+/** Row count and content hash of every table outside the system schemas (as in row 20's test). */
+async function snapshot(c: pg.ClientBase): Promise<Map<string, string>> {
+  const tables = (
+    await c.query<{ t: string }>(
+      `select format('%I.%I', schemaname, tablename) as t from pg_tables
+        where schemaname not in ('pg_catalog', 'information_schema') order by 1`,
+    )
+  ).rows.map((r) => r.t);
+  const out = new Map<string, string>();
+  for (const t of tables) {
+    const r = await c.query<{ n: string; h: string | null }>(
+      `select count(*)::text as n, md5(coalesce(string_agg(x::text, '|' order by x::text), '')) as h from ${t} x`,
+    );
+    out.set(t, `${r.rows[0]!.n}:${r.rows[0]!.h}`);
+  }
+  return out;
+}
+
+function changed(before: Map<string, string>, after: Map<string, string>): string[] {
+  return [...after.keys()]
+    .filter((t) => before.get(t) !== after.get(t))
+    .map((t) => `bang doi sau lenh: ${t}`);
+}
+
+describe("AC-7 — lệnh vẫn chỉ đọc và chỉ in số", () => {
+  it("every table, web_vital_samples included, is the same after the command; the output holds nothing private", async () => {
+    expect(await count(w.db.owner, "select count(*) as n from web_vital_samples")).toBeGreaterThan(
+      0,
+    );
+    const c = new pg.Client({ connectionString: w.db.url });
+    await c.connect();
+    try {
+      const before = await snapshot(c);
+      const text = await soDoRun();
+      const json = await soDoRun({ JSON: "1" });
+      expect([text.code, json.code]).toEqual([0, 0]);
+      expect(changed(before, await snapshot(c))).toEqual([]);
+
+      const PRIV: Record<string, string[]> = {
+        "tên người": (
+          await w.db.owner.query<{ name: string }>("select name from identity.users")
+        ).rows.map((r) => r.name),
+        email: Object.values(w.email),
+        "số điện thoại": ["0900 000 011"],
+        "đường dẫn": ["/inventory/", "?q="],
+      };
+      const leaks = (out: string) =>
+        Object.entries(PRIV).flatMap(([kind, list]) =>
+          list.filter((x) => out.includes(x)).map(() => `lo du lieu rieng: ${kind}`),
+        );
+      expect(leaks(text.out + json.out)).toEqual([]);
+      // Red: a private string pasted into the output is named by kind.
+      expect(leaks(`${text.out}\n${PRIV["email"]![0]}`)).toEqual(["lo du lieu rieng: email"]);
+
+      // Red: an insert outside the read-only transaction changes the hash, and the comparison names the table.
+      await c.query("begin");
+      await c.query(
+        "insert into web_vital_samples (company_id, metric, value, screen, form_factor) values ($1, 'LCP', 1, 'khac', 'phone')",
+        [w.A],
+      );
+      expect(changed(before, await snapshot(c))).toEqual([
+        "bang doi sau lenh: public.web_vital_samples",
+      ]);
+      await c.query("rollback");
+    } finally {
+      await c.end();
+    }
   });
 });

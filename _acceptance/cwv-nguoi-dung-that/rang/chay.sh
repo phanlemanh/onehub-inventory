@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Grading commands of cwv-nguoi-dung-that (row 20a), one case per eval id. Each vitest step fails on zero tests run
 # (dem-ca.mjs). Each eval's red side runs in the same case: the measure on a broken copy must go red with the pinned
-# message of evals.yaml `expected`, or the eval is red. E6 and E7 measure `make so-do` (tools/so-do), written after
-# row 20b merges; until then they fail.
+# message of evals.yaml `expected`, or the eval is red. E6 and E7 measure `make so-do` (tools/so-do) on the samples the
+# write door records.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-i}" DB_PORT="${DB_PORT:-5591}"
@@ -80,7 +80,7 @@ case "${1:-}" in
       && $V src/modules/metrics/ui/web-vitals-reporter.test.tsx -t "man doi khi gui hong" \
       && do_ toast-khi-hong "man doi khi gui hong" npx vitest run --coverage.enabled=false \
         src/modules/metrics/ui/web-vitals-reporter.test.tsx -t "man doi khi gui hong" ;;
-  E6) $VDB "$DBT" -t "AC-6" ;;
+  E6) $V tools/so-do/so-do.test.ts -t "AC-6 cwv" && $VDB "$DBT" -t "AC-6" ;;
   E7) $VDB "$DBT" -t "AC-7" ;;
   *) echo "usage: chay.sh E1..E7" >&2; exit 2 ;;
 esac
