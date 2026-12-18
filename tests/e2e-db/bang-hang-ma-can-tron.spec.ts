@@ -185,7 +185,18 @@ async function reach(page: Page, id: string): Promise<Locator> {
     else await body(page).evaluate((el) => el.scrollBy(0, el.clientHeight * 0.8));
     await page.waitForTimeout(80);
   }
-  await row.scrollIntoViewIfNeeded();
+  // Shortly after it loads the grid replaces its row nodes once, on main as on this branch (measured at 1024 and 1440,
+  // .acceptance-runs/bang-hang-ma-can-tron/ve-lai-*.log), so a node held across a wait can be gone by the time it is
+  // scrolled (CI at 1024: «Element is not attached to the DOM»). Find and scroll the row in one step in the page, then
+  // wait for the state that matters: the row of this id in view.
+  const selector = isPhone(page)
+    ? `[data-slot="phone-card"][data-row-id="${id}"]`
+    : `[data-slot="data-region"] tbody tr[data-row-id="${id}"]`;
+  await page.evaluate(
+    (s) => document.querySelector(s)?.scrollIntoView({ block: "nearest" }),
+    selector,
+  );
+  await expect(row).toBeInViewport();
   return row;
 }
 
