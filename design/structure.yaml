@@ -287,3 +287,15 @@ rows:
     entry:
       - screen
     decided: "«Giữ khuyến nghị — hàng chờ screens-layout-pendingunit-assignpendingunitproj», 2026-12-15"
+  - entity: Member
+    task: remove
+    actions:
+      - removeMember
+    surface: dialog
+    mode: edit
+    screen: members
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Đồng ý», 2026-12-18"

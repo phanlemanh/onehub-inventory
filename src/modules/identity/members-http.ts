@@ -11,6 +11,7 @@ import {
   inviteMember,
   listMembers,
   lockMember,
+  removeMember,
   setMemberRoles,
   unlockMember,
   type MembersDeps,
@@ -28,6 +29,7 @@ export type MembersErrorCode =
   | "self"
   | "already-locked"
   | "not-locked"
+  | "still-holds"
   | "bad-request"
   | "server-error";
 
@@ -40,6 +42,7 @@ const STATUS: Record<MembersErrorCode, number> = {
   self: 409,
   "already-locked": 409,
   "not-locked": 409,
+  "still-holds": 409,
   "bad-request": 400,
   "server-error": 500,
 };
@@ -75,6 +78,8 @@ export interface MembersHandlers {
   /** Row 18a: lock and unlock one member of the session's company — company admins only. */
   lock(req: Request, userId: string): Promise<Response>;
   unlock(req: Request, userId: string): Promise<Response>;
+  /** Row 18c: remove one locked member who holds nothing any more — company admins only. */
+  remove(req: Request, userId: string): Promise<Response>;
 }
 
 /** `getDeps` is resolved per request: null means members are not configured here (no database on a dev machine). */
@@ -139,6 +144,14 @@ export function createMembersHandlers(getDeps: () => MembersDeps | null): Member
       guarded(req, "unlockMember", async (deps, ctx) => {
         if (!z.uuid().safeParse(userId).success) return error("not-member");
         const status = await unlockMember(deps, ctx, userId);
+        if (status !== "ok") return error(status);
+        return Response.json({ ok: true });
+      }),
+
+    remove: (req, userId) =>
+      guarded(req, "removeMember", async (deps, ctx) => {
+        if (!z.uuid().safeParse(userId).success) return error("not-member");
+        const status = await removeMember(deps, ctx, userId);
         if (status !== "ok") return error(status);
         return Response.json({ ok: true });
       }),

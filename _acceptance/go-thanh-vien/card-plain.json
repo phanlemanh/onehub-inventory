@@ -1,0 +1,38 @@
+{
+  "feature_plain": "Quản trị sàn đưa hẳn một người đã nghỉ ra khỏi sàn sau khi họ đã bị khoá và căn, khách của họ đã bàn giao xong; tên họ vẫn đúng trên lịch sử, và nếu họ quay lại thì mời lại cùng email.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho Quản trị sàn bấm «Gỡ khỏi sàn» trên dòng người đã khoá; người ấy rời danh sách Thành viên, tên họ vẫn đúng trên lịch sử, hộp Gỡ chịu được bấm hai lần, «Thôi» và lỗi mạng."},
+    {"id": "AC-2", "p": "Sẽ đóng mọi cửa của sàn với người đã gỡ ngay ở lần tải trang kế; ở sàn khác họ vẫn làm như cũ; mở khoá không đưa họ về."},
+    {"id": "AC-3", "p": "Sẽ từ chối gỡ người còn căn hoặc khách đứng tên, bằng một câu nhờ Trưởng nhóm bàn giao trước (không nêu số); bàn giao xong thì gỡ được và không còn căn, khách nào mang tên họ."},
+    {"id": "AC-4", "p": "Sẽ chỉ cho gỡ người đã khoá, ở đúng sàn mình, một lần; vai khác Quản trị sàn không thấy nút và bị máy chủ từ chối."},
+    {"id": "AC-5", "p": "Sẽ gỡ người khỏi màn Bàn giao, chặn hoàn tác lần bàn giao từ họ, và không cho ai gán lại căn hay khách cho họ về sau."},
+    {"id": "AC-6", "p": "Sẽ cho mời lại cùng email: người cũ trở lại với vai mới, vẫn là một người trên lịch sử; căn và khách đã bàn giao không tự về."},
+    {"id": "AC-7", "p": "Sẽ ghi mỗi lần gỡ thành một dòng trên Nhật ký quản trị: ai gỡ, lúc nào, gỡ ai."},
+    {"id": "AC-8", "p": "Sẽ thêm việc «gỡ thành viên» vào bảng quyền, chỉ Quản trị sàn có, và kiểm từng ô ở cả màn, máy chủ lẫn cơ sở dữ liệu."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không gỡ kèm bàn giao trong cùng một hộp."},
+    {"id": "OOS-2", "p": "Không gỡ thẳng người đang làm; phải khoá trước."},
+    {"id": "OOS-3", "p": "Không huỷ hay gửi lại lời mời chưa nhận."},
+    {"id": "OOS-4", "p": "Không xoá tên, email của người đã gỡ; đó là việc xoá dữ liệu cá nhân riêng."},
+    {"id": "OOS-5", "p": "Không trả căn, khách đã bàn giao về người được mời lại."},
+    {"id": "OOS-6", "p": "Không làm việc nhận căn chưa ai giữ và đổi người giữ căn thường ngày (hàng 18d)."}
+  ],
+  "scope_plain": "Những việc dưới đây cố ý để ngoài vòng này:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi bước của vòng đời thành viên — đang làm, đã khoá, đã gỡ, mời lại — có tiêu chí đo: AC-1, AC-2, AC-3, AC-4, AC-6."},
+    {"i": 1, "p": "Bốn vai trên hai sàn: chỉ Quản trị sàn của đúng sàn gỡ được, người bị gỡ bị đẩy ra — AC-2, AC-4, AC-8."},
+    {"i": 2, "p": "Mọi thứ mang tên người: căn và khách đang giữ chặn việc gỡ, lịch sử giữ tên, danh sách chọn người bỏ người đã gỡ — AC-1, AC-3, AC-5."},
+    {"i": 3, "p": "Bốn lớp chặn — nút, máy chủ, cơ sở dữ liệu, phiên đăng nhập — đều đo — AC-2, AC-4."},
+    {"i": 4, "p": "Theo thời gian: gỡ khi còn lần bàn giao chưa hoàn tác, gỡ hai lần, nhật ký chỉ thêm — AC-4, AC-5, AC-7."},
+    {"i": 5, "p": "Giả định: không ai cần tìm người đã gỡ trên màn Thành viên, Nhật ký quản trị đủ (Hỏi-2 chờ anh chốt)."},
+    {"i": 6, "p": "Cách hiểu «không còn đứng tên»: chỉ tính căn chưa xoá và khách chưa gỡ; căn đã xoá, khách đã gỡ giữ tên người cũ như lịch sử (Hỏi-4 chờ anh chốt) — AC-3."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Máy đã tự quyết cách hiểu «không còn đứng tên» mà câu căn cứ không đủ quyết — nay thành Hỏi-4 cho anh chốt."},
+    {"i": 1, "p": "Bộ đo chưa có khách đã gỡ trong dữ liệu mẫu — đã thêm, kèm bản phá thử phải đỏ."},
+    {"i": 2, "p": "Chưa đo việc ai đó gán lại căn hay khách cho người đã gỡ về sau — đã thêm vào AC-5 với bảng mọi cửa ghi."},
+    {"i": 3, "p": "Dòng gỡ trên màn Nhật ký quản trị chưa có ai nhìn — đã thêm một ca trên màn và một ảnh."},
+    {"i": 4, "p": "Hộp Gỡ chưa đo bấm hai lần, «Thôi» và lỗi mạng — đã thêm vào AC-1."}
+  ]
+}

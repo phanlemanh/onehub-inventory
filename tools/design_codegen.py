@@ -69,7 +69,27 @@ def collect_display(entities: dict) -> dict[str, str]:
     return table
 
 
-def render_display(table: dict[str, str]) -> str:
+# Row DT-4: the subtypes of Unit each list the fields a screen shows for them, once, in the model (ADR-0018: a company
+# does not write its own). A field that is not a property of Unit stops the generator.
+FIELD_SET_ENTITY = "Unit"
+
+
+def collect_field_sets(entities: dict) -> dict[str, list[str]]:
+    entity = entities.get(FIELD_SET_ENTITY) or {}
+    props = entity.get("properties") or {}
+    sets: dict[str, list[str]] = {}
+    for sub, spec in (entity.get("subtypes") or {}).items():
+        fields = spec.get("fields") if isinstance(spec, dict) else None
+        if fields is None:
+            continue
+        for field in fields:
+            if field not in props:
+                raise SystemExit(f"{sub}: unknown field {field}")
+        sets[sub] = list(fields)
+    return sets
+
+
+def render_display(table: dict[str, str], field_sets: dict[str, list[str]]) -> str:
     kinds = " | ".join(json.dumps(k) for k in DISPLAY_KINDS)
     rows = "\n".join(f"  {json.dumps(k)}: {json.dumps(v)}," for k, v in sorted(table.items()))
     right = ", ".join(json.dumps(k) for k in RIGHT_ALIGNED)
@@ -87,6 +107,19 @@ def render_display(table: dict[str, str]) -> str:
         + samples
         + "\n};\n\n"
         + f"export const CELL_PADDING_CH = {COLUMN_TYPES['padding_ch']};\n"
+        + render_field_sets(field_sets)
+    )
+
+
+def render_field_sets(field_sets: dict[str, list[str]]) -> str:
+    if not field_sets:
+        return ""
+    rows = "\n".join(f"  {name}: {json.dumps(fields)}," for name, fields in field_sets.items())
+    return (
+        f"\n// The fields a screen shows for each subtype of {FIELD_SET_ENTITY} (ontology subtypes.*.fields).\n"
+        + "export const UNIT_FIELD_SETS = {\n"
+        + rows
+        + "\n} as const;\n"
     )
 
 
@@ -95,9 +128,12 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     labels = load_yaml_file(ROOT / "ontology" / "labels.yaml")
+    entities = load_entities(ROOT)
     outputs = {
         ROOT / "src/generated/labels.ts": render_labels(labels["concepts"]),
-        ROOT / "src/generated/display.ts": render_display(collect_display(load_entities(ROOT))),
+        ROOT / "src/generated/display.ts": render_display(
+            collect_display(entities), collect_field_sets(entities)
+        ),
     }
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]
     if args.check:

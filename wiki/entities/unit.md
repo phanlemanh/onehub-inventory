@@ -26,13 +26,33 @@ lập, tứ lập, shophouse, đơn lập). Ba khái niệm sau là của ta: RE
 ba loại còn lại với Single Family Residence; bộ nạp danh mục của hàng NT-G áp luật này. Cả bốn thuộc tính không bắt
 buộc.
 
+Đất, đường và số nhà (hàng DT-4), đều không bắt buộc: `lotSizeArea` (diện tích đất, RESO `LotSizeArea`),
+`buildingAreaTotal` (diện tích sàn, RESO `BuildingAreaTotal`), `lotWidth` và `lotDepth` (mặt tiền và chiều sâu, mét,
+của ta; khi xuất ghép thành `LotSizeDimensions`), `lotShape` (hình dạng lô: vuông vức, nở hậu, tóp hậu, méo; của ta),
+`streetName` (RESO `StreetName`), `roadFrontageType` (loại đường, RESO `RoadFrontageType`: mặt phố, đường nội khu theo
+RESO, ngõ ô tô, ngõ xe máy thêm cho Việt Nam; một giá trị), `roadWidth` (độ rộng đường, mét, của ta), `openSides` (số
+mặt thoáng, 1 tới 3, của ta) và `streetNumber` (số nhà, RESO `StreetNumber`). Đường ghi trên dãy, căn chỉ ghi khi khác
+dãy (luật `street-of-row` của `Building`). Mặt tiền, chiều sâu và độ rộng đường chưa hiện trên màn cho tới khi hàng DT-8
+thêm kiểu hiển thị mét.
+
+Địa chỉ của căn (RESO `UnparsedAddress`) không lưu riêng: luật `address-is-a-name` nói nó là tên gọi ghép từ số nhà và
+tên đường, đổi được, không bao giờ là khoá. Luật `street-number-internal`: trang khách không hiện số nhà
+(`src/modules/sharing/public-unit.ts`).
+
+Ba loại con (hàng DT-4): `Apartment` (căn hộ, `Condominium`), `LowRise` (thấp tầng, `Townhouse` hay `Single Family
+Residence`) và `Land` (đất nền, `Unimproved Land`). Mỗi loại khai luật trên `propertySubType` và danh sách trường
+(`fields`) một lần trong mô hình; sàn không tự viết bộ trường (ADR-0018).
+
 ## Where in the code
 
 `src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`; bốn cột thấp tầng ở
-`db/migrations/033_can_thap_tang.sql`).
+`db/migrations/033_can_thap_tang.sql`; mười cột đất và đường ở `db/migrations/055_dat_duong_danh_muc.sql`). Bộ trường
+của ba loại con sinh thành `UNIT_FIELD_SETS` ở `src/generated/display.ts` (`tools/design_codegen.py`), hàm `isApartment`,
+`isLowRise`, `isLand` ở `src/generated/ontology.ts`.
 
 ## History
 
 Lấy từ từ vựng của Quỹ hàng khi dựng kho, 09/11/2026. Hàng 7d (12/11/2026): thêm khoá `unt_`, trục, phân khu; tầng đổi sang chữ. Hàng NT-F (10/12/2026): thêm bốn thuộc tính
 thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùng bốn cột không bắt buộc của chúng trong `catalog_units` (chủ kho chọn
-11/12); lần nạp danh mục điền chúng ở NT-G.
+11/12); lần nạp danh mục điền chúng ở NT-G. Hàng DT-4 (18/12/2026): thêm đất, đường, số nhà, khái niệm địa chỉ
+và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`.

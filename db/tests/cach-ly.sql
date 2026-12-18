@@ -718,8 +718,9 @@ end $$;
 --     (lien-he-tren-luoi#d-20261207T063929Z-32, Hỏi-1; d-20261207T072248Z-38, member names) and row 14
 --     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today), row 18a (khoa-nguoi-ban-giao#d-20261213T220250Z-25,
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
---     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing). A 28th function needs
---     the owner's word first.
+--     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
+--     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). A further function needs the owner's word
+--     first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -772,7 +773,12 @@ insert into ham_cho_phep values
   -- contact that keeps a whole number of a contact about to be erased, for a team lead only; ids only, no name or number
   -- (the owner approved it at Gate 1, 2026-12-17). Cases 45 and 47 hold them.
   ('app.removed_contacts_for_phone', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18'),
-  ('app.mark_same_number_for_erase', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18');
+  ('app.mark_same_number_for_erase', 'quy_hang_identity', 'xoa-du-lieu-khong-sot#d-20261217T020756Z-18'),
+  -- 050_go_thanh_vien.sql (hàng 18c): removes one locked member of the session's company who holds no open listing and
+  -- no open contact; and the trigger guard that refuses a removed member as a listing's keeper or a contact's owner
+  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-17). Case 48 holds them.
+  ('app.member_remove', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
+  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');
 do $$
 declare r record; k int := 0;
 begin
@@ -3073,7 +3079,64 @@ begin
 end $$;
 rollback;
 
--- 49. Speed samples (row 20a, hồ sơ cwv-nguoi-dung-that, AC-4; migration 051): under the API role with company A set by the
+-- 49. Removing a member (row 18c, hồ sơ go-thanh-vien, AC-8; migration 050): B's company admin cannot remove A's locked
+--     list agent P, and P's row in A does not change; the API role cannot set the removal mark itself; A's company admin
+--     removes P (positive control); afterwards no listing of A can be given to P.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a7', 'da-nghi-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a7', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+set local role quy_hang_app;
+do $$
+declare v_status text;
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_lock('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: đối chứng — quản trị A không khoá được người của A';
+  end if;
+  perform pg_temp.phai_loi('go-thanh-vien-theo-san',
+    'update company_members set removed_at = now(), removed_by = ''00000000-0000-4000-8000-0000000000a1'' '
+    'where user_id = ''00000000-0000-4000-8000-0000000000a7''', 'permission denied for table company_members');
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  v_status := app.member_remove('00000000-0000-4000-8000-0000000000a7');
+  if v_status <> 'not-member' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: quản trị B gỡ người của A (%)', v_status;
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  if exists (select from company_members where user_id = '00000000-0000-4000-8000-0000000000a7'
+                                            and removed_at is not null) then
+    raise exception 'HỎNG go-thanh-vien-theo-san: dòng của A mang dấu gỡ sau lời gọi từ sàn B';
+  end if;
+end $$;
+set local role quy_hang_app;
+do $$
+begin
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  if app.member_remove('00000000-0000-4000-8000-0000000000a7') <> 'ok' then
+    raise exception 'HỎNG go-thanh-vien-theo-san: đối chứng — quản trị A không gỡ được người đã khoá của A';
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  perform pg_temp.phai_loi('go-thanh-vien-theo-san',
+    'insert into listings (company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''Incomplete'', 3000000000, '
+    '''00000000-0000-4000-8000-0000000000a7'', ''[Tên]'')', 'member-removed');
+  raise notice 'ok go-thanh-vien-theo-san — chỉ quản trị của sàn gỡ được người của sàn, vai API không tự đặt dấu gỡ, không căn nào gán được cho người đã gỡ';
+
+-- 50. Speed samples (row 20a, hồ sơ cwv-nguoi-dung-that, AC-4; migration 051): under the API role with company A set by the
 --     door's statement, A's list agent adds a sample for A (positive control) but not one carrying B's company; the API
 --     role reads, changes and removes no row, A's own included; a person with no role in A adds nothing; the table
 --     forces row level security.
