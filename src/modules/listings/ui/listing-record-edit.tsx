@@ -179,8 +179,11 @@ export interface RecordEdit {
   foot: ReactNode;
   /** Ctrl or Cmd+Enter saves (design.md §4: Enter alone does not, many fields share one «Lưu»). */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
-  /** DT-7: the property subtype chosen in the edit state; undefined when it follows the catalog or nothing is edited. */
-  subType: string | undefined;
+  /**
+   * DT-7: the property subtype the edit state draws and saves by, the chosen one or, when it follows the catalog, the
+   * catalog's (null: no kind); undefined when nothing is edited. One value for the rows and the save (S4 round 2).
+   */
+  subType: string | null | undefined;
 }
 
 /**
@@ -594,6 +597,6 @@ export function useRecordEdit({
     head,
     foot,
     onKeyDown,
-    subType: editing ? chosenSubType : undefined,
+    subType: editing ? (chosenSubType ?? target.catalog?.propertySubType ?? null) : undefined,
   };
 }

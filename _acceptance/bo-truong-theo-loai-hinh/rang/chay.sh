@@ -49,7 +49,7 @@ OLD_UNIT=(
 )
 
 case "${1:-}" in
-  E1) pinned 18 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E1" ;;
+  E1) pinned 19 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E1" ;;
   E2) pwdb -g "AC-2" ;;
   E3)
     pinned 10 vt tests/bo-truong-theo-loai-hinh.test.ts -t "E3|guess"
@@ -58,7 +58,7 @@ case "${1:-}" in
     ;;
   E4) pwdb -g "AC-4" --project=1440 --project=360 ;;
   E5) pinned 3 vdb "E5" ;;
-  E6) pinned 8 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E6" ;;
+  E6) pinned 9 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E6" ;;
   E7) pinned 2 vdb "E7" ;;
   E8) pinned 3 vdb "E8" ;;
   E9)

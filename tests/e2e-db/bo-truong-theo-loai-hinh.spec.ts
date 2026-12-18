@@ -109,11 +109,16 @@ function answersFor(code: string): Answers {
 
 // ---- pinned checks (evals.yaml) -------------------------------------------------------------------------------------
 
-/** E2: a field of the other kind on a record or a draft; null when the set is clean. */
+/**
+ * E2: a field of the other kind on a record or a draft, or (S4 round 2) an apartment field missing from an apartment's
+ * set, so that an empty unit section can never pass; null when the set is clean.
+ */
 function kindFieldsWrong(kind: Kind, where: "record" | "draft", keys: readonly string[]) {
   if (kind === "condominium") {
     const low = keys.find((k) => LOW_RISE_ONLY.includes(k));
-    return low ? `condominium ${where} shows low-rise field ${low}` : null;
+    if (low) return `condominium ${where} shows low-rise field ${low}`;
+    const gone = APARTMENT_ONLY.find((k) => !keys.includes(k));
+    return gone ? `condominium ${where} lacks apartment field ${gone}` : null;
   }
   const flat = keys.find((k) => APARTMENT_ONLY.includes(k));
   return flat ? `${kind} ${where} shows apartment field ${flat}` : null;
@@ -523,6 +528,9 @@ test("AC-2 · fields by type", async ({ page }, info) => {
   expect(kindFieldsWrong("townhouse", "record", ["Unit.stories", "Unit.floor"])).toBe(
     "townhouse record shows apartment field Unit.floor",
   );
+  expect(kindFieldsWrong("condominium", "draft", [])).toBe(
+    `condominium draft lacks apartment field ${APARTMENT_ONLY[0]}`,
+  );
   const town = answersFor(TOWN_CODE);
   const wrong = { ...town, "Unit.finishLevel": label("FinishFinished") };
   expect(valuesWrong(TOWN_CODE, wrong, town)).toBe(
@@ -638,6 +646,8 @@ test("AC-4 · change the type", async ({ page }, info) => {
   expect(writes.length, "writes before «save»").toBe(0);
   await saveButton(page).click();
   await expect(recordPanel(page)).toBeVisible();
+  // Positive control (S4 round 2): the watcher sees the save's own write, so the zero above is a measured zero.
+  expect(writes.length, "the save's write is seen").toBeGreaterThanOrEqual(1);
   const id = await recordPanel(page).getAttribute("data-record-id");
   expect(id, "the new listing").toBeTruthy();
 
@@ -795,6 +805,8 @@ const PICTURES: Readonly<Record<string, Readonly<Partial<Record<string, readonly
   "ban-nhap-nha-pho": { "1440": LIGHT },
   "ban-nhap-chua-ro": { "1440": LIGHT },
   "ho-so-chua-ro": { "414": LIGHT },
+  // S4 round 2: where the type of a unit of no kind is chosen (AC-6), «Loại hình» pressed in «Còn thiếu», its list open.
+  "ho-so-chua-ro-chon": { "414": LIGHT },
 };
 
 /** The record's evidence folder when the pictures are asked for, else null: no other case writes into the record. */
@@ -840,8 +852,17 @@ test("anh · pictures of the records and drafts by type", async ({ page }, info)
   await signInWithCode(page, w.people.ListAgent!.email);
   for (const [name, id] of Object.entries(records)) {
     if (!PICTURES[name]?.[width]) continue;
-    await openRecord(page, id);
+    const r = await openRecord(page, id);
     await picture(page, info, dir!, name);
+    if (name !== "ho-so-chua-ro" || !PICTURES["ho-so-chua-ro-chon"]?.[width]) continue;
+    await r.locator('[data-slot="missing-part"][data-part="propertySubType"]').click();
+    const chooser = r.locator('[data-edit-field="propertySubType"]');
+    await expect(chooser).toBeFocused();
+    await chooser.click();
+    await expect(page.getByRole("option", { name: subWord("Condominium") })).toBeVisible();
+    await picture(page, info, dir!, "ho-so-chua-ro-chon");
+    await page.keyboard.press("Escape");
+    await page.locator('[data-slot="record-edit-cancel"]').click();
   }
   if (PICTURES["ban-nhap-nha-pho"]?.[width]) {
     await openInventory(page);

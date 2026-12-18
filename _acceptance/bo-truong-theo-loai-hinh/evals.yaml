@@ -103,6 +103,7 @@ evals:
       - "Open evidence/ho-so-nha-pho-{360,1440}-{sang,toi}.png and evidence/ho-so-biet-thu-1440-sang.png: the record of a townhouse and a villa."
       - "Open evidence/ban-nhap-nha-pho-1440-sang.png and evidence/ban-nhap-chua-ro-1440-sang.png: the Add-unit draft with a low-rise unit chosen, and with a hand-made unit of unknown type."
       - "Open evidence/ho-so-chua-ro-414-sang.png: the record of a unit with no type."
+      - "Open evidence/ho-so-chua-ro-chon-414-sang.png: the same record after «Loại hình» is pressed in «Còn thiếu»: its edit state, the type chooser open in place (AC-6: the type is chosen right there)."
     cmd: config:executors.ui-check
     paths: ["src/modules/listings/ui/**", "src/app/(app)/inventory/page.tsx"]
     expected: "Căn hộ: phần căn có Tầng, không có Số tầng, Hoàn thiện, Vị trí lô, Loại thấp tầng. Nhà phố và biệt thự: có bốn trường thấp tầng với giá trị, không có Tầng; chữ của toà theo Hỏi-6. Bản nháp nhà phố: Loại hình đã điền kèm dòng nguồn. Căn chưa rõ: Loại hình trống, có chỗ chọn, mức đủ nêu phần thiếu. Mọi ảnh: không chữ bị cắt, nhãn và giá trị thẳng cột như phần căn hôm nay, đọc rõ ở nền sáng và tối, điện thoại không cuộn ngang."

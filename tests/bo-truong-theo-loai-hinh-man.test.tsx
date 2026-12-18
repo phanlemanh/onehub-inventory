@@ -44,7 +44,11 @@ import {
 } from "../src/modules/listings/ui";
 import { DraftUnitFields } from "../src/modules/listings/ui/draft-unit-fields";
 import { draftUnitValues } from "../src/modules/listings/ui/draft-unit-values";
-import { chooseUnit, startManual } from "../src/modules/listings/ui/record-parts/draft-rules";
+import {
+  chooseUnit,
+  setUnitValue,
+  startManual,
+} from "../src/modules/listings/ui/record-parts/draft-rules";
 import {
   readDraft,
   resetDraft,
@@ -53,6 +57,16 @@ import {
 } from "../src/modules/listings/ui/record-parts/draft-state";
 import { requestOf } from "../src/modules/listings/ui/record-parts/draft-submit";
 import type { FoundUnit } from "../src/modules/listings/unit-search-types";
+import { UNIT_FIELD_SETS } from "../src/generated/display";
+
+// E1 (S4 round 2): the model's sets as a copy the fake-set case may change; every other case reads the real values.
+vi.mock("../src/generated/display", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/generated/display")>();
+  const sets = Object.fromEntries(
+    Object.entries(actual.UNIT_FIELD_SETS).map(([kind, fields]) => [kind, [...fields]]),
+  );
+  return { ...actual, UNIT_FIELD_SETS: sets };
+});
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
@@ -517,7 +531,7 @@ function switchWrong(now: Typed, floorShown: boolean, step: string): string | nu
 }
 
 /** What is wrong with the one change a save sent for a unit chosen as `kind`, or null (Hỏi-2 a). */
-function savedWrong(writes: readonly ListingChange[], kind: UnitSubtype): string | null {
+function savedWrong(writes: readonly ListingChange[], kind: UnitSubtype | null): string | null {
   if (writes.length !== 1) return `${writes.length} writes on one save`;
   const sent = (writes[0] as { unitAttributes?: Record<string, unknown> }).unitAttributes ?? {};
   for (const field of Object.keys(sent))
@@ -578,6 +592,27 @@ describe("E6 · switching keeps values (record edit state)", () => {
     expect(switchWrong(typedNow(), false, "Condominium → no kind")).toBeNull();
     await choose("propertySubType", WORDS.subTypes.Condominium);
     expect(switchWrong(typedNow(), true, "no kind → Condominium")).toBeNull();
+  });
+
+  it("own Căn hộ over a unit of no kind: «Theo danh mục» draws the set it saves by (S4 round 2)", async () => {
+    const { api, writes } = fakeApi();
+    const base = recordOf(null, { floor: null, bedroomsTotal: null });
+    const listings = base.listings.map((l) => ({
+      ...l,
+      own: {
+        ...l.own,
+        propertySubType: "Condominium" as const,
+        propertySubTypeSource: "Typed" as const,
+      },
+    }));
+    render(<Record api={api} data={{ ...base, listings }} />);
+    await startEdit();
+    expect(input("floor"), "the own Căn hộ draws Tầng").not.toBeNull();
+    await choose("propertySubType", WORDS.sources.Catalog);
+    expect(input("floor"), "following a catalog of no kind draws no Tầng").toBeNull();
+    await type("livingArea", "72,5");
+    await pressSave();
+    expect(savedWrong(writes, null)).toBeNull();
   });
 
   it("a wrong value typed in a field the chosen kind hides does not stop the save", async () => {
@@ -650,16 +685,57 @@ function openDraft(unit: FoundUnit | null) {
   render(<DraftRows />);
 }
 
+/** The set fields the record's edit state draws in its unit part, in its order. */
+const editKeys = (): string[] =>
+  [...document.querySelectorAll('[data-slot="record-edit-unit"] [data-field]')]
+    .map((el) => el.getAttribute("data-field")!)
+    .filter((key) => key !== "Unit.unitKind" && key !== "Listing.subdivisionName");
+
+/** E1's three places, each drawn by the real component: the draft, the record as it reads, the record's edit state. */
+async function threePlaces(subType: string | null) {
+  openDraft(foundUnit(subType));
+  const draft = shownKeys(document.body);
+  cleanup();
+  act(() => resetDraft());
+  const record = shownKeys(openRecord(recordOf(subType)).root);
+  cleanup();
+  render(<Record api={fakeApi().api} data={recordOf(subType)} />);
+  await startEdit();
+  const edit = editKeys();
+  cleanup();
+  return { draft, record, edit };
+}
+
 describe("E1 · one field set (draft)", () => {
   afterEach(() => act(() => resetDraft()));
 
-  it.each(KINDS)("%s: the draft draws the record's rows, in the model's order", (subType, kind) => {
-    openDraft(foundUnit(subType));
-    const draft = shownKeys(document.body);
-    cleanup();
-    const record = shownKeys(openRecord(recordOf(subType)).root);
-    expect(draft).toEqual(unitSectionFields(kind).map(keyOf));
-    expect(draft).toEqual(record);
+  it.each(KINDS)(
+    "%s: the draft, the record and its edit state draw the same rows, in the model's order",
+    async (subType, kind) => {
+      const { draft, record, edit } = await threePlaces(subType);
+      expect(draft).toEqual(unitSectionFields(kind).map(keyOf));
+      expect(record).toEqual(draft);
+      expect(edit, "the edit state").toEqual(draft);
+    },
+  );
+
+  it("a fake set (two fields swapped, one dropped): all three places follow it", async () => {
+    const sets = UNIT_FIELD_SETS as unknown as Record<string, string[]>;
+    const real = [...sets["Apartment"]!];
+    const before = unitSectionFields("Apartment").map(keyOf);
+    const shown = unitSectionFields("Apartment").map(String);
+    const [a, b, gone] = [shown[1]!, shown[2]!, shown[3]!];
+    sets["Apartment"] = real.filter((f) => f !== gone).map((f) => (f === a ? b : f === b ? a : f));
+    try {
+      const want = unitSectionFields("Apartment").map(keyOf);
+      expect(want, "the fake set differs from the model").not.toEqual(before);
+      const { draft, record, edit } = await threePlaces("Condominium");
+      expect(draft, "the draft").toEqual(want);
+      expect(record, "the record").toEqual(want);
+      expect(edit, "the edit state").toEqual(want);
+    } finally {
+      sets["Apartment"] = real;
+    }
   });
 });
 
@@ -768,10 +844,15 @@ describe("E3 · the type the machine fills (draft)", () => {
   it("saving a pending unit with the filled type untouched sends no type: the record reads it again", () => {
     openDraft(pendingUnit("Townhouse"));
     const sent = draftUnitValues(readDraft());
-    expect(storedTypeWrong(sent.ok ? sent.values : {})).toBeNull();
+    expect(sent.ok, "the draft's values read").toBe(true);
+    expect(storedTypeWrong(sent.ok ? sent.values : { propertySubType: "unread" })).toBeNull();
     expect(storedTypeWrong({ propertySubType: "Townhouse" })).toBe(
       "machine-filled type stored as Typed",
     );
+    // Positive control on the same draft (S4 round 2): a type chosen by hand is sent, so the check sees a type.
+    act(() => updateDraft((s) => setUnitValue(s, "propertySubType", "Condominium")));
+    const chosen = draftUnitValues(readDraft());
+    expect(chosen.ok && "propertySubType" in chosen.values, "a chosen type is sent").toBe(true);
   });
 
   it("control: a pending unit the machine could not fill reads the catalog choice alone", () => {
