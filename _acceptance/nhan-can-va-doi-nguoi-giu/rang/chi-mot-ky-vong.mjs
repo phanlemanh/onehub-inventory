@@ -17,7 +17,8 @@
 //   - dương: sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → phải đỏ đúng thông điệp;
 //   - âm của danh sách miễn: sửa một dòng khác trong một ca được miễn → phải đỏ;
 //   - âm của sổ đăng ký: thêm một hàm thứ ba vào REVIEWED_DEFINERS, thêm một hàm thứ ba vào cach-ly.sql, hay đổi một
-//     số đếm khác cặp (dang-nhap 32 → 33) → mỗi bản phải đỏ.
+//     số đếm khác cặp (dang-nhap 32 → 33), sửa một dòng cũ trong vùng được miễn của bang-quyen-api, hay sửa một expect
+//     cũ của nó → mỗi bản phải đỏ.
 // Đối chứng không đỏ → thoát 2. Lượt thật đỏ → thoát 1. Xanh → thoát 0.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -275,6 +276,20 @@ const registryControls = [
     name: "số đếm khác cặp (dang-nhap 32 → 33)",
     file: "tests/db/dang-nhap.db.test.ts",
     edit: (t) => t.replace("checkIdentityRoleNarrow(w)).toBe(32)", "checkIdentityRoleNarrow(w)).toBe(33)"),
+  },
+  {
+    name: "dòng cũ sửa ngoài cặp trong vùng được miễn (bang-quyen-api, xoá căn version 1 → 2)",
+    file: "tests/db/bang-quyen-api.db.test.ts",
+    edit: (t) =>
+      t.replace(
+        '`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 1 }',
+        '`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 2 }',
+      ),
+  },
+  {
+    name: "expect cũ sửa (bang-quyen-api, r.total)",
+    file: "tests/db/bang-quyen-api.db.test.ts",
+    edit: (t) => t.replace("expect(r.total).toBe(API_CELLS);", "expect(r.total).toBeGreaterThan(0);"),
   },
 ];
 let registryOk = true;
