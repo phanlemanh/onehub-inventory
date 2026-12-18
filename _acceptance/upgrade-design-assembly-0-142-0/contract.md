@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config, docs]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-12
 design_doc: docs/superpowers/specs/2026-12-12-upgrade-design-assembly-0-142-0-design.md
@@ -114,3 +114,9 @@ mọi màn y như trước lần nâng.
 - Gộp `main` `3b016c4a1` (PR 339 và PR 337): mốc so chuyển tiếp sang bản `main` ấy, công cụ ở đó vẫn là 0.140.2. Ba số đọc
   lại ở đó: độ tất định `80/119 (67%)`, 119 quyết định, 36 câu chờ (trước: `80/119 (67%)`, 119, 33).
   Dòng cổng 28/47 giữ nguyên.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Mỗi lần chấm có ca đỏ, phép đo của hồ sơ để lại bản sao kho khoảng nửa gigabyte trong thư mục tạm của máy chấm.
+  - Ngoài-2: Một dòng nhật ký wiki ghi sai rằng component-manifest chuyển từ hỏng sang giữ; thực tế không đổi.
+  - Ngoài-3: Cùng lỗi với Ngoài-1, thấy từ phía tìm lỗi: ca đỏ nào cũng để lại một bản sao kho tạm.
+  - Ngoài-4: Cùng lỗi với Ngoài-2: nhật ký wiki nói một hàng đổi trạng thái trong khi phép đo cho thấy không đổi.
+  - Ngoài-5: Kiểm tra câu hỏi có ảnh chỉ dùng mẫu viết tay, nên phần ghi và phần đọc lệch nhau thì phép đo vẫn xanh.
