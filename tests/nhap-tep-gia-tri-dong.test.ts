@@ -20,7 +20,7 @@ import {
 import { holds } from "@/modules/imports/column-facts";
 import type { CellMark } from "@/modules/imports/mark";
 import { keptText, personalIn } from "@/modules/imports/personal-cell";
-import { keptCell } from "@/modules/imports/table";
+import { isRowMade, keptCell } from "@/modules/imports/table";
 import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
@@ -563,6 +563,26 @@ describe("personal data in a cell of another column", () => {
         putIn: true,
       });
       expect(pressed.raw, "an ordinary note is lost").toBe("Cọc 750.500.500");
+    });
+
+    it("on a row that makes no listing the record masks it all the same", () => {
+      // Row 2 repeats the unit of row 1 and is left out; its doubt was put in.
+      const text = "Cọc 750.500.500";
+      const rows = [
+        ["T-1", "căn góc"],
+        ["T-1", text],
+      ];
+      const t = markTable({ headers: ["Mã căn", "Riêng chữ"], rows }, ctx(), {
+        ...NO_CHOICES,
+        values: putIn(text).values,
+      });
+      expect([isRowMade(t, 0), isRowMade(t, 1)]).toEqual([true, false]);
+      const kept = keptCellsOf(t, rows)
+        .filter((k) => k.row === 1 && k.col === 1)
+        .map((k) => keptCell(2, "Riêng chữ", text, k.why, t.cells[1]![1]!, isRowMade(t, 1)));
+      expect(kept).toHaveLength(1);
+      expect(kept[0]!.raw.replace(/\D/g, ""), "phone became a value").not.toContain("500500");
+      expect(kept[0]!.value).toBeUndefined();
     });
     it("is not there in a paste: the row stays out with its reason", () => {
       const rows = [

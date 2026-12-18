@@ -298,6 +298,7 @@ describe("personal data stays out", () => {
         ? "phone-in-cell"
         : "phone-maybe";
   const DOUBT = "Cọc 750.500.500";
+  const LEFT_DOUBT = "900500501";
 
   it("in no text of any table of the company, whatever the request asks to remember", async () => {
     const e = await setUp("nguoi");
@@ -383,7 +384,7 @@ describe("personal data stays out", () => {
       headers: HEADERS,
       rows: [
         PLAIN.map((c, k) => (k === 0 ? "LAI-1" : c)),
-        ["LAI-1", TEXTS[0]!, TEXTS[3]!, "75,2", TEXTS[5]!, ADDRESSES[0][0]],
+        ["LAI-1", TEXTS[0]!, TEXTS[3]!, LEFT_DOUBT, TEXTS[5]!, ADDRESSES[0][0]],
         ["08/05/2026", "[MAU] Toà", "4,65 tỷ", TEXTS[1]!, ADDRESSES[1][0], "Căn giữa"],
       ],
     };
@@ -393,6 +394,8 @@ describe("personal data stays out", () => {
       out,
       {
         ...NO_CHOICES,
+        // A doubt put in on the row left out: no listing takes it, so the record masks it (the owner's choice, 18/12).
+        values: { [valueKey(3, LEFT_DOUBT)]: { value: PUT_IN_LISTING, remember: false } },
         columns: {
           ...COLUMNS,
           4: { target: { custom: await codeOf(e, "Ghi chú") } },
@@ -403,6 +406,7 @@ describe("personal data stays out", () => {
     );
     expect(second.created).toBe(1);
     expect(await placesHolding(e, NEEDLES), "personal data found in").toEqual([]);
+    expect(await placesHolding(e, [LEFT_DOUBT]), "phone became a value").toEqual([]);
     const left = (await keptOf(e, second.id)).filter((k) => k.row > 0);
     expect(left.filter((k) => k.why.endsWith("-in-cell") || k.why === "phone-maybe")).toHaveLength(
       6,

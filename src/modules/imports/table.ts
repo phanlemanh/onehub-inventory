@@ -277,6 +277,10 @@ export function formulaErrorsOf(
  * A row the write leaves out because its unit is unresolved: a code naming several units, unanswered, a unit code cell
  * that holds a formula's error, a day or personal data, or a unit another row of the file was taken for.
  */
+/** Whether row r of the table makes a listing: the rule keptCellsOf keeps a left-out row's cells by. */
+export const isRowMade = (table: Pick<MarkedTable, "cells" | "rows">, r: number): boolean =>
+  !notCreated(table.rows[r]!, table.cells[r]!);
+
 const notCreated = (row: RowOutcome, cells: readonly CellMark[]) =>
   row.fate === "blocked" && !cells.some((c) => c.mark === "block");
 
@@ -307,11 +311,13 @@ export function keptCell(
   raw: string,
   why: string,
   cell: CellMark,
+  isRowMade = true,
 ): Kept {
   const personal = personalIn(raw, { header, amounts: !isPersonalWhy(why) });
   // A cell that may hold a phone is the person's to keep once they pressed «Đưa vào tin», not because it has a value:
-  // a price typed in its place says nothing of the digits the file wrote there.
-  const isPutIn = cell.putIn === true && personal.every((k) => k === "phone-maybe");
+  // a price typed in its place says nothing of the digits the file wrote there. On a row that makes no listing the
+  // press takes nothing in, so the record masks it like any doubt (the owner's choice at round 3, 18/12).
+  const isPutIn = cell.putIn === true && isRowMade && personal.every((k) => k === "phone-maybe");
   if (personal.length > 0 && !isPutIn) return { row, header, raw: keptText(raw, personal), why };
   return cell.value === null
     ? { row, header, raw, why }

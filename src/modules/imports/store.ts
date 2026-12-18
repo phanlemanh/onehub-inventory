@@ -40,7 +40,15 @@ import {
   type UnitFound,
 } from "./mark";
 import { learnsPersonal, learnsPersonalCode } from "./personal-cell";
-import { factsAt, keptCell, keptCellsOf, markTable, type Kept, type MarkedTable } from "./table";
+import {
+  factsAt,
+  isRowMade,
+  keptCell,
+  keptCellsOf,
+  markTable,
+  type Kept,
+  type MarkedTable,
+} from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -403,6 +411,7 @@ export async function writeBatch(
         input.rows[k.row]![k.col] ?? "",
         k.why,
         marked.cells[k.row]![k.col]!,
+        isRowMade(marked, k.row),
       ),
     );
   for (let r = 0; r < marked.rows.length; r += 1) {
