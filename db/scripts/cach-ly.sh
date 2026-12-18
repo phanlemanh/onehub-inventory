@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 50 cases under the API role, using the door's own statements;
-#   3. thirteen break cases (forty-seven break files), each file on its own scratch database: the suite must go red with the
+#   2. db/tests/cach-ly.sql — 51 cases under the API role, using the door's own statements;
+#   3. thirteen break cases (forty-nine break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
@@ -81,6 +81,7 @@ CA_SQL=(
   lien-he-da-go
   dau-xoa-khi-them
   lien-he-da-go-moi
+  luot-goi-ai-theo-san
   go-thanh-vien-theo-san
 )
 CA_LENH=(
@@ -125,7 +126,7 @@ vai_dang_nhap_ghim() {
 pha_thu_tep() {
   case "$1" in
     bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
-      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep ;;
+      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo \
@@ -133,7 +134,7 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san ;;
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san luot-goi-ai-doc-mo ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -159,6 +160,7 @@ pha_thu_ghim() {
     muc-thue-phi-bo-ep-rls)
       printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_schedule_versions" "HỎNG muc-thue-phi" ;;
     gui-link-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: share_link" ;;
+    luot-goi-ai-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: import_ai_call_days" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;
@@ -201,6 +203,9 @@ pha_thu_ghim() {
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true" ;;
     can-chao-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: listings — luật listings_read không đúng dạng cho phép: true" ;;
+    luot-goi-ai-doc-mo)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: import_ai_call_days — luật import_ai_call_days_read không đúng dạng cho phép: true" \
+        "HỎNG luot-goi-ai-theo-san: đầu chủ A đọc 2 dòng" ;;
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;

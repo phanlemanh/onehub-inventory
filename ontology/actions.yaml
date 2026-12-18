@@ -546,6 +546,9 @@ actions:
           "table import_runs insert",
           "function app.import_list_agents()",
           "table company_pending_units update",
+          "table import_ai_call_days select",
+          "table import_ai_call_days insert",
+          "table import_ai_call_days update (calls)",
         ]
 
   - name: viewImports

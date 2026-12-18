@@ -67,7 +67,9 @@ type Seen = "company" | "own" | null;
 // app.mark_same_number_for_erase under eraseContactPersonalData, 2 doors × 4 roles — 8; the erase mark column read by
 // viewContacts, 1 door × 4 roles — 4: 516 − 4 + 8 + 4.
 // Row 18c (migration 050): app.member_remove under removeMember, 1 door × 4 roles — 4.
-const DB_CELLS = 540; // row 18c: + 4 (app.member_remove); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row NT-K (migration 052): the company's count of AI calls, read, opened and raised under importListings, 3 doors × 4
+// roles — 12.
+const DB_CELLS = 552; // row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -600,6 +602,25 @@ async function layerDoor(w: World, who: Person, table: string, cmd: string): Pro
       throw err;
     }
   });
+}
+
+// Row NT-K: one day of AI calls of A and one of B, loaded once per world by the owner.
+const CALL_DAYS_SQL = {
+  select: "select company_id from import_ai_call_days",
+  insert:
+    "insert into import_ai_call_days (company_id, day, calls) values ($1, date '2026-12-18', 1)",
+  update: "update import_ai_call_days set calls = calls + 1",
+};
+const callDays = new WeakMap<World, Promise<unknown>>();
+function callDaysFixture(w: World): Promise<unknown> {
+  const p =
+    callDays.get(w) ??
+    w.db.owner.query(
+      "insert into import_ai_call_days (company_id, day, calls) values ($1, date '2026-12-17', 1), ($2, date '2026-12-17', 1)",
+      [w.A, w.B],
+    );
+  callDays.set(w, p);
+  return p;
 }
 
 /** Reads one shared catalog table: every role reads it, a role without the cell gets permission denied. */
@@ -1145,6 +1166,26 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         async (c, target) =>
           (await c.query("delete from listings where id = $1", [f.listing[target]])).rowCount ?? 0,
       );
+    }
+    // Row NT-K: the count of AI calls belongs to the company, to no one person, so «own» has no row of its own here. The
+    // door itself is measured (A's row and no other), and the scope is the one the database answers for this person.
+    case "table import_ai_call_days select":
+    case "table import_ai_call_days insert":
+    case "table import_ai_call_days update (calls)": {
+      await callDaysFixture(w);
+      const cmd = door.split(" ")[2] as keyof typeof CALL_DAYS_SQL;
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(CALL_DAYS_SQL[cmd], cmd === "insert" ? [A] : []);
+          if (r.rowCount === 0) return null;
+          if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
+          const { rows } = await c.query("select app.allowed('importListings') as scope");
+          return (rows[0] as { scope: Seen }).scope;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
+      });
     }
     case "function app.import_list_agents()":
       return asPerson(w, who, A, async (c) => {
@@ -1746,7 +1787,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing and the nineteen of viewContacts", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts and the call count of importListings", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1770,6 +1811,7 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (updated_at)",
       "table contacts select (updated_by)",
       "table contacts select (version)",
+      "table import_ai_call_days update (calls)",
       "table listing_pending_units update (moved_at)",
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
