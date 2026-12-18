@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The grading bench of siet-bai-kiem-hai-phan-tu, by step of plan Task 1. Run from the repository root:
-#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6|E7>
+#   bash _acceptance/siet-bai-kiem-hai-phan-tu/rang/chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E1|E2|E3|E4|E5|E6|E7>
 # A step that runs Playwright starts its own server in the throwaway copy; the e2e-db step needs the lane Postgres
 # (DB_LANE / DB_PORT, as `make db-up`). Exit: 0 when every run of the step gave what the plan expects, 1 otherwise.
 set -uo pipefail
@@ -32,6 +32,14 @@ CHO_TAI="inventory vung vung cho-tai$"
 SCREENS=tests/e2e/screens/screens.spec.ts
 PWF=(--project=360 --retries=0 --reporter=line --grep-invert "cham man")
 PWF1440=(--project=1440 --retries=0 --reporter=line --grep-invert "cham man")
+DBF=(-c playwright.db.config.ts --project=1440 --retries=0 --reporter=line)
+QUYEN=tests/e2e-db/anh-can-quyen.spec.ts
+E7Q="E7 năm vai"
+held() { # <ban> <condition>: how long the closed tab stayed on the page; under 700 ms the bench did not hold it.
+  local ms; ms=$($B --ban "$1" --dieu-kien "$2" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -oE "^TRUNG $2 [0-9]+" | grep -oE "[0-9]+$")
+  echo "TRUNG $2 bản $1: ${ms:-?} ms ngăn cũ còn trong trang"
+  if [ -z "$ms" ] || [ "$ms" -lt 700 ]; then echo "KHÔNG đạt: không giữ được ngăn (bản $1, $2)"; fail=1; fi
+}
 # The two heading tests of the frame (plan Task 4: frame.spec.ts :154 and :282).
 FRAME=tests/e2e/frame.spec.ts
 T154="marks the current screen and names the tab"
@@ -71,6 +79,53 @@ case "${1:-}" in
     for dk in giu-ngan-800 khoi-khung-800 khoi-h1-800 khoi-h1-muon hai-khung-ngoai hai-h1; do
       $B --ban moi --dieu-kien "$dk" -- npx playwright test tests/e2e/do-trung.spec.ts --project=1440 --retries=0 2>&1 | grep -E "^TRUNG|không giữ"
     done ;;
+  E1) # Plan Task 2: the screen's answer leaves out the internal photos and the closed tab is held 800 ms. The base reads
+      # the tile count right after its click — the old tab's — so it says «may see internal» and stays green by mistake;
+      # the branch reads after openTab, says no, and the test is red at its line against the permission table.
+    for ban in cu moi; do held $ban khong-anh-noi-bo-giu-800; done
+    out=$($B --ban cu --dieu-kien khong-anh-noi-bo-giu-800 -- npx playwright test $QUYEN -g "$E7Q" "${DBF[@]}" 2>&1); code=$?
+    grep -v "^\[WebServer\]" <<<"$out" | grep -E "viewInternal|passed|failed" | head -6
+    if [ $code -eq 0 ]; then echo "đạt: bản cũ xanh oan — màn trả viewInternal = true dù ảnh nội bộ bị bỏ"
+    else echo "KHÔNG đạt: bản cũ không xanh oan — phép đo không phân biệt"; fail=1; fi
+    red_with "bản mới, khong-anh-noi-bo-giu-800: màn trả viewInternal = false, đỏ ở dòng so với bảng quyền" \
+      "viewInternal screen: false, table says true" $B --ban moi --dieu-kien khong-anh-noi-bo-giu-800 -- npx playwright test $QUYEN -g "$E7Q" "${DBF[@]}"
+    out=$($B --ban moi --dieu-kien khong -- npx playwright test $QUYEN -g "$E7Q" --repeat-each=10 "${DBF[@]}" 2>&1); code=$?
+    grep -E "^ *[0-9]+ (passed|failed|flaky)" <<<"$out"
+    if [ $code -eq 0 ] && grep -qE "^ *10 passed" <<<"$out"; then echo "đạt: bản mới không can thiệp 10 passed trên 10, --retries=0"
+    else echo "KHÔNG đạt: bản mới không can thiệp không đủ 10 passed trên 10"; fail=1; fi
+    out=$($B --ban cu --dieu-kien khong-anh-noi-bo -- npx playwright test $QUYEN -g "$E7Q" --repeat-each=30 "${DBF[@]}" 2>&1)
+    n=$(grep -oE "^ *[0-9]+ passed" <<<"$out" | grep -oE "[0-9]+" | head -1)
+    echo "bản cũ xanh oan ${n:-0}/30 lần đổi ngăn khi không giữ ngăn (mỗi lần một lượt bài «$E7Q»; số báo, không phải điều kiện)" ;;
+  E2) # Plan Task 2: under a held tab the base's way of reading the grid counts wrong and openTab's does not; every
+      # tab-switching test of the branch stays green; the plain runs; no test clicks a photo tab outside openTab.
+    held moi giu-ngan-800
+    bash "$0" doc-ngay || fail=1
+    expect xanh "bản mới, ba tệp e2e-db đổi ngăn, giu-ngan-800" $B --ban moi --dieu-kien giu-ngan-800 -- \
+      npx playwright test tests/e2e-db/anh-can.spec.ts $QUYEN tests/e2e-db/san-sang-ban.spec.ts "${DBF[@]}"
+    expect xanh "bản mới, tests/e2e/anh-can.spec.ts, giu-ngan-800" $B --ban moi --dieu-kien giu-ngan-800 -- \
+      npx playwright test tests/e2e/anh-can.spec.ts "${PWF1440[@]}"
+    out=$($B --ban moi --dieu-kien khong -- npx playwright test -c playwright.db.config.ts tests/e2e-db/anh-can.spec.ts \
+      -g "E5 đổi bìa và chuyển ngăn" --repeat-each=15 --project=360 --project=1440 --retries=0 --reporter=line 2>&1); code=$?
+    grep -E "^ *[0-9]+ (passed|failed|flaky)" <<<"$out"
+    if [ $code -eq 0 ] && grep -qE "^ *30 passed" <<<"$out"; then echo "đạt: chạy thường anh-can.spec.ts:349 ×15 ở 360 và 1440: 30 passed, 0 failed"
+    else echo "KHÔNG đạt: chạy thường anh-can.spec.ts:349 không đủ 30 passed"; fail=1; fi
+    out=$($B --ban moi --dieu-kien khong -- npx playwright test -c playwright.db.config.ts tests/e2e-db/anh-can.spec.ts $QUYEN \
+      tests/e2e-db/san-sang-ban.spec.ts --retries=0 --reporter=line 2>&1); code=$?
+    grep -E "^ *[0-9]+ (passed|failed|flaky|skipped)" <<<"$out"
+    if [ $code -eq 0 ] && ! grep -qE "^ *[0-9]+ (failed|flaky)" <<<"$out"; then echo "đạt: ba tệp e2e-db nạp anh-can-the-gioi.ts: 0 failed, 0 flaky"
+    else echo "KHÔNG đạt: ba tệp e2e-db có bài đỏ hay chập chờn"; fail=1; fi
+    node _acceptance/siet-bai-kiem-hai-phan-tu/rang/quet-ngan.mjs || fail=1
+    node _acceptance/siet-bai-kiem-hai-phan-tu/rang/quet-ngan.mjs --tu-thu || fail=1 ;;
+  E3) # Plan Task 2 step 4: the closed tab held 60 s — openTab is red with its message after its 5 s limit, not after 60.
+    out=$($B --ban moi --dieu-kien giu-ngan-60s -- npx playwright test tests/e2e/anh-can.spec.ts -g "with photos, internal tab" \
+      --project=1440 --retries=0 --reporter=list 2>&1); code=$?
+    line=$(grep -E "✘" <<<"$out" | head -1); echo "$line"
+    secs=$(grep -oE "\(([0-9.]+)(m|s)\)$" <<<"$line" | tr -d '()' )
+    case "$secs" in *m) s=999 ;; *s) s=${secs%s} ;; *) s=999 ;; esac
+    if [ $code -eq 0 ]; then echo "KHÔNG đạt: openTab không đỏ khi hai ngăn cùng hiện"; fail=1
+    elif ! grep -qF "two photo tabs shown at once" <<<"$out"; then echo "KHÔNG đạt: đỏ mà không có «two photo tabs shown at once» — phép đo không phân biệt"; fail=1
+    elif awk -v s="$s" 'BEGIN{exit !(s >= 5 && s < 60)}'; then echo "đạt: openTab đỏ với «two photo tabs shown at once» sau ${s} giây, không sau 60"
+    else echo "KHÔNG đạt: openTab đỏ sau ${secs:-?}, không trong khoảng 5 tới 60 giây"; fail=1; fi ;;
   E4) # Plan Task 3 step 6: under a hidden block that keeps a skeleton copy 800 ms past load, the base's reads are red
       # because of the copy, the branch's are green; the 145-case run on the mini is read from its evidence file.
     expect xanh "đo trùng, khoi-khung-800" $B --ban cu --dieu-kien khoi-khung-800 -- npx playwright test tests/e2e/do-trung.spec.ts --project=360 --retries=0
@@ -128,6 +183,6 @@ case "${1:-}" in
   E7) # Plan Task 5: the diff guard names each of its eleven breaks, then passes the branch as it is.
     node _acceptance/siet-bai-kiem-hai-phan-tu/rang/kiem-diff.mjs --tu-thu || fail=1
     node _acceptance/siet-bai-kiem-hai-phan-tu/rang/kiem-diff.mjs || fail=1 ;;
-  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E4|E5|E6|E7>" >&2; exit 2 ;;
+  *) echo "dùng: chay.sh <bay|buoc-3|buoc-4|do-trung|doc-ngay|E1|E2|E3|E4|E5|E6|E7>" >&2; exit 2 ;;
 esac
 exit $fail

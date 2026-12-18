@@ -40,6 +40,7 @@ const TITLE = { path: "/inventory?role=TeamLead", sel: "h1" };
 const MEASURES: Record<string, Measure> = {
   "giu-ngan-800": { path: "", sel: TABS, watch: 2500, act: switchToInternal },
   "giu-ngan-60s": { path: "", sel: TABS, watch: 3000, act: switchToInternal },
+  "khong-anh-noi-bo-giu-800": { path: "", sel: TABS, watch: 2500, act: switchToInternal },
   "khoi-khung-800": { ...SKELETON, watch: 3000 },
   "khoi-khung-7s": { ...SKELETON, watch: 9000 },
   "hai-khung-ngoai": { ...SKELETON, watch: 3000 },

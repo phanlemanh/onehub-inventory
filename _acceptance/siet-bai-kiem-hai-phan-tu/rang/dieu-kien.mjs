@@ -106,17 +106,21 @@ function holdTab(ms) {
 
 const SKELETON = '[data-slot="region-skeleton"]';
 
+const KHONG_ANH_NOI_BO = [
+  {
+    tep: "src/modules/listings/photos-http.ts",
+    cu: "return Response.json({ photos });",
+    moi: 'return Response.json({ photos: photos.filter((p) => p.permission === "Public") });',
+  },
+];
+
 export const DIEU_KIEN = {
   "giu-ngan-800": holdTab(800),
   "giu-ngan-60s": holdTab(60_000),
   // The list answer for the screen leaves out the Private photos, whoever asks.
-  "khong-anh-noi-bo": [
-    {
-      tep: "src/modules/listings/photos-http.ts",
-      cu: "return Response.json({ photos });",
-      moi: 'return Response.json({ photos: photos.filter((p) => p.permission === "Public") });',
-    },
-  ],
+  "khong-anh-noi-bo": KHONG_ANH_NOI_BO,
+  // E1: the same answer, and the closed tab held 800 ms, so a read right after the click still sees the old tab.
+  "khong-anh-noi-bo-giu-800": [...KHONG_ANH_NOI_BO, ...holdTab(800)],
   "khoi-khung-800": blockScript({ sel: SKELETON, hidden: true, ms: 800, from: "load" }),
   "khoi-khung-7s": blockScript({ sel: SKELETON, hidden: true, ms: 7000, from: "load" }),
   // The hidden block's skeleton is shown early (no `invisible`), and the block stays 3 s: long enough to be there when
