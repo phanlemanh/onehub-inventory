@@ -205,4 +205,36 @@ describe("determinism ledger", () => {
       expect(collect("Company", '{"type": "string"}').status).toBe(0);
     });
   });
+
+  // Row DT-4: the field set of each subtype of Unit, declared once in the model and read by the screens.
+  describe("field sets", () => {
+    const fieldSets = (entities: string) =>
+      spawnSync(
+        "python3",
+        [
+          "-c",
+          `import sys; sys.path.insert(0, "tools"); from design_codegen import collect_field_sets as c; print(c(${entities}))`,
+        ],
+        { encoding: "utf8" },
+      );
+    const unit = (fields: string) =>
+      `{"Unit": {"properties": {"a": {}, "b": {}}, "subtypes": {"Land": {"rule": "a == 1", "fields": ${fields}}}}}`;
+
+    it("lists the fields of each subtype in the model's order", () => {
+      const result = fieldSets(unit('["b", "a"]'));
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("{'Land': ['b', 'a']}");
+    });
+
+    it("stops on a field that is not a property of the entity", () => {
+      const result = fieldSets(unit('["a", "viewHo"]'));
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Land: unknown field viewHo");
+    });
+
+    it("reads the subtypes of Unit only", () => {
+      const other = `{"Listing": {"properties": {}, "subtypes": {"X": {"fields": ["nope"]}}}}`;
+      expect(fieldSets(other).stdout).toContain("{}");
+    });
+  });
 });
