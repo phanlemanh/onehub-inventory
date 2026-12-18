@@ -16,9 +16,16 @@ import {
   keeperItems,
   openChangeKeeper,
 } from "./keeper-change";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { KEEPER_COPY } from "./keeper-copy";
+
+const readAgain = vi.fn();
+vi.mock("./claim", async (load) => ({
+  ...(await load<typeof import("./claim")>()),
+  useReadAgain: () => readAgain,
+}));
 
 const notifyResult = vi.fn();
 vi.mock("@/components/templates/notify", () => ({
@@ -30,7 +37,10 @@ const P = { userId: "00000000-0000-4000-8000-0000000000a2", name: "[Tên] P" };
 const Q = { userId: "00000000-0000-4000-8000-0000000000a3", name: "[Tên] Q" };
 const R = { userId: "00000000-0000-4000-8000-0000000000a4", name: "[Tên] R" };
 
-beforeEach(() => notifyResult.mockReset());
+beforeEach(() => {
+  notifyResult.mockReset();
+  readAgain.mockReset();
+});
 afterEach(() => {
   act(() => openChangeKeeper(null as never));
   cleanup();
@@ -187,6 +197,31 @@ describe("the box", () => {
     await waitFor(() => expect(change).toHaveBeenCalledWith(X, null, P.userId));
     expect(await screen.findByText("A-12.05 vừa được đổi cho [Tên] Q.")).toBeTruthy();
     expect(notifyResult).not.toHaveBeenCalled();
+  });
+
+  it("a unit removed meanwhile is said in the box, which stays open; the page reads again only when it closes", async () => {
+    const change = vi.fn(async (): Promise<ChangeOutcome> => ({ kind: "gone" }));
+    openBox({ keeper: P, agents: [P, Q] }, change);
+    await screen.findByText(`[Tên] P (${KEEPER_COPY.keepingNow()})`);
+    await act(async () => fireEvent.click(screen.getByRole("combobox")));
+    const option = await screen.findByRole("option", { name: "[Tên] Q" });
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    await act(async () => {
+      fireEvent.pointerDown(option, { pointerType: "mouse" });
+      fireEvent.mouseDown(option);
+      fireEvent.pointerUp(option, { pointerType: "mouse" });
+      fireEvent.mouseUp(option);
+      fireEvent.click(option);
+    });
+    send();
+    expect(await screen.findByText(KEEPER_COPY.gone("A-12.05"))).toBeTruthy();
+    expect(readAgain).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: KEEPER_COPY.change() })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.confirm.cancel }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(readAgain).toHaveBeenCalledTimes(1);
   });
 
   it("sending nobody on a unit nobody keeps asks for a list agent and sends nothing", async () => {

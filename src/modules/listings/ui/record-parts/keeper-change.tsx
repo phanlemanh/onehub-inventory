@@ -6,7 +6,7 @@
 // it read as `from`, so a keeper changed meanwhile is said in the box and nothing is overwritten
 // (_acceptance/nhan-can-va-doi-nguoi-giu/design.md §3, ST-inventory-doi-nguoi-giu*). The «…» item opens the box through
 // a small store, as the move dialog does (draft-move.tsx): the box stands in the record (listing-record.tsx).
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
@@ -265,6 +265,13 @@ function ChangeBody({
   const [chosen, setChosen] = useState<string>(NOBODY);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
+  // A unit removed meanwhile leaves the record once the page reads again, and the box with it: the page reads again only
+  // when the box closes, so the sentence stays in the box until the person has read it (E6, «hộp vẫn mở»).
+  const readOnClose = useRef(false);
+  const close = () => {
+    if (readOnClose.current) readAgain();
+    onClose();
+  };
 
   useEffect(() => {
     let live = true;
@@ -300,16 +307,18 @@ function ChangeBody({
     }
     setFormError({
       message: changeWords(outcome, at.unitNumber, person),
-      refused: outcome.kind === "refused",
+      // A unit removed meanwhile can never take a keeper again: like a refusal, only «Thôi» stays and closing does not ask
+      // about the choice.
+      refused: outcome.kind === "refused" || outcome.kind === "gone",
     });
-    if (outcome.kind === "changed" || outcome.kind === "closed" || outcome.kind === "gone")
-      readAgain();
+    if (outcome.kind === "gone") readOnClose.current = true;
+    else if (outcome.kind === "changed" || outcome.kind === "closed") readAgain();
   };
 
   return (
     <FormDialog
       open
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      onOpenChange={(open) => (open ? undefined : close())}
       title={KEEPER_COPY.title(at.unitNumber)}
       description={KEEPER_COPY.change()}
       submitLabel={KEEPER_COPY.change()}
