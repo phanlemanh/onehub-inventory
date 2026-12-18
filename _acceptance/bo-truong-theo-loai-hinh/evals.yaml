@@ -122,7 +122,7 @@ evals:
     executor: test
     ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
     cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E12
-    paths: ["src/modules/listings/**", "tests/ho-so-du-thong-tin.test.ts", "tests/ho-so-du-thong-tin.test.tsx", "tests/tin-rao-giu-gia-tri-rieng.test.tsx", "tests/sua-thong-tin-can.test.tsx", "tests/cac-lan-chao-giu-nguyen.test.tsx", "tests/danh-muc-thap-tang.test.ts", "tests/ghi-cuoc-goi-luat.test.ts", "tests/sua-ca-ho-so.test.tsx", "tests/db/them-can.db.test.ts", "tests/db/them-can-tren-luoi.db.test.ts"]
+    paths: ["src/modules/listings/**", "tests/ho-so-du-thong-tin.test.ts", "tests/ho-so-du-thong-tin.test.tsx", "tests/tin-rao-giu-gia-tri-rieng.test.tsx", "tests/sua-thong-tin-can.test.tsx", "tests/cac-lan-chao-giu-nguyen.test.tsx", "tests/danh-muc-thap-tang.test.ts", "tests/ghi-cuoc-goi-luat.test.ts", "tests/sua-ca-ho-so.test.tsx", "tests/db/them-can.db.test.ts", "tests/db/them-can-tren-luoi.db.test.ts", "tests/e2e/ho-so-du-thong-tin.spec.ts"]
     expected: "exit 0; bài đơn vị cũ của 3b, 3g, 3h, 12 và NT-G xanh với số ca ghim; so với gốc của hàng, các tệp bài cũ không mất dòng nào, trừ những dòng đếm mức đủ đổi theo Hỏi-1, mỗi dòng đổi có một dòng trong bảng cũ → mới ở Notes của hợp đồng (rang/doi-bai-cu.mjs so). Chiều đỏ: xoá một dòng bài cũ ngoài bảng cho 'an old test line changed outside the table: <tệp>:<dòng>'; bỏ qua một ca cho 'cases passed, wanted <n>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
