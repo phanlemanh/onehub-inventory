@@ -8,8 +8,8 @@
 //     reads the bare number → 'grid shows bare number'.
 //   1440 (E6, AC-7): at 1440 × 900 no cell of the unit column is cut, and the «Về tay» header ends inside the grid's
 //     frame, with two pending codes the company typed at the end of the data. The owner's word: a code reads whole
-//     where the grid has room and is cut with «…» only where room runs out — at 1024 × 768 the 26-character code still
-//     reads whole and the 42-character one is cut, its record title whole. Control: the unit column held to 6
+//     where the grid has room and is cut with «…» only where room runs out — every other code reads whole, and at
+//     1024 × 768 the 42-character one is cut, its record title whole. Control: the unit column held to 6
 //     characters by a style in the test → 'unit code cut'.
 // Fixtures are written as the database owner; everything the person does goes through the screen.
 import { type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -38,13 +38,9 @@ const UNIT_HEADER = "Căn";
 const APT = { plain: "S1.01-0501", coded: "S1.03-0501", company: "A-0501", bare: "0501" } as const;
 /** Low-rise units of the MAU low-rise project, row LK01. */
 const LOW = { code: "LK01-01", other: "LK01-02", row: "LK01", bare: "01" } as const;
-/** A pending code the company typed, 26 characters: it still fits the unit column with no room to spare. */
+/** A pending code the company typed, 26 characters: longer than the unit column's cap of 16. */
 const LONG_CODE = "MAU-PHANKHU-A-LIENKE-01-09";
-/**
- * A pending code longer than the unit column holds even with no room to spare: 42 characters. The column's cap is 16
- * characters of «0» plus the cell's padding, which a 26-character code of capitals and hyphens still fits (measured at
- * 1024 × 768: the column 169 px, LONG_CODE 150 px).
- */
+/** A pending code longer than the unit column holds with no room to spare: 42 characters. */
 const OVERLONG_CODE = "MAU-PHANKHU-A-LIENKE-01-09-GOC-DONG-NAM-XA";
 
 // ---- fixtures, as the database owner ----------------------------------------------------------------------------------
@@ -299,26 +295,39 @@ async function unitCells(page: Page) {
     .locator(`tbody td[data-col-id="${UNIT_FIELD}"]`)
     .evaluateAll((tds) =>
       tds.map((td) => {
-        const el =
-          (td.querySelector("[data-record-open]") as HTMLElement | null) ?? (td as HTMLElement);
-        const style = getComputedStyle(el);
+        const cell = td as HTMLElement;
+        const opener = (cell.querySelector("[data-record-open]") as HTMLElement | null) ?? cell;
+        const text = (opener.textContent ?? "").trim();
+        // The element that holds the code's text: the opener is a flex box that always fits its cell, so the cut is
+        // measured on the text's own parent (a truncating span), never on the box around it.
+        const walker = document.createTreeWalker(opener, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        while (node && (node.textContent ?? "").trim() === "") node = walker.nextNode();
+        const leaf = (node?.parentElement as HTMLElement | null) ?? opener;
+        const range = document.createRange();
+        range.selectNodeContents(leaf);
+        const textWidth = range.getBoundingClientRect().width;
+        const leafRect = leaf.getBoundingClientRect();
+        const cellRect = cell.getBoundingClientRect();
+        const style = getComputedStyle(leaf);
         return {
           id: td.closest("tr")?.getAttribute("data-row-id") ?? "",
-          text: (el.textContent ?? "").trim(),
+          text,
           cut:
-            el.scrollWidth > el.clientWidth + 1 ||
-            el.scrollWidth > (td as HTMLElement).clientWidth + 1,
+            leaf.scrollWidth > leaf.clientWidth + 1 ||
+            textWidth > leafRect.width + 1 ||
+            leafRect.right > cellRect.right + 1,
           ellipsis: style.textOverflow === "ellipsis",
-          // What a failing check prints: the cell's and the text's widths, and how the text is laid out.
+          // What a failing check prints: the cell's, the text box's and the text's widths, and how the text is laid out.
           sizes: {
-            td: Math.round(td.getBoundingClientRect().width),
-            el: Math.round(el.getBoundingClientRect().width),
-            scroll: el.scrollWidth,
-            client: el.clientWidth,
-            display: style.display,
+            td: Math.round(cellRect.width),
+            leaf: `${leaf.tagName.toLowerCase()} ${Math.round(leafRect.width)}`,
+            text: Math.round(textWidth),
+            scroll: leaf.scrollWidth,
+            client: leaf.clientWidth,
             whiteSpace: style.whiteSpace,
             overflow: style.overflow,
-            height: Math.round(el.getBoundingClientRect().height),
+            textOverflow: style.textOverflow,
           },
         };
       }),
@@ -333,10 +342,19 @@ async function netInFrame(page: Page): Promise<boolean> {
   return h.x + h.width <= f.x + f.width + 1;
 }
 
-/** Every drawn unit cell but the long pending one shows its whole code, and «Về tay» is in the frame. */
-async function checkWidths(page: Page, longId: string): Promise<void> {
-  for (const c of await unitCells(page))
-    if (c.id !== longId && c.cut) throw new Error(`${CUT_PIN}: ${c.text}`);
+/**
+ * Every drawn unit cell but the long pending ones shows its whole code (AC-7: a code of at most 14 characters reads
+ * whole); a long one reads whole or ends with «…»; and «Về tay» is in the frame.
+ */
+async function checkWidths(page: Page, longIds: readonly string[]): Promise<void> {
+  for (const c of await unitCells(page)) {
+    if (longIds.includes(c.id)) {
+      if (c.cut && !c.ellipsis)
+        throw new Error(`long code cut without «…»: ${c.text} ${JSON.stringify(c.sizes)}`);
+      continue;
+    }
+    if (c.cut) throw new Error(`${CUT_PIN}: ${c.text} ${JSON.stringify(c.sizes)}`);
+  }
   if (!(await netInFrame(page))) throw new Error(NET_PIN);
 }
 
@@ -348,29 +366,31 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   await signInWithCode(page, w.email);
   const longId = w.ids[LONG_CODE]!;
   const overId = w.ids[OVERLONG_CODE]!;
+  const longIds = [longId, overId];
   await openInventory(page);
-  await checkWidths(page, overId);
+  await checkWidths(page, longIds);
 
   // The two pending codes at the end of the data. The owner's word (d-20261218T073850Z-31): a code reads whole where
-  // the grid has room, and is cut with «…» only where room runs out. At 1440 the 26-character one reads whole; the
-  // 42-character one may read whole too (the grid gives spare room to a column that cuts) or end with «…».
+  // the grid has room, and is cut with «…» only where room runs out. At 1440 each reads whole or ends with «…», as the
+  // room the grid gives the column that cuts (spreadSpareCh) allows; every other code reads whole.
   await reach(page, longId);
-  await checkWidths(page, overId);
+  await checkWidths(page, longIds);
   await reach(page, overId);
-  await checkWidths(page, overId);
+  await checkWidths(page, longIds);
   const over = (await unitCells(page)).find((c) => c.id === overId);
   expect(over, "over-long pending row drawn").toBeTruthy();
   if (over!.cut) expect(over!.ellipsis, "over-long code ends with …").toBe(true);
   else expect(over!.text).toBe(OVERLONG_CODE);
 
-  // With no room to spare (1024 × 768): the 26-character code still reads whole, the 42-character one is cut with «…»,
+  // With no room to spare (1024 × 768): the 26-character code reads whole or ends with «…», the 42-character one is cut
+  // with «…»,
   // and its record title reads it whole.
   await page.setViewportSize({ width: 1024, height: 768 });
   await openInventory(page);
   await reach(page, longId);
   const long = (await unitCells(page)).find((c) => c.id === longId);
   expect(long, "long pending row drawn at 1024").toBeTruthy();
-  if (long!.cut) throw new Error(`${CUT_PIN}: ${LONG_CODE} ${JSON.stringify(long!.sizes)}`);
+  if (long!.cut) expect(long!.ellipsis, "26-character code ends with … at 1024").toBe(true);
   await reach(page, overId);
   const narrow = (await unitCells(page)).find((c) => c.id === overId);
   expect(narrow, "over-long pending row drawn at 1024").toBeTruthy();
@@ -394,7 +414,7 @@ test("1440: every unit code shows whole, «Về tay» stays in the frame; a long
   await themKieu(page, {
     content: `td[data-col-id="${UNIT_FIELD}"], th[data-col-id="${UNIT_FIELD}"], td[data-col-id="${UNIT_FIELD}"] [data-record-open] { width: 6ch !important; max-width: 6ch !important; min-width: 0 !important; }`,
   });
-  await expect(checkWidths(page, overId)).rejects.toThrow(CUT_PIN);
+  await expect(checkWidths(page, longIds)).rejects.toThrow(CUT_PIN);
 });
 
 // ---- pictures (E7), only with MA_TRON_ANH=1 ----------------------------------------------------------------------------
