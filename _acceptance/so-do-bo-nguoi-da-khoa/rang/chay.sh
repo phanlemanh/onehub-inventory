@@ -14,8 +14,11 @@ db() { npx vitest run -c vitest.db.config.ts "$DBT" -t "^$1 " --reporter=verbose
 # run whole. The base is pinned so the comparison does not empty itself after this branch merges.
 BASE20=b2e1da01d2df4d6f61ef83b14e79f664df821595
 e3() {
-  local base="$BASE20"
-  if ! git diff --quiet "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts; then
+  local base="$BASE20" rc=0
+  git cat-file -e "$base^{commit}" 2>/dev/null || { echo "thieu goc so sanh $base" >&2; return 2; }
+  git diff --quiet "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts || rc=$?
+  if [ "$rc" -gt 1 ]; then echo "git diff loi ($rc)" >&2; return 2; fi
+  if [ "$rc" -eq 1 ]; then
     echo "bai hang 20 bi sua"; git diff --stat "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts
     return 1
   fi

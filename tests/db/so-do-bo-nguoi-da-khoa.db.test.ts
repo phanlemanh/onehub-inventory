@@ -75,6 +75,7 @@ function activeIs(out: string, name: string, n: number, d: number): string | nul
 let w: World;
 let D: string;
 let E: string;
+let F: string;
 let den: string;
 const PRIVATE: Record<string, string[]> = {};
 
@@ -205,8 +206,44 @@ beforeAll(async () => {
     [E, w.id.X, daysBefore(den, 1)],
   );
 
+  // F — the edge of the same past period: LA locked at the very instant it ends still counts (a member at its end),
+  // TL locked one millisecond before does not. CA is the admin.
+  F = (
+    await o.query<{ id: string }>(
+      "insert into companies (name) values ('[Sàn F khoá đúng lúc hết kỳ]') returning id",
+    )
+  ).rows[0]!.id;
+  await o.query(
+    `insert into company_members (company_id, user_id, name, roles, created_at)
+     values ($1, $2, '[Tên]', '{CompanyAdmin}', $5), ($1, $3, '[Tên]', '{ListAgent}', $5),
+            ($1, $4, '[Tên]', '{ListAgent}', $5)`,
+    [F, w.id.CA, w.id.LA, w.id.TL, daysBefore(den, 33)],
+  );
+  const f = await listing(F);
+  for (const n of [1, 2, 3]) {
+    await event(F, f, "LA", daysBefore(den, n));
+    await event(F, f, "TL", daysBefore(den, n));
+  }
+  const periodEnd = Date.parse(`${den}T00:00:00+07:00`) + DAY;
+  for (const [who, at] of [
+    ["LA", periodEnd],
+    ["TL", periodEnd - 1],
+  ] as const) {
+    expect(await setLock("CA", F, who, true)).toBe("ok");
+    await o.query(
+      "update company_members set locked_at = $3 where company_id = $1 and user_id = $2",
+      [F, w.id[who], new Date(at)],
+    );
+  }
+
+  // Every member row gets a name of its own, so the leak scan can tell one company's member name from another's.
+  await o.query(
+    `update company_members set name = '[Tên thành viên ' || left(md5(company_id::text || user_id::text), 8) || ']'`,
+  );
   PRIVATE["tên người"] = (
-    await o.query<{ name: string }>("select name from identity.users")
+    await o.query<{ name: string }>(
+      "select name from identity.users union select name from company_members",
+    )
   ).rows.map((r) => r.name);
   PRIVATE["email"] = Object.values(w.email);
 }, 180_000);
@@ -276,6 +313,13 @@ describe("AC-2", () => {
     );
     expect(activeIs(past.out, "[Sàn D khoá sau kỳ]", 1, 2)).toBeNull();
     expect(activeIs(now.out, "[Sàn D khoá sau kỳ]", 0, 1)).toBeNull();
+    expect(activeIs(now.out, "[Sàn E khoá trong kỳ]", 0, 1)).toBeNull();
+    // The edge: locked at the instant the period ends is still a member of it; one millisecond earlier is not.
+    expect(await unfiltered(F, den)).toEqual([2, 3]);
+    expect(
+      activeIs(past.out, "[Sàn F khoá đúng lúc hết kỳ]", 1, 2),
+      "khoa dung luc het ky",
+    ).toBeNull();
   });
 });
 
@@ -328,6 +372,14 @@ describe("AC-4", () => {
       expect(changed(before, await snapshot(c))).toEqual(["bang doi sau lenh: public.companies"]);
       await c.query("rollback");
       expect(leaks(`${text.out}\n${w.email.BA}`)).toEqual(["lo du lieu rieng: email"]);
+      const lockedName = (
+        await c.query<{ name: string }>(
+          "select name from company_members where company_id = $1 and user_id = $2",
+          [w.A, w.id.BA],
+        )
+      ).rows[0]!.name;
+      expect(PRIVATE["tên người"]).toContain(lockedName);
+      expect(leaks(`${json.out}\n${lockedName}`)).toEqual(["lo du lieu rieng: tên người"]);
     } finally {
       await c.end();
     }
