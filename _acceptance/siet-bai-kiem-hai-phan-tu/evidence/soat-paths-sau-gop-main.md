@@ -90,3 +90,18 @@ Cách dựng: `git diff --name-only 139f66422...9b848e5c0` (34 tệp) so với `
 - `tools/deploy/deploy.test.ts`
 - `tools/deploy/len-ban.mjs`
 - `wiki/log/2026-12-18-01-make-deploy-env-production-now-runs-the.md`
+
+# Lần gộp ba: main fe0605834 (#342) vào 0bbed6628, trong khoá s4 (đầu mới b8a074b3b)
+
+`git diff --name-only 0bbed6628...fe0605834` (152 tệp), cùng cách so. Lượt chấm dừng trước khi có verdict vì main tiến lúc 14:42:57Z; eval nào giao thì lượt chấm lại chạy nó như mọi eval.
+
+| Eval | Số tệp main giao |
+|---|---|
+| E1 | rỗng |
+| E2 | rỗng |
+| E3 | rỗng |
+| E4 | 1 — `src/components/candidate/framed-list.tsx` |
+| E5 | 1 — `src/components/candidate/framed-list.tsx` |
+| E6 | 5 — `src/app/(app)/settings/members/copy.ts`, `src/app/(app)/settings/members/member-dialogs.tsx`, `src/app/(app)/settings/members/members-screen.tsx` … |
+| E7 | 49 — `src/app/(app)/settings/members/copy.ts`, `src/app/(app)/settings/members/member-dialogs.tsx`, `src/app/(app)/settings/members/members-screen.tsx` … |
+| E8 | 21 — `src/app/(app)/settings/members/copy.ts`, `src/app/(app)/settings/members/member-dialogs.tsx`, `src/app/(app)/settings/members/members-screen.tsx` … |
