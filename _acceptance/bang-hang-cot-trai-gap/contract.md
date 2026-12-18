@@ -26,32 +26,34 @@ Source input: hàng BH-1 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
 
 ## Criteria
 
-- **AC-1** — Given Bảng hàng của một sàn có nhiều dự án, phân khu và toà, When mở trang, Then cột trái giữ ba tầng: mỗi dự
-  án một nhóm có mục «Tất cả», phân khu với toà hay dãy của nó, toà không thuộc phân khu đứng thẳng dưới dự án; không có ô
-  tìm trong cột, không mục nào mang số.
+- **AC-1** — Given Bảng hàng của một sàn có nhiều dự án, phân khu và toà, When mở trang, Then cột trái theo bản thử chủ kho
+  đã chốt: «Tất cả hàng» trên cùng, rồi nhãn «Dự án» với mỗi dự án một dòng có biểu tượng; bấm tên dự án mở cả dự án; bên
+  trong dự án là phân khu và toà đứng thẳng dưới dự án, bên trong phân khu là toà hay dãy của nó; không có ô tìm trong cột,
+  không mục nào mang số.
 - **AC-2** — Given cột trái của Bảng hàng, When bấm mũi tên cạnh một dự án hay một phân khu, Then phần bên trong ẩn hay hiện,
-  mũi tên đổi hướng; nơi đang mở, lưới và đường dẫn không đổi, trang không tải lại; bấm tên một phân khu vẫn mở phân khu ấy
-  và không gập hay mở gì. Toà và dãy không có mũi tên.
+  mũi tên đổi hướng; nơi đang mở, lưới và đường dẫn không đổi, trang không tải lại; mở một dự án (hay phân khu) khác thì cái
+  đang mở tự gập; bấm tên một nơi thì mở nơi ấy và nhánh của nó. Toà, dãy và dự án không có gì bên trong thì không có mũi tên.
 - **AC-3** — Given cột trái, When dùng bàn phím, Then Tab tới được mũi tên của mỗi dự án và phân khu, Enter hay Space gập và
   mở, `aria-expanded` đúng với trạng thái, tên đọc được là «Gập <tên>» hay «Mở <tên>», tiêu điểm ở lại mũi tên sau khi bấm.
 - **AC-4** — Given một đường dẫn Bảng hàng (không nơi, một dự án, một phân khu, một toà trong phân khu, nhiều nơi), When mở
-  nó trong thẻ mới, Then nhánh của nơi đang mở đã mở sẵn ngay lần vẽ đầu và nơi ấy sáng; các nhánh khác theo luật chủ kho
-  chọn ở Hỏi-1. Theo lối khuyên B: mở trang không nơi trên sàn ba dự án × tám phân khu × mười lăm dãy thì cột chỉ bày «Tất
-  cả hàng» và tên ba dự án, không cuộn ở 1440 × 900; sàn một dự án thì dự án ấy mở; ba dự án không phân khu, mỗi dự án hai
-  mươi dãy, cũng chỉ bày tên ba dự án. (Chủ kho chọn A thì số mục lúc mở là tổng của mỗi dự án 2 + số phân khu + số toà thẳng
-  dưới dự án, và bỏ vế không cuộn.)
+  nó trong thẻ mới, Then ngay lần vẽ đầu dự án và phân khu chứa nơi đang mở đã mở, nơi ấy sáng và cột cuộn tới nó, mọi dự án
+  khác gập. Mở trang không nơi trên sàn ba dự án × tám phân khu × mười lăm dãy thì cột chỉ bày «Tất cả hàng» và tên ba dự
+  án, không cuộn ở 1440 × 900.
 - **AC-5** — Given cột đang mở trên Bảng hàng, When nơi đang mở đổi trong trang (bấm ở cột, lọc ô Dự án và Toà ra đúng một
-  nơi, mở một góc nhìn mang nơi), Then nhánh của nơi mới tự mở; những nhánh người đã tự gập hay mở giữ nguyên, kể cả khi
-  sang màn khác rồi quay lại Bảng hàng trong cùng thẻ; riêng nhánh chứa nơi đang mở, người gập thì nó gập tới khi rời Bảng
-  hàng và mở lại khi quay về; lọc chưa ra đúng một nơi thì không nhánh nào tự mở; tải lại trang thì về luật mặc định.
+  nơi, mở một góc nhìn mang nơi), Then cột theo nơi mới: dự án và phân khu của nó mở, cái người đã tự mở hay gập trước đó
+  bỏ; khi nơi chưa đổi thì cái người tự mở hay gập giữ nguyên; lọc chưa ra đúng một nơi thì cột không đổi gì; bấm lại tên
+  dự án đang mở sau khi gập nó bằng mũi tên thì nó mở lại; tải lại trang hay rời Bảng hàng rồi quay lại thì cột theo nơi
+  đang mở.
 - **AC-6** — Given cột trái mở ở 1024 và 1440, When kéo vạch «|» ở giữa mép cột, Then bề rộng cột đổi theo, kẹp trong 192–320
   px, nhớ sau tải lại, cột không gập; bấm vạch mà không kéo thì gập cột như trước; mép cột vẫn bấm, kéo và đổi bằng phím
   mũi tên như trước.
-- **AC-7** — Given Bảng hàng ở 360 và 414, When mở ngăn cột trái, Then có cùng mũi tên và cùng luật mặc định như máy tính;
+- **AC-7** — Given Bảng hàng ở 360 và 414, When mở ngăn cột trái, Then có cùng dòng, cùng mũi tên và cùng luật như máy tính;
   bấm mũi tên không đóng ngăn; bấm một nơi thì ngăn đóng và lưới lọc theo nơi ấy như trước.
 - **AC-8** — Given đường dẫn và góc nhìn đã có trước hàng này (`place=` một và nhiều nơi, góc nhìn đã lưu mang nơi, đường dẫn
   giữ qua đăng nhập), When mở chúng, Then mở đúng nơi và lọc đúng như trước; các bài cũ của 2d, 2c, IA-3 và
-  `dang-nhap-giu-du-bo-loc` xanh, chỉ đổi đường bấm hay bước mở nhánh khi nhánh gập sẵn, không bỏ và không nới phép so.
+  `dang-nhap-giu-du-bo-loc` xanh. Bài cũ chỉ được đổi đường bấm, bước mở nhánh, và — ở chỗ bài so dáng «mỗi dự án một nhóm
+  có mục Tất cả» — đổi sang dáng của bản thử với cùng sức so; không bỏ ca nào, không nới phép so nào khác; mỗi bài đổi ghi ở
+  Notes.
 - **AC-9** — Given các màn khác có cột trái (Liên hệ, Cài đặt) và Bảng hàng, When mở ở bốn khổ, sáng và tối, Then cột trái
   của màn khác không có mũi tên nào và giữ như trước; trên Bảng hàng axe không có lỗi nặng mới; tệp của khung theo đúng
   khuôn `app-frame`.
@@ -64,7 +66,7 @@ Verve CRM của ReUI và cây gập của bộ sidebar shadcn `[NGÀNH: Verve, s
 - Tầng của nơi: dự án (AC-1, AC-2) · phân khu (AC-2, AC-4) · toà trong phân khu (AC-4) · toà thẳng dưới dự án (AC-1, AC-4) ·
   nhiều nơi cùng lúc (AC-4, AC-8).
 - Cách đổi nơi hay nhánh: chuột (AC-2) · bàn phím (AC-3) · đường dẫn (AC-4, AC-8) · lọc cột (AC-5) · góc nhìn (AC-5, AC-8) ·
-  sang màn khác rồi về (AC-5) · tải lại (AC-5).
+  sang màn khác rồi về (AC-5) · tải lại (AC-5) · mở nhánh khác khi đã có nhánh mở (AC-2).
 - Mép cột: vạch «|» kéo và bấm (AC-6) · mép cũ (AC-6).
 - Khổ và giao diện: 360, 414 (AC-7) · 1024, 1440 (AC-4, AC-6) · sáng, tối (AC-9).
 - Màn khác dùng cột trái: Liên hệ, Cài đặt — không đổi (AC-9).
@@ -93,16 +95,21 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 
 ## Out of scope
 
-- **OOS-1** — Kiểu cột trái chung (tên nhóm in hoa 12 px, biểu tượng, chấm màu, thẳng một lề): hàng BH-3 (CT4, CT5).
+- **OOS-1** — Kiểu cột trái chung (tên nhóm in hoa 12 px, chấm màu, thẳng một lề, cột của Liên hệ và Cài đặt): hàng BH-3
+  (CT4, CT5). Hàng này chỉ mang biểu tượng của dòng dự án và «Tất cả hàng» như bản thử.
 - **OOS-2** — Ô tìm trong cột trái: chủ kho bỏ («không cần ô search vì trùng với header»).
-- **OOS-3** — Nhớ trạng thái gập qua lần tải lại hay sang máy khác: lưu trên máy giữ tên dự án, phân khu của sàn trên thiết
-  bị (kho cấm tới khi có chế độ ngoại tuyến); lưu trên máy chủ cần migration. Mở từ đường dẫn luôn theo luật mặc định.
-- **OOS-4** — CT3, nơi thành phạm vi riêng thay ô lọc và chip «Đang lọc»: theo Hỏi-2 ở Cổng Phạm vi; khuyên tách hàng riêng.
+- **OOS-3** — Nhớ trạng thái gập qua lần tải lại, khi rời Bảng hàng hay sang máy khác: bản thử không nhớ; lưu trên máy giữ
+  tên dự án, phân khu của sàn trên thiết bị (kho cấm tới khi có chế độ ngoại tuyến); lưu trên máy chủ cần migration.
+- **OOS-4** — CT3, nơi thành phạm vi riêng thay ô lọc và chip «Đang lọc»: theo Hỏi-1 ở Cổng Phạm vi; khuyên tách hàng riêng.
 - **OOS-5** — Gập ở cột trái của Liên hệ và Cài đặt: chỉ nhóm khai `foldable` mới gập.
+- **OOS-6** — Ô tìm ở thanh trên tìm cả phân khu và tự mở nơi (có trong cùng commit của bản thử): ngoài vùng BH-1, giám sát
+  xếp vào hàng khác.
 
 ## Notes
 
 - Hàng không có migration, không đọc hay ghi dữ liệu mới; ba luật sản phẩm không bị chạm (gập chỉ ở giao diện).
-- Bài cũ đổi đường bấm khi nhánh gập sẵn (giám sát cấp vùng G-1812-25): mỗi bài đổi ghi ở đây trước Cổng Bằng chứng.
-  - `tests/dia-ly.test.tsx`: bộ dựng cột của bài (`shell`) bấm mở mọi mũi tên đang gập trước mỗi ca, nên mọi ca đọc và bấm
-    trọn cây như trước; không phép so nào đổi, không ca nào bỏ (22/22 xanh).
+- Hình mẫu đã chốt: bản thử ở nhánh `claude/ban-thu-bo-cuc-bang-hang`, commit `211e91f0` và `a1d0c1de` (chủ kho 16/12
+  21:52 «Chốt như bản thử»; giám sát G-1812-30). Ảnh màn thật của bản dựng theo nó: `figures/ban-thu-cot-trai.jpg`.
+- Bài cũ đổi (giám sát cấp vùng G-1812-25): mỗi bài đổi ghi ở đây trước Cổng Bằng chứng.
+  - `tests/dia-ly.test.tsx`: ca E1 so «mỗi dự án một nhóm có mục Tất cả» đổi sang dáng bản thử (nhãn «Dự án», ba dòng dự án
+    đúng thứ tự, không số, phân khu chứa đúng bốn dãy khi mở); các ca khác chỉ thêm bước mở dự án và phân khu cần bấm.
