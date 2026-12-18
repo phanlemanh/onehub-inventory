@@ -32,7 +32,7 @@ import type {
 } from "@/generated/ontology";
 
 import { detailsLocked } from "../edit-rules";
-import type { Keeper } from "../inventory-data";
+import type { KindFieldsRead, Keeper } from "../inventory-data";
 import {
   completeness,
   isListingPart,
@@ -109,7 +109,7 @@ export interface ListingRecordData {
     buildingName: string;
     subdivisionName: string | null;
     propertySubType: string | null;
-  };
+  } & KindFieldsRead;
   listings: readonly RecordListing[];
 }
 

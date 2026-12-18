@@ -27,6 +27,11 @@ const SHARED: readonly UnitField[] = (UNIT_FIELD_SETS[SUBTYPES[0]] as readonly U
   (field) => SUBTYPES.every((kind) => (UNIT_FIELD_SETS[kind] as readonly string[]).includes(field)),
 );
 
+/** Every field of any kind's set, each once, in the order the sets first name them. */
+export const ALL_UNIT_FIELDS: readonly UnitField[] = [
+  ...new Set(SUBTYPES.flatMap((kind) => UNIT_FIELD_SETS[kind] as readonly UnitField[])),
+];
+
 /** The fields a screen shows for a kind, in the model's order; a unit of no kind shows the part every kind shares. */
 export function fieldsFor(subtype: UnitSubtype | null): readonly UnitField[] {
   return subtype ? UNIT_FIELD_SETS[subtype] : SHARED;

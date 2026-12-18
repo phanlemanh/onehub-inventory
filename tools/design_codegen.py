@@ -43,6 +43,8 @@ def render_labels(concepts: dict) -> str:
         entry = {"pref": concept["pref"]}
         if concept.get("lease"):
             entry["lease"] = concept["lease"]
+        if concept.get("alt"):
+            entry["alt"] = concept["alt"]
         rows.append(f"  {code}: {json.dumps(entry, ensure_ascii=False)},")
     return (
         HEADER
