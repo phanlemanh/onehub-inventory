@@ -49,3 +49,44 @@ Cách dựng: `git diff --name-only 139f66422...9b848e5c0` (34 tệp) so với `
 - `wiki/entities/pending-subdivision.md`
 - `wiki/entities/unit.md`
 - `wiki/log/2026-12-18-03-dt-4-khai-niem-dat-duong-dia-chi-ontolog.md`
+
+# Lần gộp hai: main fa13846af vào 4c5941aaa (đầu mới 80b818f38)
+
+`git diff --name-only 4c5941aaa...fa13846af` (23 tệp), cùng cách so.
+
+| Eval | Tệp main giao |
+|---|---|
+| E1 | rỗng |
+| E2 | rỗng |
+| E3 | rỗng |
+| E4 | rỗng |
+| E5 | rỗng |
+| E6 | rỗng |
+| E7 | rỗng |
+| E8 | rỗng |
+
+## 23 tệp main mang vào
+
+- `_acceptance/kiem-cach-ly-khi-len-production/card-plain.json`
+- `_acceptance/kiem-cach-ly-khi-len-production/card.html`
+- `_acceptance/kiem-cach-ly-khi-len-production/contract.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/decisions.jsonl`
+- `_acceptance/kiem-cach-ly-khi-len-production/design-floor.json`
+- `_acceptance/kiem-cach-ly-khi-len-production/evals.yaml`
+- `_acceptance/kiem-cach-ly-khi-len-production/evidence-page.html`
+- `_acceptance/kiem-cach-ly-khi-len-production/evidence-report.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/evidence/chay-y-het-kit.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/evidence/kiem-truoc-production.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/gap-probe.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/luat-cham.json`
+- `_acceptance/kiem-cach-ly-khi-len-production/rang/so-tay-cach-ly.sh`
+- `_acceptance/kiem-cach-ly-khi-len-production/review-findings.md`
+- `_acceptance/kiem-cach-ly-khi-len-production/run-log.jsonl`
+- `_acceptance/kiem-cach-ly-khi-len-production/s4-args.json`
+- `_acceptance/kiem-cach-ly-khi-len-production/usage-report.md`
+- `docs/superpowers/plans/2026-12-18-kiem-cach-ly-khi-len-production.md`
+- `docs/superpowers/specs/2026-12-18-kiem-cach-ly-khi-len-production-design.md`
+- `docs/van-hanh/dua-ban-len.md`
+- `tools/deploy/deploy.test.ts`
+- `tools/deploy/len-ban.mjs`
+- `wiki/log/2026-12-18-01-make-deploy-env-production-now-runs-the.md`
