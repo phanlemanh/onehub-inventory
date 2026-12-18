@@ -209,6 +209,7 @@ const dir = process.env.FAKE_DIR;
 const vars = ["MIGRATE_DATABASE_URL", "LOGIN_DATABASE_URL"].filter((n) => process.env[n]).length;
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " cach-ly " + vars + " bien\\n");
 console.log("ok bang-cong-ty-ep-luat-dong");
+if (fs.existsSync(path.join(dir, "cach-ly-in-bien"))) { console.error("psql: không nối được " + process.env.MIGRATE_DATABASE_URL + " · " + process.env.LOGIN_DATABASE_URL); }
 if (fs.existsSync(path.join(dir, "cach-ly-do"))) { console.log("bang khong ep luat dong: listing"); process.exit(1); }
 console.log("ok vai-supabase-khong-quyen\\nok vai-dang-nhap-khong-chu\\nok phien-dang-nhap-khong-thay-dong\\ncach-ly-dich: 4 ca đạt");
 `;
@@ -1022,6 +1023,23 @@ const RED: RedCase[] = [
     reason: () => "vercel promote lỗi",
   },
 ];
+
+describe("E6 · bộ kiểm cách ly đỏ in chuỗi kết nối — dòng in vẫn che", () => {
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`E6 · ${appEnv}: bộ kiểm in lại hai chuỗi kết nối rồi đỏ → dừng ở cach-ly, không giá trị mốc nào lộ`, async () => {
+      const ctx = await fresh(appEnv);
+      writeFileSync(join(ctx.fake, "cach-ly-in-bien"), "");
+      writeFileSync(join(ctx.fake, "cach-ly-do"), "");
+      const r = await deploy(ctx, appEnv);
+      expect(r.code).not.toBe(0);
+      // The fake suite really printed both strings: the run's raw stderr carries the redaction placeholder, not empty.
+      expect(r.stderr).toContain("psql: không nối được ");
+      expect(r.lines.at(-1)).toBe(`deploy ${appEnv}: DỪNG ở cach-ly — tên miền không đổi`);
+      expect(r.vercel).toEqual([]);
+      expectNoMarker(ctx, r);
+    });
+  }
+});
 
 describe("make deploy — ma trận bước đỏ", () => {
   for (const appEnv of ["staging", "production"] as const) {
