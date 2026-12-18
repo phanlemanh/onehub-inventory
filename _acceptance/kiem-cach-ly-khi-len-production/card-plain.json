@@ -1,0 +1,4 @@
+{
+  "feature_plain": "Mỗi lần đưa bản lên production, lệnh tự kiểm dữ liệu các sàn có tách nhau trên cơ sở dữ liệu thật trước khi dựng bản; kiểm đỏ thì dừng, bản đang chạy giữ nguyên, không ai phải cầm khoá.",
+  "analyst_plain": "Bài đo bộ kiểm cách ly thật trên cơ sở dữ liệu thử (E8) không phân biệt được bản mới với bản cũ, vì bộ kiểm ấy đã có và đã đạt từ trước; nó chứng bộ kiểm vẫn chỉ đọc, không chứng thay đổi của vòng này. Thay đổi của vòng này do E1–E6 đo."
+}
