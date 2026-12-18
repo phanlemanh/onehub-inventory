@@ -1,67 +1,88 @@
-# Review findings: bang-hang-cot-trai-gap (round 2)
+# Review findings: bang-hang-cot-trai-gap (round 3)
 
 ## Trong hợp đồng
 
-(không có)
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **geoSections still takes `words.all` but no longer uses it; its doc comment still describes «Tất cả»**
-  Người dùng thấy gì: Người dùng không thấy gì khác: cột trái vẫn hiện đúng tên dự án. Chỉ là người sửa mã sau này có thể hiểu nhầm rằng chữ «Tất cả» vẫn còn hiện ở đâu đó.
-  Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; chỉ gây nhầm cho người làm tiếp, dọn lúc nào cũng rẻ.
+- **Fold arrow restyles the vendor SidebarMenuAction from the parent, getting around shadcn/no-restyle**
+  Người dùng thấy gì: Mũi tên gập ở cột trái hiện đúng và bấm được. Chỉ là cách chỉnh kích thước nó đi vòng qua luật chung của hệ thiết kế, nên về sau có thể gây lệch kiểu giữa các màn.
+  Căn cứ: Người dùng không thấy lỗi nào, chỉ là nợ nhất quán thiết kế; sửa cần chủ kho duyệt ngoại lệ nên để ghi nhận.
+  file: `src/components/templates/app-shell/second-column.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The behaviour source and the wiki still describe the old second column («Tất cả» per project, one group per project)**
+  Người dùng thấy gì: Màn hình chạy đúng kiểu mới, nhưng tài liệu mô tả cột trái vẫn là kiểu cũ. Người làm màn khác về sau có thể dựng theo mô tả cũ.
+  Căn cứ: Không ảnh hưởng người dùng cuối ngay; sai lệch chỉ ở tài liệu, sửa rẻ và làm sau được.
+  file: `design/behaviors.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **geoSections keeps a dead `words.all` and puts the heading in `emptyTitle`**
+  Người dùng thấy gì: Người dùng không thấy khác biệt nào; chỉ là một trường dư và một tên gọi chưa sát nghĩa trong mã.
+  Căn cứ: Không có hậu quả cho người dùng, dọn lúc nào cũng được nên chấp nhận và ghi vết.
   file: `src/modules/listings/ui/geo-tree.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
-- **Assertion âm-tính-một-mình (hình 4): AC-5 (c)/(d) bấm mũi tên P2 nhưng không xác nhận P2 đã mở trước khi kiểm «đã gập»**
-  Người dùng thấy gì: Bài kiểm tự động có thể báo xanh dù cú bấm mở dự án không làm gì. Nếu sau này cột quên trạng thái gập khi tải lại, bài kiểm này có thể không phát hiện.
-  Căn cứ: Hành vi thật chưa được chứng minh là sai, chỉ là lưới an toàn hơi lỏng; người dùng không bị ảnh hưởng ngay và có thể siết bài kiểm sau.
+- **New CHO_TESTS entry has no comment naming its row and reason, unlike every neighbouring entry**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng; chỉ thiếu một dòng ghi chú cho người đọc mã sau này.
+  Căn cứ: Chỉ là thói quen ghi chú, không có hậu quả sản phẩm và sửa bất cứ lúc nào.
+  file: `tools/e2e_templates/settle.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Hình dạng 4 (âm tính một mình) + 5 (tuyên quét lớp, chỉ có một điểm): AC-9 «các cột khác không đổi» chỉ đếm place-fold = 0 trên Liên hệ**
+  Người dùng thấy gì: Phép kiểm cột trái của Liên hệ và Cài đặt khá lỏng, nếu hai màn này vẽ sai hoặc trống thì bài kiểm vẫn có thể báo xanh.
+  Căn cứ: Màn thật hiện chưa thấy hỏng; rủi ro là sau này một lỗi lọt qua mà bài kiểm không bắt, sửa bài kiểm khá rẻ nhưng không gấp.
   file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Assertion âm-tính-một-mình (hình 4): AC-9 cột Liên hệ chỉ đếm place-fold = 0, không có đối chứng dương rằng cột đã vẽ; Cài đặt và «mục như trên main» không được đo**
-  Người dùng thấy gì: Bài kiểm không chứng minh được cột trái của Liên hệ và Cài đặt vẫn giữ nguyên như trước; nếu chúng đổi nhầm, có thể không bị bắt.
-  Căn cứ: Rủi ro chỉ là bỏ sót một thay đổi ngoài ý muốn ở màn phụ, thấy được ngay bằng mắt và sửa dễ.
+- **Hình dạng 3 (đo một hằng số trong khi lời hứa là quan hệ): AC-7 «mặc định của ngăn giống máy tính» không đọc trạng thái của máy tính**
+  Người dùng thấy gì: Bài kiểm chưa chắc bắt được trường hợp ngăn trên điện thoại mở khác với cột trên máy tính ở một đường dẫn có nơi cụ thể.
+  Căn cứ: Chưa có dấu hiệu lỗi thật; chỉ là lưới an toàn thưa, người dùng tải lại được nếu gặp.
   file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Assertion âm-tính-một-mình (hình 4): AC-2 «toà không có mũi tên» dò theo tên đọc được, không theo data-slot=place-fold; thông điệp 'building <tên> has a fold' không có chỗ ném**
-  Người dùng thấy gì: Một mũi tên không có nhãn đặt nhầm ở toà hay dãy có thể lọt qua bài kiểm tự động và hiện ra cho người dùng.
-  Căn cứ: Lỗi nếu có chỉ là mũi tên thừa nhìn thấy ngay, không mất dữ liệu, tải lại hay sửa nhanh.
-  file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Assertion âm-tính-một-mình (hình 4): AC-5 (e) lọc dở chờ cứng 500 ms rồi so cột không đổi, không xác nhận bộ lọc đã áp**
-  Người dùng thấy gì: Khi gõ dở bộ lọc, bài kiểm có thể xanh dù bộ lọc chưa kịp áp, nên khó bắt lỗi cột đổi bất ngờ lúc đang gõ.
-  Căn cứ: Chỉ làm lưới kiểm lỏng, hành vi người dùng chưa bị chứng minh sai và không mất gì.
+- **Hình dạng 4 (âm tính một mình): AC-5 (c) và (d) chỉ kiểm «P2 không mở», không có đối chứng dương rằng cột theo nơi đang mở**
+  Người dùng thấy gì: Bài kiểm việc cột trái nhớ đúng nơi đang mở sau khi đi sang màn khác rồi quay lại chưa đủ chặt; một cột trống vẫn có thể qua.
+  Căn cứ: Chưa thấy lỗi hiển thị thật, rủi ro chỉ là bỏ sót lỗi về sau; sửa bài kiểm rẻ nhưng không chặn phát hành.
   file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Assert «có mặt» thay cho QUAN HỆ (hình 3): AC-7 «mặc định của ngăn bằng máy tính» đo bằng vị từ tuyệt đối «không dự án nào mở»**
-  Người dùng thấy gì: Trên điện thoại, ngăn cột trái có thể mở khác máy tính khi vào bằng đường dẫn có sẵn nơi mà bài kiểm không phát hiện.
-  Căn cứ: Chưa có dấu hiệu lệch thật; nếu có thì người dùng chỉ thấy nhánh gập khác, bấm mũi tên là xong.
+- **Hình dạng 4 (âm tính một mình): «toà không có mũi tên» đo theo tên đọc được, không theo data-slot=place-fold, và thiếu thông điệp ghim**
+  Người dùng thấy gì: Nếu một toà bị vẽ nhầm mũi tên mà không có tên đọc đúng, bài kiểm có thể không phát hiện.
+  Căn cứ: Chưa có dấu hiệu mũi tên thừa trên màn thật; nếu có chỉ là lệch giao diện nhẹ, không mất dữ liệu.
   file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
-  severity: medium
+  severity: low
   Đề xuất: known-limits
 
-- **Assert «có mặt/đếm» thay cho QUAN HỆ (hình 3): bai-cu.sh giữ bài cũ bằng cách đếm số ca và số expect(, không so từng phép kiểm**
-  Người dùng thấy gì: Công cụ canh việc không bớt phép kiểm của bài cũ chỉ đếm số lượng, nên một phép kiểm bị thay bằng phép yếu hơn vẫn qua mà không ai biết.
-  Căn cứ: Không ảnh hưởng người dùng trực tiếp; là lưới an toàn cho đội làm sau, các thay đổi hiện tại đã được ghi rõ.
+- **Hình dạng 3 (đo có mặt trong khi lời hứa là quan hệ thứ tự): AC-1 e2e so tên dự án như một tập đã sắp xếp**
+  Người dùng thấy gì: Trên màn thật, thứ tự các dự án ở cột trái không được bài kiểm trình duyệt kiểm; nếu sai thứ tự thì người dùng thấy dự án xếp lộn xộn.
+  Căn cứ: Hợp đồng đã ghi nhận giới hạn này và bài đơn vị vẫn đo thứ tự; hậu quả chỉ là xếp lộn, người dùng vẫn tìm được dự án.
+  file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (đếm chuỗi trong khi lời hứa là giữ nguyên từng phép so): bai-cu.sh dùng grep -c để kết luận «giữ mọi ca và mọi expectation»**
+  Người dùng thấy gì: Phép kiểm tự động rằng các bài cũ không bị nới chỉ đếm số dòng nên khó phát hiện một phép so bị làm lỏng đi.
+  Căn cứ: Không ảnh hưởng người dùng trực tiếp; chỉ làm lưới bảo vệ bài cũ kém chặt, nên ghi nhận và cải thiện sau.
   file: `_acceptance/bang-hang-cot-trai-gap/rang/bai-cu.sh`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Fixture VIẾT TAY đúng khuôn bên đọc (hình 2): ca phá «số đếm» ở AC-1 e2e cắm <span> vào trong <a>, đúng chỗ hàm kiểm duy nhất nhìn**
-  Người dùng thấy gì: Nếu cột trái vô tình hiện số đếm ở ngoài chỗ bài kiểm trình duyệt nhìn, bài ấy sẽ không bắt được.
-  Căn cứ: Bài kiểm đơn vị đã quét rộng hơn nên rủi ro thấp; số thừa nếu có chỉ là lỗi hiển thị nhỏ, sửa rẻ.
-  file: `tests/e2e-db/bang-hang-cot-trai-gap.spec.ts`
   severity: low
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+- **Hình dạng 5 (tuyên quét lớp nhưng chỉ đo một điểm): app-shell.spec chỉ kiểm «không số» khi nhánh cuối cùng đang mở**
+  Người dùng thấy gì: Việc kiểm cột trái không hiện số bên cạnh mục giờ chỉ chạy trên dự án mở cuối cùng, nên số lạc ở dự án khác có thể không bị bắt.
+  Căn cứ: Màn thật chưa thấy có số; nếu lạc số chỉ là lỗi hiển thị nhỏ, dễ thấy và dễ sửa.
+  file: `tests/e2e/app-shell.spec.ts`
+  severity: low
+  Đề xuất: known-limits
+
+⚠ Cụm ngoài vùng phủ: 3/11 lỗi rơi vào file không bộ đo nào phủ (design/behaviors.md, tools/e2e_templates/settle.ts, _acceptance/bang-hang-cot-trai-gap/rang/bai-cu.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
