@@ -69,7 +69,7 @@
             "keep:column-skipped"
           ],
           [
-            "block:duplicate-unit",
+            "ask:duplicate-unit",
             "keep:text",
             "keep:number-read",
             "keep:number-read",
