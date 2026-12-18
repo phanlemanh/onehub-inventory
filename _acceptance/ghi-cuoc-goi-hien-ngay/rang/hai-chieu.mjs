@@ -17,6 +17,7 @@ const SLUG = "ghi-cuoc-goi-hien-ngay";
 const RECORD = "src/modules/listings/ui/listing-record.tsx";
 const FULL = "src/modules/listings/ui/listing-record-full.tsx";
 const FOOT = "src/modules/listings/ui/record-parts/call-footer.tsx";
+const GRID_WRITE = "src/modules/listings/ui/use-listing-cell-edit.tsx";
 const UNIT_TEST = "tests/ghi-cuoc-goi-hien-ngay.test.tsx";
 const SPEC = "tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts";
 
@@ -41,15 +42,17 @@ const PAIRS = [
   {
     n: "1b",
     name: "chân hồ sơ đọc trạng thái như vừa lưu, phiên bản như trang đọc lúc mở",
-    // Both version sources: the record foot's listing (the call result panel) and the full record's picked listing (the
-    // call mode, where the work area has room).
+    // Both version sources a call write takes: the record foot's listing (the call result panel, narrow work area) and
+    // the grid's own count of each row's version (the call mode writes through the grid's lent write, which sends that
+    // count, not the listing the record passes it — call-mode.tsx, `api.write`). Without the save moving the count on,
+    // the next write carries the version the page read.
     edits: [
       [
         RECORD,
         "listing={useAsLastSaved(props.listing)}",
         "listing={{ ...useAsLastSaved(props.listing), version: props.listing.version }}",
       ],
-      [FULL, "version: picked.version ?? 1,", "version: read.version ?? 1,"],
+      [GRID_WRITE, "        versions.set(id, outcome.listing.version);\n", ""],
     ],
     red: [/^phien-ban:/, /^khong-nghe-may:/, /^man:shows the button/],
     pinned: (name) => (name.startsWith("khong-nghe-may:") ? PINNED.noAnswer : PINNED.version),
