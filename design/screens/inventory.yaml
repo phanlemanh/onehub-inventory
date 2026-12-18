@@ -97,6 +97,14 @@ states:
   - xoa-can-confirm
   - chu-nha-da-xoa
   - sua-chu-nha
+  # Claiming a unit nobody keeps and changing who keeps it (row 18d, the state table of
+  # _acceptance/nhan-can-va-doi-nguoi-giu/design.md §3).
+  - nhan-can
+  - nhan-can-tre
+  - doi-nguoi-giu
+  - doi-nguoi-giu-xung-dot
+  - doi-nguoi-giu-tu-choi
+  - doi-nguoi-giu-het-dau-chu
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

@@ -56,6 +56,8 @@ nơi.
 | Đầu phần 5 | nút của phần                                                                               | 3e       | «Báo sai thông tin»                                            |
 | Đầu phần 6 | `record-confirm` — nút của phần                                                            | 3c       | «Đã xác nhận với chủ nhà»                                      |
 | Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14   | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn                |
+| Đáy hồ sơ  | `record-footer` — căn đang mở chưa ai giữ (`RECORD_KEEPER.Foot`)                           | 18d      | «Nhận căn» cho người có `claimListing`; vai khác giữ dòng nhạt |
+| Đầu hồ sơ  | `record-more` — mục trước «Xoá căn»; hộp `keeper-change` (`RECORD_KEEPER.ChangeBox`)       | 18d      | «Đổi người giữ…»: chọn Đầu chủ đang làm hay «Chưa ai giữ»      |
 | Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d       | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô       |
 | Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13       | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)            |
 | Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b      | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»               |
