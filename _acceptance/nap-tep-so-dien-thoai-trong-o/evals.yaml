@@ -1,0 +1,119 @@
+schema_version: 1
+feature_slug: nap-tep-so-dien-thoai-trong-o
+# Lệnh riêng của hồ sơ: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh <E>; tệp ấy viết ở S3.
+# Số điện thoại trong mọi fixture chỉ dùng 0900 000 0xx và 024 0000 00xx (không tận cùng 000); tên là [Tên].
+# Gốc kho suy từ vị trí của chay.sh (rang/ → ../../..), không ghi cứng.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E1
+    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, tests/nhap-tep-so-dien-thoai.test.ts]
+    expected: "exit 0; tests/nhap-tep-so-dien-thoai.test.ts gọi markTable thật, ma trận viết trước, số assert bằng số ca, mỗi ca ghim (dấu, lý do, có nút hay không). Chắc là số: mọi cụm quen của thiết kế × ba dấu ngăn × đủ số 0, +84, 0084 → phone-in-cell, không nút, ở mỗi loại cột không nói về người; địa chỉ hai dạng có tên riêng → address-in-cell. Không chắc: cột chữ cụm ≥9 chữ số không phải ngày/giờ/tiền; cột giá, diện tích, ngày ô dạng số điện thoại không tận cùng 000; cột đếm chỉ dạng di động mất số 0 và dạng 84 (Hỏi-1 a); cột mã căn mã không tra ra căn có cụm dạng số → phone-maybe, có nút ở cột chữ/giá/số/ngày, không nút ở mã căn và cột chọn. questionsOf: một dòng mỗi cột có số chắc kèm số ô, không mang chữ của ô; mỗi ô không chắc một câu riêng. Chiều đỏ: tắt bộ dò trong bản sao → 'phone cell not marked'; cho cột mã căn có nút → 'unit-code cell offers put-in'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-4
+    covers: [AC-2, AC-3, AC-4, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E2
+    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/redact.ts, tests/nhap-tep-so-dien-thoai-luoi.test.ts]
+    expected: "exit 0; lưới theo lớp, tích các trục in ra và assert bằng số tổ hợp: loại số (di động, bàn; đủ số 0, mất số 0, 84, +84, 0084) × chín dấu ngăn × mọi cách cắt cụm × chữ đứng trước và sau (trống, Zalo, gọi sau, đồng ý, Đ. [Tên], đồng chủ nhà, Dong, sát mã căn) × một số hay hai số liền nhau → khi chưa ai trả lời KHÔNG tổ hợp nào có giá trị ở cột chữ; ở MỌI cột giá, số, diện tích, ngày (lặp trên mọi tiêu đề cột loại ấy của column-facts, không chỉ «Giá chào» — Ngoài-7) cùng các số viết một mình cũng không có giá trị; với hai số liền nhau, chữ giữ lại không còn chín chữ số cuối của CẢ HAI số (Ngoài-4). Câu trả lời đưa vào ở ô phone-maybe cho nguyên chữ ở cột chữ, giá trị của cột ở cột giá/số; ở phone-in-cell, address-in-cell, cột chọn, mã căn và value null bị bỏ qua. Chiều ngược sinh theo lớp: tiền 000 nhóm nghìn hay đơn vị, ngày, hai ngày đủ năm, giờ, mã căn kèm tầng, ghi chú có chữ đường/phường/quận không tên riêng (Ngoài-11), «2147483647» ở phòng ngủ → 0 ô bị hỏi; in số ô bị hỏi từng lớp. Mọi .xlsx và .csv của tests/fixtures: số ô cột chữ bị hỏi hay chặn vì số điện thoại ≤ 2/1.000, in số. Mọi vế âm có đối chứng dương cùng fixture (Ngoài-8): một ô dấu đặt ở chỗ phép đo nhìn được tìm thấy. Chiều đỏ: bỏ phần dò số thứ hai trong bản sao → 'second phone survived'; đọc ghi chú có chữ đường là địa chỉ → 'an ordinary note is lost'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-4
+    covers: [AC-1, AC-2, AC-4, AC-6]
+    executor: test
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E3
+    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, tests/nhap-tep-so-dien-thoai-doc-lap.test.ts]
+    expected: "exit 0; lưới độc lập do một người đọc khác viết chỉ từ chữ của hợp đồng này, không đọc mã bộ dò hay lưới E2; khuôn câu và dấu ngăn của người ấy, trừ dạng ở Out of scope. Mỗi lượt lấy hạt giống mới và in; đặt LUOI_HAT chạy lại đúng lượt. Ít nhất 20.000 ô có số điện thoại qua markTable thật: chưa ai trả lời thì 0 ô có giá trị ('phone became a value'). Ít nhất 5.000 ô chữ thường: không ô nào phone-in-cell hay address-in-cell, ô bị hỏi thì câu trả lời đưa vào cho lại nguyên chữ ('an ordinary note is lost'). Chiều đỏ: cùng bài trên mã vòng 2 của NT-C (d4d849932) đỏ với cả hai thông điệp; nhật ký evidence/do-doc-lap.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    covers: [AC-1, AC-3, AC-4, AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E4
+    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/column-facts.ts, src/modules/imports/store.ts, src/modules/imports/mark.ts, src/modules/imports/table.ts, src/modules/imports/redact.ts, src/modules/company-config/**, tests/db/nhap-tep-so-dien-thoai.db.test.ts]
+    expected: "exit 0; ca «personal data stays out» trên Postgres của dãy qua cửa /api/v1/imports thật, dưới vai không sở hữu bảng. Tệp có số 0900 000 0xx ở đủ năm dạng chắc (liền, có dấu ngăn, +84, 0084, số bàn 02) và địa chỉ ở cột ghi chú, giá, diện tích, cột sắp tạo trường riêng chữ, trường riêng chọn một và một ô mã căn; lời gọi gửi choices.values với remember true cho đúng các ô ấy. Lô RIÊNG có ô không chắc ở ba dạng (mất số 0, 84 trần, hai số liền nhau) KHÔNG có câu trả lời nào (Ngoài-6) → 0 chỗ. Ô không chắc «Cọc 750.500.500» có câu trả lời đưa vào trên dòng thành hàng → nguyên chữ ở đúng hàng; cùng câu trả lời gửi cho ô chắc và ô địa chỉ → máy chủ bỏ qua. Sau Áp, quét chữ của MỌI cột chữ, số, tiền và json của mọi bảng có company_id (danh sách lấy từ information_schema, không viết tay) theo chín chữ số cuối của từng số (số bàn: tám), bỏ dấu ngăn, và theo chữ của từng địa chỉ → 0 chỗ, in số bảng và cột đã quét. Đối chứng dương: một chữ dấu ở ô thường được chính phép quét ấy tìm thấy. Từ điển của sàn không có chữ của các ô ấy dù gửi remember true. Chiều đỏ: tắt bộ dò → 'personal data found in' kèm tên bảng và cột."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-5]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E5
+    paths: [src/modules/imports/personal-cell.ts, src/modules/imports/store.ts, src/modules/imports/table.ts, src/modules/imports/mark.ts, src/modules/imports/redact.ts, tests/db/nhap-tep-so-dien-thoai.db.test.ts]
+    expected: "exit 0; ca «kept is masked by every reading» trên Postgres của dãy qua cửa thật: ma trận viết trước = (đọc tiền bật, tắt) × (cột chữ, giá, diện tích, đếm, ngày, trường riêng) × (dòng thành hàng; mã trùng không lấy; mã bị Excel đổi thành ngày; căn đã có hàng đang mở) × (chưa trả lời; đã bấm đưa vào), số ca in ra và assert bằng tích. Ô gồm «900000000», «84900000000» trọn ô ở cột chữ (lỗi HIGH vòng 3), số có dấu ngăn, hai số liền nhau, địa chỉ. Sau Áp đọc import_runs.kept bằng SQL: ô trên dòng không thành hàng luôn che phần số kể cả đã bấm (luật 18/12); ô trên dòng thành hàng đã bấm thì không có trong kept; mỗi ô che giữ đúng dòng, tên cột, lý do. Đối chứng dương: phần chữ «Nhà đẹp» của ô có số còn trong kept. Chiều đỏ: cho keptCell đọc khác markValue trong bản sao → 'kept shows a phone under reading <r>' kèm ô; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-7
+    covers: [AC-2, AC-3, AC-7]
+    executor: test
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E6
+    paths: [src/modules/imports/ui/**, src/modules/imports/table.ts, tests/nhap-tep-so-dien-thoai-man.test.tsx]
+    expected: "exit 0; tests/nhap-tep-so-dien-thoai-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả trả bảng do chính markTable tính, vai ListAgent): một dòng cho cột có số chắc với đúng số ô, không ô nhập; ô không chắc là một câu có chữ của ô, lý do và hai nút, nút không đưa vào aria-pressed sẵn; bấm nút đưa vào (chuột, rồi Enter) → lời gọi xem trước kế tiếp mang chữ cố định của lựa chọn, remember false, câu còn trên màn, aria-pressed chuyển; bấm lại nút kia → câu trả lời bị gỡ; Xem trước có dòng tổng số ô từng lý do. Chữ của câu và hai nút bằng đúng chữ dựng từ label('Listing') theo Hỏi-2 (so với hàm nhãn, không viết cứng trong bài). Chiều đỏ: viết cứng «tin» vào copy.ts trong bản sao → 'label not from ontology'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    covers: [AC-3, AC-7]
+    executor: script
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E7
+    paths: [src/modules/imports/**, "src/app/(app)/nhap-tep/**", tests/e2e-db/nhap-tep-so-dien-thoai.spec.ts, tests/fixtures/nhap-excel/so-dien-thoai/**]
+    expected: "exit 0; tests/e2e-db/nhap-tep-so-dien-thoai.spec.ts trên Postgres của dãy ở 1024 và 1440 (360, 414 bỏ có lý do: màn Nạp tệp nói dùng trên máy tính): Đầu chủ đăng nhập, nạp tệp so-dien-thoai/khong-chac.csv → dòng cột có số, câu ô không chắc hiện chữ của ô; Tab tới nút đưa vào rồi Enter, Áp → chữ ấy ở hàng trên Bảng hàng, ô không chắc kia thì không; không chữ nào tràn (scrollWidth ≤ clientWidth); sáng và tối, axe không lỗi nặng mới. Chụp evidence/khong-chac-1440-sang.png, khong-chac-1024-toi.png qua `chay.sh anh`. Chiều đỏ: cùng ca trên main trước hàng này đỏ ở bước Giá trị và mã; nhật ký evidence/e2e-do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    covers: [AC-2, AC-7]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/modules/imports/ui/**"]
+    steps:
+      - "Open _acceptance/nap-tep-so-dien-thoai-trong-o/evidence/khong-chac-1440-sang.png and khong-chac-1024-toi.png, taken by one run of `bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh anh` at the graded commit."
+      - "Read the line of the column that holds phone numbers, each question about a cell that may hold a phone number, its reason and its two buttons."
+      - "Open tests/fixtures/nhap-excel/so-dien-thoai/dap-an.json and compare the counts."
+    expected: "Mỗi câu đọc được kèm một lý do bằng chữ thường; nút đang chọn phân biệt được với nút kia; chữ trên nút theo nhãn của hàng (Hỏi-2); số ô khớp dap-an.json; chữ rõ trên nền sáng và tối, không chữ đè, không câu bị cắt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E9
+    criterion: AC-8
+    covers: [AC-6, AC-8]
+    executor: test
+    cmd: bash _acceptance/nap-tep-so-dien-thoai-trong-o/rang/chay.sh E9
+    paths: [src/modules/imports/**, "tests/nhap-excel*", "tests/nhap-tep*", "tests/nap-tep*", tests/them-can-tren-luoi.test.ts, tests/tin-rao-gia-tri-rieng.test.ts]
+    expected: "exit 0; mọi bài đã có của Nạp tệp, gợi ý cột, hộp dán vào lưới và tests/tin-rao-gia-tri-rieng.test.ts (bài biên G-2811-91, không sửa) xanh. Tệp sạch của tests/fixtures/nhap-excel/gia-tri/: bảng markTable trả về giống từng byte bản ghi trên main trước hàng này. Hộp dán: dòng có ô phone-maybe bị để lại với đúng lý do. Bài cũ chỉ đổi ở ca có số điện thoại, mỗi ca liệt ở evidence/bai-cu-da-doi.md. Chiều đỏ: cho cột đếm xét đủ dạng số bàn → tin-rao-gia-tri-rieng.test.ts đỏ với 'bedroomsTotal «2147483647»'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/imports/ui/**"]
+    expected: "exit 0; sàn thiết kế M2 trên tệp giao diện hàng này chạm: không hex thô mới."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/**", "tests/e2e/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho xanh ở bốn khổ, sáng và tối. Ô này khai tối đa 50 phút cho lệnh đã là bộ test của mọi lượt chấm. Chiều đỏ: một ca bất kỳ đỏ, hoặc lệnh không xong trong 50 phút."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
