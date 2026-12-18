@@ -61,7 +61,7 @@ evals:
     executor: script
     cmd: bash _acceptance/dong-hop-xoa-ca-lop/rang/chay.sh E7
     paths: [src/modules/contacts/ui/**, tests/dong-hop-xoa-mo-hinh.test.ts]
-    expected: "exit 0; ca «bảng đóng hộp đủ ô» ghim 225 ô, 64 ô không thể (mỗi ô một lý do khác rỗng), 161 ô chạy; ca chiều đỏ của bảng: một ô không thể mà không lý do → đỏ 'impossible cell without a reason', bảng không đủ 225 → đỏ 'not 225 cells'; mọi ô chạy xanh; bài mô hình chạy closeOutcome trên đủ 225 ô, mỗi ô so ba thứ (đọc lại, hỏi máy chủ, câu nói ra).
+    expected: "exit 0; ca «bảng đóng hộp đủ ô» ghim 225 ô, 68 ô không thể (mỗi ô một lý do khác rỗng), 157 ô chạy; ca chiều đỏ của bảng: một ô không thể mà không lý do → đỏ 'impossible cell without a reason', bảng không đủ 225 → đỏ 'not 225 cells'; mọi ô chạy xanh; bài mô hình chạy closeOutcome trên đủ 225 ô, mỗi ô so ba thứ (đọc lại, hỏi máy chủ, câu nói ra).
       Chiều đỏ: đổi một luật của bảng D3 trong closeOutcome (ví dụ chưa rõ → chưa xoá) → mô hình đỏ với tên ô."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

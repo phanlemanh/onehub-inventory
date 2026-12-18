@@ -75,7 +75,8 @@ hạn ở dòng mờ). Lệnh tìm lại: `npx vitest run src/modules/contacts/u
 Đếm: mỗi cách đóng 9 kết cục không hỏi + 4 × 2 kết cục có hỏi = 17 ô; 13 × 17 + 4 = 225 ô. Không thể xảy ra, mỗi ô một
 lý do viết sẵn trong bảng: «sau câu trả lời» × bốn kết cục «xoá xong» — hộp đã tự đóng (16); «sau câu trả lời» × «mất,
 đã xoá» (2) × «hỏi được» — phép hỏi nói đã xoá thì hộp tự đóng (8); «lúc còn treo» × «mất mạng trước khi gửi» — không có
-lần gửi (4); «lúc đang hỏi» × chín kết cục không hỏi — không có phép hỏi (36). Còn 64 ô không thể, 161 ô chạy. Ô gốc
+lần gửi (4); «lúc đang hỏi» × chín kết cục không hỏi — không có phép hỏi (36); «sau câu trả lời» × «đã xoá từ trước» —
+câu ấy đóng hộp và lưới tự nói (4, đếm thêm ở S3, chủ kho đồng ý 2026-12-18). Còn 68 ô không thể, 157 ô chạy. Ô gốc
 của Ngoài-3 nay là cả họ «… · mất · đã xoá · hết người · …»: «chờ trong hộp» (hộp hỏi rồi tự báo «Đã xoá…»), bốn cách
 đóng «lúc đang hỏi», bốn cách đóng «lúc còn treo», và bốn cách đóng «sau câu trả lời» khi phép hỏi không trả lời.
 
@@ -85,7 +86,7 @@ lý do. Ô xanh trên main mà không có trong `GIONG_MAIN`, hay ô trong `GION
 
 Hai mức bài:
 - bài mô hình `tests/dong-hop-xoa-mo-hinh.test.ts` — `closeOutcome` trên đủ 225 ô, nhanh, đỏ khi một luật D3 đổi;
-- bài lưới `dong-hop-xoa.test.tsx` — 161 ô chạy trên màn thật trong jsdom;
+- bài lưới `dong-hop-xoa.test.tsx` — 157 ô chạy trên màn thật trong jsdom;
 - bài trình duyệt thật `tests/e2e-db/dong-hop-xoa.spec.ts` trên Postgres dãy B, mỗi ca một ô của bảng: ô gốc (máy
   chủ thật xoá, Playwright cắt câu trả lời trên đường về bằng `route.fetch()` rồi `route.abort()`; «chờ trong hộp» và
   «Thôi lúc đang hỏi» → «Đã xoá…»), còn người đến hạn, không tới máy chủ, đóng lúc còn treo rồi máy chủ thật từ chối vì

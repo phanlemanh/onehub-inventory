@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [contacts]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/dong-hop-xoa-ca-lop/design.md
@@ -58,7 +58,7 @@ khung sau khi hộp đóng; «lời trong hộp» là dòng lỗi của hộp xo
   migration mới.
 - **AC-7 — Bảng viết trước, cả lớp, đỏ khi bỏ sửa.** Given bảng của `src/modules/contacts/ui/dong-hop-xoa.test.tsx`
   (ba trục: cách đóng × kết cục × phép hỏi) · When chạy trên mã của hàng, và chạy trên mã main · Then trên mã của hàng
-  bảng tự đếm 225 ô, 64 ô không thể xảy ra mỗi ô một lý do, 161 ô chạy và xanh; mỗi ô so lời báo nguyên văn (không chỉ
+  bảng tự đếm 225 ô, 68 ô không thể xảy ra mỗi ô một lý do, 157 ô chạy và xanh; mỗi ô so lời báo nguyên văn (không chỉ
   «không phải X»), có đọc lại người đến hạn hay không, và lưới; bài mô hình `tests/dong-hop-xoa-mo-hinh.test.ts` chạy
   `closeOutcome` trên đủ 225 ô. Trên mã main mọi ô chạy đỏ trừ các ô kê sẵn trong `GIONG_MAIN` (mỗi ô một lý do vì sao
   hành vi không đổi); sổ ghi số ô đỏ trên main.
@@ -88,8 +88,8 @@ Quét theo khuôn test-matrix của morphological-scan (máy tự quét từ mã
 - Trục vai × sàn của phép hỏi: T | P | K | S | B → AC-6.
 - Trục bài cũ: 18b | 18e × bảng, mô hình, trình duyệt → AC-9.
 - Trục khổ × sắc: 1440 | 360 × sáng | tối → AC-10.
-- Đếm: 13 × (9 + 4 × 2) + 4 = 225 ô; 64 không thể xảy ra (16 + 8: hộp đã tự đóng; 4: không có lần gửi; 36: đóng lúc
-  đang hỏi khi không có phép hỏi) `[CE chưa kiểm chứng]` — chốt ở S3 kèm lý do từng ô.
+- Đếm: 13 × (9 + 4 × 2) + 4 = 225 ô; 68 không thể xảy ra (16 + 8 + 4: hộp đã tự đóng, kể cả khi máy chủ báo «đã xoá từ trước»; 4: không có lần
+  gửi; 36: đóng lúc đang hỏi khi không có phép hỏi) — chốt ở S3 kèm lý do từng ô (chủ kho đồng ý đổi 64/161 → 68/157, 2026-12-18).
 
 ## Đường đo
 
