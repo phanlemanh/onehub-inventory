@@ -45,6 +45,22 @@ export function fold(text: string): string {
     .trim();
 }
 
+/** Signs that change what a spelling means: «Sổ hồng?» is a doubt, «> 2 tỷ» is not «< 2 tỷ». */
+const GROUP_KEEP = new Set("?<>+~≤≥%=");
+
+/**
+ * The key the spellings of one value share in a file: {@link fold}, then every other punctuation mark or symbol read as a
+ * space. «Sổ-hồng», «sổ hồng.» and «SỔ HỒNG» share «so hong»; no word is dropped, so «LK-XK» stays apart from «LK». A
+ * spelling made only of marks keeps its folded form, so «-» never joins a group with an empty cell.
+ */
+export function groupKey(text: string): string {
+  const key = fold(text)
+    .replace(/[\p{P}\p{S}]/gu, (ch) => (GROUP_KEEP.has(ch) ? ch : " "))
+    .replace(/\s+/g, " ")
+    .trim();
+  return key === "" ? fold(text) : key;
+}
+
 /** What a value check needs to know of a field. */
 export interface CustomFieldShape {
   kind: FieldKind;

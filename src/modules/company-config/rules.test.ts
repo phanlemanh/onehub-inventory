@@ -9,6 +9,7 @@ import {
   checkFieldDraft,
   columnKindOf,
   fold,
+  groupKey,
   templateSignature,
   valueSetOf,
 } from "./rules";
@@ -147,5 +148,31 @@ describe("template signature (E6)", () => {
     const reordered = [SHEET[1]!, SHEET[0]!, ...SHEET.slice(2)];
     expect(sorted(reordered), "template matched reordered headers").toEqual(sorted(SHEET));
     expect(templateSignature(reordered)).not.toEqual(templateSignature(SHEET));
+  });
+});
+
+describe("groupKey: one key for the spellings of one value (NT-C2, Hỏi-1)", () => {
+  it("drops case, accents, punctuation and extra spaces", () => {
+    for (const raw of ["Sổ hồng", "SỔ HỒNG", "sổ  hồng.", "Sổ-hồng"]) {
+      expect(groupKey(raw)).toBe("so hong");
+    }
+  });
+
+  it("keeps every word, so a longer spelling stays its own group", () => {
+    expect(groupKey("LK-XK")).toBe("lk xk");
+    expect(groupKey("LK-XK")).not.toBe(groupKey("LK"));
+    expect(groupKey("Thô")).not.toBe(groupKey("Bàn giao thô"));
+  });
+
+  it("keeps the signs that change meaning", () => {
+    expect(groupKey("Sổ hồng?")).toBe("so hong?");
+    expect(groupKey("> 2 tỷ")).not.toBe(groupKey("< 2 tỷ"));
+    expect(groupKey("50%")).toBe("50%");
+  });
+
+  it("falls back to fold when a spelling is only punctuation", () => {
+    expect(groupKey("-")).toBe(fold("-"));
+    expect(groupKey(".")).toBe(fold("."));
+    expect(groupKey("-")).not.toBe("");
   });
 });
