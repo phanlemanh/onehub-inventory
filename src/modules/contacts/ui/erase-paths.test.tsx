@@ -183,6 +183,14 @@ function server(people: Person[], limit: number, target: string, answer: Answer)
           : { id: null },
       ];
     }
+    // Row 18f: the read-only question «erased?» (GET …/erase). In the cell whose answer was lost, the question is lost
+    // too, so the box stays open and each ending of this table is still reached; any other is answered as
+    // contacts-http.ts answers it.
+    const asked = /^GET \/([^/]+)\/erase$/.exec(what)?.[1];
+    if (asked) {
+      if (asked === target && answer === "lost") return [LOST, null];
+      return [200, { erased: at(asked).state === "erased" }];
+    }
     const id = /^POST \/([^/]+)\/erase$/.exec(what)?.[1];
     if (!id) {
       const d = dueRows();

@@ -472,3 +472,55 @@ describe("httpContactsDoor · refresh (row 18e)", () => {
     expect(stored()).toContain("[Tên] r1");
   });
 });
+
+// Row 18f (dong-hop-xoa-ca-lop, AC-5, AC-6): after an erase whose answer was lost, the screen asks the server, read-only,
+// whether the contact was erased. Only a readable {erased} answer is an answer: anything else is unknown, never «not
+// erased».
+describe("httpContactsDoor · hỏi đã xoá chưa — cửa (row 18f)", () => {
+  const door = (answer: () => { status: number; body?: unknown } | "throw") => {
+    const sent: string[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      sent.push(`${init?.method ?? "GET"} ${String(url)}`);
+      const a = answer();
+      if (a === "throw") throw new TypeError("the connection closed");
+      return new Response(a.body === undefined ? null : JSON.stringify(a.body), {
+        status: a.status,
+      });
+    }) as unknown as typeof fetch;
+    return { d: httpContactsDoor([item("a")], units, { fetch: f, online: () => true }), sent };
+  };
+
+  it("hỏi đã xoá chưa — cửa: true → erased and the row leaves; false → not erased; one GET of …/a/erase", async () => {
+    const yes = door(() => ({ status: 200, body: { erased: true } }));
+    expect(await yes.d.checkErased("a")).toBe("erased");
+    expect(yes.d.rows().map((r) => r.id)).toEqual([]);
+    expect(yes.sent).toEqual(["GET /api/v1/contacts/a/erase"]);
+    const no = door(() => ({ status: 200, body: { erased: false } }));
+    expect(await no.d.checkErased("a")).toBe("not-erased");
+    expect(no.d.rows().map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("hỏi hết phiên là chưa rõ: 401, 403, 404, 500, a broken connection or an unreadable body → unknown", async () => {
+    for (const a of [
+      { status: 401, body: { error: "unauthorized" } },
+      { status: 403, body: { error: "forbidden" } },
+      { status: 404, body: { error: "not-found" } },
+      { status: 500 },
+      { status: 200, body: { erased: "yes" } },
+      { status: 200 },
+      "throw" as const,
+    ])
+      expect(await door(() => a).d.checkErased("a"), JSON.stringify(a)).toBe("unknown");
+  });
+
+  it("hỏi đã xoá chưa — cửa: offline asks nothing and is unknown", async () => {
+    const sent: string[] = [];
+    const f = (async (url: string) => {
+      sent.push(String(url));
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    const d = httpContactsDoor([item("a")], units, { fetch: f, online: () => false });
+    expect(await d.checkErased("a")).toBe("unknown");
+    expect(sent).toEqual([]);
+  });
+});
