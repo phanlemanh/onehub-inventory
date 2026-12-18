@@ -27,3 +27,10 @@ python: a == k → True
 diff args-kit-tru-hai-khoa.json args-da-dua.json → (rỗng)
 diff thoát 0
 ```
+
+## Ghi chú khi commit
+
+Lúc commit, hook `end-of-file-fixer` của kho thêm đúng một byte `\n` vào cuối `s4-args.json`, sau khi `thuoc-vat.mjs`
+và `luat-san-pham.cjs` đã đọc tệp. Bản đã commit có sha256
+`ad12ba280ce9f5d4811b5466ff0eab780151ba27a803a486995603324f878265`. Bỏ byte cuối ấy thì sha256 là
+`fc32d8e9ad6f0cdb9a7b9b5457ae62909ec74294a07d05abf9b3e9c2168f235f`, đúng bản kit sinh, và JSON hai bản bằng nhau.
