@@ -166,9 +166,12 @@ async function callWith(
     await page.keyboard.press(key);
     if (inMode) await page.keyboard.press("Control+Enter");
     else await sheet.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
-    // The server answered, then either the call closed or it stays open with its problem line (a refused version).
+    // The server answered, then either the call closed or it stays open saying why: the panel's problem line, or the
+    // call mode's failure notice (a refused version shows there at 1440).
     await expect.poll(() => statuses.length).toBeGreaterThan(0);
-    const problem = page.locator('[data-slot="call-problem"]').filter({ visible: true });
+    const problem = page
+      .locator('[data-slot="call-problem"], [data-slot="call-failed"]')
+      .filter({ visible: true });
     await expect
       .poll(
         async () =>
