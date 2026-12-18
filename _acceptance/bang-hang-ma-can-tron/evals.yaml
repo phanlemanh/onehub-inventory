@@ -1,0 +1,105 @@
+schema_version: 1
+feature_slug: bang-hang-ma-can-tron
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E1
+    long_running: 40
+    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts]
+    expected: "exit 0; ca «ma tron» của tests/db/bang-hang-ma-can-tron.db.test.ts trên Postgres của dãy Q (DB_LANE q, cổng 5597) dựng sàn mẫu bằng bộ nạp thật rồi gọi readInventory dưới withCompany của sàn, viết trước bảng kết cục đủ 6 dòng và so từng dòng: căn hộ danh mục → «S1.01-0501»; toà tên «[MAU] Toà E1» → «E1-0101» (không «[MAU] Toà E1-0101»); thấp tầng danh mục → «LK01-01»; căn chờ chưa khớp gõ «Z9-77» → «Z9-77»; căn chờ đã khớp vào S1.01-0502 mà sàn gõ «s1.01-0502» → «S1.01-0502»; căn có mã riêng «A-0501» → «A-0501» và dòng ấy mang theo mã gốc «S1.03-0501» (đối chứng: dòng không có mã riêng không mang mã gốc thứ hai; thông điệp ghim 'catalog code not carried'). Ca «mot kieu»: lần chào cũ trên căn chờ đã khớp và lần chào mới trên chính căn danh mục ấy → hai chuỗi bằng nhau từng ký tự. Đối chứng dương: số căn trần của mỗi dòng vẫn đọc được (0501, 0101, 01). Chiều đỏ: chạy ca trên mã trước khi sửa → dòng căn hộ danh mục đọc «0501» (thông điệp ghim 'catalog unit shows bare number'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-8
+    covers: [AC-8]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E2
+    long_running: 40
+    paths: [src/modules/listings/inventory-read.ts, src/modules/catalog/read-units.ts, tests/db/bang-hang-ma-can-tron.db.test.ts, tests/db/bang-hang-that.db.test.ts]
+    expected: "exit 0; ca «cach ly» của tests/db/bang-hang-ma-can-tron.db.test.ts: hai sàn trên cùng căn S1.01-0501, sàn A có mã riêng «A-0501» → readInventory của sàn B trả «S1.01-0501» và không chuỗi nào trong kết quả của B chứa «A-0501» (đối chứng dương: sàn A trả «A-0501»; thông điệp ghim 'company code leaked'); cả bộ tests/db/bang-hang-that.db.test.ts (gồm ca 5.000 lần chào trong trần thời gian của hàng 10) xanh, không ca nào bị sửa kỳ vọng; grep src/modules/listings/inventory-read.ts không có Pool hay Client mới (SP-1)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-4
+    covers: [AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E3
+    paths: [src/modules/listings/ui/inventory-rows.ts, src/modules/listings/ui/query-words.ts, src/modules/listings/ui/unit-jump.tsx, src/components/candidate/grid-view.ts, src/components/candidate/filter-words.ts, tests/bang-hang-ma-can-tron.test.ts, tests/inventory.test.tsx, tests/loi-vao-ho-so.test.tsx]
+    expected: "exit 0; tests/bang-hang-ma-can-tron.test.ts trên bộ dòng dựng từ kết quả readInventory của E1 lưu thành tệp mẫu (không viết tay theo khuôn bộ đọc), cộng LK02-01, ma trận viết trước đủ mọi cặp (thứ gõ × chỗ) và so từng ô: ô lọc cột Căn (filterRows của grid-view) với «S1.01-0501» → 1 dòng, «s1.01-0501 » → cùng dòng, «0501» → 3 dòng có …0501, «ZZ» → 0 dòng, «01» → kết quả viết trước theo lối Hỏi-3 đã ký (lối khuyên: mọi dòng chứa «01», gồm LK01-01, LK02-01, S1.01-0501; thông điệp ghim 'old view widened' khi lệch); dựng lưới từ đường dẫn filter=unitNumber:0501 và từ một góc nhìn đã lưu lọc Căn «0501» → cùng 3 dòng; findByCode «LK01-01» → mot, «0501» → nhieu, «S1.03-0501» → mot (dòng A-0501); searchSuggestions «LK01-01» → mục đầu đúng mã ấy, «0501» → mỗi mã trọn một mục kèm toà, «S1.03» → gợi ý A-0501; inventoryOpeningFor {code:'0501'} → recordId null, {code:'LK01-01'} → mở đúng dòng. Bài cũ tests/inventory.test.tsx và tests/loi-vao-ho-so.test.tsx xanh, chỉ được thêm ca (rang/bai-cu-chi-them.sh). Chiều đỏ: findByCode trước khi sửa với «0501» trên dòng mã trọn → khong (thông điệp ghim 'bare number not found'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-6
+    covers: [AC-6]
+    executor: test
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E4
+    paths: [src/modules/listings/ui/inventory-rows.ts, src/modules/listings/ui/listing-record.tsx, src/modules/listings/ui/listing-record-full.tsx, tests/bang-hang-ma-can-tron.test.ts]
+    expected: "exit 0; ca «khong lap toa» của tests/bang-hang-ma-can-tron.test.ts, bảng viết trước đủ 7 dòng: căn danh mục LK01-01 toà LK01 → nơi chốn «<dự án>», tựa «LK01-01»; căn chờ đã khớp → như căn danh mục; căn chờ chưa khớp «LK09-03» toà «lk09» → bỏ toà; căn chờ chưa khớp «S1.01-0501» toà «Sapphire 1» → giữ «Sapphire 1 · <dự án>» (đối chứng dương); căn không toà → chỉ dự án; căn danh mục có mã riêng «A-0501» toà S1.01 → giữ «S1.01 · <dự án>»; căn hộ hiện số trần «1009» toà A1.01 → giữ toà (thông điệp ghim 'building dropped from code without building'). listingView và tựa hồ sơ của listing-record.tsx dùng đúng hàm ấy (render jsdom một dòng). Chiều đỏ: trước khi sửa tựa đọc «LK01-01 · LK01» (thông điệp ghim 'building repeats code'); nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    covers: [AC-1, AC-4, AC-5, AC-6]
+    executor: script
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E5
+    long_running: 50
+    paths: [src/modules/listings/**, src/components/candidate/**, src/app/(app)/inventory/**, tests/e2e-db/bang-hang-ma-can-tron.spec.ts]
+    expected: "exit 0; tests/e2e-db/bang-hang-ma-can-tron.spec.ts trên trình duyệt thật, Postgres của dãy Q, sàn mẫu: cột Căn đọc «S1.01-0501» và «LK01-01»; gõ «LK01-01» ở ô lọc Căn → 1 dòng, chip «Căn: LK01-01»; ⌘K gõ «LK01-01», chọn gợi ý → hồ sơ căn mở, tựa không chứa « · LK01»; mở /inventory?unit=0501 → lưới lọc, hồ sơ không mở; ở 360 thẻ của LK01-01 không có chữ «LK01» ở dòng hai; ⌘K gõ mã gốc «S1.03-0501» → mở hồ sơ của căn mang mã riêng «A-0501». Chiều đỏ: cùng bài trên nhánh chính → cột Căn đọc «0501» (thông điệp ghim 'grid shows bare number')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-7
+    covers: [AC-7]
+    executor: script
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E6
+    long_running: 50
+    paths: [src/modules/listings/**, src/components/candidate/**, src/app/(app)/inventory/**, tests/e2e-db/bang-hang-ma-can-tron.spec.ts]
+    expected: "exit 0; ca «1440» của tests/e2e-db/bang-hang-ma-can-tron.spec.ts ở 1440 × 900, cột mặc định: với mọi ô của cột Căn, scrollWidth của chữ mở ≤ clientWidth của ô (đo từng ô, không lấy một ô đại diện; thông điệp ghim 'unit code cut'); mép phải của đầu cột Về tay ≤ mép phải khung nhìn lưới (thông điệp ghim 'net column off screen'). Thêm một căn chờ chưa khớp mã sàn gõ 26 ký tự ở cuối vùng dữ liệu: cuộn tới dòng ấy, ô cắt bằng «…» trong trần 14 ký tự, «Về tay» vẫn trong khung (cả hai thông điệp trên). Đối chứng: thu cột Căn còn 6 ký tự bằng style tại chỗ trong bài → bài báo 'unit code cut'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-9
+    covers: [AC-9]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**, src/components/candidate/**, src/app/(app)/inventory/**]
+    steps:
+      - "Open _acceptance/bang-hang-ma-can-tron/evidence/ma-tron-1440-sang.png, ma-tron-loc-1440-sang.png, ma-tron-tim-1440-sang.png, ma-tron-360-toi.png and ma-tron-ho-so-1440-sang.png. They come from one run of `bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh anh` at the graded commit; E5 and E6 take no pictures."
+      - "Read the Căn column, the filter cell and chip, the ⌘K suggestions, the phone cards and the record title."
+    expected: "Ở 1440 cột Căn đọc trọn mã căn hộ và thấp tầng, không «…»; ô lọc và chip mang mã trọn đã gõ; gợi ý ⌘K mỗi mã một mục; ở 360 thẻ đọc mã trọn rồi dự án, không lặp dãy; tựa hồ sơ chỉ mã trọn; chữ đọc rõ ở nền sáng và tối, không chữ đè."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E8
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    covers: [AC-9]
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/**, src/components/candidate/**]
+    expected: "exit 0; sàn thiết kế không thấy mã màu thô nào trên tệp giao diện hàng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    covers: [AC-10]
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bang-hang-ma-can-tron/rang/chay.sh E10
+    long_running: 40
+    paths: ["src/modules/listings/inventory-read*", "src/modules/listings/ui/inventory-rows*", "src/components/candidate/grid-view*", "tests/db/bang-hang-ma-can-tron*.db.test.ts", "tests/bang-hang-ma-can-tron*.test.ts"]
+    expected: "exit 0; ca «nhieu ma» của tests/db/bang-hang-ma-can-tron.db.test.ts dựng bằng bộ ghi thật (addCompanyUnitCode hai lần, retire một mã, hai mã gốc hai nguồn) rồi gọi readInventory hai lần: hai lần trả cùng một mã, là mã riêng mới nhất (thông điệp ghim 'unit code not stable'); ca «cach viet» của tests/bang-hang-ma-can-tron.test.ts trên kết quả ấy: findByCode và searchSuggestions với từng mã đang hiệu lực, «S1.01 – 0501», «s1.01-0501», «501» → đúng căn; mã đã thôi → không ra (đối chứng dương: trước khi thôi thì ra; thông điệp ghim 'retired code still found'); hai căn «LK01-04» ở hai dự án → hai gợi ý khác nhau ở tên dự án (thông điệp ghim 'low-rise twins indistinguishable'). Chiều đỏ: trên mã trước khi sửa, «S1.01 – 0501» không ra căn nào; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
