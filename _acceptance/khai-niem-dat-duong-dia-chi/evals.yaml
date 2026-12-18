@@ -154,6 +154,7 @@ evals:
   long_running: 30
   paths:
   - '**'
+  vung_toan_kho: 'make check là bộ kiểm chung của cả kho (lint, kiểm kiểu, kiểm đơn vị, ontology) — cố ý đo mọi tệp'
   expected: 'exit 0: lint, kiểm kiểu, kiểm ontology, ranh giới module, nhãn (tests/language.test.ts) và bộ kiểm đơn vị xanh'
   evidence_required:
   - run_id
@@ -168,6 +169,7 @@ evals:
   layer: backend-effect
   paths:
   - '**'
+  vung_toan_kho: 'phép đo kiểm không tệp nào ngoài vùng của hàng bị chạm, nên phải đọc mọi tệp đổi của nhánh'
   expected: 'exit 0; dòng ''khong-cham: 0 tệp đổi trong vùng cấm ngoài 4 ngoại lệ có tên; tools/ontology_codegen.py và tools/wiki_lint.py không đổi; tests/db/danh-muc.db.test.ts chỉ thêm đúng 13 tên cột;
     mọi mục nhãn cũ giữ nguyên năm khoá''. Đỏ khi một tệp vùng cấm đổi, một dòng cũ của ngoại lệ đổi, hay một mục nhãn cũ đổi khoá, kèm đường và khoá (E12)'
   evidence_required:
@@ -204,7 +206,7 @@ evals:
   - ontology/entities/Unit.yaml
   - ontology/entities/Building.yaml
   - _acceptance/khai-niem-dat-duong-dia-chi/rang/**
-  expected: 'exit 0 trên Postgres của dãy (cơ sở tạm, chạy ở mini qua Bàn M6); dòng ''cot-danh-muc: 13/13 cột không bắt buộc; 2/2 tập giá trị khớp; số âm bị từ chối 6/6; open_sides 0 và 4 bị từ chối; vai
+  expected: 'exit 0 trên Postgres của dãy (cơ sở tạm, chạy ở mini qua Bàn M6); dòng ''cot-danh-muc: 13/13 cột không bắt buộc; 2/2 tập giá trị khớp; số âm bị từ chối 6/6; open_sides 0 và 4 bị từ chối; giá trị biên được nhận 8/8; vai
     API đọc 13/13 không ghi 0/13; áp lần hai 0 migration; bài danh mục xanh''. Đỏ khi thiếu một cột: E13 của bài danh mục in ''thuộc tính <tên> không có cột'' (lượt thật trên mini 18/12: 13 dòng đỏ trước
     055, và bài đối chứng cũng đỏ)'
   evidence_required:
@@ -223,7 +225,7 @@ evals:
   - tools/design_codegen.py
   - src/modules/sharing/public-unit.ts
   - _acceptance/khai-niem-dat-duong-dia-chi/rang/**
-  expected: 'exit 0; dòng ''hai-chieu: 9/9 phép đo đỏ đúng thông điệp ghim trên bản chép phá đúng một chỗ (E1–E6, E9, E10)''. Đỏ khi một phép đo vẫn xanh trên bản phá, hay đỏ với thông điệp khác'
+  expected: 'exit 0; dòng ''hai-chieu: 9/9 phép đo đỏ đúng thông điệp ghim trên bản chép phá đúng một chỗ (E1–E6, E9, E10); vật lành xanh ở 9/9 phép đo''. Đỏ khi một phép đo vẫn xanh trên bản phá, hay đỏ với thông điệp khác'
   evidence_required:
   - run_id
   - exit_code
@@ -235,6 +237,9 @@ evals:
   criterion: AC-10
   executor: judgment
   inputs:
+  - _acceptance/khai-niem-dat-duong-dia-chi/design.md
+  - ontology/glossary.md
+  paths:
   - _acceptance/khai-niem-dat-duong-dia-chi/design.md
   - ontology/glossary.md
   question: Với mỗi khái niệm mới của bảng đối chiếu RESO trong design.md, định nghĩa ở ontology/glossary.md có một câu, đúng nghĩa trong thị trường Việt Nam, và cột «không nhầm với» chỉ đúng trường RESO

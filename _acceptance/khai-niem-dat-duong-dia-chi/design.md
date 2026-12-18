@@ -33,7 +33,7 @@ Ngày 18/12 người phản biện đã đọc trên dd.reso.org bốn trường
 | Số mặt thoáng | `openSides` | căn | của ta | vị trí lô của ta (`lotPosition`, NT-F); RESO không có trường số mặt thoáng |
 | Số nhà | `streetNumber` | căn | `StreetNumber` | `UnitNumber` (số căn trong toà, mã lô) |
 | Địa chỉ của căn | `UnparsedAddress` | khái niệm từ điển | `UnparsedAddress` (ta ghép từ số nhà và tên đường, không lưu riêng) | một trường địa chỉ lưu riêng; khoá của căn (`unitKey`) |
-| Căn hộ, Thấp tầng, Đất nền | loại con `Apartment`, `LowRise`, `Land` | căn | ghép từ `PropertySubType` | `PropertyType` (Residential, Land) |
+| Thấp tầng; Căn hộ và Đất nền không là khái niệm mới | loại con `LowRise` (khái niệm mới, có mục glossary); `Apartment` và `Land` dùng lại khái niệm có sẵn `SubTypeCondominium` («Căn hộ») và `SubTypeLand` («Đất»), không thêm mục glossary | căn | ghép từ `PropertySubType` | `PropertyType` (Residential, Land) |
 
 ## 3. Mô hình
 
