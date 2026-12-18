@@ -125,6 +125,11 @@ concepts:
     own: true
     pref: Căn chờ khớp
     en: Pending unit
+  PendingSubdivision:
+    kind: entity
+    own: true
+    pref: Dự án chờ khớp
+    en: Pending project
   ImportTemplate:
     kind: entity
     own: true
