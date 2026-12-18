@@ -1,0 +1,138 @@
+
+Running 6 tests using 1 worker
+
+  ✘  1 [1440] › tests/e2e-db/bang-hang-that.spec.ts:275:1 › cmdk-va-cay-theo-san: the search and the tree show only the signed-in company's places (3.6s)
+  ✘  2 [1440] › tests/e2e-db/bang-hang-that.spec.ts:316:1 › chuot-giua-the-moi: a middle click on a tree entry opens a new tab and leaves this one where it was (1.9s)
+  ✘  3 [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:150:1 › AC-1 · removing the Toà and Dự án chips takes the building off the address (1.5s)
+  ✘  4 [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:208:1 › AC-4 · clear all keeps the place (1.5s)
+  ✘  5 [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:309:1 › AC-10 · a status entry changes only its column (1.5s)
+  ✘  6 [1440] › tests/e2e-db/thap-tang.spec.ts:338:1 › list agent assigns a project, then filters the inventory by complex and row (5.9s)
+
+
+  1) [1440] › tests/e2e-db/bang-hang-that.spec.ts:275:1 › cmdk-va-cay-theo-san: the search and the tree show only the signed-in company's places
+
+    Error: S1.01 shows once its project is opened
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      303 |   });
+      304 |   expect(steps, "the walk opened at least one project").toBeGreaterThan(1);
+    > 305 |   expect(mineSeen, `${mine[0]!.buildingName} shows once its project is opened`).toBe(true);
+          |                                                                                 ^
+      306 |   // The search: a code of [MAU] that [MAU-2] does not have finds nothing.
+      307 |   const other = others.find((u) => !mine.some((m) => m.unitNumber === u.unitNumber))!;
+      308 |   await page.keyboard.press("ControlOrMeta+k");
+        at <kho>/tests/e2e-db/bang-hang-that.spec.ts:305:81
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bang-hang-that-cmdk-va-cay-f7bd4--signed-in-company-s-places-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bang-hang-that-cmdk-va-cay-f7bd4--signed-in-company-s-places-1440/error-context.md
+
+  2) [1440] › tests/e2e-db/bang-hang-that.spec.ts:316:1 › chuot-giua-the-moi: a middle click on a tree entry opens a new tab and leaves this one where it was
+
+    Error: no arrow of the second column opens a place named S1.01
+
+       at cot-trai-mo.ts:45
+
+      43 |   let found = false;
+      44 |   await walkPlaces(column, async () => (found = (await link.count()) > 0));
+    > 45 |   if (!found) throw new Error(`no arrow of the second column opens a place named ${name}`);
+         |                     ^
+      46 |   return link;
+      47 | }
+      48 |
+        at reachPlace (<kho>/tests/e2e-db/cot-trai-mo.ts:45:21)
+        at <kho>/tests/e2e-db/bang-hang-that.spec.ts:327:17
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bang-hang-that-chuot-giua--552ce-eaves-this-one-where-it-was-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bang-hang-that-chuot-giua--552ce-eaves-this-one-where-it-was-1440/error-context.md
+
+  3) [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:150:1 › AC-1 · removing the Toà and Dự án chips takes the building off the address
+
+    Error: opening Vinhomes Ocean Park 1 and its complexes shows no place named S1.03
+
+       at cot-trai-mo.ts:70
+
+      68 |     if ((await link.count()) > 0) return link;
+      69 |   }
+    > 70 |   throw new Error(`opening ${project} and its complexes shows no place named ${name}`);
+         |         ^
+      71 | }
+      72 |
+        at reachPlaceIn (<kho>/tests/e2e-db/cot-trai-mo.ts:70:9)
+        at <kho>/tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:163:10
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bo-chip-cho-nha-dia-chi-AC-1a965-he-building-off-the-address-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/bo-chip-cho-nha-dia-chi-AC-1a965-he-building-off-the-address-1440/error-context.md
+
+  4) [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:208:1 › AC-4 · clear all keeps the place ─────────
+
+    Error: opening Vinhomes Ocean Park 1 and its complexes shows no place named S1.03
+
+       at cot-trai-mo.ts:70
+
+      68 |     if ((await link.count()) > 0) return link;
+      69 |   }
+    > 70 |   throw new Error(`opening ${project} and its complexes shows no place named ${name}`);
+         |         ^
+      71 | }
+      72 |
+        at reachPlaceIn (<kho>/tests/e2e-db/cot-trai-mo.ts:70:9)
+        at pickPlace (<kho>/tests/e2e-db/loc-loi-thuong.spec.ts:186:10)
+        at <kho>/tests/e2e-db/loc-loi-thuong.spec.ts:211:22
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/loc-loi-thuong-AC-4-·-clear-all-keeps-the-place-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/loc-loi-thuong-AC-4-·-clear-all-keeps-the-place-1440/error-context.md
+
+  5) [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:309:1 › AC-10 · a status entry changes only its column
+
+    Error: opening Vinhomes Ocean Park 1 and its complexes shows no place named S1.03
+
+       at cot-trai-mo.ts:70
+
+      68 |     if ((await link.count()) > 0) return link;
+      69 |   }
+    > 70 |   throw new Error(`opening ${project} and its complexes shows no place named ${name}`);
+         |         ^
+      71 | }
+      72 |
+        at reachPlaceIn (<kho>/tests/e2e-db/cot-trai-mo.ts:70:9)
+        at pickPlace (<kho>/tests/e2e-db/loc-loi-thuong.spec.ts:186:10)
+        at <kho>/tests/e2e-db/loc-loi-thuong.spec.ts:312:22
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/loc-loi-thuong-AC-10-·-a-s-c312c-try-changes-only-its-column-1440/error-context.md
+
+  6) [1440] › tests/e2e-db/thap-tang.spec.ts:338:1 › list agent assigns a project, then filters the inventory by complex and row
+
+    Error: opening [MAU] Khu thấp tầng and its complexes shows no place named BT01
+
+       at cot-trai-mo.ts:70
+
+      68 |     if ((await link.count()) > 0) return link;
+      69 |   }
+    > 70 |   throw new Error(`opening ${project} and its complexes shows no place named ${name}`);
+         |         ^
+      71 | }
+      72 |
+        at reachPlaceIn (<kho>/tests/e2e-db/cot-trai-mo.ts:70:9)
+        at <kho>/tests/e2e-db/thap-tang.spec.ts:440:3
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/thap-tang-list-agent-assig-55342-nventory-by-complex-and-row-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-32416/thap-tang-list-agent-assig-55342-nventory-by-complex-and-row-1440/error-context.md
+
+  6 failed
+    [1440] › tests/e2e-db/bang-hang-that.spec.ts:275:1 › cmdk-va-cay-theo-san: the search and the tree show only the signed-in company's places
+    [1440] › tests/e2e-db/bang-hang-that.spec.ts:316:1 › chuot-giua-the-moi: a middle click on a tree entry opens a new tab and leaves this one where it was
+    [1440] › tests/e2e-db/bo-chip-cho-nha-dia-chi.spec.ts:150:1 › AC-1 · removing the Toà and Dự án chips takes the building off the address
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:208:1 › AC-4 · clear all keeps the place ──────────
+    [1440] › tests/e2e-db/loc-loi-thuong.spec.ts:309:1 › AC-10 · a status entry changes only its column
+    [1440] › tests/e2e-db/thap-tang.spec.ts:338:1 › list agent assigns a project, then filters the inventory by complex and row
