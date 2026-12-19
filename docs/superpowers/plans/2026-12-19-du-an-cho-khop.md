@@ -214,13 +214,13 @@ export function projectToSend(
 
 ### Task 7: Inventory screens (after BH-5, DT-5a and DT-7)
 
-**Files:** Modify in `src/modules/listings/ui/`: `record-parts/draft-unit.tsx`, `draft-rules.ts`, `draft-state.ts`, `draft-submit.ts`, `listing-record.tsx`, `listing-record-full.tsx`, `geo-tree.ts`, `inventory-rows.ts`; `design/behaviors.md` T4 and `design/patterns/ho-so-can.md` (the project line only). Test: `tests/du-an-cho-khop-man.test.tsx`, `geo-tree` test (added lines only).
+**Files:** Modify in `src/modules/listings/ui/`: `record-parts/draft-unit.tsx`, `draft-rules.ts`, `draft-state.ts`, `draft-submit.ts`, `listing-record.tsx`, `listing-record-full.tsx`, `inventory-rows.ts`; `geo-tree.ts` only for the separator case below; `design/behaviors.md` T4 and `design/patterns/ho-so-can.md` (the project line only). Test: `tests/du-an-cho-khop-man.test.tsx`, `geo-tree` test (added lines only).
 
 **Serves:** E2, E4, E6, E7, E14. **Independent:** false (Tasks 4, 5, 6).
 
 - [ ] Step 1: merge `main`, re-read the files BH-5, DT-5a and DT-7 changed; keep what DT-5a already did in the tree.
-- [ ] Step 2: tests: the draft sends the choice and keeps the text after a 500; an existing pending unit with a project shows it as read text; changing the code to a catalog unit drops the choice; the record opens the field only for a `waiting` unit and a role with both permissions; «Sàn tự tạo» under the name in view. Tree: a unit without a tower counts under its project (`tree has no project «<tên>»`); a project named `A › B` opens exactly its own units.
-- [ ] Step 3: run → FAIL. Step 4: implement; the tree keeps its key format and escapes the separator inside names.
+- [ ] Step 2: tests: the draft sends the choice and keeps the text after a 500; an existing pending unit with a project shows it as read text; changing the code to a catalog unit drops the choice; the record opens the field only for a `waiting` unit and a role with both permissions; «Sàn tự tạo» under the name in view. Tree (DT-5a already counts a unit without a tower under its project): a company project has its entry and its count (`tree has no project «<tên>»`); a project named `A › B` opens exactly its own units.
+- [ ] Step 3: run → FAIL. Step 4: implement; if the `›` case is red on `main`, escape the separator inside names and change nothing else in `geo-tree.ts`.
 - [ ] Step 5: run → PASS; commit `feat(listings): pick the project when adding and editing a unit`.
 
 ### Task 8: Settings (after #362 and DT-7)
