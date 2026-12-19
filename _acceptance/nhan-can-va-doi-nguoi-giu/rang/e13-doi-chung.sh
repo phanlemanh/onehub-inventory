@@ -37,5 +37,9 @@ pha=$?
 
 echo "e13-doi-chung giu (cây cắt dở, chấm HEAD): exit $giu — $(grep -E '^ +Tests ' "$OUT/giu.log" | tail -1)"
 echo "e13-doi-chung pha (commit $pha_ref khai nút khongCo): exit $pha — $(grep -E '^ +Tests ' "$OUT/pha.log" | tail -1)"
-grep -m1 -o "today: nut khongCo[^\"]*" "$OUT/pha.log" || true
-[ "$giu" -eq 0 ] && [ "$pha" -ne 0 ]
+# The red side must be red for the declared reason (S4-r2 #8): exit 1 from the test runner and the message that names the
+# undeclared button, not any non-zero exit (a crash or a missing file would also be non-zero).
+ly_do=0
+grep -q "today: nut khongCo" "$OUT/pha.log" && ly_do=1
+grep -m1 -o "today: nut khongCo[^\"]*" "$OUT/pha.log" || echo "e13-doi-chung pha: không thấy thông điệp 'today: nut khongCo'"
+[ "$giu" -eq 0 ] && [ "$pha" -eq 1 ] && [ "$ly_do" -eq 1 ]

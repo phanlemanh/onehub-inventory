@@ -12,8 +12,8 @@ import { Fragment, type ComponentProps, type ReactNode } from "react";
 import type { Keeper } from "../inventory-data";
 import { OPEN_STATUSES, sampleKeeperOf } from "../sample";
 import { AskListAgent } from "./ask-list-agent";
-import { detailsLocked } from "../edit-rules";
 import { useAsLastSaved } from "./listing-details-edit";
+import { claimOffered } from "../edit-rules";
 import { RECORD_CALL_FOOTER, RECORD_KEEPER } from "./record-parts/order";
 import type { RecordWords } from "./record-parts/types";
 import type { DraftWords } from "./listing-record-draft";
@@ -347,7 +347,7 @@ export function unkeptFoot(
   keeper: Keeper | null,
   ask: ReactNode,
 ) {
-  if (keeper !== null || detailsLocked(view.status as ListingStandardStatus)) return ask;
+  if (!claimOffered(keeper !== null, String(view.status))) return ask;
   return (
     <RECORD_KEEPER.Foot
       key={`claim:${view.id}`}

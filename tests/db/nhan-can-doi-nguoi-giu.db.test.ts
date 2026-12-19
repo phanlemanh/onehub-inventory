@@ -12,6 +12,7 @@ import { ACTIONS } from "@/generated/ontology";
 import { actionVisibility } from "@/modules/identity";
 import type { Role } from "@/generated/ontology";
 import type { HistoryWriter } from "@/modules/listings/keeper";
+import { claimOffered } from "@/modules/listings";
 
 import { jpeg } from "../fixtures/anh/sinh-anh";
 
@@ -135,6 +136,41 @@ describe("row 18d: claim a unit and change its keeper (migration 054)", () => {
   it("chan-sua-thang", async () => {
     const s = await keeperScene("giu_chan");
     await checkChanSuaThang(s);
+  });
+
+  // S4-r2 #4: 18c's matrix cell «đổi người giữ căn» now meets 18d's door, which refuses a removed person (removed means
+  // locked) before the guard of 050 is reached. Here that guard is met for real: a direct update, which 054 lets through
+  // for any role but the API's, naming a removed person is refused with 23503; naming a working one is written.
+  it("chot-050-nguoi-giu", async () => {
+    const s = await keeperScene("giu_050");
+    const { w } = s;
+    const company = (
+      await w.db.owner.query<{ c: string }>("select company_id as c from listings where id = $1", [
+        s.unit.X,
+      ])
+    ).rows[0]!.c;
+    await w.db.owner.query(
+      `update company_members
+          set locked_at = coalesce(locked_at, now()), locked_by = coalesce(locked_by, $3),
+              removed_at = now(), removed_by = $3
+        where company_id = $1 and user_id = $2`,
+      [company, s.user.R, s.user.Q],
+    );
+    const direct = async (user: string): Promise<string> => {
+      try {
+        await w.db.owner.query(
+          "update listings set list_agent_user_id = $1, list_agent_full_name = '[Tên] Giữ' where id = $2",
+          [user, s.unit.X],
+        );
+        return "ok";
+      } catch (err) {
+        return `${(err as { code?: string }).code ?? ""} ${(err as Error).message}`;
+      }
+    };
+    expect(await direct(s.user.R), "chot-050-nguoi-giu: gán căn cho người đã gỡ").toBe(
+      "23503 member-removed",
+    );
+    expect(await direct(s.user.Q), "chot-050-nguoi-giu: chốt chặn cả người đang làm").toBe("ok");
   });
 
   it("lich-su-nguoi-giu", async () => {
@@ -700,16 +736,23 @@ async function whoMay(s: KeeperScene): Promise<void> {
     "forbidden",
   );
 
-  // The permission relation, through the function the API and the button set read (identity/permissions): the own
-  // scope of claimListing is a unit nobody keeps (ask-list-agent.tsx passes `keeper === null` as `mine`).
+  // The permission relation, through the function the API and the button set read (identity/permissions). The own
+  // scope of claimListing is what the record's foot offers the claim on (claimOffered, the rule unkeptFoot applies), read
+  // from the unit's row as the database keeps it, not worked out here (S4-r2 #9).
   const rolesOfP = (
     await w.db.owner.query<{ r: Role[] }>(
       "select roles as r from company_members where company_id = $1 and user_id = $2",
       [s.company.P, user.P],
     )
   ).rows[0]!.r;
-  const shown = async (id: string) =>
-    actionVisibility(rolesOfP, "claimListing", (await unitRow(w, id)).keeper === null);
+  const shown = async (id: string) => {
+    const row = await unitRow(w, id);
+    return actionVisibility(
+      rolesOfP,
+      "claimListing",
+      claimOffered(row.keeper !== null, row.status),
+    );
+  };
   expect(await shown(s.unit.X), "ai-lam-duoc: P không được nhận X chưa ai giữ").toBe("show");
   expect(await shown(s.unit.Y), "ai-lam-duoc: P được nhận Y mình đang giữ").toBe("hide");
   expect(await shown(s.unit.Xq), "ai-lam-duoc: P được nhận X' của Q").toBe("hide");

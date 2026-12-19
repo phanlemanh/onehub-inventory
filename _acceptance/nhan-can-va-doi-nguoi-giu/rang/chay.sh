@@ -34,21 +34,32 @@ V="dem --coverage.enabled=false"
 VDB="dem -c vitest.db.config.ts"
 PW="env DATABASE_URL= npx playwright test --workers=2"
 PWDB="npx playwright test -c playwright.db.config.ts"
+# A browser step with a --grep: the same run, also writing Playwright's JSON report, then every name the grep alternates
+# must have a passed case (S4-r2 #3). The configuration's own reporters (list, gac-hydration) are kept.
+pwdem() {
+  mkdir -p ".acceptance-runs/$T"
+  local out; out="$(mktemp ".acceptance-runs/$T/pw-XXXXXX")"
+  local code=0
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$out" "$@" --reporter=list,./tests/e2e/gac-hydration.ts,json || code=$?
+  [ "$code" -eq 0 ] && { node "_acceptance/$T/rang/dem-ca.mjs" --pw "$out" "$@" || code=$?; }
+  rm -f "$out"
+  return "$code"
+}
 case "${1:-}" in
   E1) $V src/modules/listings/keeper.test.ts -t "nhan-can" && $VDB tests/db/$F.db.test.ts -t "nhan-can" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-nhan-de-nguoi-giu" ;;
-  E2) $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tren-man" ;;
+  E2) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tren-man" ;;
   E3) $VDB tests/db/$F.db.test.ts -t "hai-nguoi-cung-nhan" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-khong-khoa-dong" ;;
-  E4) $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre" ;;
+  E4) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre" ;;
   E5) $V src/modules/listings/keeper.test.ts -t "doi-nguoi-giu" \
       && $VDB tests/db/$F.db.test.ts -t "doi-nguoi-giu|doi-tu-ban-cu" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-doi-bo-from" ;;
-  E6) $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
+  E6) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
   E7) $VDB tests/db/$F.db.test.ts -t "quyen-theo-nguoi-giu" ;;
-  E8) $VDB tests/db/$F.db.test.ts -t "ai-lam-duoc|chan-sua-thang|cach-ly-nguoi-giu" \
+  E8) $VDB tests/db/$F.db.test.ts -t "ai-lam-duoc|chan-sua-thang|cach-ly-nguoi-giu|chot-050-nguoi-giu" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-bo-trigger|pha-thu-nguoi-nhan-da-khoa" ;;
-  E9) $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
+  E9) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
   E10) $VDB tests/db/$F.db.test.ts -t "lich-su-nguoi-giu|hoan-tac-giu-can-da-doi" \
-      && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
+      && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
   E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && python3 tools/proof_gate/check.py --root . ;;
   E12) mot_luot bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
   E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/boundaries.test.ts \
