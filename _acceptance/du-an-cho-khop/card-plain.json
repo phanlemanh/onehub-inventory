@@ -62,6 +62,10 @@
   {
    "id": "OOS-5",
    "p": "Tách hai căn trùng mã ở hai dự án chờ khớp của cùng một sàn."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chữ «Theo danh mục» ở ô Hướng và Loại hình của căn mà danh mục chưa có."
   }
  ]
 }

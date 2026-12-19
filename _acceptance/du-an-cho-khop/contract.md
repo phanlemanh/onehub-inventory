@@ -105,6 +105,7 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   các căn ở «Căn chờ khớp» (AC-9); căn đã nhận ra trong danh mục thì không đổi lại được ở hàng này.
 - OOS-4 — Thêm dự án vào danh mục dùng chung, và phân khu chờ khớp.
 - OOS-5 — Cùng một mã căn ở hai dự án chờ khớp của một sàn: hôm nay một mã là một căn chờ, hàng này giữ nguyên luật ấy.
+- OOS-6 — Chữ «Theo danh mục» ở ô Hướng và Loại hình của căn mà danh mục chưa có. Đã có từ trước hàng này, không sửa ở đây.
 
 ## Notes
 
