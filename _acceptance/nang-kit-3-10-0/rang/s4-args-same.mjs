@@ -1,17 +1,20 @@
 // AC-6: outside any dãy of a batch, feature-loop v3.10.0 builds the same S4 args as v3.9.0 and grades the same way.
-// (1) trong-dot.mjs of v3.10.0 prints nothing for this session (JSON = a worker of a dãy: exit 2, not green); then
-// s4-args.mjs of each tag, with the acceptance-gate core of the same tag, runs on this record; the two args files are
+// (1) The out-of-batch context is a standalone clone of HEAD in os.tmpdir(): its git common dir is its own, so it sees
+// no batch folder even when the grading session holds a spare slot of the batch. trong-dot.mjs of v3.10.0 must print
+// nothing there (JSON = a worker of a dãy: exit 2, not green); then
+// s4-args.mjs of each tag, with the acceptance-gate core of the same tag, runs on that clone; the two args files are
 // equal once the fields that carry the time or a package path are dropped, and neither has mayPhuS4.
 // (2) The MAY-PHU-S4 block of acceptance-verify.js at v3.10.0, cut between its markers from the real file, runs in
 // node:vm with the real args (no mayPhuS4): each of the real suite commands keeps its plain frame and no may_chay is
 // added. And the v3.9.0..v3.10.0 change of that file is only the block and the lines that call it.
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { fetchKit, repoRoot, saveRun } from "./kit.mjs";
+import { fetchKit, git, repoRoot, saveRun } from "./kit.mjs";
 import { MAY_PHU_KEY, MAY_PHU_MARKERS, NEW_KIT, OLD_KIT, S4_ARGS, SLUG, TRONG_DOT, VERIFY_WORKFLOW, VOLATILE_KEYS } from "./matrix.mjs";
 
 // --- (1) the args of both tags ---------------------------------------------------------------------------------------
@@ -22,9 +25,27 @@ export function trongDot(root = repoRoot()) {
   return (r.stdout ?? "").trim();
 }
 
-export function runArgs(kit, root = repoRoot()) {
+// A standalone clone of `rev` outside every batch, with origin/main of `root` as its own origin/main and the same
+// origin URL.
+export function outsideBatch(fn, root = repoRoot(), rev = "HEAD") {
+  const dir = mkdtempSync(join(tmpdir(), "nk3100-out-"));
+  try {
+    const sha = git(root, "rev-parse", rev).trim();
+    git(dir, "clone", "-q", "--no-checkout", root, "tree");
+    const tree = join(dir, "tree");
+    git(tree, "fetch", "-q", root, "+refs/remotes/origin/main:refs/remotes/origin/main");
+    // s4-args asks the remote for its default branch, as in the real worktree: origin points at the repo's own origin.
+    git(tree, "remote", "set-url", "origin", git(root, "remote", "get-url", "origin"));
+    git(tree, "checkout", "-q", "--detach", sha);
+    return fn(tree);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function runArgs(kit, root = repoRoot(), saveRoot = repoRoot()) {
   const kitDir = fetchKit(kit);
-  const out = saveRun(`s4-args-${kit.tag}.json`, "", root);
+  const out = saveRun(`s4-args-${kit.tag}.json`, "", saveRoot);
   const r = spawnSync(
     process.execPath,
     [join(kitDir, S4_ARGS), "--slug", SLUG, "--root", root, "--ag-root", join(kitDir, kit.core), "--out", out],
@@ -179,14 +200,21 @@ export function workflowTexts() {
   return { oldText: read(OLD_KIT), newText: read(NEW_KIT) };
 }
 
-export function readRuns(root = repoRoot()) {
-  return { old: runArgs(OLD_KIT, root), new: runArgs(NEW_KIT, root) };
+export function readRuns(root = repoRoot(), saveRoot = repoRoot()) {
+  return { old: runArgs(OLD_KIT, root, saveRoot), new: runArgs(NEW_KIT, root, saveRoot) };
+}
+
+// trong-dot output and both args runs, taken in the out-of-batch clone of HEAD.
+export function outsideRuns(root = repoRoot()) {
+  return outsideBatch((tree) => {
+    const dong = trongDot(tree);
+    return dong.startsWith("{") ? { dong } : { dong, runs: readRuns(tree, root) };
+  }, root);
 }
 
 export async function measure({ root = repoRoot() } = {}) {
-  const dong = trongDot(root);
+  const { dong, runs } = outsideRuns(root);
   if (dong.startsWith("{")) return { ok: false, code: 2, line: "s4-args-same: this session is a worker of a dãy, want outside the batch" };
-  const runs = readRuns(root);
   const first = judgeArgs(runs);
   if (!first.ok) return first;
   const texts = workflowTexts();

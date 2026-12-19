@@ -365,8 +365,9 @@ let argRuns = null;
 // The two real args files of this round, made once.
 function realArgs() {
   if (argRuns === null) {
-    assert.equal(s4.trongDot(ROOT).startsWith("{"), false, "fixture: this session is a worker of a dãy");
-    argRuns = s4.readRuns(ROOT);
+    const outside = s4.outsideRuns(ROOT);
+    assert.equal(outside.dong.startsWith("{"), false, "fixture: the out-of-batch clone is a worker of a dãy");
+    argRuns = outside.runs;
   }
   green(s4.judgeArgs(argRuns), "the two real args files");
   return argRuns;
