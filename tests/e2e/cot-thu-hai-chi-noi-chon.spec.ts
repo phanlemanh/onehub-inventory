@@ -905,7 +905,7 @@ test.describe("IA-3 · the column and the chips", () => {
     await expect(list).toHaveCount(0);
     await expect.poll(async () => litChip(page)).toBe(null);
     assertStripReads(await litChip(page), null, `${statusLabel("Hold")}, ${statusLabel("Active")}`);
-    // (c) dropping the status item of «Đang lọc» lights «Tất cả hàng».
+    // (c) dropping the status item of «Đang lọc» lights «Mọi trạng thái».
     await filterStrip.getByRole("button", { name: /^Bỏ lọc Trạng thái/ }).click();
     await expect.poll(async () => litChip(page)).toBe("all");
     assertStripReads(await litChip(page), "all", "nothing");

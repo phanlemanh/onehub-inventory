@@ -56,6 +56,52 @@ ALLOWED_NAME=(
   'tests/e2e/sheet.spec.ts|: ["Lọc", "Nhóm theo Toà"],'
 )
 
+# «Tất cả hàng» (finding t5 of S4 round 1): before row BH-4 it was also the status strip's «all» chip; now it is only the
+# second column's first entry. Every test line still naming it is listed below as the left column's, written ahead from
+# the sweep at 5ae7a27a; a new line naming it, or `data-status="all"`, must be read here before it passes.
+OLD_ALL='Tất cả hàng|Tất cả \$\{|data-status="all"'
+ALLOWED_ALL=(
+  'tests/bang-hang-cot-trai-gap.test.ts|//   E1 «three levels» — the «Bảng hàng» group with «Tất cả hàng», the «Dự án» head once, one line per project in the'
+  'tests/bang-hang-cot-trai-gap.test.ts|it("no place: 3 × 8 × 15 and 3 × 20 show only «Tất cả hàng» and the project names", () => {'
+  'tests/cot-thu-hai-chi-noi-chon.test.tsx|// Row IA-3 — the inventory'"'"'s second column lists places only: «Tất cả hàng», then one group per project with its'
+  'tests/cot-thu-hai-chi-noi-chon.test.tsx|it("the inventory'"'"'s second column holds «Tất cả hàng» and nothing else before the places", () => {'
+  'tests/cot-thu-hai-chi-noi-chon.test.tsx|it("the projects follow «Tất cả hàng», and no saved views or status shortcuts join them", () => {'
+  'tests/cot-thu-hai-chi-noi-chon.test.tsx|const count: NavSection = { items: [{ href: "/inventory", title: "Tất cả hàng 12" }] };'
+  'tests/dia-ly.test.tsx|it("one line per project after «Tất cả hàng», no counts, a complex holding its buildings", () => {'
+  'tests/dia-ly.test.tsx|// The tree is the column'"'"'s own entries: the project lines sit in the same list as «Tất cả hàng».'
+  'tests/dia-ly.test.tsx|// Row IA-3: the screen'"'"'s own group («Tất cả hàng») is the flat group now that the statuses left the column.'
+  'tests/dia-ly.test.tsx|/** «Tất cả hàng» shows every row; throws when the picked place survived the press. */'
+  'tests/dia-ly.test.tsx|it("«Tất cả hàng» pressed while it is still the lit entry drops the picked place too", async () => {'
+  'tests/dia-ly.test.tsx|// «Tất cả hàng» is still the open entry, and pressing it reopens the screen. It must reopen with every row.'
+  'tests/dia-ly.test.tsx|it("break: «Tất cả hàng» that reopens on the picked place is caught", () => {'
+  'tests/e2e-db/bang-hang-cot-trai-gap.spec.ts|/** Tab from «Tất cả hàng» until the arrow of `name` has focus; throws when it never does. */'
+  'tests/e2e-db/dia-ly.spec.ts|// No place lights: the address drops `vung`, so only «Tất cả hàng» stays lit.'
+  'tests/e2e-db/dia-ly.spec.ts|/** «Tất cả hàng» shows every row with no place lit; throws when the place survived the press. */'
+  'tests/e2e-db/dia-ly.spec.ts|test("«Tất cả hàng» after a pick drops the place; a status entry changes only its column", async ({'
+  'tests/e2e-db/dia-ly.spec.ts|// Row IA-3: the projects follow the screen'"'"'s own group («Tất cả hàng»); the statuses left the column. Row BH-1: the'
+  'tests/e2e/app-shell.spec.ts|const ALL_LISTINGS = `Tất cả ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;'
+  'tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts|* The column'"'"'s entries on the sample company as it opens: «Tất cả hàng», then one folded line per project (row BH-1,'
+  'tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts|/** One entry; `depth` counts the place lists it stands in (0: «Tất cả hàng» and the project lines). */'
+  'tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts|// Row BH-1: «Tất cả hàng» and the project lines are the column'"'"'s own rows, the places inside them its sub-rows.'
+  'tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts|expect(() => assertNoCount(["Tất cả hàng", "Đang bán 12"])).toThrow('
+)
+
+# <files…>: prints «old test still names Tất cả hàng: <file>» for each test line naming it outside the left column.
+sweep_all() {
+  local f line allowed a
+  for f in "$@"; do
+    [[ $f =~ ^($OWN) ]] && continue
+    while IFS= read -r line; do
+      allowed=0
+      for a in "${ALLOWED_ALL[@]}"; do
+        [ "${a%%|*}" = "$f" ] && [ "$line" = "${a#*|}" ] && allowed=1
+      done
+      [ $allowed = 1 ] && continue
+      echo "old test still names Tất cả hàng: $f"
+    done < <(grep -E "$OLD_ALL" "$f" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+  done
+}
+
 # <files…>: prints «old test still presses <name>: <file>» for each browser-test line naming an old button.
 sweep_names() {
   local f line allowed a
@@ -124,6 +170,11 @@ e12() {
   echo "lệnh: git ls-files 'tests/e2e/*.ts' 'tests/e2e-db/*.ts' | grep -E '$OLD_NAME' (trừ ${#ALLOWED_NAME[@]} dòng được phép)"
   echo "dòng còn bấm nút cũ theo tên: $(grep -c . <<<"$found" | tr -d ' ')"
   [ -n "$found" ] && { echo "$found"; fail=1; }
+  local all; all=$(git ls-files tests 'src/**/*.test.ts' 'src/**/*.test.tsx' | grep -E '\.(ts|tsx)$')
+  found=$(sweep_all $all)
+  echo "lệnh: git ls-files tests 'src/**/*.test.ts*' | grep -E '$OLD_ALL' (trừ ${#ALLOWED_ALL[@]} dòng cột trái được phép)"
+  echo "dòng còn gọi «Tất cả hàng» ngoài cột trái: $(grep -c . <<<"$found" | tr -d ' ')"
+  [ -n "$found" ] && { echo "$found"; fail=1; }
   local f out=""
   for f in $(git diff --name-only "$base" -- tests | grep -vE "$OWN"); do
     out+=$(expects "$f" "$(git show "$base:$f" 2>/dev/null)" "$(cat "$f" 2>/dev/null)")$'\n'
@@ -135,7 +186,7 @@ e12() {
     echo "$out"
     grep -q "loosened" <<<"$out" && fail=1
   done
-  [ $fail = 0 ] && echo "đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, không bài nào bớt phép so, ngưỡng chiều cao giữ"
+  [ $fail = 0 ] && echo "đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, 0 dòng gọi «Tất cả hàng» ngoài cột trái, không bài nào bớt phép so, ngưỡng chiều cao giữ"
 }
 
 # <label> <pinned message> <output>: the broken run must print the pinned message.
@@ -157,6 +208,13 @@ e12_do() {
     printf '%s\n' 'await page.getByRole("button", { name: "Nhóm theo Toà" }).click();' >"$tmp/tests/ten.spec.ts"
     red "E12 bài cũ bấm nút theo tên" "old test still presses Nhóm theo Toà: tests/ten.spec.ts" \
       "$(cd "$tmp" && sweep_names tests/ten.spec.ts)"
+    # A browser test pressing the old «all» status chip by its words, and one reading it by its data attribute.
+    printf '%s\n' 'await toolbar.getByRole("button", { name: "Tất cả hàng" }).click();' >"$tmp/tests/tat-ca.spec.ts"
+    red "E12 bài cũ bấm «Tất cả hàng» làm trạng thái" "old test still names Tất cả hàng: tests/tat-ca.spec.ts" \
+      "$(cd "$tmp" && sweep_all tests/tat-ca.spec.ts)"
+    printf '%s\n' "await page.locator('[data-status=\"all\"]').click();" >"$tmp/tests/all.test.tsx"
+    red "E12 bài cũ đọc data-status all" "old test still names Tất cả hàng: tests/all.test.tsx" \
+      "$(cd "$tmp" && sweep_all tests/all.test.tsx)"
     local src=tests/e2e/sheet.spec.ts now
     now=$(cat "$src")
     red "E12 bớt một expect" "expects dropped in $src:" \

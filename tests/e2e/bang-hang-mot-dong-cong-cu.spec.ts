@@ -555,7 +555,22 @@ function menuOpenProblems(open: boolean): string[] {
   return open ? [] : ["display menu closed on tick"];
 }
 
-const menuOpen = (page: Page) => page.getByRole("menuitemcheckbox").first().isVisible();
+/**
+ * Whether «Hiển thị» still stands open after a tick, read once the page has settled: a menu that is shutting keeps its
+ * lines visible for a moment but carries `data-closed` (Base UI), so it counts as shut, and so does one already gone.
+ * (Finding t4 of S4 round 1: reading the first line's visibility at once let a menu that shuts on every tick pass.)
+ */
+async function menuOpen(page: Page): Promise<boolean> {
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  return (
+    (await page.locator('[role="menu"]:not([data-closed])').filter({ visible: true }).count()) > 0
+  );
+}
 
 test.describe("AC-6 · display", () => {
   test("AC-6 · display: grouping first, then a tick per column; the menu stays open between ticks", async ({
@@ -616,7 +631,24 @@ test.describe("AC-6 · display", () => {
     expect(lineButtonProblems(await oldButtons(page))).toEqual([
       "columns button still on the line",
     ]);
-    expect(menuOpenProblems(false)).toEqual(["display menu closed on tick"]);
+    // The real menu, made to shut on every tick: a tick presses Escape right after it lands.
+    await openDisplay(page);
+    await suaTrang(page, () =>
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (!(e.target as Element).closest('[role="menuitemcheckbox"]')) return;
+          setTimeout(() =>
+            document.activeElement?.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+            ),
+          );
+        },
+        true,
+      ),
+    );
+    await page.getByRole("menuitemcheckbox", { name: "Xác nhận lúc", exact: true }).click();
+    expect(menuOpenProblems(await menuOpen(page))).toEqual(["display menu closed on tick"]);
   });
 });
 

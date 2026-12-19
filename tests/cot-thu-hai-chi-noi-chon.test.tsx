@@ -17,7 +17,8 @@ import {
 } from "../src/components/candidate/grid-view";
 import { statusLabel } from "../src/lib/format";
 import type { ListingStandardStatus } from "../src/generated/ontology";
-import { StatusMenu, everyStatusWords } from "../src/modules/listings/ui/status-menu";
+import { StatusMenu } from "../src/modules/listings/ui/status-menu";
+import { label } from "../src/modules/company-config";
 import {
   filtersWithStatus,
   litStatus,
@@ -101,8 +102,11 @@ afterEach(() => {
 });
 
 const STATUS = "Listing.standardStatus";
-const ALL = everyStatusWords();
-/** Written ahead: «Mọi trạng thái», then the statuses in the order of the label file (row BH-4). */
+/**
+ * Written ahead: «Mọi trạng thái», then the statuses in the order of the label file (row BH-4). Built from the label
+ * file, never from the words function the button uses (finding t2 of S4 round 1: read from it, a wrong word passed).
+ */
+const ALL = `Mọi ${label("StandardStatus").toLocaleLowerCase("vi")}`;
 const CHIPS = [ALL, ...STATUS_ORDER.map((s) => statusLabel(s))];
 const PLACE: ColumnFilters = {
   "Listing.subdivisionName": ["[Dự án A]"],
@@ -201,7 +205,7 @@ describe("status strip", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("taking a status changes the status filter only; «Tất cả hàng» drops it only", () => {
+  it("taking a status changes the status filter only; «Mọi trạng thái» drops it only", () => {
     const before: ColumnFilters = {
       ...PLACE,
       "Listing.listPrice": ">2000000000",

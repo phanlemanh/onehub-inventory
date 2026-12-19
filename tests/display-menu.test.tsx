@@ -121,6 +121,10 @@ describe("«Hiển thị» (AC-6)", () => {
     expect(group.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(group);
     expect(screen.getAllByRole("menuitemcheckbox")[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.queryByRole("menu")?.hasAttribute("data-closed") ?? true,
+      "display menu closed on tick",
+    ).toBe(false);
     const column = COLUMNS[2]!;
     const tick = screen
       .getAllByRole("menuitemcheckbox")
@@ -128,6 +132,11 @@ describe("«Hiển thị» (AC-6)", () => {
     expect(container.querySelector(`th[data-col-id="${column.field}"]`)).not.toBeNull();
     fireEvent.click(tick);
     expect(screen.getAllByRole("menuitemcheckbox").length).toBeGreaterThan(1);
+    // Finding t4 of S4 round 1: lines still drawn is not a menu still open; a menu shutting carries `data-closed`.
+    expect(
+      screen.queryByRole("menu")?.hasAttribute("data-closed") ?? true,
+      "display menu closed on tick",
+    ).toBe(false);
     expect(container.querySelector(`th[data-col-id="${column.field}"]`)).toBeNull();
   });
 });
