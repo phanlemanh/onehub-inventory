@@ -59,6 +59,13 @@ giãn cột.
 Con số tám là hôm nay, không phải luật: danh sách bảng do phép kiểm của AC-8 tự tìm. Bảng mà hàng khác thêm vào Cài đặt
 trước khi hàng này gộp thì đổi theo như trên.
 
+Đã hỏi hàng DT-5 (Chọn và khớp dự án, 19/12). Trả lời: còn tuỳ chủ kho chọn ở Hỏi-3 của hàng ấy.
+
+- Lối A (DT-5 khuyên): thêm bảng «Dự án chờ khớp» trong Cài đặt, vẽ qua cùng màn với «Căn chờ khớp», nên là bảng thứ chín
+  và đổi theo. Bảng ấy cũng có cột tình trạng; nút lọc nhanh đi cùng Căn chờ khớp ở hàng NQ-C.
+- Lối B: không có bảng mới, thêm nút «Khớp dự án» ở đầu «Căn chờ khớp». Màn ấy khi đó có hai nút ở đầu, nên lúc viết bài
+  đo của AC-5 và AC-6 phải đọc lại chọn lựa này.
+
 Khi hồ sơ mở, ngăn che nút việc chính ở đầu màn của cả Bảng hàng, Liên hệ và Đã gửi, ở 1024 và 1440, trên main lẫn bản nháp
 (đo ngày 19/12). Ba màn giống nhau và hàng này không đổi điều ấy; các nút của dòng công cụ thì không nút nào bị che.
 
