@@ -1,0 +1,9 @@
+ten: ColumnResizeHandle
+tep: src/components/candidate/column-resize-handle.tsx
+nguon: tao-tay
+nhu_cau: keo-gian-cot
+mo_ta: Mép phải của một đầu cột trong bảng — kéo để đổi bề rộng, vạch dọc chỉ chỗ sẽ dừng, mũi tên đổi 16 px, bấm đúp hay Enter trả về mặc định; bảng khai tên mới có
+ho_so: bang-hang-keo-gian-cot
+duyet: 2026-12-19
+searched: data grid column resizing; resizable columns
+nearest: data-grid-columns-3

@@ -5,6 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import {
@@ -449,6 +450,13 @@ test.describe("sheet axe", () => {
 });
 
 test.describe("sheet tab stops", () => {
+  /** Row BH-5: the name of each shown column's edge, read off the header words, not off the edges themselves. */
+  async function columnEdges(page: Page): Promise<string[]> {
+    const titles = await page
+      .locator('[data-slot="data-region"] thead th[data-col-id*="."]')
+      .evaluateAll((ths) => ths.map((th) => th.querySelector("button")?.textContent?.trim() ?? ""));
+    return titles.map((title) => GRID_COPY.sheet.resizeColumn(title));
+  }
   /**
    * Tab from the region's first toolbar button through the grid region, naming each stop until the stop leaves the
    * region. Row 2e: the region has no search box, so the walk starts on the toolbar's first button, named first.
@@ -459,7 +467,9 @@ test.describe("sheet tab stops", () => {
     const names: string[] = [
       ((await first.getAttribute("aria-label")) || (await first.textContent()) || "").trim(),
     ];
-    for (let i = 0; i < 60; i += 1) {
+    // Row BH-5: every column shown has one more stop, its edge (74 presses for 14 columns).
+    const presses = 60 + (await columnEdges(page)).length;
+    for (let i = 0; i < presses; i += 1) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -561,6 +571,8 @@ test.describe("sheet tab stops", () => {
         ...tools(),
         ...HEADERS,
         ...HEADERS.filter((h) => h !== "Trạng thái").map((h) => `Lọc cột ${h}`),
+        // Row BH-5: the edge of every column shown, the last one too, before the grid's body.
+        ...(await columnEdges(page)),
         "grid",
       ];
       checkStops(
@@ -585,6 +597,21 @@ test.describe("sheet tab stops", () => {
     const stops = await tabStops(page);
     expect(() => checkStops(stops, ["Lọc cột Giá chào", "grid"])).toThrow(
       "tab stop missing: Lọc cột Giá chào",
+    );
+  });
+
+  test("tab-stop check fails when the last column's edge leaves the order (row BH-5)", async ({
+    page,
+  }) => {
+    test.skip(isPhone(page), "a phone has no column edges");
+    await openInventory(page);
+    const edges = await columnEdges(page);
+    await suaTrang(page.getByRole("separator", { name: edges.at(-1)! }), (el) =>
+      el.setAttribute("tabindex", "-1"),
+    );
+    const stops = await tabStops(page);
+    expect(() => checkStops(stops, [...edges, "grid"])).toThrow(
+      `tab stop missing: ${edges.at(-1)}`,
     );
   });
 });

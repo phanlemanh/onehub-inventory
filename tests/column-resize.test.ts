@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+// Row BH-5 (bang-hang-keo-gian-cot) × AC-1, AC-5, AC-6: the rule that gives every column its width once one is dragged
+// (column-sizes.ts), and what a kept text may say. Pure: no grid is drawn here. Each red twin breaks the rule or feeds
+// a reading by hand and must be named by the same check.
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  COLUMN_MAX_PX,
+  columnWidthsKey,
+  layOut,
+  parseWidths,
+  useColumnWidths,
+  type ColumnWidths,
+  type LaidColumn,
+} from "@/components/candidate/column-sizes";
+
+const data = (id: string, own: number, frozen = false): LaidColumn => ({
+  id,
+  own,
+  min: 60,
+  frozen,
+  resizable: true,
+});
+const NUMBER: LaidColumn = { id: "#", own: 40, min: 0, frozen: true, resizable: false };
+const ACTIONS: LaidColumn = { id: "…", own: 50, min: 0, frozen: true, resizable: false };
+/** 40 + 80 + 90 + 120 + 100 = 430 px of automatic widths. */
+const FEW = [NUMBER, data("a", 80, true), data("b", 90, true), data("c", 120), data("d", 100)];
+
+type Lay = typeof layOut;
+const widthsOf = (lay: Lay, columns: LaidColumn[], dragged: ColumnWidths, room: number | null) =>
+  new Map([...lay(columns, dragged, room)].map(([id, box]) => [id, box.width]));
+const sum = (widths: Map<string, number>) => [...widths.values()].reduce((s, w) => s + w, 0);
+
+/** Drags each column in turn, from what is on screen: its edge lands where it was let go, the left side stands. */
+function checkEdges(lay: Lay, columns: LaidColumn[], room: number, moves: [string, number][]) {
+  let dragged: ColumnWidths = {};
+  for (const [id, by] of moves) {
+    const before = widthsOf(lay, columns, dragged, room);
+    dragged = { ...dragged, [id]: before.get(id)! + by };
+    const after = widthsOf(lay, columns, dragged, room);
+    for (const column of columns) {
+      if (column.id === id) break;
+      if (before.get(column.id) !== after.get(column.id))
+        throw new Error(
+          `column left of the edge moved: ${column.id} ${before.get(column.id)} → ${after.get(column.id)}`,
+        );
+    }
+    if (after.get(id) !== before.get(id)! + by)
+      throw new Error(`edge of ${id} at ${after.get(id)}, let go at ${before.get(id)! + by}`);
+  }
+}
+
+describe("column widths (AC-1, AC-6)", () => {
+  it("nothing dragged: every column at its own width, stretched by one ratio when there is room", () => {
+    expect([...widthsOf(layOut, FEW, {}, 400).values()]).toEqual([40, 80, 90, 120, 100]);
+    expect([...widthsOf(layOut, FEW, {}, 860).values()]).toEqual([80, 160, 180, 240, 200]);
+    expect([...widthsOf(layOut, FEW, {}, null).values()]).toEqual([40, 80, 90, 120, 100]);
+  });
+
+  it("a table wider than the grid: the dragged column alone changes", () => {
+    const widths = widthsOf(layOut, FEW, { c: 200 }, 300);
+    expect([...widths.values()]).toEqual([40, 80, 90, 200, 100]);
+  });
+
+  it("few columns: each edge lands where it was let go, whatever was dragged before", () => {
+    const moves: [string, number][] = [
+      ["c", -40],
+      ["d", -40],
+      ["a", 30],
+      ["c", 25],
+      ["a", -20],
+    ];
+    checkEdges(layOut, FEW, 860, moves);
+    checkEdges(layOut, [...FEW, ACTIONS], 860, moves);
+  });
+
+  it("break: the spare room shared by every column moves the ones on the left", () => {
+    const evenly: Lay = (columns, dragged, room) => {
+      const boxes = layOut(columns, dragged, null);
+      const spare = (room ?? 0) - [...boxes.values()].reduce((s, b) => s + b.width, 0);
+      return new Map(
+        [...boxes].map(([id, b]) => [id, { ...b, width: b.width + spare / boxes.size }]),
+      );
+    };
+    expect(() => checkEdges(evenly, FEW, 860, [["c", -40]])).toThrow(
+      /^column left of the edge moved: # /,
+    );
+  });
+
+  it("the room a narrowed column leaves goes to the columns after it; after the last it stays empty", () => {
+    expect(sum(widthsOf(layOut, FEW, { c: 100 }, 860))).toBe(860);
+    expect(sum(widthsOf(layOut, FEW, { d: 100 }, 860))).toBe(760);
+    // The «…» never takes it.
+    const before = widthsOf(layOut, [...FEW, ACTIONS], {}, 960).get("…");
+    expect(widthsOf(layOut, [...FEW, ACTIONS], { d: 100 }, 960).get("…")).toBe(before);
+  });
+
+  it("limits: 640 px, 35 % for one frozen column, 80 % for all of them, never below the automatic width", () => {
+    const all = { a: 2000, b: 2000, c: 2000, d: 1 };
+    for (const [columns, room] of [
+      [FEW, 1200],
+      [FEW, 429],
+      [[...FEW, ACTIONS], 1069],
+      [[...FEW, ACTIONS], 653],
+      [[...FEW, ACTIONS], 429],
+    ] as const) {
+      const boxes = layOut(columns, all, room);
+      const frozen = columns.filter((c) => c.frozen);
+      const own = frozen.reduce((s, c) => s + c.own, 0);
+      const wide = frozen.reduce((s, c) => s + boxes.get(c.id)!.width, 0);
+      expect(wide, `${columns.length} columns in ${room}`).toBeLessThanOrEqual(
+        Math.max(own, room * 0.8) + 1,
+      );
+      for (const id of ["a", "b"])
+        expect(boxes.get(id)!.width).toBeLessThanOrEqual(Math.max(90, room * 0.35) + 1);
+      expect(boxes.get("c")!.width).toBe(COLUMN_MAX_PX);
+      expect(boxes.get("d")!.width).toBe(60);
+    }
+  });
+
+  it("a grid that narrows holds the frozen columns back, and gives the dragged width again when it widens", () => {
+    const dragged = { a: 400 };
+    expect(widthsOf(layOut, FEW, dragged, 1200).get("a")).toBe(400);
+    expect(widthsOf(layOut, FEW, dragged, 700).get("a")).toBe(245);
+    expect(widthsOf(layOut, FEW, dragged, 1200).get("a")).toBe(400);
+  });
+
+  it("what an edge says holds together: narrowest ≤ now ≤ widest, also when a column is stretched past 640", () => {
+    for (const room of [null, 300, 860, 4000])
+      for (const [id, box] of layOut(FEW, { b: 10 }, room)) {
+        expect(box.min, id).toBeLessThanOrEqual(box.width);
+        expect(box.width, id).toBeLessThanOrEqual(box.max);
+      }
+  });
+});
+
+describe("kept widths (AC-5)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.localStorage.clear();
+  });
+
+  it("a text this code did not write says nothing; a value that is no width is left out", () => {
+    for (const raw of [null, "không phải JSON", "[1,2]", "7", "null", '"x"'])
+      expect(parseWidths(raw), String(raw)).toEqual({});
+    expect(parseWidths('{"a":-5,"b":"90","c":120,"d":null,"e":0}')).toEqual({ c: 120 });
+  });
+
+  it("keeps column names and whole pixels under the table's name, and nothing once every column is back", () => {
+    const { result } = renderHook(() => useColumnWidths("mot"));
+    act(() => result.current.set("Listing.subdivisionName", 210.6));
+    expect(window.localStorage.getItem(columnWidthsKey("mot"))).toBe(
+      '{"Listing.subdivisionName":211}',
+    );
+    act(() => result.current.set("Listing.subdivisionName", null));
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("a browser that refuses to read opens at the automatic widths; one that refuses to write still drags", () => {
+    const { result } = renderHook(() => useColumnWidths("chan"));
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    act(() => result.current.set("a", 200));
+    expect(result.current.widths).toEqual({ a: 200 });
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    act(() => result.current.reset());
+    expect(result.current.widths).toEqual({});
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(renderHook(() => useColumnWidths("chan-doc")).result.current.widths).toEqual({});
+  });
+});

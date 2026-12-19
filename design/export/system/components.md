@@ -1,15 +1,17 @@
 # Components
 
-Written from the design ledgers at 24f2bb671f8d. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 0c53cda07d76. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
+- **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
+- **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn
-- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
+- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, resetWidths
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field

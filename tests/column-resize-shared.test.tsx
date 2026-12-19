@@ -1,0 +1,327 @@
+// @vitest-environment jsdom
+// Row BH-5 (bang-hang-keo-gian-cot) × AC-10, with AC-5's «a view never carries a width»: dragging belongs to the shared
+// grid. A table that says its name gets the edges and widths of its own; one that does not has none, «Hiển thị» or not.
+// The real DataRegion, two tables and more on one page. jsdom draws nothing, so widths are read off the table's <col>.
+// Each red twin breaks the page, the store or a copy of the source, and the same check names it.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { columnWidthsKey } from "@/components/candidate/column-sizes";
+import { typedColumn } from "@/components/candidate/column-kind";
+import { DataRegion, type GridRow } from "@/components/candidate/data-region";
+import { GRID_COPY } from "@/components/candidate/grid-copy";
+
+import { tallGridViewport } from "./virtual-viewport";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.setConfig({ testTimeout: 30_000 });
+
+/** The inner width jsdom gives every grid. */
+let gridWidth = 1069;
+
+beforeAll(() => {
+  tallGridViewport();
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.dataset["slot"] === "scroll-area-viewport" ? gridWidth : 0;
+    },
+  });
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+});
+beforeEach(() => {
+  gridWidth = 1069;
+  window.localStorage.clear();
+});
+afterEach(cleanup);
+
+const FIELDS = {
+  "Listing.unitNumber": "Căn",
+  "Listing.buildingName": "Toà",
+  "Listing.subdivisionName": "Dự án",
+  "Listing.listPrice": "Giá chào",
+} as const;
+const COLUMNS = (Object.keys(FIELDS) as (keyof typeof FIELDS)[]).map((field) =>
+  typedColumn({ field, header: FIELDS[field] }),
+);
+const ROWS: GridRow[] = [0, 1, 2].map((i) => ({
+  id: `r-${i}`,
+  "Listing.unitNumber": `0${i}01`,
+  "Listing.buildingName": "S1.01",
+  "Listing.subdivisionName": "Vinhomes Ocean Park 1",
+  "Listing.listPrice": 5_000_000_000,
+}));
+
+interface Table {
+  id: string;
+  name?: string;
+  display?: boolean;
+  actions?: boolean;
+  onViewChange?: (view: unknown) => void;
+}
+const tables = (list: Table[]) => (
+  <>
+    {list.map((t) => (
+      <div key={t.id} data-table={t.id}>
+        <DataRegion
+          title={t.id}
+          columns={COLUMNS}
+          rows={ROWS}
+          emptyWhy="x"
+          resizeName={t.name}
+          toolbarFilter={t.display ? { node: <span /> } : undefined}
+          rowActions={
+            t.actions
+              ? () => ({
+                  actions: [{ action: "updateListing", label: "Sửa", onSelect: () => {} }],
+                  mine: true,
+                })
+              : undefined
+          }
+          onViewChange={t.onViewChange}
+        />
+      </div>
+    ))}
+  </>
+);
+const box = (id: string) => document.querySelector<HTMLElement>(`[data-table="${id}"]`)!;
+
+/** The width each column is drawn at, by its header cell's id. */
+function widths(id: string): Record<string, number> {
+  const cols = [...box(id).querySelectorAll<HTMLElement>("colgroup col")].filter(
+    (c) => c.style.width !== "",
+  );
+  const heads = [...box(id).querySelectorAll<HTMLElement>("thead tr:first-child th[data-col-id]")];
+  expect(cols.length, `${id}: one <col> per header`).toBe(heads.length);
+  return Object.fromEntries(
+    heads.map((th, i) => [th.dataset["colId"]!, parseFloat(cols[i]!.style.width)]),
+  );
+}
+const edges = (id: string) => [
+  ...box(id).querySelectorAll<HTMLElement>('[data-slot="column-resize-handle"]'),
+];
+const edge = (id: string, title: string) =>
+  edges(id).find((e) => e.getAttribute("aria-label") === GRID_COPY.sheet.resizeColumn(title))!;
+const press = (id: string, title: string, key: string, times = 1) => {
+  for (let i = 0; i < times; i += 1) act(() => void fireEvent.keyDown(edge(id, title), { key }));
+};
+const PROJECT = "Listing.subdivisionName";
+
+/** Opens «Hiển thị» of table `id` and reads its lines; waits for them, so an unopened menu never reads as «no line». */
+async function openDisplay(id: string): Promise<string[]> {
+  const trigger = box(id).querySelector<HTMLElement>('[data-slot="display-menu"]')!;
+  act(() => {
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(trigger, { button: 0 });
+    fireEvent.click(trigger);
+  });
+  await screen.findAllByRole("menuitemcheckbox");
+  return [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((e) =>
+    (e.textContent ?? "").trim(),
+  );
+}
+function pickReset() {
+  const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+    (e) => e.textContent?.trim() === GRID_COPY.sheet.resetWidths,
+  )!;
+  act(() => void fireEvent.click(item));
+}
+
+/** Throws when a column of table `id` moved. */
+function checkStill(id: string, by: string, before: Record<string, number>): void {
+  const now = widths(id);
+  for (const [column, width] of Object.entries(before))
+    if (now[column] !== width)
+      throw new Error(`table ${id} moved with ${by}: ${column} ${width} → ${now[column]}`);
+}
+/** Throws when a table that says no name has an edge. */
+function checkNoEdge(id: string): void {
+  if (edges(id).length > 0) throw new Error("resize edge on a table with no name");
+}
+
+describe("two named tables on one page (AC-10)", () => {
+  const TWO: Table[] = [
+    { id: "mot", name: "mot", display: true },
+    { id: "hai", name: "hai", display: true },
+  ];
+
+  it("each keeps its own widths, over a fresh page too; putting one back leaves the other", async () => {
+    const page = render(tables(TWO));
+    const first = widths("mot");
+    const second = widths("hai");
+    press("mot", "Dự án", "ArrowRight", 3);
+    const now = widths("mot")[PROJECT]!;
+    expect(Number(edge("mot", "Dự án").getAttribute("aria-valuenow"))).toBe(now);
+    // Drawn narrower than the grid, the columns were stretched: the first press starts from what was on screen.
+    const drawn = Number(edge("hai", "Dự án").getAttribute("aria-valuenow"));
+    expect(now).toBe(drawn + 48);
+    checkStill("hai", "mot", second);
+    expect(Object.keys(window.localStorage)).toEqual([columnWidthsKey("mot")]);
+
+    press("hai", "Giá chào", "ArrowLeft", 2);
+    const [mot, hai] = [widths("mot"), widths("hai")];
+    page.unmount();
+    render(tables(TWO));
+    expect(widths("mot")).toEqual(mot);
+    expect(widths("hai")).toEqual(hai);
+
+    expect(await openDisplay("mot")).toContain(GRID_COPY.sheet.resetWidths);
+    pickReset();
+    expect(widths("mot")).toEqual(first);
+    expect(widths("hai")).toEqual(hai);
+  });
+
+  it("break: one place for both tables moves the second with the first", () => {
+    render(tables(TWO.map((t) => ({ ...t, name: "chung" }))));
+    const second = widths("hai");
+    press("mot", "Dự án", "ArrowRight", 3);
+    expect(() => checkStill("hai", "mot", second)).toThrow(/^table hai moved with mot: /);
+  });
+});
+
+describe("a table that says no name (AC-10)", () => {
+  it("has «Hiển thị» and no edge, no line to put widths back, and reads nobody's widths", async () => {
+    render(tables([{ id: "ba", display: true }]));
+    const before = widths("ba");
+    checkNoEdge("ba");
+    expect(await openDisplay("ba")).not.toContain(GRID_COPY.sheet.resetWidths);
+    cleanup();
+    for (const name of ["undefined", "", "ba", "inventory"])
+      window.localStorage.setItem(columnWidthsKey(name), JSON.stringify({ [PROJECT]: 400 }));
+    render(tables([{ id: "ba", display: true }]));
+    checkStill("ba", "a kept width", before);
+  });
+
+  it("break: edges given to every table with «Hiển thị» are caught", () => {
+    render(tables([{ id: "ba", display: true, name: "ba" }]));
+    expect(() => checkNoEdge("ba")).toThrow("resize edge on a table with no name");
+  });
+});
+
+describe("a table with a «…» column (AC-10, AC-6)", () => {
+  const frozen = () =>
+    [...box("bon").querySelectorAll<HTMLElement>("thead tr:first-child th[data-pinned]")].map(
+      (th) => th.dataset["colId"]!,
+    );
+  const frozenPx = () => frozen().reduce((sum, id) => sum + widths("bon")[id]!, 0);
+  function checkFrozen(before: string[], now: string[]): void {
+    if (before.join() !== now.join())
+      throw new Error(`frozen columns changed by a drag: ${before.join()} → ${now.join()}`);
+  }
+
+  it.each([1069, 653, 429])(
+    "in a grid %i px wide, the first two dragged to the end leave the rest room and stay put",
+    (width) => {
+      gridWidth = width;
+      render(tables([{ id: "bon", name: "bon", actions: true }]));
+      const [before, own] = [frozen(), frozenPx()];
+      expect(before.length).toBeGreaterThanOrEqual(3);
+      press("bon", "Căn", "End");
+      press("bon", "Toà", "End");
+      checkFrozen(before, frozen());
+      expect(frozenPx()).toBeLessThanOrEqual(Math.max(own, width * 0.8) + 1);
+    },
+  );
+
+  it("break: a list of frozen columns that lost one is caught", () => {
+    gridWidth = 1069;
+    render(tables([{ id: "bon", name: "bon", actions: true }]));
+    const before = frozen();
+    expect(() =>
+      checkFrozen(
+        before,
+        before.filter((id) => id !== "Listing.buildingName"),
+      ),
+    ).toThrow(/^frozen columns changed by a drag: /);
+  });
+});
+
+describe("a saved view never carries a width (AC-5)", () => {
+  it("dragging a column says nothing about the view; a filter does", () => {
+    const seen: unknown[] = [];
+    render(tables([{ id: "mot", name: "mot", onViewChange: (view) => seen.push(view) }]));
+    const before = seen.length;
+    press("mot", "Dự án", "ArrowRight");
+    if (seen.length !== before) throw new Error("view marked changed by a column width");
+    act(
+      () =>
+        void fireEvent.change(box("mot").querySelector('[aria-label="Lọc cột Dự án"]')!, {
+          target: { value: "Ocean" },
+        }),
+    );
+    expect(seen.length).toBeGreaterThan(before);
+    expect(Object.keys(seen.at(-1) as object).sort()).toEqual([
+      "filters",
+      "grouped",
+      "hidden",
+      "sort",
+    ]);
+  });
+});
+
+// Every place in the product that names a table. A name is written out, or starts with a fixed part of its own.
+type Named = { file: string; name: string };
+function readNames(files: Record<string, string>): Named[] {
+  return Object.entries(files).flatMap(([file, text]) =>
+    [...text.matchAll(/\bresizeName=(?:"([^"]+)"|\{`([^`$]+)\$\{[^`]*`\}|(\S+))/g)].map((m) => {
+      if (m[3] !== undefined) throw new Error(`a table's name is not written out: ${file} ${m[3]}`);
+      return { file, name: m[1] ?? `${m[2]}…` };
+    }),
+  );
+}
+function checkNames(names: Named[]): void {
+  if (names.length === 0) throw new Error("no table declares a name");
+  const seen = new Set<string>();
+  for (const { name } of names) {
+    if (seen.has(name)) throw new Error(`two tables share the name ${name}`);
+    seen.add(name);
+  }
+}
+function sources(): Record<string, string> {
+  const root = join(process.cwd(), "src");
+  return Object.fromEntries(
+    (readdirSync(root, { recursive: true }) as string[])
+      .filter(
+        (f) => f.endsWith(".tsx") && !f.includes(".test.") && !f.startsWith("app/(app)/proto/"),
+      )
+      .map((f) => [f, readFileSync(join(root, f), "utf8")]),
+  );
+}
+
+describe("no two tables share a name (AC-10)", () => {
+  it("every name in src/ is its own, the inventory's among them", () => {
+    const names = readNames(sources());
+    console.log(
+      `tables that declare a name: ${names.map((n) => `${n.name} (${n.file})`).join(", ")}`,
+    );
+    expect(() => checkNames(names)).not.toThrow();
+    expect(names.map((n) => n.name)).toContain("inventory");
+  });
+
+  it("break: a second table under a name in use, and a sweep that reads nothing, are caught", () => {
+    const copy = { ...sources(), "x.tsx": '<DataRegion resizeName="inventory" />' };
+    expect(() => checkNames(readNames(copy))).toThrow("two tables share the name inventory");
+    expect(() => checkNames(readNames({}))).toThrow("no table declares a name");
+    expect(() => readNames({ "x.tsx": "<DataRegion resizeName={name} />" })).toThrow(
+      "a table's name is not written out",
+    );
+  });
+});

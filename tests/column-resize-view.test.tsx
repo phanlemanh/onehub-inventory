@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+// Row BH-5 (bang-hang-keo-gian-cot) × AC-5, on the real InventoryGrid: the widths a person drags the columns to stay on
+// this machine and never reach a saved view («view»). Dragging a column leaves the open view unchanged and offers no
+// save; a filter does, in the same test, so the check can tell the two apart. What a save sends has the four keys
+// written here. Opening a view keeps the dragged width. The breaks feed the same checks a reading with a width in it.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
+import { columnWidthsKey } from "../src/components/candidate/column-sizes";
+import type { GridRow } from "../src/components/candidate/data-region";
+import { GRID_COPY } from "../src/components/candidate/grid-copy";
+import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
+import { SessionRoles } from "../src/modules/identity/ui";
+import { SAMPLE_COMPANY, buildSampleListings, type SavedView } from "../src/modules/listings";
+import {
+  INVENTORY_FIELDS,
+  InventoryGrid,
+  inventoryRows,
+  savedViewCopy,
+  type InventoryField,
+} from "../src/modules/listings/ui";
+import { tallGridViewport } from "./virtual-viewport";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/inventory",
+  useSearchParams: () => new URLSearchParams(""),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+vi.setConfig({ testTimeout: 30_000 });
+
+beforeAll(() => {
+  tallGridViewport();
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  Element.prototype.scrollIntoView ??= () => {};
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+const LABELS = savedViewLabels();
+const COPY = savedViewCopy(LABELS);
+const VIEW: SavedView = {
+  id: "00000000-0000-4000-8000-0000000000a1",
+  screen: "inventory",
+  name: "[MAU] Hai phòng ngủ",
+  view: { filters: { "Unit.bedroomsTotal": "2" }, sort: [], grouped: false, hidden: [] },
+};
+const VIEW_KEYS = ["filters", "grouped", "hidden", "sort"];
+const units = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
+const sample = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units });
+const rows = inventoryRows({
+  listings: sample.listings,
+  listingUnits: sample.listingUnits,
+  units,
+}) as GridRow[];
+const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f.split(".")[1]!])) as Record<
+  InventoryField,
+  string
+>;
+
+const show = (open: SavedView | null) =>
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <InventoryGrid
+        title="Hàng"
+        headers={HEADERS}
+        rows={rows}
+        state="ready"
+        emptyWhy="x"
+        reloadLabel="Tải lại"
+        savedViews={[VIEW]}
+        openView={open}
+        viewLabels={LABELS}
+      />
+    </SessionRoles>,
+  );
+const edge = () =>
+  screen.getByRole("separator", { name: GRID_COPY.sheet.resizeColumn("subdivisionName") });
+const widthNow = () => Number(edge().getAttribute("aria-valuenow"));
+const widen = (times: number) => {
+  for (let i = 0; i < times; i += 1)
+    act(() => void fireEvent.keyDown(edge(), { key: "ArrowRight" }));
+};
+const offered = () => screen.queryByRole("button", { name: LABELS.saveChanges }) !== null;
+
+/** Throws when the open view is offered to be saved again after a drag alone. */
+function checkUnchanged(saveOffered: boolean): void {
+  if (saveOffered) throw new Error("view marked changed by a column width");
+}
+/** Throws when what a save sends holds anything but the four parts of a view. */
+function checkSaved(view: Record<string, unknown>): void {
+  for (const key of Object.keys(view))
+    if (!VIEW_KEYS.includes(key)) throw new Error(`saved view carries ${key}`);
+  expect(Object.keys(view).sort()).toEqual(VIEW_KEYS);
+}
+
+describe("view (AC-5)", () => {
+  it("a dragged column leaves the open view unchanged; a filter in the same grid marks it", () => {
+    show(VIEW);
+    const before = widthNow();
+    widen(3);
+    expect(widthNow()).toBe(before + 48);
+    checkUnchanged(offered());
+    fireEvent.change(screen.getByLabelText("Lọc cột unitNumber"), { target: { value: "01" } });
+    expect(offered()).toBe(true);
+    // Break: the same check on the filtered grid, where the save is offered.
+    expect(() => checkUnchanged(offered())).toThrow("view marked changed by a column width");
+  });
+
+  it("a view saved after a drag holds the filter, sort, grouping and hidden columns only", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ view: VIEW }, { status: 201 })),
+    );
+    show(null);
+    widen(2);
+    fireEvent.click(screen.getByRole("button", { name: LABELS.add }));
+    const box = await screen.findByLabelText(COPY.nameLabel);
+    fireEvent.change(box, { target: { value: "[MAU] Mới" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    const send = fetch as unknown as ReturnType<typeof vi.fn>;
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    const body = JSON.parse((send.mock.calls[0]![1] as RequestInit).body as string) as {
+      view: Record<string, unknown>;
+    };
+    checkSaved(body.view);
+    expect(JSON.stringify(body)).not.toContain(String(widthNow()));
+    expect(() => checkSaved({ ...body.view, widths: { a: 200 } })).toThrow(
+      "saved view carries widths",
+    );
+  });
+
+  it("opening a view keeps the width dragged before it", () => {
+    show(null);
+    widen(3);
+    const dragged = widthNow();
+    cleanup();
+    show(VIEW);
+    expect(widthNow()).toBe(dragged);
+    expect(Object.keys(window.localStorage)).toEqual([columnWidthsKey("inventory")]);
+  });
+});
