@@ -322,7 +322,32 @@ describe("the edges of a group (E1, red directions named)", () => {
     ).toEqual([
       ["Đã bán", "status-not-reachable", undefined, undefined],
       ["đã bán.", "status-not-reachable", undefined, undefined],
-      ["Đã cọc", "unknown-value", 2, 6],
+      ["Đã cọc", "unknown-value", 2, 4],
     ]);
+  });
+
+  it("the buttons of a status column are the statuses an import can set (S4-r2 t4)", () => {
+    const qs = valueQuestions(["Mã căn", label("StandardStatus")], column(["Đã cọc", "đã cọc."]));
+    expect(
+      qs[0]!.options!.map((o) => o.value),
+      "a button of a status the import cannot set",
+    ).toEqual(["Incomplete", "Active", "Hold", "Withdrawn"]);
+  });
+
+  it("a personal cell and a group whose key is its spelling stay two questions (S4-r2 t5)", () => {
+    // «Nguyễn Văn An» may be a name: asked alone. «nguyễn văn an.» is not masked, and its group key is the folded words
+    // of the first one: it must not land in the first one's question, nor take it into its group.
+    const qs = valueQuestions(
+      ["Mã căn", label("Furnished")],
+      column(["Nguyễn Văn An", "nguyễn văn an."]),
+    );
+    expect(
+      qs.map((q) => [q.raw, q.spellings?.map((x) => x.raw), q.options?.length ?? 0]),
+      "personal cell grouped",
+    ).toEqual([
+      ["Nguyễn Văn An", undefined, 0],
+      ["nguyễn văn an.", ["nguyễn văn an."], qs[1]?.options?.length],
+    ]);
+    expect(qs[1]!.options!.length, "group without buttons").toBeGreaterThan(0);
   });
 });

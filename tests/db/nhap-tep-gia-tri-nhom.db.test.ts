@@ -417,6 +417,47 @@ describe("a spelling met in an earlier batch (E3)", () => {
       ["Unit.propertySubType|LK|Townhouse", "Unit.propertySubType|LK-góc.|Townhouse"].toSorted(),
     );
   });
+
+  it("of a choice field made from the file: a lowercase spelling of a name is not remembered (S4-r2 t3)", async () => {
+    const e = await setUp("ten-truong-moi");
+    const cookie = await e.cookieOf(e.w.A);
+    // The lowercase spelling comes first; the same words with capitals, which the rule masks as a name, come later.
+    const cells = [
+      "nguyễn văn an",
+      "nguyễn văn an",
+      "nguyễn-văn-an",
+      "Nguyễn-Văn-An",
+      ...GROUP_CELLS,
+    ];
+    const t: Sheet = {
+      headers: ["Mã căn", "Mức giao"],
+      rows: cells.map((c, i) => [e.codes[i]!, c]),
+    };
+    await applyFile(e, cookie, t, NO_CHOICES);
+    expect(
+      (await aliasesOf(e, e.w.A)).filter((a) => fold(a).includes("nguyen")),
+      "a name slipped past the rule in lower case",
+    ).toEqual([]);
+  });
+
+  it("a status the import cannot set is never remembered, even when the answer sends it (S4-r2 t4)", async () => {
+    const e = await setUp("trang-thai-khong-dat");
+    const cookie = await e.cookieOf(e.w.A);
+    const t: Sheet = {
+      headers: ["Mã căn", label("StandardStatus")],
+      rows: ["Đã cọc", "đã cọc."].map((c, i) => [e.codes[i]!, c]),
+    };
+    const m = await preview(e, cookie, t, NO_CHOICES);
+    expect(
+      groups(m)[0]?.options?.map((o) => o.value),
+      "a button of a status the import cannot set",
+    ).not.toContain("Pending");
+    await applyFile(e, cookie, t, answer(m, { "Đã cọc": "Pending" }));
+    expect(
+      await aliasesOf(e, e.w.A),
+      "a spelling of a status the import cannot set was remembered",
+    ).toEqual([]);
+  });
 });
 
 const GROUPS: [string, string[]][] = [
