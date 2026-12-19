@@ -161,11 +161,10 @@ async function read(page: Page, scope: string): Promise<Reading> {
           ),
           // Lit for the eye (the menu button's own data-active, set bare) and for a screen reader (aria-current).
           active: a.hasAttribute("data-active") && a.getAttribute("aria-current") === "true",
-          fill: asRgb(
-            clear(getComputedStyle(a).backgroundColor)
-              ? "rgba(0, 0, 0, 0)"
-              : getComputedStyle(a).backgroundColor,
-          ),
+          // A clear entry shows the column's ground through it.
+          fill: clear(getComputedStyle(a).backgroundColor)
+            ? groundOf(a.parentElement)
+            : asRgb(getComputedStyle(a).backgroundColor),
           ink: inkEl
             ? asRgb(isDot ? getComputedStyle(inkEl).backgroundColor : getComputedStyle(inkEl).color)
             : "",
