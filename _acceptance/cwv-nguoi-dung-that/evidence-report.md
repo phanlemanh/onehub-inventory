@@ -7,8 +7,8 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f4a79bd8eae7326df5913dce095afcbc7bfd7abe
-human_signoff:
+verified_commit: 746a2ed6c55a45e447bbcb78cd5b5b3d72e55f68
+human_signoff: Manh Phan 2026-12-18
 ---
 
 # Evidence Report: cwv-nguoi-dung-that
@@ -128,3 +128,7 @@ Hop dong khong co judgment item; khong panel nao duoc de xuat, khong co human_ov
 
 Round 1: E2, E3, E7 khong dat trong luot do (ghi trong run-log); E1, E4, E5, E6 dat. Tra ve trien khai.
 Round 2: E2, E3, E6, E7 chay lai va dat; E1, E4, E5 carry-forward tu round 1 (delta khong cham paths); make check, npm run build, DATABASE_URL= make e2e xanh. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-19, do 20a thêm dòng tốc độ, G-1812-32/46
+run_id: repin-20261219T015802Z-27366
+sha: 746a2ed6c55a45e447bbcb78cd5b5b3d72e55f68 · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ f4a79bd (paths không giao phần đổi, không chạy lại): E1←minted-cwv-nguoi-dung-that-E1-r1, E2←dem-ca-H9DoQI, E3←minted-cwv-nguoi-dung-that-E3-r2, E5←minted-cwv-nguoi-dung-that-E5-r1, E6←minted-cwv-nguoi-dung-that-E6-r2, E7←dem-ca-3hU5Eh · chạy lại theo phần đổi: E4 (vùng bị chạm: db/tests/cach-ly.sql)

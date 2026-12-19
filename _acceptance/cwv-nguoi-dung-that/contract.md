@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, db]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-17
 design_doc: _acceptance/cwv-nguoi-dung-that/design.md
@@ -121,3 +121,14 @@ sàn; không vai nào đọc được bảng qua ứng dụng.
 - Thao tác mới thêm bốn ô quyền: đếm lại trên `origin/main` sau `NT-G` (#337) trước lượt đẩy cuối.
 - S3 chờ #339 gộp (cùng `tools/so-do/**`) và lời giám sát; tệp ngoài vùng đã khai liệt ở cuối thiết kế.
 - Đường nền hạ tầng chưa đo ở lượt giấy tờ này (giám sát dặn không xin lượt máy); chạy trước S3.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-18:
+  - Ngoài-1: Ở một số trình duyệt, nếu lệnh gửi nền báo lỗi thay vì từ chối êm, lô số đo tốc độ của lần tải trang ấy mất lặng lẽ.
+  - Ngoài-2: Chiều đỏ của phép kiểm «gửi hỏng thì màn không đổi» (E5) ghim một chuỗi trùng tên ca, nên mọi kiểu đỏ đều khớp.
+  - Ngoài-3: Hai nhánh «máy chủ trả lỗi» và «mạng đứt» của bài kiểm trên trình duyệt không chứng minh trang đã thật sự gửi rồi hỏng.
+  - Ngoài-4: Bài đơn vị «gửi hỏng thì màn không đổi» không khẳng định lần gửi hỏng đã xảy ra.
+  - Ngoài-5: Phép quét dữ liệu riêng trong đầu ra lệnh số đo chưa thử với mã căn và số điện thoại.
+  - Ngoài-6: Câu báo lỗi E4 ghi trong tệp tiêu chí không phải câu bộ kiểm thật in ra.
+  - Ngoài-7: Phép kiểm đóng băng của hàng 20b nới từ «không đổi gì» thành «chỉ được thêm dòng», để 20a thêm dòng tốc độ (G-1812-32).
+  - Ngoài-8: Câu báo lỗi của phép kiểm cách ly trong tệp tiêu chí khác câu bộ kiểm và ca SQL in ra.
+  - Ngoài-9: Bài đơn vị «gửi ném lỗi thì không ném ngược» không bao giờ đỏ được.
+  - Ngoài-10: Hai nhánh «máy chủ trả lỗi» và «mạng đứt» của AC-5 không xác nhận lần gửi thật sự hỏng (lượt chấm 1).
