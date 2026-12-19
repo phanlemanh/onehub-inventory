@@ -160,7 +160,12 @@ test.describe("AC-1 · one line", () => {
       strip.setAttribute("data-slot", "status-strip");
       strip.textContent = "x";
       bar.before(strip);
-      (bar.querySelector('[data-slot="display-menu"]') as HTMLElement).style.marginTop = "48px";
+      // A real second line: the views' group breaks to a line of its own (a margin inside the button group is ignored).
+      const group = bar.querySelector('[data-slot="display-menu"]')!.closest('[role="group"]')!;
+      const breakLine = document.createElement("div");
+      breakLine.style.flexBasis = "100%";
+      (bar as HTMLElement).style.flexWrap = "wrap";
+      group.before(breakLine);
     });
     const broken = lineProblems(await readLine(page), 1440, true);
     expect(broken).toContain("status strip still drawn");
@@ -174,10 +179,11 @@ test.describe("AC-1 · one line", () => {
         (e) => e.getBoundingClientRect().width > 0,
       )!;
       views.closest('[role="group"]')!.before(views);
-      const price = [...document.querySelectorAll('th[data-col-id="Listing.listPrice"]')].find(
+      // The table lays its columns out fixed, so a wider cell pushes nothing: «Về tay» itself is moved past the edge.
+      const net = [...document.querySelectorAll('th[data-col-id="custom.netToSeller"]')].find(
         (e) => e.getBoundingClientRect().width > 0,
       ) as HTMLElement;
-      price.style.setProperty("min-width", "1600px", "important");
+      net.style.setProperty("transform", "translateX(400px)", "important");
     });
     const apart = lineProblems(await readLine(page), 1440, false);
     expect(apart).toContain("views not beside display");
@@ -265,9 +271,10 @@ test.describe("AC-2", () => {
     expect(listProblems([right[0]!, ...right.slice(1).reverse()])).toContain(
       "statuses out of label order",
     );
-    const selfCounted = right.map((l, i) => (i === 3 ? { ...l, count: 0 } : l));
+    // The status that has rows (index 2) counted under its own filter drops to 0.
+    const selfCounted = right.map((l, i) => (i === 2 ? { ...l, count: 0 } : l));
     expect(countsKept(right, selfCounted)).toEqual([
-      `count of ${right[3]!.words} is 0 under its own filter`,
+      `count of ${right[2]!.words} is 0 under its own filter`,
     ]);
   });
 });
@@ -282,6 +289,8 @@ async function columnHolds(page: Page): Promise<string[]> {
     .first();
   await trigger.click();
   const list = page.locator('[data-slot="popover-content"]');
+  // The list is read once it stands open: reading at once may find nothing drawn yet.
+  await expect(list.getByRole("button").first()).toBeVisible();
   const held = await list
     .locator('[aria-pressed="true"]')
     .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
@@ -422,7 +431,7 @@ test.describe("AC-4 · address", () => {
         sum: ["Active"],
       },
       {
-        path: "/inventory?status=Active&status=Closed",
+        path: "/inventory?status=Active,Closed",
         lit: "several",
         words: SEVERAL,
         sum: ["Active", "Closed"],
@@ -555,15 +564,27 @@ test.describe("AC-6 · display", () => {
     test.setTimeout(120_000);
     await open(page, "/inventory", 1440);
     expect(lineButtonProblems(await oldButtons(page))).toEqual([]);
-    const columns = await page
-      .locator('[data-slot="data-region-grid"] th[data-col-id]:not([data-col-id="row-number"])')
-      .filter({ visible: true })
-      .count();
+    // Every column drawn but the unit's own (it cannot be hidden), by its title's first line.
+    const shown = (
+      await page
+        .locator('[data-slot="data-region-grid"] th[data-col-id]:not([data-col-id="row-number"])')
+        .filter({ visible: true })
+        .allInnerTexts()
+    )
+      .map((t) => t.split("\n")[0]!.trim())
+      .slice(1);
     await openDisplay(page);
     const ticks = page.getByRole("menuitemcheckbox");
     await expect(ticks.first()).toHaveAccessibleName(GROUP_TICK);
     await expect(page.getByText(GRID_COPY.sheet.columnsMenu, { exact: true })).toBeVisible();
-    await expect(ticks).toHaveCount(1 + columns - 1);
+    // After the grouping, one tick per column: the drawn ones ticked, in their order; a hidden column comes unticked.
+    const ticked = await ticks.evaluateAll((all) =>
+      all
+        .slice(1)
+        .filter((e) => e.getAttribute("aria-checked") === "true")
+        .map((e) => (e as HTMLElement).innerText.trim()),
+    );
+    expect(ticked).toEqual(shown);
 
     await tickDisplay(page, GROUP_TICK);
     await expect(page.locator('[data-slot="group-label"]').first()).toBeVisible();

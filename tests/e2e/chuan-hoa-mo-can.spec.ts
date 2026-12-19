@@ -8,7 +8,7 @@ import { regionReady } from "./phone-list";
 import { checkLink, type Code } from "./support/mo-can";
 import { oCua } from "./support/mo-sua-o";
 import { suaTrang } from "./sua-trang";
-import { pickStatus } from "./bang-hang-mot-dong-cong-cu-buoc";
+import { pickStatus, toggleGrouping } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
 const openedId = async (page: Page) =>
@@ -448,7 +448,7 @@ test.describe("AC-4 · panel follows the selected row", () => {
     await page.waitForTimeout(300);
     checkStay(await openedId(page), next ?? "", "open row after Sau");
     measured += 1;
-    await page.getByRole("button", { name: "Nhóm theo Toà" }).click();
+    await toggleGrouping(page); // row BH-4: grouping sits in «Hiển thị»
     const group = page
       .locator('[data-slot="data-region-body"] tbody tr[data-row-id^="nhom:"]')
       .first();

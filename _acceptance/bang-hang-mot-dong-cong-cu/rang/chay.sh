@@ -40,6 +40,38 @@ ALLOWED=(
 )
 OWN='tests/(status-menu|display-menu)[^/]*\.test\.tsx?|tests/(e2e|e2e-db)/bang-hang-mot-dong-cong-cu'
 
+# The same two buttons read by their names in a browser test (the first run under the turn found two the slot sweep
+# missed: sheet.spec's «nhóm» state and chuan-hoa-mo-can's grouping). Unit tests are left out: they render the generic
+# grid, which keeps both buttons. Allowed: the phone's toolbar rows (the phone keeps «Nhóm theo …»), and khung-luoi-3's
+# order of the other grids.
+OLD_NAME='"(Nhóm theo Toà|Cột)"'
+ALLOWED_NAME=(
+  'tests/e2e-db/ap-0312.spec.ts|unchanged: ["Lọc", "Nhóm theo Toà", "Góc nhìn", "Thêm góc nhìn"],'
+  'tests/e2e-db/ap-0312.spec.ts|changed: ["Lọc", "Nhóm theo Toà", "Góc nhìn"],'
+  'tests/e2e/khung-luoi-3.spec.ts|"Nhóm theo Toà",'
+  'tests/e2e/khung-luoi-3.spec.ts|"Cột",'
+  'tests/e2e/khung-luoi-3.spec.ts|const columns = buttons.find((b) => name(b) === "Cột");'
+  'tests/e2e/khung-luoi-3.spec.ts|if (opts.whole?.includes("Cột")) out.push("no gap from «Cột» to the views to measure");'
+  'tests/e2e/sheet.spec.ts|["Lọc (1)", "Nhóm theo Toà", "Bỏ lọc Giá chào", "Xoá tất cả"]'
+  'tests/e2e/sheet.spec.ts|: ["Lọc", "Nhóm theo Toà"],'
+)
+
+# <files…>: prints «old test still presses <name>: <file>» for each browser-test line naming an old button.
+sweep_names() {
+  local f line allowed a
+  for f in "$@"; do
+    [[ $f =~ ^($OWN) ]] && continue
+    while IFS= read -r line; do
+      allowed=0
+      for a in "${ALLOWED_NAME[@]}"; do
+        [ "${a%%|*}" = "$f" ] && [[ $line == *"${a#*|}"* ]] && allowed=1
+      done
+      [ $allowed = 1 ] && continue
+      echo "old test still presses $(grep -oE 'Nhóm theo Toà|Cột' <<<"$line" | head -1): $f"
+    done < <(grep -E "$OLD_NAME" "$f" | sed -E 's/^[[:space:]]+//')
+  done
+}
+
 # <files…>: prints «old test still reads <name>: <file>» for each line of a file that reads an old name and is not allowed.
 sweep() {
   local f line allowed a
@@ -84,6 +116,11 @@ e12() {
   echo "lệnh: $cmd"
   echo "tệp còn đọc tên cũ: $(grep -c . <<<"$found" | tr -d ' ')"
   [ -n "$found" ] && { echo "$found"; fail=1; }
+  local browser; browser=$(git ls-files 'tests/e2e/*.ts' 'tests/e2e-db/*.ts')
+  found=$(sweep_names $browser)
+  echo "lệnh: git ls-files 'tests/e2e/*.ts' 'tests/e2e-db/*.ts' | grep -E '$OLD_NAME' (trừ ${#ALLOWED_NAME[@]} dòng được phép)"
+  echo "dòng còn bấm nút cũ theo tên: $(grep -c . <<<"$found" | tr -d ' ')"
+  [ -n "$found" ] && { echo "$found"; fail=1; }
   local f out=""
   for f in $(git diff --name-only "$base" -- tests | grep -vE "$OWN"); do
     out+=$(expects "$f" "$(git show "$base:$f" 2>/dev/null)" "$(cat "$f" 2>/dev/null)")$'\n'
@@ -95,7 +132,7 @@ e12() {
     echo "$out"
     grep -q "loosened" <<<"$out" && fail=1
   done
-  [ $fail = 0 ] && echo "đạt: E12 quét họ — 0 tệp đọc tên cũ, không bài nào bớt phép so, ngưỡng chiều cao giữ"
+  [ $fail = 0 ] && echo "đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, không bài nào bớt phép so, ngưỡng chiều cao giữ"
 }
 
 # <label> <pinned message> <output>: the broken run must print the pinned message.
@@ -113,6 +150,10 @@ e12_do() {
     printf '%s\n' "await page.locator('[data-slot=\"status-strip\"]').click();" >"$tmp/tests/cu.spec.ts"
     red "E12 bài cũ đọc dải" "old test still reads status-strip: tests/cu.spec.ts" \
       "$(cd "$tmp" && sweep tests/cu.spec.ts)"
+    # A browser test left pressing the grouping button by its name.
+    printf '%s\n' 'await page.getByRole("button", { name: "Nhóm theo Toà" }).click();' >"$tmp/tests/ten.spec.ts"
+    red "E12 bài cũ bấm nút theo tên" "old test still presses Nhóm theo Toà: tests/ten.spec.ts" \
+      "$(cd "$tmp" && sweep_names tests/ten.spec.ts)"
     local src=tests/e2e/sheet.spec.ts now
     now=$(cat "$src")
     red "E12 bớt một expect" "expects dropped in $src:" \

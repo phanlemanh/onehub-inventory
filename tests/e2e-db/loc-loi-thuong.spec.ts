@@ -212,7 +212,9 @@ test("AC-4 · clear all keeps the place", async ({ page }, info) => {
   expect(placeChips.length).toBeGreaterThan(0);
   await fillStays(page, "Giá chào", PRICE_RULE);
   await chooseStatus(page, ACTIVE);
-  await expect.poll(() => chips(page)).toHaveLength(placeChips.length + 2);
+  // Row BH-4 (AC-5): the status is told by the status button, not by a chip, so the strip holds the place and the price.
+  await expect.poll(() => chips(page)).toHaveLength(placeChips.length + 1);
+  expect(await litStatus(page)).toBe(ACTIVE);
   await strip(page).getByRole("button", { name: "Xoá tất cả" }).click();
   await expect.poll(() => chips(page)).toEqual(placeChips);
   await checkPlaceKept(page, placeChips);

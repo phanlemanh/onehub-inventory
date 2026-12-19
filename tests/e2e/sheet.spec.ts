@@ -26,6 +26,7 @@ import {
   pickStatus,
   statusButton,
   tickDisplay,
+  toggleGrouping,
 } from "./bang-hang-mot-dong-cong-cu-buoc";
 import { suaTrang, themKieu } from "./sua-trang";
 
@@ -414,7 +415,8 @@ test.describe("sheet axe", () => {
         await typeFilter(page, "Giá chào", "<=5");
       },
     ],
-    ["nhóm", async (page) => page.getByRole("button", { name: "Nhóm theo Toà" }).click()],
+    // Row BH-4: grouping is the first tick of «Hiển thị»; the menu shuts so the check reads the grid, as before.
+    ["nhóm", async (page) => toggleGrouping(page)],
   ];
   for (const scheme of ["light", "dark"] as const)
     for (const [name, act] of STATES)

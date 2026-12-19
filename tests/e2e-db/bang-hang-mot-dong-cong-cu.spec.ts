@@ -78,6 +78,8 @@ async function columnHolds(page: Page): Promise<string[]> {
     .first()
     .click();
   const list = page.locator('[data-slot="popover-content"]');
+  // The list is read once it stands open: reading at once may find nothing drawn yet.
+  await expect(list.getByRole("button").first()).toBeVisible();
   const held = await list
     .locator('[aria-pressed="true"]')
     .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
@@ -161,13 +163,13 @@ test("AC-7 · saved views: the button's status is saved, reopened and marks the 
   await tab.setViewportSize({ width: 1440, height: 900 });
   await tab.goto(`/inventory?view=${encodeURIComponent(viewId)}`);
   await settled(tab);
-  expect(
-    reopenedProblems(
-      await statusButton(tab).getAttribute("data-lit"),
-      await columnHolds(tab),
-      "Active",
-    ),
-  ).toEqual([]);
+  // The saved views load after the page settles, so the button is read until it lights (or the poll gives up), not once.
+  const reopenedColumn = await columnHolds(tab);
+  await expect
+    .poll(async () =>
+      reopenedProblems(await statusButton(tab).getAttribute("data-lit"), reopenedColumn, "Active"),
+    )
+    .toEqual([]);
 
   await pickStatus(tab, statusLabel("Closed"));
   await expect(

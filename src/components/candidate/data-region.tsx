@@ -2378,7 +2378,7 @@ export function DataRegion({
             {toolbarFilter ? (
               <div
                 data-slot="region-toolbar"
-                className="flex flex-wrap items-center gap-2 in-data-record-float:mr-(--record-float-clear)"
+                className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
               >
                 <div className="mr-auto min-w-0">{toolbarFilter.node}</div>
                 <ButtonGroup aria-label={GRID_COPY.sheet.look}>

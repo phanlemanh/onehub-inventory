@@ -286,7 +286,11 @@ test.describe("AC-4 · clear all", () => {
     await suaTrang(page, () => {
       const old = document.createElement("button");
       old.textContent = "Xoá lọc";
-      document.querySelector('[data-slot="sheet-tools"]')?.prepend(old);
+      // Row BH-4: Bảng hàng's tools stand in its one-line toolbar; other grids keep «sheet-tools».
+      (
+        document.querySelector('[data-slot="sheet-tools"]') ??
+        document.querySelector('[data-slot="region-toolbar"]')
+      )?.prepend(old);
     });
     await expect(checkOneClear(page)).rejects.toThrow(
       "a second clear button «Xoá lọc» is on the page while rows are shown",

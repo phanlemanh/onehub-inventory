@@ -115,6 +115,33 @@ khi chỉ còn biểu tượng.
 | `bang-hang-the-dien-thoai` | AC-2 | dải trạng thái trên điện thoại thành một nút |
 | `chuan-hoa-he-design-3` | AC-1, AC-4 | chip trạng thái trong dải «Đang lọc» chỉ còn khi lọc nhiều trạng thái |
 
+### Từng bài cũ đã đổi lời (AC-10) và chiều đỏ còn giữ
+
+Luật của giám sát (G-1912-30): số phép so mỗi tệp không giảm so với main (E12 đếm), ngưỡng chiều cao lưới không nới
+(E12 so), mỗi bài đổi ghi ở đây kèm điều nó vẫn bắt.
+
+| Tệp | Đổi gì | Chiều đỏ còn giữ |
+| --- | --- | --- |
+| `tests/app-shell-status-shortcuts.test.tsx` | đọc nút trạng thái thay dải | lối tắt trạng thái sai đích vẫn đỏ |
+| `tests/cot-thu-hai-chi-noi-chon.test.tsx` | dải → nút, chữ «Mọi …»/«Nhiều …» | nút và cột lệch nhau vẫn đỏ |
+| `tests/second-column-views.test.tsx` | chỗ «Góc nhìn» trong nhóm với «Hiển thị» | góc nhìn tách nhóm vẫn đỏ |
+| `tests/thue-phi-cot-an.test.tsx` | ẩn cột qua «Hiển thị» | cột thuế phí hiện sai vai vẫn đỏ |
+| `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts` | chọn qua nút; điện thoại: một vùng chạm; danh sách trong màn 360 | bỏ vùng chạm 44 px thì ngón tay trượt — đỏ; danh sách tràn màn — đỏ |
+| `tests/e2e/khung-luoi-3.spec.ts` | thứ tự dòng mới; ẩn cột qua «Hiển thị» (mở một lần) | bài phá chiều cao nay cắt xuống dưới sàn 614 px (dải bỏ, lưới cao hơn) — vẫn đỏ, sàn giữ |
+| `tests/e2e-db/khung-luoi-3.spec.ts` | thứ tự có nút trạng thái và «Hiển thị» | thiếu «Hiển thị» — đỏ «toolbar has no «Hiển thị» at 1440» |
+| `tests/e2e/khung-luoi-nut.spec.ts` | Hỏi-7: nút trạng thái giữ chữ khi ghim (thiết kế mục trên) | nút khác còn chữ — đỏ; nút trạng thái rời dòng — đỏ mới |
+| `tests/e2e/loc-loi-thuong.spec.ts` | hai trạng thái thì còn thẻ; bài phá cài nút vào dòng mới | «Xoá lọc» thứ hai — đỏ |
+| `tests/e2e-db/loc-loi-thuong.spec.ts` | một trạng thái do nút nói, dải bớt một thẻ (AC-5) | xoá mất nơi — đỏ; thêm phép so nút sáng đúng trạng thái |
+| `tests/e2e/sheet.spec.ts` | nhóm và cột qua «Hiển thị»; điện thoại giữ nút nhóm | vi phạm trợ năng ở trạng thái «nhóm» — đỏ |
+| `tests/e2e/chuan-hoa-mo-can.spec.ts`, `tests/e2e-db/chuan-hoa-mo-can.spec.ts` | nhóm qua «Hiển thị»; chọn trạng thái qua nút | hồ sơ mở nhảy sai dòng — đỏ |
+| `tests/e2e/dan-tu-excel.spec.ts`, `tests/e2e-db/them-can-tren-luoi.spec.ts` | ẩn cột qua «Hiển thị»; điện thoại bấm nền hàng công cụ (góc vùng nay là nút trạng thái) | dán sai cột, thêm căn lặng lẽ — đỏ |
+| `tests/e2e/the-dien-thoai.spec.ts`, `tests/e2e/app-shell.spec.ts`, `tests/e2e/ho-so-can.spec.ts` | nút «Hiển thị» thay «Cột»; trạng thái qua nút | như cũ, đổi chỗ đọc |
+| `tests/e2e/may-giu-nut.spec.ts`, `tests/e2e/nut-cho-ban-do.ts` | ô «dải trạng thái» đọc nút đầu dòng (giữ mã và nguồn) | nút thiếu chỗ — đỏ |
+| `tests/e2e-db/ap-0312.spec.ts`, `bang-hang-that`, `dia-ly`, `goc-nhin`, `thue-phi` | chọn trạng thái qua nút; cột qua «Hiển thị» | như cũ, đổi bước bấm |
+
+Bước dùng chung `tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts`: mở lại một menu đang đóng dở thì chờ nó đóng hẳn
+(Base UI gắn `data-closed`), vì bấm vào dòng của menu đang đi là lỗi chập chờn của lượt đầu.
+
 Mục của `design/behaviors.md` phải sửa: «Nhóm dòng», «Ẩn hiện cột», «Lối tắt trạng thái». Tệp ấy ngoài vùng đã khai của
 hàng — báo giám sát trước khi chạm.
 

@@ -106,6 +106,8 @@ export function StatusMenu({
             <Button
               variant={lit !== null ? "secondary" : "outline"}
               size="sm"
+              // Beside the record the toolbar holds one line: the words are cut short, never the line broken (AC-1). The box around it holds the width.
+              className="w-full"
               data-slot={SLOT}
               data-lit={lit ?? ALL}
               aria-label={name}

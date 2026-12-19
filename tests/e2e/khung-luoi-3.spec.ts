@@ -335,7 +335,9 @@ test.describe("AC-1 · one frame", () => {
       const area = [
         ...document.querySelectorAll<HTMLElement>('[data-slot="data-grid-scroll-area"]'),
       ].find((e) => e.getBoundingClientRect().height > 0)!;
-      area.style.height = `${area.getBoundingClientRect().height - 32}px`;
+      // Row BH-4: with the strip gone the grid stands taller, so 32 px off no longer reaches under the floor; the break
+      // takes the body under it outright (the floor itself is unchanged).
+      area.style.height = `${Math.min(area.getBoundingClientRect().height - 32, 600)}px`;
     });
     const short = await heightProblems(page, 1440);
     expect(short.some((p) => /^grid body is \d+ px, wanted at least 614 px$/.test(p))).toBe(true);
@@ -696,15 +698,18 @@ async function scrollGrid(page: Page, to: "end" | "start"): Promise<void> {
 
 /** Hides columns from the «Cột» menu («Hiển thị» on Bảng hàng, row BH-4), last first, until every column left fits. */
 async function hideUntilFits(page: Page): Promise<void> {
+  // «Hiển thị» stays open between ticks (AC-6 of row BH-4): it is opened once and shut at the end, not pressed again
+  // while it shuts. The «Cột» menu of the other grids shuts after each tick, as before.
+  const display = (await page.locator('[data-slot="display-menu"]:visible').count()) > 0;
   for (let i = 0; i < 40 && (await readTrack(page)).overflow > 1; i++) {
-    if ((await page.locator('[data-slot="display-menu"]:visible').count()) > 0)
-      await openDisplay(page);
+    if (display) await openDisplay(page);
     else await page.locator('[data-slot="columns-toggle"]:visible').click();
     const shown = page.getByRole("menuitemcheckbox", { checked: true });
     await shown.last().click();
-    await page.keyboard.press("Escape");
+    if (!display) await page.keyboard.press("Escape");
     await page.waitForTimeout(100);
   }
+  if (display) await page.keyboard.press("Escape");
 }
 
 test.describe("AC-3 · scroll track", () => {
