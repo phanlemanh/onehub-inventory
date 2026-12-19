@@ -4,7 +4,7 @@
 
 - 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đang không nhất quán cần xem lại IA hoặc bố cục sắp xếp ví dụ như bảng
   hàng thì "hiển thị", Liên hệ thì "Cột" lúc bên trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.»
-- 19/12, về kéo giãn cột, nói ở phiên giám sát: «Mọi bảng, cùng BH-7» (G-1912-76).
+- 19/12, về kéo giãn cột, gõ ở phiên giám sát: «Mọi bảng, cùng BH-7» (giám sát xác nhận, G-1912-86).
 
 ## Vì sao lệch
 
@@ -46,6 +46,7 @@ giãn cột.
 | Bảng | Dòng công cụ | Nút việc chính khi toàn màn hình | Kéo giãn cột |
 | --- | --- | --- | --- |
 | Bảng hàng | là mẫu (BH-4) | đổi theo: thêm «Thêm căn» | BH-5 bật |
+| Bảng hàng trên điện thoại | khác: là danh sách thẻ, không có cột để ẩn hay kéo | không có toàn màn hình | khác: không có cột |
 | Liên hệ | đổi theo | đã có | đổi theo |
 | Đã gửi | đổi theo | đổi theo: thêm «Gửi căn» | đổi theo |
 | Nhãn riêng | đổi theo | đã có | đổi theo |
@@ -54,6 +55,12 @@ giãn cột.
 | Căn chờ khớp | đổi theo | đã có | đổi theo |
 | Mẫu nhập | đổi theo | không có việc chính ở màn này | đổi theo |
 | Nạp tệp | không có dòng công cụ: chỉ mượn khung làm khung chờ, không có dòng nào | không có | không có |
+
+Con số tám là hôm nay, không phải luật: danh sách bảng do phép kiểm của AC-8 tự tìm. Bảng mà hàng khác thêm vào Cài đặt
+trước khi hàng này gộp thì đổi theo như trên.
+
+Khi hồ sơ mở, ngăn che nút việc chính ở đầu màn của cả Bảng hàng, Liên hệ và Đã gửi, ở 1024 và 1440, trên main lẫn bản nháp
+(đo ngày 19/12). Ba màn giống nhau và hàng này không đổi điều ấy; các nút của dòng công cụ thì không nút nào bị che.
 
 Phần Bảng hàng có mà bảng khác không có, và lý do:
 

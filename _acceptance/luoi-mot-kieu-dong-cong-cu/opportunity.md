@@ -26,8 +26,8 @@ Vì sao: Chủ kho 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đa
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: [đề xuất] tám bảng đã có cùng một dòng công cụ, và bảng sau này lệch kiểu thì máy có báo không?
-- Kết quả nào là SỐNG: [đề xuất] tám bảng cùng một kiểu; ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải; một phép kiểm máy đỏ khi một bảng lệch kiểu; `design/behaviors.md` ghi nguyên tắc thành một câu
+- Câu hỏi phép đo trả lời: [đề xuất] mọi bảng của ứng dụng (hôm nay tám) đã có cùng một dòng công cụ, và bảng sau này lệch kiểu thì máy có báo không?
+- Kết quả nào là SỐNG: [đề xuất] mọi bảng (hôm nay tám) cùng một kiểu; ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải; một phép kiểm máy đỏ khi một bảng lệch kiểu; `design/behaviors.md` ghi nguyên tắc thành một câu
 - Kết quả nào là CHẾT: [đề xuất] còn một bảng có nút «Cột» riêng hay công cụ xem đứng bên trái, hoặc chỉ sửa được bằng cách chỉnh từng màn
 - Timebox: [đề xuất] theo câu trả lời của Hỏi-1 ở Cổng Phạm vi: 21/12/2026, hay hàng đầu tiên sau ra mắt
 

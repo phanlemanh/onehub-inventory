@@ -33,26 +33,30 @@ Source input: hàng BH-7 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
 
 ## Criteria
 
-- **AC-1** — Given mỗi bảng trong tám bảng có dòng, When mở ở 1024 × 768 và 1440 × 900, Then mọi công cụ đứng trên đúng
-  một dòng; bên trái chỉ có thứ lọc dòng (Bảng hàng: «Trạng thái»; bảy bảng kia: trống); bên phải theo thứ tự góc nhìn
+«Mọi bảng» là mọi nơi trong ứng dụng dựng khung bảng và có dòng: hôm nay tám, kể ở «Màn cùng khối». Danh sách do phép kiểm
+của AC-8 tự tìm trong mã; bảng thêm sau mà chưa khai thì phép kiểm đỏ, và khai rồi thì mọi phép đo dưới đây chạy cả bảng ấy.
+
+- **AC-1** — Given mỗi bảng của ứng dụng có dòng, When mở ở 1024 × 768 và 1440 × 900, Then mọi công cụ đứng trên đúng
+  một dòng; bên trái chỉ có thứ lọc dòng (Bảng hàng: «Trạng thái»; bảng khác: trống); bên phải theo thứ tự góc nhìn
   (nếu bảng có) · «Hiển thị» · «Toàn màn hình», nút cuối sát mép phải của dòng; khoảng cách từ «Hiển thị» tới mép phải
-  bằng nhau ở cả tám bảng. «Hiển thị» giữ đủ chữ ở mọi bảng; chỉ Bảng hàng ở 1024, nơi nó chung dòng với góc nhìn, và
+  bằng nhau ở mọi bảng. «Hiển thị» giữ đủ chữ ở mọi bảng; chỉ Bảng hàng ở 1024, nơi nó chung dòng với góc nhìn, và
   bảng đang mở hồ sơ bên cạnh thì còn biểu tượng.
-- **AC-2** — Given dòng công cụ của tám bảng, When tìm nút «Cột» hay «Nhóm theo …», Then không bảng nào có; mở «Hiển thị»
+- **AC-2** — Given dòng công cụ của mọi bảng, When tìm nút «Cột» hay «Nhóm theo …», Then không bảng nào có; mở «Hiển thị»
   thì thấy «Hiện cột» với từng cột trừ cột đầu (Bảng hàng có thêm «Nhóm theo Toà» ở trên cùng); tích hay bỏ tích thì cột hiện
   hay ẩn ngay và menu không đóng.
-- **AC-3** — Given điện thoại 360 × 800, When mở bảy bảng không có dạng thẻ, Then «Hiển thị» đứng bên phải, còn đủ chữ, vùng
+- **AC-3** — Given điện thoại 360 × 800, When mở các bảng không có dạng thẻ, Then «Hiển thị» đứng bên phải, còn đủ chữ, vùng
   bấm cao và rộng ít nhất 44 px, menu nằm trọn trong màn; Bảng hàng trên điện thoại giữ y như hôm nay.
-- **AC-4** — Given tám bảng ở 1024 và 1440, When đo đầu bảng, Then bảng nào cũng có đường kẻ ở cạnh trên cùng màu và cùng
+- **AC-4** — Given mọi bảng ở 1024 và 1440, When đo đầu bảng, Then bảng nào cũng có đường kẻ ở cạnh trên cùng màu và cùng
   bề dày với đường kẻ trên chân bảng; trang không cuộn thêm điểm ảnh nào và phần dòng của bảng không thấp đi so với trước.
 - **AC-5** — Given các màn có việc chính, When nhìn đầu màn, Then nút việc chính («Thêm căn», «Thêm liên hệ», «Gửi căn», ba
   nút thêm của Cài đặt, «Khớp với danh mục») đứng bên phải, cùng một cỡ, chỉ có chữ, không có biểu tượng; ai thấy nút nào
   giữ như hôm nay. Cùng nút ấy ở màn trống của Liên hệ cũng bỏ dấu cộng.
 - **AC-6** — Given Liên hệ và Đã gửi, When mở một hồ sơ (nổi và ghim) ở 1024 và 1440, Then dòng công cụ vẫn một dòng,
-  không nút nào nằm dưới ngăn hồ sơ, «Hiển thị» chỉ còn biểu tượng mà vẫn có tên đọc được; When vào toàn
+  không nút nào của dòng công cụ nằm dưới ngăn hồ sơ (nút việc chính ở đầu màn bị ngăn che là như hôm nay, giống nhau ở
+  Bảng hàng, Liên hệ, Đã gửi), «Hiển thị» chỉ còn biểu tượng mà vẫn có tên đọc được; When vào toàn
   màn hình ở bảng nào có việc chính (kể cả Bảng hàng), Then nút việc chính hiện trên dòng công cụ ngay trước nhóm cách
   xem, đúng một nút trong trang, chỉ cho vai được dùng nó, và «Toàn màn hình» vẫn ở cuối.
-- **AC-7** — Given bàn phím và trình đọc màn hình ở tám bảng, When dùng «Hiển thị», Then Tab tới được, Enter hay Space mở,
+- **AC-7** — Given bàn phím và trình đọc màn hình ở mọi bảng, When dùng «Hiển thị», Then Tab tới được, Enter hay Space mở,
   mũi tên đi, Space tích, Esc đóng và tiêu điểm về lại nút; tên đọc được là «Hiển thị»; không lỗi trợ năng nào ở nền
   sáng và nền tối.
 - **AC-8** — Given kho có thêm một bảng mới, một bảng bị xếp khác kiểu, hay nút «Cột» quay lại, When chạy bộ kiểm chung của
@@ -60,16 +64,34 @@ Source input: hàng BH-7 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
 - **AC-9** — Given các bài thử cũ từng đọc nút «Cột» và các câu cũ của `design/behaviors.md`, When chạy trọn bộ bài, Then
   không bài nào còn bấm nút «Cột»; mỗi bài đổi lời giữ nguyên hoặc tăng số phép so; ngưỡng chiều cao bảng không bị nới;
   `design/behaviors.md` có đúng câu nguyên tắc, ba dòng viết lại cho mọi bảng như `design.md`, và không còn câu nào tả nút «Cột» hay «Nhóm theo …» riêng trên máy tính.
-- **AC-10** — Given bảy bảng ngoài Bảng hàng ở 1024 và 1440, When kéo mép đầu cột bằng chuột, hay đứng ở mép ấy bấm mũi
+- **AC-10** — Given các bảng ngoài Bảng hàng ở 1024 và 1440, When kéo mép đầu cột bằng chuột, hay đứng ở mép ấy bấm mũi
   tên, Then riêng cột ấy đổi bề rộng, cột khác giữ; «Hiển thị» có «Trả bề rộng cột về mặc định» chỉ khi đang có cột đã
   kéo, và bấm nó thì mọi cột của bảng về như chưa kéo; tải lại trang trên cùng máy thì bề rộng còn, mỗi bảng nhớ riêng;
   chưa kéo thì mọi cột rộng như trước hàng này; điện thoại không có mép kéo.
+
+## Màn cùng khối
+
+Khối đổi: dòng công cụ của bảng, nút việc chính khi toàn màn hình, kéo giãn cột. Luật «một khối, một kiểu», lời chủ kho
+19/12 «Nhận cả ba».
+
+| Bảng | Đổi theo hay khác, vì sao |
+|---|---|
+| Bảng hàng | là mẫu của dòng công cụ; đổi theo: «Thêm căn» khi toàn màn hình; kéo cột do BH-5 bật |
+| Bảng hàng trên điện thoại | khác: ở đó là danh sách thẻ, không có cột để ẩn hay kéo, nên giữ hàng công cụ riêng |
+| Liên hệ | đổi theo |
+| Đã gửi | đổi theo, kể cả «Gửi căn» khi toàn màn hình |
+| Nhãn riêng | đổi theo |
+| Trường riêng | đổi theo |
+| Từ điển giá trị | đổi theo |
+| Căn chờ khớp | đổi theo; riêng nút lọc nhanh theo tình trạng để sau (OOS-1) |
+| Mẫu nhập | đổi theo; màn không có việc chính nên không có nút ấy |
+| Khung chờ của Nạp tệp | khác: chỉ mượn khung lúc đang đọc tệp, không có dòng nào nên không có dòng công cụ |
 
 ## Coverage
 
 Quét không gian (Zwicky) trên năm trục; Core là các AC, ô Later/Never ở Out of scope.
 
-- Bảng: tám bảng có tên (AC-1…AC-7, AC-10) · khung chờ của Nạp tệp (không có dòng công cụ) và bảng sau này (AC-8) `[CE: lệnh tìm mọi nơi dựng khung bảng trong src]`.
+- Bảng: các bảng tìm thấy (AC-1…AC-7, AC-10) · khung chờ của Nạp tệp (không có dòng công cụ) và bảng sau này (AC-8) `[CE: lệnh tìm mọi nơi dựng khung bảng trong src]`.
 - Công cụ trên dòng: lọc dòng (AC-1) · góc nhìn (AC-1) · «Hiển thị» (AC-2) · toàn màn hình (AC-1, AC-6) · việc chính (AC-5, AC-6).
 - Khổ: 360 (AC-3) · 1024, 1440 (AC-1, AC-4, AC-6).
 - Trạng thái của màn: có dòng (AC-1) · hồ sơ nổi, ghim (AC-6) · toàn màn hình (AC-6) · không khớp lọc (AC-2, đo trong E2) · trống, lỗi, chờ tải giữ như hôm nay (Out of scope).
@@ -79,7 +101,7 @@ Quét không gian (Zwicky) trên năm trục; Core là các AC, ô Later/Never �
 
 Ngưỡng sống của `opportunity.md` nối sang tiêu chí:
 
-- Tám bảng dùng một kiểu dòng công cụ — số từ E1, E3 · AC-1, AC-3 bảo đảm
+- Mọi bảng dùng một kiểu dòng công cụ — số từ E1, E3 · AC-1, AC-3 bảo đảm
 - Ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải — số từ E2 · AC-2 bảo đảm
 - Một phép kiểm máy đỏ khi một bảng lệch kiểu — số từ E8 · AC-8 bảo đảm
 - `design/behaviors.md` ghi nguyên tắc thành một câu — số từ E9 · AC-9 bảo đảm
@@ -116,7 +138,8 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 - Phụ thuộc: AC-10 đứng trên khung chung của BH-5 (bản nháp tiêu chí đọc lúc 21:52 ngày 19/12 chưa ký). Nếu chủ kho chọn
   lối khác ở đó thì AC-10 sửa theo và duyệt lại trước khi viết mã. Nếu BH-5 gộp mà khung chưa dùng được cho bảng khác thì
   dừng ở đó và báo giám sát, không tự viết lại khung.
-- Nguồn của AC-10 là lời chủ kho ở phiên giám sát, chuyển qua G-1912-76; mục «Màn cùng khối» của `design.md` theo luật
+- Nguồn của AC-10 là lời chủ kho gõ ở phiên giám sát ngày 19/12, «Mọi bảng, cùng BH-7», trả lời câu kéo giãn cột áp
+  cho một bảng hay mọi bảng (giám sát xác nhận, G-1912-76 và G-1912-86); mục «Màn cùng khối» của `design.md` theo luật
   «một khối, một kiểu» chuyển qua G-1912-84. Chủ kho duyệt thẻ là xác nhận.
 - Đường nền chưa chạy: mã chỉ viết sau khi BH-5 gộp, nên nền đo lúc ấy, trên main có BH-5.
 - Bản nháp bấm được (commit `afe48540`, `1bb9c11d`, `a008e098`) chỉ nằm tại máy, chưa chạy bộ bài; không phải mã đã xong.

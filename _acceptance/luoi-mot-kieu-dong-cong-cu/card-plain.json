@@ -3,7 +3,7 @@
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ xếp tám bảng theo một kiểu: trái là thứ lọc dòng, phải là Góc nhìn (nếu có), «Hiển thị», «Toàn màn hình», trên đúng một dòng ở 1024 và 1440."
+   "p": "Sẽ xếp mọi bảng của ứng dụng (hôm nay tám) theo một kiểu: trái là thứ lọc dòng, phải là Góc nhìn (nếu có), «Hiển thị», «Toàn màn hình», trên đúng một dòng ở 1024 và 1440."
   },
   {
    "id": "AC-3",
@@ -19,11 +19,11 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ giữ công cụ không bị che khi mở hồ sơ; vào toàn màn hình thì nút việc chính hiện trên dòng công cụ ở mọi bảng, kể cả «Thêm căn» và «Gửi căn» đang bị mất."
+   "p": "Sẽ giữ các nút trên dòng công cụ không bị che khi mở hồ sơ (nút ở đầu màn vẫn bị ngăn che như hôm nay, giống nhau ở ba màn); vào toàn màn hình thì nút việc chính hiện trên dòng công cụ ở mọi bảng, kể cả «Thêm căn» và «Gửi căn» đang bị mất."
   },
   {
    "id": "AC-7",
-   "p": "Sẽ dùng được «Hiển thị» bằng bàn phím và trình đọc màn hình ở cả tám bảng, nền sáng và nền tối."
+   "p": "Sẽ dùng được «Hiển thị» bằng bàn phím và trình đọc màn hình ở mọi bảng, nền sáng và nền tối."
   },
   {
    "id": "AC-8",
@@ -35,7 +35,7 @@
   },
   {
    "id": "AC-10",
-   "p": "Sẽ cho kéo giãn cột ở bảy bảng còn lại như Bảng hàng của BH-5: kéo bằng chuột hay phím, trả về trong «Hiển thị», nhớ trên máy, mỗi bảng nhớ riêng."
+   "p": "Sẽ cho kéo giãn cột ở mọi bảng còn lại như Bảng hàng của BH-5: kéo bằng chuột hay phím, trả về trong «Hiển thị», nhớ trên máy, mỗi bảng nhớ riêng."
   }
  ],
  "wont_do": [
