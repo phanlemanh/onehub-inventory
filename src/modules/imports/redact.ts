@@ -70,11 +70,9 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
 // width, slashes, brackets, emoji, a sign such as «½», as many as the cell holds. What is left is the digits, and
 // only those are measured, so there is no gap to outgrow and no sign that cuts a number into pieces too short to mask.
 // The same class leaked in S4-r1, S4-r2 and S4-r3 of row NT-E through listed separators; this rule has no list.
-const NOT_LETTER_OR_DIGIT = "[^\\p{L}0-9]";
-const DIGIT_RUN = new RegExp(
-  `(?<![0-9])(?:\\+${NOT_LETTER_OR_DIGIT}*)?[0-9](?:${NOT_LETTER_OR_DIGIT}*[0-9])*`,
-  "gu",
-);
+/** What may stand between two groups of one number: anything that is not a letter or a digit 0-9. */
+export const NUMBER_GAP = "[^\\p{L}0-9]";
+const DIGIT_RUN = new RegExp(`(?<![0-9])(?:\\+${NUMBER_GAP}*)?[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
 // A run from nine digits is an account; after a word that names an account, from six.
 const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;

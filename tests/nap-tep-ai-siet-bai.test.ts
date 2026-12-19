@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { redactCell, VIET_SURNAMES } from "@/modules/imports/redact";
+import { NUMBER_GAP, redactCell, VIET_SURNAMES } from "@/modules/imports/redact";
 
 import { surnameCases, surnameLeaks, surnameListMismatch } from "./support/siet-bai";
 
@@ -32,4 +32,184 @@ describe("AC-1 break trials", () => {
     ));
   it("names a surname the mask does not read at all", () =>
     expect(surnameLeaks((s) => s)[0]).toBe("not masked: Nguyễn (title) «Nguyễn Mẫu»"));
+});
+
+// AC-2. The signs a person puts between the groups of a phone or an account, written here: every printable ASCII sign,
+// the spaces, dashes and dots office tools put in, a line break, a zero-width space, a combining mark and an emoji.
+const GAPS: readonly string[] = [
+  ...Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).filter((c) =>
+    /[^A-Za-z0-9]/.test(c),
+  ),
+  ...["\t", "\u00a0", "\u2002", "\u2009", "\u202f", "\u3000"],
+  ...["–", "—", "‒", "−", "·", "•", "‧", "／", "＿"],
+  ...["\n", "\u200b", "\u0301", "📞"],
+];
+const NUMBERS = {
+  phone: { groups: ["0900", "000", "012"], mark: "[SĐT]" },
+  account: { groups: ["0071", "0001", "23456"], mark: "[STK]" },
+} as const;
+
+/** Each sign at each slot between two groups, the other slot joined plain; and the same signs in numbers of no one. */
+function gapLeaks(redact: (raw: string) => string, gaps: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const sign of gaps) {
+    for (const [kind, { groups, mark }] of Object.entries(NUMBERS))
+      for (const slot of [1, 2]) {
+        const raw =
+          slot === 1
+            ? `${groups[0]}${sign}${groups[1]}${groups[2]}`
+            : `${groups[0]}${groups[1]}${sign}${groups[2]}`;
+        if (redact(raw) !== mark)
+          out.push(`gap not read: ${JSON.stringify(sign)} at slot ${slot} of ${kind}`);
+      }
+    for (const control of [`75${sign}5`, `A${sign}12${sign}05`])
+      if (redact(control) !== control.normalize("NFC"))
+        out.push(`control masked: ${JSON.stringify(control)}`);
+  }
+  return out;
+}
+
+/** Each sign of the test's list the rule's gap does not take. */
+const gapsNotInRule = (gapSource: string, gaps: readonly string[]) => {
+  const gap = new RegExp(`^${gapSource}$`, "u");
+  return gaps.filter((g) => !gap.test(g)).map((g) => `gap not in the rule: ${JSON.stringify(g)}`);
+};
+
+const CATEGORIES = [
+  ...["Cn", "Co", "Lo", "So", "Mn", "Ll", "Lu", "Nd", "No", "Sm", "Po", "Mc", "Nl", "Lm", "Cf"],
+  ...["Ps", "Pe", "Pd", "Sk", "Sc", "Lt", "Pi", "Pf", "Me", "Cc", "Zs", "Pc", "Zl", "Zp", "Cs"],
+] as const;
+/** The test's own statement of the gap: every General Category but the five of letters (the surrogates aside). */
+const GAP_CATEGORIES = new Set(
+  CATEGORIES.filter((c) => !["Lu", "Ll", "Lt", "Lm", "Lo", "Cs"].includes(c)),
+);
+const MAX_CODE_POINT = 0x10ffff;
+const isSurrogate = (cp: number) => cp >= 0xd800 && cp <= 0xdfff;
+
+/** The General Categories of the code points the gap takes, against the test's statement, each way. */
+function gapCategoryMismatch(gapSource: string): string[] {
+  const gap = new RegExp(`^${gapSource}$`, "u");
+  const probes = new Map(CATEGORIES.map((c) => [c, new RegExp(`^\\p{gc=${c}}$`, "u")]));
+  const found = new Set<string>();
+  let rest = new RegExp(`^[${CATEGORIES.map((c) => `\\p{gc=${c}}`).join("")}]$`, "u");
+  for (let cp = 0; cp <= MAX_CODE_POINT; cp += 1) {
+    if (isSurrogate(cp)) continue;
+    const ch = String.fromCodePoint(cp);
+    if (!gap.test(ch) || !rest.test(ch)) continue;
+    found.add(CATEGORIES.find((c) => probes.get(c)!.test(ch))!);
+    const left = CATEGORIES.filter((c) => !found.has(c));
+    rest = left.length
+      ? new RegExp(`^[${left.map((c) => `\\p{gc=${c}}`).join("")}]$`, "u")
+      : /(?!)/u;
+  }
+  return CATEGORIES.filter((c) => found.has(c) !== GAP_CATEGORIES.has(c)).map(
+    (c) => `gap category differs: ${c}`,
+  );
+}
+
+const DECIMAL = /^\p{Nd}$/u;
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+/** A Roman numeral in capitals or small letters, or null. */
+function romanValue(text: string): number | null {
+  const letters = text.toUpperCase();
+  if (!/^[IVXLCDM]+$/.test(letters)) return null;
+  return [...letters].reduce((sum, l, i) => {
+    const v = ROMAN[l]!;
+    return sum + (v < (ROMAN[letters[i + 1] ?? ""] ?? 0) ? -v : v);
+  }, 0);
+}
+const range = (from: number, values: readonly number[]): [number, number][] =>
+  values.map((v, i) => [from + i, v]);
+const oneToTen = Array.from({ length: 10 }, (_, i) => i + 1);
+/**
+ * The values of the numerals people type that the engine cannot value, from the Unicode charts: the dingbat circled
+ * digits (U+2776–2793), the circled numbers past ten and the double-circled digits (U+24EB–24FF), and 〇 (U+3007).
+ */
+const ANCHORS = new Map<number, number>([
+  ...range(0x2776, [...oneToTen, ...oneToTen, ...oneToTen]),
+  ...range(0x24eb, [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...oneToTen, 0]),
+  [0x3007, 0],
+]);
+type ValueSource = "decimal" | "nfkc" | "roman" | "anchor";
+/** A numeral's value from the engine and the charts, never from the rule's table; null when none of them values it. */
+function numeralOf(cp: number): { value: number; source: ValueSource } | null {
+  const ch = String.fromCodePoint(cp);
+  if (DECIMAL.test(ch)) {
+    let zero = cp;
+    while (DECIMAL.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    return { value: (cp - zero) % 10, source: "decimal" };
+  }
+  const compatible = ch.normalize("NFKC");
+  const digits = /^[^\p{L}\p{N}]*([0-9]+)[^\p{L}\p{N}]*$/u.exec(compatible);
+  if (digits) return { value: Number(digits[1]), source: "nfkc" };
+  const roman = romanValue(compatible);
+  if (roman !== null) return { value: roman, source: "roman" };
+  const anchor = ANCHORS.get(cp);
+  return anchor === undefined ? null : { value: anchor, source: "anchor" };
+}
+const ACCOUNT_DIGITS = 9;
+/** Every numeral the engine or the charts value, read between two letters, against that value. */
+function numeralMisreads(redact: (raw: string) => string): {
+  misreads: string[];
+  counts: Record<ValueSource, number>;
+} {
+  const counts: Record<ValueSource, number> = { decimal: 0, nfkc: 0, roman: 0, anchor: 0 };
+  const misreads: string[] = [];
+  for (let cp = 0; cp <= MAX_CODE_POINT; cp += 1) {
+    if (isSurrogate(cp)) continue;
+    const ch = String.fromCodePoint(cp);
+    if (!/^\p{N}$/u.test(ch) || /^[0-9]$/.test(ch)) continue;
+    const known = numeralOf(cp);
+    if (!known) continue;
+    counts[known.source] += 1;
+    const digits = String(known.value);
+    const want = digits.length >= ACCOUNT_DIGITS ? "a[STK]b" : `a${digits}b`;
+    const got = redact(`a${ch}b`);
+    if (got !== want)
+      misreads.push(
+        `numeral misread: U+${cp.toString(16).toUpperCase().padStart(4, "0")} ${ch} want ${want} got ${got}`,
+      );
+  }
+  return { misreads, counts };
+}
+
+describe("AC-2 gaps at every slot, numeral values from the engine", () => {
+  it("reads every sign of the list at both slots of a phone and of an account, and leaves controls as written", () => {
+    const leaks = gapLeaks(redactCell, GAPS);
+    console.info(
+      `[E2] ${GAPS.length} dấu × 2 khe × 2 loại số = ${GAPS.length * 4} ca, ${GAPS.length * 2} đối chứng`,
+    );
+    expect(leaks.slice(0, 10), `${leaks.length} leak(s)`).toEqual([]);
+  });
+  it("holds the rule's gap to the test's list of signs", () =>
+    expect(gapsNotInRule(NUMBER_GAP, GAPS)).toEqual([]));
+  it("holds the rule's gap to every General Category but the letters", () =>
+    expect(gapCategoryMismatch(NUMBER_GAP)).toEqual([]));
+  it("reads every numeral the engine values as that value", () => {
+    const { misreads, counts } = numeralMisreads(redactCell);
+    console.info(
+      `[E2] chữ số lạ: ${counts.decimal} thập phân, ${counts.nfkc} NFKC, ${counts.roman} La Mã, ${counts.anchor} bảng neo`,
+    );
+    expect(misreads.slice(0, 10), `${misreads.length} misread(s)`).toEqual([]);
+    expect(counts.decimal + counts.nfkc + counts.roman + counts.anchor).toBeGreaterThan(900);
+  });
+});
+
+describe("AC-2 break trials", () => {
+  it("names the sign and the slot a narrowed gap misses", () =>
+    expect(gapLeaks((s) => redactCell(s.replaceAll("/", "x")), GAPS)).toContain(
+      'gap not read: "/" at slot 1 of phone',
+    ));
+  it("names a sign of the list the rule's gap no longer takes", () =>
+    expect(gapsNotInRule("[^\\p{L}0-9/]", GAPS)).toEqual(['gap not in the rule: "/"']));
+  it("names a category the gap lost", () =>
+    expect(gapCategoryMismatch("[^\\p{L}0-9\\p{Pd}]")).toEqual(["gap category differs: Pd"]));
+  it("names a category the gap gained", () =>
+    expect(gapCategoryMismatch("[^\\p{Lu}\\p{Ll}\\p{Lt}\\p{Lm}0-9]")).toEqual([
+      "gap category differs: Lo",
+    ]));
+  it("names the numeral a skewed table reads wrong", () =>
+    expect(numeralMisreads((s) => redactCell(s.replace("❶", "2"))).misreads[0]).toMatch(
+      /^numeral misread: U\+2776 ❶/,
+    ));
 });
