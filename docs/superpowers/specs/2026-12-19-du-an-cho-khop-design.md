@@ -54,6 +54,14 @@ thứ hai.
   Căn ấy chưa có dự án thì nhận dự án vừa chọn.
 - Lưu ở Thêm căn và ở hồ sơ là một giao dịch với lần chào: hoặc cả hai được ghi, hoặc không gì được ghi.
 
+## Ô mẫu và màn cùng khối
+
+Chủ kho nói «tương tự như Contact». Kho chưa có ô nào chọn liên hệ có sẵn: phần Chủ nhà trong hồ sơ là hai ô gõ tay (`owner-part.tsx`), máy
+nhận ra liên hệ cũ theo số sau khi lưu. Ô «chọn trước, chưa có thì tạo» duy nhất đang có là ô Mã căn (`draft-unit-code.tsx`), nên ô Dự
+án dùng lại đúng khối ấy: mỗi gợi ý một dòng, có sẵn trước, dòng tạo ở cuối, cùng cách phím. Khác hai chỗ: dòng phụ nói nguồn («Trong
+danh mục», «Sàn tự tạo») thay cho toà và dự án; dòng tạo mang chữ vừa gõ, vì chữ ấy thành tên dự án. Bảng màn cùng khối: mục
+Notes của hợp đồng.
+
 ## Lối cho VNRE
 
 Đọc [tài liệu VNRE](https://vnre.io/docs) và `openapi.json` ngày 19/12, bản 0.2.0:
@@ -76,7 +84,7 @@ một lần, mọi căn chuyển theo). Hàng ấy cần từ VNRE:
 
 | Tệp                                                                                       | Hàng đang mở                           | Cách xử                                                                                                |
 | ----------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/modules/company-config/index.ts`, `rules.ts`, `ui/layer-screen.tsx` và bài của chúng | #362 (NT-C2); `index.ts` còn chạm DT-7 | viết sau khi #362 và DT-7 gộp                                                                          |
+| `src/modules/company-config/index.ts`, `rules.ts`, `ui/layer-screen.tsx` và bài của chúng | #362 (NT-C2); `index.ts` còn chạm DT-7 | viết sau cùng, khi #362 và DT-7 gộp                                                                    |
 | `src/modules/catalog/index.ts`, `server.ts`, `read-units.ts`                              | #281, DT-7                             | hàng này chỉ đọc danh mục; dự tính không sửa                                                           |
 | `src/modules/listings/index.ts`, `ui/listing-record-full.tsx`, `src/generated/*`          | DT-7                                   | viết sau khi DT-7 gộp                                                                                  |
 | `src/modules/listings/ui/record-parts/draft-unit*.tsx`                                    | BH-5 (cả thư mục `listings/ui`)        | viết sau khi BH-5 gộp                                                                                  |
@@ -107,22 +115,22 @@ một lần, mọi căn chuyển theo). Hàng ấy cần từ VNRE:
 
 <!-- <<<UX-STATE-TABLE -->
 
-| Trạng thái                     | Màn           | Hiển thị gì                                                                                                                                                                                                                                     | Người làm gì tiếp                          |
-| ------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| ST-inventory-loading           | inventory     | như hôm nay                                                                                                                                                                                                                                     | chờ                                        |
-| ST-inventory-empty             | inventory     | như hôm nay                                                                                                                                                                                                                                     | như hôm nay                                |
-| ST-inventory-error             | inventory     | như hôm nay                                                                                                                                                                                                                                     | như hôm nay                                |
-| ST-inventory-no-results        | inventory     | như hôm nay; lọc theo tên dự án sàn tự tạo thì ra đúng căn của nó                                                                                                                                                                               | bỏ bộ lọc                                  |
-| ST-inventory-ho-so-ban-nhap    | inventory     | Dòng «Dự án», không bắt buộc. Bấm vào thì ra danh sách có sẵn, danh mục trước; mỗi dòng kèm «Trong danh mục» hay «Sàn tự tạo»; gần giống thì nhóm «Có phải dự án này?» với dòng cuối «Không phải, tạo «…»»; không có gì gần thì «Tạo dự án «…»» | chọn một dòng hoặc để trống, rồi «Lưu căn» |
-| ST-inventory-ho-so-khe-da-dien | inventory     | Dự án của căn chờ; dưới tên có «Sàn tự tạo» khi danh mục chưa có                                                                                                                                                                                | bấm «Sửa» nếu sai                          |
-| ST-inventory-ho-so-dang-sua    | inventory     | Căn chờ khớp: ô Dự án sửa được. Căn đã có trong danh mục: chữ đọc                                                                                                                                                                               | chọn lại, «Lưu»                            |
-| ST-inventory-ho-so-sua-loi     | inventory     | Chữ đã gõ còn nguyên, câu lý do ngay dưới ô                                                                                                                                                                                                     | sửa hoặc lưu lại                           |
-| ST-company-layer-loading       | company-layer | khung bảng chờ như các chỗ khác                                                                                                                                                                                                                 | chờ                                        |
-| ST-company-layer-empty         | company-layer | như hôm nay                                                                                                                                                                                                                                     | như hôm nay                                |
-| ST-company-layer-error         | company-layer | câu lỗi chung của bảng                                                                                                                                                                                                                          | tải lại                                    |
-| ST-company-layer-no-results    | company-layer | câu «không dòng nào khớp bộ lọc» chung                                                                                                                                                                                                          | bỏ bộ lọc                                  |
-| ST-company-layer-chon-nhieu    | company-layer | Ở «Căn chờ khớp»: thanh chọn có «Gán dự án», hộp dùng đúng ô Dự án của Thêm căn                                                                                                                                                                 | chọn dự án, gán                            |
-| ST-company-layer-vua-khop      | company-layer | Một câu như hôm nay: bao nhiêu căn đã khớp, bao nhiêu căn còn chờ                                                                                                                                                                               | đi tiếp                                    |
+| Trạng thái                     | Màn           | Hiển thị gì                                                                                                                                                                                                                                            | Người làm gì tiếp                          |
+| ------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| ST-inventory-loading           | inventory     | như hôm nay                                                                                                                                                                                                                                            | chờ                                        |
+| ST-inventory-empty             | inventory     | như hôm nay                                                                                                                                                                                                                                            | như hôm nay                                |
+| ST-inventory-error             | inventory     | như hôm nay                                                                                                                                                                                                                                            | như hôm nay                                |
+| ST-inventory-no-results        | inventory     | như hôm nay; lọc theo tên dự án sàn tự tạo thì ra đúng căn của nó                                                                                                                                                                                      | bỏ bộ lọc                                  |
+| ST-inventory-ho-so-ban-nhap    | inventory     | Dòng «Dự án», không bắt buộc. Bấm vào thì ra danh sách có sẵn, danh mục trước; mỗi dòng kèm «Trong danh mục» hay «Sàn tự tạo»; gần giống thì nhóm «Có phải dự án này?» với dòng cuối «Không phải — tạo dự án «…»»; không có gì gần thì «Tạo dự án «…»» | chọn một dòng hoặc để trống, rồi «Lưu căn» |
+| ST-inventory-ho-so-khe-da-dien | inventory     | Dự án của căn chờ; dưới tên có «Sàn tự tạo» khi danh mục chưa có                                                                                                                                                                                       | bấm «Sửa» nếu sai                          |
+| ST-inventory-ho-so-dang-sua    | inventory     | Căn chờ khớp: ô Dự án sửa được. Căn đã có trong danh mục: chữ đọc                                                                                                                                                                                      | chọn lại, «Lưu»                            |
+| ST-inventory-ho-so-sua-loi     | inventory     | Chữ đã gõ còn nguyên, câu lý do ngay dưới ô                                                                                                                                                                                                            | sửa hoặc lưu lại                           |
+| ST-company-layer-loading       | company-layer | khung bảng chờ như các chỗ khác                                                                                                                                                                                                                        | chờ                                        |
+| ST-company-layer-empty         | company-layer | như hôm nay                                                                                                                                                                                                                                            | như hôm nay                                |
+| ST-company-layer-error         | company-layer | câu lỗi chung của bảng                                                                                                                                                                                                                                 | tải lại                                    |
+| ST-company-layer-no-results    | company-layer | câu «không dòng nào khớp bộ lọc» chung                                                                                                                                                                                                                 | bỏ bộ lọc                                  |
+| ST-company-layer-chon-nhieu    | company-layer | Ở «Căn chờ khớp»: thanh chọn có «Gán dự án», hộp dùng đúng ô Dự án của Thêm căn; câu «Máy khớp ngay…» chỉ hiện khi đang chọn dự án của danh mục                                                                                                        | chọn dự án, gán                            |
+| ST-company-layer-vua-khop      | company-layer | Một câu như hôm nay: bao nhiêu căn đã khớp, bao nhiêu căn còn chờ                                                                                                                                                                                      | đi tiếp                                    |
 
 <!-- UX-STATE-TABLE>>> -->
 
@@ -162,10 +170,14 @@ Tính ngày 19/12, trả lời «hàng này có kịp 21/12 không».
 - Mẫu: mọi PR gộp vào main từ 05/12 tới 19/12 có hợp đồng hạng T3, có migration mới và có tệp màn. Đo từ commit mã đầu tiên của nhánh
   tới lúc gộp, giờ đồng hồ, tính cả đêm và lúc chờ người. Được 15 hàng: 7,9 · 7,9 · 23,1 · 24,9 · 27,6 · 29,4 · 31,6 · 31,9 · 38,9 ·
   42,4 · 58,4 · 58,5 · 61,7 · 71,9 · 72,7 giờ. Giữa 31,9; một phần tư chậm nhất từ 58,5.
-- Chỉ viết mã được sau khi BH-5 vào main. Ba hàng Bảng hàng trước (BH-1, BH-2, BH-4) mất 21,5 · 26,0 · 14,0 giờ. BH-5 mở tối 19/12.
-- BH-5 nhanh nhất (trưa 20/12) rồi hàng này ở nhịp giữa: tối 21/12. BH-5 chậm nhất (khuya 20/12) rồi nhịp giữa: sáng 22/12. Cộng nhịp
-  chậm: sáng 23/12. Chưa tính lượt đưa bản lên chính thức.
-- Nhịp nhanh nhất từng có (7,9 giờ) thì xong tối 20/12. Không lấy làm mốc, vì chỉ 2 trong 15 hàng đạt.
+- Thứ tự (giám sát phân 19/12 tối): phần nền viết được ngay khi có chữ ký và qua lượt duyệt kế hoạch, không chờ BH-5. Phần trong
+  `listings/ui` chờ BH-5; phần `company-config` chung tệp với #362 và DT-7 làm sau cùng.
+- Mốc bắt đầu lấy từ 01:00 (ký và duyệt kế hoạch ngay trong đêm) tới 08:00 ngày 20/12. Nhịp giữa 31,9 giờ: từ 09:00 tới 16:00 ngày
+  21/12. Nhịp chậm 58,5 giờ: từ 11:30 tới 18:30 ngày 22/12. Ký muộn bao nhiêu thì lùi bấy nhiêu.
+- BH-5 không còn là mốc bắt đầu, nhưng vẫn chặn phần màn. Ba hàng Bảng hàng trước mất 21,5 · 26,0 · 14,0 giờ, tức BH-5 vào trong
+  khoảng trưa tới khuya 20/12.
+- Chưa tính được: giờ vào của #362 (còn là bản nháp) và DT-7 (chưa có PR), hai việc phải gộp trước; và lượt đưa bản lên chính thức.
+- Nhịp nhanh nhất từng có (7,9 giờ) không lấy làm mốc, vì chỉ 2 trong 15 hàng đạt.
 - Phạm vi ngày 19/12 tối nhỏ hơn (chín tiêu chí thay vì mười, bớt một màn), nhưng vẫn có bảng mới và màn, nên vẫn cùng loại với
   mẫu. Không có số đo nào để rút ngày.
 - DT-6 đứng trên hàng này nên trễ theo. Dự báo cả mốc của máy, tính ngày 17/12, là 27/12 (`du-bao.json`).

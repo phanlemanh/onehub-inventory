@@ -32,8 +32,7 @@ Source input: hàng DT-5 · issue #327 mục 2 · DA1–DA4 của `docs/plan/pha
 ## Criteria
 
 - AC-1 (cross-layer): Given danh mục có dự án và sàn có dự án tự tạo, When Đầu chủ bấm vào ô «Dự án» của một căn chờ khớp rồi gõ —
-  đủ dấu, không dấu, sai dấu, chữ hoa thường lẫn lộn hay chỉ một phần tên — chọn một dòng và lưu, Then dự án cần tìm có trong gợi
-  ý, dự án của danh mục đứng trước, mỗi dòng nói rõ «Trong danh mục» hay «Sàn tự tạo», và tải lại thì căn mang đúng dự án đã chọn.
+  đủ dấu, không dấu, sai dấu, chữ hoa thường lẫn lộn hay chỉ một phần tên — chọn một dòng và lưu, Then ô dùng đúng khối gợi ý của ô Mã căn (cùng hình dòng, cùng phím), dự án cần tìm có trong gợi ý, dự án của danh mục đứng trước, mỗi dòng nói rõ «Trong danh mục» hay «Sàn tự tạo», và tải lại thì căn mang đúng dự án đã chọn.
   Mã đã là một căn chờ khớp của sàn thì ô hiện sẵn dự án của căn ấy và chỉ để đọc; căn ấy chưa có dự án thì nhận dự án vừa chọn;
   gửi một dự án khác, kể cả do hai người thêm cùng mã cùng lúc, thì bị từ chối với câu nói căn đang ở dự án nào.
 - AC-2 (cross-layer): Given chữ vừa gõ không trùng dự án nào, When có dự án gần giống, Then ô hỏi «Có phải dự án này?» với các dự án
@@ -54,7 +53,7 @@ Source input: hàng DT-5 · issue #327 mục 2 · DA1–DA4 của `docs/plan/pha
   ngược lại đều vậy, và một lần lưu hỏng thì không gì được ghi, chữ đã gõ còn nguyên; căn đã có trong danh mục, Đầu khách, và Quản
   trị sàn ở Bảng hàng chỉ đọc; gọi thẳng cửa mà không có quyền thì bị từ chối.
 - AC-6 (cross-layer): Given nhiều căn chờ khớp đang tích ở Cài đặt, When một người có quyền bấm «Gán dự án», Then hộp dùng đúng ô
-  Dự án ấy, chọn được dự án của danh mục hay dự án sàn tự tạo, hoặc tạo mới, và sau khi lưu mọi căn đã tích mang dự án ấy, kể cả
+  Dự án ấy, chọn được dự án của danh mục hay dự án sàn tự tạo, hoặc tạo mới, câu «Máy khớp ngay…» của hộp chỉ hiện khi đang chọn dự án của danh mục, và sau khi lưu mọi căn đã tích mang dự án ấy, kể cả
   khi số căn nhiều hơn một lượt gửi; chọn dự án của danh mục ở bất cứ ô nào thì máy tìm mã căn trong dự án ấy như hộp gán hôm nay,
   có đúng một căn thì dùng căn ấy, và ở Thêm căn hay hồ sơ mà căn ấy đang có lần chào mở thì từ chối, không gì được ghi; căn mang
   dự án sàn tự tạo thì không đường khớp nào đụng tới, kể cả khi mã của nó có ở một dự án khác của danh mục; Đầu khách gọi thẳng
@@ -108,7 +107,7 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 
 - OOS-1 — Đọc dự án từ tệp khi nạp (theo cột, theo trang, theo tên tệp): hàng NT-D, theo Hỏi-2.
 - OOS-2 — Ô tìm chung «Căn», thứ tự dự án → toà → căn khi thêm tay: hàng DT-6.
-- OOS-3 — Lấy dự án từ VNRE, và nối dự án sàn tự tạo với dự án của danh mục (theo Hỏi-3): một hàng mới, chờ VNRE có cửa tìm dự án.
+- OOS-3 — Lấy dự án từ VNRE, và nối dự án sàn tự tạo với dự án của danh mục (theo Hỏi-3): hàng DT-11, chờ VNRE có cửa tìm dự án.
 - OOS-4 — Đổi tên, gỡ hay gộp dự án sàn tự tạo; tách hai dự án trùng tên trên cây và bộ lọc, hôm nay hai chỗ ấy gom theo tên.
 - OOS-5 — Thêm dự án vào danh mục dùng chung từ màn hình, và phân khu sàn tự tạo.
 - OOS-6 — Cùng một mã căn ở hai dự án sàn tự tạo của một sàn: hôm nay một mã là một căn chờ, hàng này giữ nguyên luật ấy.
@@ -119,11 +118,24 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Bốn câu Hỏi trên thẻ Cổng Phạm vi: ra mắt có chờ hàng này không; nạp tệp; nối dự án với danh mục; khách có thấy tên sàn tạo không.
   Chọn khác lối khuyên ở Hỏi-2 thì thêm một tiêu chí nạp tệp; ở Hỏi-3 thì thêm lại chỗ khớp dự án ở Cài đặt cùng hai tiêu chí; ở
   Hỏi-4 thì AC-4 và E6 đổi đáp án của bản gửi khách thành trống.
-- Câu giao của hàng ở lộ trình còn vế «về sau khớp một lần là mọi căn của dự án ấy vào đúng chỗ». Nhận lối khuyên ở Hỏi-3 thì vế ấy
-  sang hàng mới; giám sát sửa lộ trình.
+- Lộ trình sửa trong PR này: vế «khớp một lần là mọi căn chuyển theo» và tên gọi riêng sang hàng DT-11. Chủ kho không nhận lối khuyên
+  ở Hỏi-3 thì chuyển hai vế ấy về lại.
 - Luật sản phẩm: SP-1 — bảng mới có `company_id`, ép RLS, mọi truy vấn qua một cửa (AC-8). SP-3 không chạm. SP-4 — tên dự án sàn tạo
   là chữ tự do và nay tới được bản chép và trang gửi khách, như tên toà sàn gõ hôm nay; chủ kho quyết ở Hỏi-4.
-- Viết mã chỉ sau khi BH-5 vào nhánh chính. Gộp chỉ sau #362 và DT-7. Tệp trùng với PR đang mở: bảng «Chồng vùng» của bản thiết kế.
+- Màn cùng khối (luật «một khối, một kiểu», lời chủ kho 19/12). Khối là ô gõ có gợi ý:
+
+  | Màn | Khối hôm nay | Ở hàng này |
+  | --- | --- | --- |
+  | Thêm căn, ô Dự án | chưa có ô | thêm, đúng khối gợi ý của ô Mã căn |
+  | Hồ sơ căn lúc sửa, ô Dự án | chữ chỉ đọc | đổi theo, cho căn chờ khớp; căn đã có trong danh mục vẫn là chữ đọc |
+  | Cài đặt, hộp «Gán dự án» | ô chọn có sẵn danh sách | đổi theo, dùng đúng ô Dự án |
+  | Thêm căn, ô Mã căn; dòng thêm ở đầu Bảng hàng; hộp «Gắn sang căn khác» | khối gợi ý này | giữ nguyên, là mẫu của ô Dự án |
+  | Hồ sơ căn, phần Chủ nhà | hai ô gõ tay tên và số, không có gợi ý | không đổi: chưa có việc «chọn liên hệ có sẵn». Muốn có thì là một hàng riêng |
+  | Bảng hàng, lọc Dự án | cây Dự án, và ô lọc chữ ở đầu cột | không đổi: không phải khối này; hai chỗ ấy lọc căn, không chọn dự án cho căn |
+
+- Mẫu chọn liên hệ: kho chưa có ô nào chọn liên hệ có sẵn. Phần Chủ nhà là hai ô gõ tay; máy chỉ nhận ra liên hệ cũ theo số, sau
+  khi lưu. Nên ô Dự án lấy ô Mã căn làm mẫu, là ô «chọn trước, chưa có thì tạo» duy nhất đang có. Hình: `phac/so-voi-o-dang-co.jpg`.
+- Thứ tự viết mã (giám sát phân, G-1912-90): có chữ ký và qua lượt duyệt kế hoạch thì làm ngay phần nền — ontology, migration, quyết định, cửa tìm dự án, luật khớp, bài cơ sở dữ liệu, bộ cách ly; phần trong `src/modules/listings/ui/` sau khi BH-5 vào nhánh chính; tệp `company-config` đang có ở #362 và DT-7 thì sau cùng. Gộp chỉ sau #362 và DT-7. Tệp trùng với PR đang mở: bảng «Chồng vùng» của bản thiết kế.
 - Thay đổi `ontology/`: `PendingSubdivision` có vòng đời thật ở phần tạo và xem, `PendingUnit` thêm một liên kết và luật khớp bỏ
   qua căn mang dự án sàn tự tạo, `PendingSubdivision` thêm tên đã chuẩn hoá, nhãn «Sàn tự tạo» và «Có phải dự án này?». Không thêm
   quyền mới.

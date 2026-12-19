@@ -40,7 +40,7 @@ evals:
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E4
     paths: ["src/modules/company-config/ui/**", "src/modules/listings/ui/**", "ontology/labels.yaml", "tests/du-an-cho-khop*.test.ts*"]
-    expected: "exit 0; jsdom «ask before creating» trên ô thật: gõ tên gần giống → nhóm mang nhãn «Có phải dự án này?» và dòng tạo ở cuối; gõ tên lạ → câu chưa có và dòng tạo; gõ trùng hẳn → không có dòng tạo; chọn dòng tạo → số lời gọi ghi bằng 0 tới lúc bấm lưu; bỏ bản nháp → vẫn 0; chỉ dùng bàn phím đi được cả ba. Chiều đỏ: tạo dự án ngay khi chọn cho '1 write before save, expected 0'; bỏ câu hỏi cho 'near names shown without the question'."
+    expected: "exit 0; jsdom «ask before creating» trên ô thật: gõ tên gần giống → nhóm mang nhãn «Có phải dự án này?» và dòng tạo ở cuối; gõ tên lạ → câu chưa có và dòng tạo; gõ trùng hẳn → không có dòng tạo; chọn dòng tạo → số lời gọi ghi bằng 0 tới lúc bấm lưu; bỏ bản nháp → vẫn 0; chỉ dùng bàn phím đi được cả ba; trong hộp gán, câu «Máy khớp ngay…» có khi chọn dự án danh mục, không có khi chưa chọn, khi chọn dự án sàn tự tạo và khi chọn dòng tạo; ô Dự án và ô Mã căn cùng một khối: cùng thành phần, mỗi gợi ý một dòng nối bằng dấu chấm giữa. Chiều đỏ: tạo dự án ngay khi chọn cho '1 write before save, expected 0'; bỏ câu hỏi cho 'near names shown without the question'; để câu khớp hiện luôn cho 'match sentence shown for a company project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -134,7 +134,7 @@ evals:
       - "Open evidence/gan-nhieu-can-{360,1440}-{sang,toi}.png: the assign dialog in Settings with the same field."
     cmd: config:executors.ui-check
     paths: ["src/modules/listings/ui/**", "src/modules/company-config/ui/**"]
-    expected: "Bố cục và thứ tự như hình đã duyệt ở _acceptance/du-an-cho-khop/phac/. Ô Dự án cùng kiểu với ô Mã căn; dự án có sẵn đứng trên, dòng tạo ở cuối; câu hỏi «Có phải dự án này?» đọc được ngay. Hồ sơ: «Sàn tự tạo» là dòng phụ dưới tên. Hộp gán dùng đúng ô ấy. Mọi ảnh: không chữ nào bị cắt, đọc rõ ở nền sáng và tối, điện thoại không cuộn ngang."
+    expected: "Bố cục và thứ tự như hình đã duyệt ở _acceptance/du-an-cho-khop/phac/. Ô Dự án cùng kiểu với ô Mã căn (so với phac/so-voi-o-dang-co.jpg); dự án có sẵn đứng trên, dòng tạo ở cuối; câu hỏi «Có phải dự án này?» đọc được ngay. Hồ sơ: «Sàn tự tạo» là dòng phụ dưới tên. Hộp gán dùng đúng ô ấy. Mọi ảnh: không chữ nào bị cắt, đọc rõ ở nền sáng và tối, điện thoại không cuộn ngang."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E14
