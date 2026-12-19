@@ -3,6 +3,6 @@ may: mini-m6-02
 lenh-cu: DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure
 lenh-moi: DATABASE_URL= DB_LANE=m6 DB_PORT=5590 npx playwright test -c playwright.db.config.ts -g cho-tai --repeat-each=3 --retries=0 --trace=retain-on-failure
 cu: b2e1da01d 145 19
-moi: b6fec458b 241 0
-# moi: 2026-12-18 16:22:47Z → 16:33:21Z (634 s), 241 passed, 0 failed, 0 flaky, 0 skipped; gac-hydration 0 cảnh báo.
-# Nhật ký trên mini: /Users/manhpl/dev/worktrees.noindex/ban-m6-logs/cm5-145-b6fec458b/chay.log
+moi: 808912341 241 0
+# moi: 2026-12-18 23:55:46Z → 2026-12-19 00:06:22Z (636 s), 241 passed, 0 failed, 0 flaky, 0 skipped; gac-hydration 0 cảnh báo.
+# Nhật ký trên mini: /Users/manhpl/dev/worktrees.noindex/ban-m6-logs/cm5-145-808912341/chay.log
