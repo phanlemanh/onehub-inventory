@@ -49,7 +49,7 @@ export interface TodayOptions {
   marks?: ReadonlyMap<string, ReminderMarks>;
 }
 
-// DT-3 (hom-nay-nhac-coc-va-tam-ngung): units in «Đang giao dịch» (Pending) or «Tạm ngừng» (Hold) for too long come back
+// DT-3 (hom-nay-nhac-coc-va-tam-ngung): units in Pending or Hold for too long come back
 // to their holder in a frame of their own, apart from «Gọi chỉnh giá», so the fresh-stock line keeps its two numbers.
 
 /** The statuses that have a reminder. */
@@ -77,7 +77,7 @@ export interface CallMark {
 export interface ReminderMarks {
   /** When the unit entered its current status; the day it entered the inventory when no event says so (Hỏi-2). */
   statusSince?: string;
-  /** The latest call someone answered: a «Không nghe máy» call is not a mark (Hỏi-3). */
+  /** The latest call someone answered: a NoAnswer call is not a mark (Hỏi-3). */
   answeredAt?: string;
 }
 

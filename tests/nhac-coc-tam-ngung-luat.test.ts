@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import type { ConceptCode } from "@/generated/labels";
 import type { Listing, ListingStandardStatus } from "@/generated/ontology";
+import { label } from "@/modules/company-config";
 import {
   PRICE_HELD_DAYS,
   REMINDER_DAYS,
@@ -10,6 +12,7 @@ import {
   type ReminderMarks,
 } from "@/modules/listings";
 import { afterReminderCall, afterReveal, afterSave } from "@/modules/workspace/ui/today-state";
+import { waitingLine, waitingReason } from "@/modules/workspace/ui/today-copy";
 
 // DT-3 (hom-nay-nhac-coc-va-tam-ngung), AC-1, AC-2, AC-3, AC-5, AC-6, AC-9: the reminder rule for units «Đang giao dịch»
 // (Pending) and «Tạm ngừng» (Hold). The matrix is the one at the head of _acceptance/hom-nay-nhac-coc-va-tam-ngung/evals.yaml;
@@ -313,5 +316,19 @@ describe("the frame across row 14's own updates", () => {
       held: queue.held,
       due: queue.due,
     });
+  });
+});
+
+describe("the screen's words for the frame (Hỏi-4)", () => {
+  const w = (code: ConceptCode) => label(code);
+  test("the reason joins the status label and the days", () => {
+    expect(waitingReason("Pending", 8, w)).toBe(`${label("StatusPending")} 8 ngày`);
+    expect(waitingReason("Hold", 31, w)).toBe(`${label("StatusHold")} 31 ngày`);
+  });
+  test("the measure line counts asked of kept; no kept unit draws no line", () => {
+    expect(waitingLine(3, 2, w)).toBe(
+      `${label("Listing")} chờ đã hỏi 2/3 ${label("Unit").toLocaleLowerCase("vi")}`,
+    );
+    expect(waitingLine(0, 0, w)).toBeNull();
   });
 });

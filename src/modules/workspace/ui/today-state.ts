@@ -45,7 +45,7 @@ function enteredFrame(queue: TodayQueue, saved: Listing): TodayQueue["reminders"
 
 /**
  * DT-3: the queue once a call result was saved from the reminder frame. A call someone answered takes the unit out of
- * the frame, its clock starting again from that call (AC-4); «Không nghe máy» leaves it where it is (AC-5, Hỏi-3). A unit
+ * the frame, its clock starting again from that call (AC-4); a NoAnswer call leaves it where it is (AC-5, Hỏi-3). A unit
  * that came back to «Active» is put through the list's own rule, so it enters «Gọi chỉnh giá» and N and M move only as
  * that rule says (AC-12 of row 14). The frame's measure moves in the same save (AC-9).
  */
