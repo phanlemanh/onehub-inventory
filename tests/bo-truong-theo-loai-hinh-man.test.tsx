@@ -969,4 +969,57 @@ describe("E9 · the call head counts by the kind, as the record (S4 round 5)", (
     const head = document.querySelector('[data-slot="call-head"]')?.textContent ?? "";
     expect(head, `call head of ${subType}: ${head}`).toContain(`${record.have}/${record.need}`);
   });
+
+  // G's ask on round 5: the words the head shows, read whole, for a full apartment and a unit of no kind missing one part.
+  it.each([
+    {
+      name: "a full apartment reads 9/9 and names nothing missing",
+      subType: "Condominium",
+      listing: {},
+      shown: () => "9/9",
+      absent: "thiếu",
+    },
+    {
+      name: "a unit of no kind with one listing part missing reads 4/6 and names the kind first",
+      subType: null,
+      listing: { occupantType: undefined },
+      shown: () => `4/6 · thiếu ${label("PropertySubType")}, ${label("OccupantType")}`,
+      absent: "/5",
+    },
+  ])("the call head says it: $name", ({ subType, listing, shown, absent }) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        Response.json(
+          String(input).includes("fee-schedule")
+            ? { items: defaultFeeSchedule() }
+            : { events: [], calls: [], startedOn: "02/11/2026", truncated: false },
+        ),
+      ),
+    );
+    const full = {
+      ...CALL_LISTING,
+      furnished: "Furnished" as const,
+      legalStatus: "PinkBook" as const,
+      financing: "Cash" as const,
+      occupantType: "Owner" as const,
+      ...listing,
+    };
+    enterCallMode(full.id);
+    const { Component } = RECORD_CALL_MODE;
+    render(
+      <Component
+        listing={full}
+        unitName="[Toà] · A-01"
+        w={(code) => label(code)}
+        many={false}
+        door={{ save: async () => ({ kind: "failed" }) as never }}
+        now={() => new Date("2026-12-12T03:00:00Z")}
+        unit={recordOf(subType).unit}
+      />,
+    );
+    const head = document.querySelector('[data-slot="call-head"]')?.textContent ?? "";
+    expect(head, `call head words: ${head}`).toContain(shown());
+    expect(head, `call head words: ${head}`).not.toContain(absent);
+  });
 });

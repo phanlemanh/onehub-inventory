@@ -20,3 +20,9 @@ AssertionError: a refused unit value is not named under the code: expected { kin
 Sau khi sửa:
 r6-man-sau.txt:      Tests  3 passed | 35 skipped (38)
 r6-du-sau.txt:      Tests  56 passed (56)
+
+AC-7, chữ đầu Gọi (yêu cầu của G sau lượt 5) — trước khi sửa (gỡ tạm call-mode-*.ts của c43c8fcff):
+ ↓ tests/bo-truong-theo-loai-hinh-man.test.tsx > E6 · switching keeps values (record edit state) > Căn hộ → Nhà phố hides Tầng and keeps the rest; back to Căn hộ shows 12 again; the save leaves Tầng out
+ ↓ tests/bo-truong-theo-loai-hinh-man.test.tsx > E6 · switching keeps values (draft) > Căn hộ → Nhà phố → Căn hộ keeps every value; «Lưu căn» sends only the town house's fields
+ × tests/bo-truong-theo-loai-hinh-man.test.tsx > E9 · the call head counts by the kind, as the record (S4 round 5) > the call head says it: a full apartment reads 9/9 and names no… 54ms
+   → call head words: [Toà] · A-01Giá chào3 tỷ · Bao phíLên bảng40 ngàyĐổi giá—Xác nhậnchưaMức đủ thông tin9/5Chưa gọi lần nào: expected '[Toà] · A-01Giá chào3 tỷ · Bao phíLên…' to contain '9/9'

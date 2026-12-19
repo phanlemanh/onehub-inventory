@@ -71,7 +71,7 @@ case "${1:-}" in
   E8) pinned 3 vdb "E8" ;;
   E9)
     pinned 42 vt tests/bo-truong-theo-loai-hinh-du.test.ts
-    pinned 4 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E9"
+    pinned 6 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E9"
     ;;
   E11) pwdb -g "AC-6" --project=1440 --project=360 ;;
   E12)
