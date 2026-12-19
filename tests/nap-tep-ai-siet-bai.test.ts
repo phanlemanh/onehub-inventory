@@ -1,7 +1,8 @@
 // Row NT-K2 (nap-tep-ai-siet-bai-canh): each tightened check of what the column guess sends to Claude, run on a broken
 // subject. A check counts only when breaking exactly what it guards turns it red with the pinned message. The real runs
 // live in the suites they tighten; the subject here is passed in, the rule's source is never touched.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
@@ -274,4 +275,92 @@ describe("AC-5 break trials", () => {
         `import { NUMBER_FIELD_WORDS, WORD_GROUPS } from "@/modules/imports/known-words";\n${leakCheck}`,
       ),
     ).toEqual(["leak reader reads the rule: NUMBER_FIELD_WORDS"]));
+});
+
+// AC-6 and AC-8 read YAML with the repository's own loader (tools/repo_ontology.py), written here rather than taken from
+// tests/support so that the files E6 and E8 watch hold the whole measure.
+const LOAD_YAML = [
+  "import json, sys",
+  "sys.path.insert(0, 'tools')",
+  "from pathlib import Path",
+  "from repo_ontology import load_yaml_file",
+  "print(json.dumps(load_yaml_file(Path(sys.argv[1])), default=str))",
+].join("\n");
+const yamlOf = (path: string): unknown =>
+  JSON.parse(execFileSync("python3", ["-c", LOAD_YAML, path], { cwd: ROOT, encoding: "utf8" }));
+
+interface OntologyRule {
+  id?: string;
+  description?: string;
+  implemented_in?: string;
+  functions?: string[];
+}
+/** The two send rules of row NT-E, and the files their functions must live in, written here from the contract. */
+const SEND_RULES: Record<string, readonly string[]> = {
+  "ai-send-allow-list": ["src/modules/imports/redact.ts", "src/modules/imports/send-rule.ts"],
+  "named-number-column-measure": ["src/modules/imports/guess.ts"],
+};
+const declares = (text: string, name: string) =>
+  new RegExp(`\\b(?:function|const)\\s+${name}\\b`).test(text);
+/** What the entity's rules miss of the two send rules: a rule, its file, a function it names, its set of files. */
+function ruleProblems(entity: { rules?: OntologyRule[] }, root: string): string[] {
+  const out: string[] = [];
+  for (const [id, files] of Object.entries(SEND_RULES)) {
+    const rule = (entity.rules ?? []).find((r) => r.id === id);
+    if (!rule) {
+      out.push(`rule missing: ${id}`);
+      continue;
+    }
+    if (!rule.description?.trim()) out.push(`description missing: ${id}`);
+    const at = rule.implemented_in ?? "";
+    if (!existsSync(join(root, at)) || !at) out.push(`implemented_in not found: ${id} ${at}`);
+    if (!files.includes(at)) out.push(`implemented_in not a file of the rule: ${id} ${at}`);
+    const named = (rule.functions ?? []).map((f) => f.split("#") as [string, string?]);
+    for (const [file, name] of named) {
+      const path = join(root, file);
+      if (!name || !existsSync(path) || !declares(readFileSync(path, "utf8"), name))
+        out.push(`function not declared: ${id} ${file}#${name ?? ""}`);
+    }
+    const inRule = [...new Set(named.map(([file]) => file))].sort();
+    if (inRule.join("|") !== [...files].sort().join("|")) out.push(`files differ: ${id}`);
+  }
+  return out;
+}
+
+describe("AC-6 the send rules in ImportRun.yaml", () => {
+  const importRun = () => yamlOf("ontology/entities/ImportRun.yaml") as { rules?: OntologyRule[] };
+  it("writes both rules, each in the files and functions that do it", () =>
+    expect(ruleProblems(importRun(), ROOT)).toEqual([]));
+});
+
+describe("AC-6 break trials", () => {
+  const importRun = yamlOf("ontology/entities/ImportRun.yaml") as { rules: OntologyRule[] };
+  it("names a file implemented_in points to that does not exist", () => {
+    const rules = importRun.rules.map((r) =>
+      r.id === "ai-send-allow-list"
+        ? { ...r, implemented_in: "src/modules/imports/nowhere.ts" }
+        : r,
+    );
+    expect(ruleProblems({ rules }, ROOT)).toEqual([
+      "implemented_in not found: ai-send-allow-list src/modules/imports/nowhere.ts",
+      "implemented_in not a file of the rule: ai-send-allow-list src/modules/imports/nowhere.ts",
+    ]);
+  });
+  it("names the rule that is gone", () =>
+    expect(
+      ruleProblems(
+        { rules: importRun.rules.filter((r) => r.id !== "named-number-column-measure") },
+        ROOT,
+      ),
+    ).toEqual(["rule missing: named-number-column-measure"]));
+  it("names a function the file does not declare", () => {
+    const rules = importRun.rules.map((r) =>
+      r.id === "named-number-column-measure"
+        ? { ...r, functions: [...(r.functions ?? []), "src/modules/imports/guess.ts#nowhere"] }
+        : r,
+    );
+    expect(ruleProblems({ rules }, ROOT)).toEqual([
+      "function not declared: named-number-column-measure src/modules/imports/guess.ts#nowhere",
+    ]);
+  });
 });
