@@ -1,1 +1,1 @@
-no network: static images
+no network driver
