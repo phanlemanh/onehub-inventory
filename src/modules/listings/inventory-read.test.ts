@@ -136,7 +136,9 @@ describe("readInventory · who keeps each listing", () => {
 });
 
 describe("readInventory", () => {
-  it("a pending unit shows the company's code; matched, it lends the catalog unit's attributes, never its name", async () => {
+  // Row BH-2, AC-1 (approved at its scope gate, 18/12): matched, a pending unit shows its catalog unit's code, as a listing
+  // on that unit does, and is still found by the code the company typed; waiting, it shows the typed code (row 3h).
+  it("a waiting pending unit shows the company's code; matched, it shows the catalog unit's code and lends its attributes, never its name", async () => {
     const data = await readInventory(client(), "me");
     const unitOf = (id: string) => {
       const upi = data.listingUnits.find((x) => x.listingId === id)!.upi;
@@ -150,7 +152,8 @@ describe("readInventory", () => {
       buildingName: "",
     });
     expect(unitOf("matched")).toMatchObject({
-      unitNumber: "SA5-02.02",
+      unitNumber: "A-01",
+      unitCodes: ["SA5-02.02"],
       buildingName: "Sapphire 5",
       livingArea: 70,
       floor: "7",
