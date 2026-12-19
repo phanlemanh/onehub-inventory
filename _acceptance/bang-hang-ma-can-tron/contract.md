@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory]
-status: verified
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/bang-hang-ma-can-tron/design.md
