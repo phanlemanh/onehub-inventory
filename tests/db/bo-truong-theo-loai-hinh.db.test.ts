@@ -18,6 +18,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { searchUnits } from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { seedLowRiseSample } from "./can-mau";
@@ -275,8 +276,9 @@ describe("E2 · AC-2 · a pending unit matched to the catalog keeps its kind fie
           order by unit_key limit 1`,
       )
     ).rows[0]!;
+    const code = e.nonce();
     const id = await added(
-      await e.add({ unit: { code: e.nonce(), buildingText: "[Dãy] X" }, listPrice: "9 tỷ" }),
+      await e.add({ unit: { code, buildingText: "[Dãy] X" }, listPrice: "9 tỷ" }),
     );
     await e.o.query(
       `update company_pending_units set unit_key = $2, matched_at = now()
@@ -294,6 +296,35 @@ describe("E2 · AC-2 · a pending unit matched to the catalog keeps its kind fie
       town.stories,
       town.finish_level,
     ]);
+  });
+
+  it("found by a near code, the matched pending unit brings the town house's kind fields to the draft", async () => {
+    const e = await dtWorld("e2n");
+    await seedLowRiseSample(e.o);
+    const town = (
+      await e.o.query<{ unit_key: string; stories: number; finish_level: string }>(
+        `select unit_key, stories, finish_level from catalog_units
+          where property_sub_type = 'Townhouse' and stories is not null and finish_level is not null
+          order by unit_key limit 1`,
+      )
+    ).rows[0]!;
+    const code = e.nonce();
+    const id = await added(
+      await e.add({ unit: { code, buildingText: "[Dãy] X" }, listPrice: "9 tỷ" }),
+    );
+    await e.o.query(
+      `update company_pending_units set unit_key = $2, matched_at = now()
+        where id = (select pending_unit_id from listing_pending_units where listing_id = $1)`,
+      [id, town.unit_key],
+    );
+    const found = await asPerson(e.w, "LA", e.w.A, (c) => searchUnits(c, code.slice(0, -1)));
+    const near = found.near.find((n) => n.code === code) as unknown as
+      Record<string, unknown> | undefined;
+    expect(near, "the pending unit among the near codes").toBeDefined();
+    expect(
+      [near?.["stories"], near?.["finishLevel"]],
+      "the kind fields of the catalog unit",
+    ).toEqual([town.stories, town.finish_level]);
   });
 });
 
