@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e8f6c54cacd3bc10e74d50d8f3b0210d86920785
+verified_commit: f17bd31e33a4ef4a98f83fc8997246ea156039ba
 human_signoff: Manh Phan 2026-12-19
 ---
 
@@ -147,3 +147,7 @@ Round 1: E1-E8 đạt trên 0df62223; còn các mục ngoài hợp đồng ghi �
 Round 2: E1-E5, E7, E8 chạy lại, E6 mang từ round 1; đạt.
 Round 3: chỉ E7 chạy lại, các eval khác mang từ round 1-2; đạt.
 Round 4: E1-E7 và ba lệnh suite chạy lại trên e8f6c54c, đạt; E8 mang từ round 2 vì thay đổi không chạm paths của nó.
+
+### Re-pin lần 1 — 2026-12-19, do gộp main bc32c803 (#366, #375), dời mốc E6, và hai câu chủ kho trả lời trên phiếu quyết định ghi vào design/decisions.yaml
+run_id: repin-20261219T150630Z-56374
+sha: f17bd31e33a4ef4a98f83fc8997246ea156039ba · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · ngoài làn máy: E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cot-trai-mot-kieu/rang/bai-cu.sh)
