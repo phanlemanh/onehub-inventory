@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b7fadeb8f83ad27d4002777c19703ecbc3e73255
+verified_commit: e3053171c80c56294d6be014e4d0233a05d7962e
 human_signoff:
 ---
 
@@ -142,3 +142,7 @@ none — every multi-run eval is uniform
 Round 1: E6 chạy và đạt; kết quả được giữ lại cho các round sau.
 Round 2: E1, E2, E3, E4, E5, E8 đạt.
 Round 3: E7 chạy lại và đạt; make check, npm run build, DATABASE_URL= make e2e đều xanh; E1-E6 và E8 carry-forward vì delta không chạm paths của chúng.
+
+### Re-pin lần 1 — 2026-12-19, do gộp main a004c730 sau lượt 3 → ghim lại trên bản đã gộp (main dời settle.ts)
+run_id: repin-20261219T052501Z-57761
+sha: e3053171c80c56294d6be014e4d0233a05d7962e · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · ngoài làn máy: E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ b7fadeb (paths không giao phần đổi, không chạy lại): E1←minted-cot-trai-mot-kieu-E1-r2, E2←minted-cot-trai-mot-kieu-E2-r2, E3←minted-cot-trai-mot-kieu-E3-r2, E4←minted-cot-trai-mot-kieu-E4-r2, E5←minted-cot-trai-mot-kieu-E5-r2, E6←minted-cot-trai-mot-kieu-E6-r1, E7←minted-cot-trai-mot-kieu-E7-r3
