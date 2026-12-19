@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/cot-trai-mot-kieu/design.md
@@ -108,5 +108,5 @@ AC-4 cho bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị s
 - Bản thử đổi `layout.tsx`, `settings/appearance/page.tsx`, `next.config.ts` chỉ cho phần `TRIAL`: không mang sang.
 - Bài cũ đổi bộ chọn (soát cả kho 19/12 trên `9b0ef1a9`, sau khi BH-1 gộp): `tests/dia-ly.test.tsx` (tên nhóm nay nằm
   trong `column-group-head`, nên tìm tên nhóm bằng bộ chọn ấy thay cho `group-label`), `tests/e2e-db/khuon-tao-moi.spec.ts`
-  (mục của ngăn điện thoại đọc bằng `nav:has(column-group-head)` thay cho danh sách con). `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  (mục của ngăn điện thoại đọc bằng `nav:has(column-group-head)` thay cho danh sách con; phép đếm «thanh dọc không có mục Nạp tệp» loại mục của cột trái bằng `:not(nav:has(column-group-head) *)`, vì mục cấp một của cột trái nay cùng kiểu nút với thanh dọc). `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
   không phải đổi: BH-1 đã đổi bộ chọn của cột Bảng hàng. Bài đọc tên nhóm bằng `textContent` không đổi.

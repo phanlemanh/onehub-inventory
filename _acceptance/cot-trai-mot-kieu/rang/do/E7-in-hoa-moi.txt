@@ -1,0 +1,4 @@
+     × (d) capitals by style only at the left column's heads, and the named debt 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
++   "uppercase outside the left column: src/components/templates/bh3-thu-do.tsx",
+      Tests  1 failed | 4 passed (5)

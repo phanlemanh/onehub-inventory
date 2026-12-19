@@ -13,17 +13,21 @@ OLD=(tests/cot-thu-hai-chi-noi-chon.test.tsx tests/e2e/cot-thu-hai-chi-noi-chon.
 cases() { grep -cE '(^|[^.A-Za-z_])(test|it|describe)(\.(describe|skip|only))?\(' || true; }
 expects() { grep -cE '(^|[^A-Za-z_])expect(\.poll)?\(' || true; }
 # The lines a change adds or takes away once every string holding a selector («[data-…]», «nav:has(…)») is blanked:
-# a change of selectors only leaves none.
+# a change of selectors only leaves none. The formatter may wrap a longer selector over lines: when what was taken away
+# and what was added read the same with spaces and a trailing comma dropped, nothing but selectors changed.
 not_selectors() {
   git diff -U0 "$base" -- "$1" | grep -E '^[-+][^-+]' | python3 -c '
 import re, sys
 from collections import Counter
 sel = re.compile(r"""(["\x27`])(?:(?!\1).)*(\[data-|:has\()(?:(?!\1).)*\1""")
 seen = Counter()
+side = {"+": [], "-": []}
 for line in sys.stdin:
     sign, text = line[0], sel.sub("SEL", line[1:]).strip()
     seen[text] += 1 if sign == "+" else -1
-print(sum(abs(v) for v in seen.values()))
+    side[sign].append(text)
+flat = lambda texts: re.sub(r",\)", ")", re.sub(r"\s+", "", "".join(texts)))
+print(0 if flat(side["+"]) == flat(side["-"]) else sum(abs(v) for v in seen.values()))
 '
 }
 red=0

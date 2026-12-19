@@ -173,7 +173,9 @@ test.describe("khuon tao moi", () => {
         expect(columnProblems(links, true, role)).toEqual([]);
         expect(links.find((l) => l.href === "/nhap-tep")?.current).toBe(true);
         const rail = await page
-          .locator('[data-slot="sidebar"] [data-slot="sidebar-menu-button"][href^="/nhap-tep"]')
+          .locator(
+            '[data-slot="sidebar"] [data-slot="sidebar-menu-button"][href^="/nhap-tep"]:not(nav:has([data-slot="column-group-head"]) *)',
+          )
           .count();
         expect(rail, `${role}: rail entry to /nhap-tep`).toBe(0);
         await page.context().close();

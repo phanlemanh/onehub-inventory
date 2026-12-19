@@ -101,10 +101,26 @@ async function read(page: Page, scope: string): Promise<Reading> {
     .locator(scope)
     .first()
     .evaluate((nav) => {
+      // Every computed color in one form: the browser paints it on a white pixel and reads the pixel back, so lab(),
+      // oklch() and rgb() compare as numbers (Chrome reports a theme token in the form the stylesheet wrote it).
+      const pixel = document
+        .createElement("canvas")
+        .getContext("2d", { willReadFrequently: true })!;
+      const asRgb = (color: string): string => {
+        pixel.clearRect(0, 0, 1, 1);
+        pixel.fillStyle = "#fff";
+        pixel.fillRect(0, 0, 1, 1);
+        pixel.fillStyle = color;
+        pixel.fillRect(0, 0, 1, 1);
+        const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
+        return `rgb(${r}, ${g}, ${b})`;
+      };
+      const clear = (c: string) => /^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(c);
+      // The ground the lead is drawn on: the first painted background from the entry outward.
       const groundOf = (el: Element | null): string => {
         for (let e = el; e; e = e.parentElement) {
           const bg = getComputedStyle(e).backgroundColor;
-          if (!/^rgba\(.*, 0\)$|^transparent$/.test(bg)) return bg;
+          if (!clear(bg)) return asRgb(bg);
         }
         return "rgb(255, 255, 255)";
       };
@@ -141,11 +157,10 @@ async function read(page: Page, scope: string): Promise<Reading> {
           count: [...a.querySelectorAll("*")].some(
             (n) => n.children.length === 0 && /^\d+$/.test((n.textContent ?? "").trim()),
           ),
-          active: a.getAttribute("data-active") === "true",
+          // Lit for the eye (the menu button's own data-active, set bare) and for a screen reader (aria-current).
+          active: a.hasAttribute("data-active") && a.getAttribute("aria-current") === "true",
           ink: inkEl
-            ? isDot
-              ? getComputedStyle(inkEl).backgroundColor
-              : getComputedStyle(inkEl).color
+            ? asRgb(isDot ? getComputedStyle(inkEl).backgroundColor : getComputedStyle(inkEl).color)
             : "",
           ground: groundOf(a),
         } as const;
@@ -182,10 +197,28 @@ export function checkEdge(r: Reading, width: string): string[] {
   return errors;
 }
 
+/** WCAG relative luminance of an `rgb(r, g, b)` string. */
+function luminance(rgb: string): number {
+  const [r, g, b] = (rgb.match(/\d+/g) ?? ["0", "0", "0"]).map((v) => {
+    const c = Number(v) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** Contrast of two `rgb()` colors, 1 (same) to 21. */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+/** An icon or a dot shows when it stands 3:1 off its ground: WCAG 1.4.11, contrast of a graphical object. */
+export const SHOWS = 3;
+
 export function checkInk(r: Reading, scheme: string): string[] {
   const errors: string[] = [];
   for (const e of r.entries)
-    if (!e.ink || e.ink === e.ground || /^rgba\(.*, 0\)$/.test(e.ink))
+    if (!e.ink || contrast(e.ink, e.ground) < SHOWS)
       errors.push(`${e.lead === "dot" ? "dot" : "icon"} of ${e.name} invisible in ${scheme}`);
   return errors;
 }
@@ -302,7 +335,12 @@ test.describe("AC-3 · contact types", () => {
       await open(page, info, SCREENS[1], scheme);
       const r = await read(page, desktopColumn(SCREENS[1]));
       console.log(
-        `dots ${scheme}: ${TYPES.map((n) => `${n} ${r.entries.find((e) => e.name === n)?.ink}`).join(" · ")} · ground ${r.entries[0]?.ground}`,
+        `dots ${scheme}: ${TYPES.map((n) => r.entries.find((e) => e.name === n))
+          .map(
+            (e) =>
+              `${e?.name} ${e?.ink} on ${e?.ground} ${e ? contrast(e.ink, e.ground).toFixed(2) : "-"}:1`,
+          )
+          .join(" · ")}`,
       );
       expect(checkDots(r, TYPES)).toEqual([]);
       expect(checkInk(r, scheme)).toEqual([]);
@@ -337,7 +375,7 @@ async function measureFive(page: Page, info: TestInfo, s: Screen, scheme: string
   const axe = await new AxeBuilder({ page }).include(scope).analyze();
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   console.log(
-    `${s.key} ${info.project.name} ${scheme}: axe ${serious.map((v) => v.id).join(", ") || "none"}`,
+    `${s.key} ${info.project.name} ${scheme}: axe ${serious.map((v) => v.id).join(", ") || "none"} · lowest icon contrast ${Math.min(...r.entries.map((e) => contrast(e.ink, e.ground))).toFixed(2)}:1`,
   );
   expect(serious.map((v) => v.id)).toEqual([]);
   if (PICTURES) {
@@ -423,11 +461,23 @@ test.describe("the checks", () => {
       checkInk(
         {
           heads: [],
-          entries: [entry({ name: "A", lead: "dot", ink: "rgb(9, 9, 9)", ground: "rgb(9, 9, 9)" })],
+          entries: [
+            entry({ name: "A", lead: "dot", ink: "rgb(0, 0, 0)", ground: "rgb(38, 38, 38)" }),
+          ],
         },
         "dark",
       ),
     ).toEqual(["dot of A invisible in dark"]);
+    // A dot that shows: the dark column's own blue one.
+    expect(
+      checkInk(
+        {
+          heads: [],
+          entries: [entry({ lead: "dot", ink: "rgb(117, 162, 254)", ground: "rgb(38, 38, 38)" })],
+        },
+        "dark",
+      ),
+    ).toEqual([]);
     expect(checkLit(good, "Mục")).toEqual(["open entry Mục not lit"]);
   });
 });
