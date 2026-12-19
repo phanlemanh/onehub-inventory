@@ -92,7 +92,8 @@ const PLACES = {
       await pageReady(page);
       await page.locator('[data-slot="record-call-open"]').click();
     },
-    outside: [180, 24],
+    // The sheet stands on the right and takes three quarters of the width: the rest is outside.
+    outside: [40, 300],
   },
 } as const;
 type Place = keyof typeof PLACES;

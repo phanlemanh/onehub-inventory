@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { RecordPanel } from "@/components/candidate/record-panel";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
@@ -547,5 +548,54 @@ describe("date: the contact record writes «Ngày tạo» as its grid does (AC-8
       `[data-row-id="${row.id}"] td[data-col-id="custom.createdAt"], tr[data-row-id="${row.id}"] [data-col-id="custom.createdAt"]`,
     );
     expect(cell?.textContent?.trim(), "the record and the grid write the day apart").toBe(written);
+  });
+});
+
+// Found in the real browser (E4): on a phone the record is a dialog of its own, so a sheet opened from its foot is
+// nested and drew no backdrop, and a press outside it did nothing.
+describe("leave: the sheet opened from the foot of the phone's record", () => {
+  it("draws its backdrop, and a press on it asks before typed input is dropped", async () => {
+    const wide = window.innerWidth;
+    const media = window.matchMedia;
+    window.innerWidth = 360;
+    window.matchMedia = ((q: string) => ({
+      ...media(q),
+      matches: q.includes("max-width"),
+    })) as typeof window.matchMedia;
+    try {
+      const onClose = vi.fn();
+      const footer = (
+        <CallResultPanel
+          listing={LISTING}
+          unitName={UNIT}
+          words={w}
+          open
+          onClose={onClose}
+          onDone={() => {}}
+        />
+      );
+      render(
+        <RecordPanel
+          ids={["a"]}
+          openId="a"
+          onNavigate={() => {}}
+          render={(id) => ({ title: id, body: null, footer })}
+        />,
+      );
+      await waitFor(() => expect(inPanel(C.save)).toBeTruthy());
+      expect(document.querySelector('[data-record-layout="screen"]')).not.toBeNull();
+      const backdrop = document.querySelector<HTMLElement>('[data-slot="bottom-sheet-backdrop"]');
+      expect(backdrop, "no backdrop takes the press outside").not.toBeNull();
+      await act(async () => CHOICE.lower().click());
+      type(price(), "4,65 tỷ");
+      fireEvent.pointerDown(backdrop!);
+      fireEvent.mouseDown(backdrop!);
+      fireEvent.click(backdrop!);
+      await waitFor(() => expect(asks()).not.toBeNull());
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      window.innerWidth = wide;
+      window.matchMedia = media;
+    }
   });
 });
