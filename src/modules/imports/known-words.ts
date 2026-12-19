@@ -1,8 +1,9 @@
 // The words a cell or a header of an imported file may carry to the column guess (row NT-E, AC-2). Nothing here is
 // invented: a word is a value of the ontology, the label or the English name of a concept in ontology/labels.yaml, a
 // direction of the catalog, or a spelling the value reader (guess.ts) and the import's dictionaries already read.
-// tests/nap-tep-ai-cho-qua.test.ts (b7) checks every word of WORD_GROUPS against its source; the words of the headers
-// and of the number fields have no such test yet. Adding one here sends it out of the machine.
+// tests/nap-tep-ai-cho-qua.test.ts (b7) checks every word of WORD_GROUPS, HEADER_PHRASES, NUMBER_FIELD_WORDS and
+// HEADER_PLAIN_WORDS against a source outside its list (a label, a value name, or a reason written in
+// tests/support/siet-bai.ts). Adding one here sends it out of the machine.
 import type { ConceptCode } from "@/generated/labels";
 import { DIRECTION_VALUES } from "@/modules/catalog";
 import { fold, label } from "@/modules/company-config";
@@ -151,3 +152,10 @@ export const NUMBER_FIELD_WORDS: readonly string[] = [
     .filter(([w, v]) => NUMERIC_TARGETS.includes(v.target) && /^[b-df-hj-np-tv-xz]+$/.test(w))
     .map(([w]) => fold(w)),
 ];
+
+/**
+ * Plain words a column name may keep after an honorific, folded: «chú» of «Ghi chú / Note» and «mo» of «Rent/mo (USD)»
+ * read as honorifics, and the word after them as a name. Each word is one a fixture's column name was masked by, and
+ * none is a given name or a surname (tests/nap-tep-ai-cho-qua.test.ts (b5)).
+ */
+export const HEADER_PLAIN_WORDS: readonly string[] = ["note", "notes", "usd"];
