@@ -746,6 +746,7 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
     l.aliasIds.length +
     (l.templateId ? 1 : 0) +
     (l.unitCodeIds?.length ?? 0);
+  // BREAK WORLD ONLY (E7 red direction, never merged): matches by raw_code with no company bound.
   // One statement for every pending unit the import learned (row NT-K2, AC-7): one query per unit made an undo of 1,600
   // units take minutes. Only an id spelled as Postgres writes a uuid (`id::text`) ever matched by text; any other is left
   // out, so it still matches nothing and never fails the cast.
@@ -754,7 +755,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   if (pendingIds.length > 0) {
     const r = await c.query(
       `update company_pending_units p set retired_at = now()
-        where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null
+        where p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[]))
+          and p.retired_at is null and p.unit_key is null
           and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)`,
       [pendingIds],
     );
