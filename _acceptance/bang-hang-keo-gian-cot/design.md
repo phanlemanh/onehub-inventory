@@ -132,6 +132,8 @@ Trạng thái mở trang của mọi bài cũ là «chưa kéo», nên số đo 
 
 - Mã: `src/components/candidate/data-region.tsx`, `display-menu.tsx`, `grid-copy.ts`, `column-resize-handle.tsx` (mới),
   `column-sizes.ts` (mới); `src/modules/listings/ui/inventory-grid.tsx` (một dòng khai tên).
+- Sổ màn: `design/screens.yaml`, mục `inventory`, thêm ba trạng thái `chua-keo`, `dang-keo`, `da-keo` trong cùng lần sửa với mã
+  (bảng trạng thái ở trên là nguồn).
 - Tài liệu: `design/behaviors.md` mục «Bề rộng cột» và «Ẩn hiện cột»; `design/intake/` một tệp mới cho mép kéo;
   `design/export/**`, `design/component-registry.json` do máy vẽ lại.
 - Bài mới: `tests/column-resize*.test.ts*`, `tests/e2e/bang-hang-keo-gian-cot*`.

@@ -58,7 +58,10 @@ Source input: hàng BH-5 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
   rộng đã kéo, đầu cột thẳng với ô ở mọi chỗ cuộn, trang không cuộn ngang; quét trợ năng không có lỗi nặng ở sáng và tối.
 - **AC-9** — Given sổ hành vi và các bài thử cũ của các hồ sơ đã ký bị đổi lời (bảng ở `design.md`), When đọc
   `design/behaviors.md` và chạy trọn bài đơn vị và bài trình duyệt, Then mục «Bề rộng cột» nói bề rộng tự tính là mặc định
-  và ghi đủ cách kéo, cách trả, chỗ nhớ và các mức; bài cũ xanh, không bài nào bị bớt phép so hay nới ngưỡng so với main.
+  và ghi đủ cách kéo, cách trả, chỗ nhớ và các mức; bài cũ xanh, không bài nào bị bớt phép so hay nới ngưỡng so với main,
+  **trừ đúng một hằng**: trần số lần bấm Tab của bài đi Tab trong `tests/e2e/sheet.spec.ts`, từ 60 thành 60 cộng số cột đang
+  hiện (Bảng hàng hiện 14 cột, nên là 74). Lý do: mỗi cột thêm đúng một chỗ dừng là mép của nó. Bài ấy vẫn phải đi qua mép
+  của mọi cột, tới cột cuối rồi tới thân bảng; thiếu một mép là đỏ.
 - **AC-10** — Given khung bảng dùng chung, When một bảng khai tên của nó để bật kéo cột, Then bảng ấy có mép kéo, trả bề rộng
   và chỗ nhớ riêng theo tên, không phải sửa khung; kéo cột ở bảng này thì bảng kia không đổi, kể cả khi hai bảng có cùng
   trường; bảng không khai tên thì không có mép kéo dù có «Hiển thị»; hai bảng trong mã khai trùng tên thì bài kiểm đỏ. Bảng
@@ -132,7 +135,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ### Vùng và làn ghim
 
 - Vùng khai: `src/components/candidate/**`, `src/modules/listings/ui/**`, `design/behaviors.md`, `design/intake/keo-gian-cot.yaml`,
-  `DESIGN.md`, `design/export/**`, `tests/column-resize*.test.ts*`, `tests/e2e/bang-hang-keo-gian-cot*`, và hai bài cũ
+  `design/screens.yaml` (thêm ba trạng thái), `DESIGN.md`, `design/export/**`, `tests/column-resize*.test.ts*`, `tests/e2e/bang-hang-keo-gian-cot*`, và hai bài cũ
   `tests/e2e/sheet.spec.ts` (thêm mép cột vào danh sách điểm dừng Tab, nới trần số lần bấm Tab), `tests/display-menu.test.tsx` (thêm ca có cột đã kéo).
 - Làn phải ghim lại: 0 theo dự tính — nhánh chỉ mang hồ sơ của chính hàng, như BH-4 (25 bài cũ đổi lời, 0 làn ghim). Chưa đo
   được trước khi có mã: số thật lấy từ lưới trước-gộp ở S4. PR đang mở chạm cùng vùng mã mà gộp sau BH-5 thì có thể phải
@@ -140,5 +143,5 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Chạy thử bài cũ trên bản bấm được (19/12, ở 1024 và 1440): bài đơn vị 7588 xanh, 4 đỏ vì hồ sơ
   chưa kê khối mới; kê xong chạy lại hai tệp ấy thì xanh. 42 tệp bài trình duyệt có mở Bảng hàng
   cho 864 xanh, 2 đỏ. Hai đỏ là một bài ở hai khổ: `sheet.spec.ts` đi Tab «đang lọc», vòng đi dừng ở lần bấm thứ 60 trước khi
-  tới cột cuối vì mỗi cột thêm một chỗ dừng. Sửa bài ấy: nới số lần bấm của vòng đi và đòi thêm đủ mép cột, không bớt điểm
+  tới cột cuối vì mỗi cột thêm một chỗ dừng. Sửa bài ấy theo ngoại lệ ghi ở AC-9: trần là 60 cộng số cột, và đòi thêm đủ mép cột, không bớt điểm
   dừng nào. Chưa chạy thử: khổ 360 và 414, bài cần cơ sở dữ liệu.

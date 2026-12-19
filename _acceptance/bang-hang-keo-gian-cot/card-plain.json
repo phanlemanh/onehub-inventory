@@ -35,7 +35,7 @@
     },
     {
       "id": "AC-9",
-      "p": "Sẽ sửa mục Bề rộng cột của sổ hành vi. Chạy thử các bài kiểm tra cũ: chỉ một bài phải sửa, bài đếm chỗ dừng Tab, vì mỗi cột thêm một chỗ dừng; không bớt phép so nào."
+      "p": "Sẽ sửa mục Bề rộng cột của sổ hành vi. Chỉ một bài kiểm tra cũ phải đổi: bài đi Tab được bấm tối đa 60 lần, nay là 60 cộng số cột (74), vì mỗi cột thêm một chỗ dừng; bài vẫn phải đi tới cột cuối."
     },
     {
       "id": "AC-10",
@@ -49,7 +49,7 @@
     },
     {
       "id": "OOS-2",
-      "p": "KHÔNG bật ở bảy bảng khác trong hàng này: BH-7 bật, theo lời chốt 19/12 «Mọi bảng, cùng BH-7»."
+      "p": "KHÔNG bật ở các bảng khác trong hàng này: bảy bảng còn lại bật ở hàng BH-7, theo lời chốt 19/12 «Mọi bảng, cùng BH-7»."
     },
     {
       "id": "OOS-3",
