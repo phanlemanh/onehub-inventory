@@ -1,0 +1,138 @@
+# E3 trước khi sửa — đầu nhánh 5c65d594e (mã nguồn chưa sửa, gốc nhánh 9e3f87bca), 2026-12-19T04:00:57Z
+# ANTHROPIC_API_KEY= npx vitest run --coverage.enabled=false tests/nap-tep-ai-cho-qua.test.ts -t "column name"
+
+ RUN  v5.1.0 <cây>
+
+stdout | tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) the names of the test files stay as typed in five ways of writing, declared ones apart
+[E3] 307 tên khác nhau · 910 cách viết
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts (155 tests | 6 failed | 122 skipped) 1851ms
+   ❯ what a column name may send (28)
+     × (b5) every column name the fixtures send goes out as typed, persons declared apart 2ms
+     × (b5) the names of the test files stay as typed in five ways of writing, declared ones apart 258ms
+     × (b5) «Ghi chú / Note» goes out as typed 1ms
+     × (b5) «Ghi chú/Note» goes out as typed 1ms
+     × (b5) «Ghi chú - Note» goes out as typed 1ms
+     × (b5) no plain header word is a given name or a surname 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) every column name the fixtures send goes out as typed, persons declared apart
+AssertionError: 2 name(s): expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "masked a header word: evals/nap-tep-ai/d-08.csv «Ghi chú / Note» → «Ghi chú / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/en-2.csv «Rent/mo (USD)» → «Rent/mo ([Tên])»",
++ ]
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:204:63
+    202|   it("(b5) every column name the fixtures send goes out as typed, pers…
+    203|     const changed = headerChanges((await sentOfFixtures()).sent, DECLA…
+    204|     expect(changed.slice(0, 20), `${changed.length} name(s)`).toEqual(…
+       |                                                               ^
+    205|   }, 60_000);
+    206|   it("(b5) the names of the test files stay as typed in five ways of w…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) the names of the test files stay as typed in five ways of writing, declared ones apart
+AssertionError: 10 name(s): expected [ …(10) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "masked a header word: tests/fixtures/nhap-excel/tieu-de/dot-1-co-05.csv «GHI CHÚ / NOTES» → «GHI CHÚ / [Tên]»",
++   "masked a header word: tests/fixtures/nhap-excel/tieu-de/dot-1-co-05.csv «GHI CHU / NOTES» → «GHI CHU / [Tên]»",
++   "masked a header word: tests/fixtures/nhap-excel/tieu-de/dot-1-co-05.csv «Ghi Chu / Notes» → «Ghi Chu / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/d-08.csv «Ghi chú / Note» → «Ghi chú / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/d-08.csv «Ghi chu / Note» → «Ghi chu / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/d-08.csv «GHI CHÚ / NOTE» → «GHI CHÚ / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/d-08.csv «GHI CHU / NOTE» → «GHI CHU / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/d-08.csv «Ghi Chu / Note» → «Ghi Chu / [Tên]»",
++   "masked a header word: evals/nap-tep-ai/en-2.csv «Rent/mo (USD)» → «Rent/mo ([Tên])»",
++   "masked a header word: evals/nap-tep-ai/en-2.csv «RENT/MO (USD)» → «RENT/MO ([Tên])»",
++ ]
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:221:63
+    219|     console.info(`[E3] ${firstFile.size} tên khác nhau · ${pairs.lengt…
+    220|     const changed = headerChanges(pairs, DECLARED_PERSON_HEADERS);
+    221|     expect(changed.slice(0, 20), `${changed.length} name(s)`).toEqual(…
+       |                                                               ^
+    222|     // Each declared name is met and still masked: a declaration that …
+    223|     for (const h of Object.keys(DECLARED_PERSON_HEADERS))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) «Ghi chú / Note» goes out as typed
+AssertionError: expected 'Ghi chú / [Tên]' to be 'Ghi chú / Note' // Object.is equality
+
+Expected: "Ghi chú / Note"
+Received: "Ghi chú / [Tên]"
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:229:47
+    227|   for (const h of ["Ghi chú / Note", "Ghi chú/Note", "Ghi chú - Note"])
+    228|     it(`(b5) «${h}» goes out as typed`, async () =>
+    229|       expect((await sentFor(NOTE, h)).header).toBe(h));
+       |                                               ^
+    230|   // Review Focus 2: a plain word with a name after it is no plain wor…
+    231|   for (const [h, want] of [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) «Ghi chú/Note» goes out as typed
+AssertionError: expected 'Ghi chú/[Tên]' to be 'Ghi chú/Note' // Object.is equality
+
+Expected: "Ghi chú/Note"
+Received: "Ghi chú/[Tên]"
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:229:47
+    227|   for (const h of ["Ghi chú / Note", "Ghi chú/Note", "Ghi chú - Note"])
+    228|     it(`(b5) «${h}» goes out as typed`, async () =>
+    229|       expect((await sentFor(NOTE, h)).header).toBe(h));
+       |                                               ^
+    230|   // Review Focus 2: a plain word with a name after it is no plain wor…
+    231|   for (const [h, want] of [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) «Ghi chú - Note» goes out as typed
+AssertionError: expected 'Ghi chú - [Tên]' to be 'Ghi chú - Note' // Object.is equality
+
+Expected: "Ghi chú - Note"
+Received: "Ghi chú - [Tên]"
+
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:229:47
+    227|   for (const h of ["Ghi chú / Note", "Ghi chú/Note", "Ghi chú - Note"])
+    228|     it(`(b5) «${h}» goes out as typed`, async () =>
+    229|       expect((await sentFor(NOTE, h)).header).toBe(h));
+       |                                               ^
+    230|   // Review Focus 2: a plain word with a name after it is no plain wor…
+    231|   for (const [h, want] of [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/nap-tep-ai-cho-qua.test.ts > what a column name may send > (b5) no plain header word is a given name or a surname
+TypeError: Cannot read properties of undefined (reading 'filter')
+ ❯ tests/nap-tep-ai-cho-qua.test.ts:240:26
+    238|     const names = new Set([...PERSON_WORDS, ...SURNAMES].map(fold));
+    239|     expect(
+    240|       HEADER_PLAIN_WORDS.filter((w) => names.has(fold(w))).map(
+       |                          ^
+    241|         (w) => `header plain word is a name: ${w}`,
+    242|       ),
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 27 passed | 122 skipped (155)
+   Start at  11:00:57
+   Duration  2.12s (tests 92%, import 5%, transform 3%)
+
+# exit 1

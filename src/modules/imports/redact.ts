@@ -2,7 +2,8 @@
 // column guess. One pure place, checked by the leak suite (tests/nap-tep-ai-ro-ri.test.ts). A name from a common
 // surname is masked in title case or capitals, with or without its marks. Declared limit: a name in lowercase, or after
 // a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of a person sends no
-// value at all.
+// value at all. A cell is masked by redactCell, whole; a column name may keep one plain word after an honorific
+// («Ghi chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
 import { fold } from "@/modules/company-config";
 import { numeralValue } from "./unicode-numerals";
 
@@ -70,11 +71,9 @@ const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/gu;
 // width, slashes, brackets, emoji, a sign such as «½», as many as the cell holds. What is left is the digits, and
 // only those are measured, so there is no gap to outgrow and no sign that cuts a number into pieces too short to mask.
 // The same class leaked in S4-r1, S4-r2 and S4-r3 of row NT-E through listed separators; this rule has no list.
-const NOT_LETTER_OR_DIGIT = "[^\\p{L}0-9]";
-const DIGIT_RUN = new RegExp(
-  `(?<![0-9])(?:\\+${NOT_LETTER_OR_DIGIT}*)?[0-9](?:${NOT_LETTER_OR_DIGIT}*[0-9])*`,
-  "gu",
-);
+/** What may stand between two groups of one number: anything that is not a letter or a digit 0-9. */
+export const NUMBER_GAP = "[^\\p{L}0-9]";
+const DIGIT_RUN = new RegExp(`(?<![0-9])(?:\\+${NUMBER_GAP}*)?[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
 // A run from nine digits is an account; after a word that names an account, from six.
 const ACCOUNT_DIGITS = 9;
 const LABELLED_ACCOUNT_DIGITS = 6;
@@ -145,8 +144,13 @@ const FROM_SURNAME = new RegExp(
   "gu",
 );
 
-/** A cell's text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
-export function redactCell(raw: string): string {
+export interface RedactOptions {
+  /** Whether the run of words after an honorific is a plain word that goes out as typed (column names only). */
+  plainAfterHonorific?: (run: string) => boolean;
+}
+
+/** A text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
+export function redactText(raw: string, opts?: RedactOptions): string {
   return (
     raw
       .normalize("NFC")
@@ -156,9 +160,18 @@ export function redactCell(raw: string): string {
         digitRunMark(run, text.slice(0, at)),
       )
       .replace(EMAIL, REDACT_MARKS.email)
-      .replace(AFTER_HONORIFIC, (_m, honorific: string) => `${honorific}${REDACT_MARKS.name}`)
+      .replace(AFTER_HONORIFIC, (found: string, honorific: string) =>
+        opts?.plainAfterHonorific?.(found.slice(honorific.length))
+          ? found
+          : `${honorific}${REDACT_MARKS.name}`,
+      )
       .replace(FROM_SURNAME, REDACT_MARKS.name)
   );
+}
+
+/** A cell's text as it may leave the machine: no exception, a run after an honorific is always masked. */
+export function redactCell(raw: string): string {
+  return redactText(raw);
 }
 
 const PERSON_WORDS = new Set([
