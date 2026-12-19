@@ -78,14 +78,16 @@ Phép canh của hàng này chỉ giữ dòng công cụ. Phép so mọi thiết
 
 ## Bật kéo giãn cột ở từng bảng
 
-Theo câu trả lời của BH-5 ngày 19/12 (chưa có mã, còn đổi được tới khi BH-5 qua Cổng Phạm vi):
+Theo BH-5, phạm vi chủ kho đã duyệt ngày 19/12 (`1747896e`; chưa có mã):
 
 - Mỗi bảng truyền `resizeName` cho khung; chuỗi ấy vừa bật vừa là tên chỗ nhớ trên máy, không truyền thì không có mép kéo.
 - Tên dự tính: `contacts`, `sent`, và `layer-<phần>` cho năm phần của Cài đặt, vì năm phần vẽ qua một chỗ trong mã; một tên
   chung thì năm bảng ghi đè bề rộng của nhau.
 - Cột không phải khai gì thêm; mức hẹp nhất, cột đứng yên, cột «…» khung tự tính. Dòng «Trả bề rộng cột về mặc định» nằm
   sẵn trong «Hiển thị», nên phải có «Hiển thị» ở bảng trước rồi mới có dòng ấy.
-- Nếu chủ kho chọn lưu bề rộng vào góc nhìn ở BH-5 thì bảy bảng này không có chỗ lưu: AC-10 phải viết và duyệt lại.
+- Chủ kho đã chọn nhớ trên máy, nên bảy bảng không có góc nhìn lưu vẫn nhớ được.
+- Mỗi cột thêm một chỗ dừng Tab là mép của nó. BH-5 đã nới trần của bài đi Tab ở Bảng hàng theo đúng số cột; bài đi Tab ở
+  bảng nào khác mà đếm số lần bấm thì làm cùng cách, và đòi đi qua đủ mép mọi cột.
 
 ## Ba dòng của `design/behaviors.md`, viết lại cho mọi bảng
 
@@ -216,7 +218,7 @@ Nút nhóm trên điện thoại (`goc-nhin`, `the-dien-thoai`, `ap-0312`) khôn
 | `bang-hang-dung-tay-nhu-sheet` | AC-6 | mở nút «Cột» → mở «Hiển thị» (BH-4 đã đổi cho Bảng hàng, hàng này đổi nốt khung chung) |
 | `bang-hang-the-dien-thoai` | AC nói bảng trên máy tính có nút «Cột» | như trên |
 | `sua-thong-tin-can` | tiêu chí nói ẩn được bằng «Cột» | ẩn được bằng «Hiển thị» |
-| `bang-hang-keo-gian-cot` (BH-5, chưa ký) | AC-7 | «các bảng khác không có mép kéo» → có, từ hàng này |
+| `bang-hang-keo-gian-cot` (BH-5) | AC-7 | «bảng chưa khai kéo cột (bảy bảng) không có mép kéo» → bảy bảng đã khai, từ hàng này; phép đo «chưa khai thì không có» chuyển sang một bảng thử |
 
 Không hồ sơ nào bị sửa chữ; bảng này nói hàng nào đã thay lời ấy. Quyết định 0024 thêm một dòng «đã thay».
 

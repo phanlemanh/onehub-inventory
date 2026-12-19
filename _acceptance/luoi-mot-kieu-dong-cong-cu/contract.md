@@ -65,9 +65,10 @@ của AC-8 tự tìm trong mã; bảng thêm sau mà chưa khai thì phép kiể
   không bài nào còn bấm nút «Cột»; mỗi bài đổi lời giữ nguyên hoặc tăng số phép so; ngưỡng chiều cao bảng không bị nới;
   `design/behaviors.md` có đúng câu nguyên tắc, ba dòng viết lại cho mọi bảng như `design.md`, và không còn câu nào tả nút «Cột» hay «Nhóm theo …» riêng trên máy tính.
 - **AC-10** — Given các bảng ngoài Bảng hàng ở 1024 và 1440, When kéo mép đầu cột bằng chuột, hay đứng ở mép ấy bấm mũi
-  tên, Then riêng cột ấy đổi bề rộng, cột khác giữ; «Hiển thị» có «Trả bề rộng cột về mặc định» chỉ khi đang có cột đã
-  kéo, và bấm nó thì mọi cột của bảng về như chưa kéo; tải lại trang trên cùng máy thì bề rộng còn, mỗi bảng nhớ riêng;
-  chưa kéo thì mọi cột rộng như trước hàng này; điện thoại không có mép kéo.
+  tên (16 px mỗi lần, như Bảng hàng), Then riêng cột ấy đổi bề rộng, cột khác giữ; «Hiển thị» có «Trả bề rộng cột về mặc
+  định» chỉ khi đang có cột đã kéo, và bấm nó thì mọi cột của bảng về như chưa kéo; tải lại trang trên cùng máy thì bề
+  rộng còn, mỗi bảng nhớ riêng; chưa kéo thì mọi cột rộng như trước hàng này; điện thoại không có mép kéo. Vạch dẫn, bấm
+  đúp về bề rộng ban đầu, kéo bằng ngón tay và các mức giới hạn là phần dùng chung, BH-5 đo.
 
 ## Màn cùng khối
 
@@ -127,17 +128,17 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 - **OOS-3** — Dạng thẻ trên điện thoại cho bảy bảng kia: lượt soát nhất quán 19/12 đã xét, không tính là lệch.
 - **OOS-4** — Danh sách trong khung (Thành viên, Bàn giao) và trang khách: không phải bảng nhiều cột.
 - **OOS-5** — Màn trống, lỗi, chờ tải, không đủ quyền: giữ như hôm nay, trừ dấu cộng ở nút «Thêm liên hệ» (AC-5).
-- **OOS-6** — Đo lại phần kéo dùng chung (vạch theo con trỏ, bấm đúp, cảm ứng, mức giới hạn): BH-5 đã đo. Số
-  điểm ảnh mỗi lần bấm phím, mức hẹp nhất và rộng nhất: BH-5 quyết ở Cổng Phạm vi của nó, hàng này dùng lại.
+- **OOS-6** — Đo lại hay đổi phần kéo dùng chung (vạch dẫn, bấm đúp, kéo bằng ngón tay, mức hẹp nhất và rộng nhất, bước
+  phím): BH-5 đã chốt ở Cổng Phạm vi của nó và đo ở khung chung (AC-1…AC-6, AC-10 của BH-5); hàng này dùng lại nguyên.
 - **OOS-7** — Phép canh mọi thiết lập khác của bảng: hàng NQ-B, sau ra mắt.
 - **OOS-8** — Nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) và nút ở màn trống của Đã gửi: hàng NQ-C, sau ra mắt.
 
 ## Notes
 
 - Hàng không có migration, không đọc hay ghi dữ liệu mới. Ba luật sản phẩm không bị chạm.
-- Phụ thuộc: AC-10 đứng trên khung chung của BH-5 (bản nháp tiêu chí đọc lúc 21:52 ngày 19/12 chưa ký). Nếu chủ kho chọn
-  lối khác ở đó thì AC-10 sửa theo và duyệt lại trước khi viết mã. Nếu BH-5 gộp mà khung chưa dùng được cho bảng khác thì
-  dừng ở đó và báo giám sát, không tự viết lại khung.
+- Phụ thuộc: AC-10 đứng trên khung chung của BH-5, đối chiếu ngày 19/12 với bản chủ kho đã duyệt phạm vi (`1747896e`, ký ở `8b0ce13d`):
+  khai tên thì bảng có mép kéo và chỗ nhớ riêng, nhớ trên máy, bấm đúp về bề rộng ban đầu. Nếu BH-5 gộp mà khung chưa
+  dùng được cho bảng khác thì dừng ở đó và báo giám sát, không tự viết lại khung.
 - Nguồn của AC-10 là lời chủ kho gõ ở phiên giám sát ngày 19/12, «Mọi bảng, cùng BH-7», trả lời câu kéo giãn cột áp
   cho một bảng hay mọi bảng (giám sát xác nhận, G-1912-76 và G-1912-86); mục «Màn cùng khối» của `design.md` theo luật
   «một khối, một kiểu» chuyển qua G-1912-84. Chủ kho duyệt thẻ là xác nhận.
