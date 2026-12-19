@@ -106,7 +106,7 @@ AC-4 cho bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị s
 - Hàng không có migration, không đọc hay ghi dữ liệu mới; ba luật sản phẩm không bị chạm (chỉ đổi cách vẽ khung).
 - Phát hành: BH-1 chỉ ra bản phát hành cùng hàng này (giám sát giữ thứ tự, LUAT đợt 18/12 ~10:00).
 - Bản thử đổi `layout.tsx`, `settings/appearance/page.tsx`, `next.config.ts` chỉ cho phần `TRIAL`: không mang sang.
-- Bài cũ phải đổi bộ chọn (dò 18/12 trên `e782a09f`, soát lại khi BH-1 gộp): `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
-  (đọc mục cấp một bằng `sidebar-menu-sub`), `tests/e2e-db/khuon-tao-moi.spec.ts` (mục của ngăn điện thoại). Bài đọc tên
-  nhóm bằng `textContent` không đổi vì chữ trong nhãn giữ nguyên; bài nào đọc bằng `innerText` sẽ thấy chữ hoa — S3 soát
-  cả kho.
+- Bài cũ đổi bộ chọn (soát cả kho 19/12 trên `9b0ef1a9`, sau khi BH-1 gộp): `tests/dia-ly.test.tsx` (tên nhóm nay nằm
+  trong `column-group-head`, nên tìm tên nhóm bằng bộ chọn ấy thay cho `group-label`), `tests/e2e-db/khuon-tao-moi.spec.ts`
+  (mục của ngăn điện thoại đọc bằng `nav:has(column-group-head)` thay cho danh sách con). `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
+  không phải đổi: BH-1 đã đổi bộ chọn của cột Bảng hàng. Bài đọc tên nhóm bằng `textContent` không đổi.

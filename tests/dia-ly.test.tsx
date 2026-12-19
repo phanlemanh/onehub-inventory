@@ -276,7 +276,7 @@ const projectOf = (name: string) =>
 const column = () => document.querySelector<HTMLElement>('[data-slot="app-shell-second-column"]')!;
 const groupOf = (title: string) =>
   within(column())
-    .getByText(title, { selector: '[data-sidebar="group-label"]' })
+    .getByText(title, { selector: '[data-slot="column-group-head"]' })
     .closest<HTMLElement>('[data-sidebar="group"]')!;
 
 /** Every place name of the tree, the group titles and «Tất cả»: the only words a project group may show. */

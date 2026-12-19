@@ -113,7 +113,7 @@ async function picture(page: Page, file: string): Promise<void> {
 const columnLinks = (page: Page) =>
   page
     .locator(
-      '[data-slot="app-shell-second-column"] a, [data-mobile="true"] [data-slot="sidebar-menu-sub"] a',
+      '[data-slot="app-shell-second-column"] a, [data-mobile="true"] nav:has([data-slot="column-group-head"]) a',
     )
     .evaluateAll((els) =>
       els
