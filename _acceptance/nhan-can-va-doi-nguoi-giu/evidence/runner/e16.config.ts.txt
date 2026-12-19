@@ -1,0 +1,13 @@
+import base from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/playwright.db.config";
+import { devices } from "@playwright/test";
+const SIZES = [{ name: "1440", width: 1440, height: 900 }, { name: "360", width: 360, height: 800 }];
+export default {
+  ...base,
+  testDir: "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219012935/runner",
+  testMatch: /e16\.spec\.ts$/,
+  globalSetup: "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/setup.ts",
+  globalTeardown: "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/teardown.ts",
+  webServer: { ...(base as any).webServer, cwd: "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186" },
+  reporter: [["list"]],
+  projects: SIZES.map(({ name, width, height }) => ({ name, use: { ...devices["Desktop Chrome"], viewport: { width, height } } })),
+};
