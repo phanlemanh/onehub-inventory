@@ -61,6 +61,8 @@ evals:
   - id: E7
     criterion: AC-7
     executor: script
+    # The e2e-db run reads the stored view row (saved_view.view.filters) after the save: the backend effect of AC-7.
+    layer: backend-effect
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E7
     paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "tests/bang-hang-mot-dong-cong-cu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
