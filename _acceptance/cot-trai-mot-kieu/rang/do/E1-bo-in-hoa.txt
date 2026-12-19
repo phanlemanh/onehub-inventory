@@ -1,0 +1,5 @@
+     × /inventory: every head in capitals, the label's own words 71ms
+     × /contacts: every head in capitals, the label's own words 21ms
+     × /settings/profile: every head in capitals, the label's own words 15ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
++   "group head Bảng hàng not in capitals",
