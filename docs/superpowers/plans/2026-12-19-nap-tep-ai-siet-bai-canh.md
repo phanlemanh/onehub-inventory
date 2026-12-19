@@ -558,3 +558,25 @@ Serves E1–E9 · `independent: false`
 - **A9. `store.ts` writes `company_pending_units`, owned by `company-config` (`architecture/modules.yaml`).** The plan
   keeps the existing place (E7's `paths` name `store.ts`); moving it behind a company-config door is a separate design
   change.
+
+## Rulings after the plan was written (2026-12-19)
+
+Supervisor G ruled on open points A5–A8 under rule 44 (ledger lines `d-20261219T004450Z-17` … `-20`); `evals.yaml`
+already carries them:
+
+- **A5 → E8:** `src/modules/contacts/**` is in E8's `paths` now. Task 8 still builds the list from the code; any
+  further file it finds goes to G as one line.
+- **A6 → E7:** the break matches pending units by `raw_code` with no company bound, in a test world of its own whose
+  row rules on `company_pending_units` and `listing_pending_units` are loosened for that world only (precedent
+  `tests/db/nhap-excel.db.test.ts:1411`). The real run keeps forced row rules and the test asserts it
+  (`relforcerowsecurity` of both tables). Evidence records both exit codes: red on the planted bug, green on the
+  correct code.
+- **A7 → E1, E3, E5, E4:** `tests/support/siet-bai.ts` is in the `paths` of E1, E3 and E5, and
+  `src/modules/imports/suggestion.ts` in E4's.
+- **A8 → E7 / Task 7:** each size runs three times. The ratio is median t(1,600) / median t(400) ≤ 6, and every one
+  of the three 1,600-unit runs is ≤ 15 s. Fixed before any number is seen.
+- **A3 → E9: waits for the owner at Gate 1.5.** G's recommendation: allow the (c) reader change, and E9 gains one
+  break case — plant a person's name in the output and show the changed leak reader still catches it (red), with
+  exit code and totals pinned.
+- **A9:** the `store.ts` write to `company_pending_units` stays as planned; the PR names it as an existing
+  module-boundary debt (G opens an issue).
