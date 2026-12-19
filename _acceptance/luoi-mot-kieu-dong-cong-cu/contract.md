@@ -59,7 +59,7 @@ của AC-8 tự tìm trong mã; bảng thêm sau mà chưa khai thì phép kiể
 - **AC-7** — Given bàn phím và trình đọc màn hình ở mọi bảng, When dùng «Hiển thị», Then Tab tới được, Enter hay Space mở,
   mũi tên đi, Space tích, Esc đóng và tiêu điểm về lại nút; tên đọc được là «Hiển thị»; không lỗi trợ năng nào ở nền
   sáng và nền tối.
-- **AC-8** — Given kho có thêm một bảng mới, một bảng bị xếp khác kiểu, hay nút «Cột» quay lại, When chạy bộ kiểm chung của
+- **AC-8** — Given kho có thêm một bảng mới, một bảng bị xếp khác kiểu, một bảng chưa bật kéo giãn cột, hay nút «Cột» quay lại, When chạy bộ kiểm chung của
   kho, Then bộ kiểm đỏ và gọi tên bảng ấy; trên cây hiện tại bộ kiểm xanh và in đủ số bảng đã xét.
 - **AC-9** — Given các bài thử cũ từng đọc nút «Cột» và các câu cũ của `design/behaviors.md`, When chạy trọn bộ bài, Then
   không bài nào còn bấm nút «Cột»; mỗi bài đổi lời giữ nguyên hoặc tăng số phép so; ngưỡng chiều cao bảng không bị nới;

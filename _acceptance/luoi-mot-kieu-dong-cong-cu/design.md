@@ -80,6 +80,17 @@ Phần Bảng hàng có mà bảng khác không có, và lý do:
 
 Phép canh của hàng này chỉ giữ dòng công cụ. Phép so mọi thiết lập của bảng là hàng NQ-B, sau ra mắt.
 
+## Bật kéo giãn cột ở từng bảng
+
+Theo câu trả lời của BH-5 ngày 19/12 (chưa có mã, còn đổi được tới khi BH-5 qua Cổng Phạm vi):
+
+- Mỗi bảng truyền `resizeName` cho khung; chuỗi ấy vừa bật vừa là tên chỗ nhớ trên máy, không truyền thì không có mép kéo.
+- Tên dự tính: `contacts`, `sent`, và `layer-<phần>` cho năm phần của Cài đặt, vì năm phần vẽ qua một chỗ trong mã; một tên
+  chung thì năm bảng ghi đè bề rộng của nhau.
+- Cột không phải khai gì thêm; mức hẹp nhất, cột đứng yên, cột «…» khung tự tính. Dòng «Trả bề rộng cột về mặc định» nằm
+  sẵn trong «Hiển thị», nên phải có «Hiển thị» ở bảng trước rồi mới có dòng ấy.
+- Nếu chủ kho chọn lưu bề rộng vào góc nhìn ở BH-5 thì bảy bảng này không có chỗ lưu: AC-10 phải viết và duyệt lại.
+
 ## Ba dòng của `design/behaviors.md`, viết lại cho mọi bảng
 
 - **Nhóm dòng:** Màn khai trường được nhóm (hôm nay chỉ Bảng hàng, theo Toà). Bật tắt là ô tích đầu tiên của menu «Hiển
