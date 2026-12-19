@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/command";
 
 import { ENTRY_COPY } from "./entry-copy";
-import { searchHref, searchSuggestions, type SearchKind } from "./inventory-rows";
+import { searchHref, searchSuggestions, suggestionKey, type SearchKind } from "./inventory-rows";
 
 /** Typing in a field: «/» is a character there, not the search key. */
 function typingIn(target: EventTarget | null): boolean {
@@ -77,11 +77,12 @@ export function UnitJump({
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const go = (kind: SearchKind, value: string) => {
+  // A low-rise code goes with its project (row BH-2): two projects may each have a «LK01-04».
+  const go = (kind: SearchKind, value: string, project?: string) => {
     if (!value.trim()) return;
     setOpen(false);
     setText("");
-    router.push(searchHref(kind, value));
+    router.push(searchHref(kind, value, project));
   };
 
   return (
@@ -132,15 +133,17 @@ export function UnitJump({
                 <CommandGroup>
                   {list.map((s) => (
                     <CommandItem
-                      key={`${s.kind}|${s.value}`}
-                      value={`${s.kind}|${s.value}`}
-                      onSelect={() => go(s.kind, s.value)}
+                      key={suggestionKey(s)}
+                      value={suggestionKey(s)}
+                      onSelect={() => go(s.kind, s.value, s.project)}
                     >
                       <span className="w-16 shrink-0 text-xs text-muted-foreground">
                         {kindWord[s.kind]}
                       </span>
                       <span className="min-w-0 flex-1 truncate">
-                        {s.kind === "unit" ? ENTRY_COPY.inBuildings(s.value, s.buildings) : s.value}
+                        {s.kind === "unit"
+                          ? ENTRY_COPY.inBuildings(s.value, s.project ? [s.project] : s.buildings)
+                          : s.value}
                       </span>
                     </CommandItem>
                   ))}

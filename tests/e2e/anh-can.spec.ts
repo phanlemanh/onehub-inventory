@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { regionHydrated, rowsShown } from "./phone-list";
+import { openTab } from "./photo-tab";
 import { chupAnh, suaTrang } from "./sua-trang";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -224,7 +225,7 @@ test.describe("E11 · the «Hình ảnh» part and the ready line", () => {
     await openRecord(page, PRODUCT, UNIT_1202);
     await part(page).scrollIntoViewIfNeeded();
     await shot(part(page), `e11-co-anh-${info.project.name}.png`);
-    await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+    await openTab(part(page), "Private");
     await expect(tiles(page)).toHaveCount(2);
     await shot(part(page), `e11-noi-bo-${info.project.name}.png`);
     // Part 4: «Chưa sẵn sàng bán» with what is missing, no button.

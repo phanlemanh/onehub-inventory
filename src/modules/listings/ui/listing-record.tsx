@@ -28,6 +28,7 @@ import {
   type NetBasis,
 } from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
+import { placeBesideCode } from "./inventory-rows";
 
 /** The catalog properties a person may report wrong (row 3e): the shared unit catalog's, not the company's own. */
 const CATALOG_FIELDS: readonly InventoryField[] = [
@@ -98,10 +99,12 @@ export function listingView(row: GridRow, headers: InventoryHeaders): ListingVie
   return {
     id: row.id,
     unitNumber: text(row["Listing.unitNumber"]),
-    place: [row["Listing.buildingName"], row["Listing.subdivisionName"]]
-      .map(text)
-      .filter((part) => part !== "")
-      .join(" · "),
+    // Row BH-2 (AC-6): the building only when the code does not already start with it.
+    place: placeBesideCode(
+      text(row["Listing.unitNumber"]),
+      text(row["Listing.buildingName"]),
+      text(row["Listing.subdivisionName"]),
+    ),
     status: row["Listing.standardStatus"],
     price: row["Listing.listPrice"],
     transaction: row.transaction,
@@ -389,7 +392,9 @@ export function listingRecord(
       ) : undefined;
       const data = full?.records[row.id];
       return {
-        title: [view.unitNumber, building].filter((part) => part !== "").join(" · "),
+        title: [view.unitNumber, placeBesideCode(view.unitNumber, building, "")]
+          .filter((part) => part !== "")
+          .join(" · "),
         body:
           data && full ? (
             <ListingRecordFull
@@ -417,7 +422,9 @@ export function listingRecord(
               key={`call:${view.id}`}
               listing={callable(data?.listings.find((l) => l.id === view.id))!}
               keeper={{ kind: "viewer" }}
-              unitName={[building, view.unitNumber].filter((part) => part !== "").join(" · ")}
+              unitName={[placeBesideCode(view.unitNumber, building, ""), view.unitNumber]
+                .filter((part) => part !== "")
+                .join(" · ")}
             />
           ) : (
             // Row 18d: an open unit nobody keeps offers the claim button to a person who may claim it; everyone else

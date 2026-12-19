@@ -17,6 +17,7 @@ import { cardCodes, isPhone, phoneCards, regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 
 import { reachPlace, walkPlaces } from "./cot-trai-mo";
+import { sampleCodeOf, sampleCodeOfUpi } from "./ma-can-mau";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -40,7 +41,8 @@ function sampleRow(keeper: "viewer" | "other" | "none", statuses = ["Incomplete"
     return kind === keeper && statuses.includes(x.standardStatus) && (x.listPrice ?? 0) > 0;
   });
   if (!l) throw new Error(`không có căn mẫu ${keeper}`);
-  return { id: l.id, unit: UNIT_OF.get(l.id)!.unitNumber, keeper: DATA.keepers[l.id] };
+  // The row is found by the whole code the grid shows (row BH-2), worked out from the sample catalog.
+  return { id: l.id, unit: sampleCodeOf(l.id), keeper: DATA.keepers[l.id] };
 }
 
 // ---- people, companies, sign-in -------------------------------------------------------------------------------------
@@ -181,10 +183,13 @@ async function openOn(page: Page, unit: string) {
   }
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const cellOf = (page: Page, unit: string, field: string) =>
   page
     .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({ has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
+    .filter({
+      has: page.locator("[data-record-open]", { hasText: new RegExp(`^${escapeRe(unit)}$`) }),
+    })
     .locator(`td[data-col-id="${field}"]`)
     .first();
 const editor = (page: Page) => page.locator('[data-slot="cell-editor"]');
@@ -260,7 +265,7 @@ test("doc-dung-san: the grid shows the signed-in company's listings, and only th
   expect(codes2.sort()).toEqual(
     DATA.current
       .slice(0, 3)
-      .map((l) => UNIT_OF.get(l.id)!.unitNumber)
+      .map((l) => sampleCodeOf(l.id))
       .sort(),
   );
 });
@@ -296,14 +301,21 @@ test("cmdk-va-cay-theo-san: the search and the tree show only the signed-in comp
   });
   expect(steps, "the walk opened at least one project").toBeGreaterThan(1);
   expect(mineSeen, `${mine[0]!.buildingName} shows once its project is opened`).toBe(true);
-  // The search: a code of [MAU] that [MAU-2] does not have finds nothing.
+  // The search: a code of [MAU] that [MAU-2] does not have finds nothing; [MAU-2]'s own code finds its unit. Both by
+  // the whole code the screens show (row BH-2).
   const other = others.find((u) => !mine.some((m) => m.unitNumber === u.unitNumber))!;
+  const otherCode = sampleCodeOfUpi(other.upi);
+  const mineCode = sampleCodeOfUpi(mine[0]!.upi);
   await page.keyboard.press("ControlOrMeta+k");
   const palette = page.locator('[data-slot="unit-jump-palette"]');
-  await palette.getByRole("combobox").fill(other.unitNumber);
-  await expect(palette.getByRole("option", { name: new RegExp(other.unitNumber) })).toHaveCount(0);
-  await palette.getByRole("combobox").fill(mine[0]!.unitNumber);
-  await expect(palette.getByRole("option").first()).toBeVisible();
+  await palette.getByRole("combobox").fill(otherCode);
+  await expect(palette.getByRole("option", { name: new RegExp(escapeRe(otherCode)) })).toHaveCount(
+    0,
+  );
+  await palette.getByRole("combobox").fill(mineCode);
+  await expect(
+    palette.getByRole("option", { name: new RegExp(escapeRe(mineCode)) }).first(),
+  ).toBeVisible();
 });
 
 test("chuot-giua-the-moi: a middle click on a tree entry opens a new tab and leaves this one where it was", async ({
@@ -486,7 +498,7 @@ test("dieu-kien-phi-tren-o: Bao phí → Không bao phí is saved, the net to se
   const l = DATA.current.find(
     (x) => x.feeInclusion === "Included" && x.listPrice && x.standardStatus !== "Closed",
   )!;
-  const unit = UNIT_OF.get(l.id)!.unitNumber;
+  const unit = sampleCodeOf(l.id);
   const id = companyListingId(w.mau.id, l.id);
   await signIn(page, w.email, w.mau);
   await openInventory(page);
@@ -540,7 +552,7 @@ test("dieu-kien-phi-tren-o: a role that may not change listings opens no fee cel
 }, info) => {
   test.skip(info.project.name !== "1440", "do o 1440");
   const l = DATA.current.find((x) => x.standardStatus !== "Closed" && x.listPrice)!;
-  const unit = UNIT_OF.get(l.id)!.unitNumber;
+  const unit = sampleCodeOf(l.id);
   // Control: the keeper's role edits listings company-wide (Hỏi-2 A), so the same steps open the two options.
   const agent = await world(info, "phi-ca-dc");
   const other = await browser.newPage();
@@ -683,7 +695,7 @@ function oldLinkTarget(companyId: string) {
   const unit = UNIT_OF.get(sample.id)!;
   return {
     id: companyListingId(companyId, sample.id),
-    code: unit.unitNumber,
+    code: sampleCodeOf(sample.id),
     place: unit.subdivisionName!,
   };
 }
