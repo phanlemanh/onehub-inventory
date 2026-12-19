@@ -522,6 +522,18 @@ test.describe("sheet tab stops", () => {
       throw new Error("body takes a tab stop of its own");
     if (stops.filter((s) => s === "grid").length !== 1) throw new Error("grid not reached by Tab");
   }
+  /** Row BH-5: header, filter, edge, column by column, so no edge waits behind the rows. */
+  function checkEdgePlaces(stops: string[], edges: string[]): void {
+    const title = (edge: string) => edge.slice(GRID_COPY.sheet.resizeColumn("").length);
+    let from = 0; // «Trạng thái» names a tool above the grid too: a header is looked for after the edge before it
+    for (const [i, edge] of edges.entries()) {
+      const at = stops.indexOf(edge);
+      const next = i + 1 < edges.length ? title(edges[i + 1]!) : "cut-text";
+      if (at !== stops.indexOf(title(edge), from) + 2 || (stops[at + 1] ?? "cut-text") !== next)
+        throw new Error(`out of its place in the Tab order: ${edge}`);
+      from = at + 1;
+    }
+  }
   const HEADERS = [
     "Căn",
     "Toà",
@@ -579,6 +591,7 @@ test.describe("sheet tab stops", () => {
         stops.map((s) => s.replace(/\s+/g, " ")),
         expected.map((s) => s.replace(/\s+/g, " ")),
       );
+      checkEdgePlaces(stops, await columnEdges(page));
     });
 
   test("tab-stop check fails when a filter box leaves the order", async ({ page }) => {
@@ -612,6 +625,16 @@ test.describe("sheet tab stops", () => {
     const stops = await tabStops(page);
     expect(() => checkStops(stops, [...edges, "grid"])).toThrow(
       `tab stop missing: ${edges.at(-1)}`,
+    );
+    const late = [...stops.filter((s) => s !== edges[0]), edges[0]!];
+    expect(() => checkEdgePlaces(late, edges)).toThrow(
+      `out of its place in the Tab order: ${edges[0]}`,
+    );
+    // The last one behind the grid, with no cut text to stand before.
+    const [last, rest] = [edges.at(-1)!, stops.filter((s) => s !== "cut-text" && s !== "grid")];
+    const behind = [...rest.filter((s) => s !== last), "grid", last];
+    expect(() => checkEdgePlaces(behind, edges)).toThrow(
+      `out of its place in the Tab order: ${last}`,
     );
   });
 });

@@ -76,6 +76,9 @@ interface Column {
   right: number;
   width: number;
   pinned: boolean;
+  /** Where the edge a person takes stands: the right side, the left one for a column held to the grid's right side. */
+  edge: number;
+  atEnd: boolean;
 }
 /** Every header cell as drawn, left to right in the table's order; the row numbers are titled «#». */
 function columns(page: Page): Promise<Column[]> {
@@ -87,6 +90,7 @@ function columns(page: Page): Promise<Column[]> {
     ].map((th) => {
       const { left, right, width } = th.getBoundingClientRect();
       const name = th.querySelector('[data-slot="sheet-header"]')?.firstElementChild?.textContent;
+      const atEnd = th.dataset["pinned"] === "end";
       return {
         id: th.dataset["colId"]!,
         title: (name ?? th.textContent ?? "").trim(),
@@ -94,6 +98,8 @@ function columns(page: Page): Promise<Column[]> {
         right,
         width,
         pinned: th.hasAttribute("data-pinned"),
+        edge: atEnd ? left : right,
+        atEnd,
       };
     }),
   );
@@ -153,7 +159,8 @@ interface Held {
 async function hold(page: Page, title: string, by: number): Promise<Held> {
   await bringEdge(page, title);
   const before = await columns(page);
-  const x = at(before, title).right - GRAB;
+  const taken = at(before, title);
+  const x = taken.edge + (taken.atEnd ? GRAB : -GRAB);
   const box = (await edgeOf(page, title).boundingBox())!;
   const y = box.y + box.height / 2;
   const to = Math.min(page.viewportSize()!.width - 3, Math.max(3, x + by));
@@ -192,15 +199,23 @@ function checkHeld(held: Held): void {
 }
 
 /** AC-1: after the release the edge stands where the line stopped; with `left`, the columns before it have not moved. */
-function checkLanded(held: Held, after: Column[], title: string, others: "all" | "left"): void {
-  const edge = at(after, title).right;
+function checkLanded(
+  held: Held,
+  after: Column[],
+  title: string,
+  others: "all" | "left" | "beside",
+): void {
+  const { edge } = at(after, title);
   if (Math.abs(edge - held.line!) > 2)
     throw new Error(`edge at ${px(edge)}, line stopped at ${px(held.line!)}`);
+  // `left`: the columns after the edge share the room; `beside`: the one before a column pinned right takes it.
+  const beside = others === "beside" ? held.before.findLast((c) => !c.atEnd)!.title : null;
   for (const c of held.before) {
     if (c.title === title) {
       if (others === "left") return;
       continue;
     }
+    if (c.title === beside) continue;
     const now = at(after, c.title).width;
     if (same(now, c.width)) continue;
     throw new Error(
@@ -211,6 +226,13 @@ function checkLanded(held: Held, after: Column[], title: string, others: "all" |
   }
 }
 
+/** A drag that did nothing keeps every width too: what comes after it says something only once the column moved. */
+function checkTook(before: Column[], after: Column[], title: string, by: number): void {
+  const took = at(after, title).width - at(before, title).width;
+  if (Math.abs(took - by) > 1.5)
+    throw new Error(`the drag of ${title} took ${px(took)} px, expected ${by}`);
+}
+
 /** What a press on a header could have done by mistake: the order of the rows, a menu, the selected cells. */
 const sheetState = (page: Page) =>
   page.evaluate(() => ({
@@ -218,13 +240,35 @@ const sheetState = (page: Page) =>
       .slice(0, 8)
       .map((tr) => tr.dataset["rowId"]),
     menus: document.querySelectorAll('[role="menu"]').length,
-    cells: document.querySelectorAll("td[data-cell-selected]").length,
+    cells: [
+      ...document.querySelectorAll<HTMLElement>("td[data-cell-selected], td[data-cell-focused]"),
+    ]
+      .map((td) => `${td.closest("tr")!.dataset["rowId"]} ${td.dataset["colId"]}`)
+      .join(),
   }));
 type Sheet = Awaited<ReturnType<typeof sheetState>>;
 function checkSheet(before: Sheet, after: Sheet): void {
   if (before.rows.join() !== after.rows.join()) throw new Error("drag sorted the grid");
   if (before.menus !== after.menus) throw new Error("drag opened a menu");
   if (before.cells !== after.cells) throw new Error("drag changed the selected cells");
+}
+
+/** Chooses one cell of the grid, so a press that reached the grid would show. */
+async function choose(page: Page, field: string, row = 0): Promise<void> {
+  const cell = page
+    .locator(`[data-slot="data-region-body"] tbody td[data-col-id="${field}"]`)
+    .nth(row);
+  await cell.click({ position: { x: 6, y: 6 } });
+  await expect(cell).toHaveAttribute("data-cell-focused", /.*/);
+}
+/** A press that missed the edge changes no width either: what lies under the pointer is the edge itself. */
+async function checkOnEdge(page: Page, title: string, x: number, y: number): Promise<void> {
+  const name = await page.evaluate(
+    ([left, top]) => document.elementFromPoint(left!, top!)?.getAttribute("aria-label") ?? "",
+    [x, y],
+  );
+  if (name !== GRID_COPY.sheet.resizeColumn(title))
+    throw new Error(`the press misses the edge of ${title}: «${name}»`);
 }
 
 /** Makes one drawn column wider on the page, behind the product's back. */
@@ -253,6 +297,7 @@ test.describe("AC-1 · drag", () => {
         [80, -24].map((by) => ({ title, by })),
       );
       await open(page, "/inventory", width);
+      await choose(page, "Listing.buildingName");
       let measured = 0;
       for (const { title, by } of DRAGS) {
         const sheet = await sheetState(page);
@@ -272,15 +317,22 @@ test.describe("AC-1 · drag", () => {
 
       // A press that does not move changes nothing.
       await bringEdge(page, "Dự án");
-      const still = await columns(page);
-      await page.mouse.move(
+      const [still, sheet] = [await columns(page), await sheetState(page)];
+      expect(sheet.cells).toContain("Listing.buildingName");
+      const [x, y] = [
         at(still, "Dự án").right - GRAB,
         (await edgeOf(page, "Dự án").boundingBox())!.y + 8,
+      ];
+      await checkOnEdge(page, "Dự án", x, y);
+      await expect(checkOnEdge(page, "Dự án", x - 40, y)).rejects.toThrow(
+        "the press misses the edge of Dự án",
       );
+      await page.mouse.move(x, y);
       await page.mouse.down();
       await page.mouse.up();
       const pressed = await columns(page);
       for (const c of still) expect(px(at(pressed, c.title).width), c.title).toBe(px(c.width));
+      checkSheet(sheet, await sheetState(page));
     });
 
   test("AC-1 · drag: few columns, the edge lands on the line and the left side stands", async ({
@@ -309,6 +361,45 @@ test.describe("AC-1 · drag", () => {
     expect(() => checkLanded(held, bent, "Toà", "left")).toThrow(
       /^column left of the edge moved: Căn \S+ → \S+$/,
     );
+  });
+
+  test("AC-1 · drag: one column left to scroll, so Toà is drawn past its 35 %: the edge still lands on the line", async ({
+    page,
+  }) => {
+    await open(page, "/inventory", 1440);
+    const LEFT = ["Căn", "Toà", "Giá chào"];
+    for (const title of TITLES.filter((t) => !LEFT.includes(t))) await tickDisplay(page, title);
+    await page.keyboard.press("Escape");
+    await page.mouse.move(5, 5);
+    const three = await frozenNow(page);
+    const drawn = at(three.frozen, "Toà").width;
+    expect((await columns(page)).map((c) => c.title).slice(1)).toEqual(LEFT);
+    expect(drawn, "Toà is drawn past 35 % of the grid").toBeGreaterThan(three.grid * 0.35 + 20);
+
+    const toa = edgeOf(page, "Toà");
+    const pressed = async (key: string) => {
+      const before = await widthOf(page, "Toà");
+      await toa.focus();
+      await page.keyboard.press(key);
+      return (await widthOf(page, "Toà")) - before;
+    };
+    const checkNotNarrower = (by: number) => {
+      if (by < -1) throw new Error(`the key for wider narrowed the column by ${px(-by)} px`);
+    };
+    for (const key of ["ArrowRight", "End"]) checkNotNarrower(await pressed(key));
+    checkStep("ArrowLeft", await pressed("ArrowLeft"), -16);
+    expect(() => checkNotNarrower(-35.6)).toThrow(
+      "the key for wider narrowed the column by 35.6 px",
+    );
+    await toa.focus();
+    await page.keyboard.press("Enter");
+    const held = await drag(page, "Toà", -20);
+    const after = await columns(page);
+    checkLanded(held, after, "Toà", "left");
+    console.log(
+      `past 35 %: drawn ${px(drawn)}, line ${px(held.line!)}, edge ${px(at(after, "Toà").right)}`,
+    );
+    expect(Math.abs(at(after, "Toà").width - (drawn - 20))).toBeLessThanOrEqual(2);
   });
 
   test("AC-1 · drag: a finger drags the edge and the grid does not scroll", async ({ browser }) => {
@@ -353,11 +444,14 @@ test.describe("AC-1 · drag", () => {
       if (s.from !== s.to) throw new Error("touch drag scrolled the grid");
       const edge = at(s.after, "Dự án").right;
       if (s.stopped === null || Math.abs(edge - s.stopped) > 2)
-        throw new Error(`edge at ${px(edge)}, line stopped at ${s.stopped}`);
+        throw new Error(`finger let go at ${s.stopped}, edge stands at ${px(edge)}`);
     };
     expect((await edgeOf(page, "Dự án").boundingBox())!.width).toBe(20);
     const s = await swipe(80);
     checkTouch(s);
+    expect(() => checkTouch({ ...s, stopped: s.stopped! + 9 })).toThrow(
+      /^finger let go at \S+, edge stands at \S+$/,
+    );
     expect(Math.round(at(s.after, "Dự án").width - at(s.before, "Dự án").width)).toBe(80);
 
     await themKieu(page, {
@@ -378,6 +472,10 @@ test.describe("AC-1 · drag", () => {
     await bend(page, "Dự án", 30);
     const early = { ...held, during: await columns(page) };
     expect(() => checkHeld(early)).toThrow(/^column moved before release: Dự án \S+ → \S+$/);
+    expect(() => checkHeld({ ...held, line: null })).toThrow("no line while the edge is held");
+    expect(() => checkHeld({ ...held, line: held.line! + 9 })).toThrow(
+      /^line at \S+, pointer at \S+$/,
+    );
     const sheet = await sheetState(page);
     await page.mouse.up();
     await bend(page, "Dự án", 10);
@@ -385,15 +483,180 @@ test.describe("AC-1 · drag", () => {
     expect(() => checkLanded(held, off, "Dự án", "all")).toThrow(
       /^edge at \S+, line stopped at \S+$/,
     );
+    await bend(page, "Giá chào", 12);
+    const other = await columns(page);
+    expect(() =>
+      checkLanded({ ...held, line: at(other, "Dự án").right }, other, "Dự án", "all"),
+    ).toThrow(/^other column moved: Giá chào \S+ → \S+$/);
+    await choose(page, "Listing.buildingName", 1);
+    const chosen = await sheetState(page);
+    expect(() => checkSheet(sheet, chosen)).toThrow("drag changed the selected cells");
     // The header under the edge, pressed as a click that went through would: it opens its menu and sorts.
     await page
       .locator('[data-slot="data-region-body"] thead th[data-col-id="Listing.listPrice"] button')
       .first()
       .click();
+    await page.getByRole("menuitem", { name: SORT_UP }).waitFor();
+    const menu = await sheetState(page);
+    expect(() => checkSheet(sheet, menu)).toThrow("drag opened a menu");
     await page.getByRole("menuitem", { name: SORT_UP }).click();
     await page.getByRole("menu").waitFor({ state: "hidden" });
     const sorted = await sheetState(page);
     expect(() => checkSheet(sheet, sorted)).toThrow("drag sorted the grid");
+    expect(() => assertCount(5, 6)).toThrow("measured 5 of 6 cases");
+  });
+});
+
+/** The box the grid scrolls in. */
+const portOf = (page: Page) =>
+  page.locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]');
+const scrollTo = async (page: Page, left: number) => {
+  await portOf(page).evaluate((el, to) => (el.scrollLeft = to), left);
+  await page.waitForTimeout(100);
+};
+/** Pins a column from its header's menu, or lets it go. */
+async function pin(page: Page, title: string, side: "trái" | "phải"): Promise<void> {
+  await bringEdge(page, title);
+  const { id } = at(await columns(page), title);
+  await page
+    .locator(`[data-slot="data-region-body"] thead th[data-col-id="${id}"] button`)
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: `Ghim bên ${side}` }).click();
+  await page.getByRole("menu").waitFor({ state: "hidden" });
+  await page.mouse.move(5, 5);
+  await settled(page);
+}
+
+test.describe("AC-1 · drag where the grid moves", () => {
+  for (const width of [1440, 1024])
+    test(`AC-1 · drag: scrolled to the right end at ${width}, a column made narrower stays under the line`, async ({
+      page,
+    }) => {
+      await open(page, "/inventory", width);
+      await scrollTo(page, 9999);
+      const far = await portOf(page).evaluate((el) => el.scrollLeft);
+      expect(far, "the grid scrolls sideways").toBeGreaterThan(100);
+      for (const title of ["Xác nhận lúc", "Tài chính"]) {
+        const held = await drag(page, title, -60);
+        checkHeld(held);
+        const after = await columns(page);
+        checkTook(held.before, after, title, -60);
+        checkLanded(held, after, title, "all");
+      }
+      // The strip left after the last column goes as the person scrolls back, and does not come again.
+      const strip = () =>
+        portOf(page).evaluate(
+          (el) => el.scrollWidth - el.querySelector("table")!.getBoundingClientRect().width,
+        );
+      const checkNoStrip = async () => {
+        const left = await strip();
+        if (left > 1.5) throw new Error(`an empty strip of ${px(left)} px after the last column`);
+      };
+      expect(Math.round(await strip())).toBe(120);
+      await expect(checkNoStrip()).rejects.toThrow(
+        /^an empty strip of \S+ px after the last column$/,
+      );
+      await scrollTo(page, far - 200);
+      await scrollTo(page, 9999);
+      await checkNoStrip();
+
+      // Red: without the room kept, the browser pulls the grid back and the edge leaves the line.
+      const held = await drag(page, "Xác nhận lúc", -20);
+      checkLanded(held, await columns(page), "Xác nhận lúc", "all");
+      await suaTrang(page.locator('[data-slot="data-region-scroll-content"]'), (el) => {
+        el.style.minWidth = "";
+      });
+      const pulled = await columns(page);
+      expect(() => checkLanded(held, pulled, "Xác nhận lúc", "all")).toThrow(
+        /^edge at \S+, line stopped at \S+$/,
+      );
+    });
+
+  test("AC-1 · drag: the grid scrolled sideways while the edge is held, the edge stands under the pointer", async ({
+    page,
+  }) => {
+    await open(page, "/inventory", 1440);
+    const held = await hold(page, "Dự án", 40);
+    await scrollTo(page, 50 + (await portOf(page).evaluate((el) => el.scrollLeft)));
+    await page.mouse.up();
+    await page.mouse.move(5, 5);
+    const after = await columns(page);
+    checkTook(held.before, after, "Dự án", 90);
+    checkLanded(held, after, "Dự án", "all");
+  });
+
+  test("AC-1 · drag: a column pinned right is taken by its left edge, one pinned left by its right edge", async ({
+    page,
+  }) => {
+    await open(page, "/inventory", 1440);
+    await pin(page, "Giá chào", "phải");
+    expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
+    let measured = 0;
+    const take = async (
+      title: string,
+      by: number,
+      wider: number,
+      others: "all" | "left" | "beside",
+    ) => {
+      const held = await drag(page, title, by);
+      checkHeld(held);
+      const after = await columns(page);
+      checkTook(held.before, after, title, wider);
+      checkLanded(held, after, title, others);
+      measured += 1;
+    };
+    await take("Giá chào", -60, 60, "all");
+    await take("Giá chào", 30, -30, "all");
+    await pin(page, "Phân khu", "trái");
+    expect((await columns(page)).slice(0, 4).map((c) => c.title)[3]).toBe("Phân khu");
+    await take("Phân khu", 40, 40, "all");
+
+    // The one after it dragged first: the pinned one, given back its own width, stands before it and may not move.
+    await edgeOf(page, "Phân khu").focus();
+    await page.keyboard.press("Enter");
+    // Few columns: the table fills the grid, so the one pinned right keeps to its side.
+    const LEFT = ["Căn", "Toà", "Phân khu", "Dự án", "Diện tích", "Giá chào"];
+    for (const title of TITLES.filter((t) => !LEFT.includes(t))) await tickDisplay(page, title);
+    await page.keyboard.press("Escape");
+    await page.mouse.move(5, 5);
+    expect((await columns(page)).map((c) => c.title).slice(1)).toEqual(LEFT);
+    const sideOf = async () =>
+      portOf(page).evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+    const checkSide = async () => {
+      const gap = (await sideOf()) - at(await columns(page), "Giá chào").right;
+      if (Math.abs(gap) > 1.5) throw new Error(`the column pinned right stands ${px(gap)} px off`);
+    };
+    for (const [title, by, wider] of [
+      ["Dự án", -40, -40],
+      ["Phân khu", -40, -40],
+      ["Diện tích", -40, 0],
+      ["Giá chào", 20, -20],
+      ["Giá chào", -40, 40],
+    ] as const) {
+      if (wider === 0) {
+        // Beside it, with nobody to take the room: it can go no narrower, and the line says so.
+        const before = await columns(page);
+        const edge = edgeOf(page, title);
+        expect(await edge.getAttribute("aria-valuemin")).toBe(
+          await edge.getAttribute("aria-valuenow"),
+        );
+        await drag(page, title, by);
+        checkTook(before, await columns(page), title, 0);
+        measured += 1;
+        await checkSide();
+        continue;
+      }
+      await take(title, by, wider, title === "Giá chào" ? "beside" : "left");
+      await checkSide();
+    }
+    assertCount(measured, 8);
+    await bend(page, "Diện tích", -30);
+    await suaTrang(portOf(page).locator("table"), (el) => {
+      el.style.minWidth = "0";
+      el.style.width = "calc(100% - 30px)";
+    });
+    await expect(checkSide()).rejects.toThrow(/^the column pinned right stands \S+ px off$/);
   });
 });
 
@@ -402,6 +665,8 @@ test.describe("AC-1 · drag", () => {
 interface Stop {
   column: string | null;
   edge: boolean;
+  /** The column's filter: its box, or the button of a column filtered by a list. */
+  filter: boolean;
   name: string;
   grid: boolean;
 }
@@ -416,6 +681,7 @@ const focusNow = (page: Page): Promise<Stop | null> =>
           ?.querySelector('[data-slot="sheet-header"]')
           ?.firstElementChild?.textContent?.trim() ?? null,
       edge: el.matches('[data-slot="column-resize-handle"]'),
+      filter: el.closest('[data-slot="column-filter"]') !== null,
       name: el.getAttribute("aria-label") ?? "",
       grid: el.matches('table[data-slot="data-grid-table"]') || el.closest("tbody") !== null,
     };
@@ -436,7 +702,18 @@ async function walkHeaders(page: Page): Promise<Stop[]> {
   }
   return stops;
 }
-/** AC-2: each column's last stop is its own edge, under its own name; then the grid. */
+/** AC-2: the edge that has focus is seen: between the columns that stay put and the grid's right side. */
+async function checkSeen(page: Page, title: string): Promise<void> {
+  const all = await columns(page);
+  const { edge } = at(all, title);
+  const from = Math.max(...all.filter((c) => c.pinned && !c.atEnd).map((c) => c.right));
+  const to = await portOf(page).evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+  if (edge < from + 2 || edge > to + 1)
+    throw new Error(
+      `focused edge out of sight: ${px(edge)}, the grid shows ${px(from)} to ${px(to)}`,
+    );
+}
+/** AC-2: each column's last stop is its own edge, under its own name, right after its filter; then the grid. */
 function checkWalk(stops: readonly Stop[], titles: readonly string[]): void {
   for (const title of titles) {
     const mine = stops.filter((s) => s.column === title);
@@ -445,7 +722,7 @@ function checkWalk(stops: readonly Stop[], titles: readonly string[]): void {
       throw new Error(`edge of ${title} not reached by Tab`);
     if (edges[0]!.name === "") throw new Error("edge has no name");
     expect(edges[0]!.name).toBe(GRID_COPY.sheet.resizeColumn(title));
-    expect(mine.length, `${title}: the filter stands before its edge`).toBeGreaterThan(1);
+    if (!mine.at(-2)?.filter) throw new Error(`edge of ${title} does not follow its filter`);
   }
   expect([...new Set(stops.filter((s) => s.edge).map((s) => s.column))]).toEqual(titles);
   if (!stops.at(-1)!.grid) throw new Error("grid not reached by Tab");
@@ -521,6 +798,7 @@ test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home 
   checkWalk(stops, TITLES);
 
   // Red twins.
+  expect(() => checkWalk(stops.slice(0, -1), TITLES)).toThrow("grid not reached by Tab");
   expect(() => checkStep("ArrowRight", 10, 16)).toThrow("ArrowRight moved 10 px, expected 16");
   await edge.focus();
   await suaTrang(edge, (el) => el.blur());
@@ -528,12 +806,36 @@ test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home 
   expect(() => checkFocusKept(lost, "Dự án", "ArrowRight")).toThrow(
     "focus left the edge after ArrowRight",
   );
+  await suaTrang(page.getByLabel("Lọc cột Diện tích"), (el) => el.setAttribute("tabindex", "-1"));
+  const unfiltered = await walkHeaders(page);
+  expect(() => checkWalk(unfiltered, TITLES)).toThrow(
+    "edge of Diện tích does not follow its filter",
+  );
+  await suaTrang(page.getByLabel("Lọc cột Diện tích"), (el) => el.removeAttribute("tabindex"));
   await suaTrang(edgeOf(page, "Giá chào"), (el) => el.removeAttribute("aria-label"));
   const nameless = await walkHeaders(page);
   expect(() => checkWalk(nameless, TITLES)).toThrow("edge has no name");
   await suaTrang(edgeOf(page, "Dự án"), (el) => el.removeAttribute("tabindex"));
   const skipped = await walkHeaders(page);
   expect(() => checkWalk(skipped, TITLES)).toThrow("edge of Dự án not reached by Tab");
+});
+
+test("AC-2 · keys: an edge moved by keys stays in sight at 1024, wider and narrower", async ({
+  page,
+}) => {
+  await open(page, "/inventory", 1024);
+  const edge = edgeOf(page, "Phân khu");
+  await edge.focus();
+  for (const key of ["End", "Home", "End"]) {
+    const was = await widthOf(page, "Phân khu");
+    await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    expect(Math.abs((await widthOf(page, "Phân khu")) - was), key).toBeGreaterThan(50);
+    await expect(edge).toBeFocused();
+    await checkSeen(page, "Phân khu");
+  }
+  await scrollTo(page, 0);
+  await expect(checkSeen(page, "Phân khu")).rejects.toThrow(/^focused edge out of sight: /);
 });
 
 // ─── AC-3 · one back ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -581,7 +883,13 @@ test("AC-3 · one back: a double click or Enter gives one column its automatic w
   await edgeOf(page, "Dự án").focus();
   await page.keyboard.press("Enter");
   await check(kept);
-  await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+  const record = page.locator('[data-slot="record-panel"]');
+  await expect(record).toHaveCount(0);
+  // The same key on the cell itself does open it, so the line above had something to miss.
+  await cell.click({ position: { x: 6, y: 6 } });
+  await page.keyboard.press("Enter");
+  await expect(record).toHaveCount(1);
+  await closeRecord(page);
 
   // Red: every column given back at once.
   await openDisplay(page);
@@ -616,6 +924,7 @@ test("AC-4 · all back: the line of «Hiển thị» gives every column its auto
   const own = await columns(page);
   const quiet = await menuLines(page);
   checkOffer(quiet, false);
+  expect(() => checkOffer(quiet, true)).toThrow("no reset entry with dragged columns");
   // Main's menu: the grouping tick, one tick per column but the first, and the column that starts hidden.
   expect(quiet).toEqual(["Nhóm theo Toà", ...TITLES.slice(1), "Điều kiện phí"]);
   await page.keyboard.press("Escape");
@@ -696,11 +1005,18 @@ test("AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps
   const tab = await context.newPage();
   await open(tab, "/inventory", 1440);
   await kept("a new tab", tab);
+  // Each of the two did change the rows, or the width kept would say nothing.
+  const all = { place: "Listing.subdivisionName", status: "Listing.standardStatus" };
+  const values = async (field: string) => [...new Set(await cellsOf(tab, field, 30))];
+  expect(await values(all.place)).not.toEqual([PLACE]);
+  expect(await values(all.status)).not.toEqual([statusLabel("Active")]);
   await open(tab, `/inventory?place=${encodeURIComponent(PLACE)}`, 1440);
+  expect(await values(all.place)).toEqual([PLACE]);
   await kept("a place", tab);
   await open(tab, "/inventory", 1440);
   await pickStatus(tab, statusLabel("Active"));
   await settled(tab);
+  expect(await values(all.status)).toEqual([statusLabel("Active")]);
   await kept("a status", tab);
   // The fifth, a saved view, is in tests/column-resize-view.test.tsx: the sample company saves none.
   assertCount(measured, 4);
@@ -751,26 +1067,30 @@ test("AC-5 · kept: a broken value and a browser that blocks storage open at the
   }
   assertCount(measured, 5);
 
-  for (const blocked of ["getItem", "setItem"] as const) {
+  // Reading alone, writing alone, and both, as a browser that blocks storage does.
+  for (const blocked of [["getItem"], ["setItem"], ["getItem", "setItem"]]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await context.addInitScript(
-      ([name, prefix]) => {
-        const real = Storage.prototype[name as "getItem"];
-        Storage.prototype[name as "getItem"] = function (this: Storage, ...args: [string]) {
-          if (args[0].startsWith(prefix!)) throw new DOMException("blocked", "SecurityError");
-          return real.apply(this, args);
-        };
+      ({ names, prefix }) => {
+        for (const name of names as "getItem"[]) {
+          const real = Storage.prototype[name];
+          Storage.prototype[name] = function (this: Storage, ...args: [string]) {
+            if (args[0].startsWith(prefix)) throw new DOMException("blocked", "SecurityError");
+            return real.apply(this, args);
+          };
+        }
       },
-      [blocked, KEY],
+      { names: blocked, prefix: KEY },
     );
     const shut = await context.newPage();
     const broke: string[] = [];
     shut.on("pageerror", (e) => broke.push(e.message));
     await open(shut, "/inventory", 1440);
-    expect(px(await widthOf(shut, "Dự án")), blocked).toBe(px(at(own, "Dự án").width));
+    const which = blocked.join(" and ");
+    const was = at(own, "Dự án").width;
+    expect(px(await widthOf(shut, "Dự án")), which).toBe(px(was));
     await drag(shut, "Dự án", 60);
-    if (blocked === "setItem")
-      expect(Math.round((await widthOf(shut, "Dự án")) - at(own, "Dự án").width)).toBe(60);
+    expect(Math.round((await widthOf(shut, "Dự án")) - was), which).toBe(60);
     checkNoError(broke);
     // Red: an error the page did not catch is seen by the same listener.
     await suaTrang(
@@ -923,6 +1243,17 @@ test("AC-6 · limits: the frozen columns dragged to the end leave the rest room,
     ...narrow,
     frozen: narrow.frozen.map((c) => ({ ...c, right: narrow.right + 40 })),
   };
+  const one = {
+    ...narrow,
+    frozen: narrow.frozen.map((c) =>
+      c.title === "Căn"
+        ? { ...c, width: c.width + 20 }
+        : c.title === "Toà"
+          ? { ...c, width: c.width - 20 }
+          : c,
+    ),
+  };
+  expect(() => checkFrozen(one, own[768]!)).toThrow(/^frozen Căn took \S+ px, most is \S+$/);
   expect(() => checkFrozen(past, own[768]!)).toThrow(
     /^edge of .+ out of view after the grid narrowed$/,
   );
@@ -952,6 +1283,10 @@ test("AC-6 · limits: 640 px at most, and never under what the header needs", as
     return { text: one(dense ? "text-sm" : "text-base"), head: one("text-base") };
   });
   let measured = 0;
+  const rowPx = await page
+    .locator("tbody tr[data-row-id]")
+    .first()
+    .evaluate((row) => row.getBoundingClientRect().height);
   for (const [title, number] of COLUMNS) {
     await drag(page, title, -2000);
     const kind = (number ? FLOOR_CH.number : FLOOR_CH.other) * ch.text;
@@ -962,18 +1297,99 @@ test("AC-6 · limits: 640 px at most, and never under what the header needs", as
     measured += 1;
   }
   assertCount(measured, TITLES.length);
-  const first = await page
-    .locator('[data-slot="data-region-body"] thead th[data-col-id="Listing.unitNumber"]')
-    .evaluate((th) => {
-      const button = th.querySelector("button")!;
-      const words = button.querySelector("span") ?? button;
-      return {
-        cut: words.scrollWidth - words.clientWidth,
-        inside: th.getBoundingClientRect().right - button.getBoundingClientRect().right,
-      };
-    });
-  expect(first.cut, "Căn's title is whole").toBeLessThanOrEqual(0);
-  expect(first.inside, "Căn's sort button is whole").toBeGreaterThanOrEqual(0);
+  // At the narrowest, Căn still shows its whole title and its sort button, and every filter box can still be typed in.
+  // The words are measured themselves: the button around them is as wide as its content however narrow the cell is. A
+  // filter by a list is a button whose words may be cut, as on main at this width; what shows of it can be pressed.
+  const parts = () =>
+    page
+      .locator('[data-slot="data-region-body"] thead tr:first-child th[data-col-id]')
+      .evaluateAll((ths) =>
+        ths.flatMap((th) => {
+          const title = th.querySelector('[data-slot="sheet-header"]')?.firstElementChild;
+          if (!title) return [];
+          const cell = th.getBoundingClientRect();
+          const read = (part: string, box: DOMRect, whole: boolean) => ({
+            part: `${part} of ${title.textContent!.trim()}`,
+            over: whole ? Math.max(box.right - cell.right, cell.left - box.left) : 0,
+            width: Math.min(box.right, cell.right) - Math.max(box.left, cell.left),
+          });
+          const found = [];
+          if ((th as HTMLElement).dataset["colId"] === "Listing.unitNumber") {
+            const words = document.createRange();
+            words.selectNodeContents(title.querySelector("button") ?? title);
+            found.push(read("the title and its sort sign", words.getBoundingClientRect(), true));
+          }
+          const filter = th.querySelector('[data-slot="column-filter"] :is(input, button)');
+          if (filter)
+            found.push(read("the filter", filter.getBoundingClientRect(), filter.matches("input")));
+          return found;
+        }),
+      );
+  const checkWhole = (list: Awaited<ReturnType<typeof parts>>) => {
+    for (const { part, over, width } of list) {
+      if (over > 0.5) throw new Error(`${part} is cut by ${px(over)} px`);
+      if (width < 24) throw new Error(`${part} is ${px(width)} px wide, least is 24`);
+    }
+    return list.length;
+  };
+  // What a narrow column cannot show is cut with a sign inside its cell: nothing is drawn over the column beside it,
+  // and no row grows taller. The words are measured, held to every box around them that cuts.
+  const drawn = () =>
+    page
+      .locator('[data-slot="data-region-body"] :is(thead tr:first-child th, tbody td)[data-col-id]')
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const box = cell.getBoundingClientRect();
+          let [from, to] = [box.left, box.right];
+          const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+            if (!node.textContent!.trim() || node.parentElement!.closest(".sr-only")) continue;
+            const words = document.createRange();
+            words.selectNodeContents(node);
+            let { left, right } = words.getBoundingClientRect();
+            for (let el = node.parentElement!; el !== cell; el = el.parentElement!) {
+              if (getComputedStyle(el).overflowX === "visible") continue;
+              const held = el.getBoundingClientRect();
+              [left, right] = [Math.max(left, held.left), Math.min(right, held.right)];
+            }
+            if (right > left) [from, to] = [Math.min(from, left), Math.max(to, right)];
+          }
+          const over = Math.max(box.left - from, to - box.right);
+          return { name: `${cell.tagName} ${(cell as HTMLElement).dataset["colId"]}`, over };
+        }),
+      );
+  const checkInside = (cells: Awaited<ReturnType<typeof drawn>>) => {
+    for (const { name, over } of cells)
+      if (over > 0.5) throw new Error(`${name} is drawn ${px(over)} px over the column beside it`);
+    return cells.length;
+  };
+  const tallest = () =>
+    page
+      .locator("tbody tr[data-row-id]")
+      .evaluateAll((rows) => Math.max(...rows.map((row) => row.getBoundingClientRect().height)));
+  const checkTall = (height: number) => {
+    if (Math.abs(height - rowPx) > 1)
+      throw new Error(`a row is ${px(height)} px tall, was ${px(rowPx)}`);
+  };
+  expect(checkInside(await drawn())).toBeGreaterThan(5 * TITLES.length);
+  checkTall(await tallest());
+  expect(() => checkTall(rowPx + 20)).toThrow(/^a row is \S+ px tall, was \S+$/);
+
+  const narrowest = await parts();
+  assertCount(checkWhole(narrowest), TITLES.length + 1);
+  expect(() => checkWhole([{ ...narrowest[1]!, width: 12 }])).toThrow(
+    / is 12 px wide, least is 24$/,
+  );
+  await bend(page, "Căn", -30);
+  const cut = await parts();
+  expect(() => checkWhole(cut)).toThrow(/^the title and its sort sign of Căn is cut by \S+ px$/);
+  await suaTrang(page.locator("tbody [data-status]").first(), (el) => {
+    el.style.minWidth = "max-content";
+  });
+  const spilt = await drawn();
+  expect(() => checkInside(spilt)).toThrow(
+    /^TD Listing.standardStatus is drawn \S+ px over the column beside it$/,
+  );
 });
 
 // ─── AC-7 · untouched ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1056,6 +1472,13 @@ test("AC-7 · untouched: no edge on a phone, nor on a table that names none", as
       own.map((c) => [c.title, px(c.width)]),
     );
   }
+  // The same kind of numbers do move the table they were kept for.
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [KEY, JSON.stringify({ "Listing.subdivisionName": 400 })],
+  );
+  await open(page, "/inventory", 1440);
+  expect(Math.round(await widthOf(page, "Dự án"))).toBe(400);
 });
 
 // ─── AC-8 · still a sheet ────────────────────────────────────────────────────────────────────────────────────────────
@@ -1075,16 +1498,25 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   test.setTimeout(240_000);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, "/inventory?role=ListAgent", 1440);
+  const own = await columns(page);
   await drag(page, "Dự án", 80);
   await drag(page, "Giá chào", 40);
   const dragged = await columns(page);
+  checkTook(own, dragged, "Dự án", 80);
+  checkTook(own, dragged, "Giá chào", 40);
+  expect(() => checkTook(own, own, "Dự án", 80)).toThrow(
+    "the drag of Dự án took 0 px, expected 80",
+  );
   let done = 0;
+  const checkStay = (now: readonly Column[], after: string) => {
+    for (const title of ["Dự án", "Giá chào"]) {
+      const [was, is] = [at(dragged, title).width, at(now, title).width];
+      if (!same(was, is))
+        throw new Error(`${title} lost its width ${after}: ${px(was)} → ${px(is)}`);
+    }
+  };
   const widthsStay = async (after: string) => {
-    const now = await columns(page);
-    for (const title of ["Dự án", "Giá chào"])
-      expect(px(at(now, title).width), `${title} after ${after}`).toBe(
-        px(at(dragged, title).width),
-      );
+    checkStay(await columns(page), after);
     done += 1;
   };
 
@@ -1116,8 +1548,15 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   await expect.poll(() => cellsOf(page, "Listing.listPrice", 5)).toEqual(prices);
   await widthsStay("sorting");
 
+  // Hidden first, then shown: each tick is seen to have done its part.
+  const priceHeader = page.locator(
+    '[data-slot="data-region-body"] thead th[data-col-id="Listing.listPrice"]',
+  );
+  await expect(priceHeader).toHaveCount(1);
   await tickDisplay(page, "Giá chào");
+  await expect(priceHeader).toHaveCount(0);
   await tickDisplay(page, "Giá chào");
+  await expect(priceHeader).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "hidden" });
   await widthsStay("a column hidden and shown");
@@ -1198,6 +1637,7 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   await widthsStay("the record open");
   await closeRecord(page);
 
+  await expect(page.locator('[data-slot="page-header"]')).toHaveCount(1);
   await page.locator('[data-slot="full-screen-toggle"]').click();
   await expect(page.locator('[data-slot="page-header"]')).toHaveCount(0);
   await settled(page);
@@ -1205,6 +1645,11 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   await widthsStay("full screen");
   await page.locator('[data-slot="full-screen-toggle"]').click();
   assertCount(done, 8);
+
+  await settled(page);
+  await bend(page, "Giá chào", 12);
+  const bent = await columns(page);
+  expect(() => checkStay(bent, "a bend")).toThrow(/^Giá chào lost its width a bend: \S+ → \S+$/);
 });
 
 /** The code of the first row whose price cell this session may edit. */
@@ -1245,8 +1690,11 @@ test("AC-8 · still a sheet: headers over their cells at three places, the page 
 }) => {
   test.setTimeout(180_000);
   await open(page, "/inventory", 1440);
+  const own = await columns(page);
   await drag(page, "Dự án", 80);
   await drag(page, "Giá chào", 40);
+  checkTook(own, await columns(page), "Dự án", 80);
+  checkTook(own, await columns(page), "Giá chào", 40);
   const port = page.locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]');
   const apart = () =>
     page.evaluate(() => {
@@ -1269,23 +1717,31 @@ test("AC-8 · still a sheet: headers over their cells at three places, the page 
     return list.length;
   };
   let measured = 0;
+  const places = new Set<number>();
   for (const share of [0, 0.5, 1]) {
     await port.evaluate((el, s) => {
       el.scrollLeft = (el.scrollWidth - el.clientWidth) * s;
     }, share);
     await page.waitForTimeout(100);
+    places.add(await port.evaluate((el) => Math.round(el.scrollLeft)));
     measured += checkAligned(await apart());
   }
+  expect(places.size, "three places the grid really scrolled to").toBe(3);
   assertCount(measured, 3 * (TITLES.length + 1));
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
-  ).toBeLessThanOrEqual(0);
+  const checkNoSideways = async () => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (over > 0) throw new Error(`the page scrolls sideways by ${over} px`);
+  };
+  await checkNoSideways();
 
+  const grounds = new Set<string>();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.waitForTimeout(200);
+    grounds.add(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
     expect(await axe(page), colorScheme).toEqual([]);
   }
+  expect(grounds.size, "two themes were scanned").toBe(2);
   await port.evaluate((el) => (el.scrollLeft = 0));
   await suaTrang(
     page.locator('[data-slot="data-region-body"] thead th[data-col-id="Listing.listPrice"]'),
@@ -1298,6 +1754,12 @@ test("AC-8 · still a sheet: headers over their cells at three places, the page 
     el.removeAttribute("aria-valuenow");
   });
   expect(await axe(page)).toContain("aria-required-attr");
+  await suaTrang(page.locator("body"), (body) => {
+    const wide = document.createElement("div");
+    wide.style.cssText = "width:3000px;height:1px";
+    body.append(wide);
+  });
+  await expect(checkNoSideways()).rejects.toThrow(/^the page scrolls sideways by \d+ px$/);
 });
 
 // ─── pictures (E10), only with BH5_ANH naming a folder ───────────────────────────────────────────────────────────────

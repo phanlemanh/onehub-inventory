@@ -56,6 +56,8 @@ CLAUSES=(
   "bấm đúp hay Enter ở mép trả cột ấy về mặc định"
   "«Trả bề rộng cột về mặc định»"
   "nhớ trên máy"
+  "Cột ghim bên phải dính lề phải của bảng nên mép kéo là mép trái"
+  "Hẹp nhất là đủ ô lọc của cột, riêng cột đầu đủ cả nhãn và nút sắp xếp"
   "640 px"
   "35 %"
   "80 %"

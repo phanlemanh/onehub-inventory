@@ -35,14 +35,15 @@ function CellValue({
   if (kind === "status") {
     if (!isStatus(value)) return <>{String(value)}</>;
     return (
-      <Badge variant={statusTone(value)} data-status={value}>
-        {statusLabel(value, transaction)}
+      <Badge variant={statusTone(value)} data-status={value} className="min-w-0 shrink">
+        <TruncatedText text={statusLabel(value, transaction)} />
       </Badge>
     );
   }
   if (kind === "boolean") return <>{value ? GRID_COPY.yes : GRID_COPY.no}</>;
   if (TEXT_KINDS.includes(kind)) return <TruncatedText text={String(value)} />;
-  return <>{formatByKind(kind, value)}</>;
+  // A number cut without a sign would read as another number, and a date on two lines makes its row taller (row BH-5).
+  return <TruncatedText text={formatByKind(kind, value)} />;
 }
 
 /**

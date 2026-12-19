@@ -94,6 +94,7 @@ import {
   ColumnResizeProvider,
   RESIZE_HANDLE_SLOT,
   RESIZE_LINE_SLOT,
+  useKeptPlace,
 } from "./column-resize-handle";
 import { layOut, useColumnWidths, type LaidColumn } from "./column-sizes";
 import { emptyMissingCells } from "./paste-block";
@@ -1327,6 +1328,11 @@ export function DataRegion({
                   className={cn(
                     "flex min-w-0 items-center gap-1",
                     column.align === "right" && "justify-end",
+                    // A title longer than its dragged column is cut at the cell's side, not drawn over the next title.
+                    // On the left the box reaches 4 px further: the focus ring of the sort button is drawn there.
+                    resizable && "-me-2 overflow-x-clip pe-2",
+                    resizable &&
+                      (column.align === "right" ? "-ms-2 justify-end-safe ps-2" : "-ms-3 ps-3"),
                   )}
                 >
                   <DataGridColumnHeader
@@ -1524,6 +1530,7 @@ export function DataRegion({
       own: Math.floor(ch * chPx),
       min: 0,
       frozen: place(id) !== 1,
+      atEnd: place(id) === 2,
       resizable: false,
     });
     return [
@@ -1561,13 +1568,26 @@ export function DataRegion({
       ) as Record<string, number>,
     [ownColumns, drawnBoxes],
   );
-  const columnResize = useMemo(
-    () => (resizable ? { box: (id: string) => boxes.get(id), set: columnWidths.set } : null),
-    [resizable, boxes, columnWidths.set],
-  );
-  // Columns dragged narrower than the grid leave the room after the last one empty; the browser would share it out.
   const laidPx = [...boxes.values()].reduce((sum, box) => sum + box.width, 0);
-  const tableWidthPx = dragged && roomPx !== null && laidPx < roomPx - 0.5 ? laidPx : undefined;
+  // The table stays as wide as its columns, and the room after the last one stays empty: the browser would share it out.
+  const tableWidthPx =
+    dragged && roomPx !== null && Math.abs(laidPx - roomPx) > 0.5 ? laidPx : undefined;
+  const { gridBox, keepPlace, onGridScroll } = useKeptPlace(boxes);
+  const setWidth = columnWidths.set;
+  const columnResize = useMemo(
+    () =>
+      resizable
+        ? {
+            box: (id: string) => boxes.get(id),
+            set: setWidth,
+            drop: (id: string, width: number, by: number) => {
+              if (Math.abs(by) >= 1) keepPlace(by, boxes.get(id)?.atEnd ?? false);
+              setWidth(id, width);
+            },
+          }
+        : null,
+    [resizable, boxes, setWidth, keepPlace],
+  );
 
   const columnDefs = useMemo(
     () => [
@@ -2049,7 +2069,6 @@ export function DataRegion({
   );
   const regionRef = useRef<HTMLElement>(null);
   const titleId = useId();
-  const gridBox = useRef<HTMLDivElement>(null);
   // Restarts the watch when the grid is drawn anew: a density switch keys the virtual body afresh, and the scroll area
   // is drawn only once the rows have come.
   const edge = useScrollEdge(gridBox, `${density}:${status}`);
@@ -2489,6 +2508,7 @@ export function DataRegion({
           data-edge-overflow={edge.overflow || undefined}
           data-edge-fade={edge.fade || undefined}
           className={cn(GRID_EDGE_CLASS, toolbarFilter && "-mt-px border-t")}
+          onScrollCapture={resizable ? onGridScroll : undefined}
           style={
             tableWidthPx === undefined
               ? GRID_EDGE_STYLE

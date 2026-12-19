@@ -178,7 +178,9 @@ describe("«Trả bề rộng cột về mặc định» (row BH-5, AC-4)", () =
     renderGrid(true, "thu");
     const lines = await firstLines();
     expect(lines).toEqual([GRID_COPY.sheet.groupBy(GROUP.header), GRID_COPY.sheet.resetWidths]);
+    checkReset(lines, true);
     expect(() => checkReset(lines, false)).toThrow("reset offered with nothing dragged");
+    expect(() => checkReset(lines.slice(0, 1), true)).toThrow("no line to put widths back");
     fireEvent.click(screen.getByText(GRID_COPY.sheet.resetWidths));
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
