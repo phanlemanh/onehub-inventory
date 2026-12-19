@@ -51,7 +51,7 @@ OLD_UNIT=(
 case "${1:-}" in
   E1) pinned 19 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E1" ;;
   E2)
-    pinned 2 vdb "E2"
+    pinned 3 vdb "E2"
     pinned 1 vt src/modules/listings/unit-search.test.ts -t "near place once"
     pwdb -g "AC-2"
     ;;

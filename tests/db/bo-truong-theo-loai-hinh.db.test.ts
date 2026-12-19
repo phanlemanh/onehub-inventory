@@ -345,6 +345,34 @@ describe("E2 · AC-2 · a pending unit matched to the catalog keeps its kind fie
       "the kind fields of the catalog unit",
     ).toEqual([town.stories, town.finish_level]);
   });
+  // S4 round 4: a matched pending unit reads as its catalog unit; when that unit is near the typed code too, the place is
+  // given once, so the draft's list has no two rows with one key.
+  it("a near code close to both a matched pending unit and its catalog unit gives that place once", async () => {
+    const e = await dtWorld("e2d");
+    await seedLowRiseSample(e.o);
+    const town = (
+      await e.o.query<{ unit_key: string; upi: string; code: string }>(
+        `select u.unit_key, u.upi, regexp_replace(a.value, '^[^/]*/', '') as code
+           from catalog_units u join catalog_aliases a on a.object_key = u.unit_key and a.kind = 'ma_goc'
+          where u.property_sub_type = 'Townhouse' and a.retired_at is null
+          order by u.unit_key limit 1`,
+      )
+    ).rows[0]!;
+    const id = await added(await e.add({ unit: { code: `${town.code}X` }, listPrice: "9 tỷ" }));
+    await e.o.query(
+      `update company_pending_units set unit_key = $2, matched_at = now()
+        where id = (select pending_unit_id from listing_pending_units where listing_id = $1)`,
+      [id, town.unit_key],
+    );
+    const found = await asPerson(e.w, "LA", e.w.A, (c) => searchUnits(c, `${town.code}Y`));
+    const places = found.near.map((n) =>
+      n.kind === "unit" ? `unit:${n.upi}` : `pending:${n.pendingId}`,
+    );
+    expect(
+      places.filter((p) => p === `unit:${town.upi}`),
+      `one row for the town house among ${places.join(", ")}`,
+    ).toHaveLength(1);
+  });
 });
 
 describe("E8 · AC-6 · unknown type adds", () => {
