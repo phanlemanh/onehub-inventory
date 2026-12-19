@@ -5,6 +5,7 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."
 STEP=tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts
 OLD=bc32c803 # main where the run 50499129399 went red
+FIX=18ac1971 # the commit of the fix, made right on top of OLD
 RUN=.acceptance-runs/menu-hien-thi-buoc-chap-chon
 proof() { FORCE_COLOR=0 BUOC=$1 npx playwright test -c _acceptance/menu-hien-thi-buoc-chap-chon/rang/pw.config.ts --project=1440 --retries=0 2>&1; }
 case "${1:-}" in
@@ -39,10 +40,10 @@ case "${1:-}" in
     git cat-file -e $OLD:$STEP 2>/dev/null || { echo "E3: needs the history up to $OLD" >&2; exit 1; }
     d=$(git diff -U0 $OLD -- $STEP)
     [ -n "$d" ] || { echo "E3: the step is still the old one" >&2; exit 1; }
-    base=$(git merge-base HEAD origin/main) || { echo "E3: no origin/main to compare with" >&2; exit 1; }
-    # Once merged, this branch no longer differs from main: the list is empty and there is nothing left to compare.
-    files=$(git diff --name-only "$base" -- tests playwright.config.ts playwright.db.config.ts)
-    [ -z "$files" ] || [ "$files" = "$STEP" ] || { echo "E3: other test files changed: $files" >&2; exit 1; }
+    # Both ends are fixed commits, so the answer stays the same after the merge.
+    git cat-file -e $FIX^{commit} 2>/dev/null || { echo "E3: needs the history with $FIX" >&2; exit 1; }
+    files=$(git diff --name-only $OLD $FIX -- tests playwright.config.ts playwright.db.config.ts)
+    [ "$files" = "$STEP" ] || { echo "E3: other test files changed: $files" >&2; exit 1; }
     pat='timeout|waitForTimeout|retries|retry|toPass|\.catch\('
     [ "$(printf '+ await page.waitForTimeout(5)\n+ x.catch(() => 1)\n' | grep -cE "$pat")" = 2 ] || { echo "E3: the pattern catches nothing" >&2; exit 1; }
     if grep -E '^\+' <<<"$d" | grep -nE "$pat"; then echo "E3: a longer wait or a retry was added" >&2; exit 1; fi
