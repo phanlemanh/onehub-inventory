@@ -14,7 +14,7 @@ import { type Page } from "@playwright/test";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
-import { openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";
+import { blocksGone, openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";
 import { pageReady, suaTrang } from "./sua-trang";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -36,6 +36,9 @@ const PHONE = new Set(["360", "414"]);
  * A slow server streams the page: until React swaps it in, a hidden copy (`<div hidden id="S:0">`) sits next to the
  * shown one. Wait for the swap and the page hydrated (the shared wait, row 1u), then for the one page heading.
  */
+/** How long the slow screen's heading may take, counted from the moment the test starts waiting for it. */
+const TITLE_MS = 10_000;
+
 async function pageShown(page: Page): Promise<void> {
   await pageReady(page);
   await expect(page.locator("h1")).toBeVisible();
@@ -154,6 +157,7 @@ test.describe("frame", () => {
   test("marks the current screen and names the tab", { tag: "@cho" }, async ({ page }, info) => {
     for (const screen of SCREENS) {
       await page.goto(screen.href);
+      await pageShown(page);
       await expect(page.locator("h1")).toHaveText(screen.title);
       // On a phone the navigation lives in the sheet: open it to see the mark.
       if (PHONE.has(info.project.name)) await openSheet(page);
@@ -288,7 +292,13 @@ test.describe("frame", () => {
     await assertSkeletonAfterOneSecond(page);
     // The frame stays: its top bar shows (the sheet button shows only on a phone since the Verve layout).
     await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
+    // Read the one heading once the slow page has loaded and swapped in its hidden streamed part, within the same
+    // 10 s the heading always had.
+    const titleWaitFrom = Date.now();
+    await page.waitForLoadState("load", { timeout: TITLE_MS });
+    await blocksGone(page);
     await expect(page.locator("h1")).toHaveText("Bản mẫu khung", { timeout: 10_000 });
+    expect(Date.now() - titleWaitFrom).toBeLessThan(TITLE_MS);
   });
 
   test("skeleton check fails on a screen that is not slow", async ({ page }) => {

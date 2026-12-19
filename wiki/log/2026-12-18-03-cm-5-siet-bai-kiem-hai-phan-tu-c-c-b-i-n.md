@@ -1,0 +1,1 @@
+CM-5 siet-bai-kiem-hai-phan-tu: các bài ngăn ảnh, khung chờ và tiêu đề đọc trang sau khi chỉ còn một bản (openTab, SHOWN_SKELETON, blocksGone); bàn đo rang/ chứng chiều đỏ của từng bài; gác diff giữ mọi expect và khoảng đo — nhánh test/siet-bai-kiem-hai-phan-tu
