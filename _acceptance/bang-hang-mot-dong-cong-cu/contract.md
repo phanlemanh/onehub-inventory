@@ -129,3 +129,6 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   trỏ `tests/status-menu*`, `tests/display-menu*` và `touch-target.tsx`. Lệnh và chiều đỏ không đổi.
 - Mốc so của E12 là main mà nhánh gộp lần cuối (535e52d6). Lần gộp main kế thì dời mốc trong chính commit gộp rồi ghim
   lại.
+- Sửa sau ký (G-1912-50): mười phép đo chạy bằng `rang/chay.sh` (E1–E9, E12) nay ghi chính tệp ấy trong danh sách tệp
+  chúng đo. Trước đó tệp vắng, nên sửa tệp ấy không làm phép đo nào phải chạy lại khi mang sang (lượt chuẩn bị vòng 2
+  ngày 19/12 đã mang E12 sang dù phần quét của nó vừa đổi). Lệnh và chiều đỏ không đổi.

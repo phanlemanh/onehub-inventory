@@ -9,7 +9,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E1
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-1 · one line» ở 1024×768 và 1440×900, mỗi khổ hai ca: ngắn nhất (không nơi, chưa lọc) và rộng nhất (một phân khu, ?status=Pending, góc nhìn đang mở đã đổi nên có nút lưu), ca rộng nhất chạy cả khi ngăn hồ sơ mở bên cạnh: mọi nút nhìn thấy của data-slot=region-toolbar có cùng hàng (getBoundingClientRect().top của mỗi nút trong ±2 px của nút trạng thái, in từng giá trị); thứ tự trái sang phải: status-menu, một phần tử role=group chứa nút Góc nhìn (và nút lưu) cùng display-menu, rồi full-screen-toggle; không có phần tử data-slot=status-strip; ở 1440 ô đầu cột «Về tay» có getBoundingClientRect().right ≤ right của data-region-grid (in hai số). Chiều đỏ: để lại dải trạng thái cho 'status strip still shown'; nới chữ nút cho dòng tràn khi ngăn hồ sơ mở cho 'toolbar wraps with record panel open'; đặt display-menu xuống dòng hai cho 'toolbar wraps: <nút> at <top>, expected <top>'; tách Góc nhìn khỏi nhóm cho 'views not beside display'; nới cột trước «Về tay» cho 'Về tay out of first view: <right>/<gridRight>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -18,7 +18,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E2
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; đơn vị «status counts» (jsdom, InventoryGrid thật trên dòng viết sẵn có đủ sáu trạng thái, đặt thêm một ô lọc Giá chào): bảy dòng theo thứ tự «Mọi trạng thái» rồi STATUS_ORDER bằng nhãn, số mỗi dòng bằng số dòng viết sẵn của trạng thái ấy qua ô lọc Giá chào (tính bằng tay trong bài), «Mọi trạng thái» bằng tổng; đang lọc «Đang bán» thì số các dòng không đổi (ô Trạng thái không tính) và dòng «Đang bán» aria-checked=true. e2e «AC-2» ở 1440: mở danh sách, đọc bảy số và so với số dòng chân bảng khi chọn từng trạng thái. Chiều đỏ: đếm cả ô Trạng thái cho 'count of <tt> is <n> under its own filter'; đảo thứ tự cho 'statuses out of label order'; bỏ dòng «Mọi trạng thái» cho 'every-status entry missing'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -27,7 +27,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E3
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-3 · pick» ở 1440 trên sàn mẫu: mở một phân khu, đặt ô lọc Giá chào, sắp Giá chào; chọn «Đang bán» bằng nút → ô lọc cột Trạng thái có đúng [Đang bán], đường dẫn có status=Active và vẫn place=, ô lọc Giá chào và cách sắp giữ, số chân bảng bằng số dòng «Đang bán» của bài AC-2, nút đọc «Đang bán» với lớp nền secondary; chọn «Mọi trạng thái» → ô lọc cột trống, status= rời đường dẫn, nút «Trạng thái» viền; tích «Đã bán» ở ô lọc cột → nút «Đã bán»; tích thêm «Tạm ngừng» → nút «Nhiều trạng thái», không dòng menu nào aria-checked. Chiều đỏ: nút ghi riêng một bộ lọc khác ô cột cho 'button and column filter disagree: <a> / <b>'; chọn làm mất place cho 'pick dropped place'; mất ô Giá chào cho 'pick dropped filter Listing.listPrice'; nút không theo ô cột cho 'button reads <a> after column picked <b>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -36,7 +36,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E4
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-4 · address» ở 1440: mở trong thẻ mới /inventory?status=Active, ?status=Active&status=Sold, ?status=Pending&place=<phân khu mẫu>; HTML máy chủ trả về (trước khi trang sống) đã có nút ghi «Đang bán», «Nhiều trạng thái», «Đang giao dịch»; sau khi sống ô lọc cột và số chân bảng khớp ca AC-3 tương ứng; tải lại giữ nguyên. Chiều đỏ: đọc trạng thái sau khi trang sống cho 'first paint reads <a>, expected <b>'; bỏ status= khi tải lại cho 'reload dropped status'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -45,7 +45,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E5
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; đơn vị «told chip» (jsdom, DataRegion thật): ô lọc Trạng thái một giá trị và ô Toà → dải «Đang lọc» có chip Toà, không chip Trạng thái; hai giá trị → có chip Trạng thái kể hai tên; e2e «AC-5» ở 1440: đang lọc «Đang bán» và Toà, bấm «Xoá tất cả» → không còn lọc trạng thái, nút «Trạng thái». Chiều đỏ: bỏ lọc chip cho 'status chip shown while the button tells it'; lọc cả khi nhiều cho 'several statuses hidden from the strip'; «Xoá tất cả» bỏ sót trạng thái cho 'clear all kept status <tt>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -54,7 +54,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E6
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-6 · display» ở 1440: không có data-slot=group-toggle hay columns-toggle trên dòng; mở display-menu: menuitemcheckbox đầu là «Nhóm theo Toà», rồi nhãn «Hiện cột» và một ô tích cho mỗi cột ẩn được (đếm bằng số cột trừ cột đầu); tích «Nhóm theo Toà» → lưới có dòng nhóm, menu vẫn mở; bỏ tích một cột → đầu cột ấy rời lưới, menu vẫn mở; tích lại → về. Bài AC-5, AC-6, AC-9 của tests/e2e/bang-hang-dung-tay-nhu-sheet.spec.ts đổi bước bấm sang menu và xanh không bớt phép so. Chiều đỏ: menu đóng khi tích cho 'display menu closed on tick'; để lại nút Cột cho 'columns button still on the line'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -65,7 +65,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E7
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e-db «AC-7 · saved views» trên Postgres của dãy H: lưu góc nhìn khi đang lọc «Đang bán» bằng nút → mở lại góc nhìn từ thẻ mới thì nút «Đang bán» và ô cột khớp; mở góc nhìn, chọn «Đã bán» bằng nút → nút lưu hiện dấu đã đổi; đổi tên, xoá góc nhìn như bài cũ của tests/e2e-db (luu-goc-nhin-cot-hai) xanh không đổi phép so. Chiều đỏ: không đưa lọc nút vào góc nhìn cho 'saved view lost status <tt>'; không báo đổi cho 'view not marked changed after status pick'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -74,7 +74,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E8
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-8 · top line» ở 1024 và 1440: ca dương — border-top-width tính được của data-region-grid ≥ 1 px và bằng border-top-width của region-footer, cùng màu (in hai cặp); ca «không thêm chiều cao» — trong cùng một lần chạy đo top của dòng dữ liệu đầu, top của data-region-grid và clientHeight của vùng cuộn, rồi tiêm style tắt đường kẻ và đo lại: chênh đúng 0 px ở cả ba (in hai bộ số); document.scrollingElement.scrollHeight bằng clientHeight. Không dùng số ghi cứng của main. Chiều đỏ: bỏ đường kẻ cho 'grid has no top line'; bỏ cả đường kẻ chân bảng cho 'footer has no top line'; đường kẻ ngoài hộp thêm 1 px cho 'first row moved by 1 px'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -83,7 +83,7 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E9
-    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*"]
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/phone-list.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/touch-target.tsx", "tests/status-menu*", "tests/display-menu*", "tests/e2e*/bang-hang-mot-dong-cong-cu*", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; e2e «AC-9 · phone and keys»: ở 360×800 nút trạng thái nằm trên phone-toolbar, hộp chạm ≥ 44×44 (in số), chọn «Đang bán» → mọi thẻ còn lại mang «Đang bán»; nút Lọc, nhóm, góc nhìn của điện thoại còn đủ. Ở 1440 bằng bàn phím: Tab tới status-menu, Enter mở, ArrowDown hai lần, Enter → lọc «Đang bán», document.activeElement là status-menu; Space mở, Escape đóng; tên đọc được «Trạng thái» rồi «Trạng thái: Đang bán»; ở 1024 nút Góc nhìn và display-menu có tên đọc được khác rỗng. Chiều đỏ: vùng chạm 32 px cho 'status button <w>x<h> under 44'; tiêu điểm rơi về body cho 'focus left the status button'; tên không đổi cho 'status button reads <a>, expected <b>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -114,6 +114,6 @@ evals:
     executor: script
     ref: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E12
-    paths: ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx"]
+    paths: ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx", "_acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; quét họ: tìm trong tests/, tests/e2e, tests/e2e-db và src/**/*.test.* mọi chỗ còn đọc data-slot=status-strip, group-toggle, columns-toggle hay chữ «Tất cả hàng» làm nút trạng thái — đòi 0 tệp, in lệnh và số tệp; với từng bài cũ đổi lời (danh sách trong Notes của contract) đếm số expect( ở main và ở HEAD, in hai số, đòi HEAD ≥ main; ngưỡng chiều cao lưới trong bài của khung-luoi-va-ngan-chi-tiet-3 AC-1 không lớn hơn ở main. Chiều đỏ: để lại một bài đọc status-strip cho 'old test still reads status-strip: <tệp>'; xoá một expect trong bài đổi lời cho 'expects dropped in <tệp>: <main> → <head>'; nới ngưỡng chiều cao cho 'height bound loosened in <tệp>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
