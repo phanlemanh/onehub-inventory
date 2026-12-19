@@ -1,41 +1,54 @@
-# Review findings: bo-truong-theo-loai-hinh (round 2)
+# Review findings: bo-truong-theo-loai-hinh (round 3)
 
 ## Trong hợp đồng
 
-- **Picking «Theo danh mục» for the subtype in the edit state shows one kind's inputs but saves by another kind, so edits are dropped without a message** — `src/modules/listings/ui/listing-record-full.tsx:458` · medium · AC: AC-4
-  In useRecordEdit (listing-record-edit.tsx:233-236), `kind` comes from `chosenSubType ?? target.catalog.propertySubType`. That kind drives ORDER (validation and dirty) and `keepOnSave(..., kind)` in changeOf. The edit hook returns `subType: chosenSubType`, which is undefined when the draft subtype is ATTRIBUTE_NONE. In that case listing-record-full.tsx sets `shownUnit = unit`, and `unit.propertySubType` is the effective value `attrs.propertySubType.value`, meaning the listing's OWN subtype, not the catalog's. So when a listing has its own subtype (e.g. Condominium) over a catalog or pending unit with a different or empty subtype, and the person switches the subtype to «Theo danh mục»: unitFieldRows and completeness draw and count the old own kind (the floor and bedrooms inputs are still visible), but the save keeps only the fields of the catalog kind. With a catalog subtype of null, keepOnSave uses the shared set, so a floor or bedrooms change the person just typed in a visible input is silently left out of the change. An invalid value there is also never flagged, because `problems` is only checked for keys in ORDER. Fix: when the edit state is open and the draft follows the catalog, set shownUnit.propertySubType to target.catalog.propertySubType, i.e. return the effective kind's subtype from the hook rather than undefined.
-- **Hình dạng 4 (âm tính một mình): E4 đếm 0 lần ghi trước «Lưu căn» nhưng không kiểm rằng bộ đếm bắt được lần ghi thật** — `tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts:638` · medium · AC: AC-4
-  `expect(writes.length, "writes before «save»").toBe(0)` là vế duy nhất đo lời hứa «đổi bộ trường trước mọi lời gọi ghi» của E4. `watchWrites` (dòng 434-441) chỉ giữ POST/PATCH có pathname bắt đầu bằng `/api/v1/`. Sau `saveButton(page).click()` (dòng 639) không có assert nào kiểu `writes.length >= 1` để chứng minh bộ lọc thật sự thấy lần lưu của bản nháp. Nếu lần ghi đi đường khác (server action, đường dẫn khác, hoặc trình nghe không gắn kịp) thì bộ đếm luôn bằng 0 và vế âm này xanh mà không đo được gì. Cần thêm một vế dương làm đối chứng ngay sau khi lưu.
-- **Hình dạng 4 (âm tính một mình): E3 «sends no type» xanh cả khi bản nháp không hợp lệ** — `tests/bo-truong-theo-loai-hinh-man.test.tsx:771` · medium · AC: AC-3
-  `expect(storedTypeWrong(sent.ok ? sent.values : {})).toBeNull()`: nếu `draftUnitValues(readDraft())` trả `{ ok: false }` thì bài đưa `{}` vào hàm kiểm, và `{}` không có `propertySubType` nên luôn ra null, tức là xanh. Bài không assert `sent.ok === true`, cũng không assert những giá trị khác mà bản nháp phải gửi. Vế break ở dòng 772 chỉ chạy hàm kiểm trên một object tự dựng, không phải đối chứng dương trên bản nháp thật. Vì vậy lời hứa «loại máy điền, không chạm thì không lưu thành Typed» không được ghim: một bản nháp hỏng ở chỗ khác vẫn cho kết quả xanh.
-- **Hình dạng 4 (âm tính một mình): E2 với căn hộ chỉ kiểm «không có trường thấp tầng», không kiểm trường căn hộ có mặt** — `tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts:504` · medium · AC: AC-2
-  Với `kind === "condominium"`, cả ba chỗ đo là bản nháp (dòng 493), hồ sơ đọc (dòng 504) và trạng thái sửa (dòng 514) đều chỉ gọi `kindFieldsWrong`. Hàm này chỉ trả lỗi khi `keys` chứa một khoá trong `LOW_RISE_ONLY`. `answers` của căn hộ là null nên `valuesWrong` không chạy, và không có vế nào đòi `Unit.floor` hay bất kỳ trường căn hộ nào có mặt. Nếu phần căn không vẽ data-field nào (`keysIn` trả `[]`, ví dụ vì đổi tên thuộc tính hoặc vì phần căn trống) thì cả ba assert vẫn xanh. Phía nhà phố và biệt thự thì có `valuesWrong` làm vế dương, còn phía căn hộ thiếu đối chứng dương.
-- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): E1 hứa «ba chỗ bằng nhau» và «bộ giả thì cả ba chỗ đổi theo», bài chỉ đo hai chỗ và không có bộ giả** — `tests/bo-truong-theo-loai-hinh-man.test.tsx:656` · medium · AC: AC-1
-  evals.yaml E1 hứa danh sách data-field theo thứ tự của ba chỗ (bản nháp «Thêm căn», hồ sơ đọc, hồ sơ sửa) bằng nhau và bằng thứ tự mô hình, với cả năm loại. Eval cũng hứa rằng khi thay khai báo bằng một bộ giả (hoán hai trường, bớt một trường) thì cả ba chỗ đổi theo. Trong bài: `E1 · one field set (record)` (dòng 308) mở hồ sơ với `DetailsEditProvider api={null}`, không bao giờ vào trạng thái sửa. `E1 · one field set (draft)` (dòng 656-663) chỉ so bản nháp với hồ sơ đọc. Không ca E1 nào đo trạng thái sửa (`record-edit-unit`). Cũng không có ca nào thay `UNIT_FIELD_SETS` bằng bộ giả (không có vi.mock hay doMock của generated/display). Ma trận viết trước lẽ ra là 3 chỗ × 5 loại cộng 2 bộ giả × 3 chỗ, nhưng bài chỉ có 2 × 5 điểm-case. Số ghim `pinned 18` trong rang/chay.sh vẫn khớp, nên lệnh xanh dù hai vế của lời hứa không được đo.
+- **A pending unit matched to the catalog loses its kind fields, so stories or lot size count as missing even when the catalog has them** — `src/modules/listings/inventory-read.ts:200` · medium · AC: AC-2
+  readInventory builds the unit of a matched pending listing (pending_unit_key set) from `m = matched.get(...)`. It copies only the five original attributes (livingArea, floor, bedroomsTotal, directionFaces, propertySubType). It never spreads the new DT-7 kind fields that readCatalogUnitsByKey now returns: stories, lotSizeArea, finishLevel, lotPosition, stack, the street/road fields and so on. recordsOf (src/app/(app)/inventory-view.ts) then calls kindFieldsOf(unit) on this unit and gets {}. Take a matched pending unit whose catalog unit is LowRise (counts `stories`) or Land (counts `lotSizeArea`). completeness(picked, shownUnit) in listing-record-full.tsx and callHead in the call mode both report that field as missing, and the unit section shows «Chưa có». This happens even when the catalog row has the value. These fields have no input (isEditKey is false), so the person cannot clear the warning, and the count in «Còn thiếu» and the call-mode head is wrong. Catalog units read by UPI do carry the fields (readCatalogUnits → toRead → kindFields), so the same physical unit gets a different completeness depending on whether the listing went through a pending unit. Fix: spread the kind fields of `m` (e.g. `...(m ? kindFieldsOf(m) : {})` or pick them through KIND_COLUMNS) when building the matched pending unit. None of the DT-7 DB tests covers a matched pending unit.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Subtype guess reads every catalog unit of a project on each inventory load and each search**
-  Người dùng thấy gì: Bảng hàng và ô tìm căn có thể chậm dần khi danh mục dự án lớn lên, nhưng kết quả hiện ra vẫn đúng.
-  Căn cứ: Chỉ ảnh hưởng tốc độ khi danh mục rất lớn, không mất hay sai dữ liệu, tải lại là xem được, và sửa sau không đắt.
+- **Rule unit-subtype-guess says Stack (Trục), but the code matches by Building (Toà/Dãy)**
+  Người dùng thấy gì: Người dùng thấy Loại hình được điền đúng theo dãy như đã hứa. Chỉ có câu mô tả luật trong tài liệu mô hình dùng nhầm tên «trục» thay cho «dãy», nên người đọc tài liệu có thể hiểu sai.
+  Căn cứ: Không ảnh hưởng việc người dùng thao tác hay dữ liệu, chỉ lệch chữ trong tài liệu nội bộ, sửa sau rẻ và không mất gì.
+  file: `ontology/entities/Unit.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **readUnitsAround reads every catalog unit of each pending project on every inventory load, with no limit**
+  Người dùng thấy gì: Với dự án có rất nhiều căn trong danh mục, mỗi lần mở Bảng hàng hay tìm căn có thể chậm hơn. Kết quả hiện ra vẫn đúng.
+  Căn cứ: Chỉ làm chậm khi dự án rất lớn, không mất hay lộ dữ liệu, người dùng chỉ cần chờ; sửa sau vẫn rẻ nếu thấy chậm thật.
   file: `src/modules/catalog/read-units.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Building-name folding duplicates foldWords from the same module**
-  Người dùng thấy gì: Hai chỗ trong sản phẩm có thể so khớp tên toà hơi khác nhau ở vài ký tự đặc biệt, hiếm khi người dùng thấy.
-  Căn cứ: Hậu quả nhẹ và hiếm, không mất dữ liệu; gộp lại về sau là việc rẻ khi có dịp chạm vùng này.
-  file: `src/modules/listings/field-set.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **Draft save does nothing and shows nothing when a unit value passes its reader but fails attributeFits**
-  Người dùng thấy gì: Nếu gõ một số lớn phi thực tế vào ô phòng ngủ hay diện tích, nút lưu không làm gì và không báo vì sao.
-  Căn cứ: Chỉ gặp khi nhập số vô lý, không mất dữ liệu đã lưu, người dùng sửa lại số là lưu được; sửa không đắt nhưng hiếm gặp.
-  file: `src/modules/listings/ui/draft-unit-values.ts`
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): vế E1 (d) «propertyType khớp Loại hình» chỉ đọc lại giá trị bài tự ghi vào fixture**
+  Người dùng thấy gì: Một phép kiểm tự động chưa thật sự chứng minh loại hàng ngầm định khớp với Loại hình. Người dùng không thấy gì khác, nhưng lỗi ở chỗ này có thể lọt qua mà không báo đỏ.
+  Căn cứ: Không làm hỏng điều người dùng thấy hôm nay, chỉ giảm độ tin cậy của phép kiểm; có thể bổ sung sau mà không ảnh hưởng ai.
+  file: `tests/bo-truong-theo-loai-hinh-man.test.tsx`
   severity: medium
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+- **Hình dạng 3 (assert «chuỗi có mặt» thay cho quan hệ): vế E1 (b) «mã căn đúng một lần, ở đầu hồ sơ «toà · mã căn»» chỉ đếm chuỗi con trong title**
+  Người dùng thấy gì: Đầu hồ sơ hiện mã căn trước tên toà, ngược với cách viết trong mô tả. Phép kiểm không bắt được sự lệch thứ tự này, nên người dùng có thể thấy thứ tự khác với mô tả.
+  Căn cứ: Chỉ là thứ tự hai mẩu chữ ở đầu hồ sơ, không mất dữ liệu và không gây hiểu nhầm nặng; chỉnh sau rất rẻ.
+  file: `tests/bo-truong-theo-loai-hinh-man.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm tính đứng một mình, không ghim thông điệp): ca từ chối trường lần chào chưa giữ được (Hỏi-5 a) chỉ assert status 400**
+  Người dùng thấy gì: Một phép kiểm chỉ xác nhận hệ thống từ chối trường chưa lưu được, không nói rõ từ chối vì lý do gì. Người dùng thao tác bình thường không bị ảnh hưởng.
+  Căn cứ: Hành vi từ chối vẫn đúng, chỉ phép kiểm hơi lỏng; chi phí siết lại vượt xa hậu quả nên ghi vết và chấp nhận.
+  file: `src/modules/listings/add-listing-attributes.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Hình dạng 5 (tuyên quét lớp nhưng danh sách chạy chỉ là tập chọn tay): E12 khai bài cũ trong paths mà rang/chay.sh không chạy**
+  Người dùng thấy gì: Một vài bài kiểm cũ về thêm căn có thể không được chạy khi nghiệm thu, nên nếu chúng hỏng thì người dùng có thể gặp lỗi ở các đường thêm căn cũ mà vòng nghiệm thu không báo.
+  Căn cứ: Chưa có bằng chứng bài nào đỏ nên nguy cơ chỉ là bỏ sót; nếu sót thì lỗi sẽ lộ khi chạy đủ bộ kiểm và sửa sau không mất dữ liệu.
+  file: `_acceptance/bo-truong-theo-loai-hinh/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+⚠ Cụm ngoài vùng phủ: 2/7 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/Unit.yaml, _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
