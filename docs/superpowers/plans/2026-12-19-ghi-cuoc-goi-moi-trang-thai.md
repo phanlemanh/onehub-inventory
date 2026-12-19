@@ -19,8 +19,10 @@ role and keeper checks stay as they are.
 
 ## Global Constraints
 
-- Code starts after DT-8 (dãy L) merges: rebase on `main` then (DT-8 touches `save-door.ts`, `listings-http.ts`). DT-7
-  must be in `main` too: keep its `unit` prop and `callHead(listing, now, unit)` in `call-mode.tsx`, `call-mode-rules.ts`.
+- Code starts once Gate 1.5 is approved, on `main` as it stands. Merge order is DT-7 → DT-8 → DT-2 (supervisor, 19/12):
+  before merging, merge `main` in and resolve the overlaps in `save-door.ts`, `listings-http.ts` (DT-8) and
+  `call-mode.tsx`, `call-mode-rules.ts` (DT-7: keep its `unit` prop and `callHead(listing, now, unit)`). Row 18d merges
+  `ontology/labels.yaml` first: after merging `main`, run `make gen` again.
 - Migration file: `db/migrations/056_cuoc_goi_moi_trang_thai.sql`; decision page: `wiki/decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md`.
 - Outcome codes (English): `Talked`, `OwnerPaused`, `DetailsCompleted`, `DepositFell`, `OwnerResumed`, `StillPaused`,
   `OwnerChangedMind`, `WantsToRelist`.
