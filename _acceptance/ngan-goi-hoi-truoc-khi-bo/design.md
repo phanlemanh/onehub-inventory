@@ -20,11 +20,11 @@
    | giá mới trống | Cần giá mới để ghi «Hạ giá». | ô giá mới |
    | giá mới không đọc được | Chưa hiểu «…» — gõ như 4,65 tỷ hoặc 950 triệu. | ô giá mới |
    | giá chốt trống hoặc không đọc được | Cần giá chốt để ghi. | ô giá chốt |
-   | ngày chốt trống | Cần ngày chốt để ghi. | ô ngày chốt |
+   | ngày chốt trống | Cần ngày bán để ghi. (chữ «Ngày bán» là nhãn của ô ấy trong bảng nhãn) | ô ngày chốt |
 
 5. **Ngày.** `contacts-grid.tsx` gọi `formatDate` thay `toLocaleDateString`.
 6. **Sổ màn.** Hai trạng thái `goi-bo-thay-doi` và `goi-con-thieu` của màn Hôm nay chưa có trong sổ. Thêm chúng vào
-   `design/screens.yaml` cùng lúc viết mã; tệp ấy đã khai trong vùng của hàng.
+   `design/screens/today.yaml` cùng lúc viết mã (`design/screens.yaml` là tệp máy vẽ từ đó).
 7. **Bài canh.** `tests/ap-0312/nut-gui.test.tsx` thêm hai nút của ngăn (6 thành 8). Bài mới
    `tests/ngan-goi-hoi-truoc-khi-bo.test.tsx` và `tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts`, viết đỏ trước.
 

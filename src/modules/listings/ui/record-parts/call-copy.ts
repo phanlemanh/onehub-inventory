@@ -54,6 +54,7 @@ export const CALL_COPY = {
     `Giá đổi ${percent(previous, next)} — quá 20%. Đúng giá này chứ?`,
   confirmPrice: "Đúng, lưu giá này",
   closePriceNeeded: (w: Word) => `Cần ${w("ClosePrice").toLocaleLowerCase("vi")} để ghi.`,
+  closeDateNeeded: (w: Word) => `Cần ${w("CloseDate").toLocaleLowerCase("vi")} để ghi.`,
   save: "Lưu",
   busy: "Đang lưu…",
   cancel: "Thôi",

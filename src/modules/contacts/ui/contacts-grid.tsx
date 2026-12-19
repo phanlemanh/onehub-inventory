@@ -61,6 +61,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatDate } from "@/lib/format";
 import { PermittedAction, SessionRoles } from "@/modules/identity/ui";
 import type { Role } from "@/generated/ontology";
 
@@ -871,7 +872,7 @@ function ContactRecordBody({
           {row.createdBy}
         </RecordField>
         <RecordField label={w.createdAt} mode="read" field="Contact.createdAt">
-          {new Date(row.createdAt).toLocaleDateString("vi-VN")}
+          {formatDate(row.createdAt)}
         </RecordField>
       </div>
     </div>
