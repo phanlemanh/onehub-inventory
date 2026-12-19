@@ -182,7 +182,7 @@ e9_do() {
 
 case "${1:-}" in
   E1)
-    green "E1 đơn vị: bất biến trên sáu nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
+    green "E1 đơn vị: bất biến trên tám nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
     green "E1 đơn vị: chia bề rộng" "${UNIT[@]}" tests/column-resize.test.ts -t "column widths"
     green "E1 kéo bằng chuột, ngón tay, ít cột; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-1 · " ;;
   E2) green "E2 bàn phím; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-2 · " ;;
@@ -195,7 +195,7 @@ case "${1:-}" in
     green "E5 đơn vị: góc nhìn không mang bề rộng; chiều đỏ" "${UNIT[@]}" tests/column-resize-view.test.tsx
     green "E5 tải lại, thẻ mới, nơi, trạng thái, giá trị hỏng, chặn chỗ nhớ; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-5 · " ;;
   E6)
-    green "E6 đơn vị: bất biến trên sáu nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
+    green "E6 đơn vị: bất biến trên tám nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
     green "E6 đơn vị: các mức" "${UNIT[@]}" tests/column-resize.test.ts -t "column widths"
     green "E6 tám ca, 640 px, hẹp nhất; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-6 · " ;;
   E7)

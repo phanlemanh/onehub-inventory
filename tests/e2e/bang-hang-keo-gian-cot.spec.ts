@@ -640,6 +640,10 @@ test.describe("AC-1 · drag where the grid moves", () => {
       const gap = (await sideOf()) - at(await columns(page), "Giá chào").right;
       if (Math.abs(gap) > 1.5) throw new Error(`the column pinned right stands ${px(gap)} px off`);
     };
+    // Pinned, it stands before Dự án on screen, so Dự án takes of the room it leaves.
+    const unpulled = at(await columns(page), "Dự án").width;
+    await take("Phân khu", -20, -20, "left");
+    expect(at(await columns(page), "Dự án").width - unpulled).toBeGreaterThan(5);
     for (const [title, by, wider] of [
       ["Dự án", -40, -40],
       ["Phân khu", -40, -40],
@@ -673,7 +677,7 @@ test.describe("AC-1 · drag where the grid moves", () => {
     await checkSide();
     expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
     await take("Giá chào", -30, 30, "all");
-    assertCount(measured, 13);
+    assertCount(measured, 14);
     await suaTrang(portOf(page).locator('thead th[data-pinned="end"]'), (el) => {
       el.style.transform = "translateX(9px)";
     });
@@ -1020,13 +1024,16 @@ function checkKept(after: string, width: number, dragged: number): void {
   if (Math.abs(width - dragged) > 1)
     throw new Error(`width after ${after} ${px(width)}, dragged to ${px(dragged)}`);
 }
-/** Everything this row keeps in the browser: one key, column names and numbers. */
+/**
+ * Everything this row keeps in the browser: one key, column names and numbers. After "=" stands what was on screen when
+ * the last edge was let go (column-sizes.ts): the grid's width, a number made of the columns shown, a column's width.
+ */
 function checkStored(all: Record<string, string>): void {
   const mine = Object.keys(all).filter((key) => key.startsWith("onehub:column-widths"));
   expect(mine).toEqual([KEY]);
   for (const [name, value] of Object.entries(JSON.parse(all[KEY]!) as Record<string, unknown>)) {
     if (typeof value !== "number") throw new Error(`stored value is not a number: ${name}`);
-    expect(name).toMatch(/^[A-Z][A-Za-z]+\.[A-Za-z]+$|^custom\.[A-Za-z]+$/);
+    expect(name).toMatch(/^=#?$|^=?[A-Z][A-Za-z]+\.[A-Za-z]+$|^=?custom\.[A-Za-z]+$/);
   }
 }
 const stored = (page: Page) => page.evaluate(() => ({ ...localStorage }) as Record<string, string>);

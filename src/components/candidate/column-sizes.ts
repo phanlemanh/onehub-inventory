@@ -7,15 +7,17 @@
 // the screen, no company data.
 //
 // What always holds (the third grading round, 2026-12-20; tests/column-resize-invariant.test.ts walks it):
-//   1. Dragging one column never changes another dragged one. The room a drag leaves or takes is given and taken by the
-//      scrolling columns nobody dragged; a frozen one changes by its own edge only.
+//   1. Dragging one column never changes another dragged one, nor any column while the table outgrows the grid. The room
+//      a drag leaves or takes is given and taken by the scrolling columns on its right nobody dragged; a frozen one
+//      changes by its own edge only.
 //   2. The columns on the left of a dragged edge stand still, and the edge stands where it was let go.
-//   3. A limit stops the edge being dragged, and the edge says it beforehand (`min`, `max`). It is read off the widths
-//      the other columns are drawn at, never taken out of them afterwards.
+//   3. A limit stops the edge being dragged, and the edge says it beforehand. It is read off the widths the other
+//      columns are drawn at, never taken out of them afterwards.
 //   4. The frozen columns together take at most 80 % of the grid, or what they take with nothing dragged.
-// One thing only holds a dragged column back from its kept width: a grid that became narrower, or that shows other
-// columns (AC-6). The kept width is not forgotten, and comes back with the room; if another edge is dragged meanwhile,
-// rule 1 goes first and what is on screen is what is kept.
+// The dragged widths alone cannot say all that: which column gave the room depends on the order of the drags. So with
+// them is kept what stood on screen when the last edge was let go (`SNAP`): it is drawn again in a grid as wide that
+// shows the same columns. In any other grid the widths are worked out afresh from the dragged ones (AC-6), which a drag
+// in a narrow grid never overwrites, so they come back with the room.
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 /** Dragged widths in pixels, by column id. A column with none has its automatic width. */
@@ -50,6 +52,9 @@ export interface ColumnBox {
   width: number;
   min: number;
   max: number;
+  /** How far the mouse takes the edge: as `min` and `max`, less where the edge changes sides. */
+  from: number;
+  to: number;
   /** At the grid's right side a column grows to the left, so the edge a person takes is its left one. */
   atEnd: boolean;
 }
@@ -59,80 +64,167 @@ const keptOf = (column: LaidColumn, dragged: ColumnWidths) => {
   const kept = column.resizable ? dragged[column.id] : undefined;
   return kept === undefined ? undefined : Math.max(column.min, Math.round(kept));
 };
-/** The order the widths are worked out in: from the left, then the right side from its own edge inwards. */
-const inOrder = (columns: readonly LaidColumn[]) => [
-  ...columns.filter((column) => !column.atEnd),
-  ...columns.filter((column) => column.atEnd).reverse(),
-];
+const sum = (list: readonly number[]) => list.reduce((total, n) => total + n, 0);
+
+/**
+ * What stood on screen when the last edge was let go, beside the dragged widths under names no column has: the grid's
+ * width, a number made of the columns shown, and each width the dragged ones do not give by themselves.
+ */
+const SNAP = { room: "=", columns: "=#", width: (id: string) => `=${id}` } as const;
+const isSnap = (key: string) => key.startsWith("=");
+/** The columns shown, their order and which are frozen, as one whole number (FNV-1a). */
+const shownAs = (columns: readonly LaidColumn[]) => {
+  let hash = 0x811c9dc5;
+  for (const char of columns.map((c) => `${c.id}${c.frozen ? "|" : " "}`).join())
+    hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
+  return hash + 1;
+};
 
 /**
  * The width of every column and how far its edge goes. `roomPx` is the grid's inner width, null before it is measured.
  *
  * With nothing dragged this is what the browser draws: each column at its own width, all stretched by one ratio when
- * together they are narrower than the grid. A dragged column takes its dragged width. A frozen one nobody dragged stays
- * as it was. A scrolling one nobody dragged takes its share of the room the columns on its left leave, never less than
- * its own width; so it never depends on a column on its right. Room nobody takes stays empty after the last column.
+ * together they are narrower than the grid.
  *
- * The columns a person pinned to the right side go the other way, from the right. While the table fills the grid they
- * are held to its side, so the edge to take is the left one, and the last column that scrolls takes up the room if
- * nobody dragged it. Once the table is narrower than the grid they stand after the others like any column, and the edge
- * to take is the right one. An edge goes one pixel past the point where the two meet, so the other edge takes over.
+ * The columns a person pinned to the right side are held there while the table fills the grid, so the edge to take is
+ * the left one. Once the table is narrower than the grid they stand after the others like any column, and the edge to
+ * take is the right one. A mouse goes one pixel past the point where the two meet, so the other edge takes over
+ * (`from`, `to`); a key is bound to no place on screen and goes on (`min`, `max`).
  */
 export function layOut(
   columns: readonly LaidColumn[],
   dragged: ColumnWidths,
   roomPx: number | null,
 ): Map<string, ColumnBox> {
-  const boxes = layEach(columns, dragged, roomPx);
+  const any = columns.some((column) => keptOf(column, dragged) !== undefined);
+  const widths = (any && asLeft(columns, dragged, roomPx)) || afresh(columns, dragged, roomPx);
+
+  const all = sum(columns.map((column) => column.own));
+  const ratio = roomPx === null || all === 0 ? 1 : Math.max(1, roomPx / all);
+  const frozen = columns.filter((column) => column.frozen);
+  // Every frozen part together: 80 % of the grid, or what they take with nothing dragged when that is more. One dragged
+  // narrower keeps the room of its automatic width, so giving that back takes nothing from the others.
+  const taken = sum(frozen.map((c) => Math.max(widths.get(c.id)!, c.own * ratio)));
+  const most = mostFrozen(columns, ratio, roomPx);
+
+  const boxes = new Map<string, ColumnBox>();
+  for (const column of columns) {
+    const width = widths.get(column.id)!;
+    const auto = column.own * ratio;
+    const limit =
+      column.frozen && roomPx !== null
+        ? Math.max(auto, Math.min(most.one, most.all - (taken - Math.max(width, auto))))
+        : COLUMN_MAX_PX;
+    const min = Math.min(column.min, width);
+    // Whole pixels, as they are kept: what an edge says is what it reaches.
+    const max = Math.max(whole(limit), width);
+    boxes.set(column.id, { width, min, max, from: min, to: max, atEnd: column.atEnd });
+  }
   if (roomPx === null) return boxes;
 
-  // Rule 3: an edge stops where one more pixel would be taken from a frozen column dragged before.
-  const drawn = Object.fromEntries(
-    columns.flatMap((c) =>
-      keptOf(c, dragged) === undefined ? [] : [[c.id, boxes.get(c.id)!.width]],
-    ),
-  );
-  const order = inOrder(columns);
-  for (const [i, column] of order.entries()) {
-    const box = boxes.get(column.id)!;
-    const after = order.slice(i + 1).filter((c) => c.frozen && drawn[c.id] !== undefined);
-    if (!column.frozen || !column.resizable || after.length === 0) continue;
-    const leaves = (width: number) => {
-      const laid = layEach(columns, { ...drawn, [column.id]: width }, roomPx);
-      return after.every((c) => laid.get(c.id)!.width >= drawn[c.id]!);
-    };
-    let [fits, over] = [Math.floor(box.width), Math.floor(box.max) + 1];
-    while (over - fits > 1) {
-      const half = Math.floor((fits + over) / 2);
-      if (leaves(half)) fits = half;
-      else over = half;
-    }
-    if (fits < Math.floor(box.max)) box.max = Math.max(box.width, fits);
-  }
-
-  const ends = columns.filter((column) => column.atEnd && column.resizable);
-  const beside = columns.findLast((column) => !column.atEnd);
-  if (ends.length === 0 || !beside) return boxes;
-  const spare = () => roomPx - [...boxes.values()].reduce((sum, box) => sum + box.width, 0);
-  const fills = !beside.frozen && keptOf(beside, dragged) === undefined;
-  if (fills) {
-    const box = boxes.get(beside.id)!;
-    box.width += Math.max(0, spare());
-    box.max = Math.max(box.max, box.width);
-  }
-  const left = spare();
-  for (const { id } of ends) {
+  const spare = roomPx - sum([...widths.values()]);
+  const gives = besideEnd(columns, dragged) !== undefined;
+  for (const { id } of columns.filter((column) => column.atEnd && column.resizable)) {
     const box = boxes.get(id)!;
-    box.atEnd = left < 0.5;
-    if (!box.atEnd) box.max = Math.min(box.max, box.width + left + 1);
-    else if (!fills) box.min = Math.min(box.width, Math.max(box.min, box.width + left - 1));
+    box.atEnd = spare < 0.5;
+    if (!box.atEnd) box.to = Math.min(box.max, box.width + spare + 1);
+    else if (!gives) box.from = Math.min(box.width, Math.max(box.min, box.width + spare - 1));
   }
   return boxes;
 }
 
+/** The column before those at the right side, when it scrolls and nobody dragged it: it takes and gives their room. */
+const besideEnd = (columns: readonly LaidColumn[], dragged: ColumnWidths) => {
+  const beside = columns.findLast((column) => !column.atEnd);
+  return beside && !beside.frozen && keptOf(beside, dragged) === undefined ? beside : undefined;
+};
+
+/** How wide one frozen column may go, and all of them together. */
+const mostFrozen = (columns: readonly LaidColumn[], ratio: number, roomPx: number | null) => ({
+  one: whole(Math.min(COLUMN_MAX_PX, (roomPx ?? Infinity) * FROZEN_COLUMN_SHARE)),
+  all: Math.max(
+    (roomPx ?? Infinity) * FROZEN_TOTAL_SHARE,
+    sum(columns.filter((column) => column.frozen).map((column) => column.own)) * ratio,
+  ),
+});
+
+/** The widths as the last edge was let go; null in a grid of another width, or one that shows other columns. */
+function asLeft(
+  columns: readonly LaidColumn[],
+  dragged: ColumnWidths,
+  roomPx: number | null,
+): Map<string, number> | null {
+  if (roomPx === null || dragged[SNAP.room] !== roomPx) return null;
+  if (dragged[SNAP.columns] !== shownAs(columns)) return null;
+  const widths = afresh(columns, dragged, roomPx);
+  for (const column of columns) {
+    const left = dragged[SNAP.width(column.id)];
+    const kept = keptOf(column, dragged);
+    if (kept !== undefined) widths.set(column.id, left ?? kept);
+    else if (!column.frozen) widths.set(column.id, Math.max(column.own, left ?? 0));
+  }
+  // The rows changed and with them an automatic width: a column that takes the room takes it again.
+  const short = sum([...widths.values()]) < roomPx - 0.5;
+  const last = columns.findLast((column) => !column.frozen);
+  return short && last && keptOf(last, dragged) === undefined ? null : widths;
+}
+
 /**
- * What is kept once the edge of `id` is let go at `width`, or given its automatic width back (null). A dragged column a
- * narrow grid holds back would take up some of its own again as the edge leaves room: it is kept as it is on screen.
+ * The widths worked out from the dragged ones alone. It goes from the left: a dragged column takes its dragged width, a
+ * frozen one as far as its limits; a frozen one nobody dragged stays as with nothing dragged; a scrolling one nobody
+ * dragged takes its share of the room the columns on its left leave, never less than its own width. Room nobody takes
+ * stays empty after the last column.
+ */
+function afresh(
+  columns: readonly LaidColumn[],
+  dragged: ColumnWidths,
+  roomPx: number | null,
+): Map<string, number> {
+  const all = sum(columns.map((column) => column.own));
+  const ratio = roomPx === null || all === 0 ? 1 : Math.max(1, roomPx / all);
+  const most = mostFrozen(columns, ratio, roomPx);
+  // What a frozen column may take past its automatic width before they all reach their limit.
+  let frozenSpare =
+    most.all - sum(columns.filter((column) => column.frozen).map((c) => c.own * ratio));
+
+  const widths = new Map<string, number>();
+  let ahead = sum(columns.filter((column) => !column.atEnd).map((column) => column.own)); // from this column on
+  let room = (roomPx ?? 0) - (all - ahead) * ratio; // what is left of the grid for them
+  // From the left, then the right side from its own edge inwards.
+  const order = [
+    ...columns.filter((column) => !column.atEnd),
+    ...columns.filter((column) => column.atEnd).reverse(),
+  ];
+  for (const column of order) {
+    const kept = keptOf(column, dragged);
+    let width: number;
+    if (column.frozen) {
+      const auto = column.own * ratio;
+      const limit = Math.max(auto, Math.min(most.one, auto + frozenSpare));
+      width = kept === undefined ? auto : Math.min(whole(limit), kept);
+      frozenSpare -= Math.max(0, width - auto);
+    } else {
+      // Not rounded: the browser stretches to parts of a pixel too, so a column left of a first drag stands still.
+      const share = column.own * (roomPx === null ? 1 : Math.max(1, room / ahead));
+      width = kept === undefined ? share : Math.min(COLUMN_MAX_PX, kept);
+    }
+    widths.set(column.id, width);
+    if (!column.atEnd) {
+      room -= width;
+      ahead -= column.own;
+    }
+  }
+  const beside = besideEnd(columns, dragged);
+  if (beside && roomPx !== null && columns.some((column) => column.atEnd && column.resizable)) {
+    const spare = roomPx - sum([...widths.values()]);
+    if (spare > 0) widths.set(beside.id, widths.get(beside.id)! + spare);
+  }
+  return widths;
+}
+
+/**
+ * What is kept once the edge of `id` is let go at `width`, or given its automatic width back (null): the dragged width,
+ * and what then stands on screen.
  */
 export function takeEdge(
   columns: readonly LaidColumn[],
@@ -141,78 +233,59 @@ export function takeEdge(
   id: string,
   width: number | null,
 ): ColumnWidths {
+  const at = columns.findIndex((column) => column.id === id);
+  const taken = columns[at];
   const before = layOut(columns, dragged, roomPx);
-  const next: Record<string, number> = { ...dragged };
-  if (width === null) delete next[id];
+  const box = before.get(id);
+  // Let go where it stood: nothing was asked for, and the width a narrow grid holds back is not forgotten.
+  if (box && width !== null && Math.abs(width - box.width) < 0.5) return dragged;
+  // Nobody dragged it: there is nothing to give back.
+  if (width === null && dragged[id] === undefined) return dragged;
+
+  const next: Record<string, number> = Object.fromEntries(
+    Object.entries(dragged).filter(([key]) => !isSnap(key) && key !== id),
+  );
   // Whole pixels, and never a part of one past the limit: that part would come out of a column dragged before.
-  else next[id] = Math.min(Math.round(width), Math.floor(before.get(id)?.max ?? width));
-  for (const _ of columns) {
-    const after = layOut(columns, next, roomPx);
-    const moved = columns.filter(
-      (c) =>
-        c.id !== id &&
-        keptOf(c, next) !== undefined &&
-        next[c.id] !== before.get(c.id)!.width &&
-        after.get(c.id)!.width !== before.get(c.id)!.width,
-    );
-    if (moved.length === 0) break;
-    for (const c of moved) next[c.id] = before.get(c.id)!.width;
+  if (width !== null) next[id] = Math.min(Math.round(width), Math.floor(box?.max ?? width));
+  if (!taken || !box || roomPx === null) return next;
+  if (columns.every((column) => keptOf(column, next) === undefined)) return next;
+
+  const stands = new Map([...before].map(([key, { width: drawn }]) => [key, drawn]));
+  const ratio = Math.max(1, roomPx / sum(columns.map((column) => column.own)));
+  stands.set(id, next[id] ?? taken.own * (taken.frozen ? ratio : 1));
+
+  // Who gives and takes the room: the scrolling columns on its right nobody dragged; at the right side the one beside.
+  const beside = besideEnd(columns, next);
+  const givers = (taken.atEnd ? (beside ? [beside] : []) : columns.slice(at)).filter(
+    (column) => !column.frozen && keptOf(column, next) === undefined,
+  );
+  const outgrew = sum([...before.values()].map((b) => b.width)) > roomPx + 0.5;
+  // A scrolling one given its automatic width back takes the same share of the room as the others on its right again.
+  if (width === null && !outgrew && givers.includes(taken))
+    for (const c of givers) stands.set(c.id, c.own);
+  const spare = roomPx - sum([...stands.values()]);
+  if (spare > 0) {
+    const own = sum(givers.map((column) => column.own));
+    for (const c of givers) stands.set(c.id, stands.get(c.id)! + (spare * c.own) / own);
+  } else if (spare < 0 && !outgrew) {
+    // They give back what they stand over their own width, and no more.
+    const over = sum(givers.map((c) => stands.get(c.id)! - c.own));
+    const left = over > 0 ? Math.max(0, 1 + spare / over) : 0;
+    for (const c of givers) stands.set(c.id, c.own + (stands.get(c.id)! - c.own) * left);
+  }
+
+  const alone = afresh(columns, next, roomPx);
+  if (columns.every((c) => Math.abs(alone.get(c.id)! - stands.get(c.id)!) < 0.001)) return next;
+  next[SNAP.room] = roomPx;
+  next[SNAP.columns] = shownAs(columns);
+  for (const column of columns) {
+    if (!column.resizable) continue;
+    const kept = keptOf(column, next);
+    const stood = stands.get(column.id)!;
+    if (kept === undefined ? !column.frozen && stood > column.own + 0.001 : stood !== kept)
+      next[SNAP.width(column.id)] = stood;
   }
   return next;
-}
-
-function layEach(
-  columns: readonly LaidColumn[],
-  dragged: ColumnWidths,
-  roomPx: number | null,
-): Map<string, ColumnBox> {
-  const total = (list: readonly LaidColumn[]) => list.reduce((sum, column) => sum + column.own, 0);
-  const all = total(columns);
-  const ratio = roomPx === null || all === 0 ? 1 : Math.max(1, roomPx / all);
-  // Every frozen part together: 80 % of the grid, or what they take with nothing dragged when that is more.
-  const frozenOwn = total(columns.filter((column) => column.frozen)) * ratio;
-  const frozenMost = Math.max((roomPx ?? 0) * FROZEN_TOTAL_SHARE, frozenOwn);
-  // What a frozen column may take past its automatic width before they reach that. One dragged narrower leaves nothing
-  // here: the room of its automatic width stays its own, so giving that back takes nothing from the others.
-  let frozenSpare = frozenMost - frozenOwn;
-
-  const boxes = new Map<string, ColumnBox>();
-  let ahead = total(columns.filter((column) => !column.atEnd)); // automatic widths from this column on
-  let room = (roomPx ?? 0) - (all - ahead) * ratio; // what is left of the grid for them
-  for (const column of inOrder(columns)) {
-    const kept = keptOf(column, dragged);
-    let width: number;
-    let max: number;
-    if (column.frozen) {
-      // Nobody else's drag moves a frozen column: not dragged, it is as wide as with nothing dragged at all.
-      const auto = column.own * ratio;
-      const one = whole(Math.min(COLUMN_MAX_PX, (roomPx ?? Infinity) * FROZEN_COLUMN_SHARE));
-      max = Math.max(auto, Math.min(one, auto + frozenSpare));
-      if (roomPx === null) max = COLUMN_MAX_PX;
-      width = kept === undefined ? auto : Math.min(whole(max), kept);
-      frozenSpare -= Math.max(0, width - auto);
-    } else {
-      // Not rounded: the browser stretches to parts of a pixel too, so a column left of a first drag stands still.
-      const share = column.own * (roomPx === null ? 1 : Math.max(1, room / ahead));
-      // Drawn past 640 px of itself, a column may be dragged narrower from there, and that width is its own: no other
-      // column's drag takes it back. Wider than the grid is no width an edge ever gave.
-      max = Math.max(COLUMN_MAX_PX, share);
-      const most = Math.max(COLUMN_MAX_PX, roomPx ?? 0);
-      width = kept === undefined ? share : kept <= most ? kept : COLUMN_MAX_PX;
-    }
-    boxes.set(column.id, {
-      width,
-      min: Math.min(column.min, width),
-      // Whole pixels, as they are kept: what an edge says is what it reaches.
-      max: Math.max(whole(max), width),
-      atEnd: column.atEnd,
-    });
-    if (!column.atEnd) {
-      room -= width;
-      ahead -= column.own;
-    }
-  }
-  return boxes;
 }
 
 // ─── Where the widths are kept ───────────────────────────────────────────────────────────────────────────────────────

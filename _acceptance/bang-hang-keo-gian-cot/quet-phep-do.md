@@ -12,7 +12,7 @@ hai chỗ ném cùng một thông điệp (chiều đỏ của chỗ này che ch
 | Tệp | Chỗ ném lỗi |
 | --- | --- |
 | `tests/column-resize.test.ts` | 8 |
-| `tests/column-resize-invariant.test.ts` | 12 |
+| `tests/column-resize-invariant.test.ts` | 19 |
 | `tests/column-resize-view.test.tsx` | 5 |
 | `tests/column-resize-shared.test.tsx` | 11 |
 | `tests/column-resize-cell.test.tsx` | 1 |
@@ -27,12 +27,13 @@ chính bài mang nó đo.
 
 ## Phần soát tay: phép so một chiều không có thông điệp
 
-Lệnh: `grep -nE 'toBeLessThan|toBeGreaterThan|toHaveCount\(0\)|toBeNull|\.not\.' tests/column-resize.test.ts tests/column-resize-view.test.tsx tests/column-resize-shared.test.tsx tests/e2e/bang-hang-keo-gian-cot.spec.ts | grep -v 'not.toThrow'`, 31 dòng.
+Lệnh: `grep -nE 'toBeLessThan|toBeGreaterThan|toHaveCount\(0\)|toBeNull|\.not\.' tests/column-resize.test.ts tests/column-resize-invariant.test.ts tests/column-resize-view.test.tsx tests/column-resize-shared.test.tsx tests/column-resize-cell.test.tsx tests/e2e/bang-hang-keo-gian-cot.spec.ts | grep -v 'not.toThrow'`, 33 dòng.
 
 | Phép so | Số dòng | Cái làm nó đỏ được |
 | --- | --- | --- |
 | Sai số 1–2 px quanh một số viết trước hay số đo lúc đầu | 7 | hai chiều sẵn (`Math.abs`): kéo không làm gì thì lệch quá sai số |
 | Nhỏ nhất ≤ hiện tại ≤ lớn nhất ở mép | 2 | Home và End phải đưa cột tới đúng hai số ấy, và mỗi lần phải có đổi |
+| Cột chưa kéo nhận chỗ dư | 1 | bỏ phần xếp cột theo chỗ ghim thì cột ấy không nhận gì (bảng dưới) |
 | Mức 35 % và 80 % (bài đơn vị) | 3 | cạnh đó đòi đúng số đạt tới; bỏ mức thì đỏ (bảng dưới) |
 | Toà vẽ quá 35 % khi ẩn bớt cột | 1 | là điều kiện của ca đo: thiếu nó thì ca không chứng minh gì |
 | Vạch không còn sau khi thả | 1 | khi đang giữ, `checkHeld` đòi vạch đứng đúng con trỏ |
@@ -43,7 +44,7 @@ Lệnh: `grep -nE 'toBeLessThan|toBeGreaterThan|toHaveCount\(0\)|toBeNull|\.not\
 | Đổi nơi, đổi trạng thái lọc thật | 2 | sau khi lọc chỉ còn đúng giá trị đã chọn |
 | Trang báo lỗi khi bị chặn chỗ nhớ | 1 | là chiều đỏ của «trang không lỗi» |
 | Không có dòng trả bề rộng, không gửi bề rộng | 2 | bảng có khai tên thì có dòng ấy; `checkSaved` đỏ khi thân gửi mang bề rộng |
-| Đếm đã đọc đủ vật để đo | 3 | chính nó là chốt chống đo rỗng |
+| Đếm đã đọc đủ vật để đo | 4 | chính nó là chốt chống đo rỗng |
 
 ## Tắt từng phần của tính năng
 

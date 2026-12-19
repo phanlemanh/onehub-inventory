@@ -86,7 +86,8 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
   );
   const box = resize?.box(columnId);
   if (!resize || !box) return null;
-  const held = (width: number) => Math.min(box.max, Math.max(box.min, width));
+  const held = (width: number) => Math.min(box.to, Math.max(box.from, width));
+  const bound = (width: number) => Math.min(box.max, Math.max(box.min, width));
 
   const start = (event: PointerEvent<HTMLElement>) => {
     const cell = event.currentTarget.closest("th");
@@ -149,7 +150,7 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
       Home: box.min,
       End: box.max,
     }[event.key];
-    if (next !== undefined) set(held(next));
+    if (next !== undefined) set(bound(next));
   };
 
   return (
