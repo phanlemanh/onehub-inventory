@@ -21,6 +21,7 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
+import { redactCell } from "./redact";
 import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
@@ -60,6 +61,9 @@ export interface ValueQuestion {
 
 /** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
 const GROUPED_WHY = new Set(["unknown-value", "kept-as-written"]);
+
+/** Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). */
+const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()) !== raw.trim();
 
 /** The values a closed column takes, for its buttons: a standard set, the directions, or an own single choice. */
 function optionsOf(target: ColumnMatch["target"], layer: LayerView): ValueOption[] {
@@ -412,7 +416,11 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
-      const options = GROUPED_WHY.has(cell.why) ? optionsOf(column.target, ctx.layer) : [];
+      // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1).
+      const options =
+        GROUPED_WHY.has(cell.why) && !holdsPersonalData(raw)
+          ? optionsOf(column.target, ctx.layer)
+          : [];
       const spellingKey = `${j}|${fold(raw)}`;
       const key = options.length > 0 ? `${j}|${groupKey(raw)}` : spellingKey;
       const q = values.get(key) ?? {

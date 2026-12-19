@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SessionRoles } from "@/modules/identity/ui";
-import { label } from "@/modules/company-config";
+import { fold, label } from "@/modules/company-config";
 import { markTable, type Choices, type LayerView } from "@/modules/imports";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
@@ -135,11 +135,21 @@ describe("a group of spellings is answered with one button", () => {
     });
     await waitFor(() => expect(s.previews().length).toBeGreaterThan(1));
     const values = lastValues(s);
-    const keys = ["1|lk", "1|lk.", "1|lk-", "1|-lk", "1|(lk)", "1|lk!"];
+    // Each answer carries its spelling as written, so the last batch remembers it whole (S4-r1 t4).
+    const written: Record<string, string> = {
+      "1|lk": "LK",
+      "1|lk.": "lk.",
+      "1|lk-": "LK-",
+      "1|-lk": "-LK",
+      "1|(lk)": "(LK)",
+      "1|lk!": "LK!",
+    };
+    const keys = Object.keys(written);
     for (const k of keys)
       expect(values[k], "hidden spelling unanswered").toEqual({
         value: "Townhouse",
         remember: true,
+        raw: written[k],
       });
     expect(Object.keys(values).filter((k) => k.startsWith("1|"))).toHaveLength(keys.length);
     await waitFor(() => expect(() => fieldsetOf("LK"), "answered group still asks").toThrow());
@@ -154,7 +164,12 @@ describe("a group of spellings is answered with one button", () => {
     const values = lastValues(s);
     const mine = Object.entries(values).filter(([k]) => k.startsWith("1|"));
     expect(mine).toHaveLength(6);
-    for (const [, v] of mine) expect(v).toEqual({ value: null, remember: false });
+    for (const [k, v] of mine)
+      expect(v).toEqual({
+        value: null,
+        remember: false,
+        raw: SIX.find((x) => `1|${fold(x)}` === k),
+      });
     await waitFor(() =>
       expect(
         within(fieldsetOf("LK"))

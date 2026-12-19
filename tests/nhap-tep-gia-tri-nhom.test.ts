@@ -79,33 +79,85 @@ const column = (cells: string[]) => cells.map((c, i) => [`A-${i}`, c]);
 const times = (raw: string, n: number) => Array.from({ length: n }, () => raw);
 
 describe("one question for each group of spellings (AC-2)", () => {
-  // Matrix: spelling shapes × kinds of closed column (standard set, own single choice).
-  const shapes: [string, string[], string, number, number][] = [
-    [
-      "case, marks and spaces",
-      ["Sổ hồng", "Sổ hồng", "Sổ hồng", "SỔ HỒNG", "sổ hồng.", "Sổ-hồng", "Sổ-hồng"],
-      "Sổ hồng",
-      7,
-      3, // «SỔ HỒNG» shares the answer key of «Sổ hồng»
-    ],
-    ["a tie keeps the first spelling met", ["Lk-góc", "LK GÓC"], "Lk-góc", 2, 2],
-    ["a trailing space is the same spelling", ["LK ", "LK"], "LK", 2, 1],
+  // Matrix written before the code (S4-r1 t9): the seven shapes of the contract's spelling axis × every kind of closed
+  // column AC-2 names. «Chưa sổ đỏ» is written twice first, so it leads its group.
+  const BASE_WORD = "Chưa sổ đỏ";
+  const shapes: [string, string, boolean][] = [
+    ["case", "CHƯA SỔ ĐỎ", true],
+    ["tone marks", "Chua so do", true],
+    ["spaces", "Chưa  sổ   đỏ", true],
+    ["marks at the edge", "(Chưa sổ đỏ.)", true],
+    ["marks in the middle", "Chưa-sổ-đỏ", true],
+    ["one more word", "Chưa có sổ đỏ", false],
+    ["an abbreviation", "CSĐ", false],
   ];
   const kinds: [string, string, LayerView][] = [
-    ["standard set", subTypeHeader, BASE],
+    ["status", label("StandardStatus"), BASE],
+    ["withdrawn reason", label("WithdrawnReason"), BASE],
+    ["direction", label("DirectionFaces"), BASE],
+    ["unit type", subTypeHeader, BASE],
+    ["fee", label("FeeInclusion"), BASE],
+    ["furnished", label("Furnished"), BASE],
+    ["occupant", label("OccupantType"), BASE],
     ["own single choice", "Hoàn thiện", SELECT_LAYER],
   ];
   for (const [kindName, header, layer] of kinds)
-    for (const [shapeName, cells, lead, total, spellings] of shapes)
-      it(`${kindName}: ${shapeName}`, () => {
-        const qs = valueQuestions(["Mã căn", header], column(cells), layer);
-        expect(qs).toHaveLength(1);
-        expect(qs[0]).toMatchObject({ raw: lead, cells: total });
-        expect(qs[0]!.spellings ?? []).toHaveLength(spellings);
-        expect(qs[0]!.spellings![0]!.raw).toBe(lead);
-        expect(new Set(qs[0]!.spellings!.map((s) => s.raw)).size).toBe(spellings);
-        expect(qs[0]!.options!.length).toBeGreaterThan(0);
+    for (const [shapeName, variant, together] of shapes)
+      it(`${kindName}: ${shapeName} ${together ? "joins" : "stays apart from"} the group`, () => {
+        const qs = valueQuestions(
+          ["Mã căn", header],
+          column([BASE_WORD, BASE_WORD, variant]),
+          layer,
+        );
+        expect(
+          qs.map((q) => [q.raw, q.cells]),
+          together ? "variant asked apart" : "different words joined",
+        ).toEqual(
+          together
+            ? [[BASE_WORD, 3]]
+            : [
+                [BASE_WORD, 2],
+                [variant, 1],
+              ],
+        );
+        for (const q of qs) expect(q.options!.length, "group without buttons").toBeGreaterThan(0);
       });
+
+  // The kinds of column the contract names that have no buttons: a free text of a standard field reads its group's
+  // spelling, a text field of the company keeps the words, a skipped column reads nothing.
+  const TEXT_LAYER: LayerView = {
+    ...BASE,
+    fields: [{ code: "ghi_chu", name: "Ghi chú riêng", kind: "text", options: [] }],
+  };
+  it.each([
+    ["a free text of a standard field", label("LegalStatus"), BASE, NO_CHOICES],
+    ["a text field of the company", "Ghi chú riêng", TEXT_LAYER, NO_CHOICES],
+    [
+      "a skipped column",
+      subTypeHeader,
+      BASE,
+      { ...NO_CHOICES, columns: { 1: { target: { skip: true as const } } } },
+    ],
+  ])("%s asks no group with buttons", (_, header, layer, choices) => {
+    const rows = column([BASE_WORD, BASE_WORD, ...shapes.map(([, v]) => v)]);
+    const qs = markTable(
+      { headers: ["Mã căn", header], rows },
+      ctx(rows, layer),
+      choices,
+    ).questions;
+    expect(
+      qs.filter((q) => q.kind === "value" && q.options !== undefined),
+      "group without a closed set",
+    ).toEqual([]);
+  });
+
+  it("the leading spelling is the one with most cells, and a tie keeps the first met", () => {
+    const most = valueQuestions(["Mã căn", subTypeHeader], column(["lk.", "LK", "LK", "Lk-"]));
+    expect(most.map((q) => [q.raw, q.cells])).toEqual([["LK", 4]]);
+    expect(most[0]!.spellings!.map((s) => s.raw)).toEqual(["LK", "lk.", "Lk-"]);
+    const tie = valueQuestions(["Mã căn", subTypeHeader], column(["Lk-góc", "LK GÓC"]));
+    expect(tie.map((q) => q.raw)).toEqual(["Lk-góc"]);
+  });
 
   it("no word is dropped: a longer spelling and a doubt stay their own questions", () => {
     const qs = valueQuestions(
@@ -151,19 +203,6 @@ describe("one question for each group of spellings (AC-2)", () => {
     const qs = valueQuestions(["Mã căn", subTypeHeader], column(cells));
     expect(qs).toHaveLength(1);
     expect(qs[0]!.spellings!.map((s) => s.cells)).toEqual([4, 1, 1, 1, 1]);
-  });
-
-  it("a doubt keeps its own question with no options", () => {
-    const rows = [
-      ["A-1", "45000"],
-      ["A-2", "45.000"],
-    ];
-    const qs = valueQuestions(["Mã căn", "Giá"], rows);
-    expect(qs.length).toBeGreaterThan(0);
-    for (const q of qs) {
-      expect(q.spellings).toBeUndefined();
-      expect(q.options).toBeUndefined();
-    }
   });
 });
 
@@ -230,16 +269,60 @@ describe("the edges of a group (E1, red directions named)", () => {
     expect(raws(["> 2 tỷ", "< 2 tỷ"]), "meaningful mark dropped").toHaveLength(2);
   });
 
-  it("a doubt about one cell never joins a group", () => {
-    const rows = [
-      ["A-1", "08/05/2026"],
-      ["A-2", "08/05/2026."],
-    ];
-    const qs = valueQuestions(["Mã căn", "Diện tích"], rows);
-    expect(qs.length).toBeGreaterThan(0);
+  // The axis bordering row NT-C (S4-r1 t6): each pair below would share a group key, yet every cell that may hold
+  // personal data or a doubt of NT-C keeps its own question, with no buttons and NT-C's reason.
+  it.each([
+    [
+      "a phone number",
+      subTypeHeader,
+      ["0900 000 012", "0900.000.012"],
+      ["unknown-value", "unknown-value"],
+    ],
+    [
+      "a name",
+      subTypeHeader,
+      ["Nguyễn Văn An", "Nguyễn Văn An."],
+      ["unknown-value", "unknown-value"],
+    ],
+    [
+      "a price far from the rest",
+      label("ListPrice"),
+      ["300 tỷ", "300 tỷ."],
+      ["price-far", "price-unread"],
+    ],
+    [
+      "a cell Excel made a day",
+      label("LivingArea"),
+      ["08/05/2026", "08/05/2026."],
+      ["excel-date", "number-unread"],
+    ],
+    [
+      "a number read two ways",
+      label("LivingArea"),
+      ["1.500", "1.500."],
+      ["number-two-ways", "number-unread"],
+    ],
+  ])("%s never joins a group", (_, header, cells, whys) => {
+    const usual = header === label("ListPrice") ? ["3 tỷ", "3,1 tỷ", "2,9 tỷ", "3 tỷ"] : [];
+    const qs = valueQuestions(["Mã căn", header], column([...usual, ...cells]));
     expect(
-      qs.every((q) => q.spellings === undefined),
+      qs.map((q) => [q.raw, q.why, q.spellings, q.options]),
       "personal cell grouped",
-    ).toBe(true);
+    ).toEqual(cells.map((c, i) => [c, whys[i], undefined, undefined]));
+  });
+
+  it("on one status column, a doubt of the status keeps its own question while an unknown word is grouped", () => {
+    const qs = valueQuestions(
+      ["Mã căn", label("StandardStatus")],
+      column(["Đã bán", "đã bán.", "Đã cọc", "đã cọc."]),
+    );
+    expect(
+      qs.map((q) => [q.raw, q.why, q.spellings?.length, q.options?.length]),
+      "personal cell grouped",
+    ).toEqual([
+      ["Đã bán", "status-not-reachable", undefined, undefined],
+      ["đã bán.", "status-not-reachable", undefined, undefined],
+      ["Đã cọc", "unknown-value", 2, 6],
+    ]);
   });
 });

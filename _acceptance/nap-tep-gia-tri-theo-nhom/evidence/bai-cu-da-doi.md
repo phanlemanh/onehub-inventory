@@ -12,3 +12,10 @@ chỉ trong bài mới `tests/nhap-tep-gia-tri-nhom-man.test.tsx`.
 
 Bài «tệp sạch đọc y hệt trước» (`tests/nhap-tep-gia-tri.test.ts`, bản chụp `sach-truoc.json`) không đổi: câu không có nút giữ
 đúng hình dạng cũ (dòng sổ S3 ngày 19/12).
+
+## Sau lượt chấm 1 (S4-r1, lối a1 chủ kho chọn ngày 19/12)
+
+`tests/nhap-tep-gia-tri-man.test.tsx` (bài của NT-C, giám sát mở vùng theo luật 31): hai ca «a price typed for the far cell
+goes as an answer for this file» và «an answer to an old reason is still remembered» ghim đúng hình dạng câu trả lời. Câu trả
+lời nay mang thêm chữ gốc của ô (`raw: "46,5 tỷ"`, `raw: "chưa rõ"`), nên hai giá trị mong đợi thêm khoá ấy. Điều đo không
+nới: giá trị, cờ nhớ và việc câu hỏi rời màn vẫn kiểm như cũ.

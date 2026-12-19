@@ -5,7 +5,7 @@
 // The screen says it is for a computer below 768 px, so the widths are 1024 and 1440.
 // With GIA_TRI_NHOM_ANH=1 (chay.sh anh) it takes the two pictures E6 reads, of the hand-typed file on a company that has
 // its own «Hoàn thiện» field of four options.
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -14,6 +14,7 @@ import pg from "pg";
 
 import { sampleCatalog } from "../../src/modules/catalog";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
+import { readTable } from "../../src/modules/imports";
 import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 import { chupAnh } from "../e2e/sua-trang";
@@ -115,6 +116,23 @@ async function openAt3(page: Page, file: string) {
   await next(page).click();
 }
 
+/** The column of unit codes of the real-shaped sheet (its answer key, ghep-cot/dap-an.json). */
+const REAL_UNIT_AT = 3;
+
+/** The sheet as a .csv whose unit codes end in «-2», so the next import lists new units instead of known ones. */
+async function withOtherCodes(file: string, out: string): Promise<string> {
+  const t = await readTable(new Blob([readFileSync(file)]), file);
+  if (!t.ok) throw new Error(`${file}: ${t.problem}`);
+  const rows = t.rows.map((r) =>
+    r.map((c, j) => (j === REAL_UNIT_AT && c.trim() !== "" ? `${c.trim()}-2` : c)),
+  );
+  const csv = [t.headers, ...rows]
+    .map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(","))
+    .join("\n");
+  writeFileSync(out, csv);
+  return out;
+}
+
 const groupsOf = (page: Page, header: string) =>
   page
     .locator(VALUES)
@@ -146,9 +164,11 @@ test("each group of spellings is one question answered with one button by keyboa
   await page.getByRole("button", { name: /^Áp \d+ dòng/ }).click();
   await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
 
-  // The same sheet again: nothing about its values is asked.
-  await openAt3(page, REAL);
-  await expect(groupsOf(page, "Loại căn")).toHaveCount(0);
+  // The same sheet again under other unit codes (S4-r1 t5): its rows are new listings, so every value cell is read
+  // again — the codes it lacks are asked as pending units — and the company's dictionary answers every spelling.
+  await openAt3(page, await withOtherCodes(REAL, info.outputPath("dang-that-ma-khac.csv")));
+  await expect(page.getByText(C.pendingDefault).first(), "rows read as listed").toBeVisible();
+  await expect(groupsOf(page, "Loại căn"), "spellings of the group asked again").toHaveCount(0);
 });
 
 test("pictures of the hand-typed file on a company with its own field of four options", async ({

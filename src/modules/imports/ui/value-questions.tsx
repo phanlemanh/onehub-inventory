@@ -3,7 +3,7 @@
 // asks, and the row to take where one unit stands on several rows.
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { label } from "@/modules/company-config";
+import { label, NAME_LIMIT } from "@/modules/company-config";
 
 import type { Choices } from "../mark";
 import { isAskedReason, type MarkedTable, type Question, type ValueQuestion } from "../table";
@@ -176,7 +176,9 @@ function GroupButtons({
       ...choices,
       values: {
         ...choices.values,
-        ...Object.fromEntries(spellings.map((s) => [s.key, { value, remember: value !== null }])),
+        ...Object.fromEntries(
+          spellings.map((s) => [s.key, { value, remember: value !== null, ...asWritten(s.raw) }]),
+        ),
       },
     });
   const pressed = (value: string | null) => current !== undefined && current.value === value;
@@ -207,6 +209,12 @@ function GroupButtons({
   );
 }
 
+/**
+ * The spelling as the file wrote it, sent with the answer so the last batch can remember a spelling met in an earlier
+ * one (row NT-C2, S4-r1 t4). A spelling too long to keep is not sent: the dictionary would not keep it anyway.
+ */
+const asWritten = (raw: string): { raw?: string } => (raw.length <= NAME_LIMIT ? { raw } : {});
+
 /** A box to type the answer to one spelling. */
 function TypedAnswer({
   question: q,
@@ -223,7 +231,7 @@ function TypedAnswer({
           ...choices,
           values: {
             ...choices.values,
-            [q.key]: { value: e.target.value.trim() || null, remember },
+            [q.key]: { value: e.target.value.trim() || null, remember, ...asWritten(q.raw) },
           },
         })
       }

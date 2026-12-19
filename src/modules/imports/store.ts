@@ -39,6 +39,7 @@ import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
   markValue,
+  spellingsFor,
   valueKey,
   type CellMark,
   type Choices,
@@ -565,6 +566,15 @@ function rememberable(raw: string): boolean {
   return spelling.length > 0 && spelling.length <= NAME_LIMIT && redactCell(spelling) === spelling;
 }
 
+/**
+ * The spelling of a folded key the dictionary may keep, as the file wrote it: the first candidate that folds to it, and
+ * only when every candidate that does is rememberable; null when none does or one does not (S4-r1 t4).
+ */
+function writtenSpelling(folded: string, candidates: Iterable<string | undefined>): string | null {
+  const all = spellingsFor(folded, candidates);
+  return all.length > 0 && all.every(rememberable) ? all[0]! : null;
+}
+
 /** The last batch: custom fields, labels, spellings, unit codes and the template the person chose to keep. */
 async function learnAtEnd(
   c: Queryable,
@@ -602,10 +612,11 @@ async function learnAtEnd(
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
     // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
     if (field === "unitCode") continue;
-    const raw =
-      input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
-      rest.join("|");
-    if (field && rememberable(raw)) aliases.push({ field, raw: raw.trim(), value: v.value });
+    // The spelling as written, never the folded key (S4-r1 t4): this batch's cells first, then the one the screen sent.
+    // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
+    // of the file past it.
+    const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
+    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -634,15 +645,21 @@ async function learnAtEnd(
     if (!v.remember || v.value === null || !t || !("newField" in t)) continue;
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
-    const raw = key.split("|").slice(1).join("|");
-    if (!rememberable(raw)) continue;
+    // The column's cells of the whole file come with the last batch: the spelling is read from them, never folded.
+    const raw = writtenSpelling(key.split("|").slice(1).join("|"), [
+      ...Object.entries(input.allNewFieldCells ?? {})
+        .filter(([cellKey]) => cellKey.split(":")[1] === key.split("|")[0])
+        .map(([, cell]) => cell),
+      v.raw,
+    ]);
+    if (raw === null) continue;
     const more = await learnFromImport(
       run,
-      { ...none, aliases: [{ field: code, raw, value: v.value }] },
+      { ...none, aliases: [{ field: code, raw: raw.trim(), value: v.value }] },
       [],
     );
     learned.aliasIds.push(...more.aliasIds);
-    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw.trim()}»`);
   }
   // Row NT-C2: the other spellings of each option of a choice field created here, so the next file of the same sheet
   // reads them without asking. One per folded spelling; a spelling that folds to its option needs none.

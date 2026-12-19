@@ -124,6 +124,26 @@ export interface ValueChoice {
   /** The standard value or option the person chose; null keeps the cell as written in this import. */
   value: string | null;
   remember: boolean;
+  /**
+   * The spelling as the file wrote it (row NT-C2): the last batch holds only its own rows, so a spelling met in an
+   * earlier batch is remembered from this, and never from its folded key.
+   */
+  raw?: string;
+}
+
+/**
+ * The spelling of a file whose folded form is `folded`, from the candidates in order; null when none matches. The
+ * dictionary keeps a spelling as written or not at all: a folded key has lost its case and marks, and a name in it
+ * escapes the personal-data rule (row NT-C2, S4-r1 t4).
+ */
+/**
+ * Every candidate whose folded form is `folded`, in order (row NT-C2, S4-r1 t4): the dictionary keeps a spelling as
+ * written or not at all, and all of them must pass the personal-data rule for the spelling to pass it.
+ */
+export function spellingsFor(folded: string, candidates: Iterable<string | undefined>): string[] {
+  const out: string[] = [];
+  for (const c of candidates) if (c !== undefined && fold(c) === folded) out.push(c);
+  return out;
 }
 
 export interface Choices {
