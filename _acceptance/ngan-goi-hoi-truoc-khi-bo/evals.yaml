@@ -79,3 +79,20 @@ evals:
     paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/modules/contacts/ui/contacts-grid.tsx]
     expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng cho AC-1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # E9 was added after Gate 1 (G-1912-106, ledger lines of S3): the red words of the question AC-7 asks to be usable.
+  - id: E9
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh red-e2e
+    paths: [src/app/globals.css, src/styles/onehub.css, src/styles/dark.css, src/components/ui/button.tsx, src/components/ui/dropdown-menu.tsx, tests/e2e/nut-do-du-tuong-phan.spec.ts]
+    expected: "exit 0; 4 ca trình duyệt thật: nút «Bỏ thay đổi» của hộp hỏi và mục đỏ trong «…» của dòng Liên hệ × nền sáng, nền tối; mỗi ca đo nghỉ, rê chuột, đang bấm = 12 số đo, số nào cũng từ 4,5 trở lên trên nền thật phía sau chữ. Chiều đỏ ngay trong từng ca: trả màu cũ (nền sáng) hay một đỏ quá tối (nền tối) thì số đo phải dưới 4,5, không thì báo «the ruler passes a red too faint»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh red
+    paths: [src/app/globals.css, src/styles/onehub.css, src/components/ui/button.tsx, src/components/ui/dropdown-menu.tsx, tests/nut-do-du-tuong-phan.test.ts]
+    expected: "exit 0; 6 ca: nút đỏ, mục đỏ và biểu tượng của nó đạt 4,5 trên 12 nền sáng (4 nền × 3 độ phủ); màu cũ bị chính phép tính ấy bắt ở 4,05 (nghỉ) và 3,47 (rê chuột); luật chỉ ăn vào kiểu nút đỏ, không kiểu nào khác. Chiều đỏ: bỏ luật ở globals.css thì ba ca đầu đỏ với «red words on --popover, tint 10%: 4.05»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

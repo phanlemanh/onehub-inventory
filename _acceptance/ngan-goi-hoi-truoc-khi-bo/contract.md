@@ -69,6 +69,15 @@ Hàng sửa trong phần riêng của ngăn kết quả cuộc gọi và của h
 | Ngăn sửa nhanh trạng thái trên điện thoại | giữ | chọn là lưu ngay, không có chữ gõ |
 | Ngày ở các màn khác | giữ | lưới và hồ sơ căn đã dùng hàm viết ngày chung |
 
+Bổ sung lúc thi công, sau Cổng Phạm vi, **chủ kho chưa duyệt** (sổ quyết định, các dòng S3): câu «không sửa khối dùng chung nào»
+ở trên không còn đúng. Hàng chạm ba chỗ dùng chung:
+
+| Chỗ dùng chung | Đổi gì | Ai đổi theo |
+| --- | --- | --- |
+| Vùng dữ liệu (`data-region`) | thêm một dòng xuất hộp hỏi, hành vi không đổi | không nơi nào khác |
+| Khung hồ sơ trên điện thoại (`record-panel`) | ngăn mở từ đáy hồ sơ có lớp nền mờ và nhận chạm ra ngoài | mọi ngăn mở từ đáy hồ sơ, căn và liên hệ |
+| Chữ của nút đỏ và của mục đỏ trong «…» (`globals.css`) | đỏ #df2622 thành đỏ đậm #a61e1a ở nền sáng; nền tối thành #ffb7ad | «Bỏ thay đổi» của hộp hỏi ở biểu mẫu và ở hồ sơ; hộp xác nhận nếu sau này bật kiểu đỏ; mục xoá trong «…» của lưới, hồ sơ, ảnh, biểu phí và bộ lọc |
+
 ## Coverage
 
 Quét bốn trục (skill `morphological-scan`, kiểu ma trận kiểm thử):
