@@ -132,3 +132,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Sửa sau ký (G-1912-50): mười phép đo chạy bằng `rang/chay.sh` (E1–E9, E12) nay ghi chính tệp ấy trong danh sách tệp
   chúng đo. Trước đó tệp vắng, nên sửa tệp ấy không làm phép đo nào phải chạy lại khi mang sang (lượt chuẩn bị vòng 2
   ngày 19/12 đã mang E12 sang dù phần quét của nó vừa đổi). Lệnh và chiều đỏ không đổi.
+- Sửa sau ký (vòng 2, mục ngoài hợp đồng t1): E6 chạy cả `tests/e2e/sheet.spec.ts`, E7 chạy cả
+  `tests/e2e-db/goc-nhin.spec.ts`; hai tệp nay nằm trong danh sách tệp của chúng, và câu kỳ vọng gọi đúng tên tệp (trước
+  đó gọi tên hồ sơ cũ, không phải tệp có thật). Quét lại cả lớp: mỗi bài mà `rang/chay.sh` chạy nay nằm trong danh sách
+  tệp của phép đo chạy nó. Lệnh và chiều đỏ không đổi.

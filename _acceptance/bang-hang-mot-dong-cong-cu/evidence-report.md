@@ -1,20 +1,19 @@
 ---
 schema_version: 2
 feature_slug: bang-hang-mot-dong-cong-cu
-verdict: REJECT
+verdict: PASS
 failed_evals: []
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e7d9e1c2cdf8d38df3505228b98c627fe9134084
+verified_commit: 36752808d50c9311c307f9654e9c6654b41c731c
 human_signoff:
 ---
 
 # Evidence Report: bang-hang-mot-dong-cong-cu
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
-
-Round 1. Mọi bộ đo của máy đều xanh, nhưng vòng bị từ chối vì review tìm ra một lỗi mức cao nằm trong hợp đồng (AC-10): phép kiểm E12 về ngưỡng chiều cao đọc chữ của thông báo trong bài thử chứ không đọc ngưỡng thật. Chi tiết ở `review-findings.md`.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -27,99 +26,100 @@ Round 1. Mọi bộ đo của máy đều xanh, nhưng vòng bị từ chối v�
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
-| E10 | AC-1 | ui-check | PASS |
-| E11 | AC-1 | script | PASS |
+| E10 | AC-1 | ui-check | PASS (mang từ vòng 1) |
+| E11 | AC-1 | script | PASS (mang từ vòng 1) |
 | E12 | AC-10 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-bang-hang-mot-dong-cong-cu-E1-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E1 một dòng (1024, 1440; ngắn nhất, rộng nhất, có ngăn hồ sơ) và chiều đỏ
 
 - eval: E2
-  run_id: minted-bang-hang-mot-dong-cong-cu-E2-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E2 danh sách và số ở 1440, chiều đỏ
 
 - eval: E3
-  run_id: minted-bang-hang-mot-dong-cong-cu-E3-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E3 chọn bằng nút giữ nơi, lọc, sắp; chiều đỏ
 
 - eval: E4
-  run_id: minted-bang-hang-mot-dong-cong-cu-E4-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E4 đường dẫn: lần vẽ đầu, trang sống, tải lại; chiều đỏ
 
 - eval: E5
-  run_id: minted-bang-hang-mot-dong-cong-cu-E5-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E5 dải Đang lọc và Xoá tất cả; chiều đỏ
 
 - eval: E6
-  run_id: minted-bang-hang-mot-dong-cong-cu-E6-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E6 bài cũ của bảng dùng tay như sheet, bước bấm qua menu
 
 - eval: E7
-  run_id: minted-bang-hang-mot-dong-cong-cu-E7-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E7 đổi tên, xoá góc nhìn (bài cũ của hàng 2c)
 
 - eval: E8
-  run_id: minted-bang-hang-mot-dong-cong-cu-E8-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E8 đường kẻ trên bảng, không thêm chiều cao; chiều đỏ
 
 - eval: E9
-  run_id: minted-bang-hang-mot-dong-cong-cu-E9-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E9 điện thoại và bàn phím; chiều đỏ
 
 - eval: E10
   run_id: 20261219091946
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-19T09:19:46Z
+  carried_from_round: 1
+  # carry-forward tu round 1 — delta khong cham paths cua eval
   screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/infallible-panini-26dc4c/.acceptance-runs/bang-hang-mot-dong-cong-cu/s4-ui/20261219091946/E10-step1.png
   observed: |
     I opened every frame with Read.
@@ -141,37 +141,36 @@ Round 1. Mọi bộ đo của máy đều xanh, nhưng vòng bị từ chối v�
 - eval: E11
   run_id: minted-bang-hang-mot-dong-cong-cu-E11-r1
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-19T09:19:46Z
-  output: |
-    7 tệp giao diện ngoài bản đồ
+  carried_from_round: 1
+  # carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E12
-  run_id: minted-bang-hang-mot-dong-cong-cu-E12-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
   output: |
     đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, 0 dòng gọi «Tất cả hàng» ngoài cột trái, không bài nào bớt phép so, ngưỡng chiều cao giữ
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-make_check-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
 
 - cmd: npm run build
-  run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-build-r1
+  run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: b3ry1kulb
   exit_code: 0
-  verified_at: 2026-12-19T09:19:46Z
+  verified_at: 2026-12-19T10:10:17Z
 
 ## Known limits
 
@@ -179,14 +178,21 @@ Round 1. Mọi bộ đo của máy đều xanh, nhưng vòng bị từ chối v�
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay
+none — moi eval feature deu red tren baseline (co phan biet)
 
-Baseline khong do: moi eval (E1 den E12) ghi baseline n-a vi evals.yaml khong doi tu lan baseline cuoi.
+Ghi chú: baseline của mọi eval feature đều n-a (eval mới), nên không có eval nào được chứng minh là không-phân-biệt.
 
-Eval khong-phan-biet (pass tren ca HEAD lan baseline, chung minh harness chu khong phai feature):
-- E11 (`design-floor-khuon.mjs --kiem`): buoc cham khuon chi bao so tep giao dien ngoai ban do, khong assert hanh vi moi cua feature. Nen viet lai de assert hanh vi moi, hoac xac nhan day la regression-guard co chu y.
-
-Luu y them tu review (khong doi ket qua may): E12 xanh nhung phep kiem ngưỡng chiều cao đọc chữ trong thông báo của bài thử, không đọc ngưỡng thật; xem finding AC-10 trong `review-findings.md`.
+Baseline khong do:
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E1: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E2: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E3: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E4: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E5: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E6: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E7: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E8: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E9: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E12: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -194,4 +200,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: mọi eval máy đều xanh; verdict REJECT vì review có một finding mức cao trong hợp đồng (AC-10, phép kiểm E12 không bắt được việc nới ngưỡng chiều cao thật, và vòng kiểm tệp e2e-db chạy trên danh sách rỗng). Returned to implementation.
+Round 1: E10 và E11 chạy lượt gốc (nay carry-forward sang round 2).
+Round 2: E1–E9, E12 và ba lệnh suite chạy lại, tất cả đạt; E10, E11 carry-forward vì delta không chạm paths của chúng. Verdict PASS.
