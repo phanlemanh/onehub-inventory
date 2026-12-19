@@ -1,0 +1,1 @@
+NT-K2: bài canh chuỗi gửi AI của nạp tệp đỏ gọi tên chỗ hỏng (bàn chấm _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), «Ghi chú / Note» đi ra nguyên chữ ở tên cột, hai luật gửi vào ontology ImportRun, hoàn tác căn chờ một câu lệnh — PR chưa mở

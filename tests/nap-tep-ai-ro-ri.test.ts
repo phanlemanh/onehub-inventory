@@ -4,6 +4,7 @@
 // it; (b) each seed is also put into a column that is sent, alone and inside a sentence; (c) whatever leaves is a number,
 // a date, a code, a mark or a sourced word, by a reader of this file's own; (d) a file without its header row makes no
 // call; (e) the columns of numbers that AC-10 leaves open are in the call, and no seed put into them is. Each check carries its break.
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
@@ -12,7 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { readTable } from "@/modules/imports";
-import { NUMBER_FIELD_WORDS, WORD_GROUPS } from "@/modules/imports/known-words";
+import { WORD_GROUPS } from "@/modules/imports/known-words";
 import { columnsToAsk } from "@/modules/imports/suggest";
 
 import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
@@ -72,6 +73,29 @@ const plainOf = (s: string) =>
     .replace(/\s+/g, " ")
     .replace(/^[\s.,;:!]+|[\s.,;:!]+$/g, "");
 const WORDS = new Set(WORD_GROUPS.flatMap((g) => [...g.phrases, ...g.folded]).map(plainOf));
+// The words a cell may put before its number, from the labels of the five number fields in ontology/labels.yaml (read by
+// the repository's YAML loader), and the two folded abbreviations with no vowel: never from the rule's own list.
+const NUMBER_FIELDS = [
+  "ListPrice",
+  "ClosePrice",
+  "LivingArea",
+  "BedroomsTotal",
+  "UnitFloorLocation",
+];
+const LABELS_OF = [
+  "import json, sys",
+  "sys.path.insert(0, 'tools')",
+  "from pathlib import Path",
+  "from repo_ontology import load_yaml_file as y",
+  "c = y(Path('ontology/labels.yaml'))['concepts']",
+  "print(json.dumps([w for k in sys.argv[1:] for w in [c[k].get('pref'), c[k].get('lease'), c[k].get('en'), *(c[k].get('alt') or [])] if w]))",
+].join("\n");
+const FIELD_WORDS = [
+  ...(JSON.parse(
+    execFileSync("python3", ["-c", LABELS_OF, ...NUMBER_FIELDS], { cwd: root, encoding: "utf8" }),
+  ) as string[]),
+  ...["dt", "pn"],
+];
 const UNIT = "(?:ty|trieu|tr|m2|m²|%|usd|vnd|d|k|thang)";
 const AMOUNT = `[+-]?\\d+(?:[.,]\\d+)*(?:\\s*${UNIT})?`;
 const SAFE = [
@@ -81,7 +105,7 @@ const SAFE = [
 ];
 const SAFE_FOLDED = [
   new RegExp(`^(?:(?:usd|vnd) )?${AMOUNT}(?: ${AMOUNT})*(?: (?:usd|vnd))?$`),
-  new RegExp(`^(?:${NUMBER_FIELD_WORDS.map(plainOf).join("|")})\\s*:?\\s*${AMOUNT}$`),
+  new RegExp(`^(?:${FIELD_WORDS.map(plainOf).join("|")})\\s*:?\\s*${AMOUNT}$`),
 ];
 const isStrange = (v: string) =>
   !SAFE.some((x) => x.test(v)) &&
