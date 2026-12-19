@@ -1,0 +1,7 @@
+Bằng chứng xanh tại máy sau khi sửa mũi tên gập (28 px, chữ gợi ý khi rê chuột), trước lượt chấm vòng 3, 2026-12-18:
+Lượt không phiên (tests/e2e/may-giu-nut.spec.ts, app-shell.spec.ts, cot-thu-hai-chi-noi-chon.spec.ts, bốn khổ):
+  122 skipped
+  174 passed (4.4m)
+Lượt có Postgres dãy H (may-giu-nut, bang-hang-cot-trai-gap, dia-ly, goc-nhin, dang-nhap-giu-du-bo-loc, bốn khổ):
+  98 skipped
+  74 passed (5.3m)

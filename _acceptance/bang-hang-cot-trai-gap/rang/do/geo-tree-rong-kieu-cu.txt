@@ -1,0 +1,7 @@
+# phá: geo-tree-rong-kieu-cu — src/modules/listings/ui/geo-tree.ts: «        heading: words.emptyTitle,
+        foldable: true,
+        items: [],» → «        items: [],»
+     × no rows: an empty tree, and the second column says so in one group 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ { title: '[nhóm rỗng]', …(2) } ] to deeply equal [ { title: '[nhóm rỗng]', …(4) } ]
+      Tests  1 failed | 32 passed (33)

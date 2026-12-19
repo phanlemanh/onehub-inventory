@@ -60,6 +60,47 @@ export function closeNeedsReread(step: EraseStep): boolean {
   return step.more || step.unsure === true;
 }
 
+/**
+ * Row 18f: what became of the erase dialog's send, as the dialog knows it when it closes. `none`: nothing was sent.
+ * `erased`: an answer, or the server asked after a lost answer, said it went through. `already`: the server said the
+ * contact had been erased before. `refused`: the server did nothing; `shown` when the dialog said why before it closed.
+ * `unknown`: the answer was lost and the server could not be asked. Never guessed from the list (design D1).
+ */
+export type Fate =
+  | { kind: "none" }
+  | { kind: "erased" }
+  | { kind: "already" }
+  | { kind: "refused"; shown: boolean }
+  | { kind: "unknown" };
+
+/**
+ * What the grid does when the dialog closed with `fate` (design D3). `reread`: read the list and who is due from the
+ * server. `say`: `held` is the close of rows 18b/18e (what the screen holds, «left the list» when the contact is gone);
+ * `done-or-left` says «done» when nobody is due after the reread, else this one erased and who is left; `not-erased`,
+ * `already` and `unknown` say so, with who is left.
+ */
+export interface CloseOutcome {
+  reread: boolean;
+  say: "held" | "done-or-left" | "not-erased" | "already" | "unknown";
+}
+
+/** Row 18f: the one rule every way of closing the erase dialog goes through (design D2, D3; AC-8). */
+export function closeOutcome(fate: Fate, step: EraseStep): CloseOutcome {
+  switch (fate.kind) {
+    case "erased":
+      return { reread: true, say: "done-or-left" };
+    case "already":
+      return { reread: true, say: "already" };
+    case "unknown":
+      return { reread: true, say: "unknown" };
+    case "refused":
+      if (!fate.shown) return { reread: true, say: "not-erased" };
+      return { reread: closeNeedsReread(step), say: "held" };
+    case "none":
+      return { reread: closeNeedsReread(step), say: "held" };
+  }
+}
+
 /** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
 export interface Unfinished {
   left: number;

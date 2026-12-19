@@ -50,7 +50,7 @@ const SAID = {
   eraseTitle: "Xoá tên và số theo yêu cầu?",
   notUndone: "Việc này không hoàn tác được.",
   notesReminder:
-    "Ghi chú cuộc gọi ở các căn người này làm chủ không sửa hay xoá được, nên vẫn có thể còn tên hay số của người này.",
+    "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
   dateAfterToday: "Ngày nhận yêu cầu không được sau hôm nay.",
   erased: "Đã xoá tên và số theo yêu cầu.",
   cancel: "Thôi",
