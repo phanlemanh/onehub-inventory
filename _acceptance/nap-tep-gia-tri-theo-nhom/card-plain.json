@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Khi nạp tệp, các cách viết chỉ khác hoa thường, dấu hay dấu câu được gộp thành một nhóm; mỗi nhóm hỏi một lần, trả lời bằng nút chọn, và sàn nhớ câu trả lời nên lần nạp sau cùng dạng không hỏi lại.",
+  "will_do": [
+    { "id": "AC-1", "p": "Sẽ gộp «Sổ hồng», «SỔ HỒNG», «sổ hồng.», «Sổ-hồng» thành một nhóm; chữ khác một từ («LK» và «LK GÓC») hay có dấu mang nghĩa («Sổ hồng?») vẫn là nhóm riêng; ô nghi ngờ của NT-C giữ câu riêng." },
+    { "id": "AC-2", "p": "Sẽ hỏi mỗi nhóm đúng một câu: cách viết nhiều ô nhất, tối đa ba cách viết khác, số ô, và một nút cho mỗi giá trị của cột cộng «Giữ chữ gốc» — không còn ô gõ tay." },
+    { "id": "AC-3", "p": "Sẽ ghi mọi cách viết của nhóm đã trả lời vào từ điển của sàn, kể cả bốn cột hôm nay không nhớ (Loại căn, Phí, Nội thất, Người ở); «Giữ chữ gốc» không ghi; hoàn tác gỡ đúng chữ lần ấy thêm; sàn khác không đọc được." },
+    { "id": "AC-4", "p": "Sẽ không hỏi lại nhóm đã trả lời khi nạp lại cùng tệp, hay tệp cùng dạng có cách viết mới chỉ khác dấu câu; sàn khác vẫn hỏi như lần đầu." },
+    { "id": "AC-5", "p": "Sẽ dựng trường riêng chọn một mới từ tệp với mỗi nhóm một lựa chọn, thay vì «Thô» và «Thô.» thành hai lựa chọn." },
+    { "id": "AC-6", "p": "Sẽ ghi cột Pháp lý và Tài chính bằng cách viết nhiều ô nhất của mỗi nhóm, đánh dấu «Máy sửa», không hỏi thêm câu nào." },
+    { "id": "AC-7", "p": "Sẽ đạt bảng ngưỡng trên bộ tệp thử theo dạng tệp thật, nạp hai lần, không mất ô nào, tệp không có biến thể đọc ra y như trước." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "Không hiểu chữ viết tắt hay chữ khác từ («SH» là «Sổ hồng») — việc của AI ở NT-J." },
+    { "id": "OOS-2", "p": "Không tách ô nhiều nghĩa — việc của NT-C3." },
+    { "id": "OOS-3", "p": "Không làm chỗ chuẩn cho «Hoàn thiện» ở nạp tệp — việc của NT-D; ở hàng này cột ấy là trường riêng." },
+    { "id": "OOS-4", "p": "Không biến Pháp lý thành danh sách chọn — đổi nghĩa sản phẩm, chủ kho soi riêng." },
+    { "id": "OOS-5", "p": "Không gộp nhóm giữa hai cột hay giữa hai sàn." },
+    { "id": "OOS-6", "p": "Không sửa từ điển của sàn ngoài màn Nạp tệp — màn Tuỳ chỉnh của sàn (7e) đã có." }
+  ],
+  "coverage_plain": [
+    { "i": 0, "p": "Các kiểu viết khác nhau (hoa thường, dấu thanh, dấu cách, dấu câu, thêm một từ, viết tắt) đều có ca trong ma trận E1 (AC-1)." },
+    { "i": 1, "p": "Mọi loại cột — tập đóng chuẩn, Loại căn, trường riêng có sẵn hay mới tạo, chữ tự do — đều được đo (AC-1, AC-2, AC-5, AC-6)." },
+    { "i": 2, "p": "Mọi kiểu trả lời — chưa trả lời, chọn giá trị, «Giữ chữ gốc», đổi ý, đổi đích cột — đều được đo (AC-2, AC-3)." },
+    { "i": 3, "p": "Lần nạp đầu, lần hai cùng sàn, lần hai sàn khác và sau hoàn tác đều được đo trên Postgres (AC-3, AC-4)." },
+    { "i": 4, "p": "Các ô nghi ngờ của NT-C (số điện thoại, giá lệch xa, ô thành ngày, số đọc hai cách) không vào nhóm (E1)." },
+    { "i": 5, "p": "Đo ở bốn lớp: hàm thuần, màn, máy chủ có Postgres, trình duyệt ở 1024 và 1440." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Đọc từ điển theo chữ gập trần thì «LK.» ở lần sau bị hỏi lại dù «LK» đã nhớ. Đã sửa: nạp tệp đọc từ điển theo khoá nhóm, có ca đo." },
+    { "i": 1, "p": "Ô cơ hội hứa gộp «chữ thừa», hợp đồng chỉ gộp dấu câu. Đã ghi rõ ở Hỏi-1 và mục Đường đo: chữ khác từ dời sang NT-J." },
+    { "i": 2, "p": "Hai dòng ngưỡng Hoàn thiện cần hai sàn khác nhau. Đã khai hai sàn trong E4 và đo từng ô của trường mới bằng SQL." },
+    { "i": 3, "p": "Nhóm nhiều cách viết hơn màn hiện có thể bỏ sót chữ ẩn. Đã thêm ca nhóm sáu cách viết, đo đủ sáu câu trả lời." },
+    { "i": 4, "p": "Bỏ mọi dấu thì «Sổ hồng?» bị máy sửa thành «Sổ hồng». Đã giữ các dấu mang nghĩa, có ca đo hai chiều." }
+  ]
+}

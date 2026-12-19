@@ -1,7 +1,9 @@
 // What a whole column says about its own cells (row NT-C): the unit its bare prices are counted in, its middle price, the
-// day it is read on. Worked out once, when the whole file is marked, and pinned on the column: a batch of an open import
+// day it is read on, the spelling one value of a free text takes (row NT-C2). Worked out once, when the whole file is marked, and pinned on the column: a batch of an open import
 // is a slice of the file and reads its cells by these facts, never by its own rows. A fact is pinned only when a cell
 // needs it, so a file without such a cell is marked exactly as before.
+import { groupKey } from "@/modules/company-config";
+
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
@@ -19,6 +21,31 @@ export interface ColumnFacts {
    * file was taken for the same unit.
    */
   leftRows?: number[];
+  /**
+   * Row NT-C2, on a free text column of a standard field: the group key of each spelling written more than one way, and
+   * the spelling on most cells of the group, which every cell of it takes.
+   */
+  spellingOf?: Record<string, string>;
+}
+
+/** The standard fields of free text whose spellings of one value are written one way (Hỏi-2). */
+const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]);
+
+/** The groups written more than one way, each with the spelling on most cells (a tie keeps the first met). */
+function spellingsOf(cells: readonly string[]): Record<string, string> {
+  const groups = new Map<string, Map<string, { raw: string; cells: number }>>();
+  for (const c of cells) {
+    const spellings = groups.get(groupKey(c)) ?? new Map<string, { raw: string; cells: number }>();
+    const one = spellings.get(c.trim()) ?? { raw: c.trim(), cells: 0 };
+    one.cells += 1;
+    spellings.set(c.trim(), one);
+    groups.set(groupKey(c), spellings);
+  }
+  const out: Record<string, string> = {};
+  for (const [key, spellings] of groups)
+    if (spellings.size > 1)
+      out[key] = [...spellings.values()].reduce((lead, s) => (s.cells > lead.cells ? s : lead)).raw;
+  return out;
 }
 
 /** How many times the middle price a price may be, or how small a part of it, before a person is asked. */
@@ -105,7 +132,10 @@ export function withFacts(
     const kind = holds(c.target, ctx.layer);
     let facts: ColumnFacts = {};
     if (kind === "price") facts = priceFacts(c.header, cells);
-    else if (kind === "day" || kind === "past-day") {
+    else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
+      const spellingOf = spellingsOf(cells);
+      if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
+    } else if (kind === "day" || kind === "past-day") {
       const answers = Object.entries(ctx.values)
         .filter(([key]) => key.startsWith(`${c.index}|`))
         .map(([, v]) => v.value ?? "");

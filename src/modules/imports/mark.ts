@@ -9,6 +9,7 @@ import {
   checkCustomValue,
   checkFieldDraft,
   fold,
+  groupKey,
   label,
   templateSignature,
   valueSetOf,
@@ -123,6 +124,34 @@ export interface ValueChoice {
   /** The standard value or option the person chose; null keeps the cell as written in this import. */
   value: string | null;
   remember: boolean;
+  /**
+   * The spelling as the file wrote it (row NT-C2): the last batch holds only its own rows, so a spelling met in an
+   * earlier batch is remembered from this, and never from its folded key.
+   */
+  raw?: string;
+}
+
+/**
+ * The spelling of a file whose folded form is `folded`, from the candidates in order; null when none matches. The
+ * dictionary keeps a spelling as written or not at all: a folded key has lost its case and marks, and a name in it
+ * escapes the personal-data rule (row NT-C2, S4-r1 t4).
+ */
+/**
+ * The spelling an answer carries (row NT-C2): the cell as the file wrote it, left out when it is longer than a name may
+ * be, since the door refuses it and the dictionary would not keep it.
+ */
+export function answerSpelling(raw: string): { raw?: string } {
+  return raw.length <= NAME_LIMIT ? { raw } : {};
+}
+
+/**
+ * Every candidate whose folded form is `folded`, in order (row NT-C2, S4-r1 t4): the dictionary keeps a spelling as
+ * written or not at all, and all of them must pass the personal-data rule for the spelling to pass it.
+ */
+export function spellingsFor(folded: string, candidates: Iterable<string | undefined>): string[] {
+  const out: string[] = [];
+  for (const c of candidates) if (c !== undefined && fold(c) === folded) out.push(c);
+  return out;
 }
 
 export interface Choices {
@@ -558,6 +587,14 @@ function nameFreely(out: ColumnMatch[], layer: LayerView): void {
   }
 }
 
+/**
+ * Whether an import may set a listing to `status`: it starts the listing as Incomplete and moves it one step from there.
+ * One rule for the reading of a cell, the buttons of a status question and the spellings remembered (S4-r2 t4).
+ */
+export function importableStatus(status: string): boolean {
+  return status === "Incomplete" || canMove("Incomplete", status as ListingStandardStatus);
+}
+
 export interface CellMark {
   mark: Mark;
   value: string | number | boolean | null;
@@ -580,6 +617,16 @@ export interface ValueContext {
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
 
+/** A short spelling of the dictionary whose group is the cell's: «dn.» finds the entry «dn». */
+function shortByGroup(
+  dictionary: Record<string, string> | undefined,
+  g: string,
+): string | undefined {
+  if (!dictionary) return undefined;
+  for (const [key, value] of Object.entries(dictionary)) if (groupKey(key) === g) return value;
+  return undefined;
+}
+
 /** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
 function closedValue(
   field: string,
@@ -588,14 +635,14 @@ function closedValue(
   raw: string,
   ctx: ValueContext,
 ): CellMark {
-  const f = fold(raw);
+  const g = groupKey(raw);
   for (const [value, word] of Object.entries(set)) {
     if (raw.trim() === word) return { mark: "keep", value, why: "standard" };
-    if (fold(word) === f) return { mark: "fixed", value, why: "standard-folded" };
+    if (groupKey(word) === g) return { mark: "fixed", value, why: "standard-folded" };
   }
-  const short = dictionary?.[f];
+  const short = dictionary?.[fold(raw)] ?? shortByGroup(dictionary, g);
   if (short) return { mark: "fixed", value: short, why: "short-spelling" };
-  const own = ctx.layer.aliases.find((a) => a.field === field && fold(a.raw) === f);
+  const own = ctx.layer.aliases.find((a) => a.field === field && groupKey(a.raw) === g);
   if (own) return { mark: "fixed", value: own.value, why: "company-alias" };
   if (ctx.choice)
     return ctx.choice.value === null
@@ -657,8 +704,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       for (const [v, c] of Object.entries(concepts)) words[v] = label(c);
       const found = closedValue(s, words, VALUE_DICTIONARY[s], raw, ctx);
       if (s === "Listing.standardStatus" && typeof found.value === "string") {
-        const to = found.value as ListingStandardStatus;
-        if (to !== "Incomplete" && !canMove("Incomplete", to)) return ask("status-not-reachable");
+        if (!importableStatus(found.value)) return ask("status-not-reachable");
       }
       return found;
     }
@@ -698,6 +744,10 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       if (s === "Listing.lastConfirmedAt" && d > ctx.today) return ask("date-after-today");
       return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
     }
+    // Row NT-C2: a legal status or a financing written several ways takes the spelling on most cells of its group.
+    const lead = ctx.facts?.spellingOf?.[groupKey(raw)];
+    if (lead !== undefined && lead !== raw.trim())
+      return { mark: "fixed", value: lead, why: "group-spelling" };
     return { mark: "keep", value: raw.trim(), why: "text" };
   }
   const field =

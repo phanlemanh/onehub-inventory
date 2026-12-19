@@ -39,6 +39,7 @@ export {
   columnKindOf,
   customColumnsOf,
   fold,
+  groupKey,
   templateSignature,
   valueSetOf,
   type CustomFieldShape,
