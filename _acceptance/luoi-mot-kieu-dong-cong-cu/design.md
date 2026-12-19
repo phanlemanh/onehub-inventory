@@ -66,7 +66,7 @@ Phần Bảng hàng có mà bảng khác không có, và lý do:
 
 | Phần | Lý do |
 | --- | --- |
-| Nút lọc «Trạng thái» bên trái | Liên hệ: lọc theo loại đã có ở cột trái của màn. Đã gửi, Nhãn riêng, Trường riêng, Từ điển giá trị, Mẫu nhập: không có trạng thái. **Căn chờ khớp có tình trạng** (chờ khớp, đã khớp), hôm nay lọc ở ô dưới tên cột: để sau, cần một hàng việc ghi tên; đề nghị giám sát đưa vào hàng dọn NQ-C |
+| Nút lọc «Trạng thái» bên trái | Liên hệ: lọc theo loại đã có ở cột trái của màn. Đã gửi, Nhãn riêng, Trường riêng, Từ điển giá trị, Mẫu nhập: không có trạng thái. **Căn chờ khớp có tình trạng** (chờ khớp, đã khớp), hôm nay lọc ở ô dưới tên cột: nút lọc nhanh của nó ở hàng NQ-C, sau ra mắt |
 | Góc nhìn | mô hình dữ liệu chỉ khai góc nhìn lưu cho Bảng hàng: bảng khác không có dữ liệu ấy |
 | «Nhóm theo Toà» trong «Hiển thị» | bảng khác không khai trường nào để nhóm; khai thì tự có, đúng chỗ ấy |
 | Thẻ trên điện thoại | lượt soát nhất quán 19/12 đã xét và không tính là lệch |

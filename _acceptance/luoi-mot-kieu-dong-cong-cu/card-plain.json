@@ -45,7 +45,7 @@
   },
   {
    "id": "OOS-1",
-   "p": "Không thêm nút lọc nhanh bên trái cho bảy bảng kia; riêng Căn chờ khớp có tình trạng nên xin một hàng việc sau."
+   "p": "Không thêm nút lọc nhanh bên trái cho bảy bảng kia; riêng Căn chờ khớp có tình trạng, nút ấy làm ở hàng NQ-C, sau ra mắt."
   },
   {
    "id": "OOS-2",
@@ -69,11 +69,11 @@
   },
   {
    "id": "OOS-7",
-   "p": "Không so mọi thiết lập khác của bảng; đó là hàng canh giữa các màn, sau ra mắt."
+   "p": "Không so mọi thiết lập khác của bảng; đó là hàng NQ-B, sau ra mắt."
   },
   {
    "id": "OOS-8",
-   "p": "Không sửa nút đầu màn ở Thành viên, Thuế phí, hay nút ở màn trống của Đã gửi; đó là hàng dọn sau ra mắt."
+   "p": "Không sửa nút đầu màn ở Thành viên, Thuế phí, hay nút ở màn trống của Đã gửi; đó là hàng NQ-C, sau ra mắt."
   }
  ]
 }

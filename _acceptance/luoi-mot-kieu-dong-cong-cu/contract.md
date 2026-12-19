@@ -83,7 +83,7 @@ Khối đổi: dòng công cụ của bảng, nút việc chính khi toàn màn 
 | Nhãn riêng | đổi theo |
 | Trường riêng | đổi theo |
 | Từ điển giá trị | đổi theo |
-| Căn chờ khớp | đổi theo; riêng nút lọc nhanh theo tình trạng để sau (OOS-1) |
+| Căn chờ khớp | đổi theo; riêng nút lọc nhanh theo tình trạng ở hàng NQ-C, sau ra mắt (OOS-1) |
 | Mẫu nhập | đổi theo; màn không có việc chính nên không có nút ấy |
 | Khung chờ của Nạp tệp | khác: chỉ mượn khung lúc đang đọc tệp, không có dòng nào nên không có dòng công cụ |
 
@@ -122,7 +122,7 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 ## Out of scope
 
 - **OOS-1** — Thêm ô lọc nhanh vào bên trái của bảy bảng kia (ví dụ loại liên hệ): chỗ ấy để trống, lọc vẫn ở hàng ô
-  dưới tên cột; Căn chờ khớp có tình trạng nên cần một hàng việc ghi tên (đề nghị NQ-C).
+  dưới tên cột; Căn chờ khớp có tình trạng nên nút lọc nhanh của nó ở hàng NQ-C, sau ra mắt.
 - **OOS-2** — Góc nhìn lưu cho Liên hệ, Đã gửi và Cài đặt: sau MVP như đã ghi ở hồ sơ Liên hệ.
 - **OOS-3** — Dạng thẻ trên điện thoại cho bảy bảng kia: lượt soát nhất quán 19/12 đã xét, không tính là lệch.
 - **OOS-4** — Danh sách trong khung (Thành viên, Bàn giao) và trang khách: không phải bảng nhiều cột.
@@ -130,7 +130,7 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 - **OOS-6** — Đo lại phần kéo dùng chung (vạch theo con trỏ, bấm đúp, cảm ứng, mức giới hạn): BH-5 đã đo. Số
   điểm ảnh mỗi lần bấm phím, mức hẹp nhất và rộng nhất: BH-5 quyết ở Cổng Phạm vi của nó, hàng này dùng lại.
 - **OOS-7** — Phép canh mọi thiết lập khác của bảng: hàng NQ-B, sau ra mắt.
-- **OOS-8** — Nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) và nút ở màn trống của Đã gửi: hàng dọn NQ-C.
+- **OOS-8** — Nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) và nút ở màn trống của Đã gửi: hàng NQ-C, sau ra mắt.
 
 ## Notes
 
