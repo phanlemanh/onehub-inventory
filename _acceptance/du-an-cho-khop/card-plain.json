@@ -1,5 +1,5 @@
 {
- "feature_plain": "Căn mà danh mục chưa có mang được dự án của nó: chọn dự án có sẵn hoặc gõ tên mới, về sau khớp một lần là mọi căn chuyển theo.",
+ "feature_plain": "Ô Dự án kiểu chọn liên hệ: chọn dự án có sẵn trước, chưa có thì sàn tạo mới; dự án của VNRE về sau tự vào ô này.",
  "will_do": [
   {
    "id": "AC-1",
@@ -7,15 +7,15 @@
   },
   {
    "id": "AC-2",
-   "p": "Sẽ hỏi «Có phải dự án này?» trước khi dùng tên mới; chưa bấm lưu thì chưa ghi gì."
+   "p": "Sẽ hỏi «Có phải dự án này?» trước khi tạo tên mới; chưa bấm lưu thì chưa tạo gì."
   },
   {
    "id": "AC-3",
-   "p": "Sẽ giữ một dự án cho mọi cách viết của cùng một tên, kể cả khi hai người lưu cùng lúc."
+   "p": "Sẽ giữ một dự án cho mọi cách viết của cùng một tên, kể cả khi hai người tạo cùng lúc."
   },
   {
    "id": "AC-4",
-   "p": "Sẽ hiện cùng một tên dự án ở Bảng hàng, cây, bộ lọc, hồ sơ và bản gửi khách."
+   "p": "Sẽ hiện cùng một tên dự án ở Bảng hàng, cây, bộ lọc, hồ sơ, Cài đặt và bản gửi khách."
   },
   {
    "id": "AC-5",
@@ -23,25 +23,21 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ chuyển mọi căn sang dự án của danh mục sau một lần khớp, không bỏ lại căn nào."
+   "p": "Sẽ cho gán một dự án cho nhiều căn một lần, kể cả dự án vừa tạo."
   },
   {
    "id": "AC-7",
-   "p": "Sẽ nhớ tên sàn gõ làm tên gọi riêng và nhận ra nó về sau."
+   "p": "Sẽ tự đưa dự án mới của danh mục vào ô, không phải sửa màn."
   },
   {
-   "id": "AC-10",
+   "id": "AC-9",
    "p": "Sẽ giữ các đường thêm căn, nạp tệp, dán và khớp căn chạy như trước."
   }
  ],
  "wont_do": [
   {
    "id": "AC-8",
-   "p": "Chặn sàn khác thấy hay chạm vào dự án chờ khớp của sàn này."
-  },
-  {
-   "id": "AC-9",
-   "p": "Chặn gỡ một tên chưa khớp khi còn căn mang nó; tên đã khớp nhầm thì gỡ được."
+   "p": "Chặn sàn khác thấy hay chạm vào dự án sàn này tạo."
   },
   {
    "id": "OOS-1",
@@ -53,18 +49,22 @@
   },
   {
    "id": "OOS-3",
-   "p": "Nút hoàn tác một lần khớp và đổi tên dự án chờ khớp."
+   "p": "Lấy dự án từ VNRE và nối dự án sàn tự tạo với danh mục: một việc riêng, theo Hỏi-3."
   },
   {
    "id": "OOS-4",
-   "p": "Thêm dự án vào danh mục dùng chung, và phân khu chờ khớp."
+   "p": "Đổi tên, gỡ hay gộp dự án sàn tự tạo; tách hai dự án trùng tên trên cây và bộ lọc."
   },
   {
    "id": "OOS-5",
-   "p": "Tách hai căn trùng mã ở hai dự án chờ khớp của cùng một sàn."
+   "p": "Thêm dự án vào danh mục dùng chung từ màn hình, và phân khu sàn tự tạo."
   },
   {
    "id": "OOS-6",
+   "p": "Tách hai căn trùng mã ở hai dự án sàn tự tạo của cùng một sàn."
+  },
+  {
+   "id": "OOS-7",
    "p": "Chữ «Theo danh mục» ở ô Hướng và Loại hình của căn mà danh mục chưa có."
   }
  ]

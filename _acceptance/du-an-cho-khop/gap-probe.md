@@ -1,19 +1,28 @@
 ---
 slug: du-an-cho-khop
-at: 2026-12-19T14:34:51Z
+at: 2026-12-19T15:35:32Z
 verdict: findings
-p0: 3
+p0: 5
 p1: 3
 p2: 0
 ---
 
 ## Findings
 
+Lượt hai, trên bản viết lại theo lời chủ kho ngày 19/12. Người soi chỉ đọc, không chạy gì; mọi chỗ P0 đã đối chiếu lại với mã.
+
 | Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
 | --- | --- | --- | --- | --- | --- |
-| P0 | decisions + contract | Khớp nhầm không có đường sửa, và sổ không có dòng nào cho việc cắt hoàn tác | Khớp «OCP» vào Ocean Park 2 thay vì 1: khớp lại bị từ chối, gỡ cũng bị từ chối, từ đó ai gõ «OCP» cũng ra dự án sai | Ca khớp nhầm, gỡ tên, gán lại, gõ lại tên cũ | human-gate1: thành Hỏi-5. AC-9 cho gỡ tên đã khớp, E13 thêm ca ấy, hai dòng sổ mới |
-| P0 | decisions + contract | Chữ tự do sàn gõ ra bản gửi khách mà không hỏi chủ kho (luật SP-4) | Gõ lẫn lời nội bộ vào tên dự án thì khách đọc được nguyên câu | Tên dự án ở trang gửi khách theo lối đã chọn, có đối chứng dương | human-gate1: thành Hỏi-6. AC-4 và E6 nêu đích danh trang gửi khách |
-| P0 | decisions + evals | Câu trích không quyết ngưỡng 60 giây; đo tại máy không thấy độ trễ mạng | Bản hỏi từng mã vẫn xanh tại máy rồi hết giờ trên bản thật | Đếm số câu truy vấn ở 150 và 1.500 căn | fixed: dòng sổ mới thay dòng 60 giây; AC-6 và E9 đo số câu truy vấn, giây chỉ là số phụ |
-| P1 | design + contract + evals | Thiếu ca khớp chạy cùng lúc với thêm hay gán căn vào chính dự án ấy | Căn ghi sau lượt quét bị kẹt lại, khớp lần hai thì bị từ chối | Lặp 20 lần, 0 căn bị bỏ lại | fixed: AC-6 chốt căn nhận luôn dự án của danh mục; E9 thêm ca; thiết kế nói khoá cùng dòng |
-| P1 | evals + contract | Quyền khớp và gán chỉ đo ở giao diện; lệch về Quản trị sàn; AC-9 thiếu nhãn xuyên lớp | Cửa khớp quên kiểm vai thì Đầu khách chuyển được cả dự án | Ma trận bốn vai × hai cửa | fixed: E9 thêm ma trận, E8 thêm Quản trị sàn, AC-9 và E13 gắn nhãn, dòng sổ vai viết lại |
-| P1 | contract | E14 cho đổi bài cũ theo một bảng chưa có trong Notes | Chủ kho ký một danh sách ngoại lệ còn trống | Bảng có từng dòng | fixed: thêm bảng «Bài cũ đổi», bốn tệp, dòng đã đọc trên gốc của hàng |
+| P0 | contract + evals | Hai bài cũ của hộp gán phải đổi mà bảng «Bài cũ đổi» không ghi | E12 đỏ ngay ở bản làm đúng | Bảng có từng dòng | fixed: thêm hai dòng vào bảng; E12 và AC-9 nói cùng một phép so |
+| P0 | design + evals | Đổi từ dự án danh mục sang dự án sàn tự tạo có thể để lại cả hai liên kết | Mọi màn vẫn hiện dự án cũ mà bài kiểm xanh | Đọc cả hai liên kết sau mỗi chiều đổi; cơ sở dữ liệu từ chối hai liên kết | fixed: AC-5, E8, thiết kế |
+| P0 | design + evals | Căn ở dự án sàn tự tạo bị khớp sang dự án khác có mã trùng | Căn vào nhầm dự án và không đổi lại được | Căn ở X có mã ở Y, gán và bấm khớp: vẫn chờ, vẫn ở X | fixed: AC-6, E9, thiết kế, dòng sổ mới |
+| P0 | contract + evals | Chưa nói chọn dự án của danh mục ở Thêm căn và hồ sơ có khớp căn không | Hai lần chào mở trên một căn | Ca căn danh mục đang có lần chào mở ở cả hai đường | fixed: AC-6, E3, E8, thiết kế |
+| P0 | evals | Căn không có tên toà thì cây Dự án không có dự án ấy | AC-4 sai mà E6 xanh vì căn mẫu nào cũng có toà | Dự án mà căn duy nhất không có toà | fixed: AC-4, E6, thiết kế |
+| P1 | contract | Thêm lần chào cho căn chờ đã có: dự án xử thế nào | Để trống thì mất dự án, hoặc đè lặng lẽ | Ba ca và ca hai người cùng lúc | fixed: AC-1, E3, dòng sổ mới |
+| P1 | contract + evals | Danh mục có hai dự án trùng tên | Máy chọn đại dự án đầu tiên | Ô đưa ra cả hai, gửi tên không chọn thì bị từ chối | fixed: AC-3, E1, E5; cây và bộ lọc gom theo tên ghi vào OOS-4 |
+| P1 | contract + evals | Cột Dự án ở Cài đặt không thấy dự án sàn tự tạo | Gán xong cột vẫn trống, người dùng gán lại | Đọc cột sau tải lại | fixed: AC-4, E6, E9, thiết kế |
+
+## Lượt một, trên bản trước
+
+Ba chỗ P0 và ba chỗ P1 của lượt một nằm ở bản trước (lịch sử git, `20017acd`). Những chỗ nói về phép khớp dự án rời hàng này theo Hỏi-3;
+chỗ khách đọc được chữ sàn tạo nay là Hỏi-4; ma trận quyền của cửa gán còn ở E9, bảng «Bài cũ đổi» còn ở Notes.
