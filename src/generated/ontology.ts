@@ -533,7 +533,7 @@ export interface MemberHandover {
   kept?: number;
 }
 
-export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
 
 /** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
 export interface OwnerCall {
@@ -542,7 +542,7 @@ export interface OwnerCall {
   companyId: string;
   /** id of Listing */
   listingId: string;
-  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or the owner did not answer. */
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status (outcome-by-status). */
   outcome: OwnerCallOutcome;
   /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
   note?: string;

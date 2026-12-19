@@ -13,12 +13,31 @@ properties:
   listingId: { type: ref, target: Listing, required: true, display: none }
   outcome:
     type: enum
-    values: [PriceLowered, PriceKept, Deposited, SoldHere, SoldElsewhere, NoAnswer]
+    values:
+      [
+        PriceLowered,
+        PriceKept,
+        Deposited,
+        SoldHere,
+        SoldElsewhere,
+        NoAnswer,
+        Talked,
+        OwnerPaused,
+        DetailsCompleted,
+        DepositFell,
+        OwnerResumed,
+        StillPaused,
+        OwnerChangedMind,
+        WantsToRelist,
+      ]
     required: true
     display: status
     description: >-
-      What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or
-      the owner did not answer.
+      What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the
+      owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit
+      fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit
+      already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status
+      (outcome-by-status).
   note:
     type: text
     pii: true
@@ -39,12 +58,21 @@ rules:
     description: >-
       Saving a call is one request and one transaction: the listing's changes, their history events and exactly one
       call. Any part refused, nothing is written in the three tables. «No answer» changes no value of the listing, not
-      its confirmation nor its version, and carries no details.
+      its confirmation nor its version, and carries no details; neither does any other record-only outcome.
     implemented_in: src/modules/listings/listings-http.ts
   - id: keeper-only
     description: >-
-      Only a list agent who keeps an Active listing saves a call on it; the database checks the same on insert.
-    implemented_in: db/migrations/034_cuoc_goi_chu_nha.sql
+      Only a list agent who keeps the listing saves a call on it, whatever its status; the database checks the role and
+      the keeper again on insert (migration 034), not the status.
+    implemented_in: src/modules/listings/listings-http.ts
+  - id: outcome-by-status
+    description: >-
+      Each status of the listing has its own outcomes (row DT-2, decision 0087): an outcome that moves the listing does so
+      by one step the lifecycle allows, and the record-only outcomes (talked, no answer, still paused, wants to sell
+      again) carry a note only and change nothing of the listing. The server refuses an outcome outside the listing's
+      status before writing anything. «Details completed» and «owner resumed» move the listing to Active only when it is
+      ready to list.
+    implemented_in: src/modules/listings/owner-call.ts
   - id: note-by-owner-phone
     description: >-
       The note is returned only to a person whose permission to view the owner's phone covers the listing (the keeper,
