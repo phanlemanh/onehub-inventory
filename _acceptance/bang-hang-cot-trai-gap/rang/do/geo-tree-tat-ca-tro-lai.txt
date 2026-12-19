@@ -1,0 +1,5 @@
+# phá: geo-tree-tat-ca-tro-lai — src/modules/listings/ui/geo-tree.ts: «{ href: geoHref(project.key), title: project.name, keepAddress: PLACE_KEEPS },» → «{ href: geoHref(project.key), title: words.all, keepAddress: PLACE_KEEPS },»
+     × the second column's entries: the project's own line first, complexes holding their buildings, no counts 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'Tất cả', 'The Sapphire 1' ] to deeply equal [ 'Vinhomes Ocean Park 1', …(1) ]
+      Tests  1 failed | 32 passed (33)

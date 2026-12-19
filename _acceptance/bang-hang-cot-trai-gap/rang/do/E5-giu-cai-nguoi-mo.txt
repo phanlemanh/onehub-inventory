@@ -1,0 +1,5 @@
+# phá: E5-giu-cai-nguoi-mo — src/components/templates/app-shell/second-column.tsx: «own !== null && own.here === here ? own.at : followed» → «own !== null ? own.at : followed»
+     × a person's fold holds until the place changes, then the column follows the new place 132ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+Error: branch of D36-09 stayed folded
+      Tests  1 failed | 12 skipped (13)

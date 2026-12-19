@@ -60,6 +60,13 @@ export interface NavSection {
   items: readonly NavLink[];
   /** The sentence the group shows while it holds no entry (row 2c); absent, the group shows its title alone as before. */
   empty?: string;
+  /**
+   * The group is one project of the inventory (row BH-1), drawn as one line that opens to its places; its first item is
+   * the whole project. One project is open at a time, and one complex in it. Absent, the group shows its entries.
+   */
+  foldable?: boolean;
+  /** The heading over the foldable groups, said once for all of them (row BH-1: the label of Subdivision). */
+  heading?: string;
 }
 
 export interface NavItem {

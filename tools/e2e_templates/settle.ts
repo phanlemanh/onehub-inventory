@@ -67,6 +67,29 @@ export async function shown(locator: Locator, name: string): Promise<void> {
 }
 
 /**
+ * The loading skeleton a person can see: not the copy inside a hidden streamed block (`<div hidden id="S:…">`) that the
+ * page swaps in later (siet-bai-kiem-hai-phan-tu, plan Task 3).
+ */
+export const SHOWN_SKELETON = '[data-slot="region-skeleton"]:not([hidden][id^="S:"] *)';
+
+/** How long the page may keep a hidden streamed block before the swap counts as stuck. */
+export const SWAP_LIMIT_MS = 5_000;
+const SWAP_POLL_MS = 50;
+
+/**
+ * Waits until no hidden streamed block is left on the page, reading every 50 ms. Pinned message: `trang chua thay
+ * xong` (a block still there after SWAP_LIMIT_MS).
+ */
+export async function blocksGone(page: Page): Promise<void> {
+  const blocks = page.locator('[hidden][id^="S:"]');
+  const until = Date.now() + SWAP_LIMIT_MS;
+  while ((await blocks.count()) > 0) {
+    if (Date.now() >= until) throw new Error("trang chua thay xong");
+    await new Promise((resolve) => setTimeout(resolve, SWAP_POLL_MS));
+  }
+}
+
+/**
  * Written before the code: every test that waits for the phone sheet or a banner, by file and title. Each carries the
  * `@cho` tag, so `kiem_chung_lap` repeats exactly these on a slowed CPU; a unit test fails naming any title here that
  * is missing or untagged.
@@ -142,4 +165,9 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
   ],
   // Row 19a: E10U's pictures open the phone sheet to show the settings column at 360.
   "tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts": ["ảnh cạnh màn mẫu"],
+  "tests/e2e-db/bang-hang-cot-trai-gap.spec.ts": [
+    "AC-7 · phone sheet",
+    "AC-9 · other columns unchanged and the empty company",
+    "AC-9 · axe with a complex open and a project folded",
+  ],
 };

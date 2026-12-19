@@ -1,0 +1,112 @@
+{
+  "feature_plain": "Ở cột trái của Bảng hàng, đầu chủ gập và mở từng dự án, từng phân khu bằng mũi tên nhỏ bên phải tên, để tới đúng toà hay dãy mà không phải cuộn qua mọi toà của sàn.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ dựng cột như bản thử: nhóm «Bảng hàng» với «Tất cả hàng», nhãn «Dự án», mỗi dự án một dòng có biểu tượng, bấm tên dự án là mở cả dự án; bên trong vẫn đủ phân khu và toà; không ô tìm, không số."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ có mũi tên bên phải tên dự án và phân khu, không nền cả khi mở lẫn khi gập (chỉ có nền khi rê chuột): bấm thì mở hay gập mà lưới không đổi; mở dự án hay phân khu khác thì cái đang mở tự gập; bấm tên một nơi thì mở nơi ấy và nhánh của nó."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ gập, mở được bằng bàn phím (Tab, Enter, Space), trình đọc màn hình đọc «Gập …» hay «Mở …»."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho cột theo nơi đang mở: nơi đổi (bấm cột, lọc ra một nơi, mở góc nhìn) thì dự án và phân khu của nơi mới mở; nơi chưa đổi thì chỗ người tự mở hay gập giữ nguyên; lọc chưa ra một nơi thì cột không đổi."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ cho kéo vạch «|» ở giữa mép cột để đổi bề rộng 192–320 px; bấm vạch mà không kéo vẫn gập cột như trước."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ có cùng dòng, cùng mũi tên, cùng luật trong ngăn cột trái trên điện thoại; bấm mũi tên không đóng ngăn."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ mở đúng nơi cho mọi đường dẫn và góc nhìn đã có; bài cũ chỉ đổi bước bấm, bước mở nhánh, và chỗ so «mỗi dự án một nhóm» đổi sang dáng bản thử với cùng sức so — mỗi bài đổi được ghi lại."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ nguyên cột trái của Liên hệ và Cài đặt; sàn chưa có căn vẽ cùng kiểu với sàn có căn; Bảng hàng không thêm lỗi truy cập nặng nào."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG bày gì ngoài nhánh của nơi đang mở lúc mở trang: không nơi thì chỉ «Tất cả hàng» và tên các dự án — sàn ba dự án × tám phân khu không cuộn ở màn 1440 × 900; mở từ đường dẫn thì nhánh của nơi ấy mở sẵn và cột cuộn tới nó; đường dẫn nhiều nơi thì một mục sáng như trước và cột mở nhánh của mục ấy."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG đổi kiểu chung của cột trái (tên nhóm in hoa, chấm màu, cột Liên hệ và Cài đặt) — để hàng BH-3; hàng này chỉ mang biểu tượng của dòng dự án như bản thử."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG có ô tìm trong cột trái — anh đã bỏ vì trùng ô tìm ở thanh trên."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG nhớ chỗ gập qua tải lại hay khi rời Bảng hàng — bản thử cũng không nhớ."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG làm việc biến nơi thành phạm vi riêng thay ô lọc và dải «Đang lọc» — theo Hỏi-2."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG gập ở cột trái của Liên hệ và Cài đặt."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG làm phần ô tìm ở thanh trên tìm cả phân khu (cũng có trong bản thử) — ngoài phần việc của hàng này, giám sát xếp vào hàng khác."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi tầng nơi đều có ca: dự án, phân khu, toà trong phân khu, toà đứng thẳng dưới dự án, nhiều nơi cùng lúc (AC-1, AC-2, AC-4, AC-8)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi cách đổi nơi hay nhánh đều có ca: chuột, bàn phím, đường dẫn, lọc, góc nhìn, sang màn khác rồi về, tải lại, mở nhánh khác khi đã có nhánh mở (AC-2…AC-5, AC-8)."
+    },
+    {
+      "i": 2,
+      "p": "Mép cột: vạch «|» kéo và bấm, mép cũ vẫn như trước (AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Bốn khổ màn (360, 414, 1024, 1440), sáng và tối (AC-4, AC-6, AC-7, AC-9)."
+    },
+    {
+      "i": 4,
+      "p": "Màn khác dùng cột trái (Liên hệ, Cài đặt) được kiểm là không đổi (AC-9)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Cách gập (một dự án mở mỗi lúc, mở trang gập cả, không nhớ) đang ghi là máy quyết dựa vào lời anh 21:52, nhưng câu ấy chốt kiểu cột chứ không nói cách gập. Đã đưa thành Hỏi-1 trên thẻ, khuyên giữ như bản thử."
+    },
+    {
+      "i": 1,
+      "p": "Bảng hàng sẽ khác Liên hệ, Cài đặt ở hai điểm tới khi BH-3 vào. Đã ghi: BH-1 chỉ ra bản phát hành cùng BH-3, giám sát giữ thứ tự."
+    },
+    {
+      "i": 2,
+      "p": "Bảng trạng thái còn tả sàn trống theo kiểu cũ. Đã sửa theo kiểu mới và thêm ảnh sàn trống vào bài chấm bằng mắt."
+    },
+    {
+      "i": 3,
+      "p": "Bài đo mũi tên chỉ đo «không nền», chưa đo «có nền khi rê chuột». Đã thêm bước ấy và ghim đúng nút được đo."
+    },
+    {
+      "i": 4,
+      "p": "Chưa nói đường dẫn mang nhiều nơi ở hai dự án thì mở nhánh nào. Đã ghi: một mục sáng như trước, cột mở nhánh của mục ấy; bài đo ghim ca này."
+    }
+  ],
+  "analyst_plain": ""
+}
