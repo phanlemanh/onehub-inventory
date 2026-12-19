@@ -192,8 +192,12 @@ case "${1:-}" in
     green "E7 đổi tên, xoá góc nhìn (bài cũ của hàng 2c)" "${DB[@]}" tests/e2e-db/goc-nhin.spec.ts --grep "^rename$|^remove$|rename|remove" ;;
   E8) green "E8 đường kẻ trên bảng, không thêm chiều cao; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-8 · " ;;
   E9) green "E9 điện thoại và bàn phím; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-9 · " ;;
+  anh)
+    # E10's frames, taken once at the graded commit into evidence/sau/; the measures above never write into the record.
+    BH4_ANH=1 "${PW[@]}" "$SPEC" --grep "anh: the one-line" || fail=1
+    ls _acceptance/bang-hang-mot-dong-cong-cu/evidence/sau/ ;;
   E12) e12 ;;
   E12-do) e12_do ;;
-  *) echo "dùng: chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E9|E12|E12-do>" >&2; exit 2 ;;
+  *) echo "dùng: chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E9|E12|E12-do|anh>" >&2; exit 2 ;;
 esac
 exit $fail

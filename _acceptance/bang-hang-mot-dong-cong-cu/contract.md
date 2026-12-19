@@ -125,3 +125,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   chữ trên nút trạng thái cắt gọn (sổ quyết định d-20261219T072413Z-22).
 - Ngoại lệ luật Hỏi-7 (G-1912-40): khi hồ sơ mở cạnh lưới, nút trạng thái giữ chữ, các nút khác chỉ còn hình. Giám sát
   phán tạm; chủ kho xác nhận ở Cổng Bằng chứng bằng hình hai lối (A giữ chữ — khuyến nghị; B chỉ còn hình).
+- Sửa sau ký (G-1912-42): danh sách tệp của E1–E9 từng trỏ «tests/bang-hang-mot-dong-cong-cu*», không khớp tệp nào; nay
+  trỏ `tests/status-menu*`, `tests/display-menu*` và `touch-target.tsx`. Lệnh và chiều đỏ không đổi.
+- Mốc so của E12 là main mà nhánh gộp lần cuối (535e52d6). Lần gộp main kế thì dời mốc trong chính commit gộp rồi ghim
+  lại.

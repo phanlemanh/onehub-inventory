@@ -22,7 +22,7 @@ import {
   tickDisplay,
 } from "./bang-hang-mot-dong-cong-cu-buoc";
 import { phoneCards, regionHydrated, rowsShown } from "./phone-list";
-import { suaTrang, themKieu } from "./sua-trang";
+import { chupAnh, suaTrang, themKieu } from "./sua-trang";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
 test.beforeEach(({}, info) => {
@@ -860,4 +860,67 @@ test.describe("AC-9 · phone and keys", () => {
       `status button reads ${CONCEPT}, expected ${CONCEPT}: ${statusLabel("Active")}`,
     ]);
   });
+});
+
+// ---- pictures (E10), only with BH4_ANH=1 -------------------------------------------------------------------------------
+
+/** The record's frames when the pictures are asked for, else null: the measures above never write into the record. */
+function framesDir(): string | null {
+  if (process.env["BH4_ANH"] !== "1") return null;
+  return "_acceptance/bang-hang-mot-dong-cong-cu/evidence/sau";
+}
+
+async function still(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+test("anh: the one-line toolbar at 1440, 1024 and 360, its two menus, a picked status, dark, and the record beside", async ({
+  page,
+}, info) => {
+  const dir = framesDir();
+  test.skip(
+    dir === null || info.project.name !== "1440",
+    "pictures are taken once, by `chay.sh anh`",
+  );
+  test.setTimeout(300_000);
+  const shot = async (name: string) => {
+    await still(page);
+    await chupAnh(page, { path: `${dir}/${name}.png` });
+  };
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, "/inventory", 1440);
+  await shot("1440");
+  await openStatusList(page);
+  await shot("1440-trang-thai-mo");
+  await page.keyboard.press("Escape");
+  await statusLines(page).first().waitFor({ state: "hidden" });
+  await openDisplay(page);
+  await shot("1440-hien-thi-mo");
+  await page.keyboard.press("Escape");
+  await pickStatus(page, statusLabel("Active"));
+  await expect(statusButton(page)).toHaveAttribute("data-lit", "Active");
+  await shot("1440-dang-ban");
+  await open(page, "/inventory", 1024);
+  await shot("1024");
+  // Hỏi of G-1912-40, for the evidence gate: beside the record the status button keeps its words (A) or, like the
+  // other buttons, only its icon (B, drawn here by hiding the words on the page; the product has no such mode).
+  await open(page, `/inventory?status=Active&record=${RECORD_ID}`, 1024);
+  await expect(page.locator("[data-record-beside]")).toHaveCount(1);
+  await shot("1024-ho-so-giu-chu");
+  await suaTrang(page, () =>
+    document
+      .querySelectorAll<HTMLElement>('[data-slot="status-menu"] > span')
+      .forEach((words) => (words.style.display = "none")),
+  );
+  await shot("1024-ho-so-chi-hinh");
+  await open(page, "/inventory", 360);
+  await shot("360");
+  await openStatusList(page);
+  await shot("360-trang-thai-mo");
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "/inventory", 1440);
+  await shot("1440-toi");
 });
