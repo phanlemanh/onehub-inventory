@@ -1,0 +1,20 @@
+# Lines this row removes or changes, declared before the change (plan Global Constraints). One line each:
+# <file><TAB><the old line, verbatim, without its indent>. A line that occurs twice is declared twice.
+# No line here may carry expect, a time limit or a measured span.
+# Task 2 — the five tab clicks, replaced by openTab (tests/e2e/photo-tab.ts):
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+tests/e2e-db/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Public"]').click();
+tests/e2e-db/anh-can-quyen.spec.ts	await internal.click();
+tests/e2e/anh-can.spec.ts	await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+# Task 3 — the skeleton read outside the hidden streamed block (SHOWN_SKELETON, blocksGone in tools/e2e_templates/settle.ts):
+tests/e2e/grid.spec.ts	.locator('[data-slot="region-skeleton"]')
+tests/e2e/grid.spec.ts	const skeleton = page.locator('[data-slot="region-skeleton"]');
+tests/e2e/grid.spec.ts	const skeleton = page.locator('[data-slot="region-skeleton"]');
+tests/e2e/behavior.spec.ts	const skeleton = page.locator('[data-slot="region-skeleton"]');
+tools/e2e_templates/recipes.ts	const skeleton = page.locator('[data-slot="region-skeleton"]');
+tools/e2e_templates/recipes.ts	} catch {
+tools/e2e_templates/recipes.ts	fail("cho-tai: khung cho khong hien");
+tools/e2e_templates/recipes.ts	if ((await skeleton.evaluate((el) => getComputedStyle(el).visibility)) !== "hidden") {
+# Task 4 — the frame imports blocksGone for the slow screen's heading (tests/e2e/frame.spec.ts :282):
+tests/e2e/frame.spec.ts	import { openSheet, SETTLE_MS, shown } from "../../tools/e2e_templates/settle";

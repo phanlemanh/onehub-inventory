@@ -9,6 +9,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { exifApp1, jpegHiddenSegments } from "../fixtures/anh/sinh-anh";
+import { openTab } from "../e2e/photo-tab";
 
 import {
   addPhoto,
@@ -233,7 +234,7 @@ for (const who of ["keeper", "teamLead"] as const satisfies readonly Who[]) {
 
     if (info.project.name !== "1440") return;
     // A drop and a paste go into the tab that is open: here the internal one.
-    await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+    await openTab(part(page), "Private");
     const dropped = await jpegOf(page, "#8f7bb0");
     const drop = await page.evaluateHandle((b64) => {
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -376,10 +377,10 @@ test("E5 đổi bìa và chuyển ngăn: the third becomes the cover; the cover 
   await expect(tiles(page).first()).toHaveAttribute("data-photo-id", p[0]!);
   await expect(tiles(page).first()).toHaveAttribute("data-cover", "");
   // «Chuyển sang Gửi được» on an internal photo: it goes last of the shareable tab, not the cover.
-  await part(page).locator('[data-slot="tabs-trigger"][data-tab="Private"]').click();
+  await openTab(part(page), "Private");
   const at = (await tileIds(page)).indexOf(inside);
   await photoMenu(page, at, "Chuyển sang Gửi được");
-  await part(page).locator('[data-slot="tabs-trigger"][data-tab="Public"]').click();
+  await openTab(part(page), "Public");
   await expect(tiles(page)).toHaveCount(3);
   expect((await tileIds(page)).at(-1)).toBe(inside);
   await expect(tiles(page).last()).not.toHaveAttribute("data-cover", "");
