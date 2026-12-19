@@ -20,6 +20,7 @@ import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { seedLowRiseSample } from "./can-mau";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -260,6 +261,39 @@ describe("E7 · AC-5 · own values survive a type change", () => {
     const start = await e.own(id);
     expect((await e.patch(id, { field: "unitAttributes", floor: null })).status).toBe(200);
     expect(ownKeptWrong(start, await e.own(id))).toBe("own floor cleared by a type change");
+  });
+});
+
+describe("E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3)", () => {
+  it("matched to a catalog town house, the inventory reads the town house's stories and finish", async () => {
+    const e = await dtWorld("e2m");
+    await seedLowRiseSample(e.o);
+    const town = (
+      await e.o.query<{ unit_key: string; stories: number; finish_level: string }>(
+        `select unit_key, stories, finish_level from catalog_units
+          where property_sub_type = 'Townhouse' and stories is not null and finish_level is not null
+          order by unit_key limit 1`,
+      )
+    ).rows[0]!;
+    const id = await added(
+      await e.add({ unit: { code: e.nonce(), buildingText: "[Dãy] X" }, listPrice: "9 tỷ" }),
+    );
+    await e.o.query(
+      `update company_pending_units set unit_key = $2, matched_at = now()
+        where id = (select pending_unit_id from listing_pending_units where listing_id = $1)`,
+      [id, town.unit_key],
+    );
+    const inventory = await asPerson(e.w, "LA", e.w.A, (c) => readInventory(c, e.w.id.LA));
+    const upi = inventory.listingUnits.find((u) => u.listingId === id)!.upi;
+    const unit = (inventory.units.find((u) => u.upi === upi) ?? {}) as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(unit["propertySubType"], "the matched kind").toBe("Townhouse");
+    expect([unit["stories"], unit["finishLevel"]], "the kind fields of the catalog unit").toEqual([
+      town.stories,
+      town.finish_level,
+    ]);
   });
 });
 

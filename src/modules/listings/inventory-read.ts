@@ -10,6 +10,7 @@ import { guessPendingSubTypes } from "./subtype-guess-read";
 
 import {
   keeperOf,
+  kindFieldsOf,
   splitCurrent,
   type InventoryData,
   type InventoryUnitRead,
@@ -205,6 +206,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),
+        // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
+        ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),
