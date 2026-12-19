@@ -709,6 +709,10 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       if (s === "Listing.lastConfirmedAt" && d > ctx.today) return ask("date-after-today");
       return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
     }
+    // Row NT-C2: a legal status or a financing written several ways takes the spelling on most cells of its group.
+    const lead = ctx.facts?.spellingOf?.[groupKey(raw)];
+    if (lead !== undefined && lead !== raw.trim())
+      return { mark: "fixed", value: lead, why: "group-spelling" };
     return { mark: "keep", value: raw.trim(), why: "text" };
   }
   const field =

@@ -190,3 +190,25 @@ describe("a choice field made from the file takes one option per group (AC-4)", 
     expect(t.questions.filter((q) => q.kind === "value")).toHaveLength(0);
   });
 });
+
+describe("a free text of a standard field takes its group's spelling (AC-6, Hỏi-2)", () => {
+  it("writes the spelling on most cells, keeps a doubt and another value as written, and asks nothing", () => {
+    const cells = [...times("Sổ hồng", 5), "sổ hồng.", "Sổ-hồng", "Sổ hồng?", "HĐMB"];
+    const rows = column(cells);
+    const t = markTable({ headers: ["Mã căn", label("LegalStatus")], rows }, ctx(rows), NO_CHOICES);
+    expect(t.cells.map((r) => [r[1]!.mark, r[1]!.value, r[1]!.why])).toEqual([
+      ...times("x", 5).map(() => ["keep", "Sổ hồng", "text"]),
+      ["fixed", "Sổ hồng", "group-spelling"],
+      ["fixed", "Sổ hồng", "group-spelling"],
+      ["keep", "Sổ hồng?", "text"],
+      ["keep", "HĐMB", "text"],
+    ]);
+    expect(t.questions.filter((q) => q.kind === "value")).toHaveLength(0);
+  });
+
+  it("a column whose groups have one spelling each reads exactly as before", () => {
+    const rows = column(["Sổ hồng", "Sổ hồng", "HĐMB"]);
+    const t = markTable({ headers: ["Mã căn", label("LegalStatus")], rows }, ctx(rows), NO_CHOICES);
+    expect(t.columns[1]!.facts).toBeUndefined();
+  });
+});
