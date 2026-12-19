@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "bang-hang-ma-can-tron",
-  "ghi_luc": "2026-12-18T18:00:56Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-19T02:15:13Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -18,6 +18,11 @@
     },
     {
       "vong": 3,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 4,
       "verdict": "PASS",
       "tang": []
     }
@@ -42,6 +47,20 @@
     "truy-cap": 0
   },
   "chua_phan": [],
-  "thuoc_vat": null,
-  "gio_may": null
+  "thuoc_vat": {
+    "vat": [
+      1185,
+      159
+    ],
+    "thuoc": [
+      40,
+      3
+    ],
+    "nhat": 0
+  },
+  "gio_may": {
+    "gio_may": 20.59,
+    "gio_cho": 6.79,
+    "phan_tram_tuan": 17.48
+  }
 }
