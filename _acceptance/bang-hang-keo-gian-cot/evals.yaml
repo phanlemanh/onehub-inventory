@@ -1,0 +1,107 @@
+schema_version: 1
+feature_slug: bang-hang-keo-gian-cot
+# Lệnh riêng của hồ sơ: rang/chay.sh E<n> (viết ở S3). Bài trình duyệt chạy trên sàn mẫu, không cần cơ sở dữ liệu.
+# Mỗi eval có chiều đỏ ghim thông điệp, nằm cùng bài với chiều xanh.
+evals:
+
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E1
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-1 · drag» ở 1024×768 và 1440×900 trên sàn mẫu, chuột thật của Playwright: ba cột viết trước (Toà đứng yên, Dự án cuộn, Giá chào kiểu số), mỗi cột kéo +80 px rồi −24 px. Trước khi thả: data-slot=column-resize-line nhìn thấy, left của nó bám con trỏ ±2 px, bề rộng mọi th bằng lúc chưa kéo. Sau khi thả: mép phải của th ấy cách chỗ vạch dừng ≤ 2 px (in hai số), bề rộng mọi th khác chênh 0 px; thứ tự dòng, menu và ô đang chọn như trước. Bấm mép không di chuyển: chênh 0 px ở mọi cột. Ca ít cột: ẩn tới khi còn bốn cột (tổng < bề ngang bảng), kéo cột thứ ba hẹp 40 px rồi kéo cột cuối hẹp 40 px: mỗi lần mép cách vạch ≤ 2 px và mọi cột bên trái chênh 0 px. Ca ngón tay: ngữ cảnh cảm ứng 1024, chuỗi chạm thật (CDP Input.dispatchTouchEvent) kéo Dự án +80 px: mép cách vạch ≤ 2 px, scrollLeft của lưới không đổi, vùng bắt của mép rộng 20 px (chuột: 10 px). Chiều đỏ, cùng trang: cho cột đổi ngay khi đang kéo cho 'column moved before release: <cột> <a> → <b>'; ép th lệch 10 px cho 'edge at <a>, line stopped at <b>'; để click lọt qua mép cho 'drag sorted the grid'; trả phần dư đều cho mọi cột cho 'column left of the edge moved: <cột> <a> → <b>'; bỏ touch-action của mép cho 'touch drag scrolled the grid'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E2
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-2 · keys» ở 1440: focus ô lọc Dự án, Tab → activeElement là role=separator trong chính th Dự án, aria-label «Đổi bề rộng cột Dự án», aria-valuenow bằng bề rộng th (±1), aria-valuemin ≤ valuenow ≤ aria-valuemax, có outline hay nền tiêu điểm khác lúc không tiêu điểm (so kiểu tính được hai lần). ArrowRight ba lần: +48 px; ArrowLeft một lần: −16 px; Home: bằng valuemin; End: bằng valuemax; sau mỗi phím activeElement vẫn là mép ấy. Đi Tab hết hàng đầu cột: danh sách 14 cột viết trước theo thứ tự, mỗi cột đúng một mép đúng tên, đứng ngay sau ô lọc của cột (cột không có ô lọc dạng chữ thì sau nút lọc của nó), rồi tiêu điểm tới bảng đúng một lần. Chiều đỏ: gỡ tabindex cho 'edge of <cột> not reached by Tab'; bước 10 px cho 'ArrowRight moved <n> px, expected 16'; vẽ lại đầu cột sau phím cho 'focus left the edge after <phím>'; xoá aria-label cho 'edge has no name'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E3
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-3 · one back» ở 1440: ghi bề rộng tự tính của Dự án và Giá chào, kéo cả hai; bấm đúp mép Dự án → Dự án về đúng số tự tính (0 px), Giá chào giữ số đã kéo; kéo lại Dự án, focus mép, Enter → như trên, tiêu điểm ở lại mép. Chiều đỏ: bấm đúp trả mọi cột cho 'other column lost its width: <a> → <b>'; bấm đúp không trả cho 'column kept <a>, automatic width is <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E4
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh", "tests/display-menu*"]
+    expected: "exit 0; e2e «AC-4 · all back» ở 1440 và đơn vị «display menu» (jsdom, DisplayMenu thật): chưa kéo → menu «Hiển thị» không có mục «Trả bề rộng cột về mặc định», số mục bằng main (ô nhóm + số cột ẩn được); kéo hai cột → có mục ấy; bấm → mọi th về số tự tính (0 px), mở lại menu thì mục không còn; bằng bàn phím mũi tên tới được mục và Enter bấm được. Chiều đỏ: luôn vẽ mục cho 'reset entry shown with no dragged column'; mục chỉ trả một cột cho 'column <cột> kept <a> after reset all'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E5
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-5 · kept» ở 1440: kéo Dự án tới số viết trước; tải lại; mở thẻ mới cùng ngữ cảnh; mở ?place=<phân khu mẫu>; chọn một trạng thái; áp một góc nhìn mẫu (bài đơn vị, InventoryGrid với initialView viết trước): cả năm lần bề rộng Dự án chênh ≤ 1 px với số đã kéo. Đọc trọn chỗ nhớ của trình duyệt sau khi kéo: đúng một khoá của hàng này, giá trị là đối tượng {tên trường: số}, không chuỗi nào khác. Ghi vào chỗ nhớ năm giá trị hỏng viết trước (chữ không phải JSON, mảng, số âm, 99999, trường lạ) → cột ở số tự tính (99999: dừng ở mức rộng nhất), không lỗi trang; cho getItem ném lỗi → lưới mở ở số tự tính; cho setItem ném lỗi → kéo vẫn đổi cột; cả hai không lỗi trang. Đơn vị «view» (jsdom, InventoryGrid thật): kéo cột → onViewChange không được gọi với giá trị mới, nút lưu góc nhìn không hiện; đổi một ô lọc trong cùng bài thì nút hiện (đối chứng dương), và gói cách xem gửi đi khi lưu có đúng các khoá viết trước (lọc, sắp, nhóm, cột ẩn). Chiều đỏ: không ghi nhớ cho 'width after reload <a>, dragged to <b>'; ghi thêm chữ của ô cho 'stored value is not a number: <khoá>'; đưa bề rộng vào góc nhìn cho 'view marked changed by a column width' và 'saved view carries <khoá>'; đọc không bắt lỗi cho 'blocked storage broke the page'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E6
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-6 · limits» trên sàn mẫu, tám ca viết trước: kéo Căn rồi Toà +2000 px ở 768, 1024, 1440 (ba ca); ở 1440 khi hồ sơ ghim cạnh bảng, và ở 1024 nơi hồ sơ nổi đè lên bảng như hôm nay (đo sau khi đóng hồ sơ; hai ca); kéo hết mức ở 1440 rồi KHÔNG kéo lại mà ghim hồ sơ, thu cửa sổ 1024, thu 768 (ba ca). Mỗi ca in bề ngang lưới, cột số dòng, Căn, Toà, cột «…», và đòi: Căn, Toà mỗi cột ≤ max(số tự tính, 35 % lưới) + 1; tổng các cột đang ghim ≤ max(tổng tự tính, 80 % lưới) + 1; mép phải mỗi cột đứng yên trong khung nhìn; phần còn lại ≥ 20 % lưới. Trả về 1440, đóng hồ sơ: chênh ≤ 1 px với lúc mới kéo. Kéo Dự án +2000 px → 640 px; kéo từng cột −2000 px → bằng mức sàn viết trước theo kiểu cột, chữ đầu cột Căn và nút sắp không bị cắt. Chiều đỏ: bỏ mức tổng cho 'frozen columns leave <n> % for the rest'; tính mức một lần lúc kéo cho 'edge of <cột> out of view after the grid narrowed'; bỏ 640 cho 'column took <a> px, most is 640'; ghi đè số đã nhớ khi bảng hẹp cho 'width <a> after the grid widened, dragged to <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E7
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh", "tests/e2e/screens/inventory-width.spec.ts"]
+    expected: "exit 0; e2e «AC-7 · untouched» ở 1024 và 1440 (cột trái mở và gập): chỗ nhớ trống, bề rộng 14 cột so với bảng số viết trước đo trên main c4ebf743 cùng sàn mẫu cùng máy trong cùng lượt (rang/chay.sh dựng số ấy từ bản checkout main, không ghi tay), chênh 0 px từng cột; bài cũ tests/e2e/screens/inventory-width.spec.ts xanh không sửa. 360: 0 phần tử data-slot=column-resize-handle. /sent và /contacts ở 1440 với chỗ nhớ của Bảng hàng đã có số: 0 mép kéo, bề rộng cột bằng lúc chỗ nhớ trống. Chiều đỏ: cộng 1 px vào một cột cho 'untouched column <cột> is <a>, main has <b>'; bật kéo ở mọi bảng cho 'resize edge on <đường>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E8
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/column-sizes.ts", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx", "tests/column-resize*", "tests/e2e/bang-hang-keo-gian-cot*", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-8 · still a sheet» ở 1440 sau khi kéo Dự án và Giá chào, tám việc viết trước, sau mỗi việc bề rộng hai cột đã kéo chênh 0 px, và: gõ ba ký tự vào ô lọc Dự án (activeElement vẫn là ô ấy, chữ đủ); sắp Giá chào (năm giá đầu đúng thứ tự viết trước); ẩn rồi hiện Giá chào; nhóm theo Toà (số dòng nhóm bằng số toà của sàn mẫu); kéo chọn 2×2 ô rồi chép (bốn giá trị); sửa một ô Giá chào rồi Esc (giá trị cũ); mở hồ sơ (đúng mã căn ở đầu hồ sơ); toàn màn hình (đầu trang ẩn, lưới còn mép kéo). Ở ba chỗ cuộn ngang (đầu, giữa, cuối) left của mỗi th bằng left của td cùng cột ±1 px; scrollWidth của trang ≤ innerWidth. Axe ở sáng và tối: 0 lỗi nặng. Chiều đỏ: đổi danh tính đầu cột khi bề rộng đổi cho 'filter box lost focus while typing'; lệch đầu cột cho 'header and cell of <cột> apart by <n> px'; xoá tên mép và bỏ giá trị cho luật axe 'aria-required-attr'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
+    cmd: bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E9
+    paths: ["design/behaviors.md", "src/components/candidate/grid-copy.ts", "tests/grid.test.tsx", "tests/grid-sheet.test.tsx", "tests/inventory.test.tsx", "tests/display-menu.test.tsx", "tests/grid-saved-view.test.tsx", "tests/thue-phi-cot-an.test.tsx", "tests/e2e/sheet.spec.ts", "tests/e2e/screens/inventory-width.spec.ts", "tests/e2e/screens/open-cell-truncate.spec.ts", "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", "_acceptance/bang-hang-keo-gian-cot/rang/chay.sh"]
+    expected: "exit 0; (a) dòng «Bề rộng cột» của design/behaviors.md có đủ tám vế viết trước (mặc định, kéo mép, 16 px, bấm đúp hay Enter, «Trả bề rộng cột về mặc định», nhớ trên máy, 640 px, 35 % và 80 %), chữ trùng grid-copy.ts; (b) mười bài cũ viết trước, mỗi hồ sơ bị đổi lời ít nhất một bài (luoi-va-o-theo-kieu: grid.test.tsx; bang-hang-ban-doc: inventory.test.tsx, open-cell-truncate.spec.ts; thue-phi: thue-phi-cot-an.test.tsx, inventory-width.spec.ts; bang-hang-dung-tay-nhu-sheet: sheet.spec.ts, grid-sheet.test.tsx; bang-hang-mot-dong-cong-cu: display-menu.test.tsx, bang-hang-mot-dong-cong-cu.spec.ts; luu-goc-nhin-cot-hai: grid-saved-view.test.tsx) chạy xanh; (c) với từng bài ấy, mọi dòng chứa expect(, throw new Error( hay hằng ngưỡng ở mốc main cố định ghi trong chay.sh còn nguyên ở HEAD, trừ dòng khai trước trong chay.sh kèm lý do; không đọc được tệp nào ở mốc cũng là đỏ. Chiều đỏ trên bản sao ngoài cây: xoá vế 35 % cho 'behaviors.md: column width misses <vế>'; đổi một ngưỡng 1 thành 20 cho 'assertion changed in <tệp>: <main> → <head>'; mốc sai cho 'cannot read <tệp> at <sha>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
+    steps:
+      - "Open _acceptance/bang-hang-keo-gian-cot/evidence/sau/ : 1440-re-mep.png, 1440-dang-keo.png, 1440-da-keo.png, 1440-hien-thi-mo.png, 1440-tieu-diem-phim.png, 1440-dung-yen-het-muc.png, 1440-da-keo-toi.png, 1024-da-keo.png."
+      - "Open the matching frames in evidence/truoc/ (same screen on main) and evidence/ban-thu/ (the trial 2d58bedf on the same main)."
+    expected: "Sau giống bản thử: rê mép đầu cột thấy vạch màu chính; đang kéo có một vạch dọc suốt bảng ở chỗ sẽ dừng, cột chưa đổi; sau khi thả tên dự án dài đọc trọn, các cột khác như cũ, đầu cột thẳng với ô; «Hiển thị» có «Trả bề rộng cột về mặc định» cùng nhóm với «Nhóm theo Toà»; mép đang có tiêu điểm bàn phím nhìn ra được; Căn và Toà kéo hết mức vẫn còn chỗ cho cột cuộn; đọc được ở sáng và tối. Trước: không có vạch, tên dự án cắt «…»."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
