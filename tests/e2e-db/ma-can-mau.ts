@@ -30,3 +30,11 @@ export function sampleCodeOfUpi(upi: string): string {
 export function sampleCodes(): string[] {
   return DATA.current.map((l) => sampleCodeOf(l.id));
 }
+
+/** The codes the sample listings of one building show, sorted: the cards a pick of that building should list. */
+export function sampleCodesIn(buildingName: string): string[] {
+  return DATA.current
+    .filter((l) => UNIT_BY_UPI.get(UPI_BY_LISTING.get(l.id) ?? "")?.buildingName === buildingName)
+    .map((l) => sampleCodeOf(l.id))
+    .sort();
+}
