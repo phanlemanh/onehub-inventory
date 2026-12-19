@@ -29,12 +29,12 @@ counted() {
   got=$(printf '%s\n' "$out" | sed -n 's/^ *\([0-9]*\) passed.*/\1/p' | tail -1)
   [ "${got:-0}" = "$want" ] || { echo "measured ${got:-0} of $want cases" >&2; return 1; }
 }
-# The fixed point every «unchanged against main» measure compares with: the main this branch last merged (#353), which is
+# The fixed point every «unchanged against main» measure compares with: the main this branch last merged (#375), which is
 # the merge-base the signed evals name. It is written here, not worked out at run time: a merge-base would move onto this
 # branch once it merges, and the measures would pass empty. A merge of a newer main moves it in the same commit.
 # The row started on 9b0ef1a9 (BH-1 merged, #350), where tests/cot-trai-mot-kieu-vai.json was pinned; #353 then changed
 # tests/e2e-db/dia-ly.spec.ts, and a base left there counted main's change as this branch's. BH3_BASE moves it on purpose.
-BASE="${BH3_BASE:-535e52d6ef11242056202e176fef2f6d0ca42a8b}"
+BASE="${BH3_BASE:-bc32c803dd68b7bb87061091ab70bc6a75232682}"
 export BH3_BASE="$BASE"
 git cat-file -e "$BASE^{commit}" 2>/dev/null || { echo "chay: base $BASE is not in this clone" >&2; exit 2; }
 base() { echo "$BASE"; }

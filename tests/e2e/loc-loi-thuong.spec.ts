@@ -33,6 +33,7 @@ import {
   rowsShown,
 } from "./phone-list";
 import { suaTrang } from "./sua-trang";
+import { GROUP_TICK, groupingOn, tickDisplay } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs a destructured first argument
 test.beforeEach(({}, info) => {
@@ -46,6 +47,14 @@ const PRICE = typedColumn({ field: "Listing.listPrice", header: "Giá chào" });
 const STATUS = typedColumn({ field: "Listing.standardStatus", header: "Trạng thái" });
 const UNIT = typedColumn({ field: "Listing.unitNumber", header: "Căn" });
 const ACTIVE = "Active";
+/**
+ * Row BH-4 (AC-5): one status is said by the status button, so its chip leaves the «Đang lọc» strip. The cases that read
+ * the status chip tick two statuses, as the strip still names several.
+ */
+const TWO_STATUSES = [ACTIVE, "Pending"] as const;
+async function chooseTwoStatuses(page: Page): Promise<void> {
+  for (const status of TWO_STATUSES) await chooseValue(page, STATUS.field, statusLabel(status));
+}
 /** The sample company sells only: no row of it is a rent (the edge sample of AC-3 has one). */
 const SAMPLE_DEALS: MoneyDeals = "sale";
 const TOTAL = "60 dòng";
@@ -154,15 +163,15 @@ test.describe("AC-1 · filter strip", () => {
       // (a) nothing filtered: no strip.
       await checkNoStrip(page);
       measured += 1;
-      // (b) a typed rule and a chosen status: two chips in column order, «Xoá tất cả» last.
+      // (b) a typed rule and two chosen statuses: two chips in column order, «Xoá tất cả» last.
       await typeFilter(page, "Giá chào", "<=5");
-      await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
-      await checkStrip(page, [chip(STATUS, [ACTIVE]), chip(PRICE, "<=5")], true);
+      await chooseTwoStatuses(page);
+      await checkStrip(page, [chip(STATUS, [...TWO_STATUSES]), chip(PRICE, "<=5")], true);
       const before = await footer(page).innerText();
       measured += 1;
       // (c) the price chip removed: the status chip stays, the price box is empty, rows change, focus stays on the page.
       await visibleStrip(page).getByRole("button", { name: "Bỏ lọc Giá chào" }).click();
-      await checkStrip(page, [chip(STATUS, [ACTIVE])], true);
+      await checkStrip(page, [chip(STATUS, [...TWO_STATUSES])], true);
       await expect(footer(page)).not.toHaveText(before);
       const focusOnBody = await page.evaluate(() => document.activeElement === document.body);
       expect(focusOnBody, `focus fell to the page body at ${width}`).toBe(false);
@@ -177,8 +186,8 @@ test.describe("AC-1 · filter strip", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await atWidth(page, 1440);
       await typeFilter(page, "Giá chào", "<=5");
-      await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
-      await checkStrip(page, [chip(STATUS, [ACTIVE]), chip(PRICE, "<=5")], true);
+      await chooseTwoStatuses(page);
+      await checkStrip(page, [chip(STATUS, [...TWO_STATUSES]), chip(PRICE, "<=5")], true);
       const { violations } = await new AxeBuilder({ page })
         .include('[data-slot="filter-strip"]')
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -189,10 +198,10 @@ test.describe("AC-1 · filter strip", () => {
   test("AC-1 · red: the strip taken off the page", async ({ page }) => {
     await atWidth(page, 1440);
     await typeFilter(page, "Giá chào", "<=5");
-    await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
+    await chooseTwoStatuses(page);
     await suaTrang(page, () => document.querySelector('[data-slot="filter-strip"]')?.remove());
     await expect(
-      checkStrip(page, [chip(STATUS, [ACTIVE]), chip(PRICE, "<=5")], true),
+      checkStrip(page, [chip(STATUS, [...TWO_STATUSES]), chip(PRICE, "<=5")], true),
     ).rejects.toThrow("no «Đang lọc» strip while 2 filters are on");
   });
 
@@ -241,9 +250,9 @@ test.describe("AC-4 · clear all", () => {
         .first()
         .click();
       await page.getByRole("menuitem", { name: "Tăng dần" }).click();
-      await page.locator('[data-slot="group-toggle"]').click();
-      await page.locator('[data-slot="columns-toggle"]').click();
-      await page.getByRole("menuitemcheckbox", { name: HIDDEN.header }).click();
+      // Row BH-4: grouping and the column ticks are in «Hiển thị», which stays open between ticks.
+      await tickDisplay(page, GROUP_TICK);
+      await tickDisplay(page, HIDDEN.header);
       await page.keyboard.press("Escape");
       await typeFilter(page, "Giá chào", "<=5");
       await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
@@ -262,10 +271,7 @@ test.describe("AC-4 · clear all", () => {
           .first(),
       ).not.toContainText(statusLabel(ACTIVE));
       await expect(footer(page)).toHaveText(TOTAL);
-      await expect(page.locator('[data-slot="group-toggle"]')).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(await groupingOn(page)).toBe(true);
       await expect(page.locator(`th[data-col-id="${HIDDEN.field}"]`)).toHaveCount(0);
       expect(
         await page.locator('th[data-col-id="Listing.listPrice"]').first().getAttribute("aria-sort"),
@@ -280,7 +286,11 @@ test.describe("AC-4 · clear all", () => {
     await suaTrang(page, () => {
       const old = document.createElement("button");
       old.textContent = "Xoá lọc";
-      document.querySelector('[data-slot="sheet-tools"]')?.prepend(old);
+      // Row BH-4: Bảng hàng's tools stand in its one-line toolbar; other grids keep «sheet-tools».
+      (
+        document.querySelector('[data-slot="sheet-tools"]') ??
+        document.querySelector('[data-slot="region-toolbar"]')
+      )?.prepend(old);
     });
     await expect(checkOneClear(page)).rejects.toThrow(
       "a second clear button «Xoá lọc» is on the page while rows are shown",
@@ -562,7 +572,7 @@ async function checkNoMatch(page: Page): Promise<void> {
 
 async function noRowMatches(page: Page): Promise<void> {
   await typeFilter(page, "Căn", NO_CODE);
-  await chooseValue(page, STATUS.field, statusLabel(ACTIVE));
+  await chooseTwoStatuses(page);
   await expect(noMatch(page)).toHaveCount(1);
 }
 
@@ -572,7 +582,7 @@ test.describe("AC-9 · no match", () => {
     for (const width of [360, 1024, 1440]) {
       await atWidth(page, width);
       await noRowMatches(page);
-      await checkStrip(page, [chip(UNIT, NO_CODE), chip(STATUS, [ACTIVE])], false);
+      await checkStrip(page, [chip(UNIT, NO_CODE), chip(STATUS, [...TWO_STATUSES])], false);
       if (!isPhone(page))
         await expect(page.locator(`${HEAD} [data-slot="column-filter"]`).first()).toBeVisible();
       await checkNoMatch(page);
