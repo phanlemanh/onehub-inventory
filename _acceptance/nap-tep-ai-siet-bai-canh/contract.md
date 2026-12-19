@@ -5,7 +5,7 @@ slug: nap-tep-ai-siet-bai-canh
 risk_tier: T3
 surfaces: [backend, tests, ontology]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-19
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-ai-siet-bai-canh-design.md
@@ -178,6 +178,10 @@ E7 nặng (khoảng 6 phút trên mã cũ): chạy trên M6-01 hay mini theo lu�
   T2 chỉ hợp nếu bỏ KC6 và KC12 ra khỏi hàng.
 - Thứ tự gộp (G, 18/12): NT-K2 gộp trước hàng `nap-tep-so-dien-thoai-trong-o` của dãy L (trùng `redact.ts`, `store.ts`,
   `ImportRun.yaml`); hàng ấy gộp `main` sau và chạy lại phép đo của nó.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-19:
+  - Ngoài-1: danh sách tệp theo dõi của vài phép đo (E3, E5, E6, E7, E9) thiếu tệp chúng đọc, nên một lần sửa sau chạm tệp ấy có thể không làm phép đo chạy lại.
+  - Ngoài-2: bài «từ thường của tiêu đề không phải tên người» chưa có đối chứng dương, nên nếu danh sách tên của nó rỗng thì bài vẫn xanh mà không đo gì.
+  - AC-3 (trong hợp đồng): ma trận E3 thử 13 trong 18 kính ngữ luật che nhận; tên đứng sau «Mr / Ms / Mrs / a. / c.» trong tên cột lẫn ô chưa có phép đo riêng.
 
 ## Đo lại hôm nay (18/12, mã `ee851b8d6` — `redact.ts`, `send-rule.ts` giống `fa13846af`)
 
