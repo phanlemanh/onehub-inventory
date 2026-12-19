@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/bang-hang-ma-can-tron/design.md
@@ -129,3 +129,12 @@ bằng nó; sàn này không thấy, không tìm ra mã riêng của sàn khác 
 - Ngoài-1 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Hôm nay gợi ý tìm căn không lộ mã riêng của sàn khác. Nhưng nếu sau này phần đọc danh mục có thêm trường mới, trường đó có thể lọt ra ngoài mà không ai được báo trước. — `src/modules/listings/unit-search.ts`
 - Ngoài-2 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Chưa có bằng chứng người dùng thấy sai. Nhưng bài kiểm chưa thật sự đo căn chờ đã khớp, nên toà của loại căn này trên thẻ và tựa hồ sơ có thể hiện lệch mà không ai báo sớm. — `tests/bang-hang-ma-can-tron.test.ts`
 - Ngoài-3 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Một bài kiểm có thể vẫn xanh dù cách chọn mã của căn bị đổi nghĩa, nên lỗi hiếm có thể lọt mà không ai báo. Người dùng chưa gặp lỗi nào từ chuyện này. — `src/modules/catalog/read-units.test.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-19:
+  - Ngoài-1: Chỗ vá ô tìm căn bỏ hai trường theo tên; trường mới của phần đọc danh mục sau này có thể lọt ra mà không ai được báo, và lời chú thích ở chỗ vá còn nói sai rằng máy kiểm kiểu sẽ chặn — sửa sau gộp.
+  - Ngoài-2: Bài kiểm «căn chờ đã khớp» ở tên toà trên thẻ chỉ lặp lại dòng căn danh mục, nên toà của loại căn này chưa được đo thật.
+  - Ngoài-3: Một bài kiểm cách chọn mã so chữ câu truy vấn chứ không so kết quả, nên có thể vẫn xanh khi luật bị đổi nghĩa.
+  - Ngoài-4: Cùng một mã viết lạ (gạch dài, khoảng trắng quanh dấu nối) ra căn ở ô tìm của Bảng hàng nhưng có thể không ra ở chỗ tra mã khác.
+  - Ngoài-5: Khi chuyển căn bị từ chối, lời báo gọi căn bằng số trần «0501» thay vì mã trọn «S1.01-0501».
+  - Ngoài-8: Bài kiểm bộ đọc mã so chữ câu truy vấn và dùng dòng viết tay, có thể vẫn xanh khi luật bị đổi nghĩa.
+  - Ngoài-9: Bài kiểm gợi ý ⌘K dùng dữ liệu viết tay, có thể vẫn xanh nếu cách đọc căn đổi hình dạng.
+  - Ngoài-10: Phép đo 5.000 căn chưa có mã gốc thật, nên sàn lớn có thể chậm hơn số đã đo một chút.
