@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-19: answers on the decision sheet
+
+<!-- design-assembly: answers -->
+
+- changed: second-column-only-places kept; left-column-one-look kept
+- why: the owner's answers on the decision sheet
+- answered by: Manh Phan
+- files: design/decisions.yaml
+- plugin: design-assembly 0.143.1
+
 ## 2026-12-19: rules changed: `decision:left-column-one-look`, `decision:second-column-only-places`
 
 - changed: `decision:left-column-one-look` added: every left column has one look (group heads in capitals by style, an icon or a dot before each first-level entry on the head's edge, no counts); `decision:second-column-only-places` widened: the left column is the screen's main division and its places are the main way in
