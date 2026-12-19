@@ -405,6 +405,15 @@ const CALL_STARTS = [
   "src/app/api/v1/imports/suggest/route.ts",
   "src/modules/imports/imports-http.ts",
 ];
+/** The permission table of the API (AC-8): the doors of src/ these two files import are starts too, read from them. */
+const TABLE_FILES = ["tests/db/bang-quyen-api.db.test.ts", "tests/db/bang-quyen-world.ts"];
+/** The files of src/ the permission table imports, as its own imports say. */
+const tableStarts = (root: string): string[] =>
+  TABLE_FILES.flatMap((from) =>
+    [...readFileSync(join(root, from), "utf8").matchAll(IMPORT_FROM)].flatMap(
+      ([, spec]) => resolveImport(root, from, spec!) ?? [],
+    ),
+  );
 const ACCESS_MARKERS = [
   "withCompany(",
   "openDoor(",
@@ -421,7 +430,7 @@ interface PermissionFile {
 }
 /** The files that decide the permission of the call to the column guess, by group. */
 function permissionFiles(root: string): PermissionFile[] {
-  const closure = importClosure(root, CALL_STARTS);
+  const closure = importClosure(root, [...CALL_STARTS, ...tableStarts(root)]);
   const texts = new Map(closure.map((f) => [f, readFileSync(join(root, f), "utf8")]));
   const out: PermissionFile[] = [];
   for (const file of closure) {
@@ -467,11 +476,20 @@ const outside = (files: readonly PermissionFile[], globs: readonly string[]) =>
     .filter(({ file }) => !globs.some((g) => matchesGlob(file, g)))
     .map(({ file }) => `permission file outside paths: ${file}`);
 
+/** The doors of other modules the list holds today, by module, pinned: a module whose doors shrink fails here. */
+const MODULE_DOOR_FLOORS: Record<string, number> = {
+  "src/generated/ontology.ts": 1,
+  "src/modules/company-config/": 3,
+  "src/modules/contacts/": 4,
+  "src/modules/listings/": 9,
+  "src/modules/sharing/": 2,
+};
 /** The least each group of the list holds today, pinned: a builder that stops finding them fails here. */
 const GROUP_FLOORS: [string, number, (f: PermissionFile) => boolean][] = [
-  ["identity door", 2, (f) => f.group === "identity door"],
+  ["identity door", 26, (f) => f.group === "identity door"],
   ["actions", 1, (f) => f.file === "ontology/actions.yaml"],
   ["roles", 1, (f) => f.file === "ontology/roles.yaml"],
+  ["row rules", 32, (f) => f.group === "row rules"],
   [
     "row rules of import_runs",
     1,
@@ -481,11 +499,13 @@ const GROUP_FLOORS: [string, number, (f: PermissionFile) => boolean][] = [
         readFileSync(join(ROOT, f.file), "utf8"),
       ),
   ],
-  [
-    "listings door",
-    1,
-    (f) => f.group === "other module door" && f.file.startsWith("src/modules/listings/"),
-  ],
+  ...Object.entries(MODULE_DOOR_FLOORS).map(
+    ([at, least]): [string, number, (f: PermissionFile) => boolean] => [
+      `other module door ${at}`,
+      least,
+      (f) => f.group === "other module door" && f.file.startsWith(at),
+    ],
+  ),
 ];
 const groupsTooSmall = (files: readonly PermissionFile[]) =>
   GROUP_FLOORS.filter(([, least, isOf]) => files.filter(isOf).length < least).map(
@@ -514,6 +534,20 @@ describe("AC-8 break trials", () => {
         pathsOf(EVALS, "E8").filter((g) => g !== "db/migrations/**"),
       ),
     ).toContain("permission file outside paths: db/migrations/015_nhap_excel.sql"));
+  it("names the sharing doors a paths without the sharing module leaves outside", () =>
+    expect(
+      outside(
+        files,
+        pathsOf(EVALS, "E8").filter((g) => g !== "src/modules/sharing/**"),
+      ),
+    ).toEqual([
+      "permission file outside paths: src/modules/sharing/create-share-link.ts",
+      "permission file outside paths: src/modules/sharing/list-share-links.ts",
+    ]));
+  it("names the module whose doors the builder no longer finds", () =>
+    expect(
+      groupsTooSmall(files.filter((f) => !f.file.startsWith("src/modules/sharing/list-"))),
+    ).toEqual(["group too small: other module door src/modules/sharing/"]));
   it("names a group the builder no longer finds", () =>
     expect(groupsTooSmall(files.filter((f) => f.group !== "identity door"))).toEqual([
       "group too small: identity door",
