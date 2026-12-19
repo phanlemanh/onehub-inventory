@@ -3237,6 +3237,29 @@
       "ghi_chu": "Cụm Mac Studio, dãy U, chạy sau 18d. Cùng vùng src/modules/listings/ui với BH-1…BH-5 của cụm MacBook, xem luật 28 trong docs/plan/dot-macbook/LUAT-rieng.md: Studio hỏi MacBook trên issue #243 trước khi mở hàng. Vùng là dự kiến, Cổng Phạm vi chốt lại. Ba việc khác chủ kho cũng cho để sau ở Hỏi-7 của 18d, ghi ở đây làm mục chờ, chưa có mã: (1) Đầu chủ tự trả căn mình đang giữ; (2) nhận hay đổi người giữ cho nhiều căn một lần; (3) ghi lần nhận và lần đổi người giữ vào Nhật ký quản trị"
     },
     {
+      "ma": "BH-7",
+      "cau_giao": "Người dùng thấy mọi bảng của ứng dụng có cùng một dòng công cụ: bên trái là thứ lọc dòng, bên phải là «Hiển thị» rồi «Toàn màn hình», không bảng nào còn nút «Cột» riêng; và kéo giãn được cột ở mọi bảng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đang không nhất quán cần xem lại IA hoặc bố cục sắp xếp ví dụ như bảng hàng thì \"hiển thị\", Liên hệ thì \"Cột\" lúc bên trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.»",
+      "hang": "T2",
+      "dung_tren": [
+        "BH-5"
+      ],
+      "slug": "luoi-mot-kieu-dong-cong-cu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tám bảng (Bảng hàng, Liên hệ, Đã gửi, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Mẫu nhập) dùng một kiểu dòng công cụ; ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải; bảy bảng ngoài Bảng hàng kéo giãn được cột bằng khung chung của BH-5; một phép kiểm máy đỏ khi một bảng lệch kiểu; design/behaviors.md ghi nguyên tắc thành một câu",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/components/candidate/**",
+        "src/modules/contacts/ui/**",
+        "src/modules/sharing/ui/**",
+        "src/modules/company-config/ui/**",
+        "design/behaviors.md"
+      ],
+      "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Chưa gắn mốc: đưa vào mốc Ra mắt 21/12 hay làm sau ra mắt là câu hỏi của Cổng Phạm vi. Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
+    },
+    {
       "ma": "DT-1",
       "cau_giao": "Đầu chủ đưa căn mình giữ lên «Đang bán» và thấy nút «Ghi cuộc gọi» ngay ở chân hồ sơ, không phải tải lại trang",
       "vai": "Đầu chủ",
