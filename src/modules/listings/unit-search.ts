@@ -132,12 +132,19 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
     c,
     near.flatMap((n) => (n.kind === "pending" ? [n.pendingId] : [])),
   );
+  // Row DT-7 (AC-2): a pending unit matched to the catalog reads as its catalog unit, as the exact lookup gives it, so the
+  // draft shows the catalog's values and the fields of its kind.
+  const matchedUnits = await catalogUnits(
+    c,
+    pending.flatMap((p) => (p.unit_key ? [p.unit_key] : [])),
+  );
   const open = await openListingsOf(
     c,
-    units.map((u) => u.upi),
+    [...units, ...matchedUnits].map((u) => u.upi),
     pending.map((p) => p.id),
   );
   const unitOf = new Map(units.map((u) => [u.unitKey, u]));
+  const matchedOf = new Map(matchedUnits.map((u) => [u.unitKey, u]));
   const pendingOf = new Map(pending.map((p) => [p.id, p]));
   return {
     code,
@@ -145,7 +152,21 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
     near: near.flatMap((n): NearUnit[] => {
       if (n.kind === "pending") {
         const p = pendingOf.get(n.pendingId);
-        return p ? [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }] : [];
+        if (!p) return [];
+        const m = p.unit_key ? matchedOf.get(p.unit_key) : undefined;
+        if (m) {
+          const listing = open.onUnit.get(m.upi) ?? open.onPending.get(p.id);
+          return [
+            {
+              kind: "unit",
+              ...m,
+              pendingId: p.id,
+              ...(listing ? { openListingId: listing } : {}),
+              code: n.code,
+            },
+          ];
+        }
+        return [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }];
       }
       const u = unitOf.get(n.unitKey);
       if (!u) return [];
