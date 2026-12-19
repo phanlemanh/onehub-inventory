@@ -58,3 +58,9 @@ tải lại trang còn nguyên bề rộng; Căn và Toà kéo hết mức thì 
 - Đang kéo thì mép cũ ở đầu cột vẫn sáng cạnh vạch dẫn: hai vạch cùng lúc; S3 tắt mép cũ khi đang kéo.
 - Chưa chụp giao diện tối, ca ít cột (phần dư sang phải) và kéo bằng ngón tay: bản bấm được chưa có luật phần dư; S3 dựng và
   chụp ở lượt e2e (E1, E10).
+
+## Ảnh của Cổng Bằng chứng
+
+- `evidence/sau/`: tám khung chụp từ sản phẩm ở commit `d2b58bee` bằng `rang/chay.sh anh`, sàn mẫu.
+- `evidence/truoc/` và `evidence/ban-thu/`: chép từ `evidence/design-pass/` (màn trước khi có mép kéo, và bản bấm được theo
+  bản thử `2d58bedf` trên main `c4ebf743`), đặt lại tên cho khớp khung bên `sau/`.
