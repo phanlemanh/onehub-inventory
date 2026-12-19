@@ -330,7 +330,10 @@ describe("bo-sung-4-o (E5)", () => {
   it("a listing with no price: «details completed» names the price", async () => {
     const id = await listing({ status: "Incomplete", listPrice: null });
     const out = await refusal(id, call("DetailsCompleted"));
-    expect(out.body).toMatchObject({ error: "listing-not-ready", missing: ["listPrice"] });
+    expect(out.body, `${PIN}: căn chưa đủ mà lên Đang bán`).toMatchObject({
+      error: "listing-not-ready",
+      missing: ["listPrice"],
+    });
   });
 
   it("a listing with no price: the call that carries the price lists it with that price", async () => {
@@ -344,7 +347,10 @@ describe("bo-sung-4-o (E5)", () => {
 
   it("a paused listing with no legal status: «owner resumed» names it, and the call with it lists it", async () => {
     const id = await listing({ status: "Hold", legalStatus: null });
-    expect((await refusal(id, call("OwnerResumed"))).body).toMatchObject({
+    expect(
+      (await refusal(id, call("OwnerResumed"))).body,
+      `${PIN}: căn Tạm ngừng chưa đủ mà lên Đang bán`,
+    ).toMatchObject({
       error: "listing-not-ready",
       missing: ["legalStatus"],
     });

@@ -64,10 +64,14 @@ const OUTCOME_ORDER: OwnerCallOutcome[] = [
 
 describe("outcomes of a call by listing status (E2L)", () => {
   it.each(STATUSES)("the outcomes of %s match the contract, in order", (status) => {
-    expect(
-      OUTCOMES_BY_STATUS[status],
-      `ghi-cuoc-goi-moi-trang-thai: thiếu kết quả ở ${status}`,
-    ).toEqual(TABLE[status]);
+    for (const outcome of TABLE[status])
+      expect(
+        OUTCOMES_BY_STATUS[status],
+        `ghi-cuoc-goi-moi-trang-thai: thiếu ${outcome} ở ${status}`,
+      ).toContain(outcome);
+    expect(OUTCOMES_BY_STATUS[status], `ghi-cuoc-goi-moi-trang-thai: thứ tự ở ${status}`).toEqual(
+      TABLE[status],
+    );
   });
 
   it("each outcome that moves the listing targets the contract's status", () => {
