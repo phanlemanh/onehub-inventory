@@ -2,7 +2,8 @@
 // column guess. One pure place, checked by the leak suite (tests/nap-tep-ai-ro-ri.test.ts). A name from a common
 // surname is masked in title case or capitals, with or without its marks. Declared limit: a name in lowercase, or after
 // a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of a person sends no
-// value at all.
+// value at all. A cell is masked by redactCell, whole; a column name may keep one plain word after an honorific
+// («Ghi chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
 import { fold } from "@/modules/company-config";
 import { numeralValue } from "./unicode-numerals";
 
@@ -143,8 +144,13 @@ const FROM_SURNAME = new RegExp(
   "gu",
 );
 
-/** A cell's text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
-export function redactCell(raw: string): string {
+export interface RedactOptions {
+  /** Whether the run of words after an honorific is a plain word that goes out as typed (column names only). */
+  plainAfterHonorific?: (run: string) => boolean;
+}
+
+/** A text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
+export function redactText(raw: string, opts?: RedactOptions): string {
   return (
     raw
       .normalize("NFC")
@@ -154,9 +160,18 @@ export function redactCell(raw: string): string {
         digitRunMark(run, text.slice(0, at)),
       )
       .replace(EMAIL, REDACT_MARKS.email)
-      .replace(AFTER_HONORIFIC, (_m, honorific: string) => `${honorific}${REDACT_MARKS.name}`)
+      .replace(AFTER_HONORIFIC, (found: string, honorific: string) =>
+        opts?.plainAfterHonorific?.(found.slice(honorific.length))
+          ? found
+          : `${honorific}${REDACT_MARKS.name}`,
+      )
       .replace(FROM_SURNAME, REDACT_MARKS.name)
   );
+}
+
+/** A cell's text as it may leave the machine: no exception, a run after an honorific is always masked. */
+export function redactCell(raw: string): string {
+  return redactText(raw);
 }
 
 const PERSON_WORDS = new Set([

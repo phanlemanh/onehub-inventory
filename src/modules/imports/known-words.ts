@@ -151,3 +151,10 @@ export const NUMBER_FIELD_WORDS: readonly string[] = [
     .filter(([w, v]) => NUMERIC_TARGETS.includes(v.target) && /^[b-df-hj-np-tv-xz]+$/.test(w))
     .map(([w]) => fold(w)),
 ];
+
+/**
+ * Plain words a column name may keep after an honorific, folded: «chú» of «Ghi chú / Note» and «mo» of «Rent/mo (USD)»
+ * read as honorifics, and the word after them as a name. Each word is one a fixture's column name was masked by, and
+ * none is a given name or a surname (tests/nap-tep-ai-cho-qua.test.ts (b5)).
+ */
+export const HEADER_PLAIN_WORDS: readonly string[] = ["note", "notes", "usd"];

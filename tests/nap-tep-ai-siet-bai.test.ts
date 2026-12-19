@@ -5,9 +5,19 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NUMBER_GAP, redactCell, VIET_SURNAMES } from "@/modules/imports/redact";
+import { NUMBER_GAP, redactCell, redactText, VIET_SURNAMES } from "@/modules/imports/redact";
+import { headerToSend } from "@/modules/imports/send-rule";
 
-import { surnameCases, surnameLeaks, surnameListMismatch } from "./support/siet-bai";
+import {
+  beforeCopy,
+  copyDifferences,
+  DECLARED_PERSON_HEADERS,
+  headerChanges,
+  sentHeadersOfFixtures,
+  surnameCases,
+  surnameLeaks,
+  surnameListMismatch,
+} from "./support/siet-bai";
 
 /** Cases of the surname matrix, pinned from the first run: a matrix that shrinks fails here. */
 const SURNAME_CASES = 5232;
@@ -212,4 +222,27 @@ describe("AC-2 break trials", () => {
     expect(numeralMisreads((s) => redactCell(s.replace("❶", "2"))).misreads[0]).toMatch(
       /^numeral misread: U\+2776 ❶/,
     ));
+});
+
+describe("AC-3 break trials", () => {
+  it("names a fixture's column name a rule that masks one more word sends changed", async () => {
+    const { sent } = await sentHeadersOfFixtures();
+    const broken = sent.map((p) => ({
+      ...p,
+      sent: headerToSend(p.typed).replace("Note", "[Tên]"),
+    }));
+    expect(headerChanges(broken, DECLARED_PERSON_HEADERS)).toContain(
+      "masked a header word: evals/nap-tep-ai/d-08.csv «Ghi chú / Note» → «Ghi chú / [Tên]»",
+    );
+  }, 60_000);
+  it("names «chú Nam» when the exception of the column name also runs in a cell", () => {
+    const differs = copyDifferences(
+      beforeCopy().cases,
+      (s) => redactText(s, { plainAfterHonorific: () => true }),
+      headerToSend,
+    );
+    expect(differs.filter((d) => d.startsWith("cell differs: «chú Nam» "))).toEqual([
+      "cell differs: «chú Nam» chú [Tên] → chú Nam",
+    ]);
+  });
 });
