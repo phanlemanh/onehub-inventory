@@ -1,0 +1,91 @@
+---
+schema_version: 1
+feature: Căn mà danh mục chưa có nhưng đã được gán dự án thì hiện tên dự án ấy ở Bảng hàng, hồ sơ, cây Dự án, bộ lọc và bản chép cho khách
+slug: ten-du-an-can-cho-ra-mat
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [api]
+status: draft
+design_doc: _acceptance/ten-du-an-can-cho-ra-mat/design.md
+---
+
+# Acceptance Contract: ten-du-an-can-cho-ra-mat
+
+## Context
+
+Hàng DT-5a của `docs/plan/lo-trinh.json`, việc nhỏ phải xong trước ngày ra mắt 21/12. Chủ kho chọn ra mắt không chờ DT-5
+(`du-an-cho-khop`), dựa trên lời trên thẻ của DT-5 rằng gán dự án ở Cài đặt là đủ dùng. Đọc mã ngày 19/12 thì chưa đủ, vì hai lẽ:
+
+1. Căn mà danh mục chưa có, dù đã gán dự án ở Cài đặt, vẫn hiện «Dự án —» ở Bảng hàng: `src/modules/listings/inventory-read.ts` chỉ
+   lấy tên dự án từ căn danh mục đã khớp.
+2. Danh mục của bản chính thức có 0 dự án, nên hộp «Gán dự án» chưa có gì để chọn.
+
+«Căn chờ khớp» là căn sàn đã thêm mà danh mục chưa có. Hàng này làm phần dự án của danh mục trong AC-4 của DT-5, bằng đúng lời đã
+duyệt ở đó; phần còn lại của AC-4 vẫn của DT-5.
+
+Source input: lời giao G-1912-96 của giám sát đợt · AC-4 của `_acceptance/du-an-cho-khop/contract.md` (nhánh
+`feat/dt5-du-an-cho-khop`, duyệt 19/12) · AC-2 của `can-cho-khop-muon-du-an`.
+
+## Criteria
+
+- AC-1 (cross-layer): Given căn chờ khớp mang dự án của danh mục, When mở Bảng hàng, cây Dự án, bộ lọc Dự án, hồ sơ căn và «Căn chờ
+  khớp» ở Cài đặt, Then mọi chỗ ấy hiện cùng một tên dự án; chọn dự án ấy trên cây, hay lọc
+  theo trọn tên ấy, ra đúng và đủ các căn của nó, kể cả căn không có tên toà. Dự án có mục trên cây khi ít nhất một căn của nó có tên
+  toà (OOS-3). Cả bốn vai đều thấy tên ấy.
+- AC-2: Given cùng căn ấy được phép gửi khách, When chép cho khách, Then bản chép có tên dự án ấy, đúng chỗ và đúng chữ như bản chép
+  của một căn danh mục cùng dự án; căn chưa gán dự án thì bản chép không có dòng chữ dự án nào.
+- AC-3: Given căn chờ khớp chưa gán dự án, căn chờ đã khớp, và căn của danh mục, When mở Bảng hàng, Then như hôm nay: căn chưa gán
+  hiện «Dự án —»; căn đã khớp lấy dự án của căn danh mục, kể cả khi lúc chờ nó mang một dự án khác; mã căn, toà, phân khu và các
+  thuộc tính của cả ba không đổi; cây giữ nguyên các phân khu đang có, dù một căn chờ mới hơn mang cùng dự án và cùng tên toà; các
+  bài đo cũ của phần đọc này không sửa dòng nào. Căn vừa được gán thì rời đầu bảng về chỗ của dự án ấy, theo thứ tự dự án của hôm nay.
+- AC-4: Given hai sàn có căn chờ cùng mã, When chỉ một sàn gán dự án, Then sàn kia vẫn hiện «Dự án —» và không đọc được căn của sàn
+  này; 5.000 căn chờ của một sàn, căn nào cũng đã gán dự án, vẫn đọc dưới 1,5 giây như trần của Bảng hàng hôm nay.
+- AC-5 (cross-layer): Given một tệp chỉ có tên dự án trong `db/danh-muc/`, When nạp danh mục bằng đúng đường của lần phát hành, Then
+  dự án có trong hộp «Gán dự án» của mọi sàn mà không thêm căn nào; nạp lại thì không đổi gì, kể cả khi tên trong tệp đã sửa.
+- AC-6: Given danh sách tên dự án chủ kho gửi, When chạy phép đọc thử trên `db/danh-muc/`, Then có ít nhất một dự án và tên khớp từng
+  chữ với danh sách ấy; mỗi tệp tên (tệp có `rows` trống) chỉ có `project.slug`, `project.name` và `rows: []`; tên không trống, không
+  thừa khoảng trắng; không hai tệp nào trùng mã hay trùng tên (không kể hoa thường, dấu); không tệp nào là tệp mẫu; mã dự án là tên
+  viết không dấu nối bằng gạch, trừ dự án trùng tên với bộ mẫu thì dùng mã của bộ mẫu. Tệp sai thì bị gọi đúng tên tệp và chỗ sai.
+  Thêm tệp sau này không phải sửa tiêu chí.
+
+## Vai × Màn
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) |
+| company-layer | được — gán như hôm nay (AC-5) | được — chỉ xem danh sách | được — gán như hôm nay (AC-5) | được — gán như hôm nay (AC-5) |
+
+## Coverage
+
+Không quét hình thái (dòng `descope` trong sổ). Kê tay:
+
+| Trục | Giá trị | AC |
+| --- | --- | --- |
+| Căn biết dự án tới đâu | chờ, chưa gán · chờ, đã gán · đã khớp · căn danh mục | AC-3 · AC-1 · AC-3 · AC-3 |
+| Căn chờ có tên toà hay không | có · không | AC-1 · AC-1 ở bảng, lọc, hồ sơ; trên cây: OOS-3 |
+| Chỗ đọc tên | Bảng hàng · cây · lọc · hồ sơ · Cài đặt · bản chép | AC-1 · AC-2 |
+| Người đọc | bốn vai · sàn khác | AC-1 · AC-4 |
+| Tệp tên | đúng · thừa khoá · trùng · tệp mẫu · sai mã · nạp lại · chưa có tệp nào (đỏ) | AC-5, AC-6 |
+
+## Out of scope
+
+- OOS-1 — Ô chọn dự án khi thêm hay sửa căn, và dự án sàn tự tạo: DT-5.
+- OOS-2 — Sửa hay gỡ tên và mã của dự án đã nạp vào danh mục: nạp lại không đổi được, nên cả hai phải đúng ngay từ tệp đầu tiên.
+- OOS-3 — Dự án mà mọi căn chờ đều không có tên toà thì chưa có mục trên cây Dự án: DT-5. Tệp hàng của sàn không có cột toà thì cả
+  cây trống, dù tên dự án đã hiện ở Bảng hàng, hồ sơ và bộ lọc.
+- OOS-4 — Nhận tên dự án từ tệp hàng lúc nạp: NT-D.
+- OOS-5 — Căn nào đã ở dự án nào: người của sàn gán ở Cài đặt, máy không đoán.
+
+## Notes
+
+- Nhánh theo câu trả lời Hỏi-1: chủ kho chọn «mã trước, tên sau» thì AC-6 bỏ vế «có ít nhất một dự án», E7 nhận 0, và thêm một OOS: hộp
+  «Gán dự án» của bản chính thức còn trống tới khi có tên.
+- Danh sách tên chủ kho gửi chép nguyên văn vào `ten-du-an.txt` của hồ sơ này; E7 so tệp với nó.
+- Gõ một phần tên vào ô lọc vẫn ra mọi dự án có chữ ấy, như hôm nay; AC-1 nói về trọn tên và về chọn trên cây.
+- Trang mở cho khách chưa có trong bản này; thứ duy nhất gửi ra ngoài là bản chép, nên AC-2 chỉ nói bản chép. AC-4 của DT-5 nói thêm
+  «trang gửi khách»: khi trang ấy có, nó đọc cùng một trường với bản chép.
+- Hạng T3 vì hàng thêm tệp vào `db/**`. Riêng phần mã thì T2, nhưng tách làm hai hồ sơ là thêm một lượt ký của chủ kho, mà phần mã
+  không có tên dự án thì không dùng được ở bản chính thức.
+- Luật sản phẩm: SP-1 — đọc danh mục dùng chung bằng mã dự án, căn vẫn đi qua một cửa của sàn (AC-4). SP-4 — tên dự án nay tới bản
+  chép, qua luật lọc đang có (AC-2); đó là tên của danh mục, không phải chữ sàn tự gõ. SP-3 không chạm.
+- `ontology/` không đổi: `PendingUnit` đã khai liên kết tới dự án từ NT-G.
