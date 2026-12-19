@@ -1,1 +1,1 @@
-n-a (driver): static PNG review, no browser
+driver: file read of existing PNG evidence; no network read

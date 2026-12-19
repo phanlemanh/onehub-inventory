@@ -50,3 +50,44 @@ wall: 2618s
 - **claude-opus-5-5**: 3 agent · 66 calls · out 47,277 · in 140 · cache_read 5,071,217 · cache_create 317,395
 - **claude-haiku-5-5**: 11 agent · 40 calls · out 32,040 · in 80 · cache_read 1,349,498 · cache_create 490,144
 - **claude-sonnet-5-5**: 13 agent · 45 calls · out 35,333 · in 90 · cache_read 1,808,366 · cache_create 712,737
+### NT-C2 lượt chấm 2 — wf_d7097be0-e74 (19 agent, 81,896 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 18,443 | 38 | 976,026 | 1823 |
+| review:bugs | claude-opus-5-5 | 15 | 15,925 | 32 | 1,114,970 | 450 |
+| review:conventions | claude-opus-5-5 | 10 | 10,004 | 22 | 645,760 | 381 |
+| review:measurement | claude-opus-5-5 | 13 | 9,534 | 30 | 906,950 | 389 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 7,193 | 4 | 47,557 | 41 |
+| ui:E6 | claude-sonnet-5-5 | 4 | 3,601 | 8 | 439,153 | 307 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 3,026 | 4 | 36,272 | 328 |
+| triage | claude-sonnet-5-5 | 2 | 2,407 | 4 | 36,240 | 20 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 2,228 | 4 | 36,272 | 391 |
+| refute:table.ts | claude-sonnet-5-5 | 8 | 1,769 | 18 | 311,778 | 34 |
+| refute:table.ts | claude-sonnet-5-5 | 4 | 1,725 | 10 | 122,137 | 23 |
+| refute:store.ts | claude-sonnet-5-5 | 3 | 1,296 | 6 | 75,293 | 16 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 1,193 | 4 | 36,272 | 461 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 878 | 4 | 36,272 | 286 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 621 | 4 | 36,311 | 278 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 601 | 4 | 31,540 | 7 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 553 | 4 | 36,272 | 383 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 546 | 4 | 36,272 | 276 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 353 | 4 | 31,529 | 7 |
+
+
+wall: 2338s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 8 | 27,488 | 1,229,969 | 2221 | 12:30:18 | 13:07:18 |
+| review | 3 | 35,463 | 2,667,680 | 451 | 12:30:18 | 12:37:48 |
+| ui | 1 | 3,601 | 439,153 | 307 | 12:30:18 | 12:35:25 |
+| chep-anh | 1 | 601 | 31,540 | 7 | 13:07:19 | 13:07:26 |
+| triage | 1 | 2,407 | 36,240 | 20 | 13:07:29 | 13:07:49 |
+| refute | 3 | 4,790 | 509,208 | 36 | 13:07:49 | 13:08:25 |
+| capture | 1 | 353 | 31,529 | 7 | 13:08:26 | 13:08:33 |
+| synthesize | 1 | 7,193 | 47,557 | 41 | 13:08:34 | 13:09:16 |
+
+- **claude-haiku-5-5**: 9 agent · 35 calls · out 28,089 · in 70 · cache_read 1,261,509 · cache_create 380,765
+- **claude-opus-5-5**: 3 agent · 38 calls · out 35,463 · in 84 · cache_read 2,667,680 · cache_create 290,386
+- **claude-sonnet-5-5**: 7 agent · 25 calls · out 18,344 · in 54 · cache_read 1,063,687 · cache_create 405,323
