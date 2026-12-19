@@ -2,8 +2,8 @@
 // subject. A check counts only when breaking exactly what it guards turns it red with the pinned message. The real runs
 // live in the suites they tighten; the subject here is passed in, the rule's source is never touched.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, matchesGlob } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -363,4 +363,159 @@ describe("AC-6 break trials", () => {
       "function not declared: named-number-column-measure src/modules/imports/guess.ts#nowhere",
     ]);
   });
+});
+
+// AC-8. The files that decide who may ask the column guess, built by reading the code from the route of the call, never
+// listed by hand, and each held to a glob of E8's paths.
+const IMPORT_FROM =
+  /(?:^|[\s;])(?:import|export)\s+(?:type\s+)?(?:[^;'"]*?\sfrom\s+)?["']([^"']+)["']/g;
+const SOURCE_ENDINGS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
+/** The file of the repository an import names, inside src/, or null for a package. */
+function resolveImport(root: string, from: string, spec: string): string | null {
+  const base = spec.startsWith("@/")
+    ? join("src", spec.slice(2))
+    : spec.startsWith(".")
+      ? join(dirname(from), spec)
+      : null;
+  if (!base) return null;
+  for (const ending of SOURCE_ENDINGS) {
+    const file = `${base}${ending}`;
+    if (file.startsWith("src/") && /\.tsx?$/.test(file) && existsSync(join(root, file)))
+      return file;
+  }
+  return null;
+}
+/** Every file of src/ the given files reach through their static imports and re-exports, the given ones included. */
+function importClosure(root: string, starts: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const todo = [...starts];
+  while (todo.length) {
+    const file = todo.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const [, spec] of readFileSync(join(root, file), "utf8").matchAll(IMPORT_FROM)) {
+      const next = resolveImport(root, file, spec!);
+      if (next && !seen.has(next)) todo.push(next);
+    }
+  }
+  return [...seen].sort();
+}
+
+const CALL_STARTS = [
+  "src/app/api/v1/imports/suggest/route.ts",
+  "src/modules/imports/imports-http.ts",
+];
+const ACCESS_MARKERS = [
+  "withCompany(",
+  "openDoor(",
+  "actionDoor(",
+  "guarded(",
+  "app.allowed",
+  "ACTIONS",
+];
+const SQL_TABLE = /\b(?:from|join|into|update|table)\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi;
+const APP_CALL = /\bapp\.([a-z_][a-z0-9_]*)\s*\(/g;
+interface PermissionFile {
+  group: string;
+  file: string;
+}
+/** The files that decide the permission of the call to the column guess, by group. */
+function permissionFiles(root: string): PermissionFile[] {
+  const closure = importClosure(root, CALL_STARTS);
+  const texts = new Map(closure.map((f) => [f, readFileSync(join(root, f), "utf8")]));
+  const out: PermissionFile[] = [];
+  for (const file of closure) {
+    if (file.startsWith("src/modules/identity/")) out.push({ group: "identity door", file });
+    else if (
+      !file.startsWith("src/modules/imports/") &&
+      ACCESS_MARKERS.some((m) => texts.get(file)!.includes(m))
+    )
+      out.push({ group: "other module door", file });
+  }
+  out.push(
+    { group: "actions", file: "ontology/actions.yaml" },
+    { group: "roles", file: "ontology/roles.yaml" },
+  );
+  const all = [...texts.values()].join("\n");
+  const tables = new Set([...all.matchAll(SQL_TABLE)].map((m) => m[1]!.toLowerCase()));
+  const calls = new Set([...all.matchAll(APP_CALL)].map((m) => m[1]!));
+  const migrations = readdirSync(join(root, "db", "migrations"))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  for (const name of migrations) {
+    const sql = readFileSync(join(root, "db", "migrations", name), "utf8").toLowerCase();
+    const policyOn = [
+      ...sql.matchAll(/create\s+policy\s+\S+\s+on\s+(?:public\.)?([a-z_][a-z0-9_]*)/g),
+    ];
+    const functions = [
+      ...sql.matchAll(/create\s+(?:or\s+replace\s+)?function\s+app\.([a-z_][a-z0-9_]*)/g),
+    ];
+    if (policyOn.some((m) => tables.has(m[1]!)) || functions.some((m) => calls.has(m[1]!)))
+      out.push({ group: "row rules", file: `db/migrations/${name}` });
+  }
+  return out;
+}
+
+/** The paths of an eval of this row's evals.yaml. */
+function pathsOf(evalsPath: string, id: string): string[] {
+  const { evals } = yamlOf(evalsPath) as { evals: { id: string; paths?: string[] }[] };
+  return evals.find((e) => e.id === id)?.paths ?? [];
+}
+/** Each permission file no glob of the paths holds. */
+const outside = (files: readonly PermissionFile[], globs: readonly string[]) =>
+  files
+    .filter(({ file }) => !globs.some((g) => matchesGlob(file, g)))
+    .map(({ file }) => `permission file outside paths: ${file}`);
+
+/** The least each group of the list holds today, pinned: a builder that stops finding them fails here. */
+const GROUP_FLOORS: [string, number, (f: PermissionFile) => boolean][] = [
+  ["identity door", 2, (f) => f.group === "identity door"],
+  ["actions", 1, (f) => f.file === "ontology/actions.yaml"],
+  ["roles", 1, (f) => f.file === "ontology/roles.yaml"],
+  [
+    "row rules of import_runs",
+    1,
+    (f) =>
+      f.group === "row rules" &&
+      /create\s+policy\s+\S+\s+on\s+(?:public\.)?import_runs\b/i.test(
+        readFileSync(join(ROOT, f.file), "utf8"),
+      ),
+  ],
+  [
+    "listings door",
+    1,
+    (f) => f.group === "other module door" && f.file.startsWith("src/modules/listings/"),
+  ],
+];
+const groupsTooSmall = (files: readonly PermissionFile[]) =>
+  GROUP_FLOORS.filter(([, least, isOf]) => files.filter(isOf).length < least).map(
+    ([group]) => `group too small: ${group}`,
+  );
+
+const EVALS = "_acceptance/nap-tep-ai-siet-bai-canh/evals.yaml";
+describe("AC-8 permission files", () => {
+  const files = permissionFiles(ROOT);
+  it("builds the permission files of the call from the code, each group at least as large as today", () => {
+    console.info(
+      `[E8] ${files.length} tệp quyền:\n${files.map((f) => `  ${f.group}: ${f.file}`).join("\n")}`,
+    );
+    expect(groupsTooSmall(files)).toEqual([]);
+  });
+  it("holds every permission file to a glob of E8's paths", () =>
+    expect(outside(files, pathsOf(EVALS, "E8"))).toEqual([]));
+});
+
+describe("AC-8 break trials", () => {
+  const files = permissionFiles(ROOT);
+  it("names the migration a glob taken out of the paths leaves outside", () =>
+    expect(
+      outside(
+        files,
+        pathsOf(EVALS, "E8").filter((g) => g !== "db/migrations/**"),
+      ),
+    ).toContain("permission file outside paths: db/migrations/015_nhap_excel.sql"));
+  it("names a group the builder no longer finds", () =>
+    expect(groupsTooSmall(files.filter((f) => f.group !== "identity door"))).toEqual([
+      "group too small: identity door",
+    ]));
 });
