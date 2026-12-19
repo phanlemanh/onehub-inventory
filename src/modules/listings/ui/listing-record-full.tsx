@@ -43,6 +43,7 @@ import {
   type UnitAttributeValues,
 } from "../unit-attributes";
 
+import { placeBesideCode } from "./inventory-rows";
 import { useListingDetails, useListingPrice, useListingStatus } from "./listing-details-edit";
 
 import type { ListingView } from "./listing-record";
@@ -814,7 +815,12 @@ export function ListingRecordFull({
             occupantType: picked.occupantType,
             ...(picked.transaction ? { transaction: picked.transaction } : {}),
           }}
-          unitName={[data.unit.buildingName, data.unit.unitNumber].filter(Boolean).join(" · ")}
+          unitName={[
+            placeBesideCode(data.unit.unitNumber, data.unit.buildingName, ""),
+            data.unit.unitNumber,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           w={(code) => slotWords?.[code] || label(code)}
           many={data.listings.length > 1}
           readsHistory={keeper !== undefined && slotWords !== undefined}

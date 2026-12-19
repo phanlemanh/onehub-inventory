@@ -11,6 +11,8 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { moSuaO, oCua } from "../e2e/support/mo-sua-o";
 import { pageReady } from "../e2e/sua-trang";
 
+import { sampleCodeOf } from "./ma-can-mau";
+
 let owner: pg.Client;
 test.beforeAll(async () => {
   owner = new pg.Client({ connectionString: DB_URL });
@@ -24,7 +26,11 @@ const DATA = sampleInventoryData();
 const UNIT_OF = new Map(
   DATA.listingUnits.map((x) => [x.listingId, DATA.units.find((u) => u.upi === x.upi)!]),
 );
-/** A listing of the signed-in person, at a status whose price edits in place, with a price. */
+/**
+ * A listing of the signed-in person, at a status whose price edits in place, with a price. `unit` is the bare number the
+ * search address takes; `code` is the whole code its row shows (row BH-2, «S1.01-0501»), worked out from the sample
+ * catalog, not from the reader under test.
+ */
 const ROW = (() => {
   const l = DATA.current.find(
     (x) =>
@@ -32,7 +38,7 @@ const ROW = (() => {
       ["Active", "Hold"].includes(x.standardStatus) &&
       (x.listPrice ?? 0) > 0,
   )!;
-  return { id: l.id, unit: UNIT_OF.get(l.id)!.unitNumber };
+  return { id: l.id, unit: UNIT_OF.get(l.id)!.unitNumber, code: sampleCodeOf(l.id) };
 })();
 
 async function world(info: TestInfo) {
@@ -131,7 +137,7 @@ function checkReload(want: string, shown: string): void {
 /** Leaves the editor by clicking another cell of the row, and gives a late second write the time to show. */
 async function clickAway(page: Page) {
   await (
-    await oCua(page, { dong: ROW.unit, cot: "Diện tích" })
+    await oCua(page, { dong: ROW.code, cot: "Diện tích" })
   ).click({ position: { x: 3, y: 3 } });
   await page.waitForTimeout(800);
 }
@@ -146,7 +152,7 @@ test("AC-7 · one write for one edit, by clicking away, by Enter; none by Esc or
   await openOn(page);
 
   // Clicking away.
-  let ed = await moSuaO(page, { dong: ROW.unit, cot: "Giá chào" });
+  let ed = await moSuaO(page, { dong: ROW.code, cot: "Giá chào" });
   await ed.getByRole("textbox").fill("2,8 tỷ");
   await clickAway(page);
   const ask = page.locator('[data-slot="price-ask"]');
@@ -157,7 +163,7 @@ test("AC-7 · one write for one edit, by clicking away, by Enter; none by Esc or
 
   // Enter, then a click on another cell: still the one write.
   sent.length = 0;
-  ed = await moSuaO(page, { dong: ROW.unit, cot: "Giá chào" });
+  ed = await moSuaO(page, { dong: ROW.code, cot: "Giá chào" });
   await ed.getByRole("textbox").fill("2,9 tỷ");
   await page.keyboard.press("Enter");
   await expect.poll(() => priceOf(w.listing)).toBe(2_900_000_000);
@@ -166,10 +172,10 @@ test("AC-7 · one write for one edit, by clicking away, by Enter; none by Esc or
 
   // Esc, and a value not understood then a click away: no write.
   sent.length = 0;
-  ed = await moSuaO(page, { dong: ROW.unit, cot: "Giá chào" });
+  ed = await moSuaO(page, { dong: ROW.code, cot: "Giá chào" });
   await ed.getByRole("textbox").fill("3 tỷ");
   await page.keyboard.press("Escape");
-  ed = await moSuaO(page, { dong: ROW.unit, cot: "Giá chào" });
+  ed = await moSuaO(page, { dong: ROW.code, cot: "Giá chào" });
   await ed.getByRole("textbox").fill("abc");
   await clickAway(page);
   await expect(ed).toBeVisible();
@@ -179,7 +185,7 @@ test("AC-7 · one write for one edit, by clicking away, by Enter; none by Esc or
 
   // A reload reads the price from the server.
   await openOn(page);
-  checkReload("2,9 tỷ", await (await oCua(page, { dong: ROW.unit, cot: "Giá chào" })).innerText());
+  checkReload("2,9 tỷ", await (await oCua(page, { dong: ROW.code, cot: "Giá chào" })).innerText());
 });
 
 // ---- AC-4 · Enter on a screen without a record (Tuỳ chỉnh của sàn) ------------------------------------------------------
