@@ -3257,7 +3257,7 @@
         "src/modules/company-config/ui/**",
         "design/behaviors.md"
       ],
-      "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Chưa gắn mốc: đưa vào mốc Ra mắt 21/12 hay làm sau ra mắt là câu hỏi của Cổng Phạm vi. Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
+      "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Sau ra mắt, hàng đầu tiên; không gắn mốc (chủ kho duyệt ở Cổng Phạm vi ngày 19/12, nhận khuyến nghị của Hỏi-1). Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
     },
     {
       "ma": "DT-1",

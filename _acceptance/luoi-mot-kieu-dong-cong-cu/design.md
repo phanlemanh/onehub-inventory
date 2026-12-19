@@ -241,3 +241,8 @@ kiểu cũ), `src/modules/listings/ui/inventory-grid.tsx` và `src/app/(app)/inv
 `design/screens.yaml` (nút chung «Cột» → «Hiển thị»), `wiki/decisions/0024-…` (ghi chú đã thay), `design/behaviors.md`,
 `docs/van-hanh/dua-ban-len.md`, `docs/plan/lo-trinh.json`, các bài ở bảng trên, và ba bài mới
 `tests/luoi-mot-kieu.test.tsx`, `tests/e2e/luoi-mot-kieu.spec.ts`, `tests/e2e-db/luoi-mot-kieu.spec.ts`.
+
+## Mã nháp trên nhánh
+
+Ba commit `afe48540`, `1bb9c11d`, `a008e098` là bản nháp để chụp ảnh trước và sau cho Cổng Phạm vi, chưa chạy bộ bài thử; bài cũ
+còn bấm nút «Cột» sẽ đỏ trên chúng. Mã thật viết lại từ kế hoạch sau khi BH-5 gộp.
