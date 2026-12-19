@@ -109,7 +109,10 @@ heights() {
 }
 
 e12() {
-  local base; base=$(git merge-base HEAD origin/main)
+  # The main this row is measured against, pinned: the tip of main the row last took in (BH-2 included). A base worked
+  # out at run time would move to the row's own tip once it is merged, and every count would then compare a file with
+  # itself and pass on nothing. Take main in again and this line moves with it, by hand.
+  local base="${BH4_MAIN:-535e52d6ef11242056202e176fef2f6d0ca42a8b}"
   local files; files=$(git ls-files tests 'src/**/*.test.ts' 'src/**/*.test.tsx' | grep -E '\.(ts|tsx)$')
   local cmd="git ls-files tests 'src/**/*.test.ts*' | grep -E \"$OLD\" (trừ ${#ALLOWED[@]} dòng được phép)"
   local found; found=$(sweep $files)
