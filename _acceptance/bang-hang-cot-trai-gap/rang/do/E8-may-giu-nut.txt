@@ -1,0 +1,12 @@
+Chiều đỏ của mũi tên gập theo bài «máy giữ nút» (S4 vòng 2, lệnh DATABASE_URL= make e2e trên 4992113b, mũi tên 24 px không chữ gợi ý), 2026-12-18:
+tests/e2e/may-giu-nut.spec.ts:181 «inventory × CompanyAdmin» 1440 — 8 ca đỏ ở 1024 và 1440, bốn vai:
+- Expected  - 1
++ Received  + 6
+
+- Array []
++ Array [
++   "khac co: Gập cột thứ hai 28 px, cho cot-thu-hai 24 px [mo-man]",
++   "thieu chu goi y: Mở Vinhomes Ocean Park 1 (goi y: khong co) [mo-man]",
++   "thieu chu goi y: Mở Vinhomes Ocean Park 2 – The Empire (goi y: khong co) [mo-man]",
++   "thieu chu goi y: Mở Vinhomes Ocean Park 3 – The Crown (goi y: khong co) [mo-man]",
++ ]

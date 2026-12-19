@@ -1,0 +1,8 @@
+Bài cũ tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts «AC-6 · fold handle like Verve» (c): đọc chữ gợi ý ĐANG MỞ thay cho mọi chữ gợi ý (G-1812-49), 2026-12-18.
+Vì: phím trước nút gập nay là mũi tên của một nơi; chữ gợi ý của nó còn đang tắt dần khi chữ của nút gập hiện (strict mode: 2 phần tử).
+Chiều đỏ: nút gập đọc «Mở cột thứ hai (hỏng)» khi gập, chạy ca ở 1440:
+    Error: expect(locator).toHaveText(expected) failed
+    Expected: "Mở cột thứ hai"
+    Received: "Mở cột thứ hai (hỏng)"
+  1 failed
+Đếm: ca 23/23, expect 75/75 (rang/bai-cu.sh).

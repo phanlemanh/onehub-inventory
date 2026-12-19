@@ -1,0 +1,5 @@
+Chiều đỏ của mũi tên 24 px (S4 vòng 1: axe target-size ở màn góc nhìn, E8).
+Bỏ dòng lớp [&>[data-slot=place-fold]]:… ở second-column.tsx, chạy ca «AC-9 · axe» ở 1440 với thẻ WCAG 2.2, 2026-12-18:
+    +   "target-size: 3",
+  1 failed
+Trả lại dòng lớp: cùng ca xanh trong lượt bốn khổ (db 74 passed, fe 80 passed).
