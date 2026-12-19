@@ -575,8 +575,9 @@ already carries them:
   `src/modules/imports/suggestion.ts` in E4's.
 - **A8 → E7 / Task 7:** each size runs three times. The ratio is median t(1,600) / median t(400) ≤ 6, and every one
   of the three 1,600-unit runs is ≤ 15 s. Fixed before any number is seen.
-- **A3 → E9: waits for the owner at Gate 1.5.** G's recommendation: allow the (c) reader change, and E9 gains one
-  break case — plant a person's name in the output and show the changed leak reader still catches it (red), with
-  exit code and totals pinned.
+- **A3 → E9: owner decided at Gate 1.5 (2026-12-19):** the (c) reader of `tests/nap-tep-ai-ro-ri.test.ts` changes
+  under AC-5 and no other case is added or removed; E9 gains one break case on a tree copy — plant a person's name in
+  the string sent out, and the changed leak suite must go red with `leak: <file> <string>` naming it. Exit codes and
+  totals of both suites stay pinned.
 - **A9:** the `store.ts` write to `company_pending_units` stays as planned; the PR names it as an existing
   module-boundary debt (G opens an issue).
