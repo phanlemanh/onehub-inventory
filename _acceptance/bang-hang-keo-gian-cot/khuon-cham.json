@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "den": "65d0b0f84f5b04d0fdf645ab1c0b2b9a2682cd18",
+  "den": "849be98c31fcc8750ba1fb55d23b1a3cc6d2e58a",
   "base": "bc32c803dd68b7bb87061091ab70bc6a75232682",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
@@ -18,7 +18,7 @@
   "lech_moi": [],
   "no_cu": [],
   "khong_do": [],
-  "ngoai_ban_do": 5,
+  "ngoai_ban_do": 7,
   "nhom": [
     "app-frame",
     "dang-nhap",

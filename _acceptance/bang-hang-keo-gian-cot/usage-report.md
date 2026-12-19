@@ -103,3 +103,53 @@ wall: 2343s
 - **claude-haiku-5-5**: 15 agent · 47 calls · out 30,784 · in 94 · cache_read 1,033,908 · cache_create 411,798
 - **claude-opus-5-5**: 3 agent · 26 calls · out 38,635 · in 52 · cache_read 2,062,414 · cache_create 411,635
 - **claude-sonnet-5-5**: 9 agent · 30 calls · out 23,041 · in 64 · cache_read 879,567 · cache_create 376,216
+### S4 round 3 — wf_9d86cb73-b30 (27 agent, 108,806 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 9 | 19,208 | 18 | 703,109 | 176 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 18,041 | 38 | 714,875 | 1805 |
+| review:measurement | claude-opus-5-5 | 7 | 14,981 | 16 | 751,638 | 129 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 10,063 | 4 | 42,260 | 59 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 8,745 | 6 | 73,168 | 58 |
+| review:conventions | claude-opus-5-5 | 7 | 7,894 | 14 | 487,543 | 97 |
+| ui:E10 | claude-sonnet-5-5 | 7 | 5,340 | 14 | 546,838 | 51 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 3,475 | 4 | 24,621 | 124 |
+| triage | claude-sonnet-5-5 | 2 | 2,528 | 4 | 26,383 | 18 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 2,203 | 4 | 21,085 | 101 |
+| refute:column-sizes.ts | claude-sonnet-5-5 | 4 | 1,619 | 8 | 88,507 | 140 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,617 | 4 | 24,569 | 315 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 1,596 | 4 | 24,621 | 116 |
+| refute:bang-hang-keo-gian-cot.spec.ts | claude-sonnet-5-5 | 4 | 1,433 | 8 | 82,773 | 15 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 1,300 | 4 | 24,621 | 55 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,131 | 4 | 24,573 | 13 |
+| refute:column-sizes.ts | claude-sonnet-5-5 | 2 | 975 | 4 | 20,815 | 10 |
+| refute:bang-hang-keo-gian-cot.spec.ts | claude-sonnet-5-5 | 3 | 963 | 6 | 53,683 | 11 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 915 | 4 | 24,621 | 57 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 800 | 4 | 24,621 | 36 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 783 | 4 | 24,621 | 41 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 693 | 4 | 24,621 | 49 |
+| chep-anh:ui | claude-haiku-5-5 | 1 | 601 | 2 | 0 | 6 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 556 | 4 | 24,621 | 29 |
+| machine:bash _acceptance/bang-hang-keo-gian-cot/ | claude-haiku-5-5 | 2 | 506 | 4 | 24,621 | 10 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 490 | 4 | 24,666 | 8 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 350 | 4 | 20,309 | 7 |
+
+
+wall: 2492s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 14 | 34,106 | 1,031,357 | 2258 | 21:41:38 | 22:19:16 |
+| baseline | 1 | 8,745 | 73,168 | 58 | 21:41:38 | 21:42:36 |
+| ui | 1 | 5,340 | 546,838 | 51 | 21:41:38 | 21:42:29 |
+| review | 3 | 42,083 | 1,942,290 | 187 | 21:41:57 | 21:45:05 |
+| chep-anh | 1 | 601 | 0 | 6 | 22:19:16 | 22:19:22 |
+| triage | 1 | 2,528 | 26,383 | 18 | 22:19:24 | 22:19:43 |
+| refute | 4 | 4,990 | 245,778 | 141 | 22:19:43 | 22:22:04 |
+| capture | 1 | 350 | 20,309 | 7 | 22:22:04 | 22:22:11 |
+| synthesize | 1 | 10,063 | 42,260 | 59 | 22:22:11 | 22:23:10 |
+
+- **claude-opus-5-5**: 3 agent · 23 calls · out 42,083 · in 48 · cache_read 1,942,290 · cache_create 481,388
+- **claude-haiku-5-5**: 15 agent · 46 calls · out 34,707 · in 92 · cache_read 1,031,357 · cache_create 388,502
+- **claude-sonnet-5-5**: 9 agent · 29 calls · out 32,016 · in 58 · cache_read 954,736 · cache_create 392,694
