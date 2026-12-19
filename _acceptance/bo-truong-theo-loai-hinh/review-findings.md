@@ -1,47 +1,53 @@
-# Review findings: bo-truong-theo-loai-hinh (round 5)
+# Review findings: bo-truong-theo-loai-hinh (round 6)
 
 ## Trong hợp đồng
-
-- **Call-mode head still shows completeness over a fixed 5, so the count is wrong under the per-kind rule (AC-7)** — `src/modules/listings/ui/record-parts/call-mode-copy.ts:26` · high · AC: AC-7
-  This diff changes `completeness()` in src/modules/listings/record.ts so that `need` depends on the kind: 5 listing parts plus the kind's counted fields (Apartment 9, LowRise 9, Land 7), or 6 with `propertySubType` when no kind is known. `callHead()` (call-mode-rules.ts:78-87) gets `parts.have` and `parts.missing` from that rule but drops `parts.need`, because `CallHeadFacts.completeness` is `{ done, missing }`. The head text in call-mode.tsx:326-329 goes through `M.head.parts(done, missing)`, and that still writes `${done}/5` (call-mode-copy.ts:26-27). Results: a complete apartment shows «9/5»; a listing missing only the floor shows «8/5 · thiếu Tầng»; a unit with no kind and 4 of 5 listing parts shows «4/5 · thiếu Loại hình, ...» when the real count is 4/6. The record's «Mức đủ thông tin» bar uses `done.have/done.need` (listing-record-full.tsx:570), so the two places that count completeness disagree. AC-7 requires «cùng một luật ở mọi chỗ hồ sơ đếm». No test checks the head text: tests/bo-truong-theo-loai-hinh-du.test.ts:179 only compares `callHead(...).completeness`, which has no denominator. Fix: carry `need` in `CallHeadFacts.completeness` and pass it to `M.head.parts`.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Rule unit-subtype-guess says 'stack' (Trục) but means the building (Toà/Dãy), and the code takes that name too**
-  Người dùng thấy gì: Người đọc tài liệu luật có thể hiểu nhầm máy đoán loại hình theo «Trục» thay vì theo dãy của toà. Màn hình và kết quả cho người dùng vẫn đúng theo dãy.
-  Căn cứ: Không ảnh hưởng người dùng cuối vì máy vẫn đoán đúng theo dãy; chỉ gây hiểu nhầm cho người sau đọc luật, sửa rẻ và không mất dữ liệu.
+- **The new ontology rule says 'stack' (Stack, «Trục») but the code groups by building (Building, «Toà/Dãy»)**
+  Người dùng thấy gì: Người dùng vẫn thấy loại hình được điền đúng theo dãy. Chỉ có lời mô tả luật trong mô hình nghiệp vụ gọi nhầm là «Trục», nên người đọc mô hình sau này có thể hiểu sai căn cứ của việc đoán.
+  Căn cứ: Không ảnh hưởng gì tới màn hình hay dữ liệu của người dùng, chỉ làm người đọc tài liệu hiểu nhầm, và sửa tên sau này vẫn rẻ.
   file: `ontology/entities/Unit.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **An add refused with why 'unit-attribute' is shown as a wrong unit code**
-  Người dùng thấy gì: Hiếm khi một giá trị căn đã gõ bị từ chối, nhưng lúc đó màn báo «mã căn sai» dưới ô mã căn thay vì chỉ ra giá trị nào sai. Người dùng sẽ bối rối nhưng vẫn thử lại được.
-  Căn cứ: Chỉ xảy ra khi kiểm tra phía màn hình và phía máy chủ lệch nhau nên rất hiếm; không mất dữ liệu, người dùng gõ lại được, sửa nhỏ.
-  file: `src/modules/listings/ui/record-parts/draft-submit.ts`
+- **A rule declared on Unit (owned by catalog) is implemented in the listings module**
+  Người dùng thấy gì: Người dùng không thấy khác biệt: loại hình vẫn được điền như hợp đồng nói. Luật chỉ nằm ở chỗ khác với nơi quản lý căn trong mã nguồn, nên sau này người sửa có thể khó tìm.
+  Căn cứ: Hậu quả chỉ là khó bảo trì, không mất dữ liệu hay sai kết quả cho người dùng, và dời luật đi là việc lớn hơn lợi ích trước mắt.
+  file: `src/modules/listings/field-set.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The building-name fold copies `fold` that company-config already exports**
+  Người dùng thấy gì: Hiện nay hai nơi so tên dãy cho kết quả giống nhau nên người dùng không thấy lỗi. Nếu sau này một nơi đổi cách so mà nơi kia không đổi, máy có thể đoán loại hình không khớp với việc khớp căn chờ.
+  Căn cứ: Chưa gây sai lệch nào cho người dùng, chỉ là rủi ro lệch về sau, và nếu có lệch thì người dùng tự chọn lại loại hình được.
+  file: `src/modules/listings/field-set.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): vế «propertyType khớp Loại hình» của E1 so dữ liệu bài tự viết với chính bảng TYPE_OF của bài**
-  Người dùng thấy gì: Bài kiểm tra có thể vẫn báo xanh dù hệ thống ghi sai loại tài sản đi kèm Loại hình của căn. Người dùng chưa thấy lỗi nào, chỉ là một lớp bảo vệ yếu hơn vẻ ngoài.
-  Căn cứ: Chưa có lỗi nào xảy ra với người dùng, chỉ là phép kiểm tra yếu; bổ sung sau không mất dữ liệu và không ảnh hưởng ngày ra mắt.
+- **Two separate field-to-label-concept maps for the same unit fields**
+  Người dùng thấy gì: Hôm nay chữ trên nhãn «Còn thiếu» và chữ ở phần căn đang giống nhau. Khi thêm trường mới sau này, hai nơi có thể gọi cùng một trường bằng hai từ khác nhau.
+  Căn cứ: Hiện chưa có chỗ nào hiện sai chữ, chỉ là nguy cơ khi thêm trường mới, và người dùng chỉ thấy lệch chữ chứ không mất dữ liệu.
+  file: `src/modules/listings/record.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): E1 nhóm (d) «propertyType theo Loại hình» chỉ đọc lại giá trị mà chính bài viết vào fixture**
+  Người dùng thấy gì: Một căn có loại hình riêng là Đất nhưng vẫn mang kiểu bất động sản Nhà ở có thể lọt qua bài kiểm mà không bị báo. Người dùng có thể thấy giá trị lệch nhau ở nơi khác dùng kiểu này.
+  Căn cứ: Chỉ là lỗ hổng của bài kiểm chứ chưa thấy dữ liệu sai thật, và nếu xảy ra thì sửa lại loại hình của căn được.
   file: `tests/bo-truong-theo-loai-hinh-man.test.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm tính một mình): E8 khẳng định «loại hình null trên tồn kho» bằng toBeUndefined qua optional chaining, nên vẫn xanh khi không có dòng căn nào**
-  Người dùng thấy gì: Nếu một căn thêm tay mà chưa rõ loại hình biến mất khỏi Bảng hàng, bài kiểm tra này vẫn không báo đỏ. Người dùng khi đó sẽ không thấy căn vừa thêm.
-  Căn cứ: Hiện chưa có dấu hiệu căn bị mất; nếu xảy ra, người dùng thêm lại được và dữ liệu đã lưu không hỏng, còn sửa bài kiểm tra thì rẻ và làm sau được.
+- **Hình dạng 4 (assertion âm tính một mình): E8 «tồn kho đọc dòng ấy với loại hình null» qua được cả khi không đọc ra căn**
+  Người dùng thấy gì: Nếu Bảng hàng của sàn không hiện căn chưa rõ loại hình, bài kiểm vẫn có thể báo xanh. Người dùng khi đó sẽ không thấy dòng của căn vừa thêm.
+  Căn cứ: Chỉ là bài kiểm chưa chặt ở một vế, các bài khác đã kiểm dòng của căn trên Bảng hàng, và nếu lỗi thật xảy ra thì người dùng tải lại hay báo được ngay.
   file: `tests/db/bo-truong-theo-loai-hinh.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 4 (âm tính không ghim thông điệp): ca E6 bản nháp tuyên «giá trị sai nằm dưới ô của nó» nhưng chỉ kiểm ok === false**
-  Người dùng thấy gì: Khi gõ giá trị sai vào một ô trong bản nháp, bài kiểm tra chỉ biết là bản nháp bị từ chối, chưa chắc lời báo nằm đúng dưới ô sai. Người dùng có thể gặp lời báo sai chỗ mà bài không bắt được.
-  Căn cứ: Hậu quả nhẹ: người dùng vẫn thấy bản nháp bị chặn và sửa lại được ngay, không mất dữ liệu.
-  file: `tests/bo-truong-theo-loai-hinh-man.test.tsx`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: bo-truong-theo-loai-hinh
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4306547eb7fcd64907cf2bb1efe3bd22466506bc
+verified_commit: 06e65be7edf363bcc75dd16cff811bbf97956633
 human_signoff:
 ---
 
@@ -34,166 +34,177 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 | E15 | AC-8 | script | PASS |
 | E16 | AC-8 | script | PASS |
 
-Mọi eval máy đều chạy xong và qua. Verdict REJECT đến từ một lỗi trong hợp đồng do bước rà soát tìm ra (AC-7, mức cao): đầu chế độ Gọi vẫn ghi mẫu số 5 cố định nên sai số đếm mức đủ theo loại. Chi tiết nằm ở review-findings.md, mục «Trong hợp đồng». Không eval nào khai bắt được lỗi này.
-
 ## Evidence
 
 - eval: E1
-  run_id: minted-bo-truong-theo-loai-hinh-E1-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E1-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  3.67s (import 33%, transform 31%, tests 22%, environment 13%)
+    Duration  1.79s (import 38%, environment 29%, tests 21%, transform 12%)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-bo-truong-theo-loai-hinh-E2-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E2-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    4 passed (41.7s)
+    4 passed (38.7s)
     __EXIT=0
 
 - eval: E3
-  run_id: minted-bo-truong-theo-loai-hinh-E3-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E3-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    2 passed (29.2s)
+    2 passed (29.8s)
     __EXIT=0
 
 - eval: E4
-  run_id: minted-bo-truong-theo-loai-hinh-E4-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E4-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    2 passed (48.0s)
+    2 passed (39.2s)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-bo-truong-theo-loai-hinh-E5-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E5-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  328ms (import 51%, transform 44%, tests 3%, worker 1%)
+    Duration  568ms (import 56%, transform 42%, tests 1%, worker 1%)
     __EXIT=0
 
 - eval: E6
-  run_id: minted-bo-truong-theo-loai-hinh-E6-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E6-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  4.97s (tests 45%, transform 27%, import 22%, environment 6%)
+    Duration  2.16s (tests 34%, import 29%, transform 25%, environment 12%)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-bo-truong-theo-loai-hinh-E7-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E7-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  24.85s (tests 95%, transform 3%, import 1%)
+    Duration  18.69s (tests 99%, import 1%, transform 1%)
     __EXIT=0
 
 - eval: E8
-  run_id: minted-bo-truong-theo-loai-hinh-E8-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E8-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  25.24s (tests 97%, transform 2%, import 1%)
+    Duration  17.94s (tests 98%, import 1%, transform 1%)
     __EXIT=0
 
 - eval: E9
-  run_id: minted-bo-truong-theo-loai-hinh-E9-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E9-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    Duration  4.95s (import 44%, transform 32%, environment 21%, tests 3%)
+    Duration  2.81s (transform 50%, import 31%, environment 12%, tests 8%)
     __EXIT=0
 
 - eval: E10
-  run_id: minted-bo-truong-theo-loai-hinh-E10-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E10-r6
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-19T11:43:36Z
-  screenshot: evidence/E10-step1-ho-so-can-ho-360-sang.png
+  verified_at: 2026-12-19T15:24:26Z
+  screenshot: evidence/E10-ho-so-can-ho-360-sang.png
   observed: |
-    Step 1/2 (apartment, 360, light/dark): Căn hộ section lists Loại căn 3PN, Toà [MAU] Toà C1, Loại hình Căn hộ, Diện tích, Hướng, Tầng 13, Trục 06, Phòng ngủ, Dự án (wraps onto two lines, not cut). There is no Số tầng, Hoàn thiện, Vị trí lô or Loại thấp tầng. Labels and values are in two aligned columns, with no horizontal scroll. The dark image is legible. Step 3/4 (apartment, 1440, light/dark): same fields in the right-hand panel, aligned, readable in both themes. Step 5/6 (townhouse LK01-01, 360): Loại căn —, Dây LK01, Loại hình Nhà phố, Diện tích 96,5 m², Hướng —, Số tầng 4, Hoàn thiện Thô, Vị trí lô Lô góc, Loại thấp tầng Liền kề, Phòng ngủ —, and no Tầng row. The dark image is legible and aligned. Step 7/8 (townhouse, 1440, light/dark): the same four low-rise fields with values, aligned, legible. Step 9 (villa BT01-01, 1440, light): Loại hình Biệt thự, Số tầng 3, Hoàn thiện Hoàn thiện cơ bản, Vị trí lô Lô góc, Loại thấp tầng Song lập, no Tầng, aligned. Step 10 (townhouse draft, 1440): "Căn mới" with a Bản nháp badge. Mã căn LK01-02 and Loại hình "Theo danh mục · Nhà phố" are already filled. Số tầng 4, Hoàn thiện ngoài, Vị trí lô Lô giữa and Loại thấp tầng Liền kề are read-only values. Phòng ngủ is a blank input marked "Không bắt buộc". No text is cut and labels are aligned. Step 11 (unknown-type draft, 1440): Mã căn is filled, and Toà, Căn, Loại hình ("Theo danh mục" chooser), Diện tích and Hướng are inputs. There are no low-rise rows and the badge reads "Chưa đủ để rao". No text is cut. Step 12 (unknown-type record, 414, light): the title is cut to "ZZ-anh-414-..." (known limit). Loại hình —, Loại căn —, Toà [Toà] ZZ, Dự án —. Mức đủ 1/6 with Còn thiếu: Loại hình, Nội thất, Pháp lý, Tài chính, Hiện trạng. No horizontal scroll. Step 13 (same record, edit state, 414): Giá chào input at the top, and a "Loại hình" row with a dropdown opened in place with options Căn hộ, Nhà phố, Biệt thự, Đất and Theo danh mục (the last ticked). Thôi/Lưu buttons at the bottom. No horizontal scroll.
+    Frame by frame, compared with Expected:
+    - E10-ho-so-can-ho-1440-sang and -toi (C1-1306, Căn hộ): the CĂN section runs Loại căn 3PN, Toà [MAU] Toà C1, Loại hình Căn hộ, Diện tích 110,4 m², Hướng Bắc, Tầng 13, Trục 06, Phòng ngủ 3, Dự án. There is no Số tầng, Hoàn thiện, Vị trí lô or Loại thấp tầng. «Mức đủ» is 5/9. Labels sit in one left column and values in one column at x≈1065. Both themes are readable. Matches.
+    - E10-ho-so-can-ho-360-sang and -toi: the same fields in one column, labels left and values at x≈128. «Dự án Vinhomes Ocean Park 3 – The Crown» wraps onto two lines with nothing cut. No horizontal scroll. The header has C1-1306 in full. Matches.
+    - E10-ho-so-nha-pho-1440-sang and -toi (LK01-01, Nhà phố): Loại căn —, Dãy LK01, Loại hình Nhà phố, Diện tích 96,5 m², Hướng —, Số tầng 4, Hoàn thiện Thô, Vị trí lô Lô góc, Loại thấp tầng Liền kề, Phòng ngủ —. There is no Tầng. «Mức đủ» is 3/9 and «Còn thiếu» wraps onto a second line without being cut. Light and dark are both legible. Matches.
+    - E10-ho-so-nha-pho-360-sang and -toi: the same four low-rise fields with values, no Tầng, aligned, no horizontal scroll. The list is cut at the bottom only because the panel scrolls. Matches.
+    - E10-ho-so-biet-thu-1440-sang (BT01-01, Biệt thự): Dãy BT01, Loại hình Biệt thự, 180 m², Số tầng 3, Hoàn thiện Hoàn thiện cơ bản, Vị trí lô Lô góc, Loại thấp tầng Song lập. No Tầng. Matches.
+    - E10-ban-nhap-nha-pho-1440-sang (Căn mới, Bản nháp, LK01-02): the Loại hình select shows «Theo danh mục · Nhà phố». Dãy LK01, Số tầng 4, Hoàn thiện ngoài, Vị trí lô giữa and Loại thấp tầng Liền kề are shown as read-only values. The Diện tích, Hướng and Phòng ngủ inputs are blank with the «Không bắt buộc» hint. Under «Loại hình» the hint is only «Không bắt buộc», with no separate source sentence. Labels and values are aligned and nothing is cut. Matches (see the A3 note).
+    - E10-ban-nhap-chua-ro-1440-sang (hand-made draft, Mã căn ZZ-...-TAY): the Toà and Căn inputs are empty. Loại hình is empty with the chooser at «Theo danh mục». The chip says «Chưa đủ để rao», and there are no low-rise fields. Nothing is cut. Matches.
+    - E10-ho-so-chua-ro-414-sang (ZZ-anh-414-...): Loại căn —, Toà [Toà] ZZ, Loại hình —, Dự án —. «Mức đủ» is 1/6 and «Còn thiếu: Loại hình, Nội thất, Pháp lý, Tài chính, Hiện trạng». The title is cut with an ellipsis, which is the known limit. No horizontal scroll. Matches.
+    - E10-ho-so-chua-ro-chon-414-sang: the record is in its edit state with a Giá chào field, Thôi and Lưu buttons, and Diện tích and Hướng inputs. A dropdown is open over the Loại căn and Loại hình rows with Căn hộ, Nhà phố, Biệt thự, Đất and Theo danh mục (ticked). This is the type chooser in place. The popup covers the neighbouring rows, which is normal overlay behaviour. Matches.
   network_observed: n-a (driver)
+  output: |
+    A5 PASS. After «Loại hình» is pressed, the unknown record is in its edit state. The chooser opens in place with Căn hộ, Nhà phố, Biệt thự, Đất and «Theo danh mục» (ticked), with Lưu and Thôi buttons (AC-6).
+    A6 PASS. No text is cut in the unit sections or the drafts. The only clipped text is the title «ZZ-anh-414-...» at 414 and the narrow panel header at 360, the known limit Hỏi-E10 (the older record header pattern).
+    A7 PASS. Labels and values line up in a column in every frame, including the draft's read-only rows against its inputs. Text is readable on both light and dark backgrounds. No horizontal scrollbar or overflow shows in the 360 and 414 frames.
 
 - eval: E11
-  run_id: minted-bo-truong-theo-loai-hinh-E11-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E11-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    2 passed (46.6s)
+    2 passed (38.1s)
     __EXIT=0
 
 - eval: E12
-  run_id: minted-bo-truong-theo-loai-hinh-E12-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E12-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    at least ~594ms faster with isolate: false — reuses workers across files instead of one per file
+    Duration  8.12s (tests 33%, import 29%, transform 25%, environment 13%)
     __EXIT=0
 
 - eval: E13
-  run_id: minted-bo-truong-theo-loai-hinh-E13-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E13-r6
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    2 passed (18.2s)
+    2 passed (17.6s)
     __EXIT=0
 
 - eval: E14
-  run_id: minted-bo-truong-theo-loai-hinh-E14-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E14-r6
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
-    10 tệp giao diện ngoài bản đồ
+    13 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 - eval: E15
-  run_id: minted-bo-truong-theo-loai-hinh-E15-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E15-r6
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
     __EXIT=0
 
 - eval: E16
-  run_id: minted-bo-truong-theo-loai-hinh-E16-r5
+  run_id: minted-bo-truong-theo-loai-hinh-E16-r6
   exit_code: 0
   baseline: red
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
     __EXIT=0
@@ -201,14 +212,14 @@ Mọi eval máy đều chạy xong và qua. Verdict REJECT đến từ một l�
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bo-truong-theo-loai-hinh-SUITE-make_check-r5
+  run_id: minted-bo-truong-theo-loai-hinh-SUITE-make_check-r6
   exit_code: 0
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
 
 - cmd: npm run build
-  run_id: minted-bo-truong-theo-loai-hinh-SUITE-build-r5
+  run_id: minted-bo-truong-theo-loai-hinh-SUITE-build-r6
   exit_code: 0
-  verified_at: 2026-12-19T11:43:36Z
+  verified_at: 2026-12-19T15:24:26Z
 
 ## Known limits
 
@@ -216,9 +227,9 @@ Mọi eval máy đều chạy xong và qua. Verdict REJECT đến từ một l�
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh khung chạy chứ không chứng minh tính năng; nên viết lại để khẳng định hành vi mới hoặc xác nhận là lưới hồi quy có chủ ý):
-- E14 (design.khuon): xanh trên baseline. Lưới bắt buộc của kho, giữ có chủ ý.
-- E15 (design.floor): xanh trên baseline. Lưới bắt buộc của kho, giữ có chủ ý.
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline), cần viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý:
+- E14 (config:executors.design.khuon): regression-guard có chủ ý, lưới khuôn của kho.
+- E15 (config:executors.design.floor): regression-guard có chủ ý, lưới sàn thiết kế bắt buộc của kho; vế «không nhãn viết cứng» do bài ngôn ngữ của make check giữ.
 
 Baseline không đo:
 - bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E1: bo qua baseline: tep _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 535e52d6ef11242056202e176fef2f6d0ca42a8b — eval moi, chay tren code cu khong phan biet gi
@@ -240,4 +251,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 5: mọi eval máy xanh; REJECT vì rà soát tìm một lỗi trong hợp đồng (AC-7, mức cao): đầu chế độ Gọi còn mẫu số 5 cố định, lệch với luật đếm theo loại. Trả về cho bước làm. Lịch sử các round 1 đến 4 giữ ở run-log.
+Round 6: all 16 evals passed on the pinned tree; no failed eval, no judgment item. Round 6 keeps the round 5 fixes with the named new-tree flag. Earlier rounds (1 to 5) are not re-listed in this file.
