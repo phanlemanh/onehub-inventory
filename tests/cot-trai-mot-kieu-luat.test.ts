@@ -4,14 +4,18 @@
 //   (a) design/ia.md C-2 names the left column the screen's main division and keeps «a screen of one page has no
 //       column»; C-3 names the one look. Breaks: «ia.md C-2 does not name the left column the main division».
 //   (b) design/decisions.yaml widens second-column-only-places and holds left-column-one-look, pointing at row BH-3 of
-//       the roadmap and waiting on the decision sheet. Breaks: «decisions.yaml has no left-column-one-look pointing at
-//       row BH-3 and waiting on the sheet».
+//       the roadmap, waiting on the decision sheet or carrying the answer the sheet wrote. Breaks: «decisions.yaml has no
+//       left-column-one-look pointing at row BH-3, waiting on the sheet or answered there».
 //   (c) design/language.md «Viết hoa» names the one exception. Breaks: «language.md has no exception for left-column
 //       heads».
 //   (d) the class `uppercase` (or text-transform: uppercase) appears in src/ only at the left column's group head, and
 //       at the places that predate the row, named below as a debt that may only shrink. Breaks: «uppercase outside the
 //       left column: <tệp>», «uppercase debt <tệp> is gone: take it off the list».
 //   (e) no source file turns shadcn/no-restyle off for the left column. Breaks: «no-restyle disabled at <tệp>».
+// The sheet's own words for «nobody confirmed it» and for an answer, from the repository's copy of the tool (one rule,
+// one place). The tool ships no types, so the module is read by path.
+const WAITING = "../tools/design-assembly/waiting.mjs";
+const { STAMP, UNCONFIRMED } = (await import(WAITING)) as { STAMP: RegExp; UNCONFIRMED: RegExp };
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -67,15 +71,19 @@ export function checkDecisions(yaml: string): string[] {
   if (!entry("second-column-only-places").includes("main division"))
     errors.push("decisions.yaml does not widen second-column-only-places");
   // The owner's words reach the ledger only through the decision sheet (design-assembly `decision-sheet`): the row points
-  // at row BH-3 of the roadmap, where his words of 2026-12-16 stand, and says it waits on the sheet (G-1912-8).
+  // at row BH-3 of the roadmap, where his words of 2026-12-16 stand, and either waits on the sheet (G-1912-8) or carries
+  // the answer the sheet wrote. Both states last: the owner's answer at the evidence gate keeps this check green.
   const look = entry("left-column-one-look");
+  const note = (/\n {4}note: "?(.*?)"?$/m.exec(look)?.[1] ?? "").trim();
+  const waits = UNCONFIRMED.test(note) && note.includes("decision sheet");
+  const answered = !UNCONFIRMED.test(note) && STAMP.test(note);
   if (!(
     look.includes("2026-12-16") &&
     look.includes("row BH-3 of docs/plan/lo-trinh.json") &&
-    look.includes("A person has not confirmed it on the decision sheet")
+    (waits || answered)
   ))
     errors.push(
-      "decisions.yaml has no left-column-one-look pointing at row BH-3 and waiting on the sheet",
+      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
     );
   return errors;
 }
@@ -128,7 +136,28 @@ describe("E7 — the design rules of the left column", () => {
         ),
       ),
     ).toContain(
-      "decisions.yaml has no left-column-one-look pointing at row BH-3 and waiting on the sheet",
+      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
+    );
+    // The owner's answer on the sheet takes the waiting clause out and puts its stamp last, as the sheet's answeredNote
+    // does (design-assembly 0.143.1): still green.
+    expect(
+      checkDecisions(
+        read("design/decisions.yaml").replace(
+          /(left-column-one-look[\s\S]*?)\. A person has not confirmed it on the decision sheet: the owner answers it at the evidence gate of cot-trai-mot-kieu/,
+          "$1; confirmed by [Tên] on 2026-12-20",
+        ),
+      ),
+    ).toEqual([]);
+    // An answer written by hand, with no stamp the sheet reads, is not one.
+    expect(
+      checkDecisions(
+        read("design/decisions.yaml").replace(
+          /(left-column-one-look[\s\S]*?)\. A person has not confirmed it on the decision sheet: the owner answers it at the evidence gate of cot-trai-mot-kieu/,
+          "$1. The owner agreed",
+        ),
+      ),
+    ).toContain(
+      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
     );
   });
 

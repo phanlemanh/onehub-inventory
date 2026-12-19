@@ -358,9 +358,10 @@ describe("E4 — who sees what, unchanged", () => {
     ] as const)
       it(`${name}: the drawn column at ${path} matches the pinned table, no empty group`, () => {
         const seen = pinned[name]!.find((s) => s.rail === rail);
-        if (!seen) return;
-        const column = drawn(NAV_NOW, path, [...roles]);
-        expect(checkDrawn(name, rail, drawnGroups(column), seen.groups)).toEqual([]);
+        const column = drawn(NAV_NOW, path, [...roles]) as HTMLElement | null;
+        // A role the pinned table gives no such rail sees no entry of it: no group, no link under the rail.
+        const groups = column ? drawnGroups(column) : [];
+        expect(checkDrawn(name, rail, groups, seen?.groups ?? [])).toEqual([]);
       });
 
   it("breaks: a drawn group with no entry, an entry the table does not hold", () => {

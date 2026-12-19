@@ -45,7 +45,7 @@ evals:
     ref: _acceptance/cot-trai-mot-kieu/rang/chay.sh
     cmd: bash _acceptance/cot-trai-mot-kieu/rang/chay.sh E5
     paths: ["src/components/templates/app-shell/**", "src/app/(app)/nav.ts", "tests/e2e-db/cot-trai-mot-kieu*.spec.ts"]
-    expected: "exit 0; e2e ở 360, 414 (mở ngăn ☰), 1024, 1440 × sáng, tối trên ba màn (24 ca, bài đếm đúng 24): phép so của E1 và E2 đúng ở mọi ca; mục của trang đang mở mang data-active và aria-current, và nền của nó khác nền mọi mục khác (in hai màu); ở sáng và tối mỗi biểu tượng và chấm đạt tương phản từ 3:1 trở lên với nền ngay sau nó (WCAG 1.4.11, in tỉ số thấp nhất); axe trên ba màn không có lỗi serious/critical mới so với main (in danh sách quy tắc). Chụp 24 ảnh vào evidence/sau/ cho bài chấm bằng mắt. Chiều đỏ: ẩn icon ở khổ nhỏ cho 'entry <tên> has no icon at 360'; chấm đen trên nền tối (0,0,0 trên 38,38,38) cho 'dot of <tên> invisible in dark'; bỏ nền sáng của mục đang mở cho 'open entry <tên> not lit: its ground <màu> is <mục khác>'s'."
+    expected: "exit 0; e2e ở 360, 414 (mở ngăn ☰), 1024, 1440 × sáng, tối trên ba màn (24 ca AC-5 cộng một ca chiều đỏ không trình duyệt, bài đếm đúng 25): phép so của E1 và E2 đúng ở mọi ca; mục của trang đang mở mang data-active và aria-current, và nền của nó khác nền mọi mục khác (in hai màu); ở sáng và tối mỗi biểu tượng và chấm đạt tương phản từ 3:1 trở lên với nền ngay sau nó (WCAG 1.4.11, in tỉ số thấp nhất); axe trên ba màn không có lỗi serious/critical mới so với main (in danh sách quy tắc). Bước riêng `chay.sh anh` chụp 12 ảnh (360 và 1440 × sáng, tối × ba màn) vào evidence/sau/ cho bài chấm bằng mắt E8. Chiều đỏ: ẩn icon ở khổ nhỏ cho 'entry <tên> has no icon at 360'; chấm đen trên nền tối (0,0,0 trên 38,38,38) cho 'dot of <tên> invisible in dark'; bỏ nền sáng của mục đang mở cho 'open entry <tên> not lit: its ground <màu> is <mục khác>'s'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -74,7 +74,7 @@ evals:
     layer: ui-observed
     paths: ["src/components/templates/app-shell/**", "src/app/(app)/nav.ts"]
     steps:
-      - "Open _acceptance/cot-trai-mot-kieu/evidence/sau/ : bang-hang-, lien-he-, cai-dat- each at 360 and 1440, light and dark (the pictures E5 takes with BH3_ANH=1)."
+      - "Open _acceptance/cot-trai-mot-kieu/evidence/sau/ : bang-hang-, lien-he-, cai-dat- each at 360 and 1440, light and dark (the 12 pictures `rang/chay.sh anh` takes)."
       - "Reference: _acceptance/cot-trai-mot-kieu/figures/ (lien-he-1440.jpg, lien-he-360.jpg, cai-dat-1440.jpg, cai-dat-360.jpg, bang-hang-1440.jpg, bang-hang-360.jpg), each the current main beside the owner's trial 8caf16d1; figures/index.md says what each holds."
     expected: "Sau, so với nửa «bản thử» của từng ảnh trong figures/: Liên hệ và Cài đặt giống bản thử — tên nhóm in hoa nhỏ, mỗi mục cấp một một biểu tượng hay chấm màu, mọi mục thẳng một lề với tên nhóm, không vạch dọc, không số, chiều cao mục và khoảng từ biểu tượng tới chữ như bản thử; Liên hệ có nhóm «LOẠI LIÊN HỆ» với bốn chấm bốn màu; mục đang mở sáng rõ; đọc được ở sáng và tối, ở 360 trong ngăn ☰. Bảng hàng: khác cột trái của main (BH-1) chỉ ở tên nhóm in hoa; phần còn lại của bản thử Bảng hàng (dải lọc, lưới, sàn mẫu khác) không phải của hàng này — figures/index.md."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
