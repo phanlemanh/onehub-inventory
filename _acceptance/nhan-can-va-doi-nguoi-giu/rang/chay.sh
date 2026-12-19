@@ -28,6 +28,8 @@ snap() {
     && python3 "$s/tools/coverage_matrix/buttons.py" --root "$s" > /dev/null \
     && (cd "$s" && dem --coverage.enabled=false "$@")
 }
+# E12 and the tests/db step of E15 take turns on the isolation runner (rang/khoa.sh, S4-r2).
+. "_acceptance/$T/rang/khoa.sh"
 V="dem --coverage.enabled=false"
 VDB="dem -c vitest.db.config.ts"
 PW="env DATABASE_URL= npx playwright test --workers=2"
@@ -48,10 +50,10 @@ case "${1:-}" in
   E10) $VDB tests/db/$F.db.test.ts -t "lich-su-nguoi-giu|hoan-tac-giu-can-da-doi" \
       && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
   E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && python3 tools/proof_gate/check.py --root . ;;
-  E12) bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
+  E12) mot_luot bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
   E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/boundaries.test.ts \
       && snap tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts ;;
-  E15) $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
+  E15) mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
   *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
 esac
