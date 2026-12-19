@@ -1,22 +1,23 @@
 # Quét cả lớp: phép đo xanh mà không đo gì
 
-Lượt chấm 1 và lượt chấm 2 gặp cùng một dáng lỗi: một phép đo luôn xanh, dù tính năng không có tác dụng. Luật L3 của
+Lượt chấm 1, 2 và 3 gặp cùng một dáng lỗi: một phép đo luôn xanh, dù tính năng không có tác dụng. Luật L3 của
 quyết định 0056 đòi quét cả lớp trước vòng kế, không vá từng điểm. Bảng này ghi mọi chỗ, số đếm và lệnh tìm lại.
 
 ## Phần máy giữ
 
 Mỗi phép đo của hàng ném một thông điệp ghim. `tests/column-resize-shared.test.tsx`, nhóm «every check of this row has a
-red twin», đọc sáu tệp bài của hàng và đỏ khi có một thông điệp không bài nào dựng cho nó đỏ, hoặc khi
+red twin», đọc bảy tệp bài của hàng và đỏ khi có một thông điệp không bài nào dựng cho nó đỏ, hoặc khi
 hai chỗ ném cùng một thông điệp (chiều đỏ của chỗ này che cho chỗ kia).
 
 | Tệp | Chỗ ném lỗi |
 | --- | --- |
-| `tests/column-resize.test.ts` | 13 |
+| `tests/column-resize.test.ts` | 8 |
+| `tests/column-resize-invariant.test.ts` | 12 |
 | `tests/column-resize-view.test.tsx` | 5 |
 | `tests/column-resize-shared.test.tsx` | 11 |
 | `tests/column-resize-cell.test.tsx` | 1 |
 | `tests/display-menu.test.tsx` | 2 |
-| `tests/e2e/bang-hang-keo-gian-cot.spec.ts` | 48 |
+| `tests/e2e/bang-hang-keo-gian-cot.spec.ts` | 50 |
 
 Số đếm gồm cả lời giả trình duyệt từ chối (`blocked`) và ba bước tra không thấy thì dừng; bài quét khai tên bốn lời ấy ở
 hằng `STEPS`. Lệnh: `grep -c 'throw new Error' <tệp>`.

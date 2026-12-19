@@ -96,7 +96,7 @@ import {
   RESIZE_LINE_SLOT,
   useKeptPlace,
 } from "./column-resize-handle";
-import { layOut, useColumnWidths, type LaidColumn } from "./column-sizes";
+import { layOut, takeEdge, useColumnWidths, type LaidColumn } from "./column-sizes";
 import { emptyMissingCells } from "./paste-block";
 import { PhoneList, type RegionPhoneList } from "./phone-list";
 import { usePhoneLayout } from "./use-phone-layout";
@@ -1549,17 +1549,17 @@ export function DataRegion({
     ].sort((a, b) => place(a.id) - place(b.id) || rank(a.id) - rank(b.id));
   }, [columns, widths, firstCapCh, rowNumberCh, chPx, floorCh, hasRowActions, shownPinning]);
   const roomPx = widthCh === null ? null : Math.round(widthCh * baseChPx);
+  const shownColumns = useMemo(
+    () => ownColumns.filter((column) => columnVisibility[column.id] !== false),
+    [ownColumns, columnVisibility],
+  );
+  const keptWidths = columnWidths.widths;
   const boxes = useMemo(
-    () =>
-      layOut(
-        ownColumns.filter((column) => columnVisibility[column.id] !== false),
-        columnWidths.widths,
-        roomPx,
-      ),
-    [ownColumns, columnVisibility, columnWidths.widths, roomPx],
+    () => layOut(shownColumns, keptWidths, roomPx),
+    [shownColumns, keptWidths, roomPx],
   );
   // With no dragged column on screen the grid is drawn from the automatic widths, exactly as a table with no edges.
-  const dragged = visibleFields.some((field) => columnWidths.widths[field] !== undefined);
+  const dragged = visibleFields.some((field) => keptWidths[field] !== undefined);
   const drawnBoxes = dragged ? boxes : null;
   const sizes = useMemo(
     () =>
@@ -1573,21 +1573,20 @@ export function DataRegion({
   const tableWidthPx =
     dragged && roomPx !== null && Math.abs(laidPx - roomPx) > 0.5 ? laidPx : undefined;
   const { gridBox, keepPlace, onGridScroll } = useKeptPlace(boxes);
-  const setWidth = columnWidths.set;
-  const columnResize = useMemo(
-    () =>
-      resizable
-        ? {
-            box: (id: string) => boxes.get(id),
-            set: setWidth,
-            drop: (id: string, width: number, by: number) => {
-              if (Math.abs(by) >= 1) keepPlace(by, boxes.get(id)?.atEnd ?? false);
-              setWidth(id, width);
-            },
-          }
-        : null,
-    [resizable, boxes, setWidth, keepPlace],
-  );
+  const keepWidths = columnWidths.set;
+  const columnResize = useMemo(() => {
+    if (!resizable) return null;
+    const set = (id: string, width: number | null) =>
+      keepWidths(takeEdge(shownColumns, keptWidths, roomPx, id, width));
+    return {
+      box: (id: string) => boxes.get(id),
+      set,
+      drop: (id: string, width: number, by: number) => {
+        if (Math.abs(by) >= 1) keepPlace(by, boxes.get(id)?.atEnd ?? false);
+        set(id, width);
+      },
+    };
+  }, [resizable, boxes, shownColumns, keptWidths, roomPx, keepWidths, keepPlace]);
 
   const columnDefs = useMemo(
     () => [

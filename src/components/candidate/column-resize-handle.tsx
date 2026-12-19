@@ -3,7 +3,8 @@
 // Row BH-5 (_acceptance/bang-hang-keo-gian-cot): the edge of a header cell a person drags to change the column's width.
 // A line over the grid shows where the edge will stand, and the width changes when they let go, as on a sheet. A double
 // click, or Enter on the edge, gives the column its automatic width back; the arrows move it by 16 px. A column pinned
-// to the grid's right side is held there, so the edge to take is its left one, as ReUI draws it.
+// right is held to the grid's right side while the table fills the grid, so the edge to take is its left one, as ReUI
+// draws it; in a table narrower than the grid it stands after the others and has its edge on the right.
 // ReUI's own `columnsResizable` cannot serve here: it writes each width into a CSS variable named by the column's id,
 // and this grid's ids hold a dot («Listing.unitNumber»), which no variable's name may hold.
 // Nor can Resizable, the store's one way to drag a size (wiki/decisions/0031): it parts a frame into panels that each

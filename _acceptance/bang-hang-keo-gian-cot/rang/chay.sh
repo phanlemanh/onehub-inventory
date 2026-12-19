@@ -22,7 +22,7 @@ fail=0
 green() {
   local label=$1; shift
   local out; out=$("$@" 2>&1); local code=$?
-  grep -v "^\[WebServer\]" <<<"$out" | grep -E "AC-|Error|line |edge |grid [0-9]|narrowest|main [0-9]|tables that|passed|failed|skipped|×|Test Files|Tests " | tail -60
+  grep -v "^\[WebServer\]" <<<"$out" | grep -E "AC-|Error|line |edge |grid [0-9]|narrowest|main [^ ].*, [0-9]+|tables that|passed|failed|skipped|×|Test Files|Tests " | tail -60
   if [ $code -eq 0 ] && grep -qE "[0-9]+ passed" <<<"$out"; then echo "đạt: $label"
   else echo "KHÔNG đạt: $label (mã $code)"; fail=1; fi
 }
@@ -32,19 +32,33 @@ red() {
 }
 
 # ── E7: main's own widths ────────────────────────────────────────────────────────────────────────────────────────────
-# A checkout of main with this row's spec file beside it: the spec reads header cells only, so it runs on main as well.
+# Two checkouts inside .acceptance-runs, main and this tree, each with this row's spec and the measuring page beside it:
+# five of the eight tables open with a signed-in session only, so a page draws them by their own component
+# (trang-do-bang.tsx.txt). The spec reads header cells only, so it runs on main as well.
+do_bang() { # <checkout>
+  mkdir -p "$1/src/app/(app)/proto/do-bang" &&
+    cp "_acceptance/$SLUG/rang/trang-do-bang.tsx.txt" "$1/src/app/(app)/proto/do-bang/page.tsx"
+}
+modules() { [ -d "$1/node_modules" ] || cp -Rc node_modules "$1/node_modules" 2>/dev/null || cp -R node_modules "$1/node_modules"; }
 main_widths() {
   local dir=$ROOT/$RUNS/main-$MAIN out=$ROOT/$RUNS/be-rong-main.json
   if [ ! -f "$dir/package.json" ]; then
     mkdir -p "$dir" && git archive "$MAIN" | tar -x -C "$dir" || { echo "cannot read main at $MAIN"; return 1; }
-    cp -Rc node_modules "$dir/node_modules" 2>/dev/null || cp -R node_modules "$dir/node_modules"
   fi
+  modules "$dir" && do_bang "$dir" || return 1
   cp "$SPEC" "$dir/$SPEC"
   cp src/components/candidate/grid-copy.ts "$dir/src/components/candidate/grid-copy.ts"
   rm -f "$out"
   (cd "$dir" && BH5_GHI=$out "${PW[@]}" "$SPEC" --grep "untouched: with nothing dragged" 2>&1 | grep -E "passed|failed|Error" )
   [ -s "$out" ] || { echo "no widths read on main $MAIN"; return 1; }
   echo "main $MAIN đo xong: $out"
+}
+# This tree as it stands, the parts not committed too, copied anew for every run.
+now_tree() {
+  NOW=$ROOT/$RUNS/ban-nay
+  mkdir -p "$NOW" && find "$NOW" -mindepth 1 -maxdepth 1 ! -name node_modules -exec rm -r {} + &&
+    git ls-files -co --exclude-standard | grep -v '^"*_acceptance/' | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done |
+    tar -cf - -T - | tar -xf - -C "$NOW" && modules "$NOW" && do_bang "$NOW"
 }
 
 # ── E9: the ledger of behaviours, and the older tests as they stood ──────────────────────────────────────────────────
@@ -56,7 +70,8 @@ CLAUSES=(
   "bấm đúp hay Enter ở mép trả cột ấy về mặc định"
   "«Trả bề rộng cột về mặc định»"
   "nhớ trên máy"
-  "Cột ghim bên phải dính lề phải của bảng nên mép kéo là mép trái"
+  "Cột đã kéo thì không lần kéo cột khác nào làm nó đổi"
+  "Cột ghim bên phải dính lề phải khi các cột lấp đầy bảng nên mép kéo là mép trái"
   "Hẹp nhất là đủ ô lọc của cột, riêng cột đầu đủ cả nhãn và nút sắp xếp"
   "640 px"
   "35 %"
@@ -167,6 +182,7 @@ e9_do() {
 
 case "${1:-}" in
   E1)
+    green "E1 đơn vị: bất biến trên sáu nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
     green "E1 đơn vị: chia bề rộng" "${UNIT[@]}" tests/column-resize.test.ts -t "column widths"
     green "E1 kéo bằng chuột, ngón tay, ít cột; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-1 · " ;;
   E2) green "E2 bàn phím; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-2 · " ;;
@@ -179,12 +195,16 @@ case "${1:-}" in
     green "E5 đơn vị: góc nhìn không mang bề rộng; chiều đỏ" "${UNIT[@]}" tests/column-resize-view.test.tsx
     green "E5 tải lại, thẻ mới, nơi, trạng thái, giá trị hỏng, chặn chỗ nhớ; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-5 · " ;;
   E6)
+    green "E6 đơn vị: bất biến trên sáu nghìn dàn cột; chiều đỏ" "${UNIT[@]}" tests/column-resize-invariant.test.ts
     green "E6 đơn vị: các mức" "${UNIT[@]}" tests/column-resize.test.ts -t "column widths"
     green "E6 tám ca, 640 px, hẹp nhất; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-6 · " ;;
   E7)
-    if main_widths; then
-      BH5_MAIN=$ROOT/$RUNS/be-rong-main.json green "E7 bằng main từng cột; điện thoại, Đã gửi, Liên hệ; chiều đỏ" \
+    if main_widths && now_tree; then
+      echo "bảng kéo được ở bản này: $(grep -rl "resizeName=" src --include='*.tsx' | tr '\n' ' ')"
+      cd "$NOW" || exit 1
+      BH5_MAIN=$ROOT/$RUNS/be-rong-main.json green "E7 tám bảng bằng main từng cột, bảy bảng không có mép; điện thoại; chiều đỏ" \
         "${PW[@]}" "$SPEC" --grep "AC-7 · "
+      cd "$ROOT" || exit 1
     else fail=1; fi
     green "E7 bài cũ inventory-width" "${PW[@]}" tests/e2e/screens/inventory-width.spec.ts ;;
   E8)

@@ -79,6 +79,8 @@ interface Column {
   /** Where the edge a person takes stands: the right side, the left one for a column held to the grid's right side. */
   edge: number;
   atEnd: boolean;
+  /** Pinned right, wherever its edge is. */
+  end: boolean;
 }
 /** Every header cell as drawn, left to right in the table's order; the row numbers are titled «#». */
 function columns(page: Page): Promise<Column[]> {
@@ -90,7 +92,12 @@ function columns(page: Page): Promise<Column[]> {
     ].map((th) => {
       const { left, right, width } = th.getBoundingClientRect();
       const name = th.querySelector('[data-slot="sheet-header"]')?.firstElementChild?.textContent;
-      const atEnd = th.dataset["pinned"] === "end";
+      const end = th.dataset["pinned"] === "end";
+      // Read off the edge itself: a column pinned right has it on the left only while the table fills the grid.
+      const handle = th
+        .querySelector('[data-slot="column-resize-handle"]')
+        ?.getBoundingClientRect();
+      const atEnd = handle ? handle.left - left < width / 2 : end;
       return {
         id: th.dataset["colId"]!,
         title: (name ?? th.textContent ?? "").trim(),
@@ -100,6 +107,7 @@ function columns(page: Page): Promise<Column[]> {
         pinned: th.hasAttribute("data-pinned"),
         edge: atEnd ? left : right,
         atEnd,
+        end,
       };
     }),
   );
@@ -126,14 +134,14 @@ async function bringEdge(page: Page, title: string): Promise<void> {
       const th = port.querySelector<HTMLElement>(`thead th[data-col-id="${id}"]`)!;
       if (th.hasAttribute("data-pinned")) return;
       const box = port.getBoundingClientRect();
-      const frozen = Math.max(
-        box.left,
-        ...[...port.querySelectorAll("thead th[data-pinned]")].map(
-          (p) => p.getBoundingClientRect().right,
-        ),
-      );
+      const held = (side: string) =>
+        [...port.querySelectorAll(`thead th[data-pinned="${side}"]`)].map((p) =>
+          p.getBoundingClientRect(),
+        );
+      const frozen = Math.max(box.left, ...held("start").map((p) => p.right));
+      const side = Math.min(box.right, ...held("end").map((p) => p.left));
       const { right } = th.getBoundingClientRect();
-      if (right > box.right - 4) port.scrollLeft += right - box.right + 40;
+      if (right > side - 4) port.scrollLeft += right - side + 40;
       else if (right < frozen + 24) port.scrollLeft -= frozen + 60 - right;
     },
     at(await columns(page), title).id,
@@ -209,7 +217,7 @@ function checkLanded(
   if (Math.abs(edge - held.line!) > 2)
     throw new Error(`edge at ${px(edge)}, line stopped at ${px(held.line!)}`);
   // `left`: the columns after the edge share the room; `beside`: the one before a column pinned right takes it.
-  const beside = others === "beside" ? held.before.findLast((c) => !c.atEnd)!.title : null;
+  const beside = others === "beside" ? held.before.findLast((c) => !c.end)!.title : null;
   for (const c of held.before) {
     if (c.title === title) {
       if (others === "left") return;
@@ -352,9 +360,14 @@ test.describe("AC-1 · drag", () => {
     ] as const) {
       last = await drag(page, title, by);
       const after = await columns(page);
+      checkHeld(last);
+      checkTook(last.before, after, title, by);
       console.log(`few ${title}: line ${px(last.line!)}, edge ${px(at(after, title).right)}`);
       checkLanded(last, after, title, "left");
     }
+    // A drag that moves nothing would land on its own line as well: the column must have taken the new width.
+    const now = await columns(page);
+    expect(() => checkTook(now, now, "Toà", 30)).toThrow();
     await bend(page, "Căn", 12);
     const bent = await columns(page);
     const held = { ...last!, line: at(bent, "Toà").right };
@@ -630,33 +643,41 @@ test.describe("AC-1 · drag where the grid moves", () => {
     for (const [title, by, wider] of [
       ["Dự án", -40, -40],
       ["Phân khu", -40, -40],
-      ["Diện tích", -40, 0],
       ["Giá chào", 20, -20],
       ["Giá chào", -40, 40],
     ] as const) {
-      if (wider === 0) {
-        // Beside it, with nobody to take the room: it can go no narrower, and the line says so.
-        const before = await columns(page);
-        const edge = edgeOf(page, title);
-        expect(await edge.getAttribute("aria-valuemin")).toBe(
-          await edge.getAttribute("aria-valuenow"),
-        );
-        await drag(page, title, by);
-        checkTook(before, await columns(page), title, 0);
-        measured += 1;
-        await checkSide();
-        continue;
-      }
       await take(title, by, wider, title === "Giá chào" ? "beside" : "left");
       await checkSide();
     }
-    assertCount(measured, 8);
-    await bend(page, "Diện tích", -30);
-    await suaTrang(portOf(page).locator("table"), (el) => {
-      el.style.minWidth = "0";
-      el.style.width = "calc(100% - 30px)";
-    });
+    // The one beside it dragged too: nobody takes the room, so the table ends before the grid does. The pinned one then
+    // stands after the others with its edge on the right, and no drag changes a column dragged before.
+    const checkStands = async () => {
+      const all = await columns(page);
+      const gap = at(all, "Giá chào").left - at(all, "Diện tích").right;
+      if (Math.abs(gap) > 1.5)
+        throw new Error(`${px(gap)} px stand before the column pinned right`);
+      expect(at(all, "Giá chào").atEnd).toBe(false);
+    };
+    for (const [title, by] of [
+      ["Diện tích", -60],
+      ["Giá chào", -20],
+      ["Giá chào", 30],
+      ["Dự án", 25],
+    ] as const) {
+      await take(title, by, by, "all");
+      await checkStands();
+    }
     await expect(checkSide()).rejects.toThrow(/^the column pinned right stands \S+ px off$/);
+    // Dragged past the end of the grid it fills it again, and the edge is back on its left.
+    await take("Dự án", 200, 200, "all");
+    await checkSide();
+    expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
+    await take("Giá chào", -30, 30, "all");
+    assertCount(measured, 13);
+    await suaTrang(portOf(page).locator('thead th[data-pinned="end"]'), (el) => {
+      el.style.transform = "translateX(9px)";
+    });
+    await expect(checkStands()).rejects.toThrow(/^\S+ px stand before the column pinned right$/);
   });
 });
 
@@ -707,11 +728,11 @@ async function checkSeen(page: Page, title: string): Promise<void> {
   const all = await columns(page);
   const { edge, pinned } = at(all, title);
   if (pinned) return; // it stays put, so nothing slides over it
-  const from = Math.max(...all.filter((c) => c.pinned && !c.atEnd).map((c) => c.right));
+  const from = Math.max(...all.filter((c) => c.pinned && !c.end).map((c) => c.right));
   const side = await portOf(page).evaluate(
     (el) => el.getBoundingClientRect().left + el.clientWidth,
   );
-  const to = Math.min(side, ...all.filter((c) => c.atEnd && c.title !== title).map((c) => c.left));
+  const to = Math.min(side, ...all.filter((c) => c.end && c.title !== title).map((c) => c.left));
   if (edge < from + 2 || edge > to + 1)
     throw new Error(
       `focused edge out of sight: ${px(edge)}, the grid shows ${px(from)} to ${px(to)}`,
@@ -1426,35 +1447,108 @@ test("AC-6 · limits: 640 px at most, and never under what the header needs", as
 const MAIN_FILE = process.env["BH5_MAIN"];
 const WRITE_FILE = process.env["BH5_GHI"];
 type Widths = Record<string, [title: string, width: number][]>;
+/**
+ * The seven tables of «Màn cùng khối» (contract.md) and where each stands. The last five open with a signed-in session
+ * only: E7 measures them on `trang-do-bang.tsx.txt`, a page it lays into both checkouts, with one company's answer.
+ */
+const SAME_BLOCK: readonly [name: string, path: string][] = [
+  ["Liên hệ", "/contacts"],
+  ["Đã gửi", "/sent"],
+  ["Nhãn riêng", "/proto/do-bang?part=labels"],
+  ["Trường riêng", "/proto/do-bang?part=fields"],
+  ["Từ điển giá trị", "/proto/do-bang?part=aliases"],
+  ["Căn chờ khớp", "/proto/do-bang?part=pending-units"],
+  ["Mẫu nhập", "/proto/do-bang?part=templates"],
+];
+const LAYER = {
+  labels: [
+    { id: "l1", concept: "Building", label: "Phân khu toà" },
+    { id: "l2", concept: "ListPrice", label: "Giá" },
+  ],
+  fields: [
+    {
+      code: "view",
+      name: "Hướng nhìn",
+      kind: "single_select",
+      options: ["Hồ", "Phố"],
+      position: 1,
+    },
+    { code: "note", name: "Ghi chú nội bộ của sàn", kind: "text", options: [], position: 2 },
+  ],
+  aliases: [{ id: "a1", field: "view", raw: "view hồ", value: "Hồ" }],
+  pendingUnits: [
+    {
+      id: "p1",
+      rawCode: "S1.01-0203",
+      unitKey: null,
+      matchedAt: null,
+      subdivisionKey: "du-an-mau",
+      subdivisionName: "Dự án mẫu số một",
+    },
+  ],
+  templates: [
+    { id: "t1", name: "Bảng hàng tuần", signature: ["Mã căn", "Giá"], columns: [{ skip: true }] },
+  ],
+  projects: [{ slug: "du-an-mau", name: "Dự án mẫu số một" }],
+};
+const read = async (page: Page): Promise<Widths[string]> =>
+  (await columns(page)).map((c) => [c.title, c.width]);
+async function checkNoEdge(page: Page, path: string): Promise<void> {
+  if ((await everyEdge(page).count()) > 0) throw new Error(`resize edge on ${path}`);
+}
+/** Numbers kept for Bảng hàng, under every column name the table on screen has as well. */
+async function keepForInventory(page: Page): Promise<void> {
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [KEY, JSON.stringify(Object.fromEntries((await columns(page)).map((c) => [c.id, 400])))],
+  );
+}
 async function untouched(page: Page): Promise<Widths> {
   const out: Widths = {};
+  await page.route("**/api/v1/company-layer", (route) => route.fulfill({ json: LAYER }));
+  for (const [name, path] of SAME_BLOCK)
+    for (const width of [1024, 1440]) {
+      await open(page, path, width);
+      await keepForInventory(page);
+      await open(page, path, width);
+      await checkNoEdge(page, path);
+      out[`${name}, ${width}`] = await read(page);
+    }
+  await page.evaluate(() => localStorage.clear());
   for (const width of [1024, 1440])
     for (const column of ["1", "0"]) {
       await page
         .context()
         .addCookies([{ name: "app_shell_cot2", value: column, url: "http://127.0.0.1" }]);
       await open(page, "/inventory", width);
-      out[`${width}, left column ${column === "1" ? "open" : "folded"}`] = (
-        await columns(page)
-      ).map((c) => [c.title, c.width]);
+      out[`Bảng hàng, ${width}, left column ${column === "1" ? "open" : "folded"}`] =
+        await read(page);
     }
   return out;
 }
 function checkUntouched(now: Widths, main: Widths): void {
   let measured = 0;
-  for (const [where, list] of Object.entries(main))
+  const tables = new Map<string, string>();
+  for (const [where, list] of Object.entries(main)) {
+    if (list.length < 3) throw new Error(`${where}: ${list.length} columns read on main`);
+    tables.set(where.split(",")[0]!, list.map(([title]) => title).join("|"));
+    if (where.startsWith("Bảng hàng")) measured += list.length;
     list.forEach(([title, width], i) => {
       const [name, mine] = now[where]![i]!;
       if (name !== title || !same(mine, width))
         throw new Error(
           `untouched column ${name} is ${px(mine)}, main has ${px(width)} (${where})`,
         );
-      measured += 1;
     });
+  }
+  // Every table of the list was read, and no two readings are the same table.
+  expect([...tables.keys()]).toEqual([...SAME_BLOCK.map(([name]) => name), "Bảng hàng"]);
+  expect(new Set(tables.values()).size).toBe(SAME_BLOCK.length + 1);
+  expect(Object.keys(main)).toHaveLength(2 * SAME_BLOCK.length + 4);
   assertCount(measured, 4 * (TITLES.length + 1));
 }
 
-test("AC-7 · untouched: with nothing dragged every column is as wide as on main", async ({
+test("AC-7 · untouched: with nothing dragged every column of the eight tables is as wide as on main", async ({
   page,
 }) => {
   test.skip(
@@ -1472,30 +1566,32 @@ test("AC-7 · untouched: with nothing dragged every column is as wide as on main
     console.log(`main ${where}: ${list.map(([t, w]) => `${t} ${px(w)}`).join(", ")}`);
   checkUntouched(now, main);
   const off = structuredClone(now);
-  off["1440, left column open"]![3]![1] += 1;
+  off["Bảng hàng, 1440, left column open"]![3]![1] += 1;
   expect(() => checkUntouched(off, main)).toThrow(/^untouched column Dự án is \S+, main has \S+/);
+  for (const [name] of SAME_BLOCK) {
+    const one = structuredClone(now);
+    one[`${name}, 1440`]![1]![1] += 1;
+    expect(() => checkUntouched(one, main), name).toThrow(`(${name}, 1440)`);
+  }
+  const { "Mẫu nhập, 1440": _, "Mẫu nhập, 1024": __, ...six } = main;
+  expect(() => checkUntouched(now, six)).toThrow("Mẫu nhập");
+  const thin = { ...main, "Đã gửi, 1024": main["Đã gửi, 1024"]!.slice(0, 2) };
+  expect(() => checkUntouched(now, thin)).toThrow(/^Đã gửi, 1024: 2 columns read on main$/);
 });
 
 test("AC-7 · untouched: no edge on a phone, nor on a table that names none", async ({ page }) => {
-  const checkNone = async (path: string) => {
-    if ((await everyEdge(page).count()) > 0) throw new Error(`resize edge on ${path}`);
-  };
   await open(page, "/inventory", 360);
-  await checkNone("/inventory");
+  await checkNoEdge(page, "/inventory");
   await open(page, "/inventory", 1440);
-  await expect(checkNone("/inventory")).rejects.toThrow("resize edge on /inventory");
+  await expect(checkNoEdge(page, "/inventory")).rejects.toThrow("resize edge on /inventory");
   for (const path of ["/sent", "/contacts"]) {
     await page.evaluate(() => localStorage.clear());
     await open(page, path, 1440);
     const own = await columns(page);
     expect(own.length).toBeGreaterThan(2);
-    // Numbers kept for Bảng hàng, under every column name this table has as well.
-    await page.evaluate(
-      ([key, value]) => localStorage.setItem(key!, value!),
-      [KEY, JSON.stringify(Object.fromEntries(own.map((c) => [c.id, 400])))],
-    );
+    await keepForInventory(page);
     await open(page, path, 1440);
-    await checkNone(path);
+    await checkNoEdge(page, path);
     expect((await columns(page)).map((c) => [c.title, px(c.width)])).toEqual(
       own.map((c) => [c.title, px(c.width)]),
     );

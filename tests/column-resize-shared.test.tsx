@@ -347,6 +347,7 @@ function sources(): Record<string, string> {
 // that compare one-sidedly without a message are listed with their counterpart in the record, quet-phep-do.md.
 const CHECKED = [
   "tests/column-resize.test.ts",
+  "tests/column-resize-invariant.test.ts",
   "tests/column-resize-view.test.tsx",
   "tests/column-resize-shared.test.tsx",
   "tests/column-resize-cell.test.tsx",

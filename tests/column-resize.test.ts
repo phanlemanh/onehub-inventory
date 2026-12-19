@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Row BH-5 (bang-hang-keo-gian-cot) × AC-1, AC-5, AC-6: the rule that gives every column its width once one is dragged
-// (column-sizes.ts), and what a kept text may say. Pure: no grid is drawn here. Each red twin breaks the rule or feeds
+// (column-sizes.ts), and what a kept text may say; what holds over any grid and any run of drags is in
+// column-resize-invariant.test.ts. Pure: no grid is drawn here. Each red twin breaks the rule or feeds
 // a reading by hand and must be named by the same check.
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,8 +24,6 @@ const data = (id: string, own: number, frozen = false): LaidColumn => ({
   atEnd: false,
   resizable: true,
 });
-/** A column the person pinned to the grid's right side. */
-const atEnd = (id: string, own: number): LaidColumn => ({ ...data(id, own, true), atEnd: true });
 const NUMBER: LaidColumn = {
   id: "#",
   own: 40,
@@ -196,169 +195,6 @@ describe("column widths (AC-1, AC-6)", () => {
     expect(widthsOf(layOut, FEW, dragged, 700).get("a")).toBe(245);
     expect(widthsOf(layOut, FEW, dragged, 1200).get("a")).toBe(400);
   });
-
-  // Second grading round, 2026-12-20: with many columns hidden the first two are drawn wider than 35 % of the grid. The
-  // edge said one widest before the drag and another held it after, so the key for «wider» made the column narrower.
-  // Swept: every set of columns a person can leave on screen, in every room, after every earlier drag, at every edge.
-  const NARROW = [NUMBER, data("a", 78, true), data("b", 134, true), data("c", 100)];
-  const SETS = [
-    FEW,
-    [...FEW, ACTIONS],
-    NARROW,
-    [...NARROW, ACTIONS],
-    [NUMBER, data("a", 78, true)],
-    [NUMBER, data("a", 78, true), data("b", 134, true), data("c", 151, true), data("d", 169)],
-  ];
-  const ROOMS = [300, 429, 653, 860, 1069, 1160, 1640, 2500];
-  const EARLIER: ColumnWidths[] = [
-    {},
-    { a: 60 },
-    { b: 2000 },
-    { c: 60 },
-    { d: 60 },
-    { a: 2000, c: 60, e: 60 },
-    { b: 374, c: 361 },
-  ];
-  const PINNED = [
-    [...FEW, atEnd("e", 110)],
-    [...NARROW, atEnd("e", 110), atEnd("f", 90), ACTIONS],
-    [NUMBER, data("a", 78, true), atEnd("e", 110)],
-  ];
-  /** Where a column's edge stands on screen: frozen at the left, sliding with the grid, or held to its right side. */
-  function edgeAt(
-    columns: LaidColumn[],
-    boxes: ReturnType<Lay>,
-    id: string,
-    view: [number, number],
-  ) {
-    const [room, scrolled] = view;
-    const i = columns.findIndex((c) => c.id === id);
-    const width = (list: LaidColumn[]) => list.reduce((s, c) => s + boxes.get(c.id)!.width, 0);
-    if (columns[i]!.atEnd)
-      return Math.min(width(columns) - scrolled, room) - width(columns.slice(i));
-    return width(columns.slice(0, i + 1)) - (columns[i]!.frozen ? 0 : scrolled);
-  }
-  /**
-   * Takes every edge as a person does: the line is held to what the edge says first, and the edge stands where it was,
-   * on screen and not only in width. Near the right end too; the grid keeps its place there (`useKeptPlace`).
-   */
-  function sweepEdges(lay: Lay): number {
-    let edges = 0;
-    for (const columns of [...SETS, ...PINNED])
-      for (const room of ROOMS)
-        for (const dragged of EARLIER) {
-          const before = lay(columns, dragged, room);
-          const farOf = (boxes: ReturnType<Lay>) =>
-            Math.max(0, [...boxes.values()].reduce((s, b) => s + b.width, 0) - room);
-          for (const { id, resizable, atEnd: right } of columns) {
-            const box = before.get(id)!;
-            const where = `${id} of ${columns.length} in ${room} after ${JSON.stringify(dragged)}`;
-            if (box.min > box.width || box.width > box.max)
-              throw new Error(`an edge says ${box.min} ≤ ${box.width} ≤ ${box.max}: ${where}`);
-            if (!resizable) continue;
-            for (const by of [-2000, -20, -16, 16, 20, 2000]) {
-              const held = Math.min(box.max, Math.max(box.min, box.width + by));
-              const after = lay(columns, { ...dragged, [id]: Math.round(held) }, room);
-              if (Math.abs(after.get(id)!.width - held) > 0.51)
-                throw new Error(`let go at ${held}, landed at ${after.get(id)!.width}: ${where}`);
-              // A column dragged before gives nothing up, but for the one that takes the room beside one pinned right.
-              // One a narrow grid holds back may take up some of its own again.
-              const beside = columns.some((c) => c.atEnd && c.resizable)
-                ? columns.findLast((c) => !c.atEnd)!.id
-                : null;
-              for (const other of Object.keys(dragged)) {
-                const was = before.get(other)?.width;
-                if (was === undefined || other === id || other === beside) continue;
-                if (after.get(other)!.width < was - 0.51)
-                  throw new Error(
-                    `${other} gave way from ${was} to ${after.get(other)!.width}: ${where}`,
-                  );
-              }
-              for (const scrolled of [0, farOf(before)]) {
-                const now = right ? Math.min(scrolled, farOf(after)) : scrolled;
-                const line =
-                  edgeAt(columns, before, id, [room, scrolled]) +
-                  (right ? -1 : 1) * (held - box.width);
-                const edge = edgeAt(columns, after, id, [room, now]);
-                if (Math.abs(edge - line) > 0.51)
-                  throw new Error(`line at ${line}, edge on screen at ${edge}: ${where}`);
-              }
-            }
-            edges += 1;
-          }
-        }
-    return edges;
-  }
-  it("every edge lands where it was let go and says its true limits, whatever is hidden, pinned or dragged before", () => {
-    // Columns with an edge: 4 + 4 + 3 + 3 + 1 + 4 and, with some pinned right, 5 + 5 + 2, in eight rooms after seven
-    // drags.
-    expect(sweepEdges(layOut)).toBe(31 * 8 * 7);
-  });
-  it("break: a limit that forgets how wide the column is drawn, and one read off the column's own width", () => {
-    const capped: Lay = (columns, dragged, room) =>
-      layOut(
-        columns,
-        Object.fromEntries(
-          Object.entries(dragged).map(([id, width]) => [
-            id,
-            id === "c" || room === null ? width : Math.min(width, Math.floor(room * 0.35)),
-          ]),
-        ),
-        room,
-      );
-    expect(() => sweepEdges(capped)).toThrow(/^let go at \S+, landed at \S+: /);
-    const upside: Lay = (columns, dragged, room) =>
-      new Map(
-        [...layOut(columns, dragged, room)].map(([id, b]) => [id, { ...b, max: b.width - 1 }]),
-      );
-    expect(() => sweepEdges(upside)).toThrow(/^an edge says /);
-    // A wide first column takes from a second one dragged before.
-    const greedy: Lay = (columns, dragged, room) => {
-      const boxes = layOut(columns, dragged, room);
-      const b = boxes.get("b");
-      const wide = dragged["a"] ?? 0;
-      return !b || dragged["b"] === undefined || wide <= 100 || wide === 2000
-        ? boxes
-        : new Map([...boxes, ["b", { ...b, min: 0, width: b.width - 5 }]]);
-    };
-    expect(() => sweepEdges(greedy)).toThrow(/^b gave way from \S+ to \S+: /);
-    // The table no longer fills the grid: a column pinned right slides left with the one beside it.
-    const unfilled: Lay = (columns, dragged, room) => {
-      const boxes = layOut(columns, dragged, room);
-      const beside = columns.findLast((c) => !c.atEnd)!.id;
-      const want = dragged[beside];
-      const box = boxes.get(beside)!;
-      return want === undefined || want > box.width
-        ? boxes
-        : new Map([...boxes, [beside, { ...box, min: 60, width: Math.max(60, want) }]]);
-    };
-    expect(() => sweepEdges(unfilled)).toThrow(/^line at \S+, edge on screen at \S+: /);
-  });
-
-  it("the frozen columns never take more than 80 % of the grid, or what they take with nothing dragged", () => {
-    const checkRoomLeft = (lay: Lay) => {
-      for (const columns of SETS.slice(0, 4))
-        for (const room of ROOMS) {
-          const take = (dragged: ColumnWidths) =>
-            columns
-              .filter((c) => c.frozen)
-              .reduce((s, c) => s + lay(columns, dragged, room).get(c.id)!.width, 0);
-          const most = Math.max(room * 0.8, take({})) + 0.5;
-          for (const dragged of [...EARLIER, { a: 2000, b: 2000 }, { a: 60, b: 2000 }])
-            if (take(dragged) > most)
-              throw new Error(`frozen columns take ${take(dragged)} of ${room}, most is ${most}`);
-        }
-    };
-    checkRoomLeft(layOut);
-    const loose: Lay = (columns, dragged, room) =>
-      new Map(
-        [...layOut(columns, dragged, room)].map(([id, b]) => [
-          id,
-          { ...b, width: Math.max(b.width, dragged[id] ?? 0) },
-        ]),
-      );
-    expect(() => checkRoomLeft(loose)).toThrow(/^frozen columns take \S+ of /);
-  });
 });
 
 describe("kept widths (AC-5)", () => {
@@ -375,11 +211,11 @@ describe("kept widths (AC-5)", () => {
 
   it("keeps column names and whole pixels under the table's name, and nothing once every column is back", () => {
     const { result } = renderHook(() => useColumnWidths("mot"));
-    act(() => result.current.set("Listing.subdivisionName", 210.6));
+    act(() => result.current.set({ "Listing.subdivisionName": 211 }));
     expect(window.localStorage.getItem(columnWidthsKey("mot"))).toBe(
       '{"Listing.subdivisionName":211}',
     );
-    act(() => result.current.set("Listing.subdivisionName", null));
+    act(() => result.current.set({}));
     expect(window.localStorage.length).toBe(0);
   });
 
@@ -388,7 +224,7 @@ describe("kept widths (AC-5)", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    act(() => result.current.set("a", 200));
+    act(() => result.current.set({ a: 200 }));
     expect(result.current.widths).toEqual({ a: 200 });
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
       throw new Error("blocked");
@@ -404,7 +240,7 @@ describe("kept widths (AC-5)", () => {
 
   it("a browser that keeps widths and then refuses to take them away: putting them back holds all the same", () => {
     const { result } = renderHook(() => useColumnWidths("chan-xoa"));
-    act(() => result.current.set("a", 200));
+    act(() => result.current.set({ a: 200 }));
     expect(window.localStorage.getItem(columnWidthsKey("chan-xoa"))).toBe('{"a":200}');
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
       throw new Error("blocked");
@@ -421,11 +257,11 @@ describe("kept widths (AC-5)", () => {
     });
     const { result } = renderHook(() => useColumnWidths("chi-ghi"));
     expect(result.current.widths).toEqual({});
-    act(() => result.current.set("a", 200));
+    act(() => result.current.set({ a: 200 }));
     expect(result.current.widths).toEqual({ a: 200 });
-    act(() => result.current.set("c", 90));
+    act(() => result.current.set({ a: 200, c: 90 }));
     expect(result.current.widths).toEqual({ a: 200, c: 90 });
-    act(() => result.current.set("a", null));
+    act(() => result.current.set({ c: 90 }));
     expect(result.current.widths).toEqual({ c: 90 });
     read.mockRestore();
     expect(window.localStorage.getItem(columnWidthsKey("chi-ghi"))).toBe(before);
