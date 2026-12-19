@@ -125,6 +125,11 @@ export type GridRow = {
    */
   muted?: boolean;
   locked?: Partial<Record<FieldKey, string>>;
+  /**
+   * Row BH-2: what the row is also found by and never shows — every active code of its unit (other than the one shown),
+   * and its bare unit number. Absent, a row is found by what it shows.
+   */
+  findBy?: { codes?: readonly string[]; bare?: string };
 } & Partial<Record<FieldKey, unknown>>;
 
 /** One cell being edited: the screen draws the editor and calls `close` when it saved or gave up. */

@@ -4,6 +4,7 @@
 // decision:no-sideways-scroll
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { blocksGone, SHOWN_SKELETON } from "../../tools/e2e_templates/settle";
 import { suaCacPhanTu, suaTrang } from "./sua-trang";
 
 const GRID = "/proto/luoi-va-o-theo-kieu";
@@ -57,7 +58,7 @@ async function assertState(page: Page, kind: string): Promise<void> {
 
 async function assertSkeletonHiddenEarly(page: Page): Promise<void> {
   const visibility = await page
-    .locator('[data-slot="region-skeleton"]')
+    .locator(SHOWN_SKELETON)
     .evaluate((el) => getComputedStyle(el).visibility);
   if (visibility !== "hidden") throw new Error("skeleton shown before 1s");
 }
@@ -165,20 +166,23 @@ test.describe("grid", () => {
     // drives that clock so the check does not depend on how fast the machine is.
     await page.clock.install();
     await page.goto(`${GRID}?state=loading`);
-    const skeleton = page.locator('[data-slot="region-skeleton"]');
+    const skeleton = page.locator(SHOWN_SKELETON);
     await skeleton.waitFor({ state: "attached" });
     await page.clock.runFor(500);
     await assertSkeletonHiddenEarly(page);
     await page.clock.runFor(600);
     await expect(skeleton).toHaveCSS("visibility", "visible");
     await expect(skeleton).toHaveAttribute("data-columns", "9");
+    await blocksGone(page);
   });
 
   test("skeleton check fails when the delay is removed", async ({ page }) => {
     await page.clock.install();
     await page.goto(`${GRID}?state=loading`);
-    const skeleton = page.locator('[data-slot="region-skeleton"]');
+    const skeleton = page.locator(SHOWN_SKELETON);
     await skeleton.waitFor({ state: "attached" });
+    // Before suaTrang: it waits up to 20 s for the streamed parts to be swapped in, longer than the swap limit.
+    await blocksGone(page);
     await suaTrang(skeleton, (el) => el.classList.remove("invisible"));
     await expect(assertSkeletonHiddenEarly(page)).rejects.toThrow("skeleton shown before 1s");
   });

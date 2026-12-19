@@ -67,6 +67,16 @@ export function foldText(text: string): string {
     .toLocaleLowerCase("vi");
 }
 
+/**
+ * Text folded as `foldText`, trimmed, with the dashes of a code read as one (row BH-2, AC-10): «–» and «—» are «-», and
+ * spaces around a dash are dropped, so «S1.01 – 0501» typed or pasted from a sheet reads as «s1.01-0501». Dots stay.
+ */
+export function foldCode(text: string): string {
+  return foldText(text.trim())
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\s*-\s*/g, "-");
+}
+
 /** The words a cell shows (and a copy carries): formatted by kind, a status by its label, empty as nothing. */
 export function cellText(
   kind: DisplayKind,
@@ -227,7 +237,8 @@ function columnMatches(
     if (column.kind !== "money") return test(value);
     return test(value / (row.transaction === "lease" ? RENT_FILTER_UNIT : MONEY_FILTER_UNIT));
   }
-  return foldText(cellText(column.kind, value, row.transaction)).includes(foldText(filter.trim()));
+  // Typed text is «contains» on the folded words; a dash or the spaces around it never stop a match (row BH-2).
+  return foldCode(cellText(column.kind, value, row.transaction)).includes(foldCode(filter));
 }
 
 /** Rows that pass every column filter, all at once (a sheet's filters stack). */

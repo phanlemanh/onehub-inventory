@@ -1,0 +1,90 @@
+[
+  {
+    "id": "r1",
+    "Listing.unitNumber": "S1.01-0501",
+    "Listing.buildingName": "S1.01",
+    "Listing.subdivisionName": "Vinhomes Ocean Park 1",
+    "Unit.propertySubType": "Condominium",
+    "findBy": {
+      "codes": ["S1.01-0501"],
+      "bare": "0501"
+    }
+  },
+  {
+    "id": "r2",
+    "Listing.unitNumber": "S1.02-0501",
+    "Listing.buildingName": "S1.02",
+    "Listing.subdivisionName": "Vinhomes Ocean Park 1",
+    "Unit.propertySubType": "Condominium",
+    "findBy": {
+      "codes": ["S1.02-0501"],
+      "bare": "0501"
+    }
+  },
+  {
+    "id": "r3",
+    "Listing.unitNumber": "A-0501",
+    "Listing.buildingName": "S1.03",
+    "Listing.subdivisionName": "Vinhomes Ocean Park 1",
+    "Unit.propertySubType": "Condominium",
+    "findBy": {
+      "codes": ["A-0501", "S1.03-0501"],
+      "bare": "0501"
+    }
+  },
+  {
+    "id": "r4",
+    "Listing.unitNumber": "LK01-01",
+    "Listing.buildingName": "LK01",
+    "Listing.subdivisionName": "[MAU] Khu thấp tầng",
+    "Unit.propertySubType": "Townhouse",
+    "findBy": {
+      "codes": ["LK01-01"],
+      "bare": "01"
+    }
+  },
+  {
+    "id": "r5",
+    "Listing.unitNumber": "LK02-01",
+    "Listing.buildingName": "LK02",
+    "Listing.subdivisionName": "[MAU] Khu thấp tầng hai",
+    "Unit.propertySubType": "Townhouse",
+    "findBy": {
+      "codes": ["LK02-01"],
+      "bare": "01"
+    }
+  },
+  {
+    "id": "r6",
+    "Listing.unitNumber": "LK01-04",
+    "Listing.buildingName": "LK01",
+    "Listing.subdivisionName": "[MAU] Khu thấp tầng",
+    "Unit.propertySubType": "Townhouse",
+    "findBy": {
+      "codes": ["LK01-04"],
+      "bare": "04"
+    }
+  },
+  {
+    "id": "r7",
+    "Listing.unitNumber": "LK01-04",
+    "Listing.buildingName": "LK01",
+    "Listing.subdivisionName": "[MAU] Khu thấp tầng hai",
+    "Unit.propertySubType": "Townhouse",
+    "findBy": {
+      "codes": ["LK01-04"],
+      "bare": "04"
+    }
+  },
+  {
+    "id": "r8",
+    "Listing.unitNumber": "S1.05-1201",
+    "Listing.buildingName": "S1.05",
+    "Listing.subdivisionName": "Vinhomes Ocean Park 1",
+    "Unit.propertySubType": "Condominium",
+    "findBy": {
+      "codes": ["S1.05-1201"],
+      "bare": "1201"
+    }
+  }
+]

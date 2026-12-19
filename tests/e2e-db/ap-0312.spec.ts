@@ -17,6 +17,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
+import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import {
@@ -32,6 +33,7 @@ import { regionReady } from "../e2e/phone-list";
 import { suaTrang } from "../e2e/sua-trang";
 
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
+import { sampleCodeOf } from "./ma-can-mau";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -383,9 +385,13 @@ test("co bieu tuong: every icon seen is 14 or 16 px, but the column headers' sor
   await page.goto("/inventory");
   await waitReady(page);
   const body = page.locator('[data-slot="data-region-body"]');
+  // The sample unit numbered 0905, by the whole code its row shows (row BH-2, «S1.01-0905»), worked out from the sample
+  // catalog, not from the reader under test.
+  const code = sampleCodeOf(sampleInventoryData().current.find((l) => l.unitNumber === "0905")!.id);
+  const exactCode = new RegExp("^" + code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$");
   const unit = body
     .locator("tbody tr[data-row-id]")
-    .filter({ has: page.locator("[data-record-open]", { hasText: /^0905$/ }) })
+    .filter({ has: page.locator("[data-record-open]", { hasText: exactCode }) })
     .first();
   await unit.locator("[data-record-open]").click();
   await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();

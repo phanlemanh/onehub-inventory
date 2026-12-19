@@ -70,7 +70,7 @@ describe("unit-search", () => {
   it("gives the units of a code in the lookup's order, with the open listing and the latest closed one", async () => {
     const t = handler(
       (text) =>
-        (text.includes("from company_catalog_aliases")
+        (text.includes("select distinct unit_key from company_catalog_aliases")
           ? { rows: [{ unit_key: "unt_b" }, { unit_key: "unt_a" }], rowCount: 2 }
           : undefined) ??
         byKey(text, [unitRow("unt_a", "ua"), unitRow("unt_b", "ub")]) ??
