@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 import {
+  applyChange,
+  callParts,
   canMove,
   NEEDS_READY,
   OUTCOME_TARGET,
@@ -43,6 +45,22 @@ const TARGET: Partial<Record<OwnerCallOutcome, ListingStandardStatus>> = {
 };
 const RECORD_ONLY: OwnerCallOutcome[] = ["Talked", "NoAnswer", "StillPaused", "WantsToRelist"];
 const STATUSES = Object.keys(TABLE) as ListingStandardStatus[];
+const OUTCOME_ORDER: OwnerCallOutcome[] = [
+  "PriceLowered",
+  "PriceKept",
+  "Deposited",
+  "SoldHere",
+  "SoldElsewhere",
+  "NoAnswer",
+  "Talked",
+  "OwnerPaused",
+  "DetailsCompleted",
+  "DepositFell",
+  "OwnerResumed",
+  "StillPaused",
+  "OwnerChangedMind",
+  "WantsToRelist",
+];
 
 describe("outcomes of a call by listing status (E2L)", () => {
   it.each(STATUSES)("the outcomes of %s match the contract, in order", (status) => {
@@ -89,5 +107,118 @@ describe("outcomes of a call by listing status (E2L)", () => {
     expect(outcomeFits("Pending", "Deposited")).toBe(false);
     expect(outcomeFits("Hold", "StillPaused")).toBe(true);
     expect(outcomeFits("Active", "StillPaused")).toBe(false);
+  });
+});
+
+const AT = "2026-12-19T08:00:00.000Z";
+const listingIn = (status: ListingStandardStatus) => ({
+  id: "00000000-0000-4000-8000-0000000a0001",
+  companyId: "c",
+  buildingName: "S1.01",
+  standardStatus: status,
+  version: 3,
+  unitNumber: "05",
+  listPrice: 3_000_000_000,
+  legalStatus: "Sổ hồng",
+  occupantType: "Owner" as const,
+});
+
+describe("what each outcome writes on the listing (E2L, save door)", () => {
+  const pairs = STATUSES.flatMap((s) => TABLE[s].map((o) => [s, o] as const));
+
+  it.each(pairs.filter(([, o]) => RECORD_ONLY.includes(o)))(
+    "%s · %s records only: no change of the listing",
+    (status, outcome) => {
+      expect(callParts({ field: "call", outcome }, status)).toEqual([]);
+      const out = applyChange(
+        listingIn(status),
+        { field: "call", outcome, note: "[Tên] nói sẽ báo lại" },
+        AT,
+      );
+      expect(
+        out.ok && out.listing.version,
+        `ghi-cuoc-goi-moi-trang-thai: kết quả chỉ ghi ${outcome} đổi phiên bản`,
+      ).toBe(3);
+    },
+  );
+
+  it.each(pairs.filter(([, o]) => !RECORD_ONLY.includes(o)))(
+    "%s · %s moves the listing as the contract says",
+    (status, outcome) => {
+      const extra =
+        outcome === "PriceLowered"
+          ? { listPrice: 2_900_000_000 }
+          : outcome === "SoldHere"
+            ? { closePrice: 2_950_000_000, closeDate: "2026-12-18" }
+            : {};
+      const out = applyChange(listingIn(status), { field: "call", outcome, ...extra }, AT);
+      expect(out.ok, `ghi-cuoc-goi-moi-trang-thai: máy từ chối ${outcome} ở ${status}`).toBe(true);
+      if (!out.ok) return;
+      expect(out.listing.standardStatus).toBe(TARGET[outcome] ?? status);
+      expect(out.listing.version).toBe(4);
+      expect(out.listing.lastConfirmedAt).toBe(AT);
+      if (outcome === "OwnerChangedMind")
+        expect(out.listing.withdrawnReason).toBe("owner_changed_mind");
+    },
+  );
+
+  it.each(STATUSES)("an outcome outside the row of %s is refused", (status) => {
+    const misfit = OUTCOME_ORDER.find((o) => !TABLE[status].includes(o))!;
+    expect(
+      applyChange(listingIn(status), { field: "call", outcome: misfit }, AT),
+      "ghi-cuoc-goi-moi-trang-thai: máy chủ nhận kết quả không hợp",
+    ).toEqual({ ok: false, why: { rule: "call" } });
+  });
+
+  it("a record-only outcome carries neither details, a price nor a floor", () => {
+    expect(
+      callParts(
+        { field: "call", outcome: "Talked", details: { legalStatus: "Sổ hồng" } },
+        "Active",
+      ),
+    ).toBe("bad");
+    expect(
+      callParts({ field: "call", outcome: "StillPaused", listPrice: 2_000_000_000 }, "Hold"),
+    ).toBe("bad");
+    expect(
+      callParts({ field: "call", outcome: "WantsToRelist", floorPrice: 2_000_000_000 }, "Closed"),
+    ).toBe("bad");
+  });
+
+  it("«details completed» takes the price and the details, then moves to Active", () => {
+    expect(
+      callParts(
+        {
+          field: "call",
+          outcome: "DetailsCompleted",
+          listPrice: 3_100_000_000,
+          details: { legalStatus: "Sổ hồng" },
+        },
+        "Incomplete",
+      ),
+    ).toEqual([
+      { field: "details", legalStatus: "Sổ hồng" },
+      { field: "listPrice", listPrice: 3_100_000_000 },
+      { field: "standardStatus", standardStatus: "Active" },
+    ]);
+  });
+
+  it("a listing not ready to list is refused with what it misses, after the call's own parts", () => {
+    const { legalStatus: _l, listPrice: _p, ...bare } = listingIn("Incomplete");
+    expect(applyChange(bare, { field: "call", outcome: "DetailsCompleted" }, AT)).toEqual({
+      ok: false,
+      why: { rule: "not-ready", missing: ["listPrice", "legalStatus"] },
+    });
+    const withPrice = applyChange(
+      bare,
+      { field: "call", outcome: "DetailsCompleted", listPrice: 3_000_000_000 },
+      AT,
+    );
+    expect(withPrice).toEqual({ ok: false, why: { rule: "not-ready", missing: ["legalStatus"] } });
+    const { unitNumber: _u, ...noNumber } = listingIn("Hold");
+    expect(applyChange(noNumber, { field: "call", outcome: "OwnerResumed" }, AT)).toEqual({
+      ok: false,
+      why: { rule: "not-ready", missing: ["unitNumber"] },
+    });
   });
 });
