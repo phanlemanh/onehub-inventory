@@ -89,6 +89,35 @@ describe("column widths (AC-1, AC-6)", () => {
     );
   });
 
+  // With nothing dragged the browser stretches the columns, to parts of a pixel. A first drag hands the widths over to
+  // layOut, which must give the same ones, or every column on the left shifts (first browser run of the row, 2026-12-19).
+  const checkStretch = (lay: Lay, room: number) => {
+    const ratio = room / FEW.reduce((s, c) => s + c.own, 0);
+    const after = widthsOf(lay, FEW, { d: 300 }, room);
+    for (const column of FEW.slice(0, -1)) {
+      const [drawn, laid] = [column.own * ratio, after.get(column.id)!];
+      if (Math.abs(drawn - laid) > 0.001)
+        throw new Error(`column shifts at the first drag: ${column.id} ${drawn} → ${laid}`);
+    }
+  };
+  it("a first drag leaves the columns on its left as the browser drew them, to parts of a pixel", () => {
+    for (const room of [861, 1069, 1337]) checkStretch(layOut, room);
+  });
+
+  it("break: widths rounded to whole pixels shift the columns on the left", () => {
+    const rounded: Lay = (columns, dragged, room) => {
+      let left = 0;
+      return new Map(
+        [...layOut(columns, dragged, room)].map(([id, b]) => {
+          const width = Math.round(left + b.width) - Math.round(left);
+          left += b.width;
+          return [id, { ...b, width }];
+        }),
+      );
+    };
+    expect(() => checkStretch(rounded, 1069)).toThrow(/^column shifts at the first drag: /);
+  });
+
   it("the room a narrowed column leaves goes to the columns after it; after the last it stays empty", () => {
     expect(sum(widthsOf(layOut, FEW, { c: 100 }, 860))).toBeCloseTo(860, 6);
     expect(sum(widthsOf(layOut, FEW, { d: 100 }, 860))).toBeCloseTo(760, 6);
