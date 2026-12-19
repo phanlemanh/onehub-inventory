@@ -15,6 +15,7 @@ import { runMain } from "../../tools/e2e_templates/runner";
 
 import { regionReady } from "./phone-list";
 import { chupAnh, themKieu } from "./sua-trang";
+import { displayButton } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const SHOTS = process.env.SHOTS_DIR;
@@ -91,7 +92,8 @@ test.describe("nguong (E2)", () => {
         for (const slot of TOOLBAR_SLOTS)
           await expect(page.locator(`[data-slot="${slot}"]`)).toHaveAccessibleName(/.+/);
       } else {
-        await expect(page.getByRole("button", { name: "Cột" }).first()).toBeVisible();
+        // Row BH-4: the columns are ticked in «Hiển thị» from 768 px.
+        await expect(displayButton(page)).toBeVisible();
       }
     });
   }
@@ -234,7 +236,10 @@ test.describe("vai (E9)", () => {
       const unnamed = found.ticks.filter((name) => !/^Chọn căn \S+$/.test(name));
       if (unnamed.length)
         throw new Error(`tick box not named «Chọn căn <mã>» for ${role}: ${unnamed}`);
-      await expect(page.getByRole("button", { name: "Cột" })).toHaveCount(0);
+      // Row BH-4: no columns menu on a phone, under its new name either.
+      await expect(
+        page.locator('[data-slot="display-menu"]').filter({ visible: true }),
+      ).toHaveCount(0);
       if (SHOTS && role === "CompanyAdmin") {
         mkdirSync(SHOTS, { recursive: true });
         await chupAnh(page, { path: join(SHOTS, "E9-quan-tri-360.png") });

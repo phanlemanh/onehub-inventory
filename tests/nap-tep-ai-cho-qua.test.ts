@@ -15,20 +15,37 @@ import { fold } from "@/modules/company-config";
 import { readTable } from "@/modules/imports";
 import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
 import { guessColumn, readYesNo } from "@/modules/imports/guess";
-import { HEADER_PHRASES, WORD_GROUPS, type WordGroup } from "@/modules/imports/known-words";
-import { isHeaderRowSure } from "@/modules/imports/send-rule";
+import {
+  HEADER_PHRASES,
+  HEADER_PLAIN_WORDS,
+  NUMBER_FIELD_WORDS,
+  WORD_GROUPS,
+  type WordGroup,
+} from "@/modules/imports/known-words";
+import { redactCell } from "@/modules/imports/redact";
+import { headerToSend, isHeaderRowSure } from "@/modules/imports/send-rule";
 import { SUGGESTABLE_TARGETS } from "@/modules/imports/suggest";
 import { VALUE_DICTIONARY, type StandardTarget } from "@/modules/imports/targets";
 
 import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
 import { callsFor, sentFor } from "./support/ask-call";
 import {
+  HONORIFICS,
   nameForms,
   PERSON_WORDS,
   PLACEHOLDER_NAMES,
   SURNAMES,
   withoutMarks,
 } from "./support/name-forms";
+import {
+  beforeCopy,
+  copyDifferences,
+  DECLARED_PERSON_HEADERS,
+  headerChanges,
+  sentHeadersOfFixtures,
+  type SentHeader,
+  wordsWithoutSource,
+} from "./support/siet-bai";
 
 const ROOT = join(import.meta.dirname, "..");
 const FIXTURES = join(ROOT, "tests", "fixtures", "nhap-excel");
@@ -148,13 +165,6 @@ describe("what a cell may send", () => {
   });
 });
 
-// The headers of the first seven files and of the first real file shape that are sent, as they stand there.
-const SENT_HEADERS = [
-  ...["Ghi chú 1", "Ghi chú 2", "STK nhận cọc", "Giá B", "Giá thuê", "Hướng BC", "Hg", "Phí QL"],
-  ...["GC", "Sổ", "Ghi chú", "T", "Tower", "Asking price", "Area (m2)", "Beds", "Facing", "Level"],
-  ...["Legal", "Furniture", "Remarks", "Khu", "mã dãy", "Giá gốc (HDMB)", "Tình trạng căn"],
-  ...["Có ảnh chưa", "Ngày nhập", "Loại", "Ngân hàng"],
-];
 const titleCase = (s: string) =>
   s.replace(/(^|\s)(\p{Ll})/gu, (_m, gap, c) => gap + c.toUpperCase());
 /** What is left of a header once its marks are taken out: the words a reader still sees. */
@@ -172,24 +182,71 @@ const showsMore = (now: string, before: string) => {
 };
 
 describe("what a column name may send", () => {
-  it("(b5) the names of the test files stay as typed in five ways of writing, two declared ones apart", async () => {
-    expect(SENT_HEADERS).toHaveLength(29);
-    const ways = [
-      (h: string) => h,
-      withoutMarks,
-      (h: string) => h.toUpperCase(),
-      (h: string) => withoutMarks(h).toUpperCase(),
-      (h: string) => titleCase(withoutMarks(h)),
-    ];
-    const changed: string[] = [];
-    for (const h of new Set(ways.flatMap((w) => SENT_HEADERS.map(w)))) {
-      const { header } = await sentFor(NOTE, h);
-      if (header !== h) changed.push(`${h} → ${header}`);
-    }
-    expect(changed.sort()).toEqual([
-      "CO ANH CHUA → CO [Tên] [Tên]",
-      "Co Anh Chua → Co [Tên] [Tên]",
-    ]);
+  // Row NT-K2 (AC-3): every column name the fixtures send, built from the real call on every table, never written by
+  // hand. The files the reader refuses are named here, so a file dropped in silence fails.
+  const UNREAD_TABLES = [
+    "tests/fixtures/nhap-excel/hong.xlsx",
+    "tests/fixtures/nhap-excel/khoa.xlsx",
+    "tests/fixtures/nhap-excel/tieu-de/dot-2-khong-15.csv",
+  ];
+  const ways = [
+    (h: string) => h,
+    withoutMarks,
+    (h: string) => h.toUpperCase(),
+    (h: string) => withoutMarks(h).toUpperCase(),
+    (h: string) => titleCase(withoutMarks(h)),
+  ];
+  let fixtures: Awaited<ReturnType<typeof sentHeadersOfFixtures>> | undefined;
+  const sentOfFixtures = async () => (fixtures ??= await sentHeadersOfFixtures());
+
+  it("(b5) builds the column names the fixtures send from the real call, and names every file it cannot read", async () => {
+    const { files, unread, sent } = await sentOfFixtures();
+    console.info(`[E3] ${files} tệp · ${sent.length} tên cột`);
+    expect(unread).toEqual(UNREAD_TABLES);
+    expect(sent.length).toBeGreaterThanOrEqual(227);
+  }, 60_000);
+  it("(b5) every column name the fixtures send goes out as typed, persons declared apart", async () => {
+    const changed = headerChanges((await sentOfFixtures()).sent, DECLARED_PERSON_HEADERS);
+    expect(changed.slice(0, 20), `${changed.length} name(s)`).toEqual([]);
+  }, 60_000);
+  it("(b5) the names of the test files stay as typed in five ways of writing, declared ones apart", async () => {
+    const firstFile = new Map<string, string>();
+    for (const p of (await sentOfFixtures()).sent)
+      if (!firstFile.has(p.typed)) firstFile.set(p.typed, p.file);
+    const pairs: SentHeader[] = [];
+    const seen = new Set<string>();
+    for (const [typed, file] of firstFile)
+      for (const way of ways) {
+        const h = way(typed);
+        if (seen.has(h)) continue;
+        seen.add(h);
+        pairs.push({ file, typed: h, sent: (await sentFor(NOTE, h)).header });
+      }
+    console.info(`[E3] ${firstFile.size} tên khác nhau · ${pairs.length} cách viết`);
+    const changed = headerChanges(pairs, DECLARED_PERSON_HEADERS);
+    expect(changed.slice(0, 20), `${changed.length} name(s)`).toEqual([]);
+    // Each declared name is met and still masked: a declaration that no longer holds fails here.
+    for (const h of Object.keys(DECLARED_PERSON_HEADERS))
+      expect(pairs.find((p) => p.typed === h)?.sent, h).toMatch(/\[Tên\]/);
+  }, 120_000);
+
+  for (const h of ["Ghi chú / Note", "Ghi chú/Note", "Ghi chú - Note"])
+    it(`(b5) «${h}» goes out as typed`, async () =>
+      expect((await sentFor(NOTE, h)).header).toBe(h));
+  // Review Focus 2: a plain word with a name after it is no plain word; the name is masked as before.
+  for (const [h, want] of [
+    ["Ghi chú / Note Mẫu", "Ghi chú / [Tên]"],
+    ["chú Note Thử", "chú [Tên]"],
+  ] as const)
+    it(`(b5) «${h}» goes out as «${want}»`, async () =>
+      expect((await sentFor(NOTE, h)).header).toBe(want));
+  it("(b5) no plain header word is a given name or a surname", () => {
+    const names = new Set([...PERSON_WORDS, ...SURNAMES].map(fold));
+    expect(
+      HEADER_PLAIN_WORDS.filter((w) => names.has(fold(w))).map(
+        (w) => `header plain word is a name: ${w}`,
+      ),
+    ).toEqual([]);
   });
 
   for (const h of ["Chi Phí", "GHI CHÚ", "ghi chu", "Ghi Chu", "GHI CHU"])
@@ -264,6 +321,26 @@ describe("what a column name may send", () => {
     expect(opened).toEqual([]);
     expect(hid).toBeGreaterThan(1500);
   }, 60_000);
+
+  // AC-3 (Hỏi-2): the copy made by redactCell and headerToSend of the branch base, in cells and in column names.
+  it("(b5) masks every name the base masked, in column names and in cells, the same way", () => {
+    const { bases, dictionaryWords, cases } = beforeCopy();
+    expect(bases).toEqual(["9e3f87bca", "9e3f87bca"]);
+    expect(dictionaryWords).toEqual(expect.arrayContaining(["Nam", "Đông"]));
+    const differs = copyDifferences(cases, redactCell, headerToSend);
+    expect(differs.slice(0, 10), `${differs.length} case(s)`).toEqual([]);
+    expect(Object.keys(cases).length).toBeGreaterThan(245 * 13);
+  });
+  // Every name of the header dictionaries after every honorific stays masked in a cell (Hỏi-3: the column name only).
+  it("(b5) masks a name that is also a word of the header dictionaries, after every honorific, in a cell", () => {
+    const { dictionaryWords } = beforeCopy();
+    const open = dictionaryWords.flatMap((w) =>
+      HONORIFICS.flatMap((h) => [`${h} ${w}`, `${h[0]!.toUpperCase()}${h.slice(1)} ${w}`])
+        .filter((input) => !redactCell(input).endsWith("[Tên]"))
+        .map((input) => `name opened in a cell: «${input}»`),
+    );
+    expect(open).toEqual([]);
+  });
 
   it("(b5) no standard field name is a surname with one of the 245 names", () => {
     const people = new Set(SURNAMES.flatMap((s) => PERSON_WORDS.map((n) => fold(`${s} ${n}`))));
@@ -398,6 +475,17 @@ describe("where the words come from", () => {
       "word without a source: Pink book",
     ]);
   });
+  // Row NT-K2 (AC-5): the words of the column names and of the number fields, each from a label, a value name or a reason.
+  for (const [name, words] of [
+    ["HEADER_PHRASES", HEADER_PHRASES],
+    ["NUMBER_FIELD_WORDS", NUMBER_FIELD_WORDS],
+    ["HEADER_PLAIN_WORDS", HEADER_PLAIN_WORDS],
+  ] as const)
+    it(`(b7) every word of ${name} has a source outside the list`, () => {
+      console.info(`[E5] ${name}: ${words.length} từ`);
+      expect(words.length).toBeGreaterThan(0);
+      expect(wordsWithoutSource(name, words)).toEqual([]);
+    });
 });
 
 // What AC-2 declares still leaves the machine. Each case pins the real outcome: a change here changes the contract.

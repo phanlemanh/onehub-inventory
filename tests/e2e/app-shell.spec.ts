@@ -14,6 +14,7 @@ import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { LABELS } from "../../src/generated/labels";
 import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { chupAnh, themKieu } from "./sua-trang";
+import { pickStatus } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 /** The inventory opened on a status (a chip above the grid since row IA-3), as its own address. */
 const STATUS_PLACE = "/inventory?status=Active";
@@ -299,12 +300,9 @@ test.describe("App Shell on a computer", () => {
       }
     }
     await page.goto("/inventory");
-    // Row IA-3: a status is a chip above the grid now, not an entry of the column; it filters the inventory the same.
-    await page
-      .locator('[data-slot="status-strip"]')
-      .filter({ visible: true })
-      .getByRole("button", { name: STATUS_NAMES[1]! })
-      .click();
+    // Row IA-3: a status stands above the grid now, not an entry of the column; it filters the inventory the same. Row
+    // BH-4: it is a line of the status button's list.
+    await pickStatus(page, STATUS_NAMES[1]!);
     // Written out, not built from the source's own link maker, so the test does not read back what it checks. Until
     // VP11-2 (12-06) this line wanted the address without the status, already true before the click: it passed only
     // when read before the page moved.

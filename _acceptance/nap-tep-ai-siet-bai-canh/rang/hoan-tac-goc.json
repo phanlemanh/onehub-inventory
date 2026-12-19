@@ -1,0 +1,80 @@
+{
+  "commit": "9e3f87bca3fd6f4dcf4dd1086d717da1fd842070",
+  "cases": {
+    "small": {
+      "removed": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "kept": [
+        5
+      ],
+      "keptCodes": [
+        "P6"
+      ],
+      "retired": 6,
+      "retiredCodes": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "liveCodes": [
+        "P4",
+        "P5",
+        "P6"
+      ]
+    },
+    "emptied": {
+      "removed": [
+        0,
+        1,
+        2
+      ],
+      "kept": [],
+      "keptCodes": [],
+      "retired": 2,
+      "retiredCodes": [],
+      "liveCodes": [
+        "P1",
+        "P2",
+        "P3"
+      ]
+    },
+    "duplicated": {
+      "removed": [
+        0,
+        1,
+        2
+      ],
+      "kept": [],
+      "keptCodes": [],
+      "retired": 5,
+      "retiredCodes": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "liveCodes": []
+    },
+    "malformed": {
+      "removed": [
+        0,
+        1,
+        2
+      ],
+      "kept": [],
+      "keptCodes": [],
+      "retired": 3,
+      "retiredCodes": [
+        "P3"
+      ],
+      "liveCodes": [
+        "P1",
+        "P2"
+      ]
+    }
+  }
+}

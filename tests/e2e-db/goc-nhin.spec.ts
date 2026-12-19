@@ -30,6 +30,7 @@ import { VIEW_NAME_ON_BUTTON_MAX } from "../../src/modules/listings/ui/views-but
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
+import { GROUP_TICK, tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 // The opener of the dialog that names a new view (Gate 1 Hỏi-3 of ap-quyet-dinh-thiet-ke-0312).
 const SAVE = label("AddSavedView");
@@ -229,10 +230,10 @@ async function arrange(page: Page) {
   await fillStays(page, region(page).getByLabel("Lọc cột Toà"), "S1.0");
   await region(page).locator('thead th[data-col-id="Listing.listPrice"] button').first().click();
   await page.getByRole("menuitem", { name: "Giảm dần" }).click();
-  await region(page).locator('[data-slot="group-toggle"]').click();
-  await region(page).getByRole("button", { name: "Cột", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: label("Subdivision") }).click();
-  await page.getByRole("menuitemcheckbox", { name: label("LastConfirmedAt") }).click();
+  // Row BH-4: grouping and the column ticks are in «Hiển thị», which stays open between ticks.
+  await tickDisplay(page, GROUP_TICK);
+  await tickDisplay(page, label("Subdivision"));
+  await tickDisplay(page, label("LastConfirmedAt"));
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
 }
