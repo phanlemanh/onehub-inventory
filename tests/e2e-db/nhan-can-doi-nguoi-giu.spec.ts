@@ -36,6 +36,7 @@ import { dungYen } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
+import { sampleCodeOf } from "./ma-can-mau";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -58,7 +59,8 @@ const DATA = sampleInventoryData();
 const sampleListing = (n: number) => {
   const id = `4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`;
   const l = DATA.current.find((x) => x.id === id)!;
-  return { sample: id, unit: l.unitNumber!, status: l.standardStatus };
+  // Row BH-2: the record names the unit by its full code («S1.01-0501»), not the sample's bare number.
+  return { sample: id, unit: sampleCodeOf(id), status: l.standardStatus };
 };
 /** X: on offer (Active), nobody keeps it. Y: on offer, P keeps it (the sample's «person viewing»). Z: sold (Closed). */
 const X = sampleListing(0x05);
