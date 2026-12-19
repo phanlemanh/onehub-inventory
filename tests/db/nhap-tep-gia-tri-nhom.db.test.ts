@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { label } from "@/modules/company-config";
+import { fold, label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
@@ -191,16 +191,7 @@ function sheetOf(codes: string[]): Sheet {
     "x phí",
   ];
   const furnished = ["NT cb", "nt-cb", "NT cb", "NT cb", "NT cb", "NT cb", "NT cb", "NT cb"];
-  const occupants = [
-    "chủ đang ở",
-    "Chủ đang ở.",
-    "chủ đang ở",
-    "chủ đang ở",
-    "chủ đang ở",
-    "chủ đang ở",
-    "chủ đang ở",
-    "chủ đang ở",
-  ];
+  const occupants = ["chủ ở", "Chủ ở.", "chủ ở", "chủ ở", "chủ ở", "chủ ở", "chủ ở", "chủ ở"];
   return {
     headers: HEADERS,
     rows: types.map((t, i) => [codes[i]!, t, fees[i]!, furnished[i]!, occupants[i]!]),
@@ -214,7 +205,7 @@ const BY: Record<string, string | null> = {
   "đã gồm phí": "Included",
   "x phí": null,
   "NT cb": "Partially",
-  "chủ đang ở": "Owner",
+  "chủ ở": "Owner",
 };
 
 describe("the company's dictionary remembers each spelling of a group (E3)", () => {
@@ -227,9 +218,7 @@ describe("the company's dictionary remembers each spelling of a group (E3)", () 
       groups(first)
         .map((q) => q.raw)
         .sort(),
-    ).toEqual(
-      ["LK", "Liền-kề-x", LONG, PHONE, "đã gồm phí", "x phí", "NT cb", "chủ đang ở"].sort(),
-    );
+    ).toEqual(["LK", "Liền-kề-x", LONG, PHONE, "đã gồm phí", "x phí", "NT cb", "chủ ở"].sort());
     await applyFile(e, cookie, t, answer(first, BY));
     expect(await aliasesOf(e, e.w.A)).toEqual(
       [
@@ -237,8 +226,8 @@ describe("the company's dictionary remembers each spelling of a group (E3)", () 
         "Listing.feeInclusion|đã gồm phí|Included",
         "Listing.furnished|NT cb|Partially",
         "Listing.furnished|nt-cb|Partially",
-        "Listing.occupantType|Chủ đang ở.|Owner",
-        "Listing.occupantType|chủ đang ở|Owner",
+        "Listing.occupantType|Chủ ở.|Owner",
+        "Listing.occupantType|chủ ở|Owner",
         "Unit.propertySubType|LK|Townhouse",
         "Unit.propertySubType|LK-|Townhouse",
         "Unit.propertySubType|Liền kề x|Townhouse",
@@ -322,7 +311,8 @@ describe("a choice field made from the file (E4)", () => {
       )
     ).rows.map((r) => r.value);
     expect(written.toSorted()).toEqual(GROUP_CELLS.map(leadOf).toSorted());
-    const secondary = [...new Set(GROUP_CELLS.filter((c) => c !== leadOf(c)))];
+    // A spelling that folds to its option reads as the option itself, so the dictionary needs no entry for it.
+    const secondary = [...new Set(GROUP_CELLS.filter((c) => fold(c) !== fold(leadOf(c))))];
     expect(await aliasesOf(e, e.w.A)).toEqual(
       secondary.map((raw) => `${field.code}|${raw}|${leadOf(raw)}`).toSorted(),
     );
@@ -437,12 +427,8 @@ describe("group thresholds (E4)", () => {
     measures["Loại căn, dang-that, lần đầu"] = askedIn(r1, typeAt);
     const realChoices = firstOptions(r1);
     const r1Applied = await applyFile(e, a, real, realChoices);
-    measures["Ô mất, dang-that"] = await lostCells(
-      e,
-      await preview(e, a, real, realChoices),
-      real,
-      r1Applied.id,
-    );
+    // Counted on the table the import was opened with: a preview after it reads every row as already listed.
+    measures["Ô mất, dang-that"] = await lostCells(e, r1Applied.m, real, r1Applied.id);
     const r2 = await preview(e, a, otherCodes(real, realUnitAt), NO_CHOICES);
     measures["Loại căn, dang-that, lần hai"] = askedIn(r2, typeAt);
 
