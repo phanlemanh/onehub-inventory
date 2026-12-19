@@ -18,7 +18,7 @@ import {
   type LayerView,
 } from "@/modules/imports";
 import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
-import { isPersonHeader, redactCell } from "@/modules/imports/redact";
+import { isPersonHeader, redactCell, VIET_SURNAMES } from "@/modules/imports/redact";
 import { EXAMPLE_LENGTH, EXAMPLE_LIMIT } from "@/modules/imports/send-rule";
 import { numeralValue } from "@/modules/imports/unicode-numerals";
 import {
@@ -36,6 +36,7 @@ import {
 import { targetOf } from "@/modules/imports/suggestion";
 
 import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
+import { surnameLeaks, surnameListMismatch } from "./support/siet-bai";
 
 vi.mock("server-only", () => ({}));
 
@@ -209,6 +210,13 @@ describe("redaction", () => {
         .map((name) => `${h} ${name}`),
     );
     expect(leaks).toEqual([]);
+  });
+  // Row NT-K2 (AC-1): every surname of the rule, typed three ways, alone and after every honorific, and both halves of
+  // the mask — the mark is there and no word of the name is left. The sixteen are written in the test, not read here.
+  it("masks each of the sixteen surnames, typed three ways, alone and after every honorific", () => {
+    expect(surnameListMismatch(VIET_SURNAMES)).toEqual([]);
+    const leaks = surnameLeaks(redactCell);
+    expect(leaks.slice(0, 10), `${leaks.length} leak(s)`).toEqual([]);
   });
 
   for (const [raw, want] of [
