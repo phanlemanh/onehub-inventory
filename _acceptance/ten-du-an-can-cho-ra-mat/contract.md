@@ -21,17 +21,16 @@ Hàng DT-5a của `docs/plan/lo-trinh.json`, việc nhỏ phải xong trước n
 2. Danh mục của bản chính thức có 0 dự án, nên hộp «Gán dự án» chưa có gì để chọn.
 
 «Căn chờ khớp» là căn sàn đã thêm mà danh mục chưa có. Hàng này làm phần dự án của danh mục trong AC-4 của DT-5, bằng đúng lời đã
-duyệt ở đó; phần còn lại của AC-4 vẫn của DT-5.
+duyệt ở đó, gồm cả căn không có tên toà trên cây; dự án sàn tự tạo vẫn của DT-5.
 
-Source input: lời giao G-1912-96 của giám sát đợt · AC-4 của `_acceptance/du-an-cho-khop/contract.md` (nhánh
+Source input: lời giao G-1912-96 và G-1912-99 của giám sát đợt · AC-4 của `_acceptance/du-an-cho-khop/contract.md` (nhánh
 `feat/dt5-du-an-cho-khop`, duyệt 19/12) · AC-2 của `can-cho-khop-muon-du-an`.
 
 ## Criteria
 
 - AC-1 (cross-layer): Given căn chờ khớp mang dự án của danh mục, When mở Bảng hàng, cây Dự án, bộ lọc Dự án, hồ sơ căn và «Căn chờ
   khớp» ở Cài đặt, Then mọi chỗ ấy hiện cùng một tên dự án; chọn dự án ấy trên cây, hay lọc
-  theo trọn tên ấy, ra đúng và đủ các căn của nó, kể cả căn không có tên toà. Dự án có mục trên cây khi ít nhất một căn của nó có tên
-  toà (OOS-3). Cả bốn vai đều thấy tên ấy.
+  theo trọn tên ấy, ra đúng và đủ các căn của nó, kể cả căn không có tên toà. Cả bốn vai đều thấy tên ấy.
 - AC-2: Given cùng căn ấy được phép gửi khách, When chép cho khách, Then bản chép có tên dự án ấy, đúng chỗ và đúng chữ như bản chép
   của một căn danh mục cùng dự án; căn chưa gán dự án thì bản chép không có dòng chữ dự án nào.
 - AC-3: Given căn chờ khớp chưa gán dự án, căn chờ đã khớp, và căn của danh mục, When mở Bảng hàng, Then như hôm nay: căn chưa gán
@@ -48,6 +47,10 @@ Source input: lời giao G-1912-96 của giám sát đợt · AC-4 của `_accep
   viết không dấu nối bằng gạch, trừ dự án trùng tên với bộ mẫu thì dùng mã của bộ mẫu. Tệp sai thì bị gọi đúng tên tệp và chỗ sai.
   Thêm tệp sau này không phải sửa tiêu chí.
 
+- AC-7: Given căn chờ có dự án mà không có tên toà, When mở cây Dự án, Then căn ấy được đếm và mở được ở mục của dự án; dự án mà mọi
+  căn đều không có tên toà vẫn có mục trên cây, bấm vào ra đúng và đủ các căn của nó; căn có tên toà đứng trên cây như hôm nay, không
+  có mục toà nào trống tên.
+
 ## Vai × Màn
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
@@ -62,7 +65,7 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
 | Trục | Giá trị | AC |
 | --- | --- | --- |
 | Căn biết dự án tới đâu | chờ, chưa gán · chờ, đã gán · đã khớp · căn danh mục | AC-3 · AC-1 · AC-3 · AC-3 |
-| Căn chờ có tên toà hay không | có · không | AC-1 · AC-1 ở bảng, lọc, hồ sơ; trên cây: OOS-3 |
+| Căn chờ có tên toà hay không | có · không · cả dự án đều không | AC-1 · AC-1, AC-7 · AC-7 |
 | Chỗ đọc tên | Bảng hàng · cây · lọc · hồ sơ · Cài đặt · bản chép | AC-1 · AC-2 |
 | Người đọc | bốn vai · sàn khác | AC-1 · AC-4 |
 | Tệp tên | đúng · thừa khoá · trùng · tệp mẫu · sai mã · nạp lại · chưa có tệp nào (đỏ) | AC-5, AC-6 |
@@ -71,8 +74,7 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
 
 - OOS-1 — Ô chọn dự án khi thêm hay sửa căn, và dự án sàn tự tạo: DT-5.
 - OOS-2 — Sửa hay gỡ tên và mã của dự án đã nạp vào danh mục: nạp lại không đổi được, nên cả hai phải đúng ngay từ tệp đầu tiên.
-- OOS-3 — Dự án mà mọi căn chờ đều không có tên toà thì chưa có mục trên cây Dự án: DT-5. Tệp hàng của sàn không có cột toà thì cả
-  cây trống, dù tên dự án đã hiện ở Bảng hàng, hồ sơ và bộ lọc.
+- OOS-3 — Căn chờ chưa gán dự án vẫn chưa có chỗ trên cây Dự án. Sàn nạp tệp xong mà chưa gán dự án nào thì cây còn trống.
 - OOS-4 — Nhận tên dự án từ tệp hàng lúc nạp: NT-D.
 - OOS-5 — Căn nào đã ở dự án nào: người của sàn gán ở Cài đặt, máy không đoán.
 
@@ -86,6 +88,8 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
   «trang gửi khách»: khi trang ấy có, nó đọc cùng một trường với bản chép.
 - Hạng T3 vì hàng thêm tệp vào `db/**`. Riêng phần mã thì T2, nhưng tách làm hai hồ sơ là thêm một lượt ký của chủ kho, mà phần mã
   không có tên dự án thì không dùng được ở bản chính thức.
+- Cây Dự án chỉ đổi phép dựng cây trong `src/modules/listings/ui/geo-tree.ts`, không đổi hình của cây; nên không kê `screens` và không có
+  bản chứng minh màn. Ảnh cũ và mới ở `evidence/` là phần người duyệt soi.
 - Luật sản phẩm: SP-1 — đọc danh mục dùng chung bằng mã dự án, căn vẫn đi qua một cửa của sàn (AC-4). SP-4 — tên dự án nay tới bản
   chép, qua luật lọc đang có (AC-2); đó là tên của danh mục, không phải chữ sàn tự gõ. SP-3 không chạm.
 - `ontology/` không đổi: `PendingUnit` đã khai liên kết tới dự án từ NT-G.

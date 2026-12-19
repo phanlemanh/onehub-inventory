@@ -14,6 +14,13 @@
       the pending unit's, then none.
 - [ ] Run them, plus the five older files unchanged. Commit.
 
+### Task 1b: The tree
+
+**Files:** modify `src/modules/listings/ui/geo-tree.ts`; test `src/modules/listings/ui/geo-tree.test.ts` (added cases only). **Serves:** E8.
+
+- [ ] Write the cases «khong ten toa»; show both pinned messages red on today's code.
+- [ ] Count a row with a project and no building at its project; make the project when no building did. Run the older tree tests. Commit.
+
 ### Task 2: The names in the catalog
 
 **Files:** `db/danh-muc/<slug>.json` (one per project, when the owner sends the names); test `tests/ten-du-an-danh-muc.test.ts`; the

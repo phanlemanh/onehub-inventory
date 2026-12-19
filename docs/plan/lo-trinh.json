@@ -3343,7 +3343,7 @@
       "ma": "DT-5a",
       "cau_giao": "Căn mà danh mục chưa có nhưng đã được gán dự án thì hiện tên dự án ấy ở Bảng hàng, và danh mục có tên các dự án của sàn đầu tiên",
       "vai": "Đầu chủ",
-      "tieu_chi": 6,
+      "tieu_chi": 7,
       "vi_sao": "Chủ kho chọn ra mắt 21/12 không chờ DT-5, vì gán dự án ở Cài đặt là đủ dùng; đọc mã thì căn đã gán vẫn hiện «Dự án —» và danh mục bản chính thức chưa có dự án nào",
       "hang": "T3",
       "dung_tren": [
@@ -3355,6 +3355,7 @@
       "dot": "dung-thu-1512",
       "vung": [
         "src/modules/listings/inventory-read.ts",
+        "src/modules/listings/ui/geo-tree.ts",
         "src/modules/catalog/**",
         "db/danh-muc/**",
         "tests/**"

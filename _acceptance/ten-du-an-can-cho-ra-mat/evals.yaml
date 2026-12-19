@@ -7,15 +7,15 @@ evals:
     executor: test
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E1
     paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
-    expected: "exit 0; ca «mot ten»: căn chờ có tên toà và căn chờ không có tên toà, cùng gán một dự án qua cửa gán thật, đọc bằng readInventory dưới bốn vai, đều mang đúng tên viết trước; hàng Bảng hàng, bản đọc hồ sơ, cây và tập căn sau khi lọc theo dự án dựng từ chính kết quả ấy khớp đáp án, gồm dự án có cả hai loại căn (có mục trên cây, chọn ra đủ cả hai) và dự án chỉ có căn không toà (không có mục trên cây, OOS-3). Chiều đỏ: trên mã hôm nay ca này đỏ với 'grid project of <mã> reads —, expected <tên>'"
+    expected: "exit 0; ca «mot ten»: căn chờ có tên toà và căn chờ không có tên toà, cùng gán một dự án qua cửa gán thật, đọc bằng readInventory dưới bốn vai, đều mang đúng tên viết trước; hàng Bảng hàng, bản đọc hồ sơ, cây và tập căn sau khi lọc theo dự án dựng từ chính kết quả ấy khớp đáp án, gồm dự án có cả hai loại căn (chọn trên cây ra đủ cả hai). Chiều đỏ: trên mã hôm nay ca này đỏ với 'grid project of <mã> reads —, expected <tên>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-1
     executor: script
     layer: ui-observed
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E2
-    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "tests/e2e-db/ten-du-an-can-cho.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
-    expected: "exit 0; trình duyệt thật ở 360 và 1440: gán dự án cho một căn chờ có tên toà và một căn chờ không có tên toà ở Cài đặt, rồi Bảng hàng, hồ sơ căn và cột Dự án của «Căn chờ khớp» cùng hiện một tên; ở 1440 bấm dự án ấy trên cây, ở 360 lọc theo dự án ấy, ra đúng tập mã viết trước; căn không gán vẫn «—». Chiều đỏ: 'grid project of <mã> reads —, expected <tên>' và 'tree has no project «<tên>»'"
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "src/modules/listings/ui/geo-tree.ts", "tests/e2e-db/ten-du-an-can-cho.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 360 và 1440: gán dự án cho một căn chờ có tên toà và một căn chờ không có tên toà ở Cài đặt, rồi Bảng hàng, hồ sơ căn và cột Dự án của «Căn chờ khớp» cùng hiện một tên; ở 1440 bấm dự án ấy trên cây, ở 360 lọc theo dự án ấy, ra đúng tập mã viết trước; một dự án thứ hai chỉ có căn không tên toà có mục trên cây và bấm ra đúng căn ấy; căn không gán vẫn «—». Chiều đỏ: 'grid project of <mã> reads —, expected <tên>' và 'tree has no project «<tên>»'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-2
@@ -52,4 +52,11 @@ evals:
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E7
     paths: ["db/danh-muc/**", "src/modules/catalog/catalog-file.ts", "tests/ten-du-an-danh-muc.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
     expected: "exit 0; phép đọc chạy trên thư mục thật, in 'ten-du-an: <n> dự án' kèm từng tên, đỏ khi n = 0 ('no project name file') hay khi tên lệch danh sách chủ kho gửi; chạy trên bảy tệp sai viết sẵn (thừa khoá, tên trống, thừa khoảng trắng, trùng mã, trùng tên khác dấu, tệp mẫu, mã không theo tên) thì mỗi tệp đỏ đúng tên tệp và lỗi, và một tệp đúng thì xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E8
+    paths: ["src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/geo-tree.test.ts", "tests/dia-ly.test.tsx", "tests/bang-hang-phan-khu.test.tsx", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «khong ten toa» trên cây viết trước: dự án có hai căn có toà và một căn không toà đếm 3, chọn ra cả 3; dự án chỉ có căn không toà có mục, đếm đúng, chọn ra đúng các căn ấy; không mục toà nào trống tên; các ca cũ của cây xanh và không đổi dòng nào so với nhánh chính. Chiều đỏ: bỏ căn không toà khỏi cây như mã hôm nay cho 'tree has no project «<tên>»' và 'project «<tên>» counts 2, expected 3'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

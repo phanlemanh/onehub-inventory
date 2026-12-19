@@ -16,7 +16,9 @@ mã dự án trong dòng của nó, nhưng lượt đọc bỏ qua mã ấy. M�
    DT-5 thêm bậc ba, không phải viết lại.
 4. Căn đã khớp đứng trước căn còn chờ trong danh sách căn mà lượt đọc trả ra. Cây Dự án lấy phân khu của mỗi toà từ căn đầu tiên nó gặp;
    căn chờ không biết phân khu, nên đứng trước thì làm mất phân khu ấy.
-5. Tên dự án vào danh mục bằng tệp trong `db/danh-muc/`, mỗi dự án một tệp, đường nạp có sẵn của lần phát hành. Mã dự án là tên viết không dấu, để
+5. Cây Dự án đếm căn có dự án mà không có tên toà ở mục của dự án. Dự án chỉ có những căn ấy vẫn có mục; mục ấy không có toà nào bên
+   dưới. Hình của cây không đổi.
+6. Tên dự án vào danh mục bằng tệp trong `db/danh-muc/`, mỗi dự án một tệp, đường nạp có sẵn của lần phát hành. Mã dự án là tên viết không dấu, để
    tệp căn thật về sau của cùng dự án dùng đúng mã ấy; căn gán theo mã, sai mã thì không bao giờ khớp. Ba dự án của bộ mẫu đang có ở bản
    thử giữ mã của bộ mẫu.
 

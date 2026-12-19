@@ -20,6 +20,10 @@
   {
    "id": "AC-6",
    "p": "Sẽ kiểm tên dự án đúng từng chữ như danh sách anh gửi, không trùng nhau, và không cho qua khi chưa có tên nào."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ có mục trên cây Dự án cho cả dự án mà các căn không có tên toà. Bấm vào ra đủ các căn ấy."
   }
  ],
  "wont_do": [
@@ -37,7 +41,7 @@
   },
   {
    "id": "OOS-3",
-   "p": "Dự án chỉ gồm căn không có tên toà thì chưa có mục trên cây Dự án. Tệp hàng không có cột toà thì cả cây trống, dù tên dự án đã hiện ở các chỗ khác."
+   "p": "Căn chưa gán dự án thì chưa có chỗ trên cây Dự án. Nạp tệp xong mà chưa gán dự án nào thì cây còn trống."
   },
   {
    "id": "OOS-4",
@@ -63,7 +67,7 @@
   },
   {
    "i": 3,
-   "p": "Căn có và không có tên toà: đều đo ở bảng, lọc, hồ sơ; trên cây thì căn không có tên toà để sau (AC-1)."
+   "p": "Căn có và không có tên toà, và cả dự án không căn nào có tên toà: đều đo, kể cả trên cây (AC-1, AC-7)."
   },
   {
    "i": 4,
@@ -85,7 +89,7 @@
   },
   {
    "i": 1,
-   "p": "Bản đầu hứa cây Dự án ra đủ mọi căn, trong khi căn không có tên toà chưa lên cây. Đã nói rõ điều kiện."
+   "p": "Bản đầu hứa cây Dự án ra đủ mọi căn, trong khi căn không có tên toà chưa lên cây. Nay làm luôn phần ấy, có phép đo riêng."
   },
   {
    "i": 2,
