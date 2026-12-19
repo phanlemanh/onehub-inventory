@@ -35,6 +35,7 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 
 import { signInWithCode } from "./dang-nhap-vai";
+import { sampleCodeOf } from "./ma-can-mau";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -231,15 +232,18 @@ test.describe("gui-link · Sent on the database", () => {
 const CHUP = process.env["GUI_LINK_CHUP"];
 // 1024 too: the number column at the narrowest computer width (the owner looked at it there, 08/12).
 const CHUP_AT = new Set(["360", "1024", "1440"]);
-/** The sample ids of each unit code that names one sample listing only, among the listings that may go. */
+/**
+ * The sample ids of each unit code that names one sample listing only, among the listings that may go. Row BH-2: the
+ * tick boxes name the whole code («S1.01-0501»), worked out here from the sample catalog, not from the reader under test.
+ */
 const SENDABLE_BY_CODE = new Map<string, string>();
 {
   const seenCodes = new Map<string, number>();
   for (const l of DATA.current)
-    seenCodes.set(String(l.unitNumber), (seenCodes.get(String(l.unitNumber)) ?? 0) + 1);
+    seenCodes.set(sampleCodeOf(l.id), (seenCodes.get(sampleCodeOf(l.id)) ?? 0) + 1);
   for (const l of DATA.current)
-    if (notSendableWhy(l) === null && seenCodes.get(String(l.unitNumber)) === 1)
-      SENDABLE_BY_CODE.set(String(l.unitNumber), l.id);
+    if (notSendableWhy(l) === null && seenCodes.get(sampleCodeOf(l.id)) === 1)
+      SENDABLE_BY_CODE.set(sampleCodeOf(l.id), l.id);
 }
 
 async function openInventory(page: Page): Promise<void> {

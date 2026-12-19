@@ -32,7 +32,15 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { PICK_PREFIX, tickOf, tickShown } from "../e2e/gui-link-chon";
 import { shellReady } from "./dang-nhap-vai";
-import { codeInput, dropDraft, openDraft, openRecordLink, unitInput } from "./them-can-ban-nhap";
+import { sampleCodeOf } from "./ma-can-mau";
+import {
+  codeInput,
+  dropDraft,
+  openDraft,
+  openRecordLink,
+  readRow,
+  unitInput,
+} from "./them-can-ban-nhap";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -83,7 +91,9 @@ const DATA = sampleInventoryData();
 const sampleListing = (n: number) => {
   const id = `4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`;
   const l = DATA.current.find((x) => x.id === id)!;
-  return { sample: id, unit: l.unitNumber! };
+  // `unit` is the bare number the sample listing stores; `code` is the whole code the screens show (row BH-2), worked
+  // out from the sample catalog, not from the reader under test.
+  return { sample: id, unit: l.unitNumber!, code: sampleCodeOf(id) };
 };
 /** X: P keeps it (Pending), L owns it. X2: P keeps it (Incomplete), the unit removed by mistake. */
 const X = sampleListing(0x01);
@@ -353,10 +363,11 @@ const notice = (page: Page, text: string) =>
 const ownerPart = (page: Page) => page.locator('[data-slot="record-owner"]');
 const ownerLines = (page: Page) => ownerPart(page).locator('[data-slot="owner-line"]');
 const ownerEdit = (page: Page) => ownerPart(page).locator('[data-slot="owner-edit"]');
-const recordMore = (page: Page, unit: string) =>
+/** The record head's «…», named by the unit's whole code (row BH-2), matched whole. */
+const recordMore = (page: Page, code: string) =>
   page
     .locator('[data-slot="record-more"]')
-    .getByRole("button", { name: RECORD_COPY.moreOn(W.unit, unit) });
+    .getByRole("button", { name: RECORD_COPY.moreOn(W.unit, code), exact: true });
 const confirmBox = (page: Page) => page.locator('[data-slot="confirm-change"]');
 
 /**
@@ -379,11 +390,11 @@ async function contactItems(page: Page, name: string, menu: boolean): Promise<st
 }
 
 /** The same of the record head's «…». */
-async function recordItems(page: Page, unit: string, menu: boolean): Promise<string[]> {
+async function recordItems(page: Page, code: string, menu: boolean): Promise<string[]> {
   // The record's other parts have drawn, so an absent «…» is absent, not late.
   await expect(page.locator('[data-slot="listings-of-unit"]')).toBeVisible();
-  const more = recordMore(page, unit);
-  await expect(more, `«…» của ${unit}`).toHaveCount(menu ? 1 : 0);
+  const more = recordMore(page, code);
+  await expect(more, `«…» của ${code}`).toHaveCount(menu ? 1 : 0);
   if (!menu) return [];
   await more.click();
   await expect(page.getByRole("menu")).toBeVisible();
@@ -1164,7 +1175,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await openRecord(page, w.x);
     await expect(page.locator('[data-slot="listings-of-unit"]')).toBeVisible();
     await expect(ownerPart(page), "đầu khách không có phần Chủ nhà").toHaveCount(0);
-    expect(await recordItems(page, X.unit, true), "đầu khách mở «…» của hồ sơ").not.toContain(
+    expect(await recordItems(page, X.code, true), "đầu khách mở «…» của hồ sơ").not.toContain(
       W.edit,
     );
     const k = await page.request.patch(`/api/v1/contacts/${w.l}`, {
@@ -1201,14 +1212,14 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await seeRows(X2.unit, w.x2, 1, "đối chứng: trước khi xoá");
     await openRecord(page, w.x2);
     const sent = writesTo(page, /^\/api\/v1\/listings\/[^/]+$/);
-    await recordMore(page, X2.unit).click();
+    await recordMore(page, X2.code).click();
     const items = page.getByRole("menuitem");
     await expect(items.last()).toHaveText(W.removeListing);
     await expect(items.last()).toHaveAttribute("data-variant", "destructive");
     await items.last().click();
     await expect(confirmBox(page).getByRole("heading")).toHaveText(SAID.removeTitle);
     await expect(confirmBox(page).locator('[data-part="what"]')).toHaveText(
-      SAID.removeWhat(X2.unit),
+      SAID.removeWhat(X2.code),
     );
     await confirmBox(page).getByRole("button", { name: SAID.cancel }).click();
     await expect(confirmBox(page)).toBeHidden();
@@ -1221,13 +1232,13 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect.poll(() => listingVersion(w.x2)).toBe(v + 1);
     await expect(page.locator('[data-slot="record-edit-save"]')).toHaveCount(0);
     sent.length = 0;
-    await recordMore(page, X2.unit).click();
+    await recordMore(page, X2.code).click();
     await page.getByRole("menuitem", { name: W.removeListing }).click();
     await confirmBox(page).getByRole("button", { name: W.removeListing }).click();
     await expect(page.locator('[data-slot="listing-record"]')).toHaveCount(0);
-    await expect(notice(page, SAID.removed(X2.unit))).toBeVisible();
+    await expect(notice(page, SAID.removed(X2.code))).toBeVisible();
     await expect(
-      notice(page, SAID.removed(X2.unit)).getByRole("button", { name: SAID.undo }),
+      notice(page, SAID.removed(X2.code)).getByRole("button", { name: SAID.undo }),
     ).toHaveCount(0);
     expect(sent).toEqual([{ what: `DELETE /api/v1/listings/${w.x2}`, body: { version: v + 1 } }]);
     await seeRows(X.unit, w.x, 1, "đối chứng: căn khác vẫn còn");
@@ -1273,11 +1284,11 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
     };
     /** The grid holds one box per unit it can send; the filter of the unit column brings the one asked for into view. */
-    const seeBoxes = async (unit: string, count: number, why: string) => {
-      await page.getByLabel(`Lọc cột ${W.unit}`).first().fill(unit);
-      await expect(page.getByLabel(`Lọc cột ${W.unit}`).first()).toHaveValue(unit);
+    const seeBoxes = async (code: string, count: number, why: string) => {
+      await page.getByLabel(`Lọc cột ${W.unit}`).first().fill(code);
+      await expect(page.getByLabel(`Lọc cột ${W.unit}`).first()).toHaveValue(code);
       await dungYen(page);
-      await expect(tickOf(page, unit), why).toHaveCount(count);
+      await expect(tickOf(page, code), why).toHaveCount(count);
     };
     await openInventory();
     await openDraft(page);
@@ -1285,9 +1296,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect(openRecordLink(page), "ô tìm mã thấy căn đang chào").toBeVisible();
     await dropDraft(page);
     await openInventory();
-    await tickShown(page, X2.unit);
-    await expect(tickOf(page, X2.unit)).toBeChecked();
-    await seeBoxes(X2.unit, 1, "trước khi xoá: chọn được để gửi");
+    await tickShown(page, X2.code);
+    await expect(tickOf(page, X2.code)).toBeChecked();
+    await seeBoxes(X2.code, 1, "trước khi xoá: chọn được để gửi");
     const del = await page.request.delete(`/api/v1/listings/${w.x2}`, {
       data: { version: await listingVersion(w.x2) },
     });
@@ -1329,8 +1340,8 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         page.getByRole("checkbox", { name: new RegExp(`^${PICK_PREFIX}`) }).first(),
         `${who}: lưới cho chọn căn để gửi`,
       ).toBeVisible();
-      await seeBoxes(X.unit, 1, `${who}: đối chứng`);
-      await seeBoxes(X2.unit, 0, `${who}: căn đã xoá`);
+      await seeBoxes(X.code, 1, `${who}: đối chứng`);
+      await seeBoxes(X2.code, 0, `${who}: căn đã xoá`);
       // The code input is for those who may add a unit: the code still names the unit, on offer nowhere.
       if (who === "K") continue;
       await openInventory();
@@ -1354,11 +1365,11 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     test.setTimeout(480_000);
     const w = await world(info, "ai-can");
     const units = [
-      { key: "x2", id: w.x2, unit: X2.unit },
-      { key: "y", id: w.y, unit: Y.unit },
-      { key: "u", id: w.u, unit: U.unit },
-      { key: "z", id: w.z, unit: Z.unit },
-      { key: "v", id: w.v, unit: V.unit },
+      { key: "x2", id: w.x2, code: X2.code },
+      { key: "y", id: w.y, code: Y.code },
+      { key: "u", id: w.u, code: U.code },
+      { key: "z", id: w.z, code: Z.code },
+      { key: "v", id: w.v, code: V.code },
     ] as const;
     // Written before: who has «Xoá căn» on P's unit, Q's unit, the unkept one, the sold one and the one already sent to
     // a customer (P keeps both). The company admin opens every record and has the item on none (sweep A2, A3).
@@ -1382,7 +1393,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     // V: P has the item until the real send command puts the unit in a customer's link.
     await signIn(page, w, "P");
     await openRecord(page, w.v);
-    expect(await recordItems(page, V.unit, true), "đối chứng: trước khi gửi").toContain(
+    expect(await recordItems(page, V.code, true), "đối chứng: trước khi gửi").toContain(
       W.removeListing,
     );
     const sent = await page.request.post("/api/v1/share-links", { data: { listingIds: [w.v] } });
@@ -1392,7 +1403,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await signIn(page, w, who);
       for (const u of units) {
         await openRecord(page, u.id);
-        const items = await recordItems(page, u.unit, MENU[who][u.key]);
+        const items = await recordItems(page, u.code, MENU[who][u.key]);
         expect(items.includes(W.removeListing), `${who} ${u.key}`).toBe(WANT[who][u.key]);
         if (WANT[who][u.key]) continue;
         const res = await page.request.delete(`/api/v1/listings/${u.id}`, {
@@ -1449,7 +1460,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     for (const who of ["P", "Q", "T"] as const) {
       await signIn(page, w, who);
       await openRecord(page, w.x);
-      const now = (await recordItems(page, X.unit, true)).includes(W.removeListing);
+      const now = (await recordItems(page, X.code, true)).includes(W.removeListing);
       const lines = page.locator('[data-slot="listings-of-unit"]');
       const inView = lines.locator('[data-slot="listing-in-view"]');
       const first = await inView.textContent();
@@ -1459,7 +1470,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         .locator('[data-slot="listing-other"]')
         .click();
       await expect(inView, `${who}: hồ sơ đã quay sang lần chào trước`).not.toHaveText(first!);
-      const then = (await recordItems(page, X.unit, true)).includes(W.removeListing);
+      const then = (await recordItems(page, X.code, true)).includes(W.removeListing);
       expect([now, then], who).toEqual(WANT[who]);
     }
     // Q keeps the current listing only: the earlier one is refused by right and does not change.

@@ -22,13 +22,20 @@ export function rowsOf(data: InventoryData) {
   });
 }
 
-/** Only what the top-bar search suggests from (row 3f): the code, the building and the subdivision of each row. */
+/**
+ * Only what the top-bar search suggests from (row 3f): the code, the building and the subdivision of each row, and
+ * (row BH-2) the codes and number it is also found by and its kind of unit.
+ */
 export function searchRowsOf(rows: ReturnType<typeof rowsOf>) {
   return rows.map((r) => ({
     id: r.id,
     "Listing.unitNumber": r["Listing.unitNumber"],
     "Listing.buildingName": r["Listing.buildingName"],
     "Listing.subdivisionName": r["Listing.subdivisionName"],
+    // Row BH-2: what finds a unit beyond its shown code (company and original codes, the bare number), and the kind
+    // that tells a low-rise unit's suggestion to carry its project.
+    "Unit.propertySubType": r["Unit.propertySubType"],
+    ...(r.findBy ? { findBy: r.findBy } : {}),
   }));
 }
 

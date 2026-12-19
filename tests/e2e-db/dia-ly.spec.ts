@@ -33,6 +33,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang } from "../e2e/sua-trang";
+import { sampleCodesIn } from "./ma-can-mau";
 
 const ALL = `${FRAME_COPY.secondColumn.all} ${label("Listing").toLocaleLowerCase("vi")}`;
 // The same rows and catalog the screen reads, built here without the screen's own files (they pull in React).
@@ -554,26 +555,29 @@ test("E11 phone sheet closes on a pick", { tag: "@cho" }, async ({ page }, info)
   expect(lines.map((l) => l.trim()).sort()).toEqual([P1, P2, P3].sort());
   await (await reach(sheet, P2, "[MAU] Toà E1")).click();
   await expect(sheet).toBeHidden();
-  // Below 768 px the rows are cards (row 2b): count the cards and read the building on each.
-  await expect.poll(async () => (await cardPlaces(page)).length).toBe(12);
-  checkCards(await cardPlaces(page), 12, "[MAU] Toà E1");
+  // Below 768 px the rows are cards (row 2b): the cards are exactly the building's units. Row BH-2: a card reads the
+  // unit's whole code («E1-0903») and leaves the building off its place line when the code already names it, so the
+  // cards are read by code, against the codes of the building's units in the sample catalog.
+  const e1 = sampleCodesIn("[MAU] Toà E1");
+  expect(e1).toHaveLength(12);
+  await expect.poll(async () => (await cardCodes(page)).length).toBe(12);
+  checkCards(await cardCodes(page), e1);
   // Break: one card of another building, or a card missing, is caught.
-  expect(() => checkCards(["[MAU] Toà E1", "S1.03"], 2, "[MAU] Toà E1")).toThrow(
-    "the khong theo toa",
-  );
-  expect(() => checkCards(["[MAU] Toà E1"], 12, "[MAU] Toà E1")).toThrow("the khong theo toa");
+  expect(() => checkCards([...e1.slice(1), "S1.03-0501"], e1)).toThrow("the khong theo toa");
+  expect(() => checkCards(e1.slice(1), e1)).toThrow("the khong theo toa");
 });
 
-/** The place line of each card the phone list shows. */
-async function cardPlaces(page: Page): Promise<string[]> {
-  return region(page)
-    .locator('[data-slot="phone-card"] [data-slot="listing-card-place"]')
+/** The unit code each card the phone list shows. */
+async function cardCodes(page: Page): Promise<string[]> {
+  const codes = await region(page)
+    .locator('[data-slot="phone-card"] [data-slot="listing-card-unit"]')
     .allTextContents();
+  return codes.map((c) => c.trim());
 }
 
-/** Exactly `count` cards, each in `building`; throws otherwise (fixed after the scope gate, row 2b). */
-function checkCards(places: readonly string[], count: number, building: string): void {
-  if (places.length !== count || places.some((p) => !p.includes(building)))
+/** The cards are exactly the units `codes` names, each once; throws otherwise (fixed after the scope gate, row 2b). */
+function checkCards(cards: readonly string[], codes: readonly string[]): void {
+  if (JSON.stringify([...cards].sort()) !== JSON.stringify([...codes].sort()))
     throw new Error("the khong theo toa");
 }
 

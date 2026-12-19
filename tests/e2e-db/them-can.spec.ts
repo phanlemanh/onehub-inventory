@@ -64,6 +64,7 @@ import {
   isAdd,
 } from "./them-can-ban-nhap";
 import {
+  catalogUnit,
   closedListing,
   closeOwner,
   freeUnits,
@@ -82,6 +83,7 @@ import {
   type CatalogUnit,
   type ClosedValues,
 } from "./them-can-san";
+import { sampleCodeOf } from "./ma-can-mau";
 
 test.afterAll(closeOwner);
 
@@ -111,6 +113,15 @@ const INCOMPLETE_VIEW = "?status=Incomplete";
 const gridRow = (page: Page, id: string) =>
   page.locator(`[data-slot="data-region-body"] tbody tr[data-row-id="${id}"]`);
 const moveWords = DRAFT_COPY.moveToOtherUnit(label("Unit"));
+/** The grid's Căn cell of one listing's row. */
+const unitCell = (page: Page, id: string) =>
+  gridRow(page, id).locator('td[data-col-id="Listing.unitNumber"]');
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * A record title named by the whole unit `code` (row BH-2): the code first, then « · » and the place, or the code alone
+ * when it already starts with the building. The code is matched whole, never as part of a longer one.
+ */
+const titledBy = (code: string) => new RegExp(`^${escapeRe(code)}(?: · .+)?$`);
 
 /** Row 4's price cell of one listing, edited in place the way a person does (tests/e2e/support/mo-sua-o.ts). */
 async function editPriceCell(page: Page, id: string, text: string): Promise<void> {
@@ -223,7 +234,8 @@ test("them can tren man", async ({ browser }, info) => {
   await expect(gridTotal(page)).toHaveText(GRID_COPY.rowCount(rowsBefore + 1));
   await openInventory(page, INCOMPLETE_VIEW);
   await expect(gridRow(page, id)).toContainText(WORDS.incomplete);
-  await expect(gridRow(page, id)).toContainText(u!.unitNumber);
+  // Row BH-2: the Căn cell shows the unit's whole original code, read from the catalog by the test.
+  await expect(unitCell(page, id)).toHaveText(u!.code);
   await openInventory(page);
   const created = adds.filter((r) => r.method() === "POST").length;
   expect(rowAddedProblems({ before: rowsBefore, after: rowsBefore + 1, writes: created })).toEqual(
@@ -689,8 +701,9 @@ test("gan-sang-can-khac-tren-man", async ({ browser }, info) => {
   await moveDialog(page).locator('button[type="submit"]').click();
   await expect(moveDialog(page)).toHaveCount(0);
   expect(patches).toHaveLength(1);
-  await expect(panelTitle(page)).toContainText(y.unitNumber);
-  expect(titleBefore).not.toContain(y.unitNumber);
+  await expect(panelTitle(page)).toHaveText(titledBy(y.code));
+  expect(titleBefore).toMatch(titledBy(sampleCodeOf(AREA_TYPED)));
+  expect(titleBefore).not.toContain(y.code);
   const area = panel(page).locator('[data-slot="listing-unit"] [data-field="Unit.livingArea"] dd');
   await expect(area.first()).toContainText("78,5 m²");
   await expect(area.locator('[data-slot="attribute-differs"]').first()).toHaveAttribute(
@@ -740,7 +753,7 @@ test("gan-sang-can-khac-tren-man", async ({ browser }, info) => {
     await expect(moveDialog(page).locator('[data-slot="record-field-error"]')).toHaveCount(0);
     await moveDialog(page).locator('button[type="submit"]').click();
     await expect(moveDialog(page)).toHaveCount(0);
-    await expect(panelTitle(page)).toContainText(target.unitNumber);
+    await expect(panelTitle(page)).toHaveText(titledBy(target.code));
     expect(movedProblems(await unitLinks(onPending), target.upi)).toEqual([]);
     expect(
       movedProblems({ pendingOpen: [true], unit: [{ upi: target.upi, open: true }] }, target.upi),
@@ -1163,7 +1176,11 @@ test("ten can 360", async ({ browser }, info) => {
   // Ledger -53: on a 360 phone the head cuts the name beside «…» today (the frame's fix is with slice «Tạo mới»); the
   // measure holds that cut, so the day the name fits this turns red and the entry is removed. Elsewhere it is whole.
   if (info.project.name === "360")
-    expect(cut).toMatch(/^unit name cut: «1202 · .+» needs \d+px, shows \d+px$/);
+    expect(cut).toMatch(
+      new RegExp(
+        `^unit name cut: «${escapeRe(sampleCodeOf(UNIT_1202))}(?: · .+)?» needs \\d+px, shows \\d+px$`,
+      ),
+    );
   else expect(cut).toBeNull();
   await context.close();
 });
@@ -1204,7 +1221,8 @@ test("lan chao dang xem", async ({ browser }, info) => {
   await expect(record).toHaveAttribute("data-listing-in-view", older);
   await expect(more, "«…» offers the move for the open listing in view").toBeVisible();
   await openMore(page);
-  await expect(moveDialog(page)).toContainText(DRAFT_COPY.moveNow(u!.unitNumber));
+  // Row BH-2: the dialog names the listing's unit by its whole code.
+  await expect(moveDialog(page)).toContainText(DRAFT_COPY.moveNow(u!.code));
   await typeMoveCode(page, y!.code);
   await expect(moveDialog(page).locator('[data-slot="record-field-error"]')).toHaveCount(0);
   await moveDialog(page).locator('button[type="submit"]').click();
@@ -1407,13 +1425,17 @@ test("chup them can", async ({ browser }, info) => {
   const id = w.idOf(AREA_TYPED);
   await openInventory(page, `?record=${id}`);
   await expect(recordPanel(page, id)).toBeVisible();
+  // Row BH-2: the dialog names the open unit by its whole original code, read from the catalog's aliases.
   const current = (
-    await rows<{ unit_number: string }>(
-      `select u.unit_number from listing_units lu join catalog_units u on u.upi = lu.upi
-      where lu.listing_id = $1 and lu.open`,
-      [id],
+    await catalogUnit(
+      (
+        await rows<{ upi: string }>(
+          "select lu.upi from listing_units lu where lu.listing_id = $1 and lu.open",
+          [id],
+        )
+      )[0]!.upi,
     )
-  )[0]!.unit_number;
+  ).code;
   await openMore(page);
   await expect(moveDialog(page)).toContainText(DRAFT_COPY.moveNow(current));
   await typeMoveCode(page, move!.code);

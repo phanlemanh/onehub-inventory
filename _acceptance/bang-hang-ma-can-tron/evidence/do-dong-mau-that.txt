@@ -1,0 +1,12 @@
+BH-2 · dòng mẫu của bài đơn vị lấy từ bộ đọc thật (sửa t12 vòng 1, trước S4 vòng 2) · 2026-12-18T15:19Z
+
+1. Chiều đỏ của lỗi sản phẩm lộ ra nhờ dòng thật: hai dự án «[MAU] Khu thấp tầng» và «[MAU] Khu thấp tầng hai»;
+   mở LK01-04 của dự án thứ nhất, bộ lọc dự án «chứa» giữ cả hai căn trùng mã:
+   tests/bang-hang-ma-can-tron.test.ts > cach viet (E10) > gives low-rise twins two items, each going to its own unit
+   AssertionError: expected [ 'r6', 'r7' ] to deeply equal [ 'r6' ]
+   Sửa: inventoryOpeningFor lọc dự án bằng danh sách trọn tên. Sau sửa: 534/534 bài liên quan xanh.
+
+2. Chiều đỏ của phép đối chiếu tệp mẫu với bộ đọc: đổi «A-0501» thành «S1.03-0501» trong tệp mẫu
+   → ca «ma tron, tep mau (E3)» đỏ:
+Error: sample rows drifted from the reader:
+   Khôi phục tệp → cả tệp bài DB của hàng: Tests 12 passed (12)

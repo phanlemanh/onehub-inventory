@@ -374,7 +374,10 @@ test("enter them can", async ({ browser }, info) => {
     unit_upi: u1!.upi,
   });
   await regionReady(page);
-  await expect(gridRow(page, id!)).toContainText(u1!.unitNumber);
+  // Row BH-2: the Căn cell shows the unit's whole original code, read from the catalog by the test.
+  await expect(gridRow(page, id!).locator('td[data-col-id="Listing.unitNumber"]')).toHaveText(
+    u1!.code,
+  );
   await expect(gridRow(page, id!)).toContainText(u1!.buildingName);
   // The unit is shown: the row says it was added, by the unit number the add door answers with, and no toast says the
   // filters hide it (round 1, AC-11c).

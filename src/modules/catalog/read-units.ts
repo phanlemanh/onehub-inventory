@@ -45,6 +45,10 @@ export interface CatalogUnitRead
     > {
   subdivisionName: string;
   complexName?: string;
+  /** Row BH-2: the active codes the reading company gave the unit, newest first; absent when it has none. */
+  companyCodes?: string[];
+  /** Row BH-2: the unit's active original codes without the project prefix, earliest seen first; absent when none. */
+  catalogCodes?: string[];
 }
 
 /** The smallest client this needs: one query with values. */
@@ -63,6 +67,8 @@ interface Row {
   property_sub_type: Unit["propertySubType"];
   subdivision_name: string;
   complex_name: string | null;
+  company_codes?: string[] | null;
+  catalog_codes?: string[] | null;
   [column: string]: unknown;
 }
 
@@ -71,7 +77,15 @@ const READ_UNITS = `
          u.property_sub_type, p.name as subdivision_name, c.name as complex_name,
          ${Object.values(KIND_COLUMNS)
            .map(([column]) => `u.${column}`)
-           .join(", ")}
+           .join(", ")},
+         -- Row BH-2: the unit's active codes. Company codes are read under the caller's withCompany, so row level
+         -- security keeps them to the reading company.
+         array(select ca.value from company_catalog_aliases ca
+                where ca.unit_key = u.unit_key and ca.kind = 'ma' and ca.retired_at is null
+                order by ca.created_at desc, ca.id desc) as company_codes,
+         array(select regexp_replace(a.value, '^[^/]*/', '') from catalog_aliases a
+                where a.object_key = u.unit_key and a.kind = 'ma_goc' and a.retired_at is null
+                order by a.first_seen, a.id) as catalog_codes
     from catalog_units u
     join catalog_nodes p on p.slug = u.subdivision_key
     left join catalog_nodes c on c.slug = u.complex_key
@@ -122,6 +136,8 @@ function toRead(r: Row): CatalogUnitRead {
     ...(r.direction_faces !== null ? { directionFaces: r.direction_faces } : {}),
     propertySubType: r.property_sub_type,
     ...kindFields(r),
+    ...(r.company_codes?.length ? { companyCodes: r.company_codes } : {}),
+    ...(r.catalog_codes?.length ? { catalogCodes: r.catalog_codes } : {}),
   };
 }
 

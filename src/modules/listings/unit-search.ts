@@ -39,7 +39,11 @@ interface PendingRow {
 /** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
 async function catalogUnits(c: DbClient, keys: readonly string[]) {
   const read = await readCatalogUnitsByKey(c, keys);
-  const byKey = new Map(read.map((u) => [u.unitKey, u]));
+  // The catalog read also carries the unit's codes for the inventory (row BH-2); the search answers its wire type only
+  // (FoundUnit), so nothing beyond it reaches the person.
+  const byKey = new Map(
+    read.map(({ companyCodes: _company, catalogCodes: _catalog, ...wire }) => [wire.unitKey, wire]),
+  );
   return keys.flatMap((k) => byKey.get(k) ?? []);
 }
 

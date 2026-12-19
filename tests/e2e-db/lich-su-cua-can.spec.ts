@@ -16,6 +16,7 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { shellReady } from "./dang-nhap-vai";
+import { sampleCodeOf } from "./ma-can-mau";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -116,9 +117,10 @@ const firstLine = (page: Page) => history(page).locator("[data-history-item]").f
 
 async function typePriceOnCell(page: Page, listing: string, text: string) {
   // The listing's own row (its id), whose record door shows the unit's code: the door is a link since the grid's
-  // unit code became one (c98f4bcf), so the row is not found by a button.
+  // unit code became one (c98f4bcf), so the row is not found by a button. Row BH-2: the code is the whole code
+  // («S1.01-0501»), worked out from the sample catalog, not from the reader under test.
   const row = page.locator(`[data-slot="data-region-body"] tbody tr[data-row-id="${listing}"]`);
-  await expect(row.locator("[data-record-open]")).toHaveText(UNIT.unitNumber);
+  await expect(row.locator("[data-record-open]")).toHaveText(sampleCodeOf(OPEN.id));
   const cell = row.locator('td[data-col-id="Listing.listPrice"]');
   await cell.scrollIntoViewIfNeeded();
   await cell.click({ position: { x: 3, y: 3 } });

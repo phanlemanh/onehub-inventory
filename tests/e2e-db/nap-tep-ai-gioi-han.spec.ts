@@ -176,10 +176,18 @@ test(`het luot${WAY}: the first file gets its guesses, the second meets 429 and 
   await regionReady(page);
   const rows = page.locator('[data-slot="data-region-body"] tbody tr[data-row-id]');
   await expect(rows).toHaveCount(2);
-  for (const unit of ["0905", "0906"])
+  // Row BH-2: each imported row lands on a catalog unit and shows that unit's whole code, the one the file wrote
+  // («S1.01-0905»), never its bare number alone.
+  const codes = SECOND.split("\n")
+    .slice(1)
+    .map((line) => line.split(",")[0]!);
+  expect(codes).toEqual(["S1.01-0905", "S1.01-0906"]);
+  for (const code of codes)
     await expect(
       rows.filter({
-        has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }),
+        has: page.locator("[data-record-open]", {
+          hasText: new RegExp(`^${code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+        }),
       }),
     ).toHaveCount(1);
 });
