@@ -3135,6 +3135,8 @@ begin
     '(''00000000-0000-4000-8000-00000000000a'', ''Incomplete'', 3000000000, '
     '''00000000-0000-4000-8000-0000000000a7'', ''[Tên]'')', 'member-removed');
   raise notice 'ok go-thanh-vien-theo-san — chỉ quản trị của sàn gỡ được người của sàn, vai API không tự đặt dấu gỡ, không căn nào gán được cho người đã gỡ';
+end $$;
+rollback;
 
 -- 50. Speed samples (row 20a, hồ sơ cwv-nguoi-dung-that, AC-4; migration 051): under the API role with company A set by the
 --     door's statement, A's list agent adds a sample for A (positive control) but not one carrying B's company; the API
