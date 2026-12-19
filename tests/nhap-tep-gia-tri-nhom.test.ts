@@ -166,3 +166,27 @@ describe("one question for each group of spellings (AC-2)", () => {
     }
   });
 });
+
+describe("a choice field made from the file takes one option per group (AC-4)", () => {
+  const groupsWritten: [string, string[]][] = [
+    ["Ráp", ["Ráp", "Ráp", "Ráp", "RÁP", "ráp.", "Ráp-"]],
+    ["Cơ sở", ["Cơ sở", "Cơ sở", "cơ-sở", "CƠ SỞ.", "(Cơ sở)"]],
+    ["Đủ món", ["Đủ món", "Đủ món", "đủ-món", "ĐỦ MÓN!"]],
+    ["Sang", ["Sang", "Sang", "Sang", "sang.", "SANG-", "-sang"]],
+  ];
+  const cells = groupsWritten.flatMap(([, spellings]) => [...spellings, ...spellings]);
+
+  it("has four options, each the spelling on most cells, and every cell reads its group's option", () => {
+    const rows = column(cells);
+    const t = markTable({ headers: ["Mã căn", "Mức giao"], rows }, ctx(rows), NO_CHOICES);
+    const target = t.columns[1]!.target;
+    expect(target && "newField" in target ? target.newField : null).toMatchObject({
+      kind: "single_select",
+      options: groupsWritten.map(([lead]) => lead),
+    });
+    const lead = (raw: string) => groupsWritten.find(([, s]) => s.includes(raw))![0];
+    expect(t.cells.map((r) => r[1]!.value)).toEqual(cells.map(lead));
+    expect(t.cells.every((r) => r[1]!.mark !== "ask")).toBe(true);
+    expect(t.questions.filter((q) => q.kind === "value")).toHaveLength(0);
+  });
+});

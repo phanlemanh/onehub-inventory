@@ -154,7 +154,9 @@ const aliasesOf = async (e: Env, company: string) =>
       "select field, raw, value from company_value_aliases where company_id = $1 and retired_at is null order by field, raw",
       [company],
     )
-  ).rows.map((r) => `${r.field}|${r.raw}|${r.value}`);
+  ).rows
+    .map((r) => `${r.field}|${r.raw}|${r.value}`)
+    .toSorted();
 
 const LONG = "Căn liền kề góc hai mặt tiền đường nội khu lớn";
 const PHONE = "LK gọi 0900 000 012";
@@ -273,5 +275,79 @@ describe("the company's dictionary remembers each spelling of a group (E3)", () 
     const undo = await e.h.undo(req(`${URL_}/${id}/undo`, "POST", {}, cookie), id);
     expect(undo.status).toBe(200);
     expect(await aliasesOf(e, e.w.A)).toEqual([]);
+  });
+});
+
+const GROUPS: [string, string[]][] = [
+  ["Ráp", ["Ráp", "Ráp", "RÁP", "ráp."]],
+  ["Cơ sở", ["Cơ sở", "Cơ sở", "cơ-sở", "CƠ SỞ."]],
+  ["Đủ món", ["Đủ món", "Đủ món", "đủ-món", "ĐỦ MÓN!"]],
+];
+const leadOf = (raw: string) => GROUPS.find(([, s]) => s.includes(raw))![0];
+const GROUP_CELLS = GROUPS.flatMap(([, s]) => s);
+
+describe("a choice field made from the file (E4)", () => {
+  it("takes one option per group, writes each cell's option and remembers the other spellings", async () => {
+    const e = await setUp("truong-moi");
+    const cookie = await e.cookieOf(e.w.A);
+    const t: Sheet = {
+      headers: ["Mã căn", "Mức giao"],
+      rows: GROUP_CELLS.map((c, i) => [e.codes[i]!, c]),
+    };
+    const m = await preview(e, cookie, t, NO_CHOICES);
+    expect(groups(m)).toHaveLength(0);
+    const { id } = await applyFile(e, cookie, t, NO_CHOICES);
+    const field = (
+      await e.w.db.owner.query<{ code: string; options: string[] }>(
+        "select code, options from company_fields where company_id = $1 and name = 'Mức giao' and retired_at is null",
+        [e.w.A],
+      )
+    ).rows[0]!;
+    expect(field.options).toEqual(GROUPS.map(([lead]) => lead));
+    const written = (
+      await e.w.db.owner.query<{ value: string }>(
+        `select l.custom_fields ->> $2 as value from listings l
+           where l.import_run_id::text = $1 order by l.created_at, l.id`,
+        [id, field.code],
+      )
+    ).rows.map((r) => r.value);
+    expect(written.toSorted()).toEqual(GROUP_CELLS.map(leadOf).toSorted());
+    const secondary = [...new Set(GROUP_CELLS.filter((c) => c !== leadOf(c)))];
+    expect(await aliasesOf(e, e.w.A)).toEqual(
+      secondary.map((raw) => `${field.code}|${raw}|${leadOf(raw)}`).toSorted(),
+    );
+    const undo = await e.h.undo(req(`${URL_}/${id}/undo`, "POST", {}, cookie), id);
+    expect(undo.status).toBe(200);
+    expect(await aliasesOf(e, e.w.A)).toEqual([]);
+  });
+
+  it("a field the company already has asks an odd spelling with the field's own options, adding none", async () => {
+    const e = await setUp("truong-co-san");
+    const options = ["Ráp", "Cơ sở", "Đủ món", "Sang"];
+    await e.w.db.owner.query(
+      "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'muc_giao', 'Mức giao', 'single_select', $2::jsonb, 9)",
+      [e.w.A, JSON.stringify(options)],
+    );
+    const cookie = await e.cookieOf(e.w.A);
+    const t: Sheet = {
+      headers: ["Mã căn", "Mức giao"],
+      rows: [...GROUP_CELLS, "Sang trọng", "sang-trọng"].map((c, i) => [e.codes[i]!, c]),
+    };
+    const m = await preview(e, cookie, t, NO_CHOICES);
+    const asked = groups(m);
+    expect(asked.map((q) => q.raw)).toEqual(["Sang trọng"]);
+    expect(asked[0]!.options!.map((o) => o.value)).toEqual(options);
+    await applyFile(e, cookie, t, answer(m, { "Sang trọng": "Sang" }));
+    const after = (
+      await e.w.db.owner.query<{ options: string[] }>(
+        "select options from company_fields where company_id = $1 and code = 'muc_giao'",
+        [e.w.A],
+      )
+    ).rows[0]!.options;
+    expect(after).toEqual(options);
+    expect(await aliasesOf(e, e.w.A)).toEqual([
+      "muc_giao|Sang trọng|Sang",
+      "muc_giao|sang-trọng|Sang",
+    ]);
   });
 });

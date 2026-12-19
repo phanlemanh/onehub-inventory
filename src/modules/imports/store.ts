@@ -13,6 +13,7 @@ import {
 import {
   NAME_LIMIT,
   fold,
+  groupKey,
   label,
   templateSignature,
   type FieldDraft,
@@ -642,6 +643,27 @@ async function learnAtEnd(
     );
     learned.aliasIds.push(...more.aliasIds);
     if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
+  }
+  // Row NT-C2: the other spellings of each option of a choice field created here, so the next file of the same sheet
+  // reads them without asking. One per folded spelling; a spelling that folds to its option needs none.
+  const spellingsDone = new Set<string>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const col = Number(cellKey.split(":")[1]);
+    const t = marked.columns[col]?.target;
+    if (!t || !("newField" in t) || t.newField.kind !== "single_select") continue;
+    const code = newCodes.get(fold(t.newField.name));
+    const option = t.newField.options.find((o) => groupKey(o) === groupKey(raw));
+    const once = `${col}|${fold(raw)}`;
+    if (!code || !option || fold(option) === fold(raw) || spellingsDone.has(once)) continue;
+    spellingsDone.add(once);
+    if (!rememberable(raw)) continue;
+    const more = await learnFromImport(
+      run,
+      { ...none, aliases: [{ field: code, raw: raw.trim(), value: option }] },
+      [],
+    );
+    learned.aliasIds.push(...more.aliasIds);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw.trim()}»`);
   }
   // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
   // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes

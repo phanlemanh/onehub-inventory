@@ -1,7 +1,7 @@
 // Guessing what a column means from its values (row NT-B, GH2 of docs/plan/pham-vi-nap-tep-1.md): pure and safe in the
 // browser, run only for a column whose header no earlier layer answered. No AI. The rules are written in one place and in
 // one order, so the screen and the server read the same column the same way.
-import { fold, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
+import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
@@ -88,9 +88,28 @@ function distinctOf(cells: readonly string[]): string[] {
   return [...seen.values()];
 }
 
-/** The choices of a field made from these cells: every distinct value, sorted when all of them are numbers. */
+/**
+ * One option for each group of spellings (row NT-C2): «Ráp», «RÁP» and «ráp.» make one option, the spelling on most
+ * cells (a tie keeps the first met); every cell then reads its group's option.
+ */
+function groupedOf(cells: readonly string[]): string[] {
+  const groups = new Map<string, Map<string, { raw: string; cells: number }>>();
+  for (const c of cells) {
+    const spellings = groups.get(groupKey(c)) ?? new Map<string, { raw: string; cells: number }>();
+    const one = spellings.get(fold(c)) ?? { raw: c.trim(), cells: 0 };
+    one.cells += 1;
+    spellings.set(fold(c), one);
+    groups.set(groupKey(c), spellings);
+  }
+  return [...groups.values()].map(
+    (spellings) =>
+      [...spellings.values()].reduce((lead, s) => (s.cells > lead.cells ? s : lead)).raw,
+  );
+}
+
+/** The choices of a field made from these cells: one per group of spellings, sorted when all of them are numbers. */
 export function choicesOf(cells: readonly string[]): string[] {
-  const options = distinctOf(cells);
+  const options = groupedOf(cells);
   return options.every((o) => numberOf(o) !== null)
     ? options.toSorted((a, b) => numberOf(a)! - numberOf(b)!)
     : options;
