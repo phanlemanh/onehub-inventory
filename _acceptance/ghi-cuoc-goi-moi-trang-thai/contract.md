@@ -115,4 +115,6 @@ thái; ListAgent không giữ căn, Trưởng nhóm và Quản trị sàn vẫn 
   gộp (giữ prop `unit` và `callHead(listing, now, unit)` của DT-7).
 - Known limits — chọn khi đổi chiều đỏ của E1K, 2026-12-19:
   - E1K: bước chấm khuôn (`design-floor-khuon.mjs --kiem`) soát khung, khe và thành phần cấm, không soát chữ của tệp bản đồ
-    `ho-so-can.md`; chiều đỏ của E1K là `call-mode.tsx` dùng Dialog, không phải bỏ hàng thứ hai khỏi bản đồ.
+    `ho-so-can.md`; chiều đỏ của E1K là `call-result.tsx` dùng Dialog, không phải bỏ hàng thứ hai khỏi bản đồ.
+  - E1K: bước chấm khuôn không đo được `call-mode.tsx`: tệp nạp cửa ghi bằng `await import(...)` (có từ trước hàng này), nên
+    bước chấm báo «không đo được» và không soát khung hay thành phần cấm của chế độ gọi.
