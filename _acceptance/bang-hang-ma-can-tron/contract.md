@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: [inventory]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/bang-hang-ma-can-tron/design.md
@@ -126,3 +126,6 @@ bằng nó; sàn này không thấy, không tìm ra mã riêng của sàn khác 
 - Ngoài-5 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Một bài kiểm có thể vẫn xanh dù cách chọn mã của căn bị đổi nghĩa, nên lỗi hiếm có thể lọt mà không ai báo. Người dùng chưa gặp lỗi nào từ chuyện này. — `src/modules/catalog/read-units.test.ts`
 - Ngoài-6 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Nếu cách đọc căn đổi hình dạng, bài kiểm gợi ý ⌘K có thể vẫn xanh trong khi gợi ý thật hỏng. Người dùng có thể gặp gợi ý sai mà không có cảnh báo sớm. — `tests/bang-hang-ma-can-tron-goi-y.test.tsx`
 - Ngoài-7 (máy định tuyến 2026-12-18, đề xuất S4 known-limits): Phép đo tốc độ cho sàn 5.000 căn chưa tính hết các mã gốc thật, nên sàn lớn có thể chậm hơn con số đã đo. Người dùng có thể thấy Bảng hàng mở chậm hơn dự kiến. — `tests/db/bang-hang-that.db.test.ts`
+- Ngoài-1 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Hôm nay gợi ý tìm căn không lộ mã riêng của sàn khác. Nhưng nếu sau này phần đọc danh mục có thêm trường mới, trường đó có thể lọt ra ngoài mà không ai được báo trước. — `src/modules/listings/unit-search.ts`
+- Ngoài-2 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Chưa có bằng chứng người dùng thấy sai. Nhưng bài kiểm chưa thật sự đo căn chờ đã khớp, nên toà của loại căn này trên thẻ và tựa hồ sơ có thể hiện lệch mà không ai báo sớm. — `tests/bang-hang-ma-can-tron.test.ts`
+- Ngoài-3 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Một bài kiểm có thể vẫn xanh dù cách chọn mã của căn bị đổi nghĩa, nên lỗi hiếm có thể lọt mà không ai báo. Người dùng chưa gặp lỗi nào từ chuyện này. — `src/modules/catalog/read-units.test.ts`
