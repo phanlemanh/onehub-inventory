@@ -150,33 +150,43 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
   const unitOf = new Map(units.map((u) => [u.unitKey, u]));
   const matchedOf = new Map(matchedUnits.map((u) => [u.unitKey, u]));
   const pendingOf = new Map(pending.map((p) => [p.id, p]));
+  const nearItem = (n: (typeof near)[number]): NearUnit[] => {
+    if (n.kind === "pending") {
+      const p = pendingOf.get(n.pendingId);
+      if (!p) return [];
+      const m = p.unit_key ? matchedOf.get(p.unit_key) : undefined;
+      if (m) {
+        const listing = open.onUnit.get(m.upi) ?? open.onPending.get(p.id);
+        return [
+          {
+            kind: "unit",
+            ...m,
+            pendingId: p.id,
+            ...(listing ? { openListingId: listing } : {}),
+            code: n.code,
+          },
+        ];
+      }
+      return [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }];
+    }
+    const u = unitOf.get(n.unitKey);
+    if (!u) return [];
+    const listing = open.onUnit.get(u.upi);
+    return [{ kind: "unit", ...u, ...(listing ? { openListingId: listing } : {}), code: n.code }];
+  };
+  // Row DT-7, S4 round 4: a matched pending unit names its catalog unit's place; when that unit is near too, the place
+  // is given once, at the first of the two, so the draft's list has one row (one key) for it.
+  const seen = new Set<string>();
+  const once = (item: NearUnit): NearUnit[] => {
+    const place = item.kind === "unit" ? `unit:${item.upi}` : `pending:${item.pendingId}`;
+    if (seen.has(place)) return [];
+    seen.add(place);
+    return [item];
+  };
   return {
     code,
     units: [],
-    near: near.flatMap((n): NearUnit[] => {
-      if (n.kind === "pending") {
-        const p = pendingOf.get(n.pendingId);
-        if (!p) return [];
-        const m = p.unit_key ? matchedOf.get(p.unit_key) : undefined;
-        if (m) {
-          const listing = open.onUnit.get(m.upi) ?? open.onPending.get(p.id);
-          return [
-            {
-              kind: "unit",
-              ...m,
-              pendingId: p.id,
-              ...(listing ? { openListingId: listing } : {}),
-              code: n.code,
-            },
-          ];
-        }
-        return [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }];
-      }
-      const u = unitOf.get(n.unitKey);
-      if (!u) return [];
-      const listing = open.onUnit.get(u.upi);
-      return [{ kind: "unit", ...u, ...(listing ? { openListingId: listing } : {}), code: n.code }];
-    }),
+    near: near.flatMap((n): NearUnit[] => nearItem(n).flatMap(once)),
   };
 }
 

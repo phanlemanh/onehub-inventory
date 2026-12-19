@@ -214,6 +214,25 @@ describe("E5 · AC-4 · type is the listing's own", () => {
     expect(row.floor).toBeNull();
   });
 
+  // S4 round 4: a code typed by hand makes its pending unit in the add's transaction, and withCompany commits a refusal
+  // it returns; a wrong typed value must be refused before that unit is made.
+  it("a wrong typed value on a code typed by hand: 400, and no pending unit is left behind", async () => {
+    const e = await dtWorld("e5p");
+    const code = e.nonce();
+    const res = await e.add({
+      unit: { code, buildingText: "[Dãy] X" },
+      unitAttributes: { livingArea: 0 },
+    });
+    const left = (
+      await e.o.query<{ n: number }>(
+        `select count(*)::int as n from company_pending_units where raw_code = $1`,
+        [code],
+      )
+    ).rows[0]!.n;
+    expect(left, "pending units left by a refused add").toBe(0);
+    expect(res.status).toBe(400);
+  });
+
   it("break: the checks name a wrong source and a changed catalog", async () => {
     const e = await dtWorld("e5x");
     const id = await added(await e.add({ unit: { upi: e.apartment() } }));

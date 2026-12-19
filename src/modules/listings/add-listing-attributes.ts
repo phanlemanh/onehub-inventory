@@ -10,14 +10,24 @@ export type TypedUnitAttributes = Partial<UnitAttributeValues>;
 
 export type TypedAttributesRead = { ok: true; values: TypedUnitAttributes } | { ok: false };
 
+/**
+ * Whether every typed value passes the save door's rule for its attribute. The rule does not depend on the unit's kind, so
+ * the add door reads it before it writes anything, the pending unit of a code typed by hand included.
+ */
+export function typedAttributesFit(typed: AddListingBody["unitAttributes"]): boolean {
+  if (!typed) return true;
+  return UNIT_ATTRIBUTE_FIELDS.every(
+    (field) => typed[field] === undefined || attributeFits(field, typed[field]),
+  );
+}
+
 /** The values a new listing keeps of `typed`, for a unit whose catalog subtype is `catalogSubType`; not ok on a bad one. */
 export function typedAttributesFor(
   typed: AddListingBody["unitAttributes"],
   catalogSubType: string | null,
 ): TypedAttributesRead {
   if (!typed) return { ok: true, values: {} };
-  for (const field of UNIT_ATTRIBUTE_FIELDS)
-    if (typed[field] !== undefined && !attributeFits(field, typed[field])) return { ok: false };
+  if (!typedAttributesFit(typed)) return { ok: false };
   const kind = subtypeOf(typed.propertySubType ?? catalogSubType);
   return { ok: true, values: keepOnSave(typed as TypedUnitAttributes, kind) };
 }

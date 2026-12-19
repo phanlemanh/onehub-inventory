@@ -52,6 +52,7 @@ case "${1:-}" in
   E1) pinned 19 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E1" ;;
   E2)
     pinned 2 vdb "E2"
+    pinned 1 vt src/modules/listings/unit-search.test.ts -t "near place once"
     pwdb -g "AC-2"
     ;;
   E3)
@@ -60,7 +61,10 @@ case "${1:-}" in
     pwdb -g "AC-3" --project=1440
     ;;
   E4) pwdb -g "AC-4" --project=1440 --project=360 ;;
-  E5) pinned 3 vdb "E5" ;;
+  E5)
+    pinned 4 vdb "E5"
+    pinned 1 vt src/modules/listings/add-listing-attributes.test.ts -t "before making the unit"
+    ;;
   E6) pinned 9 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E6" ;;
   E7) pinned 2 vdb "E7" ;;
   E8) pinned 3 vdb "E8" ;;

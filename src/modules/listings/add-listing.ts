@@ -15,7 +15,7 @@ import {
   type RunAs,
 } from "@/modules/company-config/server";
 
-import { typedAttributesFor } from "./add-listing-attributes";
+import { typedAttributesFit, typedAttributesFor } from "./add-listing-attributes";
 import {
   createListingFrom,
   createListings,
@@ -127,6 +127,9 @@ export async function addListing(
   if (who.scope === "own" && keeper !== who.userId) return { kind: "forbidden" };
   const price = body.listPrice?.trim() ? readPrice(body.listPrice) : null;
   if (price && !price.ok) return { kind: "invalid", why: "price" };
+  // Row DT-7, S4 round 4: a wrong typed value is refused before anything is written; a code typed by hand makes its
+  // pending unit below, and a refusal after it would leave that unit behind (withCompany commits a returned outcome).
+  if (!typedAttributesFit(body.unitAttributes)) return { kind: "invalid", why: "unit-attribute" };
   const name = await keeperName(c, keeper, who.userId);
   if (!name) return { kind: "invalid", why: "keeper" };
 

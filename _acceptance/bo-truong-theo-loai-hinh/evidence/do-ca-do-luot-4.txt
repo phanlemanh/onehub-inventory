@@ -1,0 +1,13 @@
+Ca đỏ của hai phát hiện lượt 4 — đơn vị (vitest, không cơ sở dữ liệu).
+Trước: commit bài 022c3a02d, mã chưa sửa.
+ × src/modules/listings/unit-search.test.ts > unit-search > gives a near place once when a matched pending unit and its catalog unit are both near 3ms
+ × src/modules/listings/add-listing-attributes.test.ts > add door · typed unit values > refuses a wrong value on a unit typed by hand before making the unit 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: nothing written: expected [ 'savepoint add_pending_unit', …(1) ] to deeply equal []
+AssertionError: one row for each place among the near codes: expected [ 'unit:un', 'unit:un' ] to deeply equal [ 'unit:un' ]
+      Tests  2 failed | 10 passed (12)
+
+Sau: mã sửa (add-listing.ts, add-listing-attributes.ts, unit-search.ts).
+ ✓ src/modules/listings/unit-search.test.ts > unit-search > gives a near place once when a matched pending unit and its catalog unit are both near 0ms
+ ✓ src/modules/listings/add-listing-attributes.test.ts > add door · typed unit values > refuses a wrong value on a unit typed by hand before making the unit 1ms
+      Tests  12 passed (12)
