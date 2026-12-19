@@ -1,0 +1,24 @@
+# Đột biến phía máy chủ của AC-3, chạy đúng lệnh E1 (-t "ma tron|mot kieu"), 2026-12-18
+## bỏ mã riêng của sàn khỏi bộ đọc
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a company code, and carries the original code to find the unit by 3720ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron tren dong that (E1, E3) > the grid rows built from the real read carry the shape the unit tests use, and the finders work on them 3657ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > each kind of unit shows its whole code, read through withCompany from the real database 3639ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 'S1.01-0905' to be 'A-0501' // Object.is equality
+    165|       throw new Error("catalog code not carried");
+AssertionError: expected 'S1.01-0905' to be 'A-0501' // Object.is equality
+Error: catalog code not carried: «S1.03-0501», expected «A-0501»
+    305|         throw new Error(`${row.pin}: «${shownFor(read, row.upi)}», exp…
+      Tests  3 failed | 4 passed | 4 skipped (11)
+## bỏ mã gốc đi kèm khi căn có mã riêng
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron (E1) > shows a company code, and carries the original code to find the unit by 3632ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron tren dong that (E1, E3) > the grid rows built from the real read carry the shape the unit tests use, and the finders work on them 3697ms
+ × tests/db/bang-hang-ma-can-tron.db.test.ts > ma tron, bang sau dong (E1) > each kind of unit shows its whole code, read through withCompany from the real database 3724ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+Error: catalog code not carried
+    165|       throw new Error("catalog code not carried");
+AssertionError: expected { codes: [ 'A-0501' ], bare: '0905' } to deeply equal { …(2) }
+Error: catalog code not carried: ["A-0501"]
+    308|         throw new Error(`${row.pin}: ${JSON.stringify(unit.unitCodes)}…
+      Tests  3 failed | 4 passed | 4 skipped (11)
+## AC-2: bộ đọc trước bản sửa t5 — xem do-truoc-khi-sua-r2-db.txt (ca «mot kieu, cap that» đỏ)

@@ -1,5 +1,6 @@
 // Row can-cho-khop-muon-du-an, evals E1–E3 in the database: a company's pending unit, once matched to a catalog unit,
-// borrows that unit's project (and complex) for the inventory, keeps its own code and tower text, and an unmatched one
+// borrows that unit's project (and complex) for the inventory, keeps its tower text, shows the catalog unit's code (row
+// BH-2; it kept its own code before) while still found by its own, and an unmatched one
 // borrows nothing. The pending unit comes from the import's real handlers (row 11), the match from the company layer's
 // own matchPendingUnits, and the read is the real readInventory the inventory page calls — through the identity
 // module's door, withCompany, under the API role, on this lane's Postgres.
@@ -118,7 +119,20 @@ async function pendingWorld(suffix: string, tower = PENDING_TOWER) {
       [PENDING_TOWER],
     )
   ).rows[0]!;
-  // The comparisons below mean something only when the catalog unit has a project, a complex and another tower.
+  // Row BH-2 (AC-1): matched, the unit shows its catalog unit's code — the unit's first original code, as the sample
+  // catalog stored it before the pending code was learned — and is still found by the code the company typed.
+  const catalogCode = (
+    await w.db.owner.query<{ code: string }>(
+      `select regexp_replace(value, '^[^/]*/', '') as code from catalog_aliases
+        where object_key = $1 and kind = 'ma_goc' and retired_at is null
+        order by first_seen, id limit 1`,
+      [target.unit_key],
+    )
+  ).rows[0]?.code;
+  // The comparisons below mean something only when the catalog unit has a project, a complex, another tower and a
+  // code of its own other than the pending one.
+  expect(catalogCode).toBeTruthy();
+  expect(catalogCode).not.toBe(PENDING_CODE);
   expect(target.subdivision_name).toBeTruthy();
   expect(target.complex_name).toBeTruthy();
   expect(target.building_name).not.toBe(PENDING_TOWER);
@@ -143,7 +157,7 @@ async function pendingWorld(suffix: string, tower = PENDING_TOWER) {
     return read.units.find((u) => u.upi === upi)!;
   };
 
-  return { target, match, shown };
+  return { target, catalogCode: catalogCode!, match, shown };
 }
 
 describe("can-cho-khop-muon-du-an", () => {
@@ -168,24 +182,29 @@ describe("can-cho-khop-muon-du-an", () => {
     expect(unit.complexName).toBe(target.complex_name);
   });
 
-  it("giu-ma-va-toa: a matched pending unit keeps its code and the tower of its file", async () => {
-    const { match, shown } = await pendingWorld("toa");
+  it("giu-ma-va-toa: a matched pending unit shows its catalog unit's code, is found by its own, and keeps the tower of its file", async () => {
+    const { catalogCode, match, shown } = await pendingWorld("toa");
+    // Waiting, it shows the code the company typed.
+    expect((await shown()).unitNumber).toBe(PENDING_CODE);
 
     await match();
     const unit = await shown();
 
-    expect(unit.unitNumber).toBe(PENDING_CODE);
+    // Row BH-2 (AC-1) replaced «keeps its code» (row can-cho-khop-muon-du-an): the code belongs to the unit, not to the
+    // listing, so a matched pending unit reads as a listing on its catalog unit does.
+    expect(unit.unitNumber).toBe(catalogCode);
+    expect(unit.unitCodes).toContain(PENDING_CODE);
     expect(unit.buildingName).toBe(PENDING_TOWER);
   });
 
   it("toa-trong-lay-danh-muc: a pending unit imported with no tower shows the catalog's tower once matched", async () => {
-    const { target, match, shown } = await pendingWorld("toa_trong", "");
+    const { target, catalogCode, match, shown } = await pendingWorld("toa_trong", "");
     expect((await shown()).buildingName).toBe("");
 
     await match();
     const unit = await shown();
 
-    expect(unit.unitNumber).toBe(PENDING_CODE);
+    expect(unit.unitNumber).toBe(catalogCode);
     expect(unit.buildingName).toBe(target.building_name);
   });
 });
