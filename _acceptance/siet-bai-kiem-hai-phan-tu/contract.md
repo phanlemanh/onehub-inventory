@@ -5,7 +5,7 @@ slug: siet-bai-kiem-hai-phan-tu
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-17-siet-bai-kiem-hai-phan-tu-design.md
@@ -108,3 +108,16 @@ Các ngưỡng là điều kiện «Bật khi» của hàng CM-5.
 - Hai bài tiêu đề chưa tái hiện được bằng chạy thường: 0 đỏ trên 480 lần ở `b2e1da01d` (mini, nửa rảnh, nửa có tải). Đó không phải bằng chứng đã hết. Điều kiện gây
   đỏ có thật: 108 trên 120 lần tải trang có lúc hai `h1` (`dc39fa407`). Vì vậy AC-6 chứng bằng ca chèn khối ẩn.
 - Nguyên nhân của `frame.spec.ts:154` là suy ra: lần đỏ ấy không còn trace.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-19:
+  - Ngoài-1: Bàn chấm có thể vẫn báo «đúng nguyên văn bản gốc» dù hai dòng của ca thử đã bị đảo thứ tự hoặc chèn thêm bước.
+  - Ngoài-2: Nếu sau lượt đo trên máy chấm có thay đổi ở các màn thật, số liệu 241 ca xanh có thể vẫn được coi là còn hiệu lực dù đã thuộc về bản khác.
+  - Ngoài-3: Con số 241 ca xanh, 0 đỏ trên máy chấm đang dựa vào dòng ghi tay, chưa được đối chiếu tự động với đầu ra thật của lần chạy.
+  - Ngoài-4: Câu mô tả trong hồ sơ chấm nói một chỗ còn bàn chấm kiểm hai chỗ, nên người đọc kết quả có thể thấy hai con số không khớp.
+  - Ngoài-6: Cùng một cách nhận biết khối chờ bị chép ở ba nơi, nên sau này đổi một nơi mà quên nơi khác thì bài kiểm có thể đỏ oan.
+  - Ngoài-7: Khi chấm bản cũ, bàn chấm không in ra số khung chờ như hồ sơ hứa, nên người xem kết quả phải tự suy ra lý do đỏ.
+  - Ngoài-8: Nếu dòng số đo không in ra, bàn chấm có thể coi như điều kiện chờ đã đạt và cho qua nhầm.
+  - Ngoài-9: Con số đo trên máy kia nằm trong một tệp tóm tắt gõ tay, nên nếu gõ sai thì kết quả chấm vẫn qua.
+  - Ngoài-10: Một bài kiểm nội bộ dùng con số gõ cứng nên có thể vẫn xanh khi hạn chờ bị đổi.
+  - Ngoài-11: Khi bàn chấm bắt một chỗ sửa lạ, nó có thể chỉ sai dòng so với chỗ thật.
+  - Ngoài-12: Một kiểm tra phụ của bàn chấm luôn cho qua nên không bắt được lỗi ở chỗ đó.
+  - Ngoài-13: Phép quét tự động có thể bỏ sót một số cách viết khác khi bài kiểm bấm vào ngăn ảnh.

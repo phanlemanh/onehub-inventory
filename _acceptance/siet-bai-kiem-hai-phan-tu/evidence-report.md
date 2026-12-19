@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 3731d5eecbf0b589195ac0cff00b9b96428c3378
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-19
 ---
 
 # Evidence Report: siet-bai-kiem-hai-phan-tu
