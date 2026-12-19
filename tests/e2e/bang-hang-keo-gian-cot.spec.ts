@@ -6,10 +6,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { sampleInventory } from "../../src/app/(app)/inventory-sample-data";
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { formatMoney, statusLabel } from "../../src/lib/format";
 import { SAMPLE_SUBDIVISIONS, sampleUnits } from "../../src/modules/catalog/sample";
-import { buildSampleListings, SAMPLE_COMPANY } from "../../src/modules/listings/sample";
 import {
   openDisplay,
   pickStatus,
@@ -103,6 +103,8 @@ const at = (all: readonly Column[], title: string): Column => {
   if (!found) throw new Error(`no column «${title}» (${all.map((c) => c.title).join(", ")})`);
   return found;
 };
+/** Where the mouse takes an edge, from the column's right side: a frozen cell is clipped at its border. */
+const GRAB = 2;
 const widthOf = async (page: Page, title: string) => at(await columns(page), title).width;
 const edgeOf = (page: Page, title: string): Locator =>
   page.getByRole("separator", { name: GRID_COPY.sheet.resizeColumn(title), exact: true });
@@ -151,7 +153,7 @@ interface Held {
 async function hold(page: Page, title: string, by: number): Promise<Held> {
   await bringEdge(page, title);
   const before = await columns(page);
-  const x = at(before, title).right - 1;
+  const x = at(before, title).right - GRAB;
   const box = (await edgeOf(page, title).boundingBox())!;
   const y = box.y + box.height / 2;
   const to = Math.min(page.viewportSize()!.width - 3, Math.max(3, x + by));
@@ -272,7 +274,7 @@ test.describe("AC-1 · drag", () => {
       await bringEdge(page, "Dự án");
       const still = await columns(page);
       await page.mouse.move(
-        at(still, "Dự án").right - 1,
+        at(still, "Dự án").right - GRAB,
         (await edgeOf(page, "Dự án").boundingBox())!.y + 8,
       );
       await page.mouse.down();
@@ -340,6 +342,8 @@ test.describe("AC-1 · drag", () => {
         });
       await touch("touchStart", x);
       for (let i = 1; i <= 8; i += 1) await touch("touchMove", x + (by * i) / 8);
+      // The browser hands touch moves over once a frame: the line is read after the last one arrived.
+      await page.waitForTimeout(100);
       const stopped = await line(page);
       await touch("touchEnd");
       await page.waitForTimeout(100);
@@ -474,6 +478,19 @@ test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home 
   expect(Math.abs((await value("now")) - (await widthOf(page, "Dự án")))).toBeLessThanOrEqual(1);
   expect(await value("min")).toBeLessThanOrEqual(await value("now"));
   expect(await value("now")).toBeLessThanOrEqual(await value("max"));
+  // A cell was chosen before: the keys of the edge must not move it.
+  const chosen = () =>
+    page.evaluate(() => {
+      const td = document.querySelector<HTMLElement>("td[data-cell-focused]");
+      return td && `${td.closest("tr")!.dataset["rowId"]} ${td.dataset["colId"]}`;
+    });
+  await page
+    .locator('[data-slot="data-region-body"] tbody td[data-col-id="Listing.listPrice"]')
+    .first()
+    .click({ position: { x: 6, y: 6 } });
+  await edge.focus();
+  const cell = await chosen();
+  expect(cell).toContain("Listing.listPrice");
   let pressed = 0;
   const press = async (key: string) => {
     const before = await widthOf(page, "Dự án");
@@ -491,9 +508,15 @@ test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home 
   await press("End");
   expect(Math.abs((await widthOf(page, "Dự án")) - (await value("max")))).toBeLessThanOrEqual(1);
   assertCount(pressed, 6);
+  expect(await chosen(), "the chosen cell stands").toBe(cell);
 
   await page.evaluate(() => localStorage.clear());
   await open(page, "/inventory", 1440);
+  // With a cell chosen in the grid, Tab still goes from edge to header, not from cell to cell.
+  await page
+    .locator('[data-slot="data-region-body"] tbody td[data-col-id="Listing.unitNumber"]')
+    .first()
+    .click({ position: { x: 3, y: 3 } });
   const stops = await walkHeaders(page);
   checkWalk(stops, TITLES);
 
@@ -537,7 +560,7 @@ test("AC-3 · one back: a double click or Enter gives one column its automatic w
 
   await bringEdge(page, "Dự án");
   await page.mouse.dblclick(
-    at(await columns(page), "Dự án").right - 1,
+    at(await columns(page), "Dự án").right - GRAB,
     (await edgeOf(page, "Dự án").boundingBox())!.y + 10,
   );
   await check(kept);
@@ -581,8 +604,8 @@ test("AC-4 · all back: the line of «Hiển thị» gives every column its auto
   const own = await columns(page);
   const quiet = await menuLines(page);
   checkOffer(quiet, false);
-  // Main's menu: the grouping tick and one tick per column but the first.
-  expect(quiet).toHaveLength(1 + TITLES.length - 1);
+  // Main's menu: the grouping tick, one tick per column but the first, and the column that starts hidden.
+  expect(quiet).toEqual(["Nhóm theo Toà", ...TITLES.slice(1), "Điều kiện phí"]);
   await page.keyboard.press("Escape");
 
   for (const way of ["mouse", "keys"] as const) {
@@ -796,8 +819,9 @@ const pinRecord = async (page: Page) => {
   await settled(page);
 };
 const closeRecord = async (page: Page) => {
-  await page.keyboard.press("Escape");
-  await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+  const record = page.locator('[data-slot="record-panel"]');
+  await record.getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(record).toHaveCount(0);
   await settled(page);
 };
 
@@ -1021,8 +1045,6 @@ const cellsOf = (page: Page, field: string, n: number) =>
       (tds, take) => tds.slice(0, take).map((td) => (td as HTMLElement).innerText.trim()),
       n,
     );
-const listings = () =>
-  buildSampleListings({ companyId: SAMPLE_COMPANY.id, units: sampleUnits() }).listings;
 
 test("AC-8 · still a sheet: eight things a person does after dragging, and the widths stay", async ({
   page,
@@ -1058,8 +1080,8 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   await expect(checkTyping("Par")).rejects.toThrow("filter box lost focus while typing");
   await box.fill("");
 
-  const prices = listings()
-    .map((l) => l.listPrice)
+  const prices = sampleInventory()
+    .listings.map((l) => l.listPrice)
     .filter((p): p is number => typeof p === "number")
     .sort((a, b) => a - b)
     .slice(0, 5)
@@ -1114,17 +1136,26 @@ test("AC-8 · still a sheet: eight things a person does after dragging, and the 
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator("td[data-cell-selected]")).toHaveCount(4);
-  const four = [];
+  // What each cell shows, without the line that tells a screen reader why a cell is locked.
+  const four: string[] = [];
   for (const row of [0, 1])
-    four.push(
-      [(await cell(row, AREA).innerText()).trim(), (await cell(row, BEDS).innerText()).trim()].join(
-        "\t",
-      ),
-    );
+    for (const field of [AREA, BEDS])
+      four.push(
+        await cell(row, field).evaluate((td) => {
+          const copy = td.cloneNode(true) as HTMLElement;
+          for (const unseen of copy.querySelectorAll(".sr-only")) unseen.remove();
+          return (copy.textContent ?? "").trim();
+        }),
+      );
+  expect(four.filter((value) => value === "")).toEqual([]);
   await page.keyboard.press("ControlOrMeta+c");
   await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(four.join("\n"));
+    .poll(async () =>
+      (await page.evaluate(() => navigator.clipboard.readText()))
+        .split(/[\t\n]/)
+        .map((value) => value.trim()),
+    )
+    .toEqual(four);
   await widthsStay("copying 2 × 2 cells");
 
   // The first row this session may edit, found by its pencil's column: an open listing of its own.
@@ -1259,7 +1290,7 @@ test("anh: the frames of the evidence, before and after a drag", async ({ page }
   };
   const hover = async (title: string) => {
     const b = (await edgeOf(page, title).boundingBox())!;
-    await page.mouse.move(at(await columns(page), title).right - 1, b.y + 18);
+    await page.mouse.move(at(await columns(page), title).right - GRAB, b.y + 18);
   };
   await open(page, "/inventory", 1440);
   await hover("Dự án");

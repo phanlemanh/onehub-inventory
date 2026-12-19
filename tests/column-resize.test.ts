@@ -41,12 +41,13 @@ function checkEdges(lay: Lay, columns: LaidColumn[], room: number, moves: [strin
     const after = widthsOf(lay, columns, dragged, room);
     for (const column of columns) {
       if (column.id === id) break;
-      if (before.get(column.id) !== after.get(column.id))
+      if (Math.abs(before.get(column.id)! - after.get(column.id)!) > 0.001)
         throw new Error(
           `column left of the edge moved: ${column.id} ${before.get(column.id)} → ${after.get(column.id)}`,
         );
     }
-    if (after.get(id) !== before.get(id)! + by)
+    // A dragged width is kept in whole pixels.
+    if (Math.abs(after.get(id)! - before.get(id)! - by) > 0.5)
       throw new Error(`edge of ${id} at ${after.get(id)}, let go at ${before.get(id)! + by}`);
   }
 }
@@ -89,8 +90,8 @@ describe("column widths (AC-1, AC-6)", () => {
   });
 
   it("the room a narrowed column leaves goes to the columns after it; after the last it stays empty", () => {
-    expect(sum(widthsOf(layOut, FEW, { c: 100 }, 860))).toBe(860);
-    expect(sum(widthsOf(layOut, FEW, { d: 100 }, 860))).toBe(760);
+    expect(sum(widthsOf(layOut, FEW, { c: 100 }, 860))).toBeCloseTo(860, 6);
+    expect(sum(widthsOf(layOut, FEW, { d: 100 }, 860))).toBeCloseTo(760, 6);
     // The «…» never takes it.
     const before = widthsOf(layOut, [...FEW, ACTIONS], {}, 960).get("…");
     expect(widthsOf(layOut, [...FEW, ACTIONS], { d: 100 }, 960).get("…")).toBe(before);

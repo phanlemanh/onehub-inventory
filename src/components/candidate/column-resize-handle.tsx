@@ -116,12 +116,17 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
       role="separator"
       aria-orientation="vertical"
       aria-label={GRID_COPY.sheet.resizeColumn(title)}
-      aria-valuenow={box.width}
-      aria-valuemin={box.min}
-      aria-valuemax={box.max}
+      aria-valuenow={Math.round(box.width)}
+      aria-valuemin={Math.round(box.min)}
+      aria-valuemax={Math.round(box.max)}
       tabIndex={0}
       data-slot="column-resize-handle"
-      className="absolute inset-y-0 end-0 z-10 w-2.5 cursor-col-resize touch-none select-none outline-none after:absolute after:inset-y-0 after:end-0 after:w-0.5 after:bg-primary after:opacity-0 hover:after:opacity-100 focus-visible:ring-(length:--focus-ring-width) focus-visible:ring-ring focus-visible:ring-inset data-dragging:after:opacity-0 pointer-coarse:w-5"
+      // The grid's own opt-out: its cell selection listens above React, so without this a key on the edge would also move
+      // the selected cell, and Tab would walk along the row instead of going on to the next header.
+      data-cell-interactive=""
+      // The header cell's border is the line a person aims at, one pixel outside the box this is placed in; the last
+      // column has no border.
+      className="absolute inset-y-0 end-0 z-10 w-2.5 in-[th:not(:last-child)]:-end-px cursor-col-resize touch-none select-none outline-none after:absolute after:inset-y-0 after:end-0 after:w-0.5 after:bg-primary after:opacity-0 hover:after:opacity-100 focus-visible:ring-(length:--focus-ring-width) focus-visible:ring-ring focus-visible:ring-inset data-dragging:after:opacity-0 pointer-coarse:w-5"
       onKeyDown={onKeyDown}
       onPointerDown={start}
       onPointerMove={move}

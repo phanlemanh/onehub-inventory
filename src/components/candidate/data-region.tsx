@@ -1562,7 +1562,7 @@ export function DataRegion({
   );
   // Columns dragged narrower than the grid leave the room after the last one empty; the browser would share it out.
   const laidPx = [...boxes.values()].reduce((sum, box) => sum + box.width, 0);
-  const tableWidthPx = dragged && roomPx !== null && laidPx < roomPx ? laidPx : undefined;
+  const tableWidthPx = dragged && roomPx !== null && laidPx < roomPx - 0.5 ? laidPx : undefined;
 
   const columnDefs = useMemo(
     () => [

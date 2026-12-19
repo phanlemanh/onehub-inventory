@@ -159,3 +159,40 @@ describe("view (AC-5)", () => {
     expect(Object.keys(window.localStorage)).toEqual([columnWidthsKey("inventory")]);
   });
 });
+
+describe("keys of an edge stay on the edge (AC-2)", () => {
+  // The grid's cell selection listens on its scroll area, above React's own handlers: it heard the keys of the edge too,
+  // so an arrow also moved the chosen cell and Tab walked along the row (first browser run of the row, 2026-12-19).
+  const chosen = () =>
+    document.querySelector("td[data-cell-focused]")?.getAttribute("data-col-id") ?? null;
+  const checkStands = (before: string | null, tabTaken: boolean) => {
+    if (chosen() !== before)
+      throw new Error(`chosen cell moved with the edge: ${before} → ${chosen()}`);
+    if (tabTaken) throw new Error("Tab on the edge was taken by the grid");
+  };
+  /** True when something on the page took the key, so the browser would not act on it. */
+  const taken = (key: string) => {
+    let left = true;
+    act(() => void (left = fireEvent.keyDown(edge(), { key })));
+    return !left;
+  };
+
+  it("an arrow and Tab leave the chosen cell alone, and Tab stays the browser's", async () => {
+    show(null);
+    const cell = document.querySelector<HTMLElement>('td[data-col-id="Listing.listPrice"]')!;
+    act(() => {
+      fireEvent.mouseDown(cell, { button: 0 });
+      fireEvent.mouseUp(cell, { button: 0 });
+    });
+    await waitFor(() => expect(chosen()).toBe("Listing.listPrice"));
+    taken("ArrowRight");
+    checkStands("Listing.listPrice", taken("Tab"));
+    // Break: the edge without the grid's opt-out.
+    edge().removeAttribute("data-cell-interactive");
+    const tab = taken("Tab");
+    expect(() => checkStands(chosen(), tab)).toThrow("Tab on the edge was taken by the grid");
+    expect(() => checkStands("Listing.listPrice", false)).toThrow(
+      /^chosen cell moved with the edge: Listing\.listPrice → /,
+    );
+  });
+});

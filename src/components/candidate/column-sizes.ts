@@ -83,8 +83,8 @@ export function layOut(
     else {
       const share =
         column === still ? ratio : room === null ? 1 : Math.max(1, (room - left) / ownAhead);
-      // Rounded at the edges, not one by one, so the columns still add up to the grid's width.
-      width = Math.round(left + column.own * share) - Math.round(left);
+      // Not rounded: the browser stretches to parts of a pixel too, so a column left of a first drag stands still.
+      width = column.own * share;
     }
     boxes.set(column.id, { width, min: Math.min(column.min, width), max: Math.max(max, width) });
     left += width;
