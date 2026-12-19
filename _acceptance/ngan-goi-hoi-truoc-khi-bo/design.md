@@ -23,7 +23,9 @@
    | ngày chốt trống | Cần ngày chốt để ghi. | ô ngày chốt |
 
 5. **Ngày.** `contacts-grid.tsx` gọi `formatDate` thay `toLocaleDateString`.
-6. **Bài canh.** `tests/ap-0312/nut-gui.test.tsx` thêm hai nút của ngăn (6 thành 8). Bài mới
+6. **Sổ màn.** Hai trạng thái `goi-bo-thay-doi` và `goi-con-thieu` của màn Hôm nay chưa có trong sổ. Thêm chúng vào
+   `design/screens.yaml` cùng lúc viết mã; tệp ấy đã khai trong vùng của hàng.
+7. **Bài canh.** `tests/ap-0312/nut-gui.test.tsx` thêm hai nút của ngăn (6 thành 8). Bài mới
    `tests/ngan-goi-hoi-truoc-khi-bo.test.tsx` và `tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts`, viết đỏ trước.
 
 ## Đặc tả UX

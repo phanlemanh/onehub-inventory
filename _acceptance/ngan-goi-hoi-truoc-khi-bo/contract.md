@@ -36,8 +36,7 @@ Source input: báo cáo soát nhất quán 19/12/2026, chỗ 1, 2, 12 · lời g
   đã gõ, con trỏ về ô vừa gõ; When chọn «Bỏ thay đổi», Then cả hộp và ngăn đóng, không có gì được lưu.
 - AC-3: Given ngăn đang mở mà chưa gõ chữ nào (kể cả khi đã chọn một kết quả bằng chuột hay phím), hoặc đã gõ rồi xoá về
   như lúc mở, hoặc máy chủ vừa từ chối vì vai không được sửa, hoặc lần lưu đang chạy, When đóng ngăn bằng ba lối của
-  AC-1, Then ngăn đóng ngay, không hỏi; lần lưu đang chạy vẫn đi tiếp và vẫn được báo như hôm nay. (Vế «chỉ chọn kết quả»
-  theo Hỏi-2.)
+  AC-1, Then ngăn đóng ngay, không hỏi; lần lưu đang chạy vẫn đi tiếp và vẫn được báo như hôm nay.
 - AC-4: Given người dùng đã gõ giá rồi chọn «Không nghe máy» (lựa chọn này đóng ngăn và không lưu gì), When bấm nút ấy hay
   phím K ngoài ô nhập, Then hộp «Bỏ thay đổi?» hiện trước; chọn «Bỏ thay đổi» thì ngăn đóng và báo căn còn ở danh sách như
   hôm nay, chọn «Ở lại» thì không có gì đổi. Chưa gõ gì thì «Không nghe máy» đóng ngay như hôm nay.
@@ -65,7 +64,7 @@ Hàng sửa trong phần riêng của ngăn kết quả cuộc gọi và của h
 | --- | --- | --- |
 | Ngăn kết quả cuộc gọi mở từ Hôm nay | đổi theo | chỗ 1 và 2 của báo cáo |
 | Ngăn kết quả cuộc gọi mở từ đáy hồ sơ căn, màn hẹp | đổi theo | cùng một thành phần |
-| Trạng thái Gọi trong hồ sơ căn | giữ | là mẫu; đã hỏi và đã nói còn thiếu gì. Lệch một điểm: bên ấy mới chọn kết quả đã hỏi, ngăn này thì không (Hỏi-2) |
+| Trạng thái Gọi trong hồ sơ căn | để sau, hàng NQ-C | là mẫu của hộp hỏi và câu báo. Lệch một điểm: mới chọn kết quả, chưa gõ chữ nào mà bên ấy đã hỏi «Chữ bạn vừa gõ chưa được lưu», câu ấy sai; luật `leave-unsaved-asks` chỉ hỏi khi có chữ đã gõ |
 | Ngăn sửa nhanh giá trên điện thoại | để sau, hàng NQ-B | cùng lỗi mất chữ: gõ giá rồi «Thôi» thì mất, không hỏi. Tìm ra lúc viết hồ sơ này, ngoài ba chỗ đã nhận. Câu Hỏi-1 |
 | Ngăn sửa nhanh trạng thái trên điện thoại | giữ | chọn là lưu ngay, không có chữ gõ |
 | Ngày ở các màn khác | giữ | lưới và hồ sơ căn đã dùng hàm viết ngày chung |
@@ -83,12 +82,14 @@ Quét bốn trục (skill `morphological-scan`, kiểu ma trận kiểm thử):
   [thước CE: tìm mọi nơi gọi trong `src`]
 - Trả lời hộp hỏi: Ở lại | Esc | Bỏ thay đổi — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx]
 
-Core: AC-1 tới AC-9. Later: ngăn sửa nhanh giá (NQ-B). Chờ chủ kho: hỏi khi mới chỉ chọn kết quả (Hỏi-2).
+Core: AC-1 tới AC-9. Later: ngăn sửa nhanh giá (NQ-B). Never: hỏi khi mới chỉ chọn kết quả, vì
+`leave-unsaved-asks` chỉ hỏi khi có chữ đã gõ.
 
 ## Out of scope
 
 - Ngăn sửa nhanh giá trên điện thoại (Hỏi-1; ghi tên trong hàng NQ-B).
 - Phép canh quét cả kho thay danh sách cứng, và phép so nút giữa các màn (NQ-B).
+- Trạng thái Gọi của hồ sơ căn hỏi cả khi mới chỉ chọn kết quả (NQ-C).
 - Kiểu nút «chọn một» tô nhạt, đáy bản nháp Liên hệ và các chỗ khác kiểu còn lại của báo cáo (NQ-C).
 - Lưu hỏng sau khi người dùng đã tự đóng ngăn lúc đang lưu: như hôm nay và như mọi hộp nhập khác.
 - Tải lại trang hay bấm Lùi của trình duyệt khi ngăn đang mở: không hỏi, như hồ sơ căn hôm nay.
@@ -100,8 +101,6 @@ Không đổi quyền hay đường vào của vai nào. Ngăn vẫn chỉ mở 
 
 ## Notes
 
-- Hỏi-2 trả lời «hỏi như hồ sơ căn» thì ba ca «chỉ chọn kết quả» của AC-3 chuyển sang AC-1, và một bài của hàng `hom-nay`
-  đang bấm Esc sau khi chỉ chọn phải đổi theo.
 - Hỏi-1 trả lời «làm luôn» thì thêm một tiêu chí: ngăn sửa nhanh giá hỏi «Bỏ thay đổi?» khi giá trong ô khác lúc mở; bài
   trình duyệt của hàng sửa nhanh hiện đòi ngăn đóng ngay sau khi gõ, phải đổi theo.
 - Hôm nay xoá trống ngày chốt rồi bấm «Lưu» thì ngăn im lặng; câu «Cần ngày chốt để ghi.» theo đúng khuôn câu của giá chốt

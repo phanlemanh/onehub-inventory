@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-3",
-   "p": "Sẽ đóng ngay, không hỏi, khi chưa gõ chữ nào, đã xoá về như cũ, vai không được sửa, hoặc đang lưu. Riêng ca mới chỉ chọn kết quả: theo câu Hỏi-2."
+   "p": "Sẽ đóng ngay, không hỏi, khi chưa gõ chữ nào (kể cả đã chọn kết quả), đã xoá về như cũ, vai không được sửa, hoặc đang lưu."
   },
   {
    "id": "AC-5",
@@ -48,20 +48,24 @@
    "p": "KHÔNG làm phép canh quét cả sản phẩm ở hàng này; đó là việc của hàng NQ-B."
   },
   {
-   "id": "OOS-3",
+   "id": "OOS-4",
    "p": "KHÔNG đổi màu nút đang chọn hay các chỗ lệch kiểu khác; đó là việc của hàng NQ-C."
   },
   {
-   "id": "OOS-4",
+   "id": "OOS-5",
    "p": "KHÔNG giữ lại chữ nếu bạn tự đóng ngăn lúc đang lưu mà lần lưu ấy hỏng, như hôm nay."
   },
   {
-   "id": "OOS-5",
+   "id": "OOS-6",
    "p": "KHÔNG hỏi khi tải lại trang hay bấm Lùi của trình duyệt, như hồ sơ căn hôm nay."
   },
   {
-   "id": "OOS-6",
+   "id": "OOS-7",
    "p": "KHÔNG đổi câu chữ đang có; chỉ thêm một câu «Cần ngày chốt để ghi.»"
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG sửa hồ sơ căn ở hàng này: nơi ấy đang hỏi cả khi mới chỉ chọn kết quả; đó là việc của hàng NQ-C."
   }
  ],
  "scope_plain": "Giữ nhỏ để kịp 21/12; không kịp thì là bản vá đầu tiên sau ra mắt.",
@@ -86,7 +90,7 @@
  "gap_probe_plain": [
   {
    "i": 0,
-   "p": "Chỉ mới chọn kết quả rồi đóng thì hỏi hay không là chuyện của bạn, hồ sơ lại ghi máy tự quyết. Đã đưa lên thành Hỏi-2."
+   "p": "Hồ sơ dẫn sai chỗ cho việc không hỏi khi mới chỉ chọn kết quả. Đã dẫn đúng luật bạn chốt ngày 03/12: chỉ hỏi khi có chữ đã gõ. Hồ sơ căn đang hỏi cả ca này; sửa ở hàng NQ-C."
   },
   {
    "i": 1,
