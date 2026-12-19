@@ -40,7 +40,8 @@ export function DisplayMenu<TData extends object>({
         }
       >
         <SlidersHorizontalIcon aria-hidden="true" />
-        <span className="in-data-record-beside:sr-only @max-2xl/toolbar:sr-only">
+        {/* On a phone the button stands alone on its line, so its words stay (row BH-7). */}
+        <span className="in-data-record-beside:sr-only md:@max-2xl/toolbar:sr-only">
           {GRID_COPY.sheet.display}
         </span>
       </DropdownMenuTrigger>

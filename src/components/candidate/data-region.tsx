@@ -102,6 +102,7 @@ import {
 import { RegionToolbar } from "./region-header";
 import { RowPickProvider, useRowPick, type RowPick } from "./row-pick";
 import { RowActions, type RecordAction } from "./row-actions";
+import { TouchTarget } from "./touch-target";
 import {
   RegionEmpty,
   RegionError,
@@ -2337,10 +2338,12 @@ export function DataRegion({
               {/* Left: what narrows the rows. Right, on every grid: how they are shown, then full screen. */}
               <div className="mr-auto min-w-0">{toolbarFilter?.node}</div>
               {shownHeadAction}
-              <ButtonGroup aria-label={GRID_COPY.sheet.look}>
-                {shownAction}
-                {displayMenu}
-              </ButtonGroup>
+              <TouchTarget spill>
+                <ButtonGroup aria-label={GRID_COPY.sheet.look}>
+                  {shownAction}
+                  {displayMenu}
+                </ButtonGroup>
+              </TouchTarget>
               {fullScreenTool}
             </div>
           </div>

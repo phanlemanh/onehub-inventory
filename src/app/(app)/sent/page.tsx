@@ -130,7 +130,7 @@ export default async function Page({ searchParams }: Props) {
         action={
           canSend ? (
             // Where a send starts (row 16, lối C2, AC-8): units are picked on Inventory, where the person filters them.
-            <Button nativeButton={false} render={<Link href="/inventory" />}>
+            <Button size="sm" nativeButton={false} render={<Link href="/inventory" />}>
               {sendLabel}
             </Button>
           ) : undefined
