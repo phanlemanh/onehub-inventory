@@ -110,3 +110,8 @@ AC-4 cho bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị s
   trong `column-group-head`, nên tìm tên nhóm bằng bộ chọn ấy thay cho `group-label`), `tests/e2e-db/khuon-tao-moi.spec.ts`
   (mục của ngăn điện thoại đọc bằng `nav:has(column-group-head)` thay cho danh sách con; phép đếm «thanh dọc không có mục Nạp tệp» loại mục của cột trái bằng `:not(nav:has(column-group-head) *)`, vì mục cấp một của cột trái nay cùng kiểu nút với thanh dọc). `tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts`
   không phải đổi: BH-1 đã đổi bộ chọn của cột Bảng hàng. Bài đọc tên nhóm bằng `textContent` không đổi.
+- Sửa sau ký (19/12, trước lượt 4): bài E6 so với bản nhánh chính gộp lần cuối (`535e52d6`), đúng chữ «so với
+  merge-base» của eval đã ký; mốc cũ `9b0ef1a9` tính phần #353 đổi `tests/e2e-db/dia-ly.spec.ts` vào hàng này. Lần gộp
+  nhánh chính sau dời mốc trong chính commit gộp.
+- Sửa sau ký (19/12, trước lượt 4): `paths` của E1–E7 có thêm `_acceptance/cot-trai-mot-kieu/rang/**`, vì bảy eval chạy
+  bằng tệp lệnh ở đó: tệp lệnh đổi thì eval chạy lại, không mang kết quả cũ sang.
