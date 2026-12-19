@@ -421,6 +421,59 @@ describe("nam-nghin-can (E10)", () => {
   });
 });
 
+// Row BH-2 (t4 of its round 2, AC-8): the read now looks up each unit's active company codes. Every one of the 5,000
+// units here has its own company code, so the read pays that lookup in full; without the index of migration 060 it scans
+// every code of the company for every unit and goes past the ceiling (red side: evidence/do-chi-muc-ma-rieng.txt of
+// _acceptance/bang-hang-ma-can-tron).
+describe("nam-nghin-can-ma-rieng (BH-2 E2)", () => {
+  it("nam-nghin-can-ma-rieng: 5,000 listings whose units all carry a company code are read under 1.5 s, each showing its code", async () => {
+    const { w } = await apiWorld("nam_nghin_ma");
+    const o = w.db.owner;
+    await o.query(
+      "insert into catalog_nodes (slug, node_type, name) values ('mau-lon-ma', 'project', '[MAU] Lớn có mã')",
+    );
+    await o.query(
+      "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ('bld_00000000000000000000009998', 'mau-lon-ma', '[MAU] Toà lớn', 'upi-lon-ma')",
+    );
+    await o.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number, property_type,
+                                  property_sub_type, living_area, bedrooms_total)
+       select 'unt_' || lpad(g::text, 26, '0'), 'upi-lon-ma-' || g, 'mau-lon-ma', 'bld_00000000000000000000009998',
+              '[MAU] Toà lớn', 'L-' || g, 'Residential', 'Condominium', 70, 2
+         from generate_series(1, 5000) g`,
+    );
+    await o.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value)
+       select $1, 'unt_' || lpad(g::text, 26, '0'), 'ma', 'MR-' || g from generate_series(1, 5000) g`,
+      [w.A],
+    );
+    await o.query(
+      `insert into listings (id, company_id, standard_status, list_price)
+       select ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, $1, 'Active', 3000000000
+         from generate_series(1, 5000) g`,
+      [w.A],
+    );
+    await o.query(
+      `insert into listing_units (listing_id, company_id, upi, open)
+       select ('00000000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, $1, 'upi-lon-ma-' || g, true
+         from generate_series(1, 5000) g`,
+      [w.A],
+    );
+    await o.query("analyze company_catalog_aliases");
+    const started = performance.now();
+    const read = await asPerson(w, "LA", w.A, (c) => readInventory(c, w.id.LA));
+    const ms = performance.now() - started;
+    console.log(`nam-nghin-can-ma-rieng: ${read.current.length} căn trong ${Math.round(ms)} ms`);
+    expect(read.current).toHaveLength(5000);
+    // Positive control: the codes were read, so the time above includes their lookup.
+    const shown = new Set(read.current.map((l) => l.unitNumber));
+    if (!shown.has("MR-1") || !shown.has("MR-5000") || shown.size !== 5000)
+      throw new Error("company codes not read");
+    if (ms >= 1500)
+      throw new Error(`company code lookup too slow: ${Math.round(ms)} ms for 5,000 units`);
+  });
+});
+
 describe("cach-ly-hai-bang (E1b)", () => {
   it("cach-ly-hai-bang: a session of company B reads and changes A's listing by id — 0 rows seen, 0 rows changed", async () => {
     const { w, patch } = await apiWorld("cach_ly");

@@ -162,7 +162,8 @@ describe("E1 · the card and the record read one view of the row", () => {
     const card = container.querySelector('[data-slot="listing-card"]')!;
     expect(slotText(card, "listing-card-price")).toBe(formatMoney(4_850_000_000));
     expect(slotText(card, "listing-card-unit")).toBe("S1.01-0201");
-    expect(slotText(card, "listing-card-place")).toBe("S1.01 · Sapphire");
+    // Row BH-2 (AC-6): the code «S1.01-0201» already says its building, so the place is the project alone.
+    expect(slotText(card, "listing-card-place")).toBe("Sapphire");
     expect(card.querySelector("[data-status]")?.getAttribute("data-status")).toBe("Active");
     expect(card.querySelector('[data-field="Unit.livingArea"] dd')?.textContent).toBe(
       formatArea(75.5),

@@ -1,0 +1,112 @@
+{
+  "feature_plain": "Đầu chủ thấy và gõ trọn mã một căn («S1.01-0501», «LK01-01») ở cột Căn, ô lọc Căn và ô tìm, và ra đúng căn ấy; gõ số căn trần như trước vẫn ra.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ hiện trọn mã ở cột Căn cho mọi căn: căn hộ, thấp tầng, căn danh mục và căn sàn tự thêm."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ hiện một kiểu mã cho tin cũ và tin mới của cùng một căn, kể cả khi sàn nhập lại cùng mã."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hiện mã riêng sàn đã chọn khi nhập tệp, và gõ mã gốc của danh mục vẫn tìm ra căn ấy (theo Hỏi-1)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ lọc đúng căn khi gõ trọn mã ở ô lọc Căn; số căn trần, đường dẫn và góc nhìn đã lưu cũ vẫn chạy (theo Hỏi-3)."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ gợi ý đúng căn khi gõ trọn mã ở ô tìm ⌘K, và đường dẫn cũ mở đúng hồ sơ căn khi chỉ ra một căn."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ không lặp toà ở thẻ điện thoại và tựa hồ sơ khi mã đã nói toà; mã không chứa toà thì vẫn hiện toà."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ giữ mã riêng của một sàn chỉ trong sàn ấy; sàn khác không thấy, không tìm ra bằng mã đó, và Bảng hàng 5.000 căn vẫn mở nhanh như cũ."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ có ảnh màn thật ở 1440 và 360, nền sáng và tối, cho người duyệt soi bằng mắt."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ hiện cùng một mã cho một căn dù căn có nhiều mã, không tìm ra mã đã thôi, nhận mã gõ với gạch dài, khoảng trắng hay thiếu số 0, và phân biệt hai căn thấp tầng cùng mã ở hai dự án."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-7",
+      "p": "Sẽ KHÔNG cắt mã căn đến 14 ký tự và KHÔNG đẩy cột Về tay ra ngoài màn 1440; mã sàn gõ dài hơn mới cắt bằng «…»."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không thêm cột Đường cho căn thấp tầng — tên đường là khái niệm mới của hàng DT-4."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Ô tìm chưa tìm theo phân khu — việc này chờ sau hàng BH-1."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không làm thẻ loại hình và bộ cột riêng theo loại căn."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Tin nhắn, báo sai thông tin và lịch sử vẫn ghép «mã · toà» như cũ."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không mang dữ liệu và bố cục dựng tạm của bản thử vào sản phẩm."
+    }
+  ],
+  "scope_plain": "Những phần dưới đây cố ý để ngoài hàng này:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Loại căn: căn hộ và thấp tầng đều có ca đo (AC-1 hiện mã, AC-6 không lặp toà)."
+    },
+    {
+      "i": 1,
+      "p": "Nguồn căn: căn danh mục, căn sàn thêm chưa khớp và đã khớp đều có ca đo (AC-1, AC-2)."
+    },
+    {
+      "i": 2,
+      "p": "Chỗ đọc và gõ: cột Căn, ô lọc, ô tìm, đường dẫn cũ, góc nhìn đã lưu, thẻ điện thoại, tựa hồ sơ — mỗi chỗ có ít nhất một tiêu chí (AC-1, AC-4, AC-5, AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Thứ gõ: mã trọn, số trần, chữ thường hay thừa khoảng trắng, mã riêng của sàn, gạch dài chép từ Excel hay Zalo, thiếu số 0 đầu — so theo luật lọc «chứa, không dấu» như Google Sheets (AC-3, AC-4, AC-5, AC-10)."
+    },
+    {
+      "i": 4,
+      "p": "Số mã của một căn: một mã, nhiều mã riêng, nhiều mã gốc, mã đã thôi, không có mã — mỗi ca có cách hiện cố định (AC-10)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Luật bỏ toà ở thẻ và tựa hồ sơ từng giả định mã nào cũng chứa toà — sai với mã riêng của sàn và với số trần, thẻ sẽ mất toà. Đã sửa: chỉ bỏ toà khi chữ trong ô thật sự bắt đầu bằng toà; thêm hai ca đo."
+    },
+    {
+      "i": 1,
+      "p": "Góc nhìn cũ lọc Căn bằng số ngắn («01») sẽ ra thêm căn, vì ô nay chứa trọn mã — đây là cân nhắc của chủ kho, máy không tự quyết. Đã chuyển thành Hỏi-3 kèm ảnh, và thêm ca đo «01»."
+    },
+    {
+      "i": 2,
+      "p": "Hợp đồng từng chỉ viết theo lối máy khuyên của các câu hỏi. Đã sửa: ghi sẵn tiêu chí và ca đo đổi thế nào nếu chủ kho chọn lối khác."
+    },
+    {
+      "i": 3,
+      "p": "Mã sàn gõ tự do có thể dài bất kỳ, nên «không cắt» và «Về tay trong màn» không cùng đúng. Đã sửa: trần 14 ký tự, dài hơn thì cắt có «…» và đọc trọn khi rê chuột; thêm ca đo mã dài."
+    },
+    {
+      "i": 4,
+      "p": "Tìm bằng mã gốc của căn mang mã riêng chỉ được đo trên dữ liệu viết tay. Đã sửa: đo trên dữ liệu đọc thật từ cơ sở dữ liệu và thêm ca ⌘K trên trình duyệt."
+    }
+  ]
+}
