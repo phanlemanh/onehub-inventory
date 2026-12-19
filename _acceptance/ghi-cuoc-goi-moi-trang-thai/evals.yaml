@@ -163,5 +163,5 @@ evals:
     executor: script
     cmd: config:executors.design.khuon
     paths: ["design/patterns/ho-so-can.md", "design/behaviors.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
-    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can; ho-so-can.md ghi hàng thứ hai của chế độ gọi. Chiều đỏ: bỏ hàng thứ hai khỏi ho-so-can.md trong bản sao thì in «lệch:» cho call-mode.tsx"
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can; ho-so-can.md ghi hàng thứ hai của chế độ gọi. Chiều đỏ: trong bản sao, call-mode.tsx dùng Dialog (cam_ngoai_khuon của ho-so-can) thì in «lệch:» cho call-mode.tsx"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

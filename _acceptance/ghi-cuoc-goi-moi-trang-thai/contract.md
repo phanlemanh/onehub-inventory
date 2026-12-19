@@ -113,3 +113,6 @@ thái; ListAgent không giữ căn, Trưởng nhóm và Quản trị sàn vẫn 
 - Hạng T3: chạm `ontology/` và `db/`. Kế hoạch phải qua Cổng 1.5.
 - Chồng vùng thật với DT-7 ở `record-parts/call-mode.tsx` và `call-mode-rules.ts`: hồ sơ mở sau DT-7 và viết trên bản đã
   gộp (giữ prop `unit` và `callHead(listing, now, unit)` của DT-7).
+- Known limits — chọn khi đổi chiều đỏ của E1K, 2026-12-19:
+  - E1K: bước chấm khuôn (`design-floor-khuon.mjs --kiem`) soát khung, khe và thành phần cấm, không soát chữ của tệp bản đồ
+    `ho-so-can.md`; chiều đỏ của E1K là `call-mode.tsx` dùng Dialog, không phải bỏ hàng thứ hai khỏi bản đồ.
