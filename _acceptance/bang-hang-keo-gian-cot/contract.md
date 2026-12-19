@@ -52,13 +52,17 @@ Source input: hàng BH-5 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
   sau khi đóng hồ sơ.
 - **AC-7** — Given máy chưa kéo cột nào, When mở Bảng hàng ở 1024 và 1440 (cột trái mở và gập), Then bề rộng từng cột bằng
   đúng bề rộng ở main trên cùng dữ liệu (chênh 0 px) và cột «Về tay» nằm trọn trong khung nhìn đầu ở 1440; điện thoại không
-  có mép kéo; các bảng khác (Đã gửi, Liên hệ) không có mép kéo và không đọc bề rộng đã nhớ của Bảng hàng.
+  có mép kéo; bảng chưa khai kéo cột (hôm nay là bảy bảng ở «Màn cùng khối») không có mép kéo và bề rộng cột không đổi.
 - **AC-8** — Given một cột đã kéo, When gõ vào ô lọc, sắp xếp, ẩn hiện cột, nhóm theo Toà, chọn và chép vùng ô, sửa một ô, mở
   hồ sơ, vào toàn màn hình, Then mỗi việc làm như trước khi kéo: ô lọc giữ tiêu điểm khi gõ tiếp, cột ẩn rồi hiện lại giữ bề
   rộng đã kéo, đầu cột thẳng với ô ở mọi chỗ cuộn, trang không cuộn ngang; quét trợ năng không có lỗi nặng ở sáng và tối.
 - **AC-9** — Given sổ hành vi và các bài thử cũ của các hồ sơ đã ký bị đổi lời (bảng ở `design.md`), When đọc
   `design/behaviors.md` và chạy trọn bài đơn vị và bài trình duyệt, Then mục «Bề rộng cột» nói bề rộng tự tính là mặc định
   và ghi đủ cách kéo, cách trả, chỗ nhớ và các mức; bài cũ xanh, không bài nào bị bớt phép so hay nới ngưỡng so với main.
+- **AC-10** — Given khung bảng dùng chung, When một bảng khai tên của nó để bật kéo cột, Then bảng ấy có mép kéo, trả bề rộng
+  và chỗ nhớ riêng theo tên, không phải sửa khung; kéo cột ở bảng này thì bảng kia không đổi, kể cả khi hai bảng có cùng
+  trường; bảng không khai tên thì không có mép kéo dù có «Hiển thị»; hai bảng trong mã khai trùng tên thì bài kiểm đỏ. Bảng
+  có cột «…» cũng dừng ở mức của AC-6, và cột thứ hai đang đứng yên thì vẫn đứng yên khi kéo.
 
 ## Coverage
 
@@ -71,7 +75,23 @@ chấm]`.
 - Đời của bề rộng: trong phiên (AC-1) · tải lại, thẻ mới (AC-5) · đổi nơi, góc nhìn (AC-5) · chỗ nhớ hỏng (AC-5) · bảng
   hẹp lại (AC-6) · chưa từng kéo (AC-7).
 - Khổ và cách dùng: 360 (AC-7) · 768, 1024, 1440 (AC-1, AC-6) · hồ sơ mở cạnh (AC-6) · toàn màn hình (AC-8).
-- Lời đã ký và màn khác: Bảng hàng chưa kéo (AC-7) · bảng khác (AC-7) · sổ hành vi và bài cũ (AC-9).
+- Lời đã ký và màn khác: Bảng hàng chưa kéo (AC-7) · bảng khác (AC-7, AC-10) · sổ hành vi và bài cũ (AC-9).
+
+## Màn cùng khối
+
+Khối đổi ở hàng này: khung bảng dùng chung (kéo mép cột, dòng trả bề rộng trong «Hiển thị»). Chủ kho 19/12, do phiên giám
+sát chuyển (G-1912-76): «Mọi bảng, cùng BH-7». BH-7 là hàng `luoi-mot-kieu-dong-cong-cu`, làm sau hàng này.
+
+| Bảng | Kéo giãn cột |
+| --- | --- |
+| Bảng hàng | đổi ở hàng này |
+| Liên hệ | BH-7 |
+| Đã gửi | BH-7 |
+| Nhãn riêng | BH-7 |
+| Trường riêng | BH-7 |
+| Từ điển giá trị | BH-7 |
+| Căn chờ khớp | BH-7 |
+| Mẫu nhập | BH-7 |
 
 ## Đường đo
 
@@ -98,7 +118,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ## Out of scope
 
 - **OOS-1** — Lưu bề rộng cột vào góc nhìn hay đồng bộ giữa hai máy (trừ khi chủ kho chọn lối B của Hỏi-1).
-- **OOS-2** — Kéo cột ở các bảng khác: Đã gửi, Liên hệ, Danh bạ, bảng nạp tệp.
+- **OOS-2** — Bật kéo cột ở bảy bảng khác: BH-7 (`luoi-mot-kieu-dong-cong-cu`) bật, theo lời chủ kho 19/12. Khung chung làm ở
+  hàng này (AC-10).
 - **OOS-3** — Kéo để đổi chỗ cột; kéo cột số dòng và cột «…».
 - **OOS-4** — Điện thoại: dưới 768 px Bảng hàng là danh sách thẻ, không có cột.
 
@@ -116,7 +137,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 - Làn phải ghim lại: 0 theo dự tính — nhánh chỉ mang hồ sơ của chính hàng, như BH-4 (25 bài cũ đổi lời, 0 làn ghim). Chưa đo
   được trước khi có mã: số thật lấy từ lưới trước-gộp ở S4. PR đang mở chạm cùng vùng mã mà gộp sau BH-5 thì có thể phải
   ghim lại hồ sơ của nó: #344, #357, #374.
-- Chạy thử bài cũ trên bản bấm được (19/12, ở 1024 và 1440): trọn bài đơn vị xanh, 42 tệp bài trình duyệt có mở Bảng hàng
+- Chạy thử bài cũ trên bản bấm được (19/12, ở 1024 và 1440): bài đơn vị 7588 xanh, 4 đỏ vì hồ sơ
+  chưa kê khối mới; kê xong chạy lại hai tệp ấy thì xanh. 42 tệp bài trình duyệt có mở Bảng hàng
   cho 864 xanh, 2 đỏ. Hai đỏ là một bài ở hai khổ: `sheet.spec.ts` đi Tab «đang lọc», vòng đi dừng ở lần bấm thứ 60 trước khi
   tới cột cuối vì mỗi cột thêm một chỗ dừng. Sửa bài ấy: nới số lần bấm của vòng đi và đòi thêm đủ mép cột, không bớt điểm
   dừng nào. Chưa chạy thử: khổ 360 và 414, bài cần cơ sở dữ liệu.

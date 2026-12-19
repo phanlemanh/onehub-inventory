@@ -1,4 +1,4 @@
-# Thiết kế — BH-5: kéo giãn cột của Bảng hàng
+# Thiết kế — BH-5: kéo giãn cột, dựng ở khung chung, bật cho Bảng hàng
 
 Hàng BH-5 của `docs/plan/lo-trinh.json`, đợt `bo-cuc-bang-hang`, mốc «Ra mắt» 21/12. Mã phạm vi `KG1`, `KG2` của
 `docs/plan/pham-vi-bo-cuc-bang-hang.md`.
@@ -10,6 +10,8 @@ Hàng BH-5 của `docs/plan/lo-trinh.json`, đợt `bo-cuc-bang-hang`, mốc «R
 - Chủ kho **chưa nói tới** ba chi tiết của bản thử: nhớ theo máy, cột đứng yên dừng ở 35 %, bấm đúp trả bề rộng
   (`dau-bai.md` mục 1b). Hồ sơ này không ghi chúng là «đã chốt»: nhớ bề rộng là Hỏi-1, chữ và chỗ trả bề rộng là Hỏi-2,
   mức 35 % là lựa chọn của máy ghi ở sổ quyết định.
+- 19/12, gõ ở phiên giám sát, trả lời câu kéo cột áp cho một bảng hay mọi bảng: «Mọi bảng, cùng BH-7» (giám sát chuyển,
+  G-1912-76). BH-5 dựng phần kéo ở khung bảng dùng chung và bật cho Bảng hàng; BH-7 bật cho bảy bảng còn lại.
 
 ## Hôm nay (main `c4ebf743`, đã có BH-4)
 
@@ -30,9 +32,17 @@ không đổi được. Tên dự án dài bị cắt «…»; muốn đọc tr�
    thái và góc nhìn của Bảng hàng; tải lại hay mở thẻ mới vẫn còn. Chỉ giữ tên trường và số điểm ảnh, không có dữ liệu
    của sàn. Kéo cột không làm góc nhìn đang mở báo «đã đổi».
 5. **Giới hạn.** Hẹp nhất bằng mức hôm nay của cột (còn gõ được ô lọc, đọc được nút sắp xếp). Rộng nhất 640 px. Hai cột đứng
-   yên (Căn, Toà) mỗi cột dừng ở 35 % bề ngang bảng, và mọi phần đứng yên cộng lại ở 80 %, để mép của nó luôn còn trên màn và cột khác còn chỗ; bảng hẹp lại
-   (hồ sơ mở cạnh, thu cửa sổ) thì mức ấy tính lại, số đã nhớ giữ nguyên và trở lại khi bảng rộng ra.
+   yên (Căn, Toà) mỗi cột dừng ở 35 % bề ngang bảng, và mọi phần đứng yên cộng lại ở 80 %, để mép của nó luôn còn trên màn
+   và cột khác còn chỗ; bảng hẹp lại (hồ sơ mở cạnh, thu cửa sổ) thì mức ấy tính lại, số đã nhớ giữ nguyên và trở lại khi bảng rộng ra.
 6. **Chưa kéo thì không đổi gì:** mọi bề rộng như main, cột Về tay vẫn trong khung nhìn đầu ở 1440.
+7. **Khung chung, bảng nào khai mới có** (AC-10). `DataRegion` nhận `resizeName`, tên của bảng: khai thì bảng có mép kéo, dòng
+   trả bề rộng và chỗ nhớ riêng `onehub:column-widths:<tên>`; không khai thì không có gì. Một khai báo làm cả hai việc nên
+   không bảng nào bật được mà quên chỗ nhớ. Không suy từ dòng công cụ hay `arrangement` như bản thử: BH-7 sắp đưa «Hiển
+   thị» vào mọi bảng, suy như vậy thì bảng tự kéo được khi chưa ai đo. Không có nhánh riêng cho Bảng hàng trong phần kéo;
+   `inventory-grid.tsx` chỉ khai `resizeName="inventory"`.
+8. **Bảng có cột «…».** Hôm nay phần đứng yên quá 70 % bề ngang thì cột thứ hai thôi đứng yên. Phép xét ấy giữ theo bề rộng
+   tự tính, không theo bề rộng đã kéo, để kéo cột không làm cột thứ hai đột ngột rời chỗ. Bảng hàng không có cột «…»; đo ở
+   một bảng thử có cột ấy, vì năm bảng Cài đặt và Liên hệ của BH-7 có.
 
 Phần dư: khi mọi cột cộng lại hẹp hơn bảng (đã ẩn nhiều cột), các cột bên trái mép vừa kéo giữ nguyên nên mép đứng đúng
 chỗ vạch; phần dư vào các cột chưa kéo ở bên phải, không có thì để trống sau cột cuối.
@@ -41,7 +51,7 @@ chỗ vạch; phần dư vào các cột chưa kéo ở bên phải, không có 
 
 - Kéo để đổi chỗ cột; kéo cột số dòng và cột «…».
 - Lưu bề rộng vào góc nhìn (trừ khi chủ kho chọn lối B của Hỏi-1) hay đồng bộ giữa hai máy.
-- Kéo cột ở các bảng khác (Đã gửi, Liên hệ, Danh bạ, nạp tệp): hàng này chỉ của Bảng hàng.
+- Bật kéo cột ở bảy bảng khác: BH-7 bật (danh sách ở «Màn cùng khối» của `contract.md`).
 - Điện thoại: dưới 768 px Bảng hàng là danh sách thẻ, không có cột.
 - Tự giãn cột vừa nội dung khi bấm đúp (kiểu Excel). Bấm đúp ở đây **khác Excel**: nó trả cột về bề rộng tự tính, mà bề
   rộng ấy có trần nên tên dự án dài vẫn cắt «…». Muốn đọc trọn thì kéo rộng ra. Lối Excel là lối B của Hỏi-2.
@@ -121,7 +131,7 @@ Trạng thái mở trang của mọi bài cũ là «chưa kéo», nên số đo 
 ## Tệp dự kiến chạm
 
 - Mã: `src/components/candidate/data-region.tsx`, `display-menu.tsx`, `grid-copy.ts`, `column-resize-handle.tsx` (mới),
-  `column-sizes.ts` (mới); `src/modules/listings/ui/inventory-grid.tsx` (một dòng bật kéo cột).
+  `column-sizes.ts` (mới); `src/modules/listings/ui/inventory-grid.tsx` (một dòng khai tên).
 - Tài liệu: `design/behaviors.md` mục «Bề rộng cột» và «Ẩn hiện cột»; `design/intake/` một tệp mới cho mép kéo;
   `design/export/**`, `design/component-registry.json` do máy vẽ lại.
 - Bài mới: `tests/column-resize*.test.ts*`, `tests/e2e/bang-hang-keo-gian-cot*`.

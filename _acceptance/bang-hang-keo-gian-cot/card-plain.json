@@ -27,7 +27,7 @@
     },
     {
       "id": "AC-7",
-      "p": "Sẽ giữ đúng từng điểm ảnh bề rộng hôm nay khi chưa kéo; cột Về tay vẫn thấy ngay ở 1440."
+      "p": "Sẽ giữ đúng từng điểm ảnh bề rộng hôm nay khi chưa kéo; cột Về tay vẫn thấy ngay ở 1440. Bảng chưa bật kéo cột thì không đổi gì."
     },
     {
       "id": "AC-8",
@@ -36,6 +36,10 @@
     {
       "id": "AC-9",
       "p": "Sẽ sửa mục Bề rộng cột của sổ hành vi. Chạy thử các bài kiểm tra cũ: chỉ một bài phải sửa, bài đếm chỗ dừng Tab, vì mỗi cột thêm một chỗ dừng; không bớt phép so nào."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ dựng phần kéo cột ở khung bảng dùng chung: bảng nào bật mới có, và mỗi bảng nhớ bề rộng riêng, kéo bảng này thì bảng kia không đổi."
     }
   ],
   "wont_do": [
@@ -45,7 +49,7 @@
     },
     {
       "id": "OOS-2",
-      "p": "KHÔNG cho kéo cột ở các bảng khác: Đã gửi, Liên hệ, Danh bạ, nạp tệp."
+      "p": "KHÔNG bật ở bảy bảng khác trong hàng này: BH-7 bật, theo lời chốt 19/12 «Mọi bảng, cùng BH-7»."
     },
     {
       "id": "OOS-3",
@@ -76,7 +80,7 @@
     },
     {
       "i": 4,
-      "p": "Bảng hàng chưa kéo, các bảng khác, sổ hành vi và bài cũ đều có bài canh (AC-7, AC-9)."
+      "p": "Bảng hàng chưa kéo, các bảng khác, sổ hành vi và bài cũ đều có bài canh (AC-7, AC-9, AC-10)."
     }
   ],
   "gap_probe_plain": [
