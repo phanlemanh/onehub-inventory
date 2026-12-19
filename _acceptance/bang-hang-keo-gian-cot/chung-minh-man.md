@@ -31,6 +31,24 @@ chấm nên mọi cột thành rộng bằng nhau. Vì thế không khối nào 
 | ColumnResizeHandle | data-grid-columns-3 | evidence/reui/data-grid-columns-3.png | |
 | ColumnResizeHandle | data-grid-drag-drop-3 | evidence/reui/data-grid-drag-drop-3.png | |
 
+### Ma trận trạng thái
+
+Hàng BH-5 chỉ thêm mép kéo ở đầu cột; vùng lưới giữ mọi trạng thái của màn mẫu (`_acceptance/bang-hang-ban-doc/`).
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | tests/e2e/screens/screens.spec.ts (công thức cho-tai, khung chờ cùng bố cục; chưa có đầu cột nên chưa có mép kéo) |
+| Trống | đạt | tests/e2e/screens/screens.spec.ts (công thức trong: khối trống, không có lưới nên không có mép kéo) |
+| Không có dòng nào khớp | đạt | tests/e2e/screens/screens.spec.ts (công thức tim-khong-ra) |
+| Lỗi | không áp | Mép kéo không đọc gì từ máy chủ: lỗi là của vùng lưới (màn mẫu) |
+| Một phần hỏng | đạt | tests/column-resize.test.ts (chỗ nhớ hỏng một phần: giữ số đọc được, bỏ số hỏng) |
+| Chữ dài | đạt | tests/e2e/bang-hang-keo-gian-cot.spec.ts (AC-6: cột hẹp nhất và rộng nhất; AC-1: kéo rộng để đọc trọn) |
+| Không đủ quyền | không áp | Bề rộng cột không theo quyền: vai nào xem được Bảng hàng thì kéo được |
+| Xung đột khi lưu | không áp | Không lưu lên máy chủ: bề rộng nằm trên máy |
+| Phiên hết hạn | không áp | Của khung (App Shell), không của vùng |
+| Mất mạng khi lưu | không áp | Không lưu lên máy chủ |
+| Link hết hạn | không áp | Trạng thái của trang khách; Bảng hàng là màn nội bộ |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
