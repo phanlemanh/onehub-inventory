@@ -16,6 +16,18 @@ dem() {
   rm -f "$out"
   return "$code"
 }
+# E13 reads two files a build writes out of git (design/screens.yaml, design/role-screen-buttons.md); make e2e writes them
+# again while it runs, and grading runs E13 beside E14 (S4-r1: E13 read a half-written table). So their two tests run in
+# a copy of the graded commit (E13_REF, HEAD by default) whose derived files that commit's own tools write.
+snap() {
+  local s=".acceptance-runs/$T/e13-snap" ref="${E13_REF:-HEAD}"
+  rm -rf "$s" && mkdir -p "$s"
+  git archive "$ref" | tar -x -C "$s" --exclude='_acceptance/*/evidence/*'
+  ln -s "$PWD/node_modules" "$s/node_modules"
+  node "$s/tools/design-assembly/derived.mjs" --quiet --target "$s" \
+    && python3 "$s/tools/coverage_matrix/buttons.py" --root "$s" > /dev/null \
+    && (cd "$s" && dem --coverage.enabled=false "$@")
+}
 V="dem --coverage.enabled=false"
 VDB="dem -c vitest.db.config.ts"
 PW="env DATABASE_URL= npx playwright test --workers=2"
@@ -37,8 +49,8 @@ case "${1:-}" in
       && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
   E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && python3 tools/proof_gate/check.py --root . ;;
   E12) bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
-  E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts \
-      tests/boundaries.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
+  E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/boundaries.test.ts \
+      && snap tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts ;;
   E15) $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
   *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;

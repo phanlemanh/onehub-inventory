@@ -12,7 +12,16 @@ mau_dang_chay:
   tep: "src/modules/listings/ui/listing-record-full.tsx"
 khe_bat_buoc: [title, body]
 cam_ngoai_khuon: [Sheet, Dialog, DataGrid]
-ngoai_le: []
+ngoai_le:
+  - tep: "src/modules/listings/ui/record-parts/claim.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
+  - tep: "src/modules/listings/ui/record-parts/claim.test.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
+  - tep: "src/modules/listings/ui/record-parts/keeper-change.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
 nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa cả hồ sơ một lần, xác nhận và xem lịch sử
 ---
 
