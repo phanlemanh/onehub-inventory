@@ -1,0 +1,24 @@
+schema_version: 1
+feature_slug: menu-hien-thi-buoc-chap-chon
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh E1
+    paths: ["tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "src/components/candidate/display-menu.tsx", "_acceptance/menu-hien-thi-buoc-chap-chon/rang/**"]
+    expected: "exit 0; 'E1: bước cũ đỏ 2 trên 2' (bước của nhánh chính, chờ dòng «Giá chào» tới hết giờ) rồi 'E1: bước mới xanh 3 trên 3': hai ca ấy ở cùng độ trễ, và ca menu còn đang tắt (giữ 1.500 ms) thì chờ tắt hẳn rồi mở lại"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh E2
+    paths: ["tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/dan-tu-excel.spec.ts", "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", "_acceptance/menu-hien-thi-buoc-chap-chon/rang/**"]
+    expected: "exit 0; «dong-ngan-cot-an» 10 passed ở 1440; mọi bài của BH-4 ở 360 và 1440 xanh, 0 failed"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh E3
+    paths: ["tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "_acceptance/menu-hien-thi-buoc-chap-chon/rang/**"]
+    expected: "exit 0; 'E3: chỉ một tệp bước kiểm đổi, không nới chờ, không thử lại'; mẫu tìm được chứng là bắt được hai dòng sai viết sẵn trước khi tin sự im lặng của nó"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
