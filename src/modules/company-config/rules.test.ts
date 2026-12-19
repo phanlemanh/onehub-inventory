@@ -161,7 +161,7 @@ describe("groupKey: one key for the spellings of one value (NT-C2, Hỏi-1)", ()
   it("keeps every word, so a longer spelling stays its own group", () => {
     expect(groupKey("LK-XK")).toBe("lk xk");
     expect(groupKey("LK-XK")).not.toBe(groupKey("LK"));
-    expect(groupKey("Thô")).not.toBe(groupKey("Bàn giao thô"));
+    expect(groupKey("Ráp")).not.toBe(groupKey("Giao ráp"));
   });
 
   it("keeps the signs that change meaning", () => {

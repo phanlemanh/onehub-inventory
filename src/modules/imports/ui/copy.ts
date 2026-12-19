@@ -106,6 +106,8 @@ export const IMPORT_COPY = {
   markHead: "Dấu",
   whyHead: "Vì sao",
   inColumn: (raw: string, col: string, n: number) => `«${raw}» ở cột ${col} · ${n} ô`,
+  /** Row NT-C2: the other spellings of a group, a few at most. */
+  alsoWritten: (spellings: readonly string[]) => `Cũng viết: ${spellings.join(", ")}`,
   noQuestion: "Không còn câu nào phải trả lời.",
   /** Row NT-C: why a cell asks; a far price names the middle price of its column. */
   askedWhy: (why: AskedReason, median?: number) =>
