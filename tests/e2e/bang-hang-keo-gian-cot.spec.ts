@@ -705,9 +705,13 @@ async function walkHeaders(page: Page): Promise<Stop[]> {
 /** AC-2: the edge that has focus is seen: between the columns that stay put and the grid's right side. */
 async function checkSeen(page: Page, title: string): Promise<void> {
   const all = await columns(page);
-  const { edge } = at(all, title);
+  const { edge, pinned } = at(all, title);
+  if (pinned) return; // it stays put, so nothing slides over it
   const from = Math.max(...all.filter((c) => c.pinned && !c.atEnd).map((c) => c.right));
-  const to = await portOf(page).evaluate((el) => el.getBoundingClientRect().left + el.clientWidth);
+  const side = await portOf(page).evaluate(
+    (el) => el.getBoundingClientRect().left + el.clientWidth,
+  );
+  const to = Math.min(side, ...all.filter((c) => c.atEnd && c.title !== title).map((c) => c.left));
   if (edge < from + 2 || edge > to + 1)
     throw new Error(
       `focused edge out of sight: ${px(edge)}, the grid shows ${px(from)} to ${px(to)}`,
@@ -836,6 +840,30 @@ test("AC-2 · keys: an edge moved by keys stays in sight at 1024, wider and narr
   }
   await scrollTo(page, 0);
   await expect(checkSeen(page, "Phân khu")).rejects.toThrow(/^focused edge out of sight: /);
+});
+
+test("AC-2 · keys: with a column pinned right, every edge Tab reaches is in sight", async ({
+  page,
+}) => {
+  await open(page, "/inventory", 1440);
+  await pin(page, "Giá chào", "phải");
+  await page.getByLabel("Lọc cột Căn").focus();
+  const names = (await columns(page)).slice(1).map((c) => c.title);
+  let measured = 0;
+  for (let press = 0; press < 4 * names.length && measured < names.length; press += 1) {
+    await page.keyboard.press("Tab");
+    const name = await page.evaluate(() =>
+      document.activeElement?.getAttribute("role") === "separator"
+        ? document.activeElement.getAttribute("aria-label")
+        : null,
+    );
+    if (!name) continue;
+    await page.waitForTimeout(100);
+    const title = names.find((n) => name === GRID_COPY.sheet.resizeColumn(n))!;
+    await checkSeen(page, title);
+    measured += 1;
+  }
+  assertCount(measured, TITLES.length);
 });
 
 // ─── AC-3 · one back ─────────────────────────────────────────────────────────────────────────────────────────────────

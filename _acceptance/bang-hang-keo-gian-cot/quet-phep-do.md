@@ -6,14 +6,15 @@ quyết định 0056 đòi quét cả lớp trước vòng kế, không vá từ
 ## Phần máy giữ
 
 Mỗi phép đo của hàng ném một thông điệp ghim. `tests/column-resize-shared.test.tsx`, nhóm «every check of this row has a
-red twin», đọc năm tệp bài của hàng và đỏ khi có một thông điệp không bài nào dựng cho nó đỏ, hoặc khi
+red twin», đọc sáu tệp bài của hàng và đỏ khi có một thông điệp không bài nào dựng cho nó đỏ, hoặc khi
 hai chỗ ném cùng một thông điệp (chiều đỏ của chỗ này che cho chỗ kia).
 
 | Tệp | Chỗ ném lỗi |
 | --- | --- |
-| `tests/column-resize.test.ts` | 12 |
+| `tests/column-resize.test.ts` | 13 |
 | `tests/column-resize-view.test.tsx` | 5 |
 | `tests/column-resize-shared.test.tsx` | 11 |
+| `tests/column-resize-cell.test.tsx` | 1 |
 | `tests/display-menu.test.tsx` | 2 |
 | `tests/e2e/bang-hang-keo-gian-cot.spec.ts` | 48 |
 
@@ -25,7 +26,7 @@ chính bài mang nó đo.
 
 ## Phần soát tay: phép so một chiều không có thông điệp
 
-Lệnh: `grep -nE 'toBeLessThan|toBeGreaterThan|toHaveCount\(0\)|toBeNull|\.not\.' <bốn tệp, trừ display-menu> | grep -v 'not.toThrow'`, 31 dòng.
+Lệnh: `grep -nE 'toBeLessThan|toBeGreaterThan|toHaveCount\(0\)|toBeNull|\.not\.' tests/column-resize.test.ts tests/column-resize-view.test.tsx tests/column-resize-shared.test.tsx tests/e2e/bang-hang-keo-gian-cot.spec.ts | grep -v 'not.toThrow'`, 31 dòng.
 
 | Phép so | Số dòng | Cái làm nó đỏ được |
 | --- | --- | --- |
@@ -52,22 +53,25 @@ Chạy trên bản chép ngoài cây: mỗi lần tắt một phần trong mã, 
 | AC-1 | trình duyệt | kéo không làm gì | 9 đỏ, 1 xanh | edge at 586, line stopped at 665 |
 | AC-1 | trình duyệt | không giữ chỗ cuộn khi thả | 2 đỏ, 0 xanh | edge at 1399, line stopped at 1338 |
 | AC-1 | trình duyệt | cột ghim phải kéo ở mép phải | 1 đỏ, 0 xanh | no line while the edge is held |
-| AC-1 | trình duyệt | không xếp cột theo chỗ ghim | 1 đỏ, 0 xanh | edge at 1060.2, line stopped at 1039 |
 | AC-1 | trình duyệt | cuộn lúc giữ mép không tính | 1 đỏ, 0 xanh | the drag of Dự án took 40 px, expected 90 |
+| AC-1 | trình duyệt | không xếp cột theo chỗ ghim | 1 đỏ, 0 xanh | edge at 1060.2, line stopped at 1039 |
+| AC-1 | đơn vị | cột đứng yên đã kéo bị cột trước lấn | 2 đỏ, 47 xanh | every edge lands where it was let go and says its true limits, whatever is hidden, pinned or dragged |
 | AC-2 | trình duyệt | phím không làm gì | 2 đỏ, 0 xanh | ArrowRight ×3 moved 0 px, expected 48 |
 | AC-2 | trình duyệt | mép không được đưa vào khung nhìn | 1 đỏ, 0 xanh | focused edge out of sight: 1395, the grid shows 586 to 983 |
-| AC-2 | đơn vị | phím không làm gì | 10 đỏ, 32 xanh | each keeps its own widths, over a fresh page too |
+| AC-2 | trình duyệt | Tab tới mép bị cột ghim phải che | 1 đỏ, 0 xanh | focused edge out of sight: 1408, the grid shows 586 to 1301 |
+| AC-2 | đơn vị | phím không làm gì | 10 đỏ, 39 xanh | each keeps its own widths, over a fresh page too |
 | AC-3 | trình duyệt | bấm đúp và Enter không trả bề rộng | 1 đỏ, 0 xanh | column kept 259, automatic width is 169 |
 | AC-4 | trình duyệt | dòng trả mọi cột không làm gì | 1 đỏ, 0 xanh | column Toà kept 114 after reset all |
 | AC-5 | trình duyệt | không ghi nhớ | 1 đỏ, 0 xanh | width after reload 169, dragged to 260 |
-| AC-5 | đơn vị | không ghi nhớ | 7 đỏ, 35 xanh | keeps column names and whole pixels under the table's name, and nothing once every column is back |
+| AC-5 | đơn vị | không ghi nhớ | 7 đỏ, 42 xanh | keeps column names and whole pixels under the table's name, and nothing once every column is back |
 | AC-6 | trình duyệt | thẻ và số tràn sang cột bên | 1 đỏ, 0 xanh | TD Listing.standardStatus is drawn 25.9 px over the column beside it |
 | AC-6 | trình duyệt | nhãn đầu cột tràn | 1 đỏ, 0 xanh | TH Listing.standardStatus is drawn 1.8 px over the column beside it |
 | AC-6 | trình duyệt | kéo không làm gì | 2 đỏ, 0 xanh | the drag moved nothing: Căn 78 → 78 |
 | AC-6 | trình duyệt | bỏ các mức | 2 đỏ, 0 xanh | the drag moved nothing: Toà 134 → 134 |
-| AC-6 | đơn vị | bỏ các mức | 3 đỏ, 39 xanh | limits: 640 px, 35 % for one frozen column, 80 % for all of them, never below the automatic width |
+| AC-6 | đơn vị | bỏ các mức | 3 đỏ, 46 xanh | limits: 640 px, 35 % for one frozen column, 80 % for all of them, never below the automatic width |
 | AC-7 | trình duyệt | bật kéo ở mọi bảng | 1 đỏ, 0 xanh | resize edge on /sent |
 | AC-8 | trình duyệt | kéo không làm gì | 2 đỏ, 0 xanh | the drag of Dự án took 0 px, expected 80 |
-| AC-10 | đơn vị | mọi bảng chung một chỗ nhớ | 1 đỏ, 41 xanh | each keeps its own widths, over a fresh page too |
+| AC-8 | đơn vị | ô khoá không nói lý do khi rê | 6 đỏ, 43 xanh | money: nothing when it is shown whole, the whole value when it is cut |
+| AC-10 | đơn vị | mọi bảng chung một chỗ nhớ | 1 đỏ, 48 xanh | each keeps its own widths, over a fresh page too |
 
 AC-9 không có phần để tắt: chiều đỏ của nó là các bản sửa sổ và bài cũ ở `rang/chay.sh E9-do`.

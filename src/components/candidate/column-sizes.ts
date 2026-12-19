@@ -106,7 +106,8 @@ function layEach(
   let frozenToCome = columns.reduce((sum, c) => sum + (c.frozen ? needs(c) : 0), 0);
   // Every frozen part together: 80 % of the grid, or what they take with nothing dragged when that is more.
   const frozenMost = roomPx === null ? 0 : Math.max(roomPx * FROZEN_TOTAL_SHARE, frozenOwn * ratio);
-  for (const column of [...columns.filter((c) => !c.atEnd), ...ends.reverse()]) {
+  const order = [...columns.filter((c) => !c.atEnd), ...ends.reverse()];
+  for (const column of order) {
     if (column.frozen) frozenToCome -= needs(column);
     // Not rounded: the browser stretches to parts of a pixel too, so a column left of a first drag stands still.
     const share =
@@ -139,6 +140,18 @@ function layEach(
     }
     if (column.frozen) frozenTaken += width;
   }
+  // An edge goes no further than the frozen columns dragged before leave it: they keep their widths. Only a grid that
+  // narrows holds them back, the ones after it first.
+  if (roomPx !== null)
+    for (const column of order.toReversed()) {
+      if (!column.frozen) continue;
+      const box = boxes.get(column.id)!;
+      frozenTaken -= box.width;
+      const most = Math.max(box.width, frozenMost - frozenTaken - frozenToCome);
+      boxes.set(column.id, { ...box, max: Math.min(box.max, most) });
+      const kept = column.resizable && dragged[column.id] !== undefined;
+      frozenToCome += kept ? Math.max(box.width, needs(column)) : needs(column);
+    }
   return boxes;
 }
 

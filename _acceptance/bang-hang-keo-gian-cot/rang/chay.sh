@@ -61,6 +61,7 @@ CLAUSES=(
   "640 px"
   "35 %"
   "80 %"
+  "Cột tự rộng hơn một mức thì không bị mức ấy làm hẹp đi"
 )
 # <text of behaviors.md>: names each clause the «Bề rộng cột» line misses, and a word that differs from the grid's.
 ledger() {
@@ -186,7 +187,9 @@ case "${1:-}" in
         "${PW[@]}" "$SPEC" --grep "AC-7 · "
     else fail=1; fi
     green "E7 bài cũ inventory-width" "${PW[@]}" tests/e2e/screens/inventory-width.spec.ts ;;
-  E8) green "E8 tám việc, đầu cột thẳng ô, axe; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-8 · " ;;
+  E8)
+    green "E8 đơn vị: ô khoá nói lý do, ô bị cắt nói trọn chữ" "${UNIT[@]}" tests/column-resize-cell.test.tsx
+    green "E8 tám việc, đầu cột thẳng ô, axe; chiều đỏ" "${PW[@]}" "$SPEC" --grep "AC-8 · " ;;
   E9) e9; e9_do ;;
   E9-do) e9_do ;;
   E12) green "E12 hai bảng thử trên một trang; chiều đỏ" "${UNIT[@]}" tests/column-resize-shared.test.tsx ;;

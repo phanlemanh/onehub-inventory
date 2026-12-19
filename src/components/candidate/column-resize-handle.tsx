@@ -176,6 +176,11 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
       onPointerUp={(event) => end(event, true)}
       onPointerCancel={(event) => end(event, false)}
       onClick={(event) => event.stopPropagation()}
+      onFocus={(event) => {
+        // Reached by Tab it may stand under a column held to the grid's right side, where the browser thinks it is seen.
+        const edge = event.currentTarget;
+        if (edge.matches(":focus-visible")) requestAnimationFrame(() => reveal(edge));
+      }}
       onDoubleClick={() => resize.set(columnId, null)}
     />
   );

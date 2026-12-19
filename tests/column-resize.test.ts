@@ -207,6 +207,7 @@ describe("column widths (AC-1, AC-6)", () => {
     NARROW,
     [...NARROW, ACTIONS],
     [NUMBER, data("a", 78, true)],
+    [NUMBER, data("a", 78, true), data("b", 134, true), data("c", 151, true), data("d", 169)],
   ];
   const ROOMS = [300, 429, 653, 860, 1069, 1160, 1640, 2500];
   const EARLIER: ColumnWidths[] = [
@@ -216,6 +217,7 @@ describe("column widths (AC-1, AC-6)", () => {
     { c: 60 },
     { d: 60 },
     { a: 2000, c: 60, e: 60 },
+    { b: 374, c: 361 },
   ];
   const PINNED = [
     [...FEW, atEnd("e", 110)],
@@ -259,6 +261,19 @@ describe("column widths (AC-1, AC-6)", () => {
               const after = lay(columns, { ...dragged, [id]: Math.round(held) }, room);
               if (Math.abs(after.get(id)!.width - held) > 0.51)
                 throw new Error(`let go at ${held}, landed at ${after.get(id)!.width}: ${where}`);
+              // A column dragged before gives nothing up, but for the one that takes the room beside one pinned right.
+              // One a narrow grid holds back may take up some of its own again.
+              const beside = columns.some((c) => c.atEnd && c.resizable)
+                ? columns.findLast((c) => !c.atEnd)!.id
+                : null;
+              for (const other of Object.keys(dragged)) {
+                const was = before.get(other)?.width;
+                if (was === undefined || other === id || other === beside) continue;
+                if (after.get(other)!.width < was - 0.51)
+                  throw new Error(
+                    `${other} gave way from ${was} to ${after.get(other)!.width}: ${where}`,
+                  );
+              }
               for (const scrolled of [0, farOf(before)]) {
                 const now = right ? Math.min(scrolled, farOf(after)) : scrolled;
                 const line =
@@ -275,8 +290,9 @@ describe("column widths (AC-1, AC-6)", () => {
     return edges;
   }
   it("every edge lands where it was let go and says its true limits, whatever is hidden, pinned or dragged before", () => {
-    // Columns with an edge: 4 + 4 + 3 + 3 + 1 and, with some pinned right, 5 + 5 + 2, in eight rooms after six drags.
-    expect(sweepEdges(layOut)).toBe(27 * 8 * 6);
+    // Columns with an edge: 4 + 4 + 3 + 3 + 1 + 4 and, with some pinned right, 5 + 5 + 2, in eight rooms after seven
+    // drags.
+    expect(sweepEdges(layOut)).toBe(31 * 8 * 7);
   });
   it("break: a limit that forgets how wide the column is drawn, and one read off the column's own width", () => {
     const capped: Lay = (columns, dragged, room) =>
@@ -296,6 +312,16 @@ describe("column widths (AC-1, AC-6)", () => {
         [...layOut(columns, dragged, room)].map(([id, b]) => [id, { ...b, max: b.width - 1 }]),
       );
     expect(() => sweepEdges(upside)).toThrow(/^an edge says /);
+    // A wide first column takes from a second one dragged before.
+    const greedy: Lay = (columns, dragged, room) => {
+      const boxes = layOut(columns, dragged, room);
+      const b = boxes.get("b");
+      const wide = dragged["a"] ?? 0;
+      return !b || dragged["b"] === undefined || wide <= 100 || wide === 2000
+        ? boxes
+        : new Map([...boxes, ["b", { ...b, min: 0, width: b.width - 5 }]]);
+    };
+    expect(() => sweepEdges(greedy)).toThrow(/^b gave way from \S+ to \S+: /);
     // The table no longer fills the grid: a column pinned right slides left with the one beside it.
     const unfilled: Lay = (columns, dragged, room) => {
       const boxes = layOut(columns, dragged, room);
