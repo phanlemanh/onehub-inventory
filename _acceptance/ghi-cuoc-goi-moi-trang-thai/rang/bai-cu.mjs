@@ -16,6 +16,8 @@ const FILES = [
   // Two more old tests pinned the call button to Active (rows 14, DT-1); held to the same rule, a measure only tighter.
   "tests/hom-nay-khe-day.test.tsx",
   "tests/ghi-cuoc-goi-hien-ngay.test.tsx",
+  // The browser test of row DT-1 pinned «no call button before the move»; the keeper now has it in every status.
+  "tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts",
 ];
 const TSV = "_acceptance/ghi-cuoc-goi-moi-trang-thai/doi-bai-cu.tsv";
 
@@ -27,24 +29,39 @@ const root = arg("--root") ?? process.cwd();
 const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf8" });
 const base = arg("--base") ?? git("merge-base", "origin/main", "HEAD").trim();
 
+// A Playwright spec's blocks too: test.describe(...) and test.describe.serial(...) name their block like describe(...).
 const HEAD_LINE =
-  /^(?:describe(?:\.each\([^)]*\))?\(\s*(["'`])(.+?)\1|(?:export\s+)?(?:async\s+)?(?:const|let|type|interface|function)\s+([A-Za-z_$][\w$]*))/;
+  /^(?:(?:test\.)?describe(?:\.serial|\.parallel)?(?:\.each\([^)]*\))?\(\s*(["'`])(.+?)\1|(?:export\s+)?(?:async\s+)?(?:const|let|type|interface|function)\s+([A-Za-z_$][\w$]*))/;
+// A top-level loop that declares tests (`for (const c of …) { test(`… ${c}`, …) }`) is named by its first test's title.
+const LOOP_LINE = /^for\s*\(/;
+const LOOP_TEST = /^\s+test(?:\.\w+)*\(\s*(["'`])(.+?)\1/;
 
 const TOP_COMMENT = /^(?:\/\/|\/\*|\s\*)/;
+
+/** The name a line starts a top-level block with, or null. */
+function headOf(lines, i) {
+  const m = HEAD_LINE.exec(lines[i]);
+  if (m) return m[2] ?? m[3];
+  if (!LOOP_LINE.test(lines[i])) return null;
+  for (let j = i + 1; j < lines.length && !/^\}/.test(lines[j]); j++) {
+    const t = LOOP_TEST.exec(lines[j]);
+    if (t) return t[2];
+  }
+  return null;
+}
 
 /** The cell each line of a file sits in, by line number from 1; a top-level comment belongs to what follows it. */
 function owners(text) {
   const lines = text.split("\n");
   const out = [""];
   let current = "imports";
-  for (const line of lines) {
-    const m = HEAD_LINE.exec(line);
-    if (m) current = m[2] ?? m[3];
+  for (let i = 0; i < lines.length; i++) {
+    current = headOf(lines, i) ?? current;
     out.push(current);
   }
   for (let i = lines.length - 1, next = null; i >= 0; i--) {
-    const m = HEAD_LINE.exec(lines[i]);
-    if (m) next = m[2] ?? m[3];
+    const head = headOf(lines, i);
+    if (head !== null) next = head;
     else if (TOP_COMMENT.test(lines[i]) && next) out[i + 1] = next;
     else next = null;
   }
