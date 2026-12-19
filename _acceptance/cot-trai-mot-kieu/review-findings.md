@@ -1,35 +1,56 @@
-# Review findings: cot-trai-mot-kieu (round 2)
+# Review findings: cot-trai-mot-kieu (round 3)
 
 ## Trong hợp đồng
 
-Không có finding nào.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The decision check counts the owner's refusal on the decision sheet as an approval**
+- **File header for check (b) does not list the new refusal message**
+  Người dùng thấy gì: Người dùng cuối không thấy gì khác. Chỉ là phần giải thích đầu một bài kiểm nội bộ thiếu một thông báo lỗi mới, nên người sau đọc có thể hiểu thiếu.
+  Căn cứ: Không ảnh hưởng người dùng, không mất hay lộ dữ liệu, chỉ là chú thích; sửa rẻ nhưng không đáng mở việc riêng.
+  file: `tests/cot-trai-mot-kieu-luat.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **The «another row's stamp» case tests nothing the hand-written case does not**
+  Người dùng thấy gì: Người dùng cuối không bị ảnh hưởng. Một ca kiểm nội bộ chỉ lặp lại ca trước nên không bắt được lỗi nếu dấu xác nhận của hàng khác bị đọc nhầm.
+  Căn cứ: Hậu quả nhẹ và chỉ nằm ở bài kiểm, không làm sai kết quả hiển thị; ghi lại là đủ, có thể bổ sung khi chạm bài kiểm lần sau.
+  file: `tests/cot-trai-mot-kieu-luat.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **The "another row's stamp" case tests nothing new: renaming the other row's id cannot change the result**
+  Người dùng thấy gì: Người dùng cuối không bị ảnh hưởng. Bài kiểm này không thật sự thử việc nó nói là thử, nên một lỗi đọc nhầm xác nhận của hàng khác có thể lọt qua mà không báo đỏ.
+  Căn cứ: Lỗi chỉ ở lưới an toàn nội bộ, không tác động sản phẩm; người ta tự thấy khi đọc bài và sửa sau rẻ.
+  file: `tests/cot-trai-mot-kieu-luat.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **The decision check counts the owner's refusal on the decision sheet as an approval (r2 · tệp đã đổi)**
   Người dùng thấy gì: Nếu chủ kho bác kiểu cột trái trên tờ quyết định, phép kiểm luật vẫn báo xanh. Người dùng không thấy khác gì, nhưng người làm có thể tưởng kiểu cột trái vẫn được chấp nhận.
   Căn cứ: Chỉ ảnh hưởng một phép kiểm nội bộ, không chạm màn hình hay dữ liệu người dùng, và sửa sau vẫn rẻ khi chủ kho thật sự bác.
   file: `tests/cot-trai-mot-kieu-luat.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **The rules check stays green when the owner refuses the decision on the sheet**
+- **The rules check stays green when the owner refuses the decision on the sheet (r2 · tệp đã đổi)**
   Người dùng thấy gì: Khi chủ kho từ chối trên tờ quyết định, phép kiểm luật vẫn xanh nên không ai được báo. Người dùng cuối không bị ảnh hưởng.
   Căn cứ: Hậu quả chỉ nằm ở quy trình nội bộ, không mất dữ liệu và không lộ ra màn hình; ghi lại hạn chế là đủ cho đến khi có người bác thật.
   file: `tests/cot-trai-mot-kieu-luat.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hinh dang 2 (fixture viet tay, khong round-trip qua writer): trang thai 'da tra loi' cua E7(b) duoc dung bang regex sua tay tren chu hien tai cua design/decisions.yaml, nen test (b) se do ngay khi chu kho tra loi that tren decision sheet**
+- **Hinh dang 2 (fixture viet tay, khong round-trip qua writer): trang thai 'da tra loi' cua E7(b) duoc dung bang regex sua tay tren chu hien tai cua design/decisions.yaml, nen test (b) se do ngay khi chu kho tra loi that tren decision sheet (r2 · tệp đã đổi)**
   Người dùng thấy gì: Khi chủ kho trả lời thật trên tờ quyết định, một phần phép kiểm luật có thể xanh vô nghĩa hoặc đỏ nhầm. Người dùng cuối không thấy gì, nhưng người làm có thể bị chặn hoặc tin nhầm.
   Căn cứ: Chỉ làm phép kiểm nội bộ kém tin cậy, không đụng màn hình hay dữ liệu; chạy lại và sửa phép kiểm sau khi chủ kho trả lời là đủ.
   file: `tests/cot-trai-mot-kieu-luat.test.ts`
   severity: high
   Đề xuất: known-limits
 
-- **Hinh dang 3 (chi kiem chuoi co mat, trong khi loi hua la mot quan he): E7(b) coi moi con dau STAMP la 'da tra loi', ke ca 'refused by'**
+- **Hinh dang 3 (chi kiem chuoi co mat, trong khi loi hua la mot quan he): E7(b) coi moi con dau STAMP la 'da tra loi', ke ca 'refused by' (r2 · tệp đã đổi)**
   Người dùng thấy gì: Phép kiểm luật coi lời từ chối của chủ kho như đã trả lời, nên vẫn xanh. Người dùng cuối không bị ảnh hưởng.
   Căn cứ: Là điểm yếu của công cụ kiểm nội bộ, không làm hỏng giao diện hay dữ liệu, và dễ vá khi cần.
   file: `tests/cot-trai-mot-kieu-luat.test.ts`
@@ -43,14 +64,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **E5 text in evals.yaml does not match what chay.sh counts and photographs (r1 · tệp đã đổi)**
+- **E5 text in evals.yaml does not match what chay.sh counts and photographs (r1)**
   Người dùng thấy gì: Người dùng không bị ảnh hưởng. Người soát hồ sơ sẽ thấy số ca và số ảnh ghi khác số thực chạy.
   Căn cứ: Chỉ là lệch con số trong hồ sơ, không đổi hành vi sản phẩm; sửa tay rất rẻ nhưng không đáng mở việc riêng.
   file: `_acceptance/cot-trai-mot-kieu/evals.yaml`
   severity: low
   Đề xuất: wont-fix
 
-- **E4 drawn-column case passes without checking anything when the pinned table has no entry for that rail (r1 · tệp đã đổi)**
+- **E4 drawn-column case passes without checking anything when the pinned table has no entry for that rail (r1)**
   Người dùng thấy gì: Với hai trường hợp (quản trị sàn và phiên không vai ở màn Liên hệ), bài kiểm báo xanh mà không thực sự kiểm cột trái có trống hay không.
   Căn cứ: Không thấy hậu quả trực tiếp cho người dùng; rủi ro là một lỗi hiện mục sai quyền có thể lọt qua ở hai ô này, sửa sau rẻ.
   file: `tests/cot-trai-mot-kieu.test.tsx`
@@ -71,7 +92,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 — tuyên quét cả ma trận nhưng có ô trống: E4 «drawn column matches the pinned table» lặng lẽ qua ở 2/10 ca (r1 · tệp đã đổi)**
+- **Hình dạng 5 — tuyên quét cả ma trận nhưng có ô trống: E4 «drawn column matches the pinned table» lặng lẽ qua ở 2/10 ca (r1)**
   Người dùng thấy gì: Hai trong mười trường hợp vai và màn được báo là đã kiểm nhưng thực tế chưa kiểm, nên số ca xanh nhìn có vẻ đầy đủ hơn thực tế.
   Căn cứ: Hậu quả nhẹ, chỉ làm báo cáo kiểm tra lạc quan hơn thực tế; không ảnh hưởng người dùng trực tiếp và sửa rẻ.
   file: `tests/cot-trai-mot-kieu.test.tsx`
@@ -91,5 +112,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `tests/cot-trai-mot-kieu-luat.test.ts`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
