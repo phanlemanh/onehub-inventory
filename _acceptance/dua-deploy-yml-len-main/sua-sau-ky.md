@@ -29,3 +29,25 @@ Bốn dòng khác nhau giữa khối tại `182ca5b3` và khối tại `cea25104
 
 Kiểm tại máy trên `eaacc3f5` sau khi dời: E1, E2, E3, E3b, E4, E7 thoát 0; `--tu-kiem` 27/27. Phá thử một lần (không commit):
 thêm một dòng vào khối sổ tay → `e1_pin` đỏ «khối sổ tay đã đổi sau khi ký (cea25104)».
+
+## PR sửa deploy.yml cho máy đoán cột, 2026-12-17
+
+Chủ kho cho dời mốc ký của khối sổ tay (gõ «Hướng A» ở phiên của hàng NT-K, 2026-12-17), ghim lại cùng PR. PR này xếp chồng
+trên PR #334 và gộp ngay sau nó. PR #334 vào main bằng commit gộp, nên commit `d5230dfe1` của nhánh hàng nằm trên main dưới tên `969538a35` (cùng nội dung sổ tay); mốc ghim là `969538a35`.
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `rang/kiem.py`: hằng `SIGNED_AT` đổi từ `cea25104` sang `969538a35`, cùng chú thích của nó; logic các phép và ca `--tu-kiem` không đổi. Lý do: commit `969538a35` (quyết định 0084, giới hạn gọi AI; vào main qua PR #334) thêm vào khối «Phần hai — tệp deploy.yml» của `docs/van-hanh/README.md` đúng 8 dòng, nên vế «khối không đổi sau mốc» của E1 đỏ. PR này đưa đúng 8 dòng ấy vào `.github/workflows/deploy.yml`. Khối tại `969538a35` bằng khối tại HEAD. | Không | Chủ kho, 2026-12-17 |
+
+Tám dòng khác nhau giữa khối tại `cea25104` và khối tại `969538a35` (hai việc staging và production, mỗi việc bốn dòng):
+
+```text
++          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
++          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
++          IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
++          IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
++          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
++          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
++          IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
++          IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
+```
