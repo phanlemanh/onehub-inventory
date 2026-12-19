@@ -77,7 +77,7 @@ case "${1:-}" in
   E12)
     node "$R/doi-bai-cu.mjs" --thu
     node "$R/doi-bai-cu.mjs"
-    pinned 383 vt "${OLD_UNIT[@]}"
+    pinned 384 vt "${OLD_UNIT[@]}"
     ;;
   E13)
     DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
