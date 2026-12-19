@@ -39,6 +39,10 @@ jobs:
           APP_URL: ${{ vars.APP_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
+          IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
 
   production:
@@ -65,4 +69,8 @@ jobs:
           STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
+          IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
