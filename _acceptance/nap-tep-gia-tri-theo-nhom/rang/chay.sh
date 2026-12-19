@@ -12,7 +12,8 @@ passed() {
   out="$("$@" 2>&1)" || rc=$?
   printf '%s\n' "$out"
   [ "$rc" -eq 0 ] || return "$rc"
-  printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -qE 'Tests +[1-9][0-9]* passed' || {
+  # grep reads all its input: with pipefail, grep -q stopping early would kill sed with SIGPIPE on a long output.
+  printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -E 'Tests +[1-9][0-9]* passed' >/dev/null || {
     echo "no case ran" >&2
     return 3
   }
