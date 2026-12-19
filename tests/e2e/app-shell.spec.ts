@@ -5,11 +5,12 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
 
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { LABELS } from "../../src/generated/labels";
 import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
 import { chupAnh, themKieu } from "./sua-trang";
@@ -39,14 +40,27 @@ const STATUS_NAMES = [
   LABELS.StatusWithdrawn.pref,
 ];
 const ALL_LISTINGS = `Tất cả ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
-const INVENTORY_PLACES = [
-  ALL_LISTINGS,
-  ...SAMPLE_SUBDIVISIONS.flatMap((x) => [
-    "Tất cả",
-    ...(x.complex ? [x.complex.name] : []),
-    ...x.buildings.map((b) => b.name),
-  ]),
-];
+// Row BH-1 (the owner's trial of 16/12): each project is one line, folded until opened; no «Tất cả» per project.
+const INVENTORY_PLACES = [ALL_LISTINGS, ...SAMPLE_SUBDIVISIONS.map((x) => x.name)];
+/** The column with project `i` and its complex open: every project in order, the open one holding its places. */
+function placesWithOpen(i: number): string[] {
+  return [
+    ALL_LISTINGS,
+    ...SAMPLE_SUBDIVISIONS.flatMap((x, j) =>
+      j !== i
+        ? [x.name]
+        : [x.name, ...(x.complex ? [x.complex.name] : []), ...x.buildings.map((b) => b.name)],
+    ),
+  ];
+}
+/** Opens project `i` and its complex by their arrows, as a person reaches a building. */
+async function openBranch(scope: Locator, i: number): Promise<void> {
+  const x = SAMPLE_SUBDIVISIONS[i]!;
+  const open = (name: string) =>
+    scope.getByRole("button", { name: FRAME_COPY.secondColumn.openPlace(name), exact: true });
+  await open(x.name).click();
+  if (x.complex) await open(x.complex.name).click();
+}
 const SECOND_COLUMN: Record<string, readonly string[]> = {
   "/": [],
   // Places only (row IA-3, AC-1): the statuses moved to the chips above the grid; the sample company's projects, each
@@ -58,7 +72,11 @@ const NO_SUB_ITEMS = "Màn này chưa có mục con.";
 
 /** Desktop rail entries, read from the page. */
 function rail(page: Page) {
-  return page.locator('[data-slot="sidebar"] [data-sidebar="menu-button"]');
+  // The rail's own list: the sidebar also holds the phone sheet's copy of the second column, whose project lines are
+  // sidebar rows too since row BH-1.
+  return page.locator(
+    '[data-slot="sidebar"] [data-sidebar="content"] [data-sidebar="menu-button"]',
+  );
 }
 
 function column(page: Page) {
@@ -259,6 +277,14 @@ test.describe("App Shell on a computer", () => {
       await expect(page.locator("h1")).toHaveText(s.title);
       const names = await column(page).locator("a").allTextContents();
       expect(names.map((n) => n.trim())).toEqual(SECOND_COLUMN[s.href]);
+      // Row BH-1: each project's branch, opened in turn, holds its complex and its buildings in order.
+      if (SECOND_COLUMN[s.href] === INVENTORY_PLACES) {
+        for (const i of SAMPLE_SUBDIVISIONS.keys()) {
+          await openBranch(column(page), i);
+          const open = await column(page).locator("a").allTextContents();
+          expect(open.map((n) => n.trim())).toEqual(placesWithOpen(i));
+        }
+      }
       // No count beside an entry: a count stands as its own element holding only digits (a place's name may hold them).
       const counts = await column(page)
         .locator("a *")
@@ -501,6 +527,7 @@ test.describe("App Shell on a computer", () => {
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(ALL_LISTINGS);
     // Row IA-3: the column holds places only, so the place named is a building of the sample company.
     const building = SAMPLE_SUBDIVISIONS[0]!.buildings[0]!.name;
+    await openBranch(column(page), 0);
     await column(page).getByRole("link", { name: building, exact: true }).click();
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(building);
     await page.goto("/");
@@ -551,6 +578,12 @@ test.describe("App Shell on a phone", () => {
       await expect(sheet.getByRole("button", { name: "Tài khoản" })).toBeVisible();
       for (const name of SECOND_COLUMN["/inventory"]!) {
         await expect(sheet.getByRole("link", { name, exact: true }).first()).toBeVisible();
+      }
+      // Row BH-1: each branch, opened in the sheet, shows its complex and its buildings; the sheet stays open.
+      for (const i of SAMPLE_SUBDIVISIONS.keys()) {
+        await openBranch(sheet, i);
+        for (const name of placesWithOpen(i))
+          await expect(sheet.getByRole("link", { name, exact: true }).first()).toBeVisible();
       }
       // The sheet slides in; shoot only once it lies wholly on screen, so the frame shows it open.
       const width = page.viewportSize()!.width;

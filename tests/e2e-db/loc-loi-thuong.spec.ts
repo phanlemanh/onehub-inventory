@@ -26,6 +26,8 @@ import { seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { suaTrang } from "../e2e/sua-trang";
 
+import { reachPlaceIn } from "./cot-trai-mo";
+
 const UNITS = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
 const ROWS = inventoryRows({
   ...buildSampleListings({ companyId: SAMPLE_COMPANY.id, units: UNITS }),
@@ -107,14 +109,9 @@ const region = (page: Page) => page.locator('[data-slot="data-region"]');
 const column = (page: Page) => page.locator('[data-slot="app-shell-second-column"]');
 const strip = (page: Page) => region(page).locator('[data-slot="filter-strip"]');
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const group = (scope: Locator, title: string) =>
-  scope.locator('[data-sidebar="group"]').filter({
-    has: scope
-      .page()
-      .locator('[data-sidebar="group-label"]', { hasText: new RegExp(`^${esc(title)}$`) }),
-  });
-const place = (page: Page) =>
-  group(column(page), P1).getByRole("link", { name: BUILDING, exact: true });
+// Row BH-1: the column has one line per project, folded; the building shows once P1 and its complex are opened.
+const place = (page: Page) => column(page).getByRole("link", { name: BUILDING, exact: true });
+const reachBuilding = (page: Page) => reachPlaceIn(column(page), P1, BUILDING);
 // Row IA-3: the status shortcuts are the chips above the grid, lit by aria-pressed; the saved views are in the list of
 // the «Góc nhìn» button, lit by aria-current.
 const statusEntry = (page: Page, status: ListingStandardStatus) =>
@@ -186,7 +183,7 @@ async function chooseStatus(page: Page, status: ListingStandardStatus) {
 }
 
 async function pickPlace(page: Page): Promise<string[]> {
-  await place(page).click();
+  await (await reachBuilding(page)).click();
   await expect(place(page)).toHaveAttribute("aria-current", "true");
   await expect.poll(() => params(page).get("place") ?? "").toContain(BUILDING);
   return chips(page);

@@ -49,8 +49,9 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
     expect(a.scope).toEqual({ TeamLead: "company" });
     // Hỏi-10 and Hỏi-12: the removed contact is reached by its whole number, an id only. Row 18e (migration 049): every
     // removed contact of a number, not the newest alone (045's function is gone), and the same-number mark before an erase.
+    // Row 18f (G-1812-62): the read-only GET of the same path asks whether the contact was erased, behind this door.
     expect(a.doors).toEqual({
-      api: ["POST /api/v1/contacts/[id]/erase"],
+      api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
       db: [
         "function app.erase_contact(uuid, integer, date)",
         "function app.removed_contacts_for_phone(text)",

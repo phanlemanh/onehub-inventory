@@ -237,7 +237,7 @@ describe("E5 / E10 — whole names for a list, «contains» for typed text", () 
 
 function shell(rows: readonly GridRow[], filters = {}) {
   const tree = geoTree(rows, sampleBuildingPlaces());
-  return render(
+  const drawn = render(
     <SessionRoles roles={["ListAgent"]}>
       <PlaceChangeProvider>
         <AppShell nav={navFor({ geography: geoSections(tree, WORDS) })} roles={["ListAgent"]}>
@@ -255,7 +255,23 @@ function shell(rows: readonly GridRow[], filters = {}) {
       </PlaceChangeProvider>
     </SessionRoles>,
   );
+  // Row BH-1: one project and one complex open at a time, all folded with no place; open the branch the cases press.
+  unfold(P1);
+  unfold("The Sapphire 1");
+  return drawn;
 }
+
+/** Opens the place's branch by its arrow when it is folded (row BH-1); an open branch is left as it is. */
+function unfold(name: string): void {
+  const arrow = within(column()).queryByRole("button", { name: `Mở ${name}` });
+  if (arrow) fireEvent.click(arrow);
+}
+
+/** The line of one project in the column (row BH-1: one line per project, its places inside it). */
+const projectOf = (name: string) =>
+  [...column().querySelectorAll<HTMLElement>('[data-slot="place-project"]')].find(
+    (li) => li.querySelector("a")?.textContent === name,
+  )!;
 
 const column = () => document.querySelector<HTMLElement>('[data-slot="app-shell-second-column"]')!;
 const groupOf = (title: string) =>
@@ -281,21 +297,36 @@ function checkNoCounts(group: HTMLElement, names: ReadonlySet<string>): void {
 }
 
 describe("E1 / E13 — the second column", () => {
-  it("one group per project after «Tất cả hàng», no counts, a complex holding its buildings", () => {
+  it("one line per project after «Tất cả hàng», no counts, a complex holding its buildings", () => {
     shell(ROWS);
     const titles = [...column().querySelectorAll('[data-sidebar="group-label"]')].map(
       (e) => e.textContent,
     );
     // Row IA-3: the statuses left the column for the chips above the grid; the projects follow the screen's own group.
+    // Row BH-1 (the owner's trial): the projects stand under one «Dự án» head, one line each, in the tree's order.
     const at = titles.indexOf(label("Inventory"));
-    expect(titles.slice(at + 1, at + 4)).toEqual([
+    expect(titles.slice(at + 1)).toEqual([label("Subdivision")]);
+    const lines = [...column().querySelectorAll('[data-slot="place-project"]')].map(
+      (li) => li.querySelector("a")?.textContent,
+    );
+    expect(lines).toEqual([
       P1,
       "Vinhomes Ocean Park 2 – The Empire",
       "Vinhomes Ocean Park 3 – The Crown",
     ]);
-    const p1 = groupOf(P1);
-    // Every word shown in a project group is a place name or «Tất cả»: no count, badge or number in any form.
-    for (const title of titles.slice(at + 1, at + 4)) checkNoCounts(groupOf(title!), NAMES);
+    // Every word shown in a project's line and the places inside it is a place name or «Tất cả»: no count, badge or
+    // number in any form. One project and one complex open at a time, so each is opened in turn and read open.
+    for (const name of lines) {
+      unfold(name!);
+      checkNoCounts(projectOf(name!), NAMES);
+      for (const arrow of within(projectOf(name!)).queryAllByRole("button", { name: /^Mở / })) {
+        fireEvent.click(arrow);
+        checkNoCounts(projectOf(name!), NAMES);
+      }
+    }
+    unfold(P1);
+    unfold("The Sapphire 1");
+    const p1 = projectOf(P1);
     const complex = within(p1).getByRole("link", { name: "The Sapphire 1" }).closest("li")!;
     const nested = complex.querySelector('[data-sidebar="menu-sub"]')!;
     expect([...nested.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
@@ -304,7 +335,7 @@ describe("E1 / E13 — the second column", () => {
       "S1.03",
       "S1.05",
     ]);
-    // The tree is the column's own entries: the project groups sit in the same list as «Tất cả hàng».
+    // The tree is the column's own entries: the project lines sit in the same list as «Tất cả hàng».
     expect(p1.closest("nav")).toBe(groupOf(label("Inventory")).closest("nav"));
   });
 
@@ -316,8 +347,8 @@ describe("E1 / E13 — the second column", () => {
     ]) {
       cleanup();
       shell(ROWS);
-      draw(within(groupOf(P1)).getByRole("link", { name: "S1.03" }));
-      expect(() => checkNoCounts(groupOf(P1), NAMES)).toThrow("muc co so dem");
+      draw(within(projectOf(P1)).getByRole("link", { name: "S1.03" }));
+      expect(() => checkNoCounts(projectOf(P1), NAMES)).toThrow("muc co so dem");
     }
   });
 
@@ -332,8 +363,10 @@ describe("E1 / E13 — the second column", () => {
   it("groups without nested entries draw as before", () => {
     shell(ROWS);
     // Row IA-3: the screen's own group («Tất cả hàng») is the flat group now that the statuses left the column.
+    // Row BH-1 (the owner's trial): it is drawn as the project lines are, one flat list with no list inside it.
     const flat = groupOf(label("Inventory"));
-    expect(flat.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(1);
+    expect(flat.querySelectorAll('[data-sidebar="menu"]')).toHaveLength(1);
+    expect(flat.querySelectorAll('[data-sidebar="menu-sub"]')).toHaveLength(0);
   });
 
   it("no units: one group says so; 60 rows: the sentence is not there", () => {
@@ -399,7 +432,7 @@ describe("one filter state", () => {
     const filters = inventoryFiltersFrom("Active");
     shell(ROWS, filters);
     const before = footer();
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "S1.03" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "S1.03" }));
     const want = filterRows(ROWS, COLUMNS, {
       ...filters,
       "Listing.subdivisionName": [P1],
@@ -421,7 +454,7 @@ describe("one filter state", () => {
 
   it("a complex fills the building box with its buildings joined by «, »", async () => {
     shell(ROWS);
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
     await waitFor(() => expect(box("Toà").value).toBe("S1.01, S1.02, S1.03, S1.05"));
     expect(footer()).toBe("36");
     checkReadsWhole(box("Dự án"), P1);
@@ -431,7 +464,7 @@ describe("one filter state", () => {
   it("a modified click opens elsewhere: this tab keeps its place, and a later pick still writes the address", async () => {
     shell(ROWS);
     const vung = () => new URL(window.location.href).searchParams.get("place") ?? "";
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "S1.03" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "S1.03" }));
     await waitFor(() => expect(vung()).toContain("S1.03"));
     expect(footer()).toBe("10");
     const all = [...column().querySelectorAll<HTMLAnchorElement>("a")].find(
@@ -439,10 +472,10 @@ describe("one filter state", () => {
     )!;
     for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"] as const) {
       fireEvent.click(all, { [key]: true });
-      fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "S1.02" }), { [key]: true });
+      fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "S1.02" }), { [key]: true });
       checkTabKept(footer(), vung(), "10", "S1.03");
     }
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "S1.02" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "S1.02" }));
     await waitFor(() => expect(vung()).toContain("S1.02"));
     expect(footer()).toBe("9");
     expect(box("Toà").value).toBe("S1.02");
@@ -452,7 +485,7 @@ describe("one filter state", () => {
     // The column lights its entry from the address the router reports, a beat after the pick writes it: in that beat
     // «Tất cả hàng» is still the open entry, and pressing it reopens the screen. It must reopen with every row.
     shell(ROWS);
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "S1.03" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "S1.03" }));
     await waitFor(() => expect(footer()).toBe("10"));
     const all = [...column().querySelectorAll<HTMLAnchorElement>("a")].find(
       (a) => a.getAttribute("href") === "/inventory",
@@ -476,7 +509,7 @@ describe("one filter state", () => {
     // matching row and offers «Xoá lọc». Since row VP11-3 (AC-9, one clear rule with «Xoá tất cả», L4) it clears the
     // typed rule and keeps the place still picked: the project's list stays, and its rows come back.
     shell(ROWS);
-    fireEvent.click(within(groupOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
+    fireEvent.click(within(projectOf(P1)).getByRole("link", { name: "The Sapphire 1" }));
     await waitFor(() => expect(box("Toà").value).toBe("S1.01, S1.02, S1.03, S1.05"));
     const project = box("Dự án").value;
     expect(project).not.toBe("");
