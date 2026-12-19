@@ -57,6 +57,13 @@ import {
 } from "../src/modules/listings/ui/record-parts/draft-state";
 import { requestOf } from "../src/modules/listings/ui/record-parts/draft-submit";
 import type { FoundUnit } from "../src/modules/listings/unit-search-types";
+import { defaultFeeSchedule } from "../src/modules/company-config";
+import { completeness } from "../src/modules/listings";
+import { RECORD_CALL_MODE } from "../src/modules/listings/ui/record-parts/order";
+import {
+  enterCallMode,
+  leaveCallMode,
+} from "../src/modules/listings/ui/record-parts/call-mode-store";
 import { UNIT_FIELD_SETS } from "../src/generated/display";
 
 // E1 (S4 round 2): the model's sets as a copy the fake-set case may change; every other case reads the real values.
@@ -68,6 +75,11 @@ vi.mock("../src/generated/display", async (importOriginal) => {
   return { ...actual, UNIT_FIELD_SETS: sets };
 });
 
+// The call mode (S4 round 5 case) refreshes the page through the app router, which a test has not mounted.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+}));
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
@@ -906,5 +918,55 @@ describe("E9 · a missing field of the kind pressed in «Còn thiếu» (S4 roun
       "no edit state for a field without an input",
     ).toBeNull();
     expect(seen, "the line of Số tầng comes into view").toHaveBeenCalled();
+  });
+});
+
+// S4 round 5 (AC-7): the call mode's head counts the parts by the record's own rule, denominator included: the record
+// reads «have/need» of completeness(), so the call head must read the same fraction, never a fixed «/5».
+describe("E9 · the call head counts by the kind, as the record (S4 round 5)", () => {
+  const CALL_LISTING = {
+    id: "l-call",
+    version: 1,
+    listPrice: 3_000_000_000,
+    feeInclusion: "Included" as const,
+    originalEntryTimestamp: "2026-11-02T03:00:00Z",
+  };
+  afterEach(() => {
+    leaveCallMode();
+    vi.unstubAllGlobals();
+  });
+  it.each([
+    { subType: "Condominium", need: 9 },
+    { subType: "Townhouse", need: 9 },
+    { subType: null, need: 6 },
+  ])("$subType: the head reads have/need of the record", ({ subType, need }) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        Response.json(
+          String(input).includes("fee-schedule")
+            ? { items: defaultFeeSchedule() }
+            : { events: [], calls: [], startedOn: "02/11/2026", truncated: false },
+        ),
+      ),
+    );
+    const unit = recordOf(subType).unit;
+    const record = completeness(CALL_LISTING, unit);
+    expect(record.need, `the record's count of ${subType}`).toBe(need);
+    enterCallMode(CALL_LISTING.id);
+    const { Component } = RECORD_CALL_MODE;
+    render(
+      <Component
+        listing={CALL_LISTING}
+        unitName="[Toà] · A-01"
+        w={(code) => label(code)}
+        many={false}
+        door={{ save: async () => ({ kind: "failed" }) as never }}
+        now={() => new Date("2026-12-12T03:00:00Z")}
+        unit={unit}
+      />,
+    );
+    const head = document.querySelector('[data-slot="call-head"]')?.textContent ?? "";
+    expect(head, `call head of ${subType}: ${head}`).toContain(`${record.have}/${record.need}`);
   });
 });

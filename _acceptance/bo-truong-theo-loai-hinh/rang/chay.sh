@@ -64,13 +64,14 @@ case "${1:-}" in
   E5)
     pinned 4 vdb "E5"
     pinned 1 vt src/modules/listings/add-listing-attributes.test.ts -t "before making the unit"
+    pinned 1 vt src/modules/listings/ui/record-parts/draft-submit.test.ts -t "unit-attribute"
     ;;
   E6) pinned 9 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E6" ;;
   E7) pinned 2 vdb "E7" ;;
   E8) pinned 3 vdb "E8" ;;
   E9)
     pinned 42 vt tests/bo-truong-theo-loai-hinh-du.test.ts
-    pinned 1 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E9"
+    pinned 4 vt tests/bo-truong-theo-loai-hinh-man.test.tsx -t "E9"
     ;;
   E11) pwdb -g "AC-6" --project=1440 --project=360 ;;
   E12)

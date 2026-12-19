@@ -1,0 +1,22 @@
+Ca đỏ của lượt 5 — đơn vị và màn (vitest, không cơ sở dữ liệu), 2026-12-19T12:39Z.
+
+AC-7, đầu chế độ Gọi — trước khi sửa:
+ ↓ tests/bo-truong-theo-loai-hinh-du.test.ts > completeness by type > has the written matrix: four kinds × four cases, plus three without a kind
+ × tests/bo-truong-theo-loai-hinh-man.test.tsx > E9 · the call head counts by the kind, as the record (S4 round 5) > Condominium: the head reads have/need of the record 64ms
+ × tests/bo-truong-theo-loai-hinh-man.test.tsx > E9 · the call head counts by the kind, as the record (S4 round 5) > Townhouse: the head reads have/need of the record 16ms
+ × tests/bo-truong-theo-loai-hinh-man.test.tsx > E9 · the call head counts by the kind, as the record (S4 round 5) > null: the head reads have/need of the record 13ms
+AssertionError: call head of Condominium: [Toà] · A-01Giá chào3 tỷ · Bao phíLên bảng40 ngàyĐổi giá—Xác nhậnchưaMức đủ thông tin5/5 · thiếu Nội thất, Pháp lý, Tài chính, Hiện trạngChưa gọi lần nào: expected '[Toà] · A-01Giá chào3 tỷ · Bao phíLên…' to contain '5/9'
+AssertionError: call head of Townhouse: [Toà] · A-01Giá chào3 tỷ · Bao phíLên bảng40 ngàyĐổi giá—Xác nhậnchưaMức đủ thông tin5/5 · thiếu Nội thất, Pháp lý, Tài chính, Hiện trạngChưa gọi lần nào: expected '[Toà] · A-01Giá chào3 tỷ · Bao phíLên…' to contain '5/9'
+
+AC-7, du «one rule» — trước khi sửa:
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  19 failed | 23 passed (42)
+   → call mode missing  differs from record : expected { done: 9, missing: [] } to deeply equal { done: 9, need: 9, missing: [] }
+
+unit-attribute dưới ô mã căn — trước khi sửa:
+ × src/modules/listings/ui/record-parts/draft-submit.test.ts > where each answer lands > 400 unit-attribute is one line about the unit's values, not a refusal of the code 4ms
+AssertionError: a refused unit value is not named under the code: expected { kind: 'field', field: 'code', …(1) } to not match object { kind: 'field', field: 'code' }
+
+Sau khi sửa:
+r6-man-sau.txt:      Tests  3 passed | 35 skipped (38)
+r6-du-sau.txt:      Tests  56 passed (56)

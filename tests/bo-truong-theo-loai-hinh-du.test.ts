@@ -180,6 +180,6 @@ describe("one rule for the record and the call mode", () => {
     expect(
       call,
       `call mode missing ${call.missing.join(",")} differs from record ${record.missing.join(",")}`,
-    ).toEqual({ done: record.have, missing: record.missing });
+    ).toEqual({ done: record.have, need: record.need, missing: record.missing });
   });
 });

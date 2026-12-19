@@ -155,7 +155,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
   | Tệp | Dòng cũ | Cũ | Mới |
   | --- | --- | --- | --- |
-  | `tests/ghi-cuoc-goi-luat.test.ts` | 120 | đầu Gọi có mốc: thiếu `financing` | thiếu `propertySubType`, `financing` (Loại hình đầu, Hỏi-3) |
+  | `tests/ghi-cuoc-goi-luat.test.ts` | 120 | đầu Gọi có mốc: thiếu `financing` | thiếu `propertySubType`, `financing` (Loại hình đầu, Hỏi-3); từ S4 lượt 5 kèm mẫu số `need: 6` ở cả hai ca, vì đầu Gọi đọc «have/need» như hồ sơ (AC-7) |
   | `tests/ghi-cuoc-goi-luat.test.ts` | 123 | đầu Gọi không mốc: thiếu năm phần | thiếu `propertySubType` rồi năm phần |
   | `tests/ho-so-du-thong-tin.test.ts` | 324 | 32 tổ hợp: cần 5, có `5 - thiếu` | thêm `propertySubType` vào đầu phần thiếu; cần 6, có `6 - thiếu` |
   | `tests/ho-so-du-thong-tin.test.tsx` | 12 | nhập `completeness` | nhập thêm `isListingPart`, `MISSING_PART_CONCEPT` để gọi tên phần thiếu của căn |

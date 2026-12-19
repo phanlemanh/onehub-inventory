@@ -63,7 +63,8 @@ export interface CallHeadFacts {
   daysOnBoard: number | null;
   priceChangedDays: number | null;
   confirmedDays: number | null;
-  completeness: { done: number; missing: MissingPart[] };
+  /** The parts counted by the kind (AC-7): done of need, as the record's completeness part reads them. */
+  completeness: { done: number; need: number; missing: MissingPart[] };
 }
 
 /**
@@ -82,7 +83,7 @@ export function callHead(
     daysOnBoard: confirmationAge(listing.originalEntryTimestamp, now),
     priceChangedDays: confirmationAge(listing.priceSetAt, now),
     confirmedDays: confirmationAge(listing.lastConfirmedAt, now),
-    completeness: { done: parts.have, missing: parts.missing },
+    completeness: { done: parts.have, need: parts.need, missing: parts.missing },
   };
 }
 

@@ -117,9 +117,10 @@ const HEAD_FACTS = [
   {
     fact: "completeness",
     read: (h: CallHeadFacts) => h.completeness,
-    have: { done: 4, missing: ["propertySubType", "financing"] },
+    have: { done: 4, need: 6, missing: ["propertySubType", "financing"] },
     none: {
       done: 0,
+      need: 6,
       missing: [
         "propertySubType",
         "listPrice",

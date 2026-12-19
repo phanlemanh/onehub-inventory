@@ -326,6 +326,7 @@ export function CallMode({
       name: w("Completeness"),
       value: M.head.parts(
         head.completeness.done,
+        head.completeness.need,
         head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
       ),
     },

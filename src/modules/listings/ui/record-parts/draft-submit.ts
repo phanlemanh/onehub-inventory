@@ -111,6 +111,8 @@ export function outcomeOf(
         return { kind: "field", field: "keeper", message: DRAFT_COPY.keeperRefused() };
       if (b.why === "unit-in-catalog")
         return { kind: "field", field: "code", message: DRAFT_COPY.unitInCatalog() };
+      if (b.why === "unit-attribute")
+        return { kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false };
       if (typeof b.why === "string")
         return { kind: "field", field: "code", message: DRAFT_COPY.codeRefused };
       return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
