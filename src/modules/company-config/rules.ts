@@ -5,8 +5,12 @@ import type { DisplayKind } from "@/generated/display";
 import { DIRECTION_VALUES } from "@/modules/catalog";
 import type {
   CustomField,
+  ListingFeeInclusion,
+  ListingFurnished,
+  ListingOccupantType,
   ListingStandardStatus,
   ListingWithdrawnReason,
+  UnitPropertySubType,
 } from "@/generated/ontology";
 
 /** At most this many custom fields in use per company (the database holds it too). */
@@ -169,12 +173,34 @@ const WITHDRAWN_REASONS = [
   "owner_changed_mind",
   "unreachable",
 ] as const satisfies readonly ListingWithdrawnReason[];
+const PROPERTY_SUB_TYPES = [
+  "Condominium",
+  "Townhouse",
+  "Single Family Residence",
+  "Unimproved Land",
+] as const satisfies readonly UnitPropertySubType[];
+const FEE_INCLUSIONS = ["Included", "Excluded"] as const satisfies readonly ListingFeeInclusion[];
+const FURNISHED = [
+  "Furnished",
+  "Partially",
+  "Unfurnished",
+] as const satisfies readonly ListingFurnished[];
+const OCCUPANT_TYPES = [
+  "Owner",
+  "Tenant",
+  "Vacant",
+] as const satisfies readonly ListingOccupantType[];
 /** Standard fields whose values form a closed set, so a company spelling can stand for one of them. */
 export const STANDARD_VALUE_SETS: Readonly<Record<string, readonly string[]>> = {
   "Listing.standardStatus": LISTING_STATUSES,
   "Listing.withdrawnReason": WITHDRAWN_REASONS,
   // The catalog writes directions as Vietnamese words; its eight are the closed set a spelling maps to.
   "Unit.directionFaces": DIRECTION_VALUES,
+  // Row NT-C2 (Hỏi-3): an answer to a group of spellings of these four is remembered too.
+  "Unit.propertySubType": PROPERTY_SUB_TYPES,
+  "Listing.feeInclusion": FEE_INCLUSIONS,
+  "Listing.furnished": FURNISHED,
+  "Listing.occupantType": OCCUPANT_TYPES,
 };
 
 /**

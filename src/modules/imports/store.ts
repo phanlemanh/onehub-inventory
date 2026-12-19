@@ -10,7 +10,13 @@ import {
   readCatalogUnitsByKey,
   retireCompanyUnitCode,
 } from "@/modules/catalog/server";
-import { fold, label, templateSignature, type FieldDraft } from "@/modules/company-config";
+import {
+  NAME_LIMIT,
+  fold,
+  label,
+  templateSignature,
+  type FieldDraft,
+} from "@/modules/company-config";
 import {
   learnFromImport,
   lookupManyInCompany,
@@ -39,6 +45,7 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
+import { redactCell } from "./redact";
 import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -545,6 +552,18 @@ export async function writeBatch(
   };
 }
 
+/** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
+const REMEMBERED_UNIT_FIELDS = new Set(["Unit.directionFaces", "Unit.propertySubType"]);
+
+/**
+ * A spelling the company's dictionary may keep (row NT-C2): one the dictionary holds whole — never cut to fit — and one
+ * with no personal data in it, a phone number or a name, by the same rule that redacts a cell.
+ */
+function rememberable(raw: string): boolean {
+  const spelling = raw.trim().normalize("NFC");
+  return spelling.length > 0 && spelling.length <= NAME_LIMIT && redactCell(spelling) === spelling;
+}
+
 /** The last batch: custom fields, labels, spellings, unit codes and the template the person chose to keep. */
 async function learnAtEnd(
   c: Queryable,
@@ -585,7 +604,7 @@ async function learnAtEnd(
     const raw =
       input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
       rest.join("|");
-    if (field) aliases.push({ field, raw: raw.trim().slice(0, 40), value: v.value });
+    if (field && rememberable(raw)) aliases.push({ field, raw: raw.trim(), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -602,7 +621,7 @@ async function learnAtEnd(
     if (ids.labelIds.length) items.CompanyLabel.push(`«${l.label}»`);
   }
   for (const a of aliases.filter(
-    (a) => !a.field.startsWith("Unit.") || a.field === "Unit.directionFaces",
+    (a) => !a.field.startsWith("Unit.") || REMEMBERED_UNIT_FIELDS.has(a.field),
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
@@ -615,6 +634,7 @@ async function learnAtEnd(
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
     const raw = key.split("|").slice(1).join("|");
+    if (!rememberable(raw)) continue;
     const more = await learnFromImport(
       run,
       { ...none, aliases: [{ field: code, raw, value: v.value }] },

@@ -113,6 +113,17 @@ describe("value sets of the fields a dictionary may pair (E4)", () => {
     const live = [{ code: "huong_view", kind: "single_select" as const, options: ["Biển", "Hồ"] }];
     expect(valueSetOf("huong_view", live)).toEqual(["Biển", "Hồ"]);
   });
+  it("knows the four closed fields an answer is remembered for since row NT-C2 (Hỏi-3)", () => {
+    expect(valueSetOf("Unit.propertySubType", [])).toEqual([
+      "Condominium",
+      "Townhouse",
+      "Single Family Residence",
+      "Unimproved Land",
+    ]);
+    expect(valueSetOf("Listing.feeInclusion", [])).toEqual(["Included", "Excluded"]);
+    expect(valueSetOf("Listing.furnished", [])).toEqual(["Furnished", "Partially", "Unfurnished"]);
+    expect(valueSetOf("Listing.occupantType", [])).toEqual(["Owner", "Tenant", "Vacant"]);
+  });
   it("has no set for a free field, a text custom field or a field that does not exist", () => {
     expect(valueSetOf("Listing.listPrice", [])).toBeNull();
     expect(valueSetOf("ghi_chu", [{ code: "ghi_chu", kind: "text", options: [] }])).toBeNull();
