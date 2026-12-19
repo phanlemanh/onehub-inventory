@@ -75,16 +75,25 @@ export function checkDecisions(yaml: string): string[] {
   // the answer the sheet wrote. Both states last: the owner's answer at the evidence gate keeps this check green.
   const look = entry("left-column-one-look");
   const note = (/\n {4}note: "?(.*?)"?$/m.exec(look)?.[1] ?? "").trim();
-  const waits = UNCONFIRMED.test(note) && note.includes("decision sheet");
-  const answered = !UNCONFIRMED.test(note) && STAMP.test(note);
-  if (!(
-    look.includes("2026-12-16") &&
-    look.includes("row BH-3 of docs/plan/lo-trinh.json") &&
-    (waits || answered)
-  ))
+  const NO_ROW =
+    "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there";
+  if (!look.includes("2026-12-16") || !look.includes("row BH-3 of docs/plan/lo-trinh.json")) {
+    errors.push(NO_ROW);
+    return errors;
+  }
+  // Waiting: the clause that says nobody confirmed it, naming the sheet. Answered: no such clause, and the sheet's stamp,
+  // read by its verb as the repository's tools read it (root-colour.mjs skips «refused»). A refusal means the look the
+  // code holds is one the owner turned down: red until the code follows his words.
+  const stamp = STAMP.exec(note);
+  if (UNCONFIRMED.test(note)) {
+    if (!note.includes("decision sheet")) errors.push(NO_ROW);
+  } else if (stamp?.[1] === "refused") {
     errors.push(
-      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
+      "the owner refused left-column-one-look on the decision sheet: the left column must follow his words",
     );
+  } else if (!stamp) {
+    errors.push(NO_ROW);
+  }
   return errors;
 }
 
@@ -128,36 +137,42 @@ describe("E7 — the design rules of the left column", () => {
 
   it("(b) decisions.yaml", () => {
     expect(checkDecisions(read("design/decisions.yaml"))).toEqual([]);
+    // The cases below build their own ledger, so they keep their meaning when the owner's answer rewrites the real note.
+    // The answered notes take the shape the sheet writes (design-assembly answeredNote: the waiting clause taken out,
+    // «; <verb> by <who> on <day>[: <words>]» put last).
+    const told =
+      "the trial is the owner's choice of 2026-12-16, recorded on row BH-3 of docs/plan/lo-trinh.json, and the scope gate signed it";
+    const ledger = (note: string) =>
+      [
+        "decisions:",
+        "  - id: second-column-only-places",
+        '    source: "IA-3, widened by row BH-3: the left column is the main division"',
+        "  - id: left-column-one-look",
+        "    layer: brand",
+        `    note: "${note}"`,
+        "  - id: another-row",
+        '    note: "confirmed by [Tên] on 2026-12-01"',
+      ].join("\n");
+    const NO_ROW =
+      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there";
+    const waiting = `${told}. A person has not confirmed it on the decision sheet: the owner answers it at the evidence gate`;
+    expect(checkDecisions(ledger(waiting))).toEqual([]);
+    expect(checkDecisions(ledger(`${told}; confirmed by [Tên] on 2026-12-20`))).toEqual([]);
     expect(
-      checkDecisions(
-        read("design/decisions.yaml").replace(
-          "A person has not confirmed it on the decision sheet",
-          "confirmed",
-        ),
-      ),
-    ).toContain(
-      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
-    );
-    // The owner's answer on the sheet takes the waiting clause out and puts its stamp last, as the sheet's answeredNote
-    // does (design-assembly 0.143.1): still green.
-    expect(
-      checkDecisions(
-        read("design/decisions.yaml").replace(
-          /(left-column-one-look[\s\S]*?)\. A person has not confirmed it on the decision sheet: the owner answers it at the evidence gate of cot-trai-mot-kieu/,
-          "$1; confirmed by [Tên] on 2026-12-20",
-        ),
-      ),
+      checkDecisions(ledger(`${told}; answered by [Tên] on 2026-12-20: Chốt như bản thử`)),
     ).toEqual([]);
-    // An answer written by hand, with no stamp the sheet reads, is not one.
+    // Red: refused on the sheet, written by hand with no stamp, waiting without naming the sheet, no pointer at BH-3.
+    expect(checkDecisions(ledger(`${told}; refused by [Tên] on 2026-12-20: không`))).toEqual([
+      "the owner refused left-column-one-look on the decision sheet: the left column must follow his words",
+    ]);
+    expect(checkDecisions(ledger(`${told}. The owner agreed`))).toEqual([NO_ROW]);
+    expect(checkDecisions(ledger(`${told}. A person has not confirmed it`))).toEqual([NO_ROW]);
     expect(
-      checkDecisions(
-        read("design/decisions.yaml").replace(
-          /(left-column-one-look[\s\S]*?)\. A person has not confirmed it on the decision sheet: the owner answers it at the evidence gate of cot-trai-mot-kieu/,
-          "$1. The owner agreed",
-        ),
-      ),
-    ).toContain(
-      "decisions.yaml has no left-column-one-look pointing at row BH-3, waiting on the sheet or answered there",
+      checkDecisions(ledger(waiting.replace("row BH-3 of docs/plan/lo-trinh.json", "the roadmap"))),
+    ).toEqual([NO_ROW]);
+    // Another row's stamp is not this row's answer.
+    expect(checkDecisions(ledger(`${told}. The owner agreed`).replace("another-row", "x"))).toEqual(
+      [NO_ROW],
     );
   });
 
