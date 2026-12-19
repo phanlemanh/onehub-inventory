@@ -117,6 +117,20 @@ describe("add door · typed unit values", () => {
     expect(d.queries.some((q) => q.text.startsWith("insert into"))).toBe(false);
   });
 
+  // Row DT-7, S4 round 4: a unit typed by hand is made on the add; a refused value must not leave it behind, so the values
+  // are read before anything is written.
+  it("refuses a wrong value on a unit typed by hand before making the unit", async () => {
+    const d = door();
+    const res = await d.post({ unit: { code: "ZZ-01" }, unitAttributes: { livingArea: 0 } });
+    const written = d.queries.filter((q) => /^(insert|update|delete|savepoint)\b/.test(q.text));
+    expect(
+      written.map((q) => q.text.split(/\s+/).slice(0, 3).join(" ")),
+      "nothing written",
+    ).toEqual([]);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ why: "unit-attribute" });
+  });
+
   it("refuses a field the listing cannot keep today (Hỏi-5 a)", async () => {
     const d = door();
     expect((await d.post({ unit: { upi: "u1" }, unitAttributes: { stories: 3 } })).status).toBe(
