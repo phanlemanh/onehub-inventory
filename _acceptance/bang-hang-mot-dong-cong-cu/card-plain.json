@@ -1,0 +1,37 @@
+{
+  "feature_plain": "Trên Bảng hàng, mọi công cụ nằm gọn một dòng: một nút Trạng thái bên trái; Góc nhìn và Hiển thị đứng sát nhau bên phải; đầu bảng có đường kẻ như chân bảng — lưới cao thêm một dòng.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ đặt mọi công cụ trên một dòng ở máy tính 1024 và 1440, kể cả khi đang lọc, có nút lưu góc nhìn và ngăn hồ sơ mở bên cạnh; cột Về tay vẫn thấy ngay ở 1440."},
+    {"id": "AC-2", "p": "Sẽ cho nút Trạng thái mở danh sách «Mọi trạng thái» và sáu trạng thái, mỗi dòng ghi số căn; chọn dòng nào thì chân bảng ra đúng số ấy."},
+    {"id": "AC-3", "p": "Sẽ lọc đúng như ô lọc cột Trạng thái: chọn ở nút hay tích ở ô cột đều là một bộ lọc; nút ghi tên trạng thái đang lọc, «Nhiều trạng thái» khi tích từ hai."},
+    {"id": "AC-4", "p": "Sẽ mở lại đúng trạng thái đang lọc khi gửi đường dẫn hay tải lại trang."},
+    {"id": "AC-6", "p": "Sẽ gom «Nhóm theo Toà» và ẩn hiện cột vào một menu «Hiển thị»."},
+    {"id": "AC-7", "p": "Sẽ giữ góc nhìn đã lưu mở, lưu, đổi tên, xoá như trước; góc nhìn giữ cả trạng thái chọn bằng nút."},
+    {"id": "AC-8", "p": "Sẽ kẻ đường trên đầu bảng giống chân bảng, không làm trang dài thêm."},
+    {"id": "AC-9", "p": "Sẽ cho điện thoại dùng nút Trạng thái bằng ngón tay, và máy tính dùng được bằng bàn phím."},
+    {"id": "AC-10", "p": "Sẽ sửa các bài kiểm tra cũ đang tìm dải nút trạng thái mà không bớt hay nới phép so nào."}
+  ],
+  "wont_do": [
+    {"id": "AC-5", "p": "Sẽ KHÔNG lặp chip Trạng thái ở dải «Đang lọc» khi nút đã nói trạng thái ấy (theo Hỏi-3)."},
+    {"id": "OOS-1", "p": "KHÔNG làm thẻ loại hình Căn hộ, Nhà phố, Biệt thự của bản thử — để việc riêng."},
+    {"id": "OOS-2", "p": "KHÔNG làm cột tự ẩn theo nơi, ô lọc Toà tích chọn hay đổi chữ «Toà» của dãy thấp tầng."},
+    {"id": "OOS-3", "p": "KHÔNG đổi thứ tự trong ngăn Lọc của điện thoại."},
+    {"id": "OOS-4", "p": "KHÔNG làm kéo giãn cột — đó là BH-5 (kéo giãn cột)."},
+    {"id": "OOS-5", "p": "KHÔNG ghi số căn ngay trên nút (theo Hỏi-2)."}
+  ],
+  "scope_plain": "Những phần bản thử có mà hàng này để lại cho việc khác:",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi nút trên dòng đều có tiêu chí: Trạng thái (AC-2, AC-3), Góc nhìn (AC-7), Hiển thị (AC-6), Toàn màn hình (AC-1)."},
+    {"i": 1, "p": "Lọc trạng thái đến từ đâu cũng ra cùng một kết quả: nút, ô lọc cột, đường dẫn, góc nhìn, «Xoá tất cả» (AC-3 tới AC-7)."},
+    {"i": 2, "p": "Đủ ba ca: chưa lọc, lọc một trạng thái, lọc nhiều trạng thái (AC-3, AC-5)."},
+    {"i": 3, "p": "Đủ khổ và cách dùng: điện thoại chạm, máy tính 1024 và 1440, có ngăn hồ sơ mở, bàn phím (AC-1, AC-8, AC-9)."},
+    {"i": 4, "p": "Sáu hồ sơ đã ký bị đổi lời đều có bài canh không bớt phép so (AC-10)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Bài đo đường kẻ quá lỏng, không bắt được đường kẻ đẩy bảng xuống 1 điểm ảnh — đã viết lại: đo có và không có đường kẻ trong cùng một lần, đòi chênh 0."},
+    {"i": 1, "p": "Bài kiểm tra cũ của sáu hồ sơ đã ký có thể còn tìm dải nút trạng thái — đã thêm tiêu chí mới AC-10 và bài quét: 0 bài cũ sót, không bớt phép so."},
+    {"i": 2, "p": "Chỉ đo dòng công cụ lúc ngắn nhất — đã thêm ca rộng nhất: lọc «Đang giao dịch», có nút lưu góc nhìn, ngăn hồ sơ mở."},
+    {"i": 3, "p": "Cách đếm số căn và các chữ mới trên nút chưa ai chọn — đã chuyển thành Hỏi-2 và Hỏi-1 cho anh."},
+    {"i": 4, "p": "Bài chấm bằng mắt chưa có ảnh bản thử cùng khung để so — dời sang bước viết mã: chụp bản thử cùng khung rồi mới chấm."}
+  ]
+}
