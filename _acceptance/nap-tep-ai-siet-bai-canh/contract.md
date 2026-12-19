@@ -5,7 +5,7 @@ slug: nap-tep-ai-siet-bai-canh
 risk_tier: T3
 surfaces: [backend, tests, ontology]
 screens: []
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-19
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-ai-siet-bai-canh-design.md
