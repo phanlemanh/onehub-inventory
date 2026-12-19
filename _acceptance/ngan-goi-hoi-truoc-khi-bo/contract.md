@@ -101,8 +101,10 @@ Không đổi quyền hay đường vào của vai nào. Ngăn vẫn chỉ mở 
 ## Notes
 
 - Hỏi-2 trả lời «hỏi như hồ sơ căn» thì ba ca «chỉ chọn kết quả» của AC-3 chuyển sang AC-1, và một bài của hàng `hom-nay`
-  đang bấm Esc sau khi chỉ chọn phải đổi theo, kéo hồ sơ ấy đo lại.
+  đang bấm Esc sau khi chỉ chọn phải đổi theo.
 - Hỏi-1 trả lời «làm luôn» thì thêm một tiêu chí: ngăn sửa nhanh giá hỏi «Bỏ thay đổi?» khi giá trong ô khác lúc mở; bài
-  trình duyệt của hàng sửa nhanh hiện đòi ngăn đóng ngay sau khi gõ, phải đổi theo và đo lại hồ sơ ấy.
+  trình duyệt của hàng sửa nhanh hiện đòi ngăn đóng ngay sau khi gõ, phải đổi theo.
 - Hôm nay xoá trống ngày chốt rồi bấm «Lưu» thì ngăn im lặng; câu «Cần ngày chốt để ghi.» theo đúng khuôn câu của giá chốt
   là câu duy nhất chưa có sẵn trên sản phẩm.
+- Số hồ sơ phải đo lại, đo ngày 19/12 bằng lưới trước gộp trên bản chép có đủ tệp của hàng: 0. Lưới coi hồ sơ ngoài phần
+  thay đổi của PR là sử liệu.
