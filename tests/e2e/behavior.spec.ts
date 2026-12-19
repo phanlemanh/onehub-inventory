@@ -6,6 +6,7 @@
 // decision:no-sideways-scroll
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { blocksGone, SHOWN_SKELETON } from "../../tools/e2e_templates/settle";
 import { dungYen } from "./dung-yen";
 import { suaTrang } from "./sua-trang";
 
@@ -169,7 +170,7 @@ test.describe("behavior", () => {
   test("loading has three steps by delay", async ({ page }) => {
     await page.clock.install();
     await page.goto(`${PROTO}?state=loading`);
-    const skeleton = page.locator('[data-slot="region-skeleton"]');
+    const skeleton = page.locator(SHOWN_SKELETON);
     await skeleton.waitFor({ state: "attached" });
     await page.clock.runFor(500);
     await expect(skeleton).toHaveCSS("visibility", "hidden");
@@ -181,6 +182,7 @@ test.describe("behavior", () => {
     await expect(page.getByText(/Vẫn đang tải/)).toBeVisible();
     await page.getByRole("button", { name: "Huỷ" }).click();
     await expect(bodyRows(page).first()).toBeVisible();
+    await blocksGone(page);
   });
 
   test("error without retry wiring shows no dead button", async ({ page }) => {
