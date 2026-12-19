@@ -26,16 +26,16 @@ Không chọn lại khối màn: khung vẫn là khối đã chọn ở hàng 11
 ### Ma trận trạng thái
 
 Màn đã qua ma trận ở hàng 11 (`_acceptance/nhap-excel/chung-minh-man.md`). Dòng dưới nêu bài đo phần hàng này thêm: câu
-nhóm ở bước Giá trị và mã. Kết quả điền sau lượt chấm.
+nhóm ở bước Giá trị và mã. Kết quả từ lượt chạy thử ở 4e128094c (E2 trên Studio, E5 trên Mac mini M6); lượt chấm S4 đo lại.
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Chờ tải | đạt | tests/nhap-tep-qua-nhieu-dong-man.test.tsx |
 | Trống | không áp | bước Giá trị và mã không mở khi không có câu nào |
 | Không có dòng nào khớp | không áp | câu nhóm không có ô lọc |
-| Lỗi | chờ chấm | tests/nhap-tep-gia-tri-nhom-man.test.tsx (câu nghi ngờ của NT-C giữ ô nhập và lý do) |
-| Một phần hỏng | chờ chấm | tests/nhap-tep-gia-tri-nhom-man.test.tsx (nhóm sáu cách viết, màn hiện bốn, nút trả lời cả sáu) |
-| Chữ dài | chờ chấm | tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts (không chữ tràn ở 1024) |
+| Lỗi | đạt | tests/nhap-tep-gia-tri-nhom-man.test.tsx (câu nghi ngờ của NT-C giữ ô nhập và lý do) |
+| Một phần hỏng | đạt | tests/nhap-tep-gia-tri-nhom-man.test.tsx (nhóm sáu cách viết, màn hiện bốn, nút trả lời cả sáu) |
+| Chữ dài | đạt | tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts (không chữ tràn ở 1024 và 1440, sáng và tối) |
 | Không đủ quyền | đạt | tests/mot-cho-cai-dat.test.ts (ma trận: Nạp tệp chỉ hiện với vai có importListings) |
 | Xung đột khi lưu | không áp | câu trả lời chỉ ghi khi Áp, qua cửa nhập đã có |
 | Phiên hết hạn | không áp | bài của khung App Shell; màn không giữ bản nào trên máy |
