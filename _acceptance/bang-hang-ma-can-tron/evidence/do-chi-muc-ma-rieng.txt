@@ -1,0 +1,15 @@
+BH-2 · chỉ mục mã riêng theo căn (t4 vòng 2, AC-8, G-1812-119) · 2026-12-18T16:30Z
+Ca: tests/db/bang-hang-that.db.test.ts › nam-nghin-can-ma-rieng (5.000 lần chào, mọi căn có một mã riêng của sàn), Postgres dãy Q.
+
+Bỏ chỉ mục (tạm dời db/migrations/060_chi_muc_ma_rieng_theo_can.sql ra ngoài cây, rồi trả lại):
+nam-nghin-can-ma-rieng: 5000 căn trong 2524 ms
+company code lookup too slow: 2524 ms for 5,000 units
+  → exit 1
+
+Có chỉ mục, hai lần:
+nam-nghin-can: 5000 căn trong 236 ms
+nam-nghin-can-ma-rieng: 5000 căn trong 264 ms
+nam-nghin-can: 5000 căn trong 209 ms
+nam-nghin-can-ma-rieng: 5000 căn trong 112 ms
+  → exit 0 cả hai lần
+Tải máy lúc đo: load average 8–25 (các dãy khác cùng chạy).

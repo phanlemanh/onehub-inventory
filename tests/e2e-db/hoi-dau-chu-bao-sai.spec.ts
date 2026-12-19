@@ -22,6 +22,7 @@ import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 
 import { escapeAndDiscard } from "./bo-thay-doi";
+import { sampleCodeOf } from "./ma-can-mau";
 
 const SHOTS = join(".acceptance-runs", "hoi-dau-chu-bao-sai", "e2e");
 const ASK = label("AskListAgent");
@@ -221,7 +222,9 @@ test("E2b · the shared link opens the same unit's record", async ({ page }, inf
   await page.locator('[data-slot="ask-list-agent"]').click();
   const calls = await shared(page);
   expect(calls).toHaveLength(1);
-  expect(calls[0]!.text).toContain(String(row["Listing.unitNumber"]));
+  // The shared text names the unit by its whole code (row BH-2), worked out from the sample catalog: not the grid row's
+  // own reading, which this file builds with the reader under test.
+  expect(calls[0]!.text).toContain(sampleCodeOf(row.id));
   expect(await linkOpens(page, calls[0]!.url, real(row.id))).toBeNull();
   // Break: the first row's link instead of this one's.
   const other = ROWS.find((r) => r.id !== row.id)!;

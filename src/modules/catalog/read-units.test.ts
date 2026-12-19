@@ -70,3 +70,27 @@ describe("readCatalogUnitsByKey (row 3h)", () => {
     expect(u).toMatchObject({ unitKey: "unt_1", upi: "upi-1", livingArea: 68.5 });
   });
 });
+
+describe("the codes of a unit (row BH-2)", () => {
+  it("gives the active company codes and original codes when the unit has any, and asks for active ones only", async () => {
+    const f = fake([
+      { ...ROW, company_codes: ["B-0501", "A-0501"], catalog_codes: ["S1.01-0501"] },
+      { ...ROW, upi: "upi-2", company_codes: [], catalog_codes: [] },
+    ]);
+    const [withCodes, without] = await readCatalogUnits(f.client, ["upi-1", "upi-2"]);
+    expect(withCodes).toMatchObject({
+      companyCodes: ["B-0501", "A-0501"],
+      catalogCodes: ["S1.01-0501"],
+    });
+    expect(without).not.toHaveProperty("companyCodes");
+    expect(without).not.toHaveProperty("catalogCodes");
+    const text = f.asked[0]!.text;
+    expect(text).toMatch(
+      /company_catalog_aliases[\s\S]*kind = 'ma' and ca\.retired_at is null[\s\S]*order by ca\.created_at desc/,
+    );
+    expect(text).toMatch(
+      /catalog_aliases a[\s\S]*kind = 'ma_goc' and a\.retired_at is null[\s\S]*order by a\.first_seen/,
+    );
+    expect(text).toContain("regexp_replace(a.value, '^[^/]*/', '')");
+  });
+});

@@ -9,9 +9,12 @@ import type { DbClient } from "../identity/server";
 
 import {
   keeperOf,
+  pendingCodeOf,
   splitCurrent,
+  unitCodeOf,
   type InventoryData,
   type InventoryUnitRead,
+  type UnitCodes,
 } from "./inventory-data";
 
 interface Row {
@@ -159,14 +162,33 @@ function ownColumnsOf(r: Row): Record<string, unknown> {
 
 export type ListingRow = Row;
 
+/** A catalog unit with the code it shows, the active codes it is found by and its bare number (row BH-2). */
+function withCode<U extends InventoryUnitRead & Partial<UnitCodes>>(u: U): InventoryUnitRead {
+  const { companyCodes, catalogCodes, ...unit } = u;
+  const code = unitCodeOf(u.unitNumber, {
+    ...(companyCodes ? { companyCodes } : {}),
+    ...(catalogCodes ? { catalogCodes } : {}),
+  });
+  return {
+    ...unit,
+    unitNumber: code.shown,
+    bareNumber: code.bare,
+    ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
+  };
+}
+
 /** The company's inventory, read on a client already inside withCompany for `viewerId`. */
 export async function readInventory(client: DbClient, viewerId: string): Promise<InventoryData> {
   const { rows } = await client.query(READ_LISTINGS);
   const listingRows = rows as Row[];
-  const units: InventoryUnitRead[] = await readCatalogUnits(
-    client,
-    listingRows.map((r) => r.upi).filter((upi) => !upi.startsWith(PENDING_UNIT)),
-  );
+  // Row BH-2: each catalog unit shows its stored code (unitCodeOf); the codes come from the catalog read once it gives
+  // them (#351), and until then the unit shows its stored number as before.
+  const units: InventoryUnitRead[] = (
+    await readCatalogUnits(
+      client,
+      listingRows.map((r) => r.upi).filter((upi) => !upi.startsWith(PENDING_UNIT)),
+    )
+  ).map((u) => withCode(u));
   // Row 3h (AC-9): a pending unit the catalog matched lends that unit's five attributes; the listing's own values
   // still win, and only then can a value differ from the catalog's. One that waits has no catalog values at all.
   const matched = new Map(
@@ -177,7 +199,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
-  // A pending unit is shown by the company's own code and the tower text of its file. Matched, it also borrows the
+  // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
+  // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
   for (const r of listingRows)
     if (
@@ -186,9 +209,23 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       !units.some((u) => u.upi === r.upi)
     ) {
       const m = r.pending_unit_key ? matched.get(r.pending_unit_key) : undefined;
+      // Row BH-2 (AC-1, AC-2): matched, it shows the catalog unit's code, as a listing on that unit does, and is still
+      // found by the code the company typed; waiting, it shows that typed code.
+      const own = pendingCodeOf(r.pending_code);
+      const code = m
+        ? (() => {
+            const c = unitCodeOf(m.unitNumber, {
+              ...(m.companyCodes ? { companyCodes: m.companyCodes } : {}),
+              ...(m.catalogCodes ? { catalogCodes: m.catalogCodes } : {}),
+            });
+            return { ...c, codes: [...new Set([...c.codes, r.pending_code])] };
+          })()
+        : own;
       units.push({
         upi: r.upi,
-        unitNumber: r.pending_code,
+        unitNumber: code.shown,
+        ...(code.bare ? { bareNumber: code.bare } : {}),
+        ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),

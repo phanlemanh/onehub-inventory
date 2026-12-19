@@ -152,6 +152,19 @@ rules:
       The customer page never shows a unit's street number; it may show the street name. The redaction rule applies it
       when a row brings the address to the customer page; the public field list does not carry streetNumber.
     implemented_in: src/modules/sharing/public-unit.ts
+  - id: unit-code-shown
+    description: >-
+      A unit shows one whole code to a company (RESO UnitNumber read as the unit's code): the company's newest active
+      code for it, else its earliest active original code in the catalog, else its stored unit number. Always a code
+      someone stored, never one composed from the building and the number. A pending unit shows the code the company
+      typed while it waits, and its catalog unit's code once matched. Row BH-2.
+    implemented_in: src/modules/listings/inventory-data.ts
+  - id: unit-code-finds
+    description: >-
+      Every active code of a unit (the company's and the catalog's original ones) finds it, whatever the case, the
+      spaces or the kind of dash it is typed with; a retired code no longer finds it. Its bare number, with or without
+      leading zeros, finds every unit that carries it; it opens a record only when exactly one unit carries it. Row BH-2.
+    implemented_in: src/modules/listings/ui/inventory-rows.ts
 
 code:
   model: src/modules/catalog/

@@ -22,7 +22,7 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { regionReady } from "../e2e/phone-list";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
-import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
+import { sampleUnits, subdivisionNameOf, unitCode } from "../../src/modules/catalog";
 import { seedSampleInventory } from "../db/can-mau";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
@@ -246,7 +246,11 @@ function expectedUnits(): string[] {
       r["Listing.standardStatus"] === "Active" &&
       String(r["Listing.buildingName"]).toLowerCase().includes("s1.0"),
   );
-  return rows.map((r) => String(r["Listing.unitNumber"])).sort();
+  // Row BH-2: each row's Căn cell shows its unit's whole original code (every sample unit has one), worked out from the
+  // sample catalog's tower code and unit number rather than read from the grid's cell.
+  const unitOf = new Map(units.map((u) => [u.upi, u]));
+  const upiOf = new Map(listingUnits.map((x) => [x.listingId, x.upi]));
+  return rows.map((r) => unitCode(unitOf.get(upiOf.get(String(r.id))!)!)).sort();
 }
 
 async function saveAs(page: Page, name: string, button = SAVE) {
