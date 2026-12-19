@@ -44,7 +44,8 @@ Source input: hàng DT-5 · issue #327 mục 2 · DA1–DA4 của `docs/plan/pha
   căn đã có trong danh mục, Đầu khách, và Quản trị sàn ở Bảng hàng chỉ đọc; gọi thẳng cửa mà không có quyền thì bị từ chối.
 - AC-6 (cross-layer): Given một dự án chờ khớp có nhiều căn và danh mục đã có dự án ấy, When một người có quyền khớp nó một lần, Then
   mọi căn của nó mang dự án của danh mục, căn nào danh mục nhận ra bên trong dự án thì vào đúng căn ấy, màn nói bao nhiêu căn đã
-  chuyển và bao nhiêu căn đã nhận ra; khớp lần hai bị từ chối; hỏng giữa chừng thì không căn nào chuyển; dự án 1.500 căn
+  chuyển và bao nhiêu căn đã nhận ra; căn chưa nhận ra thì tự khớp ở các lần nạp danh mục sau; khớp
+  lần hai bị từ chối; hỏng giữa chừng thì không căn nào chuyển; dự án 1.500 căn
   khớp gọn trong một lần bấm, số câu hỏi cơ sở dữ liệu không tăng theo số căn; người khác thêm hay gán căn vào chính dự án ấy
   đúng lúc đang khớp thì căn ấy cũng mang dự án của danh mục, không căn nào bị bỏ lại; Đầu khách gọi thẳng cửa khớp hay cửa gán
   thì bị từ chối và không dòng nào đổi; danh mục không đổi dòng nào.
@@ -107,7 +108,7 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 
 ## Notes
 
-- Sáu câu Hỏi trên thẻ Cổng Phạm vi quyết: hàng này còn gấp không; nạp tệp; chỗ khớp dự án; ai khởi động việc khớp; khớp nhầm; khách
+- Sáu câu Hỏi trên thẻ Cổng Phạm vi quyết: ra mắt có chờ hàng này không; nạp tệp; chỗ khớp dự án; ai khởi động việc khớp; khớp nhầm; khách
   có thấy tên sàn gõ không. Chọn khác lối
   khuyên ở Hỏi-2 thì thêm một tiêu chí nạp tệp; ở Hỏi-3 thì AC-6 và AC-9 đổi chỗ bấm, và AC-9 rời hàng này, nên khớp
   nhầm không còn đường chữa; ở Hỏi-4 thì AC-6 thêm ca máy tự khớp sau khi nạp danh mục; ở Hỏi-5 thì thêm một tiêu chí hoàn tác; ở
@@ -118,6 +119,9 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Thay đổi `ontology/`: `PendingSubdivision` có vòng đời thật, `PendingUnit` thêm một liên kết, một quan hệ khớp tới `Subdivision`,
   một quyền khớp dự án (Đầu chủ, Trưởng nhóm, Quản trị sàn), nhãn «Có phải dự án này?».
 - Một migration mới; số do giám sát cấp. Sổ quyết định kiến trúc: số do giám sát cấp, nếu cần.
+- Đổi một luật đã ký: T4 của `design/behaviors.md` xếp Dự án vào trường chỉ đọc khi sửa. Hàng này mở ô Dự án cho căn chờ khớp (AC-5);
+  căn đã khớp vẫn chỉ đọc. Sửa đúng dòng về Dự án ở T4 và ở `design/patterns/ho-so-can.md`, trong PR của hàng.
+- Ngày xong: cách tính và số gốc ở mục «Ngày xong» của bản thiết kế.
 - Bài cũ đổi (AC-10, E14). Vì Cài đặt có thêm một chỗ (Hỏi-3 lối A) và sản phẩm có thêm cửa ghi; chọn lối B thì chỉ còn dòng
   bảng quyền. Dòng là số dòng trên gốc của hàng (`bc32c803`). Hai bài `tests/vp13-trong.test.tsx` và
   `tests/e2e-db/lop-rieng.spec.ts` liệt kê năm chỗ có lưới theo hồ sơ đã ký của chúng: nếu kiểu của danh sách ấy rộng ra thì chỉ

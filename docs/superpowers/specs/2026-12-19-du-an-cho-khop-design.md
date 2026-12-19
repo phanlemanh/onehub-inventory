@@ -37,14 +37,14 @@ gõ ở lại làm tên gọi riêng.
 
 ## Chồng vùng
 
-| Tệp                                                                                       | Hàng đang mở                           | Cách xử                                                                           |
-| ----------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `src/modules/company-config/index.ts`, `rules.ts`, `ui/layer-screen.tsx` và bài của chúng | #362 (NT-C2); `index.ts` còn chạm DT-7 | viết sau khi #362 và DT-7 gộp                                                     |
-| `src/modules/catalog/index.ts`, `server.ts`, `read-units.ts`                              | #281, DT-7                             | hàng này chỉ đọc danh mục; dự tính không sửa                                      |
-| `src/modules/listings/index.ts`, `ui/listing-record-full.tsx`, `src/generated/*`          | DT-7                                   | viết sau khi DT-7 gộp                                                             |
-| `src/modules/listings/ui/record-parts/draft-unit*.tsx`                                    | BH-5 (cả thư mục `listings/ui`)        | viết sau khi BH-5 gộp                                                             |
-| `next.config.ts` (thêm một địa chỉ Cài đặt)                                               | không có                               | ngoài vùng DT, cần giám sát cho                                                   |
-| `design/patterns/ho-so-can.md`, `design/behaviors.md` T4                                  | `behaviors.md` là của dãy BH           | câu «Dự án là chữ đọc lúc sửa» phải thêm ngoại lệ căn chờ khớp; nhờ giám sát giao |
+| Tệp                                                                                       | Hàng đang mở                           | Cách xử                                                                                                |
+| ----------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/modules/company-config/index.ts`, `rules.ts`, `ui/layer-screen.tsx` và bài của chúng | #362 (NT-C2); `index.ts` còn chạm DT-7 | viết sau khi #362 và DT-7 gộp                                                                          |
+| `src/modules/catalog/index.ts`, `server.ts`, `read-units.ts`                              | #281, DT-7                             | hàng này chỉ đọc danh mục; dự tính không sửa                                                           |
+| `src/modules/listings/index.ts`, `ui/listing-record-full.tsx`, `src/generated/*`          | DT-7                                   | viết sau khi DT-7 gộp                                                                                  |
+| `src/modules/listings/ui/record-parts/draft-unit*.tsx`                                    | BH-5 (cả thư mục `listings/ui`)        | viết sau khi BH-5 gộp                                                                                  |
+| `next.config.ts` (thêm một địa chỉ Cài đặt)                                               | không có                               | ngoài vùng DT, cần giám sát cho                                                                        |
+| `design/patterns/ho-so-can.md`, `design/behaviors.md` T4                                  | `behaviors.md` là của dãy BH           | câu «Dự án là chữ đọc lúc sửa» phải thêm ngoại lệ căn chờ khớp; giám sát cho hàng này sửa đúng dòng ấy |
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 
@@ -115,3 +115,20 @@ Căn cứ: hai màn đã có và giữ khuôn của chúng (`ho-so-can`, `luoi`)
 | Thiết bị   | cả hai                                                    |
 
 <!-- UX-SPEC-TEMPLATE>>> -->
+
+## Ngày xong
+
+Tính ngày 19/12, trả lời «hàng này có kịp 21/12 không».
+
+- Mẫu: mọi PR gộp vào main từ 05/12 tới 19/12 có hợp đồng hạng T3, có migration mới và có tệp màn. Đo từ commit mã đầu tiên của nhánh
+  tới lúc gộp, giờ đồng hồ, tính cả đêm và lúc chờ người. Được 15 hàng: 7,9 · 7,9 · 23,1 · 24,9 · 27,6 · 29,4 · 31,6 · 31,9 · 38,9 ·
+  42,4 · 58,4 · 58,5 · 61,7 · 71,9 · 72,7 giờ. Giữa 31,9; một phần tư chậm nhất từ 58,5.
+- Chỉ viết mã được sau khi BH-5 vào main. Ba hàng Bảng hàng trước (BH-1, BH-2, BH-4) mất 21,5 · 26,0 · 14,0 giờ. BH-5 mở tối 19/12.
+- BH-5 nhanh nhất (trưa 20/12) rồi hàng này ở nhịp giữa: tối 21/12. BH-5 chậm nhất (khuya 20/12) rồi nhịp giữa: sáng 22/12. Cộng nhịp
+  chậm: sáng 23/12. Chưa tính lượt đưa bản lên chính thức.
+- Nhịp nhanh nhất từng có (7,9 giờ) thì xong tối 20/12. Không lấy làm mốc, vì chỉ 2 trong 15 hàng đạt.
+- DT-6 đứng trên hàng này nên trễ theo. Dự báo cả mốc của máy, tính ngày 17/12, là 27/12 (`du-bao.json`).
+
+Nạp danh mục trước ngày ra mắt (quyết định 0085): `make deploy` nạp mọi tệp của `db/danh-muc/`, thư mục ấy trên main đang trống. Bộ đọc
+nhận tệp chỉ có tên dự án, hai mảng `complexes` và `rows` rỗng (đã chạy thử bộ đọc, không ghi cơ sở dữ liệu nào). Vậy chỉ cần tên các dự
+án, một PR thêm tệp, rồi lượt đưa bản lên.
