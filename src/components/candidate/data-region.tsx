@@ -2101,6 +2101,7 @@ export function DataRegion({
     showsRows && rows.length > 0 ? (
       <DisplayMenu
         table={table}
+        besideViews={Boolean(shownAction)}
         group={
           groupColumn
             ? {

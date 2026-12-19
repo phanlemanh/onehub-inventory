@@ -17,14 +17,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 import { GRID_COPY } from "./grid-copy";
 
 export function DisplayMenu<TData extends object>({
   table,
   group,
+  besideViews,
 }: {
   table: Table<DataGridFeatures, TData>;
+  /** The saved views stand in the same group: only then may a narrow toolbar take the button's words (row BH-7). */
+  besideViews: boolean;
   group?: { label: string; on: boolean; set: (on: boolean) => void };
 }) {
   return (
@@ -40,8 +44,9 @@ export function DisplayMenu<TData extends object>({
         }
       >
         <SlidersHorizontalIcon aria-hidden="true" />
-        {/* On a phone the button stands alone on its line, so its words stay (row BH-7). */}
-        <span className="in-data-record-beside:sr-only md:@max-2xl/toolbar:sr-only">
+        <span
+          className={cn("in-data-record-beside:sr-only", besideViews && "@max-2xl/toolbar:sr-only")}
+        >
           {GRID_COPY.sheet.display}
         </span>
       </DropdownMenuTrigger>
