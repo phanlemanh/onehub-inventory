@@ -3,8 +3,13 @@
 // since row 14a made the call outcomes concepts (OwnerCall), the four choices too; the words here are the panel's own
 // sentences.
 import type { ConceptCode } from "../../../../generated/labels";
+import type { OwnerCallOutcome } from "../../../../generated/ontology";
 import { formatMoney } from "../../../../lib/format";
 import { label } from "@/modules/company-config";
+
+import { outcomeLabelCode } from "../../owner-call";
+import type { ReadyCondition } from "../../ready";
+import { READY_COPY } from "../photos/copy";
 
 import type { CallChoice, DealPath } from "./call-rules";
 
@@ -29,6 +34,18 @@ export const CALL_COPY = {
     deal: `${label("OwnerCallDeposited")} / bán`,
     "no-answer": label("OwnerCallNoAnswer"),
   } satisfies Record<CallChoice, string>,
+  /**
+   * Row DT-2: the word of one outcome as the result list names it, a lease's own word where the label table has one
+   * (three of them). The same word in the call mode and the result sheet.
+   */
+  outcome: (outcome: OwnerCallOutcome, transaction?: "sale" | "lease"): string =>
+    label(outcomeLabelCode(outcome), transaction ? { transaction } : {}),
+  /**
+   * Row DT-2 (AC-5, AC-6): the server found the listing not ready to list; the same words as the record's move-to-Active
+   * button, naming what it misses in the rule's order.
+   */
+  notReady: (missing: readonly ReadyCondition[], transaction?: "sale" | "lease"): string =>
+    READY_COPY.refused(transaction, missing),
   /** The key shown beside each choice (AC-3). */
   key: { lower: "H", keep: "G", deal: "B", "no-answer": "K" } satisfies Record<CallChoice, string>,
   deal: (path: DealPath, w: Word): string =>
