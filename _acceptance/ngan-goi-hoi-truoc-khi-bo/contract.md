@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 design_doc: _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-19
@@ -116,3 +116,6 @@ Không đổi quyền hay đường vào của vai nào. Ngăn vẫn chỉ mở 
   là câu duy nhất chưa có sẵn trên sản phẩm.
 - Số hồ sơ phải đo lại, đo ngày 19/12 bằng lưới trước gộp trên bản chép có đủ tệp của hàng: 0. Lưới coi hồ sơ ngoài phần
   thay đổi của PR là sử liệu.
+- Ngoài-1 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Khi bấm Lưu mà thiếu giá hay ngày, ngăn vẫn nói thiếu gì và đưa con trỏ về ô thiếu, nhưng ô đó không viền đỏ. Khi có hai ô cạnh nhau thì chỉ nhìn con trỏ mới biết ô nào sai. — `src/modules/listings/ui/record-parts/call-result.tsx`
+- Ngoài-3 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Nếu người dùng rời ngăn căn A lúc đang lưu, mở căn B rồi đóng B trước khi A lưu xong, con trỏ nhảy sang một dòng khác. Người dùng bàn phím hay bộ đọc màn hình bấm Enter tiếp có thể mở nhầm căn để ghi cuộc gọi. — `src/modules/listings/ui/record-parts/call-result.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Màu chữ nút đỏ hiện đúng, nhưng phép kiểm tự động không bắt được trường hợp ai đó lỡ nới luật màu cho cả các nút khác. Nếu xảy ra, nút thường có thể đổi màu mà không có gì báo đỏ. — `tests/nut-do-du-tuong-phan.test.ts`
