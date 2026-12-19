@@ -9,6 +9,7 @@ import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
+  importableStatus,
   isFormulaError,
   markUnit,
   markValue,
@@ -70,8 +71,13 @@ function optionsOf(target: ColumnMatch["target"], layer: LayerView): ValueOption
   if (!target) return [];
   if ("standard" in target) {
     const concepts = VALUE_CONCEPTS[target.standard];
+    // A status button the import cannot set would change no cell (S4-r2 t4).
     if (concepts)
-      return Object.entries(concepts).map(([value, concept]) => ({ value, label: label(concept) }));
+      return Object.entries(concepts)
+        .filter(
+          ([value]) => target.standard !== "Listing.standardStatus" || importableStatus(value),
+        )
+        .map(([value, concept]) => ({ value, label: label(concept) }));
     if (target.standard === "Unit.directionFaces")
       return (valueSetOf(target.standard, []) ?? []).map((v) => ({ value: v, label: v }));
     return [];
@@ -422,7 +428,8 @@ export function questionsOf(
           ? optionsOf(column.target, ctx.layer)
           : [];
       const spellingKey = `${j}|${fold(raw)}`;
-      const key = options.length > 0 ? `${j}|${groupKey(raw)}` : spellingKey;
+      // Two name spaces: a group's key may equal the folded spelling of a cell asked alone (S4-r2 t5).
+      const key = options.length > 0 ? `${j}|group|${groupKey(raw)}` : spellingKey;
       const q = values.get(key) ?? {
         kind: "value",
         key: spellingKey,

@@ -38,6 +38,7 @@ import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
+  importableStatus,
   markValue,
   spellingsFor,
   valueKey,
@@ -604,6 +605,14 @@ async function learnAtEnd(
       label: col.header.trim().slice(0, 40),
     }));
   const aliases: { field: string; raw: string; value: string }[] = [];
+  // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
+  const newFieldCells = new Map<string, string[]>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const k = valueKey(Number(cellKey.split(":")[1]), raw);
+    const met = newFieldCells.get(k);
+    if (met) met.push(raw);
+    else newFieldCells.set(k, [raw]);
+  }
   for (const [key, v] of Object.entries(input.choices.values)) {
     if (!v.remember || v.value === null) continue;
     const [col, ...rest] = key.split("|");
@@ -612,6 +621,8 @@ async function learnAtEnd(
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
     // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
     if (field === "unitCode") continue;
+    // A status the import cannot set reads no cell, so no spelling of it is kept (S4-r2 t4).
+    if (field === "Listing.standardStatus" && !importableStatus(v.value)) continue;
     // The spelling as written, never the folded key (S4-r1 t4): this batch's cells first, then the one the screen sent.
     // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
     // of the file past it.
@@ -647,9 +658,7 @@ async function learnAtEnd(
     if (!code) continue;
     // The column's cells of the whole file come with the last batch: the spelling is read from them, never folded.
     const raw = writtenSpelling(key.split("|").slice(1).join("|"), [
-      ...Object.entries(input.allNewFieldCells ?? {})
-        .filter(([cellKey]) => cellKey.split(":")[1] === key.split("|")[0])
-        .map(([, cell]) => cell),
+      ...(newFieldCells.get(key) ?? []),
       v.raw,
     ]);
     if (raw === null) continue;
@@ -673,14 +682,16 @@ async function learnAtEnd(
     const once = `${col}|${fold(raw)}`;
     if (!code || !option || fold(option) === fold(raw) || spellingsDone.has(once)) continue;
     spellingsDone.add(once);
-    if (!rememberable(raw)) continue;
+    // Every cell of the column with this spelling must pass the rule, not the first one met (S4-r2 t3, as S4-r1 t4).
+    const written = writtenSpelling(fold(raw), newFieldCells.get(once) ?? [raw]);
+    if (written === null) continue;
     const more = await learnFromImport(
       run,
-      { ...none, aliases: [{ field: code, raw: raw.trim(), value: option }] },
+      { ...none, aliases: [{ field: code, raw: written.trim(), value: option }] },
       [],
     );
     learned.aliasIds.push(...more.aliasIds);
-    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw.trim()}»`);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${written.trim()}»`);
   }
   // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
   // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes

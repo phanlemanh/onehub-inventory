@@ -587,6 +587,14 @@ function nameFreely(out: ColumnMatch[], layer: LayerView): void {
   }
 }
 
+/**
+ * Whether an import may set a listing to `status`: it starts the listing as Incomplete and moves it one step from there.
+ * One rule for the reading of a cell, the buttons of a status question and the spellings remembered (S4-r2 t4).
+ */
+export function importableStatus(status: string): boolean {
+  return status === "Incomplete" || canMove("Incomplete", status as ListingStandardStatus);
+}
+
 export interface CellMark {
   mark: Mark;
   value: string | number | boolean | null;
@@ -696,8 +704,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       for (const [v, c] of Object.entries(concepts)) words[v] = label(c);
       const found = closedValue(s, words, VALUE_DICTIONARY[s], raw, ctx);
       if (s === "Listing.standardStatus" && typeof found.value === "string") {
-        const to = found.value as ListingStandardStatus;
-        if (to !== "Incomplete" && !canMove("Incomplete", to)) return ask("status-not-reachable");
+        if (!importableStatus(found.value)) return ask("status-not-reachable");
       }
       return found;
     }
