@@ -1,19 +1,20 @@
 ---
 schema_version: 2
 feature_slug: bang-hang-mot-dong-cong-cu
-verdict: BLOCKED
+verdict: REJECT
 failed_evals: []
-reason: "ui-check:E10 không chạy được: các khung ảnh mà bài đo bảo mở không có trên đĩa. Thư mục _acceptance/bang-hang-mot-dong-cong-cu/evidence/ chỉ có design-pass/ và reui/; không có evidence/sau/ hay evidence/truoc/, và không có khung nào trong tám khung đã nêu (1440.png, 1024.png, 1440-trang-thai-mo.png, 1440-hien-thi-mo.png, 1440-dang-ban.png, 360.png, 360-trang-thai-mo.png, 1440-toi.png). Tìm 1440-toi.png trong cả worktree (trừ node_modules) không ra gì. Không có gì nghe ở http://127.0.0.1:3470 (curl trả 000, lsof không thấy tiến trình nghe cổng 3470). Người kiểm không tự dựng máy chủ rồi chụp lại vì làm vậy là thay cho bằng chứng mà bài đo bảo mở, không còn là cùng một phép kiểm. Thư mục design-pass/ có khung sau-/truoc- nhưng tên khác và không có khung nền tối hay khung kiểu 1440-dang-ban dưới tên đòi hỏi, nên không dùng thay. Nhiều khả năng các khung do một lệnh máy khác của kho sinh ra và lệnh đó chưa chạy."
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5ae7a27a2165ee8a4dd05d266d27e6bf3220e3e9
+verified_commit: e7d9e1c2cdf8d38df3505228b98c627fe9134084
 human_signoff:
 ---
 
 # Evidence Report: bang-hang-mot-dong-cong-cu
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
+
+Round 1. Mọi bộ đo của máy đều xanh, nhưng vòng bị từ chối vì review tìm ra một lỗi mức cao nằm trong hợp đồng (AC-10): phép kiểm E12 về ngưỡng chiều cao đọc chữ của thông báo trong bài thử chứ không đọc ngưỡng thật. Chi tiết ở `review-findings.md`.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -26,7 +27,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
-| E10 | AC-1 | ui-check | BLOCKED |
+| E10 | AC-1 | ui-check | PASS |
 | E11 | AC-1 | script | PASS |
 | E12 | AC-10 | script | PASS |
 
@@ -37,7 +38,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E1 một dòng (1024, 1440; ngắn nhất, rộng nhất, có ngăn hồ sơ) và chiều đỏ
 
@@ -46,7 +47,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E2 danh sách và số ở 1440, chiều đỏ
 
@@ -55,7 +56,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E3 chọn bằng nút giữ nơi, lọc, sắp; chiều đỏ
 
@@ -64,7 +65,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E4 đường dẫn: lần vẽ đầu, trang sống, tải lại; chiều đỏ
 
@@ -73,7 +74,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E5 dải Đang lọc và Xoá tất cả; chiều đỏ
 
@@ -82,7 +83,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E6 bài cũ của bảng dùng tay như sheet, bước bấm qua menu
 
@@ -91,7 +92,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E7 đổi tên, xoá góc nhìn (bài cũ của hàng 2c)
 
@@ -100,7 +101,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E8 đường kẻ trên bảng, không thêm chiều cao; chiều đỏ
 
@@ -109,29 +110,40 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     đạt: E9 điện thoại và bàn phím; chiều đỏ
 
 - eval: E10
-  run_id: minted-bang-hang-mot-dong-cong-cu-E10-r1
-  status: BLOCKED (không chạy được, không có khung ảnh để mở)
+  run_id: 20261219091946
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
+  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/infallible-panini-26dc4c/.acceptance-runs/bang-hang-mot-dong-cong-cu/s4-ui/20261219091946/E10-step1.png
+  observed: |
+    I opened every frame with Read.
+    - step1 (sau 1440, light): one toolbar row. «Trạng thái ▾» is on the left. The right side has «Góc nhìn | Hiển thị» in one bordered group, then the expand button. There is no strip of seven status buttons. The header has a top rule and the footer reads «60 dòng».
+    - step2 (sau 1024): the left side is «Trạng thái ▾». The right side is icon-only (layers + sliders) plus expand, all on one line with no wrapping.
+    - step3 (status list): «Mọi trạng thái 60 ✓, Chưa đủ để rao 8, Đang bán 24, Đang giao dịch 7, Đã bán 7, Tạm ngừng 7, Ngừng hẳn 7». The counts are right-aligned in one column.
+    - step4 («Hiển thị» menu): «Nhóm theo Toà» first, a divider, then «Hiện cột» with a check list of columns. «Điều kiện phí» has no check.
+    - step5 (filtered): the button reads «Đang bán ▾» on a pale blue background. The rows are all «Đang bán» and the footer reads «24 / 60 dòng».
+    - step6 (sau 360): the top has the header and search. «Trạng thái ▾» is on the toolbar, followed by «60 dòng», «Lọc» and two icons. The card list is shown.
+    - step7 (360 list): the dropdown shows the statuses with right-aligned counts.
+    - step8 (dark 1440): the same single-row toolbar. Text, badges and the group border are readable on the dark background.
+    - step9 (truoc 1440): a separate row of seven tab chips (Tất cả hàng … Ngừng hẳn). Below it a second row has «Nhóm theo Toà» and «Cột» as two buttons, then «Góc nhìn» and the expand button.
+    - step10 (truoc 1024): the strip is cut off at «Ngừ…». The second row has the two buttons plus icons.
+    - step11 (truoc 360): the chip strip is cut off at «Đan…».
+    - step12 (reference jpg): «Trước» has the strip and two buttons. «Sau» has «Trạng thái ▾» and the icon group, matching the Sau frames.
+    The Sau frames match the expected result.
   network_observed: n-a (driver)
-  output: |
-    Thư mục evidence/sau/ và evidence/truoc/ không có; tám khung đã nêu không có.
-    Máy chủ http://127.0.0.1:3470 không nghe (curl trả 000).
-    Không chụp, không lưu khung nào; không ghi gì dưới _acceptance/.
-    Chưa có ảnh nào được mở nên không có phần observed.
 
 - eval: E11
   run_id: minted-bang-hang-mot-dong-cong-cu-E11-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
     7 tệp giao diện ngoài bản đồ
 
@@ -140,26 +152,26 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
   output: |
-    đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, không bài nào bớt phép so, ngưỡng chiều cao giữ
+    đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, 0 dòng gọi «Tất cả hàng» ngoài cột trái, không bài nào bớt phép so, ngưỡng chiều cao giữ
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
   run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-make_check-r1
   exit_code: 0
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
 
 - cmd: npm run build
   run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-build-r1
   exit_code: 0
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
 
 - cmd: DATABASE_URL= make e2e
   run_id: minted-bang-hang-mot-dong-cong-cu-SUITE-DATABASE_URL_make_e2e-r1
   exit_code: 0
-  verified_at: 2026-12-19T07:50:09Z
+  verified_at: 2026-12-19T09:19:46Z
 
 ## Known limits
 
@@ -167,25 +179,19 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 
 ## Analyst
 
-Bài không phân biệt (xanh ở cả bản đang kiểm lẫn bản gốc):
-- E11 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): xanh trên cả hai phía, nên chỉ chứng minh khung chấm khuôn, không chứng minh tính năng. Xác nhận hoặc viết lại thành bài khẳng định hành vi mới.
+carried tu round 1 — baseline khong do lai round nay
 
-Baseline không đo:
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E1: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E2: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E3: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E4: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E5: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E6: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E7: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E8: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E9: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh E12: bo qua baseline: tep _acceptance/bang-hang-mot-dong-cong-cu/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3 — eval moi, chay tren code cu khong phan biet gi
+Baseline khong do: moi eval (E1 den E12) ghi baseline n-a vi evals.yaml khong doi tu lan baseline cuoi.
+
+Eval khong-phan-biet (pass tren ca HEAD lan baseline, chung minh harness chu khong phai feature):
+- E11 (`design-floor-khuon.mjs --kiem`): buoc cham khuon chi bao so tep giao dien ngoai ban do, khong assert hanh vi moi cua feature. Nen viet lai de assert hanh vi moi, hoac xac nhan day la regression-guard co chu y.
+
+Luu y them tu review (khong doi ket qua may): E12 xanh nhung phep kiem ngưỡng chiều cao đọc chữ trong thông báo của bài thử, không đọc ngưỡng thật; xem finding AC-10 trong `review-findings.md`.
 
 ## Variance
 
-none — mọi bài chạy nhiều lần đều đồng nhất (mọi bài chỉ chạy một lần, xác định)
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E10 BLOCKED — không có khung ảnh evidence/sau/ và evidence/truoc/, máy chủ cổng 3470 không chạy; cần chạy lệnh máy sinh các khung rồi chạy lại E10. Các bài E1 đến E9, E11, E12 và ba lệnh suite xanh.
+Round 1: mọi eval máy đều xanh; verdict REJECT vì review có một finding mức cao trong hợp đồng (AC-10, phép kiểm E12 không bắt được việc nới ngưỡng chiều cao thật, và vòng kiểm tệp e2e-db chạy trên danh sách rỗng). Returned to implementation.

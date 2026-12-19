@@ -144,13 +144,38 @@ expects() {
   return 0
 }
 
-# <file> <text at main> <text now>: the grid-height floors of khung-luoi-va-ngan-chi-tiet-3 AC-1 never go down.
+# The grid-height floor of khung-luoi-va-ngan-chi-tiet-3 AC-1 is worked out when the test runs: the height measured on
+# main plus the growth, per width (`const least = MAIN_SCROLL_HEIGHT[width] + GROWTH_PX`). So the floor is read from
+# those two constants, and the rule that applies it is read as written; the message text the test prints is not read
+# (finding t2 of S4 round 1: grepping «wanted at least N px» matched only the red test's message, and a file with no
+# floor compared two empty lists and passed).
+FLOOR_RULE=(
+  'const least = MAIN_SCROLL_HEIGHT[width] + GROWTH_PX;'
+  'if (got.body < least)'
+)
+
+# <text>: «1024=467 1440=614 », the floor per width, or nothing when the two constants are not there.
+floors_of() {
+  perl -0ne 'my ($m) = /const MAIN_SCROLL_HEIGHT = \{([^}]*)\}/; my ($g) = /const GROWTH_PX = (\d+);/;
+    exit 0 unless defined $m && defined $g; while ($m =~ /(\d+):\s*(\d+)/g) { print "$1=" . ($2 + $g) . " " }' <<<"$1"
+}
+
+# <file> <text at main> <text now>: the floors never go down, and the rule applying them is unchanged.
 heights() {
-  local m h
-  m=$(grep -oE "wanted at least [0-9]+ px" <<<"$2" | grep -oE "[0-9]+" | sort -n | tr '\n' ' ')
-  h=$(grep -oE "wanted at least [0-9]+ px" <<<"$3" | grep -oE "[0-9]+" | sort -n | tr '\n' ' ')
+  local m h pair w v now r
+  m=$(floors_of "$2")
+  h=$(floors_of "$3")
   echo "height floors $1: main [$m] head [$h]"
-  [ "$m" != "$h" ] && echo "height bound loosened in $1"
+  [ -z "$m" ] && echo "no height floor read in $1 at main"
+  [ -z "$h" ] && echo "no height floor read in $1"
+  for pair in $m; do
+    w=${pair%%=*} v=${pair#*=}
+    now=$(grep -oE "(^| )$w=[0-9]+" <<<" $h" | grep -oE "[0-9]+$")
+    if [ -z "$now" ] || [ "$now" -lt "$v" ]; then echo "height bound loosened in $1: $w px wide, $v → ${now:-none}"; fi
+  done
+  for r in "${FLOOR_RULE[@]}"; do
+    grep -qF -- "$r" <<<"$3" || echo "height floor rule changed in $1: «$r» is gone"
+  done
   return 0
 }
 
@@ -175,17 +200,22 @@ e12() {
   echo "lệnh: git ls-files tests 'src/**/*.test.ts*' | grep -E '$OLD_ALL' (trừ ${#ALLOWED_ALL[@]} dòng cột trái được phép)"
   echo "dòng còn gọi «Tất cả hàng» ngoài cột trái: $(grep -c . <<<"$found" | tr -d ' ')"
   [ -n "$found" ] && { echo "$found"; fail=1; }
-  local f out=""
+  local f out="" compared=0
   for f in $(git diff --name-only "$base" -- tests | grep -vE "$OWN"); do
     out+=$(expects "$f" "$(git show "$base:$f" 2>/dev/null)" "$(cat "$f" 2>/dev/null)")$'\n'
+    compared=$((compared + 1))
   done
   echo -n "$out"
+  echo "bài cũ đã so số phép so: $compared tệp"
   grep -q "^expects dropped" <<<"$out" && fail=1
-  for f in tests/e2e/khung-luoi-3.spec.ts tests/e2e-db/khung-luoi-3.spec.ts; do
-    out=$(heights "$f" "$(git show "$base:$f")" "$(cat "$f")")
-    echo "$out"
-    grep -q "loosened" <<<"$out" && fail=1
-  done
+  # The row rewords old tests, so a count of none means the comparison read nothing (the class of finding t2).
+  [ "$compared" -eq 0 ] && { echo "no old test compared against $base"; fail=1; }
+  # The one test that holds the floor (tests/e2e-db/khung-luoi-3.spec.ts holds none: it was read here before and
+  # compared nothing).
+  f=tests/e2e/khung-luoi-3.spec.ts
+  out=$(heights "$f" "$(git show "$base:$f")" "$(cat "$f")")
+  echo "$out"
+  grep -qE "loosened|no height floor|rule changed" <<<"$out" && fail=1
   [ $fail = 0 ] && echo "đạt: E12 quét họ — 0 tệp đọc tên cũ, 0 dòng bấm nút cũ theo tên, 0 dòng gọi «Tất cả hàng» ngoài cột trái, không bài nào bớt phép so, ngưỡng chiều cao giữ"
 }
 
@@ -221,8 +251,16 @@ e12_do() {
       "$(expects "$src" "$now" "$(perl -0pe 's/expect\(/void(/' <<<"$now")")"
     src=tests/e2e/khung-luoi-3.spec.ts
     now=$(cat "$src")
-    red "E12 nới ngưỡng chiều cao" "height bound loosened in $src" \
-      "$(heights "$src" "$now" "$(sed -E 's/wanted at least 614 px/wanted at least 600 px/' <<<"$now")")"
+    red "E12 nới phần lớn thêm" "height bound loosened in $src: 1440 px wide, 614 → 598" \
+      "$(heights "$src" "$now" "$(sed -E 's/const GROWTH_PX = 32;/const GROWTH_PX = 16;/' <<<"$now")")"
+    red "E12 hạ chiều cao đo trên main" "height bound loosened in $src: 1024 px wide, 467 → 417" \
+      "$(heights "$src" "$now" "$(sed -E 's/1024: 435,/1024: 385,/' <<<"$now")")"
+    red "E12 đổi luật so ngưỡng" "height floor rule changed in $src: «if (got.body < least)» is gone" \
+      "$(heights "$src" "$now" "$(sed -E 's/if \(got\.body < least\)/if (got.body < least - 100)/' <<<"$now")")"
+    red "E12 mốc so là chính đầu nhánh" "no old test compared against $(git rev-parse HEAD)" \
+      "$(BH4_MAIN=$(git rev-parse HEAD) e12)"
+    red "E12 tệp không có ngưỡng" "no height floor read in tests/e2e-db/khung-luoi-3.spec.ts at main" \
+      "$(heights tests/e2e-db/khung-luoi-3.spec.ts "$(cat tests/e2e-db/khung-luoi-3.spec.ts)" "$(cat tests/e2e-db/khung-luoi-3.spec.ts)")"
   } 2>&1 | tee "$log"
   grep -q "KHÔNG đạt" "$log" && fail=1
   rm -rf "$tmp"
