@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2b03cc38b4388f26f569e9539de3a050bd64a831
+verified_commit: 9b088d2d2d21120211961895cb55cfbfd38693b7
 human_signoff: Manh Phan 2026-11-28
 ---
 
@@ -153,3 +153,11 @@ sha: 808af8c561772a5926a525f82fd346a9b9200303 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-09, do PR #259: deploy.yml gains SUPABASE_URL and PHOTO_STORE_KEY; runbook sign mark moved to cea25104 (G-0912-32)
 run_id: repin-20261209T092241Z-71964
 sha: 2b03cc38b4388f26f569e9539de3a050bd64a831 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### Re-pin lần 3 — 2026-12-18, do dời mốc ký sổ tay sang 969538a35 cùng PR deploy.yml
+run_id: repin-20261218T115645Z-11060
+sha: e64f1b2a542c2165cee6cbd762d5da132e67a602 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E3b (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E6b (khoá làn đổi môi trường chạy eval so pin cũ), E6c (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 4 — 2026-12-18, do ghim lại sau khi gộp main fa13846af (#358, #359)
+run_id: repin-20261218T131639Z-95812
+sha: 9b088d2d2d21120211961895cb55cfbfd38693b7 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e64f1b2 (paths không giao phần đổi, không chạy lại): E1←repin-20261218T115645Z-11060, E2←repin-20261218T115645Z-11060, E3←repin-20261218T115645Z-11060, E5←repin-20261218T115645Z-11060 · chạy lại theo phần đổi: E3b (vùng bị chạm: docs/van-hanh/dua-ban-len.md), E4 (không khai paths), E7 (không khai paths), E6 (lệnh trùng một suite chung — suite luôn chạy), E6b (lệnh trùng một suite chung — suite luôn chạy), E6c (lệnh trùng một suite chung — suite luôn chạy)
