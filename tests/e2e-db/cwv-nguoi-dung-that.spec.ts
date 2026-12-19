@@ -18,6 +18,8 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 
+import { sampleCodeOfUpi } from "./ma-can-mau";
+
 const PHA = process.env["CWV_PHA"] ?? "";
 const URL_RE = /\/api\/v1\/web-vitals$/;
 
@@ -384,7 +386,8 @@ async function pageUnchanged(page: Page, w: Awaited<ReturnType<typeof world>>, e
       ["Incomplete", "Active", "Hold", "Pending"].includes(l.standardStatus),
   )!;
   const upi = data.listingUnits.find((x) => x.listingId === listing.id)!.upi;
-  const unit = data.units.find((u) => u.upi === upi)!.unitNumber;
+  // The row is found by the whole code the grid shows (row BH-2), worked out from the sample catalog.
+  const unit = sampleCodeOfUpi(upi);
   const id = companyListingId(w.a.id, listing.id);
   // The grid filtered to the unit, as the top-bar search opens it; the record it opens is closed.
   await page.goto(`/inventory?unit=${encodeURIComponent(unit)}`);
@@ -403,7 +406,11 @@ async function pageUnchanged(page: Page, w: Awaited<ReturnType<typeof world>>, e
   }
   const cell = page
     .locator('[data-slot="data-region-body"] tbody tr[data-row-id]')
-    .filter({ has: page.locator("[data-record-open]", { hasText: new RegExp(`^${unit}$`) }) })
+    .filter({
+      has: page.locator("[data-record-open]", {
+        hasText: new RegExp(`^${unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+      }),
+    })
     .locator(`td[data-col-id="${PRICE}"]`)
     .first();
   await cell.scrollIntoViewIfNeeded();
