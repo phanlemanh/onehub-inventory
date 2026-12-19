@@ -18,8 +18,8 @@ design_doc: _acceptance/luoi-mot-kieu-dong-cong-cu/design.md
 
 Hàng lộ trình BH-7, đợt `bo-cuc-bang-hang`, làm sau BH-5. Chủ kho ngày 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic
 đang không nhất quán cần xem lại IA hoặc bố cục sắp xếp ví dụ như bảng hàng thì "hiển thị", Liên hệ thì "Cột" lúc bên
-trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.» Cùng ngày, về kéo giãn cột, sổ đợt ghi lời chủ kho
-«Mọi bảng, cùng BH-7»: BH-5 dựng khung chung và bật cho Bảng hàng, hàng này bật cho bảy bảng còn lại.
+trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.» Cùng ngày, về kéo giãn cột, chủ kho nói ở phiên
+giám sát «Mọi bảng, cùng BH-7»: BH-5 dựng khung chung và bật cho Bảng hàng, hàng này bật cho bảy bảng còn lại.
 
 Tám bảng: Bảng hàng, Liên hệ, Đã gửi, và năm phần của Cài đặt — Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp,
 Mẫu nhập. Nạp tệp chỉ mượn khung này làm khung chờ, không có dòng nào nên không có dòng công cụ.
@@ -59,11 +59,11 @@ Source input: hàng BH-7 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
   kho, Then bộ kiểm đỏ và gọi tên bảng ấy; trên cây hiện tại bộ kiểm xanh và in đủ số bảng đã xét.
 - **AC-9** — Given các bài thử cũ từng đọc nút «Cột» và các câu cũ của `design/behaviors.md`, When chạy trọn bộ bài, Then
   không bài nào còn bấm nút «Cột»; mỗi bài đổi lời giữ nguyên hoặc tăng số phép so; ngưỡng chiều cao bảng không bị nới;
-  `design/behaviors.md` có đúng câu nguyên tắc và không còn câu nào tả nút «Cột» hay «Nhóm theo …» riêng trên máy tính.
+  `design/behaviors.md` có đúng câu nguyên tắc, ba dòng viết lại cho mọi bảng như `design.md`, và không còn câu nào tả nút «Cột» hay «Nhóm theo …» riêng trên máy tính.
 - **AC-10** — Given bảy bảng ngoài Bảng hàng ở 1024 và 1440, When kéo mép đầu cột bằng chuột, hay đứng ở mép ấy bấm mũi
-  tên, Then riêng cột ấy đổi bề rộng, cột khác giữ; bấm đúp mép hay bấm Enter thì cột ấy về bề rộng tự tính; «Hiển thị» có
-  «Trả bề rộng cột về mặc định» chỉ khi đang có cột đã kéo; tải lại trang trên cùng máy thì bề rộng còn, và mỗi bảng nhớ
-  riêng; chưa kéo thì mọi cột rộng như trước hàng này; điện thoại không có mép kéo.
+  tên, Then riêng cột ấy đổi bề rộng, cột khác giữ; «Hiển thị» có «Trả bề rộng cột về mặc định» chỉ khi đang có cột đã
+  kéo, và bấm nó thì mọi cột của bảng về như chưa kéo; tải lại trang trên cùng máy thì bề rộng còn, mỗi bảng nhớ riêng;
+  chưa kéo thì mọi cột rộng như trước hàng này; điện thoại không có mép kéo.
 
 ## Coverage
 
@@ -99,12 +99,16 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 
 ## Out of scope
 
-- **OOS-1** — Thêm ô lọc nhanh vào bên trái của bảy bảng kia (ví dụ loại liên hệ): chỗ ấy để trống, lọc vẫn ở hàng ô dưới tên cột.
+- **OOS-1** — Thêm ô lọc nhanh vào bên trái của bảy bảng kia (ví dụ loại liên hệ): chỗ ấy để trống, lọc vẫn ở hàng ô
+  dưới tên cột; Căn chờ khớp có tình trạng nên cần một hàng việc ghi tên (đề nghị NQ-C).
 - **OOS-2** — Góc nhìn lưu cho Liên hệ, Đã gửi và Cài đặt: sau MVP như đã ghi ở hồ sơ Liên hệ.
-- **OOS-3** — Dạng thẻ trên điện thoại cho bảy bảng kia: chưa có lời chủ kho.
+- **OOS-3** — Dạng thẻ trên điện thoại cho bảy bảng kia: lượt soát nhất quán 19/12 đã xét, không tính là lệch.
 - **OOS-4** — Danh sách trong khung (Thành viên, Bàn giao) và trang khách: không phải bảng nhiều cột.
 - **OOS-5** — Màn trống, lỗi, chờ tải, không đủ quyền: giữ như hôm nay, trừ dấu cộng ở nút «Thêm liên hệ» (AC-5).
-- **OOS-6** — Số điểm ảnh mỗi lần bấm phím, mức hẹp nhất và rộng nhất: BH-5 quyết ở Cổng Phạm vi của nó, hàng này dùng lại.
+- **OOS-6** — Đo lại phần kéo dùng chung (vạch theo con trỏ, bấm đúp, cảm ứng, mức giới hạn): BH-5 đã đo. Số
+  điểm ảnh mỗi lần bấm phím, mức hẹp nhất và rộng nhất: BH-5 quyết ở Cổng Phạm vi của nó, hàng này dùng lại.
+- **OOS-7** — Phép canh mọi thiết lập khác của bảng: hàng NQ-B, sau ra mắt.
+- **OOS-8** — Nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) và nút ở màn trống của Đã gửi: hàng dọn NQ-C.
 
 ## Notes
 
@@ -112,7 +116,7 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
 - Phụ thuộc: AC-10 đứng trên khung chung của BH-5 (bản nháp tiêu chí đọc lúc 21:52 ngày 19/12 chưa ký). Nếu chủ kho chọn
   lối khác ở đó thì AC-10 sửa theo và duyệt lại trước khi viết mã. Nếu BH-5 gộp mà khung chưa dùng được cho bảng khác thì
   dừng ở đó và báo giám sát, không tự viết lại khung.
-- Nguồn của AC-10 là dòng sổ đợt 19/12 do giám sát ghi («Mọi bảng, cùng BH-7»); phiên này không trực tiếp nghe lời ấy.
-  Chủ kho duyệt thẻ là xác nhận.
+- Nguồn của AC-10 là lời chủ kho ở phiên giám sát, chuyển qua G-1912-76; mục «Màn cùng khối» của `design.md` theo luật
+  «một khối, một kiểu» chuyển qua G-1912-84. Chủ kho duyệt thẻ là xác nhận.
 - Đường nền chưa chạy: mã chỉ viết sau khi BH-5 gộp, nên nền đo lúc ấy, trên main có BH-5.
 - Bản nháp bấm được (commit `afe48540`, `1bb9c11d`, `a008e098`) chỉ nằm tại máy, chưa chạy bộ bài; không phải mã đã xong.

@@ -4,7 +4,7 @@
 
 - 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đang không nhất quán cần xem lại IA hoặc bố cục sắp xếp ví dụ như bảng
   hàng thì "hiển thị", Liên hệ thì "Cột" lúc bên trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.»
-- 19/12, về kéo giãn cột, theo sổ đợt: «Mọi bảng, cùng BH-7».
+- 19/12, về kéo giãn cột, nói ở phiên giám sát: «Mọi bảng, cùng BH-7» (G-1912-76).
 
 ## Vì sao lệch
 
@@ -37,6 +37,49 @@ dòng chỉ nằm trong «Hiển thị».»
 màn, trái luật «một nút, hai chỗ» của `design/behaviors.md`. «Gửi căn» ở Đã gửi cũng vậy. Cả hai chưa có trong bản nháp. Điện
 thoại cũng giữ nguyên: dạng thẻ không có cột, nên nút nhóm vẫn ở hàng công cụ riêng của nó.
 
+## Màn cùng khối
+
+Luật đợt, lời chủ kho 19/12 «Nhận cả ba» (giám sát ghi): đổi một khối dùng chung thì đổi ở mọi màn dùng khối ấy trong cùng
+hàng; chỉ được khác khi màn kia không có dữ liệu hoặc không có việc ấy. Khối đổi ở đây: dòng công cụ của bảng, và kéo
+giãn cột.
+
+| Bảng | Dòng công cụ | Nút việc chính khi toàn màn hình | Kéo giãn cột |
+| --- | --- | --- | --- |
+| Bảng hàng | là mẫu (BH-4) | đổi theo: thêm «Thêm căn» | BH-5 bật |
+| Liên hệ | đổi theo | đã có | đổi theo |
+| Đã gửi | đổi theo | đổi theo: thêm «Gửi căn» | đổi theo |
+| Nhãn riêng | đổi theo | đã có | đổi theo |
+| Trường riêng | đổi theo | đã có | đổi theo |
+| Từ điển giá trị | đổi theo | đã có | đổi theo |
+| Căn chờ khớp | đổi theo | đã có | đổi theo |
+| Mẫu nhập | đổi theo | không có việc chính ở màn này | đổi theo |
+| Nạp tệp | không có dòng công cụ: chỉ mượn khung làm khung chờ, không có dòng nào | không có | không có |
+
+Phần Bảng hàng có mà bảng khác không có, và lý do:
+
+| Phần | Lý do |
+| --- | --- |
+| Nút lọc «Trạng thái» bên trái | Liên hệ: lọc theo loại đã có ở cột trái của màn. Đã gửi, Nhãn riêng, Trường riêng, Từ điển giá trị, Mẫu nhập: không có trạng thái. **Căn chờ khớp có tình trạng** (chờ khớp, đã khớp), hôm nay lọc ở ô dưới tên cột: để sau, cần một hàng việc ghi tên; đề nghị giám sát đưa vào hàng dọn NQ-C |
+| Góc nhìn | mô hình dữ liệu chỉ khai góc nhìn lưu cho Bảng hàng: bảng khác không có dữ liệu ấy |
+| «Nhóm theo Toà» trong «Hiển thị» | bảng khác không khai trường nào để nhóm; khai thì tự có, đúng chỗ ấy |
+| Thẻ trên điện thoại | lượt soát nhất quán 19/12 đã xét và không tính là lệch |
+
+Phép canh của hàng này chỉ giữ dòng công cụ. Phép so mọi thiết lập của bảng là hàng NQ-B, sau ra mắt.
+
+## Ba dòng của `design/behaviors.md`, viết lại cho mọi bảng
+
+- **Nhóm dòng:** Màn khai trường được nhóm (hôm nay chỉ Bảng hàng, theo Toà). Bật tắt là ô tích đầu tiên của menu «Hiển
+  thị», tích xong menu vẫn mở; dòng nhóm có nút gập, tên, số dòng; số dòng đếm liền qua nhóm. Điện thoại có dạng thẻ giữ
+  nút nhóm của hàng công cụ, vì ở đó không có «Hiển thị».
+- **Ẩn hiện cột:** Mọi bảng: ô tích của từng cột, trừ cột đầu, nằm dưới nhãn «Hiện cột» trong menu «Hiển thị», ở bên phải
+  dòng công cụ, ngay trước «Toàn màn hình»; bảng có góc nhìn thì «Hiển thị» đứng sát «Góc nhìn» trong một nhóm viền chung.
+  Nút có đủ chữ ở mọi khổ, kể cả điện thoại; chỉ còn biểu tượng khi hồ sơ mở bên cạnh, hay khi đứng chung nhóm với góc
+  nhìn ở khổ hẹp; tên đọc được vẫn là «Hiển thị».
+- **Lọc nhanh trên dòng công cụ** (thay tên «Lối tắt trạng thái»): Bảng nào lọc nhanh theo một trường thì dùng cùng một
+  nút ở đầu dòng, bên trái: nút ghi tên trường, hay giá trị đang lọc trên nền nhạt; danh sách có dòng «Mọi …» rồi từng giá
+  trị kèm số dòng. Hôm nay chỉ Bảng hàng khai, theo trạng thái; phần còn lại của dòng cũ (địa chỉ, dải «Đang lọc», điện
+  thoại) giữ nguyên chữ và ghi là của trường trạng thái.
+
 ## Đối chiếu quyết định cũ
 
 - Quyết định 0024 từng để công cụ bên trái vì ngăn hồ sơ nổi che bên phải. Quyết định 0051 đã cho dòng công cụ dừng
@@ -47,8 +90,7 @@ thoại cũng giữ nguyên: dạng thẻ không có cột, nên nút nhóm vẫ
 ## Câu của `design/behaviors.md` phải sửa
 
 - Thêm mục «Dòng công cụ của bảng» mang câu nguyên tắc.
-- «Nhóm dòng»: bỏ vế nút riêng trên máy tính; nhóm là ô tích đầu của «Hiển thị» ở mọi bảng có khai trường nhóm.
-- «Ẩn hiện cột»: bỏ câu «Nút «Cột»…» và vế coi Bảng hàng là ngoại lệ.
+- Ba dòng «Nhóm dòng», «Ẩn hiện cột», «Lối tắt trạng thái»: thay bằng ba dòng ở mục trên.
 - «Khung Lưới và thẻ điện thoại»: vế «thanh công cụ trái …» ghi là đã thay ngày 19/12.
 - «Bề rộng cột»: theo câu BH-5 viết, bỏ vế chỉ Bảng hàng.
 

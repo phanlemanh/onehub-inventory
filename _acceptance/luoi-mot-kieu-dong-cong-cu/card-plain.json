@@ -31,11 +31,11 @@
   },
   {
    "id": "AC-9",
-   "p": "Sẽ ghi nguyên tắc thành một câu trong sổ hành vi và sửa hết bài thử cũ còn bấm «Cột», không bớt phép so nào."
+   "p": "Sẽ ghi nguyên tắc thành một câu trong sổ hành vi, viết lại ba dòng từng dành riêng cho Bảng hàng thành luật của mọi bảng, và sửa hết bài thử cũ còn bấm «Cột»."
   },
   {
    "id": "AC-10",
-   "p": "Sẽ cho kéo giãn cột ở bảy bảng còn lại như Bảng hàng của BH-5: kéo, bấm đúp để trả về, nhớ trên máy, mỗi bảng nhớ riêng."
+   "p": "Sẽ cho kéo giãn cột ở bảy bảng còn lại như Bảng hàng của BH-5: kéo bằng chuột hay phím, trả về trong «Hiển thị», nhớ trên máy, mỗi bảng nhớ riêng."
   }
  ],
  "wont_do": [
@@ -45,7 +45,7 @@
   },
   {
    "id": "OOS-1",
-   "p": "Không thêm ô lọc nhanh vào bên trái của bảy bảng kia; chỗ ấy để trống."
+   "p": "Không thêm nút lọc nhanh bên trái cho bảy bảng kia; riêng Căn chờ khớp có tình trạng nên xin một hàng việc sau."
   },
   {
    "id": "OOS-2",
@@ -65,7 +65,15 @@
   },
   {
    "id": "OOS-6",
-   "p": "Không tự đặt mức hẹp nhất, rộng nhất của cột; dùng lại mức BH-5 chốt."
+   "p": "Không đo lại phần kéo dùng chung và không tự đặt mức hẹp nhất, rộng nhất; BH-5 làm hai việc ấy."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Không so mọi thiết lập khác của bảng; đó là hàng canh giữa các màn, sau ra mắt."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Không sửa nút đầu màn ở Thành viên, Thuế phí, hay nút ở màn trống của Đã gửi; đó là hàng dọn sau ra mắt."
   }
  ]
 }
