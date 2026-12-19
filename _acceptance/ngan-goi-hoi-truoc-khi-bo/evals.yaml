@@ -1,0 +1,81 @@
+schema_version: 1
+feature_slug: ngan-goi-hoi-truoc-khi-bo
+# Own commands: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh <group>. Case counts are fixed in the test files:
+#   leave matrix: 3 ways (Thôi, Esc, outside) × 6 inputs (nothing, choice only, price, close price, close date, typed then
+#   cleared) = 18 cells; 9 ask, 9 close at once. Refused by the server: 3 ways; saving: 3 ways; none of the 6 asks.
+#   no-answer: button and key K × typed / untouched = 4 cells. Keys under the question: 6 keys, and K on its own.
+#   missing input: the 7 cells of the table in design.md (price and close price: empty and unreadable each).
+#   red run: each break below is made on a copy of the source, and its own case must fail with the pinned message.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh leave
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx, src/components/templates/frame-copy.ts, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
+    expected: "exit 0; ma trận 18 ô, số ca chạy = 18: 9 ô đã gõ thì hộp hiện với tên và câu bằng FRAME_COPY.discard, onClose chưa được gọi, 0 lần lưu; 9 ô chưa gõ thì onClose gọi đúng một lần, không hộp. Ba lối sau khi máy chủ từ chối (door trả đúng kiểu SaveOutcome refused của save-door.ts): đóng ngay. Ba lối khi lần lưu còn treo: đóng ngay, không hộp, vẫn đúng 1 lần lưu và lời báo lưu xong hiện khi nó về. «Ở lại» và Esc ở hộp: giá trị ô và aria-pressed y như trước, tiêu điểm ở ô vừa gõ; «Bỏ thay đổi»: onClose một lần, 0 lần lưu. Chiều đỏ: nút «Thôi» gọi thẳng onClose → «typed input lost on Thôi without asking»; luôn coi là đã gõ → «asked though nothing was typed»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-4
+    covers: [AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh keys
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
+    expected: "exit 0; bốn ô «Không nghe máy» (nút, phím K × đã gõ, chưa gõ): đã gõ thì hỏi và chưa báo gì, chọn bỏ thì onDone nhận no-answer và lời báo noAnswer một lần, chọn ở lại thì không; chưa gõ thì đóng ngay. Sáu phím h g b (mở từ lựa chọn khác) và 1 2 3 (đang ở Đã cọc / bán, đã gõ giá chốt) khi hộp đang hiện: aria-pressed của mọi nút không đổi; đối chứng: cùng phím, cùng trạng thái, không có hộp thì đổi. Riêng K: Thôi → hộp → K → «Bỏ thay đổi»: onClose một lần, onDone 0 lần; đối chứng: K khi không có hộp và chưa gõ thì onDone nhận no-answer. Chiều đỏ: bỏ phép chặn phím → «a key changed the choice under the question» và «K replaced the way out under the question»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-6
+    covers: [AC-6, AC-9]
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh save
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-mode-copy.ts, tests/ap-0312/nut-gui.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
+    expected: "exit 0; nút Lưu không khoá khi chưa chọn, bấm thì 0 lần lưu và phần tử role=alert đọc đúng câu no-outcome; bảy ô thiếu theo bảng của design.md: đúng câu, đúng tiêu điểm, 0 lần lưu mỗi ô; chọn Giữ giá rồi bấm: 1 lần lưu (đối chứng dương); giá lệch quá 20% rồi bấm «Đúng, lưu giá này»: 1 lần lưu; trong lúc lưu cả hai nút khoá. Bài canh nut-gui đếm 8 nút, ca đỏ của nó trả lại `busy || !choice` thì báo «call result Lưu disabled by input, not by busy», và một ca tương tự cho nút kia báo «call result confirm price disabled by input, not by busy»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-7
+    covers: [AC-1, AC-2, AC-7]
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh e2e
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/workspace/ui/today-screen.tsx, src/components/candidate/bottom-sheet.tsx, src/components/candidate/record-panel.tsx, tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts]
+    expected: "exit 0; ba chỗ mở (Hôm nay 1440, Hôm nay 360, đáy hồ sơ căn 360) × hai lối (Thôi, bấm ra ngoài) = 6 ca trình duyệt thật: hộp hiện, điểm giữa của mỗi nút thuộc chính nút ấy (elementFromPoint), Ở lại giữ giá đã gõ, Bỏ thay đổi đóng ngăn; ca hồ sơ căn: hồ sơ còn mở sau đó; 0 yêu cầu PATCH trong cả ca, bộ đếm có đối chứng dương: một ca lưu «Giữ giá» đếm đúng 1; thêm ca Esc ở Hôm nay 1440: Esc lần một hiện hộp, Esc lần hai chỉ đóng hộp, ngăn còn giá và tiêu điểm ở ô giá; cộng lại 8 ca; axe không lỗi ở hộp. Đối chứng: chưa gõ thì ngăn đóng ngay"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-7
+    covers: [AC-1, AC-6, AC-7]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/components/candidate/record-panel.tsx]
+    steps:
+      - "Mở / bằng vai Đầu chủ ở 1440 sáng và 360 tối, bấm «Ghi cuộc gọi» ở một dòng (ở 360 là «Gọi»), bấm «Lưu» khi chưa chọn gì; chụp"
+      - "Chọn «Hạ giá», gõ «4,65 tỷ», bấm «Thôi»; chụp"
+      - "Bấm «Ở lại»; chụp"
+    expected: "ảnh 1: «Lưu» không mờ, câu «Chọn kết quả cuộc gọi (H, G, B hay K) rồi lưu.» đọc được trong ngăn; ảnh 2: hộp «Bỏ thay đổi?» nằm trên ngăn, có «Bỏ thay đổi» và «Ở lại», không chữ nào bị cắt; ảnh 3: ngăn còn «Hạ giá» đang chọn và «4,65 tỷ» trong ô"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E6
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh date
+    paths: [src/modules/contacts/ui/contacts-grid.tsx, src/lib/format/index.ts, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx]
+    expected: "exit 0; chạy với TZ=America/New_York: mốc 2026-12-07T18:30:00Z, «Ngày tạo» của hồ sơ đọc đúng «08/12/2026» và bằng từng ký tự chữ ô ngày của lưới cho cùng dòng. Chiều đỏ: toLocaleDateString → «7/12/2026»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/ngan-goi-hoi-truoc-khi-bo/rang/chay.sh roadmap
+    paths: [docs/plan/lo-trinh.json]
+    expected: "exit 0; lộ trình có đúng một hàng cho mỗi mã NQ-A, NQ-B, NQ-C; NQ-A mang slug của hồ sơ này; NQ-B dựa trên NQ-A, NQ-C dựa trên NQ-B (trường dung_tren); NQ-B nêu ngăn sửa nhanh giá. Chiều đỏ: bản chép bỏ NQ-C → «NQ-C: 0 rows»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/record-parts/call-result.tsx, src/modules/contacts/ui/contacts-grid.tsx]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng cho AC-1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
