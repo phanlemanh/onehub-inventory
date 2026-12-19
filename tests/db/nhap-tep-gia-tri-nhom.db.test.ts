@@ -333,7 +333,8 @@ function twoBatches(): Sheet {
 }
 const TOWNHOUSE_ALL = { [NAME]: "Townhouse", "LK-góc.": "Townhouse", LK: "Townhouse" };
 
-describe("a spelling met in an earlier batch (E3, S4-r1 t4)", () => {
+// Round 1 finding t4: an answer to a spelling met only in an earlier batch.
+describe("a spelling met in an earlier batch (E3)", () => {
   it("is remembered as the file wrote it, and a name never is", async () => {
     const e = await setUp("lo-truoc");
     const cookie = await e.cookieOf(e.w.A);
