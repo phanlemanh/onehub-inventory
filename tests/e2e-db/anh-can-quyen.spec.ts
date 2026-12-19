@@ -12,6 +12,7 @@ import { ACTIONS, type Role } from "../../src/generated/ontology";
 import { actionVisibility, type ActionName } from "../../src/modules/identity/permissions";
 import { withCompany } from "../../src/modules/identity/with-company";
 import { jpeg } from "../fixtures/anh/sinh-anh";
+import { openTab } from "../e2e/photo-tab";
 
 import {
   addPhoto,
@@ -102,7 +103,7 @@ async function onScreen(page: Page, listing: string): Promise<Record<Thing, bool
   await expect(internal).toBeVisible();
   if ((await internal.getAttribute("data-locked")) !== null) out.viewInternal = false;
   else {
-    await internal.click();
+    await openTab(part(page), "Private");
     out.viewInternal = (await tiles(page).count()) > 0;
   }
   return out;
