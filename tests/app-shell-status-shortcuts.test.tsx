@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { typedColumn } from "../src/components/candidate/column-kind";
@@ -13,7 +13,9 @@ import { DataRegion, type GridRow } from "../src/components/candidate/data-regio
 import { STATUS_ORDER } from "../src/components/candidate/grid-view";
 import { label } from "../src/modules/company-config";
 import { inventoryFiltersFrom } from "../src/modules/listings/ui/inventory-rows";
-import { StatusStrip, litStatus } from "../src/modules/listings/ui/status-strip";
+import type { ListingStandardStatus } from "../src/generated/ontology";
+import { StatusMenu } from "../src/modules/listings/ui/status-menu";
+import { litStatus, type LitStatus } from "../src/modules/listings/ui/status-strip";
 import { tallGridViewport } from "./virtual-viewport";
 
 const nav = vi.hoisted(() => ({ pathname: "/inventory", search: "" }));
@@ -50,17 +52,34 @@ const LABEL_FILE_ORDER = readFileSync(join(__dirname, "..", "ontology", "labels.
   .map((line) => /^ {2}Status([A-Z][a-zA-Z]+):/.exec(line)?.[1])
   .filter((code): code is string => code !== undefined);
 
-/** The status chips of the inventory, in their order: each with its words and the status it filters by. */
-const statusSection = () => {
-  render(<StatusStrip lit={null} onPick={() => {}} />);
-  const chips = [
-    ...document.querySelectorAll<HTMLElement>('[data-slot="status-strip"] [data-status]'),
-  ]
-    .filter((el) => el.dataset.status !== "all")
-    .map((el) => ({ status: el.dataset.status ?? "", title: el.textContent ?? "" }));
+/** Row BH-4: the status button and its list replace the strip of chips. Draws it, opens it and reads its lines. */
+async function statusLines(
+  lit: LitStatus,
+  onPick: (status: ListingStandardStatus | null) => void = () => {},
+): Promise<{ status: string; name: string; checked: boolean }[]> {
+  if (!document.querySelector('[data-slot="status-menu"]'))
+    render(<StatusMenu lit={lit} counts={new Map()} onPick={onPick} />);
+  const trigger = document.querySelector<HTMLElement>('[data-slot="status-menu"]')!;
+  act(() => {
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(trigger, { button: 0 });
+    fireEvent.click(trigger);
+  });
+  return (await screen.findAllByRole("menuitemradio")).map((el) => ({
+    status: el.dataset.status ?? "",
+    name: el.querySelector(".flex-1")?.textContent?.trim() ?? "",
+    checked: el.getAttribute("aria-checked") === "true",
+  }));
+}
+
+/** The statuses of the inventory's status list, in their order: each with its words and the status it filters by. */
+const statusSection = async () => {
+  const lines = (await statusLines(null))
+    .filter((line) => line.status !== "all")
+    .map((line) => ({ status: line.status, title: line.name }));
   cleanup();
-  if (chips.length === 0) throw new Error("no status section");
-  return chips;
+  if (lines.length === 0) throw new Error("no status section");
+  return lines;
 };
 
 /** The grid's status filter lists its choices in the one order; read them from the rendered filter. */
@@ -109,14 +128,15 @@ function checkOrder(
 }
 
 describe("status shortcuts", () => {
-  it("six chips filter the grid, in the label file's order, the same as the grid's filter", () => {
+  it("six statuses filter the grid, in the label file's order, the same as the grid's filter", async () => {
     expect(LABEL_FILE_ORDER).toHaveLength(6);
     expect([...STATUS_ORDER]).toEqual(LABEL_FILE_ORDER);
-    expect(() => checkOrder(statusSection(), gridStatusOrder())).not.toThrow();
+    const section = await statusSection();
+    expect(() => checkOrder(section, gridStatusOrder())).not.toThrow();
   });
 
-  it("the order check fails on a sidebar with its own order (Hold before Closed)", () => {
-    const own = [...statusSection()];
+  it("the order check fails on a sidebar with its own order (Hold before Closed)", async () => {
+    const own = [...(await statusSection())];
     const closed = own.findIndex((l) => l.status === "Closed");
     const hold = own.findIndex((l) => l.status === "Hold");
     [own[closed], own[hold]] = [
@@ -126,15 +146,22 @@ describe("status shortcuts", () => {
     expect(() => checkOrder(own, gridStatusOrder())).toThrow("status order differs: sidebar");
   });
 
-  it("lights the open shortcut by its query, not «Tất cả hàng»", () => {
+  it("lights the open shortcut by its query, not «Mọi trạng thái»", () => {
     nav.pathname = "/inventory";
     nav.search = "status=Pending";
     const query = new URLSearchParams(nav.search).get("status") ?? undefined;
-    render(<StatusStrip lit={litStatus(inventoryFiltersFrom(query))} onPick={() => {}} />);
+    render(
+      <StatusMenu
+        lit={litStatus(inventoryFiltersFrom(query))}
+        counts={new Map()}
+        onPick={() => {}}
+      />,
+    );
+    // The lit status buttons, by what they say.
     const current = [
-      ...document.querySelectorAll('[data-slot="status-strip"] [aria-pressed="true"]'),
-    ].map((a) => a.textContent);
-    // One chip is lit: the status of the address, not «Tất cả hàng».
+      ...document.querySelectorAll<HTMLElement>('[data-slot="status-menu"]:not([data-lit="all"])'),
+    ].map((button) => button.textContent?.trim());
+    // The button says one status: the status of the address, not «Mọi trạng thái».
     expect(current.length).toBeGreaterThan(0);
     expect([...new Set(current)]).toEqual([label("StatusPending")]);
     nav.search = "";

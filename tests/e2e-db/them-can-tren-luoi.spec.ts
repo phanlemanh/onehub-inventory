@@ -82,6 +82,7 @@ import {
   watch,
   writeBeforeApplyProblems,
 } from "./them-can-tren-luoi-san";
+import { tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 test.afterAll(closeOwner);
 
@@ -554,8 +555,7 @@ function rowFor(fields: readonly string[], values: Readonly<Record<string, strin
 }
 
 async function hideColumn(page: Page, header: string): Promise<void> {
-  await page.locator('[data-slot="columns-toggle"]').filter({ visible: true }).first().click();
-  await page.getByRole("menuitemcheckbox", { name: header }).click();
+  await tickDisplay(page, header);
   await page.keyboard.press("Escape");
 }
 
@@ -777,10 +777,13 @@ test("dien thoai", async ({ browser }, info) => {
   const shown = await page.locator('[data-slot="grid-add-row"]').count();
   expect(phoneProblems(shown)).toEqual([]);
   expect(phoneProblems(1)).toEqual(["add row on a phone width"]);
+  // A press on the region's own background, not on a control: since row BH-4 the status button stands at the region's
+  // top-left corner on a phone, so the press lands on the phone toolbar's free edge instead.
   await page
-    .locator('[data-slot="data-region"]')
+    .locator('[data-slot="phone-toolbar"]')
+    .filter({ visible: true })
     .first()
-    .click({ position: { x: 5, y: 5 } });
+    .click({ position: { x: 2, y: 2 } });
   await pasteText(page, tsv([["P-1"], ["P-2"]]));
   await page.waitForTimeout(500);
   await expect(pasteDialog(page)).toHaveCount(0);

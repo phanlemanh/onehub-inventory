@@ -234,7 +234,8 @@ test.describe("may giu nut: lan khong phien", () => {
       test.skip(info.project.name !== "1440", "ca pha o 1440");
       await moTrang(page, INVENTORY);
       await suaTrang(page, () => {
-        const cols = document.querySelector('[data-slot="columns-toggle"]');
+        // Row BH-4: «Hiển thị» took the place of «Cột» on Bảng hàng.
+        const cols = document.querySelector('[data-slot="display-menu"]');
         cols?.setAttribute("aria-label", "Close");
         const head = document.querySelector(
           '[data-slot="page-header-action"] :is(button, [role="button"], a[data-slot="button"]):not([data-slot="select-trigger"], [role="combobox"])',
