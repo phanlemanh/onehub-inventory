@@ -89,6 +89,14 @@ import {
   type GridView,
   type SortBy,
 } from "./grid-view";
+import {
+  ColumnResizeHandle,
+  ColumnResizeProvider,
+  RESIZE_HANDLE_SLOT,
+  RESIZE_LINE_SLOT,
+  useKeptPlace,
+} from "./column-resize-handle";
+import { layOut, useColumnWidths, type LaidColumn } from "./column-sizes";
 import { emptyMissingCells } from "./paste-block";
 import { PhoneList, type RegionPhoneList } from "./phone-list";
 import { usePhoneLayout } from "./use-phone-layout";
@@ -920,6 +928,7 @@ export function DataRegion({
   rowSelection,
   addRow,
   lockFirstColumn = false,
+  resizeName,
 }: {
   title: string;
   columns: readonly TypedColumn[];
@@ -1004,6 +1013,12 @@ export function DataRegion({
    * Only the inventory's unit code (AC-6); every other grid keeps the menu that pins and unpins its first column.
    */
   lockFirstColumn?: boolean;
+  /**
+   * Row BH-5: the table's name. Given, a person drags its columns' edges, and the widths they choose are kept in this
+   * browser under that name, so two tables must never share one (tests/column-resize-shared.test.tsx reads them all).
+   * Without it the table has no edge to drag and reads no kept width. A phone has none either.
+   */
+  resizeName?: string;
 }) {
   // VP4: undefined until the browser knows the width; meanwhile both layouts are drawn and CSS shows one.
   const phoneLayout = usePhoneLayout();
@@ -1292,6 +1307,10 @@ export function DataRegion({
       ? frozenFirstColumnCapCh((widthCh * baseChPx) / chPx, rowNumberCh, floorCh(0, chPx))
       : null;
 
+  // Row BH-5: the edges a person drags. The edges read their widths from a context (ColumnResizeProvider), not from here.
+  const resizable = resizeName !== undefined && !isPhone;
+  const columnWidths = useColumnWidths(resizable ? resizeName : undefined);
+
   // Header cells, kept apart from the widths: a header renderer is a component to the table, so a new one each time the
   // widths move (a scroll bar coming or going as rows filter out) would draw the filter boxes again and drop the focus
   // of the box being typed in (row 2c, Ngoài-4 of 2a).
@@ -1309,6 +1328,11 @@ export function DataRegion({
                   className={cn(
                     "flex min-w-0 items-center gap-1",
                     column.align === "right" && "justify-end",
+                    // A title longer than its dragged column is cut at the cell's side, not drawn over the next title.
+                    // On the left the box reaches 4 px further: the focus ring of the sort button is drawn there.
+                    resizable && "-me-2 overflow-x-clip pe-2",
+                    resizable &&
+                      (column.align === "right" ? "-ms-2 justify-end-safe ps-2" : "-ms-3 ps-3"),
                   )}
                 >
                   <DataGridColumnHeader
@@ -1323,11 +1347,14 @@ export function DataRegion({
                   column={tableColumn}
                   options={options.get(column.field) ?? []}
                 />
+                {resizable ? (
+                  <ColumnResizeHandle columnId={column.field} title={column.header} />
+                ) : null}
               </div>
             ),
           }).header,
       ),
-    [columns, options, lockFirstColumn],
+    [columns, options, lockFirstColumn, resizable],
   );
 
   const recordAddress = record?.address;
@@ -1465,13 +1492,110 @@ export function DataRegion({
   const groupCountField =
     visibleFields[visibleFields.indexOf(groupLabelField as FieldKey) + 1] ?? groupLabelField;
 
+  // Frozen columns: the row numbers and the first columns at the start, the row actions at the end. Pinning is the
+  // person's to change (the header menu); the row actions always stay last. On a narrow region with row actions the
+  // two pinned sides would cover each other (a phone), so only the row numbers and the first column stay frozen there.
+  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() => ({
+    start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
+    end: [],
+  }));
+  // Hỏi-8 (`lockFirstColumn`, the inventory): the row numbers and the first column lead the start side whatever the
+  // person pinned since, in that order. Every other grid keeps the person's pinning as before.
+  const shownPinning = useMemo((): ColumnPinningState => {
+    const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
+    const personStart = columnPinning.start ?? [];
+    const lockedPinning = pinnedTooWide
+      ? lockedStart
+      : [...lockedStart, ...personStart.filter((id) => !lockedStart.includes(id))];
+    const freePinning = pinnedTooWide
+      ? personStart.filter((id) => id === ROW_NUMBER_ID || id === firstField)
+      : personStart;
+    return {
+      start: lockFirstColumn ? lockedPinning : freePinning,
+      end: hasRowActions
+        ? [...(columnPinning.end ?? []).filter((id) => id !== ROW_ACTIONS_ID), ROW_ACTIONS_ID]
+        : (columnPinning.end ?? []),
+    };
+  }, [columnPinning, pinnedTooWide, lockFirstColumn, hasRowActions, firstField]);
+
+  // Row BH-5: every column as the grid draws it, in the order it stands on screen, at its automatic width. Which columns
+  // stay put is decided above from those widths, so dragging a column never lets the second frozen one go.
+  const ownColumns = useMemo((): LaidColumn[] => {
+    const start = shownPinning.start ?? [];
+    const end = shownPinning.end ?? [];
+    const place = (id: string) => (start.includes(id) ? 0 : end.includes(id) ? 2 : 1);
+    const rank = (id: string) => (place(id) === 0 ? start.indexOf(id) : end.indexOf(id));
+    const own = (id: string, ch: number): LaidColumn => ({
+      id,
+      own: Math.floor(ch * chPx),
+      min: 0,
+      frozen: place(id) !== 1,
+      atEnd: place(id) === 2,
+      resizable: false,
+    });
+    return [
+      own(ROW_NUMBER_ID, rowNumberCh),
+      ...columns.map((column, i) => ({
+        ...own(
+          column.field,
+          i === 0 && firstCapCh !== null
+            ? Math.min(widths[i] ?? column.widthCh, firstCapCh)
+            : (widths[i] ?? column.widthCh),
+        ),
+        min: Math.floor(floorCh(i, chPx) * chPx),
+        resizable: true,
+      })),
+      ...(hasRowActions ? [own(ROW_ACTIONS_ID, ROW_ACTIONS_CH)] : []),
+    ].sort((a, b) => place(a.id) - place(b.id) || rank(a.id) - rank(b.id));
+  }, [columns, widths, firstCapCh, rowNumberCh, chPx, floorCh, hasRowActions, shownPinning]);
+  const roomPx = widthCh === null ? null : Math.round(widthCh * baseChPx);
+  const boxes = useMemo(
+    () =>
+      layOut(
+        ownColumns.filter((column) => columnVisibility[column.id] !== false),
+        columnWidths.widths,
+        roomPx,
+      ),
+    [ownColumns, columnVisibility, columnWidths.widths, roomPx],
+  );
+  // With no dragged column on screen the grid is drawn from the automatic widths, exactly as a table with no edges.
+  const dragged = visibleFields.some((field) => columnWidths.widths[field] !== undefined);
+  const drawnBoxes = dragged ? boxes : null;
+  const sizes = useMemo(
+    () =>
+      Object.fromEntries(
+        ownColumns.map(({ id, own }) => [id, drawnBoxes?.get(id)?.width ?? own]),
+      ) as Record<string, number>,
+    [ownColumns, drawnBoxes],
+  );
+  const laidPx = [...boxes.values()].reduce((sum, box) => sum + box.width, 0);
+  // The table stays as wide as its columns, and the room after the last one stays empty: the browser would share it out.
+  const tableWidthPx =
+    dragged && roomPx !== null && Math.abs(laidPx - roomPx) > 0.5 ? laidPx : undefined;
+  const { gridBox, keepPlace, onGridScroll } = useKeptPlace(boxes);
+  const setWidth = columnWidths.set;
+  const columnResize = useMemo(
+    () =>
+      resizable
+        ? {
+            box: (id: string) => boxes.get(id),
+            set: setWidth,
+            drop: (id: string, width: number, by: number) => {
+              if (Math.abs(by) >= 1) keepPlace(by, boxes.get(id)?.atEnd ?? false);
+              setWidth(id, width);
+            },
+          }
+        : null,
+    [resizable, boxes, setWidth, keepPlace],
+  );
+
   const columnDefs = useMemo(
     () => [
       helper.display({
         id: ROW_NUMBER_ID,
         // Row 16: a region with rows to tick has the box for the rows shown in the place of the column's sign.
         header: selectable ? () => <RowNumberHeader /> : GRID_COPY.rowNumberHeader,
-        size: Math.floor(rowNumberCh * chPx),
+        size: sizes[ROW_NUMBER_ID],
         enableHiding: false,
         enableSorting: false,
         enableCellSelection: false,
@@ -1512,11 +1636,7 @@ export function DataRegion({
         helper.accessor((row: TableRow) => row[column.field], {
           id: column.field,
           header: headers[index],
-          size: Math.floor(
-            (index === 0 && firstCapCh !== null
-              ? Math.min(widths[index] ?? column.widthCh, firstCapCh)
-              : (widths[index] ?? column.widthCh)) * chPx,
-          ),
+          size: sizes[column.field],
           // The first column names the row (the unit code) and always stays; any other may be hidden.
           enableHiding: index !== 0,
           // Filters are the region's own rules (grid-view.ts); the table runs none of its own.
@@ -1595,6 +1715,8 @@ export function DataRegion({
             headerTitle: column.header,
             headerClassName: cn(
               column.align === "right" ? "text-right" : "text-left",
+              // The edge a person drags is placed against its header cell.
+              resizable && "relative",
               NO_UNPIN_CLASS,
             ),
             cellClassName: column.align === "right" ? "text-right" : "text-left",
@@ -1616,7 +1738,7 @@ export function DataRegion({
             helper.display({
               id: ROW_ACTIONS_ID,
               header: () => <span className="sr-only">{GRID_COPY.rowActions.column}</span>,
-              size: Math.floor(ROW_ACTIONS_CH * chPx),
+              size: sizes[ROW_ACTIONS_ID],
               enableHiding: false,
               enableSorting: false,
               cell: (info) => {
@@ -1660,12 +1782,10 @@ export function DataRegion({
       firstField,
       editRule,
       columns,
-      chPx,
       editable,
       opensRecord,
-      widths,
-      firstCapCh,
-      rowNumberCh,
+      sizes,
+      resizable,
       headers,
       groupLabelField,
       groupCountField,
@@ -1674,30 +1794,6 @@ export function DataRegion({
       selectable,
     ],
   );
-
-  // Frozen columns: the row numbers and the first columns at the start, the row actions at the end. Pinning is the
-  // person's to change (the header menu); the row actions always stay last. On a narrow region with row actions the
-  // two pinned sides would cover each other (a phone), so only the row numbers and the first column stay frozen there.
-  const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() => ({
-    start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
-    end: [],
-  }));
-  // Hỏi-8 (`lockFirstColumn`, the inventory): the row numbers and the first column lead the start side whatever the
-  // person pinned since, in that order. Every other grid keeps the person's pinning as before.
-  const lockedStart = [ROW_NUMBER_ID, ...(firstField ? [firstField] : [])];
-  const personStart = columnPinning.start ?? [];
-  const lockedPinning = pinnedTooWide
-    ? lockedStart
-    : [...lockedStart, ...personStart.filter((id) => !lockedStart.includes(id))];
-  const freePinning = pinnedTooWide
-    ? personStart.filter((id) => id === ROW_NUMBER_ID || id === firstField)
-    : personStart;
-  const shownPinning: ColumnPinningState = {
-    start: lockFirstColumn ? lockedPinning : freePinning,
-    end: rowActions
-      ? [...(columnPinning.end ?? []).filter((id) => id !== ROW_ACTIONS_ID), ROW_ACTIONS_ID]
-      : (columnPinning.end ?? []),
-  };
 
   const table = useTable({
     features: dataGridFeatures,
@@ -1781,6 +1877,8 @@ export function DataRegion({
   // The keys of a selected cell: one rule, src/components/candidate/grid-keys.ts. «edit» is left to the grid, which
   // opens the editor through onCellEditRequest as F2 does; an editor's own keys never come here (it is outside the body).
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Row BH-5: so does a column's edge: Enter there gives the column its width back, whatever cell was chosen before.
+    if ((event.target as Element).closest?.(`[data-slot="${RESIZE_HANDLE_SLOT}"]`)) return;
     if (rowSelection && shiftSpace(event)) {
       // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
       const id = table.getFocusedCell?.()?.row.id;
@@ -1971,7 +2069,6 @@ export function DataRegion({
   );
   const regionRef = useRef<HTMLElement>(null);
   const titleId = useId();
-  const gridBox = useRef<HTMLDivElement>(null);
   // Restarts the watch when the grid is drawn anew: a density switch keys the virtual body afresh, and the scroll area
   // is drawn only once the rows have come.
   const edge = useScrollEdge(gridBox, `${density}:${status}`);
@@ -2110,6 +2207,11 @@ export function DataRegion({
     toolbarFilter && showsRows && rows.length > 0 ? (
       <DisplayMenu
         table={table}
+        resetWidths={
+          columns.some((column) => columnWidths.widths[column.field] !== undefined)
+            ? columnWidths.reset
+            : undefined
+        }
         group={
           groupColumn
             ? {
@@ -2333,7 +2435,10 @@ export function DataRegion({
           dense: density === "dense",
           cellSelection: true,
         }}
-        tableClassNames={{ bodyRow: DENSITY_ROW_CLASS[density] }}
+        tableClassNames={{
+          bodyRow: DENSITY_ROW_CLASS[density],
+          base: tableWidthPx === undefined ? undefined : "w-(--laid-width) min-w-0",
+        }}
       >
         {/* Keyed with the virtual body below: the selection binds its keys to the body's viewport once, so a body
             started again (a density switch) must bind them again. */}
@@ -2403,7 +2508,12 @@ export function DataRegion({
           data-edge-overflow={edge.overflow || undefined}
           data-edge-fade={edge.fade || undefined}
           className={cn(GRID_EDGE_CLASS, toolbarFilter && "-mt-px border-t")}
-          style={GRID_EDGE_STYLE}
+          onScrollCapture={resizable ? onGridScroll : undefined}
+          style={
+            tableWidthPx === undefined
+              ? GRID_EDGE_STYLE
+              : ({ ...GRID_EDGE_STYLE, "--laid-width": `${tableWidthPx}px` } as CSSProperties)
+          }
         >
           <DataGridContainer>
             <DataGridScrollArea className={`${VIEWPORT_HEIGHT_CLASS} ${FULL_SCREEN_HEIGHT_CLASS}`}>
@@ -2418,6 +2528,14 @@ export function DataRegion({
               </div>
             </DataGridScrollArea>
           </DataGridContainer>
+          {resizable ? (
+            <span
+              aria-hidden="true"
+              hidden
+              data-slot={RESIZE_LINE_SLOT}
+              className="pointer-events-none absolute inset-y-0 z-40 w-0.5 bg-primary"
+            />
+          ) : null}
           {edge.fade ? (
             <span
               aria-hidden="true"
@@ -2559,13 +2677,15 @@ export function DataRegion({
                 )}
               >
                 <OpenRowContext.Provider value={openRow}>
-                  {rowSelection ? (
-                    <RowPickProvider value={rowSelection}>
-                      <RowTicksContext.Provider value={rowTicks}>{body}</RowTicksContext.Provider>
-                    </RowPickProvider>
-                  ) : (
-                    body
-                  )}
+                  <ColumnResizeProvider value={columnResize}>
+                    {rowSelection ? (
+                      <RowPickProvider value={rowSelection}>
+                        <RowTicksContext.Provider value={rowTicks}>{body}</RowTicksContext.Provider>
+                      </RowPickProvider>
+                    ) : (
+                      body
+                    )}
+                  </ColumnResizeProvider>
                 </OpenRowContext.Provider>
               </div>
             </FramePanel>
