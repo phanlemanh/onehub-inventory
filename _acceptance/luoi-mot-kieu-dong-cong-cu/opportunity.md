@@ -29,7 +29,7 @@ Vì sao: Chủ kho 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đa
 - Câu hỏi phép đo trả lời: [đề xuất] mọi bảng của ứng dụng (hôm nay tám) đã có cùng một dòng công cụ, và bảng sau này lệch kiểu thì máy có báo không?
 - Kết quả nào là SỐNG: [đề xuất] mọi bảng (hôm nay tám) cùng một kiểu; ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải; một phép kiểm máy đỏ khi một bảng lệch kiểu; `design/behaviors.md` ghi nguyên tắc thành một câu
 - Kết quả nào là CHẾT: [đề xuất] còn một bảng có nút «Cột» riêng hay công cụ xem đứng bên trái, hoặc chỉ sửa được bằng cách chỉnh từng màn
-- Timebox: [đề xuất] theo câu trả lời của Hỏi-1 ở Cổng Phạm vi: 21/12/2026, hay hàng đầu tiên sau ra mắt
+- Timebox: hàng đầu tiên sau ra mắt 21/12/2026 (chủ kho duyệt ở Cổng Phạm vi 19/12, nhận khuyến nghị của Hỏi-1)
 
 ## Cổng Đáng
 
