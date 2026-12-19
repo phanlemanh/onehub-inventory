@@ -9,7 +9,7 @@ import {
   type SortingState,
   type ColumnVisibilityState,
 } from "@tanstack/react-table";
-import { Columns3Icon, ListTreeIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -42,7 +42,6 @@ import {
   parseDataGridClipboardText,
 } from "@/components/reui/data-grid/data-grid-cell-selection";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { DataGridColumnVisibility } from "@/components/reui/data-grid/data-grid-column-visibility";
 import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
 import { DataGridTableRowExpand } from "@/components/reui/data-grid/data-grid-table";
 import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-table-virtual";
@@ -207,13 +206,6 @@ const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
  */
 const VIEWPORT_HEIGHT_CLASS =
   "h-(--region-phone-height) md:h-(--region-tablet-height) lg:h-(--region-height)";
-
-/**
- * A toolbar button's words while the record is open beside the grid, floating or pinned (owner, BH session 2026-11-27;
- * scope gate Hỏi-7): the button keeps its icon and its name for assistive tech, so the toolbar stays on one line and no
- * button is cut in half by the record's edge.
- */
-const FLOAT_LABEL = "in-data-record-beside:sr-only";
 
 /**
  * In full screen the grid ends at the screen's bottom edge: the screen less the name strip, toolbar and footer, a
@@ -2096,18 +2088,16 @@ export function DataRegion({
     );
   // The toolbar sits inside the grid when the grid shows, so its sheet tools reach the grid's table.
   // D1 (owner, BH session 2026-11-27): the count shows once, in the footer; full screen is the toolbar's last button.
-  const toolbar = (tools: ReactNode, trailing?: ReactNode) => (
+  const toolbar = () => (
     <RegionToolbar
       total={showsRows ? rows.length : undefined}
       shown={showsRows && narrowed ? shown.length : undefined}
-      tools={tools}
       action={toolbarAction}
-      trailing={trailing}
       showCount={false}
     />
   );
   const displayMenu =
-    toolbarFilter && showsRows && rows.length > 0 ? (
+    showsRows && rows.length > 0 ? (
       <DisplayMenu
         table={table}
         group={
@@ -2124,46 +2114,11 @@ export function DataRegion({
         }
       />
     ) : null;
-  const sheetTools =
-    showsRows && rows.length > 0 ? (
-      <div data-slot="sheet-tools" className="flex flex-wrap items-center gap-2">
-        {groupColumn ? (
-          <Button
-            variant={isGrouped ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={isGrouped}
-            data-slot="group-toggle"
-            title={GRID_COPY.sheet.groupBy(groupColumn.header)}
-            onClick={() => {
-              setGrouped((on) => !on);
-              setExpanded(true);
-            }}
-          >
-            <ListTreeIcon aria-hidden="true" />
-            <span className={FLOAT_LABEL}>{GRID_COPY.sheet.groupBy(groupColumn.header)}</span>
-          </Button>
-        ) : null}
-        <DataGridColumnVisibility
-          table={table}
-          trigger={
-            <Button
-              variant="outline"
-              size="sm"
-              data-slot="columns-toggle"
-              title={GRID_COPY.sheet.columns}
-            >
-              <Columns3Icon aria-hidden="true" />
-              <span className={FLOAT_LABEL}>{GRID_COPY.sheet.columns}</span>
-            </Button>
-          }
-        />
-      </div>
-    ) : null;
   // From 768px only: on a phone the toolbar wraps and the phone has no full screen of its own (row 2b). D1: an icon with
   // its name for assistive tech and a hint on hover or focus (rule of row VP12, AC-6), last in the toolbar.
   const fullScreenWords = fullScreen ? GRID_COPY.sheet.leaveFullScreen : GRID_COPY.sheet.fullScreen;
   const fullScreenTool =
-    sheetTools && canFullScreen ? (
+    displayMenu && canFullScreen ? (
       <span className="hidden md:contents">
         <Tooltip>
           <TooltipTrigger
@@ -2375,21 +2330,19 @@ export function DataRegion({
             data-slot="toolbar-box"
             className="@container/toolbar empty:hidden"
           >
-            {toolbarFilter ? (
-              <div
-                data-slot="region-toolbar"
-                className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
-              >
-                <div className="mr-auto min-w-0">{toolbarFilter.node}</div>
-                <ButtonGroup aria-label={GRID_COPY.sheet.look}>
-                  {toolbarAction}
-                  {displayMenu}
-                </ButtonGroup>
-                {fullScreenTool}
-              </div>
-            ) : (
-              toolbar(sheetTools, fullScreenTool)
-            )}
+            <div
+              data-slot="region-toolbar"
+              className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
+            >
+              {/* Left: what narrows the rows. Right, on every grid: how they are shown, then full screen. */}
+              <div className="mr-auto min-w-0">{toolbarFilter?.node}</div>
+              {shownHeadAction}
+              <ButtonGroup aria-label={GRID_COPY.sheet.look}>
+                {shownAction}
+                {displayMenu}
+              </ButtonGroup>
+              {fullScreenTool}
+            </div>
           </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
@@ -2402,7 +2355,7 @@ export function DataRegion({
           data-slot="data-region-grid"
           data-edge-overflow={edge.overflow || undefined}
           data-edge-fade={edge.fade || undefined}
-          className={cn(GRID_EDGE_CLASS, toolbarFilter && "-mt-px border-t")}
+          className={cn(GRID_EDGE_CLASS, "-mt-px border-t")}
           style={GRID_EDGE_STYLE}
         >
           <DataGridContainer>
@@ -2540,7 +2493,7 @@ export function DataRegion({
               <h2 id={titleId} className="sr-only">
                 {title}
               </h2>
-              {gridShown ? null : <div className="px-3 pt-3 empty:hidden">{toolbar(null)}</div>}
+              {gridShown ? null : <div className="px-3 pt-3 empty:hidden">{toolbar()}</div>}
               {status === "partial" && rows.length > 0 ? (
                 <div className="px-3">
                   <RegionPartial onRetry={onRetry} />
