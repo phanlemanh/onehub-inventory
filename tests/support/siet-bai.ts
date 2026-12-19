@@ -1,6 +1,7 @@
 // Pure checkers of row NT-K2 (nap-tep-ai-siet-bai-canh): each takes the rule it asks as an argument and returns its
 // failures as messages, so a real run and a break run share one checker. `[]` is green. The lists here are written by
 // hand from the contract, never read from the rule they check.
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
@@ -256,4 +257,91 @@ export function beforeCopy(): {
     dictionaryWords: files.flatMap((f) => f.dictionaryWords ?? []),
     cases,
   };
+}
+
+// AC-5. Every source a word sent as typed may come from: the labels of ontology/labels.yaml (pref, lease, en, alt) and the
+// value names of the ontology's entities, read by the repository's own YAML loader, never from the list under test.
+const LOAD_YAML = [
+  "import json, sys",
+  "sys.path.insert(0, 'tools')",
+  "from pathlib import Path",
+  "from repo_ontology import load_yaml_file",
+  "print(json.dumps(load_yaml_file(Path(sys.argv[1])), default=str))",
+].join("\n");
+/** A YAML file of the repository as the repository's own loader reads it (tools/repo_ontology.py). */
+export function readYaml(path: string): unknown {
+  return JSON.parse(
+    execFileSync("python3", ["-c", LOAD_YAML, path], { cwd: ROOT, encoding: "utf8" }),
+  ) as unknown;
+}
+
+const LOAD_VALUE_NAMES = [
+  "import json, sys",
+  "sys.path.insert(0, 'tools')",
+  "from pathlib import Path",
+  "from repo_ontology import load_yaml_file as y",
+  "print(json.dumps([str(v) for p in sorted(Path('ontology/entities').glob('*.yaml'))",
+  "  for f in (y(p).get('properties') or {}).values() if isinstance(f, dict) for v in (f.get('values') or [])]))",
+].join("\n");
+interface LabelConcept {
+  pref?: string;
+  lease?: string;
+  en?: string;
+  alt?: string[];
+}
+/** Every label of a concept: its name, its name for a lease, its English name and its other names. */
+export const labelsOf = (c: LabelConcept): string[] =>
+  [c.pref, c.lease, c.en, ...(c.alt ?? [])].filter((w): w is string => Boolean(w));
+
+const lower = (s: string) => s.normalize("NFC").toLocaleLowerCase("vi");
+let sources: Set<string> | undefined;
+/** The sources, lower case, each with and without its marks. */
+function sourceWords(): Set<string> {
+  if (sources) return sources;
+  const { concepts } = readYaml("ontology/labels.yaml") as {
+    concepts: Record<string, LabelConcept>;
+  };
+  const values = JSON.parse(
+    execFileSync("python3", ["-c", LOAD_VALUE_NAMES], { cwd: ROOT, encoding: "utf8" }),
+  ) as string[];
+  const spaced = (v: string) => v.replaceAll("_", " ").replace(/(?<=\p{Ll})(?=\p{Lu})/gu, " ");
+  const words = [...Object.values(concepts).flatMap(labelsOf), ...values.map(spaced)];
+  sources = new Set(words.flatMap((w) => [lower(w), lower(withoutMarks(w))]));
+  return sources;
+}
+
+/**
+ * The words of a list no label or value name holds, each with why it may still leave as typed. A reason opens a word for
+ * its own list only.
+ */
+export const REASONS: Record<string, Record<string, string>> = {
+  HEADER_PHRASES: {
+    "ghi chú": "the note column every sheet has; no concept of the ontology names it",
+  },
+  NUMBER_FIELD_WORDS: {
+    dt: "folded abbreviation of «diện tích» with no vowel, so it is no one's name",
+    pn: "folded abbreviation of «phòng ngủ» with no vowel, so it is no one's name",
+  },
+  HEADER_PLAIN_WORDS: {
+    note: "English name of the note column («Ghi chú / Note»)",
+    usd: "the currency a price column names («Rent/mo (USD)»); the price reader of guess.ts reads it",
+  },
+};
+
+/** Each word of a list with no source outside the list: no label, no value name, no reason written here. */
+export function wordsWithoutSource(list: string, words: readonly string[]): string[] {
+  const known = sourceWords();
+  const reasons = REASONS[list] ?? {};
+  return words
+    .filter((w) => !known.has(lower(w)) && !(lower(w) in reasons))
+    .map((w) => `word without a source: ${w}`);
+}
+
+/** The lists of the rule the leak check of row NT-E must not read: its reader of (c) is its own. */
+const RULE_LISTS = ["NUMBER_FIELD_WORDS"] as const;
+/** Each list of the rule the text of the leak check imports or names. */
+export function leakReaderReadsRule(text: string): string[] {
+  return RULE_LISTS.filter((name) => new RegExp(`\\b${name}\\b`).test(text)).map(
+    (name) => `leak reader reads the rule: ${name}`,
+  );
 }

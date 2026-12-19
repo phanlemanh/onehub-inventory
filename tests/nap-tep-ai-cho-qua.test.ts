@@ -18,6 +18,7 @@ import { guessColumn, readYesNo } from "@/modules/imports/guess";
 import {
   HEADER_PHRASES,
   HEADER_PLAIN_WORDS,
+  NUMBER_FIELD_WORDS,
   WORD_GROUPS,
   type WordGroup,
 } from "@/modules/imports/known-words";
@@ -43,6 +44,7 @@ import {
   headerChanges,
   sentHeadersOfFixtures,
   type SentHeader,
+  wordsWithoutSource,
 } from "./support/siet-bai";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -473,6 +475,17 @@ describe("where the words come from", () => {
       "word without a source: Pink book",
     ]);
   });
+  // Row NT-K2 (AC-5): the words of the column names and of the number fields, each from a label, a value name or a reason.
+  for (const [name, words] of [
+    ["HEADER_PHRASES", HEADER_PHRASES],
+    ["NUMBER_FIELD_WORDS", NUMBER_FIELD_WORDS],
+    ["HEADER_PLAIN_WORDS", HEADER_PLAIN_WORDS],
+  ] as const)
+    it(`(b7) every word of ${name} has a source outside the list`, () => {
+      console.info(`[E5] ${name}: ${words.length} từ`);
+      expect(words.length).toBeGreaterThan(0);
+      expect(wordsWithoutSource(name, words)).toEqual([]);
+    });
 });
 
 // What AC-2 declares still leaves the machine. Each case pins the real outcome: a change here changes the contract.

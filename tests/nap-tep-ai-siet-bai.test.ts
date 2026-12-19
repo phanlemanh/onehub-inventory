@@ -1,10 +1,14 @@
 // Row NT-K2 (nap-tep-ai-siet-bai-canh): each tightened check of what the column guess sends to Claude, run on a broken
 // subject. A check counts only when breaking exactly what it guards turns it red with the pinned message. The real runs
 // live in the suites they tighten; the subject here is passed in, the rule's source is never touched.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { NUMBER_FIELD_WORDS } from "@/modules/imports/known-words";
 import { NUMBER_GAP, redactCell, redactText, VIET_SURNAMES } from "@/modules/imports/redact";
 import { headerToSend } from "@/modules/imports/send-rule";
 
@@ -13,11 +17,15 @@ import {
   copyDifferences,
   DECLARED_PERSON_HEADERS,
   headerChanges,
+  leakReaderReadsRule,
   sentHeadersOfFixtures,
   surnameCases,
   surnameLeaks,
   surnameListMismatch,
+  wordsWithoutSource,
 } from "./support/siet-bai";
+
+const ROOT = join(import.meta.dirname, "..");
 
 /** Cases of the surname matrix, pinned from the first run: a matrix that shrinks fails here. */
 const SURNAME_CASES = 5232;
@@ -245,4 +253,25 @@ describe("AC-3 break trials", () => {
       "cell differs: «chú Nam» chú [Tên] → chú Nam",
     ]);
   });
+});
+
+const leakCheck = readFileSync(join(ROOT, "tests", "nap-tep-ai-ro-ri.test.ts"), "utf8");
+describe("AC-5 where the words sent as typed come from", () => {
+  it("the reader of the leak check builds its field words without the rule's list", () =>
+    expect(leakReaderReadsRule(leakCheck)).toEqual([]));
+});
+
+describe("AC-5 break trials", () => {
+  it("names a word with no source added to the number fields", () =>
+    expect(wordsWithoutSource("NUMBER_FIELD_WORDS", [...NUMBER_FIELD_WORDS, "Hoa"])).toEqual([
+      "word without a source: Hoa",
+    ]));
+  it("opens a reason for its own list only", () =>
+    expect(wordsWithoutSource("HEADER_PHRASES", ["dt"])).toEqual(["word without a source: dt"]));
+  it("names the rule's list when the leak reader imports it again", () =>
+    expect(
+      leakReaderReadsRule(
+        `import { NUMBER_FIELD_WORDS, WORD_GROUPS } from "@/modules/imports/known-words";\n${leakCheck}`,
+      ),
+    ).toEqual(["leak reader reads the rule: NUMBER_FIELD_WORDS"]));
 });
