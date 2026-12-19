@@ -816,12 +816,17 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
     l.aliasIds.length +
     (l.templateId ? 1 : 0) +
     (l.unitCodeIds?.length ?? 0);
-  for (const p of l.pendingUnits) {
+  // One statement for every pending unit the import learned (row NT-K2, AC-7): one query per unit made an undo of 1,600
+  // units take minutes. Only an id spelled as Postgres writes a uuid (`id::text`) ever matched by text; any other is left
+  // out, so it still matches nothing and never fails the cast.
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const pendingIds = [...new Set(l.pendingUnits.map((p) => p.id))].filter((id) => uuid.test(id));
+  if (pendingIds.length > 0) {
     const r = await c.query(
-      `update company_pending_units set retired_at = now()
-        where id::text = $1 and retired_at is null and unit_key is null
-          and not exists (select from listing_pending_units x where x.pending_unit_id::text = $1)`,
-      [p.id],
+      `update company_pending_units p set retired_at = now()
+        where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null
+          and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)`,
+      [pendingIds],
     );
     retired += r.rowCount ?? 0;
   }

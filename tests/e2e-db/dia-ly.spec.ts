@@ -34,6 +34,7 @@ import { openSheet } from "../../tools/e2e_templates/settle";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang } from "../e2e/sua-trang";
 import { sampleCodesIn } from "./ma-can-mau";
+import { pickStatus } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 const ALL = `${FRAME_COPY.secondColumn.all} ${label("Listing").toLocaleLowerCase("vi")}`;
 // The same rows and catalog the screen reads, built here without the screen's own files (they pull in React).
@@ -391,11 +392,8 @@ test("«Tất cả hàng» after a pick drops the place; a status entry changes 
   await (await reach(column(page), P1, "S1.03")).click();
   await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
   // VP11-3 (AC-10): a status changes only the status filter; the place stays picked and its entry stays lit. Row IA-3:
-  // the status is a chip above the grid, no longer an entry of the column.
-  await page
-    .locator('[data-slot="status-strip"]:visible')
-    .getByRole("button", { name: ACTIVE, exact: true })
-    .click();
+  // the status stands above the grid, no longer an entry of the column (row BH-4: one button with a list).
+  await pickStatus(page, ACTIVE);
   await expect.poll(() => footerCount(page)).toBe(active);
   await expect.poll(() => litNames(column(page))).toEqual(["S1.03"]);
   expect(new URL(page.url()).searchParams.get("place") ?? "").toContain("S1.03");

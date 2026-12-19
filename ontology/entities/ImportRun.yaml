@@ -117,6 +117,31 @@ rules:
       Rows that name one unit, however the code is written and whichever batch they stand in, make one listing: from the
       first row unless the person picks another. The other rows make no listing and are kept whole in the import.
     implemented_in: src/modules/imports/table.ts
+  - id: ai-send-allow-list
+    description: >-
+      What of a file may leave the machine for the column guess is an allow-list. A cell goes out as typed only when the
+      whole cell is a number, a date, a code, a phrase of a closed value set (a single word only from a column that holds
+      nothing but that set) or a field word with its number; any other cell goes out as «[chữ]». A column sends at most
+      8 distinct values, each cut to 60 characters, and a column whose name is about a person sends no value. A column
+      name goes out through the name rule (a person, a phone, an account or a mail in it is masked); one plain header
+      word after an honorific stays as typed in a column name, never in a cell («Ghi chú / Note», Hỏi-3 of row NT-K2).
+      No call is made unless the header row is sure.
+    implemented_in: src/modules/imports/send-rule.ts
+    functions:
+      - src/modules/imports/send-rule.ts#valuesToSend
+      - src/modules/imports/send-rule.ts#headerToSend
+      - src/modules/imports/send-rule.ts#isHeaderRowSure
+      - src/modules/imports/redact.ts#redactCell
+      - src/modules/imports/redact.ts#isPersonHeader
+  - id: named-number-column-measure
+    description: >-
+      A column of numbers is the price or the area only when its name holds a word of that measure and every other word
+      of the name keeps that meaning; a name that says both (a price per square metre) is neither. The size of the
+      numbers never decides.
+    implemented_in: src/modules/imports/guess.ts
+    functions:
+      - src/modules/imports/guess.ts#sureMeasure
+      - src/modules/imports/guess.ts#measureNamed
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
 # its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).
