@@ -2,6 +2,13 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-19: rules changed: `decision:left-column-one-look`, `decision:second-column-only-places`
+
+- changed: `decision:left-column-one-look` added: every left column has one look (group heads in capitals by style, an icon or a dot before each first-level entry on the head's edge, no counts); `decision:second-column-only-places` widened: the left column is the screen's main division and its places are the main way in
+- why: row BH-3 (cot-trai-mot-kieu), built from the owner's trial 8caf16d1 signed at its scope gate
+- who answered: waiting on the decision sheet, answered by the owner at the evidence gate of cot-trai-mot-kieu
+- screens to bring over: inventory, contacts, settings
+
 ## 2026-12-18: rule written: `structure:Member/remove`
 
 <!-- design-assembly: rule -->

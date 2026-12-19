@@ -70,6 +70,8 @@ interface Entry {
   line: boolean;
   count: boolean;
   active: boolean;
+  /** The entry's own background, painted: the open entry's lit ground. */
+  fill: string;
   /** The lead's own color (an icon's stroke, a dot's fill) and the column's ground, as the browser computes them. */
   ink: string;
   ground: string;
@@ -159,6 +161,11 @@ async function read(page: Page, scope: string): Promise<Reading> {
           ),
           // Lit for the eye (the menu button's own data-active, set bare) and for a screen reader (aria-current).
           active: a.hasAttribute("data-active") && a.getAttribute("aria-current") === "true",
+          fill: asRgb(
+            clear(getComputedStyle(a).backgroundColor)
+              ? "rgba(0, 0, 0, 0)"
+              : getComputedStyle(a).backgroundColor,
+          ),
           ink: inkEl
             ? asRgb(isDot ? getComputedStyle(inkEl).backgroundColor : getComputedStyle(inkEl).color)
             : "",
@@ -234,8 +241,14 @@ export function checkDots(r: Reading, names: readonly string[]): string[] {
   return errors;
 }
 
+/** The open entry is marked (data-active and aria-current) and its ground differs from every other entry's. */
 export function checkLit(r: Reading, lit: string): string[] {
-  return r.entries.some((e) => e.name === lit && e.active) ? [] : [`open entry ${lit} not lit`];
+  const open = r.entries.find((e) => e.name === lit && e.active);
+  if (!open) return [`open entry ${lit} not lit`];
+  const same = r.entries.filter((e) => e !== open && e.fill === open.fill);
+  return same.length > 0
+    ? [`open entry ${lit} not lit: its ground ${open.fill} is ${same[0]!.name}'s`]
+    : [];
 }
 
 // ---- a company and its TeamLead -------------------------------------------------------------------------------------
@@ -290,6 +303,9 @@ test.describe("AC-1 · heads in capitals", () => {
   }, info) => {
     atWidth(info, "1440");
     await open(page, info, SCREENS[0]);
+    // AC-4: the settings entry of the rail still opens «Hồ sơ của tôi».
+    await page.goto("/settings");
+    await expect(page, "/settings did not open the profile").toHaveURL(/\/settings\/profile$/);
     for (const s of SCREENS) {
       await page.goto(s.path);
       await pageReady(page);
@@ -375,7 +391,7 @@ async function measureFive(page: Page, info: TestInfo, s: Screen, scheme: string
   const axe = await new AxeBuilder({ page }).include(scope).analyze();
   const serious = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   console.log(
-    `${s.key} ${info.project.name} ${scheme}: axe ${serious.map((v) => v.id).join(", ") || "none"} · lowest icon contrast ${Math.min(...r.entries.map((e) => contrast(e.ink, e.ground))).toFixed(2)}:1`,
+    `${s.key} ${info.project.name} ${scheme}: axe ${serious.map((v) => v.id).join(", ") || "none"} · lowest icon contrast ${Math.min(...r.entries.map((e) => contrast(e.ink, e.ground))).toFixed(2)}:1 · open ${r.entries.find((e) => e.active)?.fill} beside ${r.entries.find((e) => !e.active)?.fill}`,
   );
   expect(serious.map((v) => v.id)).toEqual([]);
   if (PICTURES) {
@@ -413,6 +429,7 @@ test.describe("the checks", () => {
     line: false,
     count: false,
     active: false,
+    fill: "rgb(250, 250, 250)",
     ink: "rgb(10, 10, 10)",
     ground: "rgb(250, 250, 250)",
     ...over,
@@ -479,5 +496,20 @@ test.describe("the checks", () => {
       ),
     ).toEqual([]);
     expect(checkLit(good, "Mục")).toEqual(["open entry Mục not lit"]);
+    const lit: Reading = {
+      heads: [],
+      entries: [
+        entry({ name: "Mở", active: true, fill: "rgb(230, 236, 250)" }),
+        entry({ name: "Khác" }),
+      ],
+    };
+    expect(checkLit(lit, "Mở")).toEqual([]);
+    // The open entry's lit ground taken away: marked, yet it looks like the others.
+    expect(
+      checkLit(
+        { ...lit, entries: [entry({ name: "Mở", active: true }), entry({ name: "Khác" })] },
+        "Mở",
+      ),
+    ).toEqual(["open entry Mở not lit: its ground rgb(250, 250, 250) is Khác's"]);
   });
 });

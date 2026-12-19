@@ -30,7 +30,7 @@ import { CONTACT_TYPES } from "../src/modules/contacts";
 import { contactsTypeHref } from "../src/modules/contacts/ui";
 import { SessionRoles } from "../src/modules/identity/ui";
 import { geoSections, geoTree } from "../src/modules/listings/ui";
-import { rolesDiffer, whatRolesSee, type Seen } from "./cot-trai-mot-kieu-vai";
+import { ROLE_SETS, rolesDiffer, whatRolesSee, type Seen } from "./cot-trai-mot-kieu-vai";
 
 const where = vi.hoisted(() => ({ pathname: "/inventory", search: "" }));
 vi.mock("next/navigation", () => ({
@@ -308,6 +308,33 @@ describe("E3 — the contact types", () => {
 
 // ---- E4 --------------------------------------------------------------------------------------------------------------
 
+/** E4 on the drawn tree: each group head of the column with the hrefs drawn under it, in order. */
+function drawnGroups(column: HTMLElement): { head: string; hrefs: string[] }[] {
+  return [...column.querySelectorAll('[data-sidebar="group"]')].map((g) => ({
+    head: (g.querySelector('[data-sidebar="group-label"]')?.textContent ?? "").trim(),
+    hrefs: [...g.querySelectorAll('[data-sidebar="group-content"] a[href]')].map(
+      (a) => a.getAttribute("href") ?? "",
+    ),
+  }));
+}
+
+/** E4: what a role's drawn column shows against the pinned table: an empty group head, or other entries. */
+export function checkDrawn(
+  role: string,
+  rail: string,
+  drawnNow: readonly { head: string; hrefs: string[] }[],
+  pinned: readonly string[][],
+): string[] {
+  const errors: string[] = [];
+  for (const g of drawnNow)
+    if (g.hrefs.length === 0) errors.push(`role ${role} sees empty group ${g.head}`);
+  const shown = drawnNow.filter((g) => g.hrefs.length > 0).map((g) => g.hrefs.join(" "));
+  const want = pinned.filter((g) => g.length > 0).map((g) => g.join(" "));
+  if (shown.join(" | ") !== want.join(" | "))
+    errors.push(`role ${role} at ${rail} draws ${shown.join(" | ")}, pinned ${want.join(" | ")}`);
+  return errors;
+}
+
 describe("E4 — who sees what, unchanged", () => {
   const pinned = JSON.parse(readFileSync("tests/cot-trai-mot-kieu-vai.json", "utf8")) as Record<
     string,
@@ -321,6 +348,39 @@ describe("E4 — who sees what, unchanged", () => {
         `role ${role}: ${seen.reduce((n, s) => n + 1 + s.groups.flat().length, 0)} entries`,
       );
     expect(rolesDiffer(pinned, now)).toEqual([]);
+  });
+
+  // The drawn column of Liên hệ and Cài đặt, role by role (the inventory's places come from the company's data).
+  for (const { name, roles } of ROLE_SETS)
+    for (const [rail, path] of [
+      ["/contacts", "/contacts"],
+      ["/settings", "/settings/profile"],
+    ] as const)
+      it(`${name}: the drawn column at ${path} matches the pinned table, no empty group`, () => {
+        const seen = pinned[name]!.find((s) => s.rail === rail);
+        if (!seen) return;
+        const column = drawn(NAV_NOW, path, [...roles]);
+        expect(checkDrawn(name, rail, drawnGroups(column), seen.groups)).toEqual([]);
+      });
+
+  it("breaks: a drawn group with no entry, an entry the table does not hold", () => {
+    const groups = [
+      { head: "Sàn", hrefs: [] as string[] },
+      { head: "Cá nhân", hrefs: ["/settings/profile"] },
+    ];
+    expect(checkDrawn("ListAgent", "/settings", groups, [["/settings/profile"]])).toEqual([
+      "role ListAgent sees empty group Sàn",
+    ]);
+    expect(
+      checkDrawn(
+        "ListAgent",
+        "/settings",
+        [{ head: "Cá nhân", hrefs: ["/settings/profile", "/settings/roles"] }],
+        [["/settings/profile"]],
+      ),
+    ).toEqual([
+      "role ListAgent at /settings draws /settings/profile /settings/roles, pinned /settings/profile",
+    ]);
   });
 
   it("/settings still opens the profile", () => {

@@ -3,8 +3,9 @@
 // words) and on a broken copy of the text it reads (its pinned words).
 //   (a) design/ia.md C-2 names the left column the screen's main division and keeps «a screen of one page has no
 //       column»; C-3 names the one look. Breaks: «ia.md C-2 does not name the left column the main division».
-//   (b) design/decisions.yaml widens second-column-only-places and holds left-column-one-look with the owner's words.
-//       Breaks: «decisions.yaml has no left-column-one-look with the owner's words».
+//   (b) design/decisions.yaml widens second-column-only-places and holds left-column-one-look, pointing at row BH-3 of
+//       the roadmap and waiting on the decision sheet. Breaks: «decisions.yaml has no left-column-one-look pointing at
+//       row BH-3 and waiting on the sheet».
 //   (c) design/language.md «Viết hoa» names the one exception. Breaks: «language.md has no exception for left-column
 //       heads».
 //   (d) the class `uppercase` (or text-transform: uppercase) appears in src/ only at the left column's group head, and
@@ -65,13 +66,17 @@ export function checkDecisions(yaml: string): string[] {
   const errors: string[] = [];
   if (!entry("second-column-only-places").includes("main division"))
     errors.push("decisions.yaml does not widen second-column-only-places");
+  // The owner's words reach the ledger only through the decision sheet (design-assembly `decision-sheet`): the row points
+  // at row BH-3 of the roadmap, where his words of 2026-12-16 stand, and says it waits on the sheet (G-1912-8).
   const look = entry("left-column-one-look");
   if (!(
-    look.includes("Manh Phan") &&
     look.includes("2026-12-16") &&
-    look.includes("Chốt như bản thử")
+    look.includes("row BH-3 of docs/plan/lo-trinh.json") &&
+    look.includes("A person has not confirmed it on the decision sheet")
   ))
-    errors.push("decisions.yaml has no left-column-one-look with the owner's words");
+    errors.push(
+      "decisions.yaml has no left-column-one-look pointing at row BH-3 and waiting on the sheet",
+    );
   return errors;
 }
 
@@ -116,8 +121,15 @@ describe("E7 — the design rules of the left column", () => {
   it("(b) decisions.yaml", () => {
     expect(checkDecisions(read("design/decisions.yaml"))).toEqual([]);
     expect(
-      checkDecisions(read("design/decisions.yaml").replace("Chốt như bản thử", "duyệt")),
-    ).toContain("decisions.yaml has no left-column-one-look with the owner's words");
+      checkDecisions(
+        read("design/decisions.yaml").replace(
+          "A person has not confirmed it on the decision sheet",
+          "confirmed",
+        ),
+      ),
+    ).toContain(
+      "decisions.yaml has no left-column-one-look pointing at row BH-3 and waiting on the sheet",
+    );
   });
 
   it("(c) language.md «Viết hoa»", () => {
