@@ -120,3 +120,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   `_acceptance/<hồ sơ khác>/**` vào vùng.
 - Giá phải trả khi gộp: mỗi hồ sơ đã ký có bài đo bị đổi lời là một làn ghim lại (tối đa sáu). Số làn thật ghi vào dòng
   «anh tốn gì» của thẻ Cổng Bằng chứng.
+- Lỗi sản phẩm bài mới bắt được (lượt chạy nền đầu, 19/12): ở 1024 khi hồ sơ mở cạnh lưới, dòng công cụ còn 248 px mà
+  năm nút cần 282 px, nên «Toàn màn hình» rơi xuống dòng hai. Sửa ở commit `4bc1112e`: dòng không gãy khi hồ sơ mở,
+  chữ trên nút trạng thái cắt gọn (sổ quyết định d-20261219T072413Z-22).
+- Ngoại lệ luật Hỏi-7 (G-1912-40): khi hồ sơ mở cạnh lưới, nút trạng thái giữ chữ, các nút khác chỉ còn hình. Giám sát
+  phán tạm; chủ kho xác nhận ở Cổng Bằng chứng bằng hình hai lối (A giữ chữ — khuyến nghị; B chỉ còn hình).
