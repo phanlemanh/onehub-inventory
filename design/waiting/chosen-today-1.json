@@ -1,0 +1,33 @@
+{
+  "id": "chosen-today-1",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "Khung «Hỏi lại hàng chờ» không hiện khi không có căn nào tới hạn; dòng chỉ số vẫn hiện",
+      "where": "src/modules/workspace/ui/today-screen.tsx:443",
+      "basis": "khuôn trang chủ (design/patterns/trang-chu.md): khung là danh sách việc; không việc thì không khung, chỉ số vẫn nói tình trạng"
+    },
+    {
+      "kind": "shows",
+      "what": "Chỉ số «Hàng chờ đã hỏi A/K căn» là một dòng riêng ngay dưới dòng hàng tươi, khe today-waiting-result",
+      "where": "src/modules/workspace/ui/today-screen.tsx:427",
+      "basis": "khe result-line của trang-chu.md; giữ nguyên dòng hàng tươi của hàng 14 (AC-6)"
+    },
+    {
+      "kind": "components",
+      "what": "Lý do của khung lời nhắc dùng Badge warning-light như «Giá giữ … ngày»",
+      "where": "src/modules/workspace/ui/today-screen.tsx:405",
+      "basis": "cùng khe task-row của trang-chu.md và cùng biến thể với lý do giá giữ của hàng 14"
+    },
+    {
+      "kind": "rules",
+      "what": "Ba câu mới (tên khung, dòng chỉ số, lý do) soát bằng design:ux-copy: giữ nguyên cả ba",
+      "where": "src/modules/workspace/ui/today-copy.ts:26",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-19",
+  "filed": "a7493322c6eb6421"
+}
