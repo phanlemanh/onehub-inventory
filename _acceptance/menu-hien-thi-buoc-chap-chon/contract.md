@@ -5,7 +5,7 @@ slug: menu-hien-thi-buoc-chap-chon
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: implemented
+status: machine-cleared
 approved_by:
 approved_at:
 veto_state: mo
@@ -54,3 +54,9 @@ không mở một lớp nổi. Các chỗ còn lại đọc một lần, ném l�
 - Bản sửa bỏ khe giữa hai câu hỏi. Nếu trang chưa kịp ghi dấu «đang tắt» khi câu hỏi tới thì bước mới vẫn đọc là đang mở, như bước cũ;
   chưa thấy xảy ra. «10 trên 10» ở AC-2 chỉ là kiểm khói với một lỗi gặp 1 lần trong 2.418 bài; bằng chứng chính là AC-1.
 - Bước cũ giữ nguyên văn ở `rang/buoc-cu.txt` để phép đo còn chiều đỏ sau khi gộp; E1 so nó với lịch sử khi máy có lịch sử.
+- Ngoài-1 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Sau khi gộp, nếu hàng khác sửa tệp bước kiểm dùng chung thì phép đo của hàng này có thể báo đỏ oan. Người dùng sản phẩm không bị ảnh hưởng. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh`
+- Ngoài-3 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Phép đo khẳng định chỉ một tệp kiểm đổi, nhưng nếu về sau có ai đổi thêm bài kiểm thì phép đo vẫn báo xanh. Hiện tại khẳng định vẫn đúng và người dùng không bị ảnh hưởng. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh`
+- Ngoài-4 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Phép đo có thể bỏ sót vài cách kéo dài thời gian chờ nếu sau này ai đó thêm vào. Hiện chưa có chỗ nào như vậy. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh`
+- Ngoài-5 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Phép đo về việc chỉ một tệp kiểm đổi không thể đỏ được nữa, nên thay đổi sau này có thể lọt. Hiện trạng vẫn đúng và người dùng không thấy khác biệt. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh`
+- Ngoài-6 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Phép đo "không nới chờ, không thử lại" chưa bắt hết các cách viết khác nhau. Hiện chưa có chỗ nào nới chờ thật. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/chay.sh`
+- Ngoài-7 (máy định tuyến 2026-12-19, đề xuất S4 known-limits): Phép thử chưa chạy riêng ca menu trạng thái đang tắt, nên độ phủ thiếu một ô. Menu ấy dùng chung cách xử lý với menu còn lại. — `_acceptance/menu-hien-thi-buoc-chap-chon/rang/hai-cau-hoi.pw.ts`
