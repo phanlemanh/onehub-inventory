@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-18
 design_doc: _acceptance/cot-trai-mot-kieu/design.md
@@ -115,3 +115,5 @@ AC-4 cho bốn vai (Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị s
   nhánh chính sau dời mốc trong chính commit gộp.
 - Sửa sau ký (19/12, trước lượt 4): `paths` của E1–E7 có thêm `_acceptance/cot-trai-mot-kieu/rang/**`, vì bảy eval chạy
   bằng tệp lệnh ở đó: tệp lệnh đổi thì eval chạy lại, không mang kết quả cũ sang.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-19:
+  - Ngoài-16: hai trong mười trường hợp vai và màn từng được báo là đã kiểm mà chưa kiểm; có thể cùng gốc với mục đã sửa ở lượt 2, chưa chứng.
