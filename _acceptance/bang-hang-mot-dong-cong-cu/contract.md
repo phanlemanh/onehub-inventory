@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-19
 design_doc: _acceptance/bang-hang-mot-dong-cong-cu/design.md
@@ -136,3 +136,8 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
   `tests/e2e-db/goc-nhin.spec.ts`; hai tệp nay nằm trong danh sách tệp của chúng, và câu kỳ vọng gọi đúng tên tệp (trước
   đó gọi tên hồ sơ cũ, không phải tệp có thật). Quét lại cả lớp: mỗi bài mà `rang/chay.sh` chạy nay nằm trong danh sách
   tệp của phép đo chạy nó. Lệnh và chiều đỏ không đổi.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-19:
+  - Ngoài-3: bài thử gợi ý ⌘K cho hai căn trùng số dựng hàng dữ liệu bằng tay, nên có thể vẫn xanh khi cách đọc dữ liệu đổi.
+  - Ngoài-5: ô lọc chữ của mọi lưới coi các loại gạch nối là một, mà sổ hành vi chưa ghi điều ấy.
+  - Ngoài-6: phép đo ảnh E10 của vòng 1 mở ảnh cũ; khung sáng và tối chụp lại từ bản đã chấm nằm ở trang bằng chứng.
+  - Ngoài-8: phép đo E4 nhận lượt 145 ca trên máy mini từ một tệp tóm tắt gõ tay.
