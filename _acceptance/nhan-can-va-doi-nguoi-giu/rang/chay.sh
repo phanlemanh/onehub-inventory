@@ -4,7 +4,7 @@
 # On opening the row: copy dem-ca.mjs from _acceptance/sua-go-xoa-du-lieu/rang/ and set DB_LANE/DB_PORT from the batch.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5591}"
+export DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}"
 T=nhan-can-va-doi-nguoi-giu
 F=nhan-can-doi-nguoi-giu
 dem() {
