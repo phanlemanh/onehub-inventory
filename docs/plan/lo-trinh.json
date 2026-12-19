@@ -3514,7 +3514,7 @@
         "db/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ"
+      "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
     },
     {
       "ma": "NT-H",

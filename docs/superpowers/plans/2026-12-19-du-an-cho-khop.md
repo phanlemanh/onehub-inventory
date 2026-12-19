@@ -46,7 +46,7 @@ project to it; it does not write a second reading rule.
 4. A record saved over a newer version: 409 as today, no project created, the typed text stays (Tasks 5, 7).
 5. The only matching company project has the same name as a catalog project loaded a moment ago: the save uses the catalog's (Task 2).
 
-Known limit, unchanged by this row: a code the catalog already has in another project cannot be typed as a unit made by hand (`unit-in-catalog` today). Named in the evidence report, not fixed here.
+Known limit, unchanged by this row: a code the catalog already has in another project cannot be typed as a unit made by hand (`unit-in-catalog` today). Named in the evidence report and in the note of DT-11, not fixed here.
 
 ---
 
@@ -168,6 +168,8 @@ Order inside the transaction: resolve the project → for a catalog project, `re
 
 - Project shown, in this order: matched catalog unit's → catalog project the unit carries → company project → none. Names are read by key and id in two small queries after `READ_LISTINGS`, which only gains the two plain columns, so the 5,000-row bound holds.
 - A change with `project` asks the door for `updateListing` and for `assignPendingUnitProject`; either refusal is 403. A catalog or matched unit is `invalid`, rule `project-locked`. A choice that matches a catalog unit with another open listing is `unit-open`; it and any later refusal throw, so nothing is written.
+
+- Last task of phase A. DT-7 (branch `claude/bo-truong-theo-loai-hinh`) also changes `inventory-data.ts`: read its part first, keep this one small and in its own block.
 
 - [ ] Step 0: merge `main` with DT-5a and extend its reading of the catalog project; its tests stay as they are.
 - [ ] Step 1: db tests «AC-5 · the unit changes, once» with the cases and messages of E8, plus: `null` clears both links; a stale `version` → 409 and no project made. «AC-4 · read order»: the five units of E6 read through `readInventory`.
