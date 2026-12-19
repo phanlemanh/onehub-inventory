@@ -239,8 +239,8 @@ describe("chi-ghi-15-o (E2, the save door's record-only path)", () => {
     const got = await patch("LA", id, call(outcome, { note: "Chủ hẹn tháng sau gọi lại" }));
     expect(got, `${PIN}: máy chủ từ chối cuộc gọi ở ${status} (${outcome})`).toBe(200);
     const after = await state(id);
-    expect(after.row, `${PIN}: kết quả chỉ ghi ${outcome} đổi căn`).toEqual(before.row);
-    expect(after.events, `${PIN}: kết quả chỉ ghi ${outcome} thêm sổ việc`).toEqual(before.events);
+    expect(after.row, `${PIN}: kết quả chỉ ghi ${outcome} đổi phiên bản`).toEqual(before.row);
+    expect(after.events, `${PIN}: kết quả chỉ ghi ${outcome} đổi phiên bản`).toEqual(before.events);
     expect(after.calls, `${PIN}: không đúng một dòng cuộc gọi`).toEqual([
       { outcome, note: "Chủ hẹn tháng sau gọi lại", caller: w.id.LA },
     ]);
@@ -252,14 +252,13 @@ async function refused(
   status: ListingStandardStatus,
   body: unknown,
   expected: number | number[],
+  message: string,
   who: Person = "LA",
   company = w.A,
 ): Promise<void> {
   const id = await listing({ status });
   const before = await state(id);
-  expect([expected].flat(), `${PIN}: máy chủ nhận cuộc gọi lẽ ra bị từ chối`).toContain(
-    await patch(who, id, body, company),
-  );
+  expect([expected].flat(), `${PIN}: ${message}`).toContain(await patch(who, id, body, company));
   expect(await state(id), `${PIN}: còn dòng sau khi bị từ chối`).toEqual(before);
 }
 
@@ -273,19 +272,34 @@ describe("khong-hop-6-o (E4)", () => {
     ["Withdrawn", "OwnerResumed"],
   ];
   it.each(misfits)("%s refuses %s", async (status, outcome) => {
-    await refused(status, call(outcome, PART[outcome]), 400);
+    await refused(status, call(outcome, PART[outcome]), 400, "máy chủ nhận kết quả không hợp");
   });
 });
 
 describe("mang-thu-3-o (E4)", () => {
   it("«talked» with answered details is refused", async () => {
-    await refused("Active", call("Talked", { details: { legalStatus: "Sổ hồng riêng" } }), 400);
+    await refused(
+      "Active",
+      call("Talked", { details: { legalStatus: "Sổ hồng riêng" } }),
+      400,
+      "máy chủ nhận kết quả không hợp",
+    );
   });
   it("«wants to relist» with a floor is refused on a closed listing", async () => {
-    await refused("Closed", call("WantsToRelist", { floorPrice: 2_500_000_000 }), 400);
+    await refused(
+      "Closed",
+      call("WantsToRelist", { floorPrice: 2_500_000_000 }),
+      400,
+      "máy chủ nhận kết quả không hợp",
+    );
   });
   it("«still paused» with answered details is refused", async () => {
-    await refused("Hold", call("StillPaused", { details: { legalStatus: "Sổ hồng riêng" } }), 400);
+    await refused(
+      "Hold",
+      call("StillPaused", { details: { legalStatus: "Sổ hồng riêng" } }),
+      400,
+      "máy chủ nhận kết quả không hợp",
+    );
   });
 });
 
@@ -308,7 +322,7 @@ describe("bo-sung-4-o (E5)", () => {
     const id = await listing({ status: "Incomplete", legalStatus: null });
     const before = await state(id);
     const out = await refusal(id, call("DetailsCompleted"));
-    expect(out.status, `${PIN}: căn chưa đủ vẫn lên Đang bán`).toBe(400);
+    expect(out.status, `${PIN}: căn chưa đủ mà lên Đang bán`).toBe(400);
     expect(out.body).toMatchObject({ error: "listing-not-ready", missing: ["legalStatus"] });
     expect(await state(id), `${PIN}: còn dòng sau khi bị từ chối`).toEqual(before);
   });
@@ -345,15 +359,40 @@ describe("bo-sung-4-o (E5)", () => {
 describe("ai-ghi-4-o (E7)", () => {
   const statuses: ListingStandardStatus[] = ["Hold", "Closed"];
   // Forbidden or not found: the person of B never learns whether A's listing exists.
-  const people: { who: Person; company: () => string; status: number | number[]; why: string }[] = [
-    { who: "X", company: () => w.A, status: 403, why: "a list agent who does not keep it" },
-    { who: "TL", company: () => w.A, status: 403, why: "a team lead" },
-    { who: "Y", company: () => w.B, status: [403, 404], why: "a person of another company" },
+  const people: {
+    who: Person;
+    company: () => string;
+    status: number | number[];
+    why: string;
+    role: string;
+  }[] = [
+    {
+      who: "X",
+      company: () => w.A,
+      status: 403,
+      why: "a list agent who does not keep it",
+      role: "ListAgent không giữ căn",
+    },
+    { who: "TL", company: () => w.A, status: 403, why: "a team lead", role: "TeamLead" },
+    {
+      who: "Y",
+      company: () => w.B,
+      status: [403, 404],
+      why: "a person of another company",
+      role: "người của sàn khác",
+    },
   ];
 
   it.each(people)("$why is refused on a paused and a closed listing", async (p) => {
     for (const status of statuses)
-      await refused(status, call("Talked", { note: "[Tên]" }), p.status, p.who, p.company());
+      await refused(
+        status,
+        call("Talked", { note: "[Tên]" }),
+        p.status,
+        `${p.role} ghi được cuộc gọi`,
+        p.who,
+        p.company(),
+      );
   });
 
   it("an insert under the API role for a listing another person keeps is refused by the database", async () => {
@@ -376,7 +415,12 @@ describe("ai-ghi-4-o (E7)", () => {
 
 describe("conflict-no-write", () => {
   it("a call on an old version is refused and writes nothing", async () => {
-    await refused("Hold", { ...call("OwnerResumed"), version: 2 }, 409);
+    await refused(
+      "Hold",
+      { ...call("OwnerResumed"), version: 2 },
+      409,
+      "máy chủ nhận cuộc gọi trên phiên bản cũ",
+    );
   });
 });
 
@@ -396,7 +440,7 @@ describe("cu-6-o (E8)", () => {
     for (const [outcome, word] of OLD)
       expect(
         labels[outcomeLabelCode(outcome) as ConceptCode]?.pref,
-        `${PIN}: nhãn của ${outcome}`,
+        `${PIN}: cuộc gọi cũ ${outcome} đọc khác tên`,
       ).toBe(word);
   });
 
