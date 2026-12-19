@@ -1,14 +1,24 @@
 // E3 and E4 of NT-C2 (nap-tep-gia-tri-theo-nhom; AC-3, AC-4, AC-5) on this lane's Postgres: whole files through the
 // real handlers of /api/v1/imports, the identity door and withCompany under a role that owns no table. What the
 // company's dictionary keeps is read back as the owner, never from the answer of the door.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import { label } from "@/modules/company-config";
+import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { NO_CHOICES, type Choices, type MarkedTable, type ValueQuestion } from "@/modules/imports";
+import {
+  NO_CHOICES,
+  readTable,
+  type Choices,
+  type MarkedTable,
+  type ValueQuestion,
+} from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { BATCH_ROWS } from "@/modules/imports/server";
 import { openDoor } from "@/modules/identity/action-door";
@@ -349,5 +359,150 @@ describe("a choice field made from the file (E4)", () => {
       "muc_giao|Sang trọng|Sang",
       "muc_giao|sang-trọng|Sang",
     ]);
+  });
+});
+
+// ---- group thresholds: the measures of the contract's «Đường đo», on the files themselves ------------------------------
+
+const DIR = join(process.cwd(), "tests/fixtures/nhap-excel");
+interface Group {
+  lead: string;
+  spellings: string[];
+}
+const KEY = JSON.parse(readFileSync(join(DIR, "gia-tri-nhom/dap-an.json"), "utf8")) as {
+  legal: Group[];
+  finish: Group[];
+  companyB: { field: string; options: string[]; firstQuestions: number };
+};
+
+async function sheetFrom(name: string): Promise<Sheet> {
+  const t = await readTable(new Blob([readFileSync(join(DIR, name))]), name);
+  if (!t.ok) throw new Error(`${name}: ${t.problem}`);
+  return { headers: t.headers, rows: t.rows };
+}
+
+const columnOf = (
+  m: MarkedTable,
+  test: (t: NonNullable<MarkedTable["columns"][number]["target"]>) => boolean,
+) => m.columns.findIndex((c) => c.target !== null && test(c.target));
+const askedIn = (m: MarkedTable, column: number) =>
+  groups(m).filter((q) => q.column === column).length;
+/** The same rows under other unit codes, so the next import lists new units and asks what it would ask of them. */
+const otherCodes = (t: Sheet, unitAt: number): Sheet => ({
+  ...t,
+  rows: t.rows.map((r) => r.map((c, j) => (j === unitAt && c.trim() !== "" ? `${c.trim()}-2` : c))),
+});
+/** Every answer the screen would send: the first value of each group, remembered. */
+const firstOptions = (m: MarkedTable): Choices => {
+  const values: Choices["values"] = {};
+  for (const q of groups(m))
+    for (const s of q.spellings ?? [{ key: q.key }])
+      values[s.key] = { value: q.options?.[0]?.value ?? q.raw, remember: true };
+  return { ...NO_CHOICES, values };
+};
+
+/** Cells with text that end neither as a value nor in the record of the import (AC-7), counted apart from the marks. */
+async function lostCells(e: Env, m: MarkedTable, t: Sheet, id: string) {
+  const kept = (
+    await e.w.db.owner.query<{ kept: { row: number; header: string }[] }>(
+      "select kept from import_runs where id = $1",
+      [id],
+    )
+  ).rows[0]!.kept;
+  const inKept = new Set(kept.map((k) => `${k.row}|${k.header}`));
+  const unitAt = columnOf(m, (x) => "standard" in x && x.standard === "unitCode");
+  let lost = 0;
+  t.rows.forEach((r, i) =>
+    r.forEach((raw, j) => {
+      const c = m.columns[j]!;
+      if (j === unitAt || raw.trim() === "" || !c.target || "skip" in c.target) return;
+      const cell = m.cells[i]![j]!;
+      if (cell.value !== null) return;
+      if (!inKept.has(`${i + 1}|${c.header}`) && !inKept.has(`${i}|${c.header}`)) lost += 1;
+    }),
+  );
+  return lost;
+}
+
+describe("group thresholds (E4)", () => {
+  it("meets every threshold of the contract on the real-shaped file and the hand-typed one", async () => {
+    const e = await setUp("nguong");
+    const measures: Record<string, number> = {};
+    // Company A, empty: the real-shaped sheet twice, and the hand-typed file.
+    const a = await e.cookieOf(e.w.A);
+    const real = await sheetFrom("ghep-cot/dang-that.xlsx");
+    const r1 = await preview(e, a, real, NO_CHOICES);
+    const typeAt = columnOf(r1, (x) => "standard" in x && x.standard === "Unit.propertySubType");
+    const realUnitAt = columnOf(r1, (x) => "standard" in x && x.standard === "unitCode");
+    measures["Loại căn, dang-that, lần đầu"] = askedIn(r1, typeAt);
+    const realChoices = firstOptions(r1);
+    const r1Applied = await applyFile(e, a, real, realChoices);
+    measures["Ô mất, dang-that"] = await lostCells(
+      e,
+      await preview(e, a, real, realChoices),
+      real,
+      r1Applied.id,
+    );
+    const r2 = await preview(e, a, otherCodes(real, realUnitAt), NO_CHOICES);
+    measures["Loại căn, dang-that, lần hai"] = askedIn(r2, typeAt);
+
+    const typed = await sheetFrom("gia-tri-nhom/phap-ly-hoan-thien.xlsx");
+    const t1 = await preview(e, a, typed, NO_CHOICES);
+    const legalAt = columnOf(t1, (x) => "standard" in x && x.standard === "Listing.legalStatus");
+    const finishAt = columnOf(t1, (x) => "newField" in x);
+    const fresh = t1.columns[finishAt]!.target as { newField: { options: string[] } };
+    measures["Lựa chọn của trường Hoàn thiện tạo mới"] = fresh.newField.options.length;
+    expect(fresh.newField.options).toEqual(KEY.finish.map((g) => g.lead));
+    measures["Câu hỏi giá trị, Pháp lý"] = askedIn(t1, legalAt);
+    const tApplied = await applyFile(e, a, typed, NO_CHOICES);
+    const written = (
+      await e.w.db.owner.query<{ legal: string }>(
+        "select distinct legal_status as legal from listings where import_run_id::text = $1",
+        [tApplied.id],
+      )
+    ).rows.map((x) => x.legal);
+    measures["Cách viết pháp lý khác nhau ghi vào tin"] = written.length;
+    expect(written.toSorted()).toEqual(KEY.legal.map((g) => g.lead).toSorted());
+    measures["Ô mất, tệp gõ tay"] = await lostCells(e, t1, typed, tApplied.id);
+
+    // Company B: its own «Hoàn thiện» of four options, made through /api/v1.
+    const b = await e.cookieOf(e.w.B);
+    const layer = createCompanyLayerHandlers({
+      door: (r: Request, action: ActionName) => openDoor(() => e.w.pool, tokenFrom(r), action),
+      withCompany,
+    });
+    const made = await layer.add(
+      req(
+        `${ORIGIN}/api/v1/company-layer/fields`,
+        "POST",
+        { name: KEY.companyB.field, kind: "single_select", options: KEY.companyB.options },
+        b,
+      ),
+      "fields",
+    );
+    expect(made.status).toBeLessThan(300);
+    const b1 = await preview(e, b, typed, NO_CHOICES);
+    const bFinishAt = columnOf(b1, (x) => "custom" in x);
+    measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"] = askedIn(b1, bFinishAt);
+    await applyFile(e, b, typed, firstOptions(b1));
+    const bUnitAt = columnOf(b1, (x) => "standard" in x && x.standard === "unitCode");
+    const b2 = await preview(e, b, otherCodes(typed, bUnitAt), NO_CHOICES);
+    measures["Câu hỏi giá trị, Hoàn thiện, lần hai"] = askedIn(b2, bFinishAt);
+
+    console.info(
+      ["Thước | Đo", ...Object.entries(measures).map(([k, v]) => `${k} | ${v}`)].join("\n"),
+    );
+    expect(measures).toMatchObject({
+      "Loại căn, dang-that, lần hai": 0,
+      "Lựa chọn của trường Hoàn thiện tạo mới": KEY.finish.length,
+      "Câu hỏi giá trị, Pháp lý": 0,
+      "Cách viết pháp lý khác nhau ghi vào tin": KEY.legal.length,
+      "Câu hỏi giá trị, Hoàn thiện, lần hai": 0,
+      "Ô mất, dang-that": 0,
+      "Ô mất, tệp gõ tay": 0,
+    });
+    expect(measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"]).toBeLessThanOrEqual(
+      KEY.companyB.firstQuestions,
+    );
   });
 });

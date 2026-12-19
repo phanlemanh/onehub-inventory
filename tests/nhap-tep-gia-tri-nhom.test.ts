@@ -212,3 +212,34 @@ describe("a free text of a standard field takes its group's spelling (AC-6, Hỏ
     expect(t.columns[1]!.facts).toBeUndefined();
   });
 });
+
+describe("the edges of a group (E1, red directions named)", () => {
+  const raws = (cells: string[], header = subTypeHeader) =>
+    valueQuestions(["Mã căn", header], column(cells)).map((q) => q.raw);
+
+  it("a spelling with marks joins its group", () => {
+    expect(raws(["Sổ hồng", "sổ hồng.", "Sổ-hồng"]), "variant asked apart").toEqual(["Sổ hồng"]);
+  });
+
+  it("a sign that changes meaning keeps its own group, while a full stop does not", () => {
+    expect(raws(["Sổ hồng", "Sổ hồng?"]), "meaningful mark dropped").toEqual([
+      "Sổ hồng",
+      "Sổ hồng?",
+    ]);
+    expect(raws(["Sổ hồng", "Sổ hồng."]), "meaningful mark dropped").toEqual(["Sổ hồng"]);
+    expect(raws(["> 2 tỷ", "< 2 tỷ"]), "meaningful mark dropped").toHaveLength(2);
+  });
+
+  it("a doubt about one cell never joins a group", () => {
+    const rows = [
+      ["A-1", "08/05/2026"],
+      ["A-2", "08/05/2026."],
+    ];
+    const qs = valueQuestions(["Mã căn", "Diện tích"], rows);
+    expect(qs.length).toBeGreaterThan(0);
+    expect(
+      qs.every((q) => q.spellings === undefined),
+      "personal cell grouped",
+    ).toBe(true);
+  });
+});
