@@ -61,6 +61,6 @@ tải lại trang còn nguyên bề rộng; Căn và Toà kéo hết mức thì 
 
 ## Ảnh của Cổng Bằng chứng
 
-- `evidence/sau/`: tám khung chụp từ sản phẩm ở commit `d2b58bee` bằng `rang/chay.sh anh`, sàn mẫu.
+- `evidence/sau/`: mười khung chụp từ sản phẩm ở bản sửa sau lượt chấm 3 (commit thêm hai khung cột ghim phải) bằng `rang/chay.sh anh`, sàn mẫu.
 - `evidence/truoc/` và `evidence/ban-thu/`: chép từ `evidence/design-pass/` (màn trước khi có mép kéo, và bản bấm được theo
   bản thử `2d58bedf` trên main `c4ebf743`), đặt lại tên cho khớp khung bên `sau/`.

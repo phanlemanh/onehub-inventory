@@ -102,9 +102,9 @@ evals:
     layer: ui-observed
     paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/column-resize-handle.tsx", "src/components/candidate/display-menu.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
     steps:
-      - "Open _acceptance/bang-hang-keo-gian-cot/evidence/sau/ : 1440-re-mep.png, 1440-dang-keo.png, 1440-da-keo.png, 1440-hien-thi-mo.png, 1440-tieu-diem-phim.png, 1440-dung-yen-het-muc.png, 1440-da-keo-toi.png, 1024-da-keo.png."
+      - "Open _acceptance/bang-hang-keo-gian-cot/evidence/sau/ : 1440-re-mep.png, 1440-dang-keo.png, 1440-da-keo.png, 1440-hien-thi-mo.png, 1440-tieu-diem-phim.png, 1440-dung-yen-het-muc.png, 1440-da-keo-toi.png, 1024-da-keo.png, 1440-ghim-phai-bang-day.png, 1440-ghim-phai-bang-khong-day.png."
       - "Open the matching frames in evidence/truoc/ (same screen on main) and evidence/ban-thu/ (the trial 2d58bedf on the same main)."
-    expected: "Sau giống bản thử: rê mép đầu cột thấy vạch màu chính; đang kéo có một vạch dọc suốt bảng ở chỗ sẽ dừng, cột chưa đổi; sau khi thả tên dự án dài đọc trọn, các cột khác như cũ, đầu cột thẳng với ô; «Hiển thị» có «Trả bề rộng cột về mặc định» cùng nhóm với «Nhóm theo Toà»; mép đang có tiêu điểm bàn phím nhìn ra được; Căn và Toà kéo hết mức vẫn còn chỗ cho cột cuộn; đọc được ở sáng và tối. Trước: không có vạch, tên dự án cắt «…»."
+    expected: "Sau giống bản thử: rê mép đầu cột thấy vạch màu chính; đang kéo có một vạch dọc suốt bảng ở chỗ sẽ dừng, cột chưa đổi; sau khi thả tên dự án dài đọc trọn, các cột khác như cũ, đầu cột thẳng với ô; «Hiển thị» có «Trả bề rộng cột về mặc định» cùng nhóm với «Nhóm theo Toà»; mép đang có tiêu điểm bàn phím nhìn ra được; cột ghim phải khi các cột lấp đầy bảng thì dính lề phải và vạch ở bên trái nó, khi không lấp đầy thì đứng liền sau các cột khác và vạch ở bên phải nó; Căn và Toà kéo hết mức vẫn còn chỗ cho cột cuộn; đọc được ở sáng và tối. Trước: không có vạch, tên dự án cắt «…»."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E11

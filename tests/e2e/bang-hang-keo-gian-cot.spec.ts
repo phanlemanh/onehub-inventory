@@ -1934,4 +1934,21 @@ test("anh: the frames of the evidence, before and after a drag", async ({ page }
   await drag(page, "Dự án", 110);
   await page.mouse.move(700, 600);
   await shot("1024-da-keo");
+  // A column pinned right: its edge is on the left while the table fills the grid, on the right once it does not.
+  await page.evaluate(() => localStorage.clear());
+  await open(page, "/inventory", 1440);
+  await pin(page, "Giá chào", "phải");
+  await hold(page, "Giá chào", -40);
+  expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
+  await shot("1440-ghim-phai-bang-day");
+  await page.mouse.up();
+  const KEPT = ["Căn", "Toà", "Dự án", "Phân khu", "Giá chào"];
+  for (const title of TITLES.filter((t) => !KEPT.includes(t))) await tickDisplay(page, title);
+  await page.keyboard.press("Escape");
+  await drag(page, "Dự án", -60);
+  await drag(page, "Phân khu", -60);
+  expect(at(await columns(page), "Giá chào").atEnd).toBe(false);
+  await hold(page, "Giá chào", 40);
+  await shot("1440-ghim-phai-bang-khong-day");
+  await page.mouse.up();
 });
