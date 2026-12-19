@@ -7,16 +7,17 @@ import { KEEPER_COPY } from "/Users/manh-macmini/dev/onehub-inventory/.claude/wo
 import { RECORD_COPY } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/modules/listings/ui/record-copy";
 import { label } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/modules/company-config";
 import { companyListingId, seedSampleInventory } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/db/can-mau";
+import { sampleCodeOf } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/ma-can-mau";
 import { dungYen } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/dung-yen";
 import { regionReady } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/phone-list";
 import { pageReady, themKieu } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/sua-trang";
 import { signInWithCode } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/dang-nhap-vai";
 
-const OUT = "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219012935";
+const OUT = "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146";
 const LOG = OUT + "/E16-assertions.log";
 const log = (s: string) => appendFileSync(LOG, s + "\n");
 const DATA = sampleInventoryData();
-const unitOf = (n: number) => DATA.current.find((x) => x.id === `4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`)!.unitNumber!;
+const unitOf = (n: number) => sampleCodeOf(`4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`);
 const sid = (n: number) => `4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
 test("e16", async ({ browser }, info) => {
