@@ -9,6 +9,7 @@ import {
   todayReminders,
   type ReminderMarks,
 } from "@/modules/listings";
+import { afterReminderCall, afterReveal, afterSave } from "@/modules/workspace/ui/today-state";
 
 // DT-3 (hom-nay-nhac-coc-va-tam-ngung), AC-1, AC-2, AC-3, AC-5, AC-6, AC-9: the reminder rule for units «Đang giao dịch»
 // (Pending) and «Tạm ngừng» (Hold). The matrix is the one at the head of _acceptance/hom-nay-nhac-coc-va-tam-ngung/evals.yaml;
@@ -226,5 +227,91 @@ describe("AC-6: row 14 stays as it is", () => {
     const withMarks = todayQueue([active, pending], new Set([ME]), TODAY, { marks });
     expect({ items: withMarks.items, held: withMarks.held, due: withMarks.due }).toEqual(without);
     expect(withMarks.reminders?.items.map((i) => i.listing.id)).toEqual([pending.id]);
+  });
+});
+
+describe("ghi: the frame after one result saved from it (AC-4, AC-5, AC-9)", () => {
+  const base = () => {
+    const a = listing({ standardStatus: "Pending", priceSetAt: daysAgo(40) });
+    const b = listing({ standardStatus: "Hold" });
+    const fresh = listing({ standardStatus: "Active", priceSetAt: daysAgo(12) });
+    const marks = new Map<string, ReminderMarks>([
+      [a.id, { statusSince: daysAgo(20) }],
+      [b.id, { statusSince: daysAgo(60) }],
+    ]);
+    const queue = todayQueue([a, b, fresh], new Set([ME]), TODAY, { marks });
+    return { a, b, fresh, queue };
+  };
+
+  test("ghi-3-o · deposit fell, back to Active: leaves the frame, enters «Gọi chỉnh giá», N and M move", () => {
+    const { a, fresh, queue } = base();
+    const saved: Listing = { ...a, standardStatus: "Active", version: a.version + 1 };
+    const next = afterReminderCall(queue, saved, true, TODAY);
+    expect(next.reminders?.items.map((i) => i.listing.id)).not.toContain(a.id);
+    expect(next.items.map((i) => i.listing.id)).toEqual([a.id, fresh.id]);
+    expect({ held: next.held, due: next.due }).toEqual({
+      held: queue.held + 1,
+      due: queue.due + 1,
+    });
+    expect(next.reminders).toMatchObject({ kept: 1, asked: 0 });
+  });
+
+  test("ghi-3-o · still paused or talked: leaves the frame, the measure moves", () => {
+    const { b, queue } = base();
+    const next = afterReminderCall(queue, { ...b, version: b.version + 1 }, true, TODAY);
+    expect(next.reminders?.items.map((i) => i.listing.id)).not.toContain(b.id);
+    expect(next.reminders).toMatchObject({ kept: 2, asked: 1 });
+    expect({ items: next.items, held: next.held, due: next.due }).toEqual({
+      items: queue.items,
+      held: queue.held,
+      due: queue.due,
+    });
+  });
+
+  test("khong-nghe-2-o · no answer: the unit stays in the frame and the measure stays", () => {
+    const { a, queue } = base();
+    const next = afterReminderCall(queue, { ...a, version: a.version + 1 }, false, TODAY);
+    expect(next.reminders?.items.map((i) => i.listing.id)).toContain(a.id);
+    expect(next.reminders).toMatchObject({ kept: 2, asked: 0 });
+  });
+
+  test("a listing not in the frame leaves the queue as it is", () => {
+    const { fresh, queue } = base();
+    expect(afterReminderCall(queue, fresh, true, TODAY)).toBe(queue);
+  });
+});
+
+describe("the frame across row 14's own updates", () => {
+  test("a result saved from «Gọi chỉnh giá» keeps the frame; a deposit there adds one kept and asked unit", () => {
+    const fresh = listing({ standardStatus: "Active", priceSetAt: daysAgo(12) });
+    const p = listing({ standardStatus: "Pending" });
+    const queue = todayQueue([fresh, p], new Set([ME]), TODAY, {
+      marks: new Map([[p.id, { statusSince: daysAgo(9) }]]),
+    });
+    const next = afterSave(queue, { ...fresh, standardStatus: "Pending" }, TODAY);
+    expect(next.reminders?.items.map((i) => i.listing.id)).toEqual([p.id]);
+    expect(next.reminders).toMatchObject({ kept: 2, asked: 1 });
+  });
+
+  test("a number revealed from the frame marks the item and sorts it below the others; the price list stays", () => {
+    const a = listing({ standardStatus: "Pending" });
+    const b = listing({ standardStatus: "Pending" });
+    const queue = todayQueue([a, b], new Set([ME]), TODAY, {
+      marks: new Map([
+        [a.id, { statusSince: daysAgo(30) }],
+        [b.id, { statusSince: daysAgo(8) }],
+      ]),
+    });
+    const at = daysAgo(0);
+    const next = afterReveal(queue, a.id, at, TODAY);
+    expect(next.reminders?.items.map((i) => [i.listing.id, i.revealedAt])).toEqual([
+      [b.id, null],
+      [a.id, at],
+    ]);
+    expect({ items: next.items, held: next.held, due: next.due }).toEqual({
+      items: queue.items,
+      held: queue.held,
+      due: queue.due,
+    });
   });
 });

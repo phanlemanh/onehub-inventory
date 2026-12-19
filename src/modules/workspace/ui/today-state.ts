@@ -1,7 +1,7 @@
 // Row 14 (hom-nay): the Today list after one call result is saved, worked out again by the list's own rule
 // (`todayQueue`), so the list and the fresh-stock line never count by a second definition (AC-12).
 import type { Listing } from "@/generated/ontology";
-import { todayQueue, type TodayQueue } from "@/modules/listings";
+import { revealReminder, todayQueue, type TodayQueue } from "@/modules/listings";
 
 /**
  * The queue once `saved` replaced its listing. M is counted again by the rule. N is a sum over listings and the page holds
@@ -21,7 +21,73 @@ export function afterSave(queue: TodayQueue, saved: Listing, today: string): Tod
   const next = todayQueue(listings, holders, today, { reveals });
   const keptBefore = todayQueue([before.listing], holders, today).held;
   const keptAfter = todayQueue([saved], holders, today).held;
-  return { ...next, held: queue.held - keptBefore + keptAfter };
+  return withReminders(
+    { ...next, held: queue.held - keptBefore + keptAfter },
+    enteredFrame(queue, saved),
+  );
+}
+
+/** DT-3: the frame kept across a row-14 update; absent when the queue had none, so row 14's results stay as they were. */
+function withReminders(next: TodayQueue, reminders: TodayQueue["reminders"]): TodayQueue {
+  return reminders ? { ...next, reminders } : next;
+}
+
+/**
+ * DT-3: a unit saved from «Gọi chỉnh giá» into Pending or Hold is kept by the frame from today on: its clock starts now,
+ * so it counts as asked and is not due.
+ */
+function enteredFrame(queue: TodayQueue, saved: Listing): TodayQueue["reminders"] {
+  const frame = queue.reminders;
+  if (!frame) return frame;
+  const entered = saved.standardStatus === "Pending" || saved.standardStatus === "Hold";
+  return entered ? { ...frame, kept: frame.kept + 1, asked: frame.asked + 1 } : frame;
+}
+
+/**
+ * DT-3: the queue once a call result was saved from the reminder frame. A call someone answered takes the unit out of
+ * the frame, its clock starting again from that call (AC-4); «Không nghe máy» leaves it where it is (AC-5, Hỏi-3). A unit
+ * that came back to «Active» is put through the list's own rule, so it enters «Gọi chỉnh giá» and N and M move only as
+ * that rule says (AC-12 of row 14). The frame's measure moves in the same save (AC-9).
+ */
+export function afterReminderCall(
+  queue: TodayQueue,
+  saved: Listing,
+  answered: boolean,
+  today: string,
+): TodayQueue {
+  const frame = queue.reminders;
+  const before = frame?.items.find((i) => i.listing.id === saved.id);
+  if (!frame || !before) return queue;
+  if (!answered)
+    return {
+      ...queue,
+      reminders: {
+        ...frame,
+        items: frame.items.map((i) => (i.listing.id === saved.id ? { ...i, listing: saved } : i)),
+      },
+    };
+  const stillKept = saved.standardStatus === "Pending" || saved.standardStatus === "Hold";
+  const reminders = {
+    items: frame.items.filter((i) => i.listing.id !== saved.id),
+    kept: frame.kept - (stillKept ? 0 : 1),
+    asked: frame.asked + (stillKept ? 1 : 0),
+  };
+  if (saved.standardStatus !== "Active") return { ...queue, reminders };
+  const holders = new Set(
+    [...queue.items, before].flatMap((i) =>
+      i.listing.listAgentKey ? [i.listing.listAgentKey] : [],
+    ),
+  );
+  const reveals = new Map(
+    [...queue.items, before].flatMap((i) =>
+      i.revealedAt ? [[i.listing.id, i.revealedAt] as const] : [],
+    ),
+  );
+  const next = todayQueue([...queue.items.map((i) => i.listing), saved], holders, today, {
+    reveals,
+  });
+  const added = todayQueue([saved], holders, today).held;
+  return { ...next, held: queue.held + added, reminders };
 }
 
 /**
@@ -34,6 +100,9 @@ export function afterReveal(
   at: string,
   today: string,
 ): TodayQueue {
+  const frame = queue.reminders;
+  if (frame?.items.some((i) => i.listing.id === listingId))
+    return { ...queue, reminders: revealReminder(frame, listingId, at) };
   if (!queue.items.some((i) => i.listing.id === listingId)) return queue;
   const holders = new Set(
     queue.items.flatMap((i) => (i.listing.listAgentKey ? [i.listing.listAgentKey] : [])),
@@ -48,5 +117,5 @@ export function afterReveal(
     today,
     { reveals },
   );
-  return { ...next, held: queue.held };
+  return withReminders({ ...next, held: queue.held }, frame);
 }

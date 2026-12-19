@@ -129,6 +129,12 @@ function compareReminders(a: TodayReminder, b: TodayReminder): number {
   return a.listing.id < b.listing.id ? -1 : a.listing.id > b.listing.id ? 1 : 0;
 }
 
+/** The frame once the viewer revealed an owner's number from it: the item takes the mark and is sorted again. */
+export function revealReminder(frame: ReminderFrame, listingId: string, at: string): ReminderFrame {
+  const items = frame.items.map((i) => (i.listing.id === listingId ? { ...i, revealedAt: at } : i));
+  return { ...frame, items: [...items].sort(compareReminders) };
+}
+
 /**
  * The Pending and Hold units the holders should call their owner about today: the clock starts at the later of entering
  * the status and the latest answered call, and the unit is due once it has run REMINDER_DAYS of its status.
