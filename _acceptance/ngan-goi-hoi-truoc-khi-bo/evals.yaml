@@ -96,3 +96,19 @@ evals:
     paths: [src/app/globals.css, src/styles/onehub.css, src/components/ui/button.tsx, src/components/ui/dropdown-menu.tsx, tests/nut-do-du-tuong-phan.test.ts]
     expected: "exit 0; 6 ca: nút đỏ, mục đỏ và biểu tượng của nó đạt 4,5 trên 12 nền sáng (4 nền × 3 độ phủ); màu cũ bị chính phép tính ấy bắt ở 4,05 (nghỉ) và 3,47 (rê chuột); luật chỉ ăn vào kiểu nút đỏ, không kiểu nào khác. Chiều đỏ: bỏ luật ở globals.css thì ba ca đầu đỏ với «red words on --popover, tint 10%: 4.05»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
