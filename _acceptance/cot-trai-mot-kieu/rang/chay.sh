@@ -29,7 +29,13 @@ counted() {
   got=$(printf '%s\n' "$out" | sed -n 's/^ *\([0-9]*\) passed.*/\1/p' | tail -1)
   [ "${got:-0}" = "$want" ] || { echo "measured ${got:-0} of $want cases" >&2; return 1; }
 }
-base() { git merge-base HEAD origin/main; }
+# The fixed point every «unchanged against main» measure compares with: main where the row started (BH-1 merged, #350),
+# also where tests/cot-trai-mot-kieu-vai.json was pinned. A merge-base would move onto this branch once it merges, and the
+# measures would pass empty. BH3_BASE moves it on purpose.
+BASE="${BH3_BASE:-9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3}"
+export BH3_BASE="$BASE"
+git cat-file -e "$BASE^{commit}" 2>/dev/null || { echo "chay: base $BASE is not in this clone" >&2; exit 2; }
+base() { echo "$BASE"; }
 
 case "${1:-}" in E1 | E2 | E3 | E5 | E6 | anh) one_at_a_time ;; esac
 

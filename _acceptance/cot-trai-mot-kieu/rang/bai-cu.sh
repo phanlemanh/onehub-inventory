@@ -6,7 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
-base=$(git merge-base HEAD origin/main) || { echo "bai-cu: no merge base with origin/main" >&2; exit 2; }
+# The fixed point of chay.sh: main where the row started; a merge-base would move onto this branch once it merges.
+base="${BH3_BASE:-9b0ef1a95d9ecd28a87d7c78d07e6295a524bae3}"
+git cat-file -e "$base^{commit}" 2>/dev/null || { echo "bai-cu: base $base is not in this clone" >&2; exit 2; }
 OLD=(tests/cot-thu-hai-chi-noi-chon.test.tsx tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts tests/e2e/app-shell.spec.ts
   tests/e2e-db/khuon-tao-moi.spec.ts tests/e2e-db/mot-cho-cai-dat.spec.ts tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts
   tests/e2e-db/dia-ly.spec.ts tests/dia-ly.test.tsx)
