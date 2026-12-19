@@ -4,7 +4,7 @@
 // rule the add door runs again). Pure and browser-safe.
 import { typedAttributesFor, type TypedUnitAttributes } from "../add-listing-attributes";
 import { fieldsFor, subtypeOf, type UnitSubtype } from "../field-set";
-import { UNIT_ATTRIBUTE_FIELDS, type UnitAttributeField } from "../unit-attributes";
+import { UNIT_ATTRIBUTE_FIELDS, attributeFits, type UnitAttributeField } from "../unit-attributes";
 
 import type { DraftState } from "./record-parts/draft-rules";
 import { UNIT_ATTRIBUTE_COPY as COPY } from "./unit-attribute-copy";
@@ -60,5 +60,13 @@ export function draftUnitValues(s: Pick<DraftState, "chosen" | "unitValues">): D
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   // Each reader gave its field's own type; the add door's rule checks every value once more.
   const kept = typedAttributesFor(read as TypedUnitAttributes, catalogSubTypeOf(s));
-  return kept.ok ? { ok: true, values: kept.values } : { ok: false, errors: {} };
+  if (kept.ok) return { ok: true, values: kept.values };
+  // A value its reader took but the rule refuses (a number past what the column holds) is named under its input, so the
+  // save never stops without a word (S4 round 2, decision 0056 L3).
+  const refused = Object.fromEntries(
+    Object.entries(read)
+      .filter(([field, value]) => !attributeFits(field as UnitAttributeField, value))
+      .map(([field]) => [field, COPY.outOfRange(field as UnitAttributeField)]),
+  );
+  return { ok: false, errors: refused };
 }

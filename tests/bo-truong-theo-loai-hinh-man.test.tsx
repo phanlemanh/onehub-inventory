@@ -832,6 +832,28 @@ const typeShown = (): string | null =>
   document.querySelector(`[data-draft-field="propertySubType"] [data-slot="select-value"]`)
     ?.textContent ?? null;
 
+describe("S4 round 2 · a draft save never stops without a word (0056 L3)", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it.each([
+    ["bedroomsTotal", "99999999999"],
+    ["livingArea", "9".repeat(400)],
+  ] as const)(
+    "%s %s, read but refused by the add door's rule, stays under its input",
+    (field, typed) => {
+      act(() =>
+        updateDraft((s) => ({
+          ...chooseUnit(s, foundUnit("Condominium"), "1206"),
+          unitValues: { [field]: typed },
+        })),
+      );
+      const sent = draftUnitValues(readDraft());
+      expect(sent.ok, "the save stops").toBe(false);
+      expect(sent.ok ? undefined : sent.errors[field], "a word under the input").toBeTruthy();
+    },
+  );
+});
+
 describe("E3 · the type the machine fills (draft)", () => {
   afterEach(() => act(() => resetDraft()));
 
