@@ -195,4 +195,56 @@ describe("keys of an edge stay on the edge (AC-2)", () => {
       /^chosen cell moved with the edge: Listing\.listPrice → /,
     );
   });
+
+  // The region's own rule for a chosen cell runs before any handler of the edge (first grading round, 2026-12-20).
+  const checkGivenBack = (own: number) => {
+    if (widthNow() !== own) throw new Error(`Enter on the edge left the column at ${widthNow()}`);
+    expect(window.location.search).toBe("");
+  };
+  it("Enter on the edge gives the width back, whatever cell was chosen before", async () => {
+    show(null);
+    const own = widthNow();
+    for (const [field, key] of [
+      ["Listing.buildingName", "a cell that opens its record"],
+      ["Listing.listPrice", "a cell that edits in place"],
+    ] as const) {
+      widen(2);
+      expect(widthNow(), key).toBe(own + 32);
+      const cell = document.querySelector<HTMLElement>(`td[data-col-id="${field}"]`)!;
+      act(() => {
+        fireEvent.mouseDown(cell, { button: 0 });
+        fireEvent.mouseUp(cell, { button: 0 });
+      });
+      await waitFor(() => expect(chosen()).toBe(field));
+      taken("Enter");
+      checkGivenBack(own);
+      expect(chosen()).toBe(field);
+    }
+    // Break: the edge the region does not know opens the chosen cell's record instead.
+    widen(2);
+    const cell = document.querySelector<HTMLElement>('td[data-col-id="Listing.buildingName"]')!;
+    act(() => {
+      fireEvent.mouseDown(cell, { button: 0 });
+      fireEvent.mouseUp(cell, { button: 0 });
+    });
+    await waitFor(() => expect(chosen()).toBe("Listing.buildingName"));
+    edge().removeAttribute("data-slot");
+    taken("Enter");
+    expect(() => checkGivenBack(own)).toThrow(/^Enter on the edge left the column at \d+$/);
+  });
+
+  it("a chord on the edge is the browser's: the column keeps its width, and the key is not taken", () => {
+    show(null);
+    const own = widthNow();
+    for (const chord of [{ altKey: true }, { metaKey: true }, { ctrlKey: true }])
+      for (const key of ["ArrowLeft", "ArrowRight", "Home", "End"]) {
+        let left = false;
+        act(() => void (left = fireEvent.keyDown(edge(), { key, ...chord })));
+        expect(left, `${Object.keys(chord)} + ${key} left to the browser`).toBe(true);
+        expect(widthNow()).toBe(own);
+      }
+    // Break: the same key alone is the edge's.
+    expect(taken("ArrowLeft")).toBe(true);
+    expect(widthNow()).toBe(own - 16);
+  });
 });

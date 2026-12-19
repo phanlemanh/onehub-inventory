@@ -89,7 +89,12 @@ import {
   type GridView,
   type SortBy,
 } from "./grid-view";
-import { ColumnResizeHandle, ColumnResizeProvider, RESIZE_LINE_SLOT } from "./column-resize-handle";
+import {
+  ColumnResizeHandle,
+  ColumnResizeProvider,
+  RESIZE_HANDLE_SLOT,
+  RESIZE_LINE_SLOT,
+} from "./column-resize-handle";
 import { layOut, useColumnWidths, type LaidColumn } from "./column-sizes";
 import { emptyMissingCells } from "./paste-block";
 import { PhoneList, type RegionPhoneList } from "./phone-list";
@@ -1852,6 +1857,8 @@ export function DataRegion({
   // The keys of a selected cell: one rule, src/components/candidate/grid-keys.ts. «edit» is left to the grid, which
   // opens the editor through onCellEditRequest as F2 does; an editor's own keys never come here (it is outside the body).
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Row BH-5: so does a column's edge: Enter there gives the column its width back, whatever cell was chosen before.
+    if ((event.target as Element).closest?.(`[data-slot="${RESIZE_HANDLE_SLOT}"]`)) return;
     if (rowSelection && shiftSpace(event)) {
       // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
       const id = table.getFocusedCell?.()?.row.id;

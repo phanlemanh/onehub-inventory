@@ -227,6 +227,17 @@ describe("a table with a «…» column (AC-10, AC-6)", () => {
       throw new Error(`frozen columns changed by a drag: ${before.join()} → ${now.join()}`);
   }
 
+  /** A check of a limit says nothing about a column that never moved: the column is drawn at the widest it may be. */
+  function checkAtMost(title: "Căn" | "Toà"): void {
+    const el = edge("bon", title);
+    const [now, most] = [el.getAttribute("aria-valuenow"), el.getAttribute("aria-valuemax")];
+    if (now !== most) throw new Error(`${title} stands at ${now}, its widest is ${most}`);
+  }
+  function checkWider(before: Record<string, number>, id: string): void {
+    const [was, now] = [before[id]!, widths("bon")[id]!];
+    if (!(now > was + 1)) throw new Error(`the drag moved nothing: ${id} ${was} → ${now}`);
+  }
+
   it.each([1069, 653, 429])(
     "in a grid %i px wide, the first two dragged to the end leave the rest room and stay put",
     (width) => {
@@ -234,12 +245,26 @@ describe("a table with a «…» column (AC-10, AC-6)", () => {
       render(tables([{ id: "bon", name: "bon", actions: true }]));
       const [before, own] = [frozen(), frozenPx()];
       expect(before.length).toBeGreaterThanOrEqual(3);
-      press("bon", "Căn", "End");
-      press("bon", "Toà", "End");
+      const unmoved = widths("bon");
+      for (const title of ["Căn", "Toà"] as const) {
+        press("bon", title, "End");
+        checkAtMost(title);
+      }
+      checkWider(unmoved, "Listing.unitNumber");
       checkFrozen(before, frozen());
+      // Red: the same check on the widths before the drag.
+      expect(() => checkWider(widths("bon"), "Listing.unitNumber")).toThrow(
+        /^the drag moved nothing: Listing\.unitNumber /,
+      );
       expect(frozenPx()).toBeLessThanOrEqual(Math.max(own, width * 0.8) + 1);
     },
   );
+
+  it("break: a column that is not at its widest is caught", () => {
+    gridWidth = 1069;
+    render(tables([{ id: "bon", name: "bon", actions: true }]));
+    expect(() => checkAtMost("Căn")).toThrow(/^Căn stands at \d+, its widest is \d+$/);
+  });
 
   it("break: a list of frozen columns that lost one is caught", () => {
     gridWidth = 1069;
@@ -289,11 +314,16 @@ function readNames(files: Record<string, string>): Named[] {
 }
 function checkNames(names: Named[]): void {
   if (names.length === 0) throw new Error("no table declares a name");
-  const seen = new Set<string>();
-  for (const { name } of names) {
-    if (seen.has(name)) throw new Error(`two tables share the name ${name}`);
-    seen.add(name);
-  }
+  // A name put together («bang-…») may come out as any name that starts with its fixed part.
+  const fixed = (name: string) => name.replace(/…$/, "");
+  const meet = (a: string, b: string) =>
+    a === b ||
+    (a.endsWith("…") && fixed(b).startsWith(fixed(a))) ||
+    (b.endsWith("…") && fixed(a).startsWith(fixed(b)));
+  names.forEach(({ name }, i) => {
+    const other = names.slice(0, i).find((n) => meet(n.name, name));
+    if (other) throw new Error(`two tables share the name ${other.name}`);
+  });
 }
 function sources(): Record<string, string> {
   const root = join(process.cwd(), "src");
@@ -320,6 +350,12 @@ describe("no two tables share a name (AC-10)", () => {
     const copy = { ...sources(), "x.tsx": '<DataRegion resizeName="inventory" />' };
     expect(() => checkNames(readNames(copy))).toThrow("two tables share the name inventory");
     expect(() => checkNames(readNames({}))).toThrow("no table declares a name");
+    const pair = (a: string, b: string) => () =>
+      checkNames(readNames({ "x.tsx": `<A resizeName=${a} /><B resizeName=${b} />` }));
+    expect(pair("{`bang-${id}`}", '"bang-mot"')).toThrow("two tables share the name bang-…");
+    expect(pair('"bang-mot"', "{`bang-${id}`}")).toThrow("two tables share the name bang-mot");
+    expect(pair("{`bang-${id}`}", "{`bang-m${id}`}")).toThrow("two tables share the name bang-…");
+    expect(pair('"bang"', '"bang-mot"')).not.toThrow();
     expect(() => readNames({ "x.tsx": "<DataRegion resizeName={name} />" })).toThrow(
       "a table's name is not written out",
     );

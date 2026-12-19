@@ -19,6 +19,8 @@ import { GRID_COPY } from "./grid-copy";
 
 /** The line drawn over the grid while an edge is dragged; the region draws it once, hidden. */
 export const RESIZE_LINE_SLOT = "column-resize-line";
+/** The edge itself: its keys are its own, so the region leaves them alone. */
+export const RESIZE_HANDLE_SLOT = "column-resize-handle";
 const GRID_SLOT = "data-region-grid";
 /** One press of an arrow key on an edge. */
 const STEP_PX = 16;
@@ -93,7 +95,8 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Tab") return;
+    // A chord is the browser's or the system's: Alt+← goes back a page, it does not narrow a column.
+    if (event.key === "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
     event.stopPropagation();
     if (event.key === "Enter") {
       event.preventDefault();
@@ -120,7 +123,7 @@ export function ColumnResizeHandle({ columnId, title }: { columnId: string; titl
       aria-valuemin={Math.round(box.min)}
       aria-valuemax={Math.round(box.max)}
       tabIndex={0}
-      data-slot="column-resize-handle"
+      data-slot={RESIZE_HANDLE_SLOT}
       // The grid's own opt-out: its cell selection listens above React, so without this a key on the edge would also move
       // the selected cell, and Tab would walk along the row instead of going on to the next header.
       data-cell-interactive=""

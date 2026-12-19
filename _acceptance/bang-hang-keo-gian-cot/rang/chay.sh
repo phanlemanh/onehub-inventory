@@ -2,7 +2,7 @@
 # The grading bench of bang-hang-keo-gian-cot (row BH-5), one step per eval. Run from anywhere in the repository:
 #   bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E9|E9-do|E12|anh>
 # Every check has its red twin in the same test (the page broken, or a reading fed by hand, with the pinned message), so
-# a green run of a step ran its red directions too. E9's three comparisons are broken on copies outside the tree, in the
+# a green run of a step ran its red directions too. E9's comparisons are broken on copies outside the tree, in the
 # same step. E7 measures main's widths first, on a checkout of main inside .acceptance-runs, with the same browser on the
 # same machine. No step writes into the record but `anh`. Exit: 0 when every run gave what the eval expects, else 1.
 set -uo pipefail
@@ -87,8 +87,10 @@ OLD_E2E=(
   tests/e2e/sheet.spec.ts                      # bang-hang-dung-tay-nhu-sheet
   tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts # bang-hang-mot-dong-cong-cu
 )
-# Lines that judge: a comparison, a message thrown, a limit (a named number, or a number after a comparison sign).
-JUDGES='expect\(|throw new Error\(|const [A-Z][A-Z_]+ = -?[0-9]|[<>]=? ?-?[0-9]+'
+# Every line of code at main is read, not the ones a pattern calls a comparison: a pattern missed `expect.poll(` and the
+# `.toBe(…)` a formatter puts on a line of its own (first grading round). Left out: blank lines, whole-line comments, and
+# a line that only opens a function and gives no default, which compares nothing.
+LEFT_OUT='^$|^//|^\*|^/\*|^(export )?(async )?function [A-Za-z]+\([^=]*\)[^=]*\{$'
 # The one line allowed to change, agreed at the scope gate (AC-9): the walk through the Tab stops of sheet.spec pressed
 # Tab at most 60 times, which was room enough for the toolbar, 14 headers and 14 filters. This row gives every column
 # one more stop, its edge, so the walk is 60 presses and one per column shown (74 for 14 columns). The bound only stops
@@ -96,22 +98,30 @@ JUDGES='expect\(|throw new Error\(|const [A-Z][A-Z_]+ = -?[0-9]|[<>]=? ?-?[0-9]+
 ALLOWED_FILE=tests/e2e/sheet.spec.ts
 ALLOWED_WAS='for (let i = 0; i < 60; i += 1) {'
 ALLOWED_NOW='const presses = 60 + (await columnEdges(page)).length;'
+# A test left out compares nothing either. The one new line of this kind is in this row's own new test of sheet.spec.
+LEAVES_OUT='\.(skip|only|fixme|todo)\b'
+ALLOWED_SKIP='test.skip(isPhone(page), "a phone has no column edges");'
 
-judging() { grep -E "$JUDGES" <<<"$1" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'; }
-# <file> <text at main> <text now>: every judging line of main still stands, as many times as it did.
+judging() { sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' <<<"$1" | grep -vE "$LEFT_OUT"; }
+# <lines> <lines>: those of the second the first does not have, counted as many times as they stand.
+beyond() { awk 'NR==FNR { n[$0]++; next } n[$0] > 0 { n[$0]--; next } { print }' <(printf '%s\n' "$1") <(printf '%s\n' "$2"); }
+# <file> <text at main> <text now>: every line of code of main still stands, as many times as it did.
 kept_lines() {
-  local file=$1 was now line m h
+  local file=$1 was now line
   was=$(judging "$2"); now=$(judging "$3")
   [ -n "$was" ] || { echo "no judging line read in $file at main"; return; }
   while IFS= read -r line; do
-    m=$(grep -cxF -- "$line" <<<"$was"); h=$(grep -cxF -- "$line" <<<"$now")
-    [ "$h" -ge "$m" ] && continue
-    if [ "$file" = "$ALLOWED_FILE" ] && [ "$line" = "$ALLOWED_WAS" ] && [ $((m - h)) = 1 ] &&
-      grep -qF -- "$ALLOWED_NOW" <<<"$3"; then
+    [ -n "$line" ] || continue
+    if [ "$file" = "$ALLOWED_FILE" ] && [ "$line" = "$ALLOWED_WAS" ] && grep -qF -- "$ALLOWED_NOW" <<<"$3"; then
       echo "allowed in $file: $line → $ALLOWED_NOW"; continue
     fi
     echo "assertion changed in $file: $line → $(grep -F -- "${line:0:24}" <<<"$now" | head -1)"
-  done < <(sort -u <<<"$was")
+  done < <(beyond "$now" "$was")
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    [ "$file" = "$ALLOWED_FILE" ] && [ "$line" = "$ALLOWED_SKIP" ] && continue
+    echo "assertion changed in $file: a test is left out → $line"
+  done < <(beyond "$was" "$now" | grep -E "$LEAVES_OUT")
 }
 old_at() { git show "$1:$2" 2>/dev/null || echo "cannot read $2 at $1"; }
 
@@ -140,6 +150,15 @@ e9_do() {
   now=$(git show "$MAIN:$ALLOWED_FILE")
   red "E9 nới vòng Tab mà không đếm cột" "assertion changed in $ALLOWED_FILE:" \
     "$(kept_lines "$ALLOWED_FILE" "$now" "$(sed 's/i < 60;/i < 200;/' <<<"$now")")"
+  # The shapes a pattern missed: a polled comparison, one on a line of its own, and a test that no longer runs.
+  src=tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts; now=$(git show "$MAIN:$src")
+  red "E9 nới một phép so hỏi lại nhiều lần" "assertion changed in $src: await expect.poll(" \
+    "$(kept_lines "$src" "$now" "$(awk '!d && /^ *await expect\.poll\(.*\.toBe\(/ { sub(/\.toBe\(.*/, ".toBeDefined();"); d=1 } { print }' <<<"$now")")"
+  red "E9 nới một phép so đứng riêng một dòng" "assertion changed in $src: .to" \
+    "$(kept_lines "$src" "$now" "$(awk '!d && /^ *\.to[A-Z][A-Za-z]*\(/ { sub(/\.to.*/, ".toBeDefined();"); d=1 } { print }' <<<"$now")")"
+  red "E9 bỏ qua một bài" "assertion changed in $src: a test is left out → test.skip(" \
+    "$(kept_lines "$src" "$now" "$(printf '%s\n  test.skip(true);\n' "$now")")"
+  [ -z "$(kept_lines "$src" "$now" "$now")" ] && echo "đạt: E9 tệp không đổi thì không kêu" || { echo "KHÔNG đạt: E9 kêu ở tệp không đổi"; fail=1; }
   red "E9 mốc sai" "cannot read $src at 0000000" "$(old_at 0000000 "$src")"
 }
 

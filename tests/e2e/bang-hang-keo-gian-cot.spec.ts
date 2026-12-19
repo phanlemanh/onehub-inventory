@@ -571,6 +571,18 @@ test("AC-3 · one back: a double click or Enter gives one column its automatic w
   await check(kept);
   await expect(edgeOf(page, "Dự án")).toBeFocused();
 
+  // A cell that opens its record on Enter was chosen before: Enter on the edge is still the edge's.
+  await drag(page, "Dự án", 90);
+  const cell = page
+    .locator('[data-slot="data-region-body"] tbody td[data-col-id="Listing.buildingName"]')
+    .first();
+  await cell.click({ position: { x: 6, y: 6 } });
+  await expect(cell).toHaveAttribute("data-cell-focused", /.*/);
+  await edgeOf(page, "Dự án").focus();
+  await page.keyboard.press("Enter");
+  await check(kept);
+  await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
+
   // Red: every column given back at once.
   await openDisplay(page);
   await page.getByRole("menuitem", { name: RESET }).click();
@@ -806,6 +818,14 @@ function checkFrozen(now: Frozen, own: Frozen): void {
       throw new Error(`frozen ${c.title} took ${px(c.width)} px, most is ${px(most)}`);
   }
 }
+/** AC-6: a limit is proved only by a column that reached for it, so both dragged columns stand wider than their own. */
+function checkPulled(now: Frozen, own: Frozen): void {
+  for (const title of ["Căn", "Toà"]) {
+    const [width, was] = [now, own].map((f) => f.frozen.find((c) => c.title === title)?.width ?? 0);
+    if (!(width! > was! + 1))
+      throw new Error(`the drag moved nothing: ${title} ${px(was!)} → ${px(width!)}`);
+  }
+}
 const say = (name: string, f: Frozen) =>
   console.log(
     `${name}: grid ${f.grid}, ${f.frozen.map((c) => `${c.title || "…"} ${px(c.width)}`).join(", ")}`,
@@ -850,6 +870,7 @@ test("AC-6 · limits: the frozen columns dragged to the end leave the rest room,
   const measure = async (name: string, of: Frozen) => {
     const now = await frozenNow(page);
     say(name, now);
+    checkPulled(now, of);
     checkFrozen(now, of);
     measured += 1;
     return now;
@@ -892,7 +913,8 @@ test("AC-6 · limits: the frozen columns dragged to the end leave the rest room,
   await measure("1024 after a floating record", own[1024]!);
   assertCount(measured, 8);
 
-  // Red: the widths of 1440 drawn in the grid of 768, and those of 768 kept once it is wide again.
+  // Red: automatic widths read as if they had been dragged; the widths of 1440 drawn in the grid of 768, and those of 768 kept once it is wide again.
+  expect(() => checkPulled(own[768]!, own[768]!)).toThrow(/^the drag moved nothing: Căn /);
   const unheld: Frozen = { ...narrow, frozen: wide.frozen };
   expect(() => checkFrozen(unheld, own[768]!)).toThrow(
     /^frozen columns leave -?\d+ % for the rest$/,
