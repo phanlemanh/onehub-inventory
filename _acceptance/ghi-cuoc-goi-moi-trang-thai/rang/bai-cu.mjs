@@ -13,6 +13,9 @@ const FILES = [
   "tests/ghi-cuoc-goi-man.test.tsx",
   "tests/db/ghi-cuoc-goi.db.test.ts",
   "tests/db/can-cu-tra-gia.db.test.ts",
+  // Two more old tests pinned the call button to Active (rows 14, DT-1); held to the same rule, a measure only tighter.
+  "tests/hom-nay-khe-day.test.tsx",
+  "tests/ghi-cuoc-goi-hien-ngay.test.tsx",
 ];
 const TSV = "_acceptance/ghi-cuoc-goi-moi-trang-thai/doi-bai-cu.tsv";
 
