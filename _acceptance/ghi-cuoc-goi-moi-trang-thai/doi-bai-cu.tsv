@@ -1,0 +1,16 @@
+tep	o	ly_do
+tests/ghi-cuoc-goi-mo-hinh.test.ts	imports	Chú thích đầu tệp nói hàng DT-2 đưa sáu kết quả lên mười bốn.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	entity	Chú thích: danh sách giá trị trong ontology nay viết nhiều dòng.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	modelOutcomes	Bộ đọc nhận «values:» xuống dòng như prettier viết danh sách mười bốn giá trị; vẫn đọc nguyên văn tệp thực thể.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	khai-niem-cuoc-goi	Mô hình có mười bốn kết quả thay vì sáu (AC-1); ô vẫn so mã với mô hình đúng thứ tự, thông điệp đỏ đổi theo.
+tests/db/ghi-cuoc-goi.db.test.ts	imports	Bỏ kiểu OwnerCallOutcome không còn dùng sau khi bảng của hàng 14a có kiểu riêng.
+tests/db/ghi-cuoc-goi.db.test.ts	Row14a	Kiểu sáu kết quả của hàng 14a: bảng PART/EVENTS giữ đúng 24 ô cũ; tám kết quả mới phủ ở tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts.
+tests/db/ghi-cuoc-goi.db.test.ts	PART	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/ghi-cuoc-goi.db.test.ts	EVENTS	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/ghi-cuoc-goi.db.test.ts	OUTCOMES	Đổi kiểu sang Row14a; vẫn sáu kết quả, luu-mot-lan-24-o vẫn 24 ô.
+tests/db/ghi-cuoc-goi.db.test.ts	api-khong-giu-can-403	AC-7 hàng DT-2: người giữ căn ghi cuộc gọi ở mọi trạng thái; 48 ô giữ nguyên, năm ô người giữ căn ở trạng thái khác Đang bán đổi từ 403 sang 200; 42 ô còn lại vẫn 403 và không ghi gì.
+tests/db/can-cu-tra-gia.db.test.ts	imports	Bỏ OWNER_CALL_OUTCOMES và OwnerCallOutcome: ô giá đáy lặp trên sáu kết quả của hàng 14a.
+tests/db/can-cu-tra-gia.db.test.ts	Row14a	Kiểu sáu kết quả của hàng 14a cho bảng PART của ô giá đáy.
+tests/db/can-cu-tra-gia.db.test.ts	PART	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/can-cu-tra-gia.db.test.ts	callBody	Đổi kiểu tham số sang Row14a.
+tests/db/can-cu-tra-gia.db.test.ts	ghi-gia-day-18-o	Vẫn 18 ô = sáu kết quả của căn Đang bán × ba cách giá đáy; lặp trên Object.keys(PART) thay vì danh sách mười bốn kết quả, vì tám kết quả mới không nhận giá đáy ngoài lối đổi căn (mang-thu-3-o).
