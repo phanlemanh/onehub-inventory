@@ -2,16 +2,28 @@
 // move to a toolbar button, and the fold handle works like the Verve template
 // (_acceptance/cot-thu-hai-chi-noi-chon/evals.yaml). Sample company, no database. Each measuring check has a twin that
 // feeds it a wrong reading and must fail with the pinned message, so a check that never runs cannot pass silently.
+// Row BH-4 (bang-hang-mot-dong-cong-cu, AC-10) drew the chips as one status button with a list: the AC-2 to AC-4 checks
+// below read that button, the owner's «Gọn một nút» of 2026-12-16.
 import { type Locator, type Page } from "@playwright/test";
 
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { STATUS_ORDER } from "../../src/components/candidate/grid-view";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { LABELS } from "../../src/generated/labels";
 import type { ListingStandardStatus } from "../../src/generated/ontology";
 import { statusLabel } from "../../src/lib/format";
 import { SAMPLE_SUBDIVISIONS } from "../../src/modules/catalog";
+import { label } from "../../src/modules/company-config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { openSheet } from "../../tools/e2e_templates/settle";
+import {
+  litStatus,
+  openStatusList,
+  pickStatus,
+  statusButton,
+  statusLine,
+  statusLines,
+} from "./bang-hang-mot-dong-cong-cu-buoc";
 import { isPhone, phoneCards, regionHydrated, rowsShown } from "./phone-list";
 import { pageReady, suaTrang, themKieu } from "./sua-trang";
 
@@ -381,7 +393,8 @@ test.describe("IA-3 on a computer", () => {
 // ── AC-1 to AC-4: the column holds places only, the status chips stand above the grid ──────────────────────────────
 
 const ALL_LISTINGS = `${FRAME_COPY.secondColumn.all} ${LABELS.Listing.pref.toLocaleLowerCase("vi")}`;
-const STRIP = '[data-slot="status-strip"]';
+/** «Mọi trạng thái»: the status list's first line, the one that drops the status filter (row BH-4). */
+const EVERY_STATUS = GRID_COPY.sheet.everyOf(label("StandardStatus"));
 const STATUS_FIELD = "Listing.standardStatus";
 
 /**
@@ -514,9 +527,8 @@ async function atWidth(page: Page, width: number): Promise<void> {
   await regionHydrated(page);
 }
 
-const strip = (page: Page) => page.locator(STRIP).filter({ visible: true }).first();
-const chip = (page: Page, status: ListingStandardStatus | null) =>
-  strip(page).locator(`[data-status="${status ?? "all"}"]`);
+/** Row BH-4: the strip of chips is one status button now; a chip is a line of its list. */
+const strip = (page: Page) => statusButton(page);
 
 /** The status words every row of the grid (or every card on a phone) shows. */
 async function statusesShown(page: Page): Promise<string[]> {
@@ -529,10 +541,10 @@ async function statusesShown(page: Page): Promise<string[]> {
     .evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
 }
 
-/** The chip that reads as pressed, by its status ("all" for «Tất cả hàng»); null when none is. */
+/** The status the button lights ("all" with no status filter); null when several statuses are ticked. */
 async function litChip(page: Page): Promise<string | null> {
-  const lit = strip(page).locator('[aria-pressed="true"]');
-  return (await lit.count()) === 0 ? null : lit.first().getAttribute("data-status");
+  const lit = await litStatus(page);
+  return lit === "several" ? null : lit;
 }
 
 /** AC-2: after a chip, every row reads that status. */
@@ -617,13 +629,16 @@ async function probeStrip(page: Page): Promise<{
   chips: { status: string; left: number; right: number }[];
 }> {
   return page.evaluate((reach) => {
-    const strip = document.querySelector<HTMLElement>('[data-slot="status-strip"]');
-    if (!strip || strip.getClientRects().length === 0) throw new Error("no strip shown");
+    // Row BH-4: the strip is the one status button, standing where the chips stood.
+    const strip = [...document.querySelectorAll<HTMLElement>('[data-slot="status-menu"]')].find(
+      (e) => e.getClientRects().length > 0,
+    );
+    if (!strip) throw new Error("no strip shown");
     const answers = (host: Element, x: number, y: number) => {
       const hit = document.elementFromPoint(x, y);
       return hit !== null && host.contains(hit);
     };
-    const buttons = [...strip.querySelectorAll<HTMLElement>("button")];
+    const buttons = [strip];
     const probes = buttons.map((b) => {
       b.scrollIntoView({ block: "nearest", inline: "nearest" });
       const host = b.closest('[data-slot="touch-target"]') ?? b;
@@ -642,7 +657,6 @@ async function probeStrip(page: Page): Promise<{
       const r = (b.closest('[data-slot="touch-target"]') ?? b).getBoundingClientRect();
       return { status: (b.textContent ?? "").trim(), left: r.left, right: r.right };
     });
-    strip.scrollLeft = 0;
     const top = buttons[0]!.getBoundingClientRect().top;
     const bottom = buttons[0]!.getBoundingClientRect().bottom;
     const shown = [
@@ -816,13 +830,14 @@ test.describe("IA-3 · the column and the chips", () => {
     for (const width of [1024, 1440]) {
       await page.context().clearCookies();
       await atWidth(page, width);
-      const words = await strip(page).locator("button").allInnerTexts();
+      // The button's own words carry no count: the counts stand in its list (row BH-4, AC-2).
+      const words = [await strip(page).innerText()];
       assertNoCount(words);
       await pickPlace(page, building);
       await typeUnitFilter(page, "1");
       await page.evaluate(() => ((window as Window & { __ia3?: number }).__ia3 = 1));
-      await chip(page, "Active").click();
-      await expect(chip(page, "Active")).toHaveAttribute("aria-pressed", "true");
+      await pickStatus(page, statusLabel("Active"));
+      await expect(strip(page)).toHaveAttribute("data-lit", "Active");
       await expect.poll(async () => statusesShown(page)).not.toContain(statusLabel("Hold"));
       assertRowsRead("Active", await statusesShown(page));
       const after = async () => ({
@@ -836,8 +851,8 @@ test.describe("IA-3 · the column and the chips", () => {
         // The open saved view is measured in the unit test «status strip»: the sample company keeps none.
       });
       assertInPlace(statusLabel("Active"), await after());
-      await chip(page, null).click();
-      await expect(chip(page, null)).toHaveAttribute("aria-pressed", "true");
+      await pickStatus(page, EVERY_STATUS);
+      await expect(strip(page)).toHaveAttribute("data-lit", "all");
       await expect.poll(async () => new Set(await statusesShown(page)).size).toBeGreaterThan(1);
       assertInPlace(ALL_LISTINGS, await after());
     }
@@ -865,14 +880,13 @@ test.describe("IA-3 · the column and the chips", () => {
   test("AC-3 · one status filter", async ({ page, context }) => {
     await page.context().clearCookies();
     await atWidth(page, 1440);
-    // (a) a chip is the column's filter, the «Đang lọc» strip's item and the address.
-    await chip(page, "Hold").click();
+    // (a) a line of the list is the column's filter and the address; the button says it, so the «Đang lọc» strip
+    // holds no status item (row BH-4, AC-5).
+    await pickStatus(page, statusLabel("Hold"));
     await expect(page).toHaveURL(/status=Hold/);
     const filterStrip = page.locator('[data-slot="filter-strip"]').filter({ visible: true });
-    await expect(filterStrip.locator('[data-slot="filter-chip"]')).toHaveCount(1);
-    await expect(filterStrip.locator('[data-slot="filter-chip"]').first()).toContainText(
-      statusLabel("Hold"),
-    );
+    await expect(filterStrip.locator('[data-slot="filter-chip"]')).toHaveCount(0);
+    await expect(strip(page)).toContainText(statusLabel("Hold"));
     const trigger = page
       .locator(`th[data-col-id="${STATUS_FIELD}"] [data-slot="column-filter"] button`)
       .first();
@@ -904,12 +918,17 @@ test.describe("IA-3 · the column and the chips", () => {
     assertReloadLit(await litChip(copied), "Active");
     assertRowsRead("Active", await statusesShown(copied));
     await copied.close();
-    // (e) the keyboard: Tab to «Đang giao dịch», Space.
-    const target = chip(page, STATUS_ORDER[2]!);
-    await chip(page, STATUS_ORDER[1]!).focus();
-    await page.keyboard.press("Tab");
+    // (e) the keyboard: the button, Enter, down the list to «Đang giao dịch», Enter.
+    const target = statusLine(page, statusLabel(STATUS_ORDER[2]!));
+    await strip(page).focus();
+    await page.keyboard.press("Enter");
+    await statusLines(page).first().waitFor();
+    for (let i = 0; i <= STATUS_ORDER.length; i++) {
+      if (await target.evaluate((e) => e === document.activeElement)) break;
+      await page.keyboard.press("ArrowDown");
+    }
     await expect(target).toBeFocused();
-    await page.keyboard.press("Space");
+    await page.keyboard.press("Enter");
     await expect.poll(async () => litChip(page)).toBe(STATUS_ORDER[2]!);
     assertRowsRead(STATUS_ORDER[2]!, await statusesShown(page));
   });
@@ -931,16 +950,16 @@ test.describe("IA-3 · the column and the chips", () => {
       if (!stripBox || !firstCard) throw new Error(`no strip or no card at ${width}`);
       if (stripBox.y + stripBox.height > firstCard.y)
         throw new Error(`the strip overlaps the cards at ${width}`);
-      // The chip's tap area, probed with a finger (G-0812-30: the target spills past the chip's 28 px box).
+      // The button's tap area, probed with a finger (G-0812-30: the target spills past the button's own box). Row BH-4:
+      // one button stands where the seven chips stood.
       const probed = await probeStrip(page);
-      assertCount(probed.probes.length, STATUS_ORDER.length + 1);
+      assertCount(probed.probes.length, 1);
       for (const probe of probed.probes) assertFingerReach(probe, width);
       assertNeighboursFree(probed.neighbours, probed.chips, width);
       if (!probed.neighbours.some((n) => n.name === "first card"))
         throw new Error(`no card below the strip to probe at ${width}`);
-      // Break: the strip as a plain scroll box, which clips the spill — the finger must then miss.
-      const UNCLIPPED =
-        '[data-slot="status-strip"]{padding-block:0!important;margin-block:0!important}';
+      // Break: the spill taken away, so the target is the button's own box — the finger must then miss.
+      const UNCLIPPED = '[data-slot="touch-target"][data-spill]::before{display:none!important}';
       await themKieu(page, { content: UNCLIPPED });
       const clipped = await probeStrip(page);
       expect(() => clipped.probes.forEach((p) => assertFingerReach(p, width))).toThrow(
@@ -958,11 +977,17 @@ test.describe("IA-3 · the column and the chips", () => {
       }));
       assertNoOverflow(page_.scrollWidth, page_.clientWidth, width);
       if (width === 360) {
-        const sideways = await strip(page).evaluate((e) => e.scrollWidth > e.clientWidth);
-        if (!sideways) throw new Error("the strip does not scroll sideways at 360");
+        // Row BH-4: the chips no longer scroll sideways; the button's list stands inside the screen instead.
+        await openStatusList(page);
+        const inside = await page.getByRole("menu").evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return r.left >= 0 && r.right <= document.documentElement.clientWidth;
+        });
+        if (!inside) throw new Error("the status list runs off the screen at 360");
+        await page.keyboard.press("Escape");
       }
-      await chip(page, "Active").click();
-      await expect(chip(page, "Active")).toHaveAttribute("aria-pressed", "true");
+      await pickStatus(page, statusLabel("Active"));
+      await expect(strip(page)).toHaveAttribute("data-lit", "Active");
       await expect.poll(async () => statusesShown(page)).not.toContain(statusLabel("Hold"));
       assertRowsRead("Active", await statusesShown(page));
       measured += 1;

@@ -8,6 +8,7 @@ import { checkLink } from "../e2e/support/mo-can";
 
 import { chuanHoaPerson, makeChuanHoaCompany } from "./chuan-hoa-san";
 import { signInWithCode } from "./dang-nhap-vai";
+import { pickStatus } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 const secondColumn = (page: Page) => page.locator('[data-slot="app-shell-second-column"]');
 
@@ -20,11 +21,8 @@ test.describe("AC-2 · unit code is a real link", () => {
     await signInWithCode(page, chuanHoaPerson("ListAgent").email);
     await page.goto("/inventory");
     await regionReady(page);
-    // Row IA-3: the status shortcut is a chip above the grid; the places stay in the second column.
-    await page
-      .locator('[data-slot="status-strip"]:visible')
-      .getByRole("button", { name: "Đang bán" })
-      .click();
+    // Row IA-3: the status shortcut stands above the grid (row BH-4: one button); the places stay in the second column.
+    await pickStatus(page, "Đang bán");
     await page.waitForURL(/status=/);
     await regionReady(page);
     const place = secondColumn(page).locator('a[href*="place="]').first();

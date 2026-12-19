@@ -16,8 +16,13 @@ import {
   type GridView,
 } from "../src/components/candidate/grid-view";
 import { statusLabel } from "../src/lib/format";
-import { label } from "../src/modules/company-config";
-import { StatusStrip, filtersWithStatus, litStatus } from "../src/modules/listings/ui/status-strip";
+import type { ListingStandardStatus } from "../src/generated/ontology";
+import { StatusMenu, everyStatusWords } from "../src/modules/listings/ui/status-menu";
+import {
+  filtersWithStatus,
+  litStatus,
+  type LitStatus,
+} from "../src/modules/listings/ui/status-strip";
 import { useGeoPlace } from "../src/modules/listings/ui/use-geo-place";
 
 /** A place entry opens the inventory with no parameter, or with the place it names (row 2d's `place=`). */
@@ -96,19 +101,33 @@ afterEach(() => {
 });
 
 const STATUS = "Listing.standardStatus";
-const ALL = `Tất cả ${label("Listing").toLocaleLowerCase("vi")}`;
-/** Written ahead: «Tất cả hàng», then the statuses in the order of the label file. */
+const ALL = everyStatusWords();
+/** Written ahead: «Mọi trạng thái», then the statuses in the order of the label file (row BH-4). */
 const CHIPS = [ALL, ...STATUS_ORDER.map((s) => statusLabel(s))];
 const PLACE: ColumnFilters = {
   "Listing.subdivisionName": ["[Dự án A]"],
   "Listing.buildingName": ["[Toà A]"],
 };
 
-/** The chips as drawn: name and pressed state. */
-function chips(): { name: string; pressed: boolean }[] {
-  return screen.getAllByRole("button").map((b) => ({
-    name: b.textContent!.trim(),
-    pressed: b.getAttribute("aria-pressed") === "true",
+/**
+ * Row BH-4: the status button's list stands where the chips stood. Draws the button (once), opens it and reads each
+ * line: its words, without the count that stands apart, and whether it carries the check.
+ */
+async function chips(
+  lit: LitStatus,
+  onPick: (status: ListingStandardStatus | null) => void = () => {},
+): Promise<{ name: string; pressed: boolean }[]> {
+  if (!document.querySelector('[data-slot="status-menu"]'))
+    render(<StatusMenu lit={lit} counts={new Map()} onPick={onPick} />);
+  const trigger = document.querySelector<HTMLElement>('[data-slot="status-menu"]')!;
+  act(() => {
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(trigger, { button: 0 });
+    fireEvent.click(trigger);
+  });
+  return (await screen.findAllByRole("menuitemradio")).map((el) => ({
+    name: el.querySelector(".flex-1")?.textContent?.trim() ?? "",
+    pressed: el.getAttribute("aria-checked") === "true",
   }));
 }
 
@@ -159,21 +178,23 @@ describe("status strip", () => {
     expect(STATUS_ORDER).toHaveLength(6);
   });
 
-  it.each(CASES)("%s lights the expected chip", (_, filters, wanted) => {
-    render(<StatusStrip lit={litStatus(filters)} onPick={() => {}} />);
-    const drawn = chips();
+  it.each(CASES)("%s lights the expected chip", async (_, filters, wanted) => {
+    const drawn = await chips(litStatus(filters));
     expect(drawn.map((c) => c.name)).toEqual(CHIPS);
     expect(drawn.filter((c) => c.pressed).map((c) => c.name)).toEqual(wanted ? [wanted] : []);
     assertNoCount(drawn.map((c) => c.name));
   });
 
-  it("a chip asks once for its status, «Tất cả hàng» for none, and nothing navigates", () => {
+  it("a line asks once for its status, «Mọi trạng thái» for none, and nothing navigates", async () => {
     const onPick = vi.fn();
-    render(<StatusStrip lit={null} onPick={onPick} />);
-    fireEvent.click(screen.getByRole("button", { name: statusLabel("Active") }));
+    await chips(null, onPick);
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: new RegExp(`^${statusLabel("Active")}`) }),
+    );
     expect(onPick).toHaveBeenCalledTimes(1);
     expect(onPick).toHaveBeenLastCalledWith("Active");
-    fireEvent.click(screen.getByRole("button", { name: ALL }));
+    await chips(null, onPick);
+    fireEvent.click(screen.getByRole("menuitemradio", { name: new RegExp(`^${ALL}`) }));
     expect(onPick).toHaveBeenCalledTimes(2);
     expect(onPick).toHaveBeenLastCalledWith(null);
     expect(router.push).not.toHaveBeenCalled();
@@ -327,10 +348,11 @@ describe("touch target that spills past its edge", () => {
     expect(pressed).toHaveBeenCalledTimes(1);
   });
 
-  it("every status chip stands in the spilling kind", () => {
-    render(<StatusStrip lit={null} onPick={() => {}} />);
+  it("the status button stands in the spilling kind", () => {
+    // Row BH-4: one button replaces the strip's seven chips.
+    render(<StatusMenu lit={null} counts={new Map()} onPick={() => {}} />);
     const chips = screen.getAllByRole("button");
-    expect(chips.length).toBe(STATUS_ORDER.length + 1);
+    expect(chips.length).toBe(1);
     for (const chip of chips)
       expect(chip.closest('[data-slot="touch-target"]')?.hasAttribute("data-spill")).toBe(true);
   });

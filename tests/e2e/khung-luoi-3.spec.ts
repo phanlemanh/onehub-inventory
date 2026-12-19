@@ -6,6 +6,7 @@
 // cases against the matrix written here.
 import { expect, test, type Page } from "@playwright/test";
 
+import { DISPLAY, openDisplay } from "./bang-hang-mot-dong-cong-cu-buoc";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
@@ -363,10 +364,30 @@ const TOOLBAR_ORDER = [
   "Toàn màn hình",
 ] as const;
 
+/**
+ * Row BH-4: Bảng hàng's toolbar is one line — the status button at its left, then the views and «Hiển thị» together in
+ * one group, then full screen. «Hiển thị» holds what «Nhóm theo Toà» and «Cột» did. «Đã gửi» and «Liên hệ» keep
+ * TOOLBAR_ORDER.
+ */
+const STATUS_WORDS = label("StandardStatus");
+const INVENTORY_ORDER = [
+  STATUS_WORDS,
+  "Góc nhìn",
+  "Thêm góc nhìn",
+  "Lưu thay đổi",
+  "Lưu thành mới",
+  DISPLAY,
+  "Toàn màn hình",
+] as const;
+
 interface ToolbarRead {
   names: string[];
   shownWords: string[];
   gapColumnsToViews: number | null;
+  /** Bảng hàng's one line: whether its toolbar holds the status button. */
+  inventory: boolean;
+  /** Bảng hàng: whether «Góc nhìn» and «Hiển thị» stand in one group; null when one of them is not there. */
+  viewsBesideDisplay: boolean | null;
 }
 
 async function readToolbar(page: Page): Promise<ToolbarRead> {
@@ -407,6 +428,8 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
     };
     const columns = buttons.find((b) => name(b) === "Cột");
     const views = buttons.find((b) => /góc nhìn/i.test(name(b)));
+    const display = bar.querySelector('[data-slot="display-menu"]');
+    const group = (e: Element) => e.closest('[role="group"]');
     return {
       names: buttons.map(name),
       shownWords: buttons.map(seen),
@@ -414,6 +437,9 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
         columns && views
           ? views.getBoundingClientRect().left - columns.getBoundingClientRect().right
           : null,
+      inventory: bar.querySelector('[data-slot="status-menu"]') !== null,
+      viewsBesideDisplay:
+        views && display ? group(views) !== null && group(views) === group(display) : null,
     };
   });
 }
@@ -424,10 +450,10 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
  * «Đã gửi» and «Liên hệ» keep a part of TOOLBAR_ORDER, so only their order is read.
  */
 const INVENTORY_TOOLBAR = [
-  "Nhóm theo Toà",
-  "Cột",
+  STATUS_WORDS,
   "Góc nhìn",
   "Thêm góc nhìn",
+  DISPLAY,
   "Toàn màn hình",
 ] as const;
 
@@ -438,28 +464,39 @@ function toolbarProblems(
   const out: string[] = [];
   // Pressed, the full screen button reads «Thoát toàn màn hình» (AC-2) and keeps its place: measured as the same button.
   const pressed = opts.fullScreen ? "Thoát toàn màn hình" : null;
-  const names = read.names.map((n) => (n === pressed ? "Toàn màn hình" : n));
+  // Row BH-4: the status button is named by what it filters («Trạng thái: Đang bán»), measured as the same button.
+  const names = read.names.map((n) =>
+    n === pressed ? "Toàn màn hình" : n.startsWith(`${STATUS_WORDS}:`) ? STATUS_WORDS : n,
+  );
+  const order: readonly string[] = read.inventory ? INVENTORY_ORDER : TOOLBAR_ORDER;
   // Finding t5 of S4 round 1: a button that is gone left the order of the others intact and passed. Where the toolbar is
   // known whole, each of its buttons is asked for, and the gap after «Cột» is never skipped for want of a button.
   for (const want of opts.whole ?? [])
     if (!names.includes(want)) out.push(`toolbar is missing «${want}»`);
-  const known = names.filter((n) => (TOOLBAR_ORDER as readonly string[]).includes(n));
-  const wanted = TOOLBAR_ORDER.filter((n) => known.includes(n));
+  const known = names.filter((n) => order.includes(n));
+  const wanted = order.filter((n) => known.includes(n));
   if (known.join("|") !== wanted.join("|"))
     out.push(
       `toolbar order is ${known.map((n) => `«${n}»`).join(", ")} wanted ${wanted.map((n) => `«${n}»`).join(", ")}`,
     );
-  const unknown = names.filter((n) => !(TOOLBAR_ORDER as readonly string[]).includes(n));
+  const unknown = names.filter((n) => !order.includes(n));
   if (unknown.length > 0) out.push(`toolbar has buttons out of the order: ${unknown.join(", ")}`);
   const full = names.indexOf("Toàn màn hình");
   if (full !== names.length - 1) out.push("«Toàn màn hình» is not the rightmost button");
   if (full >= 0 && read.shownWords[full] !== "")
     out.push(`full screen shows the words «${read.shownWords[full]}»`);
+  // The status button keeps its words beside the record: they are the filter it says (row BH-4, the owner's trial).
   if (opts.iconsOnly)
     read.shownWords.forEach((w, i) => {
-      if (w !== "") out.push(`«${read.names[i]}» shows words while the record is beside the grid`);
+      if (w !== "" && names[i] !== STATUS_WORDS)
+        out.push(`«${read.names[i]}» shows words while the record is beside the grid`);
     });
-  if (read.gapColumnsToViews === null) {
+  if (read.inventory) {
+    if (read.viewsBesideDisplay === null) {
+      if (opts.whole?.includes(DISPLAY)) out.push(`no «${DISPLAY}» beside the views to measure`);
+    } else if (!read.viewsBesideDisplay)
+      out.push(`«Góc nhìn» and «${DISPLAY}» are not in one group`);
+  } else if (read.gapColumnsToViews === null) {
     if (opts.whole?.includes("Cột")) out.push("no gap from «Cột» to the views to measure");
   } else if (read.gapColumnsToViews <= 24)
     out.push(
@@ -535,7 +572,7 @@ test.describe("AC-2 · toolbar order", () => {
       bar.prepend(full);
     });
     expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toContain(
-      "toolbar order is «Toàn màn hình», «Nhóm theo Toà», «Cột», «Góc nhìn», «Thêm góc nhìn» wanted «Nhóm theo Toà», «Cột», «Góc nhìn», «Thêm góc nhìn», «Toàn màn hình»",
+      `toolbar order is «Toàn màn hình», «${STATUS_WORDS}», «Góc nhìn», «Thêm góc nhìn», «${DISPLAY}» wanted «${STATUS_WORDS}», «Góc nhìn», «Thêm góc nhìn», «${DISPLAY}», «Toàn màn hình»`,
     );
     await open(page, "/inventory", 1440);
     await suaTrang(page, () => {
@@ -546,23 +583,23 @@ test.describe("AC-2 · toolbar order", () => {
     expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toContain(
       "full screen shows the words «Toàn màn hình»",
     );
-    // With the record closed «Cột» does show its words: the reading that wants icons only must see them.
+    // With the record closed «Hiển thị» does show its words: the reading that wants icons only must see them.
     await open(page, "/inventory", 1440);
     expect(toolbarProblems(await readToolbar(page), { iconsOnly: true })).toContain(
-      "«Cột» shows words while the record is beside the grid",
+      `«${DISPLAY}» shows words while the record is beside the grid`,
     );
-    // Finding t5: «Cột» gone, the buttons left still in order — the whole toolbar is asked for, so it fails.
+    // Finding t5: «Hiển thị» gone, the buttons left still in order — the whole toolbar is asked for, so it fails.
     await open(page, "/inventory?role=BuyerAgent", 1440);
     await suaTrang(page, () => {
-      document.querySelector('[data-slot="region-toolbar"] [data-slot="columns-toggle"]')!.remove();
+      document.querySelector('[data-slot="region-toolbar"] [data-slot="display-menu"]')!.remove();
     });
     const gone = toolbarProblems(await readToolbar(page), {
       iconsOnly: false,
       whole: INVENTORY_TOOLBAR,
     });
     expect(gone.some((p) => p.startsWith("toolbar order is"))).toBe(false);
-    expect(gone).toContain("toolbar is missing «Cột»");
-    expect(gone).toContain("no gap from «Cột» to the views to measure");
+    expect(gone).toContain(`toolbar is missing «${DISPLAY}»`);
+    expect(gone).toContain(`no «${DISPLAY}» beside the views to measure`);
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
 });
@@ -657,10 +694,12 @@ async function scrollGrid(page: Page, to: "end" | "start"): Promise<void> {
   await page.waitForTimeout(150);
 }
 
-/** Hides columns from the «Cột» menu, last first, until every column left fits. */
+/** Hides columns from the «Cột» menu («Hiển thị» on Bảng hàng, row BH-4), last first, until every column left fits. */
 async function hideUntilFits(page: Page): Promise<void> {
   for (let i = 0; i < 40 && (await readTrack(page)).overflow > 1; i++) {
-    await page.locator('[data-slot="columns-toggle"]:visible').click();
+    if ((await page.locator('[data-slot="display-menu"]:visible').count()) > 0)
+      await openDisplay(page);
+    else await page.locator('[data-slot="columns-toggle"]:visible').click();
     const shown = page.getByRole("menuitemcheckbox", { checked: true });
     await shown.last().click();
     await page.keyboard.press("Escape");

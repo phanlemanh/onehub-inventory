@@ -27,6 +27,7 @@ import { regionReady } from "../e2e/phone-list";
 import { suaTrang } from "../e2e/sua-trang";
 
 import { reachPlaceIn } from "./cot-trai-mo";
+import { litStatus, openStatusList, statusLine } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 const UNITS = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
 const ROWS = inventoryRows({
@@ -112,13 +113,12 @@ const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Row BH-1: the column has one line per project, folded; the building shows once P1 and its complex are opened.
 const place = (page: Page) => column(page).getByRole("link", { name: BUILDING, exact: true });
 const reachBuilding = (page: Page) => reachPlaceIn(column(page), P1, BUILDING);
-// Row IA-3: the status shortcuts are the chips above the grid, lit by aria-pressed; the saved views are in the list of
-// the «Góc nhìn» button, lit by aria-current.
-const statusEntry = (page: Page, status: ListingStandardStatus) =>
-  page.locator('[data-slot="status-strip"]:visible').getByRole("button", {
-    name: statusLabel(status),
-    exact: true,
-  });
+// Row IA-3: the status shortcuts stand above the grid; the saved views are in the list of the «Góc nhìn» button, lit by
+// aria-current. Row BH-4: the status shortcut is one button with a list; an entry is its line, the list opened first.
+async function statusEntry(page: Page, status: ListingStandardStatus): Promise<Locator> {
+  await openStatusList(page);
+  return statusLine(page, statusLabel(status));
+}
 const viewsList = (page: Page) => page.locator('[data-slot="views-list"]');
 /** A saved view's entry in the «Góc nhìn» list, the list opened first. */
 async function viewEntry(page: Page, name: RegExp): Promise<Locator> {
@@ -297,13 +297,17 @@ function checkKept(
   now: readonly string[],
   keep: readonly string[],
   status: ListingStandardStatus,
+  told: string | null,
 ): void {
   const price = chipText(PRICE, filterWords(PRICE, PRICE_RULE, { deals: "sale" }));
   if (!now.includes(price))
     throw new Error(`the price filter was lost when «${statusLabel(status)}» was pressed`);
   for (const chip of keep) if (!now.includes(chip)) throw new Error(`the chip «${chip}» was lost`);
+  // Row BH-4 (AC-5): one status is said by the status button, so its chip leaves the «Đang lọc» strip.
+  if (told !== status) throw new Error(`the status button lit ${told}, expected ${status}`);
   const statusChip = chipText(STATUS, filterWords(STATUS, [status], { deals: "sale" }));
-  if (!now.includes(statusChip)) throw new Error(`no chip «${statusChip}»`);
+  if (now.includes(statusChip))
+    throw new Error(`chip «${statusChip}» shown while the button tells it`);
 }
 
 test("AC-10 · a status entry changes only its column", async ({ page }, info) => {
@@ -323,9 +327,9 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
     (window as unknown as { __stayed?: boolean }).__stayed = true;
   });
 
-  await statusEntry(page, ACTIVE).click();
+  await (await statusEntry(page, ACTIVE)).click();
   await expect.poll(() => params(page).get("status")).toBe(ACTIVE);
-  checkKept(await chips(page), placeChips, ACTIVE);
+  checkKept(await chips(page), placeChips, ACTIVE, await litStatus(page));
   expect(await page.evaluate(() => (window as unknown as { __stayed?: boolean }).__stayed)).toBe(
     true,
   );
@@ -339,9 +343,9 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
 
   // A second status: only the status chip changes.
   const second = STATUS_ORDER.find((s) => s !== ACTIVE && wanted(s) > 0) ?? "Pending";
-  await statusEntry(page, second).click();
+  await (await statusEntry(page, second)).click();
   await expect.poll(() => params(page).get("status")).toBe(second);
-  checkKept(await chips(page), placeChips, second);
+  checkKept(await chips(page), placeChips, second, await litStatus(page));
   expect(await footerCount(page)).toBe(wanted(second));
 
   // The place's chips removed: the status chip being filtered is the lit one.
@@ -350,7 +354,8 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
     if ((await remove.count()) > 0) await remove.click();
   }
   await expect.poll(() => params(page).has("place")).toBe(false);
-  await expect(statusEntry(page, second)).toHaveAttribute("aria-pressed", "true");
+  await expect(await statusEntry(page, second)).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
 
   // Break: the entry's address opened afresh, as the status entries did before this round.
   await page.goto(new URL(`/inventory?status=${ACTIVE}`, page.url()).href);
@@ -358,7 +363,7 @@ test("AC-10 · a status entry changes only its column", async ({ page }, info) =
   await expect
     .poll(async () => {
       try {
-        checkKept(await chips(page), placeChips, ACTIVE);
+        checkKept(await chips(page), placeChips, ACTIVE, await litStatus(page));
         return "kept";
       } catch (e) {
         return (e as Error).message;

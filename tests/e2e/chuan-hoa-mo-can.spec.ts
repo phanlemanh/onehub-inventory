@@ -8,6 +8,7 @@ import { regionReady } from "./phone-list";
 import { checkLink, type Code } from "./support/mo-can";
 import { oCua } from "./support/mo-sua-o";
 import { suaTrang } from "./sua-trang";
+import { pickStatus } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
 const openedId = async (page: Page) =>
@@ -132,10 +133,7 @@ const ENTRIES: [string, (page: Page) => Promise<void>][] = [
   [
     "status shortcut then a building searched in the top bar",
     async (page) => {
-      await page
-        .locator('[data-slot="status-strip"]:visible')
-        .getByRole("button", { name: "Đang bán" })
-        .click();
+      await pickStatus(page, "Đang bán");
       await page.waitForURL(/status=/);
       await regionReady(page);
       await searchBuilding(page, "S1.01");

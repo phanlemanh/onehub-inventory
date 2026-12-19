@@ -82,6 +82,7 @@ import {
   watch,
   writeBeforeApplyProblems,
 } from "./them-can-tren-luoi-san";
+import { tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 test.afterAll(closeOwner);
 
@@ -554,8 +555,7 @@ function rowFor(fields: readonly string[], values: Readonly<Record<string, strin
 }
 
 async function hideColumn(page: Page, header: string): Promise<void> {
-  await page.locator('[data-slot="columns-toggle"]').filter({ visible: true }).first().click();
-  await page.getByRole("menuitemcheckbox", { name: header }).click();
+  await tickDisplay(page, header);
   await page.keyboard.press("Escape");
 }
 

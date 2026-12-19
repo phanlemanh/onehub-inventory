@@ -1,0 +1,92 @@
+// Row BH-4 (bang-hang-mot-dong-cong-cu): the steps a browser test takes on Bảng hàng's one-line toolbar, shared by the
+// row's own tests and the older tests it reworded (AC-10). The status chips became one button with a list, and the
+// buttons «Nhóm theo …» and «Cột» became the ticks of one menu, «Hiển thị», that stays open between ticks.
+import type { Locator, Page } from "@playwright/test";
+
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
+
+/** The visible status button (on a phone it stands where the strip stood). */
+export function statusButton(page: Page | Locator): Locator {
+  return page.locator('[data-slot="status-menu"]').filter({ visible: true }).first();
+}
+
+/** The open status list's lines. */
+export function statusLines(page: Page): Locator {
+  return page.getByRole("menuitemradio");
+}
+
+/** One line of the open status list, by its words (the count stands apart in the line). */
+export function statusLine(page: Page, words: string): Locator {
+  return statusLines(page).filter({
+    has: page.locator(".flex-1", { hasText: new RegExp(`^${escape(words)}$`) }),
+  });
+}
+
+/** Opens the status list when it is shut. */
+export async function openStatusList(page: Page): Promise<void> {
+  if (await statusLines(page).first().isVisible()) return;
+  await statusButton(page).click();
+  await statusLines(page).first().waitFor();
+}
+
+/** Picks a status, or «Mọi trạng thái», by its words, from the status button. */
+export async function pickStatus(page: Page, words: string): Promise<void> {
+  await openStatusList(page);
+  await statusLine(page, words).click();
+  await statusLines(page).first().waitFor({ state: "hidden" });
+}
+
+/**
+ * What the status button lights, as its `data-lit`: a status code, "all" with no status filter, "several" with several
+ * statuses ticked in the column filter.
+ */
+export async function litStatus(page: Page): Promise<string | null> {
+  return statusButton(page).getAttribute("data-lit");
+}
+
+/** The visible «Hiển thị» button. */
+export function displayButton(page: Page | Locator): Locator {
+  return page.locator('[data-slot="display-menu"]').filter({ visible: true }).first();
+}
+
+/** Opens «Hiển thị» when it is shut. */
+export async function openDisplay(page: Page): Promise<void> {
+  if (await page.getByRole("menuitemcheckbox").first().isVisible()) return;
+  await displayButton(page).click();
+  await page.getByRole("menuitemcheckbox").first().waitFor();
+}
+
+/** Ticks one line of «Hiển thị» (a column's header, or «Nhóm theo …»); the menu stays open. */
+export async function tickDisplay(page: Page, name: string | RegExp): Promise<void> {
+  await openDisplay(page);
+  await page
+    .getByRole("menuitemcheckbox", typeof name === "string" ? { name, exact: true } : { name })
+    .click();
+}
+
+/** Ticks «Nhóm theo …» in «Hiển thị», then shuts the menu. */
+export async function toggleGrouping(page: Page): Promise<void> {
+  await tickDisplay(page, GROUP_TICK);
+  await page.keyboard.press("Escape");
+}
+
+/** Whether the grid is grouped, read from the tick of «Hiển thị» (the menu is shut again after). */
+export async function groupingOn(page: Page): Promise<boolean> {
+  await openDisplay(page);
+  const on =
+    (await page
+      .getByRole("menuitemcheckbox", { name: GROUP_TICK })
+      .getAttribute("aria-checked")) === "true";
+  await page.keyboard.press("Escape");
+  return on;
+}
+
+/** The grouping tick's words: «Nhóm theo <cột>». */
+export const GROUP_TICK = new RegExp(`^${escape(GRID_COPY.sheet.groupBy(""))}`);
+
+/** «Hiển thị»: the menu's name and the button's accessible name. */
+export const DISPLAY = GRID_COPY.sheet.display;
+
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
