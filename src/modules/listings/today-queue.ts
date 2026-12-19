@@ -1,4 +1,4 @@
-import type { Listing, Role } from "@/generated/ontology";
+import type { Listing, ListingStandardStatus, OwnerCallOutcome, Role } from "@/generated/ontology";
 
 // Row 14 (hom-nay): the one rule behind the «Gọi chỉnh giá» list and the fresh-stock line. Both read the same result, so
 // the line can never count by a second definition (AC-12). Pure: no clock, no database, no settings.
@@ -36,6 +36,8 @@ export interface TodayQueue {
   held: number;
   /** M: listings in the list; always items.length. */
   due: number;
+  /** DT-3: the reminder frame, present only when the read gave reminder marks. */
+  reminders?: ReminderFrame;
 }
 
 export interface TodayOptions {
@@ -43,6 +45,120 @@ export interface TodayOptions {
   reveals?: ReadonlyMap<string, string>;
   /** Threshold in days, a whole number ≥ 1. Defaults to PRICE_HELD_DAYS. */
   heldDays?: number;
+  /** DT-3: listing id → reminder marks; given, the queue carries the reminder frame. */
+  marks?: ReadonlyMap<string, ReminderMarks>;
+}
+
+// DT-3 (hom-nay-nhac-coc-va-tam-ngung): units in «Đang giao dịch» (Pending) or «Tạm ngừng» (Hold) for too long come back
+// to their holder in a frame of their own, apart from «Gọi chỉnh giá», so the fresh-stock line keeps its two numbers.
+
+/** The statuses that have a reminder. */
+export type ReminderStatus = "Pending" | "Hold";
+
+/** Days a unit may stay in the status, uncalled, before its holder is reminded (Hỏi-1). */
+export const REMINDER_DAYS: Readonly<Record<ReminderStatus, number>> = { Pending: 7, Hold: 30 };
+
+const isReminderStatus = (s: ListingStandardStatus | undefined): s is ReminderStatus =>
+  s === "Pending" || s === "Hold";
+
+/** One StatusChanged event of a listing: `to` is the new status, null when the event did not change the status. */
+export interface StatusEventMark {
+  to: ListingStandardStatus | null;
+  at: string;
+}
+
+/** One call to the owner of a listing. */
+export interface CallMark {
+  outcome: OwnerCallOutcome;
+  at: string;
+}
+
+/** The two marks the reminder clock starts from. */
+export interface ReminderMarks {
+  /** When the unit entered its current status; the day it entered the inventory when no event says so (Hỏi-2). */
+  statusSince?: string;
+  /** The latest call someone answered: a «Không nghe máy» call is not a mark (Hỏi-3). */
+  answeredAt?: string;
+}
+
+export interface TodayReminder {
+  listing: Listing;
+  status: ReminderStatus;
+  /** Whole calendar days since the unit entered its status. */
+  days: number;
+  /** The latest phone reveal of today by the viewer, as an ISO instant, or null. */
+  revealedAt: string | null;
+}
+
+export interface ReminderFrame {
+  items: readonly TodayReminder[];
+  /** Pending and Hold listings kept by the holders. */
+  kept: number;
+  /** Of those, the ones whose clock is counted and not yet due: the frame's measure (Hỏi-4). */
+  asked: number;
+}
+
+const later = (a: string | undefined, b: string | undefined): string | undefined =>
+  a === undefined ? b : b === undefined ? a : Date.parse(a) >= Date.parse(b) ? a : b;
+
+/** The reminder marks of a listing from its status events and its calls. */
+export function reminderMarksOf(
+  listing: Listing,
+  events: readonly StatusEventMark[],
+  calls: readonly CallMark[],
+): ReminderMarks {
+  const entered = events
+    .filter((e) => e.to !== null && e.to === listing.standardStatus)
+    .reduce<string | undefined>((acc, e) => later(acc, e.at), undefined);
+  const answered = calls
+    .filter((c) => c.outcome !== "NoAnswer")
+    .reduce<string | undefined>((acc, c) => later(acc, c.at), undefined);
+  const statusSince = entered ?? listing.originalEntryTimestamp;
+  return {
+    ...(statusSince ? { statusSince } : {}),
+    ...(answered ? { answeredAt: answered } : {}),
+  };
+}
+
+const daysSince = (today: string, at: string): number => dayNumber(today) - dayNumber(vnDay(at));
+
+function compareReminders(a: TodayReminder, b: TodayReminder): number {
+  const revealed = Number(a.revealedAt !== null) - Number(b.revealedAt !== null);
+  if (revealed !== 0) return revealed;
+  if (a.days !== b.days) return b.days - a.days;
+  return a.listing.id < b.listing.id ? -1 : a.listing.id > b.listing.id ? 1 : 0;
+}
+
+/**
+ * The Pending and Hold units the holders should call their owner about today: the clock starts at the later of entering
+ * the status and the latest answered call, and the unit is due once it has run REMINDER_DAYS of its status.
+ */
+export function todayReminders(
+  listings: readonly Listing[],
+  holders: ReadonlySet<string>,
+  today: string,
+  marks: ReadonlyMap<string, ReminderMarks>,
+  reveals: ReadonlyMap<string, string> = new Map(),
+): ReminderFrame {
+  const items: TodayReminder[] = [];
+  let kept = 0;
+  let asked = 0;
+  for (const listing of listings) {
+    const status = listing.standardStatus;
+    if (!isReminderStatus(status)) continue;
+    if (listing.listAgentKey === undefined || !holders.has(listing.listAgentKey)) continue;
+    kept += 1;
+    const m = marks.get(listing.id) ?? {};
+    const start = later(m.statusSince, m.answeredAt);
+    if (start === undefined || m.statusSince === undefined) continue;
+    if (daysSince(today, start) < REMINDER_DAYS[status]) {
+      asked += 1;
+      continue;
+    }
+    const revealedAt = reveals.get(listing.id) ?? null;
+    items.push({ listing, status, days: daysSince(today, m.statusSince), revealedAt });
+  }
+  return { items: items.sort(compareReminders), kept, asked };
 }
 
 function latestMark(listing: Listing): string | null {
@@ -101,7 +217,10 @@ export function todayQueue(
     .map((l) => itemOf(l, today, threshold, reveals))
     .filter((i): i is TodayItem => i !== null)
     .sort(compareItems);
-  return { items, held: kept.length, due: items.length };
+  const queue: TodayQueue = { items, held: kept.length, due: items.length };
+  return options.marks
+    ? { ...queue, reminders: todayReminders(listings, holders, today, options.marks, reveals) }
+    : queue;
 }
 
 /** The role Today is for: the list agent, who keeps units and calls their owners (row 14). */
