@@ -1,0 +1,67 @@
+{
+ "feature_plain": "Căn mà danh mục chưa có mang được dự án của nó: chọn dự án có sẵn hoặc gõ tên mới, về sau khớp một lần là mọi căn chuyển theo.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho tìm và chọn dự án của căn, gõ không dấu hay sai dấu vẫn ra."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ hỏi «Có phải dự án này?» trước khi dùng tên mới; chưa bấm lưu thì chưa ghi gì."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ một dự án cho mọi cách viết của cùng một tên, kể cả khi hai người lưu cùng lúc."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ hiện cùng một tên dự án ở Bảng hàng, cây, bộ lọc, hồ sơ và bản gửi khách."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho Đầu chủ và Trưởng nhóm đổi dự án của căn chờ khớp ngay trong hồ sơ."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ chuyển mọi căn sang dự án của danh mục sau một lần khớp, không bỏ lại căn nào."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ nhớ tên sàn gõ làm tên gọi riêng và nhận ra nó về sau."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ giữ các đường thêm căn, nạp tệp, dán và khớp căn chạy như trước."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-8",
+   "p": "Chặn sàn khác thấy hay chạm vào dự án chờ khớp của sàn này."
+  },
+  {
+   "id": "AC-9",
+   "p": "Chặn gỡ một tên chưa khớp khi còn căn mang nó; tên đã khớp nhầm thì gỡ được."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Đọc dự án từ tệp khi nạp: để việc NT-D, theo Hỏi-2."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Xếp lại màn «Thêm căn» theo dự án, toà, căn: để việc DT-6."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Nút hoàn tác một lần khớp và đổi tên dự án chờ khớp."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Thêm dự án vào danh mục dùng chung, và phân khu chờ khớp."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Tách hai căn trùng mã ở hai dự án chờ khớp của cùng một sàn."
+  }
+ ]
+}
