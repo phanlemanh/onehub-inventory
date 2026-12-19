@@ -137,6 +137,14 @@ export interface ValueChoice {
  * escapes the personal-data rule (row NT-C2, S4-r1 t4).
  */
 /**
+ * The spelling an answer carries (row NT-C2): the cell as the file wrote it, left out when it is longer than a name may
+ * be, since the door refuses it and the dictionary would not keep it.
+ */
+export function answerSpelling(raw: string): { raw?: string } {
+  return raw.length <= NAME_LIMIT ? { raw } : {};
+}
+
+/**
  * Every candidate whose folded form is `folded`, in order (row NT-C2, S4-r1 t4): the dictionary keeps a spelling as
  * written or not at all, and all of them must pass the personal-data rule for the spelling to pass it.
  */

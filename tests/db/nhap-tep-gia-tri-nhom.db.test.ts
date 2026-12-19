@@ -13,6 +13,7 @@ import { createCompanyLayerHandlers } from "@/modules/company-config/company-lay
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import {
+  answerSpelling,
   DESTINATION,
   NO_CHOICES,
   readTable,
@@ -154,7 +155,7 @@ function answer(m: MarkedTable, by: Record<string, string | null>): Choices {
     if (!(q.raw in by)) continue;
     const value = by[q.raw]!;
     for (const s of q.spellings ?? [{ key: q.key, raw: q.raw }])
-      values[s.key] = { value, remember: value !== null, raw: s.raw };
+      values[s.key] = { value, remember: value !== null, ...answerSpelling(s.raw) };
   }
   return { ...NO_CHOICES, values };
 }
@@ -532,7 +533,11 @@ const firstOptions = (m: MarkedTable): Choices => {
   const values: Choices["values"] = {};
   for (const q of groups(m))
     for (const s of q.spellings ?? [{ key: q.key, raw: q.raw }])
-      values[s.key] = { value: q.options?.[0]?.value ?? q.raw, remember: true, raw: s.raw };
+      values[s.key] = {
+        value: q.options?.[0]?.value ?? q.raw,
+        remember: true,
+        ...answerSpelling(s.raw),
+      };
   return { ...NO_CHOICES, values };
 };
 
