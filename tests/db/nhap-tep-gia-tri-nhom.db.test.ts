@@ -643,104 +643,113 @@ async function lostCells(e: Env, m: MarkedTable, t: Sheet, id: string) {
   return lost;
 }
 
+// The run's ceiling for the one case that imports the real-shaped sheet twice and the hand-typed file: 21 s on a quiet
+// mini at both the round-1 code and the round-2 code (S4-r2, Bàn M6), over 60 s while the grading machine ran E3 and the
+// browser tests beside it. The contract sets no time; the default 60 s of vitest.db.config.ts is only the runner's ceiling.
+const THRESHOLD_CASE_MS = 180_000;
+
 describe("group thresholds (E4)", () => {
-  it("meets every threshold of the contract on the real-shaped file and the hand-typed one", async () => {
-    const e = await setUp("nguong");
-    const measures: Record<string, number> = {};
-    // Company A, empty: the real-shaped sheet twice, and the hand-typed file.
-    const a = await e.cookieOf(e.w.A);
-    const real = await sheetFrom("ghep-cot/dang-that.xlsx");
-    const r1 = await preview(e, a, real, NO_CHOICES);
-    const typeAt = columnOf(r1, (x) => "standard" in x && x.standard === "Unit.propertySubType");
-    const realUnitAt = columnOf(r1, (x) => "standard" in x && x.standard === "unitCode");
-    expect([typeAt, realUnitAt], "a column of the real-shaped sheet not found").not.toContain(-1);
-    measures["Loại căn, dang-that, lần đầu"] = askedIn(r1, typeAt);
-    // The zero of the second import means something only if the first one asked (S4-r1 t7).
-    expect(measures["Loại căn, dang-that, lần đầu"], "nothing asked the first time").toBe(6);
-    const realChoices = firstOptions(r1);
-    const r1Applied = await applyFile(e, a, real, realChoices);
-    // Counted on the table the import was opened with: a preview after it reads every row as already listed.
-    measures["Ô mất, dang-that"] = await lostCells(e, r1Applied.m, real, r1Applied.id);
-    const r2 = await preview(e, a, otherCodes(real, realUnitAt), NO_CHOICES);
-    measures["Loại căn, dang-that, lần hai"] = askedIn(r2, typeAt);
+  it(
+    "meets every threshold of the contract on the real-shaped file and the hand-typed one",
+    async () => {
+      const e = await setUp("nguong");
+      const measures: Record<string, number> = {};
+      // Company A, empty: the real-shaped sheet twice, and the hand-typed file.
+      const a = await e.cookieOf(e.w.A);
+      const real = await sheetFrom("ghep-cot/dang-that.xlsx");
+      const r1 = await preview(e, a, real, NO_CHOICES);
+      const typeAt = columnOf(r1, (x) => "standard" in x && x.standard === "Unit.propertySubType");
+      const realUnitAt = columnOf(r1, (x) => "standard" in x && x.standard === "unitCode");
+      expect([typeAt, realUnitAt], "a column of the real-shaped sheet not found").not.toContain(-1);
+      measures["Loại căn, dang-that, lần đầu"] = askedIn(r1, typeAt);
+      // The zero of the second import means something only if the first one asked (S4-r1 t7).
+      expect(measures["Loại căn, dang-that, lần đầu"], "nothing asked the first time").toBe(6);
+      const realChoices = firstOptions(r1);
+      const r1Applied = await applyFile(e, a, real, realChoices);
+      // Counted on the table the import was opened with: a preview after it reads every row as already listed.
+      measures["Ô mất, dang-that"] = await lostCells(e, r1Applied.m, real, r1Applied.id);
+      const r2 = await preview(e, a, otherCodes(real, realUnitAt), NO_CHOICES);
+      measures["Loại căn, dang-that, lần hai"] = askedIn(r2, typeAt);
 
-    const typed = await sheetFrom("gia-tri-nhom/phap-ly-hoan-thien.xlsx");
-    const t1 = await preview(e, a, typed, NO_CHOICES);
-    const legalAt = columnOf(t1, (x) => "standard" in x && x.standard === "Listing.legalStatus");
-    const finishAt = columnOf(t1, (x) => "newField" in x);
-    expect([legalAt, finishAt], "a column of the hand-typed file not found").not.toContain(-1);
-    const fresh = t1.columns[finishAt]!.target as { newField: { options: string[] } };
-    measures["Lựa chọn của trường Hoàn thiện tạo mới"] = fresh.newField.options.length;
-    expect(fresh.newField.options).toEqual(KEY.finish.map((g) => g.lead));
-    measures["Câu hỏi giá trị, Pháp lý"] = askedIn(t1, legalAt);
-    const tApplied = await applyFile(e, a, typed, NO_CHOICES);
-    // Each cell holds the leading spelling of its own group in the hand-written key (S4-r1 t8), row by row.
-    const leadOfLegal = new Map(KEY.legal.flatMap((g) => g.spellings.map((sp) => [sp, g.lead])));
-    const legalById = new Map(
-      (
-        await e.w.db.owner.query<{ id: string; legal: string | null }>(
-          "select id, legal_status as legal from listings where import_run_id::text = $1",
-          [tApplied.id],
-        )
-      ).rows.map((x) => [x.id, x.legal]),
-    );
-    const legalRows = typed.rows.flatMap((r, i) => (r[legalAt]!.trim() === "" ? [] : [i]));
-    expect(legalRows.length, "no legal cell in the hand-typed file").toBeGreaterThan(0);
-    expect(
-      legalRows.map((i) => [i, legalById.get(listingIdOf(tApplied.id, i))]),
-      "a cell got another group's spelling",
-    ).toEqual(
-      legalRows.map((i) => [i, leadOfLegal.get(typed.rows[i]![legalAt]!) ?? "not in the key"]),
-    );
-    measures["Cách viết pháp lý khác nhau ghi vào tin"] = new Set(
-      [...legalById.values()].filter((x) => x !== null),
-    ).size;
-    measures["Ô mất, tệp gõ tay"] = await lostCells(e, t1, typed, tApplied.id);
+      const typed = await sheetFrom("gia-tri-nhom/phap-ly-hoan-thien.xlsx");
+      const t1 = await preview(e, a, typed, NO_CHOICES);
+      const legalAt = columnOf(t1, (x) => "standard" in x && x.standard === "Listing.legalStatus");
+      const finishAt = columnOf(t1, (x) => "newField" in x);
+      expect([legalAt, finishAt], "a column of the hand-typed file not found").not.toContain(-1);
+      const fresh = t1.columns[finishAt]!.target as { newField: { options: string[] } };
+      measures["Lựa chọn của trường Hoàn thiện tạo mới"] = fresh.newField.options.length;
+      expect(fresh.newField.options).toEqual(KEY.finish.map((g) => g.lead));
+      measures["Câu hỏi giá trị, Pháp lý"] = askedIn(t1, legalAt);
+      const tApplied = await applyFile(e, a, typed, NO_CHOICES);
+      // Each cell holds the leading spelling of its own group in the hand-written key (S4-r1 t8), row by row.
+      const leadOfLegal = new Map(KEY.legal.flatMap((g) => g.spellings.map((sp) => [sp, g.lead])));
+      const legalById = new Map(
+        (
+          await e.w.db.owner.query<{ id: string; legal: string | null }>(
+            "select id, legal_status as legal from listings where import_run_id::text = $1",
+            [tApplied.id],
+          )
+        ).rows.map((x) => [x.id, x.legal]),
+      );
+      const legalRows = typed.rows.flatMap((r, i) => (r[legalAt]!.trim() === "" ? [] : [i]));
+      expect(legalRows.length, "no legal cell in the hand-typed file").toBeGreaterThan(0);
+      expect(
+        legalRows.map((i) => [i, legalById.get(listingIdOf(tApplied.id, i))]),
+        "a cell got another group's spelling",
+      ).toEqual(
+        legalRows.map((i) => [i, leadOfLegal.get(typed.rows[i]![legalAt]!) ?? "not in the key"]),
+      );
+      measures["Cách viết pháp lý khác nhau ghi vào tin"] = new Set(
+        [...legalById.values()].filter((x) => x !== null),
+      ).size;
+      measures["Ô mất, tệp gõ tay"] = await lostCells(e, t1, typed, tApplied.id);
 
-    // Company B: its own «Hoàn thiện» of four options, made through /api/v1.
-    const b = await e.cookieOf(e.w.B);
-    const layer = createCompanyLayerHandlers({
-      door: (r: Request, action: ActionName) => openDoor(() => e.w.pool, tokenFrom(r), action),
-      withCompany,
-    });
-    const made = await layer.add(
-      req(
-        `${ORIGIN}/api/v1/company-layer/fields`,
-        "POST",
-        { name: KEY.companyB.field, kind: "single_select", options: KEY.companyB.options },
-        b,
-      ),
-      "fields",
-    );
-    expect(made.status).toBeLessThan(300);
-    const b1 = await preview(e, b, typed, NO_CHOICES);
-    const bFinishAt = columnOf(b1, (x) => "custom" in x);
-    expect(bFinishAt, "company B's field not found").toBeGreaterThanOrEqual(0);
-    measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"] = askedIn(b1, bFinishAt);
-    expect(
-      measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"],
-      "nothing asked the first time",
-    ).toBeGreaterThan(0);
-    await applyFile(e, b, typed, firstOptions(b1));
-    const bUnitAt = columnOf(b1, (x) => "standard" in x && x.standard === "unitCode");
-    expect(bUnitAt, "unit code column not found").toBeGreaterThanOrEqual(0);
-    const b2 = await preview(e, b, otherCodes(typed, bUnitAt), NO_CHOICES);
-    measures["Câu hỏi giá trị, Hoàn thiện, lần hai"] = askedIn(b2, bFinishAt);
+      // Company B: its own «Hoàn thiện» of four options, made through /api/v1.
+      const b = await e.cookieOf(e.w.B);
+      const layer = createCompanyLayerHandlers({
+        door: (r: Request, action: ActionName) => openDoor(() => e.w.pool, tokenFrom(r), action),
+        withCompany,
+      });
+      const made = await layer.add(
+        req(
+          `${ORIGIN}/api/v1/company-layer/fields`,
+          "POST",
+          { name: KEY.companyB.field, kind: "single_select", options: KEY.companyB.options },
+          b,
+        ),
+        "fields",
+      );
+      expect(made.status).toBeLessThan(300);
+      const b1 = await preview(e, b, typed, NO_CHOICES);
+      const bFinishAt = columnOf(b1, (x) => "custom" in x);
+      expect(bFinishAt, "company B's field not found").toBeGreaterThanOrEqual(0);
+      measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"] = askedIn(b1, bFinishAt);
+      expect(
+        measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"],
+        "nothing asked the first time",
+      ).toBeGreaterThan(0);
+      await applyFile(e, b, typed, firstOptions(b1));
+      const bUnitAt = columnOf(b1, (x) => "standard" in x && x.standard === "unitCode");
+      expect(bUnitAt, "unit code column not found").toBeGreaterThanOrEqual(0);
+      const b2 = await preview(e, b, otherCodes(typed, bUnitAt), NO_CHOICES);
+      measures["Câu hỏi giá trị, Hoàn thiện, lần hai"] = askedIn(b2, bFinishAt);
 
-    console.info(
-      ["Thước | Đo", ...Object.entries(measures).map(([k, v]) => `${k} | ${v}`)].join("\n"),
-    );
-    expect(measures).toMatchObject({
-      "Loại căn, dang-that, lần hai": 0,
-      "Lựa chọn của trường Hoàn thiện tạo mới": KEY.finish.length,
-      "Câu hỏi giá trị, Pháp lý": 0,
-      "Cách viết pháp lý khác nhau ghi vào tin": KEY.legal.length,
-      "Câu hỏi giá trị, Hoàn thiện, lần hai": 0,
-      "Ô mất, dang-that": 0,
-      "Ô mất, tệp gõ tay": 0,
-    });
-    expect(measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"]).toBeLessThanOrEqual(
-      KEY.companyB.firstQuestions,
-    );
-  });
+      console.info(
+        ["Thước | Đo", ...Object.entries(measures).map(([k, v]) => `${k} | ${v}`)].join("\n"),
+      );
+      expect(measures).toMatchObject({
+        "Loại căn, dang-that, lần hai": 0,
+        "Lựa chọn của trường Hoàn thiện tạo mới": KEY.finish.length,
+        "Câu hỏi giá trị, Pháp lý": 0,
+        "Cách viết pháp lý khác nhau ghi vào tin": KEY.legal.length,
+        "Câu hỏi giá trị, Hoàn thiện, lần hai": 0,
+        "Ô mất, dang-that": 0,
+        "Ô mất, tệp gõ tay": 0,
+      });
+      expect(measures["Câu hỏi giá trị, Hoàn thiện, lần đầu"]).toBeLessThanOrEqual(
+        KEY.companyB.firstQuestions,
+      );
+    },
+    THRESHOLD_CASE_MS,
+  );
 });
