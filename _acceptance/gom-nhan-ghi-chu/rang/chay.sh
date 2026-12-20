@@ -141,7 +141,8 @@ ALLOW
     changed "$f" "$W/do1/$f"
     npx tsx --tsconfig "$W/do1/tsconfig.json" "$R/xuat-chu.mjs" "$W/do1" >"$W/do1.json"
     red_with "chay.sh E3: chữ đổi ở" kiem so-chu "$W/head.json" "$W/do1.json"
-    # Red 2: the generated labels with the Note label changed, loaded through a vitest config of the run.
+    # Red 2: the generated labels with the Note label changed, loaded through a vitest config of the run. The alias takes
+    # both ways src imports the file, «@/generated/labels» and a relative «../../generated/labels».
     python3 - "$W/do2-labels.ts" <<'PY'
 import sys
 from pathlib import Path
@@ -156,7 +157,7 @@ export default defineConfig({
   root: "$root",
   resolve: {
     alias: [
-      { find: /^@\/generated\/labels\$/, replacement: "$root/$W/do2-labels.ts" },
+      { find: /^(@\/|(\.\.\/)+)generated\/labels\$/, replacement: "$root/$W/do2-labels.ts" },
       { find: "@", replacement: "$root/src" },
     ],
   },
