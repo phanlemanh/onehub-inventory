@@ -62,6 +62,8 @@ const SAID = {
   wrote: `${PIN}: bị từ chối mà vẫn ghi`,
   notNamed: (expected: string, got: string | null) =>
     `${PIN}: lời từ chối không nêu mục thiếu như nút «Đưa lên Đang bán» («${expected}», thấy «${got ?? "—"}»)`,
+  spills: (status: Status, what: readonly string[]) =>
+    `${PIN}: bảng kết quả ở ${status} tràn khổ — ${what.join("; ")}`,
   broke: (cell: string, error: unknown) =>
     `${PIN}: ${cell} dừng giữa chừng — ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`,
 } as const;
@@ -452,6 +454,67 @@ test("ghi-cuoc-goi-moi-trang-thai muc-thieu", async ({ browser }, info) => {
       return refusedNotReady(page, id, "Incomplete", COMPLETED, PINNED.notReady);
     });
     cell(info, "muc-thieu-1440:thieu-phap-ly", problem);
+  } finally {
+    await context.close();
+  }
+});
+
+/** The phone widths, where the record's foot opens the result sheet; the statuses with the most outcomes. */
+const PHONE_WIDTHS = new Set(["360", "414"]);
+const CROWDED: readonly Status[] = ["Active", "Pending", "Hold"];
+/** Sub-pixel rounding between a box and its content. */
+const EDGE_PX = 1;
+
+/**
+ * What spills in the open result sheet: the sheet and its body scrolling sideways, a button whose content is wider than
+ * the button, a name or a key outside its button, a name cut short. Empty when everything fits.
+ */
+async function spills(sheet: ReturnType<typeof callSheet>): Promise<string[]> {
+  return sheet.evaluate((root, edge) => {
+    const out: string[] = [];
+    const wide = (el: Element) => el.scrollWidth > el.clientWidth + edge;
+    const body = root.querySelector('[data-slot="call-result"]');
+    if (wide(root)) out.push(`tấm trượt cuộn ngang (${root.scrollWidth} > ${root.clientWidth})`);
+    if (body && wide(body))
+      out.push(`khối kết quả cuộn ngang (${body.scrollWidth} > ${body.clientWidth})`);
+    for (const button of Array.from(root.querySelectorAll("[data-call-outcome]"))) {
+      const name = button.querySelector("[data-call-name]");
+      const word = (name?.textContent ?? button.textContent ?? "").trim();
+      const box = button.getBoundingClientRect();
+      if (wide(button)) out.push(`«${word}» rộng hơn nút`);
+      for (const part of Array.from(button.querySelectorAll("[data-call-name], kbd"))) {
+        const r = part.getBoundingClientRect();
+        if (r.left < box.left - edge || r.right > box.right + edge)
+          out.push(`«${(part.textContent ?? "").trim()}» của «${word}» ra ngoài nút`);
+      }
+      if (name && wide(name)) out.push(`«${word}» bị cắt`);
+    }
+    return out;
+  }, EDGE_PX);
+}
+
+test("ghi-cuoc-goi-moi-trang-thai vua-khung", async ({ browser }, info) => {
+  test.skip(!PHONE_WIDTHS.has(info.project.name), "the result sheet opens on a phone (360, 414)");
+  test.setTimeout(CALL_TIMEOUT);
+  const w = await worldOf(info);
+  const ids = new Map<Status, string>();
+  for (const status of CROWDED) ids.set(status, await listing(w, status));
+  const { context, page } = await asKeeper(browser, info, w);
+  try {
+    for (const status of CROWDED) {
+      const name = `vua-khung:${status}`;
+      const problem = await measured(name, async () => {
+        await openRecord(page, ids.get(status)!);
+        await callButton(page).click();
+        const sheet = callSheet(page);
+        await expect(sheet.locator("[data-call-outcome]").first()).toBeVisible();
+        const found = await spills(sheet);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toHaveCount(0);
+        return found.length > 0 ? SAID.spills(status, found) : null;
+      });
+      cell(info, name, problem);
+    }
   } finally {
     await context.close();
   }
