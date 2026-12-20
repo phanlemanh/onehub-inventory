@@ -117,10 +117,11 @@ export const KEEPER_FIELD = "Listing.listAgentKey" as const;
 export const NOBODY_KEY = "nobody" as const;
 
 /**
- * The reading length of the keeper column: a person column stops at 20 characters, which cuts many full names of four
- * words, and AC-1 says a long name is not cut. The column still takes only what its longest name needs.
+ * The reading length of the keeper column: at a person column's 20 a name of 31 characters is cut by 11px, and AC-1 says a
+ * long name is not cut. 24 shows it whole (letters are narrower than 1ch) and takes 36px more;
+ * a name of 20 characters or fewer gets the width it had.
  */
-export const KEEPER_READING_CH = 32;
+export const KEEPER_READING_CH = 24;
 
 /** What the page gives the grid for the keeper column: its header and the name shown for each code. */
 export interface KeeperColumnWords {

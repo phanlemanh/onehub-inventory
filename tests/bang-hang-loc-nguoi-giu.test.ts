@@ -190,7 +190,7 @@ describe("o-nguoi-giu (E1)", () => {
   });
 });
 
-// AC-1 «tên dài không bị cắt»: a person column stops at 20 characters, and full names of four words run past that.
+// AC-1 «tên dài không bị cắt»: a person column stops at 20 characters, which cuts a name of 31.
 describe("ten-dai (E1, AC-1)", () => {
   const LONG = "[Tên] người giữ có tên thật dài"; // 31 characters
   const widthFor = (name: string) => {
@@ -205,10 +205,15 @@ describe("ten-dai (E1, AC-1)", () => {
     return fittedWidthCh(column, [P, VIEWER]);
   };
 
-  it("the column takes a long name whole, a short one takes no more than before, and it stops growing past the cap", () => {
-    expect(widthFor(LONG)).toBeGreaterThanOrEqual(LONG.length + CELL_PADDING_CH);
-    expect(widthFor("[Tên] Q")).toBe(label("ListAgent").length + CELL_PADDING_CH + FIT_SLACK_CH);
-    expect(widthFor("x".repeat(120))).toBe(KEEPER_READING_CH + CELL_PADDING_CH + FIT_SLACK_CH);
+  // Whether the letters then fit is measured on the drawn page: «ten-dai-khong-cat», tests/e2e-db/dan-cot-nguoi-giu.spec.ts.
+  it("the column goes past a person column for a long name, keeps its width for a short one, and stops at its cap", () => {
+    const around = CELL_PADDING_CH + FIT_SLACK_CH;
+    expect(widthFor(LONG)).toBeGreaterThan(KIND_SAMPLE_LENGTH.person + around);
+    expect(widthFor("[Tên] Q")).toBe(label("ListAgent").length + around);
+    expect(widthFor("x".repeat(KIND_SAMPLE_LENGTH.person))).toBe(
+      KIND_SAMPLE_LENGTH.person + around,
+    );
+    expect(widthFor("x".repeat(120))).toBe(KEEPER_READING_CH + around);
   });
 });
 
