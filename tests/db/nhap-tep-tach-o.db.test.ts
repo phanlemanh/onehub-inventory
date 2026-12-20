@@ -499,6 +499,22 @@ const proposalSheet = (codes: string[]): Sheet => ({
 });
 const aliases = (e: Env, company: string) =>
   count(e, "select count(*) as n from company_value_aliases where company_id = $1", [company]);
+/** The proposal sheet with its sale words taken out by hand: what each row writes when nothing proposes. */
+const withoutSaleWords = (t: Sheet): Sheet => ({
+  ...t,
+  rows: t.rows.map((r) => [r[0]!, r[1]!.replace(/\s*[,;-]\s*(đã bán|bán rồi)$/u, ""), r[2]!]),
+});
+/** Each row's status and reason when the same sheet, sale words taken out, is imported by a company of its own. */
+const plainStatuses = async (tag: string): Promise<(string | null)[]> => {
+  const e = await setUp(tag);
+  const t = withoutSaleWords(proposalSheet(e.codes));
+  expect(
+    t.rows.map((r) => r[1]),
+    "the sale words taken out",
+  ).toEqual(["Sổ hồng", "HĐMB", "Sổ hồng", "HĐMB", "HĐMB", "Sổ hồng"]);
+  const { id } = await applyFile(e, await e.cookieOf(e.w.A), t, NO_CHOICES);
+  return statusByRow(e, id, t.rows.length);
+};
 
 describe("proposals (E9, E10)", () => {
   it.each([
@@ -510,13 +526,11 @@ describe("proposals (E9, E10)", () => {
     const t = proposalSheet(e.codes);
     const before = await aliases(e, e.w.A);
     const { id } = await applyFile(e, cookie, t, choices);
-    const written = await listingsOf(e, id);
-    expect(written).toHaveLength(6);
-    const states = new Set(written.map((l) => `${l.standard_status}|${l.withdrawn_reason}`));
-    expect(
-      [...states].filter((s) => s.startsWith("Withdrawn")),
-      "status changed without a person",
-    ).toEqual([]);
+    expect(await listingsOf(e, id)).toHaveLength(6);
+    // Row by row (S4 round 2, t6): each row writes the status and reason it writes with its sale word taken out.
+    expect(await statusByRow(e, id, t.rows.length), "status changed without a person").toEqual(
+      await plainStatuses(`${choices === NO_CHOICES ? "e9-chua" : "e9-bo"}-tron`),
+    );
     expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
   });
 
@@ -529,11 +543,19 @@ describe("proposals (E9, E10)", () => {
     expect(q && "rows" in q ? [q.rows, q.against] : null).toEqual([[0, 1, 3], [1]]);
     const before = await aliases(e, e.w.A);
     const { id } = await applyFile(e, cookie, t, { ...NO_CHOICES, proposals: { sold: true } });
-    const sold = (await listingsOf(e, id)).filter(
-      (l) => l.standard_status === "Withdrawn" && l.withdrawn_reason === "sold_elsewhere",
+    // Row by row (S4 round 2, t6): the rows of the question less the row against it are withdrawn, sold elsewhere; the
+    // row whose status column says «Đang bán» asks its own question and takes no status (Q11), so it and every other
+    // row write what they write with no sale word.
+    const asked = q && "rows" in q ? q : { rows: [] as number[], against: [] as number[] };
+    const plain = await plainStatuses("e9-nhan-tron");
+    expect(
+      await statusByRow(e, id, t.rows.length),
+      "the answer read at Apply is not the one sent",
+    ).toEqual(
+      plain.map((s, r) =>
+        asked.rows.includes(r) && !asked.against.includes(r) ? "Withdrawn|sold_elsewhere" : s,
+      ),
     );
-    // The row whose status column says «Đang bán» asks its own question and takes no status (Q11).
-    expect(sold.length, "the answer read at Apply is not the one sent").toBe(2);
     expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
   });
 });

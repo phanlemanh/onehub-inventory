@@ -22,6 +22,7 @@ import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
 import { chupAnh } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
+import { handGroups, type HandCell } from "../support/nhom-tay-tach-o";
 import { signInWithCode } from "./dang-nhap-vai";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
@@ -30,6 +31,7 @@ const ownerUrl = () =>
 const DIR = join(process.cwd(), "tests/fixtures/nhap-excel/o-nhieu-nghia");
 const FILE = join(DIR, "o-nhieu-nghia.xlsx");
 const HAND = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
+  cells: HandCell[];
   rows: { row: number; proposal: string | null }[];
   counts: { deposit: number };
 };
@@ -70,8 +72,8 @@ async function makeAgent(tag: string, width: string): Promise<string> {
   return email;
 }
 
-/** The rows the hand answers give a sale proposal, less a row whose code the file repeats (row 24 makes no listing). */
-async function soldRows(): Promise<number> {
+/** The rows a code the file repeats leaves out (row 24 makes no listing): they show nothing. */
+async function leftRows(): Promise<Set<number>> {
   const t = await readTable(new Blob([readFileSync(FILE)]), FILE);
   if (!t.ok) throw new Error(`${FILE}: ${t.problem}`);
   const seen = new Set<string>();
@@ -81,6 +83,12 @@ async function soldRows(): Promise<number> {
     if (seen.has(code)) left.add(i + 1);
     seen.add(code);
   });
+  return left;
+}
+
+/** The rows the hand answers give a sale proposal, less a row the file leaves out. */
+async function soldRows(): Promise<number> {
+  const left = await leftRows();
   return HAND.rows.filter((r) => r.proposal === "sold" && !left.has(r.row)).length;
 }
 
@@ -151,20 +159,19 @@ test("each split group says where its parts go; the proposal is answered and app
   await signInWithCode(page, await makeAgent("luong", width));
   await openAt3(page);
 
+  // Group by group (S4 round 2, t5): every group of the hand answers shows, each with exactly its parts and their places
+  // — the field a part reads into, the note, the proposal — and no other group shows.
   const groups = page.locator('[data-slot="nhom-tach"]');
   await expect(groups.first()).toBeVisible();
-  await expect(
-    groups
-      .locator("li")
-      .filter({ hasText: ` vào ${C.toNote}` })
-      .first(),
-  ).toBeVisible();
-  await expect(
-    groups
-      .locator("li")
-      .filter({ hasText: ` vào ${C.toProposal}` })
-      .first(),
-  ).toBeVisible();
+  const left = await leftRows();
+  const shown = await groups.evaluateAll((gs) =>
+    gs.map((g) =>
+      JSON.stringify([...g.querySelectorAll("li")].map((li) => li.textContent ?? "").sort()),
+    ),
+  );
+  expect(shown.sort(), "the groups the step shows, each with its parts").toEqual(
+    handGroups(HAND.cells, (row) => !left.has(row)),
+  );
   await expect(page.getByText(C.depositCells(HAND.counts.deposit))).toBeVisible();
 
   const proposal = page.locator('[data-slot="de-xuat"]');

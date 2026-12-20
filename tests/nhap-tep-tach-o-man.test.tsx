@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SessionRoles } from "@/modules/identity/ui";
 import { fold, label } from "@/modules/company-config";
+import { handGroups, type HandCell } from "./support/nhom-tay-tach-o";
 import { markTable, type Choices, type LayerView, type MarkedTable } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { ImportWizard } from "@/modules/imports/ui";
@@ -450,27 +451,10 @@ describe("the sale words, written apart from the rule, both ways (AC-3)", () => 
 });
 
 describe("the fixture shows its hand answers (E3)", () => {
-  type HandPart = { text: string; to: "value" | "note" | "signal"; deposit?: boolean };
-  type HandCell = {
-    row: number;
-    code: string;
-    column: string;
-    raw: string;
-    split: boolean;
-    parts?: HandPart[];
-    deposit?: boolean;
-  };
   type Hand = { cells: HandCell[]; rows: { row: number; code: string; proposal: string | null }[] };
   const DIR = join(import.meta.dirname, "fixtures", "nhap-excel", "o-nhieu-nghia");
   const NAME = "o-nhieu-nghia.xlsx";
   const hand = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as Hand;
-  /** Where the screen says a column reads its part: the standard field's word, or the column's own new field. */
-  const FIELD: Record<string, string> = {
-    "Pháp lý": LEGAL,
-    "Loại căn": label("PropertySubType"),
-    "Phân khu": "Phân khu",
-    "Tình trạng căn": "Tình trạng căn",
-  };
   const xlsx = () => new File([readFileSync(join(DIR, NAME))], NAME);
   /** A row the file repeats a code on is left out (row 24): it makes no listing, so it shows nothing. */
   const repeated = (rows: readonly (readonly string[])[]) => {
@@ -497,43 +481,12 @@ describe("the fixture shows its hand answers (E3)", () => {
       (c) => kept(c.row) && (c.deposit === true || (c.parts ?? []).some((p) => p.deposit)),
     ).length;
     expect(screen.getByText(C.depositCells(deposits)), "deposit count").toBeTruthy();
-    const where = (c: HandCell, p: HandPart) =>
-      p.to === "note" ? C.toNote : p.to === "signal" ? C.toProposal : FIELD[c.column]!;
-    /**
-     * Two parts read and a sale word (row 51): the hand answer lists both read parts, and its note says the rest stays as
-     * written and asks as today (d-20261220T094128Z-16), so the field reads them as one text, from the first to the last.
-     */
-    const lines = (c: HandCell): string[] => {
-      const parts = c.parts ?? [];
-      const read = parts.filter((p) => p.to === "value");
-      const rest =
-        read.length > 1
-          ? [
-              C.partTo(
-                c.raw.slice(
-                  c.raw.indexOf(read[0]!.text),
-                  c.raw.lastIndexOf(read.at(-1)!.text) + read.at(-1)!.text.length,
-                ),
-                FIELD[c.column]!,
-              ),
-            ]
-          : [];
-      return [
-        ...rest,
-        ...parts
-          .filter((p) => read.length < 2 || p.to !== "value")
-          .map((p) => C.partTo(p.text, where(c, p))),
-      ];
-    };
-    const want = new Set(hand.cells.filter((c) => c.split && kept(c.row)).flatMap(lines));
-    const shown = new Set(allParts());
-    expect(
-      [...want].filter((p) => !shown.has(p)),
-      "a part the screen does not place",
-    ).toEqual([]);
-    expect(
-      [...shown].filter((p) => !want.has(p!)),
-      "a part the hand answers do not have",
-    ).toEqual([]);
+    // Group by group (S4 round 2, t4): each group of the hand answers — a column and the parts of its cells, each with
+    // its place, as often as a cell has them — is one group on the screen with exactly those parts, and no other shows.
+    const want = handGroups(hand.cells, kept);
+    const shown = [...document.querySelectorAll<HTMLElement>('[data-slot="nhom-tach"]')].map((g) =>
+      JSON.stringify(partsOf(g).sort()),
+    );
+    expect(shown.sort(), "the groups the screen shows, each with its parts").toEqual(want);
   });
 });

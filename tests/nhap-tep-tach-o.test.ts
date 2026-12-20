@@ -576,6 +576,24 @@ describe("cells that stay whole (Global Constraints, AC-1)", () => {
     ];
     const t = one(["Mã căn", "Số tầng cao"], rows, numberField);
     expect(t.cells[0]![1]!.split, `a doubt cell was split: ${raw}`).toBeUndefined();
+    // NT-C's question for the cell stays as NT-C asks it (S4 round 2, t7): the cell asks, by its whole text.
+    expect(t.cells[0]![1]!.mark, `NT-C's question is gone: ${raw}`).toBe("ask");
+    expect(
+      t.questions.flatMap((q) =>
+        q.kind === "value" && q.column === 1 && q.raw === raw ? [q.kind] : [],
+      ),
+      `NT-C's question is gone: ${raw}`,
+    ).toEqual(["value"]);
+  });
+
+  it("the positive control: in the same field a cell that is no doubt splits off its sale word", () => {
+    const rows = [
+      ["TO-1", "12, đã bán"],
+      ["TO-2", "12"],
+    ];
+    const t = one(["Mã căn", "Số tầng cao"], rows, numberField);
+    expect(t.cells[0]![1]!.split?.read, "a number field never splits").toBe("12");
+    expect(t.rows[0]!.proposal).toBe("sold");
   });
 
   it("a free text groups by the text its column read, after the split", () => {
@@ -587,7 +605,7 @@ describe("cells that stay whole (Global Constraints, AC-1)", () => {
     ];
     const t = one(["Mã căn", "Pháp lý"], rows);
     const got = t.cells.map((r) => r[1]!.value);
-    expect(got, "grouped before splitting").toEqual([
+    expect(got, "split after grouping").toEqual([
       "Sổ hồng",
       "Sổ hồng-đã bán",
       "Sổ hồng",
@@ -602,7 +620,7 @@ describe("cells that stay whole (Global Constraints, AC-1)", () => {
     ];
     const t = one(["Mã căn", "Loại căn"], rows);
     const asked = t.questions.flatMap((q) => (q.kind === "value" ? [[q.raw, q.cells]] : []));
-    expect(asked, "grouped before splitting").toEqual([
+    expect(asked, "split after grouping").toEqual([
       ["view sông", 1],
       ["view sông-đã bán", 1],
     ]);
