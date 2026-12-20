@@ -5,7 +5,9 @@ slug: nap-tep-tach-o-nhieu-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-20
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-tach-o-nhieu-nghia-design.md
 owner: phanlemanh@gmail.com
 ---
@@ -14,7 +16,7 @@ owner: phanlemanh@gmail.com
 
 > Soạn nháp ngày 18/12 ở `.acceptance-runs/dieu-phoi-studio/nhap-ntc3/` (dãy C), đọc trên `origin/main` `9e3f87bca` và
 > nhánh NT-C2 `32e0407f9`. Mở thành hồ sơ ngày 20/12 trên nhánh `claude/nt-c3-tach-o-nhieu-nghia`, từ đỉnh NT-C2
-> `f80bb8e61`. Câu trả lời điền sẵn của thẻ Cổng Phạm vi ghi tại chỗ bằng ngoặc vuông; Cổng Phạm vi chưa ghi.
+> `f80bb8e61`. Câu trả lời đã duyệt ở Cổng Phạm vi ghi tại chỗ bằng ngoặc vuông.
 
 ## Context
 
