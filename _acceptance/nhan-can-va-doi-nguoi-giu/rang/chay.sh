@@ -53,11 +53,12 @@ case "${1:-}" in
   E4) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre:" ;;
   E5) $V src/modules/listings/keeper.test.ts -t "doi-nguoi-giu" \
       && $VDB tests/db/$F.db.test.ts -t "doi-nguoi-giu|doi-tu-ban-cu" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-doi-bo-from" ;;
-  E6) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
+  # E6 and E9: the two cases the spec skips by design at 414 and 1024 (row 18d) are measured at 1440 and 360 only.
+  E6) DEM_KHO="doi-nguoi-giu-tu-choi=1440,360" pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
   E7) $VDB tests/db/$F.db.test.ts -t "quyen-theo-nguoi-giu" ;;
   E8) $VDB tests/db/$F.db.test.ts -t "ai-lam-duoc|chan-sua-thang|cach-ly-nguoi-giu|chot-050-nguoi-giu" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-bo-trigger|pha-thu-nguoi-nhan-da-khoa" ;;
-  E9) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
+  E9) DEM_KHO="nut-theo-vai=1440,360" pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
   E10) $VDB tests/db/$F.db.test.ts -t "lich-su-nguoi-giu|hoan-tac-giu-can-da-doi" \
       && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
   # proof_gate reads design/intake.yaml, a derived file out of git: a fresh checkout has it only after make e2e or

@@ -22,6 +22,7 @@
 // Đối chứng không đỏ → thoát 2. Lượt thật đỏ → thoát 1. Xanh → thoát 0.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -68,42 +69,56 @@ EXEMPT.push(...REGISTRY);
 /** Tệp ngoài tests/** mà lượt soát cũng đọc: danh sách hàm đặc quyền của bộ cách ly. */
 const WATCH_MORE = ["db/tests/cach-ly.sql"];
 
-const BLOCK = /^(\s*)[^\s}].*(?:=>|function\s*\([^)]*\))\s*\{\s*$|^(\s*)[^\s}].*\(\{\s*$/;
-const OPEN = /^(\s*)(describe|it|test)(\.\w+)?\(\s*(["'`])((?:\\.|(?!\4).)*)\4/;
+// Cases are read from the syntax tree, not from the lines (row 18d, before round 5): a title on the line after
+// «test(», or a call that closes on «},» then «);», used to leave the line reader on the wrong case, and every line
+// after it was put under a case it does not belong to. A file the TypeScript parser does not take (db/tests/*.sql)
+// has no case: every line of it is «(ngoài ca)».
+const ts = createRequire(join(ROOT, "package.json"))("typescript");
+const MODIFIERS = new Set(["only", "skip", "fixme", "fail", "slow", "serial", "parallel"]);
+
+/** «describe», «test» or null for the callee of a call: describe/it/test, with Playwright's modifiers. */
+function kindOf(callee) {
+  const names = [];
+  let node = callee;
+  while (ts.isPropertyAccessExpression(node)) {
+    names.unshift(node.name.text);
+    node = node.expression;
+  }
+  if (!ts.isIdentifier(node) || !["describe", "it", "test"].includes(node.text)) return null;
+  if (!names.every((n) => MODIFIERS.has(n) || n === "describe")) return null;
+  return node.text === "describe" || names.includes("describe") ? "describe" : "test";
+}
 
 /** The case of every line (1-based): «describe › it», «describe › (thân)», or "(ngoài ca)". */
-export function casesOf(text) {
-  const stack = [];
-  const out = [null];
-  for (const line of text.split("\n")) {
-    const open = OPEN.exec(line);
-    // Playwright's test.describe groups like describe.
-    if (open)
-      stack.push({
-        indent: open[1].length,
-        kind: open[3] === ".describe" ? "describe" : open[2],
-        title: open[5],
-      });
-    // An untitled call block (beforeAll, a helper's callback) is tracked too, so its «});» does not close the case
-    // around it.
-    else if (BLOCK.test(line)) stack.push({ indent: /^\s*/.exec(line)[0].length, kind: "block", title: "" });
-    const describes = stack.filter((s) => s.kind === "describe").map((s) => s.title);
-    const test = [...stack].reverse().find((s) => s.kind === "it" || s.kind === "test");
-    out.push(
-      test
-        ? [...describes, test.title].join(" › ")
-        : describes.length
-          ? `${describes.join(" › ")} › (thân)`
-          : "(ngoài ca)",
-    );
-    const close = /^(\s*)\}\)/.exec(line);
-    if (close && stack.length && stack.at(-1).indent === close[1].length) stack.pop();
-  }
+export function casesOf(text, file = "x.ts") {
+  const count = text.split("\n").length;
+  const out = [null, ...Array(count).fill("(ngoài ca)")];
+  if (!/\.[cm]?[jt]sx?$/.test(file)) return out;
+  const src = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const lineOf = (pos) => src.getLineAndCharacterOfPosition(pos).line + 1;
+  const visit = (node, describes) => {
+    let inner = describes;
+    if (ts.isCallExpression(node)) {
+      const kind = kindOf(node.expression);
+      const title = node.arguments[0];
+      if (kind && title && (ts.isStringLiteral(title) || ts.isNoSubstitutionTemplateLiteral(title) || ts.isTemplateExpression(title))) {
+        const name = title.getText(src).slice(1, -1);
+        const from = lineOf(node.getStart(src));
+        const to = lineOf(node.getEnd());
+        if (kind === "describe") {
+          inner = [...describes, name];
+          for (let l = from; l <= to; l++) out[l] = `${inner.join(" › ")} › (thân)`;
+        } else for (let l = from; l <= to; l++) out[l] = [...describes, name].join(" › ");
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, inner));
+  };
+  visit(src, []);
   return out;
 }
 
-const titlesOf = (text) =>
-  new Set(casesOf(text).filter((c) => c && c !== "(ngoài ca)" && !c.endsWith("(thân)")));
+const titlesOf = (text, file) =>
+  new Set(casesOf(text, file).filter((c) => c && c !== "(ngoài ca)" && !c.endsWith("(thân)")));
 
 const isCode = (line) => {
   const t = line.trim();
@@ -116,14 +131,19 @@ export function changedLines(diff) {
   const added = [];
   let oldAt = 0;
   let newAt = 0;
+  // The «--- a/…» and «+++ b/…» heads come before the first hunk only: inside a hunk a removed «--n;» reads «---n;» and
+  // is a line (row 18d, before round 5: it used to be skipped, and the lines after it got the wrong numbers).
+  let inHunk = false;
   for (const line of diff.split("\n")) {
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
     if (hunk) {
       oldAt = Number(hunk[1]);
       newAt = Number(hunk[2]);
+      inHunk = true;
       continue;
     }
-    if (line.startsWith("---") || line.startsWith("+++")) continue;
+    if (line.startsWith("diff ")) inHunk = false;
+    if (!inHunk) continue;
     if (line.startsWith("-")) removed.push({ at: oldAt++, text: line.slice(1) });
     else if (line.startsWith("+")) added.push({ at: newAt++, text: line.slice(1) });
   }
@@ -135,11 +155,11 @@ const sameBag = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b
 /** The cases of one file that changed outside the contract and the exemptions. */
 export function checkFile(file, oldText, newText, diff) {
   const red = new Set();
-  const oldCase = casesOf(oldText);
-  const newCase = casesOf(newText);
+  const oldCase = casesOf(oldText, file);
+  const newCase = casesOf(newText, file);
   const allowed = (ca) => CONTRACT.some((c) => c.file === file && c.ca.test(ca));
-  const newTitles = titlesOf(newText);
-  for (const ca of titlesOf(oldText)) if (!newTitles.has(ca) && !allowed(ca)) red.add(ca);
+  const newTitles = titlesOf(newText, file);
+  for (const ca of titlesOf(oldText, file)) if (!newTitles.has(ca) && !allowed(ca)) red.add(ca);
   const { removed, added } = changedLines(diff);
   const byCase = new Map();
   const note = (ca, side, text) => {
@@ -157,7 +177,7 @@ export function checkFile(file, oldText, newText, diff) {
     }
     // A case (or a describe body) that is new in this branch is free; an old one may change only blank and comment
     // lines. Lines outside every case count as old.
-    if (ca !== "(ngoài ca)" && !new Set(casesOf(oldText)).has(ca)) continue;
+    if (ca !== "(ngoài ca)" && !new Set(oldCase).has(ca)) continue;
     if ([...bo, ...them].some(isCode)) red.add(ca);
   }
   return [...red].map((ca) => `chi-mot-ky-vong: ${file} › ${ca} đổi ngoài hợp đồng`);
@@ -195,7 +215,7 @@ function control(at, file, from, to) {
   mkdirSync(dir, { recursive: true });
   const oldText = git("show", `${at}:${file}`);
   const lines = oldText.split("\n");
-  const cases = casesOf(oldText);
+  const cases = casesOf(oldText, file);
   // Break a line inside a real case (not a helper outside every case), so the control names a case.
   const index = lines.findIndex((l, i) => from(l) && !/(\(ngoài ca\)|\(thân\))$/.test(cases[i + 1] ?? ""));
   if (index === -1) throw new Error(`đối chứng: không thấy dòng để phá trong ${file}`);
@@ -212,13 +232,16 @@ function control(at, file, from, to) {
   return checkFile(file, oldText, newText, diff);
 }
 
-/** A control on the branch's own text: the file as it stands now, changed by `edit`, diffed with the base. */
-function controlNow(at, file, edit) {
+/**
+ * A control on the branch's own text: the file as it stands now (or, `fromBase`, as it was at the base), changed by
+ * `edit`, diffed with the base.
+ */
+function controlNow(at, file, edit, fromBase = false) {
   const dir = join(ROOT, ".acceptance-runs", "nhan-can-va-doi-nguoi-giu", "chi-mot-ky-vong");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const oldText = git("show", `${at}:${file}`);
-  const now = readFileSync(join(ROOT, file), "utf8");
+  const now = fromBase ? oldText : readFileSync(join(ROOT, file), "utf8");
   const newText = edit(now);
   if (newText === now) throw new Error(`đối chứng: không phá được ${file}`);
   writeFileSync(join(dir, "cu"), oldText);
@@ -307,7 +330,42 @@ for (const c of registryControls) {
   for (const m of reds) console.log(`  ${m}`);
 }
 
-if (!positiveOk || !negativeOk || !registryOk) exit = 2;
+// The case reader (before round 5, rule 44): a line goes under the case that holds it in the syntax tree. Each control
+// must name the case below, word for word.
+const mapperControls = [
+  {
+    name: "tên ca xuống dòng sau «test(»",
+    file: "tests/e2e-db/app-shell-verve.spec.ts",
+    edit: (t) => t.replace("    const { email, names } = await admin(info, 1);\n    await signIn(page, email, names[0]!);",
+      "    const { email, names } = await admin(info, 2);\n    await signIn(page, email, names[0]!);"),
+    want: "tests/e2e-db/app-shell-verve.spec.ts › signed in, the account menu shows name and a long email whole, the company, the looks and sign-out",
+  },
+  {
+    name: "dòng thêm vào mã cũ ngoài ca, sau một ca mới có hàm phụ «=> { … };»",
+    file: "tests/ci-db-chia-phan.test.ts",
+    edit: (t) =>
+      t
+        .replace('    expect(r.calls).toEqual([]);\n  });\n});\n\nconst BROWSER = [\n',
+          '    expect(r.calls).toEqual([]);\n  });\n\n  it("ca-moi", () => {\n    const f = () => {\n      return 1;\n    };\n    expect(f()).toBe(1);\n  });\n});\n\nconst BROWSER = [\n')
+        .replace("const BROWSER = [\n", 'const BROWSER = [\n  "dong-them-ngoai-ca",\n'),
+    want: "tests/ci-db-chia-phan.test.ts › (ngoài ca)",
+  },
+];
+let mapperOk = true;
+for (const c of mapperControls) {
+  const reds = controlNow(at, c.file, c.edit, true);
+  const ok = reds.includes(`chi-mot-ky-vong: ${c.want} đổi ngoài hợp đồng`);
+  mapperOk &&= ok;
+  console.log(`đối chứng âm (${c.name}): ${ok ? "đỏ đúng" : "KHÔNG đỏ đúng ca"}`);
+  for (const m of reds) console.log(`  ${m}`);
+}
+// A removed «--n;» reads «---n;» in a hunk: it is a removed line, not a diff head.
+const dash = changedLines("--- a/f\n+++ b/f\n@@ -3 +2,0 @@\n---n;\n");
+const dashOk = dash.removed.length === 1 && dash.removed[0].text === "--n;" && dash.removed[0].at === 3;
+mapperOk &&= dashOk;
+console.log(`đối chứng (dòng bỏ bắt đầu bằng «--»): ${dashOk ? "đọc đúng" : "KHÔNG đọc"}`);
+
+if (!positiveOk || !negativeOk || !registryOk || !mapperOk) exit = 2;
 
 const reds = realRun(at);
 console.log(`lượt thật từ ${at.slice(0, 9)}: ${reds.length === 0 ? "xanh" : `${reds.length} ca đỏ`}`);

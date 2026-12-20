@@ -61,27 +61,82 @@ const vitestPassed = (results) =>
     .filter((c) => c.status === "passed")
     .map((c) => c.fullName ?? [...(c.ancestorTitles ?? []), c.title].join(" "));
 
-/** Playwright's JSON report: the titles, with their describe path, of the specs that passed. */
-export function playwrightPassed(report) {
+/**
+ * Playwright's JSON report: one entry per spec and screen size (project), with the spec's title and describe path and
+ * whether it passed there. A skipped test did not pass (row 18d, before round 5: `spec.ok` is true for a skipped test,
+ * so a case skipped at every size used to count as passed).
+ */
+export function playwrightRuns(report) {
   const out = [];
   const walk = (suite, path) => {
     const here = suite.title ? [...path, suite.title] : path;
-    for (const spec of suite.specs ?? []) if (spec.ok) out.push([...here, spec.title].join(" "));
+    for (const spec of suite.specs ?? [])
+      for (const t of spec.tests ?? [])
+        out.push({
+          name: [...here, spec.title].join(" "),
+          project: t.projectName,
+          passed: ["expected", "flaky"].includes(t.status) && t.results?.at(-1)?.status === "passed",
+        });
     for (const child of suite.suites ?? []) walk(child, here);
   };
   for (const s of report.suites ?? []) walk(s, []);
   return out;
 }
 
+/** The titles, with their describe path, of the specs that passed at one size at least. */
+export const playwrightPassed = (report) => [...new Set(playwrightRuns(report).filter((r) => r.passed).map((r) => r.name))];
+
+/**
+ * The sizes a step measures, by name: `DEM_KHO="name=1440,360;other=414"`. A case the spec skips by design at some
+ * sizes is declared here with the sizes it runs at; every other name must pass at every size of the configuration.
+ */
+export function declaredSizes(text) {
+  const out = new Map();
+  for (const part of (text ?? "").split(";").map((p) => p.trim()).filter(Boolean)) {
+    const [name, sizes] = part.split("=");
+    out.set(name.trim(), (sizes ?? "").split(",").map((x) => x.trim()).filter(Boolean));
+  }
+  return out;
+}
+
+/**
+ * Every «name at size» the step's --grep asks for and no passed test answers. A name must pass, whole (holdsWhole), at
+ * every size it has a test at in the run (a skipped test is there and did not pass), or at the sizes declared for it.
+ * A name with no test at all, a declared name the filter does not hold, a declared size the configuration does not
+ * have, or a declaration with no size is a fault of the step and counts as missing.
+ */
+export function missingRuns(runs, args, declared, sizes) {
+  const at = args.findIndex((a) => a === "--grep" || a === "-g");
+  const names = at === -1 || at + 1 >= args.length ? [] : args[at + 1].split("|");
+  const missing = [];
+  for (const [name, want] of declared) {
+    if (!names.includes(name)) missing.push(`${name} (khai khổ mà bộ lọc không có)`);
+    if (want.length === 0) missing.push(`${name} (khai không khổ nào)`);
+    for (const s of want) if (!sizes.includes(s)) missing.push(`${name} @${s} (khổ không có trong cấu hình)`);
+  }
+  for (const name of names) {
+    const ran = [...new Set(runs.filter((r) => holdsWhole(r.name, name)).map((r) => r.project))];
+    if (ran.length === 0) missing.push(`${name} (không ca nào chạy)`);
+    for (const size of declared.get(name) ?? ran)
+      if (!runs.some((r) => r.passed && r.project === size && holdsWhole(r.name, name))) missing.push(`${name} @${size}`);
+  }
+  return missing;
+}
+
 const main = () => {
   const argv = process.argv.slice(2);
   if (argv[0] === "--pw") {
     const [, out, ...args] = argv;
-    const names = playwrightPassed(JSON.parse(readFileSync(out, "utf8")));
-    const missing = missingNames(names, args);
-    console.log(`dem-ca: ${names.length} ca trình duyệt đạt`);
-    if (names.length === 0 || missing.length > 0) {
-      console.log(`DO dem-ca: không ca nào đạt cho ${missing.join(", ") || "(bộ lọc)"}`);
+    const report = JSON.parse(readFileSync(out, "utf8"));
+    const runs = playwrightRuns(report);
+    const sizes = (report.config?.projects ?? []).map((p) => p.name);
+    const declared = declaredSizes(process.env.DEM_KHO);
+    const missing = missingRuns(runs, args, declared, sizes);
+    const passed = runs.filter((r) => r.passed);
+    console.log(`dem-ca: ${new Set(passed.map((r) => r.name)).size} ca trình duyệt đạt, ${passed.length} lượt theo khổ`);
+    for (const [name, want] of declared) console.log(`dem-ca: ${name} chỉ đo ở khổ ${want.join(", ")} (khai trong chay.sh)`);
+    if (passed.length === 0 || sizes.length === 0 || missing.length > 0) {
+      console.log(`DO dem-ca: không đạt ở ${missing.join(", ") || "(bộ lọc hoặc cấu hình không khổ nào)"}`);
       process.exitCode = 1;
     }
     return;
