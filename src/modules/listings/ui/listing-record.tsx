@@ -126,6 +126,7 @@ export function ListingCard({
   photo,
   net,
   factMark,
+  keeper,
 }: {
   view: ListingView;
   priceLabel: string;
@@ -146,6 +147,8 @@ export function ListingCard({
   net?: { label: string; value: number } | null;
   /** Row layout only (row 3h): a sign drawn right after a fact's value, such as the catalog mark; null for none. */
   factMark?: (field: FieldKey) => ReactNode;
+  /** Row layout only (row BH-6, Hỏi-3 a): who keeps the unit, on a line under the facts; absent, no line. */
+  keeper?: { label: string; name: string } | null;
 }) {
   if (layout === "row") {
     const shownFacts = view.facts
@@ -221,6 +224,14 @@ export function ListingCard({
               className="text-xs text-muted-foreground tabular-nums"
             >
               {facts}
+            </span>
+          ) : null}
+          {keeper ? (
+            <span
+              data-slot="listing-card-keeper"
+              className="truncate text-xs text-muted-foreground"
+            >
+              {keeper.label} · {keeper.name}
             </span>
           ) : null}
         </div>

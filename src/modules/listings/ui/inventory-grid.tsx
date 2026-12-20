@@ -55,6 +55,8 @@ import {
   type InventoryHeaders,
   type InventoryState,
   type KeeperColumnWords,
+  KEEPER_FIELD,
+  NOBODY_KEY,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
@@ -501,11 +503,19 @@ export function InventoryGrid({
             priceLabel={headers["Listing.listPrice"]}
             net={net}
             factMark={(field) => cardMark(row, field)}
+            keeper={
+              keeperColumn
+                ? {
+                    label: keeperColumn.header,
+                    name: keeperColumn.valueLabels[String(row[KEEPER_FIELD] ?? NOBODY_KEY)] ?? "",
+                  }
+                : null
+            }
           />
         );
       },
     }),
-    [headers, feeHeaders, inclusionOf, cardMark, pick],
+    [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
