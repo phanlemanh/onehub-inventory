@@ -162,6 +162,11 @@ export interface Choices {
   units: Record<string, UnitChoice>;
   /** Rows (0-based, data rows) the person leaves out on purpose — a repeated unit, a line that is not a unit. */
   skipRows?: readonly number[];
+  /**
+   * Row NT-C3: the person's answer to the sale proposal, one for every row that says sold (Hỏi-3). Absent or false, no
+   * status changes. Never a value answer: the company's dictionary does not learn from it (AC-4).
+   */
+  proposals?: { sold: boolean };
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };

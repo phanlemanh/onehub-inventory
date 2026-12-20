@@ -60,6 +60,32 @@ describe("a masked twin kept whole gives nothing away (L2)", () => {
   });
 });
 
+describe("no proposal question carries a masked name (L2, Task 4)", () => {
+  const proposals = (t: ReturnType<typeof marked>) =>
+    t.questions.filter((q) => q.kind === "status-proposal");
+
+  it.each(TWINS)("the twin is in no proposal question: $name", ({ header, twin }) => {
+    const t = marked(header, twin);
+    const asked = proposals(t);
+    expect(holdsName(JSON.stringify(asked)), "name in a proposal question").toBe(false);
+    expect(asked.flatMap((q) => q.rows).includes(1), "name in a proposal question").toBe(false);
+  });
+
+  it.each(TWINS.filter((t) => t.header === "Pháp lý"))(
+    "a free column asks nothing that carries the name: $name",
+    ({ header, twin }) => {
+      expect(
+        holdsName(JSON.stringify(marked(header, twin).questions)),
+        "name in a proposal question",
+      ).toBe(false);
+    },
+  );
+
+  it("positive control: «Sổ hồng, đã bán» is asked in the proposal question", () => {
+    expect(proposals(marked("Pháp lý", "Sổ hồng, đã bán")).map((q) => q.rows)).toEqual([[1]]);
+  });
+});
+
 describe("no log line carries a masked name (L2)", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -71,7 +97,12 @@ describe("no log line carries a masked name (L2)", () => {
     const name = "o-nhieu-nghia.xlsx";
     const file = await readTable(new File([readFileSync(join(dir, name))], name), name);
     if (!file.ok) throw new Error(file.problem);
-    markTable({ headers: file.headers, rows: file.rows }, ctxOf(file.rows), NO_CHOICES);
+    const fixture = markTable(
+      { headers: file.headers, rows: file.rows },
+      ctxOf(file.rows),
+      NO_CHOICES,
+    );
+    expect(holdsName(JSON.stringify(fixture.questions)), "name in a proposal question").toBe(false);
     for (const t of TWINS) marked(t.header, t.twin);
     const lines = spies.flatMap((s) => s.mock.calls.map((args) => JSON.stringify(args)));
     expect(

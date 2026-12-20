@@ -53,6 +53,8 @@ function keyOf(q: Question): string {
       return `column|${q.column}`;
     case "unit-missing":
       return "missing";
+    case "status-proposal":
+      return `proposal|${q.signal}`;
   }
 }
 
@@ -123,6 +125,9 @@ function QuestionBox({
         </p>
       );
     case "column":
+      return null;
+    // Row NT-C3: the sale proposal gets its own box with Task 7; until then the screen shows nothing for it.
+    case "status-proposal":
       return null;
   }
 }

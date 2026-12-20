@@ -108,7 +108,26 @@ export type Question =
   /** Row NT-C: one unit on several rows (0-based), and the row taken for it. */
   | ({ kind: "unit-repeated" } & RepeatedUnit)
   | { kind: "unit-many"; code: string; unitKeys: string[]; cells: number }
-  | { kind: "unit-missing"; codes: string[]; cells: number };
+  | { kind: "unit-missing"; codes: string[]; cells: number }
+  | ProposalQuestion;
+
+/**
+ * Row NT-C3 (AC-3, AC-4): one question for every row the import creates whose cells say the unit is sold. `rows` are the
+ * rows (0-based), `cells` the cells that say it, `against` the rows whose status column says otherwise.
+ */
+export interface ProposalQuestion {
+  kind: "status-proposal";
+  signal: SaleSignal;
+  rows: number[];
+  cells: number;
+  against: number[];
+}
+
+/** What a yes to the sale proposal sets on a row: «Ngừng hẳn · Chủ bán nơi khác» (Hỏi-2). */
+export const SOLD_ELSEWHERE = {
+  standardStatus: "Withdrawn",
+  withdrawnReason: "sold_elsewhere",
+} as const;
 
 export interface RowOutcome {
   /** create: becomes a listing · listed: the unit already has an open listing (Hỏi-6) · skipped · blocked */
@@ -118,6 +137,8 @@ export interface RowOutcome {
   note?: string;
   /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
   proposal?: SaleSignal;
+  /** Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. */
+  statusTaken?: typeof SOLD_ELSEWHERE;
 }
 
 export interface MarkedTable {
@@ -265,6 +286,7 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
+  const sold = { rows: [] as number[], cells: 0, against: [] as number[] };
   table.rows.forEach((raw, r) => {
     if (skips.has(r)) {
       cells.push(columns.map(() => ({ mark: "keep", value: null, why: "row-skipped" })));
@@ -292,6 +314,9 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       });
     });
     keepLongNoteWhole(row);
+    // What the file's status column says, before the rules below change the cell.
+    const written =
+      statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks.
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
@@ -312,8 +337,20 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     }
     if (row.some((c) => c.mark === "block")) fate = fate === "skipped" ? "skipped" : "blocked";
     if (fate === "create" && !unit) fate = "blocked";
+    // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
+    const said = fate === "create" ? splitOutcome(row) : {};
+    let taken = {};
+    if (said.proposal === "sold") {
+      const against = written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus;
+      sold.rows.push(r);
+      sold.cells += row.filter((c) => c.split?.signal === "sold").length;
+      if (against) sold.against.push(r);
+      // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3).
+      if (choices.proposals?.sold === true && against) row[statusAt] = asksAs("proposal-against");
+      else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
+    }
     cells.push(row);
-    rows.push({ fate, unit, ...splitOutcome(row) });
+    rows.push({ fate, unit, ...said, ...taken });
   });
   const counts: Record<Mark, number> = { keep: 0, fixed: 0, ask: 0, block: 0 };
   for (const r of cells) for (const c of r) counts[c.mark] += 1;
@@ -329,7 +366,12 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       (r, i) => r.fate === "blocked" && cells[i]![unitAt]?.why === "many-units",
     ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
-    questions: questionsOf(table, columns, cells, unitAt, ctx, repeated),
+    questions: [
+      ...questionsOf(table, columns, cells, unitAt, ctx, repeated),
+      ...(sold.rows.length > 0
+        ? [{ kind: "status-proposal" as const, signal: "sold" as const, ...sold }]
+        : []),
+    ],
   };
 }
 
