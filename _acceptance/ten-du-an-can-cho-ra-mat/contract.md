@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-20
 design_doc: _acceptance/ten-du-an-can-cho-ra-mat/design.md
@@ -103,3 +103,8 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
   hiện trọn. Cột «Về tay» vẫn nằm trong khung ở 1440 như AC-7 của `bang-hang-ma-can-tron` hứa (E11, E12). Bản ký lúc 12:26 ngày 20/12
   dùng 20 chữ và đẩy «Về tay» ra ngoài khung trên GitHub, nên không gộp. Với bộ cột ít hơn mặc
   định, lưới có tên dự án dài hơn 16 chữ chuyển sang dòng dày sớm hơn tối đa 2 chữ bề rộng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-20:
+  - Ngoài-1: cột Dự án trên Bảng hàng rộng hơn luật chung của các lưới và sổ thiết kế chưa ghi ngoại lệ này; ở «Căn chờ khớp» trong
+    Cài đặt, tên dự án vẫn bị cắt, và trên điện thoại ba dự án trông giống nhau cho tới khi vuốt ngang bảng.
+  - Ngoài-2: sổ lỗi lọt của thiết kế thiếu dấu đóng ở dòng ngày 20/12, nên không máy nào canh lỗi ấy qua sổ.
+  - Ngoài-3: phép kiểm khuôn lưới (E9) xanh dù lượt này không có tệp lưới nào được xét; một lệch khuôn sau này có thể lọt qua.

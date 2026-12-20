@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "9e4562d458442b8fb9067706bf0ca1174d7d23bf",
-  "base": "eb6aa942eae17a1934fa26d97c15f3c8f998e6af",
+  "den": "5a9fa75567dde2bdb7c440066429197d88076cf9",
+  "base": "8b421ff077f54742ecc122a4b9cd05bff366f27f",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -12,13 +12,11 @@
     "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
     "trang-chu": "19bc6b20dc2c7fa37ca7f7bac9a1cb5974a8bb66"
   },
-  "theo_khuon": [
-    "src/modules/listings/ui/inventory-grid.tsx"
-  ],
+  "theo_khuon": [],
   "lech_moi": [],
   "no_cu": [],
   "khong_do": [],
-  "ngoai_ban_do": 3,
+  "ngoai_ban_do": 4,
   "nhom": [
     "app-frame",
     "dang-nhap",
