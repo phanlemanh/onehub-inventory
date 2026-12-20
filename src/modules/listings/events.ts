@@ -74,6 +74,23 @@ export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   lowRiseTypeSource: "value",
   listingContractDate: "value",
   purchaseContractPrice: "value",
+  // Row DT-8: the eight land and road values are measures and model words, no free text.
+  lotSizeArea: "value",
+  lotSizeAreaSource: "value",
+  buildingAreaTotal: "value",
+  buildingAreaTotalSource: "value",
+  lotWidth: "value",
+  lotWidthSource: "value",
+  lotDepth: "value",
+  lotDepthSource: "value",
+  lotShape: "value",
+  lotShapeSource: "value",
+  roadFrontageType: "value",
+  roadFrontageTypeSource: "value",
+  roadWidth: "value",
+  roadWidthSource: "value",
+  openSides: "value",
+  openSidesSource: "value",
   // Per field, by the kind of the company's field (see CUSTOM_VALUE_KINDS).
   customFields: "value",
   // Row 18b (Hỏi-9): a removed listing leaves every reader, its history included, so the removal is no history entry.

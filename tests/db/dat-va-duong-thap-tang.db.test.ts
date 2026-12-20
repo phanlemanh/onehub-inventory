@@ -73,14 +73,11 @@ describe("E8 · AC-8 · land and road columns are the company's", () => {
     const e = await dtWorld("e8_doc");
     const id = await e.listingWithLand();
     const inB = await asPerson(e.w, "Y", e.w.B, (c) =>
-      c.query<{ lot_width: string }>("select lot_width::text from listings where id = $1", [id]),
+      c.query("select lot_width::text from listings where id = $1", [id]),
     );
     expect(inB.rows, "listings.lot_width readable across companies").toEqual([]);
     const inA = await asPerson(e.w, "CA", e.w.A, (c) =>
-      c.query<{ lot_width: string; lot_width_source: string }>(
-        "select lot_width::text, lot_width_source from listings where id = $1",
-        [id],
-      ),
+      c.query("select lot_width::text, lot_width_source from listings where id = $1", [id]),
     );
     expect(inA.rows).toEqual([{ lot_width: "5.5", lot_width_source: "Typed" }]);
   });
