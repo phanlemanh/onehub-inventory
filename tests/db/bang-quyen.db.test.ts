@@ -71,7 +71,7 @@ type Seen = "company" | "own" | null;
 // roles — 12.
 // Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors
 // × 4 roles — 8.
-const DB_CELLS = 560; // row 18d: + 8 (2 functions × 4 roles); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 564; // row 20a: + 4 (web_vital_samples insert); row 18d: + 8 (2 functions × 4 roles); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1189,6 +1189,23 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         }
       });
     }
+    // Row 20a: a speed sample belongs to the company, to no one person, so «own» has no row of its own here. The door
+    // is measured (one row for A goes in), and the scope is the one the database answers for this person.
+    case "table web_vital_samples insert":
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(
+            "insert into web_vital_samples (company_id, metric, value, screen, form_factor) values ($1, 'LCP', 1200, 'inventory', 'desktop')",
+            [A],
+          );
+          if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
+          const { rows } = await c.query("select app.allowed('recordWebVitals') as scope");
+          return (rows[0] as { scope: Seen }).scope;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
+      });
     case "function app.import_list_agents()":
       return asPerson(w, who, A, async (c) => {
         const { rows } = await c.query("select user_id from app.import_list_agents()");

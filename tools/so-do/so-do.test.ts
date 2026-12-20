@@ -18,6 +18,12 @@ type Period = {
 };
 const period = soDo.period as (a: { tu?: string; den?: string; now?: Date }) => Period;
 const rate = soDo.rate as (n: number, d: number) => number | null;
+type Cwv = Record<
+  string,
+  { p75: number | null; so_lan: number; theo_kho: Record<string, unknown> }
+>;
+const cwvOf = soDo.cwvOf as (rows: unknown[], id: string) => Cwv;
+const cwvText = soDo.cwvText as (key: string, v: { p75: number | null; so_lan: number }) => string;
 const render = soDo.render as (m: unknown[], p: Period, json: boolean) => string;
 const main = soDo.main as (
   env: Record<string, string>,
@@ -96,6 +102,7 @@ describe("AC-5", () => {
       ten: "[MAU] Sàn",
       can: { dang_ban: 2, da_xac_nhan: 1, ti_le: 50 },
       nguoi: { thanh_vien: 1, co_viec: 0, ti_le: 0 },
+      cwv: cwvOf([], "x"),
     };
     expect(render([m], period({ den: "2026-12-10", now: NOW }), false)).toContain(
       "mẫu số là căn đang bán hôm nay",
@@ -114,6 +121,7 @@ describe("AC-6", () => {
       ten: "[MAU] Sàn rỗng",
       can: { dang_ban: 0, da_xac_nhan: 0, ti_le: rate(0, 0) },
       nguoi: { thanh_vien: 0, co_viec: 0, ti_le: rate(0, 0) },
+      cwv: cwvOf([], "x"),
     };
     const p = period({ now: NOW });
     const text = render([empty], p, false);
@@ -167,5 +175,48 @@ describe("AC-7", () => {
     expect(err.text).toMatch(/khong noi duoc/);
     for (const part of [SECRET, "127.0.0.1", "kho_", url])
       expect(err.text + out.text, "lo chuoi noi").not.toContain(part);
+  });
+});
+
+// Row 20a (cwv-nguoi-dung-that): the speed lines, pure parts. The database part is tests/db/cwv-nguoi-dung-that.db.test.ts.
+describe("AC-6 cwv", () => {
+  it("prints «2 340 ms · 125 lần đo», «0,04 · 130 lần đo», and «— · 0 lần đo» when there is no sample", () => {
+    expect(cwvText("lcp", { p75: 2340, so_lan: 125 })).toBe("2 340 ms · 125 lần đo");
+    expect(cwvText("inp", { p75: 180, so_lan: 98 })).toBe("180 ms · 98 lần đo");
+    expect(cwvText("cls", { p75: 0.04, so_lan: 130 })).toBe("0,04 · 130 lần đo");
+    expect(cwvText("lcp", { p75: 12345.6, so_lan: 1 })).toBe("12 346 ms · 1 lần đo");
+    expect(cwvText("cls", { p75: null, so_lan: 0 })).toBe("— · 0 lần đo");
+  });
+
+  it("each speed line has the three device widths under it, and a company with no sample prints no number", () => {
+    const rows = [
+      { id: "a", metric: "LCP", form_factor: null, p75: "2340", so_lan: 3 },
+      { id: "a", metric: "LCP", form_factor: "phone", p75: "2900", so_lan: 2 },
+      { id: "b", metric: "LCP", form_factor: null, p75: "1", so_lan: 1 },
+    ];
+    const cwv = cwvOf(rows, "a");
+    expect(cwv["lcp"]).toEqual({
+      p75: 2340,
+      so_lan: 3,
+      theo_kho: {
+        phone: { p75: 2900, so_lan: 2 },
+        tablet: { p75: null, so_lan: 0 },
+        desktop: { p75: null, so_lan: 0 },
+      },
+    });
+    expect(cwv["inp"]?.p75).toBeNull();
+    const m = {
+      ten: "[MAU] Sàn",
+      can: { dang_ban: 0, da_xac_nhan: 0, ti_le: null },
+      nguoi: { thanh_vien: 0, co_viec: 0, ti_le: null },
+      cwv,
+    };
+    const text = render([m], period({ now: NOW }), false);
+    expect(text).toMatch(
+      /\n {2}LCP p75 \(người dùng thật\) +2 340 ms · 3 lần đo\n {4}điện thoại +2 900 ms · 2 lần đo\n {4}máy tính bảng +— · 0 lần đo\n {4}máy tính +— · 0 lần đo/,
+    );
+    expect(text).toMatch(/\n {2}INP p75 \(người dùng thật\) +— · 0 lần đo/);
+    const json = JSON.parse(render([m], period({ now: NOW }), true)) as { san: { cwv: Cwv }[] };
+    expect(json.san[0]!.cwv["cls"]).toEqual(cwvOf([], "x")["cls"]);
   });
 });
