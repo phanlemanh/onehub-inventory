@@ -34,6 +34,7 @@ export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from 
 export {
   importableStatus,
   markValue,
+  markWhole,
   readsAsValue,
   splitOf,
   type CellMark,

@@ -280,8 +280,18 @@ describe("split thresholds (E8)", () => {
       ],
     };
     const fieldsBefore = await liveFields(e, e.w.A);
-    const { m } = await applyFile(e, cookie, t, NO_CHOICES);
-    expect(m.cells[0]![1]!.why).toBe("note-no-field");
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.cells[0]![1]!.split, "the cell is read whole").toBeUndefined();
+    // S4 round 1: the whole cell is written to the listing as it was before row NT-C3 — no part of it is lost.
+    const { rows: legal } = await e.w.db.owner.query<{ id: string; legal_status: string | null }>(
+      "select id::text, legal_status from listings where import_run_id::text = $1",
+      [id],
+    );
+    const byId = new Map(legal.map((l) => [l.id, l.legal_status]));
+    expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
+      "Sổ hồng, chủ k nghe máy",
+      "Sổ hồng",
+    ]);
     expect(await liveFields(e, e.w.A), "a note field made without a note column").toEqual(
       fieldsBefore,
     );

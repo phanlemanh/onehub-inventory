@@ -19,6 +19,7 @@ import {
   isFormulaError,
   markUnit,
   markValue,
+  markWhole,
   matchColumns,
   readsAsValue,
   splitOf,
@@ -33,7 +34,14 @@ import {
   type UnitFound,
 } from "./mark";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
-import { noteColumnOf, noteHomeOf, noteRule, readTextOf, type NoteHome } from "./split-write";
+import {
+  NOTE_PARTS,
+  noteColumnOf,
+  noteHomeOf,
+  noteRule,
+  readTextOf,
+  type NoteHome,
+} from "./split-write";
 import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export {
@@ -266,14 +274,19 @@ const asksAs = (why: string, value: CellMark["value"] = null): CellMark => ({
 
 /** The note of a row: the note parts of its split cells, in column order (Task 3). */
 const noteOf = (row: readonly CellMark[]): string =>
-  row.flatMap((c) => c.split?.note ?? []).join(", ");
+  row.flatMap((c) => c.split?.note ?? []).join(NOTE_PARTS);
 
 /**
- * A note the field cannot keep keeps every cell that adds to it whole: the cell asks `note-too-long` when the field
- * cannot hold it after what the file wrote in the note's own column, `note-no-field` when there is no field for it, and
- * is kept as written (Tasks 3 and 5).
+ * A note the field cannot keep keeps every cell that adds to it whole (Tasks 3 and 5): the cell is read whole, exactly as
+ * before row NT-C3, and answered by the whole cell, so no part of it is lost (S4 round 1). `noteRule` says why the note
+ * was not kept: the field cannot hold it after what the file wrote in the note's own column, or there is no field for it.
  */
-function keepNoteWhole(row: CellMark[], home: NoteHome, original: string): void {
+function keepNoteWhole(
+  row: CellMark[],
+  home: NoteHome,
+  original: string,
+  whole: (at: number) => CellMark,
+): void {
   const rule = noteRule(
     row.flatMap((c) => c.split?.note ?? []),
     home,
@@ -281,7 +294,7 @@ function keepNoteWhole(row: CellMark[], home: NoteHome, original: string): void 
   );
   if (!rule || "note" in rule) return;
   row.forEach((c, i) => {
-    if (c.split && c.split.note.length > 0) row[i] = asksAs(rule.whole);
+    if (c.split && c.split.note.length > 0) row[i] = whole(i);
   });
 }
 
@@ -391,7 +404,17 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     const original = noteAt
       ? readTextOf(noteAt, raw[noteAt.index] ?? "", r, { layer: ctx.layer, today: ctx.today })
       : "";
-    keepNoteWhole(row, home, original);
+    keepNoteWhole(row, home, original, (at) => {
+      const c = columns[at]!;
+      const text = raw[c.index] ?? "";
+      return markWhole(c.target!, text, {
+        layer: ctx.layer,
+        today: ctx.today,
+        facts: c.facts,
+        row: r,
+        choice: choices.values[valueKey(c.index, text)],
+      });
+    });
     // What the file's status column says, before the rules below change the cell.
     const written =
       statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;

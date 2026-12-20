@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record nap-tep-tach-o-nhieu-nghia (row NT-C3), one per eval, run from the repository root.
-# Usage: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh <E-id>
+# Usage: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh <E-id | anh>
 # E5, E6, E8, E9 (with E10) and E11 need this record's lane first: make db-up DB_LANE=a DB_PORT=5583; E7 too, for its
 # browser run. E4 runs with E3 and E10 with E9 (evals.yaml gives them the same command). No command calls the real API.
 set -euo pipefail
@@ -52,5 +52,10 @@ case "${1:-}" in
   E8) vdb "split thresholds \(E8\)" ;;
   E9) vdb "proposals \(E9, E10\)" ;;
   E11) vdb "written note \(E11\)" ;;
+  # E12's frames: the design pass's pictures at the four widths, light and dark, into evidence/ (behind TACH_O_ANH).
+  anh)
+    need tests/e2e-db/nhap-tep-tach-o.spec.ts
+    TACH_O_ANH=1 pwdb
+    ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac

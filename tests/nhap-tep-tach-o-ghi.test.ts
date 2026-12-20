@@ -123,14 +123,48 @@ describe("the table keeps a cell whole when its note cannot be kept", () => {
       ["TO-3", "Sổ hồng"],
     ];
     const t = markTable({ headers: ["Mã căn", "Pháp lý"], rows }, ctxOf(rows), NO_CHOICES);
+    // S4 round 1: the whole cell reads as it did before row NT-C3 — its text is the value written, nothing is lost.
     expect(
-      [0, 1].map((r) => [t.cells[r]![1]!.mark, t.cells[r]![1]!.why, t.rows[r]!.note ?? null]),
+      [0, 1].map((r) => [
+        t.cells[r]![1]!.mark,
+        t.cells[r]![1]!.why,
+        t.cells[r]![1]!.value,
+        t.rows[r]!.note ?? null,
+      ]),
       "a note with no field to go to",
     ).toEqual([
-      ["ask", "note-no-field", null],
-      ["fixed", "split", null],
+      ["keep", "text", "Sổ hồng, chủ k nghe máy", null],
+      ["fixed", "split", "Sổ hồng", null],
     ]);
+    expect(t.cells[0]![1]!.split, "a cell kept whole carries no split").toBeUndefined();
     expect(t.rows[1]!.proposal).toBe("sold");
+  });
+
+  it("a closed cell kept whole asks as it did before the split, and its answer, given for the whole cell, is written", () => {
+    const rows = [["TO-1", "Căn hộ, chủ k nghe máy"]];
+    const alone = markTable(
+      { headers: ["Mã căn", "Loại căn"], rows: [["TO-1", "Căn hộ"]] },
+      ctxOf(rows),
+      NO_CHOICES,
+    ).cells[0]![1]!;
+    expect(alone.mark, "control: «Căn hộ» alone reads as a value").not.toBe("ask");
+    const t = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES);
+    expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.value, t.cells[0]![1]!.split]).toEqual([
+      "ask",
+      null,
+      undefined,
+    ]);
+    const answered: Choices = {
+      ...NO_CHOICES,
+      values: {
+        [valueKey(1, "Căn hộ, chủ k nghe máy")]: { value: String(alone.value), remember: false },
+      },
+    };
+    const u = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), answered);
+    expect(
+      [u.cells[0]![1]!.mark, u.cells[0]![1]!.value],
+      "the answer to the whole cell's question changes the cell",
+    ).toEqual(["fixed", String(alone.value)]);
   });
 
   it("what the file wrote in the note's own column counts toward the field's length", () => {
@@ -146,10 +180,10 @@ describe("the table keeps a cell whole when its note cannot be kept", () => {
       NO_CHOICES,
     );
     expect(t.columns[2]!.target).toEqual({ custom: "gc" });
-    expect([t.cells[0]![1]!.why, t.rows[0]!.note ?? null], "a note the field cannot hold").toEqual([
-      "note-too-long",
-      null,
-    ]);
+    expect(
+      [t.cells[0]![1]!.why, t.cells[0]![1]!.value, t.rows[0]!.note ?? null],
+      "a note the field cannot hold",
+    ).toEqual(["text", "Sổ hồng, chủ k nghe máy", null]);
     expect(t.rows[1]!.note).toBe("chủ k nghe máy");
   });
 });
@@ -186,7 +220,11 @@ describe("the note column of a sheet and the company's note field", () => {
     );
     expect(t.columns[2]!.target).toEqual({ skip: true });
     expect(noteHomeOf(BASE, t.columns)).toEqual({ kind: "none" });
-    expect([t.cells[0]![1]!.why, t.rows[0]!.note ?? null]).toEqual(["note-no-field", null]);
+    expect([t.cells[0]![1]!.why, t.cells[0]![1]!.value, t.rows[0]!.note ?? null]).toEqual([
+      "text",
+      "Sổ hồng, chủ k nghe máy",
+      null,
+    ]);
   });
 
   it("a company field «ghi chú.» holds the notes of a sheet with no note column: no field is made for them", () => {
@@ -267,7 +305,19 @@ describe("the last batch reads every row's note as the preview did", () => {
       today: TODAY,
     });
     expect([[...notes], t.rows.filter((r) => r.note).length]).toEqual([[], 0]);
-    expect(t.cells.flat().filter((c) => c.why === "note-no-field").length).toBeGreaterThan(5);
+    // The cells that hold a note part when the note column is there are read whole without it: no split, and a cell that
+    // reads keeps its whole text (S4 round 1: nothing is lost).
+    const full = markTable(f, ctxOf(f.rows), NO_CHOICES);
+    const held = full.cells.flatMap((row, r) =>
+      row.flatMap((c, j) => ((c.split?.note.length ?? 0) > 0 ? [{ r, j }] : [])),
+    );
+    expect(held.length, "control: the fixture holds note parts").toBeGreaterThan(5);
+    for (const { r, j } of held) {
+      const k = at.indexOf(j);
+      const cell = t.cells[r]![k]!;
+      expect(cell.split, `row ${r}, column ${j} is read whole`).toBeUndefined();
+      if (cell.mark === "keep") expect(cell.value).toBe(sheet.rows[r]![k]);
+    }
   });
 });
 

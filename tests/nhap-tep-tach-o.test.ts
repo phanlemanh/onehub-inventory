@@ -608,17 +608,18 @@ describe("cells that stay whole (Global Constraints, AC-1)", () => {
     ]);
   });
 
-  it("a row whose note would pass the field's length keeps its cells whole and asks", () => {
+  it("a row whose note would pass the field's length keeps its cells whole, read as before the split", () => {
     const long = `view ${"x".repeat(300)}`;
     const rows = [
       ["TO-1", `Căn hộ, ${long}`, `Sổ hồng, ${long}`],
       ["TO-2", "Căn hộ", "Sổ hồng"],
     ];
     const t = one(["Mã căn", "Loại căn", "Pháp lý"], rows);
-    const got = [t.cells[0]![1]!, t.cells[0]![2]!].map((c) => [c.split, c.mark, c.why]);
+    const got = [t.cells[0]![1]!, t.cells[0]![2]!].map((c) => [c.split, c.mark, c.why, c.value]);
+    // S4 round 1: the closed cell asks by its whole text; the free cell keeps its whole text — no part is lost.
     expect(got).toEqual([
-      [undefined, "ask", "note-too-long"],
-      [undefined, "ask", "note-too-long"],
+      [undefined, "ask", "unknown-value", null],
+      [undefined, "keep", "text", `Sổ hồng, ${long}`],
     ]);
     expect(t.rows[0]!.note).toBeUndefined();
   });

@@ -268,8 +268,8 @@ export const readsAsValue = (
   ctx: Pick<ValueContext, "layer" | "today">,
 ): boolean => markWhole(target, part, { layer: ctx.layer, today: ctx.today }).mark !== "ask";
 
-/** The mark of a cell read whole, as before row NT-C3. */
-function markWhole(target: Target, raw: string, ctx: ValueContext): CellMark {
+/** The mark of a cell read whole, as before row NT-C3: also the mark of a split cell whose note has no home. */
+export function markWhole(target: Target, raw: string, ctx: ValueContext): CellMark {
   const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
   const written = readWritten(target, raw, read);
   // An answer typed for the column's own question says what the cell should have held.
