@@ -401,6 +401,12 @@ decisions:
     source: "WCAG 2.2 level AA, contrast ratio for text"
     check: "tool:tools/design-assembly/check.mjs"
     note: "the primary color roles in light and dark mode"
+  - id: red-control-words
+    layer: core
+    kind: formula
+    source: "machine proposal of row NQ-A ngan-goi-hoi-truoc-khi-bo on the batch supervisor's word (G-1912-106), under color-contrast (WCAG 2.2 level AA, 4.5:1); the colour is the error tone's own words colour, which the owner kept on 2026-12-02 (design/waiting/figma-status-tones.json)"
+    check: "e2e:tests/e2e/nut-do-du-tuong-phan.spec.ts"
+    note: "the words of a red button and of a red item in a «…» menu take --destructive-foreground (one rule in src/app/globals.css): the library's own red on its own tint read 4.05:1 at rest and 3.47:1 under the pointer in light; --destructive keeps error text, borders and the tint. The pictures before and after were on the Gate 2 card of ngan-goi-hoi-truoc-khi-bo; what was answered there is in _acceptance/ngan-goi-hoi-truoc-khi-bo/decisions.jsonl. This row has no answer on the decision sheet yet"
   - id: conformance-level
     layer: context
     kind: judgment
