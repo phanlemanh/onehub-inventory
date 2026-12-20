@@ -41,3 +41,12 @@ Cột Trạng thái đo cùng lượt: cả sáu giá trị bị cắt, chữ qu
   chạy bài của thẻ điện thoại.
 - «Mốc so đỏ» của E7 trong báo cáo không phải đối chứng: ở mốc, server thử không lên trong 120 giây nên không ca nào chạy.
 - E10 ở 360 hỏng lần đầu sau 8 phút rồi bên chấm chạy lại đạt; mười hai khung ảnh là của các lần đạt.
+
+## Sau lượt chấm 2 (REJECT trên E6)
+
+- Ca đỏ: `bon-kho-sang-toi` ở 360, 11 ca kia đạt. Không phải lỗi sản phẩm: `regionHydrated` đọc lúc trang còn bản ẩn của máy chủ, thấy
+  hai nút «Lọc». Sửa ở hàm chung; `vung-da-hydrate.spec.ts` thêm hai ca điện thoại: bản thừa rời đi thì chờ, bản thừa ở lại thì đỏ.
+- Hai phát hiện trong hợp đồng (AC-4): trang đọc lại bị lỗi thì địa chỉ mất lọc; người đang lọc mất căn cuối cùng thì dải lọc ghi «—»
+  và địa chỉ bỏ lọc. Ba ca mới của `doc-loi-roi-doc-lai` đỏ trên mã cũ, xanh trên mã mới; ca thứ ba đo cột riêng của sàn, cùng lớp.
+- Bản đỏ của thẻ ở E6 trước đó đo khi lọc còn bật, nên thiếu căn vì dải lọc chứ không vì thẻ cao. Nay đo trên danh sách chưa lọc.
+- Sáu mục mang từ vòng 1: năm mục đã sửa ở 69a476a6; mục xung đột khi ghi ô giữ ở Ngoài.

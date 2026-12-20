@@ -70,7 +70,7 @@ evals:
   - src/modules/listings/ui/inventory-grid.tsx
   - tests/bang-hang-loc-nguoi-giu.test.ts
   - tests/bang-hang-loc-nguoi-giu.test.tsx
-  expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, đủ mười một kiểu cột, kiểu nào cũng thấy mã được ghi (trừ kiểu người, không ghi gì) và có bản đỏ riêng. Ca ''doc-loi-roi-doc-lai'': lần đọc đầu của trang hỏng thì dải lọc chưa nói gì; đọc lại được thì lọc người giữ trên địa chỉ bật lên; người giữ không còn trên bảng thì dải lọc nói «không áp được», không hiện mã. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
+  expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, đủ mười một kiểu cột, kiểu nào cũng thấy mã được ghi (trừ kiểu người, không ghi gì) và có bản đỏ riêng. Ca ''doc-loi-roi-doc-lai'': lần đọc đầu của trang hỏng thì dải lọc chưa nói gì; đọc lại được thì lọc người giữ trên địa chỉ bật lên; người giữ không còn trên bảng thì dải lọc nói «không áp được», không hiện mã; lần đọc SAU hỏng, hay người đang lọc theo mất căn cuối cùng giữa phiên, thì lọc còn bật, dải lọc vẫn nói tên người ấy và địa chỉ vẫn giữ lọc. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
   evidence_required:
   - run_id
   - exit_code
@@ -130,6 +130,7 @@ evals:
   - src/components/candidate/phone-list.tsx
   - tests/e2e/bang-hang-loc-nguoi-giu.spec.ts
   - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
+  - tests/e2e/phone-list.ts
   expected: 'exit 0; ca ''bon-kho-sang-toi'' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: cột và lọc mở không làm trang cuộn ngang ngoài vùng lưới, ô và nhãn không tràn khung; thẻ căn trên điện thoại theo Hỏi-3 (lối (a): dòng người giữ dưới bộ ba thông tin, đầu hồ sơ không có dòng ấy; màn đầu vẫn thấy trọn ít nhất 6 căn ở 360 và 7 ở 414, tính tới mép trên của thanh dưới, thẻ của vòng 1 thì thiếu); ca ''axe (light)'' và ''axe (dark)'' không lỗi nặng mới. Ảnh chỉ ghi khi đặt BANG_HANG_NGUOI_GIU_ANH, vào evidence/inventory-<khổ>-<sang|toi>-loc-nguoi-giu.png'
   evidence_required:
   - run_id

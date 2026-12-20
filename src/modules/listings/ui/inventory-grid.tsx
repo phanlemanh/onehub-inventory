@@ -130,7 +130,7 @@ export function InventoryGrid({
   detailWords,
   unitAttributes,
   addRow = false,
-  keeperColumn,
+  keeperColumn: keeperGiven,
 }: {
   title: string;
   /** Headers of the standard columns; with the complex's (row NT-G) the grid has the complex column. */
@@ -202,6 +202,22 @@ export function InventoryGrid({
   /** Row BH-6: the keeper column after the net-to-seller column, by the keeper's name; absent, the grid has no keeper column. */
   keeperColumn?: KeeperColumnWords;
 }) {
+  // Row BH-6, AC-4: the names of the keepers seen since the page opened. A read that fails, or one after the keeper
+  // filtered on gave up their last unit, no longer names them; the filter stays on, so the strip and the address still
+  // need who it is. The page opened afresh starts from the names it reads then.
+  const [seen, setSeen] = useState({ given: keeperGiven, column: keeperGiven });
+  const named =
+    seen.given === keeperGiven
+      ? seen
+      : {
+          given: keeperGiven,
+          column: keeperGiven && {
+            ...keeperGiven,
+            valueLabels: { ...seen.column?.valueLabels, ...keeperGiven.valueLabels },
+          },
+        };
+  if (named !== seen) setSeen(named);
+  const keeperColumn = named.column;
   const router = useRouter();
   const permitted = usePermitted();
   // Row 12b (AC-1): the add row, and paste past the bottom into it, only for a session that may create a listing.
@@ -333,7 +349,9 @@ export function InventoryGrid({
     view,
     opening: initialFilters ?? {},
     place: geo.place,
-    active: !openView,
+    // Row BH-6, AC-4: a read that failed gives no keepers, no places and maybe no columns of the company, so the
+    // address keeps what it has until a read works, the first or a later one.
+    active: !openView && !readFailed,
     held: geo.held,
   });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.

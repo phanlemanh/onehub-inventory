@@ -24,6 +24,7 @@ import {
   type InventoryHeaders,
 } from "@/modules/listings/ui";
 
+import type { InventoryCustomColumn } from "@/modules/listings/ui/inventory-rows";
 import { tallGridViewport } from "./virtual-viewport";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -332,11 +333,17 @@ describe("doc-loi-roi-doc-lai (AC-4)", () => {
   const gone = "00000000-0000-4000-8000-0000000000ff";
   const note = (container: HTMLElement) =>
     container.querySelector('[data-slot="filter-strip"]')?.textContent ?? "";
-  const grid = (asked: readonly string[], failed: boolean) => (
+  const grid = (
+    asked: readonly string[],
+    failed: boolean,
+    listings: Listing[] = SIX,
+    own: readonly InventoryCustomColumn[] = [],
+  ) => (
     <InventoryGrid
+      customColumns={own}
       title="Bảng hàng"
       headers={HEADERS}
-      rows={failed ? [] : ROWS}
+      rows={failed ? [] : inventoryRows({ listings, listingUnits: [], units: [] })}
       state={failed ? "error" : "ready"}
       live
       readFailed={failed}
@@ -344,7 +351,7 @@ describe("doc-loi-roi-doc-lai (AC-4)", () => {
       reloadLabel="Tải lại"
       keeperColumn={{
         header: label("ListAgent"),
-        valueLabels: keeperLabels(failed ? [] : SIX, NOBODY_WORD),
+        valueLabels: keeperLabels(failed ? [] : listings, NOBODY_WORD),
       }}
       addressFilters={asked}
     />
@@ -366,6 +373,76 @@ describe("doc-loi-roi-doc-lai (AC-4)", () => {
     expect(shownCodes(container)).toEqual(["W"]);
     expect(note(container)).toContain(GRID_COPY.strip.unapplied(1));
     expect(note(container)).not.toContain(gone);
+  });
+
+  it("a later read that fails leaves the filter on, named, and in the address; so does the read after it", async () => {
+    window.history.replaceState(null, "", "/inventory");
+    const address = () => new URLSearchParams(window.location.search).getAll("filter");
+    const asked = [`${KEEPER_FIELD}:${P}`];
+    const { container, rerender } = render(grid([], false));
+    // Picked by the person, so the grid writes the address from then on.
+    await act(async () => {
+      fireEvent.click(
+        container.querySelector<HTMLElement>(
+          `th[data-col-id="${KEEPER_FIELD}"] [data-slot="column-filter"] button`,
+        )!,
+      );
+    });
+    const option = [
+      ...document.querySelectorAll<HTMLElement>('[role="button"][aria-pressed]'),
+    ].find((el) => el.textContent?.includes("[Tên] P"))!;
+    await act(async () => {
+      fireEvent.click(option);
+    });
+    expect(shownCodes(container)).toEqual(["P1", "P2", "Y"]);
+    expect(address()).toEqual(asked);
+    rerender(grid([], true));
+    expect(address()).toEqual(asked);
+    rerender(grid([], false));
+    expect(shownCodes(container)).toEqual(["P1", "P2", "Y"]);
+    expect(address()).toEqual(asked);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("a later read that fails takes nothing out of the address, the filter of a column it no longer gives included", async () => {
+    // The class: the company's own columns and the places come from the same reads as the keepers' names.
+    const own: InventoryCustomColumn[] = [{ code: "view", header: "Hướng nhìn", kind: "text" }];
+    const asked = ["custom.view:hồ"];
+    const address = () => new URLSearchParams(window.location.search).getAll("filter");
+    window.history.replaceState(null, "", "/inventory");
+    const { container, rerender } = render(grid([], false, SIX, own));
+    await act(async () => {
+      fireEvent.change(
+        container.querySelector<HTMLInputElement>(
+          'th[data-col-id="custom.view"] [data-slot="column-filter"] input',
+        )!,
+        { target: { value: "hồ" } },
+      );
+    });
+    await vi.waitFor(() => expect(address()).toEqual(asked));
+    rerender(grid([], true));
+    expect(address()).toEqual(asked);
+    rerender(grid([], false, SIX, own));
+    expect(address()).toEqual(asked);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("the keeper filtered on gives up the last unit: the strip still names them, the address keeps the filter", () => {
+    window.history.replaceState(null, "", `/inventory?filter=${KEEPER_FIELD}:${Q}`);
+    const asked = [`${KEEPER_FIELD}:${Q}`];
+    // W goes from Q to P, and the page reads again: no listing names Q any more.
+    const after = SIX.map((l) =>
+      l.listAgentKey === Q ? { ...l, listAgentKey: P, listAgentFullName: KEEPERS[P] } : l,
+    );
+    const { container, rerender } = render(grid(asked, false));
+    expect(shownCodes(container)).toEqual(["W"]);
+    rerender(grid(asked, false, after));
+    expect(shownCodes(container)).toEqual([]);
+    expect(note(container)).toContain("[Tên] Q");
+    expect(codesRead(document.body)).toEqual([]);
+    expect(new URLSearchParams(window.location.search).getAll("filter")).toEqual(asked);
+    // Opened afresh, the same address is told as not applying (the case below).
+    window.history.replaceState(null, "", "/");
   });
 
   it("the note on a keeper the grid does not have, as the page opens, shows no code", () => {

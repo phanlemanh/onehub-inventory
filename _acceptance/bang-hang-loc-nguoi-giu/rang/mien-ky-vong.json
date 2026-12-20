@@ -180,6 +180,32 @@
       "them": [
         "    expect(wantA).toHaveLength(17);"
       ]
+    },
+    {
+      "file": "tests/e2e/phone-list.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hàm chờ dùng chung đợi còn đúng một nút «Lọc»",
+      "theo_vi_tri": false,
+      "bo": [
+        "    await expect(page.locator('[data-slot=\"phone-filter-button\"]')).toBeEnabled();"
+      ],
+      "them": [
+        "    const button = page.locator('[data-slot=\"phone-filter-button\"]');",
+        "    await expect(button).toHaveCount(1);",
+        "    await expect(button).toBeEnabled();"
+      ]
+    },
+    {
+      "file": "tests/e2e/vung-da-hydrate.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hai ca mới của hàm chờ dùng thêm rowsShown",
+      "theo_vi_tri": false,
+      "bo": [
+        "import { gridTable, isPhone, regionHydrated } from \"./phone-list\";"
+      ],
+      "them": [
+        "import { gridTable, isPhone, regionHydrated, rowsShown } from \"./phone-list\";"
+      ]
     }
   ]
 }

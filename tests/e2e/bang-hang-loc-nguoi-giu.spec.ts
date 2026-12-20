@@ -248,9 +248,10 @@ test("bon-kho-sang-toi: each keeper reads by name, the column and its filter cut
       });
       expect(await cutWords(keeperTexts(page)), "đối chứng: ô hẹp bị gọi tên").not.toEqual([]);
       if (isPhone(page)) {
-        // The card as round 1 drew it: ten pixels above and below, two between the lines.
-        await page.reload();
-        await rowsShown(page);
+        // The card as round 1 drew it: ten pixels above and below, two between the lines. On the same unfiltered list
+        // as the measure above, whole before the change, so nothing but the card's height is at work.
+        await openInventory(page);
+        expect(await unitsInSight(page)).toBeGreaterThanOrEqual(IN_SIGHT[info.project.name]!);
         await themKieu(page, {
           content:
             '[data-slot="phone-card"] { padding-block: 10px !important; } [data-slot="listing-card"] > div { row-gap: 2px !important; }',
