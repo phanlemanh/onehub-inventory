@@ -174,24 +174,57 @@ export const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()
 export const holdsPersonalPart = (raw: string): boolean =>
   holdsPersonalData(raw) || splitCell(raw).some((p) => holdsPersonalData(p.text));
 
+/** A rule of the text alone, worked out once per distinct text for as long as the returned function lives. */
+export function oncePerText<T>(rule: (raw: string) => T): (raw: string) => T {
+  const known = new Map<string, T>();
+  return (raw) => {
+    if (known.has(raw)) return known.get(raw)!;
+    const out = rule(raw);
+    known.set(raw, out);
+    return out;
+  };
+}
+
+/**
+ * The look for personal data of the cells of one reading (one column of one file): the redaction rule runs once per
+ * distinct text and part, never once per cell. A file repeats its texts on every row, and a long cell costs the rule
+ * the square of its length: run per cell it made the reading of a file cost most of its time (CI quick suite, NT-C3).
+ */
+export interface PersonalLook {
+  /** holdsPersonalData, once per text. */
+  readonly data: (raw: string) => boolean;
+  /** holdsPersonalPart, once per text. */
+  readonly part: (raw: string) => boolean;
+}
+
+export function personalLook(): PersonalLook {
+  const data = oncePerText(holdsPersonalData);
+  const part = oncePerText((raw) => data(raw) || splitCell(raw).some((p) => data(p.text)));
+  return { data, part };
+}
+
 /**
  * The twins of the masked cells of a column (d-20261220T084447Z-10, d-20261220T094128Z-15): a cell is one when it, or one
  * of its parts, holds the words of a masked cell, or of a masked part of one, as whole words («nguyễn văn mẫu đi vắng»
- * next to a masked «Nguyễn Văn Mẫu»). Every cell of the column counts, on any row of the file.
+ * next to a masked «Nguyễn Văn Mẫu»). Every cell of the column counts, on any row of the file. Each distinct text is
+ * looked at once, by `look` when the caller shares its own.
  */
-export function twinsOf(cells: readonly string[]): (raw: string) => boolean {
+export function twinsOf(
+  cells: readonly string[],
+  look: PersonalLook = personalLook(),
+): (raw: string) => boolean {
   const masked = new Set<string>();
-  for (const raw of cells) {
-    if (raw.trim() === "" || !holdsPersonalData(raw)) continue;
+  for (const raw of new Set(cells)) {
+    if (raw.trim() === "" || !look.data(raw)) continue;
     masked.add(groupKey(raw));
-    for (const p of splitCell(raw)) if (holdsPersonalData(p.text)) masked.add(groupKey(p.text));
+    for (const p of splitCell(raw)) if (look.data(p.text)) masked.add(groupKey(p.text));
   }
   const keys = [...masked];
   const holdsMasked = (text: string) => {
     const words = ` ${groupKey(text)} `;
     return keys.some((key) => words.includes(` ${key} `));
   };
-  return (raw) => holdsMasked(raw) || splitCell(raw).some((p) => holdsMasked(p.text));
+  return oncePerText((raw) => holdsMasked(raw) || splitCell(raw).some((p) => holdsMasked(p.text)));
 }
 
 /**
@@ -200,16 +233,19 @@ export function twinsOf(cells: readonly string[]): (raw: string) => boolean {
  */
 export function fieldReadsOf(cells: readonly string[]): string[] {
   // Only a cell of several parts with a sale part changes; a column with none is read as it is, with no look for names
-  // (the guess reads every cell of a column: 1200 random files took three times as long without this).
-  const sold = cells.map((raw) => {
+  // (the guess reads every cell of a column: 1200 random files took three times as long without this). Each distinct
+  // text is read once: a column repeats its texts on every row.
+  const sold = oncePerText((raw) => {
     const parts = splitCell(raw);
     return parts.length >= 2 && parts.some((p) => saleSignalOf(p.text) !== null);
   });
-  if (!sold.includes(true)) return [...cells];
-  const twin = twinsOf(cells);
-  return cells.map((raw, i) => {
-    if (!sold[i] || holdsPersonalPart(raw) || twin(raw)) return raw;
+  if (!cells.some(sold)) return [...cells];
+  const look = personalLook();
+  const twin = twinsOf(cells, look);
+  const readOf = oncePerText((raw) => {
+    if (!sold(raw) || look.part(raw) || twin(raw)) return raw;
     const plan = planSplit(raw, "field", () => false);
     return plan.split ? plan.read : raw;
   });
+  return cells.map(readOf);
 }

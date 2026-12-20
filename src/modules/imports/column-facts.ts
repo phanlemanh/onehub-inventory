@@ -10,8 +10,8 @@ import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
   hasDeposit,
-  holdsPersonalData,
-  holdsPersonalPart,
+  oncePerText,
+  personalLook,
   planSplit,
   splitCell,
   twinsOf,
@@ -96,35 +96,41 @@ function splitFacts(
   readsPart: ReadsPart,
 ): { facts: ColumnFacts; reads: string[] } {
   const kind = splitKindOf(column);
-  const many = new Set(cells.flatMap((raw, r) => (splitCell(raw).length >= 2 ? [r] : [])));
+  // Every rule below reads a cell by its text alone, so each distinct text is read once: a column repeats its texts on
+  // every row, and the redaction rule run per cell cost most of a file's reading (CI quick suite, NT-C3).
+  const distinct = [...new Set(cells)];
+  const partsOf = oncePerText((raw) => splitCell(raw).length);
+  const many = new Set(cells.flatMap((raw, r) => (partsOf(raw) >= 2 ? [r] : [])));
   const none = { facts: {}, reads: [...cells] };
   // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
-  const deposits = kind !== null && cells.some(hasDeposit);
+  const deposits = kind !== null && distinct.some(hasDeposit);
   if (!kind || (many.size === 0 && !deposits)) return none;
-  const twin = twinsOf(cells);
-  const wholeRows = [...many].filter((r) => !holdsPersonalPart(cells[r]!) && twin(cells[r]!));
+  const look = personalLook();
+  const twin = twinsOf(cells, look);
+  const wholeRows = [...many].filter((r) => !look.part(cells[r]!) && twin(cells[r]!));
+  const whole = new Set(wholeRows);
   const field = "standard" in column.target! ? column.target.standard : "";
   const wholeKeys = new Set(
-    cells.flatMap((raw) =>
-      raw.trim() !== "" && splitCell(raw).length === 1 && !holdsPersonalData(raw)
-        ? [groupKey(raw)]
-        : [],
+    distinct.flatMap((raw) =>
+      raw.trim() !== "" && partsOf(raw) === 1 && !look.data(raw) ? [groupKey(raw)] : [],
     ),
   );
   const aliasKeys = new Set(
     layer.aliases.filter((a) => a.field === field).map((a) => groupKey(a.raw)),
   );
   const partKeys = new Set<string>();
-  const reads = (part: string): boolean => {
+  const reads = oncePerText((part: string): boolean => {
     if (kind === "closed") return readsPart(column.target!, part);
     const key = groupKey(part);
     if (wholeKeys.has(key)) partKeys.add(key);
     return wholeKeys.has(key) || aliasKeys.has(key);
-  };
+  });
+  // A cell's plan, like whether it splits, holds personal data or is a twin, depends on its text alone.
+  const planOf = oncePerText((raw) => planSplit(raw, kind, reads));
   let needed = deposits;
   const read = cells.map((raw, r) => {
-    if (!many.has(r) || holdsPersonalPart(raw) || wholeRows.includes(r)) return raw;
-    const plan = planSplit(raw, kind, reads);
+    if (!many.has(r) || look.part(raw) || whole.has(r)) return raw;
+    const plan = planOf(raw);
     needed ||= plan.split;
     return plan.split ? plan.read : raw;
   });

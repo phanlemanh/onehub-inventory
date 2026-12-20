@@ -12,8 +12,10 @@ import type { LayerView, Mark, ValueChoice } from "./mark";
 import {
   hasDeposit,
   holdsPersonalPart,
+  oncePerText,
   planSplit,
   type SaleSignal,
+  type SplitKind,
   type SplitOutcome,
 } from "./split-cell";
 import { FILE_VALUE_OF, VALUE_CONCEPTS, VALUE_DICTIONARY, type Target } from "./targets";
@@ -157,7 +159,11 @@ function closedValue(
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   const outcome = splitOf(target, raw, ctx);
   // Every cell of a column that splits with a «đã cọc» part is counted, split or not (d-20261220T094128Z-16).
-  const deposit = ctx.facts?.splitAs && hasDeposit(raw) ? { deposit: true as const } : {};
+  const kind = ctx.facts?.splitAs;
+  const deposit =
+    ctx.facts && kind && splitReadOf(ctx.facts, kind).deposit(raw)
+      ? { deposit: true as const }
+      : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
   const { read, note, signal } = outcome;
   const value = markWhole(target, read, ctx);
@@ -172,26 +178,87 @@ export function markValue(target: Target, raw: string, ctx: ValueContext): CellM
  * row NT-C asks about stay whole (Global Constraints).
  */
 export function splitOf(target: Target, raw: string, ctx: ValueContext): SplitOutcome | null {
-  const kind = ctx.facts?.splitAs;
-  if (!kind || raw.trim() === "") return null;
-  const twins = ctx.facts?.wholeRows ?? [];
-  if (twins.length > 0 && (ctx.row === undefined || twins.includes(ctx.row))) return null;
-  if (holdsPersonalPart(raw)) return null;
+  const facts = ctx.facts;
+  const kind = facts?.splitAs;
+  if (!facts || !kind || raw.trim() === "") return null;
+  const read = splitReadOf(facts, kind);
+  if (read.twins.size > 0 && (ctx.row === undefined || read.twins.has(ctx.row))) return null;
+  // Past the row's own check, the outcome is the column's and the text's: worked out once per distinct text.
+  const known = outcomesOf(read, target, ctx);
+  if (known.has(raw)) return known.get(raw)!;
+  const out = splitOfText(target, raw, ctx, read);
+  known.set(raw, out);
+  return out;
+}
+
+function splitOfText(
+  target: Target,
+  raw: string,
+  ctx: ValueContext,
+  { kind, personalPart, partKeys }: SplitRead,
+): SplitOutcome | null {
+  if (personalPart(raw)) return null;
   const noChoice = { ...ctx, choice: undefined };
-  const partKeys = new Set(ctx.facts?.partKeys ?? []);
   const field = "standard" in target ? target.standard : "";
   const reads = (part: string): boolean => {
     if (kind === "closed") return readsAsValue(target, part, ctx);
     const key = groupKey(part);
-    return (
-      partKeys.has(key) ||
-      ctx.layer.aliases.some((a) => a.field === field && groupKey(a.raw) === key)
-    );
+    return partKeys.has(key) || aliasByGroup(ctx.layer.aliases, field, key) !== undefined;
   };
   const plan = planSplit(raw, kind, reads);
   if (!plan.split) return plan;
   const doubt = (text: string) => isAskedReason(markWhole(target, text, noChoice).why);
   return doubt(raw) || doubt(plan.read) ? null : plan;
+}
+
+/** What splitOf reads from a column's facts, built once per facts object and never once per cell. */
+interface SplitRead {
+  kind: SplitKind;
+  twins: ReadonlySet<number>;
+  /** holdsPersonalPart, once per distinct text of the column: the redaction rule is the costly part of a split. */
+  personalPart: (raw: string) => boolean;
+  /** hasDeposit, once per distinct text of the column. */
+  deposit: (raw: string) => boolean;
+  partKeys: ReadonlySet<string>;
+  /**
+   * The outcome of each text already split, by what else it depends on: the column's target, the company's layer and
+   * the day it is read on (the doubts of row NT-C read the day).
+   */
+  outcomes: WeakMap<Target, WeakMap<LayerView, Map<string, Map<string, SplitOutcome | null>>>>;
+}
+
+// Keyed by the facts pinned on a column: they live as long as the column of one file does, so a text kept here is one
+// of that file's and is never kept past it (the pattern of indexOfSource above).
+const splitReadOfFacts = new WeakMap<ColumnFacts, SplitRead>();
+
+function splitReadOf(facts: ColumnFacts, kind: SplitKind): SplitRead {
+  const known = splitReadOfFacts.get(facts);
+  if (known) return known;
+  const read: SplitRead = {
+    kind,
+    twins: new Set(facts.wholeRows ?? []),
+    personalPart: oncePerText(holdsPersonalPart),
+    deposit: oncePerText(hasDeposit),
+    partKeys: new Set(facts.partKeys ?? []),
+    outcomes: new WeakMap(),
+  };
+  splitReadOfFacts.set(facts, read);
+  return read;
+}
+
+/** The outcomes already worked out for this target, layer and day, by text. */
+function outcomesOf(
+  read: SplitRead,
+  target: Target,
+  ctx: Pick<ValueContext, "layer" | "today">,
+): Map<string, SplitOutcome | null> {
+  const byLayer = read.outcomes.get(target) ?? new WeakMap();
+  read.outcomes.set(target, byLayer);
+  const byDay = byLayer.get(ctx.layer) ?? new Map<string, Map<string, SplitOutcome | null>>();
+  byLayer.set(ctx.layer, byDay);
+  const byText = byDay.get(ctx.today) ?? new Map<string, SplitOutcome | null>();
+  byDay.set(ctx.today, byText);
+  return byText;
 }
 
 /** Whether a column reads a part of a cell as one of its values, with no answer of a person (row NT-C3). */
