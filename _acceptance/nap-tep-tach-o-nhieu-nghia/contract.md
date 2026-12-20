@@ -5,7 +5,7 @@ slug: nap-tep-tach-o-nhieu-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-tach-o-nhieu-nghia-design.md
@@ -162,3 +162,8 @@ Hàng này không đổi vai nào vào màn nào.
 - Tên trong mã: luật giữ dữ liệu người là `holdsPersonalData` của `table.ts` (dựng trên `redactCell`), không phải
   `isAskedReason` (bốn lý do hỏi của NT-C) và không có tệp `personal-cell.ts`. Nghĩa không đổi: ô có số điện thoại hay tên
   không tách.
+- Đổi ở S3, cũ → mới (sổ quyết định có dòng S3 cho từng mục):
+  - câu trả lời theo dòng: «nhớ cho cả cột» → chỉ dòng ấy (`choices.cells`, khoá `dòng:cột`); gửi `remember` kèm nó → 400;
+  - dòng không ai trả lời trạng thái: ghi rỗng → giữ chữ của tệp (`tests/nhap-tep-tach-o-de-xuat.test.ts`: `null` → `"Active"`);
+  - tìm cột trạng thái: màn tự so tên trường → luật thuần `statusColumnOf` của `table.ts` (bài vòng đời màn đọc literal là màn hiện trường chưa khai);
+  - tốc độ: đọc mỗi chữ khác nhau một lần trên đường tách; ca «1200 thế giới» 70 s → 6–7 s ở M6-01, kết quả từng byte như cũ; bài canh đếm số lần gọi `tests/nhap-tep-tach-o-toc-do.test.ts`.
