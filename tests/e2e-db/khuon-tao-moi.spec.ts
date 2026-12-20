@@ -113,7 +113,7 @@ async function picture(page: Page, file: string): Promise<void> {
 const columnLinks = (page: Page) =>
   page
     .locator(
-      '[data-slot="app-shell-second-column"] a, [data-mobile="true"] [data-slot="sidebar-menu-sub"] a',
+      '[data-slot="app-shell-second-column"] a, [data-mobile="true"] nav:has([data-slot="column-group-head"]) a',
     )
     .evaluateAll((els) =>
       els
@@ -173,7 +173,9 @@ test.describe("khuon tao moi", () => {
         expect(columnProblems(links, true, role)).toEqual([]);
         expect(links.find((l) => l.href === "/nhap-tep")?.current).toBe(true);
         const rail = await page
-          .locator('[data-slot="sidebar"] [data-slot="sidebar-menu-button"][href^="/nhap-tep"]')
+          .locator(
+            '[data-slot="sidebar"] [data-slot="sidebar-menu-button"][href^="/nhap-tep"]:not(nav:has([data-slot="column-group-head"]) *)',
+          )
           .count();
         expect(rail, `${role}: rail entry to /nhap-tep`).toBe(0);
         await page.context().close();

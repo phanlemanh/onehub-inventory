@@ -31,6 +31,7 @@ import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
+import { DISPLAY, tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 // A press that finds nothing fails in 30 s, not when the test's own budget runs out.
 test.use({ actionTimeout: 30_000 });
@@ -922,7 +923,7 @@ type ViewChange = (typeof VIEW_CHANGES)[number];
 
 /**
  * The three ways to change a view. A filter and a sort are changed on the phone, in its filter sheet. A phone has no
- * columns to hide (cards, row 2b), so a column is hidden from 1024 up, in the «Cột» menu, and the page then goes back to
+ * columns to hide (cards, row 2b), so a column is hidden from 1024 up, in «Hiển thị» (the «Cột» menu before row BH-4), and the page then goes back to
  * the phone's width: the region keeps its arrangement across widths.
  */
 async function changeView(page: Page, change: ViewChange, width: Width): Promise<void> {
@@ -940,8 +941,7 @@ async function changeView(page: Page, change: ViewChange, width: Width): Promise
   await gotoReady(page, page.url());
   const region = page.locator('[data-slot="data-region"]');
   await expect(region.locator('table[data-slot="data-grid-table"]').first()).toBeVisible();
-  await region.getByRole("button", { name: "Cột", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: label("Subdivision") }).click();
+  await tickDisplay(page, label("Subdivision"));
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toBeHidden();
   await size(page, width);
@@ -1039,13 +1039,16 @@ test.describe("AC-7 · two save buttons row", () => {
 
 // ─── AC-2b · toolbar order with a changed view ───────────────────────────────────────────────────────────────────────
 
-/** AC-2 left to right, by the buttons' slots («Cột» by its name): the views button and the two saves of a changed view. */
+/**
+ * AC-2 left to right, by the buttons' slots: the views button and the two saves of a changed view. Row BH-4: Bảng hàng's
+ * one line opens with the status button, and «Hiển thị» (grouping and columns) follows the views in their group.
+ */
 const ORDER = [
-  "group-toggle",
-  "Cột",
+  "status-menu",
   "views-button",
   "save-view-changes",
   "save-view-as-new",
+  "display-menu",
   "full-screen-toggle",
 ] as const;
 
@@ -1093,11 +1096,11 @@ function changedToolbarProblems(read: ToolbarRead, width: number): string[] {
     out.push(
       `toolbar order is ${known.map((k) => `«${nameOf(k)}»`).join(", ")} wanted ${wanted.map((k) => `«${nameOf(k)}»`).join(", ")}`,
     );
-  // Every button of the changed view's toolbar must be there, «Cột» and the grouping toggle too (finding t5 of S4 round 1:
-  // without them the saves «after «Cột»» was compared with nothing and passed).
+  // Every button of the changed view's toolbar must be there, the status button and «Hiển thị» too (finding t5 of S4
+  // round 1: without them the saves «before «Hiển thị»» was compared with nothing and passed).
   for (const [key, words] of [
-    ["group-toggle", "Nhóm theo Toà"],
-    ["Cột", "Cột"],
+    ["status-menu", label("StandardStatus")],
+    ["display-menu", DISPLAY],
     ["save-view-changes", CHANGES_WORDS],
     ["save-view-as-new", AS_NEW_WORDS],
     ["full-screen-toggle", "Toàn màn hình"],
@@ -1114,7 +1117,7 @@ function changedToolbarProblems(read: ToolbarRead, width: number): string[] {
 }
 
 test.describe("AC-2b · toolbar order with a changed view", () => {
-  test("AC-2b · toolbar order with a changed view: the two saves stand after «Cột» and before «Toàn màn hình»", async ({
+  test("AC-2b · toolbar order with a changed view: the two saves stand after «Góc nhìn» and before «Hiển thị»", async ({
     page,
   }, info) => {
     test.setTimeout(300_000);
@@ -1159,15 +1162,15 @@ test.describe("AC-2b · toolbar order with a changed view", () => {
     expect(changedToolbarProblems(await readToolbar(page), 1440)).toContain(
       "«Toàn màn hình» is not the rightmost button at 1440",
     );
-    // Finding t5: a missing «Cột» fails, though the buttons left still stand in order.
+    // Finding t5: a missing «Hiển thị» fails, though the buttons left still stand in order.
     await suaTrang(page, () => {
-      const columns = [...document.querySelectorAll('[data-slot="columns-toggle"]')].find(
+      const columns = [...document.querySelectorAll('[data-slot="display-menu"]')].find(
         (e) => e.getBoundingClientRect().width > 0,
       )!;
       columns.remove();
     });
     expect(changedToolbarProblems(await readToolbar(page), 1440)).toContain(
-      "toolbar has no «Cột» at 1440",
+      `toolbar has no «${DISPLAY}» at 1440`,
     );
     expect(() => assertCount(1, 2, "cases")).toThrow("measured 1 of 2 cases");
   });

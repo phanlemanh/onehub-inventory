@@ -170,4 +170,13 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "AC-9 · other columns unchanged and the empty company",
     "AC-9 · axe with a complex open and a project folded",
   ],
+  // Row BH-3: AC-5 opens the phone sheet to read the left column at 360 and 414.
+  "tests/e2e-db/cot-trai-mot-kieu.spec.ts": [
+    "AC-5 · bang-hang (light)",
+    "AC-5 · bang-hang (dark)",
+    "AC-5 · lien-he (light)",
+    "AC-5 · lien-he (dark)",
+    "AC-5 · cai-dat (light)",
+    "AC-5 · cai-dat (dark)",
+  ],
 };

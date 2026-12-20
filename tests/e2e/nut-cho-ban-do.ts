@@ -309,11 +309,13 @@ export const CHO: readonly Cho[] = [
     nguon: [{ tep: "design/patterns/luoi.md", trich: "lọc đang chạy là chip" }],
   },
   {
-    // Row IA-3: the status chips above the grid. Their 44 px reach below 768 px is the spilled touch area of the strip,
-    // measured by the row's own AC-4 probe (G-0812-30), not the chip's layout box this map's phone check reads.
+    // Row IA-3, drawn as one button by row BH-4: the status shortcut at the head of the toolbar line (the id and the
+    // roadmap's words stay those of IA-3, which the map's unit test pins). Its 44 px reach below 768 px is the spilled
+    // touch area of its target, measured by row BH-4's own AC-9 probe, not the button's layout box this map's phone check
+    // reads.
     id: "dai-trang-thai",
-    ten: "Dải thẻ trạng thái trên bảng",
-    chon: '[data-slot="status-strip"]',
+    ten: "Nút trạng thái đầu dòng công cụ",
+    chon: '[data-slot="status-menu"]',
     phone44: false,
     nguon: [{ tep: ROW, trich: "trạng thái là dải thẻ ngay trên bảng" }],
   },

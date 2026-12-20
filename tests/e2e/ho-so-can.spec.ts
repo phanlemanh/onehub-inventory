@@ -471,12 +471,17 @@ test.describe("E2 · the record floats beside the grid", () => {
   test("the toolbar ends 16 px short of the record even with its controls at its right end", async ({
     page,
   }) => {
-    await injectStyle(page, '[data-slot="sheet-tools"] { margin-left: auto !important; }');
+    // Row BH-4: the toolbar's right group (views and «Hiển thị») is pushed to the right end.
+    await injectStyle(
+      page,
+      '[data-slot="region-toolbar"] [role="group"] { margin-left: auto !important; }',
+    );
     await openInventory(page);
     await openFifth(page);
     await expect(async () => assertFloat(await floatGeometry(page))).toPass({ timeout: 2000 });
     // While the record floats, the toolbar's buttons keep their icon, their name and a hover hint, not their words.
-    for (const slot of ["columns-toggle", "full-screen-toggle"]) {
+    // Row BH-4: «Hiển thị» took the place of «Cột».
+    for (const slot of ["display-menu", "full-screen-toggle"]) {
       const button = page.locator(`[data-slot="${slot}"]`);
       // Both buttons stand in the toolbar: a missing one fails here rather than being skipped.
       await expect(button).toHaveCount(1);

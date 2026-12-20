@@ -1,5 +1,6 @@
 // UI door of the listings module: the inventory grid (roadmap row 2, _acceptance/bang-hang-ban-doc).
 export { InventoryGrid } from "./inventory-grid";
+export { StatusMenu, countByStatus, everyStatusWords, statusMenuWords } from "./status-menu";
 export {
   COMPLEX_FIELD,
   INVENTORY_FIELDS,

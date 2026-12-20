@@ -1,0 +1,21 @@
+{
+  "id": "chosen-today-1",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "Câu báo và hộp hỏi của ngăn kết quả cuộc gọi đã được soi bằng skill design:ux-copy: giữ nguyên các câu đã có; câu mới theo cùng khuôn với câu của giá chốt.",
+      "where": "src/modules/listings/ui/record-parts/call-copy.ts:57",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "words",
+      "what": "Thiếu ngày thì báo «Cần ngày bán để ghi.»: gọi đúng nhãn của ô trên màn, không dùng chữ «ngày chốt» của hồ sơ.",
+      "where": "src/modules/listings/ui/record-parts/call-copy.ts:57",
+      "basis": "ontology/labels.yaml, CloseDate: Ngày bán"
+    }
+  ],
+  "chosen_on": "2026-12-19",
+  "filed": "d2d9f1e9e6d185f8"
+}

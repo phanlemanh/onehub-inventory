@@ -869,7 +869,8 @@ export function RecordPanel({
               {/* A dialog opened from here is nested in this one (row 3g): it draws its own backdrop. */}
               <InDialog value>{view?.body}</InDialog>
             </div>
-            {footer}
+            {/* So is one opened from the foot (row NQ-A): without a backdrop a press outside it did nothing. */}
+            <InDialog value>{footer}</InDialog>
             {leaveAsk.dialog}
           </RecordFrameContext.Provider>
         </Dialog.Popup>

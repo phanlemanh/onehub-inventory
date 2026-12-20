@@ -8,3 +8,8 @@ vao: null
 nut: [updateListing, viewOwnerPhone]
 nut_chung: []
 hien: [Listing, ListingOwner]
+# The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
+# question before typed input is dropped, and «Lưu» pressed with something missing.
+states:
+  - goi-bo-thay-doi
+  - goi-con-thieu
