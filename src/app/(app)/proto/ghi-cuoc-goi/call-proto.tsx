@@ -16,7 +16,7 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { ConceptCode } from "@/generated/labels";
+import { LABELS, type ConceptCode } from "@/generated/labels";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import {
   label,
@@ -531,7 +531,7 @@ export function CallModeProto({ state, layout }: { state: CallState; layout: Cal
   const noteBlock = (
     <Group
       slot="call-note"
-      title="Ghi chú cuộc gọi"
+      title={LABELS.OwnerCallNote.pref}
       hint={`${note.length}/${NOTE_LIMIT} · chỉ người xem được số chủ nhà đọc`}
     >
       <Textarea

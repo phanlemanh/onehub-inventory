@@ -7,12 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FieldKey } from "@/components/candidate/column-kind";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
+import { LABELS } from "@/generated/labels";
 
 import type { CompanyLayer } from "../store";
 
 import { PROBLEM_COPY, type GridPart } from "./copy";
 import { LAYER_CELL_FIELD, layerCellRequest, useLayerCellEdit } from "./layer-cell-edit";
 import { valueText } from "./layer-screen";
+
+/** The sample field name, read from the Note label (row gom-nhan-ghi-chu, AC-5). */
+const NOTE = LABELS.Note.pref;
 
 const LAYER: CompanyLayer = {
   labels: [{ id: "l1", concept: "Building", label: "Block" }],
@@ -24,7 +28,7 @@ const LAYER: CompanyLayer = {
       options: ["Hồ", "Phố"],
       position: 1,
     },
-    { code: "ghi_chu", name: "Ghi chú", kind: "text", options: [], position: 2 },
+    { code: "ghi_chu", name: NOTE, kind: "text", options: [], position: 2 },
   ],
   aliases: [{ id: "a1", field: "Listing.standardStatus", raw: "dang ban", value: "Active" }],
   pendingUnits: [
@@ -164,9 +168,9 @@ describe("layer cell edit", () => {
       body: { name: "View 2", options: ["Hồ", "Phố"] },
     });
     checkFieldBody(field.body, LAYER.fields[0]!);
-    expect(layerCellRequest("fields", { id: "ghi_chu" }, "Ghi chú 2", LAYER)).toEqual({
+    expect(layerCellRequest("fields", { id: "ghi_chu" }, `${NOTE} 2`, LAYER)).toEqual({
       path: "fields/ghi_chu",
-      body: { name: "Ghi chú 2" },
+      body: { name: `${NOTE} 2` },
     });
     expect(layerCellRequest("aliases", ROWS.aliases, "Hold", LAYER)).toEqual({
       path: "aliases/a1",
@@ -233,12 +237,12 @@ describe("layer cell edit", () => {
   it("a refused save keeps the editor with the server's sentence under the cell", async () => {
     serve({ status: 400, body: { error: "name-taken" } });
     const { done, close } = openEditor("fields");
-    await typeAndEnter("Ghi chú");
+    await typeAndEnter(NOTE);
     expect(calls).toHaveLength(1);
     expect(screen.getByRole("alert").textContent).toContain(PROBLEM_COPY["name-taken"]!.text);
     expect(close).not.toHaveBeenCalled();
     expect(done).not.toHaveBeenCalled();
-    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("Ghi chú");
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe(NOTE);
   });
 
   it("a typed first character starts the text", () => {

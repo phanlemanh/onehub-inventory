@@ -68,7 +68,7 @@ function SaveDemo() {
   return (
     <div className="flex flex-col gap-4">
       <Field data-invalid={fieldError ? true : undefined}>
-        <FieldLabel htmlFor="frame-proto-note">Ghi chú thử</FieldLabel>
+        <FieldLabel htmlFor="frame-proto-note">{`${label("Note")} thử`}</FieldLabel>
         <Input
           id="frame-proto-note"
           value={note}
