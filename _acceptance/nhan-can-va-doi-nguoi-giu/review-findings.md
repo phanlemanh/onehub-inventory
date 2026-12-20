@@ -1,60 +1,46 @@
-# Review findings: nhan-can-va-doi-nguoi-giu (round 3)
+# Review findings: nhan-can-va-doi-nguoi-giu (round 4)
 
 ## Trong hợp đồng
 
-Không có finding nào map được vào AC.
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **KeeperChanged event is built outside events.ts, against the ontology rule one-rule-for-events**
-  Người dùng thấy gì: Lịch sử căn vẫn hiện đúng việc «Nhận căn» và «Đổi người giữ». Chỉ là luật ghi việc nằm ở hai chỗ nên sau này dễ sửa lệch nhau, người dùng chưa thấy gì sai.
-  Căn cứ: Không ảnh hưởng người dùng hôm nay và không mất dữ liệu; chỉ là nợ gọn gàng về sau, sửa lúc nào cũng rẻ.
-  file: `src/modules/listings/keeper.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Change-keeper box gets its candidate list through the importListings door, not changeListAgent**
-  Người dùng thấy gì: Hộp đổi người giữ lấy danh sách Đầu chủ qua quyền nạp tệp. Nếu sau này quyền nạp tệp của Trưởng nhóm bị thu hẹp, hộp sẽ chỉ hiện ít người mà không báo lý do.
-  Căn cứ: Hôm nay hai quyền trùng nhau nên chưa ai gặp lỗi; chỉ nổ khi đổi bảng quyền, và lúc đó tải lại hay sửa quyền là gỡ được.
-  file: `src/modules/listings/ui/record-parts/keeper-change.tsx`
-  severity: medium
-  Đề xuất: known-limits
-
-- **The word of label KeepingNow is hard-coded in a sentence instead of label()**
-  Người dùng thấy gì: Một câu báo lỗi viết cứng chữ «đang giữ», nên nếu sàn đổi tên nhãn thì câu này vẫn dùng chữ cũ.
-  Căn cứ: Chỉ lệch chữ trong một câu báo lỗi hiếm gặp, không mất dữ liệu và không cản việc nào.
+- **sameKeeper sentence hard-codes the KeepingNow label word instead of reading label()**
+  Người dùng thấy gì: Nếu một công ty đổi chữ «Đang giữ» thành chữ khác, câu báo lỗi khi chọn trùng người giữ vẫn dùng chữ cũ, nên trong cùng một hộp có hai cách gọi.
+  Căn cứ: Hậu quả nhẹ: chỉ lệch chữ khi công ty tự đổi tên nhãn, không mất hay lộ dữ liệu, và việc đổi người giữ vẫn đúng.
   file: `src/modules/listings/ui/record-parts/keeper-copy.ts`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: known-limits
 
-- **CallFooter's doc comment now sits above the new unkeptFoot**
-  Người dùng thấy gì: Người dùng không thấy khác gì; chỉ là một dòng chú thích trong mã đặt nhầm chỗ.
-  Căn cứ: Hoàn toàn không ảnh hưởng người dùng, sửa hay không cũng không đổi sản phẩm.
-  file: `src/modules/listings/ui/listing-record.tsx`
-  severity: low
-  Đề xuất: wont-fix
-
-- **E11 có bộ lọc --grep hai tên nhưng không qua lớp chặn đếm ca theo tên (pwdem), nên một ca bị đổi tên vẫn có thể chấm xanh**
-  Người dùng thấy gì: Nếu có người đổi tên một ca kiểm giao diện sáng/tối, phép đo có thể vẫn báo xanh dù không còn kiểm phần trợ năng nữa. Hiện chưa xảy ra.
-  Căn cứ: Là lỗ hổng tiềm ẩn của công cụ kiểm, người dùng không gặp trực tiếp; bắt được khi xem lại và sửa rẻ.
+- **E4's grep filter also matches 'nhan-can-tren-man', so the zero-case guard can pass even if the 'nhan-can-tre' case is gone**
+  Người dùng thấy gì: Bài kiểm tra việc nhận căn đến sau có thể vẫn báo xanh dù ca riêng của nó đã bị xoá hay đổi tên, nên một lỗi sau này ở đó có thể không bị phát hiện.
+  Căn cứ: Không ảnh hưởng người dùng hôm nay vì ca vẫn đang có và chạy; rủi ro chỉ là bỏ sót lỗi về sau, sửa rẻ nhưng không gấp.
   file: `_acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh`
-  severity: low
-  Đề xuất: known-limits
-
-- **Các bước vitest -t của cot-trai-mot-kieu và ngan-goi-hoi-truoc-khi-bo không có lớp chặn khi không ca nào khớp: vitest thoát 0**
-  Người dùng thấy gì: Phép kiểm của hai tính năng khác có thể báo xanh mà không đo gì nếu tên ca bị đổi. Không ảnh hưởng việc nhận căn hay đổi người giữ.
-  Căn cứ: Thuộc tính năng khác và chưa gây đỏ giả nào; nên ghi lại để xử lý ở hàng của chúng.
-  file: `_acceptance/cot-trai-mot-kieu/rang/chay.sh`
-  severity: low
-  Đề xuất: known-limits
-
-- **Assertion âm-tính-một-mình (hình 4): bộ đếm ca trình duyệt dem-ca --pw tính ca bị skip là ca 'đạt'**
-  Người dùng thấy gì: Nếu các ca kiểm ma trận người × căn bị bỏ qua nhầm, phép đo vẫn báo xanh nên có thể che một lỗi quyền thật. Hiện chưa có bằng chứng ca nào bị bỏ qua.
-  Căn cứ: Chỉ làm mù phép đo chứ không làm hỏng sản phẩm; nhưng nếu xảy ra thì lỗi quyền có thể lọt, nên cần ghi rõ và sớm siết lại.
-  file: `_acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs`
   severity: medium
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 3/7 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh, _acceptance/cot-trai-mot-kieu/rang/chay.sh, _acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+- **Hình dạng 3: bộ chặn không-ca của E4 chỉ kiểm chuỗi con, nên 'nhan-can-tre' được tính là có nhờ ca 'nhan-can-tren-man'**
+  Người dùng thấy gì: Công cụ đếm ca có thể coi một ca đã mất là vẫn còn, nên người nhận căn đến sau được báo ai đã nhận có thể không còn được kiểm mà không ai biết.
+  Căn cứ: Hiện chưa có ca nào mất nên người dùng chưa gặp gì; chỉ là lưới an toàn của kiểm thử yếu hơn dự định, và sửa chung với điểm trước.
+  file: `_acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs`
+  severity: high
+  Đề xuất: known-limits
+
+- **Hình dạng 3: E11 hứa câu trên màn khớp bảng trạng thái của thiết kế, nhưng bên chấm lấy chính KEEPER_COPY mà bên vẽ dùng**
+  Người dùng thấy gì: Các câu báo trên màn có thể lệch với bảng trạng thái trong thiết kế mà bài kiểm tra vẫn xanh, nên người dùng có thể thấy câu khác với câu đã duyệt.
+  Căn cứ: Hậu quả chỉ là chữ lệch nhẹ, không mất dữ liệu, người dùng vẫn hiểu việc đã xảy ra; sửa tương đối rẻ nhưng chưa có bằng chứng câu nào đang sai.
+  file: `tests/e2e/nhan-can-doi-nguoi-giu.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4: bộ dò 'spills' chỉ bị đòi trả mảng rỗng, không có đối chứng dương rằng nó bắt được chữ tràn hay từ vỡ dòng**
+  Người dùng thấy gì: Bộ kiểm tra chữ tràn hay vỡ dòng có thể bỏ sót lỗi, nên trên một số khổ màn người dùng có thể thấy chữ bị tràn hoặc ngắt giữa từ mà không bị báo.
+  Căn cứ: Lỗi nếu có chỉ là xấu giao diện, không mất dữ liệu, người dùng vẫn thao tác được; có ảnh chụp người nhìn bổ sung nên rủi ro thấp.
+  file: `tests/e2e/nhan-can-doi-nguoi-giu.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+⚠ Cụm ngoài vùng phủ: 2/5 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh, _acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.

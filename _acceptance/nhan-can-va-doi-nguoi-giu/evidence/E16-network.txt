@@ -1,2 +1,1 @@
-driver: playwright spec runner (no network capture). networkObserved=n-a (driver)
-WebServer log only: idle db connection closed notices at teardown (not app requests).
+driver: Playwright spec runner (no browser-tool network reader); network n-a (driver). WebServer log lines only: idle DB connection closed at teardown.

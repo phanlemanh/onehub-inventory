@@ -42,3 +42,9 @@ lần trên 18d (`9e0be83f1`) và main (`eb6aa942e`).
 - Tải trong lượt (`evidence/tai-r3.log`, mỗi phút): Studio 22–30 lúc 05:37–05:39Z, khi dãy L chạy e2e; 4–10 ở các phút khác. Mini M6 1,1–1,8.
 - Đối chứng sau lượt, trên Mini M6 nhàn (tải 1′ 1,3–1,4), ca chạy riêng 5 lần mỗi bên: 18d (9e888157c, cùng mã với đỉnh chấm ở vùng này) 5/5, main eb6aa942e 5/5.
 - 18d không đổi `db/scripts/cach-ly.sh` hay `tests/db/cach-ly-hai-luot.db.test.ts`. Lượt chấm xếp ca này vào loại đo dưới tải, không phải lỗi của 18d.
+
+## Lượt 4 (20/12, Studio, đỉnh 0d052eaad, mã như a41bedfc0) — PASS
+
+- Lượt thêm do chủ kho chọn «Lối 2: chấm thêm» (sổ quyết định dòng 47–48). Mã không đổi so với lượt 3; args do kit sinh (`s4-args.r4.json`, diffBase eb6aa942e).
+- Ca đỏ ở lượt 3, `tu-choi-co-so-dang-dung (E4)`, xanh trong 141 ms. tests/db 931/931; e2e-db 1836 qua, 0 đỏ (cách đếm ca bỏ qua: `evidence/bo-qua-e2e-db-r4.md`); e2e không DB 2442 qua, 0 đỏ, 33,1′. Các bài đều xanh, nên không chạy đối chứng A/B (G 20/12).
+- Tải trong lượt (`evidence/tai-r4.log`, mỗi phút): 25–39 lúc 07:52–07:54Z, khi lượt bắt đầu; 08:20–08:23Z có lượt NT-C2 chạy trên Studio, tải lên 12; 17–24 lúc 09:46–10:02Z, do NT-C3 chạy eslint toàn kho rồi tới e2e 7 worker của chính lượt này. tests/db và e2e-db xong trước 09:45Z. e2e không DB chạy qua khoảng ấy mà không ca nào đỏ.
