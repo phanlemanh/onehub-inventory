@@ -388,3 +388,46 @@ describe("E7 · AC-4 in the draft · a wrong land value stops the save with its 
     expect(errors["openSides"]).toMatch(/số nguyên/);
   });
 });
+
+// ---- E6 · AC-3 · «Diện tích» keeps its word and its place ------------------------------------------------------------
+
+/** The unit section's rows as [field, label, value], in its order. */
+const unitRows = (): [string, string, string][] =>
+  [...document.querySelectorAll('[data-slot="listing-unit"] [data-field]')].map((el) => [
+    el.getAttribute("data-field")!,
+    el.querySelector("dt")?.textContent ?? "",
+    el.querySelector("dd")?.textContent ?? "",
+  ]);
+
+/** What is wrong with the three areas of a low-rise record, as the eval's red words; empty when right. */
+function areasWrong(rows: readonly [string, string, string][]): string[] {
+  const said: string[] = [];
+  const row = (field: string) => rows.find(([f]) => f === `Unit.${field}`);
+  const living = row("livingArea");
+  if (!living || living[1] !== label("LivingArea") || !living[2].startsWith("80 m²"))
+    said.push("living area replaced by lot size");
+  if (!row("lotSizeArea")?.[2].startsWith("90 m²")) said.push("lot size not its own row");
+  if (!row("buildingAreaTotal")?.[2].startsWith("240 m²")) said.push("floor area not its own row");
+  return said;
+}
+
+describe("E6 · AC-3 · the living area keeps its word and place beside the two new areas", () => {
+  it("a town house shows «Diện tích», the lot size and the floor area as three rows", () => {
+    open(townHouse({ livingArea: 80, lotSizeArea: 90, buildingAreaTotal: 240 }, undefined));
+    expect(areasWrong(unitRows())).toEqual([]);
+    const fields = unitRows().map(([f]) => f);
+    expect(
+      fields.indexOf("Unit.livingArea"),
+      "living area moved behind the land rows",
+    ).toBeLessThan(fields.indexOf("Unit.lotSizeArea"));
+  });
+
+  it("break: a record whose living area row reads the lot size is named in the eval's words", () => {
+    const broken: [string, string, string][] = [
+      ["Unit.livingArea", label("LotSizeArea"), "90 m²"],
+      ["Unit.lotSizeArea", label("LotSizeArea"), "90 m²"],
+      ["Unit.buildingAreaTotal", label("BuildingAreaTotal"), "240 m²"],
+    ];
+    expect(areasWrong(broken)).toEqual(["living area replaced by lot size"]);
+  });
+});
