@@ -81,6 +81,9 @@ const HEIGHT: Record<number, number> = { 360: 800, 1024: 768, 1440: 900 };
 
 /** Opens an address at a width and waits for the region to hold one layout with a row in it. */
 export async function openGrid(page: Page, path: string, width: number): Promise<void> {
+  // A window in full screen takes no size: leave it first.
+  await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
+  await page.waitForFunction(() => document.fullscreenElement === null);
   await page.setViewportSize({ width, height: HEIGHT[width]! });
   await page.goto(path);
   await regionReady(page);

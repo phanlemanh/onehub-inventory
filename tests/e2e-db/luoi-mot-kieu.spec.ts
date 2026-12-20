@@ -42,7 +42,8 @@ test.beforeEach(({}, info) => {
 });
 test.use({ actionTimeout: 30_000 });
 
-const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+// A worker that replaces one whose test failed makes a company of its own, so one red test does not turn the rest red.
+const RUN = `${process.env["E2E_DB_RUN"] ?? process.pid}-${process.env["TEST_WORKER_INDEX"] ?? 0}`;
 const WRITE_FILE = process.env["BH7_GHI"];
 const MAIN_FILE = process.env["BH7_MAIN"];
 const PICTURES = process.env["BH7_ANH"];
@@ -469,7 +470,16 @@ const readFrame = (page: Page): Promise<Frame> =>
  * The height the rows have on main, in pixels, by address: [1024 × 768, 1440 × 900]. Read by rang/chay.sh on a checkout of
  * main (`do-main`) and written here by hand. A height does not follow the letters' width, so it holds on every machine.
  */
-const MAIN_ROWS: Readonly<Record<string, readonly [number, number]>> = {};
+const MAIN_ROWS: Readonly<Record<string, readonly [number, number]>> = {
+  "/inventory": [521, 653],
+  "/contacts": [521, 665],
+  "/sent": [533, 665],
+  "/settings/labels": [533, 665],
+  "/settings/fields": [533, 665],
+  "/settings/aliases": [533, 665],
+  "/settings/pending-units": [533, 665],
+  "/settings/templates": [533, 665],
+};
 
 function frameProblems(
   grid: Pick<Grid, "path">,
@@ -789,11 +799,15 @@ const edgeOf = (page: Page, id: string) =>
   page.locator(
     `[data-slot="data-region-body"] thead th[data-col-id="${id}"] [data-slot="column-resize-handle"]`,
   );
-/** The columns a person drags that scroll with the grid. */
-function scrolling(grid: Pick<Grid, "path">, columns: readonly Column[]): Column[] {
-  const found = columns.filter((c) => c.edge && !c.pinned);
-  if (found.length === 0) throw new Error(`${grid.path}: no resize handle`);
-  return found;
+/**
+ * The columns a person drags: those that scroll with the grid, or, on a table so short that every column stands still,
+ * the ones that stand.
+ */
+function draggable(grid: Pick<Grid, "path">, columns: readonly Column[]): Column[] {
+  const edged = columns.filter((c) => c.edge);
+  if (edged.length === 0) throw new Error(`${grid.path}: no resize handle`);
+  const scrolling = edged.filter((c) => !c.pinned);
+  return scrolling.length > 0 ? scrolling : edged;
 }
 
 /** Which columns moved, and by how much. Boxes are read to a tenth of a pixel. */
@@ -878,7 +892,10 @@ for (const width of WIDTHS)
       const own = auto.get(grid.path)!;
       const fresh = await reload(page, grid, width);
       expect(leaks(grid, fresh, own)).toEqual([]);
-      const scroll = scrolling(grid, fresh);
+      const scroll = draggable(grid, fresh);
+      console.log(
+        `${width} ${grid.path}: ${fresh.map((c) => `${c.title} ${px(c.width)}${c.pinned ? " still" : ""}${c.edge ? " edge" : ""}`).join(" | ")}`,
+      );
       expect(await offersReset(page)).toBe(false);
 
       await dragEdge(page, scroll[0]!.id, 60);
@@ -926,9 +943,11 @@ for (const width of WIDTHS)
     // Red: no edge; two tables on one memory; the memory gone before the reload; a drag that took nothing.
     const [contacts, sent] = OTHERS as [Grid, Grid];
     await page.evaluate((to) => {
-      const id = document.querySelector<HTMLElement>(
-        'thead th[data-col-id]:has([data-slot="column-resize-handle"]):not([data-pinned])',
-      )!.dataset["colId"]!;
+      const id = [
+        ...document.querySelectorAll<HTMLElement>(
+          'thead th[data-col-id]:has([data-slot="column-resize-handle"])',
+        ),
+      ].at(-1)!.dataset["colId"]!;
       localStorage.setItem(`onehub:column-widths:${to}`, JSON.stringify({ [id]: 400 }));
     }, OTHERS.at(-1)!.name);
     const last = OTHERS.at(-1)!;
@@ -940,16 +959,16 @@ for (const width of WIDTHS)
     await page.evaluate(() => localStorage.clear());
     const lost = await reload(page, sent, width);
     expect(keptProblems(sent, held, lost)).toEqual(["/sent: width lost on reload"]);
-    const some = scrolling(sent, lost)[0]!;
+    const some = draggable(sent, lost)[0]!;
     expect(tookProblems(sent, lost, lost, some.id, 60)).toEqual([
       `/sent: ${some.title} took 0 px, wanted 60`,
     ]);
     await suaTrang(page, () => {
       for (const el of document.querySelectorAll('[data-slot="column-resize-handle"]')) el.remove();
     });
-    expect(() => scrolling(sent, [])).toThrow("/sent: no resize handle");
+    expect(() => draggable(sent, [])).toThrow("/sent: no resize handle");
     const bare = await readColumns(page);
-    expect(() => scrolling(sent, bare)).toThrow("/sent: no resize handle");
+    expect(() => draggable(sent, bare)).toThrow("/sent: no resize handle");
   });
 
 test("AC-10 · column width: no edge on a phone", async ({ browser }) => {

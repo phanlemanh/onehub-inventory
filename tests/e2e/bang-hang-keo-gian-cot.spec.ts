@@ -1675,7 +1675,12 @@ test("AC-7 · untouched: no edge on a phone, and widths kept for one table move 
   page,
 }) => {
   for (const path of ["/inventory", "/sent", "/contacts"]) {
-    await open(page, path, 360);
+    // Only Bảng hàng has cards on a phone; the others keep their table.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+    await regionReady(page);
+    const rows = path === "/inventory" ? "phone-card" : "sheet-header";
+    await page.locator(`[data-slot="${rows}"]`).filter({ visible: true }).first().waitFor();
     await checkNoEdge(page, path);
     await open(page, path, 1440);
     await expect(checkNoEdge(page, path)).rejects.toThrow(`resize edge on ${path}`);
