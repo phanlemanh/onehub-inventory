@@ -172,6 +172,7 @@ evals:
     criterion: AC-1
     covers: [AC-1, AC-3]
     executor: ui-check
+    ref: config:executors.ui-check
     layer: ui-observed
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", design/screens/inventory.yaml]
     steps:
