@@ -94,6 +94,18 @@ async function outside(box: Locator): Promise<string[]> {
     : [];
 }
 
+/** What the keeper column's filter box holds and cuts: its button and every word in it, against the box. */
+async function cutInFilterBox(page: Page): Promise<string[]> {
+  return keeperHeader(page)
+    .locator('[data-slot="column-filter"]')
+    .evaluate((box) => {
+      const edge = box.getBoundingClientRect().right;
+      return [...box.querySelectorAll("button, [data-slot='badge']")]
+        .filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > edge + 0.5)
+        .map((el) => `«${(el.textContent ?? "").trim()}» ra ngoài ô lọc`);
+    });
+}
+
 /** AC-8 on what stands now: no sideways scroll of the page, no keeper word cut, and from 768 px the header whole. */
 async function checkFits(page: Page, where: string): Promise<void> {
   await page.mouse.move(0, 0);
@@ -106,6 +118,7 @@ async function checkFits(page: Page, where: string): Promise<void> {
       await cutWords(keeperHeader(page).locator('[data-slot="sheet-header"]')),
       `${where}: tiêu đề cột`,
     ).toEqual([]);
+    expect(await cutInFilterBox(page), `${where}: ô lọc của cột`).toEqual([]);
   }
   expect(await cutWords(keeperTexts(page)), `${where}: chữ người giữ`).toEqual([]);
   expect(await sideways(page), `${where}: trang cuộn ngang`).toBeLessThanOrEqual(0);
@@ -214,6 +227,14 @@ test("bon-kho-sang-toi: each keeper reads by name, the column and its filter cut
         els[0]!.style.display = "block";
       });
       expect(await cutWords(keeperTexts(page)), "đối chứng: ô hẹp bị gọi tên").not.toEqual([]);
+      if (!isPhone(page)) {
+        await suaCacPhanTu(
+          keeperHeader(page).locator('[data-slot="column-filter"] button'),
+          (els, text) => els[0]!.append(text),
+          NOBODY_WORD,
+        );
+        expect(await cutInFilterBox(page), "đối chứng: chữ dài trong ô lọc").not.toEqual([]);
+      }
     }
 
     // Hỏi-3 (a): the head of a record has no keeper line; it is the list's card only.

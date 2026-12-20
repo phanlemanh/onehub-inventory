@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: _acceptance/bang-hang-loc-nguoi-giu/design.md
@@ -161,6 +161,9 @@ Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 c�
   hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.
 - Mã căn ngắn hết bị cắt (G giao vào hàng này ngày 20/12, thuộc «không chữ bị cắt» của AC-8): bỏ lề ngang của liên kết mã ở
   mọi lưới có mở hồ sơ. Mã dịch trái 11 px, thẳng lề chữ các cột khác; cột không rộng thêm. Đo ở E12.
+- Ô lọc của cột «Đầu chủ» khi đã chọn hiện số giá trị («Chọn 1»), vì cột vừa chữ không đủ chỗ cho một tên cạnh «Chọn» (AC-8, sổ
+  dòng 15); tên đầy đủ ở dải «Đang lọc». Chỉ cột khai `valueLabels` đổi. Cột Trạng thái bị cắt chữ ở cùng chỗ từ trước hàng này và
+  giữ nguyên theo AC-10.
 - AC-6 ở E5: cây này chưa có trang khách (hàng 17), nên ca đọc thứ rời khỏi sàn hôm nay: hộp «Gửi cho khách» và đoạn chữ nó chép.
 - Hàng chạm `src/components/candidate/` (lọc chọn giá trị nhận nhãn riêng cho từng giá trị, cột vừa chữ, lối sắp theo nhãn).
   Đó là thành phần chung của mọi lưới, nên cần G cho phép trước khi chạm (luật 31).
