@@ -739,6 +739,25 @@ export function isLand(e: Unit): boolean {
   return e.propertySubType === "Unimproved Land";
 }
 
+export type WebVitalSampleMetric = "LCP" | "INP" | "CLS";
+
+export type WebVitalSampleScreen = "today" | "inventory" | "contacts" | "sent" | "settings" | "nhap-tep" | "khac";
+
+export type WebVitalSampleFormFactor = "phone" | "tablet" | "desktop";
+
+/** One speed number a real person's browser measured on a signed-in screen, inside one company: Largest Contentful Paint, Interaction to Next Paint or Cumulative Layout Shift, with the screen code and the device width class at the moment of measuring. It never names the person, the address of the page or any word shown on it (row 20a, decision 0086). The run's measure command reads the 75th percentile of each company from these rows. Our own. */
+export interface WebVitalSample {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  metric: WebVitalSampleMetric;
+  value: number;
+  screen: WebVitalSampleScreen;
+  formFactor: WebVitalSampleFormFactor;
+  /** ISO datetime */
+  recordedAt: string;
+}
+
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
 
 export type Role = "ListAgent" | "BuyerAgent" | "TeamLead" | "CompanyAdmin";
@@ -927,6 +946,9 @@ export interface MergeContactsInput {
 export interface EraseContactPersonalDataInput {
 }
 
+export interface RecordWebVitalsInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1039,6 +1061,8 @@ export interface ActionHandlers {
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
   /** Erase a contact's name and phone number at that person's request; the rest of the history is kept. */
   eraseContactPersonalData(input: EraseContactPersonalDataInput, ctx: ActionContext): Promise<void>;
+  /** Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session. */
+  recordWebVitals(input: RecordWebVitalsInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -2473,6 +2497,33 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
       db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
+    },
+  },
+  {
+    name: "recordWebVitals",
+    description: "Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session.",
+    entity: "WebVitalSample",
+    kind: "create",
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "company",
+      BuyerAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/web-vitals"],
+      db: ["table web_vital_samples insert"],
     },
   },
 ];
