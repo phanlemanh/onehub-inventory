@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
 import { ASSIGN_AT_ONCE } from "../rules";
-import type { LayerProject } from "../store";
 
 import { LAYER_COPY as C, PROJECT_COPY } from "./copy";
 import { LayerForm, Row } from "./layer-dialogs";
@@ -76,8 +75,6 @@ export interface AssignPickInput {
   on: boolean;
   /** The ids of the rows the grid holds now; a tick on a row that left (retired, reloaded away) no longer counts. */
   rowIds: readonly string[];
-  /** Not read since row DT-5: the project field asks the search door. The screen still passes it. */
-  projects?: readonly LayerProject[];
   /** The label of a unit, lower case. */
   unitWord: string;
   /** The screen's result line: it notifies and reloads. */

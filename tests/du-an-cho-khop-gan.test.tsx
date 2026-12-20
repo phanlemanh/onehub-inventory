@@ -12,12 +12,26 @@ import { useAssignPick } from "../src/modules/company-config/ui/assign-project";
 import { LAYER_COPY as C, PROJECT_COPY } from "../src/modules/company-config/ui/copy";
 import { SessionRoles } from "../src/modules/identity/ui";
 import type { ListingSaveDoor, SaveOutcome } from "../src/modules/listings/save-door";
-import type { InventoryField } from "../src/modules/listings/ui";
+import { INVENTORY_FIELDS, InventoryGrid, type InventoryField } from "../src/modules/listings/ui";
+import type { DetailsEditApi } from "../src/modules/listings/ui/listing-details-edit";
 import { useListingCellEdit } from "../src/modules/listings/ui/use-listing-cell-edit";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: Object.assign(toast, { error: vi.fn() }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/inventory",
+  useSearchParams: () => new URLSearchParams(),
+}));
+/** What the grid lends its record: the provider keeps the api and draws nothing. */
+const lent = vi.hoisted(() => ({ api: null as unknown }));
+vi.mock("../src/modules/listings/ui/listing-details-edit", async (original) => ({
+  ...(await original<object>()),
+  DetailsEditProvider: ({ api }: { api: unknown }) => {
+    lent.api = api;
+    return null;
+  },
+}));
 
 const KNOWN: ProjectOption[] = [
   { source: "catalog", subdivisionKey: "dong-mau", name: "Đồng Mẫu" },
@@ -74,7 +88,7 @@ const done = vi.fn();
 /** The strip over `n` ticked units, as the pending-units grid draws it. */
 function Strip({ n }: { n: number }) {
   const ids = Array.from({ length: n }, (_, i) => `u${i}`);
-  const pick = useAssignPick({ on: true, rowIds: ids, projects: [], unitWord: u, done });
+  const pick = useAssignPick({ on: true, rowIds: ids, unitWord: u, done });
   return (
     <>
       <button onClick={() => pick!.toggleShown(ids)}>tick</button>
@@ -215,6 +229,7 @@ describe("AC-5 · the grid's write after a project was saved", () => {
   const ID = "4d415500-0001-4000-8000-000000000002";
   const LISTING = { id: ID, version: 1, standardStatus: "Active" } as Listing;
   const HEADERS = {} as Record<InventoryField, string>;
+  const GRID_HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f])) as typeof HEADERS;
   function lend(outcomes: SaveOutcome[]) {
     const reread = vi.fn();
     const door: ListingSaveDoor = { save: async () => outcomes.shift()! };
@@ -260,5 +275,34 @@ describe("AC-5 · the grid's write after a project was saved", () => {
     expect(hook.result.current.matchedBy(ID), "the match was not told").toBe(true);
     await save({ field: "record", listPrice: 5_000_000_000 });
     expect(hook.result.current.matchedBy(ID)).toBe(false);
+  });
+
+  it("the grid lends that answer to the record it opens", async () => {
+    const door: ListingSaveDoor = { save: async () => saved({ matched: true }) };
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        <InventoryGrid
+          title="x"
+          headers={GRID_HEADERS}
+          rows={[]}
+          state="ready"
+          emptyWhy="x"
+          reloadLabel="x"
+          listings={[LISTING]}
+          editLabels={{} as never}
+          door={door}
+        />
+      </SessionRoles>,
+    );
+    const api = () => lent.api as DetailsEditApi;
+    await act(
+      async () =>
+        void (await api().write(
+          ID,
+          { field: "record", project: { subdivisionKey: "dong-mau" } },
+          "2026-12-20T03:00:00Z",
+        )),
+    );
+    expect(api().matched?.(ID), "the record is not told of the match").toBe(true);
   });
 });

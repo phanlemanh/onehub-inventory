@@ -135,7 +135,7 @@ T8, T9. Mỗi luật có một ca đo trên màn đã vẽ — bản nháp ở t
   giá trị mẫu. Ca đo: «T2 · ô rộng bằng cột giá trị»
 - **T3 — Chiều cao.** Mọi ô của một khung cao bằng nhau: 36 px từ 768 px, 44 px dưới 768 px; ô chữ, ô chọn và ô có gợi ý
   cùng một chiều cao. Ca đo: «T3 · ô cao bằng nhau»
-- **T4 — Trường chỉ đọc.** Trường người không đổi được (Toà, Dự án, Loại căn khi sửa) hiện như chữ đọc của hồ sơ, không có
+- **T4 — Trường chỉ đọc.** Trường người không đổi được (Toà, Loại căn, dự án của căn danh mục) hiện như chữ đọc của hồ sơ, không có
   ô nhập, không ô mờ. Ca đo: «T4 · trường chỉ đọc là chữ»
 - **T5 — Ô có gợi ý.** Ô có gợi ý trông như mọi ô nhập; danh sách gợi ý là lớp nổi bám ngay dưới ô, ngoài thân ngăn, không
   đẩy dòng dưới xuống; gợi ý theo nhóm có tiêu đề nhóm («Có phải căn này?»). Khối duy nhất: Autocomplete của ReUI

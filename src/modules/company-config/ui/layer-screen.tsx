@@ -224,7 +224,6 @@ export function CompanyLayerScreen({
   const assignPick = useAssignPick({
     on: part === "pending-units" && permitted("assignPendingUnitProject"),
     rowIds: grid.rows.map((r) => r.id),
-    projects: layer?.projects ?? [],
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
   });
