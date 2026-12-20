@@ -151,9 +151,11 @@ export const LAYER_COPY = {
   pickLabel: (code: string, u: string) => `Chọn ${u} ${code}`,
   pickAllLabel: (u: string) => `Chọn tất cả ${u} đang hiện`,
   clear: "Bỏ chọn",
-  /** Under the picker's title: what giving a project does. */
-  assignWhy: (n: number, u: string) =>
-    `${n} ${u} đã chọn sẽ thuộc dự án này. Máy khớp ngay những ${u} có đúng một mã trong dự án ấy.`,
+  /** Under the picker's title: what giving a project does; only a project of the catalog has units to match (DT-5). */
+  assignWhy: (n: number, u: string, inCatalog: boolean) =>
+    `${n} ${u} đã chọn sẽ thuộc dự án này.${
+      inCatalog ? ` Máy khớp ngay những ${u} có đúng một mã trong dự án ấy.` : ""
+    }`,
   /** The result once the server answered: how many matched, how many still wait. */
   assigned: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn chờ ${waiting}`,
   assignFailed: "Chưa gán được. Các dòng vẫn đang chọn, bạn bấm lại sau ít phút.",
@@ -209,4 +211,10 @@ export const PROJECT_COPY = {
   notThisOne: (name: string): string => `Không phải — tạo ${projectWord()} «${name}»`,
   /** Text left in the field that is no project and no chosen row. */
   chooseOrBlank: "Chọn một dòng trong danh sách, hoặc để trống ô này",
+  /** Why the server would not take the project sent, under the field. */
+  refused: {
+    "project-unknown": `${label("Subdivision")} này không còn. Chọn lại trong danh sách`,
+    "project-ambiguous": `Có nhiều ${projectWord()} cùng tên. Chọn một dòng trong danh sách`,
+    "project-name": `Tên này chưa dùng được. Gõ lại tên ${projectWord()}`,
+  },
 };

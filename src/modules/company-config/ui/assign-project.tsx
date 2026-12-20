@@ -4,7 +4,8 @@
 // draws the ticks through the shared pick (src/components/candidate/row-pick.tsx), as Inventory's send does; this file
 // owns what they do: the strip with the count, the press that opens the project picker in the screen's own form
 // dialog, and the send to /api/v1. A person whose roles may not assign gets the grid alone: no tick, no strip, no press
-// (the permission table, assignPendingUnitProject).
+// (the permission table, assignPendingUnitProject). Row DT-5: the project is picked in the one project field, so it may be the
+// catalog's, one the company made, or a new name.
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { RowPick } from "@/components/candidate/row-pick";
@@ -15,19 +16,33 @@ import { PermittedAction } from "@/modules/identity/ui";
 import { ASSIGN_AT_ONCE } from "../rules";
 import type { LayerProject } from "../store";
 
-import { LAYER_COPY as C } from "./copy";
-import { Choice, LayerForm, Row } from "./layer-dialogs";
+import { LAYER_COPY as C, PROJECT_COPY } from "./copy";
+import { LayerForm, Row } from "./layer-dialogs";
+import { ProjectField } from "./project-field";
+import { NO_PROJECT, projectToSend } from "./project-suggest";
 
 /** What the server answered: the counts after the match it ran, or the sentence to show and whether it refused. */
 export type Assigned =
-  { ok: true; matched: number; waiting: number } | { ok: false; error: string; refused: boolean };
+  | { ok: true; matched: number; waiting: number }
+  /** `at` says where the sentence goes: under the project, or above the buttons. */
+  | { ok: false; error: string; refused: boolean; at?: "project" };
 
 const FAILED: Assigned = { ok: false, error: C.assignFailed, refused: false };
 
 /** Reads the server's answer to the assign press; never throws. */
 async function assignedFrom(res: Response): Promise<Assigned> {
   if (res.status === 403) return { ok: false, error: FRAME_COPY.refusedAction, refused: true };
-  if (!res.ok) return FAILED;
+  if (!res.ok) {
+    const code = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+    return code && Object.hasOwn(PROJECT_COPY.refused, code)
+      ? {
+          ok: false,
+          error: PROJECT_COPY.refused[code as keyof typeof PROJECT_COPY.refused],
+          refused: false,
+          at: "project",
+        }
+      : FAILED;
+  }
   try {
     const r = (await res.json()) as { matched: number; waiting: number };
     return { ok: true, matched: r.matched, waiting: r.waiting };
@@ -38,6 +53,7 @@ async function assignedFrom(res: Response): Promise<Assigned> {
 
 /** What the turns of one press have done so far: how many ids went through for this project, and their counts. */
 interface Progress {
+  /** The choice sent, as it went. */
   project: string;
   sent: number;
   matched: number;
@@ -60,7 +76,8 @@ export interface AssignPickInput {
   on: boolean;
   /** The ids of the rows the grid holds now; a tick on a row that left (retired, reloaded away) no longer counts. */
   rowIds: readonly string[];
-  projects: readonly LayerProject[];
+  /** Not read since row DT-5: the project field asks the search door. The screen still passes it. */
+  projects?: readonly LayerProject[];
   /** The label of a unit, lower case. */
   unitWord: string;
   /** The screen's result line: it notifies and reloads. */
@@ -71,7 +88,6 @@ export interface AssignPickInput {
 export function useAssignPick({
   on,
   rowIds,
-  projects,
   unitWord: u,
   done,
 }: AssignPickInput): RowPick | undefined {
@@ -94,7 +110,6 @@ export function useAssignPick({
         <PermittedAction action="assignPendingUnitProject">
           <AssignDialog
             ids={ticked}
-            projects={projects}
             unitWord={u}
             onAssigned={(matched, waiting) => {
               clear();
@@ -143,7 +158,7 @@ function AssignStrip({
 }
 
 /**
- * The press and its picker: the screen's form dialog with one choice, the catalog's projects and nothing else. A failed
+ * The press and its picker: the screen's form dialog with the project field and nothing else. A failed
  * send keeps the dialog, the choice and the ticks, says so above the buttons and lets the person press again; a 403
  * leaves only «Thôi» and refreshes the frame on close, as every form of the screen does (row 9e). The grid is one long
  * page, so a whole file's units can be ticked at once: they go in turns of ASSIGN_AT_ONCE, and one sentence counts all
@@ -151,13 +166,11 @@ function AssignStrip({
  */
 function AssignDialog({
   ids,
-  projects,
   unitWord: u,
   onAssigned,
   onPartly,
 }: {
   ids: readonly string[];
-  projects: readonly LayerProject[];
   unitWord: string;
   /** Every ticked unit went through. */
   onAssigned: (matched: number, waiting: number) => void;
@@ -166,7 +179,7 @@ function AssignDialog({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [project, setProject] = useState("");
+  const [draft, setDraft] = useState(NO_PROJECT);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -176,15 +189,18 @@ function AssignDialog({
   const reset = () => {
     setErrors({});
     setRefused(false);
-    setProject("");
+    setDraft(NO_PROJECT);
     setProgress(NOTHING_SENT);
   };
 
   async function submit() {
-    if (!project) {
+    const picked = projectToSend(draft);
+    if (!picked.ok || !picked.choice) {
       setErrors({ project: C.projectMissing });
       return;
     }
+    const { choice } = picked;
+    const project = JSON.stringify(choice);
     setBusy(true);
     // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e). Another project
     // starts again from the first unit: a unit still waiting moves to it, a matched one stays.
@@ -195,7 +211,7 @@ function AssignDialog({
       const r = await fetch("/api/v1/company-layer/pending-units/assign", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ids: turn, subdivisionKey: project }),
+        body: JSON.stringify({ ids: turn, ...choice }),
       }).then(assignedFrom, () => FAILED);
       if (r.ok)
         at = {
@@ -212,7 +228,7 @@ function AssignDialog({
       if (!r.ok) {
         setBusy(false);
         setProgress(at);
-        setErrors({ form: r.error });
+        setErrors({ [r.at ?? "form"]: r.error });
         setRefused(r.refused);
         return;
       }
@@ -234,6 +250,8 @@ function AssignDialog({
     else said(progress);
   }
 
+  const now = projectToSend(draft);
+  const inCatalog = now.ok && now.choice !== undefined && "subdivisionKey" in now.choice;
   return (
     <LayerForm
       slot="assign-dialog"
@@ -241,7 +259,7 @@ function AssignDialog({
       open={open}
       setOpen={setOpen}
       title={C.assign}
-      description={C.assignWhy(ids.length, u)}
+      description={C.assignWhy(ids.length, u, inCatalog)}
       // The opener gives a project, the commit saves: their first words differ (ledger row button-verbs-by-task).
       submitLabel={C.save}
       busyLabel={C.saving}
@@ -252,15 +270,15 @@ function AssignDialog({
       onSubmit={() => void submit()}
     >
       <Row id={`${id}-project`} text={C.col.project} error={errors["project"]}>
-        <Choice
+        <ProjectField
           id={`${id}-project`}
-          value={project}
-          onChange={(v) => {
-            setProject(v);
-            setErrors({});
+          draft={draft}
+          onChange={(next) => {
+            // An answer of the search changes the draft too; only the person's own change takes the sentence away.
+            if (next.typed !== draft.typed || next.pick !== draft.pick) setErrors({});
+            setDraft(next);
           }}
           invalid={Boolean(errors["project"])}
-          options={projects.map((p) => ({ value: p.slug, text: p.name }))}
         />
       </Row>
     </LayerForm>

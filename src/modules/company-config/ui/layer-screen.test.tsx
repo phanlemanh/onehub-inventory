@@ -11,11 +11,11 @@ import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../tests/virtual-viewport";
-import { label } from "../index";
+import { label, searchProjectNames, type ProjectOption } from "../index";
 import { ASSIGN_AT_ONCE } from "../rules";
 import type { CompanyLayer } from "../store";
 
-import { LAYER_COPY as C, PROBLEM_COPY, type GridPart } from "./copy";
+import { LAYER_COPY as C, PROBLEM_COPY, PROJECT_COPY, type GridPart } from "./copy";
 import { AliasDialog, FieldDialog, LabelDialog, RenameDialog, send } from "./layer-dialogs";
 import { CompanyLayerScreen, valueText } from "./layer-screen";
 
@@ -76,6 +76,16 @@ const LAYER: CompanyLayer = {
   ],
 };
 
+/** What the project field's search finds (row DT-5): the catalog's projects, then the company's own. */
+const PROJECTS: ProjectOption[] = [
+  { source: "catalog", subdivisionKey: "hoa-sen", name: "Hoa Sen" },
+  { source: "catalog", subdivisionKey: "sao-bien", name: "Sao Biển" },
+  { source: "company", pendingSubdivisionId: "s-rach", name: "Khu Rạch Mẫu" },
+];
+const SAO_BIEN = `Sao Biển · ${label("InCatalog")}`;
+const searched = (url: string) =>
+  searchProjectNames(new URL(url, "http://x").searchParams.get("name") ?? "", PROJECTS);
+
 type Call = { url: string; method: string; body: unknown };
 let calls: Call[] = [];
 /** What a read answers; a case may swap it to show what the server holds after a write. */
@@ -90,6 +100,7 @@ function serve(answer: { status: number; body: unknown } = { status: 200, body: 
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.startsWith("/api/v1/catalog/projects")) return Response.json(searched(url));
       const r = method === "GET" ? { status: 200, body: served } : answer;
       return new Response(JSON.stringify(r.body), { status: r.status });
     }),
@@ -349,6 +360,13 @@ describe("gan-du-an", () => {
     await waitFor(() => expect(document.body.textContent).toContain("LK05-12"));
   }
 
+  /** Presses the project field the way a mouse does, which opens its list. */
+  const openProjects = (dialog: HTMLElement) =>
+    act(async () => {
+      fireEvent.mouseDown(within(dialog).getByRole("combobox"));
+      fireEvent.click(within(dialog).getByRole("combobox"));
+    });
+
   /** Ticks two waiting rows, opens the picker and chooses «Sao Biển»; gives the dialog back. */
   async function pickAndChoose() {
     await act(async () => fireEvent.click(box("S1.01-0501")));
@@ -361,8 +379,9 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
-    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    await openProjects(dialog);
+    const found = await screen.findByRole("option", { name: SAO_BIEN });
+    await act(async () => fireEvent.click(found));
     return dialog;
   }
 
@@ -388,7 +407,7 @@ describe("gan-du-an", () => {
     expect(strip()).toBeNull();
   });
 
-  it("the picker offers the catalog's projects and nothing else", async () => {
+  it("the picker offers the catalog's projects, then the company's, and creating last", async () => {
     serve();
     await open("TeamLead");
     await act(async () => fireEvent.click(box("LK05-12")));
@@ -400,9 +419,18 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
+    await openProjects(dialog);
     const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
-    expect(options).toEqual(["Sao Biển", "Hoa Sen"]);
+    expect(options).toEqual([
+      `Hoa Sen · ${label("InCatalog")}`,
+      SAO_BIEN,
+      `Khu Rạch Mẫu · ${label("CompanyMadeProject")}`,
+    ]);
+    const field = within(dialog).getByRole("combobox", { hidden: true });
+    fireEvent.input(field, { target: { value: "Khu Lạ" }, inputType: "insertText" });
+    await waitFor(() =>
+      expect(screen.getAllByRole("option").at(-1)?.textContent).toBe(PROJECT_COPY.create("Khu Lạ")),
+    );
   });
 
   it("an answered assign says how many matched and still wait, clears the ticks and reads the rows again", async () => {
@@ -491,8 +519,9 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
-    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    await openProjects(dialog);
+    const found = await screen.findByRole("option", { name: SAO_BIEN });
+    await act(async () => fireEvent.click(found));
     return dialog;
   }
   const sentIds = () =>
