@@ -739,6 +739,9 @@ const SCAN_TABLES: readonly string[] = [
   "public.saved_view",
   "public.share_link",
   "public.share_link_listing",
+  // Only a company, a metric, a number, a screen name from a fixed list, a device width and a time: no name, number or
+  // text of a person (row 20a, migration 051), so the scan reads it and erasing a contact has nothing to remove here.
+  "public.web_vital_samples",
 ];
 
 /** The live list of tables with a company_id, schema-qualified. */
