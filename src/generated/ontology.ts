@@ -406,7 +406,7 @@ export interface Listing {
   customFields?: Record<string, unknown> | unknown[];
 }
 
-export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed" | "KeeperChanged";
 
 /** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
 export interface ListingEvent {
@@ -737,6 +737,25 @@ export function isLand(e: Unit): boolean {
   return e.propertySubType === "Unimproved Land";
 }
 
+export type WebVitalSampleMetric = "LCP" | "INP" | "CLS";
+
+export type WebVitalSampleScreen = "today" | "inventory" | "contacts" | "sent" | "settings" | "nhap-tep" | "khac";
+
+export type WebVitalSampleFormFactor = "phone" | "tablet" | "desktop";
+
+/** One speed number a real person's browser measured on a signed-in screen, inside one company: Largest Contentful Paint, Interaction to Next Paint or Cumulative Layout Shift, with the screen code and the device width class at the moment of measuring. It never names the person, the address of the page or any word shown on it (row 20a, decision 0086). The run's measure command reads the 75th percentile of each company from these rows. Our own. */
+export interface WebVitalSample {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  metric: WebVitalSampleMetric;
+  value: number;
+  screen: WebVitalSampleScreen;
+  formFactor: WebVitalSampleFormFactor;
+  /** ISO datetime */
+  recordedAt: string;
+}
+
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
 
 export type Role = "ListAgent" | "BuyerAgent" | "TeamLead" | "CompanyAdmin";
@@ -862,6 +881,12 @@ export interface RecordOwnerCallInput {
 export interface ActivateListingInput {
 }
 
+export interface ClaimListingInput {
+}
+
+export interface ChangeListAgentInput {
+}
+
 export interface AddListingPhotoInput {
 }
 
@@ -920,6 +945,9 @@ export interface MergeContactsInput {
 }
 
 export interface EraseContactPersonalDataInput {
+}
+
+export interface RecordWebVitalsInput {
 }
 
 /** Implement these in src/actions/ — one function per ontology action. */
@@ -994,6 +1022,10 @@ export interface ActionHandlers {
   recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet). */
+  claimListing(input: ClaimListingInput, ctx: ActionContext): Promise<void>;
+  /** Change who keeps a listing, or leave it to nobody. */
+  changeListAgent(input: ChangeListAgentInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
   addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
   /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
@@ -1034,6 +1066,8 @@ export interface ActionHandlers {
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
   /** Erase a contact's name and phone number at that person's request; the rest of the history is kept. */
   eraseContactPersonalData(input: EraseContactPersonalDataInput, ctx: ActionContext): Promise<void>;
+  /** Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session. */
+  recordWebVitals(input: RecordWebVitalsInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -1960,6 +1994,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "claimListing",
+    description: "Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet).",
+    entity: "Listing",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/claim"],
+      db: ["function app.claim_listing(uuid)"],
+    },
+  },
+  {
+    name: "changeListAgent",
+    description: "Change who keeps a listing, or leave it to nobody.",
+    entity: "Listing",
+    kind: "command",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/list-agent", "PATCH /api/v1/listings/[id]/list-agent"],
+      db: ["function app.change_list_agent(uuid, uuid, uuid)"],
+    },
+  },
+  {
     name: "addListingPhoto",
     description: "Add photos to a listing (own scope is the unit one keeps).",
     entity: "ListingPhoto",
@@ -2461,6 +2543,33 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
       db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
+    },
+  },
+  {
+    name: "recordWebVitals",
+    description: "Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session.",
+    entity: "WebVitalSample",
+    kind: "create",
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "company",
+      BuyerAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/web-vitals"],
+      db: ["table web_vital_samples insert"],
     },
   },
 ];

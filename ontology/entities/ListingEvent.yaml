@@ -18,7 +18,7 @@ properties:
     description: Order of writing across the company; breaks ties between events of the same instant.
   kind:
     type: enum
-    values: [Created, PriceChanged, StatusChanged, DetailsChanged, OwnerConfirmed]
+    values: [Created, PriceChanged, StatusChanged, DetailsChanged, OwnerConfirmed, KeeperChanged]
     required: true
     display: status
   change:

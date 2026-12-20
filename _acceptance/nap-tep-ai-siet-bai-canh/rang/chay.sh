@@ -18,7 +18,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT=$PWD
 # Empty key: no command of the bench may reach the real API.
-export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" DATABASE_URL= ANTHROPIC_API_KEY=
+# No colour codes: on the helper machines vitest colours even a piped run, and the count checks below read plain lines.
+export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 # The record, its bench folder and the folder of its tree copies.
 SLUG=nap-tep-ai-siet-bai-canh
 RANG=_acceptance/$SLUG/rang
@@ -140,9 +141,10 @@ NOT_EXISTS=$'\n          and not exists (select from listing_pending_units x whe
 BY_ID='where p.id = any($1::uuid[]) and p.retired_at is null'
 BY_RAW_CODE='where p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[])) and p.retired_at is null'
 # E9's totals, pinned: the leak suite keeps its eight cases (only its (c) reader changed under AC-5), and the isolation
-# suite its 69 (51 SQL, 14 command, 4 login cases at HEAD, read again from the script below).
+# suite its 70 (52 SQL, 14 command, 4 login cases on this branch merged with DT-5a at 5a9fa755, which holds main
+# 8b421ff0; read again from the script below).
 RORI_TESTS=8
-CACH_LY_CA=69
+CACH_LY_CA=70
 
 e1() {
   that "E1 thật: de-xuat (16 họ × 3 cách gõ × mọi kính ngữ) và siet-bai" "${VT[@]}" "$DEXUAT" "$SIET"
@@ -303,7 +305,7 @@ e9_ro_ri() {
 
 e9_cach_ly() {
   local out code n
-  n=$(bash -c 'source <(sed -n "/^CA_SQL=(/,/^)/p;/^CA_LENH=(/,/^)/p;/^CA_DANG_NHAP=(/,/^)/p" db/scripts/cach-ly.sh) &&
+  n=$(bash -c 'eval "$(sed -n "/^CA_SQL=(/,/^)/p;/^CA_LENH=(/,/^)/p;/^CA_DANG_NHAP=(/,/^)/p" db/scripts/cach-ly.sh)" &&
     echo $(( ${#CA_SQL[@]} + ${#CA_LENH[@]} + ${#CA_DANG_NHAP[@]} ))')
   if [ "$n" != "$CACH_LY_CA" ]; then echo "KHÔNG đạt: bộ cách ly kể $n ca, bàn ghim $CACH_LY_CA"; fail=1; fi
   db_lock

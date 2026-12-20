@@ -1,0 +1,1 @@
+driver: Playwright spec runner (no browser-tool network reader); network n-a (driver). WebServer log lines only: idle DB connection closed at teardown.

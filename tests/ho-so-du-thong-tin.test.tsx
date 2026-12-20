@@ -9,7 +9,13 @@ import { sampleInventoryRows, sampleRecords } from "../src/app/(app)/inventory-s
 import { EMPTY, formatArea, formatMoney } from "../src/lib/format";
 import { label } from "../src/modules/company-config";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
-import { completeness, effectiveAttributes, unitKind } from "../src/modules/listings";
+import {
+  completeness,
+  effectiveAttributes,
+  isListingPart,
+  MISSING_PART_CONCEPT,
+  unitKind,
+} from "../src/modules/listings";
 import {
   ListingRecordFull,
   RECORD_COPY,
@@ -99,14 +105,16 @@ const slotText = (root: ParentNode, slot: string) =>
 // ---- E3 · the unit block -----------------------------------------------------------------------------------------
 
 // Row 3h (A, owner «Duyệt cả bốn nhóm» 27/11): the unit code is said once, in the record's head, not in the unit block.
+// DT-7 (AC-1): the unit's fields in the model's order for its kind; all sample units are apartments.
 const UNIT_LABELS = [
   LABELS.unitKind,
-  LABELS.livingArea,
-  LABELS.floor,
-  LABELS.direction,
   LABELS.building,
-  LABELS.subdivision,
   LABELS.propertyType,
+  LABELS.livingArea,
+  LABELS.direction,
+  LABELS.floor,
+  label("Stack"),
+  LABELS.subdivision,
 ];
 
 /**
@@ -129,12 +137,13 @@ function unitBlockErrors(root: ParentNode, upi: string, rowId?: string): string[
   const got = blockRows(root, "listing-unit");
   const want = [
     unitKind(unit.bedroomsTotal) ?? EMPTY,
-    unit.livingArea === undefined ? EMPTY : formatArea(unit.livingArea),
-    unit.floor ?? EMPTY,
-    unit.directionFaces ?? EMPTY,
     unit.buildingName,
-    unit.subdivisionName ?? EMPTY,
     LABELS.propertyTypeValues[unit.propertySubType] ?? EMPTY,
+    unit.livingArea === undefined ? EMPTY : formatArea(unit.livingArea),
+    unit.directionFaces ?? EMPTY,
+    unit.floor ?? EMPTY,
+    unit.stack ?? EMPTY,
+    unit.subdivisionName ?? EMPTY,
   ];
   if (got.map((r) => r.label).join("|") !== UNIT_LABELS.join("|")) return ["unit block labels"];
   return got.flatMap((r, i) => (r.value === want[i] ? [] : [`unit block disagrees: ${r.label}`]));
@@ -308,28 +317,39 @@ describe("E5 · the listing block", () => {
 // ---- E6 · the completeness bar -----------------------------------------------------------------------------------
 
 function completenessBarErrors(root: ParentNode, data: ListingRecordData, at = 0): string[] {
-  const c = completeness(data.listings[at]!);
+  // DT-7: counted on the unit as the record shows it, its own values winning over the catalog's (row 3h).
+  const e = effectiveAttributes(data.listings[at]!.own ?? {}, data.unit);
+  const c = completeness(data.listings[at]!, {
+    ...data.unit,
+    livingArea: e.livingArea.value,
+    floor: e.floor.value,
+    bedroomsTotal: e.bedroomsTotal.value,
+    directionFaces: e.directionFaces.value,
+    propertySubType: e.propertySubType.value,
+  });
   const errors: string[] = [];
   // Row 3h (B): a complete listing says it on one line, with no bar.
   if (c.missing.length === 0) {
-    if (slotText(root, "listing-completeness-count") !== RECORD_COPY.completeLine(c.have, 5))
+    if (slotText(root, "listing-completeness-count") !== RECORD_COPY.completeLine(c.have, c.need))
       errors.push("completeness count");
     if (root.querySelector('[data-slot="listing-completeness"] [role="progressbar"]'))
       errors.push("completeness bar on a complete listing");
     return errors;
   }
-  if (slotText(root, "listing-completeness-count") !== `${c.have}/5`)
+  if (slotText(root, "listing-completeness-count") !== `${c.have}/${c.need}`)
     errors.push("completeness count");
   const bar = root.querySelector('[data-slot="listing-completeness"] [role="progressbar"]');
   if (
     !bar ||
     bar.getAttribute("aria-valuenow") !== String(c.have) ||
-    bar.getAttribute("aria-valuemax") !== "5"
+    bar.getAttribute("aria-valuemax") !== String(c.need)
   )
     errors.push("completeness bar value");
   if (!bar?.getAttribute("aria-label") && !bar?.getAttribute("aria-labelledby"))
     errors.push("completeness bar name");
-  const want = RECORD_COPY.lacking(c.missing.map((p) => LABELS.parts[p]));
+  const want = RECORD_COPY.lacking(
+    c.missing.map((p) => (isListingPart(p) ? LABELS.parts[p] : label(MISSING_PART_CONCEPT[p]))),
+  );
   if (slotText(root, "listing-completeness-missing") !== want)
     errors.push("completeness missing line");
   return errors;

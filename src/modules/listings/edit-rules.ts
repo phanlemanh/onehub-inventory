@@ -169,6 +169,13 @@ export const OCCUPANT_VALUES: readonly ListingOccupantType[] = ["Owner", "Tenant
 export const detailsLocked = (status: ListingStandardStatus): boolean =>
   status === "Closed" || status === "Withdrawn";
 
+/**
+ * Whether the record offers the claim on a unit (row 18d): an open unit nobody keeps. This is the own scope of
+ * claimListing, the `mine` the permission table reads, so the record's foot and the permission check read one rule.
+ */
+export const claimOffered = (kept: boolean, status: string): boolean =>
+  !kept && !detailsLocked(status as ListingStandardStatus);
+
 /** A typed legal status or financing as it is kept: ends trimmed, empty is none. */
 export function detailText(raw: string): { ok: true; value: string | null } | { ok: false } {
   const value = raw.trim();

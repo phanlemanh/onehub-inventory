@@ -9,7 +9,13 @@ import type {
 import { floorInRange } from "@/modules/contacts";
 import { priceUnchanged, readPrice } from "../../edit-rules";
 import { OUTCOMES_BY_STATUS, OWNER_CALL_NOTE_MAX, RECORD_ONLY_OUTCOMES } from "../../owner-call";
-import { completeness, confirmationAge, type CompletenessPart } from "../../record";
+import {
+  completeness,
+  confirmationAge,
+  type CompletenessPart,
+  type CompletenessUnit,
+  type MissingPart,
+} from "../../record";
 import type { CallChange, DetailsChange } from "../../save-door";
 
 import type { CallChoice, CallInput, DealPath } from "./call-rules";
@@ -61,19 +67,27 @@ export interface CallHeadFacts {
   daysOnBoard: number | null;
   priceChangedDays: number | null;
   confirmedDays: number | null;
-  completeness: { done: number; missing: CompletenessPart[] };
+  /** The parts counted by the kind (AC-7): done of need, as the record's completeness part reads them. */
+  completeness: { done: number; need: number; missing: MissingPart[] };
 }
 
-/** The five facts of the head (AC-3): asking price with its fee condition, days on board, price set, confirmed, parts. */
-export function callHead(listing: CallHeadListing, now: Date): CallHeadFacts {
-  const parts = completeness(listing);
+/**
+ * The five facts of the head (AC-3): asking price with its fee condition, days on board, price set, confirmed, parts.
+ * The parts are counted by the unit's kind, with the record's own rule (DT-7, AC-7).
+ */
+export function callHead(
+  listing: CallHeadListing,
+  now: Date,
+  unit: CompletenessUnit = {},
+): CallHeadFacts {
+  const parts = completeness(listing, unit);
   return {
     askingPrice: listing.listPrice ?? null,
     feeInclusion: listing.feeInclusion ?? null,
     daysOnBoard: confirmationAge(listing.originalEntryTimestamp, now),
     priceChangedDays: confirmationAge(listing.priceSetAt, now),
     confirmedDays: confirmationAge(listing.lastConfirmedAt, now),
-    completeness: { done: parts.have, missing: parts.missing },
+    completeness: { done: parts.have, need: parts.need, missing: parts.missing },
   };
 }
 

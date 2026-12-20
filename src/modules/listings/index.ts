@@ -95,3 +95,5 @@ export {
   type ComparableView,
   type PercentOff,
 } from "./comparables";
+// Field sets by property subtype (row DT-7): which kind a unit is, which fields it shows and counts, the guessed subtype.
+export * from "./field-set";

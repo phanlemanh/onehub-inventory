@@ -237,4 +237,43 @@ describe("determinism ledger", () => {
       expect(fieldSets(other).stdout).toContain("{}");
     });
   });
+
+  // Row DT-7: the fields of each subtype counted towards completeness, a part of that subtype's field set.
+  describe("counted fields", () => {
+    const counted = (entities: string) =>
+      spawnSync(
+        "python3",
+        [
+          "-c",
+          `import sys; sys.path.insert(0, "tools"); from design_codegen import collect_count_sets as c; print(c(${entities}))`,
+        ],
+        { encoding: "utf8" },
+      );
+    const unit = (counts: string) =>
+      `{"Unit": {"properties": {"a": {}, "b": {}}, "subtypes": {"Land": {"fields": ["a", "b"], "counts": ${counts}}}}}`;
+
+    it("lists the counted fields of each subtype in the model's order", () => {
+      const result = counted(unit('["b"]'));
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("{'Land': ['b']}");
+    });
+
+    it("stops on a counted field that is not in the subtype's field set", () => {
+      const result = counted(
+        `{"Unit": {"properties": {"a": {}, "b": {}}, "subtypes": {"Land": {"fields": ["a"], "counts": ["b"]}}}}`,
+      );
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("Land: count field not in set b");
+    });
+
+    it("keeps every generated counted set inside its field set", async () => {
+      const { UNIT_FIELD_SETS, UNIT_COMPLETENESS_FIELDS } =
+        await import("../src/generated/display");
+      for (const [kind, fields] of Object.entries(UNIT_COMPLETENESS_FIELDS)) {
+        const set: readonly string[] = UNIT_FIELD_SETS[kind as keyof typeof UNIT_FIELD_SETS];
+        for (const field of fields) expect(set, `${kind}.${field}`).toContain(field);
+      }
+      expect(Object.keys(UNIT_COMPLETENESS_FIELDS)).toEqual(Object.keys(UNIT_FIELD_SETS));
+    });
+  });
 });

@@ -48,6 +48,8 @@ import {
   previousPart,
   priceInput,
   readRow,
+  expectCatalogValue,
+  unitInput,
   recordPanel,
   refusalProblems,
   rowAddedProblems,
@@ -190,9 +192,9 @@ test("them can tren man", async ({ browser }, info) => {
   // Measured once the panel has come in (its entrance moves it a few pixels).
   const box = await settledBox(panel(page));
   await expect(readRow(page, "Listing.buildingName")).toHaveText(u!.buildingName);
-  await expect(readRow(page, "Unit.floor")).toHaveText(u!.floor!);
-  await expect(readRow(page, "Unit.livingArea")).toHaveText(formatArea(Number(u!.livingArea)));
-  await expect(readRow(page, "Unit.propertySubType")).toHaveText(subType(u!));
+  await expectCatalogValue(page, "floor", u!.floor!);
+  await expectCatalogValue(page, "livingArea", formatArea(Number(u!.livingArea)));
+  await expectCatalogValue(page, "propertySubType", subType(u!));
   // AC-1: the draft's summary reads «dự án · loại hình» as soon as the unit is chosen.
   await expect
     .soft(
@@ -790,7 +792,7 @@ test("ban phim", async ({ browser }, info) => {
   // The code of three towers: three rows, none chosen; ↓↓ Enter takes the second.
   await page.keyboard.type(code);
   await expect(suggestions(page)).toHaveCount(3);
-  await expect(readRow(page, "Unit.floor")).toHaveCount(0);
+  await expect(unitInput(page, "floor")).toHaveCount(0);
   const second = (await suggestions(page).nth(1).textContent())!;
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
@@ -828,7 +830,7 @@ test("ban phim", async ({ browser }, info) => {
   await codeInput(p).fill(code);
   await expect(suggestions(p)).toHaveCount(3);
   await suggestions(p).first().tap();
-  await expect(readRow(p, "Unit.floor")).toBeVisible();
+  await expect(unitInput(p, "floor")).toBeVisible();
   await p.setViewportSize(PHONE_WITH_KEYBOARD);
   await codeInput(p).focus();
   const box = await saveButton(p).boundingBox();
@@ -1339,13 +1341,13 @@ test("chup them can", async ({ browser }, info) => {
   await at("dang-tim");
   release();
   await page.unroute("**/api/v1/catalog/units?**");
-  await expect(readRow(page, "Unit.floor")).toBeVisible();
+  await expect(unitInput(page, "floor")).toBeVisible();
   await expect(readRow(page, "Listing.buildingName")).toHaveText(one!.buildingName);
   await at("mot-can");
 
   await codeInput(page).fill(towers);
   await expect(suggestions(page)).toHaveCount(3);
-  await expect(readRow(page, "Unit.floor")).toHaveCount(0);
+  await expect(unitInput(page, "floor")).toHaveCount(0);
   await at("nhieu-can");
   await page.keyboard.press("Escape");
 

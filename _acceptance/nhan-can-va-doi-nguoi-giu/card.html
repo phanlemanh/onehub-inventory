@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px"><section data-loi-ra-18d style="font:15px/1.55 system-ui,sans-serif;border:2px solid #b45309;border-radius:10px;padding:16px 20px;margin-bottom:20px;max-width:880px">
+<h2 style="margin:0 0 8px;font-size:18px">Vòng 3 không đạt: cần anh chọn lối ra (theo luật chấm 0056)</h2>
+<p>16/17 phép kiểm đạt. Chỉ E15 (trọn bộ kiểm cơ sở dữ liệu của cả kho, gần 2.800 ca) đỏ, mỗi lượt vì một lý do khác nhau:</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Lượt</th><th style="padding:4px 8px">Đỏ vì</th><th style="padding:4px 8px">Lỗi của 18d?</th></tr>
+<tr><td style="padding:4px 8px">1</td><td style="padding:4px 8px">Bộ đếm ca trong phép đo của 18d báo sai «không ca nào chạy»</td><td style="padding:4px 8px">Lỗi phép đo, đã sửa</td></tr>
+<tr><td style="padding:4px 8px">2</td><td style="padding:4px 8px">Một ca cách ly dữ liệu của main quá hạn 5 phút khi máy quá tải</td><td style="padding:4px 8px">Không</td></tr>
+<tr><td style="padding:4px 8px">3</td><td style="padding:4px 8px">Ca cách ly dữ liệu của main («từ chối cơ sở đang dùng», 18d không đổi ca này) thiếu câu từ chối</td><td style="padding:4px 8px">Không</td></tr>
+</table>
+<p><b>Nguyên do tải ở lượt 3: lỗi xếp lượt của G, không phải của máy.</b> Ca đỏ chạy trên Studio, trùng lúc dãy L chạy e2e của lượt ghim lại trên cùng máy (05:37–05:39Z, tải 1 phút của Studio 22–30). G đã cho hai lượt nặng chồng nhau. Sau lượt, ca ấy chạy riêng trên Mini M6 lúc máy rảnh: 18d đạt 5/5, main đạt 5/5. Các ca 18d viết cho AC-5 (ai được nhận căn, ai được đổi người giữ) đạt ở cả ba lượt.</p>
+<p><b>Soát theo luật L2</b> (mất dữ liệu, sai quyền, lộ dữ liệu cá nhân). Không mục nào trong bốn phát hiện ngoài hợp đồng ở mã 18d chạm L2:</p>
+<table style="border-collapse:collapse;width:100%;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Phát hiện</th><th style="padding:4px 8px">Chạm L2?</th><th style="padding:4px 8px">Vì sao</th></tr>
+<tr><td style="padding:4px 8px">Luật ghi lịch sử «Đổi người giữ» nằm ở hai chỗ</td><td style="padding:4px 8px">Không</td><td style="padding:4px 8px">Lịch sử vẫn ghi đúng; chỉ khó sửa đồng bộ về sau.</td></tr>
+<tr><td style="padding:4px 8px">Hộp đổi người giữ lấy danh sách Đầu chủ qua quyền nạp tệp</td><td style="padding:4px 8px">Không</td><td style="padding:4px 8px">Gần quyền nhất, nhưng không ai làm hay thấy được quá quyền của mình. Cơ sở dữ liệu tự kiểm người nhận: cùng sàn, chưa bị khoá, có vai Đầu chủ, và người đổi có quyền đổi ở cả sàn. Nếu sau này quyền nạp tệp bị thu hẹp, hộp chỉ hiện ít người hơn (đóng chứ không mở). Đường lấy danh sách có từ trước 18d; 18d không đổi nó.</td></tr>
+<tr><td style="padding:4px 8px">Một câu báo lỗi viết cứng chữ «đang giữ»</td><td style="padding:4px 8px">Không</td><td style="padding:4px 8px">Chỉ lệch chữ khi sàn đổi tên nhãn.</td></tr>
+<tr><td style="padding:4px 8px">Một chú thích trong mã đặt sai chỗ</td><td style="padding:4px 8px">Không</td><td style="padding:4px 8px">Người dùng không thấy gì.</td></tr>
+</table>
+<p>Ba phát hiện còn lại nằm ở tệp chấm, không ở sản phẩm, nên cũng không chạm L2. Vì không mục nào chạm L2, lối 1 «thu phạm vi» sạch về mặt luật. Nhưng lối ấy ship bảng quyền nhận căn và đổi người giữ mà không có bằng chứng máy, trong khi đó là lõi của việc này.</p>
+<p><b>Thẻ máy khuyên lối 1</b> vì cùng một phép kiểm đỏ ba lần. <b>Dãy U khuyên lối 2</b>: chấm thêm một lượt, giữ nguyên mã và phép đo, trong một khe Studio không có lượt nặng của dãy khác. Giá khoảng 85 phút máy. Ba lần đỏ có ba nguyên nhân khác nhau, và không lần nào nằm ở mã 18d.</p>
+<p>Trả lời (ô quyết để trống, 18d không phải hàng DT):</p>
+<pre style="background:#f4f4f5;padding:8px 12px;border-radius:6px">Lối ra 18d: ___</pre>
+</section>
+<style>
+.gc{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto;color:#1f1f1d;line-height:1.5}
+.gc .card{background:#fff;border:1px solid #e6e4de;border-radius:14px;padding:16px 18px}
+.gc .h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.gc .ft{font-size:16px;font-weight:600}.gc .sub{font-size:12px;color:#6c6a64;margin-top:2px}
+.gc .chip{font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;white-space:nowrap}
+.gc .amber{background:#FAEEDA;color:#633806}.gc .teal{background:#E1F5EE;color:#085041}.gc .coral{background:#FAECE7;color:#712B13}.gc .gray{background:#f1efe8;color:#444441}
+.gc .lab{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a887f;margin:16px 0 8px;font-weight:600}
+.gc .grp{border-radius:10px;padding:11px 14px;margin-bottom:8px}.gc .gdo{background:#E1F5EE}.gc .gnot{background:#f4f2ec}
+.gc .li{font-size:14px;margin:0 0 6px;padding-left:17px;position:relative}.gc .li:last-child{margin-bottom:0}
+.gc .li:before{content:"";position:absolute;left:1px;top:7px;width:7px;height:7px;border-radius:50%}
+.gc .gdo .li{color:#085041}.gc .gdo .li:before{background:#1D9E75}.gc .gnot .li{color:#56544d}.gc .gnot .li:before{background:#b4b2a9}
+.gc .item{background:#FAEEDA;border:1px solid #EF9F27;border-radius:10px;padding:11px 13px;margin-bottom:8px}
+.gc table.ngoai{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px;table-layout:fixed}
+.gc .ngoai th{text-align:left;font-size:11px;color:#8a887f;font-weight:600;padding:6px 8px;border-bottom:1px solid #e6e4de}
+.gc .ngoai td{padding:8px;vertical-align:top;border-bottom:1px solid #efede7;color:#412402;overflow-wrap:anywhere}
+.gc .ngoai th:first-child,.gc .ngoai td:first-child{width:84px;white-space:nowrap}
+.gc .ngoai tr.nhom td{background:#FAEEDA;font-weight:600;color:#633806}
+.gc .ngoai .mo{color:#9a988f}
+@media (max-width:560px){.gc table.ngoai,.gc .ngoai tbody,.gc .ngoai tr,.gc .ngoai td{display:block;width:auto}.gc .ngoai thead{display:none}.gc .ngoai tr{border:1px solid #e6e4de;border-radius:9px;margin-bottom:8px}.gc .ngoai td:before{content:attr(data-cot);display:block;font-size:11px;color:#8a887f;font-weight:600}.gc .ngoai td:first-child{white-space:normal}}
+.gc .q{font-size:14px;font-weight:600;color:#412402;margin:0 0 3px}.gc .ai{font-size:12px;color:#854F0B;margin:0 0 9px}
+.gc .flag{display:flex;gap:8px;font-size:13px;padding:8px 11px;border-radius:9px;margin-bottom:6px}
+.gc .fwarn{background:#FAEEDA;color:#633806}.gc .finfo{background:#f4f2ec;color:#56544d}.gc .fok{background:#E1F5EE;color:#085041}.gc .fred{background:#FAECE7;color:#712B13}
+.gc .mach{background:#f4f2ec;border-radius:9px;padding:11px 13px;font-size:13px;color:#56544d}.gc .mach b{color:#1f1f1d}
+.gc .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid #e6e4de}
+.gc .rev{font-size:12px;color:#9a988f}
+.gc .btns{display:flex;gap:8px}
+.gc .b{font-size:13px;padding:6px 14px;border-radius:8px;border:1px solid;background:transparent;cursor:pointer}
+.gc .bn{border-color:#cfcdc4;color:#3f3e39}.gc .yes{background:#E1F5EE;border-color:#5DCAA5;color:#085041;font-weight:600}.gc .no{border-color:#F0997B;color:#993C1D}
+</style>
+<div class="gc"><div class="card">
+<div class="h"><div><div class="ft">Đầu chủ tự nhận được một căn chưa ai giữ; Trưởng nhóm đổi được người giữ một căn ngay trên hồ sơ căn.</div><div class="sub">Cổng 2 · tier T3 · CHƯA ký được</div></div><span class="chip coral">có eval fail — trả lại code</span></div>
+<div class="lab">Vì sao chưa ký được</div><div class="flag fred">Eval chưa đạt: E15 (AC-5) — quay lại sửa code, chưa ký.</div>
+<div class="lab">👉 VIỆC CỦA ANH — chọn một lối ra</div><div class="grp gnot"><p class="li"><b>Lối ra</b> — đã chấm 3 lượt (trần 3): lượt 1 REJECT · 90 phút — lượt 2 REJECT · 86 phút — lượt 3 REJECT · 85 phút</p><p class="li">Lặp lại: E15 (AC-5) chưa đạt ở lượt 1, 2, 3</p><p class="li">1. thu phạm vi: đưa AC-5 ra Known limits có tên, ký lại Cổng Phạm vi — một chạm ký lại; tiêu chí ấy ship không có bằng chứng máy; chấm lại phần còn lại</p><p class="li">2. sửa rồi chấm thêm một lượt (vượt trần 3 lượt) — khoảng 85 phút máy (lượt 3 đo được); E15 đã 3 lượt chưa đạt</p><p class="li">3. dừng vòng, giữ nhánh và hồ sơ — không ship; quay lại được</p><p class="li">Không có lối ký: báo cáo REJECT không ký được.</p><p class="li">Máy khuyên lối 1: cùng một thước chưa đạt ở 3 lượt — khuôn sai, không phải chi tiết sai</p></div>
+<div class="foot"><span class="rev">↻ Trả lại → quay về code; trạng thái này không có nút ký.</span><div class="btns"><button class="b no">Quay về code</button></div></div>
+</div></div>
