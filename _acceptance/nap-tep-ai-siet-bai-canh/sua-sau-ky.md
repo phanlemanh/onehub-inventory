@@ -1,6 +1,6 @@
 # Sửa sau chữ ký
 
-Chủ kho đã ký Cổng Bằng chứng của hồ sơ này (19/12). Hồ sơ được ghim lại cho PR #344 trên gốc DT-5a `87323d38`
+Chủ kho đã ký Cổng Bằng chứng của hồ sơ này (19/12). Hồ sơ được ghim lại cho PR #344 trên gốc DT-5a `5a9fa755` (đỉnh #381 đã chấm ĐẠT, 20/12 07:20Z; lượt ghim đầu trên `87323d38` dừng giữa chừng vì #381 đổi đỉnh)
 (#381, đã gồm main `8b421ff0`), trước khi DT-5a vào main, theo luật đợt «đổi mã hay bài của hồ sơ đã ký thì ghi ở đây
 và ghim lại cùng lượt». Căn cứ: giám sát G, 20/12 (luật 44, sửa cách chạy); dòng sổ `decisions.jsonl` ngày 20/12 loại
 `fix`, bước `sau-ky`.

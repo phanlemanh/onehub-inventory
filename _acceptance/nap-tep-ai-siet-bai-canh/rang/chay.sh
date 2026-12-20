@@ -140,7 +140,7 @@ NOT_EXISTS=$'\n          and not exists (select from listing_pending_units x whe
 BY_ID='where p.id = any($1::uuid[]) and p.retired_at is null'
 BY_RAW_CODE='where p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[])) and p.retired_at is null'
 # E9's totals, pinned: the leak suite keeps its eight cases (only its (c) reader changed under AC-5), and the isolation
-# suite its 70 (52 SQL, 14 command, 4 login cases on this branch merged with DT-5a at 87323d38, which holds main
+# suite its 70 (52 SQL, 14 command, 4 login cases on this branch merged with DT-5a at 5a9fa755, which holds main
 # 8b421ff0; read again from the script below).
 RORI_TESTS=8
 CACH_LY_CA=70
