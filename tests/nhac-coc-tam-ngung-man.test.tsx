@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 // DT-3 (hom-nay-nhac-coc-va-tam-ngung), E4 on the screen: the reminder frame has its own slot apart from «Gọi chỉnh giá»,
 // each item reads its reason, the measure line counts asked of kept, a call nobody answered keeps the unit in the frame
-// and an answered one takes it out. The outcome set of each status comes with DT-2 (record plan, task 7). Test data only.
+// and an answered one takes it out. The panel opened from the frame offers the outcomes of the unit's status (DT-2's
+// OUTCOMES_BY_STATUS, record plan task 7), and the outcome picked survives a reload through the call session. Test data only.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Listing } from "@/generated/ontology";
+import type { Listing, OwnerCallOutcome } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
-import type { ListingSaveDoor, SaveOutcome, TodayQueue } from "@/modules/listings";
+import {
+  OUTCOMES_BY_STATUS,
+  type ListingSaveDoor,
+  type SaveOutcome,
+  type TodayQueue,
+} from "@/modules/listings";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
+import { CALL_KEY, keepCall, keptCall } from "@/modules/workspace/ui/call-session";
 import { TodayScreen, type TodayScreenProps } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
@@ -67,19 +74,31 @@ function show(props: TodayScreenProps) {
   );
 }
 
-const choice = (c: keyof typeof CALL_COPY.choice) =>
-  screen.getByRole("button", { name: new RegExp(CALL_COPY.choice[c].replace("/", "\\/")) });
+/** The outcomes the open panel offers, in its order. */
+const offered = () =>
+  [...document.querySelectorAll("[data-slot=call-result] [data-call-outcome]")].map((b) =>
+    b.getAttribute("data-call-outcome"),
+  );
+const outcomeButton = (o: OwnerCallOutcome) =>
+  document.querySelector(
+    `[data-slot=call-result] [data-call-outcome="${o}"]`,
+  ) as HTMLElement | null;
 
-async function saveFromFrame(unit: string, c: keyof typeof CALL_COPY.choice) {
+function openFromFrame(unit: string) {
   const row = within(frame()!).getByText(unit).closest("[data-listing]") as HTMLElement;
   fireEvent.click(within(row).getByRole("button"));
-  fireEvent.click(choice(c));
-  // «Không nghe máy» saves on the choice itself; the others wait for «Lưu».
-  const save = screen.queryByRole("button", { name: CALL_COPY.save });
-  if (save) fireEvent.click(save);
 }
 
-beforeEach(() => setWidth(false));
+async function saveFromFrame(unit: string, o: OwnerCallOutcome) {
+  openFromFrame(unit);
+  fireEvent.click(outcomeButton(o)!);
+  fireEvent.click(screen.getByRole("button", { name: CALL_COPY.save }));
+}
+
+beforeEach(() => {
+  setWidth(false);
+  window.sessionStorage.removeItem(CALL_KEY);
+});
 afterEach(cleanup);
 
 describe("the reminder frame on Today (DT-3)", () => {
@@ -103,7 +122,7 @@ describe("the reminder frame on Today (DT-3)", () => {
 
   it("khong-nghe: a call nobody answered keeps the unit in the frame", async () => {
     show({ state: ready(QUEUE), door });
-    await saveFromFrame("[Toà] · A-05", "no-answer");
+    await saveFromFrame("[Toà] · A-05", "NoAnswer");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(frame()!).getByText("[Toà] · A-05")).toBeTruthy();
     expect(measure()?.textContent).toBe("Hàng chờ đã hỏi 1/3 căn");
@@ -111,11 +130,35 @@ describe("the reminder frame on Today (DT-3)", () => {
 
   it("co-nghe: an answered call takes the unit out and the measure moves, without a reload", async () => {
     show({ state: ready(QUEUE), door });
-    await saveFromFrame("[Toà] · A-05", "keep");
+    await saveFromFrame("[Toà] · A-05", "StillPaused");
     await waitFor(() => expect(measure()?.textContent).toBe("Hàng chờ đã hỏi 2/3 căn"));
     expect(within(frame()!).queryByText("[Toà] · A-05")).toBeNull();
     expect(document.querySelector("[data-slot=today-result]")?.textContent).toBe(
       "Hàng tươi 1/2 căn · còn 1 căn nên gọi",
     );
+  });
+
+  it("bang-hold: the panel of a paused unit offers its status's outcomes and no lower price", () => {
+    show({ state: ready(QUEUE), door });
+    openFromFrame("[Toà] · A-05");
+    expect(offered(), "Hold reminder offers PriceLowered").not.toContain("PriceLowered");
+    expect(offered()).toEqual([...OUTCOMES_BY_STATUS.Hold]);
+    expect(document.querySelector("[data-slot=call-result] [data-call-choice]")).toBeNull();
+  });
+
+  it("bang-pending: the panel of a deposited unit offers its status's outcomes", () => {
+    show({ state: ready(QUEUE), door });
+    openFromFrame("[Toà] · A-04");
+    expect(offered()).toEqual([...OUTCOMES_BY_STATUS.Pending]);
+  });
+
+  it("phien-goi: the outcome picked on a call survives a reload of the page", () => {
+    keepCall({ listingId: HOLD.id, choice: null });
+    show({ state: ready(QUEUE), door });
+    fireEvent.click(outcomeButton("StillPaused")!);
+    expect(keptCall()).toEqual({ listingId: HOLD.id, choice: "StillPaused" });
+    cleanup();
+    show({ state: ready(QUEUE), door });
+    expect(outcomeButton("StillPaused")?.getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -221,8 +221,9 @@ export function TodayScreen({
   const line = resultLine(queue.held, queue.due, w);
 
   function done(outcome: CallOutcome) {
-    if (outcome.kind !== "saved" || queue === null || active === null) return;
-    if (fromReminders) return doneReminder(outcome);
+    if (queue === null || active === null) return;
+    if (outcome.kind === "called") return doneReminder(outcome);
+    if (outcome.kind !== "saved") return;
     const next = afterSave(queue, outcome.listing, vnDay(new Date()));
     const at = queue.items.findIndex((i) => i.listing.id === active.id);
     const stays = next.items.some((i) => i.listing.id === active.id);
@@ -231,10 +232,13 @@ export function TodayScreen({
     focusTo.current = target ?? null;
   }
 
-  /** DT-3: a result saved from the reminder frame; a call nobody answered leaves the unit where it is (Hỏi-3). */
-  function doneReminder(outcome: Extract<CallOutcome, { kind: "saved" }>) {
+  /**
+   * DT-3: a call saved from the reminder frame, one outcome of the unit's status; a call nobody answered leaves the unit
+   * where it is (Hỏi-3).
+   */
+  function doneReminder(outcome: Extract<CallOutcome, { kind: "called" }>) {
     if (queue === null || active === null) return;
-    const answered = outcome.choice !== "no-answer";
+    const answered = outcome.outcome !== "NoAnswer";
     const next = afterReminderCall(queue, outcome.listing, answered, vnDay(new Date()));
     const before = queue.reminders?.items ?? [];
     const after = next.reminders?.items ?? [];
@@ -467,6 +471,9 @@ export function TodayScreen({
             words={w}
             open
             door={door}
+            // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
+            // keeps row 14's four choices.
+            writes={fromReminders ? "call" : "change"}
             side={phone === true ? "bottom" : "right"}
             initialChoice={firstChoice}
             onChoice={(choice) => {

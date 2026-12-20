@@ -70,10 +70,10 @@ export interface CallResultPanelProps {
   onDone: (outcome: CallOutcome) => void;
   /** «bottom» on a phone, «right» from 768. */
   side?: "bottom" | "right";
-  /** The choice to open with (a phone call kept in the session, AC-7). */
-  initialChoice?: CallChoice | null;
+  /** The choice to open with (a phone call kept in the session, AC-7): one of row 14's four, or an outcome (DT-3). */
+  initialChoice?: CallPick | null;
   /** Told whenever the choice changes, so a phone can keep it across a reload. */
-  onChoice?: (choice: CallChoice | null) => void;
+  onChoice?: (choice: CallPick | null) => void;
   door?: ListingSaveDoor;
   /**
    * How a result is saved (row DT-2, decision S2): «change», Today's — row 14's four choices as a change of the listing,
@@ -138,7 +138,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const setChoice = (next: CallPick | null) => {
     setChoiceState(next);
     setProblem(null);
-    if (next === null || isCallChoice(next)) onChoice?.(next);
+    onChoice?.(next);
   };
 
   const noAnswer = () => {
