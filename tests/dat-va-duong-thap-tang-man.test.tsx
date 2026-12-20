@@ -2,7 +2,7 @@
 // Row DT-8 (dat-va-duong-thap-tang), E1 · AC-1 on the real record: a low-rise unit's land and road rows show the value
 // that wins (the listing's own, else the catalog unit's, else the road of the unit's row), lengths in metres, and an own
 // value that differs from the catalog carries the «khác danh mục» mark and its source, as the five fields of row 3h do.
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -429,5 +429,62 @@ describe("E6 · AC-3 · the living area keeps its word and place beside the two 
       ["Unit.buildingAreaTotal", label("BuildingAreaTotal"), "240 m²"],
     ];
     expect(areasWrong(broken)).toEqual(["living area replaced by lot size"]);
+  });
+});
+
+// ---- E9 · AC-9 · switching the kind keeps the land values and sends none the kind hides -----------------------------
+
+/** Picks the option named `name` in the edit state's select of `key`, as a person does. */
+async function choose(key: string, name: string) {
+  const trigger = () => document.querySelector<HTMLElement>(`[data-edit-field="${key}"]`)!;
+  await act(async () => fireEvent.click(trigger()));
+  const option = await waitFor(() => {
+    const list = document.getElementById(trigger().getAttribute("aria-controls") ?? "");
+    const options = list
+      ? [...list.querySelectorAll('[role="option"]')]
+      : screen.getAllByRole("option");
+    const o = options.find((x) => x.textContent === name);
+    if (!o) throw new Error(`no option «${name}»`);
+    return o;
+  });
+  await act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseDown(option, { button: 0 });
+    fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+    fireEvent.mouseUp(option, { button: 0 });
+    fireEvent.click(option);
+  });
+}
+
+/** A land value a save sent while the chosen kind hides it, as the eval's red words; null when none. */
+function hiddenLandSent(writes: readonly ListingChange[]): string | null {
+  const unit =
+    (writes[0] as { unitAttributes?: Record<string, unknown> } | undefined)?.unitAttributes ?? {};
+  const sent = TYPED_LAND.concat(["lotShape", "roadFrontageType"]).find((f) => f in unit);
+  return sent ? `hidden field ${sent} sent on save` : null;
+}
+
+describe("E9 · AC-9 · switching the kind in the edit state", () => {
+  it("town house → apartment → town house keeps the typed width; saving as an apartment sends no land value", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({ lotWidth: 5 }, { lotWidth: 5.5, lotWidthSource: "Typed" }), api);
+    await startEdit();
+    await type("lotWidth", "7");
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    expect(input("lotWidth"), "an apartment shows no lot width").toBeNull();
+    await choose("propertySubType", WORDS.subTypes.Townhouse);
+    expect(input("lotWidth")?.value, "the typed width was lost").toBe("7");
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    await pressSave();
+    expect(writes).toHaveLength(1);
+    expect(hiddenLandSent(writes)).toBeNull();
+    expect(writes[0]).toMatchObject({ unitAttributes: { propertySubType: "Condominium" } });
+  });
+
+  it("break: a save that sends the hidden width is named in the eval's words", () => {
+    const sent = [
+      { field: "record", unitAttributes: { lotWidth: 7 } },
+    ] as unknown as ListingChange[];
+    expect(hiddenLandSent(sent)).toBe("hidden field lotWidth sent on save");
   });
 });
