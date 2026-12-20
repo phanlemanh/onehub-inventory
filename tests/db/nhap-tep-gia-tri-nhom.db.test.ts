@@ -451,6 +451,43 @@ describe("a spelling met in an earlier batch (E3)", () => {
     ).toEqual(["Unit.propertySubType|LK|Townhouse"]);
   });
 
+  // Round 4 finding t1: the masked name sits in a row the import leaves out — its unit code is met twice — in the first
+  // batch, so it asks nothing; its lower-case twin in the last batch asks, and must not reach the dictionary.
+  it("a lower-case twin of a name in a left-out row of an earlier batch is never remembered (S4-r4 t1)", async () => {
+    const e = await setUp("lo-ten-dong-bo-ra");
+    const cookie = await e.cookieOf(e.w.A);
+    const MAU = "Nguyễn Văn Mẫu";
+    const lower = MAU.toLowerCase();
+    const code = e.codes[0]!;
+    const rows = [
+      [code, "LK"],
+      [code, MAU],
+      ...Array.from({ length: BATCH_ROWS - 2 }, (_, i) => [`NHOM-${i}`, "LK"]),
+      [`NHOM-${BATCH_ROWS}`, lower],
+    ];
+    const t: Sheet = { headers: ["Mã căn", label("PropertySubType")], rows };
+    expect(t.rows.findIndex((r) => r[1] === lower)).toBeGreaterThanOrEqual(BATCH_ROWS);
+    const m = await preview(e, cookie, t, NO_CHOICES);
+    expect
+      .soft(
+        groups(m)
+          .filter((q) => fold(q.raw) === fold(MAU))
+          .map((q) => [q.raw, q.cells, q.options?.length ?? 0]),
+        "the lower-case twin of a left-out name was grouped or asked under its own spelling",
+      )
+      .toEqual([[MAU, 1, 0]]);
+    await applyFile(
+      e,
+      cookie,
+      t,
+      answer(m, { [MAU]: "Townhouse", [lower]: "Townhouse", LK: "Townhouse" }),
+    );
+    expect(
+      await aliasesOf(e, e.w.A),
+      "a name was remembered, or the control spelling was not",
+    ).toEqual(["Unit.propertySubType|LK|Townhouse"]);
+  });
+
   it("of a choice field made from the file: a lowercase spelling of a name is not remembered (S4-r2 t3)", async () => {
     const e = await setUp("ten-truong-moi");
     const cookie = await e.cookieOf(e.w.A);

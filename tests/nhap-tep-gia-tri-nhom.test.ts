@@ -2,7 +2,7 @@
 // question, and a free text of a standard field takes its group's spelling. Cases are written before the code.
 import { describe, expect, it } from "vitest";
 
-import { label } from "@/modules/company-config";
+import { fold, label } from "@/modules/company-config";
 import { markTable, NO_CHOICES, type LayerView } from "@/modules/imports";
 
 const TODAY = "2026-12-18";
@@ -375,6 +375,72 @@ describe("the edges of a group (E1, red directions named)", () => {
       expect(new Set(qs.map((q) => q.key)).size, "two questions share an answer key").toBe(
         qs.length,
       );
+    },
+  );
+
+  // Round 4 findings t1, t2 (L3, the whole class): every spelling that folds to a masked cell's spelling — case, tone
+  // marks, «đ», spaces — shares its answer key, so it is asked with it, never grouped, under the masked spelling.
+  const TWINS: [string, string, string][] = [
+    ["lower case", "Nguyễn Văn Mẫu", "nguyễn văn mẫu"],
+    ["no tone marks", "Nguyễn Văn Mẫu", "nguyen van mau"],
+    ["«đ» written d", "Đỗ Văn Mẫu", "do van mau"],
+    ["extra spaces", "Nguyễn Văn Mẫu", "nguyễn  văn   mẫu"],
+  ];
+  it.each(
+    TWINS.flatMap(([shape, masked, twin]) => [
+      [shape, "masked first", masked, [masked, twin]],
+      [shape, "twin first", masked, [twin, masked]],
+    ]),
+  )(
+    "a twin by %s (%s) is asked with the masked cell under its spelling (S4-r4 t1, t2)",
+    (_, __, masked, cells) => {
+      const qs = valueQuestions(
+        ["Mã căn", label("Furnished")],
+        column([...cells, "NT cb", "nt-cb."]),
+      );
+      expect(
+        qs.map((q) => [q.raw, q.cells, q.spellings?.map((x) => x.raw), q.options?.length ?? 0]),
+        "a twin of a name was grouped, asked apart, or asked under its own spelling",
+      ).toEqual([
+        [masked, 2, undefined, 0],
+        ["NT cb", 2, ["NT cb", "nt-cb."], qs[1]?.options?.length ?? -1],
+      ]);
+      expect(qs[1]!.options!.length, "the control group lost its buttons").toBeGreaterThan(0);
+    },
+  );
+
+  // Round 4 finding t1: the masked cell sits in a row the import leaves out, so it asks nothing; its twin still asks,
+  // and must ask under the masked spelling, so the spelling sent with the answer is never remembered (AC-3).
+  it.each([
+    ["a row whose unit code is met twice", [] as string[], ["A-0", "A-0", "A-1", "A-2"]],
+    ["a unit already listed", ["k-A-0"], ["A-0", "A-1", "A-2", "A-3"]],
+  ])(
+    "a twin of a masked cell in %s asks under the masked spelling (S4-r4 t1)",
+    (_, listed, codes) => {
+      const masked = "Nguyễn Văn Mẫu";
+      const cells =
+        listed.length > 0
+          ? [masked, "nguyễn văn mẫu", "NT cb", "nt-cb."]
+          : ["NT cb", masked, "nguyễn văn mẫu", "nt-cb."];
+      const rows = codes.map((code, i) => [code, cells[i]!]);
+      const qs = markTable(
+        { headers: ["Mã căn", label("Furnished")], rows },
+        { ...ctx(rows), listed: new Set(listed) },
+        NO_CHOICES,
+      ).questions.flatMap((q) => (q.kind === "value" ? [q] : []));
+      const of = (folded: string) =>
+        qs
+          .filter((q) => fold(q.raw) === folded)
+          .map((q) => [q.raw, q.cells, q.options?.length ?? 0]);
+      expect(
+        of(fold(masked)),
+        "the twin of a left-out name was grouped or asked under its own spelling",
+      ).toEqual([[masked, 1, 0]]);
+      const control = qs.find((q) => q.raw === "NT cb");
+      expect(of("nt cb"), "the control group was not grouped").toEqual([
+        ["NT cb", 2, control?.options?.length ?? -1],
+      ]);
+      expect(control!.options!.length, "the control group lost its buttons").toBeGreaterThan(0);
     },
   );
 });

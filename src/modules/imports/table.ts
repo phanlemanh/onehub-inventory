@@ -398,11 +398,14 @@ export function questionsOf(
   const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
-  // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4).
-  const masked = new Set<string>();
+  // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4). Every
+  // cell of the file counts, a row the import leaves out too: its masked spelling is the one its twins ask under (S4-r4 t1).
+  const masked = new Map<string, string>();
   table.rows.forEach((row, r) =>
     row.forEach((raw, j) => {
-      if (cells[r]?.[j] && holdsPersonalData(raw ?? "")) masked.add(`${j}|${fold(raw ?? "")}`);
+      const key = `${j}|${fold(raw ?? "")}`;
+      if (cells[r]?.[j] && holdsPersonalData(raw ?? "") && !masked.has(key))
+        masked.set(key, raw.trim());
     }),
   );
   cells.forEach((row, r) =>
@@ -453,9 +456,10 @@ export function questionsOf(
       if (spelling) spelling.cells += 1;
       else met.push({ raw: raw.trim(), key: spellingKey, cells: 1 });
       q.spellings = met;
-      // The spelling sent with the answer is a masked one when the question has one, so it is never remembered (AC-3).
-      if (options.length === 0 && holdsPersonalData(raw) && !holdsPersonalData(q.raw))
-        q.raw = raw.trim();
+      // A question whose answer key is a masked cell's asks under the masked spelling, met here or in a row left out, so
+      // the spelling sent with the answer is never remembered (AC-3).
+      const maskedRaw = masked.get(spellingKey);
+      if (options.length === 0 && maskedRaw !== undefined) q.raw = maskedRaw;
       q.cells += 1;
       values.set(key, q);
     }),
