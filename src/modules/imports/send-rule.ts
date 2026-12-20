@@ -2,12 +2,19 @@
 // only when the WHOLE cell is something known: a number, a date, a code, a phrase of a closed value set, or a field word
 // with its number. Everything else is «[chữ]», so a person's name needs no rule of its own here: it is simply not
 // known. Eight grading rounds of guessing which words are names (redact.ts) each left new spellings open. A header is
-// still read by that name rule, plus the honorifics typed without marks; its limits are declared in AC-2.
+// still read by that name rule, plus the honorifics typed without marks; its limits are declared in AC-2. One plain
+// word of HEADER_PLAIN_WORDS after an honorific stays in a header (row NT-K2, Hỏi-3), never in a cell.
 import { fold } from "@/modules/company-config";
 
-import { HEADER_FOLDED, HEADER_PHRASES, NUMBER_FIELD_WORDS, WORD_GROUPS } from "./known-words";
+import {
+  HEADER_FOLDED,
+  HEADER_PHRASES,
+  HEADER_PLAIN_WORDS,
+  NUMBER_FIELD_WORDS,
+  WORD_GROUPS,
+} from "./known-words";
 import { isFormulaError } from "./mark";
-import { REDACT_MARKS, redactCell } from "./redact";
+import { REDACT_MARKS, redactCell, redactText } from "./redact";
 
 /** At most this many distinct values of a column leave the machine (AC-2). */
 export const EXAMPLE_LIMIT = 8;
@@ -138,15 +145,24 @@ const AFTER_BARE_HONORIFIC = new RegExp(
   "gu",
 );
 const A_MARK = /\[(?:Tên|SĐT|STK|email)\]/;
+const PLAIN_HEADER_WORDS = new Set(HEADER_PLAIN_WORDS);
+/**
+ * One plain word of a column name after an honorific goes out as typed: «chú» of «Ghi chú / Note» is no honorific
+ * (Hỏi-3 of row NT-K2). A run of two words or more is a name as before («Ghi chú / Note Mẫu»), and a cell never takes it.
+ */
+const isPlainHeaderWord = (run: string) =>
+  !/\s/.test(run.trim()) && PLAIN_HEADER_WORDS.has(fold(run));
 
 /** A column's header as it may leave the machine. */
 export function headerToSend(header: string): string {
   if (header.length > READ_LIMIT) return TEXT_MARK;
   if (isKnownHeader(header)) return header.slice(0, EXAMPLE_LENGTH);
-  return redactCell(header)
+  return redactText(header, { plainAfterHonorific: isPlainHeaderWord })
     .replace(AFTER_BARE_HONORIFIC, (found, honorific: string) =>
       // A name typed with marks would carry them on the honorific too: «Chi Phí» is a cost, not «chị».
-      hasMarks(found) || A_MARK.test(found) ? found : `${honorific}${REDACT_MARKS.name}`,
+      hasMarks(found) || A_MARK.test(found) || isPlainHeaderWord(found.slice(honorific.length))
+        ? found
+        : `${honorific}${REDACT_MARKS.name}`,
     )
     .slice(0, EXAMPLE_LENGTH);
 }

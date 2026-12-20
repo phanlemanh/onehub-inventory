@@ -20,6 +20,14 @@ import {
 } from "./phone-list";
 import { SAMPLE_STATUS_COUNTS } from "../../src/modules/listings/sample";
 import { columnLuminance } from "./do-diem-anh";
+import {
+  DISPLAY,
+  openDisplay,
+  pickStatus,
+  statusButton,
+  tickDisplay,
+  toggleGrouping,
+} from "./bang-hang-mot-dong-cong-cu-buoc";
 import { suaTrang, themKieu } from "./sua-trang";
 
 const WIDE = new Set(["1024", "1440"]);
@@ -242,8 +250,8 @@ test.describe("sheet copy", () => {
       );
       expect(formatMoney(4_650_000_000)).toMatch(/tỷ/);
       // (c) with Toà hidden, a range from Căn to Dự án carries only the shown columns
-      await page.getByRole("button", { name: "Cột", exact: true }).click();
-      await page.getByRole("menuitemcheckbox", { name: "Toà" }).click();
+      // Row BH-4: the column ticks are in «Hiển thị».
+      await tickDisplay(page, "Toà");
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
       await (await cellOf(page, 1, "Listing.unitNumber")).click({ position: { x: 3, y: 3 } });
@@ -311,11 +319,10 @@ test.describe("sheet frozen columns", () => {
 test.describe("status shortcuts", () => {
   test.skip(() => !["1440", "360"].includes(width()), "shortcuts are measured at 1440 and 360");
 
-  // Row IA-3: the status shortcuts are the chips above the grid (on a phone, above the cards), not the second column.
-  const chips = (page: Page) =>
-    page.locator('[data-slot="status-strip"]').filter({ visible: true }).first();
+  // Row IA-3: the status shortcuts stand above the grid (on a phone, above the cards), not in the second column. Row BH-4:
+  // they are one button with a list, at the head of the toolbar line.
   async function openShortcut(page: Page, title: string): Promise<void> {
-    await chips(page).getByRole("button", { name: title, exact: true }).click();
+    await pickStatus(page, title);
   }
   async function allStatuses(page: Page): Promise<string[]> {
     // Row 2b: on a phone every row is a card in the page (no virtual window), each with its status badge.
@@ -363,10 +370,8 @@ test.describe("status shortcuts", () => {
       await expect(page.locator('[data-slot="region-footer-count"]')).toHaveText(
         `${statuses.length} / 60 dòng`,
       );
-      // The lit chip is the chosen one.
-      await expect(chips(page).locator('[aria-pressed="true"]').first()).toHaveText(
-        statusLabel(status as never),
-      );
+      // The status button says the chosen one.
+      await expect(statusButton(page)).toHaveText(statusLabel(status as never));
       if (status === "Active") {
         await typeFilter(page, "Giá chào", "<=5");
         // Rows left: table rows from 768 px, cards on a phone (row 2b).
@@ -410,7 +415,8 @@ test.describe("sheet axe", () => {
         await typeFilter(page, "Giá chào", "<=5");
       },
     ],
-    ["nhóm", async (page) => page.getByRole("button", { name: "Nhóm theo Toà" }).click()],
+    // Row BH-4: grouping is the first tick of «Hiển thị»; the menu shuts so the check reads the grid, as before.
+    ["nhóm", async (page) => toggleGrouping(page)],
   ];
   for (const scheme of ["light", "dark"] as const)
     for (const [name, act] of STATES)
@@ -516,7 +522,12 @@ test.describe("sheet tab stops", () => {
     "Phòng ngủ",
     "Xác nhận lúc",
   ];
-  const tools = () => ["Cột", "Nhóm theo Toà", ...(WIDE.has(width()) ? ["Toàn màn hình"] : [])];
+  // Row BH-4: the toolbar's one line — the status button, then «Hiển thị» (grouping and columns), then full screen.
+  const tools = () => [
+    label("StandardStatus"),
+    DISPLAY,
+    ...(WIDE.has(width()) ? ["Toàn màn hình"] : []),
+  ];
 
   // Row 2e: the filter row is always there, so both ways of opening reach the filter boxes; «Lọc» is gone.
   for (const [name, typed] of [
@@ -618,7 +629,7 @@ test.describe("sheet full screen", () => {
     if (state.topBar) throw new Error("top bar shown in full screen");
     if (state.gapBelow > 32)
       throw new Error(`grid short in full screen: ${Math.round(state.gapBelow)}px left`);
-    if (!state.menuOnTop) throw new Error("menu hidden in full screen: Cột");
+    if (!state.menuOnTop) throw new Error(`menu hidden in full screen: ${DISPLAY}`);
   }
 
   test("full screen shows only the grid, more rows, menus on top, and gives the App Shell back", async ({
@@ -644,7 +655,7 @@ test.describe("sheet full screen", () => {
       "data-density",
       "dense",
     );
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(page.getByRole("menu")).toBeVisible();
     await checkFullScreen(page);
     await page.keyboard.press("Escape");
@@ -667,14 +678,14 @@ test.describe("sheet full screen", () => {
     test.skip(!WIDE.has(width()), "no full screen below 768px");
     await openInventory(page);
     await page.locator('[data-slot="data-region"]').evaluate((el) => el.requestFullscreen());
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow(
-      /page header shown in full screen|menu hidden in full screen: Cột/,
+      new RegExp(`page header shown in full screen|menu hidden in full screen: ${DISPLAY}`),
     );
     await page.evaluate(() => document.exitFullscreen());
     await page.keyboard.press("Escape");
     await page.evaluate(() => document.documentElement.requestFullscreen());
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow("page header shown in full screen");
   });
 
@@ -691,7 +702,7 @@ test.describe("sheet full screen", () => {
       while (box && !box.className.includes("--region-height")) box = box.parentElement;
       box!.style.setProperty("height", "var(--region-height)", "important");
     });
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow(/^grid short in full screen: \d+px left$/);
   });
 });

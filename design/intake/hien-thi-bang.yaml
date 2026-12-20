@@ -1,0 +1,9 @@
+ten: DisplayMenu
+tep: src/components/candidate/display-menu.tsx
+nguon: tao-tay
+nhu_cau: hien-thi-bang
+mo_ta: Một nút «Hiển thị» trên dòng công cụ của bảng giữ «Nhóm theo …» rồi ô tích từng cột, tích xong menu vẫn mở; thay hai nút «Nhóm theo …» và «Cột»
+ho_so: bang-hang-mot-dong-cong-cu
+duyet: 2026-12-19
+searched: data grid column visibility; view options menu; table display settings
+nearest: data-grid-columns-4

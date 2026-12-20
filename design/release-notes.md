@@ -2,6 +2,33 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-20: rule written: `decision:red-control-words`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:red-control-words` written: the words of a red button and of a red item in a «…» menu take `--destructive-foreground`
+- why: the library's red on its own tint read 4.05:1 at rest and 3.47:1 under the pointer, under the 4.5:1 of `color-contrast`
+- answered by: no answer on the decision sheet yet; a machine proposal on the batch supervisor's word (G-1912-106), shown on the Gate 2 card of ngan-goi-hoi-truoc-khi-bo, whose decisions.jsonl keeps what was answered there
+- screens to bring over: none, one rule in `src/app/globals.css` reaches every screen
+- files: design/decisions.yaml
+
+## 2026-12-19: answers on the decision sheet
+
+<!-- design-assembly: answers -->
+
+- changed: second-column-only-places kept; left-column-one-look kept
+- why: the owner's answers on the decision sheet
+- answered by: Manh Phan
+- files: design/decisions.yaml
+- plugin: design-assembly 0.143.1
+
+## 2026-12-19: rules changed: `decision:left-column-one-look`, `decision:second-column-only-places`
+
+- changed: `decision:left-column-one-look` added: every left column has one look (group heads in capitals by style, an icon or a dot before each first-level entry on the head's edge, no counts); `decision:second-column-only-places` widened: the left column is the screen's main division and its places are the main way in
+- why: row BH-3 (cot-trai-mot-kieu), built from the owner's trial 8caf16d1 signed at its scope gate
+- who answered: waiting on the decision sheet, answered by the owner at the evidence gate of cot-trai-mot-kieu
+- screens to bring over: inventory, contacts, settings
+
 ## 2026-12-18: rule written: `structure:Member/remove`
 
 <!-- design-assembly: rule -->

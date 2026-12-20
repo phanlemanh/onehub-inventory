@@ -87,6 +87,12 @@ export const GRID_COPY = {
     fullScreen: "Toàn màn hình",
     leaveFullScreen: "Thoát toàn màn hình",
     columnsMenu: "Hiện cột",
+    /** Row BH-4: the one menu of what the grid shows (grouping, then the columns), and the toolbar group's name. */
+    display: "Hiển thị",
+    look: "Cách xem bảng",
+    /** Row BH-4: the status button's list head (no filter on the concept) and its words for several values. */
+    everyOf: (concept: string) => `Mọi ${concept.toLocaleLowerCase("vi")}`,
+    severalOf: (concept: string) => `Nhiều ${concept.toLocaleLowerCase("vi")}`,
     groupBy: (header: string) => `Nhóm theo ${header}`,
     filterLabel: (header: string) => `Lọc cột ${header}`,
     textPlaceholder: "Chứa…",

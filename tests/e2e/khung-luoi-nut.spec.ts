@@ -464,13 +464,21 @@ async function pinnedToolbar(page: Page): Promise<void> {
     return {
       count: buttons.length,
       lines: new Set(tops).size,
+      // Row BH-4: Bảng hàng's status button keeps its words beside the record (its design.md, signed at the scope gate):
+      // it says which status the grid holds, as the strip of chips it replaced did, which stood outside this toolbar.
+      // It still has to stand on the one line, read below.
       wide: buttons
+        .filter((b) => b.getAttribute("data-slot") !== "status-menu")
         .filter((b) => b.getBoundingClientRect().width > 40)
         .map((b) => b.getAttribute("title") ?? b.innerText),
+      statusOff: buttons
+        .filter((b) => b.getAttribute("data-slot") === "status-menu")
+        .some((b) => Math.round(b.getBoundingClientRect().top) !== tops[0]),
     };
   });
   if (g.count === 0) throw new Error("no toolbar button while pinned");
   if (g.lines > 1) throw new Error(`toolbar runs to ${g.lines} lines while pinned`);
+  if (g.statusOff) throw new Error("the status button leaves the toolbar's line while pinned");
   if (g.wide.length > 0)
     throw new Error(`toolbar buttons keep their words while pinned: ${g.wide.join(", ")}`);
   const unnamed = await hintless(page);
@@ -487,6 +495,8 @@ async function hintless(page: Page): Promise<number> {
   let missing = 0;
   for (const button of await buttons.all()) {
     if (await button.getAttribute("title")) continue;
+    // Row BH-4: the status button shows its words, so it needs no hint to be read (see pinnedToolbar).
+    if ((await button.getAttribute("data-slot")) === "status-menu") continue;
     const name = (await button.getAttribute("aria-label")) ?? "";
     await button.hover();
     const tip = page
