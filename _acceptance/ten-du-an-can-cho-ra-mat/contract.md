@@ -5,7 +5,9 @@ slug: ten-du-an-can-cho-ra-mat
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-20
 design_doc: _acceptance/ten-du-an-can-cho-ra-mat/design.md
 ---
 
