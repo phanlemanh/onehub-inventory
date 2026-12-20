@@ -3,7 +3,7 @@
 // writes its value. Pure.
 import type { ConceptCode } from "@/generated/labels";
 import { FIELD_DISPLAY } from "@/generated/display";
-import { EMPTY, formatArea } from "@/lib/format";
+import { EMPTY, formatArea, formatLength } from "@/lib/format";
 
 import {
   countedFor,
@@ -12,6 +12,7 @@ import {
   type UnitField,
   type UnitSubtype,
 } from "../field-set";
+import { LAND_ROAD_FIELDS } from "../land-road";
 import { hasValue } from "../record";
 
 /** A field the unit section may show: every field of a set but the two placed elsewhere. */
@@ -73,13 +74,19 @@ export interface UnitFieldWords {
 }
 
 /** The value of a field as the record writes it; null when it has none. */
-function valueText(field: SectionField, value: unknown, words: UnitFieldWords): string | null {
+export function fieldValueText(
+  field: SectionField,
+  value: unknown,
+  words: UnitFieldWords,
+): string | null {
   if (!hasValue(value)) return null;
   if (field === "propertySubType") return words.subTypeValues[String(value)] ?? String(value);
   const prefix = VALUE_PREFIX[field];
   if (prefix) return words.word(`${prefix}${String(value).replace(/ /g, "")}` as ConceptCode);
-  if ((FIELD_DISPLAY as Readonly<Record<string, string>>)[`Unit.${field}`] === "area")
-    return formatArea(Number(value));
+  const kind = (FIELD_DISPLAY as Readonly<Record<string, string>>)[`Unit.${field}`];
+  if (kind === "area") return formatArea(Number(value));
+  // Row DT-8: lot width, lot depth and road width in metres («5,5 m»).
+  if (kind === "length") return formatLength(Number(value));
   return String(value);
 }
 
@@ -98,9 +105,14 @@ export function unitFieldRows(
   const counted: readonly string[] = countedFor(kind);
   const rows: UnitFieldRow[] = [];
   for (const field of unitSectionFields(kind) as readonly SectionField[]) {
-    const value = valueText(field, unit[field], words);
+    const value = fieldValueText(field, unit[field], words);
+    // Row DT-8 (AC-1, E4): the eight land and road lines of a low-rise unit stay with «—» when empty, so a value taken
+    // back to an empty catalog reads «—» instead of leaving the record.
     const kept =
-      field === "propertySubType" || counted.includes(field) || words.keep?.includes(field);
+      field === "propertySubType" ||
+      counted.includes(field) ||
+      (LAND_ROAD_FIELDS as readonly string[]).includes(field) ||
+      words.keep?.includes(field);
     if (value === null && !kept) continue;
     const label =
       field === "buildingName" && kind === "LowRise"

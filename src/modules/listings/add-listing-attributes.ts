@@ -4,9 +4,11 @@
 // hidden since is dropped, never refused. The draft runs the same rule before it sends. Pure and browser-safe.
 import type { AddListingBody } from "./add-listing-body";
 import { keepOnSave, subtypeOf } from "./field-set";
+import { LAND_ROAD_FIELDS, landRoadFits, type LandRoadValues } from "./land-road";
 import { attributeFits, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeValues } from "./unit-attributes";
 
-export type TypedUnitAttributes = Partial<UnitAttributeValues>;
+/** The values typed in the draft: the five of row 3h and the eight land and road values of DT-8. */
+export type TypedUnitAttributes = Partial<UnitAttributeValues & LandRoadValues>;
 
 export type TypedAttributesRead = { ok: true; values: TypedUnitAttributes } | { ok: false };
 
@@ -16,8 +18,13 @@ export type TypedAttributesRead = { ok: true; values: TypedUnitAttributes } | { 
  */
 export function typedAttributesFit(typed: AddListingBody["unitAttributes"]): boolean {
   if (!typed) return true;
-  return UNIT_ATTRIBUTE_FIELDS.every(
-    (field) => typed[field] === undefined || attributeFits(field, typed[field]),
+  return (
+    UNIT_ATTRIBUTE_FIELDS.every(
+      (field) => typed[field] === undefined || attributeFits(field, typed[field]),
+    ) &&
+    LAND_ROAD_FIELDS.every(
+      (field) => typed[field] === undefined || landRoadFits(field, typed[field]),
+    )
   );
 }
 

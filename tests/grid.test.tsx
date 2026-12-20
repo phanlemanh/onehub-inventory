@@ -55,6 +55,7 @@ afterEach(cleanup);
 const KINDS: readonly DisplayKind[] = [
   "money",
   "area",
+  "length",
   "count",
   "date",
   "datetime",
@@ -75,11 +76,12 @@ function cellText(element: ReactElement): { text: string; root: HTMLElement } {
 }
 
 describe("typed cell", () => {
-  /** Written before the code: 11 kinds × (sample, empty) + count 0 + boolean false = 24 cells. */
-  const CELLS_EXPECTED = 24;
+  /** Written before the code: 12 kinds × (sample, empty) + count 0 + boolean false = 26 cells. */
+  const CELLS_EXPECTED = 26;
   const MATRIX: ReadonlyArray<[DisplayKind, unknown, string]> = [
     ["money", 4_850_000_000, "4,85 tỷ"],
     ["area", 75.5, "75,5 m²"],
+    ["length", 12.5, "12,5 m"],
     ["count", 2418, "2.418"],
     ["date", "2026-11-05", "05/11/2026"],
     ["datetime", "2026-11-05T07:30:00Z", "14:30 05/11/2026"],
@@ -155,16 +157,17 @@ describe("column rules", () => {
     typedColumn({ field: "Listing.listPrice", header: "Giá", width: 10 });
   });
 
-  it("aligns money, area and count right and every other kind left", () => {
+  it("aligns money, area, length and count right and every other kind left", () => {
     const right = KINDS.filter((kind) => alignFor(kind) === "right");
-    expect(KINDS.length).toBe(11);
-    expect(right).toEqual(["money", "area", "count"]);
+    expect(KINDS.length).toBe(12);
+    expect(right).toEqual(["money", "area", "length", "count"]);
   });
 
   /** Samples written before the code, verbatim, and the width each gives with a short and a long header. */
   const SAMPLES: Record<DisplayKind, string> = {
     money: "999,99 tỷ",
     area: "9.999,99 m²",
+    length: "12,5 m",
     count: "99.999",
     date: "05/11/2026",
     datetime: "14:30 05/11/2026",
@@ -178,6 +181,7 @@ describe("column rules", () => {
   const WIDTH_SHORT: Record<DisplayKind, number> = {
     money: 11,
     area: 13,
+    length: 8,
     count: 8,
     date: 12,
     datetime: 18,

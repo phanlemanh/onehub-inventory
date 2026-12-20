@@ -23,19 +23,29 @@ import {
   type UnitAttributeField,
 } from "../unit-attributes";
 
+import {
+  LAND_ROAD_FIELDS,
+  LOT_SHAPES,
+  ROAD_FRONTAGE_TYPES,
+  type LandRoadField,
+} from "../land-road";
+
 import { catalogSubTypeOf, chosenSubTypeOf } from "./draft-unit-values";
+import { isLandChoice, landHint } from "./land-road-edit";
 import type { RecordLabels } from "./listing-record-full";
-import { setUnitValue, type DraftState } from "./record-parts/draft-rules";
+import { setUnitValue, type DraftState, type DraftUnitField } from "./record-parts/draft-rules";
 import { updateDraft } from "./record-parts/draft-state";
 import { UNIT_ATTRIBUTE_COPY as COPY, attributeText } from "./unit-attribute-copy";
 import { ATTRIBUTE_NONE } from "./unit-attributes-edit";
 import { shownValue, unitFieldRows, type UnitFieldRow } from "./unit-fields";
 
 /** The id of a unit value's input in the draft (its label's `for`, and the browser tests). */
-export const draftUnitInputId = (field: UnitAttributeField): string => `draft-unit-${field}`;
+export const draftUnitInputId = (field: DraftUnitField): string => `draft-unit-${field}`;
 
 const isAttribute = (field: string): field is UnitAttributeField =>
   (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field);
+const isLand = (field: string): field is LandRoadField =>
+  (LAND_ROAD_FIELDS as readonly string[]).includes(field);
 
 interface FieldsProps {
   draft: DraftState;
@@ -70,7 +80,7 @@ export function DraftUnitFields({ draft, labels, building }: FieldsProps): React
       propertySubType: labels.propertyType,
     },
     subTypeValues: labels.propertyTypeValues,
-    keep: UNIT_ATTRIBUTE_FIELDS,
+    keep: [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS],
   }).filter((row) => building || row.field !== "buildingName");
   return (
     <>
@@ -83,6 +93,15 @@ export function DraftUnitFields({ draft, labels, building }: FieldsProps): React
             draft={draft}
             labels={labels}
             catalogValue={followed[row.field] ?? null}
+          />
+        ) : isLand(row.field) && labels.attributes ? (
+          <LandValueInput
+            key={row.key}
+            row={row}
+            field={row.field}
+            draft={draft}
+            labels={labels}
+            catalogValue={(catalog?.[row.field] as string | number | null | undefined) ?? null}
           />
         ) : (
           <RecordField key={row.key} label={row.label} mode="draft" field={row.key} readOnly>
@@ -154,6 +173,78 @@ function UnitValueInput({ row, field, draft, labels, catalogValue }: InputProps)
         onChange={(e) => set(e.target.value)}
       />
     );
+  return (
+    <RecordField label={row.label} mode="draft" field={row.key} htmlFor={id} optional error={error}>
+      {control}
+    </RecordField>
+  );
+}
+
+interface LandInputProps {
+  row: UnitFieldRow;
+  field: LandRoadField;
+  draft: DraftState;
+  labels: RecordLabels;
+  /** The chosen catalog unit's value, which the input follows until something is typed. */
+  catalogValue: string | number | null;
+}
+
+/**
+ * Row DT-8 (AC-1, AC-4): one land or road value of the draft — a typed number hinted by the catalog's value, or the lot
+ * shape and road type chosen from the model's values or following the catalog.
+ */
+function LandValueInput({ row, field, draft, labels, catalogValue }: LandInputProps) {
+  const words = labels.attributes!;
+  const id = draftUnitInputId(field);
+  const error = draft.errors[field] ?? null;
+  const set = (value: string) => updateDraft((s) => setUnitValue(s, field, value));
+  let control: ReactNode;
+  if (isLandChoice(field)) {
+    const prefix = field === "lotShape" ? "LotShape" : "RoadFrontage";
+    const word = (v: string) => label(`${prefix}${v.replace(/ /g, "")}` as never);
+    const values: readonly string[] = field === "lotShape" ? LOT_SHAPES : ROAD_FRONTAGE_TYPES;
+    const items = [
+      ...values.map((v) => ({ value: v, label: word(v) })),
+      {
+        value: ATTRIBUTE_NONE,
+        label:
+          catalogValue === null
+            ? COPY.followCatalog(words)
+            : `${COPY.followCatalog(words)} · ${word(String(catalogValue))}`,
+      },
+    ];
+    control = (
+      <Select
+        value={draft.unitValues[field] ?? ATTRIBUTE_NONE}
+        onValueChange={(value) => set(String(value))}
+        items={items}
+      >
+        <SelectTrigger id={id} data-draft-field={field} disabled={draft.saving}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  } else {
+    control = (
+      <Input
+        id={id}
+        data-draft-field={field}
+        value={draft.unitValues[field] ?? ""}
+        placeholder={landHint(field, catalogValue)}
+        inputMode={field === "openSides" ? "numeric" : "decimal"}
+        disabled={draft.saving}
+        aria-invalid={error ? true : undefined}
+        onChange={(e) => set(e.target.value)}
+      />
+    );
+  }
   return (
     <RecordField label={row.label} mode="draft" field={row.key} htmlFor={id} optional error={error}>
       {control}

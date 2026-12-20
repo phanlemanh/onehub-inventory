@@ -155,19 +155,45 @@ export const sourceWins = (
 
 /** Why a typed attribute was not taken; the screens say it in words (ui/unit-attribute-copy.ts). */
 export type AttributeProblem =
-  "empty" | "not-a-number" | "not-positive" | "not-whole" | "not-a-floor" | "not-an-option";
+  | "empty"
+  | "not-a-number"
+  | "not-positive"
+  | "not-whole"
+  | "not-a-floor"
+  | "not-an-option"
+  | "dot-unclear";
 
 export type AttributeRead<V> = { ok: true; value: V } | { ok: false; problem: AttributeProblem };
 
+/** An area written with its thousands, as the product writes it: «1.250», «1.250,5». */
+const AREA_WITH_THOUSANDS = /^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/;
+
+/** From here up a dotted area is refused: «72.125» is 72,125 m² to one person and 72.125 m² to another. */
+const DOTS_UNCLEAR_FROM = 10_000;
+
 /**
- * A living area as brokers type it: «72,5», «72.5», «72,5 m2», «72,5m²», «72 m». Empty, words, zero or a negative
- * number is refused, never guessed.
+ * An area's text without the dots between its thousands, «1.250,5» → «1250,5»; null when its dots have two readings.
+ * Every other text as it is. One rule for every area: the living area of a cell, a paste or the record, and the two
+ * areas of a low-rise unit (DT-8).
+ */
+export function withoutThousands(text: string): string | null {
+  if (!AREA_WITH_THOUSANDS.test(text)) return text;
+  const plain = text.replaceAll(".", "");
+  return Number(plain.replace(",", ".")) < DOTS_UNCLEAR_FROM ? plain : null;
+}
+
+/**
+ * A living area as brokers type it: «72,5», «72.5», «72,5 m2», «72,5m²», «72 m», «1.250 m²». Empty, words, zero, a
+ * negative number or a dot with two readings is refused, never guessed.
  */
 export function readLivingArea(raw: string): AttributeRead<number> {
-  const text = raw
-    .trim()
-    .toLowerCase()
-    .replace(/\s*(m2|m²|m)$/, "");
+  const text = withoutThousands(
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/\s*(m2|m²|m)$/, ""),
+  );
+  if (text === null) return { ok: false, problem: "dot-unclear" };
   if (text === "") return { ok: false, problem: "empty" };
   if (/^-\s*\d/.test(text)) return { ok: false, problem: "not-positive" };
   if (!/^\d+([.,]\d+)?$/.test(text)) return { ok: false, problem: "not-a-number" };
