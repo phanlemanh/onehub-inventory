@@ -66,6 +66,13 @@ case "${1:-}" in
     pwdem 12 "ma-thang-le" env DATABASE_URL= npx playwright test tests/e2e/ma-can-khong-cat.spec.ts --workers=2
     ;;
   # The eight pictures of the state, into evidence/: inventory-<width>-<sang|toi>-loc-nguoi-giu.png.
-  anh) BANG_HANG_NGUOI_GIU_ANH=1 pwdem 4 "bon-kho-sang-toi" "${SAMPLE[@]}" ;;
+  # and the short codes before and after at two widths.
+  anh)
+    mkdir -p "$RUNS/anh"
+    BANG_HANG_NGUOI_GIU_ANH=1 pwdem 4 "bon-kho-sang-toi" "${SAMPLE[@]}"
+    BANG_HANG_NGUOI_GIU_ANH=1 pwdem 2 "khong-cat" npx playwright test -c playwright.db.config.ts \
+      tests/e2e-db/ma-can-khong-cat.spec.ts --project=1024 --project=1440
+    cp "$RUNS"/anh/ma-can-{1024,1440}-{truoc,sau}.png "_acceptance/$T/evidence/"
+    ;;
   *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | E12 | anh" >&2; exit 2 ;;
 esac

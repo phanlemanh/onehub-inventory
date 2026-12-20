@@ -2,9 +2,9 @@
 // letters that tell one unit from the next are its last ones. The code's column is as wide as its longest code, and the
 // link used to take 20 px of it for a button's side padding. `khong-cat` measures the letters against the room they
 // have, on sets of codes of one length; its red twin gives the link that padding back and must see a code cut.
-import { expect, test, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { themKieu } from "../e2e/sua-trang";
+import { chupAnh, themKieu } from "../e2e/sua-trang";
 import { OLD_PADDING, checkNotCut, codeCells } from "../e2e/ma-can-khong-cat-do";
 import {
   closeOwner,
@@ -29,6 +29,24 @@ const SETS: Record<string, readonly string[]> = {
 };
 /** A set whose codes were cut on both a Mac and Linux with the padding on. */
 const CUT_BEFORE = "sáu chữ";
+
+/**
+ * The set the pictures show. With BANG_HANG_NGUOI_GIU_ANH set, the grid's corner before and after, outside the records (the
+ * suite is red when a run writes into one); rang/chay.sh anh copies them.
+ */
+const PICTURED = "bảy chữ";
+const PICTURES =
+  process.env["BANG_HANG_NGUOI_GIU_ANH"] && ".acceptance-runs/bang-hang-loc-nguoi-giu/anh";
+const OLD_LOOK = `${OLD_PADDING} [data-slot="record-code"] { border-inline-width: 1px !important; }`;
+
+async function picture(page: Page, width: string, when: "truoc" | "sau"): Promise<void> {
+  if (!PICTURES) return;
+  const grid = (await page.locator('[data-slot="data-region-body"]').boundingBox())!;
+  await chupAnh(page, {
+    path: `${PICTURES}/ma-can-${width}-${when}.png`,
+    clip: { x: grid.x, y: grid.y, width: 560, height: Math.min(grid.height, 260) },
+  });
+}
 
 /** A company with nothing but listings on waiting units of these codes. */
 async function companyOf(info: TestInfo, codes: readonly string[], n: number): Promise<World> {
@@ -83,6 +101,11 @@ test("khong-cat: in a company of short codes every unit code shows whole", async
       checkNotCut(cells);
     } catch (error) {
       failures.push(`${name}: ${(error as Error).message}`);
+    }
+    if (name === PICTURED && PICTURES) {
+      await picture(page, info.project.name, "sau");
+      await themKieu(page, { content: OLD_LOOK });
+      await picture(page, info.project.name, "truoc");
     }
     if (name === CUT_BEFORE) {
       await themKieu(page, { content: OLD_PADDING });
