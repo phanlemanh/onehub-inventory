@@ -1603,7 +1603,6 @@ async function untouched(page: Page): Promise<Widths> {
       await open(page, path, width);
       await keepForInventory(page);
       await open(page, path, width);
-      await checkNoEdge(page, path);
       out[`${name}, ${width}`] = await read(page);
     }
   await page.evaluate(() => localStorage.clear());
@@ -1671,11 +1670,16 @@ test("AC-7 · untouched: with nothing dragged every column of the eight tables i
   expect(() => checkUntouched(now, thin)).toThrow(/^Đã gửi, 1024: 2 columns read on main$/);
 });
 
-test("AC-7 · untouched: no edge on a phone, nor on a table that names none", async ({ page }) => {
-  await open(page, "/inventory", 360);
-  await checkNoEdge(page, "/inventory");
-  await open(page, "/inventory", 1440);
-  await expect(checkNoEdge(page, "/inventory")).rejects.toThrow("resize edge on /inventory");
+// Since row BH-7 every table names itself; one that names none is drawn in tests/column-resize-shared.test.tsx.
+test("AC-7 · untouched: no edge on a phone, and widths kept for one table move no other", async ({
+  page,
+}) => {
+  for (const path of ["/inventory", "/sent", "/contacts"]) {
+    await open(page, path, 360);
+    await checkNoEdge(page, path);
+    await open(page, path, 1440);
+    await expect(checkNoEdge(page, path)).rejects.toThrow(`resize edge on ${path}`);
+  }
   for (const path of ["/sent", "/contacts"]) {
     await page.evaluate(() => localStorage.clear());
     await open(page, path, 1440);
@@ -1683,7 +1687,6 @@ test("AC-7 · untouched: no edge on a phone, nor on a table that names none", as
     expect(own.length).toBeGreaterThan(2);
     await keepForInventory(page);
     await open(page, path, 1440);
-    await checkNoEdge(page, path);
     expect((await columns(page)).map((c) => [c.title, px(c.width)])).toEqual(
       own.map((c) => [c.title, px(c.width)]),
     );

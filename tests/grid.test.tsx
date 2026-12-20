@@ -23,7 +23,7 @@ import {
   typedColumn,
   type TypedColumnSpec,
 } from "../src/components/candidate/column-kind";
-import { DataRegion, type GridRow } from "../src/components/candidate/data-region";
+import { DataRegion, GRID_COPY, type GridRow } from "../src/components/candidate/data-region";
 import { RegionHeader } from "../src/components/candidate/region-header";
 import { TypedCell } from "../src/components/candidate/typed-cell";
 import { FIELD_DISPLAY, type DisplayKind } from "../src/generated/display";
@@ -610,12 +610,12 @@ describe("no search box in any region state (row 2e, AC-1)", () => {
     expect(() => checkNoSearch(container, state)).not.toThrow();
     expect(screen.queryAllByRole("searchbox")).toHaveLength(0);
     if (state === "có dòng" || state === "đang lọc") {
-      // Positive control: the toolbar still counts rows and holds the sheet tools of row 2a.
+      // Positive control: the toolbar still counts rows and holds «Hiển thị».
       expect(container.querySelector('[data-slot="region-footer-count"]')?.textContent).toMatch(
         /dòng$/,
       );
-      expect(container.querySelector('[data-slot="sheet-tools"]')).not.toBeNull();
-      expect(screen.getByRole("button", { name: "Cột" })).toBeTruthy();
+      expect(container.querySelector('[data-slot="display-menu"]')).not.toBeNull();
+      expect(screen.getByRole("button", { name: GRID_COPY.sheet.display })).toBeTruthy();
     }
   });
 

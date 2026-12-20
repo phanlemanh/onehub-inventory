@@ -518,11 +518,8 @@ test.describe("E2 · the record floats beside the grid", () => {
   });
 
   test("break: a toolbar that does not clear the record runs under it", async ({ page }) => {
-    // The toolbar's controls pushed to its right end, as a region with an action has them, and no room left for the record.
-    await injectStyle(
-      page,
-      '[data-slot="region-toolbar"] { margin-right: 0 !important; } [data-slot="sheet-tools"] { margin-left: auto !important; }',
-    );
+    // The toolbar's controls stand at its right end (row BH-7), and no room is left for the record.
+    await injectStyle(page, '[data-slot="region-toolbar"] { margin-right: 0 !important; }');
     await openInventory(page);
     await openFifth(page);
     await page.waitForTimeout(300);

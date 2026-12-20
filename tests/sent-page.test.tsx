@@ -28,6 +28,7 @@ vi.mock("../src/app/(app)/inventory-source", async (orig) => ({
 }));
 
 import Page from "../src/app/(app)/sent/page";
+import { PageHeader } from "../src/components/templates/page-header";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { sampleUnits } from "../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../src/modules/listings";
@@ -217,5 +218,26 @@ describe("sent page of a real company (gui-link E5, E8)", () => {
     expect(await header(["BuyerAgent"], false)).toEqual({ action: true, empty: "/inventory" });
     expect(await header(["TeamLead"], false)).toEqual({ action: true, empty: "/inventory" });
     expect(await header(["CompanyAdmin"], true)).toEqual({ action: false, empty: undefined });
+  });
+});
+
+// Row BH-7, AC-5: the main button of the page head has the size of the other screens', for the roles that had it.
+describe("«Gửi căn» of the page head", () => {
+  async function headButton(role: string): Promise<ReactElement<{ size?: string }> | undefined> {
+    db.on = true;
+    db.roles = [role];
+    db.read = { status: "ok", ...sampleLinks() };
+    const tree = await (Page as unknown as PageFn)({ searchParams: Promise.resolve({}) });
+    type Head = ReactElement<{ action?: ReactElement<{ size?: string }> }>;
+    const children = (tree.props as { children: Head[] }).children;
+    return children.find((child) => child.type === PageHeader)!.props.action;
+  }
+
+  it("a role that sends has it, at the size of the other screens", async () => {
+    expect((await headButton("BuyerAgent"))?.props.size).toBe("sm");
+  });
+
+  it("a role that does not send has none", async () => {
+    expect(await headButton("CompanyAdmin")).toBeUndefined();
   });
 });

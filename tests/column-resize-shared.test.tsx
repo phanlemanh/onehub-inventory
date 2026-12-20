@@ -189,6 +189,20 @@ describe("two named tables on one page (AC-10)", () => {
     expect(widths("hai")).toEqual(hai);
   });
 
+  // Row BH-7: one component draws the five tables of Cài đặt, and opening another part changes its name in place.
+  it("a table whose name changes in place takes the new name's widths, and gets its own back", () => {
+    const part = (name: string) => tables([{ id: "mot", name }]);
+    const page = render(part("layer-labels"));
+    const first = widths("mot");
+    press("mot", "Dự án", "ArrowRight", 3);
+    const dragged = widths("mot");
+    expect(() => checkStill("mot", "its own drag", first)).toThrow(/^table mot moved with/);
+    page.rerender(part("layer-fields"));
+    checkStill("mot", "the widths of layer-labels", first);
+    page.rerender(part("layer-labels"));
+    checkStill("mot", "a visit to layer-fields", dragged);
+  });
+
   it("break: one place for both tables moves the second with the first", () => {
     render(tables(TWO.map((t) => ({ ...t, name: "chung" }))));
     const second = widths("hai");
