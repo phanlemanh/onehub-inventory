@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-gia-tri-theo-nhom-design.md
@@ -145,3 +145,11 @@ Giảm từ 11 xuống 9 ở lần đầu là ít: phần lớn biến thể cò
      không đổi.
   Bản nháp 18/12 đọc ở đỉnh vòng 3 chưa đẩy của NT-C (`beaaba62a`) có nhánh «Đưa vào tin» (`PUT_IN_LISTING`); main không
   có nhánh ấy, nên hàng này không chạm nó.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-20:
+  - Ngoài-1: Bài canh tốc độ nạp tệp lớn chỉ bắt được chậm do nhiều cách viết của sàn; một nguồn chậm khác sẽ không làm nó đỏ.
+  - Ngoài-2: Tên bị che ở một dòng và cùng tên ở dòng khác chỉ được chứng với chữ thường; dạng bỏ dấu, chữ «đ» khác hay thừa khoảng trắng chưa có bài thử.
+  - Ngoài-5: Bài thử «không nhớ cách viết của trường chọn một vừa tạo» chỉ kiểm chiều không, chưa có bài đối chứng cho thấy vòng nhớ thật sự chạy.
+  - Ngoài-6: Bài thử «gửi Pending thì không nhớ» chỉ kiểm chiều không, chưa có bài đối chứng gửi một trạng thái được nhớ.
+  - Ngoài-9: Bài thử «trường chữ của sàn không hỏi theo nhóm» chưa kiểm cột đã ghép vào trường chữ và chữ được giữ.
+  - Ngoài-10: Luật ImportRun trong ontology và trang wiki ImportRun chưa theo kịp các luật nạp mới; chữ ở đó đang nói khác code.
+  - Ngoài-12: Bảng đổi giá trị chuẩn sang nhãn và các tập giá trị đóng ở màn lớp riêng là bản chép thứ hai, chưa nối về bản gốc.
