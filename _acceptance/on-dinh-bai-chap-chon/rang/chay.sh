@@ -121,7 +121,7 @@ BUOC
     # The before/after measure of AC-6: three and three, alternating, on one machine.
     node "$R/kiem-xen-ke.mjs" || exit 1
     node -e 'const f=require("fs");const j=JSON.parse(f.readFileSync(process.argv[1],"utf8"));const i=j.luot.findLastIndex(r=>r.cay==="sau"&&r.tep==="layer-screen.test.tsx");j.luot.splice(i,1);f.writeFileSync(process.argv[2],JSON.stringify(j))' \
-      "$A/so-do/xen-ke.json" "$OUT/xen-ke.thieu.json"
+      "$R/../so-do/xen-ke.json" "$OUT/xen-ke.thieu.json"
     do_do "1 (thiếu một lượt sau)" "thiếu số đo xen kẽ: closing the picker while a turn is on its way" \
       node "$R/kiem-xen-ke.mjs" "$OUT/xen-ke.thieu.json"
     exit "$code"
