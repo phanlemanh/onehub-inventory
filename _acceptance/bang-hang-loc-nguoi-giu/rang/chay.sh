@@ -7,7 +7,7 @@
 # the record. E4, E5 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5597}"
+export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}"
 T=bang-hang-loc-nguoi-giu
 HERE=_acceptance/$T/rang
 RUNS=.acceptance-runs/$T

@@ -279,6 +279,8 @@ test.describe("E8 · the record only reads", () => {
       // Row NT-G (Hỏi-4): the complex, between the project and the state.
       "Phân khu",
       "Trạng thái",
+      // Row BH-6: who keeps the unit, right after the state.
+      "Đầu chủ",
       "Giá chào",
       "Về tay",
       "Diện tích",

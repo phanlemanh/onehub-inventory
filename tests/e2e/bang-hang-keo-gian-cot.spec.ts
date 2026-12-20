@@ -39,6 +39,8 @@ const COLUMNS: readonly [title: string, number: boolean][] = [
   ["Dự án", false],
   ["Phân khu", false],
   ["Trạng thái", false],
+  // Row BH-6: who keeps the unit, right after the state.
+  ["Đầu chủ", false],
   ["Giá chào", true],
   ["Về tay", true],
   ["Diện tích", true],
