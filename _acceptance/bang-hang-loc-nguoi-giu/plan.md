@@ -118,7 +118,15 @@ Lối 1 nằm trong vùng đã xin. Ghi một dòng sổ `approach` S2 khi bắt
 - [ ] Bài AC-9: cột người giữ là cột chỉ đọc; giá trị dán vào chỗ ấy bị bỏ, hộp xem trước nói bỏ cột ấy, như cột thực nhận.
 - [ ] Đổi kỳ vọng cũ đúng các dòng ở Notes (FIELD_PIN có thêm một cột; CODE_TO_PRICE: Trạng thái giờ có cột Đầu chủ đứng
   sau). Ghi từng dòng đổi vào Notes khi soát.
-- [ ] Commit `test(inventory): old expectations meet the keeper column`.
+- [x] Commit `test(inventory): old expectations meet the keeper column`.
+
+Đã soát (S3, 20/12) — không dòng `expect` nào đổi, chỉ dữ liệu dựng và một bước thao tác:
+- `tests/loc-loi-thuong.test.ts`: `FULL_COLUMNS` dựng với cột người giữ như màn thật; `FIELD_PIN` thêm
+  `Listing.listAgentKey: ghi` (bằng số cột của danh sách đầy đủ, như Notes `:451`, `:633`).
+- `tests/e2e-db/them-can-tren-luoi.spec.ts`: `CODE_TO_PRICE` thêm `Listing.listAgentKey` sau Trạng thái (Notes
+  `:191–199`); ca «cot dan» ẩn cả cột người giữ cùng cột Trạng thái, để Giá vẫn vào chỗ ô Trạng thái (Notes `:620–660`).
+- `tests/e2e/chuan-hoa-mau.spec.ts:338`: không đổi — ô người giữ không có ô nhập nào (`use-listing-cell-edit.ts` không nhận
+  trường ấy), nên ma trận khoá không chạm.
 
 ### Task 7: Bài trình duyệt và bộ chấm
 
