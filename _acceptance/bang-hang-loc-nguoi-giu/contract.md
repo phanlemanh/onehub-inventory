@@ -169,7 +169,9 @@ trong `opportunity.md`, mỗi vế một phép đo:
   - `tests/e2e/vung-da-hydrate.spec.ts`: thêm hai ca của hàm chờ ấy, nên dòng nhập có thêm `rowsShown`.
 - Ngoại lệ có tên của AC-10: mã căn ở Liên hệ và Đã gửi dịch trái 11 px như ở Bảng hàng (sổ dòng 11, đo ở E12). Chữ, thứ tự, bề
   rộng và địa chỉ của hai lưới ấy không đổi (E11).
-- E13 thêm ngày 20/12 theo lượt phản biện: ca dán trên cột người giữ và mười một ca cũ có cơ sở dữ liệu của Bảng hàng.
+- E13 thêm ngày 20/12 theo lượt phản biện: ca dán trên cột người giữ, ca tên dài và mười một ca cũ có cơ sở dữ liệu của Bảng hàng.
+- Tên dài (AC-1): cột «Đầu chủ» rộng theo tên dài nhất, tới 32 ký tự (sổ dòng 22). Trước đó cột dừng ở 20 như cột kiểu người và cắt
+  nhiều họ tên bốn chữ. Tên dài hơn 32 ký tự vẫn bị cắt ở ô.
 - Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm ba hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
   DT-7 `f8bfc740` (mang cả BH-5 và nhánh chính `b16139c5`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
   hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.

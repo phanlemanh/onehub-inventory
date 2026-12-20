@@ -6,9 +6,10 @@ import { expect, test } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
 import { IMPORT_COPY, PASTE_ADD_COPY } from "../../src/modules/imports/ui/copy";
-import { KEEPER_FIELD } from "../../src/modules/listings/ui";
+import { KEEPER_FIELD } from "../../src/modules/listings/ui/inventory-rows";
 import { statusLabel } from "../../src/lib/format";
 
+import { cutWords, keeperTexts, openKeeperList } from "../e2e/bang-hang-loc-nguoi-giu-buoc";
 import {
   closeOwner,
   freeUnits,
@@ -17,6 +18,7 @@ import {
   newListings,
   openInventory,
   readListing,
+  rows,
   signedIn,
 } from "./them-can-san";
 import {
@@ -30,6 +32,40 @@ import {
 } from "./them-can-tren-luoi-san";
 
 test.afterAll(closeOwner);
+
+const LONG = "[Tên] người giữ có tên thật dài"; // 31 characters: longer than the 20 a person column stops at
+
+test("ten-dai-khong-cat: a keeper's long name is whole in the cell, the card and the filter list", async ({
+  browser,
+}, info) => {
+  const w = await makeWorld(info, "bh6dai", ["ListAgent"]);
+  const keeper = await addPerson(w, "ListAgent", "dai");
+  await rows("update identity.users set name = $2 where id = $1", [keeper, LONG]);
+  await rows("update company_members set name = $2 where user_id = $1", [keeper, LONG]);
+  const kept = await rows<{ id: string }>(
+    "update listings set list_agent_user_id = $2, list_agent_full_name = $3 where company_id = $1 and list_agent_user_id is not null returning id",
+    [w.companyId, keeper, LONG],
+  );
+  expect(kept.length, "units the long name keeps").toBeGreaterThan(0);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  await openInventory(page);
+  const named = keeperTexts(page).filter({ hasText: LONG });
+  await named.first().scrollIntoViewIfNeeded();
+  await expect(named.first()).toBeVisible();
+  expect(await cutWords(named), "cell or card line").toEqual([]);
+  const list = await openKeeperList(page);
+  const option = list.locator('[role="button"]').filter({ hasText: LONG });
+  await expect(option).toHaveCount(1);
+  expect(await cutWords(option), "filter list").toEqual([]);
+  // Break: the same words in a box as wide as 20 characters are named.
+  await option.evaluate((el) => {
+    for (const n of [el, ...el.querySelectorAll<HTMLElement>("*")])
+      (n as HTMLElement).style.cssText +=
+        ";display:block;max-width:20ch;min-width:0;overflow:hidden;white-space:nowrap";
+  });
+  expect(await cutWords(option)).not.toEqual([]);
+  await context.close();
+});
 
 test("can-dan-do-nguoi-dan-giu: the keeper cell of a pasted row is dropped and said so; the unit is kept by who pasted", async ({
   browser,

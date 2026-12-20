@@ -116,6 +116,12 @@ export type InventoryField = (typeof INVENTORY_FIELDS)[number];
 export const KEEPER_FIELD = "Listing.listAgentKey" as const;
 export const NOBODY_KEY = "nobody" as const;
 
+/**
+ * The reading length of the keeper column: a person column stops at 20 characters, which cuts many full names of four
+ * words, and AC-1 says a long name is not cut. The column still takes only what its longest name needs.
+ */
+export const KEEPER_READING_CH = 32;
+
 /** What the page gives the grid for the keeper column: its header and the name shown for each code. */
 export interface KeeperColumnWords {
   header: string;
@@ -222,7 +228,14 @@ export function inventoryColumns(
         ...(fees
           ? [customColumn({ code: "netToSeller", header: fees.netToSeller, kind: "money" })]
           : []),
-        ...(keeper ? [valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper })] : []),
+        ...(keeper
+          ? [
+              {
+                ...valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper }),
+                readingCh: KEEPER_READING_CH,
+              },
+            ]
+          : []),
       ];
     const more = moreAttributes
       ? (["floor", "directionFaces", "propertySubType"] as const).map((a) =>

@@ -22,6 +22,7 @@ import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { sampleKeeperCodeOf } from "../../src/modules/listings/sample";
 import {
   KEEPER_WORD,
+  cutWords,
   NOBODY_WORD,
   checkReadsNames,
   closeKeeperList,
@@ -62,26 +63,6 @@ const footer = (page: Page): Locator =>
 /** How far the page itself scrolls sideways (the grid scrolls inside its own box). */
 const sideways = (page: Page): Promise<number> =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-/** The texts of these elements that are cut short or run past their own box; empty when every word shows. */
-async function cutWords(texts: Locator): Promise<string[]> {
-  return texts.evaluateAll((els) =>
-    els.flatMap((el) =>
-      [el, ...el.querySelectorAll("*")]
-        .filter((n) =>
-          [...n.childNodes].some(
-            (c) => c.nodeType === Node.TEXT_NODE && (c.textContent ?? "").trim() !== "",
-          ),
-        )
-        // A line for screen readers is one pixel wide on purpose.
-        .filter((n) => n.checkVisibility() && !n.closest(".sr-only"))
-        .filter(
-          (n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline",
-        )
-        .map((n) => `«${(n.textContent ?? "").trim()}» ${n.scrollWidth} trong ${n.clientWidth}px`),
-    ),
-  );
-}
 
 /** Where a box leaves the window sideways; empty when it stands inside. */
 async function outside(box: Locator): Promise<string[]> {

@@ -13,6 +13,26 @@ export const KEEPER_WORD = label("ListAgent");
 export const NOBODY_WORD = label("NoListAgent");
 const CARD_PREFIX = `${KEEPER_WORD} · `;
 
+/** The texts of these elements that are cut short or run past their own box; empty when every word shows. */
+export async function cutWords(texts: Locator): Promise<string[]> {
+  return texts.evaluateAll((els) =>
+    els.flatMap((el) =>
+      [el, ...el.querySelectorAll("*")]
+        .filter((n) =>
+          [...n.childNodes].some(
+            (c) => c.nodeType === Node.TEXT_NODE && (c.textContent ?? "").trim() !== "",
+          ),
+        )
+        // A line for screen readers is one pixel wide on purpose.
+        .filter((n) => n.checkVisibility() && !n.closest(".sr-only"))
+        .filter(
+          (n) => n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== "inline",
+        )
+        .map((n) => `«${(n.textContent ?? "").trim()}» ${n.scrollWidth} trong ${n.clientWidth}px`),
+    ),
+  );
+}
+
 /** One unit as the list draws it: its id, the code it shows and what its keeper cell (or card line) reads. */
 export interface DrawnUnit {
   id: string;

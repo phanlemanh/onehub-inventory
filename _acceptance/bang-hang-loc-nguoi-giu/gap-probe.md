@@ -1,30 +1,62 @@
 ---
 slug: bang-hang-loc-nguoi-giu
-at: 2026-12-20T16:05:41Z
+at: 2026-12-18
 verdict: findings
-p0: 0
-p1: 4
-p2: 1
+p0: 1
+p1: 12
+p2: 6
 ---
 
-Lượt phản biện này làm ngày 20/12, sau Cổng Phạm vi và sau hai lượt chấm, vì bản làm ngày 18/12 ở dãy U không theo sang lúc bàn giao.
-Lưới trước khi gộp gọi tên chỗ thiếu. Tác tử mới chỉ đọc sáu tệp: ô cơ hội, thiết kế, hợp đồng, evals, sổ quyết định và bài học từ
-các hàng trước; không đọc mã, không đọc trao đổi của phiên. Mọi chỗ sửa xong trước lượt chấm 3.
+Hai lượt phản biện. Lượt gốc làm ngày 18/12, trước Cổng Phạm vi, ở dãy U trên máy Studio, đối chiếu origin/main fe0605834. Kết quả
+chỉ nằm trong nhật ký của tác tử phản biện; U chép nguyên văn ra và gửi sang ngày 20/12, và nó vào hồ sơ này ngày 20/12, sau Cổng
+Phạm vi và sau hai lượt chấm. U chưa đối chiếu từng mục. Cột cuối là phần đối chiếu làm tối 20/12 trên nhánh của hàng (sau
+b389821e), không thuộc bản gốc.
+
+Lượt thứ hai làm tối 20/12, khi bản gốc chưa tới: một tác tử mới chỉ đọc sáu tệp của hồ sơ, không đọc mã và không đọc bản 18/12.
 
 ## Findings
 
+Lượt 18/12, nguyên văn (1 P0, 8 P1, 5 P2):
+
+| Sev | Where (draft) | Finding | Evidence (origin/main) | Suggested fix | Xử lý, đối chiếu 20/12 |
+|---|---|---|---|---|---|
+| P0 | the-cong-1.md Hỏi-3; contract.md AC-5; design.md §3 | **The owner already answered Hỏi-3.** L1 says a filter by person uses an opaque code, never the name. A signed decision adds that the first person column on the grid must bring its own opaque code. Option (b) asks the owner to reverse this. The draft also gives a person's data the kind `select`, which slips past the guard that keeps person columns out of the address. | `_acceptance/chuan-hoa-he-design/design.md:107`; `chuan-hoa-he-design-3/design.md:18, :86`; decisions.jsonl `d-20261206T155417Z-15`; guard at filter-address.ts:38 | Remove Hỏi-3. Move "key, not name" into «Máy đã quyết», citing L1. Add a guard test: no `filter=` value ever contains a keeper name, whatever the column kind. Say whether a user uuid counts as an «opaque code» (mã mờ). | fixed: `filter-address.ts:45-50` chỉ ghi mã có nhãn, ở mọi kiểu cột. Đo: E3 `dia-chi-khong-mang-ten`, đủ 11 kiểu; tối 20/12 bỏ vế ấy thì 10 ca đỏ. Hỏi-3 cũ đã bỏ. Mã người dùng có phải mã mờ: `design.md:39` trả lời là có |
+| P1 | AC-4; E3 expected | **A key nobody keeps any more is not counted as dropped.** `readFilterAddress` drops only an unknown field or a value with no colon, so an unknown value is applied and the grid shows 0 rows. The chip then falls back to the raw value, which would be a uuid. design.md also says filter-address.ts is not changed. | filter-address.ts:78–87, :104–117; filter-words.ts:97–101 | Either add filter-address.ts and filter-words.ts to the area, or rewrite AC-4/E3 as "no-match frame plus a chip with defined words for an unknown keeper". | fixed: `filter-address.ts:90` bỏ và đếm mã không còn ai giữ, dải lọc nói «không áp được», không hiện mã. Đo: E3 `dia-chi-quay-vong` và `doc-loi-roi-doc-lai`; tối 20/12 bỏ dòng ấy thì 3 ca đỏ. Hai lỗi cạnh nó do lượt chấm 2 tìm ra (đọc hụt thì mất lọc, người đang lọc mất căn cuối) sửa ở 298d64be, có ca riêng |
+| P1 | design.md §2–3; E6, E7 | **The sample company (no database) has no keeper ids.** Its keepers come from `sampleKeeperOf`, which gives names only. `inventoryRows` reads `listing.listAgentKey`, so every sample cell would read «Chưa ai giữ». Separately, `keeperOf` returns `{kind:"viewer"}` with no name. | sample.ts:272–279; inventory-data.ts:38–45; inventory-view.ts:16–22 | Say where the cell's key and name come from (`data.keepers` plus a key) and give sample keepers stable keys. Otherwise E6 measures nothing. | fixed: `sample.ts:286` cho mỗi người giữ mẫu một mã cố định, `inventory-sample-data.ts` ghi mã và tên vào tin. Đo: E1 `bang-mau-co-ma`, E6 chạy trên sàn mẫu |
+| P1 | AC-8 bullet 2; design.md §2 | **The phone card has a fixed set of facts, not columns.** "theo cách thẻ đang ghi các cột khác" points at nothing. The card lives in listing-record.tsx (also touched by 18d), not inventory-grid.tsx, and the same `ListingCard` is the record head. | listing-record.tsx:46–50 (CARD_FACTS), :118–200; inventory-grid.tsx:480–493 | Add listing-record.tsx to the area. Write the card line and its place into AC-8, or ask the owner. | fixed: chủ kho trả Hỏi-3 (a); dòng người giữ ở `listing-record.tsx:232-238`, đầu hồ sơ không đổi. Đo: E6 ở 360 và 414. `listing-record.tsx` nằm trong paths của E6 và E10 |
+| P1 | contract.md Notes; E8 | **Old tests that pin columns are missing from Notes.** `loc-loi-thuong.test.ts:451`/`:633` requires FIELD_PIN to have as many entries as the full column list. `e2e-db/them-can-tren-luoi.spec.ts:191–199` (CODE_TO_PRICE) pins Status right next to Price. `e2e/chuan-hoa-mau.spec.ts:338` treats every `custom.*` column except netToSeller as a company field locked by status. `nhap-excel.spec.ts:1316` is the import step's header row, not the grid. | as cited | Replace the Notes list with these. Drop nhap-excel. | fixed: danh sách trong Notes của hợp đồng thay bằng đúng các bài này, bỏ nhap-excel; mỗi chỗ đổi có mục trong `rang/mien-ky-vong.json`. Đo: E8 `chi-mot-ky-vong` |
+| P1 | Hỏi-2 cost; Coverage | **Paste-to-add maps pasted columns to the visible columns by position, starting at the code.** A visible read-only keeper column after Status shifts a sheet pasted in the old order: the price lands on the keeper column. | add-row-paste.ts:32–46; them-can-tren-luoi.spec.ts:620–660 | Name this as a cost of Hỏi-2(a), and add a paste case or an out-of-scope line. | fixed: cái giá nêu ở Hỏi-2 (sổ dòng 2), có AC-9. Chủ kho dời cột ra sau Về tay (sổ dòng 14) nên từ mã căn tới Về tay không lệch. Đo: E1 `dan-qua-cot-nguoi-giu`, E13 chạy các bài dán cũ và ca `can-dan-do-nguoi-dan-giu` |
+| P1 | design.md §2 `KEEPER_FIELD="custom.keeper"` | **`custom.<code>` is where the company's own fields live.** A company field coded `keeper` would collide in the row values. `pasteColumnsOf` and chuan-hoa-mau also read `custom.*` as company fields. | inventory-rows.ts:72–77; store.ts:267; add-row-paste.ts:40 | Use a key outside `custom.`, or reserve the code and test it. | fixed: khoá là `Listing.listAgentKey` (`inventory-rows.ts:116`), ngoài `custom.`. Đo: E1 `o-nguoi-giu` đòi không có khoá `custom.` nào mới |
+| P1 | AC-6 bullet 2; design.md §4 «Không đủ quyền» | **"A role that cannot read the name" does not exist.** All four roles have viewListings at company scope. Read rules are by row only, the id and the name are null together, and the ontology says every listing agent must see who keeps a unit. The four roles see the same set of units, so E5's matrix is trivially equal. | 013_bang_can_chao.sql:33, :115–118, :127–128; Listing.yaml:43–46 | Drop the clause and the state row. Recast AC-6 as "same set for all four roles, nothing on the customer page". | fixed: AC-6 viết lại đúng hướng này: bốn vai cùng một tập căn, thứ rời khỏi sàn không có tên người giữ. Đo: E5 |
+| P1 | AC-8 "không chữ bị cắt" vs design.md §4 "tên dài cắt" | **These contradict each other.** A `select` column has a fixed width of 14ch; only text and person columns fit their content. Most full names will be cut, and the draft's tooltip claim for select columns is not checked against the code. | display.ts:149; column-kind.ts:41 | Pick one and state it. Consider a width or kind rule for names. | fixed: bản 20/12 vẫn hở. Cột vừa chữ theo tên nhưng dừng ở 20 ký tự, tên 31 ký tự bị cắt ở 1024 và 1440. Nay cột đọc tới 32 ký tự (`KEEPER_READING_CH`, sổ dòng 22). Đo: E1 `ten-dai`, E13 `ten-dai-khong-cat`; cả hai đỏ trước khi sửa |
+| P2 | Hỏi-1 (b) cost | **The cost line is out of date.** 18d already uses «người giữ» for the person who keeps a unit («Đổi người giữ»). `NoListAgent` exists only on the 18d branch, not on main. | keeper-copy.ts (18d); labels.yaml diff | Correct the cost line. Make "18d merged" an explicit precondition of E1, E4 and AC-7. | rejected: không còn áp dụng, chủ kho chọn (a) ở Hỏi-1 nên không có giá của (b). Vế «18d vào trước» giữ: cây này dựng trên 18d, và thứ tự gộp là 18d rồi BH-6 |
+| P2 | AC-1 (saved views) | **A saved view stores its hidden columns; the opening hidden list beats `hiddenAtFirst`.** The new column therefore shows in every old saved view, even under Hỏi-2(b). | saved-view.ts:26; data-region.tsx:1009 | State this in Hỏi-2. | fixed: AC-1 nói góc nhìn cũ thấy cột mới. Đo: E3 `goc-nhin-da-luu` (thêm 20/12) |
+| P2 | AC-4 | **While a saved view is open, the address carries only `view=`.** Filters are not written (OOS-7 of VP11-3), so "chép địa chỉ" does not carry the keeper filter then. | filter-address.ts:63 | Name the exception. | fixed: AC-4 nêu ngoại lệ này. Đo: E3 `goc-nhin-da-luu`, lọc khi góc nhìn đang mở thì địa chỉ chỉ có view= |
+| P2 | design.md §2 | **`listingView` rebuilds the columns from the headers for the record's fallback body.** If the keeper header is put in InventoryHeaders, the record lists the keeper too. | listing-record.tsx:91, :294 | Pass the keeper header separately. | fixed: chữ của cột người giữ đi bằng tham số riêng của `inventoryColumns`, không nằm trong InventoryHeaders; `listingView` không truyền nó. Đo: E1 `o-nguoi-giu`, không có tham số thì không có cột |
+| P2 | evals paths | **Some eval path lists miss the files they measure.** E1 misses inventory-data.ts and sample.ts (where keepers come from). E6 and E10 miss listing-record.tsx (the card). E3 should name filter-words.ts. | — | Widen the paths. | fixed: paths của E1, E3, E6, E10 nay có đủ các tệp này; bổ sung thêm ở lượt 20/12 |
+
+Lượt 20/12 (4 P1, 1 P2):
+
 | Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
 |---|---|---|---|---|---|
-| P1 | evals | Không phép đo nào chạy các bài cũ có cơ sở dữ liệu của Bảng hàng; vế «căn mới do người dán giữ» của AC-9 không được đo | P dán một khối khi cột «Đầu chủ» đang hiện, cột sau Về tay rơi sai chỗ hoặc căn mới không do P giữ; E1, E7, E8 vẫn xanh | Chạy các bài dán, cột riêng, nhận và đổi người giữ; đỏ khi thiếu ca; thêm ca đọc người giữ của căn vừa dán | fixed: thêm E13, mười hai ca ở 1440 trên cơ sở dữ liệu thật, gồm ca mới `can-dan-do-nguoi-dan-giu` |
+| P1 | evals | Không phép đo nào chạy các bài cũ có cơ sở dữ liệu của Bảng hàng; vế «căn mới do người dán giữ» của AC-9 không được đo | P dán một khối khi cột «Đầu chủ» đang hiện, cột sau Về tay rơi sai chỗ hoặc căn mới không do P giữ; E1, E7, E8 vẫn xanh | Chạy các bài dán, cột riêng, nhận và đổi người giữ; đỏ khi thiếu ca; thêm ca đọc người giữ của căn vừa dán | fixed: thêm E13 trên các bài cũ ở 1440 (cơ sở dữ liệu thật), gồm ca mới `can-dan-do-nguoi-dan-giu` |
 | P1 | evals | Ba vế về góc nhìn đã lưu không có phép đo: góc nhìn cũ thấy cột mới, ẩn hiện cột, địa chỉ chỉ mang view= khi góc nhìn đang mở | T mở góc nhìn lưu tuần trước mà không thấy cột, hoặc lọc trong góc nhìn làm địa chỉ mang cả view= lẫn filter=; E1, E3, E4, E10 vẫn xanh | Ca góc nhìn qua bộ ghi và bộ đọc thật | fixed: E3 thêm ba ca `goc-nhin-da-luu`; phá mã thì cả ba đỏ; E13 chạy lại bài lưu và mở góc nhìn trên cơ sở dữ liệu |
 | P1 | contract | Thiếu ô «có người giữ mà không có tên»; dấu «—» do máy và giám sát chọn (sổ d-20261220T102337Z-9), hợp đồng không nói | Ô hiện lại mã người, hoặc P tưởng «—» là chưa ai giữ; E1, E2, E3 vẫn xanh | Ghi ô vào Coverage; ghim ô, danh sách lọc, chip, nhóm, bản chép; lọc «Chưa ai giữ» không gồm căn ấy | fixed: Coverage và E2 nay nói rõ. Phần lớn E2 đã đo ở `khong-lo-ma`; thêm ca lọc «Chưa ai giữ» không gồm căn không có tên. Dấu «—» nêu trên thẻ Cổng Bằng chứng |
 | P1 | evals | paths của E1, E4, E5, E6, E10 thiếu tệp phép đo phụ thuộc: inventory-view.ts, src/components/candidate, dữ liệu mẫu [d-20261220T082910Z-60] | Sau lượt chấm, một lần gộp đổi lưới chung; E4, E5 và ảnh E10 vẫn được coi là còn mới | Thêm các tệp ấy vào paths | fixed: thêm đủ; E12 cũng thêm ba màn nó đo |
 | P2 | contract | «Đường đo» dẫn một dòng sổ không tồn tại; AC-10 chưa nói ngoại lệ lề mã căn ở Liên hệ và Đã gửi | Chủ kho ký vì tin việc bỏ đường đo đã vào sổ và lưới Liên hệ không đổi gì | Bảng nối từng vế ngưỡng với phép đo; ngoại lệ có tên | fixed: «Đường đo» viết lại thành bảng; Notes thêm ngoại lệ của AC-10, nêu trên thẻ Cổng Bằng chứng |
+
+## Lời dẫn và lời kết của bản 18/12, nguyên văn
+
+Every file:line the draft cites is correct on origin/main: inventory-rows.ts:41 and :80, inventory-read.ts:131–132, grid-view.ts:30 and :83, data-region.tsx:861, tests/inventory.test.tsx:201, and HIDDEN_AT_FIRST at inventory-grid.tsx:79. `filter=custom.keeper:<v>` does round-trip: the value splits at its first colon (filter-address.ts:79–86), and a `select` column is a values column, so several values repeat. The findings below are mostly about what the draft leaves out.
+
+**What the cards should ask the owner instead:** the words a chip shows for a keeper who no longer keeps any unit; whether the phone card shows the keeper, and where; and whether a long name may be cut, given the 14ch width.
+
+**What the code already answers:** Hỏi-3 (L1) and the per-role clause of AC-6.
 
 ## Soát thêm, không thành phát hiện
 
 - Đối chứng dương của sàn khác ở E5: đã có trong bài đo, sàn B có một căn chưa ai giữ của riêng mình và thấy đúng căn ấy.
 - E4 so địa chỉ với tên có dấu: bài đo đã giải mã địa chỉ trước khi so.
 - E10 đòi chọn bằng bàn phím mà các bước không nói: đã thêm bước.
-- Chưa đo riêng: lọc kết hợp với một dự án ở cột thứ hai (AC-3), nhánh đổi người giữ trên bảng đang lọc (AC-7), tên người rất dài (AC-1).
+- Chưa đo riêng: lọc kết hợp với một dự án ở cột thứ hai (AC-3), nhánh đổi người giữ trên bảng đang lọc (AC-7).
 - Trang khách chưa có (hàng 17): E5 đo hộp «Gửi cho khách» thay, như Notes của hợp đồng đã nói.

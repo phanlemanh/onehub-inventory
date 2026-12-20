@@ -39,7 +39,7 @@ SAMPLE=(env DATABASE_URL= npx playwright test "tests/e2e/$T.spec.ts" --workers=2
 DB=(npx playwright test -c playwright.db.config.ts "tests/e2e-db/$T.spec.ts")
 
 case "${1:-}" in
-  E1) dem 5 "o-nguoi-giu|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
+  E1) dem 6 "o-nguoi-giu|ten-dai|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
   # khong-lo-ma: the cell, the strip, the open list, a group and a copy never show a keeper's code.
   E2) dem 15 "loc-mot-gia-tri|loc-ket-hop|khong-lo-ma" "tests/$T.test.tsx" ;;
   # dia-chi-khong-mang-ten: eleven kinds of column, the count of them, and ten red twins. doc-loi-roi-doc-lai: the first
@@ -68,9 +68,11 @@ case "${1:-}" in
     pwdem 12 "ma-thang-le" env DATABASE_URL= npx playwright test tests/e2e/ma-can-khong-cat.spec.ts --workers=2
     ;;
   # AC-8 «bài cũ của Bảng hàng xanh» and AC-9 on real data: a row pasted over the keeper column, then the older database
-  # tests that paste, count or read the grid's columns, keep a unit or store a view. All at 1440.
+  # tests that paste, count or read the grid's columns, keep a unit or store a view, all at 1440. ten-dai-khong-cat: a name longer than a person column takes, on a card too.
   E13)
-    pwdem 12 "can-dan-do-nguoi-dan-giu|enter them can|dan vao dong trong|ap huy hoan tac|cot dan|dan tran va vai khong quyen|truong nhom|add and edit on screen|company words on inventory|nhan-can-tren-man|doi-nguoi-giu-tren-man|saved view round trip" \
+    pwdem 2 "ten-dai-khong-cat" npx playwright test -c playwright.db.config.ts --project=360 --project=1024 \
+      tests/e2e-db/dan-cot-nguoi-giu.spec.ts
+    pwdem 13 "ten-dai-khong-cat|can-dan-do-nguoi-dan-giu|enter them can|dan vao dong trong|ap huy hoan tac|cot dan|dan tran va vai khong quyen|truong nhom|add and edit on screen|company words on inventory|nhan-can-tren-man|doi-nguoi-giu-tren-man|saved view round trip" \
       npx playwright test -c playwright.db.config.ts --project=1440 tests/e2e-db/dan-cot-nguoi-giu.spec.ts \
       tests/e2e-db/them-can-tren-luoi.spec.ts tests/e2e-db/lop-rieng.spec.ts \
       tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts tests/e2e-db/goc-nhin.spec.ts
