@@ -22,7 +22,7 @@ import {
 } from "@playwright/test";
 
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
-import { chupAnh, pageReady } from "../e2e/sua-trang";
+import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 
 import { closeOwner, freeUnits, makeWorld, rows, signedIn, type World } from "./them-can-san";
 
@@ -148,6 +148,8 @@ async function openToday(page: Page, ids: readonly string[]): Promise<void> {
   await page.goto("/");
   // Before hydration the streamed copy of the frame is still in the page: two rows per unit, one of them hidden.
   await pageReady(page);
+  // The dev server's indicator sits over the panel's «Lưu» and takes the click (trace of E3 at 1440, 20/12).
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
   for (const id of ids) await expect(inFrame(page, id)).toBeVisible();
 }
 
