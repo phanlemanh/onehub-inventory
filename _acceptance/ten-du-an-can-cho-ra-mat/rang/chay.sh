@@ -7,9 +7,9 @@ cd "$(dirname "$0")/../../.."
 
 DBT=tests/db/ten-du-an-can-cho.db.test.ts
 TREE=src/modules/listings/ui/geo-tree.test.ts
-# The main this branch last merged (#357): a fixed commit, since a merge-base would move onto the branch once it merges.
+# The main this branch last merged (#380): a fixed commit, since a merge-base would move onto the branch once it merges.
 # A merge of a newer main moves it in the same commit.
-BASE=260847a7
+BASE=eb6aa942
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure.
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5597}" "$@"; }
