@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-gia-tri-theo-nhom",
-  "ghi_luc": "2026-12-19T13:12:04Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-20T13:23:20Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -19,6 +19,23 @@
         "nghiep-vu",
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 3,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "REJECT",
+      "tang": [
+        "nghiep-vu"
+      ]
+    },
+    {
+      "vong": 5,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -37,13 +54,17 @@
     {
       "nguon": "r2",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r4",
+      "tang": "nghiep-vu"
     }
   ],
   "theo_tang": {
     "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
-    "nghiep-vu": 2,
+    "nghiep-vu": 3,
     "thanh-phan": 0,
     "bo-cuc": 0,
     "hop-dong-yeu-cau": 0,
@@ -55,8 +76,8 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      522,
-      105
+      1084,
+      212
     ],
     "thuoc": [
       2,
@@ -65,8 +86,8 @@
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 44.24,
-    "gio_cho": 16.48,
-    "phan_tram_tuan": 44.28
+    "gio_may": 59.73,
+    "gio_cho": 25.17,
+    "phan_tram_tuan": 49.92
   }
 }
