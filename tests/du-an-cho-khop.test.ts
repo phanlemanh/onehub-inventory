@@ -78,6 +78,33 @@ describe("project search", () => {
     expect(searchProjectNames("rạnh mẫu", many).near).toHaveLength(5);
   });
 
+  it("asks about a project whose whole name is inside the typed text", () => {
+    const all: ProjectOption[] = [
+      { source: "catalog", subdivisionKey: "xanh-9", name: "Đồng Xanh 9" },
+      { source: "company", pendingSubdivisionId: "s-ven", name: "Ven Sông Mẫu" },
+      { source: "company", pendingSubdivisionId: "s-sun", name: "Sun" },
+    ];
+    for (const [typed, name] of [
+      ["Dự án Đồng Xanh 9", "Đồng Xanh 9"],
+      ["KĐT ven song mau giai đoạn 2", "Ven Sông Mẫu"],
+    ] as const) {
+      const r = searchProjectNames(typed, all);
+      expect(
+        r.near.map((p) => p.name),
+        `near name «${typed}» not asked`,
+      ).toEqual([name]);
+      expect(r.canCreate).toBe(true);
+    }
+    // Whole words only, and a name of three letters says too little to ask about.
+    expect(searchProjectNames("Đồng Xanh 99", all.slice(1)).near).toEqual([]);
+    expect(searchProjectNames("Sun Sân Bay", all).near).toEqual([]);
+  });
+
+  it("makes no project of marks alone", () => {
+    expect(searchProjectNames("-", ALL).canCreate).toBe(false);
+    expect(searchProjectNames(" … ", ALL).canCreate).toBe(false);
+  });
+
   it("makes no project of a name too long or with a character nobody sees", () => {
     const longest = "x".repeat(PROJECT_NAME_LIMIT);
     expect(searchProjectNames(longest, ALL).canCreate).toBe(true);

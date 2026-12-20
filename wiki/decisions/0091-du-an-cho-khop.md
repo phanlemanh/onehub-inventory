@@ -48,6 +48,13 @@ trước, chưa có thì sàn tự tạo, và chừa lối cho danh mục dự �
   API không có quyền sửa bảng, nên DT-11 phải thêm quyền ấy bằng migration của nó.
 - Mục không còn căn nào mang thì không hiện ở gợi ý nữa, nhưng dòng vẫn còn; gõ lại đúng tên thì dùng lại mục cũ.
 - Đường đọc Bảng hàng có thêm một nguồn tên dự án; thứ tự nguồn nằm ở một chỗ.
+- Quay về bản phát hành trước hàng này thì sàn đã có căn mang dự án tự tạo sẽ khớp hỏng: bản cũ ghi đè khoá danh mục lên
+  căn ấy và ràng buộc «một dự án» từ chối cả lượt. Dữ liệu không sai, chỉ không khớp và không gán được cho tới khi lên lại
+  bản mới. Sàn chưa tạo dự án nào thì không bị gì.
+- Nạp tệp vẫn tìm mã ở danh mục trước. Mã của một căn thuộc dự án sàn tự tạo mà danh mục cũng có, ở một dự án khác, thì nạp
+  lại tệp sẽ chỉ vào căn danh mục. Hàng này giữ nguyên đường nạp (AC-9); đọc dự án từ tệp là việc của NT-D.
+- Vai API đang chèn được mọi cột của bảng mới, kể cả cột nối còn trống. Không đường mã nào làm vậy; DT-11 thu quyền ấy về
+  từng cột cùng lúc thêm quyền nối.
 
 ## Alternatives
 

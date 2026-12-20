@@ -64,11 +64,16 @@ export const projectNameKey = (name: string): string => fold(name);
 /** Control, format and unpaired characters and line separators: nobody sees them, so two such names look like one. */
 const UNSEEN = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u;
 
-/** The name as it is kept, or null when it cannot be one: blank, too long, or with a character nobody sees. */
+/** The name as it is kept, or null when it cannot be one: no letter or digit, too long, or a character nobody sees. */
 export function projectName(typed: string): string | null {
   const name = typed.normalize("NFC").trim();
   const key = projectNameKey(name);
-  if (!key || name.length > PROJECT_NAME_LIMIT || key.length > PROJECT_NAME_LIMIT) return null;
+  if (
+    !/[\p{L}\p{N}]/u.test(key) ||
+    name.length > PROJECT_NAME_LIMIT ||
+    key.length > PROJECT_NAME_LIMIT
+  )
+    return null;
   return UNSEEN.test(name) ? null : name;
 }
 
@@ -80,8 +85,12 @@ function runs(key: string): { code: string }[] {
   );
 }
 
-/** True when the typed key is one keystroke from the name or from some of its words, or differs only in separators. */
+/**
+ * True when the typed key is one keystroke from the name or from some of its words, differs only in separators, or holds
+ * the whole name among its words («du an dong xanh 9»).
+ */
 function isNear(typedKey: string, nameKey: string): boolean {
+  if (nameKey.length >= NEAR_FROM && ` ${typedKey} `.includes(` ${nameKey} `)) return true;
   const parts = runs(nameKey);
   const typed = foldCode(typedKey);
   return nearCodes(typedKey, parts).length > 0 || parts.some((p) => foldCode(p.code) === typed);

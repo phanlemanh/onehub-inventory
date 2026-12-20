@@ -24,6 +24,7 @@ import {
   type ResolvedProject,
   type RunAs,
 } from "@/modules/company-config/server";
+import { projectNameKey } from "@/modules/company-config";
 
 import { createListingFrom, createListings, type ListingUnitRef, type NewListing } from "./create";
 import { readPrice } from "./edit-rules";
@@ -141,10 +142,22 @@ async function livePending(
 
 const hasProject = (p: LivePending) =>
   p.subdivision_key !== null || p.pending_subdivision_id !== null;
-const inProject = (p: LivePending, project: ResolvedProject) =>
-  "subdivisionKey" in project
-    ? p.subdivision_key === project.subdivisionKey
-    : p.pending_subdivision_id === project.pendingSubdivisionId;
+
+/**
+ * Whether the unit is in this project already. A project the company made counts as the catalog's of the same name: the
+ * catalog got it later, and the unit stays where it is until somebody assigns it (AC-7).
+ */
+async function inProject(c: DbClient, p: LivePending, project: ResolvedProject): Promise<boolean> {
+  if (!("subdivisionKey" in project))
+    return p.pending_subdivision_id === project.pendingSubdivisionId;
+  if (p.subdivision_key === project.subdivisionKey) return true;
+  if (p.pending_subdivision_id === null) return false;
+  const { rows } = await c.query("select name from catalog_nodes where slug = $1", [
+    project.subdivisionKey,
+  ]);
+  const name = (rows[0] as { name: string } | undefined)?.name ?? "";
+  return projectNameKey(name) === projectNameKey(p.project_name ?? "");
+}
 
 type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
 
@@ -157,7 +170,7 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
   await setUnitProject(c, [id], project, { onlyWithout: true });
   const unit = await livePending(c, { id });
   if (!unit) return { kind: "not-found" };
-  if (!inProject(unit, project))
+  if (!(await inProject(c, unit, project)))
     return {
       kind: "invalid",
       why: "project-other",
@@ -187,7 +200,7 @@ async function withProject(
     };
   if ("pendingUnitId" in unit) return onPending(c, unit.pendingUnitId, project);
   const waiting = await livePending(c, { code: unit.code });
-  if (waiting && (!hasProject(waiting) || inProject(waiting, project)))
+  if (waiting && (!hasProject(waiting) || (await inProject(c, waiting, project))))
     return onPending(c, waiting.id, project);
   if ("subdivisionKey" in project) {
     const found = await resolveUnitCode(c, unit.code, { project: project.subdivisionKey });

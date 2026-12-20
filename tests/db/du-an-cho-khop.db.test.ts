@@ -17,7 +17,7 @@ import {
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { ASSIGN_AT_ONCE } from "@/modules/company-config/rules";
 import { createProjectsHandlers } from "@/modules/company-config/projects-http";
-import { matchPendingUnits, type RunAs } from "@/modules/company-config/store";
+import { matchPendingUnits, setUnitProject, type RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -492,6 +492,16 @@ const openOnUnit = async (w: World, slug: string, code: string) =>
     )
   ).rows;
 
+/** The catalog's sample apartments, and a code exactly one of them has. */
+async function apartmentCode(w: World): Promise<string> {
+  for (const st of catalogLoadStatements(sampleCatalog()))
+    await w.db.owner.query(st.text, st.values);
+  const { rows } = await w.db.owner.query<{ code: string }>(
+    "select split_part(value, '/', 2) as code from catalog_aliases where kind = 'ma_goc' group by 1 having count(*) = 1 order by 1 limit 1",
+  );
+  return rows[0]!.code;
+}
+
 describe("AC-6 · one project for many units", () => {
   it("450 units go to a made project, to a new name and to a catalog project, in the screen's turns", async () => {
     const w = await open("gan_lo");
@@ -602,16 +612,99 @@ describe("AC-6 · one project for many units", () => {
   it("an apartment code of a company project is not matched either, though the catalog has it", async () => {
     const w = await open("khong_khop_can_ho");
     const n = nonce();
-    for (const s of catalogLoadStatements(sampleCatalog()))
-      await w.db.owner.query(s.text, s.values);
-    const { rows } = await w.db.owner.query<{ code: string }>(
-      "select split_part(value, '/', 2) as code from catalog_aliases where kind = 'ma_goc' group by 1 having count(*) = 1 order by 1 limit 1",
-    );
-    const code = rows[0]!.code;
+    const code = await apartmentCode(w);
     const made = await companyProject(w, w.A, `Khu X ${n}`);
     await pendingUnit(w, w.A, code, made);
     expect(await matchPendingUnits(runAs(w, "CA", w.A))).toEqual({ matched: 0, waiting: 1 });
     expect((await pendingRows(w, [code]))[0]!.unit_key).toBeNull();
+  });
+
+  it.each([
+    ["a project the company made", "made"],
+    ["another catalog project", "catalog"],
+  ] as const)(
+    "a unit given %s while a match runs keeps it, and the others are matched",
+    async (_, to) => {
+      const w = await open("doi_luc_khop");
+      const d = doors(w);
+      const n = nonce();
+      const x = await catalogWithUnits(w, `Khu X ${n}`, ["LK08-01", "LK08-02"]);
+      const y = await catalogProject(w, `Khu Y ${n}`);
+      const moved = await pendingUnit(w, w.A, "LK08-01");
+      const other = await pendingUnit(w, w.A, "LK08-02");
+      await w.db.owner.query(
+        "update company_pending_units set subdivision_key = $1 where id = any($2::uuid[])",
+        [x, [moved, other]],
+      );
+      // The match has read its units and found their catalog units; a colleague saves; then the match writes.
+      let saved = 0;
+      const halfway: RunAs = (fn) =>
+        runAs(
+          w,
+          "CA",
+          w.A,
+        )((c) =>
+          fn(
+            new Proxy(c, {
+              get(target, key) {
+                if (key !== "query") return Reflect.get(target, key) as unknown;
+                return async (text: string, values?: unknown[]) => {
+                  if (/update company_pending_units p set unit_key/.test(text) && saved++ === 0) {
+                    const choice =
+                      to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
+                    expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);
+                  }
+                  return target.query(text, values);
+                };
+              },
+            }),
+          ),
+        );
+      const result = await matchPendingUnits(halfway).catch((err: unknown) => String(err));
+      expect(saved, "the match never reached its write").toBe(1);
+      expect(result, "one unit moved during the match stopped the whole company").toEqual({
+        matched: 1,
+        waiting: 1,
+      });
+      const [one, two] = await pendingRows(w, ["LK08-01", "LK08-02"]);
+      expect(one!.unit_key, "matched into the project it had left").toBeNull();
+      expect(one!.subdivision_key).toBe(to === "made" ? null : y);
+      expect(two!.unit_key).not.toBeNull();
+    },
+  );
+
+  it("taking the project off a unit leaves it waiting, though the catalog has its code", async () => {
+    const w = await open("go_du_an");
+    const n = nonce();
+    const code = await apartmentCode(w);
+    const made = await companyProject(w, w.A, `Khu Gỡ ${n}`);
+    const id = await pendingUnit(w, w.A, code, made);
+    expect(await runAs(w, "LA", w.A)((c) => setUnitProject(c, [id], null))).toEqual({
+      changed: 1,
+      matched: 0,
+      waiting: 1,
+    });
+    expect(
+      await pendingRows(w, [code]),
+      "cleared unit went to a catalog unit nobody chose",
+    ).toMatchObject([{ unit_key: null, subdivision_key: null, pending_subdivision_id: null }]);
+  });
+
+  it("a new name for units that are gone makes no project", async () => {
+    const w = await open("gan_vao_khong");
+    const d = doors(w);
+    const n = nonce();
+    const id = await pendingUnit(w, w.A, `G1-${n}`);
+    await w.db.owner.query("update company_pending_units set retired_at = now() where id = $1", [
+      id,
+    ]);
+    const name = `khu mo coi ${n}`;
+    expect((await d.assign("LA", { ids: [id], newSubdivisionName: name })).body).toEqual({
+      assigned: 0,
+      matched: 0,
+      waiting: 0,
+    });
+    expect(await madeBy(w, w.A, name), "project made for no unit").toEqual([]);
   });
 
   it("the three roles that may, do; a BuyerAgent does not, and the layer reads the name back", async () => {
@@ -805,6 +898,57 @@ describe("AC-2 · the unit carries the project", () => {
     expect((await pendingRows(w, ["LK03-04"]))[0]).toMatchObject({ subdivision_key: slug });
     expect((await pendingRows(w, ["LK03-04"]))[0]!.unit_key).not.toBeNull();
     expect(await openOnUnit(w, slug, "LK03-04")).toHaveLength(1);
+  });
+
+  it("a waiting unit of a project is found by its code, though the catalog has that code elsewhere", async () => {
+    const w = await open("tim_ca_hai");
+    const d = doors(w);
+    const n = nonce();
+    const code = await apartmentCode(w);
+    const made = await companyProject(w, w.A, `Khu Riêng ${n}`);
+    const id = await pendingUnit(w, w.A, code, made);
+    const added = await d.add("LA", { pendingUnitId: id });
+    expect(added.status).toBe(201);
+    const units = (await d.units("LA", code.toLowerCase())).body["units"] as Record<
+      string,
+      unknown
+    >[];
+    expect(
+      units.map((u) => u["kind"]),
+      "the company's own unit is hidden by a catalog unit of another project",
+    ).toEqual(["unit", "pending"]);
+    expect(units[0]!["openListingId"]).toBeUndefined();
+    expect(units[1]).toMatchObject({
+      pendingId: id,
+      openListingId: added.body["id"],
+      project: { name: `Khu Riêng ${n}`, source: "company" },
+    });
+    // Another company sees the catalog's unit alone.
+    expect((await d.units("Y", code, w.B)).body["units"]).toMatchObject([{ kind: "unit" }]);
+  });
+
+  it("the unit's own project stays the same one when the catalog gets that name", async () => {
+    const w = await open("cung_ten");
+    const d = doors(w);
+    const n = nonce();
+    const made = await companyProject(w, w.A, `Khu Trung Ten ${n}`);
+    for (const code of [`T1-${n}`, `T2-${n}`, `T3-${n}`]) await pendingUnit(w, w.A, code, made);
+    const slug = await catalogProject(w, `Khu Trung Tên ${n}`);
+    const choices = [
+      { subdivisionKey: slug },
+      { pendingSubdivisionId: made },
+      { newSubdivisionName: `khu trung ten ${n}` },
+    ];
+    for (const [i, project] of choices.entries()) {
+      const r = await d.add("LA", { code: `T${i + 1}-${n}`, project });
+      expect(r.status, `its own project refused: ${JSON.stringify(r.body)}`).toBe(201);
+    }
+    // Nothing moves by itself (AC-7): the units stay on the company's project until somebody assigns them.
+    expect(
+      (await pendingRows(w, [`T1-${n}`, `T2-${n}`, `T3-${n}`])).map(
+        (r) => r.pending_subdivision_id,
+      ),
+    ).toEqual([made, made, made]);
   });
 
   it("refuses a project of another company, two projects at once and a project on a catalog unit", async () => {
