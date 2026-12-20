@@ -1,0 +1,75 @@
+schema_version: 1
+feature_slug: gom-nhan-ghi-chu
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Gốc so là merge-base của HEAD với
+# origin/main. Chiều đỏ chạy trên bản sao trong .acceptance-runs/gom-nhan-ghi-chu/, không bao giờ sửa cây làm việc; mỗi lần
+# phá kiểm lần phá thật sự đổi tệp (không thì 'chay.sh <E>: bản phá không đổi tệp').
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E1
+    paths: ["ontology/labels.yaml", "src/generated/labels.ts", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Chiều xanh: đọc ontology/labels.yaml bằng bộ đọc của tests/language.test.ts (tools/ontology) → có Note pref «Ghi chú», OwnerCallNote pref «Ghi chú cuộc gọi», ReportUnitErrorBasis pref «Ghi chú căn cứ», cả ba kind field, own true, có en; so với gốc thì số khái niệm tăng đúng 3 (không thì 'chay.sh E1: khái niệm mới <số> khác 3'); chạy make gen trên bản sao rồi so với src/generated/labels.ts → không khác (không thì 'chay.sh E1: generated lệch labels.yaml'). Chiều đỏ: bản sao labels.yaml bỏ khái niệm OwnerCallNote → 'chay.sh E1: thiếu khái niệm OwnerCallNote', exit khác 0 ở nhánh đỏ và chay.sh in 'chay.sh E1: chiều đỏ đỏ đúng lời'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E2
+    paths: ["src/**", "tests/language.test.ts", "ontology/labels.yaml", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Chiều xanh: git diff --exit-code <gốc> -- tests/language.test.ts thoát 0 (không thì 'chay.sh E2: bài ngôn ngữ đã đổi'); không tệp .ts/.tsx nào dưới src/ (trừ src/generated/) chứa «Ghi chú» đứng nguyên từ theo đúng luật containsTerm của bài (không thì 'chay.sh E2: còn chữ nhãn: <tệp>'); npx vitest run tests/language.test.ts thoát 0. Chiều đỏ: bản sao của call-mode-copy.ts lấy từ gốc (còn chữ «Ghi chú cuộc gọi») đặt dưới một thư mục src tạm cùng cấu trúc → bộ quét in 'chay.sh E2: còn chữ nhãn: src/modules/listings/ui/record-parts/call-mode-copy.ts'; không in thì 'chay.sh E2: chiều đỏ không đỏ đúng lời'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E3
+    paths: ["src/**", "ontology/labels.yaml", "tests/gom-nhan-ghi-chu.test.ts", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Ma trận viết trước, rút bằng máy: git grep -n «Ghi chú» ở gốc trên năm tệp chữ (call-mode-copy.ts, contacts-copy.ts, ask-copy.ts, messages.ts, known-words.ts), bỏ dòng chú thích → đúng 6 dòng, mỗi dòng khớp một tên ca của tests/gom-nhan-ghi-chu.test.ts (bảng tệp:dòng → ca viết trong rang/chay.sh; dòng không khớp thì 'chay.sh E3: chỗ chưa ghim <tệp:dòng>', số dòng khác 6 thì 'chay.sh E3: ma trận gốc có <n> dòng, không phải 6'). Diff từ gốc chỉ chạm tệp trong danh sách khai ở rang/chay.sh (14 tệp src có chữ trên main, ontology/labels.yaml, src/generated/labels.ts, tests/gom-nhan-ghi-chu.test.ts, _acceptance/gom-nhan-ghi-chu/**) — không thì 'chay.sh E3: diff chạm tệp ngoài danh sách: <tệp>'. So sâu: bộ xuất rang/xuat-chu.mjs dựng JSON mọi chữ năm tệp xuất ra (chuỗi lồng nhau trong các hằng xuất; hàm thì gọi với bộ đối số viết sẵn trong bộ xuất: CALL_MODE_COPY.problem với mọi mã lỗi, unitErrorReport với một bản có căn cứ và một bản căn cứ rỗng; HEADER_PHRASES sắp xếp) trên bản chép của gốc ở .acceptance-runs/gom-nhan-ghi-chu/goc/ và trên HEAD → hai JSON bằng nhau sâu (lệch thì 'chay.sh E3: chữ đổi ở <đường JSON>: <gốc> → <HEAD>'). Rồi npx vitest run tests/gom-nhan-ghi-chu.test.ts -t chu-nhu-cu thoát 0, báo cáo verbose có đủ sáu tên ca (thiếu thì 'chay.sh E3: thiếu ca <tên>'). Chiều đỏ 1: bản sao call-mode-copy.ts của HEAD với note đọc nhãn Note thay OwnerCallNote, cho qua cùng bộ xuất → 'chay.sh E3: chữ đổi ở' (không in thì 'chay.sh E3: chiều đỏ 1 không đỏ đúng lời'). Chiều đỏ 2: bản sao src/generated/labels.ts với pref của Note đổi thành «Ghi chú.», nạp qua một cấu hình vitest tạm thay đường @/generated/labels → vitest thoát khác 0, output có 'chu-nhu-cu: lỗi độ dài đổi chữ' VÀ có ca cua-cong-khai đỏ (thiếu vế nào thì 'chay.sh E3: chiều đỏ 2 không đỏ đúng lời: <vế>')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E4
+    paths: ["src/modules/imports/known-words.ts", "tests/nap-tep-ai-cho-qua.test.ts", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Chiều xanh: git diff -U0 <gốc> -- src/modules/imports/known-words.ts có đúng hai dòng bỏ và hai dòng thêm (không thì 'chay.sh E4: known-words.ts đổi ngoài hai chỗ'); hai dòng bỏ là dòng chứa `\"Ghi chú\",` và dòng chú thích chứa «Ghi chú / Note»; một dòng thêm chứa `label(\"Note\")`; npx vitest run tests/nap-tep-ai-cho-qua.test.ts thoát 0. Chiều đỏ: bản sao known-words.ts thêm một dòng trống sau import, cho qua cùng bộ so → 'chay.sh E4: known-words.ts đổi ngoài hai chỗ' (không in thì 'chay.sh E4: chiều đỏ không đỏ đúng lời')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E5
+    paths: ["src/modules/company-config/**", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Chiều xanh: với từng tệp rules.test.ts, ui/layer-screen.test.tsx, ui/layer-cell-edit.test.tsx: số lần xuất hiện của 'expect(' và số ca it(/test( bằng đúng gốc (không thì 'chay.sh E5: bớt khẳng định ở <tệp>'); tệp đọc tên mẫu qua nhãn Note (có 'Note' trong lời gọi label hay LABELS); npx vitest run cả ba tệp thoát 0. Chiều đỏ: bản sao layer-screen.test.tsx bỏ một dòng có 'expect(' → 'chay.sh E5: bớt khẳng định ở src/modules/company-config/ui/layer-screen.test.tsx' (không in thì 'chay.sh E5: chiều đỏ không đỏ đúng lời')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/gom-nhan-ghi-chu/rang/chay.sh E6
+    paths: ["src/app/(app)/proto/**", "tests/gom-nhan-ghi-chu.test.ts", "_acceptance/gom-nhan-ghi-chu/rang/**"]
+    expected: "exit 0. Chiều xanh: proto ghi-cuoc-goi/call-proto.tsx và can-cu-tra-gia/call-proto-14b.tsx mỗi tệp đọc OwnerCallNote ở thuộc tính title của nhóm call-note (không thì 'chay.sh E6: <tệp> không đọc OwnerCallNote'); [slug]/frame-showcase.tsx dựng nhãn ô frame-proto-note từ Note nối chữ ' thử' (không thì 'chay.sh E6: frame-showcase không dựng «Ghi chú thử» từ Note'); ca trang-mau của tests/gom-nhan-ghi-chu.test.ts render FrameShowcase bằng Testing Library và thấy nhãn đúng «Ghi chú thử» cho ô frame-proto-note; npx vitest run ca ấy thoát 0. Chiều đỏ: bản sao call-proto.tsx lấy từ gốc → 'chay.sh E6: src/app/(app)/proto/ghi-cuoc-goi/call-proto.tsx không đọc OwnerCallNote' (không in thì 'chay.sh E6: chiều đỏ không đỏ đúng lời')."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-7
+    executor: judgment
+    inputs:
+      - _acceptance/gom-nhan-ghi-chu/rang/chu-thich-cu.md
+      - src/modules/imports/redact.ts
+      - src/modules/imports/send-rule.ts
+      - src/modules/imports/targets.ts
+      - src/modules/imports/known-words.ts
+      - src/modules/listings/messages.ts
+    paths: ["src/modules/imports/redact.ts", "src/modules/imports/send-rule.ts", "src/modules/imports/targets.ts", "src/modules/imports/known-words.ts", "src/modules/listings/messages.ts", "_acceptance/gom-nhan-ghi-chu/rang/chu-thich-cu.md"]
+    question: "Tệp chu-thich-cu.md chép nguyên văn từng chú thích của main có chữ «Ghi chú», kèm tên tệp và câu mở đầu để tìm. Với từng mục, tìm chú thích tương ứng trong năm tệp mã đính kèm: nó có giữ đủ ý của chú thích cũ (cột ghi chú của tệp nhập; «chú» sau kính ngữ trong tên cột không phải tên người; câu tách 'DT' với cột ghi chú; tin báo chỉ có dòng ghi chú khi người gõ căn cứ) mà không còn chữ «Ghi chú» viết hoa đứng nguyên từ không? Nêu từng mục đạt hay không và vì sao."
+    expected: "Cả năm mục đạt: mỗi chú thích mới giữ ý của chú thích cũ, không còn «Ghi chú» đứng nguyên từ."
+    evidence_required: [run_id, verdict, rationale, verifier, verified_at]
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: npx vitest run tests/gom-nhan-ghi-chu.test.ts -t cua-cong-khai
+    paths: ["src/modules/company-config/index.ts", "src/generated/labels.ts", "tests/gom-nhan-ghi-chu.test.ts"]
+    expected: "exit 0. Ca cua-cong-khai nhập label từ @/modules/company-config và so với chữ viết sẵn trong tệp bài, không so với LABELS: label('Note') = 'Ghi chú'; label('Note', { overrides: { Note: 'Ghi chú nội bộ' } }) = 'Ghi chú nội bộ'; label('OwnerCallNote') = 'Ghi chú cuộc gọi'; label('ReportUnitErrorBasis') = 'Ghi chú căn cứ'. Chiều đỏ của ca này chạy trong chiều đỏ 2 của E3: pref của Note bị đổi thì cua-cong-khai phải đỏ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.script.check
+    expected: "exit 0 — make check xanh: lint, typecheck, ranh giới module, ontology và generated, toàn bộ test."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

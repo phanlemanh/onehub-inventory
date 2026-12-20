@@ -1,0 +1,108 @@
+{
+  "feature_plain": "Chữ «Ghi chú» trong mã chuyển sang đọc từ bảng nhãn, để hàng nạp tệp NT-C3 đặt tên trường «Ghi chú» mà không viết cứng; người dùng không thấy chữ nào đổi.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ thêm ba nhãn vào bảng nhãn: «Ghi chú» (ghi chú chung), «Ghi chú cuộc gọi» và «Ghi chú căn cứ» — mỗi nghĩa một nhãn, không gộp."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ nguyên mọi chữ người dùng thấy: máy so toàn bộ chữ của năm tệp chữ giữa main và nhánh, và ghim riêng sáu chỗ từng viết cứng «Ghi chú»."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ sửa từ điển cột của bước nạp tệp đúng hai chỗ đã được phép: một chữ thành lời gọi nhãn, một dòng chú thích."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho ba bài kiểm cấu hình sàn lấy tên trường mẫu từ nhãn, giữ đủ mọi khẳng định."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ cho ba trang mẫu đọc chữ ghi chú từ nhãn mà chữ không đổi — kể cả ô mẫu «Ghi chú thử»."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ viết lại năm chú thích trong mã cho đủ ý cũ mà không còn chữ nhãn; một người chấm đọc so với bản cũ."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ để hàng nạp tệp lấy tên «Ghi chú» qua cửa nhãn chung, và nhãn sàn tự đặt vẫn thắng."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ qua trọn bộ kiểm của kho."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG nới bài kiểm ngôn ngữ: bài giữ nguyên từng byte, và không tệp mã nào còn chữ «Ghi chú» viết cứng."
+    },
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG tạo trường «Ghi chú» khi nạp tệp ở hàng này — đó là việc của NT-C3 sau khi hàng này vào main."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG đụng phần còn lại của từ điển cột hay hằng NOTE_HEADER trên nhánh NT-C3 — dãy A giữ tệp ấy."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG sửa chữ «ghi chú» viết thường hay chữ trong tài liệu, ontology, wiki — bài kiểm chỉ quét mã."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG đổi nhãn đang có «Ghi chú liên hệ», không mở cho sàn chọn nhãn khác."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG cho nhãn sàn tự đặt của ba nhãn mới có hiệu lực ở các chỗ này — vẫn hiện chữ mặc định như hôm nay; chỉ NT-C3 dùng nhãn sàn cho «Ghi chú»."
+    }
+  ],
+  "scope_plain": "Bốn việc để ngoài hàng này, đều có chủ:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Không gian là danh sách đóng: 14 tệp mã có chữ «Ghi chú» trên main, mỗi tệp một nghĩa; bỏ quét hình thái vì danh sách ấy đã là toàn bộ (sổ d-…-4)."
+    },
+    {
+      "i": 3,
+      "p": "Ba nghĩa của chữ (chung · cuộc gọi · căn cứ) mỗi nghĩa một nhãn (AC-1) và chữ hiện ra không đổi (AC-3)."
+    },
+    {
+      "i": 4,
+      "p": "Bốn loại chỗ: chữ sản phẩm (AC-3), chú thích (AC-7), bài kiểm trong mã (AC-5), trang mẫu (AC-6)."
+    },
+    {
+      "i": 5,
+      "p": "Ba lưới: bài ngôn ngữ không nới (AC-2), từ điển nạp tệp (AC-4), trọn bộ kiểm (AC-9)."
+    },
+    {
+      "i": 6,
+      "p": "Người dùng kế: NT-C3 lấy nhãn qua cửa chung (AC-8)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Lý do bỏ đo bằng ảnh màn ghi sai tiền đề. Đã viết lại, và thay bằng phép so toàn bộ chữ giữa main và nhánh, kèm chặn diff chạm tệp ngoài danh sách."
+    },
+    {
+      "i": 1,
+      "p": "Đổi «Ghi chú thử» không cần thiết vì ghép nhãn với chữ « thử» vẫn được. Đã chọn ghép: trang mẫu giữ nguyên chữ."
+    },
+    {
+      "i": 2,
+      "p": "Phép đo chữ chỉ ghim sáu chuỗi viết tay. Đã thêm bảng đủ mọi chỗ do máy rút từ main và phép so sâu toàn bộ chữ."
+    },
+    {
+      "i": 3,
+      "p": "Phép đo cửa nhãn có thể so vòng với chính bảng nhãn. Đã đổi sang so với chữ viết sẵn, và chiều đỏ phải làm nó đỏ."
+    },
+    {
+      "i": 4,
+      "p": "Chưa nói rằng nhãn sàn đặt cho ba nhãn mới chưa có hiệu lực ở các chỗ này. Đã ghi vào phần ngoài phạm vi."
+    }
+  ]
+}
