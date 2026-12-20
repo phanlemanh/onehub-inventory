@@ -5,6 +5,7 @@ evals:
   - id: E1
     criterion: AC-1
     executor: test
+    layer: backend-effect
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E1
     paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
     expected: "exit 0; ca «mot ten»: căn chờ có tên toà và căn chờ không có tên toà, cùng gán một dự án qua cửa gán thật, đọc bằng readInventory dưới bốn vai, đều mang đúng tên viết trước; hàng Bảng hàng, bản đọc hồ sơ, cây và tập căn sau khi lọc theo dự án dựng từ chính kết quả ấy khớp đáp án, gồm dự án có cả hai loại căn (chọn trên cây ra đủ cả hai). Chiều đỏ: trên mã hôm nay ca này đỏ với 'grid project of <mã> reads —, expected <tên>'"
