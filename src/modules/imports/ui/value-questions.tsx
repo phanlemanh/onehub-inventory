@@ -17,6 +17,7 @@ import {
   type MarkedTable,
   type ProposalQuestion,
   type Question,
+  statusColumnOf,
   type ValueQuestion,
 } from "../table";
 import { TARGET_CONCEPT } from "../targets";
@@ -154,12 +155,6 @@ function QuestionBox({
       );
   }
 }
-
-/** The status column of the file, where a contested row's own word is read. */
-const statusColumnOf = (marked: MarkedTable): number =>
-  marked.columns.findIndex(
-    (c) => !!c.target && "standard" in c.target && c.target.standard === "Listing.standardStatus",
-  );
 
 /**
  * Row NT-C3 (AC-3, AC-4): the sale proposal, one question for every row that says the unit is sold, with its row count

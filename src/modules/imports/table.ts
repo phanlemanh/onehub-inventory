@@ -181,6 +181,13 @@ export interface RowOutcome {
   statusTaken?: typeof SOLD_ELSEWHERE;
 }
 
+/** The file's status column, where a contested row's own word is read (row NT-C3); -1 when the file has none. */
+export function statusColumnOf(marked: Pick<MarkedTable, "columns">): number {
+  return marked.columns.findIndex(
+    (c) => !!c.target && "standard" in c.target && c.target.standard === "Listing.standardStatus",
+  );
+}
+
 export interface MarkedTable {
   columns: ColumnMatch[];
   cells: CellMark[][];
