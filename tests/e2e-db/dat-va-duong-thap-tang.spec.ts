@@ -382,16 +382,10 @@ test("AC-3 · E4 · an own lot shape is saved with its source and taken back to 
   await expect(line(r, "lotShape").locator("dd")).toContainText(ownShape);
   await editShape(page, r, label("SourceCatalog"));
   r = await openRecord(page, noShape);
-  // Empty after the take-back: the record leaves out an empty line outside the edit state (DT-7's rows by kind), or
-  // shows «—» where it keeps one; either way, never the own value.
   // The unit's lines are drawn once its lot width shows (the sample gives LK01-03 a width but no shape).
   await expect(line(r, "lotWidth").locator("dd")).toContainText(formatLength(5));
-  const emptyLine = line(r, "lotShape").locator("dd");
   expect(
-    shapeResetWrong(
-      (await emptyLine.count()) === 0 ? EMPTY : (await emptyLine.innerText()).trim(),
-      EMPTY,
-    ),
+    shapeResetWrong((await line(r, "lotShape").locator("dd").innerText()).trim(), EMPTY),
   ).toBeNull();
 
   // Break: the source lost on reload; the own value kept after the reset.

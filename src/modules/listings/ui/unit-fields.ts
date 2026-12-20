@@ -12,6 +12,7 @@ import {
   type UnitField,
   type UnitSubtype,
 } from "../field-set";
+import { LAND_ROAD_FIELDS } from "../land-road";
 import { hasValue } from "../record";
 
 /** A field the unit section may show: every field of a set but the two placed elsewhere. */
@@ -105,8 +106,13 @@ export function unitFieldRows(
   const rows: UnitFieldRow[] = [];
   for (const field of unitSectionFields(kind) as readonly SectionField[]) {
     const value = fieldValueText(field, unit[field], words);
+    // Row DT-8 (AC-1, E4): the eight land and road lines of a low-rise unit stay with «—» when empty, so a value taken
+    // back to an empty catalog reads «—» instead of leaving the record.
     const kept =
-      field === "propertySubType" || counted.includes(field) || words.keep?.includes(field);
+      field === "propertySubType" ||
+      counted.includes(field) ||
+      (LAND_ROAD_FIELDS as readonly string[]).includes(field) ||
+      words.keep?.includes(field);
     if (value === null && !kept) continue;
     const label =
       field === "buildingName" && kind === "LowRise"

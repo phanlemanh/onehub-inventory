@@ -16,7 +16,8 @@ import {
   inventoryColumns,
   type InventoryField,
 } from "../src/modules/listings/ui/inventory-rows";
-import { unitFieldRows } from "../src/modules/listings/ui/unit-fields";
+import { EMPTY } from "../src/lib/format";
+import { shownValue, unitFieldRows } from "../src/modules/listings/ui/unit-fields";
 
 const WORDS = {
   word: (code: ConceptCode, options?: { alt?: boolean }) => label(code, options),
@@ -43,6 +44,14 @@ describe("E1 · AC-1 · the eight rows by kind, a length in metres", () => {
   it.each(["Townhouse", "Single Family Residence"])("a %s shows all eight", (kind) => {
     const shown = rowsOf(kind).map((r) => r.field);
     expect(LAND_FIELDS.filter((f) => !shown.includes(f as never))).toEqual([]);
+  });
+
+  it("a town house with none of the eight still shows all eight lines, each «—», as E4 reads after a take-back", () => {
+    const rows = unitFieldRows({ propertySubType: "Townhouse", livingArea: 72.5 }, WORDS);
+    const missing = LAND_FIELDS.filter((f) => !rows.some((r) => r.field === f));
+    if (missing.length > 0) throw new Error(`empty lot field ${missing[0]} left out of the record`);
+    for (const f of LAND_FIELDS)
+      expect(shownValue(rows.find((r) => r.field === f)!), `${f} shown`).toBe(EMPTY);
   });
 
   it("a condominium shows none of them", () => {

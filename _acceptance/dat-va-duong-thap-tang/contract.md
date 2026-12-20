@@ -5,6 +5,7 @@ slug: dat-va-duong-thap-tang
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
+screens: [inventory]
 status: approved
 design_doc: _acceptance/dat-va-duong-thap-tang/the-cong-1.md
 approved_by: Phan Le Manh
@@ -88,6 +89,15 @@ Dòng trả lời điền sẵn: `/acceptance-gate:approve dat-va-duong-thap-tan
 - Hỏi-4 · Nạp tệp có đọc cột đất và đường không? (a) — khuyên — Không trong hàng này; một hàng sau, vì `src/modules/imports`
   là vùng khác và tệp mẫu chưa có cột ấy. (b) Có, nguồn «Nhập từ tệp». Trả lời: Hỏi-4: a
 - duyệt hay sửa: duyệt
+
+## Vai × Màn
+
+Hàng này không đổi vai nào vào màn nào và không thêm quyền: tám trường đất và đường đi theo quyền `updateListing` như
+các trường riêng của DT-7. Khối ghi ai gặp phần đổi trên màn mà hợp đồng chạm.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — xem, nhập và sửa tám trường ở «Thêm căn» và hồ sơ, «Lấy lại danh mục» (AC-1…4, AC-9) | được — xem tám dòng ở hồ sơ, sửa như quyền `updateListing` hôm nay (AC-1, AC-3) | được — như Đầu chủ (AC-1…4, AC-9) | được — xem như Đầu khách khi vai mở Bảng hàng (AC-1) |
 
 ## Coverage
 
