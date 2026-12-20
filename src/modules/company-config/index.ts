@@ -50,6 +50,18 @@ export {
   type ValueProblem,
 } from "./rules";
 
+// Row DT-5: the one rule for project names, and the choice a person sends.
+export {
+  PROJECT_NAME_LIMIT,
+  isProjectChoice,
+  projectName,
+  projectNameKey,
+  searchProjectNames,
+  type ProjectChoice,
+  type ProjectOption,
+  type ProjectSearch,
+} from "./project-names";
+
 export {
   DEFAULT_OWN_ITEM,
   FEE_NAME_LIMIT,

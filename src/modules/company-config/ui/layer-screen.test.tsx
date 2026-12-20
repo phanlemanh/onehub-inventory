@@ -46,6 +46,7 @@ const LAYER: CompanyLayer = {
       unitKey: null,
       matchedAt: null,
       subdivisionKey: null,
+      pendingSubdivisionId: null,
       subdivisionName: null,
     },
     {
@@ -54,6 +55,7 @@ const LAYER: CompanyLayer = {
       unitKey: null,
       matchedAt: null,
       subdivisionKey: "sao-bien",
+      pendingSubdivisionId: null,
       subdivisionName: "Sao Biển",
     },
     {
@@ -62,6 +64,7 @@ const LAYER: CompanyLayer = {
       unitKey: "unt_7",
       matchedAt: "2026-12-14T08:00:00Z",
       subdivisionKey: "ngoc-trai",
+      pendingSubdivisionId: null,
       subdivisionName: "Ngọc Trai",
     },
   ],
@@ -414,6 +417,7 @@ describe("gan-du-an", () => {
           ? {
               ...p,
               subdivisionKey: "sao-bien",
+              pendingSubdivisionId: null,
               subdivisionName: "Sao Biển",
               unitKey: "unt_1",
               matchedAt: "2026-12-15T08:00:00Z",
@@ -471,6 +475,7 @@ describe("gan-du-an", () => {
         unitKey: null,
         matchedAt: null,
         subdivisionKey: null,
+        pendingSubdivisionId: null,
         subdivisionName: null,
       })),
     };

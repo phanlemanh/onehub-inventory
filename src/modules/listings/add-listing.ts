@@ -5,19 +5,29 @@
 // (createListings), with no import. The shared catalog is never written. A unit that already has an open listing in
 // the company is refused with 409, and the database's one-open-listing indexes refuse a second one that arrives at the
 // same moment, so two people pressing at once get one listing and one refusal.
+// Row DT-5: a pending unit may come with its project. The project is settled before the unit is looked for, so a project of
+// the catalog that has the code puts the listing on the catalog unit. Whatever is refused rolls the whole add back: no unit
+// and no project is left behind by an add that did not happen.
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
+import { resolveUnitCode } from "@/modules/catalog";
 import { readCatalogUnits } from "@/modules/catalog/server";
 import {
   addPendingUnit,
   lookupInCompany,
+  resolveProject,
+  setUnitProject,
   type LayerProblem,
+  type ProjectChoice,
+  type ProjectOption,
+  type ProjectProblem,
+  type ResolvedProject,
   type RunAs,
 } from "@/modules/company-config/server";
 
 import { createListingFrom, createListings, type ListingUnitRef, type NewListing } from "./create";
 import { readPrice } from "./edit-rules";
-import { openListingRefusal } from "./messages";
+import { openListingRefusal, projectOtherRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
 import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 
@@ -36,12 +46,13 @@ const STATUS: Record<AddListingErrorCode, number> = {
 };
 
 /** Why an add was refused as invalid. */
-export type AddInvalid = "price" | "keeper" | "unit-in-catalog" | LayerProblem;
+export type AddInvalid =
+  "price" | "keeper" | "unit-in-catalog" | LayerProblem | ProjectProblem | "project-other";
 
 type Outcome =
   | { kind: "added"; id: string; code: string }
   | { kind: "conflict"; code: string; listingId?: string }
-  | { kind: "invalid"; why: AddInvalid }
+  | { kind: "invalid"; why: AddInvalid; message?: string; options?: ProjectOption[] }
   | { kind: "not-found" }
   | { kind: "forbidden" };
 
@@ -52,6 +63,13 @@ const ONE_OPEN = new Set(["listing_units_one_open", "listing_pending_units_one_o
 
 /** A second open listing refused by the database at the same moment (the race of AC-3). */
 class OpenRace extends Error {}
+
+/** An add refused after the door opened: thrown so that the transaction rolls back, then answered. */
+class Refused extends Error {
+  constructor(readonly outcome: Exclude<Outcome, { kind: "added" }>) {
+    super(outcome.kind);
+  }
+}
 
 async function pendingCode(c: DbClient, id: string): Promise<string | null> {
   const { rows } = await c.query(
@@ -92,6 +110,100 @@ async function pendingOf(
   return { invalid: added.problem };
 }
 
+/** A live pending unit with the project it has now; a matched one has its catalog unit's. */
+interface LivePending {
+  id: string;
+  raw_code: string;
+  upi: string | null;
+  subdivision_key: string | null;
+  pending_subdivision_id: string | null;
+  project_name: string | null;
+}
+
+async function livePending(
+  c: DbClient,
+  by: { id: string } | { code: string },
+): Promise<LivePending | null> {
+  const [where, value] =
+    "id" in by ? ["p.id = $1::uuid", by.id] : ["upper(p.raw_code) = upper(btrim($1))", by.code];
+  const { rows } = await c.query(
+    `select p.id::text, p.raw_code, u.upi, coalesce(u.subdivision_key, p.subdivision_key) as subdivision_key,
+            p.pending_subdivision_id::text, coalesce(n.name, s.name) as project_name
+       from company_pending_units p
+       left join catalog_units u on u.unit_key = p.unit_key
+       left join catalog_nodes n on n.slug = coalesce(u.subdivision_key, p.subdivision_key)
+       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
+      where p.retired_at is null and ${where}`,
+    [value],
+  );
+  return (rows[0] as LivePending | undefined) ?? null;
+}
+
+const hasProject = (p: LivePending) =>
+  p.subdivision_key !== null || p.pending_subdivision_id !== null;
+const inProject = (p: LivePending, project: ResolvedProject) =>
+  "subdivisionKey" in project
+    ? p.subdivision_key === project.subdivisionKey
+    : p.pending_subdivision_id === project.pendingSubdivisionId;
+
+type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
+
+/**
+ * The target of a live pending unit that comes with a project: a unit without one takes it, a unit of another project
+ * is refused with the name of its own. Once the project is the catalog's and has the code, the listing goes on the
+ * catalog unit. The unit is read again after the write, so what somebody else wrote a moment before is what counts.
+ */
+async function onPending(c: DbClient, id: string, project: ResolvedProject): Promise<Placed> {
+  await setUnitProject(c, [id], project, { onlyWithout: true });
+  const unit = await livePending(c, { id });
+  if (!unit) return { kind: "not-found" };
+  if (!inProject(unit, project))
+    return {
+      kind: "invalid",
+      why: "project-other",
+      message: projectOtherRefusal(unit.raw_code, unit.project_name ?? ""),
+    };
+  return unit.upi
+    ? { upi: unit.upi, code: unit.raw_code }
+    : { pendingUnitId: unit.id, code: unit.raw_code };
+}
+
+/**
+ * Where a listing goes when the person says the project (row DT-5, AC-2). A waiting unit with the typed code that has no
+ * project, or this one, is the unit meant. Otherwise a project of the catalog with exactly one unit of that code gives
+ * the catalog unit. Otherwise the waiting unit belongs to another project, or a new one is made.
+ */
+async function withProject(
+  c: DbClient,
+  unit: { pendingUnitId: string } | { code: string; buildingText?: string; unitText?: string },
+  choice: ProjectChoice,
+): Promise<Placed> {
+  const project = await resolveProject(c, choice);
+  if ("problem" in project)
+    return {
+      kind: "invalid",
+      why: project.problem,
+      ...(project.options ? { options: project.options } : {}),
+    };
+  if ("pendingUnitId" in unit) return onPending(c, unit.pendingUnitId, project);
+  const waiting = await livePending(c, { code: unit.code });
+  if (waiting && (!hasProject(waiting) || inProject(waiting, project)))
+    return onPending(c, waiting.id, project);
+  if ("subdivisionKey" in project) {
+    const found = await resolveUnitCode(c, unit.code, { project: project.subdivisionKey });
+    if (found.unitKeys.length === 1) {
+      const { rows } = await c.query("select upi from catalog_units where unit_key = $1", [
+        found.unitKeys[0],
+      ]);
+      return { upi: (rows[0] as { upi: string }).upi, code: unit.code };
+    }
+  }
+  if (waiting) return onPending(c, waiting.id, project);
+  const made = await pendingOf(c, unit);
+  if ("invalid" in made) return { kind: "invalid", why: made.invalid };
+  return "upi" in made ? made : onPending(c, made.pendingUnitId, project);
+}
+
 /**
  * The keeper's name as the company calls them. The person adding it reads their own member row; another keeper must be
  * a list agent the caller may choose, read through app.import_list_agents() — names only, every list agent of the
@@ -128,6 +240,11 @@ export async function addListing(
     const [unit] = await readCatalogUnits(c, [u.upi]);
     if (!unit) return { kind: "not-found" };
     target = { upi: unit.upi, code: u.code ?? unit.unitNumber };
+  } else if (u.project) {
+    const { project, ...unit } = u;
+    const placed = await withProject(c, unit, project);
+    if ("kind" in placed) return placed;
+    target = placed;
   } else if ("pendingUnitId" in u) {
     const code = await pendingCode(c, u.pendingUnitId);
     if (!code) return { kind: "not-found" };
@@ -215,12 +332,15 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
         }
         let outcome: Outcome;
         try {
-          outcome = await deps.withCompany(door.pool, door.ctx, (c) =>
-            addListing(c, { ...door.ctx, scope: door.scope }, body, newId),
-          );
+          outcome = await deps.withCompany(door.pool, door.ctx, async (c) => {
+            const done = await addListing(c, { ...door.ctx, scope: door.scope }, body, newId);
+            if (done.kind !== "added") throw new Refused(done);
+            return done;
+          });
         } catch (err) {
-          if (!(err instanceof OpenRace)) throw err;
-          outcome = { kind: "conflict", code: err.message };
+          if (err instanceof Refused) outcome = err.outcome;
+          else if (err instanceof OpenRace) outcome = { kind: "conflict", code: err.message };
+          else throw err;
         }
         switch (outcome.kind) {
           case "added":
@@ -231,7 +351,11 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
               ...(outcome.listingId ? { listingId: outcome.listingId } : {}),
             });
           case "invalid":
-            return error("invalid", { why: outcome.why });
+            return error("invalid", {
+              why: outcome.why,
+              ...(outcome.message ? { message: outcome.message } : {}),
+              ...(outcome.options ? { options: outcome.options } : {}),
+            });
           case "not-found":
             return error("not-found");
           case "forbidden":

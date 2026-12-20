@@ -28,6 +28,8 @@ interface PendingRow {
   raw_code: string;
   building_text: string | null;
   unit_text: string | null;
+  catalog_project: string | null;
+  company_project: string | null;
 }
 
 /** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
@@ -44,12 +46,22 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text from company_pending_units
+    `select id::text, raw_code, building_text, unit_text,
+            (select n.name from catalog_nodes n where n.slug = company_pending_units.subdivision_key) as catalog_project,
+            (select s.name from company_pending_subdivisions s
+              where s.id = company_pending_units.pending_subdivision_id) as company_project
+       from company_pending_units
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
   const byId = new Map((rows as PendingRow[]).map((r) => [r.id, r]));
   return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+function projectOf(p: PendingRow): { name: string; source: "catalog" | "company" } | undefined {
+  if (p.catalog_project) return { name: p.catalog_project, source: "catalog" };
+  if (p.company_project) return { name: p.company_project, source: "company" };
+  return undefined;
 }
 
 const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
@@ -58,6 +70,7 @@ const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   rawCode: p.raw_code,
   ...(p.building_text ? { buildingText: p.building_text } : {}),
   ...(p.unit_text ? { unitText: p.unit_text } : {}),
+  ...(projectOf(p) ? { project: projectOf(p)! } : {}),
   ...(open ? { openListingId: open } : {}),
 });
 

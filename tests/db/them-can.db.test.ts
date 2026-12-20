@@ -222,6 +222,7 @@ const FOUND_KEYS: Record<KeysOf<FoundUnit>, true> = {
   rawCode: true,
   buildingText: true,
   unitText: true,
+  project: true,
 };
 /** The fields of a found unit outside its wire type. */
 const marksOf = (u: object): string[] => Object.keys(u).filter((k) => !(k in FOUND_KEYS));

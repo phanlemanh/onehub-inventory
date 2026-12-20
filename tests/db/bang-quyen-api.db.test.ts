@@ -30,6 +30,7 @@ import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { postgresPhotoStore } from "@/modules/listings/photo-store";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
+import { createProjectsHandlers } from "@/modules/company-config/projects-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
@@ -79,7 +80,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row 18f: GET /api/v1/contacts/[id]/erase, the read-only "was it erased" of eraseContactPersonalData, 1 door × 4
 // roles — 4.
 // Row 18c: removeMember, one door (POST /api/v1/members/[id]/remove) × 4 roles — 4.
-const API_CELLS = 244;
+// Row DT-5: the project search of readCatalog, one door (GET /api/v1/catalog/projects) × 4 roles — 4.
+const API_CELLS = 248;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -127,6 +129,11 @@ async function apiWorld(suffix: string) {
   });
   // Row 12: the add door of createListing.
   const adds = createAddListingHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row DT-5: the project search door of readCatalog.
+  const projects = createProjectsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -433,6 +440,11 @@ async function apiWorld(suffix: string) {
       case "GET /api/v1/catalog/units":
         return units.search(
           req(`${ORIGIN}/api/v1/catalog/units?code=KHONG-CO-${n}`, "GET", undefined, cookie),
+        );
+      // Row DT-5: a name nobody has — every role may search, so every role answers 200.
+      case "GET /api/v1/catalog/projects":
+        return projects.search(
+          req(`${ORIGIN}/api/v1/catalog/projects?name=khong-co-${n}`, "GET", undefined, cookie),
         );
       // Row 12: a unit the catalog does not have — allowed answers 404 after the door, refused answers 403.
       case "POST /api/v1/listings":

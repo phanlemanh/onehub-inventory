@@ -3,19 +3,28 @@
 // body's type without reaching the server door (add-listing.ts).
 import { z } from "zod";
 
+import { isProjectChoice, type ProjectChoice } from "@/modules/company-config";
+
 /** The longest code, tower or unit a person may type: the limits of a pending unit (migration 010). */
 export const TYPED_LIMIT = 80;
 /** The longest price a person may type («4,65 tỷ»): the add door refuses a longer one, and so does the draft. */
 export const PRICE_TYPED_LIMIT = 40;
 
+/** The project of a pending unit (row DT-5); a catalog unit has its own and takes none. */
+const project = z.custom<ProjectChoice>(isProjectChoice).optional();
 const typed = z.string().trim().min(1).max(TYPED_LIMIT);
 export const AddListingBodySchema = z
   .object({
     unit: z.union([
       z.object({ upi: z.string().min(1).max(64), code: typed.optional() }).strict(),
-      z.object({ pendingUnitId: z.uuid() }).strict(),
+      z.object({ pendingUnitId: z.uuid(), project }).strict(),
       z
-        .object({ code: typed, buildingText: typed.optional(), unitText: typed.optional() })
+        .object({
+          code: typed,
+          buildingText: typed.optional(),
+          unitText: typed.optional(),
+          project,
+        })
         .strict(),
     ]),
     /** The person who keeps the unit; absent, the person adding it. */

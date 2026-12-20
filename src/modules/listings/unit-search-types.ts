@@ -45,6 +45,8 @@ export type FoundUnit =
       rawCode: string;
       buildingText?: string;
       unitText?: string;
+      /** The project the pending unit belongs to (row DT-5): the catalog's, or one the company made. */
+      project?: { name: string; source: "catalog" | "company" };
       openListingId?: string;
       previous?: PreviousListing;
     };
