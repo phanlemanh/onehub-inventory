@@ -9,7 +9,7 @@ RANG=_acceptance/du-an-cho-khop/rang
 DBT=tests/db/du-an-cho-khop.db.test.ts
 # The main this branch last merged: a fixed commit, since a merge-base would move onto the branch once it merges. A merge
 # of a newer main moves it in the same commit.
-BASE=0c9e523a
+BASE=ea4860b8b42df40673ebeb5d0117a26c4dbed456
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane B has its own Postgres on 5584.
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-b}" DB_PORT="${DB_PORT:-5584}" "$@"; }
