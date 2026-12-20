@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row 14 (hom-nay), E8: the «Ghi cuộc gọi» button at the foot of the unit record. Four roles × keeps the unit or not ×
-// six statuses = 48 cells, and only the list agent keeping an «Đang bán» unit sees exactly one button, which opens the
-// call result panel; nobody else sees one.
+// six statuses = 48 cells, and only the list agent keeping the unit sees exactly one button, in every status (row DT-2),
+// which opens the call result panel; nobody else sees one.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -68,7 +68,7 @@ describe("record footer (row 14)", () => {
       for (const keeper of KEEPERS)
         for (const status of STATUSES) {
           footer(role, keeper, status);
-          const shows = role === "ListAgent" && keeper?.kind === "viewer" && status === "Active";
+          const shows = role === "ListAgent" && keeper?.kind === "viewer";
           if (!shows && keeper?.kind !== "viewer")
             expect(buttons(), "khe-day-48-o: người không giữ thấy nút").toHaveLength(0);
           if (!shows && status !== "Active")

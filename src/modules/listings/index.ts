@@ -68,7 +68,16 @@ export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
 export * from "./today-queue";
 export type { TodayData } from "./today-data";
 // A call to the owner (row 14a): the six outcomes, the note limit and an outcome's label.
-export { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES, outcomeLabelCode } from "./owner-call";
+export {
+  NEEDS_READY,
+  OUTCOME_TARGET,
+  outcomeFits,
+  OUTCOMES_BY_STATUS,
+  OWNER_CALL_NOTE_MAX,
+  OWNER_CALL_OUTCOMES,
+  outcomeLabelCode,
+  RECORD_ONLY_OUTCOMES,
+} from "./owner-call";
 // Row 14b (can-cu-tra-gia): which of the company's own listings compare with the one called, their band and percents.
 export {
   bandOf,

@@ -73,6 +73,14 @@ CA_SQL=(
   gui-link-cach-ly
   dau-mo-so-hom-nay
   cuoc-goi-theo-san
+  ghi-cuoc-goi-Talked
+  ghi-cuoc-goi-OwnerPaused
+  ghi-cuoc-goi-DetailsCompleted
+  ghi-cuoc-goi-DepositFell
+  ghi-cuoc-goi-OwnerResumed
+  ghi-cuoc-goi-StillPaused
+  ghi-cuoc-goi-OwnerChangedMind
+  ghi-cuoc-goi-WantsToRelist
   gia-day-theo-san
   ban-giao-theo-san
   khoa-mat-moi-vai

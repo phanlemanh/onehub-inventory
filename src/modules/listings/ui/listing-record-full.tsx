@@ -813,6 +813,7 @@ export function ListingRecordFull({
             legalStatus: picked.legalStatus,
             financing: picked.financing,
             occupantType: picked.occupantType,
+            standardStatus: picked.standardStatus,
             ...(picked.transaction ? { transaction: picked.transaction } : {}),
           }}
           unitName={[

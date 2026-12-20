@@ -692,6 +692,44 @@ concepts:
     own: true
     pref: Không nghe máy
     en: No answer
+  OwnerCallTalked:
+    kind: value
+    own: true
+    pref: Đã nói chuyện
+    en: Talked
+  OwnerCallOwnerPaused:
+    kind: value
+    own: true
+    pref: Chủ tạm ngừng
+    en: Owner paused
+  OwnerCallDetailsCompleted:
+    kind: value
+    own: true
+    pref: Đã đủ thông tin
+    en: Details completed
+  OwnerCallDepositFell:
+    kind: value
+    own: true
+    pref: Cọc bể, bán lại
+    lease: Cọc bể, thuê lại
+    en: Deposit fell through
+  OwnerCallOwnerResumed:
+    kind: value
+    own: true
+    pref: Chủ bán lại
+    lease: Chủ cho thuê lại
+    en: Owner resumed
+  OwnerCallStillPaused:
+    kind: value
+    own: true
+    pref: Vẫn ngừng
+    en: Still paused
+  OwnerCallWantsToRelist:
+    kind: value
+    own: true
+    pref: Chủ muốn bán lại
+    lease: Chủ muốn cho thuê
+    en: Wants to relist
   OwnerFloorPrice:
     kind: entity
     own: true
