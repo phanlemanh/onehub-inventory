@@ -774,6 +774,18 @@ actions:
           "function app.mark_same_number_for_erase(uuid, text, date)",
         ]
 
+  - name: recordWebVitals
+    description: Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session.
+    entity: WebVitalSample
+    kind: create
+    status: live
+    scope: { ListAgent: company, BuyerAgent: company, TeamLead: company, CompanyAdmin: company }
+    # Row 20a (cwv-nguoi-dung-that, decision 0086): the browser sends one batch per page load; the API role only adds rows
+    # and never reads them. The run's measure command reads totals as the database owner (Hỏi-3).
+    doors:
+      api: ["POST /api/v1/web-vitals"]
+      db: ["table web_vital_samples insert"]
+
 # Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies) and functions that read the session context.
 exempt:

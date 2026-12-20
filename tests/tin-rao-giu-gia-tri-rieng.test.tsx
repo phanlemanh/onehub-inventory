@@ -626,7 +626,7 @@ describe("than-ho-so (E15)", () => {
       ).length;
       if (all !== inUnit || inUnit !== 1) errors.push(`attribute outside the unit block: ${f}`);
     }
-    const c = completeness(data.listings[0]!);
+    const c = completeness(data.listings[0]!, data.unit);
     const count = slot("listing-completeness-count")?.textContent ?? "";
     const bar = body().querySelector('[data-slot="listing-completeness"] [role="progressbar"]');
     if (c.missing.length === 0) {
@@ -637,11 +637,11 @@ describe("than-ho-so (E15)", () => {
     return errors;
   }
 
-  it("A, B: a complete listing opens on status and price, then project · kind; one line «Đủ thông tin · 5/5», no bar", () => {
+  it("A, B: a complete listing opens on status and price, then project · kind; one line «Đủ thông tin · 9/9», no bar", () => {
     const data = complete();
     render(<Record id={ID} api={fakeApi().api} data={data} />);
     expect(bodyErrors(data)).toEqual([]);
-    expect(slot("listing-completeness")!.textContent).toBe(RECORD_COPY.completeLine(5, 5));
+    expect(slot("listing-completeness")!.textContent).toBe(RECORD_COPY.completeLine(9, 9));
     expect(slot("listing-completeness")!.querySelector("svg"), "the check mark").not.toBeNull();
     expect(body().querySelectorAll('[data-slot="missing-part"]')).toHaveLength(0);
   });

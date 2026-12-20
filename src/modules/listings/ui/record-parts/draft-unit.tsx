@@ -12,12 +12,12 @@ import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { openRecordAddress, useDraftSeed } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
 import { Input } from "@/components/ui/input";
-import { formatArea } from "@/lib/format";
 
 import { openListingRefusal } from "../../messages";
 import type { FoundUnit } from "../../unit-search-types";
 import type { RecordLabels } from "../listing-record-full";
 import { QUERY_WORD } from "../query-words";
+import { DraftUnitFields } from "../draft-unit-fields";
 import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
@@ -73,35 +73,27 @@ function ReadRow({
   );
 }
 
-/** What the chosen unit brings: the catalog's tower, floor, living area and sub type, or the pending unit's code. */
-function ChosenRows({ unit, labels }: { unit: FoundUnit; labels: RecordLabels }) {
-  if (unit.kind === "pending")
-    return (
-      <>
+/**
+ * What the chosen unit brings: the pending unit's code, then the fields of the kind the draft shows, the same rows as
+ * the record's unit section (row DT-7, draft-unit-fields.tsx).
+ */
+function ChosenRows({
+  unit,
+  draft,
+  labels,
+}: {
+  unit: FoundUnit;
+  draft: DraftState;
+  labels: RecordLabels;
+}) {
+  return (
+    <>
+      {unit.kind === "pending" ? (
         <ReadRow label={labels.unit} field="Listing.unitNumber">
           {DRAFT_COPY.pendingLine(unit.rawCode)}
         </ReadRow>
-        {unit.buildingText ? (
-          <ReadRow label={labels.building} field="Listing.buildingName">
-            {unit.buildingText}
-          </ReadRow>
-        ) : null}
-      </>
-    );
-  return (
-    <>
-      <ReadRow label={labels.building} field="Listing.buildingName">
-        {unit.buildingName}
-      </ReadRow>
-      <ReadRow label={labels.floor} field="Unit.floor">
-        {unit.floor ?? RECORD_COPY.missing}
-      </ReadRow>
-      <ReadRow label={labels.livingArea} field="Unit.livingArea">
-        {formatArea(unit.livingArea)}
-      </ReadRow>
-      <ReadRow label={labels.propertyType} field="Unit.propertySubType">
-        {labels.propertyTypeValues[unit.propertySubType] ?? unit.propertySubType}
-      </ReadRow>
+      ) : null}
+      <DraftUnitFields draft={draft} labels={labels} building />
     </>
   );
 }
@@ -164,8 +156,9 @@ function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boole
           <OpenRecordLink listingId={open} />
         </RecordField>
       ) : null}
-      {draft.chosen ? <ChosenRows unit={draft.chosen} labels={labels} /> : null}
+      {draft.chosen ? <ChosenRows unit={draft.chosen} draft={draft} labels={labels} /> : null}
       {draft.manual ? <ByHandRows draft={draft} labels={labels} /> : null}
+      {draft.manual ? <DraftUnitFields draft={draft} labels={labels} building={false} /> : null}
     </div>
   );
 }

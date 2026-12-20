@@ -1,0 +1,162 @@
+schema_version: 1
+feature_slug: bo-truong-theo-loai-hinh
+# BẢN NHÁP SOẠN TRƯỚC — chưa qua Cổng Phạm vi. Lệnh riêng của hồ sơ: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E<n>
+# (chưa viết). Bài có cơ sở dữ liệu chạy trên Postgres của dãy giám sát cấp lúc mở hồ sơ (DB_LANE, DB_PORT điền khi ấy);
+# trên danh mục thấp tầng mẫu tests/fixtures/danh-muc/mau-thap-tang.json cộng toà căn hộ của danh mục mẫu.
+# Mọi eval có cơ sở dữ liệu khai db/migrations/** trong paths (nợ kit đã biết: paths không tự kéo theo lược đồ).
+# Tên bài viết tạm: tests/bo-truong-theo-loai-hinh*.test.ts(x), tests/db/bo-truong-theo-loai-hinh.db.test.ts,
+# tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts. Mỗi eval ghim thông điệp chiều đỏ; rang/chay.sh phá-thử ở S3 ghi vào rang/do/.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E1
+    paths: ["src/modules/listings/**", "src/generated/ontology.ts", "src/generated/display.ts", "tests/bo-truong-theo-loai-hinh*.test.ts*"]
+    expected: "exit 0; đơn vị «one field set» (jsdom): với mỗi loại hình (Condominium, Townhouse, Single Family Residence, Unimproved Land, không có), dựng phần căn của bản nháp «Thêm căn» (căn danh mục đã chọn) và phần căn của hồ sơ (đọc và sửa) bằng thành phần thật; bài in một bảng đủ mọi trường của bộ khai trong mô hình (theo DT-4) cho loại ấy, mỗi trường vào đúng một nhóm: (a) hiện ở phần căn, danh sách data-field theo thứ tự của ba chỗ bằng nhau và bằng thứ tự mô hình; (b) unitNumber: ở hồ sơ xuất hiện đúng một lần, ở đầu hồ sơ («toà · mã căn»), không ở phần căn (3h: mã căn không nói hai lần); (c) ẩn theo quyết định DT-4 d-20261218T050416Z-11: mô hình khai display none VÀ màn không có data-field của nó, khi DT-8 đổi kiểu thì trường tự sang (a); (d) propertyType suy ra từ Loại hình: màn không có ô của nó, giá trị khớp Loại hình (Land ⇔ Unimproved Land); trường của bộ không vào nhóm nào hay vào hai nhóm thì đỏ; thay khai báo bằng một bộ giả (hoán hai trường, bớt một trường) thì cả ba chỗ đổi theo. Quét nguồn: trong src/modules/listings/ui không còn mảng tên trường của phần căn ngoài chỗ đọc khai báo. Chiều đỏ: viết cứng thứ tự cũ ở hồ sơ cho 'record unit fields of <loại> differ from the model'; thêm một mảng trường thứ hai cho 'second field list at <tệp>:<dòng>'; xoá mã căn khỏi đầu hồ sơ cho 'unit number not in the record head'; thêm một trường vào bộ mà không xếp nhóm cho 'field <tên> of <loại> in no group'; propertyType lệch Loại hình cho 'propertyType <a> does not follow <loại>'. Lệnh đỏ khi số ca xanh khác số ca ghim."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E2
+    paths: ["src/modules/listings/**", "src/modules/catalog/read-units.ts", "src/app/(app)/inventory-view.ts", "src/app/(app)/inventory/page.tsx", "db/migrations/**", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts", "tests/fixtures/danh-muc/mau-thap-tang.json"]
+    expected: "exit 0; DB (S4 lượt 3): một căn chờ khớp với nhà phố danh mục, cả readInventory lẫn ô tìm mã gần (searchUnits, near) đọc stories và finishLevel của căn danh mục, đỏ khi một đường đọc căn chờ đã khớp bỏ trường theo loại (ghim 2 ca); e2e «AC-2 · fields by type» ở 360, 414, 1024, 1440 trên Postgres của dãy với danh mục mẫu có căn hộ, nhà phố và biệt thự: mở hồ sơ một căn hộ (đọc rồi sửa) → không phần tử data-field nào thuộc tập chỉ-thấp-tầng (Unit.stories, Unit.finishLevel, Unit.lotPosition, Unit.lowRiseType); mở hồ sơ một nhà phố và một biệt thự → không data-field nào thuộc tập chỉ-căn-hộ (Unit.floor và các trường DT-4 khai chỉ cho căn hộ), và bốn trường thấp tầng hiện đúng giá trị của căn ấy trong tệp danh mục mẫu, so với đáp án viết trước; chọn cùng ba căn trong bản nháp «Thêm căn» → cùng kết quả. Chiều đỏ: bỏ lọc theo loại ở hồ sơ cho 'condominium record shows low-rise field Unit.stories'; vẽ Tầng cho nhà phố cho 'townhouse record shows apartment field Unit.floor'; đọc sai giá trị danh mục cho 'Unit.finishLevel of <mã> reads <a>, expected <b>'. Thêm (S4 lượt 4): một căn chờ khớp với căn danh mục cũng gần mã gõ thì ô tìm mã gần trả nơi ấy một lần (vt unit-search «near place once», ghim 1; DB «gives that place once» với mã căn chờ = mã danh mục + X, gõ mã danh mục + Y, ghim E2 2→3); chiều đỏ 'one row for each place among the near codes: expected [ unit:un, unit:un ]'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E3
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/bo-truong-theo-loai-hinh*.test.ts*", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts"]
+    expected: "exit 0; đơn vị «type the machine fills» trên ma trận viết trước (căn danh mục mỗi loại · căn chờ đã khớp · căn chờ có dự án một loại · có dự án hai loại · gõ đúng tên dãy một loại · dãy hai loại, dự án một loại · không dự án · tên dãy gõ sai dấu): mỗi ca so loại hình và nguồn máy trả với đáp án viết trước theo luật Hỏi-4; ca hai loại ở cả dãy và dự án trả trống. e2e «AC-3» ở 1440: chọn căn chờ gõ đúng tên một dãy thấp tầng → ô «Loại hình» của bản nháp đã có Nhà phố và dòng nguồn đúng chữ của Hỏi-4 trước khi người bấm gì. Chiều đỏ: lấy loại nhiều nhất thay vì loại chung cho 'mixed row <dãy> filled <loại>, expected none'; bỏ bước xét dự án cho 'project <dự án> of one type left empty'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E4
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts"]
+    expected: "exit 0; e2e «AC-4 · change the type» ở 1440 và 360: trong bản nháp của một căn chờ máy điền Căn hộ, chọn Nhà phố → trường của căn hộ biến mất và trường thấp tầng hiện ngay, trước mọi lời gọi ghi (đếm request PATCH/POST bằng 0 tới lúc bấm «Lưu căn»); lưu, tải lại → hồ sơ hiện Nhà phố với nguồn «Sàn gõ»; trong hồ sơ một căn danh mục, bấm sửa, đổi loại hình, «Lưu», tải lại → loại mới; «Lấy lại danh mục» → loại của danh mục. Dấu đọc sau tải lại là giá trị máy chủ trả (data-source của dòng Loại hình), không chữ báo tạm. Chiều đỏ: chỉ đổi bộ trường sau khi lưu cho 'fields of <loại> shown only after save'; mất nguồn cho 'type source reads <x>, expected Typed'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E5
+    paths: ["src/modules/listings/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/db/bo-truong-theo-loai-hinh.db.test.ts"]
+    expected: "exit 0; db «AC-4 · type is the listing's own» (vitest.db.config, Postgres của dãy): bài tự tạo lần chào với mã riêng của lượt (nonce), gửi cửa thêm với loại hình Townhouse rồi cửa sửa đổi sang Condominium; đọc lại bảng lần chào: property_sub_type = Condominium, property_sub_type_source = Typed; số dòng và md5 của catalog_units trước và sau bằng nhau; gửi null → giá trị riêng và nguồn cùng về null. Chiều đỏ: ghi vào danh mục cho 'catalog_units changed: <md5a> != <md5b>'; nguồn lệch cho 'source <x> for a typed type'. Thêm (S4 lượt 4): mã gõ tay kèm giá trị sai bị từ chối 400 trước khi tạo căn chờ: DB không còn dòng company_pending_units nào mang mã ấy (ghim 4), cửa thêm không ghi câu nào (vt «before making the unit», ghim 1); chiều đỏ 'pending units left by a refused add: expected 1 to be 0' và 'nothing written: expected [ savepoint add_pending_unit, … ]'. Thêm (S4 lượt 5): lời từ chối «unit-attribute» về tới bản nháp là một dòng về giá trị của căn, không phải lời từ chối mã dưới ô mã căn (vt draft-submit «unit-attribute», ghim 1); chiều đỏ 'a refused unit value is not named under the code'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: test
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E6
+    paths: ["src/modules/listings/ui/**", "src/modules/listings/*.ts", "tests/bo-truong-theo-loai-hinh*.test.ts*"]
+    expected: "exit 0; đơn vị «switching keeps values» (jsdom, bản nháp và trạng thái sửa của hồ sơ thật): gõ Diện tích 72,5, Tầng 12, Hướng Đông Nam ở Căn hộ; đổi Nhà phố → Diện tích, Hướng còn đúng chữ đã gõ, Tầng ẩn; đổi về Căn hộ → Tầng hiện lại 12; đổi chưa rõ rồi Căn hộ → cả ba còn; «Lưu căn» → thân gửi đi đúng theo Hỏi-2 (so với đáp án viết trước của từng phương án đã chọn). Chiều đỏ: xoá trường ẩn khi đổi cho 'floor lost after Townhouse → Condominium'; gửi trường ẩn trái Hỏi-2 cho 'hidden field <tên> sent on save'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E7
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/db/bo-truong-theo-loai-hinh.db.test.ts"]
+    expected: "exit 0; db «AC-5 · own values survive a type change»: bài tự tạo lần chào (nonce) có giá trị riêng diện tích, tầng, phòng ngủ, hướng; đổi loại hình Condominium → Townhouse → Condominium qua cửa sửa; sau mỗi lần đổi đọc lại bốn giá trị và nguồn: bằng nhau từng byte với lúc đầu. Chiều đỏ: cửa sửa xoá tầng khi sang Townhouse cho 'own floor cleared by a type change'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E8
+    paths: ["src/modules/listings/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/db/bo-truong-theo-loai-hinh.db.test.ts"]
+    expected: "exit 0; db «AC-6 · unknown type adds»: cửa thêm với căn tạo tay mã riêng của lượt (nonce), không loại hình → 201, lần chào Incomplete, property_sub_type null; đọc tồn kho của sàn có dòng ấy với loại hình null và không lỗi. Chiều đỏ: bắt buộc loại hình ở cửa thêm cho 'add without a type refused: <mã lỗi>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-7
+    executor: test
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E9
+    paths: ["src/modules/listings/record.ts", "src/modules/listings/ui/**", "src/generated/ontology.ts", "src/generated/display.ts", "tests/bo-truong-theo-loai-hinh*.test.ts*", "tests/ho-so-du-thong-tin.test.ts", "tests/ho-so-du-thong-tin.test.tsx"]
+    expected: "exit 0; đơn vị «completeness by type» trên ma trận viết trước (mỗi loại × căn trống, căn đủ, căn thiếu một phần của loại, căn thiếu một phần của loại khác): số có/cần và thứ tự phần thiếu bằng đáp án viết trước theo Hỏi-1; phần hiện ở hồ sơ, phần thiếu ở chế độ Gọi và phần thiếu bấm-để-tới đọc cùng một hàm; đổi loại hình trong trạng thái sửa → số đếm đổi ngay. Chiều đỏ: đếm phần của căn hộ cho nhà phố cho 'Townhouse counts Unit.floor'; chế độ Gọi giữ danh sách cũ cho 'call mode missing <a> differs from record <b>'. Thêm (S4 lượt 5): đầu chế độ Gọi đọc «have/need» của chính luật hồ sơ, vẽ thật cho Căn hộ (9), Nhà phố (9) và căn chưa rõ loại (6) (man «call head», ghim E9 man 1→6; hai ca so nguyên chữ đầu Gọi: căn hộ đủ «9/9» không có «thiếu», căn chưa rõ loại thiếu Hiện trạng «4/6 · thiếu Loại hình, Hiện trạng» không có «/5»); callHead mang cả need (du, so {done, need, missing}); chiều đỏ 'call head of Condominium: … 5/5 · thiếu …: expected … to contain 5/9'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-2
+    covers: [AC-2, AC-3, AC-6, AC-7]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.ui-check
+    steps:
+      - "The images come from one run of `bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh anh` at the graded commit, on the real app signed in on the lane's Postgres with the low-rise sample catalog."
+      - "Open evidence/ho-so-can-ho-{360,1440}-{sang,toi}.png: the record of an apartment, read state."
+      - "Open evidence/ho-so-nha-pho-{360,1440}-{sang,toi}.png and evidence/ho-so-biet-thu-1440-sang.png: the record of a townhouse and a villa."
+      - "Open evidence/ban-nhap-nha-pho-1440-sang.png and evidence/ban-nhap-chua-ro-1440-sang.png: the Add-unit draft with a low-rise unit chosen, and with a hand-made unit of unknown type."
+      - "Open evidence/ho-so-chua-ro-414-sang.png: the record of a unit with no type."
+      - "Open evidence/ho-so-chua-ro-chon-414-sang.png: the same record after «Loại hình» is pressed in «Còn thiếu»: its edit state, the type chooser open in place (AC-6: the type is chosen right there)."
+    cmd: config:executors.ui-check
+    paths: ["src/modules/listings/ui/**", "src/app/(app)/inventory/page.tsx"]
+    expected: "Căn hộ: phần căn có Tầng, không có Số tầng, Hoàn thiện, Vị trí lô, Loại thấp tầng. Nhà phố và biệt thự: có bốn trường thấp tầng với giá trị, không có Tầng; chữ của toà theo Hỏi-6. Bản nháp nhà phố: Loại hình đã điền kèm dòng nguồn. Căn chưa rõ: Loại hình trống, có chỗ chọn, mức đủ nêu phần thiếu. Phần căn và bản nháp: không chữ bị cắt (tiêu đề hồ sơ ở khổ hẹp theo khuôn hồ sơ chung từ trước DT-7, giới hạn đã biết theo Hỏi-E10); mọi ảnh: nhãn và giá trị thẳng cột như phần căn hôm nay, đọc rõ ở nền sáng và tối, điện thoại không cuộn ngang."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E11
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E11
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts"]
+    expected: "exit 0; e2e «AC-6 · unknown type opens» ở 1440 và 360: tạo căn tay mã riêng của lượt, không chọn loại hình, «Lưu căn» → dòng mới trên Bảng hàng; tải lại, mở hồ sơ → không lỗi, data-field của phần căn bằng bộ của căn chưa rõ theo Hỏi-3, ô Loại hình trống; bấm sửa, chọn Căn hộ, «Lưu», tải lại → Căn hộ. Lần chào mẫu có từ trước, không loại hình, mở được như thế. Chiều đỏ: hồ sơ ném lỗi khi loại hình null cho 'record of <mã> failed to open'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-8
+    executor: test
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E12
+    paths: ["src/modules/listings/**", "tests/ho-so-du-thong-tin.test.ts", "tests/ho-so-du-thong-tin.test.tsx", "tests/tin-rao-giu-gia-tri-rieng.test.tsx", "tests/sua-thong-tin-can.test.tsx", "tests/cac-lan-chao-giu-nguyen.test.tsx", "tests/danh-muc-thap-tang.test.ts", "tests/ghi-cuoc-goi-luat.test.ts", "tests/sua-ca-ho-so.test.tsx", "tests/db/them-can.db.test.ts", "tests/db/them-can-tren-luoi.db.test.ts", "tests/e2e/ho-so-du-thong-tin.spec.ts"]
+    expected: "exit 0; bài đơn vị cũ của 3b, 3g, 3h, 12 và NT-G xanh với số ca ghim; so với gốc của hàng, các tệp bài cũ không mất dòng nào, trừ những dòng đếm mức đủ đổi theo Hỏi-1, mỗi dòng đổi có một dòng trong bảng cũ → mới ở Notes của hợp đồng (rang/doi-bai-cu.mjs so). Chiều đỏ: xoá một dòng bài cũ ngoài bảng cho 'an old test line changed outside the table: <tệp>:<dòng>'; bỏ qua một ca cho 'cases passed, wanted <n>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh
+    cmd: bash _acceptance/bo-truong-theo-loai-hinh/rang/chay.sh E13
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/e2e-db/them-can.spec.ts", "tests/e2e-db/them-can-tren-luoi.spec.ts", "tests/e2e-db/khuon-tao-moi.spec.ts", "tests/e2e-db/thap-tang.spec.ts", "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts"]
+    expected: "exit 0; trình duyệt cũ có cơ sở dữ liệu của hàng 12, 12b, khuôn tạo mới và NT-G xanh không đổi phép so; ca «AC-8 · roles» mới, quyền như hôm nay: Đầu khách và Quản trị sàn mở hồ sơ nhà phố → thấy bốn trường thấp tầng; Đầu khách có nút sửa, gọi thẳng cửa sửa loại hình → 200 và đọc lại bảng lần chào: loại hình riêng mới, nguồn Typed; Quản trị sàn không có nút sửa, cửa sửa → 403 và loại hình riêng của lần chào vẫn trống. Chiều đỏ: mở nút sửa cho Quản trị sàn cho 'company admin can edit the type'; cửa sửa chặn Đầu khách cho 'buyer agent lost the edit of the type'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/**"]
+    expected: "exit 0; sàn thiết kế ở S4 không in mã màu thô nào trên tệp giao diện vòng chạm. Lưới bắt buộc của kho cho mọi vòng chạm giao diện; vế «không nhãn viết cứng» của AC-8 do bài ngôn ngữ của make check giữ, không do eval này."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/modules/listings/ui/**", "src/app/(app)/inventory/**", "src/app/(app)/inventory-view.ts"]
+    expected: "exit 0; trọn bộ bài trình duyệt không cơ sở dữ liệu của kho xanh ở bốn khổ, gồm axe sáng và tối của Bảng hàng và hồ sơ căn, không ca nào đỏ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
