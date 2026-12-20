@@ -41,6 +41,7 @@ import {
   importableStatus,
   cellsAt,
   markValue,
+  markWhole,
   spellingsFor,
   valueKey,
   type CellMark,
@@ -50,7 +51,14 @@ import {
   type UnitFound,
 } from "./mark";
 import { redactCell } from "./redact";
-import { fileNotesOf, noteHomeOf, readKeyOf, withFileNote, type NoteHome } from "./split-write";
+import {
+  fileNoteRulesOf,
+  fileNotesOf,
+  noteHomeOf,
+  readKeyOf,
+  withFileNote,
+  type NoteHome,
+} from "./split-write";
 import { factsAt, keptCellsOf, markTable, writtenValueOf, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -726,6 +734,11 @@ async function learnAtEnd(
   // batch of a 1,515-row file with five new fields thousands of round trips long.
   const cellLayer = await readLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
+  // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
+  const { whole } = fileNoteRulesOf(file.columns, input.allNewFieldCells ?? {}, {
+    layer: cellLayer,
+    today: today(),
+  });
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
     const [row, col] = cellKey.split(":").map(Number);
     const t = marked.columns[col!]?.target;
@@ -738,8 +751,9 @@ async function learnAtEnd(
     // is read with the whole file's facts at its own row, and a split cell by the text its column read (row NT-C3).
     const column = file.columns.find((x) => x.index === col) ?? marked.columns[col!]!;
     const read = { layer: cellLayer, today: today(), facts: column.facts, row: row! };
-    const key = readKeyOf(column, raw, row!, read);
-    const m: CellMark = markValue(t as Target, raw, {
+    const kept = whole.has(cellKey);
+    const key = kept ? valueKey(column.index, raw) : readKeyOf(column, raw, row!, read);
+    const m: CellMark = (kept ? markWhole : markValue)(t as Target, raw, {
       ...read,
       choice: input.choices.values[key],
     });

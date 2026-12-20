@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 
 import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import {
+  cellKey,
+  depositCount,
   markTable,
   markValue,
   NO_CHOICES,
@@ -185,6 +187,42 @@ describe("the table keeps a cell whole when its note cannot be kept", () => {
       "a note the field cannot hold",
     ).toEqual(["text", "Sổ hồng, chủ k nghe máy", null]);
     expect(t.rows[1]!.note).toBe("chủ k nghe máy");
+  });
+});
+
+describe("a cell kept whole keeps what the preview counts and what a person answered (S4 round 2)", () => {
+  it("a cell kept whole for want of a note field still counts its «đã cọc»", () => {
+    const rows = [
+      ["TO-1", "Sổ hồng, đã cọc"],
+      ["TO-2", "Sổ hồng"],
+      ["TO-3", "HĐMB"],
+    ];
+    const t = markTable({ headers: ["Mã căn", "Pháp lý"], rows }, ctxOf(rows), NO_CHOICES);
+    expect(t.cells[0]![1]!.split, "the cell is read whole").toBeUndefined();
+    expect(depositCount(t), "the deposit is counted wherever the note goes").toBe(1);
+  });
+
+  it("a yes to the sale proposal leaves a row's own answer to its withdrawal question as the person gave it", () => {
+    const headers = ["Mã căn", "Trạng thái", "Pháp lý"];
+    const rows = [
+      ["TO-1", "Ngừng hẳn", "Sổ hồng, đã bán"],
+      ["TO-2", "", "Sổ hồng, đã bán"],
+    ];
+    const answered: Choices = {
+      ...NO_CHOICES,
+      proposals: { sold: true },
+      cells: { [cellKey(0, 1)]: { value: "Active" } },
+    };
+    const t = markTable({ headers, rows }, ctxOf(rows), answered);
+    expect(
+      [t.cells[0]![1]!.mark, t.cells[0]![1]!.value, t.cells[0]![1]!.why],
+      "the person's answer for the row",
+    ).toEqual(["fixed", "Active", "chosen"]);
+    expect(t.rows[0]!.statusTaken, "the proposal does not overwrite it").toBeUndefined();
+    expect(
+      t.rows[1]!.statusTaken?.standardStatus,
+      "a row with no status of its own takes the proposal",
+    ).toBe("Withdrawn");
   });
 });
 

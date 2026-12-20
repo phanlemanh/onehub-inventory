@@ -297,6 +297,48 @@ describe("split thresholds (E8)", () => {
     );
   });
 
+  it("a new number field reads at the last batch as the preview read it: whole, or split by its sale word alone", async () => {
+    const e = await setUp("e8-truong-so");
+    const cookie = await e.cookieOf(e.w.A);
+    const whole = "85, view sông";
+    const t = {
+      headers: ["Mã căn", "Diện tích tường"],
+      rows: [
+        [e.codes[0]!, whole],
+        [e.codes[1]!, "90, đã bán"],
+        [e.codes[2]!, "70"],
+      ],
+    };
+    const field: Choices = {
+      ...NO_CHOICES,
+      columns: {
+        1: { target: { newField: { name: "Diện tích tường", kind: "number", options: [] } } },
+      },
+    };
+    const asked = await preview(e, cookie, t, field);
+    expect(
+      asked.cells.map((r) => [r[1]!.mark, r[1]!.split?.read ?? null, r[1]!.split?.note ?? null]),
+      "a new field never gives a part to the note: the cell stays whole, or only its sale word comes out",
+    ).toEqual([
+      ["ask", null, null],
+      ["fixed", "90", []],
+      ["keep", null, null],
+    ]);
+    const answered: Choices = {
+      ...field,
+      values: { [valueKey(1, whole)]: { value: "85", remember: false } },
+    };
+    const { id } = await applyFile(e, cookie, t, answered);
+    const code = (await liveFields(e, e.w.A)).find((f) => f.name === "Diện tích tường")!.code;
+    const byId = new Map(
+      (await listingsOf(e, id)).map((l) => [l.id, l.custom_fields[code] ?? null]),
+    );
+    expect(
+      t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null),
+      "the whole cell's answer, the read of the split cell and the plain cell reach their listings",
+    ).toEqual([85, 90, 70]);
+  });
+
   it("a closed cell kept whole for want of a note field is answered by the whole cell, and the answer is written", async () => {
     const e = await setUp("e8-dong-giu");
     const cookie = await e.cookieOf(e.w.A);

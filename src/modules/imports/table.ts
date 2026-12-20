@@ -294,7 +294,9 @@ function keepNoteWhole(
   );
   if (!rule || "note" in rule) return;
   row.forEach((c, i) => {
-    if (c.split && c.split.note.length > 0) row[i] = whole(i);
+    // «đã cọc» still counts on a cell read whole (AC-3): the preview counts the cells that say it, wherever the note goes.
+    if (c.split && c.split.note.length > 0)
+      row[i] = c.deposit ? { ...whole(i), deposit: true } : whole(i);
   });
 }
 
@@ -416,8 +418,7 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       });
     });
     // What the file's status column says, before the rules below change the cell.
-    const written =
-      statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
@@ -426,6 +427,8 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         answer?.value && answer.value !== "Withdrawn"
           ? { mark: "fixed", value: answer.value, why: "chosen" }
           : asksAs("status-needs");
+      // A person's answer for this row is what the row says now: a sale word against it is contested, not taken (AC-3).
+      if (row[statusAt]!.why === "chosen") written = row[statusAt];
     }
     const { mark, unit, id } = units[r] ?? { mark: null, unit: null, id: null };
     let fate: RowOutcome["fate"] = mark?.why === "row-skipped" ? "skipped" : "create";

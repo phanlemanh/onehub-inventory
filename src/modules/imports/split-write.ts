@@ -104,11 +104,18 @@ export const sentAtEnd = (columns: readonly ColumnMatch[]): number[] =>
  * The note of every row of the whole file (0-based rows), from the cells the last batch carries (`row:column` keys), by
  * the rule each batch read: the columns' facts are the whole file's, pinned when the import opened.
  */
-export function fileNotesOf(
+/** The notes of the file by row, and the cells kept whole because their row's note has no home (`noteRule`). */
+export interface FileNotes {
+  readonly notes: Map<number, string>;
+  /** `row:column` of every split cell read whole at the last batch, as `keepNoteWhole` reads it in the preview. */
+  readonly whole: ReadonlySet<string>;
+}
+
+export function fileNoteRulesOf(
   columns: readonly ColumnMatch[],
   cells: Readonly<Record<string, string>>,
   ctx: { layer: LayerView; today: string },
-): Map<number, string> {
+): FileNotes {
   const home = noteHomeOf(ctx.layer, columns);
   const noteAt = noteColumnOf(home, columns);
   const byRow = new Map<number, Map<number, string>>();
@@ -117,18 +124,32 @@ export function fileNotesOf(
     const one = byRow.get(row!) ?? new Map<number, string>();
     byRow.set(row!, one.set(col!, raw));
   }
-  const out = new Map<number, string>();
+  const notes = new Map<number, string>();
+  const whole = new Set<string>();
   for (const [row, one] of byRow) {
-    const parts = columns.flatMap((c) => {
+    const given = columns.flatMap((c) => {
       const raw = one.get(c.index);
       if (raw === undefined || !c.target || !c.facts?.splitAs) return [];
       const split = splitOf(c.target, raw, { ...ctx, facts: c.facts, row });
-      return split?.split ? split.note : [];
+      return split?.split && split.note.length > 0 ? [{ at: c.index, note: split.note }] : [];
     });
     const column = columns.find((c) => c.index === noteAt);
     const original = column ? readTextOf(column, one.get(column.index) ?? "", row, ctx) : "";
-    const rule = noteRule(parts, home, original);
-    if (rule && "note" in rule) out.set(row, rule.note);
+    const rule = noteRule(
+      given.flatMap((g) => g.note),
+      home,
+      original,
+    );
+    if (rule && "note" in rule) notes.set(row, rule.note);
+    else if (rule) for (const g of given) whole.add(`${row}:${g.at}`);
   }
-  return out;
+  return { notes, whole };
+}
+
+export function fileNotesOf(
+  columns: readonly ColumnMatch[],
+  cells: Readonly<Record<string, string>>,
+  ctx: { layer: LayerView; today: string },
+): Map<number, string> {
+  return fileNoteRulesOf(columns, cells, ctx).notes;
 }
