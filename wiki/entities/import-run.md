@@ -50,6 +50,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Mã căn dài quá 80 ký tự và trường riêng sàn không thêm được bị chặn ở bước xem trước; máy chủ không bao giờ bỏ lặng lẽ
   một dòng hay một cột đã hứa.
 - Hoàn tác gỡ các căn của lần nhập chưa ai sửa, ngừng dùng những gì chính lần nhập dạy, và liệt kê căn được giữ.
+  Căn chờ lần nhập học được ngừng dùng bằng một câu lệnh cho cả lần nhập (hàng NT-K2, `undoImport` trong
+  `src/modules/imports/store.ts`): chỉ căn chờ chưa khớp danh mục và không còn tin nào khác; mã không đúng dạng uuid
+  không khớp gì, như trước. Hoàn tác 1.600 căn chờ phải xong trong 15 giây và không chậm quá 6 lần 400 căn (Hỏi-1),
+  với kết quả giống hệt mã trước khi sửa.
 - Cột thuộc tính căn (diện tích, phòng ngủ, hướng, tầng, loại hình) được nhận nhưng không ghi vào căn hay danh mục
   chung: chữ gốc giữ nguyên văn trong bản ghi lần nhập (`kept`, lý do `unit-attribute`) cho hàng 3h đọc lại (G-2711-4).
 - Cột giá bán và ngày bán được đọc (để hỏi khi thiếu) nhưng không ghi lên căn, vì lần chào do nhập tạo ra không ở «Đã
@@ -78,6 +82,15 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
 - Không AI.
+- Hai luật gửi của đề xuất nghĩa cột bằng AI được ghi ở `ontology/entities/ImportRun.yaml` (hàng NT-K2):
+  `ai-send-allow-list` — ô chỉ đi ra nguyên chữ khi cả ô là số, ngày, mã, cụm giá trị của tập đóng hay từ trường kèm số,
+  còn lại thành «[chữ]»; tối đa 8 giá trị 60 ký tự một cột; cột về người không gửi giá trị; không gọi khi dòng tiêu đề
+  chưa chắc (`src/modules/imports/send-rule.ts`, `src/modules/imports/redact.ts`); `named-number-column-measure` —
+  cột số là giá hay diện tích chỉ khi tên cột có từ của phép đo ấy và mọi từ khác giữ nghĩa ấy, độ lớn của số không
+  quyết (`src/modules/imports/guess.ts`).
+- Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
+  Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
+  `redactCell` che như trước (Hỏi-3 của hàng NT-K2).
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
@@ -108,3 +121,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-17 — Hàng NT-C «Nạp tệp đọc đúng giá trị» (`_acceptance/nap-tep-doc-dung-gia-tri/`): đơn vị giá theo cả cột,
   ngày và số viết kiểu Việt, ô đáng ngờ hỏi kèm lý do, mã căn trùng chọn một dòng thay vì chặn tệp. Số điện thoại và địa
   chỉ trong ô tách sang hàng `nap-tep-so-dien-thoai-trong-o`; tới khi hàng ấy xong, ô có chúng vào tin như trước.
+- 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
+  gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
+  / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.

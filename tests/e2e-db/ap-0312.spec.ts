@@ -34,6 +34,7 @@ import { suaTrang } from "../e2e/sua-trang";
 
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { sampleCodeOf } from "./ma-can-mau";
+import { toggleGrouping } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -616,7 +617,8 @@ test("hang cong cu dien thoai: the phone toolbar's buttons are one family", asyn
     await dialog.getByRole("button", { name: label("SaveView"), exact: true }).click();
     await expect(page).toHaveURL(/view=/);
     await regionReady(page);
-    await page.locator('[data-slot="group-toggle"]').click();
+    // Row BH-4: grouping is a tick of «Hiển thị».
+    await toggleGrouping(page);
     await expect(page.locator('[data-slot="save-view-changes"]')).toBeVisible();
     const after = await readToolbar(page);
     console.log(

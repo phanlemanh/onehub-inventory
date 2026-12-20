@@ -18,6 +18,7 @@ import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 
 import { reachPlace, walkPlaces } from "./cot-trai-mo";
 import { sampleCodeOf, sampleCodeOfUpi } from "./ma-can-mau";
+import { tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -502,12 +503,7 @@ test("dieu-kien-phi-tren-o: Bao phí → Không bao phí is saved, the net to se
   const id = companyListingId(w.mau.id, l.id);
   await signIn(page, w.email, w.mau);
   await openInventory(page);
-  await page
-    .locator('[data-slot="data-region"]')
-    .first()
-    .getByRole("button", { name: "Cột", exact: true })
-    .click();
-  await page.getByRole("menuitemcheckbox", { name: label("FeeInclusion") }).click();
+  await tickDisplay(page, label("FeeInclusion"));
   await page.keyboard.press("Escape");
   const net = cellOf(page, unit, "custom.netToSeller");
   const netBefore = (await net.innerText()).trim();
@@ -529,12 +525,7 @@ test("dieu-kien-phi-tren-o: Bao phí → Không bao phí is saved, the net to se
  */
 async function feeOptionsAfterF2(page: Page, unit: string): Promise<number> {
   await openOn(page, unit);
-  await page
-    .locator('[data-slot="data-region"]')
-    .first()
-    .getByRole("button", { name: "Cột", exact: true })
-    .click();
-  await page.getByRole("menuitemcheckbox", { name: label("FeeInclusion") }).click();
+  await tickDisplay(page, label("FeeInclusion"));
   await page.keyboard.press("Escape");
   await select(page, unit, FEE);
   await page.keyboard.press("F2");

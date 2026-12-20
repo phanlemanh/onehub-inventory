@@ -18,7 +18,7 @@ import {
   type LayerView,
 } from "@/modules/imports";
 import { FIELD_MEANINGS } from "@/modules/imports/field-meanings";
-import { isPersonHeader, redactCell } from "@/modules/imports/redact";
+import { isPersonHeader, redactCell, VIET_SURNAMES } from "@/modules/imports/redact";
 import { EXAMPLE_LENGTH, EXAMPLE_LIMIT } from "@/modules/imports/send-rule";
 import { numeralValue } from "@/modules/imports/unicode-numerals";
 import {
@@ -36,6 +36,7 @@ import {
 import { targetOf } from "@/modules/imports/suggestion";
 
 import { asPersonMeetsIt, type FileKey } from "../evals/nap-tep-ai/ban-lam";
+import { surnameLeaks, surnameListMismatch } from "./support/siet-bai";
 
 vi.mock("server-only", () => ({}));
 
@@ -209,6 +210,13 @@ describe("redaction", () => {
         .map((name) => `${h} ${name}`),
     );
     expect(leaks).toEqual([]);
+  });
+  // Row NT-K2 (AC-1): every surname of the rule, typed three ways, alone and after every honorific, and both halves of
+  // the mask — the mark is there and no word of the name is left. The sixteen are written in the test, not read here.
+  it("masks each of the sixteen surnames, typed three ways, alone and after every honorific", () => {
+    expect(surnameListMismatch(VIET_SURNAMES)).toEqual([]);
+    const leaks = surnameLeaks(redactCell);
+    expect(leaks.slice(0, 10), `${leaks.length} leak(s)`).toEqual([]);
   });
 
   for (const [raw, want] of [
@@ -482,34 +490,38 @@ describe("redaction", () => {
 });
 
 describe("columns sent", () => {
-  const sent: ColumnWhy[] = [
-    "value-tie",
-    "header-hint",
-    "unknown",
-    "target-retired",
-    "new-field",
-    "code-part",
-    "field-overflow",
-  ];
-  const kept: ColumnWhy[] = [
-    "template",
-    "company-label",
-    "standard-label",
-    "header-dictionary",
-    "value-guess",
-    "composed",
-    "chosen",
-    "owner-column",
-    "sequence",
-    "empty-column",
-  ];
+  // Row NT-K2 (AC-4): the answer to every outcome of the three tiers, declared by type. A twenty-first outcome left out of
+  // this table is a type error; each row runs through the real columnsToAsk.
+  const ANSWER: Record<ColumnWhy, "sent" | "kept"> = {
+    "value-tie": "sent",
+    "header-hint": "sent",
+    unknown: "sent",
+    "target-retired": "sent",
+    "new-field": "sent",
+    "code-part": "sent",
+    "field-overflow": "sent",
+    template: "kept",
+    "company-label": "kept",
+    "standard-label": "kept",
+    "header-dictionary": "kept",
+    "same-target": "kept",
+    "no-unit-column": "kept",
+    "owner-column": "kept",
+    "field-refused": "kept",
+    chosen: "kept",
+    "value-guess": "kept",
+    sequence: "kept",
+    "empty-column": "kept",
+    composed: "kept",
+  };
   const rows = [["x"], ["y"]];
-  for (const why of sent)
-    it(`sends a column the tiers left as ${why}`, () =>
-      expect(columnsToAsk([col(0, why)], rows).map((c) => c.why)).toEqual([why]));
-  for (const why of kept)
-    it(`never sends a column the tiers settled as ${why}`, () =>
-      expect(columnsToAsk([col(0, why)], rows)).toEqual([]));
+  for (const [why, answer] of Object.entries(ANSWER) as [ColumnWhy, "sent" | "kept"][])
+    it(`${answer === "sent" ? "sends" : "never sends"} a column the tiers left as ${why}`, () =>
+      expect(
+        columnsToAsk([col(0, why)], rows).map((c) => c.why),
+        `outcome answered wrong: ${why}`,
+      ).toEqual(answer === "sent" ? [why] : []));
+  it("declares all twenty outcomes", () => expect(Object.keys(ANSWER)).toHaveLength(20));
   it("sends nothing for a table with no open column", () =>
     expect(columnsToAsk([col(0, "template"), col(1, "header-dictionary")], rows)).toEqual([]));
 

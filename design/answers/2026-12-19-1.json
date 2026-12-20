@@ -1,20 +1,20 @@
 {
   "n": 1,
-  "by": "Phan Le Manh",
+  "by": "Manh Phan",
   "on": "2026-12-19",
   "entries": [
     {
-      "where": "waiting:screens-layout-listing-changelistagent",
-      "of": "66aceaeff1e05ffd",
+      "where": "decision:second-column-only-places",
+      "of": "0426c1316d40810d",
       "answer": "keep",
       "said": null
     },
     {
-      "where": "waiting:screens-layout-listing-claimlisting",
-      "of": "d35233ca7068a59e",
+      "where": "decision:left-column-one-look",
+      "of": "f8be6d8e4387443b",
       "answer": "keep",
       "said": null
     }
   ],
-  "mark": "d402a5194fa4aca8"
+  "mark": "9da3a354fe2be57f"
 }

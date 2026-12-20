@@ -22,6 +22,7 @@ import { typedColumn } from "../src/components/candidate/column-kind";
 import type { GridRow } from "../src/components/candidate/data-region";
 import { AppShell } from "../src/components/templates/app-shell";
 import { PlaceChangeProvider } from "../src/components/templates/app-shell/place-change";
+import { GRID_COPY } from "../src/components/candidate/grid-copy";
 import { FRAME_COPY } from "../src/components/templates/frame-copy";
 import { sampleUnits, subdivisionNameOf } from "../src/modules/catalog";
 import { SessionRoles } from "../src/modules/identity/ui";
@@ -271,7 +272,7 @@ describe("views button · one view lit", () => {
 });
 
 describe("views button · changed mark and save buttons", () => {
-  it("marks the open view while the grid differs from what was saved, and only then offers both saves", () => {
+  it("marks the open view while the grid differs from what was saved, and only then offers both saves", async () => {
     where.search = `view=${G1!.id}`;
     shell(VIEWS, G1!);
     const mark = () => list().querySelectorAll('[data-slot="place-changed"]');
@@ -289,17 +290,33 @@ describe("views button · changed mark and save buttons", () => {
     expect(mark()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: LABELS.saveChanges })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Nhóm theo/ }));
+    await tickGrouping();
     expect(mark()).toHaveLength(1);
     expect(lit()[0]!.querySelector('[data-slot="place-changed"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: LABELS.saveChanges })).toBeTruthy();
     expect(screen.getByRole("button", { name: LABELS.saveAsNew })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /^Nhóm theo/ }));
+    await tickGrouping();
     expect(mark()).toHaveLength(0);
     expect(screen.queryByRole("button", { name: LABELS.saveChanges })).toBeNull();
   });
 });
+
+/**
+ * Row BH-4: the grouping tick lives in «Hiển thị» on Bảng hàng. Opens the menu when it is shut (it stays open between
+ * ticks) and ticks «Nhóm theo …».
+ */
+async function tickGrouping() {
+  if (!screen.queryByRole("menuitemcheckbox", { name: /^Nhóm theo/ })) {
+    const trigger = screen.getByRole("button", { name: GRID_COPY.sheet.display });
+    act(() => {
+      fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+      fireEvent.mouseDown(trigger, { button: 0 });
+      fireEvent.click(trigger);
+    });
+  }
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: /^Nhóm theo/ }));
+}
 
 describe("views button · naming dialog", () => {
   const dialog = () => document.querySelector<HTMLElement>('[data-slot="view-name-dialog"]');

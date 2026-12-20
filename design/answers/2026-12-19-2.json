@@ -4,11 +4,17 @@
   "on": "2026-12-19",
   "entries": [
     {
-      "where": "structure:Listing/claimListing",
-      "of": "5172f6413142115b",
+      "where": "waiting:screens-layout-listing-changelistagent",
+      "of": "66aceaeff1e05ffd",
       "answer": "keep",
-      "said": "Giữ cả hai"
+      "said": null
+    },
+    {
+      "where": "waiting:screens-layout-listing-claimlisting",
+      "of": "d35233ca7068a59e",
+      "answer": "keep",
+      "said": null
     }
   ],
-  "mark": "81279b2276de16b9"
+  "mark": "e505d1cc86ce37cd"
 }
