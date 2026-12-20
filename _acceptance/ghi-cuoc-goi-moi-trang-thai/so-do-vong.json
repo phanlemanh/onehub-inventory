@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "ghi-cuoc-goi-moi-trang-thai",
-  "ghi_luc": "2026-12-20T17:31:15Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-20T19:35:33Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
@@ -10,6 +10,11 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -34,18 +39,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      41,
-      1
+      116,
+      2
     ],
     "thuoc": [
-      0,
-      0
+      41,
+      8
     ],
     "nhat": 0
   },
   "gio_may": {
-    "gio_may": 51.39,
+    "gio_may": 53.45,
     "gio_cho": 15.63,
-    "phan_tram_tuan": 56.42
+    "phan_tram_tuan": 66.91
   }
 }

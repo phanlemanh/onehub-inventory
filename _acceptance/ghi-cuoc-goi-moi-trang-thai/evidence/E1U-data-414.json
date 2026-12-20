@@ -12,54 +12,54 @@
     {
      "outcome": "PriceLowered",
      "text": "Hạ giáH",
-     "top": 72,
-     "left": 121,
-     "w": 135,
+     "top": 644,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "PriceKept",
      "text": "Giữ giáG",
-     "top": 72,
-     "left": 263,
-     "w": 135,
+     "top": 644,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "NoAnswer",
      "text": "Không nghe máyK",
-     "top": 112,
-     "left": 263,
-     "w": 135,
+     "top": 684,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
-     "btnClipped": true
+     "btnClipped": false
     },
     {
      "outcome": "OwnerPaused",
      "text": "Chủ tạm ngừng4",
-     "top": 160,
-     "left": 121,
-     "w": 135,
+     "top": 732,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "OwnerChangedMind",
      "text": "Chủ đổi ý5",
-     "top": 160,
-     "left": 263,
-     "w": 135,
+     "top": 732,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "Talked",
      "text": "Đã nói chuyện6",
-     "top": 200,
-     "left": 121,
-     "w": 135,
+     "top": 772,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     }
@@ -77,56 +77,56 @@
     {
      "outcome": "SoldHere",
      "text": "Sàn mình bán1",
-     "top": 72,
-     "left": 121,
-     "w": 135,
+     "top": 692,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "DepositFell",
      "text": "Cọc bể, bán lại2",
-     "top": 72,
-     "left": 263,
-     "w": 135,
+     "top": 692,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "SoldElsewhere",
      "text": "Chủ bán nơi khác3",
-     "top": 112,
-     "left": 121,
-     "w": 135,
+     "top": 732,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
-     "btnClipped": true
+     "btnClipped": false
     },
     {
      "outcome": "OwnerChangedMind",
      "text": "Chủ đổi ý4",
-     "top": 112,
-     "left": 263,
-     "w": 135,
+     "top": 732,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "Talked",
      "text": "Đã nói chuyện5",
-     "top": 152,
-     "left": 121,
-     "w": 135,
+     "top": 772,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "NoAnswer",
      "text": "Không nghe máy6",
-     "top": 152,
-     "left": 263,
-     "w": 135,
+     "top": 772,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
-     "btnClipped": true
+     "btnClipped": false
     }
    ],
    "hOverflow": [],
@@ -142,45 +142,45 @@
     {
      "outcome": "OwnerResumed",
      "text": "Chủ bán lại1",
-     "top": 72,
-     "left": 121,
-     "w": 135,
+     "top": 692,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "OwnerChangedMind",
      "text": "Chủ đổi ý2",
-     "top": 72,
-     "left": 263,
-     "w": 135,
+     "top": 692,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "Talked",
      "text": "Đã nói chuyện3",
-     "top": 112,
-     "left": 121,
-     "w": 135,
+     "top": 732,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     },
     {
      "outcome": "NoAnswer",
      "text": "Không nghe máy4",
-     "top": 112,
-     "left": 263,
-     "w": 135,
+     "top": 732,
+     "left": 211,
+     "w": 187,
      "nameClipped": false,
-     "btnClipped": true
+     "btnClipped": false
     },
     {
      "outcome": "StillPaused",
      "text": "Vẫn ngừng5",
-     "top": 152,
-     "left": 121,
-     "w": 135,
+     "top": 772,
+     "left": 16,
+     "w": 187,
      "nameClipped": false,
      "btnClipped": false
     }
