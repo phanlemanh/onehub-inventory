@@ -48,7 +48,9 @@ export function runArgs(kit, root = repoRoot(), saveRoot = repoRoot()) {
   const out = saveRun(`s4-args-${kit.tag}.json`, "", saveRoot);
   const r = spawnSync(
     process.execPath,
-    [join(kitDir, S4_ARGS), "--slug", SLUG, "--root", root, "--ag-root", join(kitDir, kit.core), "--out", out],
+    // --no-carry: once the record has a graded round, s4-args refuses to run without an explicit carry choice. Both
+    // tags get the same flag, so the comparison stays like for like.
+    [join(kitDir, S4_ARGS), "--slug", SLUG, "--root", root, "--ag-root", join(kitDir, kit.core), "--out", out, "--no-carry"],
     { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
   return { status: r.status, text: r.status === 0 ? readFileSync(out, "utf8") : "", err: `${r.stderr ?? ""}`.trim().split("\n").pop() ?? "" };
