@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: implemented
+status: signed-off
 design_doc: _acceptance/bo-truong-theo-loai-hinh/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
@@ -124,6 +124,13 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-20:
+  - Ngoài-1: Người dùng vẫn thấy loại hình được điền đúng theo dãy. Chỉ có lời mô tả luật trong mô hình nghiệp vụ gọi nhầm là «Trục», nên người đọc mô hình sau này có thể hiểu sai căn cứ của việc đoán.
+  - Ngoài-2: Người dùng không thấy khác biệt: loại hình vẫn được điền như hợp đồng nói. Luật chỉ nằm ở chỗ khác với nơi quản lý căn trong mã nguồn, nên sau này người sửa có thể khó tìm.
+  - Ngoài-3: Hiện nay hai nơi so tên dãy cho kết quả giống nhau nên người dùng không thấy lỗi. Nếu sau này một nơi đổi cách so mà nơi kia không đổi, máy có thể đoán loại hình không khớp với việc khớp căn chờ.
+  - Ngoài-4: Hôm nay chữ trên nhãn «Còn thiếu» và chữ ở phần căn đang giống nhau. Khi thêm trường mới sau này, hai nơi có thể gọi cùng một trường bằng hai từ khác nhau.
+  - Ngoài-5: Một căn có loại hình riêng là Đất nhưng vẫn mang kiểu bất động sản Nhà ở có thể lọt qua bài kiểm mà không bị báo. Người dùng có thể thấy giá trị lệch nhau ở nơi khác dùng kiểu này.
+  - Ngoài-6: Nếu Bảng hàng của sàn không hiện căn chưa rõ loại hình, bài kiểm vẫn có thể báo xanh. Người dùng khi đó sẽ không thấy dòng của căn vừa thêm.
 - Phụ thuộc: DT-4 phải vào nhánh chính trước khi hàng này mở S3. DT-4 là nơi duy nhất của bộ trường theo loại hình: hằng
   `UNIT_FIELD_SETS` (Hỏi-2 của DT-4). Hàng này DÙNG hằng ấy, không định nghĩa lại bộ trường nào. Hàng này không có migration.
 - Giả định về DT-4, CHƯA chốt — Hỏi-7 của thẻ Cổng Phạm vi, chủ kho trả lời; máy không tự chốt. Theo thiết kế DT-4 đang
