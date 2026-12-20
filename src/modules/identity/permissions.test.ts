@@ -200,6 +200,8 @@ const API_DOORS = [
   "GET /api/v1/listings/[id]/events",
   // Row 12: searching a unit by its code for adding a unit.
   "GET /api/v1/catalog/units",
+  // Row DT-5: searching a project by its name, a door of the same reading right.
+  "GET /api/v1/catalog/projects",
   "POST /api/v1/listings",
   // Row 13: the owners of a listing.
   "GET /api/v1/listings/[id]/owners",

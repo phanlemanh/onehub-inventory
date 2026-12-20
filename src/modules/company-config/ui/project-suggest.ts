@@ -1,5 +1,5 @@
 // What the project field's list shows and what a draft of it sends (row DT-5): the projects found, the catalog's first;
-// the near ones under their question; the way to a new project, always last. Pure, so Thêm căn, the record and the assign
+// the near ones under their question; the way to a new project, always last. Pure, so the add-unit draft, the record and the assign
 // dialog read one rule. Choosing writes nothing: projectToSend gives the choice to the save that carries it.
 import {
   label,
@@ -51,7 +51,7 @@ export const pickOf = (p: ProjectOption): ProjectPick =>
     ? { kind: "catalog", subdivisionKey: p.subdivisionKey, name: p.name }
     : { kind: "company", pendingSubdivisionId: p.pendingSubdivisionId, name: p.name };
 
-/** «Tên · Trong danh mục», and what tells it from another of the same name. */
+/** «Tên · its source», and what tells it from another of the same name. */
 function optionRow(p: ProjectOption): ProjectRow {
   const id = p.source === "catalog" ? p.subdivisionKey : p.pendingSubdivisionId;
   const hint = p.source === "catalog" ? p.hint : undefined;
@@ -84,7 +84,7 @@ export function projectRows(view: ProjectView, typed: string): readonly ProjectR
     { key: "found", label: null, items: found.map(optionRow) },
     {
       key: "near",
-      label: near.length ? label("IsThisTheProject") : null,
+      label: near.length ? PROJECT_COPY.isItThis : null,
       items: [...near.map(optionRow), ...create],
     },
   ].filter((g) => g.items.length > 0);

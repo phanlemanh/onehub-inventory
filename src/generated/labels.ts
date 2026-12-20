@@ -208,7 +208,6 @@ export const LABELS = {
   AssignPendingUnitProject: {"pref": "Gán dự án"},
   CompanyMadeProject: {"pref": "Sàn tự tạo"},
   InCatalog: {"pref": "Trong danh mục"},
-  IsThisTheProject: {"pref": "Có phải dự án này?"},
   RetireItem: {"pref": "Ngừng dùng"},
   RenameTemplate: {"pref": "Đổi tên mẫu"},
   NewContact: {"pref": "Liên hệ mới"},

@@ -1,7 +1,7 @@
 "use client";
 // The project of a unit the catalog does not have (row DT-5): pick one that is there, and only when none fits make a new
 // one. The store's one suggestion block (ReUI Autocomplete, T5), composed as the unit-code field composes it. One field,
-// three places: Thêm căn, the record's edit and the assign dialog; the caller draws its label and its error. Choosing a
+// three places: the add-unit draft, the record's edit and the assign dialog; the caller draws its label and its error. Choosing a
 // row writes nothing, and Enter takes only the row the person has marked.
 import { useState } from "react";
 

@@ -1098,11 +1098,6 @@ concepts:
     own: true
     pref: Trong danh mục
     en: In the catalog
-  IsThisTheProject:
-    kind: value
-    own: true
-    pref: Có phải dự án này?
-    en: Is it this project?
   RetireItem:
     kind: action
     own: true

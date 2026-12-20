@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { label, searchProjectNames, type ProjectOption } from "@/modules/company-config";
+import { searchProjectNames, type ProjectOption } from "@/modules/company-config";
 import {
   NO_PROJECT,
   ProjectField,
@@ -114,7 +114,7 @@ describe("ask before creating", () => {
     render(<Form />);
     await type("đonf mẫu");
     expect(
-      screen.queryByText(label("IsThisTheProject")),
+      screen.queryByText("Có phải dự án này?"),
       "near names shown without the question",
     ).not.toBeNull();
     expect(rows()).toEqual(["Đồng Mẫu · Trong danh mục", "Không phải — tạo dự án «đonf mẫu»"]);

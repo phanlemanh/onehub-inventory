@@ -203,6 +203,8 @@ export const PROJECT_COPY = {
   noneYet: "Gõ tên để tạo mới",
   more: "Còn nữa, gõ thêm để thu hẹp",
   tooLong: (limit: number): string => `Tên ${projectWord()} dài nhất ${limit} ký tự`,
+  /** Asked above the near names, before the row that makes a new project. */
+  isItThis: `Có phải ${projectWord()} này?`,
   create: (name: string): string => `Tạo ${projectWord()} «${name}»`,
   notThisOne: (name: string): string => `Không phải — tạo ${projectWord()} «${name}»`,
   /** Text left in the field that is no project and no chosen row. */
