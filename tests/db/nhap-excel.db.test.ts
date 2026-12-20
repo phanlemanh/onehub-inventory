@@ -2374,12 +2374,21 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
       ),
     ).toEqual([]);
     // What the person asked to remember: the company layer (row 7e) keeps a spelling for a closed set it holds — status,
-    // withdrawal reason, direction and its own choice fields. For the other columns the value is written or kept as
+    // withdrawal reason, direction, unit type, fees, furnishing, occupant and its own choice fields. For the other columns the value is written or kept as
     // above and the spelling is not learned, as declared here; the screen promises no more.
-    const REMEMBERED = ["Hướng", "Trạng thái", "Lý do ngừng", "Hướng nhìn", "View"];
+    // Row NT-C2 (Hỏi-3): the unit's type, the fees, the furnishing and the occupant are remembered too.
+    const REMEMBERED = [
+      "Hướng",
+      "Trạng thái",
+      "Lý do ngừng",
+      "Hướng nhìn",
+      "View",
+      "Loại căn",
+      "Phí",
+      "Nội thất",
+      "Người ở",
+    ];
     const NOT_REMEMBERED: Record<string, string> = {
-      "Loại căn":
-        "a unit attribute other than direction: kept as written, no company spelling (G-2711-4)",
       "Giá chào": "a price is read, not a closed set: the answer is written, no spelling",
       "Giá bán": "a price is read, not a closed set: the answer is kept, no spelling",
       // Row NT-C: an answer to a number or a day is taken, where it was thrown away without a word before.
@@ -2388,11 +2397,6 @@ describe("ma tran xem truoc va da ghi (G-2811-71)", () => {
       Tầng: "a number is read, not a closed set: the answer is kept, no spelling",
       "Ngày bán": "a day is read, not a closed set: the answer is kept, no spelling",
       "Ngày check": "a day is read, not a closed set: the answer is written, no spelling",
-      Phí: "not a closed set of the company layer (row 7e): the answer is written, no spelling",
-      "Nội thất":
-        "not a closed set of the company layer (row 7e): the answer is written, no spelling",
-      "Người ở":
-        "not a closed set of the company layer (row 7e): the answer is written, no spelling",
     };
     const answered = MATRIX.filter((c) => c.input["chosen-remember"]).map((c) => c.header);
     expect([...REMEMBERED, ...Object.keys(NOT_REMEMBERED)].sort()).toEqual([...answered].sort());

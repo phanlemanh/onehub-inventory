@@ -149,7 +149,7 @@ describe("the questions say why", () => {
     });
     await waitFor(() => expect(s.previews()).toHaveLength(2));
     expect(Object.values(s.previews()[1]!.choices.values)).toEqual([
-      { value: "4,65 tỷ", remember: false },
+      { value: "4,65 tỷ", remember: false, raw: "46,5 tỷ" },
     ]);
     await waitFor(() => expect(() => fieldsetOf("46,5 tỷ")).toThrow());
   });
@@ -163,7 +163,7 @@ describe("the questions say why", () => {
     });
     await waitFor(() => expect(s.previews()).toHaveLength(2));
     expect(Object.values(s.previews()[1]!.choices.values)).toEqual([
-      { value: "4 tỷ", remember: true },
+      { value: "4 tỷ", remember: true, raw: "chưa rõ" },
     ]);
   });
 });

@@ -2,13 +2,14 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold } from "@/modules/company-config";
+import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
 import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
+  importableStatus,
   isFormulaError,
   markUnit,
   markValue,
@@ -21,11 +22,28 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { DESTINATION } from "./targets";
+import { redactCell } from "./redact";
+import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export { factsAt, type ColumnFacts } from "./column-facts";
 
-/** One spelling of a column the machine asks about. */
+/** One spelling of a value in a file: what the cells wrote, the key its answer goes under, and how many cells. */
+export interface ValueSpelling {
+  raw: string;
+  key: string;
+  cells: number;
+}
+
+/** A value a button may give, and the word the person reads on it. */
+export interface ValueOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * The spellings of one value of a column the machine asks about (row NT-C2): `raw` and `key` are the leading spelling's,
+ * `cells` counts the whole group.
+ */
 export interface ValueQuestion {
   kind: "value";
   key: string;
@@ -33,6 +51,44 @@ export interface ValueQuestion {
   raw: string;
   cells: number;
   why: string;
+  /**
+   * Every spelling of the group, the one on most cells first (a tie keeps the first met). Only on a question of a closed
+   * column: a free column or a doubt asks one spelling with a typed answer, shaped as before row NT-C2.
+   */
+  spellings?: ValueSpelling[];
+  /** The values a button may give, in the column's order; only with `spellings`. */
+  options?: ValueOption[];
+}
+
+/** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
+const GROUPED_WHY = new Set(["unknown-value", "kept-as-written"]);
+
+/** Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). */
+const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()) !== raw.trim();
+
+/** The values a closed column takes, for its buttons: a standard set, the directions, or an own single choice. */
+function optionsOf(target: ColumnMatch["target"], layer: LayerView): ValueOption[] {
+  if (!target) return [];
+  if ("standard" in target) {
+    const concepts = VALUE_CONCEPTS[target.standard];
+    // A status button the import cannot set would change no cell (S4-r2 t4).
+    if (concepts)
+      return Object.entries(concepts)
+        .filter(
+          ([value]) => target.standard !== "Listing.standardStatus" || importableStatus(value),
+        )
+        .map(([value, concept]) => ({ value, label: label(concept) }));
+    if (target.standard === "Unit.directionFaces")
+      return (valueSetOf(target.standard, []) ?? []).map((v) => ({ value: v, label: v }));
+    return [];
+  }
+  if ("custom" in target) {
+    const field = layer.fields.find((f) => f.code === target.custom);
+    return field?.kind === "single_select"
+      ? field.options.map((o) => ({ value: o, label: o }))
+      : [];
+  }
+  return [];
 }
 
 export type Question =
@@ -314,8 +370,17 @@ export function keptCellsOf(
   return out;
 }
 
+/** The group's spellings by cells, most first (a stable sort keeps the first met on a tie); the question takes the lead. */
+function leadingFirst(q: ValueQuestion): ValueQuestion {
+  const { spellings: met = [], options = [], ...one } = q;
+  if (options.length === 0) return one;
+  const spellings = [...met].sort((a, b) => b.cells - a.cells);
+  const lead = spellings[0]!;
+  return { ...one, raw: lead.raw, key: lead.key, spellings, options };
+}
+
 /**
- * Questions grouped: per column, per (column, folded spelling), per code naming several units, per unit on several rows,
+ * Questions grouped: per column, per (column, group of spellings) on a closed column or (column, folded spelling) elsewhere, per code naming several units, per unit on several rows,
  * one for missing codes. A row left out for its repeated code asks nothing more.
  */
 export function questionsOf(
@@ -333,6 +398,28 @@ export function questionsOf(
   const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
+  // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4). Every
+  // cell of the file counts, a row the import leaves out too: its masked spelling is the one its twins ask under (S4-r4 t1).
+  // The redaction rule is run only on the cells of a key some question looks up, once per key, and never on the whole
+  // file: the first cell of the key that holds personal data, in the file's order, is the masked spelling (S4-r5).
+  // Each spelling once per key, in the order the file first writes it: a column of thousands of cells written one way
+  // runs the rule once.
+  const cellsOfKey = new Map<string, Set<string>>();
+  table.rows.forEach((row, r) =>
+    row.forEach((raw, j) => {
+      if (!cells[r]?.[j]) return;
+      const key = `${j}|${fold(raw ?? "")}`;
+      const met = cellsOfKey.get(key);
+      if (met) met.add(raw ?? "");
+      else cellsOfKey.set(key, new Set([raw ?? ""]));
+    }),
+  );
+  const maskedOfKey = new Map<string, string | undefined>();
+  const maskedOf = (key: string): string | undefined => {
+    if (!maskedOfKey.has(key))
+      maskedOfKey.set(key, [...(cellsOfKey.get(key) ?? [])].find(holdsPersonalData)?.trim());
+    return maskedOfKey.get(key);
+  };
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
@@ -357,21 +444,40 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
-      const key = `${j}|${fold(raw)}`;
+      const spellingKey = `${j}|${fold(raw)}`;
+      // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1); so does every
+      // cell whose answer key is a masked cell's.
+      const options =
+        GROUPED_WHY.has(cell.why) && maskedOf(spellingKey) === undefined
+          ? optionsOf(column.target, ctx.layer)
+          : [];
+      // Two name spaces: a group's key may equal the folded spelling of a cell asked alone (S4-r2 t5).
+      const key = options.length > 0 ? `${j}|group|${groupKey(raw)}` : spellingKey;
       const q = values.get(key) ?? {
         kind: "value",
-        key,
+        key: spellingKey,
         column: j,
         raw: raw.trim(),
         cells: 0,
         why: cell.why,
+        spellings: [],
+        options,
       };
+      const met = q.spellings ?? [];
+      const spelling = met.find((x) => x.key === spellingKey);
+      if (spelling) spelling.cells += 1;
+      else met.push({ raw: raw.trim(), key: spellingKey, cells: 1 });
+      q.spellings = met;
+      // A question whose answer key is a masked cell's asks under the masked spelling, met here or in a row left out, so
+      // the spelling sent with the answer is never remembered (AC-3).
+      const maskedRaw = maskedOf(spellingKey);
+      if (options.length === 0 && maskedRaw !== undefined) q.raw = maskedRaw;
       q.cells += 1;
       values.set(key, q);
     }),
   );
   out.push(
-    ...values.values(),
+    ...[...values.values()].map(leadingFirst),
     ...many.values(),
     ...repeated.map((g) => ({ kind: "unit-repeated" as const, ...g })),
   );

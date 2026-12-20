@@ -10,7 +10,14 @@ import {
   readCatalogUnitsByKey,
   retireCompanyUnitCode,
 } from "@/modules/catalog/server";
-import { fold, label, templateSignature, type FieldDraft } from "@/modules/company-config";
+import {
+  NAME_LIMIT,
+  fold,
+  groupKey,
+  label,
+  templateSignature,
+  type FieldDraft,
+} from "@/modules/company-config";
 import {
   learnFromImport,
   lookupManyInCompany,
@@ -31,7 +38,9 @@ import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
+  importableStatus,
   markValue,
+  spellingsFor,
   valueKey,
   type CellMark,
   type Choices,
@@ -39,6 +48,7 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
+import { redactCell } from "./redact";
 import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -545,6 +555,27 @@ export async function writeBatch(
   };
 }
 
+/** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
+const REMEMBERED_UNIT_FIELDS = new Set(["Unit.directionFaces", "Unit.propertySubType"]);
+
+/**
+ * A spelling the company's dictionary may keep (row NT-C2): one the dictionary holds whole — never cut to fit — and one
+ * with no personal data in it, a phone number or a name, by the same rule that redacts a cell.
+ */
+function rememberable(raw: string): boolean {
+  const spelling = raw.trim().normalize("NFC");
+  return spelling.length > 0 && spelling.length <= NAME_LIMIT && redactCell(spelling) === spelling;
+}
+
+/**
+ * The spelling of a folded key the dictionary may keep, as the file wrote it: the first candidate that folds to it, and
+ * only when every candidate that does is rememberable; null when none does or one does not (S4-r1 t4).
+ */
+function writtenSpelling(folded: string, candidates: Iterable<string | undefined>): string | null {
+  const all = spellingsFor(folded, candidates);
+  return all.length > 0 && all.every(rememberable) ? all[0]! : null;
+}
+
 /** The last batch: custom fields, labels, spellings, unit codes and the template the person chose to keep. */
 async function learnAtEnd(
   c: Queryable,
@@ -574,6 +605,14 @@ async function learnAtEnd(
       label: col.header.trim().slice(0, 40),
     }));
   const aliases: { field: string; raw: string; value: string }[] = [];
+  // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
+  const newFieldCells = new Map<string, string[]>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const k = valueKey(Number(cellKey.split(":")[1]), raw);
+    const met = newFieldCells.get(k);
+    if (met) met.push(raw);
+    else newFieldCells.set(k, [raw]);
+  }
   for (const [key, v] of Object.entries(input.choices.values)) {
     if (!v.remember || v.value === null) continue;
     const [col, ...rest] = key.split("|");
@@ -582,10 +621,13 @@ async function learnAtEnd(
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
     // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
     if (field === "unitCode") continue;
-    const raw =
-      input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
-      rest.join("|");
-    if (field) aliases.push({ field, raw: raw.trim().slice(0, 40), value: v.value });
+    // A status the import cannot set reads no cell, so no spelling of it is kept (S4-r2 t4).
+    if (field === "Listing.standardStatus" && !importableStatus(v.value)) continue;
+    // The spelling as written, never the folded key (S4-r1 t4): this batch's cells first, then the one the screen sent.
+    // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
+    // of the file past it.
+    const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
+    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -602,7 +644,7 @@ async function learnAtEnd(
     if (ids.labelIds.length) items.CompanyLabel.push(`«${l.label}»`);
   }
   for (const a of aliases.filter(
-    (a) => !a.field.startsWith("Unit.") || a.field === "Unit.directionFaces",
+    (a) => !a.field.startsWith("Unit.") || REMEMBERED_UNIT_FIELDS.has(a.field),
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
@@ -614,14 +656,42 @@ async function learnAtEnd(
     if (!v.remember || v.value === null || !t || !("newField" in t)) continue;
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
-    const raw = key.split("|").slice(1).join("|");
+    // The column's cells of the whole file come with the last batch: the spelling is read from them, never folded.
+    const raw = writtenSpelling(key.split("|").slice(1).join("|"), [
+      ...(newFieldCells.get(key) ?? []),
+      v.raw,
+    ]);
+    if (raw === null) continue;
     const more = await learnFromImport(
       run,
-      { ...none, aliases: [{ field: code, raw, value: v.value }] },
+      { ...none, aliases: [{ field: code, raw: raw.trim(), value: v.value }] },
       [],
     );
     learned.aliasIds.push(...more.aliasIds);
-    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw.trim()}»`);
+  }
+  // Row NT-C2: the other spellings of each option of a choice field created here, so the next file of the same sheet
+  // reads them without asking. One per folded spelling; a spelling that folds to its option needs none.
+  const spellingsDone = new Set<string>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const col = Number(cellKey.split(":")[1]);
+    const t = marked.columns[col]?.target;
+    if (!t || !("newField" in t) || t.newField.kind !== "single_select") continue;
+    const code = newCodes.get(fold(t.newField.name));
+    const option = t.newField.options.find((o) => groupKey(o) === groupKey(raw));
+    const once = `${col}|${fold(raw)}`;
+    if (!code || !option || fold(option) === fold(raw) || spellingsDone.has(once)) continue;
+    spellingsDone.add(once);
+    // Every cell of the column with this spelling must pass the rule, not the first one met (S4-r2 t3, as S4-r1 t4).
+    const written = writtenSpelling(fold(raw), newFieldCells.get(once) ?? [raw]);
+    if (written === null) continue;
+    const more = await learnFromImport(
+      run,
+      { ...none, aliases: [{ field: code, raw: written.trim(), value: option }] },
+      [],
+    );
+    learned.aliasIds.push(...more.aliasIds);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${written.trim()}»`);
   }
   // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
   // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes

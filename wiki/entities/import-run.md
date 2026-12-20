@@ -81,6 +81,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
 - Một căn có ở nhiều dòng không chặn tệp: máy lấy dòng đầu, người đổi được dòng ở bước Giá trị và mã. Căn có đúng một
   tin; dòng không lấy nằm nguyên trong bản ghi lần nhập (`kept`, lý do `duplicate-unit`).
+- Cách viết gộp theo nhóm (hàng NT-C2): hai chữ chung một nhóm khi chỉ khác hoa thường, dấu thanh, dấu cách thừa hay dấu
+  câu không mang nghĩa; dấu mang nghĩa (`? < > + ~ ≤ ≥ % =`) giữ nhóm riêng. Cột có tập giá trị đóng hỏi một câu cho mỗi
+  nhóm, trả lời bằng nút, một lần cho mọi cách viết của nhóm. Ô có thể chứa dữ liệu người hay câu nghi ngờ của NT-C không
+  vào nhóm nào (`src/modules/imports/table.ts`).
+- Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
+  toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
+- Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết
+  lô cuối không tìm thấy nguyên văn thì không nhớ, không bao giờ nhớ bằng dạng đã bỏ dấu (`src/modules/imports/store.ts`).
 - Không AI.
 - Hai luật gửi của đề xuất nghĩa cột bằng AI được ghi ở `ontology/entities/ImportRun.yaml` (hàng NT-K2):
   `ai-send-allow-list` — ô chỉ đi ra nguyên chữ khi cả ô là số, ngày, mã, cụm giá trị của tập đóng hay từ trường kèm số,
@@ -121,6 +129,9 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-17 — Hàng NT-C «Nạp tệp đọc đúng giá trị» (`_acceptance/nap-tep-doc-dung-gia-tri/`): đơn vị giá theo cả cột,
   ngày và số viết kiểu Việt, ô đáng ngờ hỏi kèm lý do, mã căn trùng chọn một dòng thay vì chặn tệp. Số điện thoại và địa
   chỉ trong ô tách sang hàng `nap-tep-so-dien-thoai-trong-o`; tới khi hàng ấy xong, ô có chúng vào tin như trước.
+- 2026-12-19 — Hàng NT-C2 «Nạp tệp gộp giá trị theo nhóm» (`_acceptance/nap-tep-gia-tri-theo-nhom/`): cách viết gộp
+  theo nhóm, câu hỏi nhóm trả lời bằng nút, trường chọn một tạo từ tệp một lựa chọn mỗi nhóm, từ điển nhớ từng cách viết
+  như tệp viết. Sau lượt chấm 1: ô có dữ liệu người không vào nhóm, cách viết của lô trước không còn nhớ bằng dạng đã bỏ dấu.
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
