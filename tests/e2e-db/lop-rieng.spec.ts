@@ -126,6 +126,8 @@ const STANDARD = [
   "ListPrice",
   // Row 19: the company's Về tay column stands right after Giá chào.
   "NetToSeller",
+  // Row BH-6: who keeps the unit stands right after Về tay.
+  "ListAgent",
   "LivingArea",
   "BedroomsTotal",
   // Row 3g: the four details of a listing stand right after Phòng ngủ, in the order Quỹ hàng shows them.

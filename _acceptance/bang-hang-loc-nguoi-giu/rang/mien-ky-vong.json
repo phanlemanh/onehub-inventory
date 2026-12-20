@@ -158,6 +158,16 @@
       "them": [
         "    await hideKeeper(page);"
       ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: danh sách cột viết trước của bài lớp riêng",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "  \"ListAgent\","
+      ]
     }
   ]
 }
