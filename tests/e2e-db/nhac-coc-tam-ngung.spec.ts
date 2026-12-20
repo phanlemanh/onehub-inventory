@@ -22,6 +22,7 @@ import {
 } from "@playwright/test";
 
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
+import { chupAnh } from "../e2e/sua-trang";
 
 import { closeOwner, freeUnits, makeWorld, rows, signedIn, type World } from "./them-can-san";
 
@@ -350,7 +351,7 @@ async function shotBoth(page: Page, info: TestInfo, name: string): Promise<void>
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.waitForTimeout(250);
-    await page.screenshot({
+    await chupAnh(page, {
       path: join(
         dir,
         `${PIN}-${name}-${info.project.name}-${scheme === "light" ? "sang" : "toi"}.png`,
