@@ -2,6 +2,7 @@
 // these directly. Each handler names its action of the permission table and opens the identity module's shared door
 // before touching data (decision 0026). Error bodies are fixed codes; nothing about the file is logged.
 import { z } from "zod";
+import { NAME_LIMIT } from "@/modules/company-config";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
@@ -94,7 +95,13 @@ const ChoicesSchema = z
     values: z
       .record(
         z.string(),
-        z.object({ value: z.string().max(80).nullable(), remember: z.boolean() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            remember: z.boolean(),
+            raw: z.string().max(NAME_LIMIT).optional(),
+          })
+          .strict(),
       )
       .default({}),
     units: z

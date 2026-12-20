@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 73ff93d77eabddefcf71d5472ea33aa00fcf3dbe
+verified_commit: cc13e641d4615c3976d26b0beaa694ceb8297a4b
 human_signoff:
 ---
 
@@ -145,3 +145,15 @@ none — every multi-run eval is uniform
 
 Round 1: tat ca eval xanh; con muc trong hop dong ve nhat ky e2e tron bo duoc dan lam bang chung (E9) trong khi nhat ky do khong xanh. Tra ve cho trien khai.
 Round 2: E1-E5, E8, E9 chay lai tren 73ff93d77, xanh; E9 chay lai trong bo e2e cua kho va xanh; make check va npm run build xanh. E6, E7 mang tu round 1 (delta khong cham paths cua eval).
+
+### Re-pin lần 1 — 2026-12-18, do DT-7 đổi chỗ đếm mức đủ và mốc so E5 của 1024 (chủ kho «Cho dời»), sau khi gộp main 9e3f87bca
+run_id: repin-20261218T184326Z-49415
+sha: cdeb10cffdaf58fa8ab22c022117a517479aa253 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh)
+
+### Re-pin lần 2 — 2026-12-20, do gộp origin/main eb6aa942e trước PR DT-7 (làn mới sau E12 dời dòng)
+run_id: repin-20261220T040638Z-94306
+sha: bbcfcbc62d796aaaa4d6f261615bbda30fb66b23 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/sua-tin-rao-cat-gia-1024/rang/chay.sh)
+
+### Re-pin lần 3 — 2026-12-20, do ghim lại bằng làn eval
+run_id: repin-20261220T120013Z-22762
+sha: cc13e641d4615c3976d26b0beaa694ceb8297a4b · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · ngoài làn máy: E6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ bbcfcbc (paths không giao phần đổi, không chạy lại): E1←repin-20261220T040638Z-94306, E2←repin-20261220T040638Z-94306, E3←repin-20261220T040638Z-94306, E4←repin-20261220T040638Z-94306 · chạy lại theo phần đổi: E5 (vùng bị chạm: src/modules/listings/ui/geo-tree.test.ts), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E8 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E9 (lệnh trùng một suite chung — suite luôn chạy)

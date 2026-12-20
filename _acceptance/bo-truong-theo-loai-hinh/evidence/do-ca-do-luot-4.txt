@@ -1,0 +1,29 @@
+Ca đỏ của hai phát hiện lượt 4 — đơn vị (vitest, không cơ sở dữ liệu).
+Trước: commit bài 022c3a02d, mã chưa sửa.
+ × src/modules/listings/unit-search.test.ts > unit-search > gives a near place once when a matched pending unit and its catalog unit are both near 3ms
+ × src/modules/listings/add-listing-attributes.test.ts > add door · typed unit values > refuses a wrong value on a unit typed by hand before making the unit 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: nothing written: expected [ 'savepoint add_pending_unit', …(1) ] to deeply equal []
+AssertionError: one row for each place among the near codes: expected [ 'unit:un', 'unit:un' ] to deeply equal [ 'unit:un' ]
+      Tests  2 failed | 10 passed (12)
+
+Sau: mã sửa (add-listing.ts, add-listing-attributes.ts, unit-search.ts).
+ ✓ src/modules/listings/unit-search.test.ts > unit-search > gives a near place once when a matched pending unit and its catalog unit are both near 0ms
+ ✓ src/modules/listings/add-listing-attributes.test.ts > add door · typed unit values > refuses a wrong value on a unit typed by hand before making the unit 1ms
+      Tests  12 passed (12)
+
+Postgres (DB lane L, 127.0.0.1:5585), 2026-12-19T10:25Z: bản sửa 66e5307e4 gỡ tạm (git apply -R) rồi đặt lại.
+-- db5 trước:
+ × tests/db/bo-truong-theo-loai-hinh.db.test.ts > E5 · AC-4 · type is the listing's own > a wrong typed value on a code typed by hand: 400, and no pending unit is left behind 3058ms
+   → pending units left by a refused add: expected 1 to be +0 // Object.is equality
+ ↓ tests/db/bo-truong-theo-loai-hinh.db.test.ts > E7 · AC-5 · own values survive a type change > Căn hộ → Nhà phố → Căn hộ through the save door: the four own values and sources stay byte for byte
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+-- db5 sau:
+      Tests  4 passed | 7 skipped (11)
+-- db2 trước:
+ ↓ tests/db/bo-truong-theo-loai-hinh.db.test.ts > E7 · AC-5 · own values survive a type change > Căn hộ → Nhà phố → Căn hộ through the save door: the four own values and sources stay byte for byte
+ × tests/db/bo-truong-theo-loai-hinh.db.test.ts > E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3) > a near code close to both a matched pending unit and its catalog unit gives that place once 3096ms
+   → one row for the town house among unit:urn:onehub:upi:mau:mau-thap-tang-lk01-01, unit:urn:onehub:upi:mau:mau-thap-tang-lk01-01: expected [ …(2) ] to have a length of 1 but got 2
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+-- db2 sau:
+      Tests  3 passed | 9 skipped (12)

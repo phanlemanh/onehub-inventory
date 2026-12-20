@@ -7,6 +7,8 @@ export interface LabelOptions {
   /** Labels this company has chosen instead of the preferred ones. */
   overrides?: Partial<Record<ConceptCode, string>>;
   transaction?: TransactionKind;
+  /** The concept's first alternative label instead of the preferred one, where it has one (DT-7 Hỏi-6: the alternative word of Building for a low-rise unit). */
+  alt?: boolean;
 }
 
 /** The labels a company chose, as `label()` overrides; a concept the company has no word for keeps the preferred one. */
@@ -22,7 +24,8 @@ export function labelOverrides(
 export function label(concept: ConceptCode, options: LabelOptions = {}): string {
   const override = options.overrides?.[concept];
   if (override) return override;
-  const entry: { pref: string; lease?: string } = LABELS[concept];
+  const entry: { pref: string; lease?: string; alt?: readonly string[] } = LABELS[concept];
+  if (options.alt && entry.alt?.[0]) return entry.alt[0];
   return options.transaction === "lease" && entry.lease ? entry.lease : entry.pref;
 }
 
@@ -39,6 +42,7 @@ export {
   columnKindOf,
   customColumnsOf,
   fold,
+  groupKey,
   templateSignature,
   valueSetOf,
   type CustomFieldShape,

@@ -24,6 +24,7 @@ import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 
 import { priceAsksAgain, readPrice } from "../../edit-rules";
 import { OWNER_CALL_NOTE_MAX, outcomeLabelCode } from "../../owner-call";
+import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
 import type { ListingChange, ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
@@ -34,6 +35,7 @@ import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   buildCall,
+  CALL_DETAILS,
   callHead,
   callTabs,
   compareSide,
@@ -72,6 +74,8 @@ export interface CallModeProps {
   w: Word;
   /** The unit has more than one listing: the history tags each line. */
   many: boolean;
+  /** The unit's kind and counted fields, so the head counts completeness by the record's own rule (DT-7, AC-7). */
+  unit?: CompletenessUnit;
   /** A test's door; the grid's write when the record has one, else the listing save door over HTTP. */
   door?: ListingSaveDoor;
   /**
@@ -82,14 +86,6 @@ export interface CallModeProps {
   /** Today, for the sold-here date and the day counts; a test fixes it. */
   now?: () => Date;
 }
-
-const PART_NAME: Record<CallDetail | "listPrice", ConceptCode> = {
-  listPrice: "ListPrice",
-  furnished: "Furnished",
-  legalStatus: "LegalStatus",
-  financing: "Financing",
-  occupantType: "OccupantType",
-};
 
 /** A field that takes characters: there, a letter is a letter and a number a number. */
 const isTyping = (target: EventTarget | null) =>
@@ -119,6 +115,7 @@ export function CallMode({
   unitName,
   w,
   many,
+  unit,
   door,
   readsHistory = true,
   now = () => new Date(),
@@ -167,8 +164,11 @@ export function CallMode({
   const ready = fees.state === "ready" ? fees.items : null;
   const calcNow = calc ?? (ready ? calcStart(listing.feeInclusion, ready) : null);
 
-  const head = callHead(listing, now());
-  const missing = head.completeness.missing.filter((p): p is CallDetail => p !== "listPrice");
+  const head = callHead(listing, now(), unit);
+  // The tab answers the details of the listing only; the unit's fields are edited in the record (DT-7).
+  const missing = head.completeness.missing.filter((p): p is CallDetail =>
+    (CALL_DETAILS as readonly string[]).includes(p),
+  );
   const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
   const dirty =
     draft.outcome !== null ||
@@ -326,7 +326,8 @@ export function CallMode({
       name: w("Completeness"),
       value: M.head.parts(
         head.completeness.done,
-        head.completeness.missing.map((p) => w(PART_NAME[p])),
+        head.completeness.need,
+        head.completeness.missing.map((p) => w(MISSING_PART_CONCEPT[p])),
       ),
     },
   ];
