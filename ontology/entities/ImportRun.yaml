@@ -66,14 +66,32 @@ rules:
     implemented_in: src/modules/imports/suggest.ts
   - id: suggested-choices-from-file
     description: >-
-      The choices of a suggested single choice field are every distinct value of the whole column of the file, never the
-      list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, values
+      The choices of a suggested single choice field are one for each group of spellings of the whole column of the
+      file, the spelling on most cells leading its group (spellings-grouped), never the list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, values
       that do not repeat twice on average (the same rule the import uses without the model, so that free notes never
       become a list the whole company reads), a value the redaction rule masks, or a header about a person; so is a
       suggested field whose name holds a redaction mark or a control character, and any suggestion whose choice the
       import itself would refuse, such as a value longer than an option may be. The column then stays as the three tiers
       left it.
     implemented_in: src/modules/imports/suggest.ts
+  - id: spellings-grouped
+    description: >-
+      Two spellings of a column are one group when they differ only in case, tone marks, extra spaces, or signs that
+      carry no meaning; a sign that does (? < > + ~ ≤ ≥ % =) keeps its own group. A closed column asks one question for
+      each group its words do not read, led by the spelling on most cells, and the answer counts for every spelling of
+      the group. A cell that may hold personal data, by the redaction rule, or a doubt of the import is never grouped.
+    implemented_in: src/modules/imports/table.ts
+  - id: free-text-group-spelling
+    description: >-
+      A cell of the legal status or the financing, which are free text, takes the spelling on most cells of its group,
+      so one file writes one spelling for each group.
+    implemented_in: src/modules/imports/column-facts.ts
+  - id: spelling-remembered-as-written
+    description: >-
+      A spelling goes into the company's dictionary only as the file wrote it, whole, never longer than a name may be
+      and with nothing the redaction rule masks; a spelling the last batch cannot find as written is not remembered,
+      never by its folded form.
+    implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
     description: The person's choices go into the company layer once, after the last batch is written.
     implemented_in: src/modules/imports/store.ts

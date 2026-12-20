@@ -12,12 +12,12 @@ import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../tests/virtual-viewport";
 import { label } from "../index";
-import { ASSIGN_AT_ONCE } from "../rules";
+import { ASSIGN_AT_ONCE, STANDARD_VALUE_SETS } from "../rules";
 import type { CompanyLayer } from "../store";
 
 import { LAYER_COPY as C, PROBLEM_COPY, type GridPart } from "./copy";
 import { AliasDialog, FieldDialog, LabelDialog, RenameDialog, send } from "./layer-dialogs";
-import { CompanyLayerScreen, valueText } from "./layer-screen";
+import { CompanyLayerScreen, fieldName, valueText } from "./layer-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 // The result line of an action is a toast (design/behaviors.md); the cases read what it was asked to say.
@@ -191,6 +191,30 @@ describe("phan-theo-vai", () => {
     expect(valueText("Listing.standardStatus", "Active")).toBe(label("StatusActive"));
     expect(valueText("Listing.withdrawnReason", "unreachable")).toBe(label("WithdrawnUnreachable"));
     expect(valueText("Unit.directionFaces", "Đông Nam")).toBe("Đông Nam");
+  });
+
+  // Row NT-C2: four more standard fields take spellings; none may reach the screen by its code or its stored value.
+  const NO_LAYER = {
+    labels: [],
+    fields: [],
+    aliases: [],
+    templates: [],
+  } as unknown as CompanyLayer;
+  it.each([
+    [
+      "Unit.propertySubType",
+      "PropertySubType",
+      ["SubTypeCondominium", "SubTypeTownhouse", "SubTypeSingleFamily", "SubTypeLand"],
+    ],
+    ["Listing.feeInclusion", "FeeInclusion", ["FeeIncluded", "FeeExcluded"]],
+    ["Listing.furnished", "Furnished", ["FurnishedFull", "FurnishedPartial", "FurnishedNone"]],
+    ["Listing.occupantType", "OccupantType", ["OccupantOwner", "OccupantTenant", "OccupantVacant"]],
+  ] as const)("%s reads by its label and its values by theirs", (field, name, words) => {
+    expect(fieldName(field, NO_LAYER), "code name shown").toBe(label(name));
+    expect(
+      STANDARD_VALUE_SETS[field]!.map((v) => valueText(field, v)),
+      "stored value shown",
+    ).toEqual(words.map((w) => label(w)));
   });
 });
 

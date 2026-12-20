@@ -1,0 +1,63 @@
+{
+  "note": "Viết tay theo luật nhóm của Hỏi-1, không sinh từ mã. Mỗi nhóm: cách viết đầu (ghi vào tin hay thành lựa chọn) và mọi cách viết của nhóm trong nguon.csv.",
+  "legal": [
+    {
+      "lead": "Sổ hồng",
+      "spellings": ["Sổ hồng", "sổ hồng", "SỔ HỒNG", "Sổ  hồng", "sổ hồng.", "Sổ hồng "]
+    },
+    { "lead": "SH", "spellings": ["SH", "sh"] },
+    { "lead": "S.H", "spellings": ["S.H"] },
+    { "lead": "Sổ hồng (riêng)", "spellings": ["Sổ hồng (riêng)"] },
+    { "lead": "Có sổ", "spellings": ["Có sổ", "có sổ", "CÓ SỔ", "Có sổ."] },
+    { "lead": "đã có sổ", "spellings": ["đã có sổ", "Đã có sổ"] },
+    {
+      "lead": "Đang làm sổ",
+      "spellings": ["Đang làm sổ", "đang làm sổ", "ĐANG LÀM SỔ", "Đang làm sổ."]
+    },
+    { "lead": "DLS", "spellings": ["DLS", "dls", "Dls"] },
+    { "lead": "Đang làm sổ T12/24", "spellings": ["Đang làm sổ T12/24", "đang làm sổ t12/24"] },
+    { "lead": "DLS T12/24", "spellings": ["DLS T12/24"] },
+    { "lead": "Đang ra sổ", "spellings": ["Đang ra sổ", "đang ra sổ"] },
+    {
+      "lead": "Chưa sổ",
+      "spellings": ["Chưa sổ", "chưa sổ", "CHƯA SỔ", "Chưa sổ.", "Chua so", "chưa  sổ"]
+    },
+    { "lead": "Chưa có sổ", "spellings": ["Chưa có sổ", "chưa có sổ"] },
+    { "lead": "CS", "spellings": ["CS"] },
+    { "lead": "HĐMB", "spellings": ["HĐMB", "hđmb", "HDMB", "Hdmb", "HĐMB."] },
+    { "lead": "HĐ mua bán", "spellings": ["HĐ mua bán"] },
+    { "lead": "Hợp đồng mua bán", "spellings": ["Hợp đồng mua bán", "hợp đồng mua bán"] },
+    { "lead": "HĐMB công chứng", "spellings": ["HĐMB công chứng", "hđmb công chứng"] },
+    { "lead": "Sổ đỏ", "spellings": ["Sổ đỏ", "sổ đỏ", "SỔ ĐỎ", "Sổ đỏ."] },
+    { "lead": "SĐ", "spellings": ["SĐ", "sđ"] }
+  ],
+  "finish": [
+    { "lead": "Thô", "spellings": ["Thô", "thô", "THÔ", "Thô."] },
+    { "lead": "Bàn giao thô", "spellings": ["Bàn giao thô", "bàn giao thô"] },
+    {
+      "lead": "Hoàn thiện mặt ngoài",
+      "spellings": ["Hoàn thiện mặt ngoài", "hoàn thiện mặt ngoài"]
+    },
+    { "lead": "HT mặt ngoài", "spellings": ["HT mặt ngoài", "ht mặt ngoài"] },
+    { "lead": "HTMN", "spellings": ["HTMN"] },
+    { "lead": "Xây thô hoàn thiện mặt ngoài", "spellings": ["Xây thô hoàn thiện mặt ngoài"] },
+    {
+      "lead": "Hoàn thiện cơ bản",
+      "spellings": ["Hoàn thiện cơ bản", "hoàn thiện cơ bản", "HOÀN THIỆN CƠ BẢN"]
+    },
+    { "lead": "HTCB", "spellings": ["HTCB", "htcb"] },
+    { "lead": "HT cơ bản", "spellings": ["HT cơ bản"] },
+    { "lead": "Cơ bản", "spellings": ["Cơ bản"] },
+    {
+      "lead": "Hoàn thiện",
+      "spellings": ["Hoàn thiện", "hoàn thiện", "HOÀN THIỆN", "Hoàn thiện."]
+    },
+    { "lead": "HT", "spellings": ["HT", "ht"] },
+    { "lead": "Full", "spellings": ["Full"] }
+  ],
+  "companyB": {
+    "field": "Hoàn thiện",
+    "options": ["Thô", "Hoàn thiện mặt ngoài", "Hoàn thiện cơ bản", "Hoàn thiện"],
+    "firstQuestions": 9
+  }
+}
