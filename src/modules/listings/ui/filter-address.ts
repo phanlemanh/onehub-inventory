@@ -83,6 +83,9 @@ function readValue(raw: string, columns: ReadonlyMap<string, TypedColumn>): Read
   const column = columns.get(raw.slice(0, colon));
   if (column === undefined) return { kind: "drop" };
   if (column.kind === "person") return { kind: "skip" };
+  // Row BH-6: a column shown by its labels takes only a code it has a label for; a keeper no longer on the grid is
+  // dropped and counted, so the note says a filter did not apply and never shows the code.
+  if (column.valueLabels && !Object.hasOwn(column.valueLabels, value)) return { kind: "drop" };
   return { kind: "apply", column, value };
 }
 
@@ -98,7 +101,8 @@ function withValue(filters: ColumnFilters, column: TypedColumn, value: string): 
 
 /**
  * The filters an address's `filter=` values ask for, on the columns this viewer's grid really has (design.md, the six
- * classes): a field the grid does not have, or a value without a colon, is dropped and counted; an empty value and a
+ * classes): a field the grid does not have, a value without a colon, or a code a labelled column has no label for is
+ * dropped and counted; an empty value and a
  * person column are skipped; a number rule not read yet goes back into its box as typed. Never throws.
  */
 export function readFilterAddress(

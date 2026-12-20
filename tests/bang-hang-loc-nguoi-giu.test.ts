@@ -22,6 +22,9 @@ import {
   type InventoryHeaders,
 } from "@/modules/listings/ui";
 import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
+import { readFilterAddress, writeFilterAddress } from "@/modules/listings/ui/filter-address";
+import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
 
 import { observeGrids } from "./support/luoi-khac-quan-sat";
 
@@ -145,5 +148,70 @@ describe("dan-qua-cot-nguoi-giu (E1, AC-9)", () => {
     const read = pasteColumnsOf(fields, (f) => `h:${f}`, new Set());
     const keeperColumn = read.find((c) => c.field === KEEPER_FIELD);
     expect(keeperColumn).toEqual({ field: KEEPER_FIELD, header: `h:${KEEPER_FIELD}` });
+  });
+});
+
+const Q = "00000000-0000-4000-8000-0000000000a3";
+const NAMES = { [P]: "[Tên] P", [Q]: "[Tên] Q", [NOBODY_KEY]: "Không ai" } as const;
+
+describe("dia-chi-quay-vong (E3)", () => {
+  const columns = inventoryColumns(HEADERS, [], undefined, undefined, undefined, {
+    header: "h:keeper",
+    valueLabels: NAMES,
+  });
+  const filterValues = (filters: Parameters<typeof writeFilterAddress>[1]) =>
+    writeFilterAddress(new URLSearchParams(), filters, columns).getAll("filter");
+
+  it.each([[[P]], [[P, Q]], [[NOBODY_KEY]]])(
+    "the keeper filter %j comes back from the address as it was",
+    (chosen) => {
+      const written = filterValues({ [KEEPER_FIELD]: chosen });
+      expect(written).toEqual(chosen.map((code) => `${KEEPER_FIELD}:${code}`));
+      expect(readFilterAddress(written, columns)).toEqual({
+        filters: { [KEEPER_FIELD]: chosen },
+        dropped: 0,
+      });
+    },
+  );
+
+  it("a code no keeper of the grid has is dropped and counted, and the note never shows it", () => {
+    const gone = "00000000-0000-4000-8000-0000000000ff";
+    const read = readFilterAddress([`${KEEPER_FIELD}:${gone}`, `${KEEPER_FIELD}:${P}`], columns);
+    expect(read).toEqual({ filters: { [KEEPER_FIELD]: [P] }, dropped: 1 });
+    expect(GRID_COPY.strip.unapplied(read.dropped)).not.toContain(gone);
+  });
+});
+
+describe("dia-chi-khong-mang-ten (E3, L1)", () => {
+  it("whatever the kind of a column showing names by label, no filter= value the writer gives holds a name", () => {
+    const kinds = Object.keys(KIND_SAMPLE_LENGTH) as DisplayKind[];
+    const rows = [P, Q, NOBODY_KEY].map((code, i) => ({ id: `r${i}`, [KEEPER_FIELD]: code }));
+    let swept = 0;
+    for (const kind of kinds) {
+      const column = valueColumn({ field: KEEPER_FIELD, header: "h", kind, valueLabels: NAMES });
+      const picked = filterOptions(column, rows).map((o) => o.value);
+      const written = writeFilterAddress(new URLSearchParams(), { [KEEPER_FIELD]: picked }, [
+        column,
+      ]);
+      for (const value of written.getAll("filter"))
+        for (const name of Object.values(NAMES).filter((n) => n.startsWith("[Tên]")))
+          expect(value.includes(name), `dia-chi-khong-mang-ten: địa chỉ có tên ${name}`).toBe(
+            false,
+          );
+      swept += 1;
+    }
+    expect(swept).toBe(kinds.length);
+    // Control: the inventory's own keeper filter on P and Q writes their codes, so the sweep above sees real values.
+    const keeperColumn = valueColumn({
+      field: KEEPER_FIELD,
+      header: "h",
+      kind: "select",
+      valueLabels: NAMES,
+    });
+    expect(
+      writeFilterAddress(new URLSearchParams(), { [KEEPER_FIELD]: [P, Q] }, [keeperColumn]).getAll(
+        "filter",
+      ),
+    ).toEqual([`${KEEPER_FIELD}:${P}`, `${KEEPER_FIELD}:${Q}`]);
   });
 });
