@@ -94,13 +94,19 @@ function distinctOf(cells: readonly string[]): string[] {
  * cells (a tie keeps the first met); every cell then reads its group's option.
  */
 function groupedOf(cells: readonly string[]): string[] {
+  // Each cell as written is counted first, so the keys are worked out once per text and not once per cell: the order
+  // of first meeting, and so the spelling a tie keeps, is the same (S4-r5, CI quick suite).
+  const written = new Map<string, number>();
+  for (const c of cells) written.set(c, (written.get(c) ?? 0) + 1);
   const groups = new Map<string, Map<string, { raw: string; cells: number }>>();
-  for (const c of cells) {
-    const spellings = groups.get(groupKey(c)) ?? new Map<string, { raw: string; cells: number }>();
-    const one = spellings.get(fold(c)) ?? { raw: c.trim(), cells: 0 };
-    one.cells += 1;
-    spellings.set(fold(c), one);
-    groups.set(groupKey(c), spellings);
+  for (const [c, count] of written) {
+    const g = groupKey(c);
+    const f = fold(c);
+    const spellings = groups.get(g) ?? new Map<string, { raw: string; cells: number }>();
+    const one = spellings.get(f) ?? { raw: c.trim(), cells: 0 };
+    one.cells += count;
+    spellings.set(f, one);
+    groups.set(g, spellings);
   }
   return [...groups.values()].map(
     (spellings) =>

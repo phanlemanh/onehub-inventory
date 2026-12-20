@@ -567,14 +567,26 @@ export function questionsOf(
   const missing = { codes: [] as string[], cells: 0 };
   // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4). Every
   // cell of the file counts, a row the import leaves out too: its masked spelling is the one its twins ask under (S4-r4 t1).
-  const masked = new Map<string, string>();
+  // The redaction rule is run only on the cells of a key some question looks up, once per key, and never on the whole
+  // file: the first cell of the key that holds personal data, in the file's order, is the masked spelling (S4-r5).
+  // Each spelling once per key, in the order the file first writes it: a column of thousands of cells written one way
+  // runs the rule once.
+  const cellsOfKey = new Map<string, Set<string>>();
   table.rows.forEach((row, r) =>
     row.forEach((raw, j) => {
+      if (!cells[r]?.[j]) return;
       const key = `${j}|${fold(raw ?? "")}`;
-      if (cells[r]?.[j] && holdsPersonalData(raw ?? "") && !masked.has(key))
-        masked.set(key, raw.trim());
+      const met = cellsOfKey.get(key);
+      if (met) met.add(raw ?? "");
+      else cellsOfKey.set(key, new Set([raw ?? ""]));
     }),
   );
+  const maskedOfKey = new Map<string, string | undefined>();
+  const maskedOf = (key: string): string | undefined => {
+    if (!maskedOfKey.has(key))
+      maskedOfKey.set(key, [...(cellsOfKey.get(key) ?? [])].find(holdsPersonalData)?.trim());
+    return maskedOfKey.get(key);
+  };
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
@@ -619,7 +631,7 @@ export function questionsOf(
       // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1); so does every
       // cell whose answer key is a masked cell's.
       const options =
-        GROUPED_WHY.has(cell.why) && !masked.has(spellingKey)
+        GROUPED_WHY.has(cell.why) && maskedOf(spellingKey) === undefined
           ? optionsOf(column.target, ctx.layer)
           : [];
       // Two name spaces: a group's key may equal the folded spelling of a cell asked alone (S4-r2 t5).
@@ -641,7 +653,7 @@ export function questionsOf(
       q.spellings = met;
       // A question whose answer key is a masked cell's asks under the masked spelling, met here or in a row left out, so
       // the spelling sent with the answer is never remembered (AC-3).
-      const maskedRaw = masked.get(spellingKey);
+      const maskedRaw = maskedOf(spellingKey);
       if (options.length === 0 && maskedRaw !== undefined) q.raw = maskedRaw;
       q.cells += 1;
       values.set(key, q);

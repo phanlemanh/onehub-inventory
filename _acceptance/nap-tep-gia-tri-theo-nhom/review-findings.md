@@ -1,20 +1,26 @@
 ## Trong hợp đồng
 
-- **A lower-case name whose masked twin sits in a left-out row is still sent in lower case and remembered** — `src/modules/imports/table.ts:457` · medium · AC: AC-3
-  The `masked` set (lines 402-407) is built from every cell of `table.rows`, including cells that questionsOf never asks: rows whose unit code is `duplicate-unit` (skipped at line 411) and cells marked `already-listed` (skipped at line 431). In that case the lower-case twin (for example `nguyễn văn mẫu`, which redactCell does not flag) is taken out of the group because `masked.has(spellingKey)` is true. But it is asked alone with `q.raw` set to its own lower-case spelling. The new override at lines 457-458 only fires when a masked cell is actually met in the same question, and here none is. The question then gets a TypedAnswer with `remember = true` (why `unknown-value` is not a doubt), and answerSpelling sends the lower-case spelling as `v.raw`. In learnAtEnd (store.ts:626-628), writtenSpelling checks only the cells of the last batch plus `v.raw`. So when the masked cell's row sits in an earlier batch, every candidate is rememberable and the lower-case name is written to the company dictionary. This is the same leak S4-r3 t1/t4 describes, through a path the fix does not close. Fix: make `masked` a Map from the key to the masked raw, and set `q.raw` to that masked spelling whenever `masked.has(spellingKey)`, not only when a masked cell is met in the loop. The new tests (tests/nhap-tep-gia-tri-nhom.test.ts and tests/db/nhap-tep-gia-tri-nhom.db.test.ts) only cover a masked twin that is itself asked.
+(không có finding)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Shape 5 (claims a class sweep but tests one point case): the twin-of-a-masked-cell test covers only the lower-case variant of fold**
+- **Shape 5: the file claims a whole class of costs but measures only one point (only the company's spellings are varied)**
+  Người dùng thấy gì: Nạp tệp lớn vẫn đúng kết quả. Bài thử chống chậm chỉ bắt được trường hợp chậm vì quá nhiều cách viết của sàn, nên nếu sau này một nguồn khác làm chậm lại thì bài thử không báo đỏ và người dùng có thể thấy nạp tệp chậm dần mà không ai hay.
+  Căn cứ: Hậu quả nhẹ: không mất hay lộ dữ liệu, kết quả nạp vẫn đúng, chỉ là một lưới an toàn về tốc độ còn hẹp; người dùng chỉ gặp nếu có ai đó làm chậm lại sau này, và bổ sung bài thử là việc rẻ, làm sau được.
+  file: `tests/nhap-tep-gia-tri-nhom-toc-do.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Shape 5 (claims a class sweep but tests one point case): the twin-of-a-masked-cell test covers only the lower-case variant of fold (r4 · tệp đã đổi)**
   Người dùng thấy gì: When a name is hidden in one row and the same name appears in another row without accents, with a different letter «đ», or with extra spaces, nothing proves the system treats it the same way. Today's tests only check the lower-case form.
   Căn cứ: This causes no visible harm on its own. It only means a few spelling variants are unproven, and adding those checks later is cheap and does not change what users see.
   file: `tests/nhap-tep-gia-tri-nhom.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Chú thích JSDoc mồ côi mô tả một hàm không tồn tại (r3)**
+- **Chú thích JSDoc mồ côi mô tả một hàm không tồn tại (r3 · tệp đã đổi)**
   Người dùng thấy gì: Không ảnh hưởng gì tới người dùng; chỉ làm người đọc mã có thể hiểu nhầm một đoạn chú thích cũ.
   Căn cứ: Người dùng không thấy và không bị mất dữ liệu, chỉ là một dòng chú thích cũ nên ghi vết rồi bỏ qua.
   file: `src/modules/imports/mark.ts`
@@ -42,7 +48,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Stale JSDoc block left above answerSpelling in mark.ts (r2)**
+- **Stale JSDoc block left above answerSpelling in mark.ts (r2 · tệp đã đổi)**
   Người dùng thấy gì: Không ảnh hưởng gì tới người dùng; chỉ là một đoạn chú thích cũ còn sót trong mã làm người đọc mã dễ nhầm.
   Căn cứ: Không đổi gì người dùng thấy, không mất hay lộ dữ liệu, và dọn lúc nào cũng được nên không đáng mở việc riêng.
   file: `src/modules/imports/mark.ts`
@@ -63,14 +69,14 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **The ImportRun rule in ontology now contradicts the code, and the new import rules were never added to ontology or the ImportRun wiki page (r1)**
+- **The ImportRun rule in ontology now contradicts the code, and the new import rules were never added to ontology or the ImportRun wiki page (r1 · tệp đã đổi)**
   Người dùng thấy gì: Tài liệu mô tả cách nạp tệp chưa khớp với cách máy làm thật: người đọc tài liệu sẽ hiểu sai cách máy gom các cách viết. Người dùng nạp tệp không thấy khác biệt nào.
   Căn cứ: Chỉ lệch chữ trong tài liệu, không mất hay lộ dữ liệu, không ảnh hưởng người dùng, và bổ sung sau rất rẻ.
   file: `src/modules/imports/guess.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Aliases are now read by groupKey, but addAlias still checks uniqueness by fold, so conflicting pairs can coexist (r1)**
+- **Aliases are now read by groupKey, but addAlias still checks uniqueness by fold, so conflicting pairs can coexist (r1 · tệp đã đổi)**
   Người dùng thấy gì: Ở màn từ điển của sàn, có thể thêm hai cách viết gần giống nhau trỏ tới hai giá trị khác nhau; khi nạp tệp máy sẽ lặng lẽ chọn một trong hai, có thể không đúng ý người quản lý.
   Căn cứ: Chỉ xảy ra khi người quản lý tự thêm cặp mâu thuẫn, người dùng sửa lại được từ điển, nhưng sửa đúng cần đổi cả cửa ghi nên nên làm thành việc riêng.
   file: `src/modules/imports/mark.ts`
@@ -83,9 +89,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `src/modules/company-config/ui/layer-screen.tsx`
   severity: low
   Đề xuất: known-limits
-
-## Chưa adversarial-verify (refuter chết)
-
-Không có.
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

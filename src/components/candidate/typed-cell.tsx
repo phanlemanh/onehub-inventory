@@ -26,23 +26,27 @@ function CellValue({
   kind,
   value,
   transaction,
+  locked,
 }: {
   kind: DisplayKind;
   value: unknown;
   transaction?: "sale" | "lease";
+  locked: boolean;
 }) {
+  const hint = locked ? "never" : "cut";
   if (isEmpty(value)) return <>{EMPTY}</>;
   if (kind === "status") {
     if (!isStatus(value)) return <>{String(value)}</>;
     return (
-      <Badge variant={statusTone(value)} data-status={value}>
-        {statusLabel(value, transaction)}
+      <Badge variant={statusTone(value)} data-status={value} className="min-w-0 shrink">
+        <TruncatedText text={statusLabel(value, transaction)} hint={hint} />
       </Badge>
     );
   }
   if (kind === "boolean") return <>{value ? GRID_COPY.yes : GRID_COPY.no}</>;
   if (TEXT_KINDS.includes(kind)) return <TruncatedText text={String(value)} />;
-  return <>{formatByKind(kind, value)}</>;
+  // A number cut without a sign would read as another number, and a date on two lines makes its row taller (row BH-5).
+  return <TruncatedText text={formatByKind(kind, value)} hint={hint} />;
 }
 
 /**
@@ -94,7 +98,12 @@ export function TypedCell({
           {`${GRID_COPY.lockedPrefix}: ${lockedReason}`}
         </span>
       ) : null}
-      <CellValue kind={kind} value={value} transaction={transaction} />
+      <CellValue
+        kind={kind}
+        value={value}
+        transaction={transaction}
+        locked={lockedReason !== undefined}
+      />
     </>
   );
   if (pencil !== "shown") return <span {...props}>{content}</span>;

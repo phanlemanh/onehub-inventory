@@ -1,7 +1,9 @@
 // What the inventory reads for one company (row 10): its listings, the unit links, the catalog units they offer and who
 // keeps each one. The database read (inventory-read.ts) and the sample company (src/app) give this same shape, so the
 // grid, the record, the top-bar search and the geography tree are built from it by one set of rules. Pure.
-import type { Listing } from "../../generated/ontology";
+import type { Listing, Unit } from "../../generated/ontology";
+
+import { ALL_UNIT_FIELDS, type UnitField } from "./field-set";
 
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
@@ -10,8 +12,40 @@ import { OPEN_STATUSES, type SampleKeeper } from "./sample";
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
 export type Keeper = SampleKeeper;
 
+/** The fields of a unit's kind (DT-7) that the first fields below do not name: stack, low-rise, lot and road fields. */
+export type KindFieldsRead = Partial<Pick<Unit, Exclude<UnitField, FirstField>>>;
+
+/** The first fields of a unit, which the record reads by name; every other field of a kind is a kind field. */
+type FirstField =
+  | "unitNumber"
+  | "buildingName"
+  | "floor"
+  | "livingArea"
+  | "bedroomsTotal"
+  | "directionFaces"
+  | "propertySubType";
+
+/** The kind fields a unit has a value for, as the record carries them (DT-7). */
+export function kindFieldsOf(unit: InventoryUnitRead): KindFieldsRead {
+  const first: readonly string[] = [
+    "unitNumber",
+    "buildingName",
+    "floor",
+    "livingArea",
+    "bedroomsTotal",
+    "directionFaces",
+    "propertySubType",
+  ] satisfies readonly FirstField[];
+  const out: Record<string, unknown> = {};
+  for (const field of ALL_UNIT_FIELDS) {
+    const value = (unit as Partial<Record<UnitField, unknown>>)[field];
+    if (!first.includes(field) && value !== undefined && value !== null) out[field] = value;
+  }
+  return out as KindFieldsRead;
+}
+
 /** A catalog unit as a listing of it shows it. */
-export interface InventoryUnitRead {
+export interface InventoryUnitRead extends KindFieldsRead {
   upi: string;
   unitNumber: string;
   buildingName: string;

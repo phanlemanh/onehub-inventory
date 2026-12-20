@@ -1,0 +1,11 @@
+# E3 của so-do-bo-nguoi-da-khoa theo luật G-1812-46, chạy trên f4a79bd8 lúc 2026-12-18T09:02:55Z
+# git diff --numstat b2e1da01 -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts
+8	0	tests/db/so-do-dot-bo-sheet.db.test.ts
+51	0	tools/so-do/so-do.test.ts
+# exit=0
+ ✓ tests/db/so-do-dot-bo-sheet.db.test.ts > AC-4 > every table is the same after the command, and a write inside the command's own transaction is refused 89ms
+ ✓ tests/db/so-do-dot-bo-sheet.db.test.ts > AC-6 > an empty company prints 0 and «—»; the three lines the machine does not read carry no number, old link rows or not 18ms
+ ✓ tests/db/so-do-dot-bo-sheet.db.test.ts > AC-2 > work added to B, some by a person of both A and B, leaves A's block byte for byte and changes B's by what was added 21ms
+ ✓ tests/db/so-do-dot-bo-sheet.db.test.ts > AC-5 > a past DEN ends at midnight Vietnam time: 23:30 of DEN counts, 00:30 of the next day does not; the note line shows 21ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)

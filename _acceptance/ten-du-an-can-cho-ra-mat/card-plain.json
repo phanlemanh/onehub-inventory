@@ -1,0 +1,121 @@
+{
+ "feature_plain": "Căn chưa có trong danh mục nhưng đã được gán dự án thì hiện tên dự án ấy ở mọi chỗ người dùng nhìn thấy căn.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện cùng một tên dự án ở Bảng hàng, hồ sơ căn, bộ lọc, cây Dự án và Cài đặt, cho cả bốn vai. Chọn dự án ấy thì ra đủ các căn của nó."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ có tên dự án trong bản chép gửi khách, đúng chỗ như căn có trong danh mục. Căn chưa gán thì bản chép không nhắc gì tới dự án."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ nguyên mọi thứ khác: căn chưa gán vẫn hiện «Dự án —», căn đã có trong danh mục không đổi. Căn vừa gán chuyển về chỗ của dự án ấy trong bảng."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ đưa tên các dự án vào hộp «Gán dự án» của mọi sàn ngay khi phát hành, không thêm căn nào. Phát hành lại không đổi tên đã có."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ kiểm tên dự án đúng từng chữ như danh sách anh gửi, không trùng nhau, và không cho qua khi chưa có tên nào."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ có mục trên cây Dự án cho cả dự án mà các căn không có tên toà. Bấm vào ra đủ các căn ấy."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG để sàn này thấy căn hay dự án đã gán của sàn khác, và không làm Bảng hàng 5.000 căn chậm quá mức cho phép hôm nay."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa có ô chọn dự án ngay lúc thêm hay sửa căn, và sàn chưa tự tạo được dự án. Việc đó của DT-5."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Tên dự án đã phát hành thì không sửa hay gỡ được bằng cách phát hành lại, nên tên phải đúng ngay từ đầu."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Căn chưa gán dự án thì chưa có chỗ trên cây Dự án. Nạp tệp xong mà chưa gán dự án nào thì cây còn trống."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa tự nhận tên dự án từ tệp hàng khi nạp."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Máy không đoán căn nào thuộc dự án nào. Người của sàn tích các căn rồi gán ở Cài đặt."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Việc nhỏ nên máy kê tay các trường hợp, không quét mở rộng."
+  },
+  {
+   "i": 1,
+   "p": "Cách đọc: trường hợp, giá trị, tiêu chí phủ nó."
+  },
+  {
+   "i": 2,
+   "p": "Căn chưa gán, đã gán, đã có trong danh mục: đều có phép đo (AC-1, AC-3)."
+  },
+  {
+   "i": 3,
+   "p": "Căn có và không có tên toà, và cả dự án không căn nào có tên toà: đều đo, kể cả trên cây (AC-1, AC-7)."
+  },
+  {
+   "i": 4,
+   "p": "Mọi chỗ hiện tên dự án, kể cả bản chép cho khách (AC-1, AC-2)."
+  },
+  {
+   "i": 5,
+   "p": "Bốn vai trong sàn, và người của sàn khác (AC-1, AC-4)."
+  },
+  {
+   "i": 6,
+   "p": "Tên dự án đúng, trùng, sai, nạp lại, hay chưa có tên nào (AC-5, AC-6)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bản đầu cho qua được dù chưa có tên dự án nào, nên ngày ra mắt hộp «Gán dự án» có thể trống. Đã sửa: chưa có tên thì không đạt. Đây là câu Hỏi-1."
+  },
+  {
+   "i": 1,
+   "p": "Bản đầu hứa cây Dự án ra đủ mọi căn, trong khi căn không có tên toà chưa lên cây. Nay làm luôn phần ấy, có phép đo riêng."
+  },
+  {
+   "i": 2,
+   "p": "Gán dự án cho một căn mới có thể làm một phân khu biến khỏi cây. Đã thêm cách sửa và phép đo."
+  },
+  {
+   "i": 3,
+   "p": "Mã của dự án cũng không sửa lại được. Đã thêm luật đặt mã theo tên để căn khớp được về sau."
+  },
+  {
+   "i": 4,
+   "p": "Gõ một phần tên vào ô lọc có thể ra nhiều dự án, như hôm nay. Đã nói rõ."
+  },
+  {
+   "i": 5,
+   "p": "Căn vừa gán đổi chỗ trong bảng. Đã nói rõ và có phép đo."
+  },
+  {
+   "i": 6,
+   "p": "Thiếu hai bài đo cũ cùng đọc chỗ này. Đã thêm."
+  },
+  {
+   "i": 7,
+   "p": "Bản thiết kế nói nhẹ chỗ chồng với một PR cũ và chưa có ảnh. Đã sửa lời; ảnh chụp trước khi trình."
+  }
+ ],
+ "scope_plain": "Phần chưa làm trong hàng này, đúng như anh đã duyệt ở Cổng Phạm vi.",
+ "analyst_plain": "Phép kiểm khuôn của Bảng hàng xanh cả trước và sau hàng này. Nó chỉ canh để bảng không bị vẽ lệch, không chứng minh tên dự án hiện đúng; việc ấy do các phép đo khác làm."
+}

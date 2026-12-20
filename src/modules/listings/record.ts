@@ -1,6 +1,8 @@
 // Pure rules of the full unit record (roadmap row 3b, _acceptance/ho-so-du-thong-tin): how complete a listing is, how
 // long ago it was confirmed with the owner, the listings of one unit newest first, and the unit kind. Safe in the browser.
 import type { Listing, ListingUnit } from "../../generated/ontology";
+import type { ConceptCode } from "../../generated/labels";
+import { countedFor, subtypeOf, type CountedUnitField } from "./field-set";
 
 /** The five parts a listing should have, in the order the record names what is missing (after onehub-quy-hang). */
 export const COMPLETENESS_PARTS = [
@@ -12,24 +14,63 @@ export const COMPLETENESS_PARTS = [
 ] as const;
 export type CompletenessPart = (typeof COMPLETENESS_PARTS)[number];
 
+/** A part completeness may find missing: a part of the listing, a counted field of the unit, or the unit's kind. */
+export type MissingPart = CompletenessPart | CountedUnitField | "propertySubType";
+
+/** The concept that names each missing part on a screen (the words come from ontology/labels.yaml). */
+export const MISSING_PART_CONCEPT: Readonly<Record<MissingPart, ConceptCode>> = {
+  listPrice: "ListPrice",
+  furnished: "Furnished",
+  legalStatus: "LegalStatus",
+  financing: "Financing",
+  occupantType: "OccupantType",
+  livingArea: "LivingArea",
+  directionFaces: "DirectionFaces",
+  floor: "UnitFloorLocation",
+  bedroomsTotal: "BedroomsTotal",
+  stories: "Stories",
+  lotSizeArea: "LotSizeArea",
+  propertySubType: "PropertySubType",
+};
+
+/** Whether a missing part is one of the five parts of the listing, not a field of its unit. */
+export const isListingPart = (part: MissingPart): part is CompletenessPart =>
+  (COMPLETENESS_PARTS as readonly string[]).includes(part);
+
+/** What completeness reads of the unit: its kind and the fields a kind may count. */
+export type CompletenessUnit = { propertySubType?: string | null } & Partial<
+  Record<CountedUnitField, unknown>
+>;
+
 export interface Completeness {
   have: number;
   need: number;
-  missing: CompletenessPart[];
+  missing: MissingPart[];
 }
 
 /** Whether a part of a listing has a value: absent, null, an empty or blank text is no value; zero is one. */
 export const hasValue = (value: unknown): boolean =>
   value !== null && value !== undefined && !(typeof value === "string" && value.trim() === "");
 
-/** How complete one listing is: parts present out of five, and the missing parts in order. An empty text is missing. */
-export function completeness(listing: Pick<Listing, CompletenessPart>): Completeness {
-  const missing = COMPLETENESS_PARTS.filter((part) => !hasValue(listing[part]));
-  return {
-    have: COMPLETENESS_PARTS.length - missing.length,
-    need: COMPLETENESS_PARTS.length,
-    missing,
-  };
+/**
+ * How complete one listing is, by the kind of its unit (DT-7, Hỏi-1 a): the five parts of the listing, then the fields
+ * the unit's kind counts, in the model's order. A unit of no known kind needs its kind as a sixth part; a unit that was
+ * not given is such a unit. The one rule of the record, its call mode and every count of it.
+ */
+export function completeness(
+  listing: Partial<Pick<Listing, CompletenessPart>>,
+  unit: CompletenessUnit = {},
+): Completeness {
+  const kind = subtypeOf(unit.propertySubType);
+  const counted = countedFor(kind);
+  // A unit with no kind names the type first (Hỏi-3 a): it decides which other unit fields count.
+  const parts: readonly MissingPart[] = kind
+    ? [...COMPLETENESS_PARTS, ...counted]
+    : ["propertySubType", ...COMPLETENESS_PARTS];
+  const valueOf = (part: MissingPart): unknown =>
+    part === "propertySubType" ? null : isListingPart(part) ? listing[part] : unit[part];
+  const missing = parts.filter((part) => !hasValue(valueOf(part)));
+  return { have: parts.length - missing.length, need: parts.length, missing };
 }
 
 /** Vietnam has no daylight saving time: its calendar day is the UTC instant shifted by seven hours. */

@@ -1,0 +1,1 @@
+DT-5a the read rule of a company's waiting units asks the permission once for each statement (migration 062): 5,000 units read in about 130 ms instead of 560 on a work machine, and who reads what is unchanged

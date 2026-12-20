@@ -1,0 +1,13 @@
+Ca đỏ của E2 «found by a near code» — 2026-12-19T06:25Z, cây af8c33a16, DB lane L (127.0.0.1:5585).
+Trước: bản sửa 79d7f858f của src/modules/listings/unit-search.ts gỡ tạm (git apply -R), chỉ ca bài 62771ceac đứng.
+ ✓ tests/db/bo-truong-theo-loai-hinh.db.test.ts > E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3) > matched to a catalog town house, the inventory reads the town house's stories and finish 3246ms
+ × tests/db/bo-truong-theo-loai-hinh.db.test.ts > E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3) > found by a near code, the matched pending unit brings the town house's kind fields to the draft 3146ms
+   → the kind fields of the catalog unit: expected [ undefined, undefined ] to deeply equal [ 4, 'Shell' ]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: the kind fields of the catalog unit: expected [ undefined, undefined ] to deeply equal [ 4, 'Shell' ]
+      Tests  1 failed | 1 passed | 8 skipped (10)
+
+Sau: bản sửa đặt lại, cây bằng af8c33a16.
+ ✓ tests/db/bo-truong-theo-loai-hinh.db.test.ts > E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3) > matched to a catalog town house, the inventory reads the town house's stories and finish 3175ms
+ ✓ tests/db/bo-truong-theo-loai-hinh.db.test.ts > E2 · AC-2 · a pending unit matched to the catalog keeps its kind fields (S4 round 3) > found by a near code, the matched pending unit brings the town house's kind fields to the draft 3347ms
+      Tests  2 passed | 8 skipped (10)
