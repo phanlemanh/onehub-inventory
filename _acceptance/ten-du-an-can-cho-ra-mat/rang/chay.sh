@@ -14,6 +14,8 @@ BASE=260847a7
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure.
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5597}" "$@"; }
 vt() { lane npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
+# The unit configuration leaves tests/db out: those files run under their own.
+vdb() { vt --config vitest.db.config.ts "$@"; }
 # The case must have run: a name that matches nothing passes in silence otherwise.
 named() {
   local want=$1 out
@@ -31,29 +33,35 @@ only_added() {
 }
 
 case "${1:-}" in
-  E1) named "mot ten" vt "$DBT" -t "mot ten:" ;;
+  E1) named "mot ten" vdb "$DBT" -t "mot ten:" ;;
   E2)
     out=$(lane npx playwright test -c playwright.db.config.ts tests/e2e-db/ten-du-an-can-cho.spec.ts \
       --project=360 --project=1440 --reporter=list 2>&1) || { printf '%s\n' "$out"; exit 1; }
     printf '%s\n' "$out"
     printf '%s\n' "$out" | grep -qE "^ *2 passed" || { echo "measured fewer than 2 widths" >&2; exit 1; }
     ;;
-  E3) named "ban chep" vt "$DBT" -t "ban chep:" ;;
+  E3) named "ban chep" vdb "$DBT" -t "ban chep:" ;;
   E4)
     OLD=(tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/bang-hang-that.db.test.ts
-      tests/db/danh-muc-thap-tang.db.test.ts tests/db/bang-hang-ma-can-tron.db.test.ts
-      src/modules/listings/inventory-read.test.ts)
-    unchanged "${OLD[@]}"
-    named "nhu hom nay" vt "$DBT" -t "nhu hom nay:"
-    named "giu phan khu" vt "$DBT" -t "giu phan khu:"
-    named "thu tu" vt "$DBT" -t "thu tu:"
-    vt "${OLD[@]}"
+      tests/db/danh-muc-thap-tang.db.test.ts tests/db/bang-hang-ma-can-tron.db.test.ts)
+    UNIT=src/modules/listings/inventory-read.test.ts
+    unchanged "${OLD[@]}" "$UNIT"
+    named "nhu hom nay" vdb "$DBT" -t "nhu hom nay:"
+    named "giu phan khu" vdb "$DBT" -t "giu phan khu:"
+    named "thu tu" vdb "$DBT" -t "thu tu:"
+    vdb "${OLD[@]}"
+    vt "$UNIT"
     ;;
   E5)
-    named "hai san" vt "$DBT" -t "hai san:"
-    named "nam nghin can cho" vt "$DBT" -t "nam nghin can cho:"
+    named "hai san" vdb "$DBT" -t "hai san:"
+    named "nam nghin can cho" vdb "$DBT" -t "nam nghin can cho:"
     ;;
-  E6) named "nap ten" vt "$DBT" -t "nap ten:" ;;
+  E6)
+    named "nap ten: a file that only names" vdb "$DBT" -t "nap ten: a file that only names"
+    named "nap ten: the files of db/danh-muc/ fill" vdb "$DBT" -t "nap ten: the files of db/danh-muc/ fill"
+    named "nap ten: the files of db/danh-muc/ change nothing" vdb "$DBT" \
+      -t "nap ten: the files of db/danh-muc/ change nothing"
+    ;;
   E7) TEN_DU_AN=1 named "at least one project" vt tests/ten-du-an-danh-muc.test.ts ;;
   E8)
     unchanged tests/dia-ly.test.tsx tests/bang-hang-phan-khu.test.tsx

@@ -8,8 +8,7 @@
 //   «hai san», «nam nghin can cho» (E5) — another company sees nothing; 5,000 waiting units read under 1.5 s.
 //   «nap ten» (E6) — the release's own load command takes a file that only names a project.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,7 +32,8 @@ import {
 } from "@/modules/listings/ui/inventory-rows";
 import { customerCopies } from "@/modules/sharing";
 
-import { writeCatalog } from "../../db/scripts/nap-danh-muc";
+import { DEFAULT_DIR, writeCatalog } from "../../db/scripts/nap-danh-muc";
+import { tempDir } from "../support/temp-dir";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 // The catalog's server door is imported by the read; outside Next.js its "server-only" guard has nothing to guard.
@@ -47,10 +47,8 @@ const COLUMNS = inventoryColumns(
 );
 
 const worlds: World[] = [];
-const dirs: string[] = [];
 afterEach(async () => {
   for (const w of worlds.splice(0)) await dropWorld(w);
-  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
 let minted = 0;
@@ -84,9 +82,10 @@ interface Waiting {
 /** An open listing ready to send, written as the owner (a fixture); `at` is when it was entered. */
 async function listingOf(w: World, company: string, keeper: Person, at: string): Promise<string> {
   const { rows } = await w.db.owner.query<{ id: string }>(
-    `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, list_agent_user_id,
-                           list_agent_full_name, original_entry_timestamp, last_confirmed_at)
-     values (gen_random_uuid(), $1, 'Active', 9000000000, 'Included', $2, '[Tên]', $3, now()) returning id::text`,
+    `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, legal_status,
+                           occupant_type, list_agent_user_id, list_agent_full_name,
+                           original_entry_timestamp, last_confirmed_at)
+     values (gen_random_uuid(), $1, 'Active', 9000000000, 'Included', 'Sổ hồng', 'Vacant', $2, '[Tên]', $3, now()) returning id::text`,
     [company, w.id[keeper], at],
   );
   return rows[0]!.id;
@@ -386,9 +385,26 @@ describe("hai san (E5)", () => {
 
 /** The release's load command on this world's database, over a folder holding one file. */
 function load(w: World, json: unknown): string {
-  const dir = mkdtempSync(join(tmpdir(), "ten-du-an-"));
-  dirs.push(dir);
+  const dir = tempDir("ten-du-an-");
   writeFileSync(join(dir, "du-an.json"), JSON.stringify(json));
+  return loadFolder(w, dir);
+}
+
+/** The projects the repository's own files name. */
+const realFiles = (): { slug: string; name: string }[] =>
+  readdirSync(join(ROOT, DEFAULT_DIR))
+    .filter((f) => f.endsWith(".json"))
+    .map(
+      (f) =>
+        (
+          JSON.parse(readFileSync(join(ROOT, DEFAULT_DIR, f), "utf8")) as {
+            project: { slug: string; name: string };
+          }
+        ).project,
+    );
+
+/** The release's load command on this world's database, over `dir`. */
+function loadFolder(w: World, dir: string): string {
   // The owner only for the load (MIGRATE_), the login role for the match pass, as danh-muc-thap-tang.db.test.ts does.
   const { url: ownerUrl, appUrl: loginUrl } = w.db;
   const env: NodeJS.ProcessEnv = {
@@ -443,5 +459,70 @@ describe("nap ten (E6)", () => {
     const unit = await waiting(w, "BA-01");
     await assign(w, [unit], slug);
     checkProject(await readAs(w, "LA"), "BA-01", unit.listingId, name);
+  });
+
+  it("nap ten: the files of db/danh-muc/ fill an empty catalog, and names one digit apart stay apart", async () => {
+    const w = await world("ten_du_an_that");
+    worlds.push(w);
+    const files = realFiles();
+    expect(files.length).toBeGreaterThan(0);
+    const out = loadFolder(w, join(ROOT, DEFAULT_DIR));
+    expect(out).toContain("thêm 0 căn");
+    const layer = await asPerson(w, "LA", w.A, (c) => readLayer((fn) => fn(c)));
+    const bySlug = (a: { slug: string }, b: { slug: string }) => (a.slug < b.slug ? -1 : 1);
+    expect(layer.projects.map(({ slug, name }) => ({ slug, name })).sort(bySlug)).toEqual(
+      [...files].sort(bySlug),
+    );
+
+    const units = new Map<string, Waiting>();
+    for (const [i, { slug, name }] of files.entries()) {
+      const unit = await waiting(w, `THAT-0${i + 1}`);
+      await assign(w, [unit], slug);
+      units.set(name, unit);
+    }
+    const read = await readAs(w, "LA");
+    const rows = rowsOf(read) as GridRow[];
+    const tree = geoTree(rows, placesOf(read));
+    expect(tree.map((n) => [n.name, n.count]).sort()).toEqual(
+      files.map((p) => [p.name, 1] as [string, number]).sort(),
+    );
+    for (const { name } of files) {
+      const own = [units.get(name)!.listingId];
+      const node = tree.find((n) => n.name === name)!;
+      const ids = (filters: Parameters<typeof filterRows>[2]) =>
+        filterRows(rows, COLUMNS, filters).map((r) => r.id);
+      expect(ids(geoFiltersFor(tree, [node.key])), `tree ${name}`).toEqual(own);
+      // Typing a whole name finds it, and only a longer name that holds it (none today).
+      const typed = files.filter((p) => p.name.includes(name));
+      expect(ids({ "Listing.subdivisionName": name }).sort(), `filter ${name}`).toEqual(
+        typed.map((p) => units.get(p.name)!.listingId).sort(),
+      );
+    }
+    const shared = files.filter((p) => p.name.includes("Ocean Park"));
+    expect(
+      filterRows(rows, COLUMNS, { "Listing.subdivisionName": "Ocean Park" }),
+      "a part of the name finds every project with it",
+    ).toHaveLength(shared.length);
+  });
+
+  it("nap ten: the files of db/danh-muc/ change nothing of a catalog that already has the sample", async () => {
+    const w = await made("ten_tren_mau");
+    const nodes = async () =>
+      (
+        await w.db.owner.query<{ node: string }>(
+          "select to_jsonb(n)::text as node from catalog_nodes n order by 1",
+        )
+      ).rows.map((r) => r.node);
+    const units = async () =>
+      (
+        await w.db.owner.query<{ unit: string }>(
+          "select to_jsonb(u)::text as unit from catalog_units u order by 1",
+        )
+      ).rows.map((r) => r.unit);
+    const before = { nodes: await nodes(), units: await units() };
+    loadFolder(w, join(ROOT, DEFAULT_DIR));
+    const after = { nodes: await nodes(), units: await units() };
+    expect(before.nodes.filter((n) => !after.nodes.includes(n))).toEqual([]);
+    expect(after.units).toEqual(before.units);
   });
 });
