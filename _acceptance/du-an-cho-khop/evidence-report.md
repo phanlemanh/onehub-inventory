@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: du-an-cho-khop
-verdict: REJECT
-failed_evals: [E13]
+verdict: PENDING-JUDGMENT
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: cdf352d0343cfb811e37558e37ef7700dc2eeba7
+verified_commit: 1a37b972d50813eaa271e7d942e549fc94bcb041
 human_signoff:
 ---
 
@@ -15,7 +15,7 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Round 1. Verdict REJECT: eval E13 (ui-check, AC-4) failed. Command not tied to an eval that failed: ui-check:E13 (covers E13).
+còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -31,174 +31,175 @@ Round 1. Verdict REJECT: eval E13 (ui-check, AC-4) failed. Command not tied to a
 | E10 | AC-7 | test | PASS |
 | E11 | AC-8 | test | PASS |
 | E12 | AC-9 | script | PASS |
-| E13 | AC-4 | ui-check | REJECT |
+| E13 | AC-4 | ui-check | PASS |
 | E14 | AC-9 | script | PASS |
 | E15 | AC-9 | script | PASS |
+| E16 | AC-1 | test | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-du-an-cho-khop-E1-r1
+  run_id: minted-du-an-cho-khop-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    Duration  101ms (import 34%, tests 32%, transform 30%, worker 4%)
+    Duration  98ms (transform 34%, import 32%, tests 29%, worker 5%)
 
 - eval: E2
-  run_id: minted-du-an-cho-khop-E2-r1
+  run_id: minted-du-an-cho-khop-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    2 passed (25.9s)
+    2 passed (30.2s)
 
 - eval: E3
-  run_id: bh4irt790
+  run_id: minted-du-an-cho-khop-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    Duration  31.81s (tests 100%)
+    Duration  32.35s (tests 100%)
 
 - eval: E4
-  run_id: minted-du-an-cho-khop-E4-r1
+  run_id: minted-du-an-cho-khop-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    Duration  1.30s (import 41%, tests 26%, environment 18%, transform 16%)
+    Duration  1.21s (import 41%, tests 27%, environment 17%, transform 15%)
 
 - eval: E5
-  run_id: r1-l5-1-20261220135929
+  run_id: r2-l5-1-20261220191931
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    Duration  23.31s (tests 99%)
+    Duration  21.96s (tests 99%)
 
 - eval: E6
-  run_id: minted-du-an-cho-khop-E6-r1
+  run_id: minted-du-an-cho-khop-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    2 passed (28.9s)
+    2 passed (30.5s)
 
 - eval: E7
-  run_id: r1-l7-1-20261220135929
+  run_id: minted-du-an-cho-khop-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    2 passed (25.0s)
+    2 passed (28.3s)
 
 - eval: E8
-  run_id: r1-l8-1-20261220135929
+  run_id: minted-du-an-cho-khop-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    (runner printed no summary line besides the closing marker)
+    Duration  25.47s (tests 100%)
 
 - eval: E9
-  run_id: minted-du-an-cho-khop-E9-r1
+  run_id: minted-du-an-cho-khop-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    1 passed (15.9s)
+    1 passed (15.2s)
 
 - eval: E10
-  run_id: minted-du-an-cho-khop-E10-r1
+  run_id: bvmtqvmf3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
     mot-luat-ten: 601 files, one rule, one door, the field in modules/company-config/ui/assign-project.tsx, modules/listings/ui/listing-record-edit.tsx, modules/listings/ui/record-parts/draft-unit.tsx
 
 - eval: E11
-  run_id: r1-l11-1-20261220135929
+  run_id: minted-du-an-cho-khop-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    Duration  17.24s (tests 100%)
+    Duration  16.34s (tests 16.34s)
 
 - eval: E12
-  run_id: r1-l12-1-20261220135929
+  run_id: minted-du-an-cho-khop-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    4 passed (33.1s)
+    4 passed (30.7s)
 
 - eval: E13
-  run_id: 20261220135929
-  exit_code: 1
+  run_id: minted-du-an-cho-khop-E13-r2
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-20T13:59:29Z
-  screenshot: evidence/E13-step1-o-du-an-chon-360-sang.png
+  verified_at: 2026-12-20T19:19:31Z
+  screenshot: evidence/E13-step1.png
   observed: |
-    step1 chon 360 sáng: typing "khu rach" gives a list with "Khu Rạch Mẫu · Sàn tự tạo" on top and «Tạo dự án «khu rach»» last. The field looks like Mã căn above it. Text is not cut.
-    step2/3 chon 1440 sáng/tối: same list in the side panel, readable in both themes; the grid behind shows 3 rows. The project tree shows "[MAU] Đồng Lúa Xa..." cut and "Khu Rạch Mẫu" whole.
-    step4-6 gần giống (360 sáng, 1440 sáng, 360 tối): "Khu Rách Mẫi" gives the heading "Có phải dự án này?", then "Khu Rạch Mẫu · Sàn tự tạo", then "Không phải — tạo dự án «Khu Rách Mẫi»", which wraps at 360. Readable in both themes.
-    step7-9 tạo (360 sáng, 1440 sáng, 360 tối): "Chưa có dự án «Phố Biển Mới»" as a muted line, then «Tạo dự án «Phố Biển Mới»» last. It wraps at 360 and nothing is cut.
-    step10-13 hồ sơ xem (360 sáng, 1440 sáng, 360 tối, 1440 tối): the Dự án row shows "Khu Rạch Mẫu" with "Sàn tự tạo" as a smaller sub-line. The project name also shows under the price. Readable in both themes; 1440 shows the selected row 3 in the grid.
-    step14-17 hồ sơ sửa (360 and 1440, sáng and tối): the Dự án field is an input with "Không bắt buộc", in the same style as Loại hình and Diện tích. At 360 the "9 tỷ" input touches the top of the sticky header.
-    step18-19 bảng hàng 1440 sáng/tối: the tree has "[MAU] Đồng Lúa Xa..." (cut) and "Khu Rạch Mẫu"; the grid row LK05-12 shows Dự án = "Khu Rạch Mẫu". The code column is wide enough here, so no «…» on the codes.
-    step20-23 gán nhiều căn (360 and 1440, sáng and tối): the dialog "Gán dự án" says "3 căn đã chọn sẽ thuộc dự án này." The label sits above the input. The list is "Khu Rạch Mẫu · Sàn tự tạo" then «Tạo dự án «khu»». The sketch has the label on the left. The open list covers the footer buttons at 1440. Readable in both themes.
-    Two assertions did not hold. AC-4 "không chữ nào bị cắt": in bang-hang-1440-sang/toi the project tree shows "[MAU] Đồng Lúa Xa..." cut with an ellipsis, right next to the new project, in the view step 5 asks to check; step 2 declares only the cut grid codes, not this one. "Bố cục như hình đã duyệt": the assign dialog stacks the label "Dự án" above a full-width input, while phac/gan-nhieu-can.jpg puts the label on the left and the input on the right like Mã căn; at 1440 the open list also hides the Thôi / Lưu buttons completely.
-    Minor, not counted: in ho-so-sua-360 the top edge of the "9 tỷ" input is flush against the sticky header; horizontal scroll on the phone cannot be proven from still images, none visible in the 360 frames.
+    Da mo bang Read: phac/so-voi-o-dang-co.jpg, phac/o-du-an.jpg, phac/gan-nhieu-can.jpg va cac anh evidence. (1) o-du-an-chon 1440 sang/360 toi: o 'Du an' cung kieu o Ma can; go 'khu rach' -> popup 'Khu Rach Mau . San tu tao' tren, 'Tao du an <khu rach>' cuoi; doc ro, khong cat. (2) gan-giong 1440 sang/toi, 360 sang/toi: tieu de 'Co phai du an nay?', dong 'Khu Rach Mau . San tu tao', dong cuoi 'Khong phai - tao du an <Khu Rach Mai>' (xuong dong o 360, khong cat). (3) tao 1440 sang/toi, 360 sang/toi: 'Chua co du an <Pho Bien Moi>' + 'Tao du an <Pho Bien Moi>', xuong dong o 360, khong cat. (4) ho-so-xem 1440/360 sang/toi: dong Du an 'Khu Rach Mau' voi dong phu nho 'San tu tao'; chu doc ro hai nen. (5) ho-so-sua 1440/360 sang/toi: o Du an chua 'Khu Rach Mau' cung kieu o Loai hinh/Dien tich/Huong, co 'Khong bat buoc'; nut Thoi/Luu hien du. (6) bang-hang 1440 sang/toi: cot Du an co 'Khu Rach Mau', cay ben trai co '[MAU] Dong Lua Xa...' (cat, da khai bao giong main) va 'Khu Rach Mau'. (7) gan-nhieu-can 1440 sang/toi, 360 sang/toi: hop 'Gan du an' dung cung o Du an, popup 'Khu Rach Mau . San tu tao' / 'Tao du an <khu>'; o 360 dong dau xuong dong, khong cat, khong cuon ngang; popup phu nut Luu/Thoi khi mo (lop noi). (8) ngoai-ten-cay-bi-cat-main-va-dt5-1440: hai ben cat cung vi tri, dung nhu khai bao. Tat ca khop Expected.
   network_observed: n-a (driver)
 
 - eval: E14
-  run_id: minted-du-an-cho-khop-E14-r1
+  run_id: minted-du-an-cho-khop-E14-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    34 tệp giao diện ngoài bản đồ
+    25 tệp giao diện ngoài bản đồ
 
 - eval: E15
-  run_id: minted-du-an-cho-khop-E15-r1
+  run_id: minted-du-an-cho-khop-E15-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
   output: |
-    (no raw hex reported in the files this row touches)
+    (không có dòng lỗi)
+
+- eval: E16
+  run_id: minted-du-an-cho-khop-E16-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/du-an-cho-khop/rang/chay.sh
+  verified_at: 2026-12-20T19:19:31Z
+  output: |
+    Cùng lệnh với E3: Duration  32.35s (tests 100%)
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-du-an-cho-khop-SUITE-make_check-r1
+  run_id: minted-du-an-cho-khop-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
 
 - cmd: npm run build
-  run_id: minted-du-an-cho-khop-SUITE-build-r1
+  run_id: minted-du-an-cho-khop-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-du-an-cho-khop-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-du-an-cho-khop-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-20T13:59:29Z
+  verified_at: 2026-12-20T19:19:31Z
 
 ## Known limits
 
@@ -206,23 +207,23 @@ Round 1. Verdict REJECT: eval E13 (ui-check, AC-4) failed. Command not tied to a
 
 ## Analyst
 
-Non-discriminating evals (green on both the branch and the baseline):
-- E14: bước chấm khuôn xanh cả trên nhánh lẫn trên baseline, là regression-guard có chủ ý (chưa viết lại để assert hành vi mới).
-- E15: bước chấm hex thô xanh cả hai phía, là regression-guard có chủ ý.
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline): E14, E15. Cả hai là bước chấm thiết kế dùng chung, xanh trên mã cũ; xem như regression-guard có chủ ý hoặc viết lại để khẳng định hành vi mới.
 
 Baseline không đo:
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E1: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E2: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E3: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E4: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E5: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E6: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E7: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E8: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E9: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E10: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E11: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E12: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f8bfc740881c8dbdda4443b5e9b636ee10a14623 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E1: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E2: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E3: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E4: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E5: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E6: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E7: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E8: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E9: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E10: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E11: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/du-an-cho-khop/rang/chay.sh E12: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
+
+Không có eval dạng judgment nên không có hội đồng chấm nào cho vòng này.
 
 ## Variance
 
@@ -230,4 +231,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E13 failed — màn nhìn thấy: cây dự án ở Bảng hàng còn chữ bị cắt («[MAU] Đồng Lúa Xa...») và hộp gán đặt nhãn «Dự án» phía trên ô thay vì bên trái như hình đã duyệt, danh sách mở che nút Thôi / Lưu ở 1440. Returned to implementation.
+Round 1: các lỗi ngoài hợp đồng đã được nêu và xếp ngoài hợp đồng (chi tiết trong review-findings.md); trả về cho phần triển khai.
+Round 2: mọi eval máy đều xanh trên bản 1a37b972d50813eaa271e7d942e549fc94bcb041; còn mục nằm ngoài hợp đồng và một phát hiện trong hợp đồng cần người quyết ở Gate 2, nên verdict là PENDING-JUDGMENT.

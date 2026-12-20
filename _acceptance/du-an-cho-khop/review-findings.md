@@ -1,62 +1,89 @@
-# Review findings: du-an-cho-khop (round 1)
+# Review findings: du-an-cho-khop (round 2)
 
 ## Trong hợp đồng
 
-- **Hình dạng 4 (âm tính một mình): phép so «match after a load» của E9 không thể đỏ** — `tests/db/du-an-cho-khop.db.test.ts:625` · medium · AC: AC-7
-  E9 hứa: căn ở dự án tự tạo X vẫn chờ khớp sau khi «chạy lượt khớp sau nạp». Bài gọi `await matchAfterCatalogLoad(w.pool, w.db.owner)`, bỏ giá trị trả về ({companies, matched, skipped}), rồi `stays("match after a load")` chỉ so `unit_key` là null. Nhưng matchAfterCatalogLoad (db/scripts/nap-danh-muc.ts, câu select `due`) chỉ lấy căn có `p.subdivision_key is not null`. Căn LK07-07 lúc này chỉ mang `pending_subdivision_id`, và thế giới của bài không có căn chờ nào khác. `due` vì thế rỗng và lượt khớp không chạy cho sàn nào. Phép so vẫn xanh dù bộ lọc `of_company` hay điều kiện `pending_subdivision_id is null` bị gỡ. Bài không có đối chứng dương, ví dụ một căn mang dự án danh mục phải được chính lượt này khớp. Thêm nữa, mã thấp tầng không có dự án thì không bao giờ khớp (luật NT-G ghi ở matchPendingUnits). Chứng minh đỏ E9-khop-nham chỉ đỏ ở «match button», không phải ở «match after a load».
-- **Hình dạng 5 (tuyên quét lớp, chỉ bắt vài điểm-case): mot-luat-ten.py không thấy cách viết tự nhiên của phép so tên thứ hai** — `_acceptance/du-an-cho-khop/rang/mot-luat-ten.py:15` · medium · AC: AC-7
-  E10 hứa quét nguồn để «không nơi nào khác so tên dự án», với chiều đỏ «second project name rule at <tệp>:<dòng>». Biểu thức NAME chỉ nhận `subdivisionName`, `projectName`, `project(s).name`, `subdivision(s).name`. SECOND chỉ bắt khi tên ấy nằm trong lời gọi fold/lower... hoặc đứng trước like. Đã thử trên bản chép src/ có thêm một tệp trong modules/listings chứa bốn phép so: `fold(p.name) === fold(typed)`, `p.name.toLowerCase() === typed.toLowerCase()`, SQL `from catalog_nodes n ... lower(n.name) = lower($1)`, và `x.subdivisionName.trim() === y.trim()`. Kết quả: exit 0, in «602 files, one rule, one door». Chỉ khi thêm `fold(x.projectName)` nó mới đỏ. `p.name` lại là cách chính projects.ts đang viết, nên luật thứ hai chép theo mã sẵn có sẽ lọt. Không có ma trận dạng viết nào kiểm bộ quét này, và pha-do.py không có ca E10.
-- **Hình dạng 5 (tuyên lớp, thiếu phần tử): E11 hứa so md5 bảng danh mục, không bài nào so** — `_acceptance/du-an-cho-khop/evals.yaml:121` · medium · AC: AC-8
-  `expected` của E11 ghi «md5 các bảng danh mục trước và sau bằng nhau», là phép đo của vế AC-8 «danh mục dùng chung không đổi dòng nào». chay.sh E11 chạy cach-ly.sh, hai nhóm AC-8 của du-an-cho-khop.db.test.ts và du-an-cho-hoi-quyen-mot-lan.db.test.ts. Tìm `md5` trong các tệp ấy và trong db/tests/cach-ly.sql: không có kết quả nào. Bài «AC-8 · two companies» (dòng 305) cũng không đọc catalog_nodes, catalog_units hay catalog_aliases trước và sau. E11 xanh mà vế này chưa được đo. Mẫu so md5 đã có sẵn ở tests/db/bo-truong-theo-loai-hinh.db.test.ts:112.
-- **Hình dạng 5 (tuyên lớp, chỉ có điểm-case): E5 và E10 hứa kết quả trên căn mà bài không tạo hoặc không đo** — `tests/db/du-an-cho-khop.db.test.ts:144` · medium · AC: AC-3
-  E5 hứa hai người «lưu bốn cách viết của một tên → một dự án, bốn căn cùng liên kết», và tên trùng danh mục thì «căn mang khoá danh mục». Bài «four spellings…» (dòng 144) và bài «a name the catalog has…» chỉ gọi thẳng `resolveProject` rồi so mã trả về. Chúng không tạo căn nào và không đọc `company_pending_units`, nên liên kết của căn không được đo trong nhóm AC-3. E10 hứa hai căn đang mang dự án tự tạo «gán lại theo lô thì mang dự án danh mục» sau khi danh mục có tên ấy. Bài AC-7 (dòng 277) dừng ở chỗ hai căn vẫn giữ dự án cũ, không có lời gọi gán nào sau khi nạp.
-- **Hình dạng 5 (tuyên lớp «bài cũ xanh», danh sách thiếu tệp): E12 bỏ ngoài các bài nạp tệp nhap-excel và bài dán** — `_acceptance/du-an-cho-khop/rang/chay.sh:82` · medium · AC: AC-9
-  E12 hứa bài cũ của «thêm căn, gán và khớp căn (NT-G), nạp tệp, dán từ Sheet xanh». OLD_UNIT chỉ lấy `tests/nhap-tep*`, `tests/nap-tep*`, `tests/them-can*` và layer-screen. Cả họ `tests/nhap-excel-*.test.ts*` không khớp mẫu nào. OLD_DB cũng không có tests/db/nhap-excel.db.test.ts, là bài chạy các cửa /api/v1/imports trên Postgres thật. Bài dán src/modules/listings/ui/listing-paste.test.ts và tests/e2e/dan-tu-excel.spec.ts cũng vắng; phần dán chỉ được chạm qua them-can-tren-luoi. tests/db/ten-du-an-can-cho.db.test.ts, bài đọc tên dự án của căn chờ ngay trước hàng này, cũng không có. `need` chỉ kiểm tệp đã liệt kê, không báo phần tử thiếu, nên E12 xanh không chứng minh cả lớp.
+- **Câu từ chối mới viết cứng nhãn «dự án» thay vì lấy từ label("Subdivision")** — `src/modules/listings/messages.ts:76` · low · AC: AC-9
+  projectOtherRefusal trả về `${code} đang ở dự án ${projectName}.`. «Dự án» là nhãn của khái niệm Subdivision trong ontology/labels.yaml. AGENTS.md ghi «Never hard-code a label in src/», và AC-9 của hồ sơ này cũng ghi «không nhãn nào viết cứng trong src/».  Cùng diff này, PROJECT_COPY (src/modules/company-config/ui/copy.ts) đã làm đúng nếp: mọi câu lấy chữ qua projectWord() = label("Subdivision"). Câu này do máy chủ soạn và hiện nguyên văn dưới ô Dự án (draft-submit.ts), nên khi nhãn trong labels.yaml đổi thì riêng nó lệch với các câu còn lại của cùng một ô.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **POST /api/v1/listings ghi dự án cho căn chờ khớp mà không hỏi quyền assignPendingUnitProject**
-  Người dùng thấy gì: Khi thêm căn mới, cửa thêm căn chưa hỏi riêng quyền gán dự án. Hôm nay chưa ai lách được, nhưng nếu sau này thu quyền gán thì người thêm căn vẫn gán được dự án.
-  Căn cứ: Chưa có người dùng nào bị ảnh hưởng vì các vai thêm căn đều đã có quyền gán; chỉ thành vấn đề khi đổi bảng quyền sau này, lúc đó sửa nhỏ và rẻ.
-  file: `src/modules/listings/add-listing.ts`
+- **ontology/actions.yaml không khai hai cửa API mới của assignPendingUnitProject**
+  Người dùng thấy gì: Hai chỗ thêm và sửa căn cũng hỏi quyền gán dự án, nhưng bảng quyền không ghi nên không có phép đo riêng cho hai chỗ này. Người dùng không thấy gì khác, quyền vẫn được kiểm khi dùng.
+  Căn cứ: Hành vi đúng và quyền vẫn được kiểm; chỉ thiếu ghi chép trong tài liệu quyền, nên hậu quả nhẹ và bổ sung sau rẻ.
+  file: `ontology/actions.yaml`
   severity: medium
   Đề xuất: known-limits
 
-- **Module listings đọc thẳng bảng company_pending_subdivisions và catalog_nodes của module khác**
-  Người dùng thấy gì: Cách đọc tên dự án của căn chờ nằm rải ở ba chỗ, nên khi nối dự án sàn với danh mục về sau phải sửa cả ba. Người dùng hiện tại không thấy khác gì.
-  Căn cứ: Không ảnh hưởng gì tới người dùng hôm nay, chỉ làm việc nối với danh mục sau này tốn công hơn; ghi lại để hàng nối danh mục xử lý.
+- **readLayer vẫn đọc và gửi toàn bộ dự án danh mục dù màn không còn dùng**
+  Người dùng thấy gì: Mỗi lần mở Cài đặt, máy vẫn tải một danh sách dự án mà màn không dùng nữa, nên mở chậm hơn một chút.
+  Căn cứ: Chỉ tốn một ít dữ liệu tải thêm, không sai kết quả hay lộ dữ liệu, và dọn đi sau này rất rẻ.
+  file: `src/modules/company-config/store.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Thêm căn kèm dự án rơi vào căn danh mục thì không đọc loại căn của danh mục**
+  Người dùng thấy gì: Khi gọi thẳng cửa thêm căn kèm dự án và căn đó có trong danh mục, tầng và số phòng ngủ có thể bị bỏ mà không báo. Giao diện hiện nay không gặp lỗi này.
+  Căn cứ: Chỉ lộ với người gọi thẳng cửa kỹ thuật, không lộ qua màn hình; dữ liệu bị bỏ nhưng nhập lại được ở hồ sơ căn.
   file: `src/modules/listings/add-listing.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên lớp, thiếu ma trận): phần lớn chiều đỏ ghim trong evals.yaml không có ca phá**
-  Người dùng thấy gì: Nhiều phép kiểm của tính năng chưa được chứng minh là biết báo đỏ khi có lỗi thật. Người dùng không thấy ngay, nhưng độ tin cậy của bộ kiểm thấp hơn ghi trong hồ sơ.
-  Căn cứ: Không làm mất dữ liệu hay hỏng màn nào của người dùng; chỉ là khoảng trống trong bằng chứng kiểm, bổ sung dần được.
+- **Thêm căn kèm dự án mà căn rơi vào căn danh mục: tầng và số phòng ngủ đã gửi bị bỏ im lặng, vẫn trả 201**
+  Người dùng thấy gì: Gọi thẳng cửa thêm căn kèm dự án với căn của danh mục thì tầng và số phòng ngủ có thể mất mà vẫn báo thành công. Trên màn hình người dùng không gặp.
+  Căn cứ: Chỉ ảnh hưởng người gọi thẳng cửa kỹ thuật, nhập lại được, không lộ dữ liệu giữa các sàn.
+  file: `src/modules/listings/add-listing.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình): E7 đo «Đầu khách không có ô Dự án» mà không chứng hồ sơ đã vào chế độ sửa**
+  Người dùng thấy gì: Bài kiểm có thể báo xanh dù chưa chắc đã thử đúng trường hợp Đầu khách mở chế độ sửa. Người dùng không thấy gì khác ngay.
+  Căn cứ: Chỉ làm bài kiểm kém chắc, hành vi thật chưa sai; củng cố bài kiểm sau là việc rẻ.
+  file: `tests/e2e-db/du-an-cho-khop.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (chuỗi có mặt thay cho quan hệ): E6 chỉ đếm bản chép có chứa tên dự án, không nối tên với đúng căn**
+  Người dùng thấy gì: Bài kiểm có thể không bắt được trường hợp bản gửi khách ghi nhầm dự án giữa hai căn. Chưa có bằng chứng lỗi thật xảy ra.
+  Căn cứ: Rủi ro nằm ở khả năng bắt lỗi về sau, hiện chưa có lỗi thật, và siết bài kiểm sau rẻ.
+  file: `tests/e2e-db/du-an-cho-khop.spec.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (không ghim đúng thông điệp): hai trong ba câu đỏ của E8 không bao giờ in ra được**
+  Người dùng thấy gì: Một số câu báo lỗi ghi trong hồ sơ không khớp với câu bài kiểm thật in ra, nên công cụ chấm có thể không nhận ra khi bài đỏ. Người dùng không bị ảnh hưởng.
+  Căn cứ: Chỉ ảnh hưởng công cụ kiểm nội bộ, không chạm người dùng, sửa sau rất rẻ.
+  file: `tests/db/du-an-cho-khop.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên lớp, chỉ có điểm-case): phần lớn chiều đỏ khai trong evals.yaml không có ca phá**
+  Người dùng thấy gì: Nhiều kiểu lỗi đã khai chưa có ca thử cố tình phá để chứng minh bài kiểm bắt được. Người dùng không thấy khác, nhưng độ tin cậy của bộ kiểm thấp hơn lời khai.
+  Căn cứ: Không có lỗi thật đối với người dùng; bổ sung ca phá dần sau tốn công nhưng không gấp.
   file: `_acceptance/du-an-cho-khop/rang/pha-do.py`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture viết tay không rút từ bên ghi): hộp gán được thử với mã trạng thái máy chủ không bao giờ trả**
-  Người dùng thấy gì: Một bài kiểm hộp gán dùng mã lỗi giả khác mã thật. Hôm nay màn xử lý đúng, nhưng nếu sau này màn phân biệt các mã lỗi thì bài kiểm sẽ không bắt được sai.
-  Căn cứ: Người dùng không bị ảnh hưởng hôm nay và sửa bài kiểm rất rẻ khi cần.
+- **Hình dạng 2 (fixture viết tay lệch bên ghi): hộp gán được thử với mã trạng thái cửa thật không trả**
+  Người dùng thấy gì: Bài kiểm hộp gán dùng một mã lỗi khác với mã máy chủ thật trả. Người dùng hiện không bị ảnh hưởng.
+  Căn cứ: Chỉ có thể gây hại nếu sau này màn phân nhánh theo mã lỗi; sửa bài kiểm rẻ.
   file: `tests/du-an-cho-khop-gan.test.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (không ghim thông điệp): lý do lưu hỏng ở E7 chỉ cần có một chữ cái**
-  Người dùng thấy gì: Khi lưu dự án bị lỗi, bài kiểm chỉ xác nhận có một dòng chữ báo lỗi chứ không kiểm đúng câu. Nếu hiện nhầm câu thì bài kiểm vẫn xanh.
-  Căn cứ: Người dùng vẫn thấy có báo lỗi và không mất chữ đã gõ; chỉ có rủi ro hiện sai câu, thử lại được.
-  file: `tests/e2e-db/du-an-cho-khop.spec.ts`
+- **Hình dạng 4 (không ghim thông điệp): câu từ chối dưới ô Dự án chỉ được so là «có chữ»**
+  Người dùng thấy gì: Bài kiểm chỉ xác nhận có một câu hiện ra, chưa chắc đúng câu cho từng lý do từ chối. Người dùng chưa thấy lỗi nào.
+  Căn cứ: Chưa có câu sai thật; nếu sau này lẫn câu thì người dùng chỉ thấy lời giải thích lệch, không mất dữ liệu.
+  file: `tests/du-an-cho-khop-man.test.tsx`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 1 (đo chữ trong mã nguồn thay vì đầu ra): «cùng một khối với ô Mã căn» được so bằng cách đọc tệp .tsx**
-  Người dùng thấy gì: Việc ô Dự án giống ô Mã căn chỉ được kiểm bằng cách so tên thành phần dùng, không so hình thật. Nếu hai ô lệch nhau về hình dòng hay phím thì bài kiểm có thể không bắt được.
-  Căn cứ: Chưa có bằng chứng ô hiển thị sai, và sai lệch giao diện nếu có thì thấy ngay bằng mắt và sửa rẻ.
+- **Hình dạng 1 (đo mã nguồn thay vì đầu ra): «cùng một khối với ô Mã căn» được so bằng cách đọc tệp .tsx**
+  Người dùng thấy gì: Bài kiểm so hai ô Dự án và Mã căn bằng cách đọc mã chứ không so giao diện thật, nên có thể bỏ sót khi hai ô trông khác nhau.
+  Căn cứ: Chưa có bằng chứng hai ô khác nhau với người dùng; lệch giao diện nếu có thì thấy ngay bằng mắt và sửa nhẹ.
   file: `tests/du-an-cho-khop-o.test.tsx`
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 4/11 lỗi rơi vào file không bộ đo nào phủ (_acceptance/du-an-cho-khop/rang/mot-luat-ten.py, _acceptance/du-an-cho-khop/evals.yaml, _acceptance/du-an-cho-khop/rang/pha-do.py, _acceptance/du-an-cho-khop/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
