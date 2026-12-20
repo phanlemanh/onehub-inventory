@@ -660,6 +660,7 @@ describe("filter address", () => {
 const KIND_WRITES: Readonly<Record<DisplayKind, "ghi" | "không ghi">> = {
   money: "ghi",
   area: "ghi",
+  length: "ghi",
   count: "ghi",
   date: "ghi",
   datetime: "ghi",
