@@ -133,6 +133,8 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   `src/app/(app)/inventory-view.ts`; (4) `src/components/candidate/grid-view.ts`; (5)
   `tests/db/lich-su-muc-thue-phi.db.test.ts`; (6) `tests/fixtures/danh-muc/mau-thap-tang.json` và `tests/db/can-mau.ts`,
   chỉ thêm — kế hoạch thiếu phần dữ liệu đất của danh mục mẫu, phát hiện ở Task 7.
+  (7) `src/modules/listings/index.ts`, `src/modules/listings/inventory-data.ts`, `src/modules/listings/ui/attribute-cells.ts`
+  — cửa công khai của module, trường kiểu đường của dãy, hoàn tác của hồ sơ cho tám trường.
 - Known limits — chọn ở giám sát 2026-12-20 (04:58Z), trình lại ở Cổng Bằng chứng:
   - Đường của dãy ở bản nháp «Thêm căn»: căn tìm được không mang đường của dãy, nên bản nháp không hiện loại đường và độ
     rộng của dãy; hồ sơ sau khi lưu thì hiện.
