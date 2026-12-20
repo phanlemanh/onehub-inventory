@@ -676,7 +676,12 @@ describe("customer page (E6)", () => {
     for (const out of [JSON.stringify(unit), text])
       expect(out.includes(SEED), "internal note on customer page").toBe(false);
     expect(text, "the public price did not reach the customer's text").toContain("4,65 tỷ");
+    // Positive control for company B: its list agent, who imports in B, reads B's own split notes, so the absence of A's
+    // note below comes from isolation, not from a reader who reads nothing.
+    const cookieB = await e.cookieOf(e.w.B);
+    await applyFile(e, cookieB, await sheetFrom("o-nhieu-nghia", "o-nhieu-nghia.xlsx"), NO_CHOICES);
     const b = await asPerson(e.w, "LA", e.w.B, (c) => readInventory(c, e.w.id.LA));
+    expect(JSON.stringify(b), "company B does not read its own split note").toContain("view sông");
     expect(JSON.stringify(b).includes(SEED), "company B read company A's note").toBe(false);
   });
 });
