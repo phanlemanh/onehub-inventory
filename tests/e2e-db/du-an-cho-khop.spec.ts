@@ -19,7 +19,7 @@ import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 import { dungYen } from "../e2e/dung-yen";
 import { panelOf, stripOf, tickShown } from "../e2e/gui-link-chon";
 import { closePhoneSheet, isPhone, phoneFilterBox, regionReady } from "../e2e/phone-list";
-import { chupAnh, pageReady } from "../e2e/sua-trang";
+import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { draftPanel, isAdd, openDraft, saveButton, startByHand } from "./them-can-ban-nhap";
 import {
   closeOwner,
@@ -254,11 +254,16 @@ async function openAssign(page: Page, codes: readonly string[]): Promise<Locator
 
 // ---- pictures and axe -----------------------------------------------------------------------------------------------
 
+/** Next's development badge is not the product's and sits on top of the phone's bottom bar. */
+const hideDevBadge = (page: Page) =>
+  themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+
 /** Takes `<name>-<width>-<sang|toi>.png` in both schemes; only `rang/chay.sh anh` asks for pictures. */
 async function pictures(page: Page, info: TestInfo, name: string): Promise<void> {
   if (process.env["DU_AN_ANH"] !== "1") return;
   const dir = "_acceptance/du-an-cho-khop/evidence";
   mkdirSync(dir, { recursive: true });
+  await hideDevBadge(page);
   for (const [scheme, tail] of [
     ["light", "sang"],
     ["dark", "toi"],
@@ -710,7 +715,8 @@ test("anh: the field's three answers, the record, the grid, the dialog", async (
   // Names a person reads in the pictures: this company has no other.
   const own = "Khu Rạch Mẫu";
   const projectId = await companyProject(w, own);
-  const codes = ["LK05-12", "LK05-14", "LK05-16"];
+  // One longer code: where every code is short the grid cuts them (main's own, row BH-6); the record keeps that picture.
+  const codes = ["LK05-12", "LK05-14", "S1.02-0905"];
   const { listing } = await waitingUnit(
     w,
     codes[0]!,
@@ -750,5 +756,30 @@ test("anh: the field's three answers, the record, the grid, the dialog", async (
   await pageReady(page);
   await typeProject(page, await openAssign(page, codes), "khu");
   await pictures(page, info, "gan-nhieu-can");
+  await context.close();
+});
+
+test("anh: Settings beside the inventory, on the same units", async ({ browser }, info) => {
+  test.skip(process.env["DU_AN_ANH"] !== "1", "only rang/chay.sh anh takes pictures");
+  test.setTimeout(120_000);
+  const w = await world(info, "cm", ["ListAgent"]);
+  const projectId = await companyProject(w, "Khu Rạch Mẫu");
+  await waitingUnit(w, "LK05-12", { pendingSubdivisionId: projectId }, "[MAU] Dãy LK05");
+  await waitingUnit(w, "LK05-14", { subdivisionKey: MARKS.slug }, "[MAU] Dãy LK05");
+  await waitingUnit(w, "S1.02-0905", null);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  const frame = async (screen: string) => {
+    await pageReady(page);
+    await dungYen(page);
+    await hideDevBadge(page);
+    await chupAnh(page, {
+      path: `_acceptance/du-an-cho-khop/evidence/${screen}-${info.project.name}.png`,
+    });
+  };
+  await openWaiting(page);
+  await frame("company-layer");
+  await openInventory(page);
+  if (!isPhone(page)) await regionReady(page);
+  await frame("inventory");
   await context.close();
 });
