@@ -7,7 +7,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 4fb4d6d048b727ac9550c48d213a7e1da113a940
-human_signoff:
+human_signoff: Manh Phan 2026-12-20
 ---
 
 # Evidence Report: ngan-goi-hoi-truoc-khi-bo

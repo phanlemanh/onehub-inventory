@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-19
