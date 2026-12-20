@@ -113,6 +113,12 @@ insert into luat_thu_hep values
   ('company_pending_units', 'company_pending_units_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((app.allowed(''retireCompanyLayer''::text) = ''company''::text) OR (app.allowed(''matchPendingUnits''::text) = ''company''::text))'),
+  -- 061_du_an_cho_khop.sql (hàng DT-5): the projects a company made are read with readCompanyLayer and added with
+  -- assignPendingUnitProject; the API role never changes one.
+  ('company_pending_subdivisions', 'company_pending_subdivisions_read_by_permission',
+   '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
+  ('company_pending_subdivisions', 'company_pending_subdivisions_insert_by_permission',
+   '(app.allowed(''assignPendingUnitProject''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',
@@ -947,6 +953,62 @@ begin
     raise exception 'HỎNG lop-rieng-theo-san: phiên chưa chọn sàn thấy % dòng', n;
   end if;
   raise notice 'ok lop-rieng-theo-san — 5 bảng';
+end $$;
+rollback;
+
+-- 21b. The projects a company made (row DT-5, hồ sơ du-an-cho-khop, migration 061): a project of A shows to A's admin and to
+--     nobody else; B's admin neither writes a row in A's name nor links a pending unit to A's project; the API role neither
+--     changes nor deletes one. Positive control: A's admin reads it, adds one and links its own pending unit to it.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+insert into company_pending_subdivisions (id, company_id, name, name_key)
+  values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Dự án A]', '[du an a]');
+insert into company_pending_units (id, company_id, raw_code) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', 'A-01'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', 'B-01');
+set local role quy_hang_app;
+do $$
+declare dong int;
+begin
+  -- B first, so a table left without its row rule is named here.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 0 then
+    raise exception 'HỎNG du-an-cho-theo-san: sàn B thấy % dự án của A', dong;
+  end if;
+  perform pg_temp.phai_loi('du-an-cho-theo-san',
+    'insert into company_pending_subdivisions (company_id, name, name_key) values (''00000000-0000-4000-8000-00000000000a'', ''X'', ''x'')',
+    'row-level security');
+  perform pg_temp.phai_loi('du-an-cho-theo-san',
+    'update company_pending_units set pending_subdivision_id = ''00000000-0000-4000-8000-0000000000d1''',
+    'foreign key');
+  perform pg_temp.phai_loi('du-an-cho-theo-san', 'update company_pending_subdivisions set name = ''X''', 'permission denied');
+  perform pg_temp.phai_loi('du-an-cho-theo-san', 'delete from company_pending_subdivisions', 'permission denied');
+  perform set_config('app.company_id', '', true);
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 0 then
+    raise exception 'HỎNG du-an-cho-theo-san: phiên chưa chọn sàn thấy % dự án', dong;
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into company_pending_subdivisions (company_id, name, name_key)
+    values ('00000000-0000-4000-8000-00000000000a', '[Dự án A hai]', '[du an a hai]');
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 2 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A thấy % dự án', dong;
+  end if;
+  update company_pending_units set pending_subdivision_id = '00000000-0000-4000-8000-0000000000d1';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A nối % căn', dong;
+  end if;
+  raise notice 'ok du-an-cho-theo-san';
 end $$;
 rollback;
 

@@ -214,9 +214,16 @@ relations:
     cardinality: many-to-one
     description: A pending project points to the catalog project it was matched with, once the catalog has it (row DT-4).
     lifecycle:
-      attach: { later: "DT-5" }
-      detach: { later: "DT-5" }
-      reassign: { later: "DT-5" }
+      attach: { later: "DT-11" }
+      detach: { later: "DT-11" }
+      reassign: { later: "DT-11" }
+  - from: PendingUnit
+    name: in_pending_subdivision
+    to: PendingSubdivision
+    cardinality: many-to-one
+    description: >-
+      A pending unit belongs to one project its company made, when the catalog has no such project (row DT-5). The unit then
+      carries no catalog project.
   - from: Company
     name: holds_share_link
     to: ShareLink

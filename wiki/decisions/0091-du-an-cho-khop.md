@@ -1,0 +1,57 @@
+---
+type: decision
+title: Dự án danh mục chưa có là một mục riêng của sàn, căn chờ khớp trỏ tới mục ấy
+links:
+  [
+    wiki/decisions/0068-listings-depends-on-company-config.md,
+    wiki/entities/pending-subdivision.md,
+    wiki/entities/pending-unit.md,
+    db/migrations/061_du_an_cho_khop.sql,
+    ontology/entities/PendingSubdivision.yaml,
+  ]
+sources:
+  [
+    "_acceptance/du-an-cho-khop/contract.md",
+    "docs/superpowers/specs/2026-12-19-du-an-cho-khop-design.md",
+    "user, 2026-12-19 (Cổng Phạm vi của hàng DT-5 «duyệt»), 2026-12-20 (Cổng kế hoạch «Duyệt kế hoạch»)",
+  ]
+---
+
+# 0091 Dự án danh mục chưa có là một mục riêng của sàn, căn chờ khớp trỏ tới mục ấy
+
+## Status
+
+Accepted, 2026-12-20. Chủ kho duyệt Cổng Phạm vi của hàng DT-5 (`du-an-cho-khop`) ngày 19/12 và kế hoạch thi công ngày
+20/12.
+
+## Context
+
+Căn chờ khớp hôm nay chỉ mang được dự án đã có trong danh mục dùng chung. Danh mục ngày ra mắt chưa đủ dự án, nên nhiều
+căn không nói được nó thuộc dự án nào. Chủ kho muốn ô Dự án làm việc như ô chọn liên hệ: chọn trong danh sách có sẵn
+trước, chưa có thì sàn tự tạo, và chừa lối cho danh mục dự án của VNRE về sau.
+
+## Decision
+
+- Dự án sàn tự tạo là một dòng của bảng riêng, có `company_id` và luật theo dòng ép buộc. Căn chờ khớp trỏ tới dòng ấy bằng
+  khoá ngoại ghép cả sàn, nên cơ sở dữ liệu tự chặn liên kết chéo sàn.
+- Một căn mang tối đa một dự án: của danh mục, hoặc sàn tự tạo. Ràng buộc nằm trong cơ sở dữ liệu.
+- Một sàn có một mục cho mỗi tên đã bỏ dấu, gộp khoảng trắng và viết thường. Chỉ mục duy nhất giữ điều ấy khi hai người
+  tạo cùng lúc. Tên trùng một dự án của danh mục thì dùng dự án của danh mục, không tạo mục mới.
+- Không phép khớp nào đụng tới căn đang mang dự án sàn tự tạo. Mã căn có thể trùng ở nhiều dự án, nên khớp theo mã khi
+  chưa biết dự án là khớp nhầm, và căn đã khớp thì không trỏ lại được.
+- Nối VNRE bằng cách nạp dự án của họ vào danh mục dùng chung, không gọi VNRE mỗi lần người dùng gõ. Ô Dự án đọc danh mục
+  như cũ nên không phải đổi. Việc ấy là hàng DT-11.
+
+## Consequences
+
+- Nối một mục của sàn với dự án của danh mục thì mọi căn của mục ấy chuyển theo một lần. Cột nối có sẵn và còn trống: vai
+  API không có quyền sửa bảng, nên DT-11 phải thêm quyền ấy bằng migration của nó.
+- Mục không còn căn nào mang thì không hiện ở gợi ý nữa, nhưng dòng vẫn còn; gõ lại đúng tên thì dùng lại mục cũ.
+- Đường đọc Bảng hàng có thêm một nguồn tên dự án; thứ tự nguồn nằm ở một chỗ.
+
+## Alternatives
+
+- Giữ tên dự án là một ô chữ trên từng căn, như trang tính: mỗi cách viết thành một dự án, và không có gì để nối với danh
+  mục về sau. Bỏ.
+- Ghi dự án sàn tạo vào danh mục dùng chung: sàn khác sẽ thấy chữ của sàn này (SP-1). Bỏ.
+- Gọi VNRE mỗi lần gõ: họ chưa có cửa tìm dự án, có hạn mức lượt gọi theo ngày, và ô sẽ hỏng khi họ hỏng. Bỏ.
