@@ -571,8 +571,8 @@ decisions:
   - id: second-column-only-places
     layer: templates
     kind: judgment
-    source: "IA-3: the second column lists places only; a screen of one page has no second column and no fold, its content takes the width"
-    note: "held by tests/app-shell.test.tsx and tests/e2e-db/vp13.spec.ts («cột thứ hai»); asked at the scope gate of VP13 as Hỏi-1 with the picture figures/hoi-1-cot-thu-hai.png; answered by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»"
+    source: "IA-3, widened by row BH-3: the left (second) column is the screen's main division, it lists the screen's places and they are its main way in; a screen of one page has no left column and no fold, its content takes the width"
+    note: "held by tests/app-shell.test.tsx and tests/e2e-db/vp13.spec.ts («cột thứ hai»); asked at the scope gate of VP13 as Hỏi-1 with the picture figures/hoi-1-cot-thu-hai.png; approved at that gate by Manh Phan on 2026-12-05: «Cổng Phạm vi VP13: duyệt»; the widening of row BH-3 (design/ia.md C-2) is the owner's call of 2026-12-16 recorded on row BH-3 of docs/plan/lo-trinh.json; confirmed by Manh Phan on 2026-12-19"
   - id: not-found-in-shell
     layer: templates
     kind: judgment
@@ -626,3 +626,9 @@ decisions:
     kind: judgment
     source: "plug:axe"
     note: "confirmed by Phan Le Manh on 2026-12-12"
+  - id: left-column-one-look
+    layer: templates
+    kind: closed
+    source: "row BH-3, the owner's trial of 16/12 (commit 8caf16d1): every left column has one look — group heads in capitals by style only (the label keeps its writing), an icon or a dot before each first-level entry, every first-level entry on one edge with the group head, no counts; the contact types take one chart color each"
+    check: "test:tests/cot-trai-mot-kieu.test.tsx"
+    note: "the trial is the owner's choice of 2026-12-16, recorded on row BH-3 of docs/plan/lo-trinh.json, and the scope gate of BH-3 signed it on 2026-12-18; the capitals are the one exception to «Viết hoa» of design/language.md, held by tests/cot-trai-mot-kieu-luat.test.ts; confirmed by Manh Phan on 2026-12-19"

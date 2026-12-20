@@ -1,9 +1,24 @@
 import {
+  ArrowLeftRightIcon,
+  BookAIcon,
+  Building2Icon,
   CalendarCheckIcon,
   ContactIcon,
+  FileSpreadsheetIcon,
+  HistoryIcon,
   LayoutGridIcon,
+  LayoutListIcon,
+  ListPlusIcon,
+  PaletteIcon,
+  PercentIcon,
+  PuzzleIcon,
   SendIcon,
   SettingsIcon,
+  ShieldCheckIcon,
+  TagIcon,
+  UploadIcon,
+  UserIcon,
+  UsersIcon,
 } from "lucide-react";
 import { createElement } from "react";
 
@@ -14,7 +29,7 @@ import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
 import { CONTACT_TYPES } from "@/modules/contacts";
-import { CONTACTS_COPY, contactsTypeHref } from "@/modules/contacts/ui";
+import { contactsTypeHref } from "@/modules/contacts/ui";
 
 import type { Role } from "@/generated/ontology";
 
@@ -31,6 +46,35 @@ import {
 } from "./settings/routes";
 
 const icon = (Icon: typeof SendIcon) => createElement(Icon, { "aria-hidden": true });
+
+/**
+ * The dot before a contact type in the left column, as ReUI's Verve template marks its groups (row BH-3, the owner's
+ * trial of 16/12): drawn for the eye only, in the box of an icon so the names stand on one edge.
+ */
+const dot = (color: string) =>
+  createElement(
+    "span",
+    { "aria-hidden": true, className: "flex size-4 shrink-0 items-center justify-center" },
+    createElement("span", { className: `size-2 rounded-full ${color}` }),
+  );
+
+/** One color per contact type, from the brand's chart colors, none shared (row BH-3, AC-3). */
+export const CONTACT_TYPE_DOT: Record<(typeof CONTACT_TYPES)[number], string> = {
+  Seller: "bg-chart-1",
+  Landlord: "bg-chart-3",
+  Buyer: "bg-chart-2",
+  Tenant: "bg-chart-4",
+};
+
+/** The icon of each part of the company layer in the settings column (row BH-3). */
+const PART_ICON: Record<(typeof LAYER_PARTS_SHOWN)[number], typeof SendIcon> = {
+  labels: TagIcon,
+  fields: ListPlusIcon,
+  aliases: BookAIcon,
+  "pending-units": PuzzleIcon,
+  templates: FileSpreadsheetIcon,
+  "fee-schedule": PercentIcon,
+};
 
 const COPY = FRAME_COPY.secondColumn;
 
@@ -99,6 +143,7 @@ export function searchShownFor(nav: readonly NavItem[], roles: readonly Role[]):
 /** The import screen (row 11): a place of the company's group of the settings entry, its address unchanged (VP10-4). */
 const IMPORT_LINK: NavLink = {
   href: "/nhap-tep",
+  icon: icon(UploadIcon),
   title: label("ImportScreen"),
   action: "importListings",
 };
@@ -108,9 +153,9 @@ const IMPORT_LINK: NavLink = {
  * companies they belong to (row IA-2, the order of choice A on the information architecture page).
  */
 const PERSON_LINKS: readonly NavLink[] = [
-  { href: PROFILE_HREF, title: label("Profile") },
-  { href: APPEARANCE_HREF, title: label("Appearance") },
-  { href: MY_COMPANIES_HREF, title: label("MyCompanies") },
+  { href: PROFILE_HREF, icon: icon(UserIcon), title: label("Profile") },
+  { href: APPEARANCE_HREF, icon: icon(PaletteIcon), title: label("Appearance") },
+  { href: MY_COMPANIES_HREF, icon: icon(Building2Icon), title: label("MyCompanies") },
 ];
 
 /**
@@ -119,14 +164,34 @@ const PERSON_LINKS: readonly NavLink[] = [
  * whose roles open none of them does not see the group.
  */
 const COMPANY_LINKS: readonly NavLink[] = [
-  { href: MEMBERS_HREF, title: label("Member"), action: "listMembers" },
+  { href: MEMBERS_HREF, icon: icon(UsersIcon), title: label("Member"), action: "listMembers" },
   // Row 18a: the locked members whose units and contacts wait for a handover, right after the members.
-  { href: HANDOVER_HREF, title: label("HandOverMember"), action: "listHandovers" },
-  { href: ROLES_HREF, title: label("PermissionTable"), action: "viewPermissionTable" },
-  { href: ADMIN_LOG_HREF, title: label("AdminLog"), action: "viewAdminLog" },
+  {
+    href: HANDOVER_HREF,
+    icon: icon(ArrowLeftRightIcon),
+    title: label("HandOverMember"),
+    action: "listHandovers",
+  },
+  {
+    href: ROLES_HREF,
+    icon: icon(ShieldCheckIcon),
+    title: label("PermissionTable"),
+    action: "viewPermissionTable",
+  },
+  {
+    href: ADMIN_LOG_HREF,
+    icon: icon(HistoryIcon),
+    title: label("AdminLog"),
+    action: "viewAdminLog",
+  },
   ...LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
     ...(p === "templates" ? [IMPORT_LINK] : []),
-    { href: settingsPartHref(p), title: label(PART_TITLE[p]), action: "readCompanyLayer" },
+    {
+      href: settingsPartHref(p),
+      icon: icon(PART_ICON[p]),
+      title: label(PART_TITLE[p]),
+      action: "readCompanyLayer",
+    },
   ]),
 ];
 
@@ -157,6 +222,7 @@ export const NAV: NavItem[] = [
         items: [
           {
             href: "/inventory",
+            icon: icon(LayoutListIcon),
             title: `${COPY.all} ${label("Listing").toLocaleLowerCase("vi")}`,
           },
         ],
@@ -174,12 +240,21 @@ export const NAV: NavItem[] = [
     sections: [
       {
         items: [
-          { href: "/contacts", title: `${COPY.all} ${label("Contact").toLocaleLowerCase("vi")}` },
+          {
+            href: "/contacts",
+            icon: icon(ContactIcon),
+            title: `${COPY.all} ${label("Contact").toLocaleLowerCase("vi")}`,
+          },
         ],
       },
       {
-        title: CONTACTS_COPY.byType,
-        items: CONTACT_TYPES.map((t) => ({ href: contactsTypeHref(t), title: label(t) })),
+        // Row BH-3 (AC-3): the group is named by its label, as every other group of a column is.
+        title: label("ContactTypes"),
+        items: CONTACT_TYPES.map((t) => ({
+          href: contactsTypeHref(t),
+          icon: dot(CONTACT_TYPE_DOT[t]),
+          title: label(t),
+        })),
       },
     ],
   },
