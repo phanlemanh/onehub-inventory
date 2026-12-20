@@ -314,6 +314,8 @@ test("E8 · no write request and no change through every branch", async ({ page 
   const photos = page.locator('[data-slot="record-photo-manager"]');
   await expect(photos).toBeVisible();
   await expect(photos.locator('[data-slot="photo-loading"]')).toHaveCount(0);
+  // Row 3c's history part reads its events after hydration too; its loading mark stands from the first draw.
+  await expect(page.locator('[data-history="loading"]')).toHaveCount(0);
   const before = await recordText(page);
   const writes = watchRequests(page);
   await page.locator('[data-slot="ask-list-agent"]').click();

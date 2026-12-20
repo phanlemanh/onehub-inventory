@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: fdeff4872fc6ec05ec9954906f68f235f2b1a40d
+verified_commit: 061b1cefb75e0d935917956bd9ac8aed7231d9a0
 human_signoff: Phan Le Manh 2026-12-19
 ---
 
@@ -156,3 +156,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: moi eval may va lenh suite deu xanh; verdict PENDING-JUDGMENT, cho nguoi quyet o Gate 2 (xem review-findings.md).
+
+### Re-pin lần 1 — 2026-12-20, do sau-ky: goc #381 da cham 5a9fa755 + main b09b79fc; ban cham NO_COLOR (d-44)
+run_id: repin-20261220T091915Z-71422
+sha: 061b1cefb75e0d935917956bd9ac8aed7231d9a0 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh)

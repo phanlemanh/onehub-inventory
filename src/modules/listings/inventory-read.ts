@@ -4,7 +4,11 @@
 // company filter of their own, so nothing here can widen what the database allows.
 import type { Listing } from "../../generated/ontology";
 import { SOURCE_OF, UNIT_ATTRIBUTE_FIELDS, type AttributeSource } from "./unit-attributes";
-import { readCatalogUnits, readCatalogUnitsByKey } from "../catalog/server";
+import {
+  readCatalogProjectNames,
+  readCatalogUnits,
+  readCatalogUnitsByKey,
+} from "../catalog/server";
 import type { DbClient } from "../identity/server";
 
 import {
@@ -55,6 +59,8 @@ interface Row {
   pending_building: string | null;
   /** Row 3h: the catalog unit a pending unit was matched to (matchPendingUnits), by its key; null while it waits. */
   pending_unit_key: string | null;
+  /** Row DT-5a: the catalog project the company gave the pending unit, by its slug; null when it gave none. */
+  pending_subdivision_key?: string | null;
 }
 
 /** Prefix of the unit key of a listing on a pending unit (row 11): it has no UPI until the catalog matches it. */
@@ -90,10 +96,11 @@ export const LISTING_FROM = `
 const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
-           null::text as pending_unit_key
+           null::text as pending_unit_key, null::text as pending_subdivision_key
       from listings l join listing_units u on u.listing_id = l.id
     union all
-    select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key
+    select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
+           cpu.subdivision_key
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
@@ -199,15 +206,23 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
+  // Row DT-5a: a pending unit the catalog has not matched shows the catalog project the company gave it.
+  const projectNames = await readCatalogProjectNames(
+    client,
+    listingRows.flatMap((r) =>
+      !r.pending_unit_key && r.pending_subdivision_key ? [r.pending_subdivision_key] : [],
+    ),
+  );
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
-  for (const r of listingRows)
-    if (
-      r.upi.startsWith(PENDING_UNIT) &&
-      r.pending_code !== null &&
-      !units.some((u) => u.upi === r.upi)
-    ) {
+  // Matched units come first: the tree takes a tower's complex from the first unit on it, and a waiting one has none.
+  const placed = new Set(units.map((u) => u.upi));
+  for (const r of [...listingRows].sort(
+    (a, b) => Number(!a.pending_unit_key) - Number(!b.pending_unit_key),
+  ))
+    if (r.upi.startsWith(PENDING_UNIT) && r.pending_code !== null && !placed.has(r.upi)) {
+      placed.add(r.upi);
       const m = r.pending_unit_key ? matched.get(r.pending_unit_key) : undefined;
       // Row BH-2 (AC-1, AC-2): matched, it shows the catalog unit's code, as a listing on that unit does, and is still
       // found by the code the company typed; waiting, it shows that typed code.
@@ -221,13 +236,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
             return { ...c, codes: [...new Set([...c.codes, r.pending_code])] };
           })()
         : own;
+      const project = m ? m.subdivisionName : projectNames.get(r.pending_subdivision_key ?? "");
       units.push({
         upi: r.upi,
         unitNumber: code.shown,
         ...(code.bare ? { bareNumber: code.bare } : {}),
         ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
-        ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
+        ...(project ? { subdivisionName: project } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
