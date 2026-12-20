@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { filterOptions } from "@/components/candidate/data-region";
+import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { columnCellText, groupRows, type ColumnFilters } from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
 import { EMPTY } from "@/lib/format";
@@ -322,5 +323,58 @@ describe("khong-lo-ma (AC-1, AC-2, AC-4)", () => {
     const box = document.createElement("div");
     box.innerHTML = `<span title="${P}">${NOBODY_KEY}</span>`;
     expect(codesRead(box)).toEqual([`text: ${NOBODY_KEY}`, `title: ${P}`]);
+  });
+});
+
+// ---- AC-4: the page's first read failed, «Thử lại» reads it again: the grid learns the keepers only then -------------
+
+describe("doc-loi-roi-doc-lai (AC-4)", () => {
+  const gone = "00000000-0000-4000-8000-0000000000ff";
+  const note = (container: HTMLElement) =>
+    container.querySelector('[data-slot="filter-strip"]')?.textContent ?? "";
+  const grid = (asked: readonly string[], failed: boolean) => (
+    <InventoryGrid
+      title="Bảng hàng"
+      headers={HEADERS}
+      rows={failed ? [] : ROWS}
+      state={failed ? "error" : "ready"}
+      live
+      readFailed={failed}
+      emptyWhy="x"
+      reloadLabel="Tải lại"
+      keeperColumn={{
+        header: label("ListAgent"),
+        valueLabels: keeperLabels(failed ? [] : SIX, NOBODY_WORD),
+      }}
+      addressFilters={asked}
+    />
+  );
+
+  it("the keeper filter of the address is on once the list is read, and no note said it did not apply", () => {
+    const asked = [`${KEEPER_FIELD}:${P}`];
+    const { container, rerender } = render(grid(asked, true));
+    expect(note(container)).toBe("");
+    rerender(grid(asked, false));
+    expect(shownCodes(container)).toEqual(["P1", "P2", "Y"]);
+    expect(note(container)).toContain("[Tên] P");
+  });
+
+  it("a keeper the list still does not have is told then, and the other filter stays on", () => {
+    const asked = [`${KEEPER_FIELD}:${gone}`, `${KEEPER_FIELD}:${Q}`];
+    const { container, rerender } = render(grid(asked, true));
+    rerender(grid(asked, false));
+    expect(shownCodes(container)).toEqual(["W"]);
+    expect(note(container)).toContain(GRID_COPY.strip.unapplied(1));
+    expect(note(container)).not.toContain(gone);
+  });
+
+  it("the note on a keeper the grid does not have, as the page opens, shows no code", () => {
+    const { container } = render(grid([`${KEEPER_FIELD}:${gone}`], false));
+    expect(note(container)).toContain(GRID_COPY.strip.unapplied(1));
+    expect(codesRead(document.body)).toEqual([]);
+    // Red side: the same strip with the code beside the sentence is named.
+    const strip = container.querySelector('[data-slot="filter-strip"]')!;
+    strip.append(` ${gone}`);
+    expect(codesRead(document.body)).toEqual([`text:  ${gone}`]);
   });
 });

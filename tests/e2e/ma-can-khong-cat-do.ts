@@ -120,3 +120,24 @@ export function checkStands(cells: readonly CodeCell[]): void {
       throw new Error(`press area of ${c.code} is ${c.hit} px, was ${c.hitBefore.toFixed(1)} px`);
   }
 }
+
+/** A phone card that cuts its unit code: the letters against the box, and the box against the card. */
+export const cardCodesCut = (page: Page): Promise<{ seen: number; cut: string[] }> =>
+  page.evaluate(() => {
+    const codes = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="phone-card"] [data-slot="listing-card-unit"]',
+      ),
+    ];
+    const cut = codes.flatMap((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const letters = range.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const card = el.closest('[data-slot="phone-card"]')!.getBoundingClientRect();
+      return letters.right > box.right + 0.5 || letters.right > card.right + 0.5
+        ? [`unit code ${el.textContent} is cut on its card`]
+        : [];
+    });
+    return { seen: codes.length, cut };
+  });

@@ -304,12 +304,29 @@ export function InventoryGrid({
   useEffect(() => () => setShown(null), [setShown]);
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
-  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [asked] = useState(() => addressFilters ?? []);
+  const [fromAddress, setFromAddress] = useState(() => readFilterAddress(asked, columns));
   const [unapplied, setUnapplied] = useState(fromAddress.dropped);
   const [openedAt] = useState(place.reopened);
-  const [fromAddressFilters] = useState(() =>
+  const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
+  // Row BH-6, AC-4: a page whose read failed knows no keeper, so a keeper filter cannot be judged yet. The first read
+  // that works judges what the address asked for again, over the filters now on; until then the strip tells nothing.
+  const [unread, setUnread] = useState(readFailed);
+  const [judged, setJudged] = useState(0);
+  if (unread && !readFailed) {
+    setUnread(false);
+    if (fromAddress.dropped > 0) {
+      const again = readFilterAddress(asked, columns);
+      setFromAddress(again);
+      setUnapplied(again.dropped);
+      setFromAddressFilters(
+        openingFilters(view?.filters ?? filters, again, { tree: geoTree, rows, columns }),
+      );
+      setJudged((n) => n + 1);
+    }
+  }
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const writeAddress = useFilterAddress({
     columns,
@@ -492,6 +509,8 @@ export function InventoryGrid({
             },
           }
         : {}),
+      // Row BH-6: the keeper's line is the card's fourth.
+      compact: keeperColumn !== undefined,
       card: (row) => {
         const net = feeHeaders
           ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
@@ -559,7 +578,7 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
@@ -592,7 +611,7 @@ export function InventoryGrid({
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
             unappliedFromAddress={
-              unapplied > 0
+              unapplied > 0 && !unread
                 ? {
                     count: unapplied,
                     onRemove: () => {

@@ -2,6 +2,15 @@
   "inventory|Listing.unitNumber": {
     "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 22,
     "fitted": 23,
     "full": 23,
@@ -11,6 +20,15 @@
   "inventory|Listing.buildingName": {
     "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 24,
     "fitted": 25,
     "full": 25,
@@ -20,6 +38,15 @@
   "inventory|Listing.subdivisionName": {
     "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 27,
     "fitted": 28,
     "full": 28,
@@ -29,6 +56,15 @@
   "inventory|Listing.complexName": {
     "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 18,
     "fitted": 16,
     "full": 16,
@@ -36,7 +72,7 @@
     "address": "filter=Listing.complexName%3Apark"
   },
   "inventory|Listing.standardStatus": {
-    "cells": ["Đang bán", "Đã bán", "Đang bán", ""],
+    "cells": ["Đã bán", "Đang cho thuê", "Đã bán", ""],
     "options": [
       {
         "value": "Active",
@@ -47,6 +83,15 @@
         "label": "Đã bán"
       }
     ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đã bán", "Đã bán", ["r0", "r2"]],
+      ["nhom:Đang cho thuê", "Đang cho thuê", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 26,
     "fitted": 26,
     "full": 26,
@@ -54,17 +99,53 @@
     "address": "status=Active%2CClosed"
   },
   "inventory|Listing.listPrice": {
-    "cells": ["5,2 tỷ", "12 tỷ", "5,2 tỷ", ""],
+    "cells": ["12 tỷ", "5,2 tỷ", "12 tỷ", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:5,2 tỷ", "5,2 tỷ", ["r1"]],
+      ["nhom:12 tỷ", "12 tỷ", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 21,
     "fitted": 21,
     "full": 21,
     "chip": "trên 2 tỷ",
     "address": "filter=Listing.listPrice%3A%3E2"
   },
-  "inventory|Unit.livingArea": {
-    "cells": ["72,5 m²", "110 m²", "72,5 m²", ""],
+  "inventory|custom.netToSeller": {
+    "cells": ["12 tỷ", "5,2 tỷ", "12 tỷ", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:5,2 tỷ", "5,2 tỷ", ["r1"]],
+      ["nhom:12 tỷ", "12 tỷ", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 11,
+    "fitted": 11,
+    "full": 11,
+    "chip": "trên 2 tỷ",
+    "address": "filter=custom.netToSeller%3A%3E2"
+  },
+  "inventory|Unit.livingArea": {
+    "cells": ["110 m²", "72,5 m²", "110 m²", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:72,5 m²", "72,5 m²", ["r1"]],
+      ["nhom:110 m²", "110 m²", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 19,
     "fitted": 19,
     "full": 19,
@@ -72,26 +153,233 @@
     "address": "filter=Unit.livingArea%3A%3E2"
   },
   "inventory|Unit.bedroomsTotal": {
-    "cells": ["2", "3", "2", ""],
+    "cells": ["3", "2", "3", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:2", "2", ["r1"]],
+      ["nhom:3", "3", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 22,
     "fitted": 22,
     "full": 22,
     "chip": "trên 2",
     "address": "filter=Unit.bedroomsTotal%3A%3E2"
   },
-  "inventory|Listing.lastConfirmedAt": {
-    "cells": ["09:00 01/11/2026", "09:00 01/12/2026", "09:00 01/11/2026", ""],
+  "inventory|Unit.floor": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=Unit.floor%3Apark"
+  },
+  "inventory|Unit.directionFaces": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=Unit.directionFaces%3Apark"
+  },
+  "inventory|Unit.propertySubType": {
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
+    "options": [
+      {
+        "value": "Tây",
+        "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=Unit.propertySubType%3AT%C3%A2y&filter=Unit.propertySubType%3A%C4%90%C3%B4ng+Nam"
+  },
+  "inventory|Listing.furnished": {
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
+    "options": [
+      {
+        "value": "Tây",
+        "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=Listing.furnished%3AT%C3%A2y&filter=Listing.furnished%3A%C4%90%C3%B4ng+Nam"
+  },
+  "inventory|Listing.legalStatus": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.legalStatus%3Apark"
+  },
+  "inventory|Listing.financing": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.financing%3Apark"
+  },
+  "inventory|Listing.occupantType": {
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
+    "options": [
+      {
+        "value": "Tây",
+        "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=Listing.occupantType%3AT%C3%A2y&filter=Listing.occupantType%3A%C4%90%C3%B4ng+Nam"
+  },
+  "inventory|Listing.lastConfirmedAt": {
+    "cells": ["09:00 01/12/2026", "09:00 01/11/2026", "09:00 01/12/2026", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:09:00 01/11/2026", "09:00 01/11/2026", ["r1"]],
+      ["nhom:09:00 01/12/2026", "09:00 01/12/2026", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 27,
     "fitted": 27,
     "full": 27,
     "chip": "hơn 2 ngày trước",
     "address": "filter=Listing.lastConfirmedAt%3A%3E2"
   },
+  "inventory|Listing.feeInclusion": {
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
+    "options": [
+      {
+        "value": "Tây",
+        "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=Listing.feeInclusion%3AT%C3%A2y&filter=Listing.feeInclusion%3A%C4%90%C3%B4ng+Nam"
+  },
   "contacts|Contact.fullName": {
     "cells": ["[Tên] Một", "[Tên] Hai rất dài của một người", "[Tên] Một", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:[Tên] Hai rất dài của một người", "[Tên] Hai rất dài của một người", ["r1"]],
+      ["nhom:[Tên] Một", "[Tên] Một", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 22,
     "fitted": 23,
     "full": 34,
@@ -101,15 +389,69 @@
   "contacts|custom.contactTypes": {
     "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
     "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 18,
     "fitted": 16,
     "full": 16,
     "chip": "chứa “park”",
     "address": "filter=custom.contactTypes%3Apark"
   },
+  "contacts|custom.phone": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=custom.phone%3Apark"
+  },
+  "contacts|custom.ownerOf": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=custom.ownerOf%3Apark"
+  },
   "contacts|custom.ownerMember": {
     "cells": ["[Tên] Một", "[Tên] Hai rất dài của một người", "[Tên] Một", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:[Tên] Hai rất dài của một người", "[Tên] Hai rất dài của một người", ["r1"]],
+      ["nhom:[Tên] Một", "[Tên] Một", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 22,
     "fitted": 23,
     "full": 34,
@@ -117,48 +459,156 @@
     "address": ""
   },
   "contacts|custom.leadSource": {
-    "cells": ["Đông Nam", "Tây", "Đông Nam", ""],
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
     "options": [
-      {
-        "value": "Đông Nam",
-        "label": "Đông Nam"
-      },
       {
         "value": "Tây",
         "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
       }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
     ],
     "widthCh": 16,
     "fitted": 16,
     "full": 16,
-    "chip": "Đông Nam hoặc Tây",
-    "address": "filter=custom.leadSource%3A%C4%90%C3%B4ng+Nam&filter=custom.leadSource%3AT%C3%A2y"
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=custom.leadSource%3AT%C3%A2y&filter=custom.leadSource%3A%C4%90%C3%B4ng+Nam"
   },
   "contacts|custom.createdAt": {
-    "cells": ["01/11/2026", "01/12/2026", "01/11/2026", ""],
+    "cells": ["01/12/2026", "01/11/2026", "01/12/2026", ""],
     "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:01/11/2026", "01/11/2026", ["r1"]],
+      ["nhom:01/12/2026", "01/12/2026", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
     "widthCh": 12,
     "fitted": 12,
     "full": 12,
     "chip": "hơn 2 ngày trước",
     "address": "filter=custom.createdAt%3A%3E2"
   },
-  "companyField|custom.huongBanCong": {
-    "cells": ["Đông Nam", "Tây", "Đông Nam", ""],
+  "companyField|custom.rieng_select": {
+    "cells": ["Tây", "Đông Nam", "Tây", ""],
     "options": [
-      {
-        "value": "Đông Nam",
-        "label": "Đông Nam"
-      },
       {
         "value": "Tây",
         "label": "Tây"
+      },
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
       }
+    ],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:Đông Nam", "Đông Nam", ["r1"]],
+      ["nhom:Tây", "Tây", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
     ],
     "widthCh": 16,
     "fitted": 16,
     "full": 16,
-    "chip": "Đông Nam hoặc Tây",
-    "address": "filter=custom.huongBanCong%3A%C4%90%C3%B4ng+Nam&filter=custom.huongBanCong%3AT%C3%A2y"
+    "chip": "Tây hoặc Đông Nam",
+    "address": "filter=custom.rieng_select%3AT%C3%A2y&filter=custom.rieng_select%3A%C4%90%C3%B4ng+Nam"
+  },
+  "companyField|custom.rieng_text": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:[MAU] Park 10", "[MAU] Park 10", ["r0", "r2"]],
+      ["nhom:A1-02", "A1-02", ["r1"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=custom.rieng_text%3Apark"
+  },
+  "companyField|custom.rieng_count": {
+    "cells": ["3", "2", "3", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:2", "2", ["r1"]],
+      ["nhom:3", "3", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 9,
+    "fitted": 9,
+    "full": 9,
+    "chip": "trên 2",
+    "address": "filter=custom.rieng_count%3A%3E2"
+  },
+  "companyField|custom.rieng_date": {
+    "cells": ["01/12/2026", "01/11/2026", "01/12/2026", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:01/11/2026", "01/11/2026", ["r1"]],
+      ["nhom:01/12/2026", "01/12/2026", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 12,
+    "fitted": 12,
+    "full": 12,
+    "chip": "hơn 2 ngày trước",
+    "address": "filter=custom.rieng_date%3A%3E2"
+  },
+  "companyField|custom.rieng_boolean": {
+    "cells": ["Không", "Có", "Không", ""],
+    "options": [
+      {
+        "value": "false",
+        "label": "Không"
+      },
+      {
+        "value": "true",
+        "label": "Có"
+      }
+    ],
+    "sorted": [
+      ["r0", "r2", "r1", "r3"],
+      ["r1", "r0", "r2", "r3"]
+    ],
+    "groups": [
+      ["nhom:Có", "Có", ["r1"]],
+      ["nhom:Không", "Không", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 11,
+    "fitted": 11,
+    "full": 11,
+    "chip": "Không hoặc Có",
+    "address": "filter=custom.rieng_boolean%3Afalse&filter=custom.rieng_boolean%3Atrue"
   }
 }

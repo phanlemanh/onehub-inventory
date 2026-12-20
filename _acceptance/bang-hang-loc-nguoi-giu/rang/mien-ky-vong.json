@@ -6,8 +6,8 @@
       "commit": "28f165ddb2cbc1ff9b24231363d836f539e01276"
     },
     {
-      "hang": "DT-7 (mang BH-5 f8889060)",
-      "commit": "646cfc2edb4a7bd68182259664c39d00015709a0"
+      "hang": "DT-7 #382 (mang BH-5 #378 và main b16139c5)",
+      "commit": "f8bfc740881c8dbdda4443b5e9b636ee10a14623"
     },
     {
       "hang": "20a (#344)",

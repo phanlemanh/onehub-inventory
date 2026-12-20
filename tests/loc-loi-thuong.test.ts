@@ -349,7 +349,7 @@ const VIP: InventoryCustomColumn = { code: "vip", header: "VIP", kind: "boolean"
 const MORE = { floor: "Tầng", directionFaces: "Hướng", propertySubType: "Loại" };
 
 /** Every column the inventory can show: the eight, the two fee columns and the four details. */
-// Row BH-6: the inventory screen also shows the keeper column after the status, so the full columns carry it.
+// Row BH-6: the inventory screen also shows the keeper column after the net to seller, so the full columns carry it.
 const KEEPER = { header: "Đầu chủ", valueLabels: { x: "[Tên] X", [NOBODY_KEY]: "Chưa ai giữ" } };
 const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);
 const WITH_VIP = inventoryColumns(HEADERS, [VIP], FEES, DETAILS);

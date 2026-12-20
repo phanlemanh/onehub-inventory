@@ -6,10 +6,15 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { fittedWidthCh, valueColumn } from "@/components/candidate/column-kind";
+import { fittedWidthCh, valueColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import { filterOptions } from "@/components/candidate/data-region";
 import { filterWords } from "@/components/candidate/filter-words";
-import { columnCellText, filterRows, sortRows } from "@/components/candidate/grid-view";
+import {
+  columnCellText,
+  filterRows,
+  sortRows,
+  type ColumnFilter,
+} from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import { sampleInventory } from "@/app/(app)/inventory-sample-data";
@@ -23,23 +28,60 @@ import {
   keeperLabels,
   type InventoryHeaders,
 } from "@/modules/listings/ui";
+import { matchColumns, type LayerView } from "@/modules/imports/mark";
+import { pasteTable, skippedColumns } from "@/modules/imports/ui/paste-add-plan";
 import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
 import { readFilterAddress, writeFilterAddress } from "@/modules/listings/ui/filter-address";
-import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
 
-import { observeGrids } from "./support/luoi-khac-quan-sat";
+import {
+  changedSince,
+  contactsFieldsDeclared,
+  observeGrids,
+  valuesOf,
+} from "./support/luoi-khac-quan-sat";
 
 const BASE = JSON.parse(
   readFileSync(new URL("./support/luoi-khac-goc.json", import.meta.url), "utf8"),
-) as Record<string, unknown>;
+) as Record<string, Record<string, unknown>>;
 
 describe("luoi-khac-giu-nguyen (E11)", () => {
-  it("every column of the three grids without labels per value shows, lists, sizes and writes as before", () => {
+  it("every column of the three grids without labels per value shows, lists, sorts, groups, sizes and writes as before", () => {
     const now = observeGrids();
-    expect(Object.keys(now).length, "cột được quan sát").toBe(15);
-    expect(Object.keys(now).sort()).toEqual(Object.keys(BASE).sort());
-    for (const key of Object.keys(BASE)) expect(now[key], key).toEqual(BASE[key]);
+    expect(changedSince(BASE, now)).toEqual([]);
+    expect(Object.keys(now).length, "cột được quan sát").toBe(30);
+    // Every column the contacts screen declares is observed, by its own source.
+    expect(
+      Object.keys(now)
+        .filter((k) => k.startsWith("contacts|"))
+        .map((k) => k.slice("contacts|".length)),
+    ).toEqual(contactsFieldsDeclared());
+    // And every column the inventory has beside the keeper's: none of its builder's fields is missing.
+    expect(Object.keys(now).filter((k) => k.startsWith("inventory|"))).toHaveLength(18);
+  });
+
+  it("break: a grid that reads labels on a column without them is named, for each of the thirty columns", () => {
+    // Labels in the order of the values, then in the other: one of the two turns the sort of any column around.
+    const labelled = (letters: string) => (column: TypedColumn) => ({
+      ...column,
+      valueLabels: Object.fromEntries(
+        valuesOf(column).map((v, i) => [String(v), `nhãn ${letters[i]}`]),
+      ),
+    });
+    const red = ["abcd", "dcba"].map((letters) =>
+      changedSince(BASE, observeGrids(labelled(letters))),
+    );
+    for (const key of Object.keys(BASE)) {
+      const line = (what: string) => `luoi-khac-giu-nguyen: ${key.replace("|", " › ")} đổi ${what}`;
+      for (const what of ["cells", "groups"])
+        for (const lines of red) expect(lines).toContain(line(what));
+      expect(red.flat()).toContain(line("sorted"));
+    }
+    // A column gone from a grid is named too.
+    const { "contacts|custom.phone": _phone, ...short } = BASE;
+    expect(changedSince(BASE, short)).toEqual([
+      "luoi-khac-giu-nguyen: contacts › custom.phone không còn được quan sát",
+    ]);
   });
 
   it("a column with labels per value shows, lists, sorts and sizes by its labels", () => {
@@ -142,17 +184,51 @@ describe("o-nguoi-giu (E1)", () => {
 });
 
 describe("dan-qua-cot-nguoi-giu (E1, AC-9)", () => {
-  it("the keeper column in a paste is a column the preview leaves out by name", () => {
-    const fields = [
-      "Listing.unitNumber",
-      "Listing.listPrice",
-      "custom.netToSeller",
-      KEEPER_FIELD,
-      "Unit.livingArea",
-    ] as const;
-    const read = pasteColumnsOf(fields, (f) => `h:${f}`, new Set());
-    const keeperColumn = read.find((c) => c.field === KEEPER_FIELD);
-    expect(keeperColumn).toEqual({ field: KEEPER_FIELD, header: `h:${KEEPER_FIELD}` });
+  const fields = [
+    "Listing.unitNumber",
+    "Listing.listPrice",
+    "custom.netToSeller",
+    KEEPER_FIELD,
+    "Unit.livingArea",
+  ] as const;
+  const grid = pasteColumnsOf(fields, (f) => `h:${f}`, new Set());
+  const NO_LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+  const plan = pasteTable(grid, [
+    ["A-01", "5000", "4900", "[Tên] P", "75"],
+    ["A-02", "5100", "5000", "[Tên] Q", "80"],
+  ]);
+  /** What the preview says it leaves out: the server's answer to what the browser sends. */
+  const leftOut = (choices: typeof plan.choices, layer = NO_LAYER) =>
+    skippedColumns(plan, matchColumns(plan.headers, layer, choices));
+
+  it("a block pasted over the keeper column leaves the column out, and the preview says so by name", () => {
+    expect(grid.find((c) => c.field === KEEPER_FIELD)).toEqual({
+      field: KEEPER_FIELD,
+      header: `h:${KEEPER_FIELD}`,
+    });
+    const dropped = leftOut(plan.choices);
+    expect(dropped.map((c) => c.header)).toEqual([
+      "h:custom.netToSeller",
+      `h:${KEEPER_FIELD}`,
+      "h:Unit.livingArea",
+    ]);
+    expect(dropped.find((c) => c.header === `h:${KEEPER_FIELD}`)).toEqual({
+      index: 3,
+      header: `h:${KEEPER_FIELD}`,
+      samples: ["[Tên] P", "[Tên] Q"],
+    });
+  });
+
+  it("break: a paste that writes the keeper column as a field of the company no longer names it", () => {
+    const written = pasteTable(
+      grid.map((c) => (c.field === KEEPER_FIELD ? { ...c, custom: "nguoiGiu" } : c)),
+      plan.rows,
+    );
+    const layer: LayerView = {
+      ...NO_LAYER,
+      fields: [{ code: "nguoiGiu", name: "x", kind: "text", options: [] }],
+    };
+    expect(leftOut(written.choices, layer).map((c) => c.header)).not.toContain(`h:${KEEPER_FIELD}`);
   });
 });
 
@@ -203,44 +279,56 @@ describe("dia-chi-quay-vong (E3)", () => {
     },
   );
 
-  it("a code no keeper of the grid has is dropped and counted, and the note never shows it", () => {
+  // What the strip then says, drawn: «doc-loi-roi-doc-lai» of the grid's own cases (.test.tsx).
+  it("a code no keeper of the grid has is dropped and counted", () => {
     const gone = "00000000-0000-4000-8000-0000000000ff";
     const read = readFilterAddress([`${KEEPER_FIELD}:${gone}`, `${KEEPER_FIELD}:${P}`], columns);
     expect(read).toEqual({ filters: { [KEEPER_FIELD]: [P] }, dropped: 1 });
-    expect(GRID_COPY.strip.unapplied(read.dropped)).not.toContain(gone);
   });
 });
 
+/** The names an address holds, one line each. */
+const namesIn = (address: URLSearchParams): string[] =>
+  [...address.values()].flatMap((value) =>
+    [NAMES[P], NAMES[Q]]
+      .filter((name) => value.includes(name))
+      .map((name) => `dia-chi-khong-mang-ten: địa chỉ có tên ${name}`),
+  );
+
 describe("dia-chi-khong-mang-ten (E3, L1)", () => {
-  it("whatever the kind of a column showing names by label, no filter= value the writer gives holds a name", () => {
-    const kinds = Object.keys(KIND_SAMPLE_LENGTH) as DisplayKind[];
-    const rows = [P, Q, NOBODY_KEY].map((code, i) => ({ id: `r${i}`, [KEEPER_FIELD]: code }));
-    let swept = 0;
-    for (const kind of kinds) {
-      const column = valueColumn({ field: KEEPER_FIELD, header: "h", kind, valueLabels: NAMES });
-      const picked = filterOptions(column, rows).map((o) => o.value);
-      const written = writeFilterAddress(new URLSearchParams(), { [KEEPER_FIELD]: picked }, [
-        column,
-      ]);
-      for (const value of written.getAll("filter"))
-        for (const name of Object.values(NAMES).filter((n) => n.startsWith("[Tên]")))
-          expect(value.includes(name), `dia-chi-khong-mang-ten: địa chỉ có tên ${name}`).toBe(
-            false,
-          );
-      swept += 1;
-    }
-    expect(swept).toBe(kinds.length);
-    // Control: the inventory's own keeper filter on P and Q writes their codes, so the sweep above sees real values.
-    const keeperColumn = valueColumn({
-      field: KEEPER_FIELD,
-      header: "h",
-      kind: "select",
-      valueLabels: NAMES,
-    });
-    expect(
-      writeFilterAddress(new URLSearchParams(), { [KEEPER_FIELD]: [P, Q] }, [keeperColumn]).getAll(
-        "filter",
-      ),
-    ).toEqual([`${KEEPER_FIELD}:${P}`, `${KEEPER_FIELD}:${Q}`]);
+  const kinds = Object.keys(KIND_SAMPLE_LENGTH) as DisplayKind[];
+  const of = (kind: DisplayKind) =>
+    valueColumn({ field: KEEPER_FIELD, header: "h", kind, valueLabels: NAMES });
+  const write = (column: TypedColumn, filter: ColumnFilter) =>
+    writeFilterAddress(new URLSearchParams(), { [KEEPER_FIELD]: filter }, [column]);
+
+  it.each(kinds)(
+    "a column of kind %s that shows names by label writes codes, never a name",
+    (kind) => {
+      const codes = write(of(kind), [P, Q, NOBODY_KEY]);
+      expect(namesIn(codes)).toEqual([]);
+      // A person column writes nothing at all; every other kind writes the codes picked.
+      expect(codes.getAll("filter")).toEqual(
+        kind === "person" ? [] : [P, Q, NOBODY_KEY].map((code) => `${KEEPER_FIELD}:${code}`),
+      );
+      // A name that reached the filter, picked or typed, stays out of the address.
+      for (const filter of [[NAMES[P], Q], NAMES[P], "[Tên]"])
+        expect(namesIn(write(of(kind), filter)), `${kind}: ${filter}`).toEqual([]);
+      expect(write(of(kind), NAMES[P]).getAll("filter")).toEqual([]);
+    },
+  );
+
+  it("the sweep covers all eleven kinds", () => {
+    expect(kinds).toHaveLength(11);
   });
+
+  it.each(kinds.filter((kind) => kind !== "person"))(
+    "break: a column of kind %s whose values are the names themselves is named",
+    (kind) => {
+      const { valueLabels: _labels, ...bare } = of(kind);
+      expect(namesIn(write(bare, NAMES[P]))).toEqual([
+        `dia-chi-khong-mang-ten: địa chỉ có tên ${NAMES[P]}`,
+      ]);
+    },
+  );
 });

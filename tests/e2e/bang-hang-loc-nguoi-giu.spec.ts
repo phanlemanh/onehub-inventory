@@ -140,6 +140,22 @@ async function checkLineUnderFacts(page: Page): Promise<void> {
   expect(wrong).toEqual([]);
 }
 
+/**
+ * AC-1 of bang-hang-the-dien-thoai as a person sees it: the units read whole on the first screen, above the bar at the
+ * bottom, which covers what the-dien-thoai.spec.ts still counts. The keeper's line may not cost one of them.
+ */
+const unitsInSight = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const bar = document.querySelector('[data-slot="app-shell-bottom-bar"]');
+    if (!bar) throw new Error("điện thoại không có thanh dưới");
+    const floor = bar.getBoundingClientRect().top;
+    return [...document.querySelectorAll('[data-slot="phone-card"]')].filter((card) => {
+      const at = card.getBoundingClientRect();
+      return at.top >= 0 && at.bottom <= floor;
+    }).length;
+  });
+const IN_SIGHT: Readonly<Record<string, number>> = { "360": 6, "414": 7 };
+
 /** With BANG_HANG_NGUOI_GIU_ANH, the picture of the state: inventory-<width>-<sang|toi>-loc-nguoi-giu.png. */
 async function picture(page: Page, width: string, scheme: "light" | "dark"): Promise<void> {
   if (!PICTURES) return;
@@ -181,7 +197,11 @@ test("bon-kho-sang-toi: each keeper reads by name, the column and its filter cut
       Object.fromEntries(all.map((u) => [u.id, WANT.get(u.id)])),
     );
     await checkFits(page, `không lọc ${scheme}`);
-    if (isPhone(page)) await checkLineUnderFacts(page);
+    if (isPhone(page)) {
+      await checkLineUnderFacts(page);
+      const want = IN_SIGHT[info.project.name]!;
+      expect(await unitsInSight(page), "căn thấy trọn trên màn đầu").toBeGreaterThanOrEqual(want);
+    }
 
     // The list of values open: each name once, no code, inside the window.
     const list = await openKeeperList(page);
@@ -227,6 +247,18 @@ test("bon-kho-sang-toi: each keeper reads by name, the column and its filter cut
         els[0]!.style.display = "block";
       });
       expect(await cutWords(keeperTexts(page)), "đối chứng: ô hẹp bị gọi tên").not.toEqual([]);
+      if (isPhone(page)) {
+        // The card as round 1 drew it: ten pixels above and below, two between the lines.
+        await page.reload();
+        await rowsShown(page);
+        await themKieu(page, {
+          content:
+            '[data-slot="phone-card"] { padding-block: 10px !important; } [data-slot="listing-card"] > div { row-gap: 2px !important; }',
+        });
+        expect(await unitsInSight(page), "đối chứng: thẻ của vòng 1").toBeLessThan(
+          IN_SIGHT[info.project.name]!,
+        );
+      }
       if (!isPhone(page)) {
         await suaCacPhanTu(
           keeperHeader(page).locator('[data-slot="column-filter"] button'),

@@ -39,10 +39,12 @@ SAMPLE=(env DATABASE_URL= npx playwright test "tests/e2e/$T.spec.ts" --workers=2
 DB=(npx playwright test -c playwright.db.config.ts "tests/e2e-db/$T.spec.ts")
 
 case "${1:-}" in
-  E1) dem 4 "o-nguoi-giu|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
+  E1) dem 5 "o-nguoi-giu|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
   # khong-lo-ma: the cell, the strip, the open list, a group and a copy never show a keeper's code.
   E2) dem 14 "loc-mot-gia-tri|loc-ket-hop|khong-lo-ma" "tests/$T.test.tsx" ;;
-  E3) dem 5 "dia-chi-quay-vong|dia-chi-khong-mang-ten" "tests/$T.test.ts" ;;
+  # dia-chi-khong-mang-ten: eleven kinds of column, the count of them, and ten red twins. doc-loi-roi-doc-lai: the first
+  # read of the page failed, the keeper filter of the address is judged on the read that works.
+  E3) dem 29 "dia-chi-quay-vong|dia-chi-khong-mang-ten|doc-loi-roi-doc-lai" "tests/$T.test.ts" "tests/$T.test.tsx" ;;
   # Two cases at four widths.
   E4) pwdem 8 "tai-lai-giu-loc|sau-khi-nhan" "${DB[@]}" ;;
   # The case leaves 414 and 1024 out, so only its two widths are asked for and none is skipped.
@@ -52,7 +54,7 @@ case "${1:-}" in
   E8) make check && node "$HERE/chi-mot-ky-vong.mjs" ;;
   # The grids with no labels per value, then every test the shared grid parts already had (no fixed count: the folder
   # belongs to every row; at least one, none skipped).
-  E11) dem 2 "luoi-khac-giu-nguyen" "tests/$T.test.ts" && dem + "" src/components/candidate ;;
+  E11) dem 3 "luoi-khac-giu-nguyen" "tests/$T.test.ts" && dem + "" src/components/candidate ;;
   # AC-8 «không chữ bị cắt»: short unit codes whole at 1024 and 1440 on this machine's letters and on Linux's, then the
   # code's place, ring and press area on the three grids at four widths.
   E12)

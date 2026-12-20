@@ -41,9 +41,11 @@ function entriesOf(column: TypedColumn, filter: ColumnFilter | undefined): reado
     const ordered = STATUS_ORDER.filter((status) => chosen.includes(status));
     return ordered.length > 0 ? [[QUERY_WORD.status, ordered.join(",")]] : [];
   }
-  if (filterModeFor(column.kind) === "values")
+  // Row BH-6 (L1): a column shown by its labels, of any kind, writes only codes it has a label for, never a label.
+  const labels = column.valueLabels;
+  if (labels !== undefined || filterModeFor(column.kind) === "values")
     return valuesOf(filter)
-      .filter((value) => value !== "")
+      .filter((value) => value !== "" && (labels === undefined || Object.hasOwn(labels, value)))
       .map((value): Entry => [QUERY_WORD.filter, `${column.field}:${value}`]);
   // A list on a words or number column comes from picking a place: `place=` carries it (use-geo-place.ts).
   if (typeof filter !== "string") return [];
