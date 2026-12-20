@@ -58,7 +58,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E7
     paths: ["src/modules/imports/ui/**", "src/app/(app)/nhap-tep/**", "tests/e2e-db/nhap-tep-tach-o.spec.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
-    expected: "exit 0; tests/e2e-db/nhap-tep-tach-o.spec.ts ở 360, 414, 1024, 1440, sáng và tối, Đầu chủ mở bước Giá trị và mã trên tệp có ô nhiều nghĩa: mỗi nhóm hiện phần nào vào trường nào, phần nào vào ghi chú, đề xuất có dấu «cần người» và nút nhận / bỏ; đi hết bằng bàn phím; không chữ tràn (đo bằng kích thước, không bằng ảnh); axe không lỗi nặng. Chiều đỏ trên bản sao: bỏ nhãn của nút nhận → axe đỏ; cố định độ rộng khối tách → ca 360 đỏ 'overflow'."
+    expected: "exit 0; tests/e2e-db/nhap-tep-tach-o.spec.ts ở 1024, 1440, sáng và tối, Đầu chủ mở bước Giá trị và mã trên tệp có ô nhiều nghĩa: mỗi nhóm hiện phần nào vào trường nào, phần nào vào ghi chú, đề xuất có dấu «cần người» và nút nhận / bỏ; đi hết bằng bàn phím; không chữ tràn (đo bằng kích thước, không bằng ảnh); axe không lỗi nặng. Chiều đỏ trên bản sao: bỏ nhãn của nút nhận → axe đỏ; cố định độ rộng khối tách → ca 1024 đỏ 'overflow'. Ở 360, 414 (sáng và tối) màn chỉ hiện câu «dùng trên máy tính» như NT-C2: câu ấy không tràn chữ, axe không lỗi nặng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -106,8 +106,8 @@ evals:
     layer: ui-observed
     paths: ["src/modules/imports/ui/**"]
     steps:
-      - "Open the frames evidence/tach-*-sang.png and evidence/tach-*-toi.png at 360, 414, 1024 and 1440: the value step of o-nhieu-nghia.xlsx on one company, from one run of `bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh anh` at the graded commit."
+      - "Open the frames evidence/tach-*-sang.png and evidence/tach-*-toi.png at 1024 and 1440: the value step of o-nhieu-nghia.xlsx on one company, from one run of `bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh anh` at the graded commit."
       - "Read each split group: which part goes to which field, which part goes to the note, the sale proposal with its «cần người» mark, its row count and its accept / drop buttons; the count of cells with «đã cọc»."
       - "Compare with tests/fixtures/nhap-excel/o-nhieu-nghia/dap-an.json."
-    expected: "Mỗi nhóm ô đọc được phần nào vào trường nào và phần nào vào ghi chú; đề xuất có dấu «cần người», số dòng khớp đáp án, hai nút phân biệt được; chữ rõ trên nền sáng và tối, không chữ bị cắt ở 360."
+    expected: "Mỗi nhóm ô đọc được phần nào vào trường nào và phần nào vào ghi chú; đề xuất có dấu «cần người», số dòng khớp đáp án, hai nút phân biệt được; chữ rõ trên nền sáng và tối, không chữ bị cắt ở 1024."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]

@@ -5,9 +5,9 @@ slug: nap-tep-tach-o-nhieu-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: approved
-approved_by: Phan Le Manh
-approved_at: 2026-12-20
+status: draft
+approved_by:
+approved_at:
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-tach-o-nhieu-nghia-design.md
 owner: phanlemanh@gmail.com
 ---
@@ -75,9 +75,10 @@ Không dùng AI: đề xuất cách tách bằng AI là NT-J, đứng trên hàn
 - AC-6 (cross-layer): Given một tin có ghi chú lấy từ ô nhiều nghĩa, When dựng trang khách của tin ấy (liên kết chia sẻ),
   Then ghi chú không có ở dữ liệu trang khách (bất biến 3: dữ liệu nội bộ không tới trang khách, dựng từ luật che, không giấu
   ở giao diện); và ghi chú của sàn A không đọc được từ sàn B (bộ kiểm cách ly).
-- AC-7: Given bản xem trước có ô nhiều nghĩa, When Đầu chủ mở bước Giá trị và mã ở 360, 414, 1024, 1440, sáng và tối, Then
+- AC-7: Given bản xem trước có ô nhiều nghĩa, When Đầu chủ mở bước Giá trị và mã ở 1024, 1440, sáng và tối, Then
   mỗi nhóm ô hiện cách tách: phần nào vào trường nào, phần nào vào ghi chú, đề xuất trạng thái mang dấu «cần người» và nút
-  nhận / bỏ; dùng được bằng bàn phím; không chữ tràn; axe không lỗi nặng.
+  nhận / bỏ; dùng được bằng bàn phím; không chữ tràn; axe không lỗi nặng. Ở 360, 414 màn nạp tệp chỉ hiện câu «dùng trên
+  máy tính» như hôm nay (`import-wizard.tsx` `md:hidden`, như NT-C2): câu ấy không tràn chữ, axe không lỗi nặng, sáng và tối.
 - AC-8 (cross-layer): Given bộ tệp thử theo dạng tệp thật có cột lẫn pháp lý, tình trạng liên lạc và tình trạng bán, đáp án
   viết tay (không sinh từ mã), When tệp qua cửa xem trước rồi Áp thật ở một sàn, Then mọi ô của cột lẫn nghĩa tách đúng đáp án
   (phần chuẩn, ghi chú, tín hiệu), số ô tách đúng đạt ngưỡng [Hỏi-4: 100 % theo đáp án viết tay, 0 chữ mất], không ô nào mất, tệp không có ô nhiều nghĩa
