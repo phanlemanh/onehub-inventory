@@ -105,10 +105,10 @@ vong_doi:
   xem: { co: viewListings }
   sua:
     khong: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034)."
-    duyet: "ghi-cuoc-goi#d-20261212T090813Z-105"
+    duyet: "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"
   go:
     khong: "Một cuộc gọi đã ghi là việc đã xảy ra; sổ chỉ thêm (migration 034)."
-    duyet: "ghi-cuoc-goi#d-20261212T090813Z-105"
+    duyet: "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"
 
 code:
   model: src/modules/listings/

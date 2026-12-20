@@ -77,6 +77,8 @@ const PARTS = [
   "_acceptance/bo-nut-theo-quyen/decisions.jsonl",
   // Row 18a: its scope gate holds the handover no one removes (Hỏi-D).
   "_acceptance/khoa-nguoi-ban-giao/decisions.jsonl",
+  // Row DT-3: its scope gate (Hỏi-5) holds the owner call no one changes nor removes.
+  "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -881,7 +883,7 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "khong",
     },
-    // Row DT-3: Today records a call, so OwnerCall's lifecycle of 12/12 (ghi-cuoc-goi: added by
+    // Row DT-3: Today records a call, so OwnerCall's lifecycle of 12/12 (ghi-cuoc-goi, said again at DT-3's scope gate, Hỏi-5: added by
     // recordOwnerCall, never changed nor removed) is written cell by cell; it is read with its listing.
     OwnerCall: { them: "recordOwnerCall", xem: "viewListings", sua: "khong", go: "khong" },
   };
@@ -990,7 +992,11 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "bo-nut-theo-quyen#d-20261112T132606Z-19")).toHaveLength(1);
     // Row 18a's answer to Hỏi-D of 14/12 holds the handover no one removes.
     expect(refs.filter((r) => r === "khoa-nguoi-ban-giao#d-20261214T022851Z-53")).toHaveLength(1);
-    expect(refs).toHaveLength(17);
+    // Row DT-3's scope gate of 20/12 (Hỏi-5) holds the owner call no one changes or removes.
+    expect(
+      refs.filter((r) => r === "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"),
+    ).toHaveLength(2);
+    expect(refs).toHaveLength(19);
   });
 });
 
