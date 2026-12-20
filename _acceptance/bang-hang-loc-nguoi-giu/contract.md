@@ -108,7 +108,7 @@ Trục quét (preset entity-feature: một cột mới trên một màn có lọ
 
 | Trục | Ô | AC |
 | --- | --- | --- |
-| Người giữ của căn | khác · chính mình · chưa ai giữ | AC-1 |
+| Người giữ của căn | khác · chính mình · chưa ai giữ · có người giữ mà không có tên (hiện «—», sổ dòng 9, đo ở E2) | AC-1 |
 | Lối dùng | xem · lọc một giá trị · nhiều giá trị · kết hợp lọc khác · bỏ lọc | AC-2, AC-3 |
 | Địa chỉ | tải lại · chép sang phiên khác · giá trị lạ · không mang tên | AC-4, AC-5 |
 | Vai | Đầu chủ · Đầu khách · Trưởng nhóm · Quản trị sàn · trang khách · sàn khác | AC-6 |
@@ -127,8 +127,16 @@ Ngoài vùng quét, có tên: sắp xếp theo người giữ (lối sắp chung
 
 ## Đường đo
 
-Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 của 18d). Có dòng sổ `descope` «bỏ đường-đo — hàng mở từ Hỏi-7 của
-18d, không có ngưỡng riêng».
+Viết lại ngày 20/12 theo lượt phản biện: bản trước nói hàng không có ngưỡng và dẫn một dòng sổ không tồn tại. Các vế của mục SỐNG
+trong `opportunity.md`, mỗi vế một phép đo:
+
+| Vế | Đo ở |
+| --- | --- |
+| Lọc ra căn chưa ai giữ, kết hợp với lọc khác | E2 (AC-2, AC-3) |
+| Lọc theo một người giữ | E2, E4 (AC-2, AC-4) |
+| Địa chỉ giữ lọc, không mang tên | E3, E4 (AC-4, AC-5) |
+| Mọi vai thấy cùng một tập căn | E5 (AC-6) |
+| Chữ lấy từ bảng nhãn | E8 (AC-8) |
 
 ## Out of scope
 
@@ -159,6 +167,9 @@ Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 c�
 - Đổi thật sau lượt chấm 2 (cùng bảng, E8 soát; không `expect` nào bị bỏ hay nới):
   - `tests/e2e/phone-list.ts`: `regionHydrated` trên điện thoại đợi còn đúng một nút «Lọc» rồi mới đọc nút ấy;
   - `tests/e2e/vung-da-hydrate.spec.ts`: thêm hai ca của hàm chờ ấy, nên dòng nhập có thêm `rowsShown`.
+- Ngoại lệ có tên của AC-10: mã căn ở Liên hệ và Đã gửi dịch trái 11 px như ở Bảng hàng (sổ dòng 11, đo ở E12). Chữ, thứ tự, bề
+  rộng và địa chỉ của hai lưới ấy không đổi (E11).
+- E13 thêm ngày 20/12 theo lượt phản biện: ca dán trên cột người giữ và mười một ca cũ có cơ sở dữ liệu của Bảng hàng.
 - Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm ba hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
   DT-7 `f8bfc740` (mang cả BH-5 và nhánh chính `b16139c5`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
   hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.

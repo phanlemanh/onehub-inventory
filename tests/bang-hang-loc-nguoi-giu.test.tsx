@@ -6,11 +6,19 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { filterOptions } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
-import { columnCellText, groupRows, type ColumnFilters } from "@/components/candidate/grid-view";
+import {
+  EMPTY_VIEW,
+  columnCellText,
+  groupRows,
+  type ColumnFilters,
+  type GridView,
+} from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
 import { EMPTY } from "@/lib/format";
 
 import { label } from "@/modules/company-config";
+import { SavedViewState, type SavedView } from "@/modules/listings/saved-view";
+import { storedView } from "@/modules/listings/ui/saved-view-api";
 import {
   INVENTORY_FIELDS,
   KEEPER_FIELD,
@@ -25,6 +33,7 @@ import {
 } from "@/modules/listings/ui";
 
 import type { InventoryCustomColumn } from "@/modules/listings/ui/inventory-rows";
+import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
 import { tallGridViewport } from "./virtual-viewport";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -295,6 +304,18 @@ describe("khong-lo-ma (AC-1, AC-2, AC-4)", () => {
       expect(codesRead(document.body)).toEqual([]);
     });
 
+  it("a unit whose keeper has no name reads the dash and is not among the units nobody keeps", () => {
+    const { container } = draw({ [KEEPER_FIELD]: [NOBODY_KEY] });
+    expect(shownCodes(container)).toEqual(["V", "X"]);
+    cleanup();
+    const all = draw({}).container;
+    const keeperCell = (row: string) =>
+      all.querySelector(`tr[data-row-id="id-${row}"] td[data-col-id="${KEEPER_FIELD}"]`)
+        ?.textContent;
+    expect(keeperCell("N")).toBe(EMPTY);
+    expect(keeperCell("X")).toBe(NOBODY_WORD);
+  });
+
   it("the open filter list shows no code and no line without words", async () => {
     const { container } = draw({});
     const open = container.querySelector<HTMLElement>(
@@ -453,5 +474,73 @@ describe("doc-loi-roi-doc-lai (AC-4)", () => {
     const strip = container.querySelector('[data-slot="filter-strip"]')!;
     strip.append(` ${gone}`);
     expect(codesRead(document.body)).toEqual([`text:  ${gone}`]);
+  });
+});
+
+// ---- AC-1, AC-4: a saved view and the keeper column. Each view goes through the writer, JSON and the reader it is
+// stored with, as the saved-views door does -----------------------------------------------------------------------------
+
+describe("goc-nhin-da-luu (AC-1, AC-4)", () => {
+  const stored = (view: GridView): SavedView => ({
+    id: "00000000-0000-4000-8000-0000000000a6",
+    screen: "inventory",
+    name: "[MAU] góc nhìn",
+    view: SavedViewState.parse(JSON.parse(JSON.stringify(storedView(view)))),
+  });
+  const open = (view: GridView) =>
+    render(
+      <InventoryGrid
+        title="Bảng hàng"
+        headers={HEADERS}
+        rows={inventoryRows({ listings: SIX, listingUnits: [], units: [] })}
+        state="ready"
+        emptyWhy="x"
+        reloadLabel="Tải lại"
+        keeperColumn={{ header: label("ListAgent"), valueLabels: keeperLabels(SIX, NOBODY_WORD) }}
+        savedViews={[stored(view)]}
+        openView={stored(view)}
+        viewLabels={savedViewLabels()}
+      />,
+    );
+  const columnsShown = (container: HTMLElement) => [
+    ...new Set(
+      [...container.querySelectorAll("th[data-col-id]")].map((th) =>
+        th.getAttribute("data-col-id"),
+      ),
+    ),
+  ];
+
+  it("a view stored before the column, with another column hidden: the keeper column is shown, the hidden one stays hidden", () => {
+    const { container } = open({ ...EMPTY_VIEW, hidden: ["Unit.livingArea"] });
+    expect(columnsShown(container)).toContain(KEEPER_FIELD);
+    expect(columnsShown(container)).not.toContain("Unit.livingArea");
+  });
+
+  it("a view stored with the keeper column hidden opens without it", () => {
+    const { container } = open({ ...EMPTY_VIEW, hidden: [KEEPER_FIELD] });
+    expect(columnsShown(container)).not.toContain(KEEPER_FIELD);
+    expect(columnsShown(container)).toContain("Unit.livingArea");
+  });
+
+  it("a keeper filter picked while a view is open filters the grid and writes nothing beside view=", async () => {
+    window.history.replaceState(null, "", "/inventory?view=a6");
+    const { container } = open(EMPTY_VIEW);
+    await act(async () => {
+      fireEvent.click(
+        container.querySelector<HTMLElement>(
+          `th[data-col-id="${KEEPER_FIELD}"] [data-slot="column-filter"] button`,
+        )!,
+      );
+    });
+    await act(async () => {
+      fireEvent.click(
+        [...document.querySelectorAll<HTMLElement>('[role="button"][aria-pressed]')].find((el) =>
+          el.textContent?.includes(NOBODY_WORD),
+        )!,
+      );
+    });
+    expect(shownCodes(container)).toEqual(["V", "X"]);
+    expect(window.location.search).toBe("?view=a6");
+    window.history.replaceState(null, "", "/");
   });
 });

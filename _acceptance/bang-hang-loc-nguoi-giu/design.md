@@ -1,6 +1,6 @@
 # Thiết kế nháp · bang-hang-loc-nguoi-giu (BH-6)
 
-Nháp ngoài hồ sơ, dãy U, 18/12, trên origin/main fe0605834. Bản này đã sửa theo lượt phản biện (`gap-probe.md`). Đọc cùng
+Nháp ngoài hồ sơ, dãy U, 18/12, trên origin/main fe0605834. Bản này đã sửa theo lượt phản biện ngày 18/12, tệp không theo sang lúc bàn giao; `gap-probe.md` trong hồ sơ là lượt làm lại ngày 20/12. Đọc cùng
 `contract.md` và `evals.yaml` cùng thư mục. Hàng mở sau khi 18d gộp.
 
 ## 1. Việc của người dùng

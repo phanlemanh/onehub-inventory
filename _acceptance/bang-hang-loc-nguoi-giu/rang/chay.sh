@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Grading commands of bang-hang-loc-nguoi-giu (row BH-6), one step per eval id of evals.yaml; E7 and E9 run through
 # config:executors and E10 is looked at by a person or an agent, so they have no step here. From anywhere in the repository:
-#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E11|E12|anh>
+#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E11|E12|E13|anh>
 # Every step writes down beforehand how many cases it must see pass; dem-ca.mjs is red when one is missing, skipped,
 # retried or failed, and when a name of the filter has no case. Each case carries its own red twin. Only `anh` writes into
-# the record. E4, E5, E12 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
+# the record. E4, E5, E12, E13 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}"
@@ -41,10 +41,10 @@ DB=(npx playwright test -c playwright.db.config.ts "tests/e2e-db/$T.spec.ts")
 case "${1:-}" in
   E1) dem 5 "o-nguoi-giu|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
   # khong-lo-ma: the cell, the strip, the open list, a group and a copy never show a keeper's code.
-  E2) dem 14 "loc-mot-gia-tri|loc-ket-hop|khong-lo-ma" "tests/$T.test.tsx" ;;
+  E2) dem 15 "loc-mot-gia-tri|loc-ket-hop|khong-lo-ma" "tests/$T.test.tsx" ;;
   # dia-chi-khong-mang-ten: eleven kinds of column, the count of them, and ten red twins. doc-loi-roi-doc-lai: the first
-  # read of the page failed, the keeper filter of the address is judged on the read that works.
-  E3) dem 32 "dia-chi-quay-vong|dia-chi-khong-mang-ten|doc-loi-roi-doc-lai" "tests/$T.test.ts" "tests/$T.test.tsx" ;;
+  # read of the page failed, the keeper filter of the address is judged on the read that works. goc-nhin-da-luu: saved views.
+  E3) dem 35 "dia-chi-quay-vong|dia-chi-khong-mang-ten|doc-loi-roi-doc-lai|goc-nhin-da-luu" "tests/$T.test.ts" "tests/$T.test.tsx" ;;
   # Two cases at four widths.
   E4) pwdem 8 "tai-lai-giu-loc|sau-khi-nhan" "${DB[@]}" ;;
   # The case leaves 414 and 1024 out, so only its two widths are asked for and none is skipped.
@@ -67,6 +67,14 @@ case "${1:-}" in
     rm -f "$out"
     pwdem 12 "ma-thang-le" env DATABASE_URL= npx playwright test tests/e2e/ma-can-khong-cat.spec.ts --workers=2
     ;;
+  # AC-8 «bài cũ của Bảng hàng xanh» and AC-9 on real data: a row pasted over the keeper column, then the older database
+  # tests that paste, count or read the grid's columns, keep a unit or store a view. All at 1440.
+  E13)
+    pwdem 12 "can-dan-do-nguoi-dan-giu|enter them can|dan vao dong trong|ap huy hoan tac|cot dan|dan tran va vai khong quyen|truong nhom|add and edit on screen|company words on inventory|nhan-can-tren-man|doi-nguoi-giu-tren-man|saved view round trip" \
+      npx playwright test -c playwright.db.config.ts --project=1440 tests/e2e-db/dan-cot-nguoi-giu.spec.ts \
+      tests/e2e-db/them-can-tren-luoi.spec.ts tests/e2e-db/lop-rieng.spec.ts \
+      tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts tests/e2e-db/goc-nhin.spec.ts
+    ;;
   # The eight pictures of the state, into evidence/: inventory-<width>-<sang|toi>-loc-nguoi-giu.png,
   # and the short codes before and after at two widths.
   anh)
@@ -76,5 +84,5 @@ case "${1:-}" in
       tests/e2e-db/ma-can-khong-cat.spec.ts --project=1024 --project=1440
     cp "$RUNS"/anh/ma-can-{1024,1440}-{truoc,sau}.png "_acceptance/$T/evidence/"
     ;;
-  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | E12 | anh" >&2; exit 2 ;;
+  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | E12 | E13 | anh" >&2; exit 2 ;;
 esac

@@ -19,6 +19,9 @@ evals:
   executor: script
   cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E1
   paths:
+  - src/components/candidate/column-kind.ts
+  - ontology/labels.yaml
+  - src/app/(app)/inventory-sample-data.ts
   - src/modules/listings/ui/inventory-rows.ts
   - src/app/(app)/inventory-view.ts
   - src/modules/listings/inventory-data.ts
@@ -48,7 +51,7 @@ evals:
   - src/modules/listings/ui/**
   - src/components/candidate/**
   - tests/bang-hang-loc-nguoi-giu.test.tsx
-  expected: 'exit 0; ca ''loc-mot-gia-tri'' và ''loc-ket-hop'' trên lưới thật (jsdom) với bảng sáu căn viết trước (X, V chưa ai giữ; Y của P; W của Q; hai căn của P): danh sách giá trị gồm «Chưa ai giữ», tên P, tên Q, mỗi tên một lần; chọn «Chưa ai giữ» → đúng {X, V}, dải lọc ghi 2; thêm lọc Trạng thái Đang bán → đúng {X}; chọn P và Q → đúng bốn căn của hai người; bỏ chọn → đủ sáu. Chiều đỏ: một căn có người giữ lọt vào lọc «Chưa ai giữ» thì ca in ''loc-mot-gia-tri: lọc chưa ai giữ còn căn <mã>'''
+  expected: 'exit 0; ca ''loc-mot-gia-tri'' và ''loc-ket-hop'' trên lưới thật (jsdom) với bảng sáu căn viết trước (X, V chưa ai giữ; Y của P; W của Q; hai căn của P): danh sách giá trị gồm «Chưa ai giữ», tên P, tên Q, mỗi tên một lần; chọn «Chưa ai giữ» → đúng {X, V}, dải lọc ghi 2; thêm lọc Trạng thái Đang bán → đúng {X}; chọn P và Q → đúng bốn căn của hai người; bỏ chọn → đủ sáu. Ca ''khong-lo-ma'': căn có người giữ mà không có tên ghi «—» ở ô, danh sách lọc, chip, nhóm và bản chép, không chỗ nào hiện mã, và không nằm trong lọc «Chưa ai giữ»; bản đỏ là ô cũ vẽ thẳng mã. Chiều đỏ: một căn có người giữ lọt vào lọc «Chưa ai giữ» thì ca in ''loc-mot-gia-tri: lọc chưa ai giữ còn căn <mã>'''
   evidence_required:
   - run_id
   - exit_code
@@ -58,6 +61,7 @@ evals:
 - id: E3
   criterion: AC-4
   covers:
+  - AC-1
   - AC-4
   - AC-5
   executor: script
@@ -68,9 +72,11 @@ evals:
   - src/components/candidate/filter-words.ts
   - src/components/candidate/**
   - src/modules/listings/ui/inventory-grid.tsx
+  - src/modules/listings/ui/saved-view-api.ts
+  - src/modules/listings/saved-view.ts
   - tests/bang-hang-loc-nguoi-giu.test.ts
   - tests/bang-hang-loc-nguoi-giu.test.tsx
-  expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, đủ mười một kiểu cột, kiểu nào cũng thấy mã được ghi (trừ kiểu người, không ghi gì) và có bản đỏ riêng. Ca ''doc-loi-roi-doc-lai'': lần đọc đầu của trang hỏng thì dải lọc chưa nói gì; đọc lại được thì lọc người giữ trên địa chỉ bật lên; người giữ không còn trên bảng thì dải lọc nói «không áp được», không hiện mã; lần đọc SAU hỏng, hay người đang lọc theo mất căn cuối cùng giữa phiên, thì lọc còn bật, dải lọc vẫn nói tên người ấy và địa chỉ vẫn giữ lọc. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
+  expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, đủ mười một kiểu cột, kiểu nào cũng thấy mã được ghi (trừ kiểu người, không ghi gì) và có bản đỏ riêng. Ca ''doc-loi-roi-doc-lai'': lần đọc đầu của trang hỏng thì dải lọc chưa nói gì; đọc lại được thì lọc người giữ trên địa chỉ bật lên; người giữ không còn trên bảng thì dải lọc nói «không áp được», không hiện mã; lần đọc SAU hỏng, hay người đang lọc theo mất căn cuối cùng giữa phiên, thì lọc còn bật, dải lọc vẫn nói tên người ấy và địa chỉ vẫn giữ lọc, cả lọc của cột riêng của sàn. Ca ''goc-nhin-da-luu'', qua bộ ghi và bộ đọc thật của góc nhìn: góc nhìn lưu trước hàng này thấy cột người giữ và giữ cột đã ẩn; góc nhìn ẩn cột người giữ mở ra không có cột ấy; lọc người giữ khi góc nhìn đang mở thì địa chỉ chỉ có view=. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
   evidence_required:
   - run_id
   - exit_code
@@ -78,7 +84,7 @@ evals:
   - verified_at
   - output
 - id: E4
-  criterion: AC-4
+  criterion: AC-4, AC-5, AC-7
   covers:
   - AC-4
   - AC-5
@@ -90,6 +96,8 @@ evals:
   paths:
   - src/modules/listings/**
   - src/app/(app)/inventory/**
+  - src/app/(app)/inventory-view.ts
+  - src/components/candidate/**
   - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
   - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
   expected: 'exit 0; ca ''tai-lai-giu-loc'' ở bốn khổ: P bật lọc «Chưa ai giữ» rồi lọc tên Q, tải lại → lọc còn nguyên, bảng đúng tập viết trước; mở địa chỉ ấy ở trang thứ hai của T → cùng lọc, cùng tập; page.url() ở mọi bước không chứa tên P hay Q. Ca ''sau-khi-nhan'': P bật «Chưa ai giữ», nhận X qua hồ sơ (18d) → X rời bảng đang lọc, ô người giữ của X trên bảng không lọc ghi tên P. Chiều đỏ: lọc mất sau tải lại thì ca in ''tai-lai-giu-loc: lọc người giữ mất sau tải lại'''
@@ -108,6 +116,8 @@ evals:
   paths:
   - src/modules/listings/**
   - src/app/(app)/inventory/**
+  - src/app/(app)/inventory-view.ts
+  - src/components/candidate/**
   - src/modules/sharing/**
   - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
   - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
@@ -125,9 +135,9 @@ evals:
   paths:
   - src/modules/listings/ui/**
   - src/app/(app)/inventory/**
-  - src/components/candidate/column-filter-cell.tsx
-  - src/components/candidate/filter-strip.tsx
-  - src/components/candidate/phone-list.tsx
+  - src/app/(app)/inventory-view.ts
+  - src/app/(app)/inventory-sample-data.ts
+  - src/components/candidate/**
   - tests/e2e/bang-hang-loc-nguoi-giu.spec.ts
   - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
   - tests/e2e/phone-list.ts
@@ -199,12 +209,14 @@ evals:
   paths:
   - src/modules/listings/ui/**
   - src/app/(app)/inventory/**
+  - src/app/(app)/inventory-view.ts
+  - src/components/candidate/**
   - src/modules/listings/ui/listing-record.tsx
   steps:
   - 'Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, server do bộ chạy spec của kho dựng trên Postgres của lượt (playwright.db.config.ts), cổng riêng của lượt, không phải 3470.'
   - Đầu chủ P đăng nhập; mở Bảng hàng ở 1440 rồi 360, sáng rồi tối; chụp đầu bảng có cột người giữ
   - Mở lọc của cột người giữ; chụp danh sách giá trị
-  - Chọn «Chưa ai giữ»; chụp bảng và dải lọc
+  - Chọn «Chưa ai giữ» chỉ bằng bàn phím (Tab tới ô lọc, Enter mở, phím mũi tên hoặc Tab tới giá trị, Enter chọn); chụp bảng và dải lọc
   expected: cột người giữ đứng ngay sau Về tay, đọc được ở cả hai khổ; «Chưa ai giữ» phân biệt được với một tên người; danh sách lọc không bị che, chọn được bằng bàn phím; dải lọc nói đúng số căn; sáng và tối
   evidence_required:
   - run_id
@@ -239,10 +251,38 @@ evals:
   paths:
   - src/components/candidate/**
   - src/components/ui/button.tsx
+  - src/modules/listings/ui/**
+  - src/modules/contacts/ui/**
+  - src/modules/sharing/ui/**
   - tests/e2e-db/ma-can-khong-cat.spec.ts
   - tests/e2e/ma-can-khong-cat.spec.ts
   - tests/e2e/ma-can-khong-cat-do.ts
   expected: 'exit 0; ca ''khong-cat'' ở 1024 và 1440, trên chữ của máy chấm rồi trên chữ của Linux: sáu bộ mã căn ngắn và dài viết trước, chỗ cho chữ của mỗi mã không nhỏ hơn bề rộng chữ ấy; ca ''ma-thang-le'' trên Bảng hàng, Liên hệ, Đã gửi ở bốn khổ (Bảng hàng trên điện thoại là thẻ: mã không bị cắt trên thẻ nào): mã đứng thẳng lề chữ của ô, viền tiêu điểm không bị cắt, vùng bấm không nhỏ hơn mức cũ và không lấn ô kế. Chiều đỏ trong từng ca: trả lại lề cũ thì phép đo gọi tên mã bị cắt'
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E13
+  criterion: AC-9, AC-8
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E13
+  paths:
+  - src/modules/listings/**
+  - src/modules/imports/**
+  - src/app/(app)/inventory/**
+  - src/app/(app)/inventory-view.ts
+  - src/components/candidate/**
+  - tests/e2e-db/dan-cot-nguoi-giu.spec.ts
+  - tests/e2e-db/them-can-tren-luoi.spec.ts
+  - tests/e2e-db/them-can-tren-luoi-san.ts
+  - tests/e2e-db/lop-rieng.spec.ts
+  - tests/e2e-db/nhan-can-doi-nguoi-giu.spec.ts
+  - tests/e2e-db/goc-nhin.spec.ts
+  expected: 'exit 0, đủ mười hai ca ở 1440, không ca nào bỏ qua. Ca ''can-dan-do-nguoi-dan-giu'' trên cơ sở dữ liệu thật: P dán một dòng theo đúng cột đang hiện, ô «Đầu chủ» mang tên người khác; hộp xem trước nói bỏ ô ấy, căn mới đúng mã, trạng thái, giá và do P giữ, đọc lại bằng chủ cơ sở dữ liệu. Mười một ca cũ có cơ sở dữ liệu mà cột mới có thể làm hỏng: thêm căn và dán (12b), cột riêng của sàn, nhận và đổi người giữ (18d), lưu và mở lại góc nhìn. Chiều đỏ: người nêu trong ô dán mà là người giữ thì phép so đỏ; lọc ca ra thiếu một ca thì dem-ca đỏ'
   evidence_required:
   - run_id
   - exit_code
