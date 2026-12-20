@@ -144,7 +144,7 @@ rules:
     description: A link never takes a removed listing, not even when the send and the removal run at the same moment (row 18b).
     implemented_in: db/migrations/045_tra_lien_he_da_go.sql
   - id: own-value-beats-catalog
-    description: For each of the five unit attributes a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together (row 3h).
+    description: For each of the five unit attributes, and of the eight land and road attributes of a low-rise unit, a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together (rows 3h and DT-8; the eight in src/modules/listings/land-road.ts).
     implemented_in: src/modules/listings/unit-attributes.ts
 
 # Row NT-F names these ten properties; no action writes them yet. The import that fills them is row NT-D, and the

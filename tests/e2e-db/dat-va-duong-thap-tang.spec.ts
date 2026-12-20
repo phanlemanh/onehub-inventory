@@ -82,8 +82,13 @@ const keyOf = (field: LandRoadField): string => `Unit.${field}`;
 
 // ---- pinned checks (evals.yaml) -------------------------------------------------------------------------------------
 
-/** E2: the first land line on an apartment's record; null when it has none. */
+/** Lines an apartment's record always has: without them a missing land line says nothing about the kind. */
+const APARTMENT_LINES = ["Unit.livingArea", "Unit.floor"];
+
+/** E2: the first land line on an apartment's record; null when its own lines are drawn and none of the eight is. */
 function condominiumWrong(keys: readonly string[]): string | null {
+  const lost = APARTMENT_LINES.find((k) => !keys.includes(k));
+  if (lost) return `condominium record drew no ${lost}`;
   const f = LAND_ROAD_FIELDS.find((field) => keys.includes(keyOf(field)));
   return f ? `condominium record shows lot field ${f}` : null;
 }
@@ -426,9 +431,10 @@ test("AC-1 · E2 · a low-rise record shows the eight land and road lines of its
   expect(valuesWrong(TOWN_CODE, await landTexts(matched), answersFor(TOWN_CODE))).toBeNull();
 
   // Break: an apartment with a lot width line; a matched pending unit without its road width; a value read wrong.
-  expect(condominiumWrong(["Unit.floor", "Unit.lotWidth"])).toBe(
+  expect(condominiumWrong([...APARTMENT_LINES, "Unit.lotWidth"])).toBe(
     "condominium record shows lot field lotWidth",
   );
+  expect(condominiumWrong([])).toBe("condominium record drew no Unit.livingArea");
   expect(pendingWrong(LAND_ROAD_FIELDS.filter((f) => f !== "roadWidth").map(keyOf))).toBe(
     "pending townhouse lost lot field roadWidth",
   );

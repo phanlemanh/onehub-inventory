@@ -40,8 +40,8 @@ export function attributeText(
   return String(value);
 }
 
-// No thousands grouping: «1.200» would read back as 1,2 (readLivingArea takes «.» and «,» as the decimal mark), so an
-// editor shows 1200 as «1200» and 1234,5 as «1234,5» (VP10-4, S4 round 1).
+// No thousands grouping: a length of «1.200» is refused (it may be millimetres), so an editor shows 1200 as «1200» and
+// 1234,5 as «1234,5» (VP10-4, S4 round 1). An area reads both ways of writing it (withoutThousands, DT-8).
 const exact = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2, useGrouping: false });
 
 /** A stored value as its editor starts from it: «72,5», «2», «15A». */
@@ -52,6 +52,10 @@ export const attributeInput = (value: unknown): string =>
       ? exact.format(value)
       : String(value);
 
+/** An area whose dots may be thousands or decimals («72.125»): said under every area input and in the paste's list. */
+const dotUnclear = (text: string): string =>
+  `Chưa rõ dấu chấm trong «${text}» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.`;
+
 const AREA_HOW = "gõ số như 72,5 hoặc 72,5 m²";
 const BEDROOMS_HOW = "gõ số nguyên như 2; studio thì gõ 0";
 const FLOOR_HOW = "gõ tầng như 7 hoặc 15A, không có số 0 đứng đầu";
@@ -60,6 +64,7 @@ export const UNIT_ATTRIBUTE_COPY = {
   /** Why a typed value was not taken; the editor keeps the words typed. */
   problem: (field: UnitAttributeField, problem: AttributeProblem, typed: string): string => {
     const text = typed.trim();
+    if (problem === "dot-unclear") return dotUnclear(text);
     if (field === "livingArea")
       return problem === "not-positive"
         ? `Phải lớn hơn 0 — ${AREA_HOW}.`
@@ -130,6 +135,7 @@ export const LAND_ROAD_COPY = {
           : problem === "empty"
             ? `Chưa có số — ${SIDES_HOW}.`
             : `Chưa hiểu «${text}» — ${SIDES_HOW}.`;
+    if (problem === "dot-unclear") return dotUnclear(text);
     const how =
       field === "lotSizeArea" || field === "buildingAreaTotal" ? LAND_AREA_HOW : LENGTH_HOW;
     return problem === "not-positive"

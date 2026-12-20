@@ -454,7 +454,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;

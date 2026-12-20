@@ -65,7 +65,11 @@ beforeAll(() => {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // A break that writes its own page must not leave lines for the next case to read.
+  document.body.innerHTML = "";
+});
 
 const WORDS: UnitAttributeWords = {
   names: {
@@ -227,6 +231,260 @@ describe("E1 · AC-1 · the record shows the land and road value that wins", () 
   });
 });
 
+// ---- E1, E6 · every kind on the real record ---------------------------------------------------------------------------
+
+/** Catalog values of every field of any kind, so a line is missing only because its kind does not show it. */
+const ALL_VALUES = {
+  livingArea: 80,
+  directionFaces: "Đông Nam",
+  floor: "12",
+  stack: "01",
+  bedroomsTotal: 3,
+  stories: 3,
+  finishLevel: "Shell",
+  lotPosition: "Corner",
+  lowRiseType: "Attached",
+  lotSizeArea: 72.5,
+  buildingAreaTotal: 240.5,
+  lotWidth: 5.5,
+  lotDepth: 18,
+  lotShape: "Regular",
+  streetName: "[Đường] 1",
+  roadFrontageType: "Car Alley",
+  roadWidth: 12.25,
+  openSides: 2,
+  streetNumber: "12",
+} as unknown as Partial<ListingRecordData["unit"]>;
+
+type Kind = "Condominium" | "Townhouse" | "Single Family Residence" | "none";
+const EIGHT = [
+  "lotSizeArea",
+  "buildingAreaTotal",
+  "lotWidth",
+  "lotDepth",
+  "lotShape",
+  "roadFrontageType",
+  "roadWidth",
+  "openSides",
+] as const;
+type LandField = (typeof EIGHT)[number];
+
+/** Which of the eight each kind shows, written before the code: 4 kinds × 8 fields = 32 cells. */
+const SHOWS: Readonly<Record<Kind, Readonly<Record<LandField, boolean>>>> = {
+  Condominium: {
+    lotSizeArea: false,
+    buildingAreaTotal: false,
+    lotWidth: false,
+    lotDepth: false,
+    lotShape: false,
+    roadFrontageType: false,
+    roadWidth: false,
+    openSides: false,
+  },
+  Townhouse: {
+    lotSizeArea: true,
+    buildingAreaTotal: true,
+    lotWidth: true,
+    lotDepth: true,
+    lotShape: true,
+    roadFrontageType: true,
+    roadWidth: true,
+    openSides: true,
+  },
+  "Single Family Residence": {
+    lotSizeArea: true,
+    buildingAreaTotal: true,
+    lotWidth: true,
+    lotDepth: true,
+    lotShape: true,
+    roadFrontageType: true,
+    roadWidth: true,
+    openSides: true,
+  },
+  none: {
+    lotSizeArea: false,
+    buildingAreaTotal: false,
+    lotWidth: false,
+    lotDepth: false,
+    lotShape: false,
+    roadFrontageType: false,
+    roadWidth: false,
+    openSides: false,
+  },
+};
+const CELLS = (Object.keys(SHOWS) as Kind[]).flatMap((kind) =>
+  EIGHT.map((field) => [kind, field, SHOWS[kind][field]] as const),
+);
+
+/** What each of the eight reads on the record, character for character. */
+const READS_AS: Readonly<Record<LandField, string>> = {
+  lotSizeArea: "72,5 m²",
+  buildingAreaTotal: "240,5 m²",
+  lotWidth: "5,5 m",
+  lotDepth: "18 m",
+  lotShape: label("LotShapeRegular"),
+  roadFrontageType: label("RoadFrontageCarAlley"),
+  roadWidth: "12,25 m",
+  openSides: "2",
+};
+
+/** The sample record as a unit of `kind` whose catalog holds every value. */
+function ofKind(kind: Kind): ListingRecordData {
+  const base = sampleRecords(NOW)[PLAIN]!;
+  return {
+    ...base,
+    unit: {
+      ...base.unit,
+      propertyType: "Residential",
+      ...ALL_VALUES,
+      propertySubType: kind === "none" ? null : kind,
+    } as ListingRecordData["unit"],
+  };
+}
+
+/** What a cell of the matrix shows wrong, in the words E1 pins; null when right. `has` is whether the line is there. */
+function cellWrong(kind: Kind, field: LandField, shows: boolean, has: boolean): string | null {
+  if (has === shows) return null;
+  if (shows) return `lot field ${field} of ${kind} missing`;
+  return kind === "Condominium"
+    ? `condominium record shows lot field ${field}`
+    : `${kind} record shows lot field ${field}`;
+}
+
+describe("E1 · AC-1 · the eight lines by kind on the real record, read and edited", () => {
+  it("the matrix has 4 kinds × 8 fields", () => {
+    expect(CELLS).toHaveLength(32);
+  });
+
+  it.each(CELLS)("read · %s · %s → %s", (kind, field, shows) => {
+    open(ofKind(kind));
+    // The section itself is drawn: a missing line is the kind's answer, not an empty record.
+    expect(valueOf("Unit.livingArea"), "the unit section is drawn").toContain("80 m²");
+    const has = unitRow(`Unit.${field}`) !== null;
+    expect(cellWrong(kind, field, shows, has)).toBeNull();
+    if (shows) expect(valueOf(`Unit.${field}`)).toBe(READS_AS[field]);
+  });
+
+  it.each(CELLS)("edit · %s · %s → %s", async (kind, field, shows) => {
+    openEditable(ofKind(kind), fakeApi().api);
+    await startEdit();
+    const control = (key: string) => document.querySelector(`[data-edit-field="${key}"]`);
+    expect(control("livingArea"), "the edit state is open").not.toBeNull();
+    expect(cellWrong(kind, field, shows, control(field) !== null)).toBeNull();
+  });
+
+  it("break: a line lost and a line too many are named in the eval's words", () => {
+    expect(cellWrong("Single Family Residence", "lotDepth", true, false)).toBe(
+      "lot field lotDepth of Single Family Residence missing",
+    );
+    expect(cellWrong("Condominium", "lotWidth", false, true)).toBe(
+      "condominium record shows lot field lotWidth",
+    );
+  });
+});
+
+/** The lines of the unit section before this row (main at 0c9e523a), for a unit with every value, by kind. */
+const BEFORE: Readonly<Record<Kind, readonly string[]>> = {
+  Condominium: [
+    "Unit.unitKind",
+    "Listing.buildingName",
+    "Unit.propertySubType",
+    "Unit.livingArea",
+    "Unit.directionFaces",
+    "Unit.floor",
+    "Unit.stack",
+    "Unit.bedroomsTotal",
+    "Listing.subdivisionName",
+  ],
+  Townhouse: [
+    "Unit.unitKind",
+    "Listing.buildingName",
+    "Unit.propertySubType",
+    "Unit.livingArea",
+    "Unit.directionFaces",
+    "Unit.stories",
+    "Unit.finishLevel",
+    "Unit.lotPosition",
+    "Unit.lowRiseType",
+    "Unit.bedroomsTotal",
+    "Unit.lotSizeArea",
+    "Unit.buildingAreaTotal",
+    "Unit.lotShape",
+    "Unit.streetName",
+    "Unit.roadFrontageType",
+    "Unit.openSides",
+    "Unit.streetNumber",
+    "Listing.subdivisionName",
+  ],
+  "Single Family Residence": [
+    "Unit.unitKind",
+    "Listing.buildingName",
+    "Unit.propertySubType",
+    "Unit.livingArea",
+    "Unit.directionFaces",
+    "Unit.stories",
+    "Unit.finishLevel",
+    "Unit.lotPosition",
+    "Unit.lowRiseType",
+    "Unit.bedroomsTotal",
+    "Unit.lotSizeArea",
+    "Unit.buildingAreaTotal",
+    "Unit.lotShape",
+    "Unit.streetName",
+    "Unit.roadFrontageType",
+    "Unit.openSides",
+    "Unit.streetNumber",
+    "Listing.subdivisionName",
+  ],
+  none: [
+    "Unit.unitKind",
+    "Listing.buildingName",
+    "Unit.propertySubType",
+    "Unit.livingArea",
+    "Unit.directionFaces",
+    "Listing.subdivisionName",
+  ],
+};
+
+/** What became of the living area's line, in the words E6 pins; null when it kept its word, value and place. */
+function livingAreaWrong(
+  before: readonly string[],
+  rows: readonly [string, string, string][],
+): string | null {
+  const row = rows.find(([f]) => f === "Unit.livingArea");
+  if (!row || row[1] !== label("LivingArea") || row[2] !== "80 m²")
+    return "living area replaced by lot size";
+  const [was, is] = [before.indexOf("Unit.livingArea"), rows.indexOf(row)];
+  return was === is ? null : `living area moved from ${was} to ${is}`;
+}
+
+describe("E6 · AC-6 · «Diện tích» on the record of every kind, against the lines before the row", () => {
+  it.each(Object.keys(BEFORE) as Kind[])("%s", (kind) => {
+    open(ofKind(kind));
+    const rows = unitRows();
+    expect(livingAreaWrong(BEFORE[kind], rows)).toBeNull();
+    // The row adds the three lengths of a low-rise unit and moves nothing else.
+    const added = ["Unit.lotWidth", "Unit.lotDepth", "Unit.roadWidth"];
+    expect(rows.map(([f]) => f).filter((f) => !added.includes(f))).toEqual(BEFORE[kind]);
+  });
+
+  it("break: a living area moved down or reading the lot size is named in the eval's words", () => {
+    open(ofKind("Townhouse"));
+    const rows = unitRows();
+    const living = rows.find(([f]) => f === "Unit.livingArea")!;
+    const others = rows.filter((r) => r !== living);
+    expect(livingAreaWrong(BEFORE.Townhouse, [...others, living])).toBe(
+      `living area moved from 3 to ${others.length}`,
+    );
+    expect(
+      livingAreaWrong(BEFORE.Townhouse, [
+        ...others,
+        ["Unit.livingArea", label("LotSizeArea"), "72,5 m²"],
+      ]),
+    ).toBe("living area replaced by lot size");
+  });
+});
+
 /** A write that keeps listings as the save door does. */
 function fakeApi() {
   const saved = new Map<string, Listing>();
@@ -313,6 +571,113 @@ describe("E7 · AC-4 on the screen · a wrong land value is said under its input
   });
 });
 
+/**
+ * A wrong text of each typed field and the whole sentence under its input (AC-7), written before the code: a negative
+ * number, words, and open sides off 1 to 3. The same table is read on the record and in the draft.
+ */
+const WRONG_TEXTS: readonly [string, string, string][] = [
+  ["lotSizeArea", "-10", "Phải lớn hơn 0 — gõ số như 90 hoặc 90 m²."],
+  ["lotSizeArea", "chín mươi", "Chưa hiểu «chín mươi» — gõ số như 90 hoặc 90 m²."],
+  ["buildingAreaTotal", "-1", "Phải lớn hơn 0 — gõ số như 90 hoặc 90 m²."],
+  ["buildingAreaTotal", "to", "Chưa hiểu «to» — gõ số như 90 hoặc 90 m²."],
+  [
+    "lotSizeArea",
+    "72.125",
+    "Chưa rõ dấu chấm trong «72.125» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.",
+  ],
+  [
+    "buildingAreaTotal",
+    "10.000",
+    "Chưa rõ dấu chấm trong «10.000» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.",
+  ],
+  [
+    "livingArea",
+    "72.125",
+    "Chưa rõ dấu chấm trong «72.125» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.",
+  ],
+  ["lotWidth", "-3", "Phải lớn hơn 0 — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["lotWidth", "năm", "Chưa hiểu «năm» — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["lotWidth", "1.250", "Chưa hiểu «1.250» — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["lotDepth", "0", "Phải lớn hơn 0 — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["roadWidth", "-0,5", "Phải lớn hơn 0 — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["roadWidth", "rộng", "Chưa hiểu «rộng» — gõ số mét như 5,5 hoặc 5,5 m."],
+  ["openSides", "0", "Chỉ từ 1 đến 3 — gõ 1, 2 hoặc 3."],
+  ["openSides", "4", "Chỉ từ 1 đến 3 — gõ 1, 2 hoặc 3."],
+  ["openSides", "1,5", "Phải là số nguyên — gõ 1, 2 hoặc 3."],
+  ["openSides", "hai", "Chưa hiểu «hai» — gõ 1, 2 hoặc 3."],
+];
+
+describe("E7 · AC-7 on the record · each wrong text says its sentence under its input", () => {
+  it.each(WRONG_TEXTS)("%s «%s» → %s", async (field, text, sentence) => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({}, undefined), api);
+    await startEdit();
+    await type(field, text);
+    await pressSave();
+    if (field === "openSides" && text === "4" && writes.length > 0)
+      throw new Error("open sides 4 accepted");
+    expect(writes, "a wrong value was saved").toEqual([]);
+    expect(errorUnder(field)).toBe(sentence);
+  });
+
+  it("control: a right text in each typed field is saved", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({}, undefined), api);
+    await startEdit();
+    const right: [string, string][] = [
+      ["lotSizeArea", "1.250 m²"],
+      ["buildingAreaTotal", "240,5"],
+      ["lotWidth", "5,5 m"],
+      ["lotDepth", "16"],
+      ["roadWidth", "12,25"],
+      ["openSides", "3"],
+    ];
+    for (const [field, text] of right) await type(field, text);
+    await pressSave();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      unitAttributes: {
+        lotSizeArea: 1250,
+        buildingAreaTotal: 240.5,
+        lotWidth: 5.5,
+        lotDepth: 16,
+        roadWidth: 12.25,
+        openSides: 3,
+      },
+    });
+  });
+
+  it("the three areas of one record read «1.250» alike, and the hint typed back is the same number", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({ lotSizeArea: 1250.5 }, undefined), api);
+    await startEdit();
+    const hint = input("lotSizeArea")!.placeholder;
+    expect(hint).toBe("1.250,5 m²");
+    await type("livingArea", "1.250");
+    await type("buildingAreaTotal", "1.250");
+    await type("lotSizeArea", hint);
+    await pressSave();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      unitAttributes: { livingArea: 1250, buildingAreaTotal: 1250, lotSizeArea: 1250.5 },
+    });
+  });
+
+  it("a wrong width the chosen kind hides does not stop the save, and is not sent", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({}, undefined), api);
+    await startEdit();
+    await type("lotWidth", "-3");
+    await pressSave();
+    // Control: while the kind shows it, the same text stops the save.
+    expect(writes, "control: a wrong width that shows stops the save").toEqual([]);
+    await choose("propertySubType", WORDS.subTypes.Condominium);
+    await pressSave();
+    if (writes.length !== 1) throw new Error("hidden lot field blocked the save");
+    expect(hiddenLandSent(writes)).toBeNull();
+  });
+});
+
 // ---- the «Thêm căn» draft ----------------------------------------------------------------------------------------------
 
 /** A town house the search found in the catalog, with a lot width of 5 m and nothing else of the eight. */
@@ -389,6 +754,43 @@ describe("E7 · AC-4 in the draft · a wrong land value stops the save with its 
   });
 });
 
+describe("E7 · AC-7 in the draft · each wrong text says its sentence under its input", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it.each(WRONG_TEXTS)("%s «%s» → %s", (field, text, sentence) => {
+    openDraft();
+    typeDraft(field, text);
+    const sent = draftUnitValues(readDraft());
+    if (field === "openSides" && text === "4" && sent.ok) throw new Error("open sides 4 accepted");
+    if (sent.ok) throw new Error(`draft took ${field} «${text}»`);
+    act(() => updateDraft((s) => ({ ...s, errors: sent.errors })));
+    const under = draftInput(field)
+      ?.closest('[data-slot="record-field"]')
+      ?.querySelector('[data-slot="record-field-error"]');
+    expect(under?.textContent).toBe(sentence);
+  });
+
+  it("the three areas of a draft read «1.250» alike", () => {
+    openDraft();
+    for (const field of ["livingArea", "lotSizeArea", "buildingAreaTotal"])
+      typeDraft(field, "1.250");
+    expect(draftUnitValues(readDraft())).toEqual({
+      ok: true,
+      values: { livingArea: 1250, lotSizeArea: 1250, buildingAreaTotal: 1250 },
+    });
+  });
+
+  it("a wrong width the chosen kind hides does not stop the save, and is not sent", () => {
+    openDraft();
+    typeDraft("lotWidth", "-3");
+    expect(draftUnitValues(readDraft()).ok, "control: shown, it stops the save").toBe(false);
+    typeDraft("propertySubType", "Condominium");
+    const sent = draftUnitValues(readDraft());
+    if (!sent.ok) throw new Error("hidden lot field blocked the save");
+    expect(sent.values).toEqual({ propertySubType: "Condominium" });
+  });
+});
+
 // ---- E6 · AC-3 · «Diện tích» keeps its word and its place ------------------------------------------------------------
 
 /** The unit section's rows as [field, label, value], in its order. */
@@ -461,7 +863,7 @@ function hiddenLandSent(writes: readonly ListingChange[]): string | null {
   const unit =
     (writes[0] as { unitAttributes?: Record<string, unknown> } | undefined)?.unitAttributes ?? {};
   const sent = TYPED_LAND.concat(["lotShape", "roadFrontageType"]).find((f) => f in unit);
-  return sent ? `hidden field ${sent} sent on save` : null;
+  return sent ? `condominium save sent lot field ${sent}` : null;
 }
 
 describe("E9 · AC-9 · switching the kind in the edit state", () => {
@@ -485,6 +887,6 @@ describe("E9 · AC-9 · switching the kind in the edit state", () => {
     const sent = [
       { field: "record", unitAttributes: { lotWidth: 7 } },
     ] as unknown as ListingChange[];
-    expect(hiddenLandSent(sent)).toBe("hidden field lotWidth sent on save");
+    expect(hiddenLandSent(sent)).toBe("condominium save sent lot field lotWidth");
   });
 });

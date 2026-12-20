@@ -10,6 +10,7 @@ import type { Listing, ListingLotShape, ListingRoadFrontageType } from "../../ge
 import { foldWords } from "./edit-rules";
 import {
   sameAttribute,
+  withoutThousands,
   type AttributeRead,
   type AttributeSource,
   type EffectiveSource,
@@ -190,17 +191,23 @@ export function effectiveLandRoad(
 
 const AREA_FIELDS = new Set<LandRoadField>(["lotSizeArea", "buildingAreaTotal"]);
 
+/** A plain number with at most two decimals after a comma or a dot: «72,5», «5.5», «12,25». */
+const PLAIN_MEASURE = /^\d+([.,]\d{1,2})?$/;
+
 /**
- * A length or an area as brokers type it: «5,5», «5.5 m», «90 m2», «240,5 m²». Empty, words, zero, a negative number or
- * one too long to be a number is refused, never guessed.
+ * A length or an area as brokers type it: «5,5», «5.5 m», «90 m2», «240,5 m²», «1.250 m²». A dot before groups of three
+ * digits is a thousand in an area, as the input's own hint writes it; in a length, where it may as well be millimetres,
+ * it is refused. Empty, words, zero, a negative number, three decimals or a number too long is refused, never guessed.
  */
 function readMeasure(raw: string, area: boolean): AttributeRead<number> {
   const unit = area ? /\s*(m2|m²)$/ : /\s*m$/;
   const text = raw.trim().toLowerCase().replace(unit, "");
   if (text === "") return { ok: false, problem: "empty" };
   if (/^-\s*\d/.test(text)) return { ok: false, problem: "not-positive" };
-  if (!/^\d+([.,]\d+)?$/.test(text)) return { ok: false, problem: "not-a-number" };
-  const value = Number(text.replace(",", "."));
+  const plain = area ? withoutThousands(text) : text;
+  if (plain === null) return { ok: false, problem: "dot-unclear" };
+  if (!PLAIN_MEASURE.test(plain)) return { ok: false, problem: "not-a-number" };
+  const value = Number(plain.replace(",", "."));
   if (!Number.isFinite(value)) return { ok: false, problem: "not-a-number" };
   return value > 0 ? { ok: true, value } : { ok: false, problem: "not-positive" };
 }

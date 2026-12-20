@@ -15,18 +15,23 @@ import {
   type RowRoad,
 } from "../src/modules/listings/land-road";
 
-/** Three fields stand for the eight: the two the row also holds, and one only the unit holds. */
+/** A value of each of the eight per place it may come from; the row's is handed in even where a row holds none. */
 const VALUES = {
   roadWidth: { own: 6, unit: 4, row: 8 },
   roadFrontageType: { own: "City Street", unit: "Car Alley", row: "Motorbike Alley" },
   lotWidth: { own: 5.5, unit: 4.2, row: 9 },
-} as const;
+  lotSizeArea: { own: 90, unit: 72.5, row: 1200 },
+  buildingAreaTotal: { own: 240.5, unit: 200, row: 3000 },
+  lotDepth: { own: 16, unit: 18, row: 40 },
+  lotShape: { own: "Irregular", unit: "Regular", row: "WidensToBack" },
+  openSides: { own: 2, unit: 1, row: 3 },
+} as const satisfies Record<LandRoadField, { own: unknown; unit: unknown; row: unknown }>;
 type Probe = keyof typeof VALUES;
 
 type Own = "Typed" | "File" | "none";
 type Winner = "own" | "unit" | "row" | "none";
-/** [field, own value, unit has a value, row has a value, the winner]. 36 cells, fixed here and in E5. */
-const CELLS_EXPECTED = 36;
+/** [field, own value, unit has a value, row has a value, the winner]. 8 fields × 3 × 2 × 2 = 96 cells, fixed here. */
+const CELLS_EXPECTED = 96;
 const MATRIX: readonly [Probe, Own, boolean, boolean, Winner][] = [
   ["roadWidth", "Typed", true, true, "own"],
   ["roadWidth", "Typed", true, false, "own"],
@@ -65,6 +70,66 @@ const MATRIX: readonly [Probe, Own, boolean, boolean, Winner][] = [
   // The row holds a road, never a lot: a lot width handed in as the row's is not read.
   ["lotWidth", "none", false, true, "none"],
   ["lotWidth", "none", false, false, "none"],
+  ["lotSizeArea", "Typed", true, true, "own"],
+  ["lotSizeArea", "Typed", true, false, "own"],
+  ["lotSizeArea", "Typed", false, true, "own"],
+  ["lotSizeArea", "Typed", false, false, "own"],
+  ["lotSizeArea", "File", true, true, "own"],
+  ["lotSizeArea", "File", true, false, "own"],
+  ["lotSizeArea", "File", false, true, "own"],
+  ["lotSizeArea", "File", false, false, "own"],
+  ["lotSizeArea", "none", true, true, "unit"],
+  ["lotSizeArea", "none", true, false, "unit"],
+  ["lotSizeArea", "none", false, true, "none"],
+  ["lotSizeArea", "none", false, false, "none"],
+  ["buildingAreaTotal", "Typed", true, true, "own"],
+  ["buildingAreaTotal", "Typed", true, false, "own"],
+  ["buildingAreaTotal", "Typed", false, true, "own"],
+  ["buildingAreaTotal", "Typed", false, false, "own"],
+  ["buildingAreaTotal", "File", true, true, "own"],
+  ["buildingAreaTotal", "File", true, false, "own"],
+  ["buildingAreaTotal", "File", false, true, "own"],
+  ["buildingAreaTotal", "File", false, false, "own"],
+  ["buildingAreaTotal", "none", true, true, "unit"],
+  ["buildingAreaTotal", "none", true, false, "unit"],
+  ["buildingAreaTotal", "none", false, true, "none"],
+  ["buildingAreaTotal", "none", false, false, "none"],
+  ["lotDepth", "Typed", true, true, "own"],
+  ["lotDepth", "Typed", true, false, "own"],
+  ["lotDepth", "Typed", false, true, "own"],
+  ["lotDepth", "Typed", false, false, "own"],
+  ["lotDepth", "File", true, true, "own"],
+  ["lotDepth", "File", true, false, "own"],
+  ["lotDepth", "File", false, true, "own"],
+  ["lotDepth", "File", false, false, "own"],
+  ["lotDepth", "none", true, true, "unit"],
+  ["lotDepth", "none", true, false, "unit"],
+  ["lotDepth", "none", false, true, "none"],
+  ["lotDepth", "none", false, false, "none"],
+  ["lotShape", "Typed", true, true, "own"],
+  ["lotShape", "Typed", true, false, "own"],
+  ["lotShape", "Typed", false, true, "own"],
+  ["lotShape", "Typed", false, false, "own"],
+  ["lotShape", "File", true, true, "own"],
+  ["lotShape", "File", true, false, "own"],
+  ["lotShape", "File", false, true, "own"],
+  ["lotShape", "File", false, false, "own"],
+  ["lotShape", "none", true, true, "unit"],
+  ["lotShape", "none", true, false, "unit"],
+  ["lotShape", "none", false, true, "none"],
+  ["lotShape", "none", false, false, "none"],
+  ["openSides", "Typed", true, true, "own"],
+  ["openSides", "Typed", true, false, "own"],
+  ["openSides", "Typed", false, true, "own"],
+  ["openSides", "Typed", false, false, "own"],
+  ["openSides", "File", true, true, "own"],
+  ["openSides", "File", true, false, "own"],
+  ["openSides", "File", false, true, "own"],
+  ["openSides", "File", false, false, "own"],
+  ["openSides", "none", true, true, "unit"],
+  ["openSides", "none", true, false, "unit"],
+  ["openSides", "none", false, true, "none"],
+  ["openSides", "none", false, false, "none"],
 ];
 
 function inputs(field: Probe, own: Own, unit: boolean, row: boolean) {
@@ -76,9 +141,27 @@ function inputs(field: Probe, own: Own, unit: boolean, row: boolean) {
   return { listing, catalog, building };
 }
 
+/** What is wrong with the value a cell shows, in the words E5 pins; null when the expected place won. */
+function winnerWrong(
+  field: Probe,
+  own: Own,
+  winner: Winner,
+  got: { value: unknown; source: unknown; fromRow: boolean },
+): string | null {
+  const v = VALUES[field];
+  if (winner !== "row" && (got.fromRow || got.value === v.row))
+    return field === "openSides"
+      ? "open sides took a building value"
+      : `building road shown over the unit's own: ${field}`;
+  if (own === "Typed" && got.source === "File") return `File value shown over Typed for ${field}`;
+  return null;
+}
+
 describe("E5 · AC-4, AC-5 · own over the unit over the row", () => {
-  it("the matrix has every cell", () => {
+  it("the matrix has every cell, each once, of every one of the eight fields", () => {
     expect(MATRIX.length).toBe(CELLS_EXPECTED);
+    expect(new Set(MATRIX.map((cell) => cell.slice(0, 4).join("|"))).size).toBe(CELLS_EXPECTED);
+    expect(new Set(MATRIX.map(([field]) => field))).toEqual(new Set(LAND_ROAD_FIELDS));
   });
 
   it.each(MATRIX)("%s · own %s · unit %s · row %s → %s", (field, own, unit, row, winner) => {
@@ -91,12 +174,24 @@ describe("E5 · AC-4, AC-5 · own over the unit over the row", () => {
       row: { value: v.row, source: "Catalog" },
       none: { value: null, source: null },
     }[winner];
-    if (winner !== "row" && got.fromRow)
-      throw new Error(
-        `building road shown over the unit's own: ${field} reads ${String(got.value)}`,
-      );
+    const wrong = winnerWrong(field, own, winner, got);
+    expect(wrong).toBeNull();
     expect({ value: got.value, source: got.source }).toEqual(want);
     expect(got.fromRow).toBe(winner === "row");
+  });
+
+  it("break: a row's value shown where it must not win is named in the eval's words", () => {
+    const row = (field: Probe) => ({ value: VALUES[field].row, source: "Catalog", fromRow: true });
+    expect(winnerWrong("openSides", "none", "none", row("openSides"))).toBe(
+      "open sides took a building value",
+    );
+    expect(winnerWrong("roadWidth", "none", "unit", row("roadWidth"))).toBe(
+      "building road shown over the unit's own: roadWidth",
+    );
+    const file = { value: VALUES.lotWidth.own, source: "File", fromRow: false };
+    expect(winnerWrong("lotWidth", "Typed", "own", file)).toBe(
+      "File value shown over Typed for lotWidth",
+    );
   });
 
   it("an own value that is not the catalog's is marked as differing; the same value in other words is not", () => {
@@ -149,6 +244,26 @@ type Read = ["ok", unknown] | ["no", string];
 const READS: readonly [LandRoadField, string, Read][] = [
   ["lotSizeArea", "72,5", ["ok", 72.5]],
   ["lotSizeArea", "90 m2", ["ok", 90]],
+  // The product writes a thousand with a dot («1.250 m²», the hint of this very input), so a dot before groups of three
+  // digits is a thousand in an area, never 1,25 (S4 round 1). «72.5» and «90.25» stay decimals.
+  ["lotSizeArea", "1.250", ["ok", 1250]],
+  ["lotSizeArea", "1.250 m²", ["ok", 1250]],
+  ["lotSizeArea", "1.250,5", ["ok", 1250.5]],
+  ["lotSizeArea", "9.999", ["ok", 9999]],
+  ["lotSizeArea", "10.000", ["no", "dot-unclear"]],
+  ["lotSizeArea", "72.125", ["no", "dot-unclear"]],
+  ["lotSizeArea", "12500", ["ok", 12500]],
+  ["buildingAreaTotal", "9.999", ["ok", 9999]],
+  ["buildingAreaTotal", "10.000", ["no", "dot-unclear"]],
+  ["buildingAreaTotal", "72.125", ["no", "dot-unclear"]],
+  ["buildingAreaTotal", "12500", ["ok", 12500]],
+  ["lotSizeArea", "1.000.000", ["no", "dot-unclear"]],
+  ["lotSizeArea", "72.5", ["ok", 72.5]],
+  ["lotSizeArea", "90.25", ["ok", 90.25]],
+  ["lotSizeArea", "1,250", ["no", "not-a-number"]],
+  ["lotSizeArea", "0.250", ["no", "not-a-number"]],
+  ["lotSizeArea", "1.25.0", ["no", "not-a-number"]],
+  ["buildingAreaTotal", "2.400 m2", ["ok", 2400]],
   ["lotSizeArea", "-5", ["no", "not-positive"]],
   ["lotSizeArea", "0", ["no", "not-positive"]],
   ["lotSizeArea", "chín mươi", ["no", "not-a-number"]],
@@ -157,6 +272,10 @@ const READS: readonly [LandRoadField, string, Read][] = [
   ["buildingAreaTotal", "-1", ["no", "not-positive"]],
   ["lotWidth", "5,5", ["ok", 5.5]],
   ["lotWidth", "5.5 m", ["ok", 5.5]],
+  // In metres the same text may be a thousand or a millimetre: refused, never guessed.
+  ["lotWidth", "1.250", ["no", "not-a-number"]],
+  ["lotDepth", "12,500", ["no", "not-a-number"]],
+  ["roadWidth", "12,25", ["ok", 12.25]],
   ["lotWidth", "-1", ["no", "not-positive"]],
   ["lotWidth", "năm", ["no", "not-a-number"]],
   ["lotWidth", "9".repeat(400), ["no", "not-a-number"]],

@@ -20,7 +20,8 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
-import { effectiveLandRoad } from "@/modules/listings/land-road";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { LAND_ROAD_FIELDS, effectiveLandRoad } from "@/modules/listings/land-road";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -56,15 +57,15 @@ async function dtWorld(suffix: string) {
   const w = await world(`dat_duong_${suffix}`);
   worlds.push(w);
   const o = w.db.owner;
-  /** A listing of company A holding all eight own values, each typed by the company. */
-  const listingWithLand = async (): Promise<string> => {
+  /** A listing of `company` (A unless given) holding all eight own values, each typed by the company. */
+  const listingWithLand = async (company: string = w.A): Promise<string> => {
     const id = randomUUID();
     const columns = LAND_ROAD_COLUMNS.flatMap((c) => [c, `${c}_source`]);
     const values = LAND_ROAD_COLUMNS.flatMap((c) => [OWN_VALUES[c], "Typed"]);
     await o.query(
       `insert into listings (id, company_id, standard_status, ${columns.join(", ")})
        values ($1, $2, 'Incomplete', ${values.map((_, i) => `$${i + 3}`).join(", ")})`,
-      [id, w.A, ...values],
+      [id, company, ...values],
     );
     return id;
   };
@@ -95,32 +96,43 @@ describe("E8 · AC-8 · land and road columns are the company's", () => {
     expect(inA.rows).toEqual([{ lot_width: "5.5", lot_width_source: "Typed" }]);
   });
 
-  // Company A writes these columns only through the save door (updateListing), which E9 and E3 run; here the point is
-  // that company B's statement reaches no row of A, and the value stays as A left it.
-  it("company B cannot write company A's own road width", async () => {
+  // Person Y works in company B only. They hold ListAgent there, so updateListing is theirs and the role alone never
+  // answers the question: the same person writes B's own listing, and A's agent writes A's (the two controls).
+  it("company B cannot write company A's own road width, by a person who may write B's", async () => {
     const e = await dtWorld("e8_ghi");
-    const id = await e.listingWithLand();
-    const inB = await asPerson(e.w, "Y", e.w.B, (c) =>
-      c.query("update listings set road_width = 9 where id = $1", [id]),
+    await e.o.query(
+      "update company_members set roles = array['ListAgent']::text[] where company_id = $1 and user_id = $2",
+      [e.w.B, e.w.id.Y],
     );
-    expect(inB.rowCount, "listings.road_width writable across companies").toBe(0);
+    const inA = await e.listingWithLand();
+    const inB = await e.listingWithLand(e.w.B);
+    const write = (who: Person, company: string, id: string) =>
+      asPerson(e.w, who, company, (c) =>
+        c.query("update listings set road_width = 9 where id = $1", [id]),
+      );
+    expect((await write("LA", e.w.A, inA)).rowCount, "control: company A writes its own").toBe(1);
+    expect((await write("Y", e.w.B, inB)).rowCount, "control: company B writes its own").toBe(1);
+    expect(
+      (await write("Y", e.w.B, inA)).rowCount,
+      "listings.road_width writable across companies",
+    ).toBe(0);
     const kept = await e.o.query<{ road_width: string }>(
       "select road_width::text from listings where id = $1",
-      [id],
+      [inA],
     );
     expect(kept.rows).toEqual([{ road_width: "4" }]);
   });
 
   it("the company never writes the shared catalog's land or road; it reads them", async () => {
     const e = await dtWorld("e8_danh_muc");
-    for (const [table, column] of [
-      ["catalog_buildings", "road_width"],
-      ["catalog_units", "lot_width"],
+    for (const [table, column, said] of [
+      ["catalog_buildings", "road_width", "company role wrote catalog_buildings"],
+      ["catalog_units", "lot_width", "company role wrote catalog_units"],
     ] as const) {
       const write = await rejected(() =>
         asPerson(e.w, "CA", e.w.A, (c) => c.query(`update ${table} set ${column} = 1`)),
       );
-      expect(write, `${table} changed`).toMatch(/permission denied/);
+      expect(write, said).toMatch(/permission denied/);
       const read = await asPerson(e.w, "CA", e.w.A, (c) =>
         c.query(`select ${column} from ${table} limit 1`),
       );
@@ -235,7 +247,93 @@ describe("E5 · AC-5 · a catalog unit reads its row's road, in the same query",
     const [read] = await asPerson(e.w, "LA", e.w.A, (c) => readCatalogUnits(c, [e.first.upi]));
     expect(read!.rowRoad).toBeUndefined();
   });
+
+  // S4 round 1: the matched pending unit is built field by field, so a field added to the catalog read was left out of it
+  // three times (DT-7 twice, then the row's road). The check compares every field the two readings carry, not a list.
+  it("a pending unit matched to a unit shows its row's road, and every field that unit's own listing shows", async () => {
+    const e = await withCatalog("e5_can_cho");
+    await e.o.query(
+      `update catalog_units set property_sub_type = 'Townhouse', stories = 3, street_name = '[Đường] 1',
+              street_number = '12', lot_size_area = 90, building_area_total = 240.5, lot_width = 5.5, lot_depth = 16,
+              lot_shape = 'Regular', open_sides = 2
+        where upi = $1`,
+      [e.first.upi],
+    );
+    const listing = async (): Promise<string> => {
+      const id = randomUUID();
+      await e.o.query(
+        "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Active', 9000000000)",
+        [id, e.w.A],
+      );
+      return id;
+    };
+    const onUnit = await listing();
+    await e.o.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [onUnit, e.w.A, e.first.upi],
+    );
+    const onPending = await listing();
+    await e.o.query(
+      `with p as (insert into company_pending_units (company_id, raw_code, unit_key, matched_at)
+                  select $2, $3, unit_key, now() from catalog_units where upi = $4 returning id)
+       insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
+       select $1, $2, id, true from p`,
+      [onPending, e.w.A, `DT8-${randomUUID().slice(0, 8)}`, e.first.upi],
+    );
+    const read = await asPerson(e.w, "LA", e.w.A, (c) => readInventory(c, e.w.id.LA));
+    const unitOf = (id: string) => {
+      const upi = read.listingUnits.find((x) => x.listingId === id)!.upi;
+      return read.units.find((u) => u.upi === upi)! as unknown as Record<string, unknown>;
+    };
+    const [catalog, pending] = [unitOf(onUnit), unitOf(onPending)];
+    expect(catalog.rowRoad, "control: the catalog unit's listing shows the row's road").toEqual({
+      roadFrontageType: "Car Alley",
+      roadWidth: 6,
+    });
+    expect(Object.keys(catalog), "control: the unit carries its land values").toEqual(
+      expect.arrayContaining(["lotSizeArea", "lotShape", "openSides", "stories", "streetName"]),
+    );
+    expect(pendingLost(catalog, pending)).toBeNull();
+    // Enriched later: the same unit while it waits shows no catalog value at all, and all of them once it is matched.
+    const isMatched = (on: boolean) =>
+      e.o.query(
+        `update company_pending_units p
+            set unit_key = case when $2 then u.unit_key end, matched_at = case when $2 then now() end
+           from listing_pending_units l, catalog_units u
+          where l.pending_unit_id = p.id and l.listing_id = $1 and u.upi = $3`,
+        [onPending, on, e.first.upi],
+      );
+    const reread = async () => {
+      const again = await asPerson(e.w, "LA", e.w.A, (c) => readInventory(c, e.w.id.LA));
+      const upi = again.listingUnits.find((x) => x.listingId === onPending)!.upi;
+      return again.units.find((u) => u.upi === upi)! as unknown as Record<string, unknown>;
+    };
+    await isMatched(false);
+    const waiting = await reread();
+    for (const field of [...LAND_ROAD_FIELDS, "rowRoad", "streetName", "stories"])
+      expect(waiting[field], `waiting pending unit shows ${field}`).toBeUndefined();
+    await isMatched(true);
+    expect(pendingLost(catalog, await reread())).toBeNull();
+    // Break: the row's road left out, as before the fix, is named.
+    expect(pendingLost(catalog, { ...pending, rowRoad: undefined })).toBe(
+      "matched pending unit lost rowRoad",
+    );
+  });
 });
+
+/** Its own upi, and the codes it is found by (the typed code is one more): what the two readings may differ in. */
+const PENDING_OWN = ["upi", "unitCodes"];
+
+/** The first field a matched pending unit lacks or reads otherwise than its catalog unit; null when it has them all. */
+function pendingLost(
+  catalog: Readonly<Record<string, unknown>>,
+  pending: Readonly<Record<string, unknown>>,
+): string | null {
+  const lost = Object.keys(catalog).find(
+    (f) => !PENDING_OWN.includes(f) && JSON.stringify(pending[f]) !== JSON.stringify(catalog[f]),
+  );
+  return lost ? `matched pending unit lost ${lost}` : null;
+}
 
 const ORIGIN = "http://127.0.0.1:3490";
 
@@ -255,7 +353,7 @@ async function apiWorld(suffix: string) {
   const deps: LoginDeps = { pool: e.w.pool, secret: "test-secret-dat-duong", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => e.w.pool, tokenFrom(r), action);
-  const cookie = async (who: Person): Promise<string> => {
+  const signIn = async (who: Person): Promise<string> => {
     const email = e.w.email[who];
     await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
     const otp = [...sent.sent]
@@ -272,6 +370,13 @@ async function apiWorld(suffix: string) {
         req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: e.w.A }, c),
       );
     return c;
+  };
+  /** One sign-in per person: the door counts the codes one address asks for. */
+  const cookies = new Map<Person, Promise<string>>();
+  const cookie = (who: Person): Promise<string> => {
+    const held = cookies.get(who) ?? signIn(who);
+    cookies.set(who, held);
+    return held;
   };
   const add = async (body: unknown, who: Person = "LA") =>
     createAddListingHandlers({ door, withCompany }).add(
@@ -446,6 +551,79 @@ describe("E3 · AC-2 · the add door keeps the typed land and road values", () =
     });
     expect(wrong.status, "open sides 4 accepted").toBe(400);
     expect(await count()).toBe(n);
+  });
+});
+
+/** Values each of the eight refuses (AC-7), as they reach a door: negative, words, out of range, an unknown choice. */
+const WRONG_AT_DOOR: readonly [string, unknown][] = [
+  ["lotSizeArea", -10],
+  ["buildingAreaTotal", -1],
+  ["lotWidth", -1],
+  ["lotWidth", "năm"],
+  ["lotDepth", 0],
+  ["roadWidth", -0.5],
+  ["openSides", 0],
+  ["openSides", 4],
+  ["lotShape", "Round"],
+  ["roadFrontageType", "Highway"],
+];
+
+describe("E7 · AC-7 · both doors answer 400 with a named reason and write nothing", () => {
+  /** How many listings and pending units the company has: what a refused add must not change. */
+  const counts = async (e: Awaited<ReturnType<typeof apiWorld>>) => {
+    const { rows } = await e.o.query<{ listings: string; pending: string }>(
+      `select (select count(*) from listings)::text as listings,
+              (select count(*) from company_pending_units)::text as pending`,
+    );
+    return rows[0]!;
+  };
+  /** The trace a refused add left, in the words E7 pins; null when none. */
+  const leftBehind = (
+    before: { listings: string; pending: string },
+    after: { listings: string; pending: string },
+  ): string | null =>
+    after.pending !== before.pending
+      ? "refused add left a pending unit"
+      : after.listings !== before.listings
+        ? "refused add left a listing"
+        : null;
+  const body = (e: Awaited<ReturnType<typeof apiWorld>>, values: Record<string, unknown>) => ({
+    unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+    unitAttributes: { propertySubType: "Townhouse", ...values },
+  });
+
+  it("the add door refuses each wrong value of a unit typed by hand and leaves no listing and no pending unit", async () => {
+    const e = await apiWorld("e7_cua_them");
+    const before = await counts(e);
+    for (const [field, value] of WRONG_AT_DOOR) {
+      const res = await e.add(body(e, { [field]: value }));
+      if (field === "openSides" && value === 4 && res.ok) throw new Error("open sides 4 accepted");
+      expect(res.status, `${field} = ${String(value)} at the add door`).toBe(400);
+      expect(typeof ((await res.json()) as { error?: unknown }).error).toBe("string");
+      expect(leftBehind(before, await counts(e))).toBeNull();
+    }
+    // Control: the same body with a right value is kept, and the two counts see it.
+    expect((await e.add(body(e, { openSides: 3 }))).status).toBe(201);
+    const after = await counts(e);
+    expect(Number(after.listings) - Number(before.listings)).toBe(1);
+    expect(leftBehind(before, after)).toBe("refused add left a pending unit");
+  });
+
+  it("the save door refuses each wrong value and the eight stay as they were", async () => {
+    const e = await apiWorld("e7_cua_sua");
+    const made = await e.add(body(e, TYPED_LAND));
+    expect(made.status).toBe(201);
+    const id = ((await made.json()) as { id: string }).id;
+    const before = await e.land(id);
+    for (const [field, value] of WRONG_AT_DOOR) {
+      const res = await e.patch(id, { field: "unitAttributes", [field]: value });
+      if (field === "openSides" && value === 4 && res.ok) throw new Error("open sides 4 accepted");
+      expect(res.status, `${field} = ${String(value)} at the save door`).toBe(400);
+      expect(typeof ((await res.json()) as { error?: unknown }).error).toBe("string");
+      expect(await e.land(id)).toEqual(before);
+    }
+    expect((await e.patch(id, { field: "unitAttributes", openSides: 3 })).status).toBe(200);
+    expect((await e.land(id)).open_sides, "control: a right value is written").toBe("3");
   });
 });
 

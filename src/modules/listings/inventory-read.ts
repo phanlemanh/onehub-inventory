@@ -291,6 +291,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ...(m?.complexName ? { complexName: m.complexName } : {}),
         // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
         ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
+        // Row DT-8 (AC-5): the road of the matched unit's row, as a unit read by UPI has.
+        ...(m?.rowRoad ? { rowRoad: (m as InventoryUnitRead).rowRoad! } : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),
