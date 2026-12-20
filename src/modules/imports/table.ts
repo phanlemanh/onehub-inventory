@@ -2,7 +2,7 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold, groupKey, label, TEXT_VALUE_LIMIT, valueSetOf } from "@/modules/company-config";
+import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
 import {
@@ -31,6 +31,7 @@ import {
   type UnitFound,
 } from "./mark";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
+import { noteColumnOf, noteHomeOf, noteRule, readTextOf, type NoteHome } from "./split-write";
 import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export {
@@ -123,7 +124,7 @@ export interface ProposalQuestion {
   against: number[];
 }
 
-/** What a yes to the sale proposal sets on a row: «Ngừng hẳn · Chủ bán nơi khác» (Hỏi-2). */
+/** What a yes to the sale proposal sets on a row: Withdrawn, sold elsewhere (Hỏi-2). */
 export const SOLD_ELSEWHERE = {
   standardStatus: "Withdrawn",
   withdrawnReason: "sold_elsewhere",
@@ -222,13 +223,19 @@ const noteOf = (row: readonly CellMark[]): string =>
   row.flatMap((c) => c.split?.note ?? []).join(", ");
 
 /**
- * A note the field cannot hold keeps every cell that adds to it whole: the cell asks `note-too-long` and is kept as
- * written (Task 3).
+ * A note the field cannot keep keeps every cell that adds to it whole: the cell asks `note-too-long` when the field
+ * cannot hold it after what the file wrote in the note's own column, `note-no-field` when there is no field for it, and
+ * is kept as written (Tasks 3 and 5).
  */
-function keepLongNoteWhole(row: CellMark[]): void {
-  if (noteOf(row).length <= TEXT_VALUE_LIMIT) return;
+function keepNoteWhole(row: CellMark[], home: NoteHome, original: string): void {
+  const rule = noteRule(
+    row.flatMap((c) => c.split?.note ?? []),
+    home,
+    original,
+  );
+  if (!rule || "note" in rule) return;
   row.forEach((c, i) => {
-    if (c.split && c.split.note.length > 0) row[i] = asksAs("note-too-long");
+    if (c.split && c.split.note.length > 0) row[i] = asksAs(rule.whole);
   });
 }
 
@@ -283,6 +290,9 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     columns.findIndex((c) => c.target && "standard" in c.target && c.target.standard === t);
   const statusAt = at("Listing.standardStatus");
   const reasonAt = at("Listing.withdrawnReason");
+  // Row NT-C3, Task 5: where the rows' notes go, and the column whose text they follow.
+  const home = noteHomeOf(ctx.layer, columns);
+  const noteAt = columns.find((c) => c.index === noteColumnOf(home, columns));
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
@@ -313,7 +323,10 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         choice: choices.values[valueKey(c.index, asked)],
       });
     });
-    keepLongNoteWhole(row);
+    const original = noteAt
+      ? readTextOf(noteAt, raw[noteAt.index] ?? "", r, { layer: ctx.layer, today: ctx.today })
+      : "";
+    keepNoteWhole(row, home, original);
     // What the file's status column says, before the rules below change the cell.
     const written =
       statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;

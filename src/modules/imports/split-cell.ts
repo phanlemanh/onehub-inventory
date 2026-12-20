@@ -97,7 +97,7 @@ export function depositOf(part: string): boolean {
 
 /**
  * How a column splits its cells, by an allow-list of column kinds (Task 3 «Luật đọc», d-20261220T091320Z-14): a closed
- * set gives its value from the one part it reads, Pháp lý and Tài chính from the one part spelled as a whole cell of the
+ * set gives its value from the one part it reads, LegalStatus and Financing from the one part spelled as a whole cell of the
  * column, an own field only gives up its sale part. Any column not listed never splits.
  */
 export type SplitKind = "closed" | "free" | "field";
@@ -117,7 +117,7 @@ export type SplitOutcome = ({ split: true } & SplitPlan) | { split: false; why: 
 
 /**
  * The cell less its sale parts, as written: each part kept with the separator that follows it up to the next kept part,
- * so a sale part goes with the separator next to it («Hoàn thiện cơ bản - Đã bán» → «Hoàn thiện cơ bản»).
+ * so a sale part goes with the separator next to it («hoàn thiện cơ bản - đã bán» → «hoàn thiện cơ bản»).
  */
 function restOf(raw: string, parts: readonly SplitPart[], kept: readonly boolean[]): string {
   let out = "";
@@ -196,7 +196,7 @@ export function twinsOf(cells: readonly string[]): (raw: string) => boolean {
 
 /**
  * The text each cell of a new own field reads once its sale part is out (d-20261220T094128Z-16): what the field's
- * choices are made of, so «Thô, đã bán» gives the choice «Thô». A cell that stays whole reads as written.
+ * choices are made of, so «thô, đã bán» gives the choice «thô». A cell that stays whole reads as written.
  */
 export function fieldReadsOf(cells: readonly string[]): string[] {
   // Only a cell of several parts with a sale part changes; a column with none is read as it is, with no look for names

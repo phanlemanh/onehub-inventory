@@ -11,9 +11,19 @@ import {
   type CellMark,
   type LayerView,
 } from "@/modules/imports";
+import { NOTE_HEADER } from "@/modules/imports/known-words";
 
 const TODAY = "2026-12-20";
-const BASE: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+/**
+ * The company has its note field (Task 5, route d′): a sheet with no note column of its own still has a home for the
+ * notes, so the cells split as the rule says. A company without one keeps them whole (tests/nhap-tep-tach-o-ghi.test.ts).
+ */
+const BASE: LayerView = {
+  labels: [],
+  fields: [{ code: "ghi_chu", name: NOTE_HEADER, kind: "text", options: [] }],
+  aliases: [],
+  templates: [],
+};
 const CATALOG = { kind: "catalog" as const, via: "catalog" as const };
 const ctxOf = (rows: readonly (readonly string[])[]) => ({
   layer: BASE,

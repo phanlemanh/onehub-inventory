@@ -49,6 +49,7 @@ import {
   type UnitFound,
 } from "./mark";
 import { redactCell } from "./redact";
+import { fileNotesOf, noteHomeOf, readKeyOf, withFileNote, type NoteHome } from "./split-write";
 import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
@@ -415,6 +416,9 @@ export async function writeBatch(
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
+  // Row NT-C3: where the rows' notes go, by the layer the batch was marked with, before the last batch learns anything.
+  const batchLayer = await readLayer(runAs);
+  const home = noteHomeOf(batchLayer, marked.columns);
   const learned = run.learned;
   const kept: Kept[] = [];
   const items: NewListing[] = [];
@@ -523,6 +527,19 @@ export async function writeBatch(
         if (col.implies && l.feeInclusion === null) l.feeInclusion = col.implies.feeInclusion;
       }
     });
+    // Row NT-C3: the note goes to the company's own field after what the file wrote in it; a status only when a person
+    // said yes to the row's proposal (AC-3).
+    if (home.kind === "field" && outcome.note) {
+      const written = l.customFields[home.code];
+      l.customFields[home.code] = withFileNote(
+        typeof written === "string" ? written : "",
+        outcome.note,
+      );
+    }
+    if (outcome.statusTaken) {
+      l.standardStatus = outcome.statusTaken.standardStatus;
+      l.withdrawnReason = outcome.statusTaken.withdrawnReason;
+    }
     items.push(l);
   }
   const company = (
@@ -531,7 +548,11 @@ export async function writeBatch(
   const done = await createListings(c, company, runId, items);
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {
-    learnedWords = await learnAtEnd(c, runAs, runId, input, marked, learned);
+    learnedWords = await learnAtEnd(c, runAs, runId, input, marked, learned, {
+      columns: run.columns,
+      home,
+      layer: batchLayer,
+    });
     learned.items = learnedWords;
   }
   await c.query(
@@ -584,6 +605,7 @@ async function learnAtEnd(
   input: ImportTable & { choices: Choices; allNewFieldCells?: Record<string, string> },
   marked: MarkedTable,
   learned: StoredLearned,
+  file: { columns: readonly ColumnMatch[]; home: NoteHome; layer: LayerView },
 ): Promise<LearnedItem[]> {
   const items: Record<LearnedConcept, string[]> = {
     ImportTemplate: [],
@@ -708,17 +730,20 @@ async function learnAtEnd(
     // The preview checked the field with the company layer's rule; a refusal here fails the batch, never drops the
     // column's values in silence (S4-r1 t11).
     if (!code) throw new Error("import: custom field refused");
-    // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1).
+    // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1). The cell
+    // is read with the whole file's facts at its own row, and a split cell by the text its column read (row NT-C3).
+    const column = file.columns.find((x) => x.index === col) ?? marked.columns[col!]!;
+    const read = { layer: cellLayer, today: today(), facts: column.facts, row: row! };
+    const key = readKeyOf(column, raw, row!, read);
     const m: CellMark = markValue(t as Target, raw, {
-      layer: cellLayer,
-      today: today(),
-      choice: input.choices.values[valueKey(col!, raw)],
-      facts: marked.columns[col!]!.facts,
+      ...read,
+      choice: input.choices.values[key],
     });
     if (m.value === null) continue;
     const id = listingIdOf(runId, row!);
     newValues.set(id, { ...newValues.get(id), [code]: m.value });
   }
+  writeFileNotes(runId, input, file, { newCodes, newValues });
   if (newValues.size)
     await c.query(
       `update listings l set custom_fields = l.custom_fields || v.fields
@@ -770,6 +795,40 @@ async function learnAtEnd(
   return (Object.keys(items) as LearnedConcept[]).flatMap((concept) =>
     items[concept].map((name) => ({ concept, name })),
   );
+}
+
+/**
+ * Row NT-C3, Task 5: the notes of the whole file at the last batch, when they go to the file's own note column, which
+ * the import makes into a field now. Read again from the cells the last batch carries by the rule each batch read, and
+ * put after the column's own text among the new fields' values, which one statement writes.
+ */
+function writeFileNotes(
+  runId: string,
+  input: { allNewFieldCells?: Record<string, string> },
+  file: { columns: readonly ColumnMatch[]; home: NoteHome; layer: LayerView },
+  out: { newCodes: Map<string, string>; newValues: Map<string, Record<string, unknown>> },
+): void {
+  if (file.home.kind !== "column") return;
+  const at = file.home.column;
+  const notes = fileNotesOf(file.columns, input.allNewFieldCells ?? {}, {
+    layer: file.layer,
+    today: today(),
+  });
+  const ids = new Map([...notes].map(([row, note]) => [listingIdOf(runId, row), note]));
+  if (ids.size === 0) return;
+  const t = file.columns.find((x) => x.index === at)?.target;
+  const code = t && "newField" in t ? out.newCodes.get(fold(t.newField.name)) : undefined;
+  // The preview promised the notes: a field the company layer refused fails the batch, never drops them in silence.
+  if (!code) throw new Error("import: note field refused");
+  // A row the import did not create has no listing: the one update below matches only the listings of this import.
+  for (const [id, note] of ids) {
+    const values = out.newValues.get(id) ?? {};
+    const written = values[code];
+    out.newValues.set(id, {
+      ...values,
+      [code]: withFileNote(typeof written === "string" ? written : "", note),
+    });
+  }
 }
 
 function conceptOf(target: StandardTarget): string {

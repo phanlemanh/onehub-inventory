@@ -1,0 +1,459 @@
+// E5, E8, E9 and E10 of NT-C3 (nap-tep-tach-o-nhieu-nghia; AC-3, AC-4, AC-5, AC-8) on this lane's Postgres: whole files
+// through the real handlers of /api/v1/imports, the identity door and withCompany under a role that owns no table. What
+// was written is read back as the owner, never from the answer of the door. Written before the code of Task 5.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { fold, groupKey } from "@/modules/company-config";
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { NO_CHOICES, readTable, type Choices, type MarkedTable } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { BATCH_ROWS, listingIdOf } from "@/modules/imports/server";
+import { NOTE_HEADER } from "@/modules/imports/known-words";
+import { sentAtEnd, withFileNote } from "@/modules/imports/split-write";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany } from "@/modules/identity/with-company";
+
+import { dropWorld, world, type World } from "./bang-quyen-world";
+
+const worlds: World[] = [];
+afterEach(async () => {
+  for (const w of worlds.splice(0)) await dropWorld(w);
+});
+
+const ORIGIN = "http://127.0.0.1:3487";
+const URL_ = `${ORIGIN}/api/v1/imports`;
+const req = (url: string, method: string, body?: unknown, cookie?: string) =>
+  new Request(url, {
+    method,
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+async function setUp(suffix: string) {
+  const w = await world(`nhap_tep_tach_o_${suffix}`);
+  worlds.push(w);
+  for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
+  await w.db.owner.query(
+    "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{ListAgent}')",
+    [w.B, w.id.LA],
+  );
+  const codes = (
+    await w.db.owner.query<{ value: string }>(
+      "select value from catalog_aliases where kind = 'ma_goc' and left(object_key, 4) = 'unt_' order by value limit 24",
+    )
+  ).rows.map((r) => r.value);
+  const sent = captureSender();
+  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-tach-o", sender: sent.sender };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const h = createImportsHandlers({ door, withCompany });
+  const cookieOf = async (company: string) => {
+    const email = w.email.LA;
+    await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+    const otp = [...sent.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(
+      req(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
+    );
+    const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const chosen = await auth.chooseCompany(
+      req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: company }, cookie),
+    );
+    expect(chosen.status).toBe(200);
+    return cookie;
+  };
+  return { w, h, codes, cookieOf };
+}
+type Env = Awaited<ReturnType<typeof setUp>>;
+interface Sheet {
+  headers: string[];
+  rows: string[][];
+}
+
+async function preview(e: Env, cookie: string, t: Sheet, choices: Choices) {
+  const res = await e.h.preview(req(`${URL_}/preview`, "POST", { ...t, choices }, cookie));
+  expect(res.status).toBe(200);
+  return (await res.json()) as MarkedTable;
+}
+
+/** Previews, opens and sends every batch as the screen does; the last one carries the cells sentAtEnd names. */
+async function applyFile(e: Env, cookie: string, t: Sheet, choices: Choices) {
+  const m = await preview(e, cookie, t, choices);
+  const opened = await e.h.open(
+    req(
+      URL_,
+      "POST",
+      {
+        ...t,
+        choices,
+        fileName: "tach-o.xlsx",
+        sheetName: "Bảng hàng",
+        expected: { ...m.counts, createCount: m.createCount },
+      },
+      cookie,
+    ),
+  );
+  const o = (await opened.json()) as { id?: string; error?: string };
+  expect(opened.status, o.error).toBe(201);
+  const end = sentAtEnd(m.columns);
+  for (let b = 0; b * BATCH_ROWS < t.rows.length; b += 1) {
+    const last = (b + 1) * BATCH_ROWS >= t.rows.length;
+    const res = await e.h.batch(
+      req(
+        `${URL_}/${o.id}/batches`,
+        "POST",
+        {
+          headers: t.headers,
+          rows: t.rows.slice(b * BATCH_ROWS, (b + 1) * BATCH_ROWS),
+          choices,
+          batchNo: b,
+          rowOffset: b * BATCH_ROWS,
+          last,
+          ...(last
+            ? {
+                allNewFieldCells: Object.fromEntries(
+                  t.rows.flatMap((r, i) => end.map((j) => [`${i}:${j}`, r[j] ?? ""])),
+                ),
+              }
+            : {}),
+        },
+        cookie,
+      ),
+      o.id!,
+    );
+    expect(res.status, ((await res.clone().json()) as { error?: string }).error).toBe(200);
+  }
+  return { m, id: o.id! };
+}
+
+const FIXTURE = join(import.meta.dirname, "..", "fixtures", "nhap-excel");
+async function sheetFrom(dir: string, name: string): Promise<Sheet> {
+  const file = await readTable(new File([readFileSync(join(FIXTURE, dir, name))], name), name);
+  if (!file.ok) throw new Error(file.problem);
+  return { headers: [...file.headers], rows: file.rows.map((r) => [...r]) };
+}
+
+interface HandCell {
+  row: number;
+  column: string;
+  raw: string;
+  split: boolean;
+  value?: string | null;
+  note?: string[];
+  signal?: string | null;
+}
+interface HandRow {
+  row: number;
+  note: string | null;
+  proposal: string | null;
+}
+const hand = JSON.parse(readFileSync(join(FIXTURE, "o-nhieu-nghia", "dap-an.json"), "utf8")) as {
+  cells: HandCell[];
+  rows: HandRow[];
+};
+
+/** The listings an import wrote, by data row (0-based), read as the owner. */
+async function listingsOf(e: Env, runId: string) {
+  const { rows } = await e.w.db.owner.query<{
+    id: string;
+    standard_status: string;
+    withdrawn_reason: string | null;
+    custom_fields: Record<string, unknown>;
+  }>(
+    "select id::text, standard_status, withdrawn_reason, custom_fields from listings where import_run_id::text = $1",
+    [runId],
+  );
+  return rows;
+}
+const liveFields = async (e: Env, company: string) =>
+  (
+    await e.w.db.owner.query<{ code: string; name: string }>(
+      "select code, name from company_fields where company_id = $1 and retired_at is null order by position",
+      [company],
+    )
+  ).rows;
+/** The company's live fields a sheet's note column is named like, by group key. */
+const noteFieldsOf = async (e: Env, company: string) =>
+  (await liveFields(e, company)).filter((f) => groupKey(f.name) === groupKey(NOTE_HEADER));
+const count = async (e: Env, sql: string, args: unknown[]) =>
+  Number((await e.w.db.owner.query<{ n: string }>(sql, args)).rows[0]!.n);
+
+describe("split thresholds (E8)", () => {
+  it("every hand cell of the test file splits as the hand answers say; each listing's note is the hand note", async () => {
+    const e = await setUp("e8");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = await sheetFrom("o-nhieu-nghia", "o-nhieu-nghia.xlsx");
+    const m = await preview(e, cookie, t, NO_CHOICES);
+    const right = hand.cells.filter((c) => {
+      const j = t.headers.findIndex((h) => h === c.column);
+      const cell = m.cells[c.row - 1]?.[j];
+      if (!cell) return false;
+      if (!c.split) return cell.split === undefined;
+      return (
+        cell.split !== undefined &&
+        (c.value === undefined || cell.value === c.value) &&
+        JSON.stringify(cell.split.note) === JSON.stringify(c.note ?? []) &&
+        (cell.split.signal ?? null) === (c.signal ?? null)
+      );
+    }).length;
+    console.info(`E8 o-nhieu-nghia: ${right}/${hand.cells.length} ô đúng đáp án`);
+    expect(right, "split thresholds").toBe(hand.cells.length);
+    // The file's own note column becomes a field named as the file wrote it; each note follows the column's text.
+    const { m: written, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    const at = t.headers.findIndex((h) => groupKey(h) === groupKey(NOTE_HEADER));
+    const fields = await noteFieldsOf(e, e.w.A);
+    expect(
+      fields.map((f) => f.name),
+      "the note column's field",
+    ).toEqual([t.headers[at]]);
+    const code = fields[0]!.code;
+    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l]));
+    expect(byId.size).toBe(written.createCount);
+    const got = written.rows.map((r, i) =>
+      r.fate === "create" ? (byId.get(listingIdOf(id, i))?.custom_fields[code] ?? null) : "-",
+    );
+    const want = written.rows.map((r, i) => {
+      if (r.fate !== "create") return "-";
+      const note = hand.rows.find((h) => h.row === i + 1)?.note ?? null;
+      const own = (t.rows[i]![at] ?? "").trim();
+      return note ? withFileNote(own, note) : own || null;
+    });
+    expect(got, "a note lost or changed on the way to the listing").toEqual(want);
+  });
+
+  it.each([
+    ["Ghi chú", "e8_cot_1"],
+    ["GHI CHÚ", "e8_cot_2"],
+    ["ghi chu:", "e8_cot_3"],
+  ])(
+    "a note column headed «%s» becomes a field named exactly so, holding the notes",
+    async (header, suffix) => {
+      const e = await setUp(suffix);
+      const cookie = await e.cookieOf(e.w.A);
+      const t = {
+        headers: ["Mã căn", "Pháp lý", header],
+        rows: [
+          [e.codes[0]!, "Sổ hồng, chủ k nghe máy", "khách đã xem"],
+          [e.codes[1]!, "Sổ hồng, chủ k nghe máy", ""],
+          [e.codes[2]!, "Sổ hồng", "view sông"],
+        ],
+      };
+      const { id } = await applyFile(e, cookie, t, NO_CHOICES);
+      const fields = await noteFieldsOf(e, e.w.A);
+      expect(
+        fields.map((f) => f.name),
+        "the field is not named as the file wrote it",
+      ).toEqual([header]);
+      const byId = new Map(
+        (await listingsOf(e, id)).map((l) => [l.id, l.custom_fields[fields[0]!.code]]),
+      );
+      expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
+        "khách đã xem · chủ k nghe máy",
+        "chủ k nghe máy",
+        "view sông",
+      ]);
+    },
+  );
+
+  it("a file with no note column, for a company with no note field: no field is made, the cells stay whole", async () => {
+    const e = await setUp("e8-khong-cot");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = {
+      headers: ["Mã căn", "Pháp lý"],
+      rows: [
+        [e.codes[0]!, "Sổ hồng, chủ k nghe máy"],
+        [e.codes[1]!, "Sổ hồng"],
+      ],
+    };
+    const fieldsBefore = await liveFields(e, e.w.A);
+    const { m } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.cells[0]![1]!.why).toBe("note-no-field");
+    expect(await liveFields(e, e.w.A), "a note field made without a note column").toEqual(
+      fieldsBefore,
+    );
+  });
+
+  it("a company that has the field already: the note follows what the file wrote in it, after « · »", async () => {
+    const e = await setUp("e8-co-truong");
+    await e.w.db.owner.query(
+      "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', $2, 'text', '[]'::jsonb, 9)",
+      [e.w.A, NOTE_HEADER],
+    );
+    const cookie = await e.cookieOf(e.w.A);
+    const t = {
+      headers: ["Mã căn", "Pháp lý", NOTE_HEADER],
+      rows: [
+        [e.codes[0]!, "Sổ hồng, chủ k nghe máy", "khách đã xem"],
+        [e.codes[1]!, "Sổ hồng, chủ k nghe máy", ""],
+        [e.codes[2]!, "Sổ hồng", "view sông"],
+        [e.codes[3]!, "HĐMB", ""],
+      ],
+    };
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.columns[2]!.target).toEqual({ custom: "ghi_chu" });
+    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l.custom_fields["ghi_chu"]]));
+    expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
+      "khách đã xem · chủ k nghe máy",
+      "chủ k nghe máy",
+      "view sông",
+      null,
+    ]);
+    const named = await noteFieldsOf(e, e.w.A);
+    expect(
+      named.map((f) => f.code),
+      "a second note field",
+    ).toEqual(["ghi_chu"]);
+  });
+
+  it("a company field «ghi chú.» holds the notes of a sheet with no note column; no field is made", async () => {
+    const e = await setUp("e8-cung-nhom");
+    await e.w.db.owner.query(
+      "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', 'ghi chú.', 'text', '[]'::jsonb, 9)",
+      [e.w.A],
+    );
+    const cookie = await e.cookieOf(e.w.A);
+    const t = {
+      headers: ["Mã căn", "Pháp lý"],
+      rows: [
+        [e.codes[0]!, "Sổ hồng, chủ k nghe máy"],
+        [e.codes[1]!, "Sổ hồng"],
+      ],
+    };
+    const before = await liveFields(e, e.w.A);
+    const { id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(await liveFields(e, e.w.A), "a second note field").toEqual(before);
+    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l.custom_fields["ghi_chu"]]));
+    expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
+      "chủ k nghe máy",
+      null,
+    ]);
+  });
+
+  it.each([
+    ["gia-tri", "sach.csv"],
+    ["ghep-cot", "dang-that.xlsx"],
+  ])(
+    "a file with no cell of several meanings reads as before: %s/%s splits nothing",
+    async (dir, name) => {
+      const e = await setUp(`e8-${fold(name).replace(/\W/g, "")}`);
+      const cookie = await e.cookieOf(e.w.A);
+      const m = await preview(e, cookie, await sheetFrom(dir, name), NO_CHOICES);
+      const split = m.cells.flat().filter((c) => c.split !== undefined || c.deposit !== undefined);
+      // The marks are printed for the run at the branch's base to compare with, line for line.
+      console.info(
+        `E8 ${dir}/${name}: ${JSON.stringify(m.cells.map((r) => r.map((c) => [c.mark, c.value])))}`,
+      );
+      expect(split, "a file with no cell of several meanings read otherwise").toEqual([]);
+    },
+  );
+
+  it("the notes of every batch reach the note column's field the last batch creates", async () => {
+    const e = await setUp("e8-lo");
+    const cookie = await e.cookieOf(e.w.A);
+    const rows = Array.from({ length: BATCH_ROWS * 2 + 50 }, (_, i) => [
+      `TO-${String(i + 1).padStart(4, "0")}`,
+      i % 97 === 3 ? "Sổ hồng, chủ k nghe máy" : i % 2 === 0 ? "Sổ hồng" : "HĐMB",
+      "",
+    ]);
+    const t = { headers: ["Mã căn", "Pháp lý", NOTE_HEADER], rows };
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    const code = (await noteFieldsOf(e, e.w.A))[0]?.code;
+    const notes = (await listingsOf(e, id)).filter((l) => l.custom_fields[code!] !== undefined);
+    const want = m.rows.filter((r) => r.fate === "create" && r.note).length;
+    expect([notes.length, want > 3], "a batch's notes lost at the end").toEqual([want, true]);
+    expect(new Set(notes.map((l) => l.custom_fields[code!]))).toEqual(new Set(["chủ k nghe máy"]));
+  });
+});
+
+/** A sheet whose sale word is on some rows, one of which says «Đang bán» in its status column. */
+const proposalSheet = (codes: string[]): Sheet => ({
+  headers: ["Mã căn", "Pháp lý", "Trạng thái"],
+  rows: [
+    [codes[0]!, "Sổ hồng, đã bán", ""],
+    [codes[1]!, "HĐMB - đã bán", "Đang bán"],
+    [codes[2]!, "Sổ hồng", ""],
+    [codes[3]!, "HĐMB; bán rồi", ""],
+    [codes[4]!, "HĐMB", "Đang bán"],
+    [codes[5]!, "Sổ hồng", ""],
+  ],
+});
+const aliases = (e: Env, company: string) =>
+  count(e, "select count(*) as n from company_value_aliases where company_id = $1", [company]);
+
+describe("proposals (E9, E10)", () => {
+  it.each([
+    ["unanswered", NO_CHOICES],
+    ["refused", { ...NO_CHOICES, proposals: { sold: false } }],
+  ] as const)("%s: a row with a sale word is written as a row without one", async (_, choices) => {
+    const e = await setUp(`e9-${choices === NO_CHOICES ? "chua" : "bo"}`);
+    const cookie = await e.cookieOf(e.w.A);
+    const t = proposalSheet(e.codes);
+    const before = await aliases(e, e.w.A);
+    const { id } = await applyFile(e, cookie, t, choices);
+    const written = await listingsOf(e, id);
+    expect(written).toHaveLength(6);
+    const states = new Set(written.map((l) => `${l.standard_status}|${l.withdrawn_reason}`));
+    expect(
+      [...states].filter((s) => s.startsWith("Withdrawn")),
+      "status changed without a person",
+    ).toEqual([]);
+    expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
+  });
+
+  it("a yes for the group: every row of the question whose status column agrees is withdrawn, sold elsewhere", async () => {
+    const e = await setUp("e9-nhan");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = proposalSheet(e.codes);
+    const first = await preview(e, cookie, t, NO_CHOICES);
+    const q = first.questions.find((x) => x.kind === "status-proposal");
+    expect(q && "rows" in q ? [q.rows, q.against] : null).toEqual([[0, 1, 3], [1]]);
+    const before = await aliases(e, e.w.A);
+    const { id } = await applyFile(e, cookie, t, { ...NO_CHOICES, proposals: { sold: true } });
+    const sold = (await listingsOf(e, id)).filter(
+      (l) => l.standard_status === "Withdrawn" && l.withdrawn_reason === "sold_elsewhere",
+    );
+    // The row whose status column says «Đang bán» asks its own question and takes no status (Q11).
+    expect(sold.length, "the answer read at Apply is not the one sent").toBe(2);
+    expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
+  });
+});
+
+describe("undo (E5)", () => {
+  it("takes away the listings, their notes and statuses and the note field it created; an edited listing and the other company stay", async () => {
+    const e = await setUp("e5");
+    const sheet = await sheetFrom("o-nhieu-nghia", "o-nhieu-nghia.xlsx");
+    const cookieA = await e.cookieOf(e.w.A);
+    const fieldsBefore = (await liveFields(e, e.w.A)).length;
+    const a = await applyFile(e, cookieA, sheet, { ...NO_CHOICES, proposals: { sold: true } });
+    expect(await noteFieldsOf(e, e.w.A), "no field for the notes").toHaveLength(1);
+    const cookieB = await e.cookieOf(e.w.B);
+    const b = await applyFile(e, cookieB, sheet, NO_CHOICES);
+    const bBefore = await listingsOf(e, b.id);
+    const edited = (await listingsOf(e, a.id))[0]!.id;
+    await e.w.db.owner.query(
+      "update listings set list_price = 4700000000, version = version + 1 where id::text = $1",
+      [edited],
+    );
+    const undo = await e.h.undo(req(`${URL_}/${a.id}/undo`, "POST", {}, cookieA), a.id);
+    expect(undo.status).toBe(200);
+    const left = await listingsOf(e, a.id);
+    expect(
+      left.map((l) => l.id),
+      "a listing of the import left after undo",
+    ).toEqual([edited]);
+    expect((await liveFields(e, e.w.A)).length, "note field left after undo").toBe(fieldsBefore);
+    expect(await listingsOf(e, b.id), "undo in one company changed the other").toEqual(bBefore);
+  });
+});

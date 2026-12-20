@@ -331,7 +331,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  // A choice is the text a cell reads once its sale part is out: «Thô, đã bán» gives «Thô» (d-20261220T094128Z-16).
+  // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
   const options = choicesOf(fieldReadsOf(all));
   if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };

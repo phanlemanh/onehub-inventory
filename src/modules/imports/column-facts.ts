@@ -57,7 +57,7 @@ export interface ColumnFacts {
    * parts holds the words of a masked cell of the column, on any row of the file (d-20261220T084447Z-10, -094128Z-15).
    */
   wholeRows?: number[];
-  /** Row NT-C3, on Pháp lý and Tài chính: the group keys of whole cells that a part of a split cell is spelled as. */
+  /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
   partKeys?: string[];
 }
 
@@ -66,7 +66,7 @@ const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]
 
 /**
  * The kind of split a column takes: the allow-list of Task 3 «Luật đọc» (d-20261220T091320Z-14). A closed set (a value
- * set of the ontology or the directions), Pháp lý and Tài chính, and an own field other than a part of the unit code;
+ * set of the ontology or the directions), LegalStatus and Financing, and an own field other than a part of the unit code;
  * the unit code, the tower, a part of the code and every other column never split, so «Ocean Park 2 – The Empire» stays
  * one name.
  */
