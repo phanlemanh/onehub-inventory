@@ -14,3 +14,6 @@ export {
   type ShownPart,
 } from "./copy";
 export { FEE_VERSIONS_COPY, feeItemName, includedItemsLine } from "./fee-copy";
+// Row DT-5: the project field and what its draft sends.
+export { ProjectField, type ProjectFieldProps } from "./project-field";
+export { NO_PROJECT, projectToSend, type ProjectDraft, type ProjectPick } from "./project-suggest";

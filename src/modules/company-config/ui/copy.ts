@@ -1,5 +1,6 @@
 // Every sentence of the screen the company layer screen (row 7e), in one file for the reviewer (design/language.md).
 // Concept names — the screen, the five parts, the add, rename, match and retire buttons — come from label().
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { ConceptCode } from "@/generated/labels";
 
 import { label } from "../index";
@@ -188,4 +189,22 @@ export const PROBLEM_COPY: Partial<Record<LayerProblem, { at: string; text: stri
   "field-no-set": { at: "field", text: "Trường này không có tập giá trị để ghép." },
   taken: { at: "form", text: "Mục này đã có. Bạn sửa mục đang có thay vì thêm mới." },
   "not-found": { at: "form", text: "Mục này không còn. Tải lại trang để thấy bản mới nhất." },
+};
+
+const projectWord = () => label("Subdivision").toLocaleLowerCase("vi");
+
+/** Row DT-5: the project field, the same words wherever it stands. */
+export const PROJECT_COPY = {
+  hint: "Chọn hoặc gõ tên",
+  searching: "Đang tìm…",
+  searchFailed: "Chưa tìm được",
+  retry: FRAME_COPY.retry,
+  none: (name: string): string => `Chưa có ${projectWord()} «${name}»`,
+  noneYet: "Gõ tên để tạo mới",
+  more: "Còn nữa, gõ thêm để thu hẹp",
+  tooLong: (limit: number): string => `Tên ${projectWord()} dài nhất ${limit} ký tự`,
+  create: (name: string): string => `Tạo ${projectWord()} «${name}»`,
+  notThisOne: (name: string): string => `Không phải — tạo ${projectWord()} «${name}»`,
+  /** Text left in the field that is no project and no chosen row. */
+  chooseOrBlank: "Chọn một dòng trong danh sách, hoặc để trống ô này",
 };
