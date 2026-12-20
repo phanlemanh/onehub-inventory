@@ -110,3 +110,10 @@ và `playwright --list` thật chạy trên Studio khoảng 6′, ở lane ntg, 
 DATABASE_URL, không vì tải, theo G). U đã dừng và soát không còn tiến trình nào. Từ đó mọi bộ giả chạy bằng
 `env -i PATH=…`, có kiểm `command -v npx` trước. Trước đó, lúc 21:55–21:57Z, một lệnh may-phu cũng đã chạy E14 + E15
 trên Studio, vì khe phu của U bị kit nhả (KIT-S9).
+
+### Đầu DT-8 đổi sau khi 18d gộp (21/12 00:00Z)
+
+Đầu DT-8 `b386d536e` = `4383634d2` + 8 tệp `_acceptance/dat-va-duong-thap-tang/` (báo cáo vòng 2 của DT-8); tests/, db/,
+src/ giống hệt. chi-mot-ky-vong xanh ở cả hai gốc: «lượt thật từ 4383634d2: xanh», «lượt thật từ b386d536e: xanh».
+G 21/12: không gộp `b386d536e` vào 18d. Khi DT-8 vào main, 18d gộp main sau vòng 6; phần hồ sơ ấy không đụng tệp nào
+của 18d.
