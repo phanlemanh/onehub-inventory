@@ -1,5 +1,10 @@
 // Pure parts of the inventory grid (roadmap row 2): rows, columns and the state a URL asks for. Safe on the server.
-import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+import {
+  customColumn,
+  typedColumn,
+  valueColumn,
+  type TypedColumn,
+} from "@/components/candidate/column-kind";
 
 import {
   STATUS_ORDER,
@@ -65,6 +70,8 @@ export function inventoryRows(input: {
       // Row NT-G: the listing's complex, else the one of the catalog unit its link points at.
       [COMPLEX_FIELD]: l.complexName ?? unit?.complexName ?? null,
       "Listing.standardStatus": l.standardStatus,
+      // Row BH-6: the keeper's user key, or «nobody» — a code (L1), shown by name through the column's labels.
+      [KEEPER_FIELD]: l.listAgentKey ?? NOBODY_KEY,
       "Listing.listPrice": l.listPrice ?? null,
       "Unit.livingArea": e.livingArea.value,
       "Unit.bedroomsTotal": e.bedroomsTotal.value,
@@ -99,6 +106,34 @@ export const INVENTORY_FIELDS = [
   "Listing.lastConfirmedAt",
 ] as const;
 export type InventoryField = (typeof INVENTORY_FIELDS)[number];
+
+/**
+ * The keeper column (row BH-6): the listing's keeper by user key, right after the status. A code, never a name, so a
+ * filter on it puts no name in the page address (L1); `NOBODY_KEY` is the cell of a unit nobody keeps, a real value the
+ * value filter can pick.
+ */
+export const KEEPER_FIELD = "Listing.listAgentKey" as const;
+export const NOBODY_KEY = "nobody" as const;
+
+/** What the page gives the grid for the keeper column: its header and the name shown for each code. */
+export interface KeeperColumnWords {
+  header: string;
+  valueLabels: Readonly<Record<string, string>>;
+}
+
+/**
+ * The name shown for each keeper code of `listings` — the name the company knows the keeper by, the same for every
+ * viewer — and `nobodyWord` for a unit nobody keeps.
+ */
+export function keeperLabels(
+  listings: readonly Pick<Listing, "listAgentKey" | "listAgentFullName">[],
+  nobodyWord: string,
+): Record<string, string> {
+  const names = listings.flatMap((l) =>
+    l.listAgentKey ? [[l.listAgentKey, l.listAgentFullName ?? ""] as const] : [],
+  );
+  return { ...Object.fromEntries(names), [NOBODY_KEY]: nobodyWord };
+}
 
 /** The complex column (row NT-G): the catalog unit's complex, right after the project column. */
 export const COMPLEX_FIELD = "Listing.complexName" as const;
@@ -162,12 +197,16 @@ export function inventoryColumns(
    * columns right after the bedrooms, by these headers.
    */
   moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>>,
+  /** Row BH-6: with the keeper's words, the keeper column right after the status (Hỏi-2 a). */
+  keeper?: KeeperColumnWords,
 ): TypedColumn[] {
   const standard = INVENTORY_FIELDS.flatMap((field) => {
     const column = typedColumn({ field, header: headers[field] });
     const complex = headers[COMPLEX_FIELD];
     if (complex !== undefined && field === "Listing.subdivisionName")
       return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
+    if (keeper && field === "Listing.standardStatus")
+      return [column, valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper })];
     if (fees && field === "Listing.listPrice")
       return [
         column,

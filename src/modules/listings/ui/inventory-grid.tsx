@@ -54,6 +54,7 @@ import {
   type InventoryFeeHeaders,
   type InventoryHeaders,
   type InventoryState,
+  type KeeperColumnWords,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
@@ -127,6 +128,7 @@ export function InventoryGrid({
   detailWords,
   unitAttributes,
   addRow = false,
+  keeperColumn,
 }: {
   title: string;
   /** Headers of the standard columns; with the complex's (row NT-G) the grid has the complex column. */
@@ -195,6 +197,8 @@ export function InventoryGrid({
    * with createListing; a block pasted into it opens the paste preview the screen's provider gives (`PasteAddOpener`).
    */
   addRow?: boolean;
+  /** Row BH-6: the keeper column after the status, by the keeper's name; absent, the grid has no keeper column. */
+  keeperColumn?: KeeperColumnWords;
 }) {
   const router = useRouter();
   const permitted = usePermitted();
@@ -270,10 +274,11 @@ export function InventoryGrid({
                 propertySubType: attrWords.names.propertySubType,
               }
             : undefined,
+          keeperColumn,
         ),
         attrWords ? MARK_ROOM_CH[look] : 0,
       ),
-    [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
+    [headers, customColumns, feeHeaders, detailWords, more, attrWords, look, keeperColumn],
   );
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
