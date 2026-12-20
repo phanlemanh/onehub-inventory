@@ -1,23 +1,19 @@
 ---
 schema_version: 2
 feature_slug: bang-hang-keo-gian-cot
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 849be98c31fcc8750ba1fb55d23b1a3cc6d2e58a
+verified_commit: cba3184bd56e4d1aefb41d6c6d9715de080c8ff4
 human_signoff:
 ---
 
 # Evidence Report: bang-hang-keo-gian-cot
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
-
-còn 4 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
-
-Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn các phát hiện trong `review-findings.md` (bốn mục trong hợp đồng, hai mục ngoài hợp đồng) cần người đọc ở Cổng 2.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -37,131 +33,134 @@ Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn c�
 ## Evidence
 
 - eval: E1
-  run_id: minted-bang-hang-keo-gian-cot-E1-r3
+  run_id: minted-bang-hang-keo-gian-cot-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E1 kéo bằng chuột, ngón tay, ít cột; chiều đỏ
 
 - eval: E2
-  run_id: minted-bang-hang-keo-gian-cot-E2-r3
+  run_id: minted-bang-hang-keo-gian-cot-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E2 bàn phím; chiều đỏ
 
 - eval: E3
-  run_id: minted-bang-hang-keo-gian-cot-E3-r3
+  run_id: minted-bang-hang-keo-gian-cot-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E3 trả một cột; chiều đỏ
 
 - eval: E4
-  run_id: minted-bang-hang-keo-gian-cot-E4-r3
+  run_id: minted-bang-hang-keo-gian-cot-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E4 trả mọi cột bằng chuột và bàn phím; chiều đỏ
 
 - eval: E5
-  run_id: minted-bang-hang-keo-gian-cot-E5-r3
+  run_id: minted-bang-hang-keo-gian-cot-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E5 tải lại, thẻ mới, nơi, trạng thái, giá trị hỏng, chặn chỗ nhớ; chiều đỏ
 
 - eval: E6
-  run_id: minted-bang-hang-keo-gian-cot-E6-r3
+  run_id: minted-bang-hang-keo-gian-cot-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E6 tám ca, 640 px, hẹp nhất; chiều đỏ
 
 - eval: E7
-  run_id: minted-bang-hang-keo-gian-cot-E7-r3
+  run_id: minted-bang-hang-keo-gian-cot-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E7 bài cũ inventory-width
 
 - eval: E8
-  run_id: minted-bang-hang-keo-gian-cot-E8-r3
+  run_id: minted-bang-hang-keo-gian-cot-E8-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E8 tám việc, đầu cột thẳng ô, axe; chiều đỏ
 
 - eval: E9
-  run_id: minted-bang-hang-keo-gian-cot-E9-r3
+  run_id: minted-bang-hang-keo-gian-cot-E9-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E9 mốc sai đỏ với «cannot read tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts at 0000000»
 
 - eval: E12
-  run_id: minted-bang-hang-keo-gian-cot-E12-r3
+  run_id: minted-bang-hang-keo-gian-cot-E12-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     đạt: E12 hai bảng thử trên một trang; chiều đỏ
 
 - eval: E11
-  run_id: minted-bang-hang-keo-gian-cot-E11-r3
+  run_id: minted-bang-hang-keo-gian-cot-E11-r4
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
   output: |
     7 tệp giao diện ngoài bản đồ
 
 - eval: E10
-  run_id: 20261219214133
+  run_id: minted-bang-hang-keo-gian-cot-E10-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-19T21:41:33Z
-  screenshot: evidence/E10-step1-sau-1440-re-mep.png
+  verified_at: 2026-12-20T01:23:52Z
+  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/nang-kit-3-8-0-719877/.acceptance-runs/bang-hang-keo-gian-cot/s4-ui/20261220012352/E10-step1.png
   observed: |
-    Cac frame da mo bang Read. SAU/1440-re-mep: vach xanh chinh o mep phai cot Du an, chi o hang dau cot (header+o loc), ten du an con cat "Vinhomes Ocean Pa...". SAU/1440-dang-keo: mot vach doc xanh suot tu header den chan bang tai x~865 (cho se dung), cot chua doi (Du an van 585-755, Phan khu cu), khong con vach thu hai; ban-thu cung vach nay nhung con them vach hover o 755. SAU/1440-da-keo: Du an rong, "Vinhomes Ocean Park 1" doc tron, cac cot khac (Can, Toa, Phan khu, Trang thai, Gia chao) giu nguyen rong, dau cot "Du an" x595 thang voi o x594. SAU/1440-hien-thi-mo: menu Hien thi co "Nhom theo Toa" va "Tra be rong cot ve mac dinh" cung mot nhom tren, roi nhom "Hien cot"; giong ban-thu. SAU/1440-tieu-diem-phim: khung xanh bao quanh mep phai cot Du an o header, thay ro. SAU/1440-dung-yen-het-muc: Can va Toa keo rong het muc (~375px moi cot), Du an van thay mot phan, thanh cuon ngang con thumb ngan => con cho cuon; khung tieu diem o mep phai. SAU/1440-da-keo-toi: che do toi doc duoc, chu sang tren nen toi, vach xanh o mep Du an, nut Hien thi co vong tieu diem ro. SAU/1024-da-keo: Du an rong, "Vinhomes Ocean Park 1" doc tron, thanh cuon ngang con. TRUOC/1440-mo-trang: khong co vach, "Vinhomes Ocean Pa..." bi cat. Ban-thu (re-mep, dang-keo, da-keo, hien-thi-mo) khop sau; khac biet nho: sau khong ve vach hover thua luc dang keo (tot hon), va frame dung-yen-het-muc cua ban-thu o trang thai cot Du an cat con sau o trang thai khac, khong mau thuan.
+    Step1 (re-mep): the table at 1440 light theme. A blue vertical line sits at the right edge of the Du an header (x~754, header height only). The other column edges are grey. Step2 (dang-keo): one full-height blue vertical line from the header to the bottom of the grid at x~865. Columns are still the old width and the project name is still cut with "...". Step3 (da-keo): the project name reads in full. Phan khu, Trang thai, Gia chao and the rest keep their widths and are shifted right. The Du an header and cell text start at x=595. Step4 (hien-thi-mo): the menu has "Nhom theo Toa" and "Tra be rong cot ve mac dinh" in the first group, then a separator, then "Hien cot" with ticks. Step5 (tieu-diem-phim): a blue focus ring around the Du an column edge (x~859, header height). Step6 (dung-yen-het-muc): Can and Toa are very wide. Du an is partly visible at the right with a horizontal scrollbar, and a blue ring sits at the edge of the visible Du an column. Step7 (da-keo-toi): dark theme. Blue line at the Phan khu edge, blue focus box on the "Hien thi" button, text readable, colours in the status chips are clear. Step8 (1024-da-keo): the project name is in full, Phan khu is cut at the right and the grid scrolls (scrollbar visible). Step9 (ghim-phai-bang-day): columns fill the grid, Gia chao is pinned flush to the right edge (x1294-1400), and a blue full-height line sits to its left (x~1262). Step10 (ghim-phai-bang-khong-day): the columns end at x~1339 with Gia chao right after Phan khu, and a blue full-height line to its right (x~1379). Truoc 1440-mo-trang: no line anywhere, and the Du an name is cut "Vinhomes Ocean Pa...". Ban-thu frames show the same behaviour as sau, with the minor visual differences listed in the output tail.
   network_observed: n-a (driver)
+  output: |
+    A12 "Ban thu" (ban-thu 1440-da-keo, dung-yen-het-muc, hien-thi-mo, tieu-diem-phim) matches "sau" in behaviour. Minor visual differences: the focus mark is a thick bar in the trial and a thin box ring in sau; the trial's header "Gia chao" sits about 7px left of its cell, sau aligns; in the trial the Du an name is still cut at the max-drag frame, in sau it reads in full. The differences go toward the Expected text. PASS
+    The "truoc" and "ban-thu" folders have no frames for da-keo-toi, 1024-da-keo or the two pin frames, so those four were checked against the Expected text alone.
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-bang-hang-keo-gian-cot-SUITE-make_check-r3
+  run_id: minted-bang-hang-keo-gian-cot-SUITE-make_check-r4
   exit_code: 0
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
 
 - cmd: npm run build
-  run_id: minted-bang-hang-keo-gian-cot-SUITE-build-r3
+  run_id: minted-bang-hang-keo-gian-cot-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-bang-hang-keo-gian-cot-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-bang-hang-keo-gian-cot-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-19T21:41:33Z
+  verified_at: 2026-12-20T01:23:52Z
 
 ## Known limits
 
@@ -169,10 +168,12 @@ Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn c�
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline, chứng minh harness chứ không phải tính năng):
-- E11 (`node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): xanh ở cả hai phía; xác nhận là regression-guard có chủ ý của bước chấm khuôn, không assert hành vi mới.
+Eval không phân biệt (xanh cả trên HEAD lẫn baseline):
 
-Baseline khong do
+- E11 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`): xanh cả hai phía, là regression-guard có chủ ý cho khuôn thiết kế nhóm luoi.
+
+Baseline không đo:
+
 - bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E1: bo qua baseline: tep _acceptance/bang-hang-keo-gian-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bc32c803dd68b7bb87061091ab70bc6a75232682 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E2: bo qua baseline: tep _acceptance/bang-hang-keo-gian-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bc32c803dd68b7bb87061091ab70bc6a75232682 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/bang-hang-keo-gian-cot/rang/chay.sh E3: bo qua baseline: tep _acceptance/bang-hang-keo-gian-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base bc32c803dd68b7bb87061091ab70bc6a75232682 — eval moi, chay tren code cu khong phan biet gi
@@ -190,6 +191,4 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: bốn phát hiện, trả về cho bên làm (xem commit 65d0b0f8).
-Round 2: năm phát hiện, trả về cho bên làm (xem commit ea341e6d).
-Round 3: mọi eval máy đạt trên 849be98c; còn phát hiện trong hợp đồng và ngoài hợp đồng chờ người quyết ở Cổng 2, verdict PENDING-JUDGMENT.
+Round 4: mọi eval và lệnh suite xanh, verdict PASS. Lịch sử round 1-3 không có trong dữ liệu truyền cho vòng này.
