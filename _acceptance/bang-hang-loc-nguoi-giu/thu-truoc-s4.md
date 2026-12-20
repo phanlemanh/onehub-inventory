@@ -32,3 +32,12 @@ phép đo kèm đối chứng: đỏ ở 1024 và 1440 trước khi sửa, xanh 
 ô ở cả hai khổ.
 
 Cột Trạng thái đo cùng lượt: cả sáu giá trị bị cắt, chữ quá mép 13 tới 60 px, ở cả hai khổ. Có sẵn trước hàng này, không sửa ở đây.
+
+## Sau lượt chấm 1 (REJECT trên E7)
+
+- Hai ca đỏ: `tests/e2e/the-dien-thoai.spec.ts` › `nguong (E2)`, 360 và 414. Đỏ thật, do hàng này: dòng «Đầu chủ» (Hỏi-3 a) làm thẻ cao
+  từ 87 lên 103 px, màn đầu còn 5 thẻ ở 360 và 6 ở 414. AC-1 của `bang-hang-the-dien-thoai` đòi ít nhất 6 và 7.
+- Vì sao lọt tới lượt chấm: `make e2e` trọn chưa chạy lần nào trước đó. Lượt thử chỉ chạy các bài phụ thuộc chỗ đứng của cột, không
+  chạy bài của thẻ điện thoại.
+- «Mốc so đỏ» của E7 trong báo cáo không phải đối chứng: ở mốc, server thử không lên trong 120 giây nên không ca nào chạy.
+- E10 ở 360 hỏng lần đầu sau 8 phút rồi bên chấm chạy lại đạt; mười hai khung ảnh là của các lần đạt.
