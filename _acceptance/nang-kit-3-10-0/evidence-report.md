@@ -197,3 +197,24 @@ none — khong eval nao chay nhieu lan; moi eval deu deterministic (runs: 1) va 
 
 Round 1: bao cao round 1 da duoc thay boi round nay; chi tiet khong con trong file nay (commit ff147c31a ghi viec truyen co no-carry cho E6 sau round 1).
 Round 2: E1-E12 deu dat tren HEAD 174dc243f79ea4a3fb5ad937e6c50976787c05e8; lenh suite `DATABASE_URL= make e2e` vuot thoi luong khai nen BLOCKED. Can chay lai voi thoi luong dai hon, khong phai sua ma.
+
+## Chẩn đoán lệnh bị chặn (thêm sau lượt chấm, dãy K, 20/12)
+
+Phần này do dãy K ghi sau lượt chấm, chỉ đọc log, không chạy lại. Nó không đổi phán quyết BLOCKED ở trên.
+
+Lệnh `DATABASE_URL= make e2e` chạy 06:43:28–07:43:30Z với 7 worker, rồi bị cắt ở trần 60 phút. Log:
+`.acceptance-runs/nang-kit-3-10-0/s4-lenh-dai/r2-l14-1-20261220062529.log` (ngoài kho).
+
+- Dòng 4921: ca xanh cuối cùng (ca 4665, `sua-thong-tin-can.spec.ts:156`).
+- Dòng 4924: web server báo `Node.js subprocess crashed while evaluating loaders [postcss]` ở `./src/app/globals.css`,
+  `Node.js process exited with signal: 15 (SIGTERM)`. Tiến trình con postcss của Turbopack nhận SIGTERM giữa lượt, không
+  phải lúc kit cắt.
+- Sau dòng 4921 không còn ca xanh nào tới hết log: 62 ca đỏ (tổng 2.938 giây, nhiều ca hết giờ trên trang hỏng), xen
+  1.675 dòng lỗi postcss. Bảy ca đỏ ngay trước đó (dòng 4784) là dấu hiệu server đã chao.
+- Mốc giờ ước lượng: tổng thời lượng các ca trước dòng 4921 là 7.454 giây trên 7 worker, khoảng 18 phút sau 06:43:28Z,
+  tức khoảng 07:01–07:05Z. Khung này trùng lúc một dãy khác chạy trọn bộ unit trên Studio (06:59–07:02Z) và lúc Docker
+  Desktop trên Studio tắt (khoảng 07:02–07:49Z).
+- Log không có dòng mất cơ sở dữ liệu nào; suite chạy với `DATABASE_URL` rỗng.
+
+Kết luận: 69 ca đỏ là lỗi hạ tầng dây chuyền, không phải lỗi của thay đổi này. Suite e2e chạy lại lúc máy vắng, sau các
+hàng của mốc ra mắt 21/12; thẻ Gate 2 đợi lượt chạy lại ấy.
