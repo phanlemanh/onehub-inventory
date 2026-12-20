@@ -32,11 +32,17 @@ const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", maxB
 // add or change cases, and the branch must not change the limit of any it did not list.
 const base = opt("--base", git("merge-base", "HEAD", "origin/main").trim());
 const copies = Object.fromEntries(many("--tep").map((p) => p.split("=")));
-const LIMIT = 60_000;
 const SHARED = 20_000;
-const NGUONG_MS = 1_000;
 
-const spec = JSON.parse(readFileSync(join(here, "gio-rieng.json"), "utf8"))[nhom];
+const list = JSON.parse(readFileSync(join(here, "gio-rieng.json"), "utf8"));
+// The limit and the threshold are the owner's answer to Hỏi-1, kept in one place for both groups.
+const LIMIT = list.gio_cho_ms;
+const NGUONG_MS = list.nguong_ms;
+if (!Number.isInteger(LIMIT) || !Number.isInteger(NGUONG_MS)) {
+  console.error("kiem-gio: gio-rieng.json thiếu gio_cho_ms hay nguong_ms");
+  process.exit(2);
+}
+const spec = list[nhom];
 if (!spec) {
   console.error(`kiem-gio: gio-rieng.json không có nhóm ${nhom}`);
   process.exit(2);

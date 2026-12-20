@@ -7,7 +7,8 @@
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: <line>» per line or file out of bounds; 2 when the diff is empty.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const args = process.argv.slice(2);
@@ -26,6 +27,7 @@ if (base === head && !opt("--base")) {
   process.exit(2);
 }
 
+const LIMIT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "gio-rieng.json"), "utf8")).gio_cho_ms;
 const UNIT = [
   "src/modules/company-config/ui/layer-screen.test.tsx",
   "tools/proof_gate/proof-gate-0023.test.ts",
@@ -37,7 +39,7 @@ const ADDED_OK = [
   /^\s*await expect\([^;]*\)\.toHaveCount\(1\);$/,
   /^\s*\/\/ One turn and a part: enough for a turn to be left unsent\. Drawing 600 rows twice ran past 20 s on CI\.$/,
   /^\s*const dialog = await tickMany\(ASSIGN_AT_ONCE \+ 50\);$/,
-  /^\s*\}, 60_000\);$/,
+  new RegExp(`^\\s*\\}, ${String(LIMIT).replace(/\B(?=(\d{3})+$)/g, "_")}\\);$`),
 ];
 const ADDED_BAD = /retries|test\.slow|describe\.configure|testTimeout|setConfig|\.skip\(|\.fixme\(|\.only\(/;
 

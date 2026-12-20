@@ -1,5 +1,7 @@
 {
- "_doc": "Ca mang giờ chờ riêng 60 000 ms. Nhóm b: ca (b) do G giao. Nhóm c: mọi ca của hai tệp mà lượt dài nhất trong ba lượt đo trước (so-do/truoc-c.json) từ 1 000 ms trở lên; kiem-gio.mjs đòi danh sách này bằng đúng tập ấy.",
+ "_doc": "Ca mang giờ chờ riêng gio_cho_ms (Hỏi-1, khuyến nghị 60 000 ms) cho cả nhóm b và nhóm c. Nhóm b: ca (b) do G giao. Nhóm c: mọi ca của hai tệp mà lượt dài nhất trong ba lượt đo trước (so-do/truoc-c.json) từ 1 000 ms trở lên; kiem-gio.mjs đòi danh sách này bằng đúng tập ấy.",
+ "gio_cho_ms": 60000,
+ "nguong_ms": 1000,
  "b": {
   "src/modules/company-config/ui/layer-screen.test.tsx": [
    "more rows than the door takes at once are sent in turns, and one sentence counts them all"

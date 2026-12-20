@@ -75,37 +75,60 @@ Trên main `8302e8aa`, phép quét gọi tên 21 lần đọc thiếu chờ, kh�
 Main `b16139c5` (#378) thêm `bang-hang-keo-gian-cot.spec.ts`. Phép quét không thấy lần đọc tiêu đề nào thiếu chờ trong
 tệp ấy.
 
-## Số đo trước
+### Ma trận chuyển trang × dạng đọc (viết trước)
 
-Ba lượt chạy cả tệp, ngày 20/12 lúc 12:48–12:53Z, trên Mac Studio khi dãy A giữ s4. Tải trung bình một phút là 25–30
-(`so-do/truoc-tai.txt`). Bảng liệt mọi ca từ 0,9 s trở lên; đơn vị là giây. Số đo đầy đủ ở `so-do/truoc-c.json` và
-`so-do/truoc-ab.json`.
+Một lần đọc tiêu đề là «có chờ» khi, đi ngược từ lần đọc, gặp một lần chờ trước khi gặp bước chuyển trang hay đầu
+một ca.
 
-| Tệp | Ca | Ba lượt |
+Bước chuyển trang (trong lớp):
+
+- `goto`, `reload`, `goBack`, `goForward`, `waitForURL`;
+- `click`, `dblclick`, `tap`, `check`, `selectOption`;
+- `press("…Enter")` trên một phần tử hay trên `keyboard`;
+- gán `location`, `location.href`, hoặc gọi `location.assign(…)`, `location.replace(…)` trong `page.evaluate`.
+
+Mỗi bước có một bản sao phá ở E4: bước ấy đứng giữa một lần chờ và một lần đọc, và phép quét phải gọi tên đúng dòng
+đọc. Bản đối chứng không có bước nào thì phải xanh.
+
+Dạng đọc:
+
+| Dạng | Trong lớp? | Lý do |
 |---|---|---|
-| layer-screen | more rows than the door takes at once… (b) | 7,6 · 5,9 · 7,0 |
-| layer-screen | closing the picker while a turn is on its way… (a, đã sửa) | 4,9 · 2,7 · 2,8 |
-| layer-screen | a turn that fails is said… (ngoài phạm vi) | 3,2 · 2,9 · 4,3 |
-| layer-screen | closing the picker after some turns went through… (ngoài phạm vi) | 3,2 · 3,7 · 4,2 |
-| proof-gate-0023 | bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ | 13,6 · 11,2 · 12,5 |
-| proof-gate-0023 | ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im | 2,6 · 2,5 · 2,7 |
-| proof-gate-0023 | bản sao nông lấy được lịch sử từ kho gốc thì xanh | 1,2 · 1,2 · 1,0 |
-| proof-gate-0023 | phá: bản sao nông không lấy được commit khai | 1,1 · 1,3 · 1,0 |
-| proof-gate-0023 | phá: commit khai không có cha thì không coi mọi tệp là được thêm | 0,9 · 1,0 · 1,0 |
-| proof-matrix-self | the gate turns red when the «Lỗi» row leaves the inventory matrix | 4,2 · 3,5 · 3,4 |
-| proof-matrix-self | an unreadable states table passes the gate in silence… | 1,6 · 2,6 · 2,1 |
-| proof-matrix-self | a misspelt record status passes the gate in silence… | 2,1 · 1,9 · 1,8 |
-| proof-matrix-self | reads all eleven states, judges this record… | 0,5 · 0,6 · 1,2 |
+| `page.locator("h1")` | có | dạng chính của lỗi |
+| `getByRole("heading", { level: 1 })` không lọc tên | có | cùng hai thẻ trong khoảnh khắc truyền dần |
+| tên biến gán đúng một trong hai dạng trên | có | cùng locator |
+| `getByRole("heading", { name: … })` | ngoài | lọc theo tên, nên chỉ khớp thẻ mới |
+| `h1` trong khung, hộp thoại, ngăn trượt | ngoài | khoanh vùng, không trùng thẻ đang truyền |
+| `.first()`, `.nth()`, `page.textContent("h1")`, `locator("main h1")` | ngoài, không gặp | 0 chỗ trong `tests/e2e` lúc viết; `.first()` che lỗi thay vì chờ |
 
-Ca (a) trước khi sửa, đo lúc 12:31–12:37Z trên cùng máy, tải lên tới 23: 5,7 · 9,1 · 13,4 s.
+## Số đo trước và sau
 
-Ở S3, cả (a) lẫn (b), (c) đo lại theo cách sau, ghi vào `so-do/`:
+Số đo chính là ba lượt «trước» (main `b16139c52`) và ba lượt «sau» (nhánh cùng giờ chờ riêng), chạy xen kẽ, ở hai
+worktree tách trên Mini M6. Máy lúc ấy trống, tải 1,4–2,1; các lượt chạy 13:08–13:10Z ngày 20/12. Đơn vị là mili giây.
+Số đo đầy đủ ở `so-do/xen-ke.json`, nhật ký ở `so-do/mini/`. Phép đo E6 kiểm rằng đủ ba và ba, xen kẽ, cùng một máy
+(`rang/kiem-xen-ke.mjs`).
 
-- ba lượt «trước» và ba lượt «sau», chạy xen kẽ nhau trên cùng một máy;
-- máy là mini đang trống, hoặc Studio khi không dãy nào giữ s4.
+| Ca | Trước | Sau |
+|---|---|---|
+| (a) closing the picker while a turn is on its way… | 1439 · 1442 · 1448 | 589 · 594 · 596 |
+| (b) more rows than the door takes at once… | 1124 · 1134 · 1144 | 1137 · 1132 · 1142 |
+| (c) bản sao kho thật: thêm vòng luật 0023 lành… | 1336 · 1276 · 1296 | 1271 · 1330 · 1298 |
+| (c) ma trận 2 × 8 viết trước… | 745 · 756 · 756 | 743 · 753 · 763 |
+| (c) the gate turns red when the «Lỗi» row leaves… | 803 · 746 · 751 | 751 · 746 · 755 |
+| (c) sáu ca còn lại | 209–554 | 210–562 |
 
-Với (b) và (c), «sau» không làm ca nhanh hơn: nó đổi trần mà ca được chạy tới. Vì vậy số đo đặt cạnh giờ chờ của ca
-(E6 in ra như vậy).
+Đọc bảng:
+
+- (a) nhanh gấp 2,4 lần, vì vẽ 600 dòng hai lần nay còn 250 dòng.
+- (b) và (c) không đổi thời gian: giờ chờ riêng không làm ca nhanh lên, chỉ để ca chậm trên máy bận khỏi chạm trần
+  20 giây.
+- Trên máy trống, ca dài nhất chỉ 1,4 giây. Lỗi chập chờn hiện ra khi máy bận: bên MacBook đo được 15,2–17,3 s cho
+  (b) trên máy chậm.
+
+Số đo trên Mac Studio (`so-do/truoc-c.json`, `so-do/truoc-ab.json`, 12:48–12:53Z, tải 25–30) **không dùng làm số
+trước/sau**: K đo lúc dãy A đang giữ s4, nên nhiễu và chồng lên lượt chấm của dãy khác. Hai tệp ấy chỉ dùng cho một việc:
+chọn tập ca của (c) theo ngưỡng của Hỏi-1. Trên máy tải nặng, thứ tự các ca chậm mới hiện rõ; ca dài nhất ở đó là
+13,6 s.
 
 ## Thử ngược cho (d)
 
@@ -120,6 +143,10 @@ Lệnh chạy 20 lượt (sáng và tối, mỗi chế độ 10 lượt). Ghi s�
 `so-do/thu-nguoc.md`. Lỗi chập chờn có thể không hiện trên bản main trong 20 lượt. Nếu vậy thì ghi đúng như vậy, không
 coi đó là bằng chứng rằng bản sửa có tác dụng. Điều kiện đạt chỉ đặt cho nhánh: E5 đòi 20/20 lượt xanh.
 
+
+Thử ngược là phép canh hồi quy, không phải bằng chứng rằng bản sửa có tác dụng. Lỗi chỉ hiện khi máy bận, nên main
+cũng có thể xanh 20/20 trên mini trống, và kết quả ấy vẫn được ghi thật. Bằng chứng cho cả lớp là phép quét E4: chiều đỏ
+của nó gọi tên đúng 21 chỗ trên main.
 ## Giờ gộp
 
 G đã chốt: làm ngay và để CI xanh sẵn, nhưng gộp sau BH-6. Lý do: PR chạm `tests/e2e` đổi đầu vào của e2e-db, nên #382,

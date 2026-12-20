@@ -21,7 +21,11 @@ const mien = JSON.parse(readFileSync(join(here, "h1-mien.json"), "utf8"));
 const HEADING = /page\.locator\(\s*["'`]h1["'`]\s*\)|page\.getByRole\(\s*["']heading["']\s*,\s*\{\s*level:\s*1\s*\}\s*\)/;
 const NAMED = /getByRole\(\s*["']heading["']\s*,\s*\{[^}]*name:/;
 const STREAM_WAIT = /\bpageReady\(|\bpageShown\(|\bblocksGone\(|\[hidden\]\[id\^=\\?["']S:/;
-const NAV = /\.(goto|reload|goBack|goForward|waitForURL)\(|\.click\(|\.press\(\s*["']Enter["']/;
+// Every way a test can move to another page (the matrix in design.md): goto, reload, goBack, goForward, waitForURL,
+// click, dblclick, tap, check, selectOption, pressing Enter (on a locator or the keyboard), and setting location in
+// page.evaluate.
+const NAV =
+  /\.(goto|reload|goBack|goForward|waitForURL)\(|\.(click|dblclick|tap|check|selectOption)\(|\.press\(\s*["'][^"']*Enter["']|location(\.href)?\s*=|location\.(assign|replace)\(/;
 const START = /^\s*(test|it)(\.\w+)?\(|^\s*(export\s+)?(async\s+)?function\b|^\s*(const|let)\s+\w+\s*=\s*async\b/;
 
 const files = execFileSync("git", ["ls-files", "tests/e2e"], { cwd: root, encoding: "utf8" })
