@@ -3,6 +3,9 @@
 // company, and only the company name, the dates, the labels and the numbers reach the output. Link sends and opens are
 // not recorded since row 16a (chep-cho-khach) — the command says so instead of printing a count (re-signed 17/12).
 // Members locked when the period ends are in neither side of the active-member rate (row 20b, so-do-bo-nguoi-da-khoa).
+// The speed of real people's pages (row 20a, cwv-nguoi-dung-that): p75 and the number of samples of LCP, INP and CLS per
+// company over the whole period, and per device width (scope gate Hỏi-2); p75 is percentile_disc, so it is always a
+// sample that was measured (Hỏi-4); read in the same read-only owner transaction (Hỏi-3).
 //
 //   make so-do DB=<lane database>            (DB_PORT, default 5560)
 //   MIGRATE_DATABASE_URL=… make so-do        (a hosted database)
@@ -33,6 +36,19 @@ export const NOT_READ = [
   { key: "sheet_khong_sua", label: LABELS.sheet, reason: "đo ngoài máy — chủ sàn đếm ngày" },
   { key: "khach_hoi_gui", label: LABELS.askToSend, reason: "đo ngoài máy — bấm giờ 10 lần" },
   { key: "link_gui_da_mo", label: LABELS.links, reason: "chưa ghi trong máy — chờ ZL-8" },
+];
+
+/** The speed lines (row 20a): metric, label, unit. LCP and INP in milliseconds, CLS without unit. */
+export const CWV = [
+  { key: "lcp", metric: "LCP", label: "LCP p75 (người dùng thật)" },
+  { key: "inp", metric: "INP", label: "INP p75 (người dùng thật)" },
+  { key: "cls", metric: "CLS", label: "CLS p75 (người dùng thật)" },
+];
+/** The device widths under each speed line, in the order printed. */
+export const FORM_FACTORS = [
+  { key: "phone", label: "điện thoại" },
+  { key: "tablet", label: "máy tính bảng" },
+  { key: "desktop", label: "máy tính" },
 ];
 
 export class UsageError extends Error {}
@@ -151,13 +167,41 @@ const SQL_ACTIVE = `
   select company_id::text as id, (count(*) filter (where n >= 3))::int as co_viec
     from ngay group by company_id`;
 
+// One row per company and metric (form_factor null) and per company, metric and device width.
+export const SQL_CWV = `
+  select company_id::text as id, metric, form_factor,
+         percentile_disc(0.75) within group (order by value) as p75, count(*)::int as so_lan
+    from web_vital_samples
+   where recorded_at >= $1 and recorded_at < $2
+   group by grouping sets ((company_id, metric), (company_id, metric, form_factor))`;
+
+/** p75 and count of one metric of one company, overall and per device width; p75 null when there is no sample. */
+export function cwvOf(rows, id) {
+  const one = (metric, ff) => {
+    const r = rows.find(
+      (x) => x.id === id && x.metric === metric && (x.form_factor ?? null) === ff,
+    );
+    return r ? { p75: Number(r.p75), so_lan: r.so_lan } : { p75: null, so_lan: 0 };
+  };
+  return Object.fromEntries(
+    CWV.map((c) => [
+      c.key,
+      {
+        ...one(c.metric, null),
+        theo_kho: Object.fromEntries(FORM_FACTORS.map((f) => [f.key, one(c.metric, f.key)])),
+      },
+    ]),
+  );
+}
+
 /** The numbers of every company, read in the caller's read-only transaction. */
-export async function readMeasures(c, p) {
+export async function readMeasures(c, p, cwvSql = SQL_CWV) {
   const byId = (rows) => new Map(rows.map((r) => [r.id, r]));
   const companies = (await c.query(SQL_COMPANIES)).rows;
   const listings = byId((await c.query(SQL_LISTINGS, [p.confirmFrom, p.endBefore])).rows);
   const members = byId((await c.query(SQL_MEMBERS, [p.endBefore])).rows);
   const active = byId((await c.query(SQL_ACTIVE, [p.weekTwoFrom, p.endBefore])).rows);
+  const cwv = (await c.query(cwvSql, [vnStart(p.tu), p.endBefore])).rows;
   return companies.map((co) => {
     const l = listings.get(co.id);
     const dangBan = l?.dang_ban ?? 0;
@@ -168,8 +212,23 @@ export async function readMeasures(c, p) {
       ten: co.name,
       can: { dang_ban: dangBan, da_xac_nhan: daXacNhan, ti_le: rate(daXacNhan, dangBan) },
       nguoi: { thanh_vien: thanhVien, co_viec: coViec, ti_le: rate(coViec, thanhVien) },
+      cwv: cwvOf(cwv, co.id),
     };
   });
+}
+
+/** A whole number with a space between thousands: 2340 → «2 340». */
+function grouped(n) {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/** One speed value as printed: «2 340 ms · 125 lần đo», «0,04 · 130 lần đo», or «— · 0 lần đo». */
+export function cwvText(key, v) {
+  const n = `${v.so_lan} lần đo`;
+  if (v.p75 === null) return `— · ${n}`;
+  return key === "cls"
+    ? `${v.p75.toFixed(2).replace(".", ",")} · ${n}`
+    : `${grouped(v.p75)} ms · ${n}`;
 }
 
 /** The text block of one company. */
@@ -183,6 +242,12 @@ export function textBlock(m, p) {
     `  ${pad(LABELS.active)}${m.nguoi.co_viec} / ${m.nguoi.thanh_vien} (${pct(m.nguoi.ti_le)})`,
   );
   for (const x of NOT_READ) lines.push(`  ${pad(x.label)}${x.reason}`);
+  for (const c of CWV) {
+    const v = m.cwv[c.key];
+    lines.push(`  ${pad(c.label)}${cwvText(c.key, v)}`);
+    for (const f of FORM_FACTORS)
+      lines.push(`    ${f.label.padEnd(32, " ")}${cwvText(c.key, v.theo_kho[f.key])}`);
+  }
   return lines.join("\n");
 }
 

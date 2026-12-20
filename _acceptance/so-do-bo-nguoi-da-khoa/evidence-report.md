@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f406ba3d161c4e84fcbf7e794b6d76d022844208
+verified_commit: 746a2ed6c55a45e447bbcb78cd5b5b3d72e55f68
 human_signoff: Manh Phan 2026-12-18
 ---
 
@@ -97,3 +97,7 @@ none — mọi eval chạy một lần, không có phương sai.
 
 Round 1: đã chạy và ghi nhận hai mục ngoài hợp đồng (xem review-findings.md); chi tiết nằm ở round đó.
 Round 2: E1, E2, E3, E4 và ba lệnh suite đều xanh trên commit đã ghim; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-19, do 20a thêm dòng tốc độ, G-1812-32/46
+run_id: repin-20261219T015802Z-27366
+sha: 746a2ed6c55a45e447bbcb78cd5b5b3d72e55f68 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh)

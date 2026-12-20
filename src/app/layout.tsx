@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/templates/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { label } from "@/modules/company-config";
+import { WebVitalsReporter } from "@/modules/metrics/ui";
 
 import { HydrationMark } from "./hydration-mark";
 
@@ -30,6 +31,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             mobileOffset={{ bottom: noticeBottom("16px") }}
           />
           <HydrationMark />
+          {/* Real people's LCP, INP and CLS, one batch per page load, for the company of the session (row 20a). */}
+          <WebVitalsReporter />
         </ThemeProvider>
       </body>
     </html>
