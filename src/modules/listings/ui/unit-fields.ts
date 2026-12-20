@@ -73,7 +73,11 @@ export interface UnitFieldWords {
 }
 
 /** The value of a field as the record writes it; null when it has none. */
-function valueText(field: SectionField, value: unknown, words: UnitFieldWords): string | null {
+export function fieldValueText(
+  field: SectionField,
+  value: unknown,
+  words: UnitFieldWords,
+): string | null {
   if (!hasValue(value)) return null;
   if (field === "propertySubType") return words.subTypeValues[String(value)] ?? String(value);
   const prefix = VALUE_PREFIX[field];
@@ -100,7 +104,7 @@ export function unitFieldRows(
   const counted: readonly string[] = countedFor(kind);
   const rows: UnitFieldRow[] = [];
   for (const field of unitSectionFields(kind) as readonly SectionField[]) {
-    const value = valueText(field, unit[field], words);
+    const value = fieldValueText(field, unit[field], words);
     const kept =
       field === "propertySubType" || counted.includes(field) || words.keep?.includes(field);
     if (value === null && !kept) continue;

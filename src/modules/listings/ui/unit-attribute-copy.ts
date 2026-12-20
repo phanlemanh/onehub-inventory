@@ -97,7 +97,10 @@ export const UNIT_ATTRIBUTE_COPY = {
     `${words.catalog}: ${catalogShown} · Xoá chữ rồi Enter là ${words.revert.toLocaleLowerCase("vi")}.`,
   /** What a toast names: the attribute, the unit and the value («…: 72,5 m²»). */
   what: (words: UnitAttributeWords, field: UnitAttributeField, unitNumber: string, shown: string) =>
-    `${words.names[field]} ${words.unit.toLocaleLowerCase("vi")} ${unitNumber}: ${shown}`,
+    UNIT_ATTRIBUTE_COPY.whatNamed(words.names[field], words, unitNumber, shown),
+  /** The same, for a field named by the word the record shows (row DT-8: the eight land and road values). */
+  whatNamed: (name: string, words: UnitAttributeWords, unitNumber: string, shown: string): string =>
+    `${name} ${words.unit.toLocaleLowerCase("vi")} ${unitNumber}: ${shown}`,
   /** A value written back to the catalog's: «68,5 m² (…)» with the catalog source's word. */
   backToCatalog: (words: UnitAttributeWords, catalogShown: string) =>
     `${catalogShown} (${words.sources.Catalog})`,

@@ -76,11 +76,11 @@ const OWN_FIELDS: readonly OwnField[] = [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_
 export type OwnField = UnitAttributeField | LandRoadField;
 type OwnValues = UnitAttributeValues & LandRoadValues;
 
-const isLandRoad = (field: OwnField): field is LandRoadField =>
+export const isLandRoad = (field: OwnField): field is LandRoadField =>
   (LAND_ROAD_FIELDS as readonly string[]).includes(field);
 
 /** The source property of an own value, set and cleared with it. */
-function ownSourceOf(field: OwnField): keyof Listing {
+export function ownSourceOf(field: OwnField): keyof Listing {
   return isLandRoad(field) ? LAND_SOURCE_OF[field] : SOURCE_OF[field];
 }
 

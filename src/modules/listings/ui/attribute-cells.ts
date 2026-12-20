@@ -7,10 +7,10 @@ import type { GridRow } from "@/components/candidate/data-region";
 import type { ListingPropertySubType } from "@/generated/ontology";
 
 import { DIRECTION_VALUES } from "../../catalog";
-import type { UnitAttributesChange } from "../save-door";
+import type { OwnLandRoad } from "../land-road";
+import { ownSourceOf, type OwnField, type UnitAttributesChange } from "../save-door";
 import {
   PROPERTY_SUB_TYPES,
-  SOURCE_OF,
   effectiveAttributes,
   type CatalogAttributes,
   type OwnAttributes,
@@ -106,15 +106,16 @@ export function attributeChange(
 
 /** The change that puts back what a listing held of `attributes` before an edit: its own values and their sources. */
 export function attributeUndo(
-  before: OwnAttributes,
-  attributes: readonly UnitAttributeField[],
+  before: OwnAttributes & OwnLandRoad,
+  attributes: readonly OwnField[],
 ): UnitAttributesChange {
   const back: UnitAttributesChange = { field: "unitAttributes" };
   const sources: NonNullable<UnitAttributesChange["sources"]> = {};
   for (const f of attributes) {
     const value = before[f];
     (back as Record<string, unknown>)[f] = value ?? null;
-    if (value !== undefined && before[SOURCE_OF[f]] === "File") sources[f] = "File";
+    if (value !== undefined && before[ownSourceOf(f) as keyof typeof before] === "File")
+      sources[f] = "File";
   }
   return Object.keys(sources).length > 0 ? { ...back, sources } : back;
 }
