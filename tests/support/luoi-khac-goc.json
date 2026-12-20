@@ -610,5 +610,113 @@
     "full": 11,
     "chip": "Không hoặc Có",
     "address": "filter=custom.rieng_boolean%3Afalse&filter=custom.rieng_boolean%3Atrue"
+  },
+  "sent|ShareLink.recipientName": {
+    "cells": ["[Tên] Một", "[Tên] Hai rất dài của một người", "[Tên] Một", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:[Tên] Hai rất dài của một người", "[Tên] Hai rất dài của một người", ["r1"]],
+      ["nhom:[Tên] Một", "[Tên] Một", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 27,
+    "fitted": 28,
+    "full": 34,
+    "chip": "chứa “park”",
+    "address": ""
+  },
+  "sent|ShareLink.openCount": {
+    "cells": ["3", "2", "3", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:2", "2", ["r1"]],
+      ["nhom:3", "3", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 23,
+    "fitted": 23,
+    "full": 23,
+    "chip": "trên 2",
+    "address": "filter=ShareLink.openCount%3A%3E2"
+  },
+  "sent|ShareLink.interestCount": {
+    "cells": ["3", "2", "3", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:2", "2", ["r1"]],
+      ["nhom:3", "3", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 27,
+    "fitted": 27,
+    "full": 27,
+    "chip": "trên 2",
+    "address": "filter=ShareLink.interestCount%3A%3E2"
+  },
+  "sent|ShareLink.lastOpenedAt": {
+    "cells": ["09:00 01/12/2026", "09:00 01/11/2026", "09:00 01/12/2026", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:09:00 01/11/2026", "09:00 01/11/2026", ["r1"]],
+      ["nhom:09:00 01/12/2026", "09:00 01/12/2026", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 26,
+    "fitted": 26,
+    "full": 26,
+    "chip": "hơn 2 ngày trước",
+    "address": "filter=ShareLink.lastOpenedAt%3A%3E2"
+  },
+  "sent|ShareLink.sentAt": {
+    "cells": ["09:00 01/12/2026", "09:00 01/11/2026", "09:00 01/12/2026", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:09:00 01/11/2026", "09:00 01/11/2026", ["r1"]],
+      ["nhom:09:00 01/12/2026", "09:00 01/12/2026", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 20,
+    "fitted": 20,
+    "full": 20,
+    "chip": "hơn 2 ngày trước",
+    "address": "filter=ShareLink.sentAt%3A%3E2"
+  },
+  "sent|ShareLink.listingCount": {
+    "cells": ["3", "2", "3", ""],
+    "options": [],
+    "sorted": [
+      ["r1", "r0", "r2", "r3"],
+      ["r0", "r2", "r1", "r3"]
+    ],
+    "groups": [
+      ["nhom:2", "2", ["r1"]],
+      ["nhom:3", "3", ["r0", "r2"]],
+      ["nhom:", "", ["r3"]]
+    ],
+    "widthCh": 26,
+    "fitted": 26,
+    "full": 26,
+    "chip": "trên 2",
+    "address": "filter=ShareLink.listingCount%3A%3E2"
   }
 }

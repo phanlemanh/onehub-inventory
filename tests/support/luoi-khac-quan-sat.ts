@@ -3,13 +3,10 @@
 // a change that teaches the grid labels per value can be compared with the grid as it stood when the row opened.
 // The table in luoi-khac-goc.json was recorded by this file on that tree (tam/bh6-moc, 31dba6e0), where a cell's words
 // were `cellText(column.kind, value, transaction)`.
-import { readFileSync } from "node:fs";
-
 import {
   customColumn,
   fittedWidthCh,
   fullWidthCh,
-  typedColumn,
   type TypedColumn,
 } from "@/components/candidate/column-kind";
 import { filterOptions, type GridRow } from "@/components/candidate/data-region";
@@ -21,11 +18,25 @@ import {
   sortRows,
   type ColumnFilter,
 } from "@/components/candidate/grid-view";
+import { columnsOf as contactsColumns } from "@/modules/contacts/ui/contacts-grid";
 import { inventoryColumns, INVENTORY_FIELDS } from "@/modules/listings/ui";
 import { writeFilterAddress } from "@/modules/listings/ui/filter-address";
+import { SENT_FIELDS, sentColumns } from "@/modules/sharing/ui/sent-rows";
 
-/** Every column of the three grids that declare no labels per value: the inventory's without the keeper, with its fee,
- * detail and attribute columns; the contacts grid's; and a company's own field of each kind it can have. */
+/** The headers the table was recorded with. */
+const CONTACT_HEADERS = {
+  fullName: "h:fullName",
+  contactTypes: "h:types",
+  phones: "h:phones",
+  ownerOf: "h:ownerOf",
+  ownerMember: "h:owner",
+  leadSource: "h:source",
+  createdAt: "h:created",
+} as Parameters<typeof contactsColumns>[0];
+
+/** Every column of the grids that declare no labels per value, each from the function its screen draws with: the
+ * inventory's without the keeper, with its fee, detail and attribute columns; the contacts grid's; the Sent grid's; and a
+ * company's own field of each kind it can have. */
 export function gridsWithoutLabels(): Record<string, TypedColumn[]> {
   const headers = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, `h:${f}`])) as never;
   return {
@@ -43,32 +54,16 @@ export function gridsWithoutLabels(): Record<string, TypedColumn[]> {
       } as never,
       { floor: "h:floor", directionFaces: "h:direction", propertySubType: "h:type" },
     ),
-    contacts: [
-      typedColumn({ field: "Contact.fullName", header: "h:fullName" }),
-      customColumn({ code: "contactTypes", header: "h:types", kind: "text" }),
-      customColumn({ code: "phone", header: "h:phones", kind: "text" }),
-      customColumn({ code: "ownerOf", header: "h:ownerOf", kind: "text" }),
-      customColumn({ code: "ownerMember", header: "h:owner", kind: "person" }),
-      customColumn({ code: "leadSource", header: "h:source", kind: "select" }),
-      customColumn({ code: "createdAt", header: "h:created", kind: "date" }),
-    ],
+    contacts: contactsColumns(CONTACT_HEADERS),
+    sent: sentColumns(
+      Object.fromEntries(SENT_FIELDS.map((f) => [f, `h:${f}`])) as Parameters<
+        typeof sentColumns
+      >[0],
+    ),
     companyField: (["select", "text", "count", "date", "boolean"] as const).map((kind) =>
       customColumn({ code: `rieng_${kind}`, header: `h:${kind}`, kind }),
     ),
   };
-}
-
-/** The fields the contacts screen declares, read from its source: a column added there and not above is seen. */
-export function contactsFieldsDeclared(): string[] {
-  const source = readFileSync(
-    new URL("../../src/modules/contacts/ui/contacts-grid.tsx", import.meta.url),
-    "utf8",
-  );
-  const body = /function columnsOf\([^)]*\): TypedColumn\[\] \{([\s\S]*?)\n\}/.exec(source)?.[1];
-  if (!body) throw new Error("luoi-khac: không đọc được columnsOf của lưới Liên hệ");
-  return [...body.matchAll(/(field|code): "([^"]+)"/g)].map(([, key, name]) =>
-    key === "code" ? `custom.${name}` : name!,
-  );
 }
 
 /** Values each kind gets in the rows: two values out of order, a repeat and an empty cell. */

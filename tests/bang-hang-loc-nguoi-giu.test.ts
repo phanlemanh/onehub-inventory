@@ -41,33 +41,25 @@ import { pasteColumnsOf } from "@/modules/listings/ui/add-row-paste";
 import { readFilterAddress, writeFilterAddress } from "@/modules/listings/ui/filter-address";
 import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
 
-import {
-  changedSince,
-  contactsFieldsDeclared,
-  observeGrids,
-  valuesOf,
-} from "./support/luoi-khac-quan-sat";
+import { changedSince, observeGrids, valuesOf } from "./support/luoi-khac-quan-sat";
 
 const BASE = JSON.parse(
   readFileSync(new URL("./support/luoi-khac-goc.json", import.meta.url), "utf8"),
 ) as Record<string, Record<string, unknown>>;
 
 describe("luoi-khac-giu-nguyen (E11)", () => {
-  it("every column of the three grids without labels per value shows, lists, sorts, groups, sizes and writes as before", () => {
+  it("every column of the four grids without labels per value shows, lists, sorts, groups, sizes and writes as before", () => {
     const now = observeGrids();
     expect(changedSince(BASE, now)).toEqual([]);
-    expect(Object.keys(now).length, "cột được quan sát").toBe(30);
-    // Every column the contacts screen declares is observed, by its own source.
-    expect(
-      Object.keys(now)
-        .filter((k) => k.startsWith("contacts|"))
-        .map((k) => k.slice("contacts|".length)),
-    ).toEqual(contactsFieldsDeclared());
+    expect(Object.keys(now).length, "cột được quan sát").toBe(36);
+    // Each grid's columns come from the function its screen draws with; none is missing.
+    const count = (grid: string) => Object.keys(now).filter((k) => k.startsWith(`${grid}|`)).length;
+    expect([count("contacts"), count("sent"), count("companyField")]).toEqual([7, 6, 5]);
     // And every column the inventory has beside the keeper's: none of its builder's fields is missing.
     expect(Object.keys(now).filter((k) => k.startsWith("inventory|"))).toHaveLength(18);
   });
 
-  it("break: a grid that reads labels on a column without them is named, for each of the thirty columns", () => {
+  it("break: a grid that reads labels on a column without them is named, for each of the thirty-six columns", () => {
     // Labels in the order of the values, then in the other: one of the two turns the sort of any column around.
     const labelled = (letters: string) => (column: TypedColumn) => ({
       ...column,

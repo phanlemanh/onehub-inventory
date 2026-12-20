@@ -102,15 +102,18 @@ export function checkReadsNames(drawn: readonly DrawnUnit[]): void {
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const list = (page: Page): Locator => page.locator('[data-slot="popover-content"]');
 
+/** The button that opens the keeper filter's list: in the header from 768 px, in the open «Lọc» sheet on a phone. */
+export const keeperFilterButton = (page: Page): Locator =>
+  isPhone(page)
+    ? phoneFilterSheet(page).locator(
+        `[data-field="${KEEPER_FIELD}"] [data-slot="column-filter"] button`,
+      )
+    : keeperHeader(page).locator('[data-slot="column-filter"] button').first();
+
 /** Opens the keeper filter's list of values: under the header from 768 px, in the «Lọc» sheet on a phone. */
 export async function openKeeperList(page: Page): Promise<Locator> {
-  let trigger = keeperHeader(page).locator('[data-slot="column-filter"] button').first();
-  if (isPhone(page)) {
-    await phoneFilterBox(page, label("Unit"));
-    trigger = phoneFilterSheet(page).locator(
-      `[data-field="${KEEPER_FIELD}"] [data-slot="column-filter"] button`,
-    );
-  }
+  if (isPhone(page)) await phoneFilterBox(page, label("Unit"));
+  const trigger = keeperFilterButton(page);
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
   await expect(list(page)).toBeVisible();

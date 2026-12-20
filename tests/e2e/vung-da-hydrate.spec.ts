@@ -7,6 +7,7 @@
 import { expect, test } from "@playwright/test";
 
 import { gridTable, isPhone, regionHydrated, rowsShown } from "./phone-list";
+import { suaTrang } from "./sua-trang";
 
 const viewport = (page: import("@playwright/test").Page) =>
   page.locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]').first();
@@ -17,14 +18,18 @@ test.describe("region hydrated on a phone, with a second copy of the region on t
   test.skip(({ page }) => !isPhone(page), "a desktop reads the grid's table");
 
   const copy = (page: import("@playwright/test").Page, leavesAfter: number | null) =>
-    page.locator('[data-slot="phone-filter-button"]').evaluate((button, after) => {
-      const twin = document.createElement("div");
-      twin.hidden = true;
-      twin.append(button.cloneNode(true));
-      document.body.append(twin);
-      if (after !== null) setTimeout(() => twin.remove(), after);
-      return document.querySelectorAll('[data-slot="phone-filter-button"]').length;
-    }, leavesAfter);
+    suaTrang(
+      page.locator('[data-slot="phone-filter-button"]'),
+      (button, after: number | null) => {
+        const twin = document.createElement("div");
+        twin.hidden = true;
+        twin.append(button.cloneNode(true));
+        document.body.append(twin);
+        if (after !== null) setTimeout(() => twin.remove(), after);
+        return document.querySelectorAll('[data-slot="phone-filter-button"]').length;
+      },
+      leavesAfter,
+    );
 
   test("a copy that leaves a moment later is waited out", async ({ page }) => {
     await page.goto("/inventory");

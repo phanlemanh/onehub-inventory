@@ -6,6 +6,7 @@
 //     holds a name.
 //   sau-khi-nhan (E4) — four widths: with «Chưa ai giữ» on, P claims X from its record; X leaves the list, and reads P
 //     once the filter is off.
+//   chon-bang-ban-phim (E10) — 1440 and 360, light and dark: P reaches the filter with Tab, opens it and picks with Enter.
 //   bon-vai (E5) — 1440 and 360: P, K, T and S see one set of units and the same word on each; a person of another
 //     company sees only their own; what a customer gets of Y names no keeper. The customer page is not built yet (row
 //     17), so this reads what leaves the company today: the panel «Gửi cho khách» and the text it copies (row 16a).
@@ -13,7 +14,9 @@
 // owner connection writes only what no door writes: the two companies and the first admin of each. Units, written
 // before: X nobody keeps, on offer; V nobody keeps, sold; Y kept by P; W kept by Q; B's own unit, nobody keeps.
 // Test data only: «[Tên]» and …@example.test.
-import { type Browser, type Page, type TestInfo } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+
+import { type Browser, type Locator, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
@@ -29,12 +32,14 @@ import {
   checkReadsNames,
   drawnUnits,
   keeperChip,
+  keeperFilterButton,
   keepersInAddress,
   pickKeeper,
 } from "../e2e/bang-hang-loc-nguoi-giu-buoc";
+import { dungYen } from "../e2e/dung-yen";
 import { panelOf, seen, standInDevice, stripOf, tickShown } from "../e2e/gui-link-chon";
-import { isPhone, regionHydrated, rowsShown } from "../e2e/phone-list";
-import { pageReady, themKieu } from "../e2e/sua-trang";
+import { isPhone, phoneFilterSheet, regionHydrated, rowsShown } from "../e2e/phone-list";
+import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import { sampleCodeOfUpi } from "./ma-can-mau";
 
@@ -324,6 +329,71 @@ test("tai-lai-giu-loc: nobody, then Q beside it, then Q alone — each survives 
   expect(() =>
     checkNoName(`http://x/inventory?${new URLSearchParams({ filter: KEEPERS[1]! }).toString()}`),
   ).toThrow("tai-lai-giu-loc: địa chỉ có tên");
+});
+
+// ---- E10 · chon-bang-ban-phim -------------------------------------------------------------------------------------
+
+/** With BANG_HANG_NGUOI_GIU_ANH, where the walk puts its pictures: outside the records, rang/chay.sh copies them. */
+const PICTURES =
+  process.env["BANG_HANG_NGUOI_GIU_ANH"] && ".acceptance-runs/bang-hang-loc-nguoi-giu/anh";
+
+/** Presses Tab until `target` has the focus, as a person with no mouse does; red when it never comes. */
+async function tabTo(page: Page, target: Locator, what: string): Promise<void> {
+  for (let i = 0; i < 120; i += 1) {
+    if (await target.evaluateAll((els) => els.some((el) => el === document.activeElement))) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`chon-bang-ban-phim: 120 lần Tab không tới ${what}`);
+}
+
+test("chon-bang-ban-phim: with the keyboard alone P reaches the keeper filter, opens it, picks nobody and reads two of four units, in light and dark", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(!["1440", "360"].includes(info.project.name), "the two widths of E10");
+  test.setTimeout(300_000);
+  const w = await world(browser, info, "phim");
+  await signInWithCode(page, w.people.P.email);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const shot = async (step: string) => {
+      if (!PICTURES) return;
+      mkdirSync(PICTURES, { recursive: true });
+      await dungYen(page);
+      await chupAnh(page, { path: `${PICTURES}/E10-${info.project.name}-${scheme}-${step}.png` });
+    };
+    await openInventory(page);
+    await settle(page, codesOf("X", "V", "Y", "W"));
+    await shot("1-dau-bang");
+    if (isPhone(page)) {
+      await tabTo(page, page.locator('[data-slot="phone-filter-button"]'), "nút «Lọc»");
+      await page.keyboard.press("Enter");
+      await expect(phoneFilterSheet(page)).toBeVisible();
+    }
+    await tabTo(page, keeperFilterButton(page), "nút lọc của cột người giữ");
+    await page.keyboard.press("Enter");
+    const list = page.locator('[data-slot="popover-content"]');
+    await expect(list, "chon-bang-ban-phim: Enter không mở danh sách lọc").toBeVisible();
+    expect(new URL(page.url()).searchParams.get("record"), "Enter mở hồ sơ căn").toBeNull();
+    await shot("2-danh-sach-loc");
+    const nobody = list.getByRole("button", { name: new RegExp(`^${NOBODY_WORD}`) });
+    await tabTo(page, nobody, "«Chưa ai giữ»");
+    await page.keyboard.press("Enter");
+    await expect(nobody).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    if (isPhone(page)) {
+      await page.keyboard.press("Escape");
+      await expect(phoneFilterSheet(page)).toHaveCount(0);
+    }
+    await settle(page, codesOf("X", "V"));
+    expect(await shownCodes(page)).toEqual(codesOf("X", "V"));
+    expect(await keeperChip(page)).toBe(NOBODY_WORD);
+    await expect(
+      page.locator('[data-slot="region-footer-count"]').filter({ visible: true }).first(),
+    ).toContainText("2 / 4");
+    await shot("3-chua-ai-giu");
+  }
 });
 
 // ---- E4 · sau-khi-nhan --------------------------------------------------------------------------------------------

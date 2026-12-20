@@ -10,6 +10,7 @@ import { KEEPER_FIELD } from "../../src/modules/listings/ui/inventory-rows";
 import { statusLabel } from "../../src/lib/format";
 
 import { cutWords, keeperTexts, openKeeperList } from "../e2e/bang-hang-loc-nguoi-giu-buoc";
+import { suaTrang } from "../e2e/sua-trang";
 import {
   closeOwner,
   freeUnits,
@@ -58,7 +59,7 @@ test("ten-dai-khong-cat: a keeper's long name is whole in the cell, the card and
   await expect(option).toHaveCount(1);
   expect(await cutWords(option), "filter list").toEqual([]);
   // Break: the same words in a box as wide as 20 characters are named.
-  await option.evaluate((el) => {
+  await suaTrang(option, (el) => {
     for (const n of [el, ...el.querySelectorAll<HTMLElement>("*")])
       (n as HTMLElement).style.cssText +=
         ";display:block;max-width:20ch;min-width:0;overflow:hidden;white-space:nowrap";
