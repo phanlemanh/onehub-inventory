@@ -23,8 +23,9 @@ export const CALL_MODE_COPY = {
     daysAgo: (n: number) => (n === 0 ? "hôm nay" : `${n} ngày trước`),
     never: "chưa",
     unknown: "—",
-    parts: (done: number, missing: readonly string[]) =>
-      missing.length === 0 ? `${done}/5` : `${done}/5 · thiếu ${missing.join(", ")}`,
+    /** Done of need, need counted by the unit's kind (DT-7, AC-7), as the record's completeness part. */
+    parts: (done: number, need: number, missing: readonly string[]) =>
+      missing.length === 0 ? `${done}/${need}` : `${done}/${need} · thiếu ${missing.join(", ")}`,
   },
   lastCall: (days: number, outcome: string) =>
     `Gọi lần trước · ${days === 0 ? "hôm nay" : `${days} ngày trước`} · ${outcome}`,

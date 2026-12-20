@@ -42,6 +42,9 @@ export const DRAFT_COPY = {
     `${label("Catalog")} đã có ${unitWord()} này — chọn trong danh sách gợi ý.`,
   /** The server would not take the typed code, tower or unit (the company layer's rule). */
   codeRefused: "Máy chủ không nhận giá trị này — sửa lại rồi lưu lần nữa.",
+  /** The add door refused a typed value of the unit (DT-7, why «unit-attribute»): about those values, not the code. */
+  unitValueRefused: (): string =>
+    `Máy chủ không nhận một giá trị của ${unitWord()} — xem lại các ô của ${unitWord()} rồi lưu lần nữa.`,
   /** The chosen keeper is no longer a list agent the session may choose. */
   keeperRefused: (): string =>
     `Không chọn được ${lower(label("ListAgent"))} này — chọn người khác.`,

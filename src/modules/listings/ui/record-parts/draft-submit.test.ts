@@ -131,6 +131,17 @@ describe("where each answer lands", () => {
     });
   });
 
+  // DT-7, S4 round 5: the add door refuses a typed unit value with why «unit-attribute»; the draft says so for the unit's
+  // values, never as a wrong code under the code input.
+  it("400 unit-attribute is one line about the unit's values, not a refusal of the code", () => {
+    const out = outcomeOf(ok(400), { error: "invalid", why: "unit-attribute" }, s, "1260");
+    expect(out, "a refused unit value is not named under the code").not.toMatchObject({
+      kind: "field",
+      field: "code",
+    });
+    expect(out).toEqual({ kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false });
+  });
+
   it("401 is the session ended: sign in again, then «Thử lại» with every typed value still there", async () => {
     expect(outcomeOf(ok(401), { error: "unauthenticated" }, s, "1260")).toEqual({
       kind: "failed",
