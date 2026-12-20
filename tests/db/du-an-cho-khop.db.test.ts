@@ -636,8 +636,12 @@ describe("AC-6 · one project for many units", () => {
     const code = await apartmentCode(w);
     const made = await companyProject(w, w.A, `Khu X ${n}`);
     await pendingUnit(w, w.A, code, made);
-    expect(await matchPendingUnits(runAs(w, "CA", w.A))).toEqual({ matched: 0, waiting: 1 });
-    expect((await pendingRows(w, [code]))[0]!.unit_key).toBeNull();
+    const told = await matchPendingUnits(runAs(w, "CA", w.A));
+    expect(
+      (await pendingRows(w, [code]))[0]!.unit_key,
+      "unit of company project X matched into Y: match button",
+    ).toBeNull();
+    expect(told).toEqual({ matched: 0, waiting: 1 });
   });
 
   it.each([
