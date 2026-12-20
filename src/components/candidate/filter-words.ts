@@ -2,6 +2,7 @@
 // «Đang lọc» strip, the phone chips and the no-match sentence all call it, so a filter reads the same everywhere. A number
 // rule is read with the grid's own grammar (readNumberRule), so the words never say other than what the filter does.
 import type { DisplayKind } from "@/generated/display";
+import { EMPTY } from "@/lib/format";
 
 import type { FilterOption } from "./column-filter-cell";
 import type { TypedColumn } from "./column-kind";
@@ -98,7 +99,7 @@ function valueLabel(column: TypedColumn, value: string, options: readonly Filter
   const option = options.find((o) => o.value === value);
   if (option) return option.label;
   if (column.kind === "boolean") return value === "true" ? GRID_COPY.yes : GRID_COPY.no;
-  return columnCellText(column, value) || value;
+  return columnCellText(column, value) || (column.valueLabels ? EMPTY : value);
 }
 
 /**

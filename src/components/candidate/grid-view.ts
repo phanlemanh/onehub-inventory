@@ -95,17 +95,18 @@ export function cellText(
   return shown === EMPTY ? "" : shown;
 }
 
-/** The words a cell of `column` shows: its label for the value when the column declares labels (row BH-6), else cellText. */
+/**
+ * The words a cell of `column` shows: its label for the value when the column declares labels (row BH-6), else cellText.
+ * A value of a labelled column that no label knows gives no words: it is a code no reader should see.
+ */
 export function columnCellText(
   column: TypedColumn,
   value: unknown,
   transaction?: "sale" | "lease",
 ): string {
-  const label =
-    column.valueLabels && value !== null && value !== undefined
-      ? column.valueLabels[String(value)]
-      : undefined;
-  return label ?? cellText(column.kind, value, transaction);
+  if (column.valueLabels && value !== null && value !== undefined)
+    return column.valueLabels[String(value)] ?? "";
+  return cellText(column.kind, value, transaction);
 }
 
 type NumberTest = (n: number) => boolean;

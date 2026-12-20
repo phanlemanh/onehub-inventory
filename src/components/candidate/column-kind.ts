@@ -66,7 +66,7 @@ function readingKind(column: TypedColumn): DisplayKind {
 function shownLengths(column: TypedColumn, values: readonly unknown[]): number[] {
   return values
     .filter((v) => v !== null && v !== undefined && v !== "")
-    .map((v) => (column.valueLabels?.[String(v)] ?? String(v)).length);
+    .map((v) => (column.valueLabels ? (column.valueLabels[String(v)] ?? "") : String(v)).length);
 }
 
 /**

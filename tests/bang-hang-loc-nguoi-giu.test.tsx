@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // Row BH-6 on the real grid: the keeper filter (E2 «loc-mot-gia-tri», «loc-ket-hop», AC-2, AC-3) and, Hỏi-3 (a), the
 // phone card's keeper line, which the head of a record does not have.
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { filterOptions } from "@/components/candidate/data-region";
-import type { ColumnFilters } from "@/components/candidate/grid-view";
+import { columnCellText, groupRows, type ColumnFilters } from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
+import { EMPTY } from "@/lib/format";
 
 import { label } from "@/modules/company-config";
 import {
@@ -44,6 +45,7 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
 });
 
 const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, `h:${f}`])) as InventoryHeaders;
@@ -234,5 +236,91 @@ describe("loc-ket-hop (E2, AC-3)", () => {
     expect(strip).not.toContain(P);
     cleanup();
     expect(shownCodes(gridWith({}).container)).toEqual(["P1", "P2", "V", "W", "X", "Y"]);
+  });
+});
+
+// ---- No code of a keeper is ever read by a person (AC-1, AC-2, AC-4): the whole class, not the cell alone -------------
+
+const R = "00000000-0000-4000-8000-0000000000b3";
+const CODE = new RegExp(`[0-9a-f]{8}-[0-9a-f]{4}-|${NOBODY_KEY}`);
+/** The unit whose keeper came without a name: the database keeps the key and leaves the name out. */
+const NAMELESS: Listing[] = [...SIX, { ...unit("N", null), listAgentKey: R }];
+
+/** Every text and every spoken or hovered attribute of the page that holds a keeper's code. */
+function codesRead(root: HTMLElement): string[] {
+  const found: string[] = [];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode())
+    if (CODE.test(n.textContent ?? "")) found.push(`text: ${n.textContent}`);
+  for (const el of root.querySelectorAll("*"))
+    for (const name of [
+      "title",
+      "aria-label",
+      "aria-description",
+      "aria-valuetext",
+      "placeholder",
+      "alt",
+    ])
+      if (CODE.test(el.getAttribute(name) ?? "")) found.push(`${name}: ${el.getAttribute(name)}`);
+  return found;
+}
+
+describe("khong-lo-ma (AC-1, AC-2, AC-4)", () => {
+  const words = { header: label("ListAgent"), valueLabels: keeperLabels(NAMELESS, NOBODY_WORD) };
+  const draw = (filters: ColumnFilters) =>
+    render(
+      <InventoryGrid
+        title="Bảng hàng"
+        headers={HEADERS}
+        rows={inventoryRows({ listings: NAMELESS, listingUnits: [], units: [] })}
+        state="ready"
+        emptyWhy="x"
+        reloadLabel="Tải lại"
+        keeperColumn={words}
+        filters={filters}
+      />,
+    );
+
+  for (const [name, filters] of [
+    ["no filter", {}],
+    ["nobody", { [KEEPER_FIELD]: [NOBODY_KEY] }],
+    ["two keepers", { [KEEPER_FIELD]: [P, Q] }],
+    ["a keeper without a name", { [KEEPER_FIELD]: [R] }],
+    ["a keeper no label knows", { [KEEPER_FIELD]: ["00000000-0000-4000-8000-0000000000ff"] }],
+  ] as const)
+    it(`cells, strip and chips show no code — filter: ${name}`, () => {
+      draw(filters as ColumnFilters);
+      expect(codesRead(document.body)).toEqual([]);
+    });
+
+  it("the open filter list shows no code and no line without words", async () => {
+    const { container } = draw({});
+    const open = container.querySelector<HTMLElement>(
+      `th[data-col-id="${KEEPER_FIELD}"] [data-slot="column-filter"] button`,
+    )!;
+    await act(async () => void fireEvent.click(open));
+    const list = document.querySelector<HTMLElement>('[data-slot="popover-content"]');
+    expect(list?.textContent).toContain(NOBODY_WORD);
+    expect(codesRead(document.body)).toEqual([]);
+  });
+
+  it("what a cell is copied, listed and grouped as is the dash for a keeper without a name, never the code", () => {
+    const column = inventoryColumns(HEADERS, [], undefined, undefined, undefined, words).find(
+      (c) => c.field === KEEPER_FIELD,
+    )!;
+    const rows = inventoryRows({ listings: NAMELESS, listingUnits: [], units: [] });
+    expect(columnCellText(column, R)).toBe(EMPTY);
+    expect(columnCellText(column, "00000000-0000-4000-8000-0000000000ff")).toBe("");
+    const read = [
+      ...filterOptions(column, rows).map((o) => o.label),
+      ...groupRows(rows, column).map((g) => g.label),
+    ];
+    expect(read.filter((w) => w === "" || CODE.test(w))).toEqual([]);
+  });
+
+  it("break: the old cell, which drew the value itself, is named", () => {
+    const box = document.createElement("div");
+    box.innerHTML = `<span title="${P}">${NOBODY_KEY}</span>`;
+    expect(codesRead(box)).toEqual([`text: ${NOBODY_KEY}`, `title: ${P}`]);
   });
 });

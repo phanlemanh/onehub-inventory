@@ -16,6 +16,7 @@ import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
 import type { DisplayKind } from "@/generated/display";
 import type { Listing, ListingUnit, Unit } from "@/generated/ontology";
+import { EMPTY } from "@/lib/format";
 
 import type { CustomKind } from "../custom-rules";
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
@@ -123,16 +124,17 @@ export interface KeeperColumnWords {
 
 /**
  * The name shown for each keeper code of `listings` — the name the company knows the keeper by, the same for every
- * viewer — and `nobodyWord` for a unit nobody keeps.
+ * viewer — and `nobodyWord` for a unit nobody keeps. A keeper no listing names shows the dash of an empty value.
  */
 export function keeperLabels(
   listings: readonly Pick<Listing, "listAgentKey" | "listAgentFullName">[],
   nobodyWord: string,
 ): Record<string, string> {
-  const names = listings.flatMap((l) =>
-    l.listAgentKey ? [[l.listAgentKey, l.listAgentFullName ?? ""] as const] : [],
-  );
-  return { ...Object.fromEntries(names), [NOBODY_KEY]: nobodyWord };
+  const names: Record<string, string> = {};
+  for (const l of listings)
+    if (l.listAgentKey)
+      names[l.listAgentKey] = l.listAgentFullName || names[l.listAgentKey] || EMPTY;
+  return { ...names, [NOBODY_KEY]: nobodyWord };
 }
 
 /** The complex column (row NT-G): the catalog unit's complex, right after the project column. */
