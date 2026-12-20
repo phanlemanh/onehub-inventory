@@ -617,33 +617,87 @@ export interface ValueContext {
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
 
-/** A short spelling of the dictionary whose group is the cell's: «dn.» finds the entry «dn». */
-function shortByGroup(
-  dictionary: Record<string, string> | undefined,
-  g: string,
-): string | undefined {
-  if (!dictionary) return undefined;
-  for (const [key, value] of Object.entries(dictionary)) if (groupKey(key) === g) return value;
-  return undefined;
+/** A pair of a closed set or a dictionary: the value, and the word or spelling that reads as it. */
+type Entry = readonly [value: string, word: string];
+
+/** The first entry of each group key, in the source's order. */
+type GroupIndex = ReadonlyMap<string, Entry>;
+
+// Built once per set, dictionary or list of company spellings, never once per cell: the group key of every entry was
+// computed again for each cell of a file, and the import of a large file paid for it (S4-r5, CI quick suite).
+const indexOfSource = new WeakMap<object, GroupIndex>();
+
+/** The group index of a source, built on first use from its entries in order; a later entry of a group never wins. */
+function groupIndex(source: object, entries: () => Iterable<Entry>): GroupIndex {
+  const known = indexOfSource.get(source);
+  if (known) return known;
+  const index = new Map<string, Entry>();
+  for (const entry of entries()) {
+    const g = groupKey(entry[1]);
+    if (!index.has(g)) index.set(g, entry);
+  }
+  indexOfSource.set(source, index);
+  return index;
+}
+
+/** The source of the directions' index: their set is the catalog's and never changes while the server runs. */
+const DIRECTIONS: object = {};
+
+/** Where a closed set's entries come from: one object per set, so its index is built once. */
+interface ClosedSet {
+  source: object;
+  entries: () => Iterable<Entry>;
+}
+
+type Aliases = ValueContext["layer"]["aliases"];
+
+const aliasIndexOf = new WeakMap<Aliases, ReadonlyMap<string, GroupIndex>>();
+
+/** The company's spelling of a field whose group is the cell's, the first in the list (one index per list). */
+function aliasByGroup(aliases: Aliases, field: string, g: string): string | undefined {
+  let byField = aliasIndexOf.get(aliases);
+  if (!byField) {
+    const built = new Map<string, Map<string, Entry>>();
+    for (const a of aliases) {
+      const index = built.get(a.field) ?? new Map<string, Entry>();
+      const key = groupKey(a.raw);
+      if (!index.has(key)) index.set(key, [a.value, a.raw]);
+      built.set(a.field, index);
+    }
+    byField = built;
+    aliasIndexOf.set(aliases, byField);
+  }
+  return byField.get(field)?.get(g)?.[0];
 }
 
 /** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
 function closedValue(
   field: string,
-  set: Record<string, string>,
+  set: ClosedSet,
   dictionary: Record<string, string> | undefined,
   raw: string,
   ctx: ValueContext,
 ): CellMark {
   const g = groupKey(raw);
-  for (const [value, word] of Object.entries(set)) {
-    if (raw.trim() === word) return { mark: "keep", value, why: "standard" };
-    if (groupKey(word) === g) return { mark: "fixed", value, why: "standard-folded" };
+  // The first entry whose word has the cell's group key: kept when the cell writes the word itself. A word written as
+  // the cell is has the cell's key, so no earlier entry can be passed over for a later one.
+  const standard = groupIndex(set.source, set.entries).get(g);
+  if (standard) {
+    const [value, word] = standard;
+    return raw.trim() === word
+      ? { mark: "keep", value, why: "standard" }
+      : { mark: "fixed", value, why: "standard-folded" };
   }
-  const short = dictionary?.[fold(raw)] ?? shortByGroup(dictionary, g);
+  const short =
+    dictionary?.[fold(raw)] ??
+    (dictionary
+      ? groupIndex(dictionary, () => Object.entries(dictionary).map(([k, v]): Entry => [v, k])).get(
+          g,
+        )?.[0]
+      : undefined);
   if (short) return { mark: "fixed", value: short, why: "short-spelling" };
-  const own = ctx.layer.aliases.find((a) => a.field === field && groupKey(a.raw) === g);
-  if (own) return { mark: "fixed", value: own.value, why: "company-alias" };
+  const own = aliasByGroup(ctx.layer.aliases, field, g);
+  if (own !== undefined) return { mark: "fixed", value: own, why: "company-alias" };
   if (ctx.choice)
     return ctx.choice.value === null
       ? ask("kept-as-written")
@@ -700,8 +754,10 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
     const s = target.standard;
     const concepts = VALUE_CONCEPTS[s];
     if (concepts) {
-      const words: Record<string, string> = {};
-      for (const [v, c] of Object.entries(concepts)) words[v] = label(c);
+      const words: ClosedSet = {
+        source: concepts,
+        entries: () => Object.entries(concepts).map(([v, c]): Entry => [v, label(c)]),
+      };
       const found = closedValue(s, words, VALUE_DICTIONARY[s], raw, ctx);
       if (s === "Listing.standardStatus" && typeof found.value === "string") {
         if (!importableStatus(found.value)) return ask("status-not-reachable");
@@ -709,9 +765,10 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return found;
     }
     if (s === "Unit.directionFaces") {
-      const set = valueSetOf(s, []) ?? [];
-      const words: Record<string, string> = {};
-      for (const v of set) words[v] = v;
+      const words: ClosedSet = {
+        source: DIRECTIONS,
+        entries: () => (valueSetOf(s, []) ?? []).map((v): Entry => [v, v]),
+      };
       return closedValue(s, words, undefined, raw, ctx);
     }
     if (s === "Unit.floor") {
@@ -769,8 +826,8 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   else if (field.kind === "boolean") {
     value = readYesNo(raw);
   } else if (field.kind === "single_select") {
-    const words: Record<string, string> = {};
-    for (const o of field.options) words[o] = o;
+    const options = field.options;
+    const words: ClosedSet = { source: options, entries: () => options.map((o): Entry => [o, o]) };
     return closedValue(field.code, words, undefined, raw, ctx);
   }
   if (value === null) return ask("wrong-kind");
