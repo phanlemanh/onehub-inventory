@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 8d23ce8a6fd170bf39dbe169de7bb2d17d505728
-human_signoff:
+human_signoff: Manh Phan 2026-12-20
 ---
 
 # Evidence Report: bang-hang-keo-gian-cot
