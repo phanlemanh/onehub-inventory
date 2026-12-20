@@ -5,6 +5,6 @@ family: home
 audience: staff
 status: built
 vao: null
-nut: [updateListing, viewOwnerPhone, recordOwnerCall]
+nut: [updateListing, viewOwnerPhone]
 nut_chung: []
 hien: [Listing, ListingOwner]
