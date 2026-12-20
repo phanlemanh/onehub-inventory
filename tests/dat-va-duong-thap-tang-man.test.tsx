@@ -2,17 +2,25 @@
 // Row DT-8 (dat-va-duong-thap-tang), E1 · AC-1 on the real record: a low-rise unit's land and road rows show the value
 // that wins (the listing's own, else the catalog unit's, else the road of the unit's row), lengths in metres, and an own
 // value that differs from the catalog carries the «khác danh mục» mark and its source, as the five fields of row 3h do.
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { sampleInventoryRows, sampleRecords } from "../src/app/(app)/inventory-sample-rows";
+import {
+  sampleInventoryListings,
+  sampleInventoryRows,
+  sampleRecords,
+} from "../src/app/(app)/inventory-sample-rows";
+import type { Listing } from "../src/generated/ontology";
 import { label } from "../src/modules/company-config";
 import { SessionRoles } from "../src/modules/identity/ui";
-import { sampleId } from "../src/modules/listings";
+import { applyChange, sampleId, type ListingChange } from "../src/modules/listings";
 import type { OwnLandRoad } from "../src/modules/listings";
 import {
   DetailsEditProvider,
+  ListingRecordFull,
   listingRecord,
+  listingView,
+  type DetailsEditApi,
   type InventoryField,
   type ListingRecordData,
   type RecordLabels,
@@ -205,5 +213,91 @@ describe("E1 · AC-1 · the record shows the land and road value that wins", () 
     document.body.innerHTML =
       '<div data-slot="listing-unit"><div data-field="Unit.lotWidth"><dd>5 m</dd></div></div>';
     expect(landRowsWrong({ lotWidth: "5,5 m" })).toEqual(["lotWidth reads 5 m, expected 5,5 m"]);
+  });
+});
+
+/** A write that keeps listings as the save door does. */
+function fakeApi() {
+  const saved = new Map<string, Listing>();
+  const writes: ListingChange[] = [];
+  const listings = sampleInventoryListings();
+  const api: DetailsEditApi = {
+    write: async (id, change, at) => {
+      writes.push(change);
+      const next = applyChange(saved.get(id) ?? listings.find((l) => l.id === id)!, change, at);
+      if (next.ok) saved.set(id, next.listing);
+      return next.ok ? "saved" : "fault";
+    },
+    saved: (id) => saved.get(id),
+    refusal: () => null,
+    changed: () => {},
+    tick: 0,
+  };
+  return { api, writes };
+}
+
+function openEditable(data: ListingRecordData, api: DetailsEditApi): void {
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <DetailsEditProvider api={api}>
+        <ListingRecordFull view={listingView(ROW, HEADERS)} data={data} labels={LABELS} />
+      </DetailsEditProvider>
+    </SessionRoles>,
+  );
+}
+
+const input = (key: string) =>
+  document.querySelector<HTMLInputElement>(`input[data-edit-field="${key}"]`);
+const startEdit = () =>
+  act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit"]')!));
+const type = (key: string, text: string) =>
+  act(async () => fireEvent.change(input(key)!, { target: { value: text } }));
+const pressSave = () =>
+  act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
+const errorUnder = (key: string) =>
+  input(key)
+    ?.closest('[data-slot="record-field"]')
+    ?.querySelector('[data-slot="record-field-error"]')?.textContent ?? null;
+
+const TYPED_LAND = [
+  "lotSizeArea",
+  "buildingAreaTotal",
+  "lotWidth",
+  "lotDepth",
+  "roadWidth",
+  "openSides",
+];
+
+describe("E1 · AC-1 · the edit state takes the land and road values", () => {
+  it("a town house's edit state has an input for each typed land and road field", async () => {
+    openEditable(townHouse({ lotWidth: 5 }, undefined), fakeApi().api);
+    await startEdit();
+    const missing = TYPED_LAND.filter((key) => !input(key));
+    expect(missing, `no input for ${missing.join(", ")}`).toEqual([]);
+    expect(input("lotWidth")?.placeholder, "the catalog's value is the input's hint").toBe("5 m");
+  });
+
+  it("a typed lot width is saved as the listing's own value in one record change", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({ lotWidth: 5 }, undefined), api);
+    await startEdit();
+    await type("lotWidth", "6,5");
+    await pressSave();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ field: "record", unitAttributes: { lotWidth: 6.5 } });
+  });
+});
+
+describe("E7 · AC-4 on the screen · a wrong land value is said under its input, never saved quietly", () => {
+  it("a negative width and four open sides are refused under their inputs and nothing is sent", async () => {
+    const { api, writes } = fakeApi();
+    openEditable(townHouse({}, undefined), api);
+    await startEdit();
+    await type("lotWidth", "-3");
+    await type("openSides", "4");
+    await pressSave();
+    expect(writes, "a wrong value was saved").toEqual([]);
+    expect(errorUnder("lotWidth"), "no reason under the width").toMatch(/lớn hơn 0/);
+    expect(errorUnder("openSides"), "no reason under the open sides").toMatch(/1 đến 3/);
   });
 });

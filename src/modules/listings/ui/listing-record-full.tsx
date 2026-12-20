@@ -389,6 +389,9 @@ export function ListingRecordFull({
       own,
       catalog: data.unit,
       details,
+      ownLand,
+      catalogLand: data.unit,
+      rowRoad: data.unit.rowRoad,
     },
     labels,
     editable,
@@ -681,7 +684,7 @@ export function ListingRecordFull({
   // state changes them at once.
   const fieldRows = unitFieldRows(shownUnit, {
     ...fieldWords,
-    ...(edit.editing ? { keep: UNIT_ATTRIBUTE_FIELDS } : {}),
+    ...(edit.editing ? { keep: [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS] } : {}),
   }).filter((row) => row.field !== "bedroomsTotal" || words);
   const isAttribute = (field: string): field is UnitAttributeField =>
     (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field);
@@ -695,8 +698,11 @@ export function ListingRecordFull({
           {fieldRows.map((row) =>
             row.field === "bedroomsTotal"
               ? edit.field("bedroomsTotal")
-              : ((isAttribute(row.field) ? edit.field(row.field) : null) ??
-                readText(row.key, row.label, shownValue(row))),
+              : ((isAttribute(row.field)
+                  ? edit.field(row.field)
+                  : isLand(row.field)
+                    ? edit.field(row.field, row.label)
+                    : null) ?? readText(row.key, row.label, shownValue(row))),
           )}
           {readText("Listing.subdivisionName", labels.subdivision, shown(unit.subdivisionName))}
         </div>

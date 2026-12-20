@@ -4,6 +4,7 @@
 import type { ListingPropertySubType } from "@/generated/ontology";
 import { EMPTY, formatArea } from "@/lib/format";
 
+import type { LandRoadField } from "../land-road";
 import type {
   AttributeProblem,
   EffectiveSource,
@@ -109,6 +110,34 @@ export const UNIT_ATTRIBUTE_COPY = {
     `Giá trị của sàn, danh mục chung không đổi. Xoá chữ trong ô là ${words.sources.Catalog.toLocaleLowerCase("vi")}.`,
   /** The choice that clears an own direction or sub type in the record's dialog. */
   followCatalog: (words: UnitAttributeWords) => words.sources.Catalog,
+} as const;
+
+const LENGTH_HOW = "gõ số mét như 5,5 hoặc 5,5 m";
+const LAND_AREA_HOW = "gõ số như 90 hoặc 90 m²";
+const SIDES_HOW = "gõ 1, 2 hoặc 3";
+
+/** Row DT-8 (AC-4): why a typed land or road value was not taken; the input keeps the words typed. */
+export const LAND_ROAD_COPY = {
+  problem: (field: LandRoadField, problem: AttributeProblem, typed: string): string => {
+    const text = typed.trim();
+    if (field === "lotShape" || field === "roadFrontageType")
+      return "Chọn một giá trị trong danh sách.";
+    if (field === "openSides")
+      return problem === "not-an-option"
+        ? `Chỉ từ 1 đến 3 — ${SIDES_HOW}.`
+        : problem === "not-whole"
+          ? `Phải là số nguyên — ${SIDES_HOW}.`
+          : problem === "empty"
+            ? `Chưa có số — ${SIDES_HOW}.`
+            : `Chưa hiểu «${text}» — ${SIDES_HOW}.`;
+    const how =
+      field === "lotSizeArea" || field === "buildingAreaTotal" ? LAND_AREA_HOW : LENGTH_HOW;
+    return problem === "not-positive"
+      ? `Phải lớn hơn 0 — ${how}.`
+      : problem === "empty"
+        ? `Chưa có số — ${how}.`
+        : `Chưa hiểu «${text}» — ${how}.`;
+  },
 } as const;
 
 /** The three looks of the mark (Hỏi-6), by the word of `?mark=`. */

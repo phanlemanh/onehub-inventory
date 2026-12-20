@@ -121,7 +121,7 @@ export interface EffectiveLandRoad<V> {
   /** The value that wins: own, else the unit's, else the row's road; null when none has one. */
   value: V | null;
   source: EffectiveSource | null;
-  /** The catalog's value (the unit's, else the row's road), whether it wins or not: what «Lấy lại danh mục» brings back. */
+  /** The catalog's value (the unit's, else the row's road), whether it wins or not: what a revert to the catalog brings back. */
   catalogValue: V | null;
   /** An own value and a catalog value are both there and are not the same. */
   differs: boolean;
