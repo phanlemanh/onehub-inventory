@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px;font-family:system-ui,sans-serif;line-height:1.5;max-width:760px">
+<h2 style="margin:0 0 8px;font-size:18px">18d: vòng 4 đạt, nhưng cần anh cho chấm vòng 5</h2>
+<p style="color:#6b6b6b;font-size:13px;margin:0 0 16px">Dãy U viết thẻ này theo khuôn của thẻ «Lối ra» vòng 3. Kit chỉ tự in khối «Lối ra» trên thẻ chưa ký được, mà vòng 4 đạt nên kit không in.</p>
+
+<ol style="padding-left:20px">
+<li><b>Vòng 4 đạt.</b> Không phép đo nào đỏ, kể cả phép đo từng đỏ ba lần (tách cơ sở dữ liệu chấm). Vòng chạy khoảng 2 giờ 36 phút trên Studio, ở commit 0d052eaad.</li>
+<li><b>Vì sao cần vòng 5.</b> 18d phải vào main sau ba việc khác: DT-7, #344 và #378. Cây gộp sẵn đã đổi chính các tệp mà phép nhìn màn hình E16 kiểm: hồ sơ căn trên Bảng hàng và bảng trạng thái màn. Bằng chứng E16 của vòng 4 vì thế không còn đúng cho cây sẽ vào main. Thêm nữa, tệp tiêu chí khai thiếu tên bộ chấm của E16, nên báo cáo ghi sai ô người chấm và lưới trước khi đẩy chặn. Ô ấy đã khai lại (sổ d-…-51), nhưng phải chấm lại mới có báo cáo đúng; máy không sửa tay báo cáo.</li>
+<li><b>Vòng 5 là gì.</b> Một vòng chấm theo phần đổi, trên cây gộp sẵn: 18d cộng DT-7, #344 và #378. Phép đo nào có tệp không đổi kể từ vòng 4 thì giữ kết quả vòng 4. Phép đo nào bị cây gộp chạm thì chạy lại, trong đó có E16.</li>
+<li><b>Vòng 5 thay cho lần ghim lại.</b> Không chạy thêm lần ghim lại nào nữa. Khi DT-7, #344 và #378 vào main, 18d chỉ lấy main về, không đo lại.</li>
+</ol>
+
+<p>Vòng 5 cũng đo bằng hai chỗ siết sau vòng 4. Thứ nhất, bộ đếm của phép đo «người nhận sau được báo ai đã nhận» nay so đúng tên ca (sổ d-…-49); vòng 4 đề xuất ghi lỗ ấy vào hạn chế, G không cho. Thứ hai, phép đo «chỉ một kỳ vọng cũ đổi» so với gốc gồm main và ba việc đi trước (sổ d-…-50).</p>
+
+<table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Lối</th><th style="padding:4px 8px">Làm gì</th><th style="padding:4px 8px">Giá</th></tr>
+<tr><td style="padding:4px 8px">1</td><td style="padding:4px 8px"><b>Chấm vòng 5</b> trên cây gộp như trên</td><td style="padding:4px 8px">khoảng 2–2,5 giờ máy trên Studio; 18d vào main với bằng chứng đúng cây</td></tr>
+<tr><td style="padding:4px 8px">2</td><td style="padding:4px 8px"><b>Dừng vòng</b>, 18d không vào main lúc này</td><td style="padding:4px 8px">vòng 4 đạt nhưng không ship; BH-6 (dựng trên 18d) chờ theo</td></tr>
+</table>
+<p>Không có lối «ghim lại rồi ký»: lần ghim kiểm lại báo cáo, nên vẫn đỏ đúng ô người chấm của E16.</p>
+<p><b>Máy khuyên lối 1.</b></p>
+
+<p>Anh gõ trong phiên dãy U:</p>
+<pre style="background:#f4f4f5;padding:8px 12px;border-radius:6px">Lối ra 18d vòng 5: ___</pre>
+<p style="color:#6b6b6b;font-size:13px">Chưa có gì được quyết cho tới khi anh gửi.</p>
+</body>
