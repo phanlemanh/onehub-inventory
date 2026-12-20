@@ -35,3 +35,10 @@ lần trên 18d (`9e0be83f1`) và main (`eb6aa942e`).
 - mo-khoa `tests/e2e-db/khoa-ban-giao.spec.ts:274` [414] ×5: 18d 4/5, main 4/5; tải 2.77 / 2.13. Cả hai bên đều đỏ
   đúng lần lặp thứ 3, cùng 20.9s, cùng lỗi (bấm Escape mà menu vẫn mở). Đây là lỗi của main, lặp lại được, nằm ngoài
   vùng 18d; G ghi nó thành việc riêng. Nếu ca này đỏ trong lượt chấm, đây là chứng A/B.
+
+## Sau lượt chấm 3 (REJECT trên E15)
+
+- Ca đỏ: `tests/db/cach-ly-hai-luot.db.test.ts` › `tu-choi-co-so-dang-dung (E4)`, lỗi «thiếu lời từ chối». Lượt cách ly thoát 2, nhưng không in đúng câu từ chối mà ca chờ. tests/db 930/931, 2625 s, trên Studio.
+- Tải trong lượt (`evidence/tai-r3.log`, mỗi phút): Studio 22–30 lúc 05:37–05:39Z, khi dãy L chạy e2e; 4–10 ở các phút khác. Mini M6 1,1–1,8.
+- Đối chứng sau lượt, trên Mini M6 nhàn (tải 1′ 1,3–1,4), ca chạy riêng 5 lần mỗi bên: 18d (9e888157c, cùng mã với đỉnh chấm ở vùng này) 5/5, main eb6aa942e 5/5.
+- 18d không đổi `db/scripts/cach-ly.sh` hay `tests/db/cach-ly-hai-luot.db.test.ts`. Lượt chấm xếp ca này vào loại đo dưới tải, không phải lỗi của 18d.
