@@ -671,6 +671,11 @@ concepts:
     own: true
     pref: Cuộc gọi chủ nhà
     en: Owner call
+  OwnerCallNote:
+    kind: field
+    own: true
+    pref: Ghi chú cuộc gọi
+    en: Call note
   OwnerCallPriceLowered:
     kind: value
     own: true
@@ -982,6 +987,11 @@ concepts:
     own: true
     pref: Báo sai thông tin
     en: Report wrong details
+  ReportUnitErrorBasis:
+    kind: field
+    own: true
+    pref: Ghi chú căn cứ
+    en: Basis
   ShareLink:
     kind: entity
     own: true
@@ -1164,6 +1174,11 @@ concepts:
     reso: Notes
     pref: Ghi chú liên hệ
     en: Notes
+  Note:
+    kind: field
+    own: true
+    pref: Ghi chú
+    en: Note
   ContactOwnerMember:
     kind: field
     reso: OwnerMemberKey

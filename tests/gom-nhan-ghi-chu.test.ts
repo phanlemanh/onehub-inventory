@@ -71,12 +71,10 @@ describe("chu-nhu-cu", () => {
 
 describe("cua-cong-khai", () => {
   it("cua-cong-khai: the three concepts through the public door", () => {
-    expect(label("Note" as never)).toBe("Ghi chú");
-    expect(label("Note" as never, { overrides: { Note: "Ghi chú nội bộ" } as never })).toBe(
-      "Ghi chú nội bộ",
-    );
-    expect(label("OwnerCallNote" as never)).toBe("Ghi chú cuộc gọi");
-    expect(label("ReportUnitErrorBasis" as never)).toBe("Ghi chú căn cứ");
+    expect(label("Note")).toBe("Ghi chú");
+    expect(label("Note", { overrides: { Note: "Ghi chú nội bộ" } })).toBe("Ghi chú nội bộ");
+    expect(label("OwnerCallNote")).toBe("Ghi chú cuộc gọi");
+    expect(label("ReportUnitErrorBasis")).toBe("Ghi chú căn cứ");
   });
 });
 
