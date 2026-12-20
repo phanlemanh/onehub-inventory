@@ -1,5 +1,5 @@
 {
-  "note": "Viết tay theo hợp đồng nap-tep-tach-o-nhieu-nghia (Hỏi-1 b, Hỏi-2, Hỏi-4, Cổng 1.5 «đã cọc» (a)) và các dòng sổ d-20261220T084447Z-10, d-20261220T091049Z-12, -13, d-20261220T091320Z-14; không sinh từ mã. row: dòng dữ liệu đếm từ 1 sau dòng tiêu đề. cells: mọi ô của Phân khu, Loại căn, Pháp lý, Tình trạng căn, mọi ô có chữ của Ghi chú và mọi ô có dấu phân cách của Toà, theo dòng rồi theo cột. Ô tách: parts theo thứ tự trong ô, to = value (đi vào cột theo đường hôm nay), note (vào «Ghi chú» của tin), signal (tín hiệu bán, thành đề xuất); deposit đánh dấu phần «đã cọc» / «cọc rồi» (vào ghi chú ở cột tập đóng và chữ tự do, không đề xuất). value: giá trị chuẩn của tập đóng (Loại căn), chữ của phần ở cột chữ tự do (Pháp lý), chữ còn lại ở trường riêng (Phân khu, Tình trạng căn: chữ gốc trừ phần tín hiệu và dấu phân cách sát nó). Ô không tách: why = one-part (một phần), personal-data (redactCell đổi chữ), masked-twin (ô hay một phần của ô có chuỗi từ chứa trọn khoá một ô bị che của cột, ở bất kỳ dòng nào; d-20261220T094128Z-15), two-parts-read (hai phần đọc ra), no-part-read (không phần nào đọc ra, không tín hiệu), no-signal (trường riêng, không tín hiệu bán; «đã cọc» ở lại giá trị và vẫn được đếm: deposit), column-not-split (cột không nằm trong danh sách cột được tách: Toà). rows: dòng có đề xuất, có ghi chú tách hay có ô Ghi chú; note là giá trị «Ghi chú» của tin: ô Ghi chú của tệp trước, « · », rồi phần ghi chú tách theo thứ tự cột, nối «, »; against: cột Trạng thái của dòng nói «Đang bán» mà dòng có tín hiệu bán.",
+  "note": "Viết tay theo hợp đồng nap-tep-tach-o-nhieu-nghia (Hỏi-1 b, Hỏi-2, Hỏi-4, Cổng 1.5 «đã cọc» (a)) và các dòng sổ d-20261220T084447Z-10, d-20261220T091049Z-12, -13, d-20261220T091320Z-14; không sinh từ mã. row: dòng dữ liệu đếm từ 1 sau dòng tiêu đề. cells: mọi ô của Phân khu, Loại căn, Pháp lý, Tình trạng căn, mọi ô có chữ của Ghi chú và mọi ô có dấu phân cách của Toà, theo dòng rồi theo cột. Ô tách: parts theo thứ tự trong ô, to = value (đi vào cột theo đường hôm nay), note (vào «Ghi chú» của tin), signal (tín hiệu bán, thành đề xuất); deposit đánh dấu phần «đã cọc» / «cọc rồi» (vào ghi chú ở cột tập đóng và chữ tự do, không đề xuất). value: giá trị chuẩn của tập đóng (Loại căn), chữ của phần ở cột chữ tự do (Pháp lý), chữ còn lại ở trường riêng (Phân khu, Tình trạng căn: chữ gốc trừ phần tín hiệu và dấu phân cách sát nó). Ô không tách: why = one-part (một phần), personal-data (redactCell đổi chữ), masked-twin (ô hay một phần của ô có chuỗi từ chứa trọn khoá một ô bị che của cột, ở bất kỳ dòng nào; d-20261220T094128Z-15), two-parts-read (hai phần đọc ra, không tín hiệu; có tín hiệu thì tín hiệu vẫn rút ra, phần còn lại giữ nguyên chữ và hỏi như hôm nay: value null ở tập đóng; d-20261220T094128Z-16), no-part-read (không phần nào đọc ra, không tín hiệu), no-signal (trường riêng, không tín hiệu bán). deposit: mọi ô của cột được tách có phần «đã cọc», kể cả ô một phần, tách hay không (d-20261220T094128Z-16), column-not-split (cột không nằm trong danh sách cột được tách: Toà). rows: dòng có đề xuất, có ghi chú tách hay có ô Ghi chú; note là giá trị «Ghi chú» của tin: ô Ghi chú của tệp trước, « · », rồi phần ghi chú tách theo thứ tự cột, nối «, »; against: cột Trạng thái của dòng nói «Đang bán» mà dòng có tín hiệu bán.",
   "file": "o-nhieu-nghia.xlsx",
   "columns": {
     "split": ["Loại căn", "Pháp lý"],
@@ -1939,9 +1939,16 @@
       "row": 51,
       "code": "TO-050",
       "column": "Loại căn",
-      "raw": "Nhà phố",
-      "split": false,
-      "why": "one-part"
+      "raw": "Căn hộ / Nhà phố / đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "Nhà phố", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": null,
+      "note": [],
+      "signal": "sold"
     },
     {
       "row": 51,
@@ -2033,9 +2040,10 @@
       "row": 53,
       "code": "TO-052",
       "column": "Tình trạng căn",
-      "raw": "Thô",
+      "raw": "đã cọc",
       "split": false,
-      "why": "one-part"
+      "why": "one-part",
+      "deposit": true
     },
 
     {
@@ -2366,10 +2374,10 @@
   "counts": {
     "rows": 55,
     "cells": 230,
-    "split": 32,
-    "notSplit": 198,
+    "split": 33,
+    "notSplit": 197,
     "proposals": 17,
     "against": 7,
-    "deposit": 5
+    "deposit": 6
   }
 }

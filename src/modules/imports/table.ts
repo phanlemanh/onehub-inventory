@@ -7,7 +7,6 @@ import { fold, groupKey, label, TEXT_VALUE_LIMIT, valueSetOf } from "@/modules/c
 import { isExcelDate } from "./cell-readers";
 import {
   ASKED_REASONS,
-  holdsPersonalData,
   repeatedUnits,
   withFacts,
   type AskedReason,
@@ -31,7 +30,7 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import type { SaleSignal } from "./split-cell";
+import { holdsPersonalData, type SaleSignal } from "./split-cell";
 import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export {

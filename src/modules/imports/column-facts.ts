@@ -8,12 +8,16 @@ import { groupKey } from "@/modules/company-config";
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import { redactCell } from "./redact";
-import { planSplit, splitCell, type SplitKind } from "./split-cell";
+import {
+  hasDeposit,
+  holdsPersonalData,
+  holdsPersonalPart,
+  planSplit,
+  splitCell,
+  twinsOf,
+  type SplitKind,
+} from "./split-cell";
 import { VALUE_CONCEPTS, type Target } from "./targets";
-
-/** Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). */
-export const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()) !== raw.trim();
 
 /** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
 export const ASKED_REASONS = [
@@ -76,17 +80,6 @@ export function splitKindOf(column: ColumnMatch): SplitKind | null {
   return column.why === "code-part" ? null : "field";
 }
 
-/** The group keys a twin is caught by: every masked cell, and every part of one that is itself masked. */
-function maskedKeysOf(cells: readonly string[]): Set<string> {
-  const keys = new Set<string>();
-  for (const raw of cells) {
-    if (raw.trim() === "" || !holdsPersonalData(raw)) continue;
-    keys.add(groupKey(raw));
-    for (const p of splitCell(raw)) if (holdsPersonalData(p.text)) keys.add(groupKey(p.text));
-  }
-  return keys;
-}
-
 /** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
 export type ReadsPart = (target: Target, part: string) => boolean;
 
@@ -105,15 +98,11 @@ function splitFacts(
   const kind = splitKindOf(column);
   const many = new Set(cells.flatMap((raw, r) => (splitCell(raw).length >= 2 ? [r] : [])));
   const none = { facts: {}, reads: [...cells] };
-  if (!kind || many.size === 0) return none;
-  const masked = [...maskedKeysOf(cells)];
-  // A part whose words hold a masked key as whole words is a twin (d-20261220T094128Z-15): «nguyễn văn mẫu đi vắng».
-  const holdsMasked = (text: string) => {
-    const words = ` ${groupKey(text)} `;
-    return masked.some((key) => words.includes(` ${key} `));
-  };
-  const twin = (raw: string) => holdsMasked(raw) || splitCell(raw).some((p) => holdsMasked(p.text));
-  const wholeRows = [...many].filter((r) => !holdsPersonalData(cells[r]!) && twin(cells[r]!));
+  // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
+  const deposits = kind !== null && cells.some(hasDeposit);
+  if (!kind || (many.size === 0 && !deposits)) return none;
+  const twin = twinsOf(cells);
+  const wholeRows = [...many].filter((r) => !holdsPersonalPart(cells[r]!) && twin(cells[r]!));
   const field = "standard" in column.target! ? column.target.standard : "";
   const wholeKeys = new Set(
     cells.flatMap((raw) =>
@@ -132,11 +121,11 @@ function splitFacts(
     if (wholeKeys.has(key)) partKeys.add(key);
     return wholeKeys.has(key) || aliasKeys.has(key);
   };
-  let needed = false;
+  let needed = deposits;
   const read = cells.map((raw, r) => {
-    if (!many.has(r) || holdsPersonalData(raw) || wholeRows.includes(r)) return raw;
+    if (!many.has(r) || holdsPersonalPart(raw) || wholeRows.includes(r)) return raw;
     const plan = planSplit(raw, kind, reads);
-    needed ||= plan.split || plan.deposit;
+    needed ||= plan.split;
     return plan.split ? plan.read : raw;
   });
   if (!needed) return none;

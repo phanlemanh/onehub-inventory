@@ -4,6 +4,7 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
+import { fieldReadsOf } from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -330,7 +331,8 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  const options = choicesOf(all);
+  // A choice is the text a cell reads once its sale part is out: «Thô, đã bán» gives «Thô» (d-20261220T094128Z-16).
+  const options = choicesOf(fieldReadsOf(all));
   if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 

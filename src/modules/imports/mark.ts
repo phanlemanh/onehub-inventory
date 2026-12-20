@@ -20,16 +20,16 @@ import {
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
-import {
-  holds,
-  holdsPersonalData,
-  isAskedReason,
-  isFarPrice,
-  type ColumnFacts,
-} from "./column-facts";
+import { holds, isAskedReason, isFarPrice, type ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
-import { planSplit, splitCell, type SaleSignal, type SplitOutcome } from "./split-cell";
+import {
+  hasDeposit,
+  holdsPersonalPart,
+  planSplit,
+  type SaleSignal,
+  type SplitOutcome,
+} from "./split-cell";
 
 import {
   FILE_VALUE_OF,
@@ -616,7 +616,7 @@ export interface CellMark {
    * parts go to the row's note, the signal to the row's proposal.
    */
   split?: { read: string; note: string[]; signal: SaleSignal | null };
-  /** Row NT-C3: the cell holds «đã cọc», in the note or in an own field's value; the preview counts it (Cổng 1.5). */
+  /** Row NT-C3: a cell of a column that splits has a «đã cọc» part; the preview counts it (d-20261220T094128Z-16). */
   deposit?: true;
 }
 
@@ -678,7 +678,8 @@ function closedValue(
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
   const outcome = splitOf(target, raw, ctx);
-  const deposit = outcome?.deposit ? { deposit: true as const } : {};
+  // Every cell of a column that splits with a «đã cọc» part is counted, split or not (d-20261220T094128Z-16).
+  const deposit = ctx.facts?.splitAs && hasDeposit(raw) ? { deposit: true as const } : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
   const { read, note, signal } = outcome;
   const value = markWhole(target, read, ctx);
@@ -697,7 +698,7 @@ export function splitOf(target: Target, raw: string, ctx: ValueContext): SplitOu
   if (!kind || raw.trim() === "") return null;
   const twins = ctx.facts?.wholeRows ?? [];
   if (twins.length > 0 && (ctx.row === undefined || twins.includes(ctx.row))) return null;
-  if (holdsPersonalData(raw) || splitCell(raw).some((p) => holdsPersonalData(p.text))) return null;
+  if (holdsPersonalPart(raw)) return null;
   const noChoice = { ...ctx, choice: undefined };
   const partKeys = new Set(ctx.facts?.partKeys ?? []);
   const field = "standard" in target ? target.standard : "";

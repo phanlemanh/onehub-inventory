@@ -4,6 +4,8 @@
 // nothing to cut. Every character that is not a separator stays in exactly one part, in order (AC-2).
 import { groupKey } from "@/modules/company-config";
 
+import { redactCell } from "./redact";
+
 /** One part of a cell: its text, trimmed, and where that text sits in the cell (`raw.slice(start, end) === text`). */
 export interface SplitPart {
   readonly text: string;
@@ -103,19 +105,15 @@ export type SplitKind = "closed" | "free" | "field";
 /** Why a cell of a column that splits stays whole. */
 export type WholeWhy = "one-part" | "two-parts-read" | "no-part-read" | "no-signal";
 
-/** A split cell: the text its column reads, the parts that go to the row's note, its signal, and a deposit part. */
+/** A split cell: the text its column reads, the parts that go to the row's note, and its signal. */
 export interface SplitPlan {
   /** The text the column reads as today: the one part it read, or the cell less its sale parts. */
   read: string;
   note: string[];
   signal: SaleSignal | null;
-  deposit: boolean;
 }
 
-export type SplitOutcome =
-  | ({ split: true } & SplitPlan)
-  /** An own field keeps a «đã cọc» part in its value and still counts it (d-20261220T091049Z-13). */
-  | { split: false; why: WholeWhy; deposit: boolean };
+export type SplitOutcome = ({ split: true } & SplitPlan) | { split: false; why: WholeWhy };
 
 /**
  * The cell less its sale parts, as written: each part kept with the separator that follows it up to the next kept part,
@@ -134,8 +132,9 @@ function restOf(raw: string, parts: readonly SplitPart[], kept: readonly boolean
 }
 
 /**
- * What a cell of a column of `kind` gives, `reads` telling whether the column reads a part as one of its values. Two
- * parts read never split, in any kind; a sale part is always pulled out, even when no part reads (d-20261220T091049Z-13).
+ * What a cell of a column of `kind` gives, `reads` telling whether the column reads a part as one of its values. A sale
+ * part always comes out, even when no part reads or two do; the rest then stays as written and reads as today
+ * (d-20261220T091049Z-13, d-20261220T094128Z-16). Without a sale part, two parts read never split, in any kind.
  */
 export function planSplit(
   raw: string,
@@ -143,32 +142,67 @@ export function planSplit(
   reads: (part: string) => boolean,
 ): SplitOutcome {
   const parts = splitCell(raw);
+  if (parts.length < 2) return { split: false, why: "one-part" };
   const sold = parts.map((p) => saleSignalOf(p.text) !== null);
-  const deposit = parts.some((p, i) => !sold[i] && depositOf(p.text));
-  const whole = (why: WholeWhy): SplitOutcome => ({
-    split: false,
-    why,
-    deposit: kind === "field" && deposit,
-  });
-  if (parts.length < 2) return { split: false, why: "one-part", deposit: false };
   const signal: SaleSignal | null = sold.some(Boolean) ? "sold" : null;
   const read =
     kind === "field" ? [] : parts.flatMap((p, i) => (!sold[i] && reads(p.text) ? [i] : []));
-  if (read.length >= 2) return whole("two-parts-read");
   if (read.length === 1) {
     const note = parts.filter((_, i) => !sold[i] && i !== read[0]).map((p) => p.text);
-    return { split: true, read: parts[read[0]!]!.text, note, signal, deposit };
+    return { split: true, read: parts[read[0]!]!.text, note, signal };
   }
-  if (!signal) return whole(kind === "field" ? "no-signal" : "no-part-read");
-  return {
-    split: true,
-    read: restOf(
-      raw,
-      parts,
-      sold.map((s) => !s),
-    ),
-    note: [],
-    signal,
-    deposit,
+  if (!signal) {
+    const why =
+      read.length >= 2 ? "two-parts-read" : kind === "field" ? "no-signal" : "no-part-read";
+    return { split: false, why };
+  }
+  const rest = restOf(
+    raw,
+    parts,
+    sold.map((s) => !s),
+  );
+  return { split: true, read: rest, note: [], signal };
+}
+
+/** Whether a cell has a «đã cọc» part: the preview counts every such cell of a column that splits (d-…-094128Z-16). */
+export const hasDeposit = (raw: string): boolean => splitCell(raw).some((p) => depositOf(p.text));
+
+/** Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). */
+export const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()) !== raw.trim();
+
+/** Whether a cell or one of its parts may hold personal data: such a cell never splits. */
+export const holdsPersonalPart = (raw: string): boolean =>
+  holdsPersonalData(raw) || splitCell(raw).some((p) => holdsPersonalData(p.text));
+
+/**
+ * The twins of the masked cells of a column (d-20261220T084447Z-10, d-20261220T094128Z-15): a cell is one when it, or one
+ * of its parts, holds the words of a masked cell, or of a masked part of one, as whole words («nguyễn văn mẫu đi vắng»
+ * next to a masked «Nguyễn Văn Mẫu»). Every cell of the column counts, on any row of the file.
+ */
+export function twinsOf(cells: readonly string[]): (raw: string) => boolean {
+  const masked = new Set<string>();
+  for (const raw of cells) {
+    if (raw.trim() === "" || !holdsPersonalData(raw)) continue;
+    masked.add(groupKey(raw));
+    for (const p of splitCell(raw)) if (holdsPersonalData(p.text)) masked.add(groupKey(p.text));
+  }
+  const keys = [...masked];
+  const holdsMasked = (text: string) => {
+    const words = ` ${groupKey(text)} `;
+    return keys.some((key) => words.includes(` ${key} `));
   };
+  return (raw) => holdsMasked(raw) || splitCell(raw).some((p) => holdsMasked(p.text));
+}
+
+/**
+ * The text each cell of a new own field reads once its sale part is out (d-20261220T094128Z-16): what the field's
+ * choices are made of, so «Thô, đã bán» gives the choice «Thô». A cell that stays whole reads as written.
+ */
+export function fieldReadsOf(cells: readonly string[]): string[] {
+  const twin = twinsOf(cells);
+  return cells.map((raw) => {
+    if (holdsPersonalPart(raw) || twin(raw)) return raw;
+    const plan = planSplit(raw, "field", () => false);
+    return plan.split ? plan.read : raw;
+  });
 }

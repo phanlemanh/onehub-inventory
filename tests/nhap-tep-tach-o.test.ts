@@ -276,7 +276,8 @@ type HandCell = {
   split: boolean;
   why?: string;
   parts?: HandPart[];
-  value?: string;
+  /** null: the rest of the cell asks as today (two parts read and a sale word, d-20261220T094128Z-16). */
+  value?: string | null;
   note?: string[];
   signal?: "sold" | null;
   /** A cell of an own field that keeps «đã cọc» in its value and is still counted (d-20261220T091049Z-13). */
@@ -325,7 +326,8 @@ describe("the fixture o-nhieu-nghia.xlsx (AC-2, AC-8)", () => {
       const notes = parts.filter((p) => p.to === "note").map((p) => p.text);
       const signal = parts.some((p) => p.to === "signal") ? "sold" : null;
       const values = parts.filter((p) => p.to === "value").length;
-      return values === 1 && JSON.stringify(notes) === JSON.stringify(c.note) && signal === c.signal
+      const valued = values === 1 || (values > 1 && c.value === null);
+      return valued && JSON.stringify(notes) === JSON.stringify(c.note) && signal === c.signal
         ? []
         : [where(c)];
     });
