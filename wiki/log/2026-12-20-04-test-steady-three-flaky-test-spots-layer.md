@@ -1,1 +1,0 @@
-test: steady three flaky test spots — layer-screen picker case takes #377's lines, the many-rows case gets its own 60 s limit, e2e page-heading reads wait for a single h1 (21 sites); nothing loosened, no retries — dossier _acceptance/on-dinh-bai-chap-chon

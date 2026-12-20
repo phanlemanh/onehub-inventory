@@ -1,14 +1,12 @@
-// E7 (AC-7): nothing a test asserts is loosened, and nothing retries or stretches a test beyond the listed cases.
+// E7 (AC-6): nothing a test asserts is loosened, and nothing retries or stretches a test.
 // Usage: node kiem-diff.mjs [--base <rev>] [--tep <repo path>=<copy>]...
 // Compares every file this branch changes outside _acceptance/ and wiki/ with the merge-base, line by line (diff -U0).
-// Files: only the three unit files and the spec files of the sweep. Removed lines: only the old line of case (a) and
-// a case's closing `});` that became `}, 60_000);`; none holds `expect(`. Added lines: only `toHaveCount(1)` waits,
-// the two lines of case (a) from #377, and `}, 60_000);`.
+// Files: only the spec files of the sweep and the sign-in guard. Spec files remove no line and add only `toHaveCount(1)`
+// waits. The two layer-screen cases left this dossier on 21/12 (#377 fixes them at the root), so that file may not change.
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: <line>» per line or file out of bounds; 2 when the diff is empty.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const args = process.argv.slice(2);
@@ -27,10 +25,6 @@ if (base === head && !opt("--base")) {
   process.exit(2);
 }
 
-const LIMIT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "gio-rieng.json"), "utf8")).gio_cho_ms;
-const UNIT = [
-  "src/modules/company-config/ui/layer-screen.test.tsx",
-];
 // The sign-in guard pins a hash of tests/e2e/account.spec.ts and asks the row that changes it to update the table with
 // its reason (G, K-2012-45): only those two lines may change there.
 const GUARD = "tests/dang-nhap-giu-loi.test.ts";
@@ -39,14 +33,9 @@ const GUARD_ADDED = [
   /^\s*"tests\/e2e\/account\.spec\.ts": "2e4f0c750c8fb64022f853272724337bedd00b4f23a273b7f1e0f8e425b750f5",$/,
   /^ \* Updated by on-dinh-bai-chap-chon \(2026-12-20\): account\.spec\.ts:24 waits for one h1; signing in is unchanged\.$/,
 ];
-const FILE_OK = (f) => UNIT.includes(f) || f === GUARD || /^tests\/e2e\/[\w-]+\.spec\.ts$/.test(f);
-const REMOVED_OK = [/^\s*const dialog = await tickMany\(ASSIGN_AT_ONCE \* 3\);$/, /^\s*\}\);$/];
-const ADDED_OK = [
-  /^\s*await expect\([^;]*\)\.toHaveCount\(1\);$/,
-  /^\s*\/\/ One turn and a part: enough for a turn to be left unsent\. Drawing 600 rows twice ran past 20 s on CI\.$/,
-  /^\s*const dialog = await tickMany\(ASSIGN_AT_ONCE \+ 50\);$/,
-  new RegExp(`^\\s*\\}, ${String(LIMIT).replace(/\B(?=(\d{3})+$)/g, "_")}\\);$`),
-];
+const FILE_OK = (f) => f === GUARD || /^tests\/e2e\/[\w-]+\.spec\.ts$/.test(f);
+const REMOVED_OK = [];
+const ADDED_OK = [/^\s*await expect\([^;]*\)\.toHaveCount\(1\);$/];
 const ADDED_BAD = /retries|test\.slow|describe\.configure|testTimeout|setConfig|\.skip\(|\.fixme\(|\.only\(/;
 
 const changed = git("diff", "--name-only", base, "--")

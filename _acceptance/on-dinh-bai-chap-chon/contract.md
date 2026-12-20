@@ -1,11 +1,11 @@
 ---
 schema_version: 1
-feature: Làm vững ba chỗ bài kiểm chập chờn làm mất lượt chấm (hai ca layer-screen, e2e đọc tiêu đề h1 khi trang còn hai thẻ), không nới khẳng định nào, không thử lại, không nâng trần chung
+feature: Làm vững chỗ bài e2e đọc tiêu đề h1 khi trang còn hai thẻ (ca điện thoại :541 và cả lớp trong tests/e2e), không nới khẳng định nào, không thử lại, không nâng trần chung
 slug: on-dinh-bai-chap-chon
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: _acceptance/on-dinh-bai-chap-chon/design.md
@@ -21,22 +21,15 @@ issue #243 (20/12 11:41Z), G chốt lúc 12:36Z (XONG K-2012-30). Hồ sơ khôn
 Hạng T2. Mục (c), tức các ca chậm của `proof-gate-0023` và `proof-matrix-self`, đã rời hồ sơ theo lệnh G lúc 13:20Z:
 mục ấy sửa `tools/**`, sẽ đẩy hồ sơ lên T3 và tốn chủ kho ba chữ ký cho một PR làm vững bài. Mục (c) làm sau mốc 21/12.
 
-Nhánh được cắt từ main `8302e8aa`. Main `b16139c5` (#378) đã gộp vào nhánh. Hai mục (a) và (d) có mã từ trước hồ sơ,
-vì G giao gấp: commit `b2c88b94`, `b615d76a`. Số đo «trước» nằm ở `so-do/`. Bảng số và lý do nằm ở design doc.
+Nhánh được cắt từ main `8302e8aa`. Main `b16139c5` (#378) và main `ea4860b8` đã gộp vào nhánh. Mục (d) có mã từ trước
+hồ sơ, vì G giao gấp: commit `b615d76a`. Số đo «trước» nằm ở `so-do/`. Bảng số và lý do nằm ở design doc.
+
+Ngày 21/12, sau Cổng Phạm vi, hồ sơ cắt AC-1, AC-2 và AC-5 (hai ca của `layer-screen.test.tsx`), theo G (XONG
+K-2012-59). #377 (DT-5, đầu nhánh `8b33b7f8`) sửa gốc của hai ca ấy và có phép đo cỡ thật; tệp quay về đúng bản của main.
+Dòng sổ `descope` ghi lý do; thẻ Cổng Bằng chứng in ba AC ấy trong khối cắt/hoãn. Mã AC giữ nguyên, không đánh số lại.
 
 ## Criteria
 
-- **AC-1** — ca «closing the picker while a turn is on its way…» (a) giống hệt dòng của #377
-  - Given: `src/modules/company-config/ui/layer-screen.test.tsx`, và #377 (đang mở) cũng sửa đúng ca này.
-  - When: đọc bốn dòng đầu của ca.
-  - Then: bốn dòng ấy trùng từng ký tự với bốn dòng của ca ở đầu nhánh #377, đọc lúc chấm (không đọc bản chép), gồm
-    `tickMany(ASSIGN_AT_ONCE + 50)` và dòng chú thích phía trên. Nhờ vậy hai nhánh gộp vào main theo thứ tự nào cũng
-    không xung đột ở ca này.
-- **AC-2** — ca «more rows than the door takes at once…» (b) có giờ chờ riêng, trần chung giữ nguyên
-  - Given: ca (b) cần ba lượt gửi và chạy 15,2–17,3 giây trên máy chậm (số đo của bên MacBook), sát trần 20 giây.
-  - When: đọc `it(...)` của các ca trong tệp bằng bộ phân tích TypeScript, và đọc `vitest.config.ts`.
-  - Then: ca (b) mang đối số thứ ba bằng giờ chờ riêng của Hỏi-1 (`gio_cho_ms` trong `rang/gio-rieng.json`, khuyến
-    nghị `60_000`), và `testTimeout` chung vẫn là `20_000`. Ca khác của tệp giữ đúng giờ chờ như ở main.
 - **AC-3** — trong `tests/e2e`, không lần đọc tiêu đề h1 nào xảy ra lúc trang có thể còn hai thẻ (quét lớp L3)
   - Given: khi Next truyền trang dần, phần mới tới trong một khối ẩn `S:` trước khi được thay vào. Trong khoảnh khắc ấy
     trang có hai thẻ h1. Đọc `page.locator("h1")` đúng lúc ấy là lỗi strict mode. `app-shell.spec.ts:541` đã đỏ đúng
@@ -60,25 +53,14 @@ vì G giao gấp: commit `b2c88b94`, `b615d76a`. Số đo «trước» nằm ở
     - Thử ngược trên một mini đang trống: chạy cùng lệnh trên bản ở main và trên nhánh, ghi số lượt đỏ của mỗi bên vào
       `so-do/thu-nguoc.md`.
     - Số lượt đỏ của bản main là thông tin: lỗi chập chờn có thể không hiện trong 20 lượt.
-- **AC-5** — tệp bài đơn vị của màn phân lớp xanh, không thử lại, in thời gian cạnh giờ chờ
-  - Given: `layer-screen.test.tsx`.
-  - When: chạy tệp với `--retry=0`.
-  - Then: 0 ca đỏ.
-    - Ca (b) và ca (a) được in kèm số mili giây cạnh giờ chờ của nó.
-    - Số giây là thông tin, không phải điều kiện đạt.
-    - `so-do/xen-ke.json` có, cho ca (a) và mỗi ca của `rang/gio-rieng.json`, ba lượt «trước» (main) và ba lượt «sau»
-      (nhánh), xen kẽ theo giờ, cùng một máy, kèm tải máy lúc đo. Thiếu một lượt thì đỏ.
-    - Số đo ấy là số thử, đo trên một cây áp bản vá ở Mini M6 trước khi đẩy; không phải số chấm. Lượt chấm chính thức
-      chạy lại trên cây đã đẩy.
 - **AC-6** — không nới điều gì bài khẳng định
   - Given: mọi tệp nhánh đổi ngoài `_acceptance/` và `wiki/`, so với chỗ nhánh gặp main lần cuối.
   - When: soi từng dòng thêm và bớt.
-  - Then: tệp chỉ thuộc `layer-screen.test.tsx`, các tệp `tests/e2e/*.spec.ts` và tệp canh
-    `tests/dang-nhap-giu-loi.test.ts`.
+  - Then: tệp chỉ thuộc các tệp `tests/e2e/*.spec.ts` và tệp canh `tests/dang-nhap-giu-loi.test.ts`.
+    `layer-screen.test.tsx` không được đổi.
     - Tệp canh ghim mã băm của `account.spec.ts` và dặn việc nào đổi tệp ấy thì cập nhật bảng kèm lý do (G duyệt thêm
       vào vùng, K-2012-45). Ở đó chỉ được đổi dòng băm `1e0eebd6…` → `2e4f0c75…` và thêm một câu chú thích nêu lý do.
-    - Dòng bỏ chỉ là dòng cũ của ca (a) và dòng `});` thành `}, 60_000);`. Không dòng bỏ nào chứa `expect(`.
-    - Dòng thêm chỉ là bước chờ `toHaveCount(1)`, hai dòng của ca (a) lấy từ #377, và `}, 60_000);`.
+    - Tệp spec không bỏ dòng nào; dòng thêm chỉ là bước chờ `toHaveCount(1)`.
     - Không thêm `retries`, `test.slow`, `describe.configure`, `testTimeout`, `setConfig`, `.skip(`, `.fixme(`, `.only(`.
 
 ## Coverage
@@ -88,8 +70,8 @@ Mục bị loại có một dòng sổ `descope`. Bỏ quét hình thái: dòng 
 
 | Chỗ chập chờn | Số đo đã có | Trong hồ sơ | AC |
 |---|---|---|---|
-| layer-screen «closing the picker while a turn is on its way…» | main 11,5 → 17,1 → 20,1 s (MacBook) | có — dòng của #377 | AC-1, AC-5 |
-| layer-screen «more rows than the door takes at once…» | 15,2–17,3 s trên máy chậm (MacBook) | có — giờ chờ riêng | AC-2, AC-5 |
+| layer-screen «closing the picker while a turn is on its way…» | main 11,5 → 17,1 → 20,1 s (MacBook) | không — cắt 21/12, #377 sửa gốc | — (AC-1, AC-5 đã cắt) |
+| layer-screen «more rows than the door takes at once…» | 15,2–17,3 s trên máy chậm (MacBook) | không — cắt 21/12, #377 sửa gốc | — (AC-2, AC-5 đã cắt) |
 | proof-gate-0023, proof-matrix-self | «từng quá 20 giây trên máy chậm» (MacBook); Studio bận: dài nhất 13,6 s | không — làm sau mốc 21/12 (G, 13:20Z) | — |
 | `app-shell.spec.ts:541` strict mode, hai thẻ h1 | đỏ ở 360 | có | AC-3, AC-4 |
 | Lớp «đọc h1 khi trang còn hai thẻ» trong `tests/e2e` (L3) | phép quét: 21 chỗ ở main `8302e8aa` | có | AC-3 |
@@ -99,6 +81,9 @@ Mục bị loại có một dòng sổ `descope`. Bỏ quét hình thái: dòng 
 
 ## Out of scope
 
+- AC-1, AC-2, AC-5: hai ca chập chờn của `layer-screen.test.tsx` («closing the picker while a turn is on its way…»,
+  «more rows than the door takes at once…»). Cắt ngày 21/12 sau Cổng Phạm vi (G, K-2012-59): #377 sửa gốc bằng phép đo
+  cỡ thật. Nếu #377 không gộp, chỗ chập chờn còn đó; đã ghi là CC-1 trong sổ việc sau mốc.
 - `nap-tep-ai-ngau-nhien.test.ts` (ca :285): thuộc NT-C2, đang ở vòng 5. NT-C2 đã sửa gốc (36,7 → 6,8 s).
 - `loc-dau-cot` và nút Trạng thái: dãy V đang sửa.
 - Các ca chậm của `proof-gate-0023.test.ts` và `proof-matrix-self.test.ts` (mục c): sửa `tools/**` sẽ đẩy hồ sơ lên T3.

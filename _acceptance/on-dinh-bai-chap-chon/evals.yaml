@@ -1,24 +1,11 @@
 schema_version: 1
 feature_slug: on-dinh-bai-chap-chon
-# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1–E4 và E7 là phép đo mới,
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1, E2 và E6 (AC-1, AC-2,
+# AC-5, hai ca layer-screen) rời hồ sơ ngày 21/12 cùng ba AC ấy (G, K-2012-59; #377 sửa gốc); chay.sh còn giữ nhánh của
+# chúng nhưng lượt chấm không chạy. E4 và E7 là phép đo mới,
 # mỗi phép có chiều xanh trên tệp thật và chiều đỏ trên bản ở main 8302e8aa (mốc ghim, phải là tổ tiên của HEAD) hay một
-# bản sao bị phá đúng một kiểu, với thông điệp ghim. E2 đọc it(...) bằng bộ phân tích TypeScript của kho, không đọc
-# chữ. E5, E6 chạy ca có sẵn, không thử lại.
+# bản sao bị phá đúng một kiểu, với thông điệp ghim. E5 chạy ca có sẵn, không thử lại.
 evals:
-  - id: E1
-    criterion: AC-1
-    executor: script
-    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E1
-    paths: ["src/modules/company-config/ui/layer-screen.test.tsx", "_acceptance/on-dinh-bai-chap-chon/rang/**"]
-    expected: "exit 0; chay.sh lấy đầu nhánh của #377 lúc chạy (git fetch origin pull/377/head) và kiem-a.mjs in 'kiem-a: a-377.txt khớp #377 ở <sha>' rồi 'kiem-a: <tệp>:<dòng>: 4 dòng của ca (a) đúng như #377 (tickMany(ASSIGN_AT_ONCE + 50))': bốn dòng bắt đầu từ it(\"closing the picker while a turn is on its way…\" trùng từng ký tự với rang/a-377.txt (chép từ diff của #377 ngày 20/12, gồm dòng chú thích «One turn and a part…» và tickMany(ASSIGN_AT_ONCE + 50)). Ca không có hay có hai lần thì thoát 2. Chiều đỏ: bản ở 8302e8aa thoát 1 với 'ca (a) khác dòng của #377: <bản>:<dòng>' Chiều đỏ 2: bản sao tệp của #377 đổi dòng chú thích thoát 1 với 'a-377.txt cũ hơn #377 <sha>'."
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E2
-    criterion: AC-2
-    executor: script
-    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E2
-    paths: ["src/modules/company-config/ui/layer-screen.test.tsx", "vitest.config.ts", "_acceptance/on-dinh-bai-chap-chon/rang/**"]
-    expected: "exit 0; kiem-gio.mjs --nhom b in 'kiem-gio: nhóm b: 1 ca có giờ riêng 60000 ms, trần chung 20000 ms, ca khác giữ như <merge-base>': ca «more rows than the door takes at once are sent in turns, and one sentence counts them all» có đối số ba là 60_000; mọi ca khác của tệp có đối số ba như ở merge-base với origin/main; testTimeout của vitest.config.ts là 20_000. Chiều đỏ 1: bản ở 8302e8aa thoát 1 với 'thiếu giờ riêng: <bản>:<dòng>'. Chiều đỏ 2: bản sao vitest.config.ts có testTimeout: 60_000 thoát 1 với 'trần chung đổi: 20000 → 60000'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-3
     executor: script
@@ -34,17 +21,10 @@ evals:
     paths: ["tests/e2e/app-shell.spec.ts", "tests/e2e/sua-trang.ts", "src/**", "_acceptance/on-dinh-bai-chap-chon/rang/**"]
     expected: "exit 0; npx playwright test tests/e2e/app-shell.spec.ts --project=360 -g \"no column takes the screen\" --repeat-each=10 --retries=0: 0 failed; bao-e5.mjs in 'bao-e5: light: 10/10 lượt xanh ở 360, lâu nhất <ms> ms' và 'bao-e5: dark: 10/10 lượt xanh ở 360, lâu nhất <ms> ms'. Thiếu lượt, có lượt đỏ hay chập chờn thì thoát 1 'bao-e5: cần 10/10 lượt xanh cho mỗi chế độ màu, không thử lại'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
-  - id: E6
-    criterion: AC-5
-    executor: test
-    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E6
-    paths: ["src/modules/company-config/**", "design/**", "vitest.config.ts", "_acceptance/on-dinh-bai-chap-chon/rang/**", "_acceptance/on-dinh-bai-chap-chon/so-do/xen-ke.json"]
-    expected: "exit 0; npx vitest run của layer-screen.test.tsx với --retry=0: 0 ca đỏ; bao-e6.mjs in một dòng '<ms> ms / <giờ chờ>  <tên ca>' cho mỗi ca của rang/gio-rieng.json (gio_cho_ms) và ca (a) (20000), rồi 'bao-e6: <n> ca, <n> xanh, 0 đỏ'. Số mili giây không là điều kiện đạt. Có ca đỏ hay 0 ca thì thoát 1 với 'bao-e6: đỏ: <tên ca>'. Rồi kiem-xen-ke.mjs đọc so-do/xen-ke.json và in 'kiem-xen-ke: 2 ca, mỗi ca 3 lượt trước và 3 lượt sau xen kẽ, trên <máy>'; thiếu một lượt, sai thứ tự hay khác máy thì thoát 1 với 'thiếu số đo xen kẽ: <ca>'. Chiều đỏ: bản sao bỏ lượt sau cuối của layer-screen thoát 1 với 'thiếu số đo xen kẽ: closing the picker while a turn is on its way'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-6
     executor: script
     cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E7
     paths: ["src/modules/company-config/ui/layer-screen.test.tsx", "tests/e2e/**", "_acceptance/on-dinh-bai-chap-chon/rang/**", "tests/dang-nhap-giu-loi.test.ts"]
-    expected: "exit 0; kiem-diff.mjs so mọi tệp nhánh đổi ngoài _acceptance/ và wiki/ với merge-base của HEAD và origin/main (diff -U0) và in 'kiem-diff: <k> tệp, <a> dòng thêm, <b> dòng bỏ, đều trong phép; không dòng expect nào bị bỏ'. Tệp chỉ thuộc layer-screen.test.tsx, tests/e2e/*.spec.ts và tệp canh tests/dang-nhap-giu-loi.test.ts (ở đó chỉ dòng băm của account.spec.ts 1e0eebd6… → 2e4f0c75… và một câu chú thích); dòng bỏ chỉ là 'const dialog = await tickMany(ASSIGN_AT_ONCE * 3);' và '});', không dòng bỏ nào chứa expect(; dòng thêm chỉ là 'await expect(…).toHaveCount(1);', hai dòng của ca (a) từ #377 và '}, 60_000);', không dòng thêm nào chứa retries, test.slow, describe.configure, testTimeout, setConfig, .skip(, .fixme(, .only(. Nhánh đã nằm trong origin/main thì thoát 2 'không còn thay đổi riêng để soi'. Chiều đỏ 1: bản sao shell.spec.ts thêm 'test.describe.configure({ retries: 1 });' thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: thêm «test.describe.configure({ retries: 1 });»'. Chiều đỏ 2: bản sao shell.spec.ts bỏ dòng expect(page.locator(\"h1\")).toBeVisible() thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect('"
+    expected: "exit 0; kiem-diff.mjs so mọi tệp nhánh đổi ngoài _acceptance/ và wiki/ với merge-base của HEAD và origin/main (diff -U0) và in 'kiem-diff: <k> tệp, <a> dòng thêm, <b> dòng bỏ, đều trong phép; không dòng expect nào bị bỏ'. Tệp chỉ thuộc tests/e2e/*.spec.ts và tệp canh tests/dang-nhap-giu-loi.test.ts (ở đó chỉ dòng băm của account.spec.ts 1e0eebd6… → 2e4f0c75… và một câu chú thích); layer-screen.test.tsx không được đổi; tệp spec không bỏ dòng nào; dòng thêm chỉ là 'await expect(…).toHaveCount(1);', không dòng thêm nào chứa retries, test.slow, describe.configure, testTimeout, setConfig, .skip(, .fixme(, .only(. Nhánh đã nằm trong origin/main thì thoát 2 'không còn thay đổi riêng để soi'. Chiều đỏ 1: bản sao shell.spec.ts thêm 'test.describe.configure({ retries: 1 });' thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: thêm «test.describe.configure({ retries: 1 });»'. Chiều đỏ 2: bản sao shell.spec.ts bỏ dòng expect(page.locator(\"h1\")).toBeVisible() thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect('. Chiều đỏ 3: bản sao layer-screen.test.tsx thêm một dòng thoát 1 với 'ngoài phép: src/modules/company-config/ui/layer-screen.test.tsx: tệp ngoài danh sách'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

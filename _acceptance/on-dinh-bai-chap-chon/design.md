@@ -4,6 +4,10 @@ Dãy K (Studio), đợt `studio`, nhánh `fix/on-dinh-bai-chap-chon`. Chỉ đ�
 mã sản phẩm. Lệnh: chủ kho («kiểm tra thì chập chờn»), qua G (XONG K-2012-30). Phạm vi lấy theo danh sách bên MacBook
 đăng trên issue #243.
 
+> **Cắt sau Cổng Phạm vi (21/12, G XONG K-2012-59):** mục (a) và (b) — AC-1, AC-2, AC-5 — rời hồ sơ; #377 sửa gốc của
+> hai ca ấy bằng phép đo cỡ thật, và `layer-screen.test.tsx` quay về bản của main. Hồ sơ còn mục (d): AC-3, AC-4, AC-6.
+> Phần dưới giữ nguyên để đọc lý do ban đầu; dòng sổ `d-20261220T230842Z-23`.
+
 ## Vấn đề
 
 Bài kiểm đỏ mà mã không đổi làm mất lượt chấm của các dãy, và làm main đỏ sau khi gộp. Danh sách MacBook có bốn

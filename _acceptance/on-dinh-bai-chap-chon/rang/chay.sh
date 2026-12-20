@@ -135,6 +135,10 @@ BUOC
     grep -vF 'locator("h1")).toBeVisible()' tests/e2e/shell.spec.ts >"$OUT/shell.bo-expect.ts"
     do_do "2 (bỏ một dòng expect)" "ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect(" \
       node "$R/kiem-diff.mjs" --tep "tests/e2e/shell.spec.ts=$OUT/shell.bo-expect.ts"
+    L=src/modules/company-config/ui/layer-screen.test.tsx
+    { cat "$L"; echo "// một dòng thêm"; } >"$OUT/layer-screen.them.tsx"
+    do_do "3 (đổi tệp layer-screen)" "ngoài phép: $L: tệp ngoài danh sách" \
+      node "$R/kiem-diff.mjs" --tep "$L=$OUT/layer-screen.them.tsx"
     ;;
   *)
     echo "chay.sh: cần một mã E1..E7" >&2
