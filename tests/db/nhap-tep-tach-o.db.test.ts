@@ -10,7 +10,7 @@ vi.mock("server-only", () => ({}));
 
 import { catalogAttributesOf } from "@/app/(app)/inventory-view";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
-import { fold, groupKey, label } from "@/modules/company-config";
+import { fold, groupKey, label, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { NO_CHOICES, readTable, valueKey, type Choices, type MarkedTable } from "@/modules/imports";
@@ -296,6 +296,166 @@ describe("split thresholds (E8)", () => {
       fieldsBefore,
     );
   });
+
+  /**
+   * The lost-text sweep as a table (rule 56, S4 round 2): every kind a column splits as — a closed set, a free standard
+   * text, and a new field of each kind (text, number, date, choice, yes or no) — times every way a row's note goes — the
+   * sheet's note column, the company's note field, no home, too long for its field — times where the rows sit: a batch
+   * that is not the last, or the last one, where the new fields are written. Each cell is read back from the listing
+   * after Apply: every character is in the column's field, or in the note, or the cell is read whole as before NT-C3.
+   */
+  type SweepRow = {
+    header: string;
+    raw: string;
+    /** What the field holds when the cell splits, or the whole cell when it never gives a part to the note. */
+    read: unknown;
+    /** What the field holds when the cell is read whole for want of a home for its note. */
+    whole?: unknown;
+    /** The part the cell gives the note when it splits. */
+    note?: string;
+    /** The person's answer to the whole cell's question, by the whole cell's key. */
+    answer?: string;
+  };
+  const SWEEP_ROWS: SweepRow[] = [
+    {
+      header: "Loại căn",
+      raw: "Căn hộ, chủ k nghe máy",
+      read: "Condominium",
+      whole: "Condominium",
+      note: "chủ k nghe máy",
+      answer: "Condominium",
+    },
+    {
+      header: "Pháp lý",
+      raw: "Sổ hồng, chủ k nghe máy",
+      read: "Sổ hồng",
+      whole: "Sổ hồng, chủ k nghe máy",
+      note: "chủ k nghe máy",
+    },
+    {
+      header: "Tầm nhìn riêng",
+      raw: "view sông, chủ k nghe máy",
+      read: "view sông, chủ k nghe máy",
+    },
+    { header: "Tầm nhìn riêng", raw: "view sông, đã bán", read: "view sông" },
+    { header: "Số đo riêng", raw: "85, view sông", read: 85, answer: "85" },
+    { header: "Số đo riêng", raw: "90, đã bán", read: 90 },
+    { header: "Ngày hẹn riêng", raw: "12/11/2026, đã bán", read: "2026-11-12" },
+    { header: "Hạng riêng", raw: "Loại A, chủ k nghe máy", read: "Loại A", answer: "Loại A" },
+    { header: "Có sổ riêng", raw: "Có, chủ k nghe máy", read: true, answer: "true" },
+  ];
+  const SWEEP_NEW: Record<
+    string,
+    { kind: "text" | "number" | "date" | "single_select" | "boolean"; options: string[] }
+  > = {
+    "Tầm nhìn riêng": { kind: "text", options: [] },
+    "Số đo riêng": { kind: "number", options: [] },
+    "Ngày hẹn riêng": { kind: "date", options: [] },
+    "Hạng riêng": { kind: "single_select", options: ["Loại A", "Loại B"] },
+    "Có sổ riêng": { kind: "boolean", options: [] },
+  };
+  const SWEEP_HEADERS = ["Mã căn", ...new Set(SWEEP_ROWS.map((r) => r.header))];
+  /** An original note that leaves no room for « · chủ k nghe máy» in a text field. */
+  const SWEEP_LONG = `khách đã xem ${"x".repeat(TEXT_VALUE_LIMIT - 20)}`;
+  type Home = "cot" | "truong" | "khong" | "dai";
+  const STANDARD_COLUMN: Record<string, string> = {
+    "Loại căn": "property_sub_type",
+    "Pháp lý": "legal_status",
+  };
+  it.each(
+    (["cot", "truong", "khong", "dai"] as const).flatMap((home) =>
+      (["dau", "cuoi"] as const).map((at) => [home, at] as const),
+    ),
+  )(
+    "every split kind keeps its text: note home «%s», rows in the %s batch",
+    async (home: Home, at) => {
+      const e = await setUp(`e8-bang-${home}-${at}`);
+      if (home === "truong")
+        await e.w.db.owner.query(
+          "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', $2, 'text', '[]'::jsonb, 9)",
+          [e.w.A, NOTE_HEADER],
+        );
+      const cookie = await e.cookieOf(e.w.A);
+      const noteColumn = home === "cot" || home === "dai";
+      const headers = noteColumn ? [...SWEEP_HEADERS, NOTE_HEADER] : SWEEP_HEADERS;
+      const sweep = SWEEP_ROWS.map((r, i) => {
+        const row = headers.map((h) => (h === r.header ? r.raw : ""));
+        row[0] = e.codes[i]!;
+        if (home === "dai") row[headers.length - 1] = SWEEP_LONG;
+        return row;
+      });
+      // A plain row, as a real file has: the read parts written alone (a free column splits by a part its column writes
+      // alone), and a note column that is not empty (an empty one is skipped, so it makes no home).
+      const plain = headers.map((h) =>
+        h === "Loại căn"
+          ? "Căn hộ"
+          : h === "Pháp lý"
+            ? "Sổ hồng"
+            : h === NOTE_HEADER
+              ? home === "dai"
+                ? SWEEP_LONG
+                : "khách đã xem"
+              : "",
+      );
+      plain[0] = e.codes[SWEEP_ROWS.length]!;
+      sweep.push(plain);
+      const fillers = Array.from({ length: BATCH_ROWS }, (_, i) =>
+        headers.map((_, j) => (j === 0 ? `TL-${i}` : "")),
+      );
+      const first = at === "dau" ? 0 : BATCH_ROWS;
+      const rows = at === "dau" ? [...sweep, ...fillers] : [...fillers, ...sweep];
+      const fillerRows = rows.flatMap((_, i) =>
+        i >= first && i < first + sweep.length ? [] : [i],
+      );
+      const choices: Choices = {
+        ...NO_CHOICES,
+        skipRows: fillerRows,
+        columns: Object.fromEntries(
+          Object.entries(SWEEP_NEW).map(([name, f]) => [
+            headers.indexOf(name),
+            { target: { newField: { name, ...f } } },
+          ]),
+        ),
+        values: Object.fromEntries(
+          SWEEP_ROWS.flatMap((r) =>
+            r.answer
+              ? [[valueKey(headers.indexOf(r.header), r.raw), { value: r.answer, remember: false }]]
+              : [],
+          ),
+        ),
+      };
+      const t = { headers, rows };
+      const { id } = await applyFile(e, cookie, t, choices);
+      const fields = await liveFields(e, e.w.A);
+      const codeOf = (name: string) => fields.find((f) => f.name === name)?.code;
+      const noteCode = home === "truong" ? "ghi_chu" : codeOf(NOTE_HEADER);
+      const { rows: written } = await e.w.db.owner.query<{
+        id: string;
+        property_sub_type: string | null;
+        legal_status: string | null;
+        custom_fields: Record<string, unknown>;
+      }>(
+        "select id::text, property_sub_type, legal_status, custom_fields from listings where import_run_id::text = $1",
+        [id],
+      );
+      const byId = new Map(written.map((l) => [l.id, l]));
+      const got = SWEEP_ROWS.map((r, i) => {
+        const l = byId.get(listingIdOf(id, first + i));
+        if (!l) return [r.raw, "no listing"];
+        const field = STANDARD_COLUMN[r.header]
+          ? l[STANDARD_COLUMN[r.header] as "legal_status"]
+          : l.custom_fields[codeOf(r.header) ?? ""];
+        return [r.raw, field ?? null, noteCode ? (l.custom_fields[noteCode] ?? null) : null];
+      });
+      const kept = home === "cot" || home === "truong";
+      const want = SWEEP_ROWS.map((r) => {
+        const note = home === "dai" ? SWEEP_LONG : r.note && kept ? r.note : null;
+        const field = r.note && !kept ? r.whole : r.read;
+        return [r.raw, field, home === "khong" ? null : note];
+      });
+      expect(got, `text lost: home ${home}, ${at} batch`).toEqual(want);
+    },
+  );
 
   it("a new number field reads at the last batch as the preview read it: whole, or split by its sale word alone", async () => {
     const e = await setUp("e8-truong-so");

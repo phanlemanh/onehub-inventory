@@ -20,6 +20,48 @@ nguyên cả ô **y như trước NT-C3** (giá trị cả ô, hay câu hỏi c�
 | Chữ báo bán khi người bỏ đề xuất | `table.ts` (`choices.proposals.sold`) | Đúng hợp đồng (AC-2, AC-3): chữ báo bán thuộc đề xuất; bỏ đề xuất thì trạng thái giữ như tệp ghi, chữ ở hồ sơ ô giữ nguyên của lần nhập. | `tests/nhap-tep-tach-o-de-xuat.test.ts`, DB «proposals (E9, E10)». | Đúng thiết kế đã duyệt |
 | Ô đọc nguyên cả ô mất dấu «đã cọc» | `table.ts` (`keepNoteWhole`) | Không mất chữ, nhưng bản xem trước đếm thiếu ô «đã cọc». Nay ô đọc nguyên giữ `deposit`. | `tests/nhap-tep-tach-o-ghi.test.ts` «a cell kept whole for want of a note field still counts its «đã cọc»»; đỏ khi bỏ bản sửa. | **Lỗi đếm, đã sửa** (`b25c14878`) |
 
+## Bảng quét (vòng 2, luật 56: quét bằng bảng, không bằng đọc)
+
+Bài: `tests/db/nhap-tep-tach-o.db.test.ts`, describe «split thresholds (E8)», `it.each` «every split kind keeps its text:
+note home «…», rows in the … batch». Mỗi ô của bảng là một lần Nạp tệp thật qua `/api/v1/imports` rồi Áp dụng, đọc lại
+tin bằng vai chủ bảng: giá trị ở trường của cột (`property_sub_type`, `legal_status`, hay `custom_fields` của trường mới)
+và ghi chú ở trường ghi chú.
+
+Trục 1 — mọi kiểu tách `splitKindOf` trả (`column-facts.ts:73`), mỗi kiểu một dòng tệp:
+
+| Kiểu tách | Cột của bài | Ô | Ghi vào đâu |
+| --- | --- | --- | --- |
+| `closed` | Loại căn | «Căn hộ, chủ k nghe máy» | lô thường |
+| `free` | Pháp lý | «Sổ hồng, chủ k nghe máy» | lô thường |
+| `field` (trường mới chữ) | Tầm nhìn riêng | «view sông, chủ k nghe máy», «view sông, đã bán» | lô cuối |
+| `field` (trường mới số) | Số đo riêng | «85, view sông», «90, đã bán» | lô cuối |
+| `field` (trường mới ngày) | Ngày hẹn riêng | «12/11/2026, đã bán» | lô cuối |
+| `field` (trường mới chọn) | Hạng riêng | «Loại A, chủ k nghe máy» | lô cuối |
+| `field` (trường mới có/không) | Có sổ riêng | «Có, chủ k nghe máy» | lô cuối |
+
+(`null` — cột không tách — là nhánh «Không tách» của bảng trên, đọc như trước NT-C3.)
+
+Trục 2 — mọi nhánh đi của ghi chú: `cot` (cột ghi chú của tệp thành trường mới), `truong` (công ty đã có trường «Ghi chú»,
+tệp không có cột), `khong` (không cột, không trường: `note-no-field`), `dai` (cột ghi chú đã gần đầy: `note-too-long`).
+
+Trục 3 — dòng của bài nằm ở lô thường (`dau`: lô 0 của hai lô) hay ở lô cuối (`cuoi`: lô 1, sau 200 dòng bỏ ra).
+
+Kết quả: 8/8 ô xanh. Ở `cot` và `truong` ô tập đóng và ô chữ tự do tách, phần đọc vào trường, phần còn lại vào ghi chú;
+ở `khong` và `dai` cả hai đọc nguyên cả ô (ô tập đóng trả lời theo khoá cả ô thì ghi được), ghi chú giữ nguyên chữ tệp
+đã ghi. Ô của trường mới ở mọi ô bảng: không phần nào vào ghi chú; ô có chữ báo bán ghi phần còn lại, ô không có chữ báo
+bán ghi nguyên cả ô hay câu trả lời theo khoá cả ô.
+
+Cặp phá, mỗi kiểu một cặp:
+
+| Phá | Ô đỏ | Đọc thế nào |
+| --- | --- | --- |
+| B1 — `keepNoteWhole` trả lại `asksAs(rule.whole)` (lỗi vòng 1) | 4/8: `khong` và `dai`, cả hai lô | Kiểu `closed` và `free`: chữ mất khi ghi chú không có chỗ |
+| B2 — lô cuối bỏ cách tách, đọc mọi ô trường mới nguyên cả ô | 8/8 | Kiểu `field` (chữ, số, ngày, chọn, có/không): lô cuối khác bản xem trước |
+| B3 — bỏ luật đọc nguyên cả ô ở lô cuối (`fileNoteRulesOf`, bản sửa vòng 2) | 0/8, xanh | Kiểu `field` không bao giờ có phần ghi chú, nên luật ấy chưa đổi kết quả nào; giữ để một luật ở một chỗ |
+
+Hai phát hiện AC-3 của vòng 2, mỗi cái một bài đỏ trước, xanh sau (`tests/nhap-tep-tach-o-ghi.test.ts`, describe «a cell
+kept whole keeps what the preview counts and what a person answered (S4 round 2)»): bỏ bản sửa thì cả hai đỏ.
+
 ## Còn mở
 
 - Màn không còn nói vì sao một ô không tách khi ghi chú không có chỗ đi: ô hiện y như trước NT-C3. Lý do vẫn có ở `noteRule`
