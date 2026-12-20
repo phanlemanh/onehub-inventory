@@ -1,5 +1,5 @@
 {
- "_doc": "Ba lượt trước (main b16139c52) và ba lượt sau (nhánh + giờ chờ riêng), xen kẽ theo từng lượt, trên Mini M6 (G, XONG K-2012-31). Số đo trên Studio (truoc-c.json, truoc-ab.json) chỉ dùng để chọn tập ca của (c); không dùng làm số trước/sau vì đo lúc dãy A giữ s4, tải 25–30.",
+ "_doc": "SỐ THỬ, không phải số chấm: cây trên Mini M6 áp bản vá chỉ để đo, lượt chấm chính thức chạy lại trên cây đã đẩy. Ba lượt trước (main b16139c52) và ba lượt sau (nhánh + giờ chờ riêng), xen kẽ theo từng lượt, trên Mini M6 (G, XONG K-2012-31). Số đo trên Studio (truoc-c.json, truoc-ab.json) chỉ dùng để chọn tập ca của (c); không dùng làm số trước/sau vì đo lúc dãy A giữ s4, tải 25–30. Cây «sau» còn mang giờ chờ của mục (c), mục ấy đã rời hồ sơ lúc 13:20Z.",
  "cay": {
   "truoc": "b16139c523ff5d58fe0c0d7eb4839f64549c6e43",
   "sau": "c177f0883 + giờ chờ riêng của gio-rieng.json"

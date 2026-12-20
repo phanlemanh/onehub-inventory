@@ -13,4 +13,7 @@ Main cũng xanh 20/20, đúng như design dự báo: trang chỉ còn hai tiêu 
 không tạo ra khoảnh khắc ấy. Vì vậy thử ngược ở đây là phép canh hồi quy, không phải bằng chứng rằng bản sửa có tác dụng
 (xem gap-probe P1). Bằng chứng cho cả lớp là phép quét E4: chiều đỏ của nó gọi tên đúng 21 chỗ trên main.
 
+**Đây là số thử, không phải số chấm.** Cây trên mini chỉ dùng để đo, không phải đường giao hàng; lượt chấm chính
+thức (E5) chạy lại trên cây đã đẩy.
+
 Tệp kết quả: `so-do/mini/e2e-truoc.json`, `so-do/mini/e2e-sau.json`; nhật ký: `so-do/mini/nhat-ky.txt`.

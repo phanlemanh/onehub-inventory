@@ -27,7 +27,7 @@ if (machines.size !== 1 || runs.some((r) => !r.tai)) {
   console.error(`kiem-xen-ke: số đo không cùng một máy hay thiếu tải máy: ${[...machines].join(", ")}`);
   process.exit(1);
 }
-const cases = [A, ...Object.values(list.b).flat(), ...Object.values(list.c).flat()];
+const cases = [A, ...Object.values(list.b).flat()];
 const want = Array.from({ length: RUNS }, () => ["truoc", "sau"]).flat().join(",");
 for (const ca of cases) {
   const order = runs.filter((r) => ca in r.ca).map((r) => r.cay).join(",");

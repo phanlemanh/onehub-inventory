@@ -30,8 +30,6 @@ if (base === head && !opt("--base")) {
 const LIMIT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "gio-rieng.json"), "utf8")).gio_cho_ms;
 const UNIT = [
   "src/modules/company-config/ui/layer-screen.test.tsx",
-  "tools/proof_gate/proof-gate-0023.test.ts",
-  "tests/proof-matrix-self.test.ts",
 ];
 const FILE_OK = (f) => UNIT.includes(f) || /^tests\/e2e\/[\w-]+\.spec\.ts$/.test(f);
 const REMOVED_OK = [/^\s*const dialog = await tickMany\(ASSIGN_AT_ONCE \* 3\);$/, /^\s*\}\);$/];

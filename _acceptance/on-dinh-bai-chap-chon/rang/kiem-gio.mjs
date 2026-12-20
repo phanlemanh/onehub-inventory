@@ -1,5 +1,5 @@
-// E2 (AC-2), E3 (AC-3): a slow case carries its own limit; the shared limit and every other case stay as they were.
-// Usage: node kiem-gio.mjs --nhom <b|c> [--base <rev>] [--tep <path>=<copy>]... [--cau-hinh <copy of vitest.config.ts>]
+// E2 (AC-2): a slow case carries its own limit; the shared limit and every other case stay as they were.
+// Usage: node kiem-gio.mjs --nhom b [--base <rev>] [--tep <path>=<copy>]... [--cau-hinh <copy of vitest.config.ts>]
 //                          [--so-do <copy of so-do/truoc-c.json>]
 // Reads each test file with the TypeScript parser, not as text: every it()/test() call, its name (a string literal, or
 // the template text with ${…} kept as written) and its third argument. The cases that must carry their own limit come
@@ -23,8 +23,8 @@ const opt = (name, fallback) => {
 };
 const many = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []));
 const nhom = opt("--nhom");
-if (nhom !== "b" && nhom !== "c") {
-  console.error("kiem-gio: --nhom phải là b hoặc c");
+if (nhom !== "b") {
+  console.error("kiem-gio: --nhom phải là b");
   process.exit(2);
 }
 const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 });
@@ -35,11 +35,10 @@ const copies = Object.fromEntries(many("--tep").map((p) => p.split("=")));
 const SHARED = 20_000;
 
 const list = JSON.parse(readFileSync(join(here, "gio-rieng.json"), "utf8"));
-// The limit and the threshold are the owner's answer to Hỏi-1, kept in one place for both groups.
+// The limit is the owner's answer to Hỏi-1, kept in one place.
 const LIMIT = list.gio_cho_ms;
-const NGUONG_MS = list.nguong_ms;
-if (!Number.isInteger(LIMIT) || !Number.isInteger(NGUONG_MS)) {
-  console.error("kiem-gio: gio-rieng.json thiếu gio_cho_ms hay nguong_ms");
+if (!Number.isInteger(LIMIT)) {
+  console.error("kiem-gio: gio-rieng.json thiếu gio_cho_ms");
   process.exit(2);
 }
 const spec = list[nhom];
@@ -80,24 +79,6 @@ if (!shared) {
 }
 const sharedNow = Number(shared[1].replace(/_/g, ""));
 if (sharedNow !== SHARED) say(`trần chung đổi: ${SHARED} → ${sharedNow} (${cfgPath})`);
-
-// Group c: the list equals the measured set.
-if (nhom === "c") {
-  const soDo = JSON.parse(readFileSync(opt("--so-do", join(here, "..", "so-do", "truoc-c.json")), "utf8"));
-  const measured = new Set();
-  for (const [file, byCase] of Object.entries(soDo.ca)) {
-    for (const [name, runs] of Object.entries(byCase)) {
-      if (runs.length !== 3) {
-        console.error(`kiem-gio: số đo của «${name}» có ${runs.length} lượt, cần 3`);
-        process.exit(2);
-      }
-      if (Math.max(...runs) >= NGUONG_MS) measured.add(`${file}|${name}`);
-    }
-  }
-  const listed = new Set(Object.entries(spec).flatMap(([f, names]) => names.map((n) => `${f}|${n}`)));
-  for (const k of measured) if (!listed.has(k)) say(`đo chậm mà không có trong danh sách: ${k}`);
-  for (const k of listed) if (!measured.has(k)) say(`trong danh sách mà số đo dưới ${NGUONG_MS} ms: ${k}`);
-}
 
 let counted = 0;
 for (const [file, names] of Object.entries(spec)) {

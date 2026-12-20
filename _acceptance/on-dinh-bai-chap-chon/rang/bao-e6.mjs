@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const j = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const list = JSON.parse(readFileSync(join(here, "gio-rieng.json"), "utf8"));
-const own = new Set([...Object.values(list.b), ...Object.values(list.c)].flat());
+const own = new Set(Object.values(list.b).flat());
 const A = "closing the picker while a turn is on its way stops after that turn and says what it did";
 const all = j.testResults.flatMap((t) => t.assertionResults);
 const failed = all.filter((a) => a.status === "failed");

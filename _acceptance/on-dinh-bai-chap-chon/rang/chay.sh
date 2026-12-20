@@ -15,8 +15,6 @@ BASE=8302e8aaed452d0a90e27371d3acebd05c460729
   exit 2
 }
 LS=src/modules/company-config/ui/layer-screen.test.tsx
-PG=tools/proof_gate/proof-gate-0023.test.ts
-PM=tests/proof-matrix-self.test.ts
 
 # do_do <label> <pinned text> <command...>: the command must exit 1 and print the pinned text.
 do_do() {
@@ -48,25 +46,11 @@ case "${1:-}" in
     do_do "2 (#377 đổi sau bản chép)" "a-377.txt cũ hơn #377 $sha377" \
       node "$R/kiem-a.mjs" --nguon "$OUT/pr377-doi.tsx" --sha "$sha377" "$LS"
     ;;
-  E2 | E3)
-    nhom=$([ "$1" = E2 ] && echo b || echo c)
-    node "$R/kiem-gio.mjs" --nhom "$nhom" || exit 1
-    if [ "$nhom" = b ]; then
-      do_do "1 (gốc nhánh)" "thiếu giờ riêng: $OUT/goc/layer-screen.test.tsx:" \
-        node "$R/kiem-gio.mjs" --nhom b --tep "$LS=$(goc "$LS")"
-    else
-      do_do "1 (gốc nhánh)" "thiếu giờ riêng: $OUT/goc/proof-gate-0023.test.ts:" \
-        node "$R/kiem-gio.mjs" --nhom c --tep "$PG=$(goc "$PG")" --tep "$PM=$(goc "$PM")"
-      # Red 3: the list drifts from the numbers — a measured slow case raised under the threshold.
-      node -e '
-        const fs = require("fs"); const [src, dst] = process.argv.slice(1);
-        const j = JSON.parse(fs.readFileSync(src, "utf8"));
-        const [f] = Object.keys(j.ca); const [n] = Object.keys(j.ca[f]).filter((k) => Math.max(...j.ca[f][k]) >= 1000);
-        j.ca[f][n] = [1, 1, 1]; fs.writeFileSync(dst, JSON.stringify(j)); console.log(n);
-      ' _acceptance/on-dinh-bai-chap-chon/so-do/truoc-c.json "$OUT/so-do-ha.json" >"$OUT/so-do-ha.ten"
-      do_do "3 (số đo lệch danh sách)" "trong danh sách mà số đo dưới 1000 ms:" \
-        node "$R/kiem-gio.mjs" --nhom c --so-do "$OUT/so-do-ha.json"
-    fi
+  E2)
+    nhom=b
+    node "$R/kiem-gio.mjs" --nhom b || exit 1
+    do_do "1 (gốc nhánh)" "thiếu giờ riêng: $OUT/goc/layer-screen.test.tsx:" \
+      node "$R/kiem-gio.mjs" --nhom b --tep "$LS=$(goc "$LS")"
     # Red 2: the shared limit raised instead.
     sed 's/testTimeout: 20_000/testTimeout: 60_000/' vitest.config.ts >"$OUT/vitest.config.ha.ts"
     do_do "2 (nâng trần chung)" "trần chung đổi: 20000 → 60000" \
@@ -129,8 +113,8 @@ BUOC
     exit "$code"
     ;;
   E6)
-    # The three unit files, no retry; each listed case printed with its time next to its limit.
-    NO_COLOR=1 npx vitest run "$LS" "$PG" "$PM" --coverage.enabled=false --retry=0 \
+    # The layer-screen unit file, no retry; each listed case printed with its time next to its limit.
+    NO_COLOR=1 npx vitest run "$LS" --coverage.enabled=false --retry=0 \
       --reporter=default --reporter=json --outputFile.json="$OUT/e6.json"
     code=$?
     node "$R/bao-e6.mjs" "$OUT/e6.json" || exit 1

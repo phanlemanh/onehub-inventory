@@ -1,4 +1,4 @@
-# Thiết kế: on-dinh-bai-chap-chon — làm vững bốn chỗ bài kiểm chập chờn
+# Thiết kế: on-dinh-bai-chap-chon — làm vững ba chỗ bài kiểm chập chờn
 
 Dãy K (Studio), đợt `studio`, nhánh `fix/on-dinh-bai-chap-chon`. Chỉ đổi bài kiểm và một dòng nhật ký wiki, không đổi
 mã sản phẩm. Lệnh: chủ kho («kiểm tra thì chập chờn»), qua G (XONG K-2012-30). Phạm vi lấy theo danh sách bên MacBook
@@ -6,13 +6,14 @@ mã sản phẩm. Lệnh: chủ kho («kiểm tra thì chập chờn»), qua G (
 
 ## Vấn đề
 
-Bài kiểm đỏ mà mã không đổi làm mất lượt chấm của các dãy, và làm main đỏ sau khi gộp. Bốn chỗ:
+Bài kiểm đỏ mà mã không đổi làm mất lượt chấm của các dãy, và làm main đỏ sau khi gộp. Danh sách MacBook có bốn
+chỗ; hồ sơ này làm ba chỗ (a), (b), (d):
 
 | Mục | Chỗ | Cách đỏ | Số đo đã có |
 |---|---|---|---|
 | (a) | `layer-screen.test.tsx` «closing the picker while a turn is on its way…» | hết giờ 20 s | main 11,5 → 17,1 → 20,1 s (MacBook) |
 | (b) | `layer-screen.test.tsx` «more rows than the door takes at once…» | sát trần 20 s | 15,2–17,3 s trên máy chậm (MacBook) |
-| (c) | `proof-gate-0023.test.ts`, `proof-matrix-self.test.ts` | hết giờ 20 s | «từng quá 20 giây trên máy chậm» (MacBook) |
+| (c) | `proof-gate-0023.test.ts`, `proof-matrix-self.test.ts` | hết giờ 20 s | «từng quá 20 giây trên máy chậm» (MacBook) — **rời hồ sơ**, làm sau mốc 21/12 |
 | (d) | `app-shell.spec.ts:541`, cùng lớp ấy trong `tests/e2e` | strict mode: `locator("h1")` trỏ hai thẻ | đỏ ở khổ 360 |
 
 ## Cách sửa
@@ -21,12 +22,12 @@ Bài kiểm đỏ mà mã không đổi làm mất lượt chấm của các dã
    - #377 (DT-5, đang mở) sửa đúng ca này: một lượt rưỡi (`ASSIGN_AT_ONCE + 50`) thay cho ba lượt. Ca vẫn kiểm được
      điều nó hứa: còn một lượt chưa gửi khi đóng hộp.
    - Chép cả dòng chú thích, để hai nhánh đổi giống hệt nhau. Vậy gộp theo thứ tự nào git cũng không xung đột ở ca này.
-2. **(b) và (c) dùng giờ chờ riêng cho đúng ca chậm.** Đối số thứ ba của `it(name, fn, 60_000)`, không nâng
+2. **(b) dùng giờ chờ riêng cho đúng ca chậm.** Đối số thứ ba của `it(name, fn, 60_000)`, không nâng
    `testTimeout: 20_000` chung.
    - Nâng trần chung thì mọi ca treo thật phải chờ lâu hơn, và phải sửa tệp cấu hình chung. G và bên MacBook đều đã
      loại lối ấy.
    - Kho đã có tiền lệ giờ chờ riêng: `proof-gate-0023.test.ts` ca «sổ của kho thật đọc được» mang `90_000`.
-   - Ca của (c) chọn theo số đo (Hỏi-1): mọi ca có lượt dài nhất trong ba lượt đo trước từ 1 000 ms trở lên.
+   - Giá trị giờ chờ là Hỏi-1: khuyến nghị 60 000 ms, lối khác 90 000 ms như tiền lệ.
 3. **(d) chờ đúng một thẻ h1 trước khi đọc.** Thêm `await expect(<tiêu đề>).toHaveCount(1)` trước mỗi lần đọc
    tiêu đề trang không khoanh vùng, nếu lần đọc ấy đứng ngay sau một lần chuyển trang.
    - Vì sao có hai thẻ: khi Next truyền trang dần, phần mới tới nằm trong khối ẩn `S:` trước khi được thay vào. Trong
@@ -35,6 +36,11 @@ Bài kiểm đỏ mà mã không đổi làm mất lượt chấm của các dã
    - Có một tiền lệ: `dang-nhap-khoi.spec.ts:27` đã làm như vậy.
    - Lối khác là bước chờ `pageReady` của kho. Không dùng vì không phải tệp nào cũng nhập `pageReady`, và bước chờ ấy
      không áp cho lần bấm chuyển trang.
+
+**Vì sao (c) rời hồ sơ.** Mục (c) sửa `tools/proof_gate/proof-gate-0023.test.ts`, mà `tools/**` thuộc `t3_paths` của
+kho. Giữ (c) thì hồ sơ lên T3 và chủ kho phải ký ba lần (Cổng Phạm vi, Gate 1.5, Cổng Bằng chứng) cho một PR làm vững
+bài. G cho bỏ (c) lúc 13:20Z; việc ấy đã ghi vào danh sách việc sau mốc 21/12. Không còn (c) thì hồ sơ là T2: chỉ còn
+Cổng Phạm vi và Cổng Bằng chứng. Tập 9 ca đã đo cho (c) vẫn nằm ở `so-do/truoc-c.json` để việc sau mốc dùng.
 
 Không lối nào thêm `retries`, `test.slow`, hay bỏ một dòng `expect` (AGENTS.md: «Never delete or weaken a test to get
 green»).
@@ -108,26 +114,26 @@ worktree tách trên Mini M6. Máy lúc ấy trống, tải 1,4–2,1; các lư�
 Số đo đầy đủ ở `so-do/xen-ke.json`, nhật ký ở `so-do/mini/`. Phép đo E6 kiểm rằng đủ ba và ba, xen kẽ, cùng một máy
 (`rang/kiem-xen-ke.mjs`).
 
+**Đây là số thử, không phải số chấm.** Bản vá được áp lên một cây trên Mini M6 chỉ để đo; cây ấy không phải đường
+giao hàng. Lượt chấm chính thức chạy lại trên cây đã đẩy. Cây «sau» lúc đo còn mang cả giờ chờ của (c); mục ấy đã rời
+hồ sơ, nên hàng (c) không còn trong bảng.
+
 | Ca | Trước | Sau |
 |---|---|---|
 | (a) closing the picker while a turn is on its way… | 1439 · 1442 · 1448 | 589 · 594 · 596 |
 | (b) more rows than the door takes at once… | 1124 · 1134 · 1144 | 1137 · 1132 · 1142 |
-| (c) bản sao kho thật: thêm vòng luật 0023 lành… | 1336 · 1276 · 1296 | 1271 · 1330 · 1298 |
-| (c) ma trận 2 × 8 viết trước… | 745 · 756 · 756 | 743 · 753 · 763 |
-| (c) the gate turns red when the «Lỗi» row leaves… | 803 · 746 · 751 | 751 · 746 · 755 |
-| (c) sáu ca còn lại | 209–554 | 210–562 |
 
 Đọc bảng:
 
 - (a) nhanh gấp 2,4 lần, vì vẽ 600 dòng hai lần nay còn 250 dòng.
-- (b) và (c) không đổi thời gian: giờ chờ riêng không làm ca nhanh lên, chỉ để ca chậm trên máy bận khỏi chạm trần
+- (b) không đổi thời gian: giờ chờ riêng không làm ca nhanh lên, chỉ để ca chậm trên máy bận khỏi chạm trần
   20 giây.
 - Trên máy trống, ca dài nhất chỉ 1,4 giây. Lỗi chập chờn hiện ra khi máy bận: bên MacBook đo được 15,2–17,3 s cho
   (b) trên máy chậm.
 
 Số đo trên Mac Studio (`so-do/truoc-c.json`, `so-do/truoc-ab.json`, 12:48–12:53Z, tải 25–30) **không dùng làm số
 trước/sau**: K đo lúc dãy A đang giữ s4, nên nhiễu và chồng lên lượt chấm của dãy khác. Hai tệp ấy chỉ dùng cho một việc:
-chọn tập ca của (c) theo ngưỡng của Hỏi-1. Trên máy tải nặng, thứ tự các ca chậm mới hiện rõ; ca dài nhất ở đó là
+chọn tập 9 ca cho mục (c), nay để dành cho việc sau mốc. Trên máy tải nặng, thứ tự các ca chậm mới hiện rõ; ca dài nhất ở đó là
 13,6 s.
 
 ## Thử ngược cho (d)
