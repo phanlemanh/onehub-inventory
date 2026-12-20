@@ -57,7 +57,8 @@ export function fittedWidthCh(column: TypedColumn, values: readonly unknown[]): 
     .filter((v) => v !== null && v !== undefined && v !== "")
     .map((v) => String(v).length);
   if (lengths.length === 0) return column.widthCh;
-  const longest = Math.min(KIND_SAMPLE_LENGTH[column.kind], Math.max(...lengths));
+  const reading = column.readingCh ?? KIND_SAMPLE_LENGTH[column.kind];
+  const longest = Math.min(reading, Math.max(...lengths));
   return Math.max(column.header.length, longest) + CELL_PADDING_CH + FIT_SLACK_CH;
 }
 
@@ -114,6 +115,11 @@ export interface TypedColumn {
   kind: DisplayKind;
   align: Align;
   widthCh: number;
+  /**
+   * A text column's own reading length, in characters, for names that read apart only near their end (row DT-5a:
+   * «Vinhomes Ocean Park 1», 2 and 3); without it the column takes the kind's. Longer values are still cut.
+   */
+  readingCh?: number;
 }
 
 export function typedColumn(spec: TypedColumnSpec): TypedColumn {
