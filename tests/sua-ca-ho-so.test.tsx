@@ -206,13 +206,14 @@ const pressSave = () =>
   act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
 
 /** The ten inputs of the edit state, in the record's order (T6). */
+// DT-7 (AC-1): the unit's inputs in the model's order for an apartment.
 const TEN = [
   "listPrice",
-  "bedroomsTotal",
-  "livingArea",
-  "floor",
-  "directionFaces",
   "propertySubType",
+  "livingArea",
+  "directionFaces",
+  "floor",
+  "bedroomsTotal",
   "legalStatus",
   "furnished",
   "financing",

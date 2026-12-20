@@ -1042,7 +1042,7 @@ test.describe("E7 · on a phone the record is the whole screen", () => {
       card: "record-summary",
       status: 1,
       facts: 0,
-      fields: 8,
+      fields: 9,
     });
     expect(shape.unit.trim()).not.toBe("");
     expect(shape.price.trim()).not.toBe("");

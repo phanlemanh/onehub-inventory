@@ -78,6 +78,8 @@ subtypes:
         stack,
         bedroomsTotal,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [livingArea, directionFaces, floor, bedroomsTotal]
   LowRise:
     description: "A low-rise house (attached house, shophouse, villa): PropertySubType Townhouse or Single Family Residence."
     rule: 'propertySubType == "Townhouse" or propertySubType == "Single Family Residence"'
@@ -105,6 +107,8 @@ subtypes:
         openSides,
         streetNumber,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [livingArea, directionFaces, stories, bedroomsTotal]
   Land:
     description: "A plot of land with no house to sell: PropertySubType Unimproved Land."
     rule: 'propertySubType == "Unimproved Land"'
@@ -127,8 +131,17 @@ subtypes:
         openSides,
         streetNumber,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [lotSizeArea, directionFaces]
 
 rules:
+  - id: unit-subtype-guess
+    description: >-
+      Row DT-7: when a listing's unit has no PropertySubType of its own, the machine fills it from the catalog: the
+      unit's own catalog value; else the one PropertySubType every catalog unit of its known stack shares; else the one
+      every catalog unit of its project shares; else nothing. The person can change it; a changed value is the
+      listing's own.
+    implemented_in: src/modules/listings/field-set.ts
   - id: floor-text
     description: The floor is text in the RESO UnitFloorLocation sense, digits with an optional letter (7, 15A), no leading zero.
     implemented_in: src/modules/catalog/unit-code.ts
