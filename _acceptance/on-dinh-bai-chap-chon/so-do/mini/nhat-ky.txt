@@ -35,3 +35,8 @@
 2026-12-20T13:10:30Z mini-m6-02 tai=2.11 1.62 1.48 bat-dau sau 3 proof-matrix-self.test.ts
 2026-12-20T13:10:33Z mini-m6-02 tai=2.11 1.62 1.48 xong sau 3 proof-matrix-self.test.ts exit=0
 2026-12-20T13:10:33Z mini-m6-02 tai=2.11 1.62 1.48 XONG-vitest
+2026-12-20T13:11:20Z mini-m6-02 tai=1.72 1.59 1.48 bat-dau e2e truoc
+2026-12-20T13:12:00Z mini-m6-02 tai=2.96 1.88 1.59 xong e2e truoc exit=0
+2026-12-20T13:12:00Z mini-m6-02 tai=2.96 1.88 1.59 bat-dau e2e sau
+2026-12-20T13:12:37Z mini-m6-02 tai=2.45 1.88 1.60 xong e2e sau exit=0
+2026-12-20T13:12:37Z mini-m6-02 tai=2.45 1.88 1.60 XONG-e2e
