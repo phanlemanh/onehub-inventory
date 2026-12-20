@@ -2,6 +2,7 @@ schema_version: 1
 feature_slug: du-an-cho-khop
 # The record's own command is _acceptance/du-an-cho-khop/rang/chay.sh E<n>; the breaks that turn it red are in rang/pha-do.py
 # and their proofs in evidence/pha/. Evals with a database run on the lane's Postgres (DB_LANE, DB_PORT), on a sample catalog plus rows each test makes with its own nonce.
+# These share one lock, so the last one waits for the others: long_running gives it the time.
 # Every eval that reads the schema lists db/migrations/** in paths. Each red direction pins its message.
 evals:
   - id: E1
@@ -19,6 +20,7 @@ evals:
     executor: script
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E2
+    long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/e2e-db/du-an-cho-khop.spec.ts"]
     expected: "exit 0; e2e «AC-1 · pick or create a project» ở 1440 và 360: Đầu chủ thêm căn mã riêng của lượt, gõ tên dự án sai dấu, chọn dòng «Trong danh mục», «Lưu căn», tải lại → hồ sơ và Bảng hàng hiện đúng dự án; làm lại với tên mới hoàn toàn, chọn dòng tạo, lưu, tải lại → tên ấy với «Sàn tự tạo»; thêm căn nữa, gõ lại tên ấy → chọn được ngay, không có dòng tạo. Đọc sau tải lại, không đọc chữ báo tạm. Chiều đỏ: bỏ gửi dự án khi lưu cho 'project of <mã> reads —, expected <tên>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -30,6 +32,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E3
+    long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/du-an-cho-khop.db.test.ts"]
     expected: "exit 0; db «AC-2 · the unit carries the project»: gửi cửa thêm căn với một dự án danh mục rồi với một tên mới (nonce); đọc thẳng bảng: căn một mang khoá dự án danh mục và không có liên kết sàn tự tạo, căn hai mang liên kết tới đúng một dự án có tên bằng chữ đã gửi từng ký tự; ép lần chào hỏng sau khi căn đã ghi → không căn, không dự án nào còn lại; mã là căn chờ đã ở dự án A: để trống → vẫn A, gửi B → bị từ chối nêu A; căn chờ chưa có dự án → nhận dự án vừa gửi; hai người thêm cùng mã mới với hai dự án cùng lúc, lặp 20 lần → một căn, một dự án, người sau bị từ chối; chọn dự án danh mục có đúng mã ấy → lần chào vào căn danh mục, không sinh căn chờ; căn danh mục ấy đang có lần chào mở → từ chối như hôm nay, 0 dòng. Chiều đỏ: xét lần chào mở trước khi tìm căn cho '2 open listings on one catalog unit'; bỏ qua dự án khác cho 'unit kept A while the save said ok'; ghi dự án ngoài giao dịch cho 'orphan company project <tên> after a failed add'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -49,6 +52,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E5
+    long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/du-an-cho-khop.db.test.ts"]
     expected: "exit 0; db «AC-3 · one project per name»: hai người của một sàn lưu bốn cách viết của một tên (nonce) → một dự án, bốn căn cùng liên kết; hai giao dịch mở cùng lúc cùng tạo một tên, lặp 20 lần → mỗi lần đúng một dự án và không lời gọi nào lỗi; tên trùng dự án danh mục ở cách viết khác → 0 dự án tự tạo, căn mang khoá danh mục; chuyển hết căn khỏi một dự án tự tạo → cửa tìm không trả nó, tạo lại đúng tên → cùng mã cũ; danh mục mẫu có hai dự án trùng tên, gửi tên ấy mà không chọn → bị từ chối, 0 dòng. Chiều đỏ: bỏ chỉ mục duy nhất cho '2 company projects for one name «<tên>»'; không xét danh mục trước cho 'company project made for catalog name <tên>'; lấy dự án đầu tiên khi trùng tên cho 'picked 1 of 2 catalog projects named «<tên>»'; trả cả dự án hết căn cho 'empty project «<tên>» still suggested'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -58,6 +62,7 @@ evals:
     executor: script
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E6
+    long_running: 30
     paths: ["src/modules/listings/**", "src/modules/sharing/**", "src/app/(app)/inventory/**", "db/migrations/**", "tests/e2e-db/du-an-cho-khop.spec.ts"]
     expected: "exit 0; e2e «AC-4 · one name everywhere» trên năm căn viết trước (căn chờ không dự án · mang dự án danh mục · mang dự án sàn tự tạo · mang một dự án sàn tự tạo khác mà căn duy nhất không có tên toà · căn danh mục): tên dự án ở ô Bảng hàng, mục của cây, bộ lọc, hồ sơ, cột Dự án của «Căn chờ khớp», bản chép và trang gửi khách bằng đáp án viết trước (bản chép và trang gửi khách theo Hỏi-4; đối chứng dương là căn mang dự án danh mục); bấm cây và lọc theo dự án sàn tự tạo → tập mã đúng bằng tập đáp án; chữ «Sàn tự tạo» có ở hồ sơ, không có ở bản chép và trang gửi khách. Chiều đỏ: giữ đường đọc hôm nay cho 'grid project of <mã> reads —, expected <tên>'; bỏ căn không toà khỏi cây cho 'tree has no project «<tên>»'; để nhãn lọt ra cho 'customer copy carries «Sàn tự tạo»'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -67,6 +72,7 @@ evals:
     executor: script
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E7
+    long_running: 30
     paths: ["src/modules/listings/**", "src/modules/company-config/**", "db/migrations/**", "tests/e2e-db/du-an-cho-khop.spec.ts"]
     expected: "exit 0; e2e «AC-5 · change it in the record» ở 1440 và 360: Đầu chủ đổi dự án của căn chờ rồi lưu, tải lại → dự án mới; chặn lời gọi lưu bằng lỗi 500 → chữ đã gõ còn nguyên và có câu lý do; căn danh mục lúc sửa → không có ô Dự án; Đầu khách và Quản trị sàn → không có ô. Chiều đỏ: xoá chữ khi lưu hỏng cho 'typed project lost after a failed save'; mở ô cho căn danh mục cho 'project field open on catalog unit <mã>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -77,6 +83,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E8
+    long_running: 30
     paths: ["src/modules/listings/**", "src/modules/company-config/**", "src/app/api/v1/**", "ontology/actions.yaml", "db/migrations/**", "tests/db/du-an-cho-khop.db.test.ts"]
     expected: "exit 0; db «AC-5 · the unit changes, once»: căn chờ có hai lần chào (nonce), đổi dự án qua hồ sơ lần chào một → lần chào hai đọc ra cùng dự án mới; đổi danh mục → sàn tự tạo rồi sàn tự tạo → danh mục, sau mỗi lần đọc thẳng cả hai liên kết: đúng một có giá trị; ghi thẳng cả hai liên kết bằng SQL → cơ sở dữ liệu từ chối; đổi sang dự án danh mục có đúng mã mà căn ấy đang có lần chào mở → từ chối, 0 dòng; gọi thẳng cửa hồ sơ bằng Đầu khách và bằng Quản trị sàn → 403, với căn đã khớp → bị từ chối, không dòng nào đổi; thân gửi có cả giá sai và dự án đúng → cả hai không ghi, không dự án nào được tạo. Chiều đỏ: giữ liên kết cũ cho 'unit carries 2 projects after a change'; bỏ kiểm quyền cho 'BuyerAgent changed the project: 200'; ghi hai giao dịch cho 'project written while the listing was refused'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -87,6 +94,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E9
+    long_running: 30
     paths: ["src/modules/company-config/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/du-an-cho-khop.db.test.ts", "tests/e2e-db/du-an-cho-khop.spec.ts"]
     expected: "exit 0; db «AC-6 · one project for many units»: 450 căn chờ (nonce), gán qua cửa theo đúng lượt gửi của màn: một dự án sàn tự tạo, rồi một tên mới, rồi một dự án danh mục → mỗi lần cả 450 căn mang đúng dự án, tên mới chỉ sinh một dự án, lần gán dự án danh mục số căn khớp bằng đáp án và căn bỏ liên kết tới dự án tự tạo; gửi thẳng cả dự án danh mục lẫn tự tạo cho một căn → bị từ chối; căn ở dự án tự tạo X có mã trùng đúng một căn của dự án danh mục Y: gán X, bấm «Khớp với danh mục», rồi chạy lượt khớp sau nạp → vẫn chờ khớp, vẫn ở X; bốn vai × cửa gán: Đầu khách 403 và 0 dòng đổi, ba vai kia được; e2e: tích 3 căn ở Cài đặt, gán, tải lại → cột Dự án của cả 3 hiện tên ấy, ô trong hộp hiện cùng gợi ý như ở Thêm căn. Chiều đỏ: để phép khớp đọc căn ấy như căn không dự án cho 'unit of company project X matched into Y'; mỗi lượt gửi tạo một dự án cho '3 company projects for one press'; bỏ kiểm quyền cho 'BuyerAgent assigned a project: 200'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -97,6 +105,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E10
+    long_running: 30
     paths: ["src/modules/**", "db/**", "tests/**"]
     expected: "exit 0; db «AC-7 · the catalog grows»: sàn tự tạo «X <nonce>» cho 2 căn; nạp danh mục mẫu thêm dự án cùng tên ở cách viết khác và một dự án lạ, qua đúng đường nạp hôm nay → cửa tìm trả cả hai với nguồn danh mục, không trả dự án tự tạo trùng tên; 2 căn vẫn mang dự án tự tạo, gán lại theo lô thì mang dự án danh mục; mục dự án tự tạo có liên kết tới danh mục và liên kết ấy trống; quét nguồn: ô ở Thêm căn, hồ sơ và hộp gán cùng gọi một cửa tìm, không nơi nào khác so tên dự án. Chiều đỏ: ô đọc danh sách dự án đóng sẵn cho 'catalog project <tên> not offered after the load'; thêm phép so tên thứ hai cho 'second project name rule at <tệp>:<dòng>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -107,6 +116,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E11
+    long_running: 30
     paths: ["src/modules/company-config/**", "db/**", "tests/db/cach-ly*.db.test.ts", "tests/db/du-an-cho-khop.db.test.ts"]
     expected: "exit 0; db/scripts/cach-ly.sh xanh và có ca cho bảng mới (đọc, thêm, sửa bằng phiên sàn khác, và thêm dòng mang company_id của sàn khác); db «AC-8 · two companies»: sàn B gửi thẳng mã dự án tự tạo của sàn A vào cửa thêm căn, hồ sơ và gán → bị từ chối như mã không có, dòng của A không đổi; gợi ý của B không có tên của A; cả hai tạo cùng một tên → hai dự án, mỗi sàn một; md5 các bảng danh mục trước và sau bằng nhau. Chiều đỏ: bỏ ép RLS trên bảng mới cho tên ca của bộ cách ly; liên kết căn sang dự án của sàn khác cho 'unit of B linked to a project of A'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -116,6 +126,7 @@ evals:
     executor: script
     ref: _acceptance/du-an-cho-khop/rang/chay.sh
     cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E12
+    long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/modules/imports/**", "db/migrations/**", "tests/**"]
     expected: "exit 0; e2e «AC-9 · old paths stay»: thêm căn để trống Dự án → lưu được, «—»; axe không lỗi nặng và không cuộn ngang ở 360, 414, 1024, 1440, sáng và tối, trên ô Dự án ở cả ba chỗ; bài cũ của thêm căn, gán và khớp căn (NT-G), nạp tệp, dán từ Sheet xanh, và so với gốc của hàng không dòng nào của bài cũ đổi ngoài bảng khai ở Notes. Chiều đỏ: bắt buộc ô Dự án cho 'add without a project refused'; sửa một phép so cũ cho 'old test line changed outside the table: <tệp>:<dòng>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
