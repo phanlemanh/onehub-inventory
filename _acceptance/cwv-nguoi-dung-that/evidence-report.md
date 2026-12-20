@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 83393f63e25c46ebe2e265951c0f619888f302ba
+verified_commit: a2f84903479bdf6c11b2d90419b59b4a04840fd5
 human_signoff: Manh Phan 2026-12-18
 ---
 
@@ -136,3 +136,7 @@ sha: 746a2ed6c55a45e447bbcb78cd5b5b3d72e55f68 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-19, do bài AC-5 tìm dòng theo mã căn trọn sau BH-2, G-1912-36
 run_id: repin-20261219T064834Z-93223
 sha: 83393f63e25c46ebe2e265951c0f619888f302ba · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 746a2ed (paths không giao phần đổi, không chạy lại): E2←dem-ca-H9DoQI, E3←minted-cwv-nguoi-dung-that-E3-r2, E4←repin-20261219T015802Z-27366, E6←minted-cwv-nguoi-dung-that-E6-r2, E7←dem-ca-3hU5Eh · chạy lại theo phần đổi: E1 (vùng bị chạm: tests/e2e-db/cwv-nguoi-dung-that.spec.ts), E5 (vùng bị chạm: tests/e2e-db/cwv-nguoi-dung-that.spec.ts)
+
+### Re-pin lần 3 — 2026-12-20, do sau-ky: goc #381 da cham 5a9fa755 (main 8b421ff0); E8 metrics, CACH_LY_CA 70, E9 eval
+run_id: repin-20261220T081949Z-44313
+sha: a2f84903479bdf6c11b2d90419b59b4a04840fd5 · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 83393f6 (paths không giao phần đổi, không chạy lại): E1←repin-20261219T064834Z-93223, E2←dem-ca-H9DoQI, E3←minted-cwv-nguoi-dung-that-E3-r2, E5←repin-20261219T064834Z-93223, E6←minted-cwv-nguoi-dung-that-E6-r2, E7←dem-ca-3hU5Eh · chạy lại theo phần đổi: E4 (vùng bị chạm: db/tests/cach-ly.sql)
