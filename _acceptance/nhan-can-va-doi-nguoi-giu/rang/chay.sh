@@ -60,7 +60,10 @@ case "${1:-}" in
   E9) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nut-theo-vai" ;;
   E10) $VDB tests/db/$F.db.test.ts -t "lich-su-nguoi-giu|hoan-tac-giu-can-da-doi" \
       && $V src/modules/listings/ui/history-copy.test.ts -t "KeeperChanged" && pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "lich-su-tren-man" ;;
-  E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && python3 tools/proof_gate/check.py --root . ;;
+  # proof_gate reads design/intake.yaml, a derived file out of git: a fresh checkout has it only after make e2e or
+  # design-assembly wrote it, so E11 depended on another eval running first (trial 9e0be83f1). Write it here, as snap does.
+  E11) $PW tests/e2e/$F.spec.ts --grep "bon-kho-sang-toi|axe" && node tools/design-assembly/derived.mjs --quiet --target . \
+      && python3 tools/proof_gate/check.py --root . ;;
   E12) mot_luot bash db/scripts/cach-ly.sh && $V tests/product-invariants.test.ts ;;
   E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/boundaries.test.ts \
       && snap tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
