@@ -33,6 +33,7 @@ import type {
 
 import { detailsLocked } from "../edit-rules";
 import type { KindFieldsRead, Keeper } from "../inventory-data";
+import type { OwnLandRoad, RowRoad } from "../land-road";
 import {
   completeness,
   isListingPart,
@@ -92,6 +93,8 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
+  /** Row DT-8: the listing's own land and road values and their sources; absent when it holds none of the eight. */
+  ownLand?: OwnLandRoad | undefined;
   /** The version a save is checked against (row 14, the call button `RecordOwnerCall`); internal screens only, never the customer page. */
   version?: number | undefined;
   /** Row 14a: what the call mode's head counts from (ISO moments, Vietnam days) and the fee condition it shows. */
@@ -112,6 +115,8 @@ export interface ListingRecordData {
     buildingName: string;
     subdivisionName: string | null;
     propertySubType: string | null;
+    /** Row DT-8: the road of the unit's row, shown where the unit has no road of its own. */
+    rowRoad?: RowRoad;
   } & KindFieldsRead;
   listings: readonly RecordListing[];
 }

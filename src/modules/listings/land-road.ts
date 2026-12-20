@@ -68,10 +68,48 @@ export const LAND_SOURCE_OF = {
   openSides: "openSidesSource",
 } as const satisfies Record<LandRoadField, keyof Listing>;
 
+/** The column of each land and road value on listings (migration 059); its source sits in `<column>_source`. */
+export const LAND_COLUMN = {
+  lotSizeArea: "lot_size_area",
+  buildingAreaTotal: "building_area_total",
+  lotWidth: "lot_width",
+  lotDepth: "lot_depth",
+  lotShape: "lot_shape",
+  roadFrontageType: "road_frontage_type",
+  roadWidth: "road_width",
+  openSides: "open_sides",
+} as const satisfies Record<LandRoadField, string>;
+export type LandColumn = (typeof LAND_COLUMN)[LandRoadField];
+
+/** The two areas and three lengths are numeric columns, which the database driver hands over as text. */
+export const LAND_NUMERIC_FIELDS: readonly LandRoadField[] = [
+  "lotSizeArea",
+  "buildingAreaTotal",
+  "lotWidth",
+  "lotDepth",
+  "roadWidth",
+];
+
 /** What a listing holds of the eight: its own values and their sources. */
 export type OwnLandRoad = Partial<
   Pick<Listing, LandRoadField | (typeof LAND_SOURCE_OF)[LandRoadField]>
 >;
+
+/**
+ * The eight a listing holds as its own, each with its source; a value without its source is not an own value (the
+ * database keeps both or neither, migration 059), so it is left out. Empty when the listing holds none.
+ */
+export function ownLandRoadOf(l: OwnLandRoad): OwnLandRoad {
+  const own: Record<string, unknown> = {};
+  for (const f of LAND_ROAD_FIELDS) {
+    const value = l[f];
+    const source = l[LAND_SOURCE_OF[f]];
+    if (value === undefined || value === null || source === undefined || source === null) continue;
+    own[f] = value;
+    own[LAND_SOURCE_OF[f]] = source;
+  }
+  return own as OwnLandRoad;
+}
 
 /** What the catalog unit says of the eight; numbers may come from Postgres as text. */
 export type CatalogLandRoad = Partial<Record<LandRoadField, number | string | null>>;

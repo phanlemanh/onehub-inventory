@@ -5,7 +5,7 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
-import { LAND_ROAD_FIELDS, type LandRoadField, type LandRoadValues } from "./land-road";
+import { LAND_COLUMN, LAND_ROAD_FIELDS, type LandRoadValues } from "./land-road";
 import { createdEvent, type CreatedSource } from "./events";
 import { recordListingEvents } from "./record-events";
 import { REUSABLE_STATUSES } from "./reuse";
@@ -157,18 +157,6 @@ export async function setTypedValues(
     [listingId, ...fileParams(values)],
   );
 }
-
-/** Row DT-8: the column of each land and road value on listings (migration 059). */
-const LAND_COLUMN: Readonly<Record<LandRoadField, string>> = {
-  lotSizeArea: "lot_size_area",
-  buildingAreaTotal: "building_area_total",
-  lotWidth: "lot_width",
-  lotDepth: "lot_depth",
-  lotShape: "lot_shape",
-  roadFrontageType: "road_frontage_type",
-  roadWidth: "road_width",
-  openSides: "open_sides",
-};
 
 /**
  * Row DT-8 (AC-2): the land and road values typed in the new-unit draft, on the listing just added in the same

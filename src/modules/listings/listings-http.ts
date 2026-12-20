@@ -32,7 +32,7 @@ import { recordListingEvents } from "./record-events";
 import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
-import { LAND_ROAD_FIELDS } from "./land-road";
+import { LAND_COLUMN, LAND_ROAD_FIELDS, LAND_SOURCE_OF } from "./land-road";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
@@ -65,6 +65,16 @@ const STATUS: Record<ListingsErrorCode, number> = {
 function error(code: ListingsErrorCode, extra: Record<string, unknown> = {}): Response {
   return Response.json({ error: code, ...extra }, { status: STATUS[code] });
 }
+
+/**
+ * Row DT-8: the eight land and road values and their sources in the save's update, after the 24 parameters before
+ * them. The read (LISTING_COLUMNS) holds them too, so a change of another field writes each back as it was.
+ */
+const FIRST_LAND_PARAM = 25;
+const LAND_SETS = LAND_ROAD_FIELDS.map((f, i) => {
+  const at = FIRST_LAND_PARAM + i * 2;
+  return `${LAND_COLUMN[f]} = $${at}, ${LAND_COLUMN[f]}_source = $${at + 1}`;
+}).join(", ");
 
 const LIST_PRICE = z.number().int();
 
@@ -385,7 +395,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
                     living_area = $15, living_area_source = $16, floor = $17, floor_source = $18,
                     bedrooms_total = $19, bedrooms_total_source = $20, direction_faces = $21,
                     direction_faces_source = $22, property_sub_type = $23, property_sub_type_source = $24,
-                    version = version + 1, updated_at = now()
+                    ${LAND_SETS}, version = version + 1, updated_at = now()
               where id = $1 and version = $2
             returning id`,
             [
@@ -413,6 +423,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
               l.directionFacesSource ?? null,
               l.propertySubType ?? null,
               l.propertySubTypeSource ?? null,
+              ...LAND_ROAD_FIELDS.flatMap((f) => [l[f] ?? null, l[LAND_SOURCE_OF[f]] ?? null]),
             ],
           );
           // A role whose cell does not let it change listings sees no row to change.

@@ -4,6 +4,16 @@ import { describe, expect, it } from "vitest";
 
 import type { ConceptCode } from "../src/generated/labels";
 import { label } from "../src/modules/company-config";
+import { feeHeaders } from "../src/app/(app)/inventory-fees";
+import { LAND_ROAD_FIELDS } from "../src/modules/listings/land-road";
+import {
+  COMPLEX_FIELD,
+  FEE_INCLUSION_FIELD,
+  INVENTORY_FIELDS,
+  NET_TO_SELLER_FIELD,
+  inventoryColumns,
+  type InventoryField,
+} from "../src/modules/listings/ui/inventory-rows";
 import { unitFieldRows } from "../src/modules/listings/ui/unit-fields";
 
 const WORDS = {
@@ -66,5 +76,37 @@ describe("E6 · AC-6 · «Diện tích» keeps its row beside the two land areas
     expect(rows.find((r) => r.field === "buildingAreaTotal")?.label).toBe(
       label("BuildingAreaTotal"),
     );
+  });
+});
+
+describe("E6 · the inventory grid adds no column for the land and road values", () => {
+  /** The grid as the inventory page asks for it: the eight standard headers, the complex and the fee columns. */
+  const headers = {
+    ...(Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, f])) as Record<InventoryField, string>),
+    [COMPLEX_FIELD]: COMPLEX_FIELD,
+  };
+  const fields = inventoryColumns(headers, [], feeHeaders()).map((c) => c.field);
+
+  it("keeps the columns it had before the row, in their order", () => {
+    expect(fields).toEqual([
+      "Listing.unitNumber",
+      "Listing.buildingName",
+      "Listing.subdivisionName",
+      COMPLEX_FIELD,
+      "Listing.standardStatus",
+      "Listing.listPrice",
+      NET_TO_SELLER_FIELD,
+      "Unit.livingArea",
+      "Unit.bedroomsTotal",
+      "Listing.lastConfirmedAt",
+      FEE_INCLUSION_FIELD,
+    ]);
+  });
+
+  it("shows none of the eight on the listing or on the unit, and no length column", () => {
+    const land = LAND_ROAD_FIELDS.flatMap((f) => [`Listing.${f}`, `Unit.${f}`]);
+    expect(fields.filter((f) => land.includes(f))).toEqual([]);
+    const kinds = inventoryColumns(headers, [], feeHeaders()).map((c) => c.kind);
+    expect(kinds).not.toContain("length");
   });
 });

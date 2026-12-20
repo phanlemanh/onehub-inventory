@@ -19,6 +19,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { effectiveLandRoad } from "@/modules/listings/land-road";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -291,7 +292,21 @@ async function apiWorld(suffix: string) {
       )
     ).rows[0]!;
   const nonce = () => `DT8-${randomUUID().slice(0, 8)}`;
-  return { ...e, add, md5, land, nonce };
+  const listings = createListingsHandlers({ door, withCompany });
+  const version = async (id: string) =>
+    (await e.o.query<{ version: number }>("select version from listings where id = $1", [id]))
+      .rows[0]!.version;
+  const patch = async (id: string, change: unknown, who: Person = "LA") =>
+    listings.change(
+      req(
+        `${ORIGIN}/api/v1/listings/${id}`,
+        "PATCH",
+        { version: await version(id), change },
+        await cookie(who),
+      ),
+      id,
+    );
+  return { ...e, add, md5, land, nonce, patch };
 }
 
 const TYPED_LAND = {
@@ -342,5 +357,40 @@ describe("E3 · AC-2 · the add door keeps the typed land and road values", () =
     });
     expect(wrong.status, "open sides 4 accepted").toBe(400);
     expect(await count()).toBe(n);
+  });
+});
+
+describe("E4 · AC-3 · the save door keeps and writes the land and road values", () => {
+  /** A townhouse of company A made through the add door with all eight typed. */
+  const townhouse = async (e: Awaited<ReturnType<typeof apiWorld>>) => {
+    const res = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+      unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+    });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+
+  it("a change of another field keeps all sixteen values byte for byte", async () => {
+    const e = await apiWorld("e4_giu");
+    const id = await townhouse(e);
+    const before = await e.land(id);
+    const res = await e.patch(id, { field: "listPrice", listPrice: 7_500_000_000 });
+    expect(res.status).toBe(200);
+    expect(await e.land(id), "a change of the price wrote over a land value").toEqual(before);
+  });
+
+  it("a change of one land value writes it as typed, keeps the other fifteen and answers with them", async () => {
+    const e = await apiWorld("e4_ghi");
+    const id = await townhouse(e);
+    const before = await e.land(id);
+    const res = await e.patch(id, { field: "unitAttributes", lotWidth: 6 });
+    expect(res.status).toBe(200);
+    const after = await e.land(id);
+    expect(after.lot_width, "lotWidth not written").toBe("6");
+    expect(after.lot_width_source).toBe("Typed");
+    expect({ ...after, lot_width: before.lot_width }).toEqual(before);
+    const { listing } = (await res.json()) as { listing: Record<string, unknown> };
+    expect(listing).toMatchObject({ ...TYPED_LAND, lotWidth: 6, lotWidthSource: "Typed" });
   });
 });
