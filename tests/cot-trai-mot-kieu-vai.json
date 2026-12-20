@@ -1,0 +1,154 @@
+{
+  "ListAgent": [
+    {
+      "rail": "/",
+      "groups": []
+    },
+    {
+      "rail": "/inventory",
+      "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/contacts",
+      "groups": [
+        ["/contacts"],
+        [
+          "/contacts?loai=Seller",
+          "/contacts?loai=Landlord",
+          "/contacts?loai=Buyer",
+          "/contacts?loai=Tenant"
+        ]
+      ]
+    },
+    {
+      "rail": "/settings",
+      "groups": [
+        ["/settings/profile", "/settings/appearance", "/settings/companies"],
+        [
+          "/settings/labels",
+          "/settings/fields",
+          "/settings/aliases",
+          "/settings/pending-units",
+          "/nhap-tep",
+          "/settings/templates",
+          "/settings/fee-schedule"
+        ]
+      ]
+    }
+  ],
+  "BuyerAgent": [
+    {
+      "rail": "/",
+      "groups": []
+    },
+    {
+      "rail": "/inventory",
+      "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/contacts",
+      "groups": [
+        ["/contacts"],
+        [
+          "/contacts?loai=Seller",
+          "/contacts?loai=Landlord",
+          "/contacts?loai=Buyer",
+          "/contacts?loai=Tenant"
+        ]
+      ]
+    },
+    {
+      "rail": "/settings",
+      "groups": [
+        ["/settings/profile", "/settings/appearance", "/settings/companies"],
+        [
+          "/settings/labels",
+          "/settings/fields",
+          "/settings/aliases",
+          "/settings/pending-units",
+          "/settings/templates",
+          "/settings/fee-schedule"
+        ]
+      ]
+    }
+  ],
+  "TeamLead": [
+    {
+      "rail": "/",
+      "groups": []
+    },
+    {
+      "rail": "/inventory",
+      "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/contacts",
+      "groups": [
+        ["/contacts"],
+        [
+          "/contacts?loai=Seller",
+          "/contacts?loai=Landlord",
+          "/contacts?loai=Buyer",
+          "/contacts?loai=Tenant"
+        ]
+      ]
+    },
+    {
+      "rail": "/settings",
+      "groups": [
+        ["/settings/profile", "/settings/appearance", "/settings/companies"],
+        [
+          "/settings/handover",
+          "/settings/labels",
+          "/settings/fields",
+          "/settings/aliases",
+          "/settings/pending-units",
+          "/nhap-tep",
+          "/settings/templates",
+          "/settings/fee-schedule"
+        ]
+      ]
+    }
+  ],
+  "CompanyAdmin": [
+    {
+      "rail": "/",
+      "groups": []
+    },
+    {
+      "rail": "/inventory",
+      "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/settings",
+      "groups": [
+        ["/settings/profile", "/settings/appearance", "/settings/companies"],
+        [
+          "/settings/members",
+          "/settings/roles",
+          "/settings/admin-log",
+          "/settings/labels",
+          "/settings/fields",
+          "/settings/aliases",
+          "/settings/pending-units",
+          "/settings/templates",
+          "/settings/fee-schedule"
+        ]
+      ]
+    }
+  ],
+  "none": [
+    {
+      "rail": "/",
+      "groups": []
+    },
+    {
+      "rail": "/inventory",
+      "groups": [["/inventory"]]
+    },
+    {
+      "rail": "/settings",
+      "groups": [["/settings/profile", "/settings/appearance", "/settings/companies"]]
+    }
+  ]
+}
