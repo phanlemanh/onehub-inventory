@@ -18,7 +18,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT=$PWD
 # Empty key: no command of the bench may reach the real API.
-export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" DATABASE_URL= ANTHROPIC_API_KEY=
+# No colour codes: on the helper machines vitest colours even a piped run, and the count checks below read plain lines.
+export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 # The record, its bench folder and the folder of its tree copies.
 SLUG=nap-tep-ai-siet-bai-canh
 RANG=_acceptance/$SLUG/rang
