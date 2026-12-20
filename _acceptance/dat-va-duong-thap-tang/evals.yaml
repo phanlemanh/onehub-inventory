@@ -12,6 +12,10 @@ feature_slug: dat-va-duong-thap-tang
 #   5. (Task 7, 20/12) E2 và E4 gọi tên căn mẫu (LK01-02, BT01-01, LK01-03) và đường của danh mục mẫu đất
 #      (tests/db/can-mau.ts, fixture); E2 thêm chiều đỏ so giá trị; E4 nói rõ hai lối trả về danh mục. Fixture có
 #      giá trị đất từ commit 34f8973b2 (G nới vùng theo luật 31: kế hoạch thiếu phần này, phát hiện ở Task 7).
+#   6. (dãy Q, 20/12, trước lượt chấm) nhánh `anh` mà E11 gọi được viết; lần chào nhà phố trong ảnh có diện tích đất riêng
+#      72,5 m² (danh mục mẫu ghi 75 m²) để ảnh đọc được đúng chữ E11 đòi, kèm nguồn «Sàn gõ».
+#   7. (dãy Q, 20/12, trước lượt chấm) E3 thêm ca chào lại: lần chào mới từng làm mất tám giá trị mà không báo.
+#      E4 thêm ca lịch sử: sửa một trong tám trường từng ghi thừa một vết nguồn và gọi tên là tin rao.
 evals:
   - id: E1
     criterion: AC-1
@@ -40,7 +44,7 @@ evals:
     executor: test
     cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E3
     paths: ["src/modules/listings/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/db/dat-va-duong-thap-tang.db.test.ts"]
-    expected: "exit 0; db «AC-2 · add keeps eight own values»: qua cửa thêm thật cho ba lối (căn danh mục, căn chờ khớp, căn tạo tay chọn Nhà phố), dòng listings mang đúng tám giá trị gõ và nguồn Typed cho từng trường (so từng ô với bảng viết trước); md5 toàn bảng catalog_units và catalog_buildings trước và sau bằng nhau. Chiều đỏ ghim: 'catalog_buildings changed'; 'catalog_units changed'; 'lot field <f> of <lối> reads <x>, expected <y>'; 'source of <f> reads <x>, expected Typed'."
+    expected: "exit 0; db «AC-2 · add keeps eight own values»: qua cửa thêm thật cho ba lối (căn danh mục, căn chờ khớp, căn tạo tay chọn Nhà phố), dòng listings mang đúng tám giá trị gõ và nguồn Typed cho từng trường (so từng ô với bảng viết trước); md5 toàn bảng catalog_units và catalog_buildings trước và sau bằng nhau; chào lại một căn (lấy lại thông tin lần trước): lần chào mới mang đủ tám giá trị của lần trước kèm nguồn, giá trị vừa gõ thì thắng. Chiều đỏ ghim: 'an earlier listing's land value was lost'; 'catalog_buildings changed'; 'catalog_units changed'; 'lot field <f> of <lối> reads <x>, expected <y>'; 'source of <f> reads <x>, expected Typed'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -49,8 +53,8 @@ evals:
     executor: script
     cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E4
     long_running: 50
-    paths: ["src/modules/listings/**", "db/migrations/**", "tests/e2e-db/dat-va-duong-thap-tang.spec.ts", "tests/db/can-mau.ts", "tests/fixtures/danh-muc/mau-thap-tang.json"]
-    expected: "exit 0; e2e có cơ sở dữ liệu ở 1440 và 360: mở hồ sơ nhà phố LK01-02, sửa hình dạng lô sang «Méo», «Lưu», tải lại: chữ hiện là giá trị mới và nguồn «Sàn gõ»; bấm dấu khác danh mục, «Lấy lại danh mục», tải lại: chữ về giá trị danh mục, không còn chữ nguồn. Với LK01-03 (danh mục không có hình dạng lô, nên giá trị riêng không có dấu khác danh mục): sửa sang «Méo», lưu, tải lại, rồi trong chế độ sửa chọn «Theo danh mục», lưu, tải lại: về «—». Chiều đỏ ghim: 'lot shape source reads <x>, expected Typed'; 'lot shape after reset reads <x>, expected <catalog>'."
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/dat-va-duong-thap-tang-lich-su.test.ts", "tests/e2e-db/dat-va-duong-thap-tang.spec.ts", "tests/db/can-mau.ts", "tests/fixtures/danh-muc/mau-thap-tang.json"]
+    expected: "exit 0; e2e có cơ sở dữ liệu ở 1440 và 360: mở hồ sơ nhà phố LK01-02, sửa hình dạng lô sang «Méo», «Lưu», tải lại: chữ hiện là giá trị mới và nguồn «Sàn gõ»; bấm dấu khác danh mục, «Lấy lại danh mục», tải lại: chữ về giá trị danh mục, không còn chữ nguồn. Với LK01-03 (danh mục không có hình dạng lô, nên giá trị riêng không có dấu khác danh mục): sửa sang «Méo», lưu, tải lại, rồi trong chế độ sửa chọn «Theo danh mục», lưu, tải lại: về «—». (đơn vị) Mỗi trường trong tám khi lưu vào lịch sử của căn thành đúng một vết kèm nguồn, gọi bằng tên của chính trường ấy. Chiều đỏ ghim: 'history names <f>'; 'lot shape source reads <x>, expected Typed'; 'lot shape after reset reads <x>, expected <catalog>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5

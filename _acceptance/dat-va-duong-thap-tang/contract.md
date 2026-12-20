@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: approved
+status: implemented
 design_doc: _acceptance/dat-va-duong-thap-tang/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
@@ -156,6 +156,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 | `tests/behavior.test.tsx` | 357–358 | tên ca «follows the written matrix of 11 kinds», `toHaveLength(11)` | «… of 12 kinds», `toHaveLength(12)`; thêm `length: "panel"` vào bảng viết trước — kiểu `length` mới |
 | `tests/grid.test.tsx` | 78–79, 158, 160–161 | chú thích «11 kinds × … = 24 cells», `CELLS_EXPECTED = 24`; tên ca «aligns money, area and count right…»; `KINDS.length` 11, canh phải `["money", "area", "count"]` | «12 kinds × … = 26 cells», 26; «aligns money, area, length and count right…»; 12, `["money", "area", "length", "count"]`; thêm dòng mẫu của `length` |
 | `tests/loc-loi-thuong.test.ts` | — | — | chỉ thêm: ca lọc cột độ dài «4-6» như mọi kiểu số |
+| `tests/column-resize-cell.test.tsx` | — | — | chỉ thêm: dòng mẫu `["length", 12.5]` trong `CELLS` — kiểu `length` mới (bài của BH-5 vào main sau khi hàng này mở) |
 | `src/modules/listings/listings-http.test.ts` | 125 | hàm phụ `written`: `slice(14)` | `slice(14, 24)` — giữ nghĩa «10 tham số của 5 giá trị riêng»; 16 tham số đất và đường đi sau; không kỳ vọng nào đổi |
 | `tests/db/lich-su-muc-thue-phi.db.test.ts` | — | — | chỉ thêm: khối 16 cột của 059 (null trên dòng cũ), theo tiền lệ 044; chốt canh giữ nguyên |
 | `tests/db/can-mau.ts` | 113–117, 132 | `readCatalogFile(JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")), …)`; `return writeCatalog(owner, lowRiseSampleCatalog());` | `readCatalogFile(withoutLand(lowRiseSampleFile()), …)` — bỏ khoá `land` trước bộ đọc; ghi danh mục rồi ghi giá trị đất vào cột của migration 055, trả kết quả ghi như cũ |

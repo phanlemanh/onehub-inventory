@@ -2,7 +2,7 @@
 # Commands of the record dat-va-duong-thap-tang (row DT-8), one per eval, run from the repository root.
 # Usage: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh <E-id|anh>
 # Unit evals pin how many cases pass, so a case skipped by a filter or a typo is red, not green. The database and
-# browser evals run on this lane's Postgres (DB_LANE l, DB_PORT 5585 unless set). The counts of the database cases
+# browser evals run on this lane's Postgres (DB_LANE q, DB_PORT 5617 unless set). The counts of the database cases
 # were taken on the first trial run, on Mini M6 at b6b7b382e (2026-12-20).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -26,12 +26,12 @@ pinned() {
 }
 vt() { npx vitest run --coverage.enabled=false --reporter=verbose "$@"; }
 vdb() {
-  DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
+  DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5617}" DATABASE_URL= \
     npx vitest run -c vitest.db.config.ts tests/db/dat-va-duong-thap-tang.db.test.ts -t "$1" --reporter=verbose
 }
 # The browser cases of this row on the lane's database; `-g` picks the eval's cases by their title.
 pwdb() {
-  DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
+  DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5617}" DATABASE_URL= \
     npx playwright test -c playwright.db.config.ts tests/e2e-db/dat-va-duong-thap-tang.spec.ts --reporter=list "$@"
 }
 
@@ -43,8 +43,9 @@ case "${1:-}" in
     pinned 22 vt tests/dat-va-duong-thap-tang-do-dai.test.ts
     ;;
   E2) pwdb -g "E2" ;;
-  E3) pinned 3 vdb "E3" ;;
+  E3) pinned 4 vdb "E3" ;;
   E4)
+    pinned 9 vt tests/dat-va-duong-thap-tang-lich-su.test.ts -t "E4"
     pinned 3 vdb "E4"
     pwdb -g "E4" --project=1440 --project=360
     ;;
@@ -73,6 +74,7 @@ case "${1:-}" in
     pinned 139 vt tests/grid.test.tsx tests/behavior.test.tsx tests/loc-loi-thuong.test.ts \
       src/modules/listings/listings-http.test.ts tests/language.test.ts
     ;;
+  anh) DAT_DUONG_ANH=1 pwdb -g "anh ·" --project=360 --project=1440 ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2
