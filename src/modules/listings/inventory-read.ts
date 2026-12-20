@@ -9,6 +9,7 @@ import {
   readCatalogUnits,
   readCatalogUnitsByKey,
 } from "../catalog/server";
+import { readCompanyProjectNames } from "../company-config/server";
 import type { DbClient } from "../identity/server";
 
 import {
@@ -19,6 +20,7 @@ import {
   type InventoryData,
   type InventoryUnitRead,
   type UnitCodes,
+  type WaitingUnitRead,
 } from "./inventory-data";
 
 interface Row {
@@ -61,6 +63,8 @@ interface Row {
   pending_unit_key: string | null;
   /** Row DT-5a: the catalog project the company gave the pending unit, by its slug; null when it gave none. */
   pending_subdivision_key?: string | null;
+  /** Row DT-5: the project the company made that it gave the pending unit; null when it gave none. */
+  pending_subdivision_id?: string | null;
 }
 
 /** Prefix of the unit key of a listing on a pending unit (row 11): it has no UPI until the catalog matches it. */
@@ -96,11 +100,12 @@ export const LISTING_FROM = `
 const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
-           null::text as pending_unit_key, null::text as pending_subdivision_key
+           null::text as pending_unit_key, null::text as pending_subdivision_key,
+           null::text as pending_subdivision_id
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
-           cpu.subdivision_key
+           cpu.subdivision_key, cpu.pending_subdivision_id::text
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
@@ -213,6 +218,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       !r.pending_unit_key && r.pending_subdivision_key ? [r.pending_subdivision_key] : [],
     ),
   );
+  // Row DT-5: or the project the company made, by the name the company typed. A unit has one or the other, never both.
+  const companyNames = await readCompanyProjectNames(
+    client,
+    listingRows.flatMap((r) =>
+      !r.pending_unit_key && r.pending_subdivision_id ? [r.pending_subdivision_id] : [],
+    ),
+  );
+  const waiting: Record<string, WaitingUnitRead> = {};
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
@@ -236,7 +249,16 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
             return { ...c, codes: [...new Set([...c.codes, r.pending_code])] };
           })()
         : own;
-      const project = m ? m.subdivisionName : projectNames.get(r.pending_subdivision_key ?? "");
+      const project = m
+        ? m.subdivisionName
+        : (projectNames.get(r.pending_subdivision_key ?? "") ??
+          companyNames.get(r.pending_subdivision_id ?? ""));
+      if (!r.pending_unit_key)
+        waiting[r.upi] = r.pending_subdivision_key
+          ? { project: { subdivisionKey: r.pending_subdivision_key } }
+          : r.pending_subdivision_id
+            ? { project: { pendingSubdivisionId: r.pending_subdivision_id } }
+            : {};
       units.push({
         upi: r.upi,
         unitNumber: code.shown,
@@ -265,5 +287,5 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   const { current, earlier } = splitCurrent(listings, listingUnits);
   // Every listing, the earlier ones too: a record turns to them, and each has its own holder (row 18b, AC-9).
   const keepers = Object.fromEntries(listings.map((l) => [l.id, keeperOf(l, viewerId)]));
-  return { current, earlier, listingUnits, units, keepers };
+  return { current, earlier, listingUnits, units, waiting, keepers };
 }

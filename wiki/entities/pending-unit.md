@@ -48,7 +48,13 @@ cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin t
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục
-hoặc sàn tự tạo; chọn cái này thì bỏ cái kia. Căn mang dự án sàn tự tạo không bao giờ tự khớp.
+hoặc sàn tự tạo; chọn cái này thì bỏ cái kia. Căn mang dự án sàn tự tạo không bao giờ tự khớp. Bảng hàng đọc tên dự án theo một thứ tự: của căn danh mục đã
+khớp, của danh mục mà căn mang, của sàn tự tạo, rồi trống.
+
+Đổi dự án trong hồ sơ căn (hàng DT-5): một lần «Lưu» của hồ sơ mang thêm dự án, ghi cùng giao dịch với giá và chi tiết, cần cả
+quyền sửa tin lẫn quyền gán dự án. Dự án là của căn nên mọi lần chào của căn đổi theo. Căn của danh mục và căn đã khớp thì dự
+án khoá lại. Chọn dự án danh mục có đúng mã căn thì căn khớp luôn; căn danh mục ấy đang có tin mở thì cả lần lưu bị từ chối.
+Lịch sử ghi «Dự án» đã đổi, không ghi tên (`src/modules/listings/unit-project.ts`).
 
 ## Where in the code
 

@@ -3,6 +3,8 @@
 // grid, the record, the top-bar search and the geography tree are built from it by one set of rules. Pure.
 import type { Listing } from "../../generated/ontology";
 
+import type { ProjectChoice } from "@/modules/company-config";
+
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
 import { OPEN_STATUSES, type SampleKeeper } from "./sample";
@@ -68,6 +70,14 @@ export function pendingCodeOf(rawCode: string): UnitCodeView {
   return { shown: rawCode, codes: [], bare };
 }
 
+/** The project a unit has now, by its key: one of the shared catalog, or one the company made (row DT-5). */
+export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>;
+
+/** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
+export interface WaitingUnitRead {
+  project?: UnitProject;
+}
+
 export interface InventoryData {
   /** One listing per unit: its open listing, or its newest one. */
   current: Listing[];
@@ -76,6 +86,8 @@ export interface InventoryData {
   /** The unit link of every listing above. */
   listingUnits: { listingId: string; upi: string }[];
   units: InventoryUnitRead[];
+  /** Row DT-5: the units above that still wait for the catalog, by their key; a unit not here keeps its project. */
+  waiting?: Record<string, WaitingUnitRead>;
   /** Who keeps each current listing. */
   keepers: Record<string, Keeper>;
 }

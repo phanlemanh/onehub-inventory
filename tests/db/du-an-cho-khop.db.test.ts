@@ -25,9 +25,12 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import type { InventoryData } from "@/modules/listings/inventory-data";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 
-import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 // The store loads the company layer's server door; outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -449,6 +452,24 @@ function doors(w: World) {
       answer(
         await createAddListingHandlers({ ...doorOf(w), ...(newId ? { newId } : {}) }).add(
           req(`${ORIGIN}/api/v1/listings`, "POST", { unit }, await session(who, company)),
+        ),
+      ),
+    change: async (
+      who: Person,
+      listingId: string,
+      version: number,
+      change: unknown,
+      company = w.A,
+    ) =>
+      answer(
+        await createListingsHandlers(doorOf(w)).change(
+          req(
+            `${ORIGIN}/api/v1/listings/${listingId}`,
+            "PATCH",
+            { version, change },
+            await session(who, company),
+          ),
+          listingId,
         ),
       ),
     units: async (who: Person, code: string, company = w.A) =>
@@ -969,5 +990,461 @@ describe("AC-2 · the unit carries the project", () => {
     ])
       expect((await d.add("LA", unit)).status).toBe(400);
     expect(await pendingRows(w, [`C-${n}`])).toEqual([]);
+  });
+});
+
+// ---- reading the project, and changing it in the record (Task 5) -------------------------------------------------------
+
+/** A listing on a pending unit, written as the owner of the tables. */
+async function listingOn(
+  w: World,
+  pendingId: string,
+  opts: { company?: string; status?: "Active" | "Withdrawn"; at?: string; price?: number } = {},
+): Promise<string> {
+  const company = opts.company ?? w.A;
+  const status = opts.status ?? "Active";
+  const { rows } = await w.db.owner.query<{ id: string }>(
+    `insert into listings (id, company_id, standard_status, list_price, withdrawn_reason, list_agent_user_id,
+                           list_agent_full_name, original_entry_timestamp)
+     values (gen_random_uuid(), $1, $2, $3, $4, $5, '[Tên]', $6) returning id::text`,
+    [
+      company,
+      status,
+      opts.price ?? 9_000_000_000,
+      status === "Withdrawn" ? "unreachable" : null,
+      company === w.A ? w.id.LA : w.id.Y,
+      opts.at ?? "2026-12-01T00:00:00Z",
+    ],
+  );
+  await w.db.owner.query(
+    "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, $4)",
+    [rows[0]!.id, company, pendingId, status === "Active"],
+  );
+  return rows[0]!.id;
+}
+
+/** A pending unit with one open listing. */
+async function offered(w: World, code: string, project: string | null = null) {
+  const id = await pendingUnit(w, w.A, code, project);
+  return { id, listingId: await listingOn(w, id) };
+}
+
+const giveCatalog = (w: World, unit: string, slug: string) =>
+  w.db.owner.query("update company_pending_units set subdivision_key = $1 where id = $2", [
+    slug,
+    unit,
+  ]);
+
+const read = (w: World, who: Person = "LA", company = w.A): Promise<InventoryData> =>
+  asPerson(w, who, company, (c) => readInventory(c, w.id[who]));
+
+/** What the inventory says of a listing's project: its name, and what it says of the unit while it waits. */
+function projectOf(data: InventoryData, listingId: string) {
+  const upi = data.listingUnits.find((l) => l.listingId === listingId)!.upi;
+  return {
+    name: [...data.current, ...data.earlier].find((l) => l.id === listingId)!.subdivisionName,
+    waiting: data.waiting?.[upi],
+  };
+}
+
+const listingRow = async (w: World, id: string) =>
+  (
+    await w.db.owner.query<{ version: number; price: string }>(
+      "select version, list_price::text as price from listings where id = $1",
+      [id],
+    )
+  ).rows[0]!;
+
+const projectLinks = async (w: World, unit: string) =>
+  (
+    await w.db.owner.query<Omit<PendingRow, "id">>(
+      "select subdivision_key, pending_subdivision_id::text, unit_key from company_pending_units where id = $1",
+      [unit],
+    )
+  ).rows[0]!;
+
+const record = (over: Record<string, unknown>) => ({ field: "record", ...over });
+
+describe("AC-4 · read order", () => {
+  it("a unit shows its catalog unit's project, else the catalog project it was given, else the company's, else none", async () => {
+    const w = await open("doc_thu_tu");
+    const n = nonce();
+    const slug = await catalogWithUnits(w, `Khu Danh Mục ${n}`, ["LK01-01", "LK01-02"]);
+    const other = await catalogProject(w, `Khu Khác ${n}`);
+    const own = await companyProject(w, w.A, `Khu  Sàn ${n}`);
+    const alone = await companyProject(w, w.A, `Khu Một Căn ${n}`);
+    const none = await offered(w, `N0-${n}`);
+    const given = await offered(w, `N1-${n}`);
+    await giveCatalog(w, given.id, other);
+    const made = await offered(w, `N2-${n}`, own);
+    await w.db.owner.query("update company_pending_units set building_text = $1 where id = $2", [
+      "[Toà thử]",
+      made.id,
+    ]);
+    const single = await offered(w, `N3-${n}`, alone);
+    const { rows } = await w.db.owner.query<{ unit_key: string; upi: string }>(
+      "select unit_key, upi from catalog_units where subdivision_key = $1 order by unit_number",
+      [slug],
+    );
+    // Matched, and still carrying the key of another project: the catalog unit's own project wins.
+    const matched = await offered(w, `N4-${n}`);
+    await w.db.owner.query(
+      "update company_pending_units set subdivision_key = $1, unit_key = $2, matched_at = now() where id = $3",
+      [other, rows[0]!.unit_key, matched.id],
+    );
+    const onCatalog = (
+      await w.db.owner.query<{ id: string }>(
+        `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+         values (gen_random_uuid(), $1, 'Active', $2, '[Tên]') returning id::text`,
+        [w.A, w.id.LA],
+      )
+    ).rows[0]!.id;
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [onCatalog, w.A, rows[1]!.upi],
+    );
+    const want = [
+      [`N0-${n}`, none.listingId, undefined, {}],
+      [`N1-${n}`, given.listingId, `Khu Khác ${n}`, { project: { subdivisionKey: other } }],
+      [`N2-${n}`, made.listingId, `Khu  Sàn ${n}`, { project: { pendingSubdivisionId: own } }],
+      [
+        `N3-${n}`,
+        single.listingId,
+        `Khu Một Căn ${n}`,
+        { project: { pendingSubdivisionId: alone } },
+      ],
+      [`N4-${n}`, matched.listingId, `Khu Danh Mục ${n}`, undefined],
+      ["LK01-02", onCatalog, `Khu Danh Mục ${n}`, undefined],
+    ] as const;
+    for (const who of ["LA", "BA", "TL", "CA"] as const) {
+      const data = await read(w, who);
+      for (const [code, id, name, waiting] of want) {
+        const got = projectOf(data, id);
+        expect(
+          got.name,
+          `${who}: grid project of ${code} reads ${got.name ?? "—"}, expected ${name ?? "—"}`,
+        ).toBe(name);
+        expect(got.waiting, `${who}: what waits on ${code}`).toEqual(waiting);
+      }
+    }
+  });
+
+  it("a company reads its own project of a name, and nothing of another company's", async () => {
+    const w = await open("doc_hai_san");
+    const n = nonce();
+    const ofA = await companyProject(w, w.A, `Khu Trùng ${n}`);
+    const ofB = await companyProject(w, w.B, `KHU TRÙNG ${n}`);
+    const a = await offered(w, `A-${n}`, ofA);
+    const unitB = await pendingUnit(w, w.B, `B-${n}`, ofB);
+    const b = await listingOn(w, unitB, { company: w.B });
+    const dataA = await read(w);
+    expect(projectOf(dataA, a.listingId)).toEqual({
+      name: `Khu Trùng ${n}`,
+      waiting: { project: { pendingSubdivisionId: ofA } },
+    });
+    for (const hidden of [ofB, unitB, b, `KHU TRÙNG ${n}`])
+      expect(JSON.stringify(dataA)).not.toContain(hidden);
+    expect(projectOf(await read(w, "Y", w.B), b).name).toBe(`KHU TRÙNG ${n}`);
+  });
+
+  it("5,000 waiting units in 300 company projects are read with the names, in as many questions as one unit", async () => {
+    const w = await open("doc_nam_nghin");
+    const n = nonce();
+    const o = w.db.owner;
+    const questions = async () => {
+      let asked = 0;
+      let data!: InventoryData;
+      await asPerson(w, "LA", w.A, async (c) => {
+        data = await readInventory(
+          {
+            query: (text: string, values?: unknown[]) => {
+              asked += 1;
+              return c.query(text, values);
+            },
+            release: () => {},
+          },
+          w.id.LA,
+        );
+      });
+      return { asked, data };
+    };
+    await offered(w, `Q-${n}`, await companyProject(w, w.A, `Khu Đầu ${n}`));
+    const one = await questions();
+    await o.query(
+      `insert into company_pending_subdivisions (company_id, name, name_key)
+       select $1, 'Khu ' || g || ' ' || $2, 'khu ' || g || ' ' || $2 from generate_series(1, 300) g`,
+      [w.A, n],
+    );
+    await o.query(
+      `with p as (select id, row_number() over (order by name) - 1 as k from company_pending_subdivisions
+                   where company_id = $1 and name_key like 'khu % ' || $2 and name_key <> 'khu dau ' || $2),
+            u as (insert into company_pending_units (company_id, raw_code, pending_subdivision_id)
+                  select $1, 'H' || g || '-' || $2, p.id from generate_series(1, 5000) g join p on p.k = g % 300
+                  returning id),
+            l as (insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+                  select id, $1, 'Active', $3, '[Tên]' from u returning id)
+       insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
+       select id, $1, id, true from l`,
+      [w.A, n, w.id.LA],
+    );
+    await o.query("analyze");
+    const many = await questions();
+    expect(many.data.current).toHaveLength(5001);
+    expect(many.data.current.filter((l) => !l.subdivisionName)).toEqual([]);
+    expect(new Set(many.data.current.map((l) => l.subdivisionName)).size).toBe(301);
+    expect(many.asked, "questions grow with the rows").toBe(one.asked);
+  });
+});
+
+describe("AC-5 · the unit changes, once", () => {
+  /** Both links of a unit, or the pinned message when it carries two. */
+  const oneLink = async (w: World, unit: string) => {
+    const links = await projectLinks(w, unit);
+    if (links.subdivision_key && links.pending_subdivision_id)
+      throw new Error("unit carries 2 projects after a change");
+    return links.subdivision_key ?? links.pending_subdivision_id;
+  };
+
+  it("one listing's record changes the project of every listing of the unit, between the catalog and the company", async () => {
+    const w = await open("doi_mot_lan");
+    const d = doors(w);
+    const n = nonce();
+    const slug = await catalogProject(w, `Khu Danh Mục ${n}`);
+    const { id, listingId } = await offered(w, `S1-${n}`);
+    const earlier = await listingOn(w, id, { status: "Withdrawn", at: "2026-10-01T00:00:00Z" });
+    const steps = [
+      [{ subdivisionKey: slug }, `Khu Danh Mục ${n}`],
+      [{ newSubdivisionName: `Khu Sàn ${n}` }, `Khu Sàn ${n}`],
+      [{ subdivisionKey: slug }, `Khu Danh Mục ${n}`],
+      [null, undefined],
+    ] as const;
+    for (const [i, [project, name]] of steps.entries()) {
+      const r = await d.change("LA", listingId, i + 1, record({ project }));
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(Boolean(await oneLink(w, id))).toBe(project !== null);
+      const data = await read(w, "TL");
+      expect(projectOf(data, listingId).name).toBe(name);
+      expect(projectOf(data, earlier).name, "the other listing of the unit").toBe(name);
+    }
+    expect((await listingRow(w, earlier)).version).toBe(1);
+    // No project at all in the body is not «take it off».
+    await d.change("LA", listingId, 5, record({ project: { subdivisionKey: slug } }));
+    expect((await d.change("LA", listingId, 6, record({ listPrice: 8_000_000_000 }))).status).toBe(
+      200,
+    );
+    expect(await oneLink(w, id)).toBe(slug);
+  });
+
+  it("the history keeps one line per change, that the project changed, and never a name", async () => {
+    const w = await open("doi_lich_su");
+    const d = doors(w);
+    const n = nonce();
+    const { listingId } = await offered(w, `H1-${n}`);
+    const project = { newSubdivisionName: `Khu Kín ${n}` };
+    expect((await d.change("LA", listingId, 1, record({ project }))).status).toBe(200);
+    // The same project again changes nothing worth a line.
+    expect((await d.change("LA", listingId, 2, record({ project }))).status).toBe(200);
+    const { rows } = await w.db.owner.query(
+      "select kind, change from listing_events where listing_id = $1",
+      [listingId],
+    );
+    expect(rows).toEqual([{ kind: "DetailsChanged", change: { project: { changed: true } } }]);
+  });
+
+  it("a catalog project that has the code matches the unit; refuses when that catalog unit has an open listing", async () => {
+    const w = await open("doi_khop");
+    const d = doors(w);
+    const n = nonce();
+    const slug = await catalogWithUnits(w, `Khu Có Mã ${n}`, ["LK05-01", "LK05-02"]);
+    const project = { subdivisionKey: slug };
+    // LK05-01 is taken: a listing of the company stands on the catalog unit itself.
+    expect((await d.add("TL", { code: "LK05-01", project })).status).toBe(201);
+    const busy = await offered(w, "LK05-01");
+    const refused = await d.change("LA", busy.listingId, 1, record({ listPrice: 7e9, project }));
+    expect(refused).toEqual({
+      status: 400,
+      body: { error: "invalid", why: { rule: "unit-open", unitNumber: "LK05-01" } },
+    });
+    expect(await projectLinks(w, busy.id)).toEqual({
+      subdivision_key: null,
+      pending_subdivision_id: null,
+      unit_key: null,
+    });
+    expect(await listingRow(w, busy.listingId)).toEqual({ version: 1, price: "9000000000" });
+    // LK05-02 is free: the unit is the catalog's from now on, and the answer says so.
+    const free = await offered(w, "LK05-02");
+    const saved = await d.change("LA", free.listingId, 1, record({ listPrice: 7e9, project }));
+    expect(saved).toMatchObject({ status: 200, body: { matched: true } });
+    expect((await projectLinks(w, free.id)).unit_key).not.toBeNull();
+    expect(projectOf(await read(w), free.listingId)).toEqual({
+      name: `Khu Có Mã ${n}`,
+      waiting: undefined,
+    });
+    // A second unit matched to the same catalog unit counts as its open listing too.
+    const twin = await offered(w, "lk05-02");
+    const again = await d.change("LA", twin.listingId, 1, record({ project }));
+    expect(again.body, "two open listings on one catalog unit").toMatchObject({
+      why: { rule: "unit-open" },
+    });
+  });
+
+  it("only a person who may change the listing and assign the project does both", async () => {
+    const w = await open("doi_quyen");
+    const d = doors(w);
+    const n = nonce();
+    const { id, listingId } = await offered(w, `P1-${n}`);
+    const project = { newSubdivisionName: `Khu Cấm ${n}` };
+    const ready = { subdivisionKey: await catalogProject(w, `Khu Sẵn ${n}`) };
+    for (const who of ["BA", "CA"] as const)
+      for (const to of [project, ready, null]) {
+        const change = record({ listPrice: 7_000_000_000, project: to });
+        const r = await d.change(who, listingId, 1, change);
+        expect(r.status, `${who} changed the project: ${r.status}`).toBe(403);
+      }
+    expect(await listingRow(w, listingId)).toEqual({ version: 1, price: "9000000000" });
+    expect(await oneLink(w, id)).toBeNull();
+    expect(await madeBy(w, w.A, project.newSubdivisionName)).toEqual([]);
+    // Without a project in the body nothing changes for who may edit a listing (row VP10-4).
+    expect((await d.change("BA", listingId, 1, record({ listPrice: 7_000_000_000 }))).status).toBe(
+      200,
+    );
+    expect((await d.change("TL", listingId, 2, record({ project }))).status).toBe(200);
+  });
+
+  it("a unit of the catalog, a matched one and a sold listing keep their project", async () => {
+    const w = await open("doi_khoa");
+    const d = doors(w);
+    const n = nonce();
+    const slug = await catalogWithUnits(w, `Khu Khoá ${n}`, ["LK06-01", "LK06-02"]);
+    const project = { newSubdivisionName: `Khu Lọt ${n}` };
+    const onCatalog = String(
+      (await d.add("LA", { code: "LK06-01", project: { subdivisionKey: slug } })).body["id"],
+    );
+    const matched = await offered(w, "LK06-02");
+    await giveCatalog(w, matched.id, slug);
+    await matchPendingUnits(runAs(w, "LA", w.A), { ids: [matched.id] });
+    const before = await projectLinks(w, matched.id);
+    expect(before.unit_key).not.toBeNull();
+    for (const id of [onCatalog, matched.listingId])
+      for (const to of [project, null])
+        expect(await d.change("LA", id, 1, record({ project: to }))).toEqual({
+          status: 400,
+          body: { error: "invalid", why: { rule: "project-locked" } },
+        });
+    expect(await projectLinks(w, matched.id)).toEqual(before);
+    const gone = await pendingUnit(w, w.A, `K-${n}`);
+    const withdrawn = await listingOn(w, gone, { status: "Withdrawn" });
+    expect((await d.change("LA", withdrawn, 1, record({ project }))).body).toEqual({
+      error: "invalid",
+      why: { rule: "locked" },
+    });
+    expect(await madeBy(w, w.A, project.newSubdivisionName)).toEqual([]);
+  });
+
+  it("a unit matched while the record was being saved keeps the catalog's project, and nothing is saved", async () => {
+    const w = await open("doi_vua_khop");
+    const d = doors(w);
+    const n = nonce();
+    const o = w.db.owner;
+    const slug = await catalogWithUnits(w, `Khu Vừa Khớp ${n}`, ["LK07-01"]);
+    const { id, listingId } = await offered(w, "LK07-01");
+    const name = `Khu Trễ ${n}`;
+    await d.ready("LA");
+    await o.query("begin");
+    await o.query(
+      `update company_pending_units set subdivision_key = $1, matched_at = now(),
+              unit_key = (select unit_key from catalog_units where subdivision_key = $1) where id = $2`,
+      [slug, id],
+    );
+    const saving = d.change(
+      "LA",
+      listingId,
+      1,
+      record({ listPrice: 7_000_000_000, project: { newSubdivisionName: name } }),
+    );
+    // The save stands at the unit's row before the match is there to see.
+    await vi.waitFor(
+      async () => {
+        const { rows } = await o.query<{ n: number }>(
+          `select count(*)::int as n from pg_stat_get_activity(null) a
+            where a.datid = (select oid from pg_database where datname = current_database())
+              and cardinality(pg_blocking_pids(a.pid)) > 0`,
+        );
+        expect(rows[0]!.n).toBeGreaterThan(0);
+      },
+      { timeout: 20_000, interval: 50 },
+    );
+    await o.query("commit");
+    expect((await saving).body).toEqual({ error: "invalid", why: { rule: "project-locked" } });
+    expect((await projectLinks(w, id)).subdivision_key).toBe(slug);
+    expect(await listingRow(w, listingId)).toEqual({ version: 1, price: "9000000000" });
+    expect(await madeBy(w, w.A, name), "a project left over").toEqual([]);
+  });
+
+  it("a wrong price, an old version or a project nobody has writes nothing at all", async () => {
+    const w = await open("doi_hong");
+    const d = doors(w);
+    const n = nonce();
+    const { id, listingId } = await offered(w, `E1-${n}`);
+    const name = `Khu Mồ Côi ${n}`;
+    const ofB = await companyProject(w, w.B, `Khu B ${n}`);
+    for (const slug of [`sinh-a-${n}`, `sinh-b-${n}`]) await catalogProject(w, `Sinh ${n}`, slug);
+    const listPrice = 7_000_000_000;
+    const refused = async (version: number, change: Record<string, unknown>) =>
+      d.change("LA", listingId, version, record(change));
+    expect(await refused(1, { listPrice: 4, project: { newSubdivisionName: name } })).toMatchObject(
+      { status: 400, body: { why: { rule: "record", part: "listPrice" } } },
+    );
+    expect((await refused(9, { listPrice, project: { newSubdivisionName: name } })).status).toBe(
+      409,
+    );
+    expect(
+      (await madeBy(w, w.A, name)).length,
+      "project written while the listing was refused",
+    ).toBe(0);
+    const strange = await refused(1, {
+      listPrice,
+      project: { pendingSubdivisionId: randomUUID() },
+    });
+    expect(strange).toEqual({
+      status: 400,
+      body: { error: "invalid", why: { rule: "project", problem: "project-unknown" } },
+    });
+    expect(await refused(1, { listPrice, project: { pendingSubdivisionId: ofB } })).toEqual(
+      strange,
+    );
+    const twins = await refused(1, { listPrice, project: { newSubdivisionName: `sinh ${n}` } });
+    expect(twins).toMatchObject({
+      status: 400,
+      body: { why: { rule: "project", problem: "project-ambiguous" } },
+    });
+    expect((twins.body["why"] as { options: unknown[] }).options).toHaveLength(2);
+    expect((await refused(1, {})).status).toBe(400);
+    expect(
+      (await refused(1, { project: { subdivisionKey: "x", newSubdivisionName: "y" } })).status,
+    ).toBe(400);
+    expect(await listingRow(w, listingId)).toEqual({ version: 1, price: "9000000000" });
+    expect(await oneLink(w, id)).toBeNull();
+  });
+
+  it("two people giving one unit two new projects at once: one is saved, the other told, no project left over, 20 rounds", async () => {
+    const w = await open("doi_cung_luc");
+    const d = doors(w);
+    await Promise.all([d.ready("LA"), d.ready("TL")]);
+    for (let round = 0; round < 20; round++) {
+      const n = nonce();
+      const { id, listingId } = await offered(w, `C-${n}`);
+      const typed = [`Khu Một ${n}`, `Khu Hai ${n}`];
+      const answers = await Promise.all(
+        (["LA", "TL"] as const).map((who, i) =>
+          d.change(who, listingId, 1, record({ project: { newSubdivisionName: typed[i] } })),
+        ),
+      );
+      expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
+      const won = answers.findIndex((a) => a.status === 200);
+      const [kept] = await madeBy(w, w.A, typed[won]!);
+      expect(await oneLink(w, id)).toBe(kept!.id);
+      expect(await madeBy(w, w.A, typed[1 - won]!), "a project left over").toEqual([]);
+    }
   });
 });

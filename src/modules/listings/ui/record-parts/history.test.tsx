@@ -103,6 +103,10 @@ describe("detailOf, actorOf", () => {
         w,
       ),
     ).toMatch(/^Đã đổi: /);
+    // Row DT-5: the unit's project, by its word and never by a name.
+    expect(
+      detailOf(ev({ kind: "DetailsChanged", change: { project: { changed: true } } }) as never, w),
+    ).toBe(`Đã đổi: ${w("Subdivision")}`);
     expect(
       detailOf(ev({ kind: "Created", change: { source: "File" } }) as never, w),
     ).toBeUndefined();

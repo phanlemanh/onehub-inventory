@@ -69,6 +69,19 @@ export async function searchProjects(run: RunAs, typed: string): Promise<Project
   });
 }
 
+/** The name of each of these projects the company made, by id, as the company typed it. */
+export async function readCompanyProjectNames(
+  c: DbClient,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const { rows } = await c.query(
+    "select id::text, name from company_pending_subdivisions where id = any($1::uuid[])",
+    [[...new Set(ids)]],
+  );
+  return new Map((rows as { id: string; name: string }[]).map((r) => [r.id, r.name]));
+}
+
 /** The catalog's answer for a name: its one project, a refusal with all of them, or null when it has none. */
 async function inCatalog(
   c: DbClient,

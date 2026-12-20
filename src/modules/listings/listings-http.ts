@@ -1,7 +1,8 @@
 // Listings over HTTP (row 10): PATCH /api/v1/listings/[id] changes one listing by one change — its price, its status
 // with what the status needs, its fee inclusion, its four details, one custom value (row 3g), its own unit values (row
-// 3h) or the record's price, unit values and details together (VP10-4). Plain Request in, Response out, so the route file
-// stays one line and tests call this directly. The door opens with the action of the change (activateListing for a move to Active,
+// 3h) or the record's price, unit values, details and the project of its pending unit together (VP10-4, DT-5). Plain
+// Request in, Response out, so the route file stays one line and tests call this directly. The door opens with the action
+// of the change (activateListing for a move to Active,
 // updateListing otherwise) before any data is touched; the rules of the move are the ones of edit-rules, run through
 // applyChange; the write names the version the person edited, so a change made in between is a conflict, never
 // overwritten. The database checks the company, the permission table and the keeper rule again (migration 013).
@@ -10,6 +11,7 @@
 import { z } from "zod";
 
 import { FLOOR_PRICE_MAX, FLOOR_PRICE_MIN } from "@/modules/contacts";
+import { isProjectChoice, type ProjectChoice } from "@/modules/company-config";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
@@ -33,6 +35,7 @@ import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
+import { changeUnitProject } from "./unit-project";
 import {
   DETAILS_TEXT_LIMIT,
   FURNISHED_VALUES,
@@ -162,11 +165,11 @@ const Change = z.discriminatedUnion("field", [
       listPrice: LIST_PRICE.optional(),
       unitAttributes: z.object(UNIT_ATTRIBUTES).strict().optional(),
       details: z.object(DETAILS).strict().optional(),
+      // Row DT-5: the project of the pending unit, or null to take it off; absent, it stays.
+      project: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
     })
     .strict()
-    .refine(
-      (r) => r.listPrice !== undefined || r.unitAttributes !== undefined || r.details !== undefined,
-    ),
+    .refine(({ field: _field, ...parts }) => Object.values(parts).some((p) => p !== undefined)),
 ]);
 const Body = z
   .object({
@@ -213,12 +216,19 @@ const NO_CUSTOM: CustomCheck = () => ({ ok: false, reason: "field-retired" });
 const INSUFFICIENT_PRIVILEGE = "42501";
 
 type Outcome =
-  | { kind: "saved"; listing: Listing }
+  | { kind: "saved"; listing: Listing; matched?: true }
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
   | { kind: "invalid"; why: unknown }
   | { kind: "not-ready"; missing: ReadyCondition[] }
   | { kind: "forbidden" };
+
+/** A change refused inside the transaction: thrown so that everything written before it rolls back, then answered. */
+class Refused extends Error {
+  constructor(readonly outcome: Exclude<Outcome, { kind: "saved" }>) {
+    super(outcome.kind);
+  }
+}
 
 /** The action of the permission table a change runs. */
 export const actionOf = (change: ListingChange): ActionName =>
@@ -306,12 +316,18 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           return error("floor-with-no-answer");
         const door = await deps.door(req, actionOf(change));
         if (typeof door === "string") return error(door);
+        // Row DT-5: the project is the company layer's, so changing it needs that right as well.
+        const project = change.field === "record" ? change.project : undefined;
+        if (project !== undefined) {
+          const assign = await deps.door(req, "assignPendingUnitProject");
+          if (typeof assign === "string") return error(assign);
+        }
         const at = (deps.now?.() ?? new Date()).toISOString();
         const custom =
           change.field === "customField"
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
-        const outcome = await deps.withCompany<Outcome>(door.pool, door.ctx, async (c) => {
+        const save = async (c: DbClient): Promise<Outcome> => {
           const { rows } = await c.query(
             `select ${LISTING_COLUMNS} from ${LISTING_FROM}
               where l.id = $1 for update of l`,
@@ -360,6 +376,21 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             const moved = await moveUnit(c, id, row.upi, change.upi);
             if (moved) return { kind: "invalid", why: moved };
           }
+          const given =
+            project === undefined
+              ? undefined
+              : await changeUnitProject(
+                  c,
+                  {
+                    pendingUnitId: row.upi.startsWith(PENDING_UNIT)
+                      ? row.upi.slice(PENDING_UNIT.length)
+                      : null,
+                    code: row.pending_code ?? "",
+                    unitKey: row.pending_unit_key,
+                  },
+                  project,
+                );
+          if (given && "refused" in given) return { kind: "invalid", why: given.refused };
           // «No answer» (row 14a): the call only — the listing, its version and its history stay as they are.
           if (change.field === "call" && change.outcome === "NoAnswer") {
             await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
@@ -413,6 +444,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             eventsOf(listing, l, change, {
               ...(kinds ? { customKinds: kinds } : {}),
               ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
+              ...(given?.changed ? { project: true } : {}),
             }),
           );
           // Row 14a: the call last, in the same transaction as the change and its events; row 14b: the floor said in
@@ -425,11 +457,25 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             if (change.floorPrice !== undefined)
               await writeFloorPrice(c, { listingId: id, call, netAmount: change.floorPrice });
           }
-          return { kind: "saved", listing: l };
-        });
+          return { kind: "saved", listing: l, ...(given?.matched ? { matched: true } : {}) };
+        };
+        // One rule for every refusal: nothing written before it stays.
+        const outcome = await deps
+          .withCompany(door.pool, door.ctx, async (c) => {
+            const done = await save(c);
+            if (done.kind !== "saved") throw new Refused(done);
+            return done;
+          })
+          .catch((err: unknown) => {
+            if (err instanceof Refused) return err.outcome;
+            throw err;
+          });
         switch (outcome.kind) {
           case "saved":
-            return Response.json({ listing: outcome.listing });
+            return Response.json({
+              listing: outcome.listing,
+              ...(outcome.matched ? { matched: true } : {}),
+            });
           case "conflict":
             return error("conflict", { current: outcome.current });
           case "invalid":

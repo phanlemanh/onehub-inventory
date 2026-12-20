@@ -92,6 +92,7 @@ const FIELD: Record<string, ConceptCode> = {
   directionFaces: "DirectionFaces",
   propertySubType: "PropertySubType",
   unit: "Unit",
+  project: "Subdivision",
 };
 
 const trace = (e: EventView, key: string) =>
