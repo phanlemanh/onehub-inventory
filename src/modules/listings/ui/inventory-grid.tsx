@@ -563,6 +563,8 @@ export function InventoryGrid({
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
+            // Row BH-5: the columns are dragged wider or narrower; the widths are kept under this name.
+            resizeName="inventory"
             columns={columns}
             rows={shown}
             status={status}

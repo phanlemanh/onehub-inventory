@@ -106,6 +106,10 @@ states:
   - doi-nguoi-giu-xung-dot
   - doi-nguoi-giu-tu-choi
   - doi-nguoi-giu-het-dau-chu
+  # Dragging a column's edge (row BH-5, the state table of _acceptance/bang-hang-keo-gian-cot/design.md).
+  - chua-keo
+  - dang-keo
+  - da-keo
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:
