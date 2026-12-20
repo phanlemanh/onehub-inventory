@@ -1,14 +1,14 @@
 schema_version: 1
 feature_slug: nap-tep-tach-o-nhieu-nghia
-# NHÁP ngoài kho (dãy C, 18/12). Tên hàm của NT-C2 (groupKey, closedValue, questionsOf, ValueBox) theo kế hoạch #362;
-# chốt lại khi NT-C2 đã gộp. Eval ui-check (layer ui-observed) cho AC-7 thêm ở S1 thật, sau design-pass trên mã NT-C2 đã gộp. A red counts only with its pinned reason; break trials run on a throwaway copy.
+# Mở từ bản nháp của dãy C ngày 20/12; Cổng 1 và Cổng 1.5 đã duyệt. E9–E12 và các vế «siết sau Cổng 1» ở E1, E3, E6 thêm
+# theo gap-probe.md (luật 44: siết, không đổi nghĩa). A red counts only with its pinned reason; break trials run on a throwaway copy.
 evals:
   - id: E1
     criterion: AC-1
     executor: test
     cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E1
     paths: ["src/modules/imports/split-cell.ts", "src/modules/imports/mark.ts", "src/modules/imports/table.ts", "src/modules/company-config/rules.ts", "tests/nhap-tep-tach-o.test.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
-    expected: "exit 0; tests/nhap-tep-tach-o.test.ts gọi markTable thật trên ma trận viết trước (mỗi phần tử một assert): loại cột (tập đóng, chữ tự do chuẩn, trường riêng, cột bỏ) × dấu phân cách (, ; / - có cách, xuống dòng, «và») × phần (một phần đọc ra + chữ lạ, hai phần đọc ra, chỉ chữ lạ, có số điện thoại, có tín hiệu bán, ô có câu nghi ngờ của NT-C). Ô nhiều nghĩa ở cột chuẩn: phần đọc ra vào trường, phần còn lại vào ghi chú theo Hỏi-1; ô một phần không đọc ra giữ câu hỏi giá trị của NT-C2; trường riêng chỉ rút tín hiệu bán; ô nghi ngờ của NT-C giữ câu của NT-C. Đối chứng không tách: «2+1 PN», «Sổ-hồng», «> 2 tỷ» ra giống hệt trước khi sửa. Chiều đỏ trên bản sao: cho gộp nhóm chạy trước tách → ca «Sổ hồng - đã bán» đỏ với 'split after grouping'; tách theo «+» → ca «2+1 PN» đỏ; tách ô nghi ngờ → đỏ gọi tên ô."
+    expected: "exit 0; tests/nhap-tep-tach-o.test.ts gọi markTable thật trên ma trận viết trước (mỗi phần tử một assert): loại cột (tập đóng, chữ tự do chuẩn, trường riêng, cột bỏ) × dấu phân cách (, ; / - có cách, xuống dòng, «và») × phần (một phần đọc ra + chữ lạ, hai phần đọc ra, chỉ chữ lạ, có số điện thoại, có tín hiệu bán, ô có câu nghi ngờ của NT-C). Ô nhiều nghĩa ở cột chuẩn: phần đọc ra vào trường, phần còn lại vào ghi chú theo Hỏi-1; ô một phần không đọc ra giữ câu hỏi giá trị của NT-C2; trường riêng chỉ rút tín hiệu bán; ô nghi ngờ của NT-C giữ câu của NT-C. Đối chứng không tách: «2+1 PN», «Sổ-hồng», «> 2 tỷ» ra giống hệt trước khi sửa. Siết sau Cổng 1 (d-20261220T084447Z-10): trục «bản sao của ô bị che» — tệp có «[Tên]» viết hoa bị che ở một dòng và ô «<bản sao>, đã bán» ở dòng khác, năm biến thể (viết thường, không dấu, «đ», khoảng trắng thừa, ô bị che nằm ở dòng bị bỏ ra), mỗi biến thể một assert: ô không tách, tên không có ở ghi chú; đối chứng dương: cùng ô không có tên thì tách. Chiều đỏ trên bản sao: cho gộp nhóm chạy trước tách → ca «Sổ hồng - đã bán» đỏ với 'split after grouping'; tách theo «+» → ca «2+1 PN» đỏ; tách ô nghi ngờ → đỏ gọi tên ô; bỏ bước dò bảng cách viết bị che → đỏ 'masked twin split: <biến thể>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -24,7 +24,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E3
     paths: ["src/modules/imports/**", "tests/nhap-tep-tach-o-man.test.tsx", "tests/nhap-tep-tach-o.test.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
-    expected: "exit 0; tests/nhap-tep-tach-o-man.test.tsx dựng ImportWizard thật (jsdom) trên tệp có tín hiệu bán theo Hỏi-2: đề xuất hiện với dấu «cần người»; chưa nhận thì dòng ghi trạng thái như khi không có tín hiệu; nhận thì ghi trạng thái đề xuất và lý do ngừng; tín hiệu trái với cột trạng thái cùng dòng hiện cả hai, không tự chọn. Danh sách tín hiệu trong bài viết độc lập, đòi bằng hai chiều với danh sách của luật. Chiều đỏ trên bản sao: tự áp đề xuất khi chưa nhận → đỏ 'status changed without a person'; bỏ một tín hiệu khỏi luật → đỏ gọi tên tín hiệu."
+    expected: "exit 0; tests/nhap-tep-tach-o-man.test.tsx dựng ImportWizard thật (jsdom) trên tệp có tín hiệu bán theo Hỏi-2 («đã cọc» không phải tín hiệu sinh đề xuất, theo Cổng 1.5): đề xuất hiện với dấu «cần người»; chưa nhận thì dòng ghi trạng thái như khi không có tín hiệu; nhận thì ghi trạng thái đề xuất và lý do ngừng; tín hiệu trái với cột trạng thái cùng dòng hiện cả hai, không tự chọn. Danh sách tín hiệu trong bài viết độc lập, đòi bằng hai chiều với danh sách của luật. Chiều đỏ trên bản sao: tự áp đề xuất khi chưa nhận → đỏ 'status changed without a person'; bỏ một tín hiệu khỏi luật → đỏ gọi tên tín hiệu. Siết sau Cổng 1: ô có «đã cọc» không sinh đề xuất, «đã cọc» nằm nguyên văn trong ghi chú, bản xem trước hiện số ô có «đã cọc» khớp đáp án; chiều đỏ: cho «đã cọc» sinh đề xuất → đỏ 'deposit proposed'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -47,9 +47,10 @@ evals:
   - id: E6
     criterion: AC-6
     executor: test
+    layer: backend-effect
     cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E6
     paths: ["src/modules/sharing/**", "src/modules/imports/**", "db/**", "tests/chep-cho-khach-luat-an.test.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
-    expected: "exit 0; ca mới ở tests/chep-cho-khach-luat-an.test.ts: tin có ghi chú lấy từ ô nhiều nghĩa (chuỗi gieo duy nhất), dựng dữ liệu trang khách bằng luật che thật (sharing/public-unit.ts): chuỗi gieo không có trong dữ liệu ra; đối chứng dương: một trường trong PUBLIC_UNIT_FIELDS của cùng tin có mặt. Bộ kiểm cách ly (db/scripts/cach-ly.sh) xanh. Chiều đỏ trên bản sao: thêm trường ghi chú vào PUBLIC_UNIT_FIELDS → đỏ 'internal note on customer page'."
+    expected: "exit 0; ca mới ở tests/chep-cho-khach-luat-an.test.ts: tin có ghi chú lấy từ ô nhiều nghĩa (siết sau Cổng 1: chuỗi gieo duy nhất vào tin bằng cách Áp thật một tệp thử qua đường nạp, nên chuỗi nằm ở trường riêng «Ghi chú» lần nhập tạo), dựng dữ liệu trang khách và chữ «chép cho khách» trang khách bằng luật che thật (sharing/public-unit.ts): chuỗi gieo không có trong dữ liệu ra; đối chứng dương: một trường trong PUBLIC_UNIT_FIELDS của cùng tin có mặt. Sàn B đọc tin của mình không thấy ghi chú của sàn A, ca nằm trong bài; bộ kiểm cách ly (db/scripts/cach-ly.sh) xanh. Chiều đỏ trên bản sao: cho luật che đưa giá trị trường riêng ra → đỏ 'internal note on customer page'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -68,3 +69,45 @@ evals:
     paths: ["src/modules/imports/**", "src/modules/company-config/rules.ts", "tests/db/nhap-tep-tach-o.db.test.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
     expected: "exit 0; ca «split thresholds» của tests/db/nhap-tep-tach-o.db.test.ts trên tests/fixtures/nhap-excel/o-nhieu-nghia/ (đáp án viết tay dap-an.json, chỉ [Tên] và 0900 000 0xx) qua cửa xem trước rồi Áp thật ở một sàn: mọi ô của cột lẫn nghĩa tách đúng đáp án, số ô đúng đạt ngưỡng Hỏi-4, 0 ô mất; sach.csv và dang-that.xlsx đọc ra giống bản chụp lấy bằng cùng bài trên mã ở gốc nhánh. In số ô đúng / tổng. Chiều đỏ: bài chạy trên mã gốc nhánh in số «hôm nay» (0 ô tách) và đỏ vì dưới ngưỡng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  # Siết sau Cổng 1 (gap-probe.md): lớp máy chủ của AC-2, AC-3, AC-4 và lớp nhìn của AC-7.
+  - id: E9
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E9
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "src/modules/company-config/**", "tests/db/nhap-tep-tach-o.db.test.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
+    expected: "exit 0; ca «proposals» của tests/db/nhap-tep-tach-o.db.test.ts trên Postgres của dãy, qua cửa /api/v1/imports dưới vai không sở hữu bảng: (1) Áp khi chưa trả lời đề xuất: standardStatus và withdrawnReason của các dòng có tín hiệu bằng của các dòng không có tín hiệu; (2) Áp sau khi nhận theo nhóm: đúng N tin Withdrawn + sold_elsewhere, N bằng số dòng câu hỏi hiện; (3) bỏ đề xuất: như chưa trả lời. Chiều đỏ trên bản sao: tự áp đề xuất khi chưa trả lời → đỏ 'status changed without a person'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E9
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/db/nhap-tep-tach-o.db.test.ts", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E9, nhìn từ AC-4: số dòng của bảng từ điển của sàn (company_value_aliases) trước và sau lần nhập bằng nhau khi người nhận rồi khi người bỏ đề xuất; lần Áp đọc đúng câu trả lời đi trong choices. Chiều đỏ trên bản sao: ghi câu trả lời đề xuất vào từ điển → đỏ 'proposal remembered'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E11
+    paths: ["src/modules/imports/**", "tests/db/nhap-tep-tach-o.db.test.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-tach-o-nhieu-nghia/rang/**"]
+    expected: "exit 0; ca «written note» của tests/db/nhap-tep-tach-o.db.test.ts: giá trị «Ghi chú» đã ghi vào tin, đọc bằng SQL, khớp đáp án viết tay ở ba ca của trục đích ghi chú (dòng có cột «Ghi chú» của tệp: chữ của ô ấy trước, phần tách sau, ngăn « · »; hai ô nhiều nghĩa trên một dòng: theo thứ tự cột, nối «, »; trường «Ghi chú» đã có ở sàn), và bộ đếm ký tự độc lập trên giá trị đã ghi: 0 ký tự mất. Hai lần nhập nối tiếp: hoàn tác lần 2 để nguyên trường và giá trị của lần 1. Chiều đỏ trên bản sao: ghi đè thay vì nối → đỏ 'note overwritten: <dòng>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-7
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/modules/imports/ui/**"]
+    steps:
+      - "Open the frames evidence/tach-*-sang.png and evidence/tach-*-toi.png at 360, 414, 1024 and 1440: the value step of o-nhieu-nghia.xlsx on one company, from one run of `bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh anh` at the graded commit."
+      - "Read each split group: which part goes to which field, which part goes to the note, the sale proposal with its «cần người» mark, its row count and its accept / drop buttons; the count of cells with «đã cọc»."
+      - "Compare with tests/fixtures/nhap-excel/o-nhieu-nghia/dap-an.json."
+    expected: "Mỗi nhóm ô đọc được phần nào vào trường nào và phần nào vào ghi chú; đề xuất có dấu «cần người», số dòng khớp đáp án, hai nút phân biệt được; chữ rõ trên nền sáng và tối, không chữ bị cắt ở 360."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]

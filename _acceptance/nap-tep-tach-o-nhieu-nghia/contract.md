@@ -56,16 +56,16 @@ Không dùng AI: đề xuất cách tách bằng AI là NT-J, đứng trên hàn
   rồi mỗi phần đi qua `closedValue` và `groupKey`. Ở cột chữ tự do, một phần «đọc ra» khi `groupKey` của nó bằng `groupKey` của
   một ô trọn vẹn khác trong cùng cột hay một cách viết đã nhớ của sàn, rồi đi tiếp qua luật chữ tự do của NT-C2 (AC-6 của
   NT-C2). Ở cột thành trường riêng chỉ rút tín hiệu bán (AC-3) ra, phần còn lại là giá trị của trường riêng như hôm nay. Ô có
-  câu nghi ngờ của NT-C (`isAskedReason`) không tách, giữ câu của NT-C. [Hỏi-4: tách đủ ở cột có đích chuẩn; ở trường riêng chỉ rút tín hiệu bán; không tách theo «+»]
-- AC-2: Given ô nhiều nghĩa ở AC-1, When so phần đã chia, Then **không chữ nào mất**: mọi ký tự không phải dấu phân cách của ô
+  câu nghi ngờ của NT-C (`isAskedReason`) không tách, giữ câu của NT-C; ô mà khoá trả lời (cột và cách viết đã gộp) trùng khoá của một ô bị che ở bất kỳ dòng nào của tệp cũng không tách [siết sau Cổng 1, d-20261220T084447Z-10]. [Hỏi-4: tách đủ ở cột có đích chuẩn; ở trường riêng chỉ rút tín hiệu bán; không tách theo «+»]
+- AC-2 (cross-layer): Given ô nhiều nghĩa ở AC-1, When so phần đã chia, Then **không chữ nào mất**: mọi ký tự không phải dấu phân cách của ô
   gốc nằm ở đúng một nơi (trường chuẩn, ghi chú, hay đề xuất trạng thái), theo thứ tự; ô không có dấu phân cách hay chỉ có một
   nghĩa đọc ra giống hệt trước khi sửa.
-- AC-3: Given một phần của ô là tín hiệu bán theo danh sách [Hỏi-2: «đã bán», «bán rồi», «đã bán T…», «sold», cùng cách viết hoa thường, có dấu hay không; «đã cọc» riêng] (ví dụ «đã bán», «bán rồi»), When máy đọc ô, Then dòng
-  ấy mang một đề xuất đổi trạng thái tin [Hỏi-2: «đã bán» thành «Ngừng hẳn · Chủ bán nơi khác»; «đã cọc» thành «Đang giao dịch»; tình trạng liên lạc chỉ vào ghi chú] với dấu «cần người» ở bản xem trước; máy **không** tự đổi trạng thái:
+- AC-3 (cross-layer): Given một phần của ô là tín hiệu bán theo danh sách [Hỏi-2: «đã bán», «bán rồi», «đã bán T…», «sold», cùng cách viết hoa thường, có dấu hay không] (ví dụ «đã bán», «bán rồi»), When máy đọc ô, Then dòng
+  ấy mang một đề xuất đổi trạng thái tin [Hỏi-2: «đã bán» thành «Ngừng hẳn · Chủ bán nơi khác»; tình trạng liên lạc chỉ vào ghi chú; «đã cọc» không thành đề xuất mà vào ghi chú nguyên văn, bản xem trước đếm số ô có nó — Cổng 1.5, d-20261220T084447Z-9] với dấu «cần người» ở bản xem trước; máy **không** tự đổi trạng thái:
   người chưa nhận thì tin ghi trạng thái như khi không có tín hiệu; người nhận thì tin ghi trạng thái đề xuất (và lý do
   ngừng nếu có). Tín hiệu trái với cột trạng thái của cùng dòng («Đang bán» ở cột Trạng thái, «đã bán» trong ô) hiện cả hai,
   không tự chọn bên nào.
-- AC-4: Given nhiều dòng có cùng tín hiệu và cùng cách tách, When người trả lời ở bản xem trước, Then [Hỏi-3: nhận theo nhóm, kèm số dòng] một câu trả
+- AC-4 (cross-layer): Given nhiều dòng có cùng tín hiệu và cùng cách tách, When người trả lời ở bản xem trước, Then [Hỏi-3: nhận theo nhóm, kèm số dòng] một câu trả
   lời cho cả nhóm kèm số dòng, theo cách hỏi theo nhóm của NT-C2; câu trả lời đi trong `choices` của lần xem trước kế tiếp và
   lần Áp đọc đúng câu ấy. Nhận hay bỏ đề xuất không ghi gì vào từ điển của sàn (đề xuất không phải giá trị của cột).
 - AC-5 (cross-layer): Given một lần nhập đã Áp có ô nhiều nghĩa, When người hoàn tác lần nhập, Then mọi tin chưa ai đụng của
@@ -102,7 +102,9 @@ Hàng này không đổi vai nào vào màn nào.
   «Sổ-hồng», «> 2 tỷ» (dấu NT-C2 coi là mang nghĩa hay dính chữ) → AC-1, AC-2.
 - Trục phần: một phần đọc ra + chữ lạ · hai phần đọc ra cùng cột · chỉ chữ lạ · có số điện thoại · có tín hiệu bán · ô có
   câu nghi ngờ của NT-C → AC-1…AC-3.
-- Trục tín hiệu: không có · có, cột trạng thái cùng chiều · có, cột trạng thái ngược · nhiều dòng cùng tín hiệu → AC-3, AC-4.
+- Trục bản sao của ô bị che: viết thường · không dấu · «đ» · khoảng trắng thừa · ô bị che ở dòng bị bỏ ra → AC-1.
+- Trục đích ghi chú: dòng có cột «Ghi chú» của tệp · hai ô nhiều nghĩa trên một dòng · trường «Ghi chú» đã có ở sàn · hai lần nhập nối tiếp → AC-2, AC-5.
+- Trục tín hiệu: «đã cọc» (vào ghi chú, không đề xuất) · không có · có, cột trạng thái cùng chiều · có, cột trạng thái ngược · nhiều dòng cùng tín hiệu → AC-3, AC-4.
 - Trục câu trả lời: chưa trả lời · nhận · bỏ · nhận rồi đổi → AC-3, AC-4.
 - Trục vòng đời: xem trước · Áp · hoàn tác · tin người đã sửa trước hoàn tác → AC-5.
 - Trục đọc: trang khách · sàn khác → AC-6.
@@ -153,3 +155,9 @@ Hàng này không đổi vai nào vào màn nào.
   056, 057, 058 đã giữ).
 - Thiếu khi mở hồ sơ trong kho: `opportunity.md` (Cổng Đáng: sổ NT-K `d-20261217T003213Z-1`), đường nền, gap-probe, dòng nạp
   `PRODUCT-INVARIANTS.md`, dòng tra tri thức S1, tệp thử mới có đáp án viết tay.
+- Siết sau Cổng 1 (gap-probe.md, luật 44: không đổi nghĩa bốn câu trả lời): AC-1 thêm vế bản sao của ô bị che; AC-2, AC-3,
+  AC-4 mang nhãn (cross-layer) và có phép đo ở Postgres (E9, E10, E11); AC-3 chép lựa chọn «đã cọc» của Cổng 1.5; E6 gieo
+  chuỗi qua đường nạp thật; AC-7 có phép nhìn E12 (ui-check).
+- Tên trong mã: luật giữ dữ liệu người là `holdsPersonalData` của `table.ts` (dựng trên `redactCell`), không phải
+  `isAskedReason` (bốn lý do hỏi của NT-C) và không có tệp `personal-cell.ts`. Nghĩa không đổi: ô có số điện thoại hay tên
+  không tách.
