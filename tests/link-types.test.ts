@@ -358,6 +358,9 @@ const APPROVED_DEPENDENCIES = new Set([
   "workspace → company-config",
   "workspace → listings",
   "workspace → contacts",
+  // Row 20a (cwv-nguoi-dung-that): the speed-sample write door opens the identity door for the session and the company
+  // (wiki/decisions/0086-so-do-toc-do-nguoi-dung-that.md).
+  "metrics → identity",
 ]);
 
 interface ModuleMap {

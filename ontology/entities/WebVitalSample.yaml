@@ -1,0 +1,62 @@
+name: WebVitalSample
+description: >-
+  One speed number a real person's browser measured on a signed-in screen, inside one company: Largest Contentful
+  Paint, Interaction to Next Paint or Cumulative Layout Shift, with the screen code and the device width class at the
+  moment of measuring. It never names the person, the address of the page or any word shown on it (row 20a, decision
+  0086). The run's measure command reads the 75th percentile of each company from these rows. Our own.
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  metric: { type: enum, values: [LCP, INP, CLS], required: true, display: none }
+  value: { type: number, required: true, display: none }
+  screen:
+    {
+      type: enum,
+      values: [today, inventory, contacts, sent, settings, nhap-tep, khac],
+      required: true,
+      display: none,
+    }
+  formFactor: { type: enum, values: [phone, tablet, desktop], required: true, display: none }
+  recordedAt: { type: datetime, required: true, display: none }
+
+rules:
+  - id: numbers-only
+    description: >-
+      No column holds a person, a page address or text of the screen; the screen and the device width are codes from a
+      closed list, checked by the database.
+    implemented_in: db/migrations/051_so_do_toc_do.sql
+  - id: value-in-range
+    description: LCP and INP are 0 to 60 000 milliseconds; CLS is 0 to 10.
+    implemented_in: db/migrations/051_so_do_toc_do.sql
+  - id: write-only-for-the-app
+    description: >-
+      Under the API role a sample is only added, for the company of the session, when the permission table allows
+      recordWebVitals; it is never read, changed or removed there. The measure command reads totals as the database
+      owner in a read-only transaction (owner, row 20a scope gate, Hỏi-3).
+    implemented_in: db/migrations/051_so_do_toc_do.sql
+  - id: one-batch-all-or-nothing
+    description: A batch is checked whole before it is written; one bad number refuses the batch and writes no row.
+    implemented_in: src/modules/metrics/web-vitals-http.ts
+
+# Lifecycle (row 20a). The browser sends a sample on its own through recordWebVitals; no screen adds, shows, changes or
+# removes one. The owner's answer: «Đồng ý: không ai thêm, xem, sửa hay gỡ mẫu bằng tay» (Manh Phan, 2026-12-18).
+lifecycle:
+  create:
+    {
+      never: "Không ai thêm mẫu bằng tay: trình duyệt tự gửi qua recordWebVitals, trên không màn nào.",
+      decided_by: "Manh Phan, 2026-12-18",
+    }
+  query:
+    {
+      never: "Không màn nào hiện mẫu; chỉ lệnh số đo đọc tổng, bằng quyền chủ cơ sở dữ liệu (Hỏi-3).",
+      decided_by: "Manh Phan, 2026-12-18",
+    }
+  update: { never: "Không ai sửa một mẫu.", decided_by: "Manh Phan, 2026-12-18" }
+  delete: { never: "Không ai gỡ một mẫu bằng tay.", decided_by: "Manh Phan, 2026-12-18" }
+
+code:
+  model: src/modules/metrics/
+  tests: tests/db/cwv-nguoi-dung-that.db.test.ts
+wiki: wiki/entities/web-vital-sample.md
