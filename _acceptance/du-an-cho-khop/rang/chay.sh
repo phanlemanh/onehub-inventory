@@ -90,7 +90,11 @@ case "${1:-}" in
     browser 4 "AC-9 · old paths stay: the field in its three places" 360 414 1024 1440
     browser 4 "AC-9 · old paths stay: a long project name" 360 414 1024 1440
     ;;
-  anh) DU_AN_ANH=1 browser 2 "anh: the field's three answers" 360 1440 ;;
+  anh)
+    export DU_AN_ANH=1
+    browser 2 "anh: the field's three answers" 360 1440
+    browser 4 "anh: Settings beside the inventory" 360 414 1024 1440
+    ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2

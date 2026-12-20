@@ -1,7 +1,7 @@
 schema_version: 1
 feature_slug: du-an-cho-khop
-# Draft for Gate 1. The record's own command is _acceptance/du-an-cho-khop/rang/chay.sh E<n> (written in S3). Evals with a
-# database run on the lane's Postgres (DB_LANE, DB_PORT), on a sample catalog plus rows each test makes with its own nonce.
+# The record's own command is _acceptance/du-an-cho-khop/rang/chay.sh E<n>; the breaks that turn it red are in rang/pha-do.py
+# and their proofs in evidence/pha/. Evals with a database run on the lane's Postgres (DB_LANE, DB_PORT), on a sample catalog plus rows each test makes with its own nonce.
 # Every eval that reads the schema lists db/migrations/** in paths. Each red direction pins its message.
 evals:
   - id: E1
@@ -128,6 +128,7 @@ evals:
     ref: config:executors.ui-check
     steps:
       - "The images come from one run of `bash _acceptance/du-an-cho-khop/rang/chay.sh anh` at the graded commit, on the real app signed in on the lane's Postgres."
+      - "The sample company has codes of different lengths, as a real one does. Where every code is short the grid cuts them with «…»: that is on main too, row BH-6 repairs it, and evidence/ngoai-ma-can-ngan-bi-cat-1440.png shows it. It is declared to the owner, not hidden."
       - "Open evidence/o-du-an-{chon,gan-giong,tao}-{360,1440}-{sang,toi}.png: the project field in the Add-unit draft, in its three answers."
       - "Open evidence/ho-so-{xem,sua}-{360,1440}-{sang,toi}.png: the record of a pending unit on a project the company made."
       - "Open evidence/bang-hang-1440-{sang,toi}.png: the grid and the project tree with that project."
