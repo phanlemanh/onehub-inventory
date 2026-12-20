@@ -1,0 +1,64 @@
+{
+  "nguon": "Các dòng kỳ vọng cũ được đổi vì Bảng hàng có thêm cột người giữ. Mỗi mục là đúng túi dòng mã bỏ đi và thêm vào của một ca; dòng chú thích và dòng trống không tính. Mục có theo_vi_tri: true đổi theo chỗ đứng của cột (inventoryColumns trong src/modules/listings/ui/inventory-rows.ts): cột dời chỗ thì viết lại mục ấy.",
+  "muc": [
+    {
+      "file": "tests/loc-loi-thuong.test.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng: FIELD_PIN phải có bằng số cột của danh sách đầy đủ",
+      "theo_vi_tri": false,
+      "bo": ["const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS);"],
+      "them": [
+        "  NOBODY_KEY,",
+        "const KEEPER = { header: \"Đầu chủ\", valueLabels: { x: \"[Tên] X\", [NOBODY_KEY]: \"Chưa ai giữ\" } };",
+        "const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);",
+        "  \"Listing.listAgentKey\": \"ghi\","
+      ]
+    },
+    {
+      "file": "tests/e2e-db/them-can-tren-luoi.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng: CODE_TO_PRICE",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": ["  \"Listing.listAgentKey\","]
+    },
+    {
+      "file": "tests/e2e-db/them-can-tren-luoi.spec.ts",
+      "ca": "cot dan",
+      "can_cu": "Notes của hợp đồng: dán theo cột đang hiện (AC-9)",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": ["  await hideColumn(page, await headerOf(page, \"Listing.listAgentKey\"));"]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "can_cu": "CHƯA có ở Notes của hợp đồng: bài đếm cột của cả bảng, 14 thành 15",
+      "theo_vi_tri": false,
+      "bo": [
+        "  test(\"at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(14);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column open: fourteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "can_cu": "CHƯA có ở Notes của hợp đồng: bài đếm cột của cả bảng, 14 thành 15",
+      "theo_vi_tri": false,
+      "bo": [
+        "  test(\"at 1440, second column open: fourteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(14);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ]
+    }
+  ]
+}
