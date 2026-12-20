@@ -1,21 +1,23 @@
-# Review findings — nhan-can-va-doi-nguoi-giu (round 5)
+# Review findings: nhan-can-va-doi-nguoi-giu (round 5)
 
 ## Trong hợp đồng
 
-(không có finding nào map được vào AC)
+Không có finding.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **E15 is pinned to a base commit that only a side branch keeps alive**
+Không có finding mới ở round này.
+
+- **E15 is pinned to a base commit that only a side branch keeps alive (r5 · tệp đã đổi)**
   Người dùng thấy gì: Tính năng nhận căn và đổi người giữ vẫn chạy đúng với người dùng. Chỉ có điều sau khi gộp và xoá nhánh phụ, người kiểm có thể không chạy lại được bài kiểm E15 từ hồ sơ nghiệm thu.
   Căn cứ: Người dùng không bị ảnh hưởng và không mất dữ liệu; chỉ việc chạy lại một bài kiểm cũ có thể hỏng, nên ghi lại là một hạn chế đã biết thì rẻ hơn nhiều so với sửa.
   file: `_acceptance/nhan-can-va-doi-nguoi-giu/evals.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (âm tính một mình): bộ đếm ca mới của dem-ca.mjs không có đối chứng dương nào chạy kèm**
+- **Hình dạng 4 (âm tính một mình): bộ đếm ca mới của dem-ca.mjs không có đối chứng dương nào chạy kèm (r5 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy khác biệt nào ở màn hình hay dữ liệu. Rủi ro là về sau công cụ đếm ca kiểm có thể báo xanh nhầm mà không ai hay biết.
   Căn cứ: Không ảnh hưởng người dùng và không mất dữ liệu; lần thử ngược đã làm tay một lần trên bản chạy thật, nên chỉ cần ghi lại hạn chế và để dành cho một việc riêng nếu cần.
   file: `_acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs`
@@ -57,6 +59,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-## Chưa adversarial-verify (refuter chết)
-
-⚠ Cụm ngoài vùng phủ: 2/2 lỗi rơi vào file không bộ đo nào phủ (_acceptance/nhan-can-va-doi-nguoi-giu/evals.yaml, _acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
