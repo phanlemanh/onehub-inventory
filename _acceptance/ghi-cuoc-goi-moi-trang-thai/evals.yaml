@@ -145,7 +145,7 @@ evals:
   - id: E10
     criterion: AC-9
     executor: script
-    cmd: config:executors.script.cach_ly
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh cach-ly
     paths: [db/**]
     expected: "exit 0; bộ kiểm cách ly xanh sau migration mới; CA_SQL của db/scripts/cach-ly.sh in ok cho một ca tên ghi-cuoc-goi-<mã> với mỗi mã kết quả mới (tám mã), đếm theo tên"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

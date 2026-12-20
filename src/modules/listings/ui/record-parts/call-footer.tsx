@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
+import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
@@ -45,6 +46,8 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
   const roles = useSessionRoles();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // Below 768 the panel is the bottom sheet, as Today opens it: a side sheet there leaves the outcomes too narrow.
+  const phone = usePhoneLayout();
   if (!callFooterShown(roles, keeper)) return null;
   return (
     <PermittedAction action="updateListing">
@@ -66,6 +69,7 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           unitName={unitName}
           words={words}
           writes="call"
+          side={phone === true ? "bottom" : "right"}
           {...(door ? { door } : {})}
           open
           onClose={() => setOpen(false)}

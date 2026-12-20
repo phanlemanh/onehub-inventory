@@ -67,6 +67,8 @@ const PAIRS = [
       new RegExp(`^chi-ghi-15-o:${NOT_ACTIVE}:`),
       /^ban-lai-4-o:/,
       /^muc-thieu-1440:/,
+      // With no button the result sheet does not open, so it cannot be measured (vua-khung, round 2).
+      new RegExp(`^vua-khung:${NOT_ACTIVE}:`),
     ],
     // With no button there is no call: every browser cell on a listing that is not Active names the missing button.
     pinned: pinnedBy([
@@ -92,6 +94,8 @@ const PAIRS = [
       new RegExp(`^chi-ghi-15-o:${NOT_ACTIVE}:`),
       /^ban-lai-4-o:/,
       /^muc-thieu-1440:/,
+      // The other company's own paused listing refuses the call too: E7's positive control turns red (round 2).
+      /^db:ai-ghi-4-o.*another company/,
     ],
     pinned: pinnedBy([
       [/^db:(doi-can|chi-ghi)|^chi-ghi-15-o:|^ban-lai-4-o:du:/, `${PIN}máy chủ từ chối cuộc gọi ở`],
