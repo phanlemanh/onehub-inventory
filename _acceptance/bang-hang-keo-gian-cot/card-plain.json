@@ -1,0 +1,120 @@
+{
+  "feature_plain": "Trên Bảng hàng, đầu chủ kéo mép một cột để giãn hay thu, và trả về bề rộng ban đầu khi cần. Chưa kéo thì bảng y như hôm nay.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho kéo mép cột bằng chuột hay ngón tay trên máy tính bảng: có vạch dẫn khi kéo, thả ra cột mới đổi, chỉ cột ấy đổi."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ cho kéo bằng bàn phím: Tab tới mép cột, mũi tên đổi 16 điểm ảnh mỗi lần. Đổi lại, đi Tab qua hàng đầu cột dài từ 28 lên 42 chỗ dừng."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ trả một cột về bề rộng ban đầu bằng bấm đúp vào mép, hay Enter khi đứng ở mép (theo Hỏi-2)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ có dòng «Trả bề rộng cột về mặc định» trong «Hiển thị», chỉ hiện khi đã có cột kéo, trả mọi cột một lần."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ bề rộng đã kéo sau khi tải lại trang, đổi nơi, đổi trạng thái hay mở góc nhìn (theo Hỏi-1)."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chặn hai cột đứng yên Căn và Toà ở 35 % bề ngang bảng mỗi cột, mọi phần đứng yên ở 80 %; cột khác rộng nhất 640 điểm ảnh. Các con số này do máy chọn."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ giữ đúng từng điểm ảnh bề rộng hôm nay khi chưa kéo; cột Về tay vẫn thấy ngay ở 1440. Bảng chưa bật kéo cột thì không đổi gì."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ giữ lọc, sắp, nhóm, chép, sửa ô, mở hồ sơ và toàn màn hình chạy như trước sau khi kéo cột."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ sửa mục Bề rộng cột của sổ hành vi. Chỉ một bài kiểm tra cũ phải đổi: bài đi Tab được bấm tối đa 60 lần, nay là 60 cộng số cột (74), vì mỗi cột thêm một chỗ dừng; bài vẫn phải đi tới cột cuối."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ dựng phần kéo cột ở khung bảng dùng chung: bảng nào bật mới có, và mỗi bảng nhớ bề rộng riêng, kéo bảng này thì bảng kia không đổi."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG lưu bề rộng vào góc nhìn hay mang sang máy khác (theo Hỏi-1)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG bật ở các bảng khác trong hàng này: bảy bảng còn lại bật ở hàng BH-7, theo lời chốt 19/12 «Mọi bảng, cùng BH-7»."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG cho kéo để đổi chỗ cột, hay kéo cột số dòng và cột «…»."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG đổi gì trên điện thoại: ở đó Bảng hàng là danh sách thẻ, không có cột."
+    }
+  ],
+  "scope_plain": "Những phần hàng này để lại:",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi cách đổi đều có tiêu chí: chuột, ngón tay (AC-1), bàn phím (AC-2), trả một cột (AC-3), trả mọi cột (AC-4)."
+    },
+    {
+      "i": 1,
+      "p": "Cột cuộn, cột đứng yên, cột ẩn rồi hiện lại đều được đo (AC-1, AC-6, AC-8)."
+    },
+    {
+      "i": 2,
+      "p": "Bề rộng được đo suốt đời của nó: tải lại, đổi nơi, góc nhìn, chỗ nhớ hỏng, bảng hẹp lại (AC-5, AC-6, AC-7)."
+    },
+    {
+      "i": 3,
+      "p": "Đủ khổ: điện thoại, 768, 1024, 1440, có hồ sơ mở cạnh, toàn màn hình (AC-1, AC-6, AC-7, AC-8)."
+    },
+    {
+      "i": 4,
+      "p": "Bảng hàng chưa kéo, các bảng khác, sổ hành vi và bài cũ đều có bài canh (AC-7, AC-9, AC-10)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Khi chỉ còn ít cột, mép cột có thể lệch chỗ vạch đã dừng — đã sửa: cột bên trái đứng yên, phần dư sang phải."
+    },
+    {
+      "i": 1,
+      "p": "Kéo hết mức rồi mở hồ sơ thì mép cột có thể ra khỏi màn — đã thêm mức chung 80 % và ca bảng hẹp lại."
+    },
+    {
+      "i": 2,
+      "p": "Bài canh bài cũ quá lỏng — đã viết lại: mười bài cũ, so từng dòng với bản hôm nay, dòng nào đổi phải khai trước kèm lý do."
+    },
+    {
+      "i": 3,
+      "p": "Hứa máy tính bảng mà không đo ngón tay — đã thêm ca chạm thật."
+    },
+    {
+      "i": 4,
+      "p": "Thiếu ca mở góc nhìn và trình duyệt chặn lưu trữ — đã thêm."
+    },
+    {
+      "i": 5,
+      "p": "Các con số do máy chọn chưa được nói ra — đã nêu trên thẻ kèm ảnh."
+    },
+    {
+      "i": 6,
+      "p": "Bấm đúp khác Excel mà chưa nói thẳng — đã thành Hỏi-2 có hai ảnh."
+    },
+    {
+      "i": 7,
+      "p": "Bài đo bàn phím chỉ thử một cột — đã thử đủ 14 cột."
+    }
+  ]
+}

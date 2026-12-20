@@ -1,15 +1,17 @@
 # Components
 
-Written from the design ledgers at 24f2bb671f8d. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 7c942880956c. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
+- **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
+- **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn
-- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
+- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, resetWidths
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
@@ -43,7 +45,7 @@ Written from the design ledgers at 24f2bb671f8d. Do not change it here: change a
 - **SettingsGroup** (organism), `src/components/candidate/settings-row.tsx`: label
 - **SettingsValue** (organism), `src/components/candidate/settings-row.tsx`
 - **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly, spill
-- **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text
+- **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text, hint
 - **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
 - **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
 - **AutocompleteValue** (molecule), `src/components/reui/autocomplete.tsx`

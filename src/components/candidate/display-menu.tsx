@@ -13,6 +13,7 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -23,9 +24,12 @@ import { GRID_COPY } from "./grid-copy";
 export function DisplayMenu<TData extends object>({
   table,
   group,
+  resetWidths,
 }: {
   table: Table<DataGridFeatures, TData>;
   group?: { label: string; on: boolean; set: (on: boolean) => void };
+  /** Row BH-5: gives every column its automatic width back; given only while some column has a dragged width. */
+  resetWidths?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -45,16 +49,23 @@ export function DisplayMenu<TData extends object>({
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
-        {group ? (
+        {group || resetWidths ? (
           <>
             <DropdownMenuGroup>
-              <DropdownMenuCheckboxItem
-                checked={group.on}
-                closeOnClick={false}
-                onCheckedChange={(on) => group.set(on === true)}
-              >
-                {group.label}
-              </DropdownMenuCheckboxItem>
+              {group ? (
+                <DropdownMenuCheckboxItem
+                  checked={group.on}
+                  closeOnClick={false}
+                  onCheckedChange={(on) => group.set(on === true)}
+                >
+                  {group.label}
+                </DropdownMenuCheckboxItem>
+              ) : null}
+              {resetWidths ? (
+                <DropdownMenuItem onClick={resetWidths}>
+                  {GRID_COPY.sheet.resetWidths}
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
           </>
