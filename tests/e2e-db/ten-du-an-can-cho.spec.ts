@@ -30,7 +30,11 @@ const UNITS = [
   { code: "CHO-0101", tower: "[MAU] Tháp lạ", project: null },
 ] as const;
 const PROJECT_FIELD = "Listing.subdivisionName";
-/** The projects of the launch, as the repository's own files name them, and one of the sample whose name is longer. */
+/**
+ * The projects of the launch, by their codes in the repository's own files: a project added later, with a name of any
+ * length, changes nothing here. And one of the sample, whose name is longer.
+ */
+const LAUNCH_SLUGS = ["op1", "vinhomes-ocean-park-2", "vinhomes-ocean-park-3"];
 const LAUNCH = readdirSync(DEFAULT_DIR)
   .filter((f) => f.endsWith(".json"))
   .map(
@@ -40,7 +44,8 @@ const LAUNCH = readdirSync(DEFAULT_DIR)
           project: { slug: string; name: string };
         }
       ).project,
-  );
+  )
+  .filter((p) => LAUNCH_SLUGS.includes(p.slug));
 const LONG = { slug: "op2", name: "Vinhomes Ocean Park 2 – The Empire" } as const;
 
 let owner: pg.Client;
@@ -215,6 +220,10 @@ test("a project given in Settings names the unit on the grid, the record, the tr
     await page.goto(`/inventory?record=${units[code]!.listingId}`);
     const panel = page.locator('[data-slot="record-panel-body"]');
     await expect(panel).toBeVisible();
+    await expect(
+      page.locator('[data-slot="record-panel-header"]'),
+      `the record of ${code} is the one open`,
+    ).toContainText(code);
     if (project) await expect(panel).toContainText(project.name);
     else for (const p of [BOTH, BARE]) await expect(panel).not.toContainText(p.name);
   }
@@ -228,6 +237,7 @@ test("the project column shows each name of the launch whole", async ({ page }, 
   for (const project of LAUNCH) await nameOnly(project);
   const given = [...LAUNCH, LONG];
   const codes = UNITS.map((u) => u.code);
+  expect(LAUNCH.map((p) => p.slug).sort()).toEqual([...LAUNCH_SLUGS].sort());
   expect(codes.length).toBeGreaterThanOrEqual(given.length);
   for (const [i, { slug }] of given.entries())
     await owner.query("update company_pending_units set subdivision_key = $1 where id = $2", [

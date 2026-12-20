@@ -377,8 +377,11 @@ describe("hai san (E5)", () => {
     const ms = performance.now() - started;
     console.log(`nam nghin can cho: ${read.current.length} căn trong ${Math.round(ms)} ms`);
     expect(read.current).toHaveLength(5000);
-    const named = (name: string) => read.current.filter((l) => l.subdivisionName === name).length;
-    expect([named(ONE.name), named(TWO.name)]).toEqual([2500, 2500]);
+    // Each unit by its own name: the id carries g, and g's parity chose the project.
+    const wrong = read.current.filter(
+      (l) => l.subdivisionName !== (Number(l.id.slice(-12)) % 2 === 0 ? ONE : TWO).name,
+    );
+    expect(wrong.map((l) => l.id)).toEqual([]);
     expect(ms).toBeLessThan(1500);
   });
 });
@@ -520,9 +523,13 @@ describe("nap ten (E6)", () => {
         )
       ).rows.map((r) => r.unit);
     const before = { nodes: await nodes(), units: await units() };
-    loadFolder(w, join(ROOT, DEFAULT_DIR));
+    const said = loadFolder(w, join(ROOT, DEFAULT_DIR));
     const after = { nodes: await nodes(), units: await units() };
     expect(before.nodes.filter((n) => !after.nodes.includes(n))).toEqual([]);
     expect(after.units).toEqual(before.units);
+    // The load did read the files: each of their projects is in the catalog now, by its code.
+    const slugs = after.nodes.map((n) => (JSON.parse(n) as { slug: string }).slug);
+    expect(realFiles().filter((p) => !slugs.includes(p.slug))).toEqual([]);
+    expect(said).toContain(`${realFiles().length} tệp`);
   });
 });

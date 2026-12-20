@@ -369,6 +369,24 @@ describe("khong ten toa (DT-5a)", () => {
     expect(placeFor(tree, rows, COLUMNS, geoFiltersFor(tree, [bare.key]))?.key).toBe(bare.key);
   });
 
+  it("khong ten toa: one tower written with other spaces is one building, under its complex", () => {
+    const spaced = [row("d1", BOTH, "[MAU]  M1"), row("d2", BOTH, "[MAU] M1")];
+    const loose = { project: BOTH, building: "[MAU]  M1" };
+    const placed = { project: BOTH, complex: "[MAU] Khu A", building: "[MAU] M1" };
+    const under = (nodes: readonly GeoNode[]): unknown[] =>
+      nodes.map((n) => [n.name, n.count, under(n.children)]);
+    expect(under(geoTree(spaced, [loose, { ...loose, building: "[MAU] M1" }]))).toEqual([
+      [BOTH, 2, [["[MAU] M1", 2, []]]],
+    ]);
+    for (const places of [
+      [placed, loose],
+      [loose, placed],
+    ])
+      expect(under(geoTree(spaced, places))).toEqual([
+        [BOTH, 2, [["[MAU] Khu A", 2, [["[MAU] M1", 2, []]]]]],
+      ]);
+  });
+
   it("khong ten toa: no place without a name, and a unit without a project stays off the tree", () => {
     expect(tree.map((n) => n.name)).toEqual([BOTH, BARE]);
     expect(flat(tree).filter((n) => n.name.trim() === "")).toEqual([]);

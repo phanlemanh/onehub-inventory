@@ -98,19 +98,16 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
   });
 }
 
-/** The project column, the one whose names may differ only in their last character. */
-const PROJECT_FIELD = "Listing.subdivisionName";
-
 /**
- * The columns as the grid frame draws them. A text column is fitted to its longest value up to 16 characters, which cuts
- * «Vinhomes Ocean Park 1» before its number, so three projects read the same (row DT-5a). The project column is drawn
- * with the reading length of a name (20 characters, the `person` kind: the same filter box, alignment and cell text); a
- * longer name is still cut. Only the frame gets this kind: the address, the copy and the paste read the column as it is,
- * because a filter on a person never goes into the address.
+ * The project column reads a whole project name: at the text kind's 16 characters «Vinhomes Ocean Park 1» is cut before
+ * its number, so three projects read the same (row DT-5a). 20 is the reading length of a person's name; a longer project
+ * name is still cut, and the column stays a text column everywhere.
  */
-function withProjectRoom(columns: readonly TypedColumn[]): TypedColumn[] {
-  return columns.map((c) => (c.field === PROJECT_FIELD ? { ...c, kind: "person" } : c));
-}
+const PROJECT_READING_CH = 20;
+const withProjectReading = (columns: readonly TypedColumn[]): TypedColumn[] =>
+  columns.map((c) =>
+    c.field === "Listing.subdivisionName" ? { ...c, readingCh: PROJECT_READING_CH } : c,
+  );
 
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
@@ -272,24 +269,25 @@ export function InventoryGrid({
       // Row 3h: a column of a fixed kind (area, count, choice) keeps room for the mark after its value, so the mark
       // never covers the value; a text column (floor, direction) cuts a long value with an ellipsis instead.
       withMarkRoom(
-        inventoryColumns(
-          headers,
-          customColumns,
-          feeHeaders,
-          detailWords,
-          more && attrWords
-            ? {
-                floor: attrWords.names.floor,
-                directionFaces: attrWords.names.directionFaces,
-                propertySubType: attrWords.names.propertySubType,
-              }
-            : undefined,
+        withProjectReading(
+          inventoryColumns(
+            headers,
+            customColumns,
+            feeHeaders,
+            detailWords,
+            more && attrWords
+              ? {
+                  floor: attrWords.names.floor,
+                  directionFaces: attrWords.names.directionFaces,
+                  propertySubType: attrWords.names.propertySubType,
+                }
+              : undefined,
+          ),
         ),
         attrWords ? MARK_ROOM_CH[look] : 0,
       ),
     [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
   );
-  const drawnColumns = useMemo(() => withProjectRoom(columns), [columns]);
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
     [columns],
@@ -563,7 +561,7 @@ export function InventoryGrid({
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
-            columns={drawnColumns}
+            columns={columns}
             rows={shown}
             status={status}
             onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}

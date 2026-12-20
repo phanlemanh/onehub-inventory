@@ -217,14 +217,12 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
   // Matched units come first: the tree takes a tower's complex from the first unit on it, and a waiting one has none.
+  const placed = new Set(units.map((u) => u.upi));
   for (const r of [...listingRows].sort(
     (a, b) => Number(!a.pending_unit_key) - Number(!b.pending_unit_key),
   ))
-    if (
-      r.upi.startsWith(PENDING_UNIT) &&
-      r.pending_code !== null &&
-      !units.some((u) => u.upi === r.upi)
-    ) {
+    if (r.upi.startsWith(PENDING_UNIT) && r.pending_code !== null && !placed.has(r.upi)) {
+      placed.add(r.upi);
       const m = r.pending_unit_key ? matched.get(r.pending_unit_key) : undefined;
       // Row BH-2 (AC-1, AC-2): matched, it shows the catalog unit's code, as a listing on that unit does, and is still
       // found by the code the company typed; waiting, it shows that typed code.

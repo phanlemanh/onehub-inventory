@@ -76,6 +76,13 @@ case "${1:-}" in
     named "khong ten toa" vt "$TREE"
     vt tests/dia-ly.test.tsx tests/bang-hang-phan-khu.test.tsx
     ;;
+  E10)
+    ASK=tests/db/can-cho-hoi-quyen-mot-lan.db.test.ts
+    for c in "ai doc gi" "doi vai" "mot luat" "mot lan"; do named "$c" vdb "$ASK" -t "$c:"; done
+    # The whole isolation suite: it pins every rule's exact text, this one included, and must go red on its break files.
+    lane bash db/scripts/cach-ly.sh
+    ;;
+  E11) vt tests/ten-du-an-cot.test.ts ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2

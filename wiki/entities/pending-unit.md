@@ -63,4 +63,6 @@ Hàng NT-G (thap-tang-danh-muc-bang-hang), 15/12/2026: căn chờ mang dự án 
 `catalog_nodes.slug` (bảng lớp riêng không có cột tính); lệnh `assignPendingUnitProject` từ chối khoá không phải dự án.
 
 Hàng DT-5a (ten-du-an-can-cho-ra-mat), 20/12/2026: căn chưa khớp mà đã gán dự án hiện tên dự án; danh mục nhận tệp chỉ có tên
-dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không đổi.
+dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không đổi. Cùng hàng ấy, migration
+`062_can_cho_hoi_quyen_mot_lan.sql` viết lại luật đọc để hỏi quyền một lần cho cả câu thay vì từng dòng: 5.000 căn chờ đọc từ khoảng
+560 xuống 90 mili giây tại máy làm việc, ai đọc được gì không đổi.

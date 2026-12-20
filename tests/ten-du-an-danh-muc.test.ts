@@ -86,6 +86,8 @@ describe("thu muc that", () => {
         .map((l) => l.trim())
         .filter(Boolean);
       expect(asked.length).toBeGreaterThan(0);
+      // One way only, on purpose: a project added later is not on this list (AC-6, last sentence). The names printed
+      // above are the whole folder, and the sign-off card shows each of them with its code.
       expect(asked.filter((n) => !named.includes(n))).toEqual([]);
     },
   );

@@ -94,4 +94,8 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
   bản chứng minh màn. Ảnh cũ và mới ở `evidence/` là phần người duyệt soi.
 - Luật sản phẩm: SP-1 — đọc danh mục dùng chung bằng mã dự án, căn vẫn đi qua một cửa của sàn (AC-4). SP-4 — tên dự án nay tới bản
   chép, qua luật lọc đang có (AC-2); đó là tên của danh mục, không phải chữ sàn tự gõ. SP-3 không chạm.
+- Thêm sau khi duyệt (giám sát đợt cho phép ngày 20/12, chủ kho xem ở Cổng Bằng chứng): `db/migrations/062` viết lại đúng một luật đọc
+  của căn chờ khớp để hỏi quyền một lần cho cả câu. Ai đọc được gì không đổi (E10); không đổi bảng, cột hay dữ liệu. Trước khi
+  sửa, 5.000 căn chờ đọc mất 1.878 ms trên máy GitHub, quá trần 1,5 giây của AC-4; chậm có từ trước hàng này. Bộ cách ly ghim nguyên
+  văn từng luật nên dòng ghim của đúng luật ấy đổi theo (`db/tests/cach-ly.sql`).
 - `ontology/` không đổi: `PendingUnit` đã khai liên kết tới dự án từ NT-G.
