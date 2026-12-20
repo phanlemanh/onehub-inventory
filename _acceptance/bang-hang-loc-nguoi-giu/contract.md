@@ -121,12 +121,9 @@ Ngoài vùng quét, có tên: sắp xếp theo người giữ (lối sắp chung
 
 ## Vai × Màn
 
-| Vai | inventory |
-| --- | --- |
-| ListAgent | mở được |
-| BuyerAgent | mở được |
-| TeamLead | mở được |
-| CompanyAdmin | mở được |
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — cùng cột, cùng lọc, cùng tập căn (AC-6) | được — cùng cột, cùng lọc, cùng tập căn (AC-6) | được — cùng cột, cùng lọc, cùng tập căn (AC-6) | được — cùng cột, cùng lọc, cùng tập căn (AC-6) |
 
 ## Đường đo
 

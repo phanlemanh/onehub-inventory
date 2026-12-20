@@ -203,6 +203,9 @@ async function world(browser: Browser, info: TestInfo, tag: string): Promise<Wor
 /** The list is drawn and live, and the dev server's own badge is out of the way. */
 async function listReady(page: Page): Promise<void> {
   await rowsShown(page);
+  // The page streams: after a reload the server's copy of the region leaves a moment after the browser's own is ready, and
+  // until then a phone has two filter buttons (met before in ten-du-an-can-cho.spec.ts). One must remain.
+  if (isPhone(page)) await expect(page.locator('[data-slot="phone-filter-button"]')).toHaveCount(1);
   await regionHydrated(page);
   await pageReady(page);
   await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
