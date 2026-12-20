@@ -7,6 +7,7 @@ import {
   SAMPLE_CATALOG_GAPS,
   SAMPLE_COMPANY,
   buildSampleListings,
+  kindFieldsOf,
   withSampleOwnAttributes,
   sampleEarlierListings,
   sampleKeeperCodeOf,
@@ -95,6 +96,8 @@ export function sampleInventoryData(): InventoryData {
     earlier: earlier.listings,
     listingUnits: [...listingUnits, ...earlier.listingUnits],
     units: units.map((u) => ({
+      // DT-7: the fields of the unit's kind, as the database read carries them (stack, low-rise, lot and road).
+      ...kindFieldsOf(u),
       upi: u.upi,
       unitNumber: u.unitNumber,
       buildingName: u.buildingName,

@@ -1,0 +1,12 @@
+# So từng phần của biến thể hồ sơ «rỗng» (bản chuẩn E3), cũ = main 9e3f87bca, mới = cdeb10cff
+# Chụp: rang/chup-phan.spec.ts.txt chép vào tests/e2e của mỗi cây, CHUP_RA=<thư mục> DATABASE_URL=' ' npx playwright test; so: node rang/so-phan.mjs <cũ> <mới>
+1024-dark: differ [listing-completeness 407 px; listing-unit 377×269 → 377×297] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+1024-light: differ [listing-completeness 407 px; listing-unit 377×269 → 377×297] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+1440-dark: differ [listing-completeness 483 px; listing-unit 479×269 → 479×297] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+1440-light: differ [listing-completeness 483 px; listing-unit 479×269 → 479×297] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+360-dark: differ [listing-completeness 371 px; listing-unit 328×285 → 328×313] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+360-light: differ [listing-completeness 371 px; listing-unit 328×285 → 328×313] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+414-dark: differ [listing-completeness 411 px; listing-unit 382×285 → 382×313] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+414-light: differ [listing-completeness 411 px; listing-unit 382×285 → 382×313] · identical [listing-confirmation, listing-offer, listings-of-unit, record-ready-line, record-summary]
+so-phan: only listing-completeness and listing-unit differ
+exit=0

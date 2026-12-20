@@ -10,9 +10,11 @@ import {
   readCatalogUnitsByKey,
 } from "../catalog/server";
 import type { DbClient } from "../identity/server";
+import { guessPendingSubTypes } from "./subtype-guess-read";
 
 import {
   keeperOf,
+  kindFieldsOf,
   pendingCodeOf,
   splitCurrent,
   unitCodeOf,
@@ -213,6 +215,15 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       !r.pending_unit_key && r.pending_subdivision_key ? [r.pending_subdivision_key] : [],
     ),
   );
+  // Row DT-7 (Hỏi-4 a): a pending unit that waits takes the subtype its building, else its project, shares.
+  const guesses = await guessPendingSubTypes(
+    client,
+    listingRows.flatMap((r) =>
+      r.upi.startsWith(PENDING_UNIT) && !r.pending_unit_key
+        ? [{ id: r.upi, project: r.pending_subdivision_key ?? null, building: r.pending_building }]
+        : [],
+    ),
+  );
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
@@ -245,11 +256,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(project ? { subdivisionName: project } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),
+        // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
+        ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
         ...(m?.livingArea !== undefined ? { livingArea: m.livingArea } : {}),
         ...(m?.floor !== undefined ? { floor: m.floor } : {}),
         ...(m?.bedroomsTotal !== undefined ? { bedroomsTotal: m.bedroomsTotal } : {}),
         ...(m?.directionFaces !== undefined ? { directionFaces: m.directionFaces } : {}),
         ...(m?.propertySubType ? { propertySubType: m.propertySubType } : {}),
+        ...(!m && guesses.has(r.upi) ? { propertySubType: guesses.get(r.upi)! } : {}),
       });
     }
   const unitByUpi = new Map(units.map((u) => [u.upi, u]));
