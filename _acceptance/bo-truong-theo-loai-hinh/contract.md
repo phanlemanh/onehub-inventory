@@ -195,3 +195,14 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | --- | --- | --- | --- |
   | `tests/db/them-can.db.test.ts` | sau `propertySubType: true` của `FOUND_KEYS` | 18 khoá | thêm 16 khoá theo loại (`propertyType` … `streetNumber`) |
   | `tests/db/them-can-tren-luoi.db.test.ts` | sau `propertySubType: true` của `NEAR_KEYS` | các khoá của `NearUnit` | thêm cùng 16 khoá |
+- Bài cũ E3 của hàng 3h bỏ bước đổi Loại hình (CI của PR #382, 20/12, giám sát duyệt cách (c), luật 31). Bài đổi
+  Loại hình sang nhà phố và gõ tầng «15A» trong một lần lưu; theo AC-6 nhà phố không có ô Tầng nên tầng không gửi. Mọi
+  căn mẫu là căn hộ và chỉ căn hộ có ô Tầng, nên không còn cách gửi cả Loại hình mới lẫn tầng trong một lần. Bài giữ:
+  một lần gửi, «07» bị chặn, «15A» được lưu và hiện, Hoàn tác trả hết. Luật «đổi loại hình thì trường ẩn không gửi»
+  đo ở E9. Làn ghim chạy `DATABASE_URL=` rỗng nên không chạy e2e-db; CI bắt được bài cũ này. Dòng cũ là số dòng trên
+  gốc `eb6aa942e`.
+
+  | Tệp | Dòng cũ | Cũ | Mới |
+  | --- | --- | --- | --- |
+  | `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` | 150 | tên ca: «sends the five values once … undo puts all five back» | «sends the four values it changed once … undo puts them all back» |
+  | `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` | 170–171, 181 | chọn Loại hình nhà phố; bản gửi có `propertySubType: "Townhouse"` | bỏ bước chọn và khoá ấy; bản gửi có bốn giá trị, giữ `floor: "15A"` |
