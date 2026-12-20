@@ -166,8 +166,12 @@ describe("what each outcome writes on the listing (E2L, save door)", () => {
     },
   );
 
+  // The misfit is an outcome that only records: a call that carries everything it needs, so the status is the only
+  // reason left to refuse it (a price change without a price would be refused even with no status check).
   it.each(STATUSES)("an outcome outside the row of %s is refused", (status) => {
-    const misfit = OUTCOME_ORDER.find((o) => !TABLE[status].includes(o))!;
+    const misfit = OUTCOME_ORDER.find(
+      (o) => RECORD_ONLY.includes(o) && !TABLE[status].includes(o),
+    )!;
     expect(
       applyChange(listingIn(status), { field: "call", outcome: misfit }, AT),
       "ghi-cuoc-goi-moi-trang-thai: máy chủ nhận kết quả không hợp",

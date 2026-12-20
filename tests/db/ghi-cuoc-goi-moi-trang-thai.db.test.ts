@@ -266,10 +266,10 @@ describe("khong-hop-6-o (E4)", () => {
   const misfits: [ListingStandardStatus, OwnerCallOutcome][] = [
     ["Incomplete", "PriceLowered"],
     ["Active", "StillPaused"],
-    ["Pending", "Deposited"],
+    ["Pending", "WantsToRelist"],
     ["Hold", "PriceKept"],
-    ["Closed", "PriceLowered"],
-    ["Withdrawn", "OwnerResumed"],
+    ["Closed", "StillPaused"],
+    ["Withdrawn", "StillPaused"],
   ];
   it.each(misfits)("%s refuses %s", async (status, outcome) => {
     await refused(status, call(outcome, PART[outcome]), 400, "máy chủ nhận kết quả không hợp");

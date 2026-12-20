@@ -21,7 +21,18 @@ const DOOR = "src/modules/listings/save-door.ts";
 const TABLE = "src/modules/listings/owner-call.ts";
 const LABELS = "ontology/labels.yaml";
 const SUITES = [
-  { group: "luat", args: ["vitest", "run", "tests/ghi-cuoc-goi-moi-trang-thai.test.ts", "--coverage.enabled=false"] },
+  // A vitest path is a substring filter: without the exclude, the rule suite runs the screen file again under its own name.
+  {
+    group: "luat",
+    args: [
+      "vitest",
+      "run",
+      "tests/ghi-cuoc-goi-moi-trang-thai.test.ts",
+      "--exclude",
+      "tests/ghi-cuoc-goi-moi-trang-thai.test.tsx",
+      "--coverage.enabled=false",
+    ],
+  },
   { group: "man", args: ["vitest", "run", "tests/ghi-cuoc-goi-moi-trang-thai.test.tsx", "--coverage.enabled=false"] },
   {
     group: "db",
