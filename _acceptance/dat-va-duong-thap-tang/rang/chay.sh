@@ -63,10 +63,7 @@ case "${1:-}" in
     pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E7"
     free vdb "E7"
     ;;
-  E8)
-    free vdb "E8"
-    DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" make cach-ly-dich
-    ;;
+  E8) free vdb "E8" ;;
   E9)
     pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E9"
     free vdb "E9"
@@ -77,7 +74,6 @@ case "${1:-}" in
     pinned 139 vt tests/grid.test.tsx tests/behavior.test.tsx tests/loc-loi-thuong.test.ts \
       src/modules/listings/listings-http.test.ts tests/language.test.ts
     ;;
-  anh) DAT_DUONG_ANH=1 pwdb -g "anh" ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2

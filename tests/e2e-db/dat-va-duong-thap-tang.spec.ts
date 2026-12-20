@@ -367,6 +367,8 @@ test("AC-3 · E4 · an own lot shape is saved with its source and taken back to 
   // Taken back by the mark's «Lấy lại», reloaded: the catalog's value, no source.
   await line(r, "lotShape").locator('[data-slot="attribute-differs"]').first().click();
   await page.getByRole("button", { name: label("RevertToCatalog"), exact: true }).click();
+  // The take-back is written before the reload, as in DT-7's case: a reload too soon cancels the write.
+  await expect(line(r, "lotShape").locator("dd")).toContainText(catalogShape);
   r = await openRecord(page, town);
   expect(
     shapeResetWrong((await line(r, "lotShape").locator("dd").innerText()).trim(), catalogShape),

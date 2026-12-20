@@ -456,6 +456,24 @@ describe("E4 · AC-3 · the save door keeps and writes the land and road values"
     const { listing } = (await res.json()) as { listing: Record<string, unknown> };
     expect(listing).toMatchObject({ ...TYPED_LAND, lotWidth: 6, lotWidthSource: "Typed" });
   });
+
+  it("a null takes the catalog's value again: the own value and its source are cleared together, the other fourteen kept", async () => {
+    const e = await apiWorld("e4_lay_lai");
+    const id = await townhouse(e);
+    const before = await e.land(id);
+    const res = await e.patch(id, { field: "unitAttributes", lotShape: null });
+    expect(res.status).toBe(200);
+    const after = await e.land(id);
+    expect([after.lot_shape, after.lot_shape_source], "lot shape not taken back").toEqual([
+      null,
+      null,
+    ]);
+    expect({
+      ...after,
+      lot_shape: before.lot_shape,
+      lot_shape_source: before.lot_shape_source,
+    }).toEqual(before);
+  });
 });
 
 /** The first own value or source a change of kind lost or altered, in the words E9 pins; null when all sixteen hold. */
