@@ -1,0 +1,20 @@
+{
+  "n": 1,
+  "by": "Manh Phan",
+  "on": "2026-12-19",
+  "entries": [
+    {
+      "where": "decision:second-column-only-places",
+      "of": "0426c1316d40810d",
+      "answer": "keep",
+      "said": null
+    },
+    {
+      "where": "decision:left-column-one-look",
+      "of": "f8be6d8e4387443b",
+      "answer": "keep",
+      "said": null
+    }
+  ],
+  "mark": "9da3a354fe2be57f"
+}

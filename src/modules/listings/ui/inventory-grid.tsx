@@ -98,6 +98,17 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
   });
 }
 
+/**
+ * The project column reads a whole project name: at the text kind's 16 characters «Vinhomes Ocean Park 1» is cut before
+ * its number, so three projects read the same (row DT-5a). 20 is the reading length of a person's name; a longer project
+ * name is still cut, and the column stays a text column everywhere.
+ */
+const PROJECT_READING_CH = 20;
+const withProjectReading = (columns: readonly TypedColumn[]): TypedColumn[] =>
+  columns.map((c) =>
+    c.field === "Listing.subdivisionName" ? { ...c, readingCh: PROJECT_READING_CH } : c,
+  );
+
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
   title,
@@ -258,18 +269,20 @@ export function InventoryGrid({
       // Row 3h: a column of a fixed kind (area, count, choice) keeps room for the mark after its value, so the mark
       // never covers the value; a text column (floor, direction) cuts a long value with an ellipsis instead.
       withMarkRoom(
-        inventoryColumns(
-          headers,
-          customColumns,
-          feeHeaders,
-          detailWords,
-          more && attrWords
-            ? {
-                floor: attrWords.names.floor,
-                directionFaces: attrWords.names.directionFaces,
-                propertySubType: attrWords.names.propertySubType,
-              }
-            : undefined,
+        withProjectReading(
+          inventoryColumns(
+            headers,
+            customColumns,
+            feeHeaders,
+            detailWords,
+            more && attrWords
+              ? {
+                  floor: attrWords.names.floor,
+                  directionFaces: attrWords.names.directionFaces,
+                  propertySubType: attrWords.names.propertySubType,
+                }
+              : undefined,
+          ),
         ),
         attrWords ? MARK_ROOM_CH[look] : 0,
       ),
