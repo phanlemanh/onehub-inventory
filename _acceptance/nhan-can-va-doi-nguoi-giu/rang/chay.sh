@@ -9,11 +9,12 @@ T=nhan-can-va-doi-nguoi-giu
 F=nhan-can-doi-nguoi-giu
 dem() {
   mkdir -p ".acceptance-runs/$T"
-  local out; out="$(mktemp ".acceptance-runs/$T/dem-ca-XXXXXX")"
+  # DEM_RA=<path> keeps the step's JSON results there for a later join (E15 in pieces); otherwise they are removed.
+  local out; out="${DEM_RA:-$(mktemp ".acceptance-runs/$T/dem-ca-XXXXXX")}"
   local code=0
   npx vitest run "$@" --reporter=verbose --reporter=json --outputFile.json="$out" || code=$?
   [ "$code" -eq 0 ] && { node "_acceptance/$T/rang/dem-ca.mjs" "$out" "$@" || code=$?; }
-  rm -f "$out"
+  [ -n "${DEM_RA:-}" ] || rm -f "$out"
   return "$code"
 }
 # E13 reads two files a build writes out of git (design/screens.yaml, design/role-screen-buttons.md); make e2e writes them
@@ -53,6 +54,11 @@ pwdem() {
 # so pieces end near the same time: the skipped cases sit early in the list (trial 18:56Z: shard 1 26′, shard 2 45′).
 # The shards' JSON reports are joined against the full list of the same command (rang/gop-manh.mjs): every listed test
 # in some shard, none red. Then chi-mot-ky-vong runs once, as before. Every step runs even when another is red.
+# The tests/db step runs in two turns under the same lock (G 21/12, rule 44): every file but the two that start the whole
+# isolation runner themselves (CACH_LY_RIENG), beside the shards; then those two alone, once the shards have ended and
+# the machine is lighter, with its load written to the log first (round-6 trial: E9b passed 70 cases in ~171 s on a
+# quiet machine and ran past its 300 s limit at load 12–13). rang/gop-db.mjs joins the two turns against vitest's own
+# list of tests/db files: every file in exactly one turn, every case of both turns passed, the total case count printed.
 may_phu_tim() {
   local goc; goc="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
   ls "$goc"/.acceptance-runs/*/loi/may-phu.mjs 2>/dev/null | head -1
@@ -72,8 +78,12 @@ e15_chia() {
   rm -rf "$D" && mkdir -p "$D"
   PLAYWRIGHT_JSON_OUTPUT_NAME="$D/danh-sach.json" $PWDB tests/e2e-db --list --reporter=json > /dev/null 2>&1 || {
     echo "e15-chia: không liệt kê được tests/e2e-db" >&2; return 1; }
+  npx vitest list -c vitest.db.config.ts tests/db --filesOnly --json="$D/db-tep.json" > /dev/null 2>&1 || {
+    echo "e15-chia: không liệt kê được tệp tests/db" >&2; return 1; }
+  local rieng=(tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts) bo=() f
+  for f in "${rieng[@]}"; do bo+=(--exclude "$f"); done
   local pids=() names=()
-  ( mot_luot $VDB tests/db ) > "$D/db.log" 2>&1 & pids+=("$!"); names+=("tests/db")
+  ( DEM_RA="$D/db-1.json" mot_luot $VDB tests/db "${bo[@]}" ) > "$D/db.log" 2>&1 & pids+=("$!"); names+=("tests/db lượt 1")
   for i in $(seq 1 "$n"); do
     local lane="${DB_LANE}m$i" port=$((DB_PORT + 20 + i))
     local cmd=(env PWTEST_SHARD_WEIGHTS="${E15_TRONG_SO:-}" PLAYWRIGHT_JSON_OUTPUT_NAME="$D/manh-$i.json" npx playwright test -c playwright.db.config.ts tests/e2e-db
@@ -93,7 +103,14 @@ e15_chia() {
     echo "e15-chia: ${names[$i]} thoát $c, chạy trên ${may:-$(hostname -s) (tại chỗ)}" >&2
     [ "$c" -eq 0 ] || code=1
   done
+  local c2=0
+  { echo "e15-chia: tải trước lượt 2 tests/db: $(uptime)"; } > "$D/db-cach-ly.log"
+  ( DEM_RA="$D/db-2.json" mot_luot $VDB "${rieng[@]}" ) >> "$D/db-cach-ly.log" 2>&1 || c2=$?
+  echo "e15-chia: tests/db lượt 2 (${rieng[*]}) thoát $c2, chạy trên $(hostname -s) (tại chỗ)" >&2
+  [ "$c2" -eq 0 ] || code=1
+  logs+=("$D/db-cach-ly.log")
   for f in "${logs[@]}"; do echo "── $f"; tail -n 12 "$f"; done
+  node "_acceptance/$T/rang/gop-db.mjs" "$D/db-tep.json" "$D/db-1.json" "$D/db-2.json" || code=1
   local reports=(); for i in $(seq 1 "$n"); do reports+=("$D/manh-$i.json"); done
   node "_acceptance/$T/rang/gop-manh.mjs" "$D/danh-sach.json" "${reports[@]}" || code=1
   node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" || code=1
