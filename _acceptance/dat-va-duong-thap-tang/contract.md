@@ -163,7 +163,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 | `tests/grid.test.tsx` | 78–79, 158, 160–161 | chú thích «11 kinds × … = 24 cells», `CELLS_EXPECTED = 24`; tên ca «aligns money, area and count right…»; `KINDS.length` 11, canh phải `["money", "area", "count"]` | «12 kinds × … = 26 cells», 26; «aligns money, area, length and count right…»; 12, `["money", "area", "length", "count"]`; thêm dòng mẫu của `length` |
 | `tests/loc-loi-thuong.test.ts` | — | — | chỉ thêm: ca lọc cột độ dài «4-6» như mọi kiểu số |
 | `tests/column-resize-cell.test.tsx` | — | — | chỉ thêm: dòng mẫu `["length", 12.5]` trong `CELLS` — kiểu `length` mới (bài của BH-5 vào main sau khi hàng này mở) |
-| `src/modules/listings/unit-attributes.test.ts` | — | — | chỉ thêm: hai ca «Diện tích» đọc «1.250», gõ lại chữ của chính nó, và từ chối dấu chấm từ 10.000 m² (sau lượt chấm 1) |
+| `src/modules/listings/unit-attributes.test.ts` | 17 | `import { UNIT_ATTRIBUTE_COPY } from …` | `import { UNIT_ATTRIBUTE_COPY, attributeInput } from …` — thêm một tên nhập; không kỳ vọng nào đổi; còn lại chỉ thêm: hai ca «Diện tích» đọc «1.250», gõ lại chữ của chính nó, và từ chối dấu chấm từ 10.000 m² (sau lượt chấm 1) |
 | `tests/tin-rao-gia-tri-rieng.test.ts` | — | — | chỉ thêm: ca dán «Diện tích» ở các giá trị biên của dấu chấm (sau lượt chấm 1) |
 | `src/modules/listings/listings-http.test.ts` | 125 | hàm phụ `written`: `slice(14)` | `slice(14, 24)` — giữ nghĩa «10 tham số của 5 giá trị riêng»; 16 tham số đất và đường đi sau; không kỳ vọng nào đổi |
 | `tests/db/lich-su-muc-thue-phi.db.test.ts` | — | — | chỉ thêm: khối 16 cột của 059 (null trên dòng cũ), theo tiền lệ 044; chốt canh giữ nguyên |
