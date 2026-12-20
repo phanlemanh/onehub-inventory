@@ -114,11 +114,11 @@ insert into luat_thu_hep values
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((app.allowed(''retireCompanyLayer''::text) = ''company''::text) OR (app.allowed(''matchPendingUnits''::text) = ''company''::text))'),
   -- 061_du_an_cho_khop.sql (hàng DT-5): the projects a company made are read with readCompanyLayer and added with
-  -- assignPendingUnitProject; the API role never changes one.
+  -- assignPendingUnitProject; the API role never changes one. 063 asks each permission once for each statement.
   ('company_pending_subdivisions', 'company_pending_subdivisions_read_by_permission',
-   '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_pending_subdivisions', 'company_pending_subdivisions_insert_by_permission',
-   '(app.allowed(''assignPendingUnitProject''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''assignPendingUnitProject''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',

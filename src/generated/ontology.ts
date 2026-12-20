@@ -1841,7 +1841,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/company-layer/pending-units/assign"],
-      db: ["table company_pending_units update", "table company_pending_subdivisions insert"],
+      db: ["table company_pending_units update", "table company_pending_subdivisions insert (company_id)", "table company_pending_subdivisions insert (name)", "table company_pending_subdivisions insert (name_key)"],
     },
   },
   {

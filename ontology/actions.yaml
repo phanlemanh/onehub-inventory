@@ -379,7 +379,13 @@ actions:
     relations: { in_pending_subdivision: [attach, detach, reassign] }
     doors:
       api: ["POST /api/v1/company-layer/pending-units/assign"]
-      db: ["table company_pending_units update", "table company_pending_subdivisions insert"]
+      db:
+        [
+          "table company_pending_units update",
+          "table company_pending_subdivisions insert (company_id)",
+          "table company_pending_subdivisions insert (name)",
+          "table company_pending_subdivisions insert (name_key)",
+        ]
 
   # Draft rows for the listing board, from Quỹ hàng's permission review of 05/11 (table two) and its signed
   # bang-quyen-hang.json, without the Telesales role. Row 10 onwards decides each cell when it opens the door.

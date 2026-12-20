@@ -53,8 +53,8 @@ trước, chưa có thì sàn tự tạo, và chừa lối cho danh mục dự �
   bản mới. Sàn chưa tạo dự án nào thì không bị gì.
 - Nạp tệp vẫn tìm mã ở danh mục trước. Mã của một căn thuộc dự án sàn tự tạo mà danh mục cũng có, ở một dự án khác, thì nạp
   lại tệp sẽ chỉ vào căn danh mục. Hàng này giữ nguyên đường nạp (AC-9); đọc dự án từ tệp là việc của NT-D.
-- Vai API đang chèn được mọi cột của bảng mới, kể cả cột nối còn trống. Không đường mã nào làm vậy; DT-11 thu quyền ấy về
-  từng cột cùng lúc thêm quyền nối.
+- Vai API chỉ thêm được ba cột của bảng mới: sàn, tên, khoá tên (migration `063_du_an_cho_hoi_quyen_mot_lan.sql`, cũng cho
+  hai luật quyền của bảng hỏi một lần mỗi câu như 062). Cột nối sang danh mục chờ quyền riêng của DT-11.
 
 ## Alternatives
 

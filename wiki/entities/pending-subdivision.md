@@ -42,7 +42,8 @@ nó thôi hiện ở gợi ý. Tên đã có trong danh mục thì dùng dự á
 ## Where in the code
 
 Mô hình ở `ontology/entities/PendingSubdivision.yaml`, module chủ `company-config` (`architecture/modules.yaml`), cạnh
-`PendingUnit`. Bảng và luật theo dòng: `db/migrations/061_du_an_cho_khop.sql`. Luật tên và cửa tìm:
+`PendingUnit`. Bảng và luật theo dòng: `db/migrations/061_du_an_cho_khop.sql`; `063_du_an_cho_hoi_quyen_mot_lan.sql` cho hai luật
+quyền hỏi một lần mỗi câu và thu quyền thêm về ba cột. Luật tên và cửa tìm:
 `src/modules/company-config/project-names.ts` và `projects.ts`.
 
 ## History
