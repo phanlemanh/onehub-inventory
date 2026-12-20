@@ -109,7 +109,9 @@ insert into luat_thu_hep values
   ('company_value_aliases', 'company_value_aliases_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_value_aliases', 'company_value_aliases_update_by_permission',
    '((app.allowed(''editCompanyLayer''::text) = ''company''::text) OR (app.allowed(''retireCompanyLayer''::text) = ''company''::text))'),
-  ('company_pending_units', 'company_pending_units_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
+  -- 062_can_cho_hoi_quyen_mot_lan.sql (hàng DT-5a): the same question, asked once for each statement, not for each row.
+  ('company_pending_units', 'company_pending_units_read_by_permission',
+   '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_pending_units', 'company_pending_units_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((app.allowed(''retireCompanyLayer''::text) = ''company''::text) OR (app.allowed(''matchPendingUnits''::text) = ''company''::text))'),

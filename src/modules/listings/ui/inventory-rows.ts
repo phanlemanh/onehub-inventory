@@ -181,6 +181,13 @@ export interface InventoryFeeHeaders {
 }
 
 /**
+ * The reading length of the project column: at the text kind's 16 characters «Vinhomes Ocean Park 1» is cut before its
+ * number, so three projects read the same (row DT-5a). 18 shows the three names whole and keeps the net-to-seller column
+ * inside the frame at 1440 (AC-7 of bang-hang-ma-can-tron); 20 pushed it out where the font runs 1% wider (GitHub).
+ */
+export const PROJECT_READING_CH = 18;
+
+/**
  * The columns of the inventory grid, in order, with the headers the page gives, then the company's own columns in the
  * order given (row 7e: never before a standard column). With the complex's header (row NT-G), the complex column comes
  * right after the project. With fee headers (row 19), the net-to-seller column comes right after the list price, and
@@ -201,7 +208,9 @@ export function inventoryColumns(
   keeper?: KeeperColumnWords,
 ): TypedColumn[] {
   const standard = INVENTORY_FIELDS.flatMap((field) => {
-    const column = typedColumn({ field, header: headers[field] });
+    const typed = typedColumn({ field, header: headers[field] });
+    const column: TypedColumn =
+      field === "Listing.subdivisionName" ? { ...typed, readingCh: PROJECT_READING_CH } : typed;
     const complex = headers[COMPLEX_FIELD];
     if (complex !== undefined && field === "Listing.subdivisionName")
       return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
