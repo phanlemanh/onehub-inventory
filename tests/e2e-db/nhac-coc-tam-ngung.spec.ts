@@ -22,7 +22,7 @@ import {
 } from "@playwright/test";
 
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
-import { chupAnh } from "../e2e/sua-trang";
+import { chupAnh, pageReady } from "../e2e/sua-trang";
 
 import { closeOwner, freeUnits, makeWorld, rows, signedIn, type World } from "./them-can-san";
 
@@ -146,6 +146,8 @@ const panel = (page: Page) => page.locator('[data-slot="call-result"]');
 /** Today drawn with its reminder frame, holding every unit in `ids`. */
 async function openToday(page: Page, ids: readonly string[]): Promise<void> {
   await page.goto("/");
+  // Before hydration the streamed copy of the frame is still in the page: two rows per unit, one of them hidden.
+  await pageReady(page);
   for (const id of ids) await expect(inFrame(page, id)).toBeVisible();
 }
 
