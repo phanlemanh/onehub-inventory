@@ -1,8 +1,8 @@
 
 Running 2 tests using 1 worker
 
-  ✓  1 [1440] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:23:1 › e16 (25.4s)
-  ✓  2 [360] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:23:1 › e16 (19.5s)
+  ✓  1 [1440] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261220143913/runner/e16.spec.ts:23:1 › e16 (43.8s)
+  ✓  2 [360] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261220143913/runner/e16.spec.ts:23:1 › e16 (25.1s)
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
@@ -12,5 +12,5 @@ Running 2 tests using 1 worker
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 
-  2 passed (1.0m)
+  2 passed (1.8m)
 __EXIT=0

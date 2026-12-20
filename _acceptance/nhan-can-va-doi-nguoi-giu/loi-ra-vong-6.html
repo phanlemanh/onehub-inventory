@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px;font-family:system-ui,sans-serif;line-height:1.5;max-width:760px">
+<h2 style="margin:0 0 8px;font-size:18px">18d: vòng 5 đạt mọi phép đo, nhưng trượt vì sổ vòng — cần anh cho chấm vòng 6</h2>
+<p style="color:#6b6b6b;font-size:13px;margin:0 0 16px">Dãy U viết thẻ này theo khuôn thẻ «Lối ra» vòng 5. Từ vòng 4 trở đi, mỗi vòng chấm thêm cần chữ của anh; G không quyết thay được.</p>
+
+<ol style="padding-left:20px">
+<li><b>Cả 17 phép đo của 18d đều đạt ở vòng 5</b>, trên cây đã gộp DT-7, #344 và #378 (commit 218cf743a). Phép đo E15 (2762 ca) và phép nhìn màn hình E16 cũng đạt. Lần chạy đầu của vòng 5 bị dừng vì E15 vượt trần thời gian khi máy quá tải; kit cho chạy lại một lần, không tính vào số vòng.</li>
+<li><b>Vì sao vẫn trượt.</b> Bộ kiểm chung <code>make check</code> đỏ ở đúng một chỗ: bộ kiểm «sổ vòng» của kho (<code>tools/round_metrics</code>). Nó báo «sổ đo cũ: 4 lượt, sổ chạy có 5». Dãy U đã ghi kết quả lần chạy bị dừng vào sổ chạy mà quên sinh lại tệp sổ vòng đi kèm. Lỗi ở việc ghi hồ sơ, không ở mã sản phẩm: tính năng nhận căn và đổi người giữ không đổi một dòng nào.</li>
+<li><b>Đã sửa sẵn, chưa chấm.</b> Tệp sổ vòng đã sinh lại bằng công cụ và bộ kiểm sổ vòng đã xanh (24/24 ca). Việc này chỉ chạm hồ sơ nghiệm thu.</li>
+<li><b>Vòng 6 là gì.</b> Kit đã chạy thử phần chuẩn bị: nó mang sang đủ 17 phép đo vừa đạt, vì không tệp nào chúng đo bị đổi, và chỉ chạy lại 3 bộ kiểm chung (kiểm tổng, dựng bản, kiểm trình duyệt) trên Mini M6.</li>
+</ol>
+
+<table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Lối</th><th style="padding:4px 8px">Làm gì</th><th style="padding:4px 8px">Giá</th></tr>
+<tr><td style="padding:4px 8px">1</td><td style="padding:4px 8px"><b>Sửa sổ vòng, chấm vòng 6</b> như trên</td><td style="padding:4px 8px">khoảng 45–60 phút máy; nếu đạt, anh nhận thẻ Cổng 2 của 18d tối nay</td></tr>
+<tr><td style="padding:4px 8px">2</td><td style="padding:4px 8px"><b>Dừng vòng</b>, 18d không vào main lúc này</td><td style="padding:4px 8px">tính năng đã đo đạt nhưng không ship; BH-6 (dựng trên 18d) chờ theo</td></tr>
+</table>
+<p>Không có lối «ký luôn vòng 5»: báo cáo vòng 5 mang chữ REJECT, kit không cho ký báo cáo ấy.</p>
+<p><b>Máy khuyên lối 1.</b> Dãy U đã ghi vào sổ việc rằng sau khi ghi sổ chạy phải chạy lại bộ kiểm sổ vòng trước khi commit, để lỗi này không lặp lại.</p>
+
+<p>Anh gõ trong phiên dãy U:</p>
+<pre style="background:#f4f4f5;padding:8px 12px;border-radius:6px">Lối ra 18d vòng 6: ___</pre>
+<p style="color:#6b6b6b;font-size:13px">Chưa có gì được quyết cho tới khi anh gửi.</p>
+</body>
