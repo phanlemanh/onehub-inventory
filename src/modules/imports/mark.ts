@@ -20,9 +20,16 @@ import {
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
-import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
+import {
+  holds,
+  holdsPersonalData,
+  isAskedReason,
+  isFarPrice,
+  type ColumnFacts,
+} from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
+import { planSplit, splitCell, type SaleSignal, type SplitOutcome } from "./split-cell";
 
 import {
   FILE_VALUE_OF,
@@ -604,6 +611,13 @@ export interface CellMark {
    * server's preview); the file's value is still the one written.
    */
   catalog?: string | number;
+  /**
+   * Row NT-C3: a cell of several parts split (split-cell.ts). `read` is the text the column read its value from; the note
+   * parts go to the row's note, the signal to the row's proposal.
+   */
+  split?: { read: string; note: string[]; signal: SaleSignal | null };
+  /** Row NT-C3: the cell holds «đã cọc», in the note or in an own field's value; the preview counts it (Cổng 1.5). */
+  deposit?: true;
 }
 
 export interface ValueContext {
@@ -613,6 +627,11 @@ export interface ValueContext {
   choice?: ValueChoice | undefined;
   /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
   facts?: ColumnFacts | undefined;
+  /**
+   * Row NT-C3: the cell's row in the table the facts are pinned for (0-based). A cell of a column with masked twins and no
+   * row never splits: whether it is a twin cannot be told.
+   */
+  row?: number | undefined;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -658,6 +677,53 @@ function closedValue(
  * question as it was.
  */
 export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
+  const outcome = splitOf(target, raw, ctx);
+  const deposit = outcome?.deposit ? { deposit: true as const } : {};
+  if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
+  const { read, note, signal } = outcome;
+  const value = markWhole(target, read, ctx);
+  // The column read the part as it reads a cell; a cell that reads as written is still changed by its split.
+  const mark = value.mark === "keep" ? { mark: "fixed" as const, why: "split" } : {};
+  return { ...value, ...mark, split: { read, note, signal }, ...deposit };
+}
+
+/**
+ * How a cell splits (row NT-C3), or null when its column never splits: the one rule the marks, the choice lookup of
+ * markTable and the facts of the file read. A cell holding personal data, a twin of a masked cell and a cell a doubt of
+ * row NT-C asks about stay whole (Global Constraints).
+ */
+export function splitOf(target: Target, raw: string, ctx: ValueContext): SplitOutcome | null {
+  const kind = ctx.facts?.splitAs;
+  if (!kind || raw.trim() === "") return null;
+  const twins = ctx.facts?.wholeRows ?? [];
+  if (twins.length > 0 && (ctx.row === undefined || twins.includes(ctx.row))) return null;
+  if (holdsPersonalData(raw) || splitCell(raw).some((p) => holdsPersonalData(p.text))) return null;
+  const noChoice = { ...ctx, choice: undefined };
+  const partKeys = new Set(ctx.facts?.partKeys ?? []);
+  const field = "standard" in target ? target.standard : "";
+  const reads = (part: string): boolean => {
+    if (kind === "closed") return readsAsValue(target, part, ctx);
+    const key = groupKey(part);
+    return (
+      partKeys.has(key) ||
+      ctx.layer.aliases.some((a) => a.field === field && groupKey(a.raw) === key)
+    );
+  };
+  const plan = planSplit(raw, kind, reads);
+  if (!plan.split) return plan;
+  const doubt = (text: string) => isAskedReason(markWhole(target, text, noChoice).why);
+  return doubt(raw) || doubt(plan.read) ? null : plan;
+}
+
+/** Whether a column reads a part of a cell as one of its values, with no answer of a person (row NT-C3). */
+export const readsAsValue = (
+  target: Target,
+  part: string,
+  ctx: Pick<ValueContext, "layer" | "today">,
+): boolean => markWhole(target, part, { layer: ctx.layer, today: ctx.today }).mark !== "ask";
+
+/** The mark of a cell read whole, as before row NT-C3. */
+function markWhole(target: Target, raw: string, ctx: ValueContext): CellMark {
   const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
   const written = readWritten(target, raw, read);
   // An answer typed for the column's own question says what the cell should have held.

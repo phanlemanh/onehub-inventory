@@ -92,3 +92,83 @@ export function saleSignalOf(part: string): SaleSignal | null {
 export function depositOf(part: string): boolean {
   return DEPOSIT_WORDS.has(groupKey(part));
 }
+
+/**
+ * How a column splits its cells, by an allow-list of column kinds (Task 3 «Luật đọc», d-20261220T091320Z-14): a closed
+ * set gives its value from the one part it reads, Pháp lý and Tài chính from the one part spelled as a whole cell of the
+ * column, an own field only gives up its sale part. Any column not listed never splits.
+ */
+export type SplitKind = "closed" | "free" | "field";
+
+/** Why a cell of a column that splits stays whole. */
+export type WholeWhy = "one-part" | "two-parts-read" | "no-part-read" | "no-signal";
+
+/** A split cell: the text its column reads, the parts that go to the row's note, its signal, and a deposit part. */
+export interface SplitPlan {
+  /** The text the column reads as today: the one part it read, or the cell less its sale parts. */
+  read: string;
+  note: string[];
+  signal: SaleSignal | null;
+  deposit: boolean;
+}
+
+export type SplitOutcome =
+  | ({ split: true } & SplitPlan)
+  /** An own field keeps a «đã cọc» part in its value and still counts it (d-20261220T091049Z-13). */
+  | { split: false; why: WholeWhy; deposit: boolean };
+
+/**
+ * The cell less its sale parts, as written: each part kept with the separator that follows it up to the next kept part,
+ * so a sale part goes with the separator next to it («Hoàn thiện cơ bản - Đã bán» → «Hoàn thiện cơ bản»).
+ */
+function restOf(raw: string, parts: readonly SplitPart[], kept: readonly boolean[]): string {
+  let out = "";
+  let last = -1;
+  parts.forEach((p, i) => {
+    if (!kept[i]) return;
+    if (last >= 0) out += raw.slice(parts[last]!.end, parts[last + 1]!.start);
+    out += p.text;
+    last = i;
+  });
+  return out;
+}
+
+/**
+ * What a cell of a column of `kind` gives, `reads` telling whether the column reads a part as one of its values. Two
+ * parts read never split, in any kind; a sale part is always pulled out, even when no part reads (d-20261220T091049Z-13).
+ */
+export function planSplit(
+  raw: string,
+  kind: SplitKind,
+  reads: (part: string) => boolean,
+): SplitOutcome {
+  const parts = splitCell(raw);
+  const sold = parts.map((p) => saleSignalOf(p.text) !== null);
+  const deposit = parts.some((p, i) => !sold[i] && depositOf(p.text));
+  const whole = (why: WholeWhy): SplitOutcome => ({
+    split: false,
+    why,
+    deposit: kind === "field" && deposit,
+  });
+  if (parts.length < 2) return { split: false, why: "one-part", deposit: false };
+  const signal: SaleSignal | null = sold.some(Boolean) ? "sold" : null;
+  const read =
+    kind === "field" ? [] : parts.flatMap((p, i) => (!sold[i] && reads(p.text) ? [i] : []));
+  if (read.length >= 2) return whole("two-parts-read");
+  if (read.length === 1) {
+    const note = parts.filter((_, i) => !sold[i] && i !== read[0]).map((p) => p.text);
+    return { split: true, read: parts[read[0]!]!.text, note, signal, deposit };
+  }
+  if (!signal) return whole(kind === "field" ? "no-signal" : "no-part-read");
+  return {
+    split: true,
+    read: restOf(
+      raw,
+      parts,
+      sold.map((s) => !s),
+    ),
+    note: [],
+    signal,
+    deposit,
+  };
+}
