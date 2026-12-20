@@ -181,7 +181,7 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
-      today: ["Listing", "ListingOwner"],
+      today: ["Listing", "ListingOwner", "OwnerCall"],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
@@ -881,6 +881,9 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "khong",
     },
+    // Row DT-3: Today records a call, so OwnerCall's lifecycle of 12/12 (ghi-cuoc-goi: added by
+    // recordOwnerCall, never changed nor removed) is written cell by cell; it is read with its listing.
+    OwnerCall: { them: "recordOwnerCall", xem: "viewListings", sua: "khong", go: "khong" },
   };
   type Cell = {
     co?: string;
@@ -921,7 +924,8 @@ describe("bang-da-duyet", () => {
     // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
-    expect(cells).toBe(83);
+    // Row DT-3 adds the four of OwnerCall: 83 + 4.
+    expect(cells).toBe(87);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
