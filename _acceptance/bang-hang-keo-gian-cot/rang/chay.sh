@@ -13,9 +13,7 @@ SPEC=tests/e2e/$SLUG.spec.ts
 RUNS=.acceptance-runs/$SLUG
 # The main this row is measured against, pinned: the tip of main the row last took in. Taking main in again moves this
 # line in that same commit, by hand. A base worked out at run time would become the row's own tip once merged.
-# 2026-12-20: the tip of row DT-5a (#381), which holds main 8b421ff0. That row widens the project column, and this row
-# merges after it, so these are the widths main has by then.
-MAIN="${BH5_MAIN_SHA:-5a9fa75567dde2bdb7c440066429197d88076cf9}"
+MAIN="${BH5_MAIN_SHA:-b09b79fc16cec5542bd6de9421c47e600d34ea12}"
 PW=(npx playwright test --project=1440 --retries=0 --reporter=line)
 UNIT=(npx vitest run --coverage.enabled=false)
 fail=0
