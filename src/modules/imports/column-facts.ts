@@ -50,7 +50,7 @@ export interface ColumnFacts {
   splitAs?: SplitKind;
   /**
    * Row NT-C3: the rows (0-based, of the table the facts are read with) whose cell never splits, because it or one of its
-   * parts is spelled as a masked cell of the column, on any row of the file (d-20261220T084447Z-10).
+   * parts holds the words of a masked cell of the column, on any row of the file (d-20261220T084447Z-10, -094128Z-15).
    */
   wholeRows?: number[];
   /** Row NT-C3, on Pháp lý and Tài chính: the group keys of whole cells that a part of a split cell is spelled as. */
@@ -106,9 +106,13 @@ function splitFacts(
   const many = new Set(cells.flatMap((raw, r) => (splitCell(raw).length >= 2 ? [r] : [])));
   const none = { facts: {}, reads: [...cells] };
   if (!kind || many.size === 0) return none;
-  const masked = maskedKeysOf(cells);
-  const twin = (raw: string) =>
-    masked.has(groupKey(raw)) || splitCell(raw).some((p) => masked.has(groupKey(p.text)));
+  const masked = [...maskedKeysOf(cells)];
+  // A part whose words hold a masked key as whole words is a twin (d-20261220T094128Z-15): «nguyễn văn mẫu đi vắng».
+  const holdsMasked = (text: string) => {
+    const words = ` ${groupKey(text)} `;
+    return masked.some((key) => words.includes(` ${key} `));
+  };
+  const twin = (raw: string) => holdsMasked(raw) || splitCell(raw).some((p) => holdsMasked(p.text));
   const wholeRows = [...many].filter((r) => !holdsPersonalData(cells[r]!) && twin(cells[r]!));
   const field = "standard" in column.target! ? column.target.standard : "";
   const wholeKeys = new Set(

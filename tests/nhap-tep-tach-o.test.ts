@@ -624,6 +624,13 @@ const TWINS = [
   { variant: "spaces", masked: "Nguyễn Văn Mẫu", twin: "  nguyễn   văn  mẫu ,  đã bán" },
   { variant: "whole twin", masked: "Nguyễn Văn Mẫu, đã bán", twin: "nguyễn văn mẫu, đã bán" },
   { variant: "after the sale word", masked: "Nguyễn Văn Mẫu", twin: "đã bán - nguyễn văn mẫu" },
+  // d-20261220T094128Z-15: a part whose words hold a masked key as whole words is a twin too.
+  {
+    variant: "inside a longer part",
+    masked: "Nguyễn Văn Mẫu",
+    twin: "Sổ hồng, nguyễn văn mẫu gọi lại, đã bán",
+  },
+  { variant: "inside, no marks", masked: "Nguyễn Văn Mẫu", twin: "chủ nguyen van mau, đã bán" },
 ];
 
 describe("a twin of a masked cell stays whole (E1, masked-twin axis)", () => {
@@ -660,6 +667,23 @@ describe("a twin of a masked cell stays whole (E1, masked-twin axis)", () => {
     ];
     const t = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES);
     expect(t.cells[1]![1]!.split, "masked twin split: closed column").toBeUndefined();
+  });
+
+  it("a twin inside a longer part of a closed column", () => {
+    const rows = [
+      ["TO-1", "Nguyễn Văn Mẫu"],
+      ["TO-2", "Căn hộ, nguyễn văn mẫu đi vắng"],
+    ];
+    const t = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES);
+    expect(t.cells[1]![1]!.split, "masked twin split: inside a closed part").toBeUndefined();
+  });
+
+  it("positive control: a part sharing one word with the masked name still splits", () => {
+    expect(gaveOf(free("Nguyễn Văn Mẫu", "Sổ hồng, văn phòng cũ, đã bán"))).toEqual({
+      value: "Sổ hồng",
+      note: ["văn phòng cũ"],
+      signal: "sold",
+    });
   });
 
   it("a twin in an own field", () => {
