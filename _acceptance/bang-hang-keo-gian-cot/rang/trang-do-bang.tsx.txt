@@ -1,0 +1,12 @@
+// The measuring page of E7 (chay.sh): the five tables of the settings entry that a signed-in session opens, drawn by
+// their own component. It is copied into the two measured checkouts only (main, this build), never into the product.
+import { LABELABLE_CONCEPTS } from "@/modules/company-config/server";
+import { CompanyLayerScreen, layerPartFrom } from "@/modules/company-config/ui";
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Page({ searchParams }: Props) {
+  const part = layerPartFrom(await searchParams);
+  if (part === "fee-schedule") return null;
+  return <CompanyLayerScreen key={part} part={part} concepts={LABELABLE_CONCEPTS} />;
+}
