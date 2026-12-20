@@ -1,0 +1,33 @@
+{
+  "id": "chosen-inventory-4",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the two new words, the menu line that gives widths back and the name of a column's edge, as text and not on pictures or a pack of the review command, which was not run: both open with a verb and say the result, and both stay as they are",
+      "where": "src/components/candidate/grid-copy.ts:94",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "rules",
+      "what": "A column takes 640 px at most; each frozen column 35 % of the grid, and every frozen part together 80 %, or their automatic width where that is more",
+      "where": "src/components/candidate/column-sizes.ts:13",
+      "basis": "Acceptance row BH-5, decision d-20261219T143046Z-13: the edge of a frozen column must stay in view"
+    },
+    {
+      "kind": "actions",
+      "what": "The edge of a column is one Tab stop after the column's filter; arrows move it by 16 px, Home and End go to the limits, Enter gives the column its automatic width",
+      "where": "src/components/candidate/column-resize-handle.tsx:116",
+      "basis": "The same keys as the edge of the second column of the App Shell, which the owner approved (row IA-3)"
+    },
+    {
+      "kind": "shows",
+      "what": "When the shown columns together are narrower than the grid, the room left goes to the columns not dragged, to the right of the dragged edge; the columns on its left stand still",
+      "where": "src/components/candidate/column-sizes.ts:47",
+      "basis": "The edge must land where the guide line stopped (AC-1 of row BH-5)"
+    }
+  ],
+  "chosen_on": "2026-12-19",
+  "filed": "439ea677e831d41d"
+}
