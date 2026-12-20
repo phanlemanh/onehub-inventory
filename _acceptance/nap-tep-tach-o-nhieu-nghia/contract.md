@@ -5,9 +5,9 @@ slug: nap-tep-tach-o-nhieu-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-20
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-tach-o-nhieu-nghia-design.md
 owner: phanlemanh@gmail.com
 ---
