@@ -67,6 +67,8 @@ interface Row {
   pending_subdivision_key?: string | null;
   /** Row DT-5: the project the company made that it gave the pending unit; null when it gave none. */
   pending_subdivision_id?: string | null;
+  /** Row DT-5: whether Settings stopped using the pending unit. */
+  pending_retired?: boolean | null;
 }
 
 /** Prefix of the unit key of a listing on a pending unit (row 11): it has no UPI until the catalog matches it. */
@@ -103,11 +105,11 @@ const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
            null::text as pending_unit_key, null::text as pending_subdivision_key,
-           null::text as pending_subdivision_id
+           null::text as pending_subdivision_id, null::boolean as pending_retired
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
-           cpu.subdivision_key, cpu.pending_subdivision_id::text
+           cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.retired_at is not null
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
@@ -265,11 +267,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         : (projectNames.get(r.pending_subdivision_key ?? "") ??
           companyNames.get(r.pending_subdivision_id ?? ""));
       if (!r.pending_unit_key)
-        waiting[r.upi] = r.pending_subdivision_key
-          ? { project: { subdivisionKey: r.pending_subdivision_key } }
-          : r.pending_subdivision_id
-            ? { project: { pendingSubdivisionId: r.pending_subdivision_id } }
-            : {};
+        waiting[r.upi] = {
+          ...(r.pending_subdivision_key
+            ? { project: { subdivisionKey: r.pending_subdivision_key } }
+            : r.pending_subdivision_id
+              ? { project: { pendingSubdivisionId: r.pending_subdivision_id } }
+              : {}),
+          ...(r.pending_retired ? { retired: true } : {}),
+        };
       units.push({
         upi: r.upi,
         unitNumber: code.shown,

@@ -173,7 +173,8 @@ function projectSent(draft: ProjectDraft): string | null | undefined {
 
 /** Whether the person changed the project: text typed back as it was, or the same project chosen again, is no change. */
 const projectChanged = (now: ProjectDraft, start: ProjectDraft): boolean =>
-  now.typed !== start.typed || (now.pick !== null && projectSent(now) !== projectSent(start));
+  now.typed.trim() !== start.typed.trim() ||
+  (now.pick !== null && projectSent(now) !== projectSent(start));
 
 const priceText = (price: number | undefined) =>
   price === undefined ? "" : formatMoneyPrecise(price);
@@ -285,7 +286,10 @@ export function useRecordEdit({
   const ORDER = orderOf(kind);
   // Row DT-5: the project of a waiting unit is a field for a person who may also give units a project (T4).
   const projectOpen =
-    editing && target.waiting !== undefined && permitted("assignPendingUnitProject");
+    editing &&
+    target.waiting !== undefined &&
+    !target.waiting.retired &&
+    permitted("assignPendingUnitProject");
   const projectDirty = projectOpen && projectChanged(project, projectStart);
   const dirty =
     editing && ORDER.some((k) => (k === "project" ? projectDirty : draft[k] !== start[k]));

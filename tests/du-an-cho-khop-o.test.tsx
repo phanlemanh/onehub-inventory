@@ -134,6 +134,23 @@ describe("ask before creating", () => {
     expect(projectToSend(draft)).toEqual({ ok: true, choice: { subdivisionKey: "dong-mau" } });
   });
 
+  it("a space at the end of the same words loses neither the project found nor the row chosen", async () => {
+    render(<Form />);
+    await type("dong mau");
+    await type("dong mau ");
+    expect(projectToSend(draft), "a space refused a project that is there").toEqual({
+      ok: true,
+      choice: { subdivisionKey: "dong-mau" },
+    });
+    await type("khu la");
+    await act(async () => fireEvent.click(screen.getAllByRole("option").at(-1)!));
+    await type("khu la ");
+    expect(projectToSend(draft), "a space lost the row chosen").toEqual({
+      ok: true,
+      choice: { newSubdivisionName: "khu la" },
+    });
+  });
+
   it("choosing «Tạo dự án» writes nothing: the name waits for the save, and goes away with the draft", async () => {
     const { unmount } = render(<Form />);
     await type("Khu Lạ");

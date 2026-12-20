@@ -87,7 +87,7 @@ export function typeCode(s: DraftState, code: string): DraftState {
     chosen: null,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code"),
+    errors: without(s.errors, "code", "project"),
     submitError: null,
   };
 }
@@ -161,7 +161,7 @@ export function startManual(s: DraftState, code: string): DraftState {
     manual: true,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code"),
+    errors: without(s.errors, "code", "project"),
     submitError: null,
   };
 }

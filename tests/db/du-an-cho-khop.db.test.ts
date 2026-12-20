@@ -1133,6 +1133,20 @@ describe("AC-4 · read order", () => {
     }
   });
 
+  it("a listing whose unit Settings stopped using says so, so its project is not open to a save that cannot work", async () => {
+    const w = await open("doc_ngung_dung");
+    const n = nonce();
+    const own = await companyProject(w, w.A, `Khu Ngừng ${n}`);
+    const unit = await offered(w, `R-${n}`, own);
+    await w.db.owner.query("update company_pending_units set retired_at = now() where id = $1", [
+      unit.id,
+    ]);
+    expect(projectOf(await read(w), unit.listingId)).toEqual({
+      name: `Khu Ngừng ${n}`,
+      waiting: { project: { pendingSubdivisionId: own }, retired: true },
+    });
+  });
+
   it("a company reads its own project of a name, and nothing of another company's", async () => {
     const w = await open("doc_hai_san");
     const n = nonce();

@@ -59,8 +59,7 @@ CASES = {
         e2e("AC-5 · change it in the record"), r"typed project lost after a failed save"),
     "E7-can-danh-muc": (
         "the project of a catalog unit is open to edits",
-        [(EDIT, 'editing && target.waiting !== undefined && permitted("assignPendingUnitProject")',
-          'editing && permitted("assignPendingUnitProject")')],
+        [(EDIT, "    target.waiting !== undefined &&\n    !target.waiting.retired &&\n", "")],
         e2e("AC-5 · change it in the record"), r"project field open on catalog unit "),
     "E9-man-gui-thieu": (
         "the dialog sends only the first of the ticked units",

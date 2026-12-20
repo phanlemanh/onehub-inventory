@@ -38,8 +38,10 @@ import { geoFiltersFor, geoTree } from "../src/modules/listings/ui/geo-tree";
 import { INVENTORY_FIELDS, inventoryColumns } from "../src/modules/listings/ui/inventory-rows";
 import {
   chooseUnit,
+  EMPTY_DRAFT,
   setText,
   startManual,
+  typeCode,
 } from "../src/modules/listings/ui/record-parts/draft-rules";
 import {
   readDraft,
@@ -47,6 +49,10 @@ import {
   updateDraft,
 } from "../src/modules/listings/ui/record-parts/draft-state";
 import { submitDraft } from "../src/modules/listings/ui/record-parts/draft-submit";
+import {
+  suggestionText,
+  type Suggestion,
+} from "../src/modules/listings/ui/record-parts/draft-suggest";
 import { DraftUnit } from "../src/modules/listings/ui/record-parts/draft-unit";
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -316,6 +322,26 @@ describe("AC-1 · the project in the add-unit draft", () => {
       Response.json({ error: "invalid", why: "project-other", message }, { status: 400 });
     await save();
     expect(errorUnderProject()).toBe(message);
+    await step((s) => typeCode(s, "LK05-13"));
+    expect(readDraft().errors.project, "the sentence about LK05-12 stays under LK05-13").toBe(
+      undefined,
+    );
+  });
+
+  it("making the code by hand takes the sentence about the unit chosen before away", () => {
+    const s = { ...EMPTY_DRAFT, errors: { project: "LK05-12 đang ở dự án Khu Khác." } };
+    expect(startManual(s, "LK05-13").errors.project).toBeUndefined();
+  });
+
+  it("two waiting units of one code are told apart by their project in the list", () => {
+    const line = (name: string) =>
+      suggestionText({
+        key: name,
+        kind: "unit",
+        unit: pendingUnit({ name, source: "company" }),
+      } as Suggestion);
+    expect(line("Khu X")).toContain("Khu X");
+    expect(line("Khu Y")).not.toBe(line("Khu X"));
   });
 });
 
@@ -501,6 +527,29 @@ describe("AC-5 · the project changes in the record", () => {
     await startEdit();
     expect(projectInput(), "project field open on catalog unit S1.02").toBeNull();
     expect(projectLine()!.textContent).toContain("Đồng Mẫu");
+  });
+
+  it("a unit Settings stopped using keeps its project as read text, still marked as the company's", async () => {
+    openRecord(dataOf(OPEN, "Khu Rạch Mẫu", { ...COMPANY_OWN, retired: true }));
+    await startEdit();
+    expect(projectInput(), "project field open on a unit no longer in use").toBeNull();
+    expect(projectLine()!.textContent).toContain("Khu Rạch Mẫu");
+    expect(projectLine()!.textContent).toContain(MADE);
+  });
+
+  it("a space after the project's name is no change", async () => {
+    const { api, sent } = fakeApi();
+    openRecord(dataOf(OPEN, "Khu Rạch Mẫu", COMPANY_OWN), { api });
+    await startEdit();
+    await act(async () =>
+      fireEvent.input(needInput("the record of a waiting unit"), {
+        target: { value: "Khu Rạch Mẫu " },
+        inputType: "insertText",
+      }),
+    );
+    await wait();
+    await pressSave();
+    expect(sent).toEqual([]);
   });
 
   it("both rights open it: one who edits and may not assign, one who assigns and may not edit, and a sold listing read it", async () => {

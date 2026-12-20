@@ -73,7 +73,9 @@ export function ProjectField({
           return;
         }
         if (details.reason === "item-press") return;
-        onChange({ typed: value, pick: null, exact: [] });
+        // A space at either end is the same name: the search does not ask again, so what it found, or the row chosen, stays.
+        if (value.trim() === typed.trim()) onChange({ ...draft, typed: value });
+        else onChange({ typed: value, pick: null, exact: [] });
       }}
       itemToStringValue={(row: ProjectRow) => (row.kind === "pick" ? row.pick.name : typed)}
     >

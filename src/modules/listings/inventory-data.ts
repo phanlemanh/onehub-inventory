@@ -110,6 +110,8 @@ export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>
 /** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
 export interface WaitingUnitRead {
   project?: UnitProject;
+  /** Settings stopped using the unit while a listing stands on it: the project is read, no longer changed. */
+  retired?: true;
 }
 
 export interface InventoryData {
