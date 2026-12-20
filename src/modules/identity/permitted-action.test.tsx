@@ -26,8 +26,9 @@ afterEach(() => cleanup());
 // Row 18a (khoa-nguoi-ban-giao) adds lockMember, unlockMember, handOverMember, undoHandover: 384 → 416 = 4 × 52 × 2,
 // and listHandovers in its S3 (migration 039): 416 → 424 = 4 × 53 × 2. Row NT-G adds assignPendingUnitProject:
 // 424 → 432 = 4 × 54 × 2. Row 18c (go-thanh-vien) adds removeMember: 432 → 440 = 4 × 55 × 2. Row 18d
-// (nhan-can-va-doi-nguoi-giu) adds claimListing and changeListAgent: 440 → 456 = 4 × 57 × 2.
-const CELLS_WRITTEN_BEFORE = 456;
+// (nhan-can-va-doi-nguoi-giu) adds claimListing and changeListAgent: 440 → 456; row 20a adds recordWebVitals:
+// 456 → 464 = 4 × 58 × 2.
+const CELLS_WRITTEN_BEFORE = 464;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

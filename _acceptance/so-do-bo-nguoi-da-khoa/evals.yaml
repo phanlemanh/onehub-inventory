@@ -24,7 +24,7 @@ evals:
     executor: test
     cmd: bash _acceptance/so-do-bo-nguoi-da-khoa/rang/chay.sh E3
     paths: ["tools/so-do/**", "tests/db/so-do-dot-bo-sheet*.db.test.ts", "_acceptance/so-do-bo-nguoi-da-khoa/rang/**"]
-    expected: "exit 0; mọi ca của tests/db/so-do-dot-bo-sheet.db.test.ts và tools/so-do/so-do.test.ts xanh; hai tệp ấy không đổi so với nhánh chính (git diff rỗng) — đổi thì lệnh thoát 1 với 'bai hang 20 bi sua'"
+    expected: "exit 0; mọi ca của tests/db/so-do-dot-bo-sheet.db.test.ts và tools/so-do/so-do.test.ts xanh; không dòng nào của hai tệp ấy bị bớt hay đổi so với main b2e1da01 (tổng cột dòng-xoá của git diff --numstat bằng 0; thêm dòng được, hàng 20a thêm dòng tốc độ — G-1812-46, sửa sau Cổng Phạm vi) — xoá hay đổi một dòng thì lệnh thoát 1 với 'bai hang 20 bi sua'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4

@@ -147,7 +147,7 @@ async function patchesDuring(page: Page, act: () => Promise<void>): Promise<unkn
   return seen;
 }
 
-test("sua-nam-truong: one save sends the five values once; a floor «07» is refused with no request; undo puts all five back (E3)", async ({
+test("sua-nam-truong: one save sends the four values it changed once; a floor «07» is refused with no request; undo puts them all back (E3)", async ({
   page,
 }, info) => {
   const w = await world(info, "sua", ["TeamLead"]);
@@ -167,8 +167,6 @@ test("sua-nam-truong: one save sends the five values once; a floor «07» is ref
   await field("floor").fill("15A");
   await field("directionFaces").click();
   await page.getByRole("option", { name: "Tây Bắc" }).click();
-  await field("propertySubType").click();
-  await page.getByRole("option", { name: label("SubTypeTownhouse") }).click();
   const sent = await patchesDuring(page, () => save.click());
   expect(sent, "sua-nam-truong: một lần gửi").toHaveLength(1);
   expect((sent[0] as { change: Record<string, unknown> }).change).toMatchObject({
@@ -178,7 +176,6 @@ test("sua-nam-truong: one save sends the five values once; a floor «07» is ref
       floor: "15A",
       bedroomsTotal: 3,
       directionFaces: "Tây Bắc",
-      propertySubType: "Townhouse",
     },
   });
   await expect(editFoot(page)).toBeHidden();

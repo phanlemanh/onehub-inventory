@@ -320,3 +320,75 @@ describe("placeFor", () => {
     expect(placeFor(t, rows, COLUMNS, { "Listing.subdivisionName": [P1] })?.key).toBe(p1.key);
   });
 });
+
+// Row DT-5a (ten-du-an-can-cho-ra-mat), E8: a unit the catalog does not have may carry a project and no building.
+describe("khong ten toa (DT-5a)", () => {
+  const BOTH = "[MAU] Khu Một";
+  const BARE = "[MAU] Khu Hai";
+  const row = (id: string, project: string, building: string): GridRow => ({
+    ...ROWS[0]!,
+    id,
+    "Listing.subdivisionName": project,
+    "Listing.buildingName": building,
+  });
+  const rows = [
+    row("a1", BOTH, "[MAU] M1"),
+    row("a2", BOTH, "[MAU] M1"),
+    row("a3", BOTH, ""),
+    row("b1", BARE, ""),
+    row("b2", BARE, " "),
+    row("c1", "", ""),
+  ];
+  const tree = geoTree(rows, []);
+
+  /** The project stands on the tree with this count; throws the pinned message otherwise. */
+  function checkProject(nodes: readonly GeoNode[], name: string, count: number): GeoNode {
+    const n = nodes.find((x) => x.name === name);
+    if (!n) throw new Error(`tree has no project «${name}»`);
+    if (n.count !== count)
+      throw new Error(`project «${name}» counts ${n.count}, expected ${count}`);
+    return n;
+  }
+
+  it("khong ten toa: a project counts and opens its units without a building, beside those with one", () => {
+    const both = checkProject(tree, BOTH, 3);
+    expect(both.children.map((n) => [n.kind, n.name, n.count])).toEqual([
+      ["building", "[MAU] M1", 2],
+    ]);
+    expect(ids(filterRows(rows, COLUMNS, geoFiltersFor(tree, [both.key])))).toEqual([
+      "a1",
+      "a2",
+      "a3",
+    ]);
+  });
+
+  it("khong ten toa: a project whose units all lack a building stands on the tree and opens them", () => {
+    const bare = checkProject(tree, BARE, 2);
+    expect(bare.children).toEqual([]);
+    expect(ids(filterRows(rows, COLUMNS, geoFiltersFor(tree, [bare.key])))).toEqual(["b1", "b2"]);
+    expect(placeFor(tree, rows, COLUMNS, geoFiltersFor(tree, [bare.key]))?.key).toBe(bare.key);
+  });
+
+  it("khong ten toa: one tower written with other spaces is one building, under its complex", () => {
+    const spaced = [row("d1", BOTH, "[MAU]  M1"), row("d2", BOTH, "[MAU] M1")];
+    const loose = { project: BOTH, building: "[MAU]  M1" };
+    const placed = { project: BOTH, complex: "[MAU] Khu A", building: "[MAU] M1" };
+    const under = (nodes: readonly GeoNode[]): unknown[] =>
+      nodes.map((n) => [n.name, n.count, under(n.children)]);
+    expect(under(geoTree(spaced, [loose, { ...loose, building: "[MAU] M1" }]))).toEqual([
+      [BOTH, 2, [["[MAU] M1", 2, []]]],
+    ]);
+    for (const places of [
+      [placed, loose],
+      [loose, placed],
+    ])
+      expect(under(geoTree(spaced, places))).toEqual([
+        [BOTH, 2, [["[MAU] Khu A", 2, [["[MAU] M1", 2, []]]]]],
+      ]);
+  });
+
+  it("khong ten toa: no place without a name, and a unit without a project stays off the tree", () => {
+    expect(tree.map((n) => n.name)).toEqual([BOTH, BARE]);
+    expect(flat(tree).filter((n) => n.name.trim() === "")).toEqual([]);
+  });
+});

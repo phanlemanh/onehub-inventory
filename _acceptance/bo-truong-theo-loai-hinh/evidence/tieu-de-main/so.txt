@@ -1,0 +1,19 @@
+# Tiêu đề hồ sơ ở khổ hẹp: main 7517c3d72 và nhánh 3fd38462d, cùng 8 hồ sơ proto, cùng dữ liệu (DATABASE_URL trống)
+# Chụp: bài tạm zz-chup-tieu-de.spec.ts (không commit), chạy ở tests/e2e của mỗi cây, --project=360 --project=414
+360 0905 · S1.01: main bị cắt=True (104/84 px) · nhánh bị cắt=True (104/84 px) · giống
+360 1101 · S1.01: main bị cắt=True (93/84 px) · nhánh bị cắt=True (93/84 px) · giống
+360 1202 · S1.01: main bị cắt=True (100/84 px) · nhánh bị cắt=True (100/84 px) · giống
+360 1303 · S1.01: main bị cắt=True (101/84 px) · nhánh bị cắt=True (101/84 px) · giống
+360 1603 · S1.01: main bị cắt=True (101/84 px) · nhánh bị cắt=True (101/84 px) · giống
+360 1604 · S1.01: main bị cắt=True (101/84 px) · nhánh bị cắt=True (101/84 px) · giống
+360 0601 · S1.02: main bị cắt=True (105/84 px) · nhánh bị cắt=True (105/84 px) · giống
+360 0602 · S1.02: main bị cắt=True (108/84 px) · nhánh bị cắt=True (108/84 px) · giống
+414 0905 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 1101 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 1202 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 1303 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 1603 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 1604 · S1.01: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 0601 · S1.02: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+414 0602 · S1.02: main bị cắt=False (138/138 px) · nhánh bị cắt=False (138/138 px) · giống
+ảnh phần đầu hồ sơ: 16/16 cặp trùng từng điểm ảnh (cmp)

@@ -43,6 +43,7 @@ import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
+import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import {
   doorScope,
@@ -87,7 +88,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row 18c: removeMember, one door (POST /api/v1/members/[id]/remove) × 4 roles — 4.
 // Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH
 // /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.
-const API_CELLS = 256;
+// Row 20a: recordWebVitals, one door (POST /api/v1/web-vitals) × 4 roles — 4.
+const API_CELLS = 260;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -213,6 +215,12 @@ async function apiWorld(suffix: string) {
     newCode: () => newShareCode(),
   });
   const listShares = createListShareLinksHandler({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row 20a: the speed sample door. It opens its door before it reads the body, so an empty batch answers 403 when
+  // refused and 400 when allowed — nothing is written either way.
+  const vitals = createWebVitalsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -555,6 +563,8 @@ async function apiWorld(suffix: string) {
         return shares.create(
           req(`${ORIGIN}/api/v1/share-links`, "POST", { listingIds: [] }, cookie),
         );
+      case "POST /api/v1/web-vitals":
+        return vitals.record(req(`${ORIGIN}/api/v1/web-vitals`, "POST", {}, cookie));
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

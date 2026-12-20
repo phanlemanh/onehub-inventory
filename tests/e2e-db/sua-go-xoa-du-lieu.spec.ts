@@ -33,7 +33,14 @@ import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { PICK_PREFIX, tickOf, tickShown } from "../e2e/gui-link-chon";
 import { shellReady } from "./dang-nhap-vai";
 import { sampleCodeOf } from "./ma-can-mau";
-import { codeInput, dropDraft, openDraft, openRecordLink, readRow } from "./them-can-ban-nhap";
+import {
+  codeInput,
+  dropDraft,
+  openDraft,
+  openRecordLink,
+  readRow,
+  unitInput,
+} from "./them-can-ban-nhap";
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -1340,7 +1347,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       await openInventory();
       await openDraft(page);
       await codeInput(page).fill(X2_CODE);
-      await expect(readRow(page, "Unit.floor"), `${who}: mã vẫn chỉ đúng căn`).toBeVisible();
+      await expect(unitInput(page, "floor"), `${who}: mã vẫn chỉ đúng căn`).toBeVisible();
       await expect(openRecordLink(page), `${who}: không lần chào nào đang mở`).toHaveCount(0);
       await dropDraft(page);
     }

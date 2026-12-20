@@ -309,6 +309,13 @@ export const DOORS: Record<string, Door> = {
     params: (s) => [s.w.A, s.listings[0], s.w.id.LA],
     seeded: true,
   },
+  // Row 20a: a speed sample of the company, added only.
+  recordWebVitals: {
+    sql: `insert into web_vital_samples (company_id, metric, value, screen, form_factor)
+          values ($1, 'LCP', 1200, 'inventory', 'desktop')`,
+    params: (s) => [s.w.A],
+    seeded: true,
+  },
   // Row 18b: the one door is the narrow function, which answers a refusal as a code, so only «ok» is a row.
   removeListing: {
     sql: `select 1 from app.remove_listing($1, (select version from listings where id = $1)) where code = 'ok'`,

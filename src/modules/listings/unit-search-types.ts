@@ -4,6 +4,7 @@
 import type { Unit } from "../../generated/ontology";
 
 import { TYPED_LIMIT } from "./add-listing-body";
+import type { KindFieldsRead } from "./inventory-data";
 import type { PreviousListing } from "./reuse";
 
 /**
@@ -12,18 +13,24 @@ import type { PreviousListing } from "./reuse";
  */
 export const SEARCH_CODE_LIMIT = TYPED_LIMIT;
 
-/** What the search reads of a catalog unit: the catalog's own fields, its project and its complex. */
-export interface FoundCatalogFields extends Pick<
-  Unit,
-  | "upi"
-  | "unitNumber"
-  | "buildingName"
-  | "floor"
-  | "livingArea"
-  | "bedroomsTotal"
-  | "directionFaces"
-  | "propertySubType"
-> {
+/**
+ * What the search reads of a catalog unit: the catalog's own fields, its project and its complex; with row DT-7, the
+ * fields of its kind (the draft shows them as the record does).
+ */
+export interface FoundCatalogFields
+  extends
+    KindFieldsRead,
+    Pick<
+      Unit,
+      | "upi"
+      | "unitNumber"
+      | "buildingName"
+      | "floor"
+      | "livingArea"
+      | "bedroomsTotal"
+      | "directionFaces"
+      | "propertySubType"
+    > {
   subdivisionName: string;
   complexName?: string;
 }
@@ -45,6 +52,8 @@ export type FoundUnit =
       rawCode: string;
       buildingText?: string;
       unitText?: string;
+      /** Row DT-7: the subtype the machine fills from its project or building (Hỏi-4 a); absent when none tells. */
+      propertySubType?: string;
       openListingId?: string;
       previous?: PreviousListing;
     };
