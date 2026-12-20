@@ -3,6 +3,7 @@
 // that wins (the listing's own, else the catalog unit's, else the road of the unit's row), lengths in metres, and an own
 // value that differs from the catalog carries the «khác danh mục» mark and its source, as the five fields of row 3h do.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -26,6 +27,16 @@ import {
   type RecordLabels,
   type UnitAttributeWords,
 } from "../src/modules/listings/ui";
+import { DraftUnitFields } from "../src/modules/listings/ui/draft-unit-fields";
+import { draftUnitValues } from "../src/modules/listings/ui/draft-unit-values";
+import { chooseUnit, setUnitValue } from "../src/modules/listings/ui/record-parts/draft-rules";
+import {
+  readDraft,
+  resetDraft,
+  updateDraft,
+  useDraft,
+} from "../src/modules/listings/ui/record-parts/draft-state";
+import type { FoundUnit } from "../src/modules/listings/unit-search-types";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -299,5 +310,81 @@ describe("E7 · AC-4 on the screen · a wrong land value is said under its input
     expect(writes, "a wrong value was saved").toEqual([]);
     expect(errorUnder("lotWidth"), "no reason under the width").toMatch(/lớn hơn 0/);
     expect(errorUnder("openSides"), "no reason under the open sides").toMatch(/1 đến 3/);
+  });
+});
+
+// ---- the «Thêm căn» draft ----------------------------------------------------------------------------------------------
+
+/** A town house the search found in the catalog, with a lot width of 5 m and nothing else of the eight. */
+const FOUND_TOWN_HOUSE = {
+  kind: "unit",
+  unitKey: "k1",
+  upi: "u1",
+  unitNumber: "L-05",
+  buildingName: "[MAU] Dãy L",
+  floor: null,
+  livingArea: 80,
+  bedroomsTotal: 3,
+  directionFaces: null,
+  subdivisionName: "[MAU] DA1",
+  propertyType: "Residential",
+  propertySubType: "Townhouse",
+  lotWidth: 5,
+} as unknown as FoundUnit;
+
+function DraftRows(): ReactNode {
+  const draft = useDraft();
+  return (
+    <div data-slot="listing-unit">
+      <DraftUnitFields draft={draft} labels={LABELS} building />
+    </div>
+  );
+}
+
+function openDraft(): void {
+  resetDraft();
+  act(() => updateDraft((s) => chooseUnit(s, FOUND_TOWN_HOUSE, "L-05")));
+  render(<DraftRows />);
+}
+
+const draftInput = (key: string) =>
+  document.querySelector<HTMLInputElement>(`input[data-draft-field="${key}"]`);
+const typeDraft = (key: string, text: string) =>
+  act(() => updateDraft((s) => setUnitValue(s, key as never, text)));
+
+describe("E1 · AC-1 · the draft takes the land and road values", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it("a town house's draft has an input for each typed land and road field, hinted by the catalog", () => {
+    openDraft();
+    const missing = TYPED_LAND.filter((key) => !draftInput(key));
+    expect(missing, `no draft input for ${missing.join(", ")}`).toEqual([]);
+    expect(draftInput("lotWidth")?.placeholder).toBe("5 m");
+  });
+
+  it("typed land values are sent with the new unit, read by their own readers", () => {
+    openDraft();
+    typeDraft("lotWidth", "6,5 m");
+    typeDraft("openSides", "2");
+    const sent = draftUnitValues(readDraft());
+    expect(sent).toEqual({
+      ok: true,
+      values: expect.objectContaining({ lotWidth: 6.5, openSides: 2 }),
+    });
+  });
+});
+
+describe("E7 · AC-4 in the draft · a wrong land value stops the save with its reason", () => {
+  afterEach(() => act(() => resetDraft()));
+
+  it("a zero depth and a half open side are named, nothing is sent", () => {
+    openDraft();
+    typeDraft("lotDepth", "0");
+    typeDraft("openSides", "1,5");
+    const sent = draftUnitValues(readDraft());
+    expect(sent.ok, "a wrong land value went through").toBe(false);
+    const errors = sent.ok ? {} : (sent.errors as Record<string, string>);
+    expect(errors["lotDepth"]).toMatch(/lớn hơn 0/);
+    expect(errors["openSides"]).toMatch(/số nguyên/);
   });
 });
