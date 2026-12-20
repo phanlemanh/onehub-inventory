@@ -35,10 +35,17 @@ only_added() {
 case "${1:-}" in
   E1) named "mot ten" vdb "$DBT" -t "mot ten:" ;;
   E2)
-    out=$(lane npx playwright test -c playwright.db.config.ts tests/e2e-db/ten-du-an-can-cho.spec.ts \
-      --project=360 --project=1440 --reporter=list 2>&1) || { printf '%s\n' "$out"; exit 1; }
-    printf '%s\n' "$out"
-    printf '%s\n' "$out" | grep -qE "^ *2 passed" || { echo "measured fewer than 2 widths" >&2; exit 1; }
+    browser() {
+      local want=$1 out
+      shift
+      out=$(lane npx playwright test -c playwright.db.config.ts tests/e2e-db/ten-du-an-can-cho.spec.ts \
+        "$@" --reporter=list 2>&1) || { printf '%s\n' "$out"; return 1; }
+      printf '%s\n' "$out"
+      printf '%s\n' "$out" | grep -qE "^ *$want passed" || { echo "measured fewer than $want widths" >&2; return 1; }
+    }
+    browser 2 -g "a project given in Settings" --project=360 --project=1440
+    # The project column at its opening width: the launch's names whole, so they read apart.
+    browser 2 -g "shows each name of the launch whole" --project=1024 --project=1440
     ;;
   E3) named "ban chep" vdb "$DBT" -t "ban chep:" ;;
   E4)

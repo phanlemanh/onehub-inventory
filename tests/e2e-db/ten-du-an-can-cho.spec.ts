@@ -5,10 +5,13 @@
 // Red side, on the code before the row: «grid project of <code> reads —, expected <name>»; with the read alone and
 // the old tree: «tree has no project «<name>»».
 // Run through rang/chay.sh E2. Fixtures are written as the database owner; the rest goes through the screen.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page, TestInfo } from "@playwright/test";
 import pg from "pg";
 
-import { writeCatalog } from "../../db/scripts/nap-danh-muc";
+import { DEFAULT_DIR, writeCatalog } from "../../db/scripts/nap-danh-muc";
 import { DB_URL } from "../../playwright.db.config";
 import { mintKey, readCatalogFile } from "../../src/modules/catalog";
 import { label } from "../../src/modules/company-config";
@@ -27,6 +30,18 @@ const UNITS = [
   { code: "CHO-0101", tower: "[MAU] Tháp lạ", project: null },
 ] as const;
 const PROJECT_FIELD = "Listing.subdivisionName";
+/** The projects of the launch, as the repository's own files name them, and one of the sample whose name is longer. */
+const LAUNCH = readdirSync(DEFAULT_DIR)
+  .filter((f) => f.endsWith(".json"))
+  .map(
+    (f) =>
+      (
+        JSON.parse(readFileSync(join(DEFAULT_DIR, f), "utf8")) as {
+          project: { slug: string; name: string };
+        }
+      ).project,
+  );
+const LONG = { slug: "op2", name: "Vinhomes Ocean Park 2 – The Empire" } as const;
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -42,16 +57,19 @@ const idOf = async (text: string, values: unknown[]): Promise<string> =>
 
 type Made = Record<string, { id: string; listingId: string }>;
 
+/** Puts a project that only has a name into the shared catalog, by the load's own writer. */
+async function nameOnly(project: { slug: string; name: string }): Promise<void> {
+  const read = readCatalogFile({ project, rows: [] }, "test", {
+    mint: (prefix) => mintKey(prefix, 1_700_000_000_000, Array(16).fill(1)),
+    firstSeen: "2026-12-01T00:00:00.000Z",
+  });
+  if (!read.ok) throw new Error("the name file was refused");
+  await writeCatalog(owner, read.catalog);
+}
+
 /** A company of this width: one list agent, the two projects that only have a name, the four waiting units. */
 async function makeWorld(info: TestInfo): Promise<{ email: string; units: Made }> {
-  for (const project of [BOTH, BARE]) {
-    const read = readCatalogFile({ project, rows: [] }, "test", {
-      mint: (prefix) => mintKey(prefix, 1_700_000_000_000, Array(16).fill(1)),
-      firstSeen: "2026-12-01T00:00:00.000Z",
-    });
-    if (!read.ok) throw new Error("the name file was refused");
-    await writeCatalog(owner, read.catalog);
-  }
+  for (const project of [BOTH, BARE]) await nameOnly(project);
   const stamp = `${info.project.name}-${Date.now()}`;
   const company = await idOf("insert into companies (name) values ($1) returning id", [
     `[Sàn thử tên dự án ${stamp}]`,
@@ -167,6 +185,9 @@ test("a project given in Settings names the unit on the grid, the record, the tr
     await page.goto("/inventory");
     await regionReady(page);
     if (isPhone(page)) {
+      // The page streams: the server's copy of the region leaves a moment after the browser's own is ready, and until
+      // then there are two filter buttons. One must remain.
+      await expect(page.locator('[data-slot="phone-filter-button"]')).toHaveCount(1);
       const box = await phoneFilterBox(page, label("Subdivision"));
       await box.fill(project.name);
       await expect(box).toHaveValue(project.name);
@@ -197,4 +218,39 @@ test("a project given in Settings names the unit on the grid, the record, the tr
     if (project) await expect(panel).toContainText(project.name);
     else for (const p of [BOTH, BARE]) await expect(panel).not.toContainText(p.name);
   }
+});
+
+// The names of the launch differ only in their last character: cut before it, three projects read the same. Runs on the
+// table's widths (1024 and 1440) with the columns as they open. Red side: «project column cuts «<name>»».
+test("the project column shows each name of the launch whole", async ({ page }, info) => {
+  test.skip(isPhone(page), "a phone shows cards, not columns");
+  const { email, units } = await makeWorld(info);
+  for (const project of LAUNCH) await nameOnly(project);
+  const given = [...LAUNCH, LONG];
+  const codes = UNITS.map((u) => u.code);
+  expect(codes.length).toBeGreaterThanOrEqual(given.length);
+  for (const [i, { slug }] of given.entries())
+    await owner.query("update company_pending_units set subdivision_key = $1 where id = $2", [
+      slug,
+      units[codes[i]!]!.id,
+    ]);
+  await signInWithCode(page, email);
+  await page.goto("/inventory");
+  await regionReady(page);
+  await expect(page.locator('[data-slot="data-region-body"]')).toHaveAttribute("data-density", /./);
+  const cut = (i: number) =>
+    cell(page, units[codes[i]!]!.listingId, PROJECT_FIELD).evaluate((td) =>
+      [td, ...td.querySelectorAll("*")].some(
+        (e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== "visible",
+      ),
+    );
+  const widths = await region(page)
+    .locator("thead th")
+    .evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().width)));
+  console.log(`widths ${info.project.name}: ${widths.join(" ")}`);
+  for (const [i, { name }] of LAUNCH.entries()) {
+    await expect(cell(page, units[codes[i]!]!.listingId, PROJECT_FIELD)).toHaveText(name);
+    if (await cut(i)) throw new Error(`project column cuts «${name}»`);
+  }
+  expect(await cut(LAUNCH.length), "a longer name is still cut").toBe(true);
 });

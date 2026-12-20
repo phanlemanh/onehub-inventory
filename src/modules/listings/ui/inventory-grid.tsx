@@ -98,6 +98,20 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
   });
 }
 
+/** The project column, the one whose names may differ only in their last character. */
+const PROJECT_FIELD = "Listing.subdivisionName";
+
+/**
+ * The columns as the grid frame draws them. A text column is fitted to its longest value up to 16 characters, which cuts
+ * «Vinhomes Ocean Park 1» before its number, so three projects read the same (row DT-5a). The project column is drawn
+ * with the reading length of a name (20 characters, the `person` kind: the same filter box, alignment and cell text); a
+ * longer name is still cut. Only the frame gets this kind: the address, the copy and the paste read the column as it is,
+ * because a filter on a person never goes into the address.
+ */
+function withProjectRoom(columns: readonly TypedColumn[]): TypedColumn[] {
+  return columns.map((c) => (c.field === PROJECT_FIELD ? { ...c, kind: "person" } : c));
+}
+
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
   title,
@@ -275,6 +289,7 @@ export function InventoryGrid({
       ),
     [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
   );
+  const drawnColumns = useMemo(() => withProjectRoom(columns), [columns]);
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
     [columns],
@@ -548,7 +563,7 @@ export function InventoryGrid({
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
-            columns={columns}
+            columns={drawnColumns}
             rows={shown}
             status={status}
             onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
