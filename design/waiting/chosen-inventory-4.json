@@ -4,42 +4,30 @@
   "item": "chosen:inventory",
   "choices": [
     {
+      "kind": "rules",
+      "what": "ux-copy reviewed the two new words, the menu line that gives widths back and the name of a column's edge, as text and not on pictures or a pack of the review command, which was not run: both open with a verb and say the result, and both stay as they are",
+      "where": "src/components/candidate/grid-copy.ts:94",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "rules",
+      "what": "A column takes 640 px at most; each frozen column 35 % of the grid, and every frozen part together 80 %, or their automatic width where that is more",
+      "where": "src/components/candidate/column-sizes.ts:13",
+      "basis": "Acceptance row BH-5, decision d-20261219T143046Z-13: the edge of a frozen column must stay in view"
+    },
+    {
       "kind": "actions",
-      "what": "«Đổi người giữ» là một mục của «…» ở đầu hồ sơ căn, đứng ngay trước mục xoá căn (mục xoá luôn cuối)",
-      "where": "src/modules/listings/ui/record-parts/keeper-change.tsx:404",
-      "basis": "luật «…» của hồ sơ: mục xoá cuối (more.tsx:192); hợp đồng 18d AC-3 đã duyệt ở Cổng Phạm vi"
+      "what": "The edge of a column is one Tab stop after the column's filter; arrows move it by 16 px, Home and End go to the limits, Enter gives the column its automatic width",
+      "where": "src/components/candidate/column-resize-handle.tsx:116",
+      "basis": "The same keys as the edge of the second column of the App Shell, which the owner approved (row IA-3)"
     },
     {
       "kind": "shows",
-      "what": "Hộp đổi người giữ liệt các Đầu chủ đang làm, người đang giữ ghi kèm «(đang giữ)», «Chưa ai giữ» đứng cuối",
-      "where": "src/modules/listings/ui/record-parts/keeper-change.tsx:185",
-      "basis": "Hỏi-1 (chọn được «Chưa ai giữ») đã duyệt; hợp đồng 18d AC-3"
-    },
-    {
-      "kind": "rules",
-      "what": "Nút «Đổi người giữ» không tắt; chọn đúng người đang giữ rồi bấm thì câu lý do hiện dưới ô chọn, không gửi gì",
-      "where": "src/modules/listings/ui/record-parts/keeper-change.tsx:333",
-      "basis": "design/decisions.yaml:526 submit-not-disabled"
-    },
-    {
-      "kind": "states",
-      "what": "Căn bị xoá trong lúc hộp mở: hộp giữ câu «không còn trong kho», chỉ còn «Thôi», trang đọc lại khi đóng hộp",
-      "where": "src/modules/listings/ui/record-parts/keeper-change.tsx:314",
-      "basis": "sổ 18d d-20261218T144326Z-31; bài keeper-change.test.tsx"
-    },
-    {
-      "kind": "states",
-      "what": "Có người nhận trước một chút: thông báo nổi nêu tên người đã nhận, đáy hồ sơ đọc lại",
-      "where": "src/modules/listings/ui/record-parts/claim.tsx:67",
-      "basis": "hợp đồng 18d AC-2; thông báo kết quả dùng notifyResult của kho"
-    },
-    {
-      "kind": "rules",
-      "what": "ux-copy soát chữ mới của 18d dưới dạng chữ (nút «Nhận căn», mục «Đổi người giữ…», hộp, thông báo, câu từ chối), không qua gói của lệnh review vì chưa chạy: hai câu ghép «Chưa ai giữ» sai chỗ đã sửa trong lượt này («Chưa ai giữ A-12.05 — chọn một Đầu chủ.», «Đã để A-12.05 chưa ai giữ.»), các câu khác không sai",
-      "where": "src/modules/listings/ui/record-parts/keeper-copy.ts:8",
-      "basis": "decision:plug-content"
+      "what": "When the shown columns together are narrower than the grid, the room left goes to the columns not dragged, to the right of the dragged edge; the columns on its left stand still",
+      "where": "src/components/candidate/column-sizes.ts:47",
+      "basis": "The edge must land where the guide line stopped (AC-1 of row BH-5)"
     }
   ],
   "chosen_on": "2026-12-19",
-  "filed": "d7145338e99e15b1"
+  "filed": "439ea677e831d41d"
 }
