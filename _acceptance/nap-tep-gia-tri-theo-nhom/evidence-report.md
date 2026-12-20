@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-gia-tri-theo-nhom
-verdict: PENDING-JUDGMENT
+verdict: REJECT
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: bb0d4686f7e5471988a82e202cfdf233989917da
+verified_commit: 40849b986ae5f5c0691f11d1f2d61937656138ed
 human_signoff:
 ---
 
@@ -15,9 +15,7 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
-
-Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn hai mục trong hợp đồng (mức vừa, AC-1) cần người xem ở Cổng 2 (xem review-findings.md).
+Round 4. Verdict REJECT vì một lệnh suite không gắn eval (`make check`) kết thúc với mã thoát 2 (lỗi kiểm kiểu ở `.next/types/validator.ts`, không tìm thấy module `src/app/api/v1/web-vitals/route.js`); mọi eval khai báo chạy lần này đều qua. Một phát hiện trong hợp đồng (AC-3) còn mở, xem `review-findings.md`.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -34,85 +32,78 @@ Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn ha
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E1-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E1
-    Duration  541ms (import 47%, transform 39%, tests 11%, worker 2%)
+    Duration  359ms (transform 55%, import 34%, tests 8%, worker 2%)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E2-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E2
-    Duration  7.37s (transform 32%, import 29%, environment 26%, tests 12%)
     __EXIT=0
 
 - eval: E3
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E3-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E3
-    Duration  139.82s (tests 99%, import 1%)
+    Duration  52.96s (tests 98%, transform 1%, import 1%)
     __EXIT=0
 
 - eval: E4
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E4-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E4
-    Duration  130.59s (tests 99%, transform 1%)
+    Duration  43.10s (tests 98%, transform 1%, import 1%)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E5-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E5
-    2 passed (3.6m)
+    2 passed (1.4m)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E7-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-E7-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: bash _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh E7
-    Duration  49.01s (tests 74%, import 16%, environment 6%, transform 4%)
+    Duration  52.81s (tests 80%, import 12%, environment 5%, transform 3%)
     __EXIT=0
 
 - eval: E9
-  run_id: minted-nap-tep-gia-tri-theo-nhom-E9-r3
+  run_id: r4-l7-1-20261220060425
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
   output: |
-    cmd: DATABASE_URL= make e2e
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E6
   run_id: minted-nap-tep-gia-tri-theo-nhom-E6-r2
   exit_code: 0
+  baseline: n-a
   verifier: config:executors.design.ui_check
   verified_at: 2026-12-19T12:34:15Z
   carried_from_round: 2
@@ -131,20 +122,27 @@ Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn ha
   verified_at: 2026-12-19T12:34:15Z
   carried_from_round: 2
   # carry-forward tu round 2 — delta khong cham paths cua eval
-  output: |
-    carry-forward tu round 2 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-gia-tri-theo-nhom-SUITE-make_check-r3
-  exit_code: 0
-  verified_at: 2026-12-20T02:39:30Z
+  run_id: minted-nap-tep-gia-tri-theo-nhom-SUITE-make_check-r4
+  exit_code: 2
+  verified_at: 2026-12-20T06:04:25Z
+  output: |
+    lint: 0 lỗi, 3 cảnh báo (biến không dùng)
+    .next/types/validator.ts(834,39): error TS2307: Cannot find module '../../src/app/api/v1/web-vitals/route.js' or its corresponding type declarations.
+    make: *** [typecheck] Error 2
+    may-phu-xuat-xu: Mini M6-01 phu-2
+  ghi chú: lệnh suite này không gắn eval nào; nó làm verdict thành REJECT dù failed_evals rỗng.
 
 - cmd: npm run build
-  run_id: minted-nap-tep-gia-tri-theo-nhom-SUITE-build-r3
+  run_id: minted-nap-tep-gia-tri-theo-nhom-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-20T02:39:30Z
+  verified_at: 2026-12-20T06:04:25Z
+  output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
+    __EXIT=0
 
 ## Known limits
 
@@ -152,22 +150,19 @@ Vòng 3. Mọi eval máy đều đạt; verdict là PENDING-JUDGMENT vì còn ha
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay (evals.yaml khong doi tu lan baseline cuoi).
+carried tu round 1 — baseline khong do lai round nay
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline): E8 (lệnh chấm khuôn design-floor-khuon.mjs --kiem). Cần viết lại để khẳng định hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
+Baseline của mọi eval ghi n-a (round này không đo; evals.yaml không đổi từ lần đo baseline cuối ở round 1).
 
-Baseline khong do: E1, E2, E3, E4, E5, E7, E9 và hai lệnh suite — round này không đo lại baseline.
+Eval không phân biệt (xanh cả hai phía, theo danh sách máy đưa): E8, lệnh `R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`. Cần viết lại để khẳng định hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
 
 ## Variance
 
-none — mọi eval chạy một lần, xác định (không có runs > 1, không có eval flaky).
-
-## Judge panels
-
-Không có eval judgment trong hợp đồng này; không có panel nào cần chấm.
+none — mọi eval chạy một lần, không có eval nhiều lượt; không có eval nào ngẫu nhiên hay flaky.
 
 ## Iterations
 
-Round 1: baseline đo lần đầu; chi tiết nằm trong run-log.jsonl.
-Round 2: E4 không đạt (ngưỡng nhóm); các eval còn lại đạt. Trả về triển khai.
-Round 3: mọi eval máy đạt (E6, E8 mang sang từ vòng 2); còn hai mục trong hợp đồng mức vừa (AC-1, khoá trả lời dùng chung giữa ô cá nhân và câu nhóm) chờ người quyết ở Cổng 2.
+Round 1: ghi ở các round trước (baseline đo ở round này).
+Round 2: E6, E8 chạy và qua; kết quả được carry-forward sang round 4.
+Round 3: trả về thực thi, xem thẻ cổng bằng chứng.
+Round 4: mọi eval khai báo qua (E6, E8 carry-forward); `make check` dừng ở bước kiểm kiểu (`.next/types/validator.ts` thiếu module web-vitals route) nên REJECT; một phát hiện AC-3 mở (tên viết thường có cặp đã che ở dòng bị bỏ vẫn được nhớ vào từ điển sàn).
