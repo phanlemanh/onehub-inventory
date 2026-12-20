@@ -2,8 +2,8 @@
 # Commands of the record dat-va-duong-thap-tang (row DT-8), one per eval, run from the repository root.
 # Usage: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh <E-id|anh>
 # Unit evals pin how many cases pass, so a case skipped by a filter or a typo is red, not green. The database and
-# browser evals run on this lane's Postgres (DB_LANE l, DB_PORT 5585 unless set). Counts of the database cases are
-# pinned after their first run on a grading machine; until then they run unpinned (`free`).
+# browser evals run on this lane's Postgres (DB_LANE l, DB_PORT 5585 unless set). The counts of the database cases
+# were taken on the first trial run, on Mini M6 at b6b7b382e (2026-12-20).
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 R=_acceptance/dat-va-duong-thap-tang/rang
@@ -24,7 +24,6 @@ pinned() {
     return 3
   }
 }
-free() { "$@"; }
 vt() { npx vitest run --coverage.enabled=false --reporter=verbose "$@"; }
 vdb() {
   DB_LANE="${DB_LANE:-l}" DB_PORT="${DB_PORT:-5585}" DATABASE_URL= \
@@ -44,14 +43,14 @@ case "${1:-}" in
     pinned 22 vt tests/dat-va-duong-thap-tang-do-dai.test.ts
     ;;
   E2) pwdb -g "E2" ;;
-  E3) free vdb "E3" ;;
+  E3) pinned 3 vdb "E3" ;;
   E4)
-    free vdb "E4"
+    pinned 3 vdb "E4"
     pwdb -g "E4" --project=1440 --project=360
     ;;
   E5)
     pinned 40 vt tests/dat-va-duong-thap-tang.test.ts -t "E5"
-    free vdb "E5"
+    pinned 2 vdb "E5"
     ;;
   E6)
     pinned 5 vt tests/dat-va-duong-thap-tang-hang.test.ts -t "E6"
@@ -61,12 +60,12 @@ case "${1:-}" in
     pinned 51 vt tests/dat-va-duong-thap-tang.test.ts -t "E7"
     pinned 12 vt tests/dat-va-duong-thap-tang-cua.test.ts -t "E7"
     pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E7"
-    free vdb "E7"
+    pinned 9 vdb "E7"
     ;;
-  E8) free vdb "E8" ;;
+  E8) pinned 3 vdb "E8" ;;
   E9)
     pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E9"
-    free vdb "E9"
+    pinned 2 vdb "E9"
     ;;
   E10)
     node "$R/doi-bai-cu.mjs" --thu
