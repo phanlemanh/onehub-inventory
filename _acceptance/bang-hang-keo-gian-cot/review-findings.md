@@ -10,13 +10,13 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
 
 - **Danh sách tự chọn chosen-inventory-4 trỏ sai dòng mã ở ba trên bốn mục**
   Người dùng thấy gì: Người duyệt mở danh sách lựa chọn theo địa chỉ ghi sẵn sẽ thấy sai chỗ mã ở ba trong bốn mục. Bảng hàng hoạt động bình thường, chỉ việc tra cứu mất công hơn.
-  Căn cứ: Chỉ ảnh hưởng người duyệt tra cứu, không đụng người dùng cuối hay dữ liệu, và ghi lại tệp này tốn công hơn lợi ích.
+  Căn cứ: Không đụng người dùng hay dữ liệu. Hàng BH-7 mở lại đúng các tệp ấy nên ghi lại danh sách một lần ở đó, bằng lệnh của bộ thiết kế, rẻ hơn là để sai mãi.
   file: `design/waiting/chosen-inventory-4.json`
   severity: low
-  Đề xuất: wont-fix
+  Đề xuất: new-contract
 
 - **Khi bề rộng tự tính đổi (nhóm theo Toà, đổi nơi, đổi trạng thái), `asLeft` vẫn dùng bề rộng cũ của các cột chưa kéo, nên bảng tràn ngang dù còn đủ chỗ**
-  Người dùng thấy gì: Chỉ khi các cột đang vừa khít bảng (đã ẩn bớt cột, hoặc màn rộng) và đã kéo từ hai cột: bật nhóm theo Toà hay đổi dự án thì bảng có thể tràn ngang vài chục điểm ảnh (máy dựng lại được: 26 và 59 điểm ảnh), cột cuối phải cuộn mới thấy hết. Kéo lại hoặc trả bề rộng là hết. Kéo một cột thì không bị.
+  Người dùng thấy gì: Chỉ khi các cột đang vừa khít bảng (đã ẩn bớt cột, hoặc màn rộng) và đã kéo từ hai cột: bật nhóm theo Toà hay đổi dự án thì bảng có thể tràn ngang vài chục điểm ảnh (máy dựng lại trên màn thật: nhóm theo Toà thì tràn 30 điểm ảnh), cột cuối phải cuộn mới thấy hết. Kéo lại hoặc trả bề rộng là hết. Kéo một cột thì không bị.
   Căn cứ: Chỉ lệch hình, không mất dữ liệu, người dùng tự gỡ được. Sửa ngay thì phải chấm thêm một lượt; hàng BH-7 mở lại đúng phần này để bật cho bảy bảng còn lại, nên sửa ở đó.
   file: `src/components/candidate/column-sizes.ts`
   severity: low
